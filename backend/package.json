@@ -1,0 +1,38 @@
+{
+  "name": "@missa/backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=cjs --external:@nestjs/* --external:pg --external:jose --external:reflect-metadata --outfile=dist/main.cjs",
+    "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
+    "start": "node --env-file-if-exists=.env dist/main.cjs",
+    "db:migrate": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js up",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test:integration": "vitest run"
+  },
+  "dependencies": {
+    "@missa/api-client": "workspace:*",
+    "@missa/domain": "workspace:*",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "jose": "6.2.18",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@missa/eslint-config": "workspace:*",
+    "@missa/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "8.23.1",
+    "esbuild": "0.28.2",
+    "eslint": "catalog:",
+    "node-pg-migrate": "9.0.0",
+    "tsx": "4.23.15",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

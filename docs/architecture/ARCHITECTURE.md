@@ -1,6 +1,6 @@
 # Arquitetura inicial
-## ADR-001 — Stack proposta
-Next.js web; React Native/Expo mobile; TypeScript strict; Java 21/Spring Boot; PostgreSQL/Flyway; Supabase Auth (OIDC/JWT, validar configuração); Spring Security; OpenAPI; pnpm/Turborepo; Docker; GitHub Actions; EAS. Escolher versões estáveis compatíveis no bootstrap e registrar lockfiles. Não há validação de dependências nesta etapa.
+## ADR-001 — Stack proposta (backend substituído pelo ADR-006)
+Next.js web; React Native/Expo mobile; TypeScript strict; Java 21/Spring Boot; PostgreSQL/Flyway; Supabase Auth (OIDC/JWT, validar configuração); Spring Security; OpenAPI; pnpm/Turborepo; Docker; GitHub Actions; EAS. A proposta original de backend foi substituída pelo ADR-006.
 
 ## ADR-002 — Monólito modular
 Módulos identity, ministries, catalog, moderation, events, setlists, liturgy, sync, entitlements. API REST /api/v1; DTOs separados de entidades; autorização no servidor; migrações versionadas; sem microsserviços. PostgreSQL full-text/trigram para busca inicial.
@@ -14,5 +14,14 @@ Expo SQLite no mobile; IndexedDB/Dexie e service worker na web. Adaptadores de a
 ## ADR-005 — Liturgia
 Adaptador de fonte autorizada, importação versionada, calendário brasileiro com configurações regionais, revisão editorial. Não inventar leituras ou regras. Sugestões por filtros e pontuação explicável; testes de Advento, Quaresma, Páscoa, solenidades e transferências. Fonte ainda não escolhida.
 
-## API inicial (contratos a detalhar)
+## ADR-006 — Backend em NestJS e PostgreSQL
+Decisão de 2026-11-30. Adotar TypeScript com NestJS sobre Node.js 22, PostgreSQL e migrations SQL com `node-pg-migrate`. O backend fica em `backend/` no workspace pnpm. A decisão altera a stack de servidor do ADR-001 e preserva a divisão em módulos do ADR-002.
+
+O monorepo já tem regras de domínio e contratos em TypeScript. A API reaproveita essas regras no servidor e publica um contrato REST para web e mobile. O ganho esperado é reduzir duplicação e manutenção de ferramentas. O tamanho da hospedagem depende de medição com a aplicação em uso.
+
+O primeiro recorte da E2 valida JWTs assimétricos por JWKS, mantém uma conta local por emissor e sujeito, e autoriza consultas por associação ativa. A criação de ministério, papéis, capacidades e associação inicial é atômica no PostgreSQL. As tabelas impedem que uma associação aponte para papel de outro ministério. O provedor de identidade emite os tokens. O teste de integração usa chaves locais e PostgreSQL real.
+
+## API inicial
+O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
+
 GET /me; GET/POST /ministries; POST /ministries/{id}/invitations; PATCH /ministries/{id}/members/{memberId}; GET /songs; POST /songs/submissions; GET /songs/{id}/versions/{versionId}; POST /moderation/submissions/{id}/decision; GET/POST /ministries/{id}/events; GET/PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/calendar?date=&region=; GET /liturgy/suggestions?eventId=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.

@@ -34,10 +34,22 @@ module.exports = {
       to: { circular: true },
     },
     {
-      name: 'packages-not-to-apps',
-      comment: 'Pacotes compartilhados nunca importam apps.',
+      name: 'packages-not-to-apps-or-backend',
+      comment: 'Pacotes compartilhados nunca importam apps ou backend.',
       severity: 'error',
       from: { path: '^packages/' },
+      to: { path: '^(apps|backend)/' },
+    },
+    {
+      name: 'apps-not-to-backend',
+      severity: 'error',
+      from: { path: '^apps/' },
+      to: { path: '^backend/' },
+    },
+    {
+      name: 'backend-not-to-apps',
+      severity: 'error',
+      from: { path: '^backend/' },
       to: { path: '^apps/' },
     },
     {

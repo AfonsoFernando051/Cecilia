@@ -37,7 +37,7 @@ Regras:
 ### Ferramentas (proposta)
 - Pacotes TS e web: Vitest, Testing Library, Playwright para E2E.
 - Mobile: Jest com `jest-expo`, React Native Testing Library; E2E a decidir.
-- Backend: JUnit 5, AssertJ, Mockito, Testcontainers (PostgreSQL real, requer Docker), ArchUnit.
+- Backend: Vitest com testes HTTP, chaves de teste e PostgreSQL real. A CI fornece o banco de integração.
 
 ### Cobertura (proposta)
 Linhas e ramos: 90% em `packages/chords`, `packages/domain`, `packages/sync` e no domínio do backend; 80% no restante da lógica. Cobertura aponta lacunas; não escreva teste sem asserção útil para atingir número.
@@ -52,12 +52,12 @@ Linhas e ramos: 90% em `packages/chords`, `packages/domain`, `packages/sync` e n
 - KISS e YAGNI: implemente o escopo da etapa. DRY para conhecimento, não para semelhança acidental; abstraia a partir da terceira repetição.
 - Erros explícitos e tipados; nunca engula exceção. Valide entrada externa na fronteira e confie nos tipos dentro dela.
 - TypeScript: `strict` e `noUncheckedIndexedAccess`; sem `any`; `as` e `!` só com justificativa.
-- Java 21: `record` para DTOs e value objects, `sealed` onde o conjunto é fechado, injeção por construtor, `Optional` apenas como retorno.
+- Backend TypeScript: valide entradas HTTP em execução, use injeção por construtor e mantenha o acesso ao banco nas fronteiras do módulo.
 
 ## 3. Alta coesão
 - Cada módulo, classe ou componente tem uma responsabilidade e um motivo para mudar.
 - Organize por funcionalidade ou domínio, não por tipo técnico global (`controllers/`, `hooks/` para tudo).
-- O que muda junto fica junto: teste ao lado do código no TS; árvore espelhada em `src/test` no Java.
+- O que muda junto fica junto: testes unitários ao lado do código e testes HTTP em `backend/test/`.
 - Sem depósitos genéricos (`utils`, `helpers`, `common`, `Manager`) para lógica de domínio.
 - Componente de UI apresenta; regra de negócio vive em domínio, caso de uso ou hook dedicado.
 - Sinais para dividir: nome com "e", muitos parâmetros de construtor, testes com preparação extensa.
@@ -76,20 +76,21 @@ Linhas e ramos: 90% em `packages/chords`, `packages/domain`, `packages/sync` e n
 | `packages/api-client` | `domain` |
 | `packages/sync` | `domain` |
 | `apps/web`, `apps/mobile` | qualquer pacote |
+| `backend/` | pacotes compartilhados |
 
-- Pacotes nunca importam apps; web e mobile não se importam.
+- Apps e backend se comunicam pelo contrato HTTP. Pacotes compartilhados desconhecem os aplicativos e o servidor. Web e mobile não se importam.
 - `chords`, `domain` e `sync` não conhecem React, Next.js, Expo, DOM ou armazenamento concreto. Adaptadores (Dexie, SQLite) ficam nos apps.
 - API pública declarada em `exports` do `package.json`.
 
 ### Backend (monólito modular, ADR-002)
 - Módulos: identity, ministries, catalog, moderation, events, setlists, liturgy, sync, entitlements.
 - Camadas por módulo: `api` (controllers, DTOs) → `application` (casos de uso, portas) → `domain`. `infrastructure` implementa as portas.
-- `domain` não depende de Spring nem de JPA. Entidades de persistência não saem de `infrastructure`; DTOs não são entidades.
+- Regras puras vivem em `packages/domain`. Controllers NestJS validam a entrada e chamam o caso de uso. Tipos de persistência ficam na fronteira do banco.
 - Entre módulos: somente interface pública de aplicação ou evento de domínio; referência por ID; sem acessar repositório ou tabela de outro módulo.
 - Controllers sem regra de negócio. Transação delimitada no caso de uso.
 
 ### Verificação automática
-Configurar em E1/E2 e falhar o CI: regras de import e ciclos no TS, ArchUnit no Java. Regra sem verificação automática depende de revisão.
+A CI verifica as regras de import e ciclos no TypeScript. Regra sem verificação automática depende de revisão.
 
 ## 5. Segurança, privacidade e conteúdo
 - Autorização no servidor, por recurso, negando por padrão; toda consulta de dados de ministério é escopada.
@@ -100,7 +101,7 @@ Configurar em E1/E2 e falhar o CI: regras de import e ciclos no TS, ArchUnit no 
 ## 6. Contratos, dados e robustez
 - OpenAPI é o contrato; mudança incompatível exige ADR.
 - Erros padronizados (proposta: RFC 9457 Problem Details), paginação, `If-Match` para concorrência, publicação idempotente.
-- Migrações Flyway versionadas; nunca edite migração já aplicada. Constraints e chaves estrangeiras no banco. UUID e UTC.
+- Migrations SQL versionadas com `node-pg-migrate`. Mudanças posteriores entram em novas migrations. Use constraints e chaves estrangeiras no banco, UUID e UTC.
 - Evite N+1; meça antes de otimizar (RNF03).
 
 ## 7. Interface

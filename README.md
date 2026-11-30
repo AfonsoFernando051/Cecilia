@@ -1,5 +1,5 @@
 # Missa Música
-Fundação do monorepo e prévia do design system da etapa E1. Os aplicativos usam dados fictícios nesta etapa.
+Fundação do monorepo, prévia web e mobile do design system e primeiro recorte do backend em NestJS e PostgreSQL. Os aplicativos ainda usam dados fictícios.
 
 ## Comece aqui
 - [PRD](docs/product/PRD.md)
@@ -7,6 +7,7 @@ Fundação do monorepo e prévia do design system da etapa E1. Os aplicativos us
 - [Regras de negócio](docs/product/BUSINESS_RULES.md)
 - [Arquitetura](docs/architecture/ARCHITECTURE.md)
 - [Modelo de dados](docs/architecture/DATA_MODEL.md)
+- [Backend e execução local](backend/README.md)
 - [Design system e fluxos](docs/design/DESIGN_SYSTEM.md)
 - [Roadmap e backlog](docs/development/ROADMAP.md)
 - [Padrões de engenharia](docs/development/ENGINEERING_STANDARDS.md)
@@ -32,4 +33,4 @@ Abra `/design-system` na web. Para abrir a mesma prévia no Expo, rode `pnpm dev
 `apps/web` usa Next.js e Tailwind. `apps/mobile` usa Expo Router e React Native. As duas plataformas consomem a mesma biblioteca de cifras e os mesmos tokens. As portas de dados, os mocks, o domínio e o modelo de sincronização ficam em `packages/`.
 
 ## Pendências para validação
-Licenciamento do catálogo público e offline; fonte litúrgica e região inicial; validade de cache offline; preços, limites, titular e momento de ativação da cobrança; identidade visual detalhada; versões de dependências e hospedagem. Decisões operacionais nestes documentos são propostas, não aprovações do usuário. O backend real entra após a aprovação do protótipo.
+Licenciamento do catálogo público e offline; fonte litúrgica e região inicial; validade de cache offline; preços, limites, titular e momento de ativação da cobrança; identidade visual detalhada; versões de dependências e hospedagem. Decisões operacionais nestes documentos são propostas, não aprovações do usuário.

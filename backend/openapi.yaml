@@ -1,0 +1,173 @@
+openapi: 3.1.0
+info:
+  title: Missa Música API
+  version: 0.1.0
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: getLiveness
+      summary: Verifica se o processo HTTP está respondendo.
+      security: []
+      responses:
+        '200':
+          description: Processo ativo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: ok
+  /me:
+    get:
+      operationId: getCurrentUser
+      summary: Obtém a conta local associada ao token e a cria no primeiro acesso.
+      responses:
+        '200':
+          description: Conta autenticada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /ministries:
+    get:
+      operationId: listMyMinistries
+      summary: Lista os ministérios nos quais a conta tem associação ativa.
+      responses:
+        '200':
+          description: Lista de ministérios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MinistrySummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+    post:
+      operationId: createMinistry
+      summary: Cria o ministério e associa a conta autenticada à Coordenação.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, community]
+              properties:
+                name:
+                  type: string
+                  description: O servidor remove espaços nas pontas antes de validar.
+                  minLength: 1
+                  maxLength: 120
+                community:
+                  type: string
+                  maxLength: 160
+      responses:
+        '201':
+          description: Ministério criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ministry'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: Token ausente, expirado ou inválido
+      headers:
+        WWW-Authenticate:
+          schema:
+            const: Bearer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    IdentityProviderUnavailable:
+      description: Provedor de identidade indisponível para validar o token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    User:
+      type: object
+      required: [id, displayName, email, isModerator]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        email:
+          type: string
+          format: email
+        isModerator:
+          type: boolean
+    Ministry:
+      type: object
+      required: [id, name, community]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        community:
+          type: string
+    MinistrySummary:
+      type: object
+      required: [ministry, roleName, capabilities, memberCount]
+      properties:
+        ministry:
+          $ref: '#/components/schemas/Ministry'
+        roleName:
+          type: string
+        capabilities:
+          type: array
+          items:
+            type: string
+            enum: [manage_members, manage_events, manage_setlists, publish_setlists]
+        memberCount:
+          type: integer
+          minimum: 1
+    Error:
+      type: object
+      required: [statusCode, message]
+      properties:
+        statusCode:
+          type: integer
+        message:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        error:
+          type: string

@@ -1,0 +1,31 @@
+# Backend do Missa Música
+
+API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. O primeiro recorte cobre identidade e ministérios. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/api/v1/health` | Confirma que o processo HTTP está respondendo |
+| GET | `/api/v1/me` | Valida o token e cria a conta local no primeiro acesso |
+| GET | `/api/v1/ministries` | Lista os ministérios com associação ativa da conta |
+| POST | `/api/v1/ministries` | Cria o ministério e concede a Coordenação ao criador |
+
+## Execução local
+
+A partir da raiz, com as dependências instaladas e PostgreSQL em execução:
+
+1. Copie `backend/.env.example` para `backend/.env` e configure a conexão com o PostgreSQL e o provedor de identidade. O exemplo de conexão usa o banco `missa` e um usuário local com permissão para criar as tabelas. Use PostgreSQL 18 para reproduzir o ambiente testado.
+2. Rode `pnpm --filter @missa/backend db:migrate` para aplicar as migrations.
+3. Rode `pnpm --filter @missa/backend dev` e acesse `http://127.0.0.1:3001/api/v1/health`.
+
+Para o processo compilado, use `pnpm --filter @missa/backend build` e `pnpm --filter @missa/backend start`. O endereço de escuta padrão é o loopback. Em um contêiner, configure `HOST=0.0.0.0` quando o serviço precisar receber conexões de fora do contêiner.
+
+As rotas privadas usam `Authorization: Bearer <access_token>`. Configure o emissor, a audiência e o endereço JWKS do provedor. Para Supabase, use uma chave de assinatura assimétrica ES256 ou RS256 e o token de acesso de uma conta com e-mail. A criação de sessão acontece no provedor. Web e mobile ainda usam o adaptador de dados fictícios.
+
+## Testes de integração
+
+Use `TEST_DATABASE_URL` com um banco de teste e um usuário com acesso para criar e remover schemas. A suíte usa um schema descartável e um servidor JWKS local com chaves de teste.
+
+```sh
+TEST_DATABASE_URL='postgresql://missa:missa@127.0.0.1:5432/missa_test' \
+  pnpm --filter @missa/backend test:integration
+```
