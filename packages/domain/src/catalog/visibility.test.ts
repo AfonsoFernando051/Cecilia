@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { canViewSong } from './visibility';
+import type { CatalogSong } from './types';
+
+const base: CatalogSong = {
+  id: 's1',
+  title: 'Exemplo',
+  artist: 'Autor fictício',
+  status: 'published',
+  submittedBy: 'author',
+  tags: { moments: [], seasons: [], celebrations: [] },
+};
+
+describe('canViewSong', () => {
+  it('shows published songs to any authenticated user', () => {
+    expect(canViewSong(base, { userId: 'someone', isModerator: false })).toBe(true);
+  });
+
+  it('shows pending songs only to their author and to moderators', () => {
+    const pending = { ...base, status: 'pending' as const };
+
+    expect(canViewSong(pending, { userId: 'someone', isModerator: false })).toBe(false);
+    expect(canViewSong(pending, { userId: 'author', isModerator: false })).toBe(true);
+    expect(canViewSong(pending, { userId: 'mod', isModerator: true })).toBe(true);
+  });
+
+  it('hides removed songs from everyone except moderators', () => {
+    const removed = { ...base, status: 'removed' as const };
+
+    expect(canViewSong(removed, { userId: 'author', isModerator: false })).toBe(false);
+    expect(canViewSong(removed, { userId: 'mod', isModerator: true })).toBe(true);
+  });
+});

@@ -1,0 +1,55 @@
+import type { Result } from '@missa/domain';
+
+export interface ManifestItem {
+  readonly itemKey: string;
+  readonly songVersionId: string;
+  readonly hash: string;
+}
+
+/** Manifesto de uma revisão publicada para uso offline (ADR-004). */
+export interface OfflineManifest {
+  readonly eventId: string;
+  readonly revision: number;
+  readonly items: readonly ManifestItem[];
+}
+
+/** Conteúdo ChordPro por `songVersionId`. */
+export type Payloads = Readonly<Record<string, string>>;
+
+export interface ManifestProblem {
+  readonly songVersionId: string;
+  readonly problem: 'missing' | 'hash-mismatch';
+}
+
+/** Função de hash injetada; a implementação criptográfica fica no adaptador da plataforma. */
+export type HashFunction = (content: string) => string;
+
+type ValidationResult =
+  | { readonly ok: true; readonly value: Payloads }
+  | { readonly ok: false; readonly error: readonly ManifestProblem[] };
+
+function problemFor(
+  item: ManifestItem,
+  payloads: Payloads,
+  hash: HashFunction,
+): ManifestProblem | null {
+  const content = payloads[item.songVersionId];
+  if (content === undefined) return { songVersionId: item.songVersionId, problem: 'missing' };
+  if (hash(content) !== item.hash) {
+    return { songVersionId: item.songVersionId, problem: 'hash-mismatch' };
+  }
+  return null;
+}
+
+export function validateManifest(
+  manifest: OfflineManifest,
+  payloads: Payloads,
+  hash: HashFunction,
+): ValidationResult {
+  const problems = manifest.items
+    .map((item) => problemFor(item, payloads, hash))
+    .filter((problem): problem is ManifestProblem => problem !== null);
+  return problems.length === 0 ? { ok: true, value: payloads } : { ok: false, error: problems };
+}
+
+export type { Result };

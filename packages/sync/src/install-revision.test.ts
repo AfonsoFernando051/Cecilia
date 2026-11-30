@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { installRevision } from './install-revision';
+import type { OfflineManifest } from './manifest';
+import { createInMemoryOfflineStore } from './memory-store';
+
+const hash = (content: string) => `h:${content}`;
+
+const manifestFor = (revision: number, content: string): OfflineManifest => ({
+  eventId: 'e1',
+  revision,
+  items: [{ itemKey: 'a', songVersionId: 'v1', hash: hash(content) }],
+});
+
+describe('installRevision', () => {
+  it('stages, validates and then switches the current revision', async () => {
+    const store = createInMemoryOfflineStore();
+
+    const result = await installRevision({
+      store,
+      manifest: manifestFor(1, 'x'),
+      payloads: { v1: 'x' },
+      hash,
+    });
+
+    expect(result).toEqual({ ok: true, value: 1 });
+    expect(await store.read('e1')).toEqual({ revision: 1, payloads: { v1: 'x' } });
+  });
+
+  it('keeps the previous revision when the new payload is corrupted', async () => {
+    const store = createInMemoryOfflineStore();
+    await installRevision({ store, manifest: manifestFor(1, 'x'), payloads: { v1: 'x' }, hash });
+
+    const result = await installRevision({
+      store,
+      manifest: manifestFor(2, 'y'),
+      payloads: { v1: 'corrompido' },
+      hash,
+    });
+
+    expect(result).toEqual({ ok: false, error: 'integrity' });
+    expect(await store.read('e1')).toEqual({ revision: 1, payloads: { v1: 'x' } });
+  });
+
+  it('keeps the previous revision and discards staging when storage fails', async () => {
+    const store = createInMemoryOfflineStore({ failOnStage: true });
+
+    const result = await installRevision({
+      store,
+      manifest: manifestFor(1, 'x'),
+      payloads: { v1: 'x' },
+      hash,
+    });
+
+    expect(result).toEqual({ ok: false, error: 'storage' });
+    expect(await store.read('e1')).toBeNull();
+    expect(store.stagedCount()).toBe(0);
+  });
+});
+
+describe('createInMemoryOfflineStore', () => {
+  it('removes an event and everything of an account on clear', async () => {
+    const store = createInMemoryOfflineStore();
+    await installRevision({ store, manifest: manifestFor(1, 'x'), payloads: { v1: 'x' }, hash });
+
+    await store.remove('e1');
+    expect(await store.read('e1')).toBeNull();
+
+    await installRevision({ store, manifest: manifestFor(1, 'x'), payloads: { v1: 'x' }, hash });
+    await store.clear();
+    expect(await store.read('e1')).toBeNull();
+  });
+
+  it('ignores commits without staged content', async () => {
+    const store = createInMemoryOfflineStore();
+    await store.commit('e1', 9);
+    expect(await store.read('e1')).toBeNull();
+  });
+});

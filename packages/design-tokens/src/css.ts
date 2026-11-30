@@ -1,0 +1,24 @@
+import { themes, type Palette } from './themes';
+
+const toKebabCase = (token: string) =>
+  token.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+/** Converte uma paleta em custom properties `--color-*`. */
+export function cssVariables(palette: Palette): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(palette).map(([token, value]) => [`--color-${toKebabCase(token)}`, value]),
+  );
+}
+
+const declarations = (palette: Palette) =>
+  Object.entries(cssVariables(palette))
+    .map(([name, value]) => `${name}:${value};`)
+    .join('');
+
+/** Folha de estilo com o tema claro em `:root` e o escuro em `.dark`. */
+export function themeStylesheet(): string {
+  return [
+    `:root{${declarations(themes.light)}color-scheme:light;}`,
+    `.dark{${declarations(themes.dark)}color-scheme:dark;}`,
+  ].join('\n');
+}

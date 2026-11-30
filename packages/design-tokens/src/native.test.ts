@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+import { nativeTheme } from './native';
+import { radius, spacing } from './scales';
+import { themes } from './themes';
+
+describe('nativeTheme', () => {
+  it('combines the colors of the requested theme with the shared scales', () => {
+    const theme = nativeTheme('dark');
+
+    expect(theme.name).toBe('dark');
+    expect(theme.colors).toEqual(themes.dark);
+    expect(theme.spacing).toBe(spacing);
+    expect(theme.radius).toBe(radius);
+  });
+
+  it('exposes a minimum touch target of 44 points', () => {
+    expect(nativeTheme('light').touchTarget).toBe(44);
+  });
+});

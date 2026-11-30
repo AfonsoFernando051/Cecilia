@@ -1,0 +1,24 @@
+import type { LiturgicalMoment } from '../liturgy/types';
+
+export interface SetlistItem {
+  /** Identidade estável do item entre revisões; preferências pessoais usam esta chave. */
+  readonly itemKey: string;
+  readonly songId: string;
+  readonly songVersionId: string;
+  readonly moment: LiturgicalMoment | null;
+  /** Tom do evento para este item (nome da tonalidade, ex.: "G", "F#m"). */
+  readonly eventKey: string;
+}
+
+export interface SetlistDraft {
+  readonly items: readonly SetlistItem[];
+}
+
+/** Revisão publicada e imutável (BR10). */
+export interface SetlistRevision {
+  readonly id: string;
+  readonly number: number;
+  readonly items: readonly SetlistItem[];
+  readonly publishedAt: string;
+  readonly publishedBy: string;
+}
