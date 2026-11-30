@@ -17,7 +17,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm deps:check
-      - run: pnpm turbo run lint typecheck test:coverage build
+      - run: pnpm turbo run lint typecheck test test:coverage build
       - name: Playwright
         run: |
           pnpm --filter @missa/web exec playwright install --with-deps chromium

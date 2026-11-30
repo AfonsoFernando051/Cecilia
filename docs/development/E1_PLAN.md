@@ -1,6 +1,6 @@
 # Plano da etapa E1: fundação e protótipo
 
-Status: **proposta aguardando aprovação**. Nada foi implementado. Versões consultadas no registro npm em 30/11/2026.
+Status: **E1 em andamento**. Fases 0 a 5 disponíveis no repositório. O primeiro recorte da fase 6 está implementado em Next.js e Expo Router. As versões da tabela registram o planejamento de 30/11/2026. Os manifestos e o lockfile registram as versões instaladas.
 
 ## 1. Estrutura do monorepo
 

@@ -1,0 +1,34 @@
+{
+  "name": "@missa/mobile",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "expo start",
+    "build": "expo export --platform all",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@missa/chords": "workspace:*",
+    "@missa/design-tokens": "workspace:*",
+    "react": "catalog:",
+    "expo": "58.1.0",
+    "expo-router": "~58.0.33",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1",
+    "expo-constants": "~58.0.16",
+    "expo-linking": "~58.0.17",
+    "expo-font": "~58.0.12",
+    "@expo-google-fonts/inter": "0.4.2",
+    "@expo-google-fonts/source-serif-4": "0.4.2"
+  },
+  "devDependencies": {
+    "@missa/eslint-config": "workspace:*",
+    "@missa/tsconfig": "workspace:*",
+    "@types/react": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:"
+  },
+  "main": "expo-router/entry"
+}

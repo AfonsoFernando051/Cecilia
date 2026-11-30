@@ -1,5 +1,5 @@
 # Missa Música
-Documentação inicial v1.0 — nenhum código de aplicação implementado.
+Fundação do monorepo e prévia do design system da etapa E1. Os aplicativos usam dados fictícios nesta etapa.
 
 ## Comece aqui
 - [PRD](docs/product/PRD.md)
@@ -14,8 +14,22 @@ Documentação inicial v1.0 — nenhum código de aplicação implementado.
 - [Instruções Claude Code](CLAUDE.md)
 - [Prompt inicial](docs/development/CLAUDE_KICKOFF.md)
 
-## Estrutura futura
-apps/web, apps/mobile, packages/domain, packages/chords, packages/api-client, packages/design-tokens, packages/sync, backend, infrastructure, docs.
+## Executar a prévia
+
+Com Node 22 e Corepack habilitado:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev:web
+```
+
+Abra `/design-system` na web. Para abrir a mesma prévia no Expo, rode `pnpm dev:mobile`.
+
+`pnpm verify` verifica a formatação, os limites entre pacotes, lint, tipos, testes e builds. Após o build web, instale o Chromium com `pnpm --filter @missa/web exec playwright install chromium` e rode `pnpm test:e2e` para testar a prévia no navegador.
+
+## Estrutura
+
+`apps/web` usa Next.js e Tailwind. `apps/mobile` usa Expo Router e React Native. As duas plataformas consomem a mesma biblioteca de cifras e os mesmos tokens. As portas de dados, os mocks, o domínio e o modelo de sincronização ficam em `packages/`.
 
 ## Pendências para validação
-Licenciamento do catálogo público e offline; fonte litúrgica e região inicial; validade de cache offline; preços, limites, titular e momento de ativação da cobrança; identidade visual detalhada; versões de dependências e hospedagem. Decisões operacionais nestes documentos são propostas, não aprovações do usuário. Não existe integração real, build ou teste de aplicativo nesta entrega.
+Licenciamento do catálogo público e offline; fonte litúrgica e região inicial; validade de cache offline; preços, limites, titular e momento de ativação da cobrança; identidade visual detalhada; versões de dependências e hospedagem. Decisões operacionais nestes documentos são propostas, não aprovações do usuário. O backend real entra após a aprovação do protótipo.

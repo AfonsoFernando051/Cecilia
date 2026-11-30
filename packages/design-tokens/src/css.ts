@@ -3,10 +3,10 @@ import { themes, type Palette } from './themes';
 const toKebabCase = (token: string) =>
   token.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-/** Converte uma paleta em custom properties `--color-*`. */
+/** Converte uma paleta em custom properties `--mm-*` (prefixo evita colisão com Tailwind e shadcn). */
 export function cssVariables(palette: Palette): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(palette).map(([token, value]) => [`--color-${toKebabCase(token)}`, value]),
+    Object.entries(palette).map(([token, value]) => [`--mm-${toKebabCase(token)}`, value]),
   );
 }
 

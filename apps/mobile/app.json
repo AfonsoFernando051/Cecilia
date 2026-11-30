@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "Missa Música",
+    "slug": "missa-musica",
+    "scheme": "missa-musica",
+    "platforms": ["ios", "android"],
+    "plugins": ["expo-router"]
+  }
+}

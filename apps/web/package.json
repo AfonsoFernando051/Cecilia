@@ -1,0 +1,42 @@
+{
+  "name": "@missa/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@missa/chords": "workspace:*",
+    "@missa/design-tokens": "workspace:*",
+    "react": "catalog:",
+    "next": "16.4.6",
+    "react-dom": "catalog:",
+    "next-themes": "0.4.6",
+    "@radix-ui/react-dialog": "1.1.15",
+    "@fontsource-variable/inter": "5.2.8",
+    "@fontsource-variable/source-serif-4": "5.3.1"
+  },
+  "devDependencies": {
+    "@missa/eslint-config": "workspace:*",
+    "@missa/tsconfig": "workspace:*",
+    "@types/react": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "jsdom": "catalog:",
+    "vitest": "catalog:",
+    "@playwright/test": "1.65.1",
+    "@axe-core/playwright": "4.14.1"
+  }
+}
