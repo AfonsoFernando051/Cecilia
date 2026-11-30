@@ -1,0 +1,81 @@
+# Backlog — Missa Música
+
+Atualizado em 30/11/2026. Use este arquivo para acompanhar as demandas. O [roadmap](development/ROADMAP.md) define as etapas e os [requisitos](product/REQUIREMENTS.md) definem o comportamento esperado.
+
+## Como manter
+
+- Use um ID global `DEM-n` por demanda. Escolha uma área responsável entre Produto, Web, Mobile, Backend e Transversal.
+- Priorize por **P0** para fundação e bloqueios de lançamento, **P1** para jornadas do MVP, **P2** para qualidade e **P3** para expansão.
+- Mova cada demanda entre **Aberta**, **Em andamento**, **Bloqueada** e **Feita**. Ao fechar, registre a evidência e a validação na tabela de feitas. Para bugs, inclua ambiente, passos, resultado observado e esperado. Classifique a severidade de S0, perda de dados ou acesso indevido, a S3, impacto visual ou secundário.
+- Registre o alcance da evidência. Uma regra de domínio, um mock, uma API persistente e uma jornada validada em aparelho são entregas diferentes.
+
+## O que existe hoje
+
+| Área | Entregue | Alcance atual |
+|---|---|---|
+| Engenharia | pnpm, Turborepo, lint, tipos, testes, CI e regras de import | [Workspace](../pnpm-workspace.yaml) e [CI](../.github/workflows/ci.yml) |
+| Web e mobile | Prévia do design system com temas, componentes iniciais e cifra fictícia transponível | [Checkpoint E1](development/E1_CHECKPOINT.md). Web validada em Chromium. Mobile exportado para Android e iOS. |
+| Domínio | Parser ChordPro, transposição, capacidades, convites, estrutura litúrgica, rascunho, revisão, sugestões e máquina de download | [Pacotes compartilhados](../packages). Regras testadas e cliente com adaptador em memória. |
+| API e banco | Liveness, identificação por JWT, conta local, criação e listagem de ministérios | [Backend](../backend/README.md) com PostgreSQL e teste HTTP. Aplicativos ainda usam o mock. |
+
+## Demandas em aberto
+
+### Produto e lançamento
+
+| ID | Prioridade | Status | Demanda e critério de aceite | Referência |
+|---|---|---|---|---|
+| DEM-004 | P0 | Aberta | Definir licenças do catálogo. Documentar evidência, escopo de exibição, distribuição, território, expiração e permissão de cópia offline. | E0 · RF08–09 · BR05, BR12 |
+| DEM-005 | P0 | Aberta | Escolher fonte litúrgica autorizada e região inicial. Documentar versão da fonte, revisão editorial e tratamento de transferências e solenidades locais. | E0 · RF12 · BR15 |
+| DEM-006 | P0 | Aberta | Aprovar política de validade offline, revogação, retenção e exclusão de conta. Demonstrar o impacto em cache e dados privados. | E0/E7 · RF23, RF26 · BR12 |
+| DEM-007 | P2 | Aberta | Definir o piloto e os critérios de lançamento. Selecionar ministérios e medir tempo de preparo e abertura offline no fluxo completo. | E0/E8 · [PRD](product/PRD.md) |
+
+### Web e mobile
+
+| ID | Área | Prioridade | Status | Demanda e critério de aceite | Referência |
+|---|---|---|---|---|---|
+| DEM-008 | Web | P1 | Aberta | Ligar o protótipo web. Navegar do login fictício à criação do evento, edição e publicação simulada do repertório e modo músico. Cobrir estados de erro, permissão e lista vazia. | E1 · US01–05 · [Checkpoint](development/E1_CHECKPOINT.md) |
+| DEM-009 | Mobile | P1 | Aberta | Ligar a mesma jornada no Expo e executar em Android e iOS. Conferir navegação, áreas seguras, leitores de tela e estados do protótipo. | E1 · US01–05 · RNF05–06 |
+| DEM-010 | Transversal | P1 | Aberta | Integrar sessão e ministérios à API. Entrar, renovar a sessão, sair, criar e alternar ministérios nos dois apps. Verificar isolamento entre contas. Depende de DEM-008, DEM-009 e DEM-011. | E2 · RF01–02 · [OpenAPI](../backend/openapi.yaml) |
+| DEM-021 | Transversal | P1 | Aberta | Entregar downloads reais e modo músico offline. Baixar revisão, fechar o app, ativar modo avião, reabrir, navegar e transpor. Na reconexão, falha de atualização preserva a última revisão válida. Depende de DEM-006, DEM-016 e DEM-019. | E6 · RF17–23 · ADR-004 |
+| DEM-025 | Transversal | P1 | Aberta | Entregar biblioteca e editor ChordPro acessíveis em web e mobile. Buscar, filtrar, conferir a prévia e submeter uma nova versão para revisão. Depende de DEM-014 e DEM-015 para dados reais. | E1/E3 · RF05–09 |
+| DEM-026 | Transversal | P1 | Aberta | Completar telas de gestão de ministério e eventos. Convidar músico, alterar papel, editar ou cancelar evento e conferir a ação em outra conta. Depende de DEM-013 e DEM-016 para dados reais. | E1/E2/E4 · RF02–04, RF10 |
+| DEM-024 | Transversal | P2 | Aberta | Validar a jornada em aparelhos Android e iOS e navegadores de referência. Conferir acessibilidade, orientação, desempenho, offline e erros antes do piloto. Depende de DEM-021. | E8 · RNF03, RNF05–06, RNF11 |
+| DEM-027 | Transversal | P2 | Aberta | Integrar perfil e planos. Consultar plano ativo, encerrar sessão e iniciar solicitação de exclusão. Depende de DEM-010, DEM-020 e DEM-022. | E7 · RF01, RF24, RF26 |
+
+### Backend e dados
+
+| ID | Prioridade | Status | Demanda e critério de aceite | Referência |
+|---|---|---|---|---|
+| DEM-011 | P0 | Aberta | Configurar o provedor de identidade do ambiente de integração. Validar login, renovação, expiração e rejeição de tokens de outro emissor ou audiência. | E2 · RF01 · [Backend](../backend/README.md) |
+| DEM-012 | P0 | Aberta | Preparar ambiente de homologação. Automatizar deploy e migrations, separar liveness de readiness e testar restauração de backup. | E2/E7 · RNF04, RNF08–09 |
+| DEM-013 | P1 | Aberta | Consultar detalhes do ministério e gerir membros, papéis e convites. Verificar convite de uso único, expiração, revogação, acesso cruzado e preservação do último administrador. | E2 · RF03–04 · BR02–03, BR13 |
+| DEM-014 | P1 | Aberta | Persistir catálogo e versões da cifra. Pesquisar por título, artista e momento, validar ChordPro e preservar versões referenciadas. | E3 · RF05–07 · BR06 |
+| DEM-015 | P1 | Aberta | Moderar publicações e denúncias. Registrar evidência de autorização e impedir novos downloads de conteúdo retirado. Publicação de conteúdo real depende de DEM-004. | E3 · RF08–09, RF25 |
+| DEM-016 | P1 | Aberta | Persistir eventos e repertórios. Testar ordem, repetição, tonalidade por item, disputa entre edições e publicação idempotente de revisão imutável. | E4 · RF10–11, RF14–16 |
+| DEM-017 | P1 | Bloqueada | Importar calendário litúrgico com data local, região e versão da fonte. Testar celebrações e transferências conforme dados aprovados. Depende de DEM-005. | E5 · RF12 · BR08, BR15 |
+| DEM-018 | P1 | Aberta | Servir sugestões por momento e contexto. Retornar opções publicadas com motivo e preservar busca manual quando não houver sugestões. Dados reais dependem de DEM-017. | E5 · RF13 · BR09 |
+| DEM-019 | P1 | Aberta | Entregar manifesto e payloads offline por revisão publicada. Testar integridade, autorização de acesso e indisponibilidade de conteúdo retirado. Depende de DEM-015 e DEM-016. | E6 · RF20–23 · ADR-004 |
+| DEM-020 | P1 | Aberta | Implementar solicitação de exclusão, privacidade e limpeza de dados locais no logout. Validar política e retenção definidas em DEM-006. | E7 · RF23, RF26 · RNF02 |
+| DEM-022 | P2 | Aberta | Modelar direitos free e premium na API. Validar acesso por plano, preservando funcionalidades essenciais no gratuito. Preços, limites e cobrança dependem de decisão comercial. | E7 · RF24 · BR14 |
+| DEM-023 | P2 | Aberta | Instrumentar métricas, logs com ID de requisição e alertas. Testar ausência de tokens e conteúdo musical nos logs. | E7 · RNF08 |
+
+## Demandas feitas
+
+| ID | Área | Prioridade | Status | Entrega e evidência |
+|---|---|---|---|---|
+| DEM-001 | Transversal | P0 | Feita | Estrutura do monorepo, testes dos pacotes de domínio, cifras, cliente mock e sincronização. Evidência no [plano E1](development/E1_PLAN.md) e nos [pacotes](../packages). |
+| DEM-002 | Transversal | P1 | Feita | Primeiro recorte do design system em Next.js e Expo. O [checkpoint E1](development/E1_CHECKPOINT.md) registra os testes, builds e limites. |
+| DEM-003 | Backend | P0 | Feita | Bootstrap NestJS, migration, identificação e criação/listagem de ministérios no commit `5e90670`. Os oito testes HTTP passaram em PostgreSQL. [Contrato](../backend/openapi.yaml), [migration](../backend/migrations/1796083200000_identity-and-ministries.sql) e [testes HTTP](../backend/test/api.integration.test.ts). |
+
+## Modelo de demanda
+
+```markdown
+### DEM-<próximo número> — <título acionável>
+
+**Área** … · **Tipo** … · **Prioridade** P… · **Status** …
+
+- Origem e referência ao requisito ou à etapa
+- Evidência com link e indicação de validação em código, teste ou ambiente
+- Critério de aceite verificável
+- Dependências e decisões pendentes
+```

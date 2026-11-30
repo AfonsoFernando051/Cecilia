@@ -1,4 +1,7 @@
-# Roadmap e backlog inicial
+# Roadmap
+
+Use o [backlog de demandas](../BACKLOG.md) para acompanhar o estado das entregas e seus critérios de aceite.
+
 | Épico | Entrega | Dependência |
 |---|---|---|
 | E0 | Validar licenças, fonte litúrgica, piloto e regras offline | Nenhuma; bloqueia lançamento público |
