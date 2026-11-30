@@ -1,0 +1,92 @@
+import type {
+  Invitation,
+  LiturgicalDay,
+  Member,
+  Ministry,
+  MinistryEvent,
+  Plan,
+  Role,
+  SetlistItem,
+  SetlistRevision,
+  User,
+} from '@missa/domain';
+import { eventFixtures, setlistFixtures } from './fixtures/events';
+import { liturgyFixtures } from './fixtures/liturgy';
+import { membershipFixtures, ministryFixtures, userFixtures } from './fixtures/people';
+import { planFixtures } from './fixtures/plans';
+import { songFixtures, type SongFixture } from './fixtures/songs';
+
+export interface StoredMembership {
+  roles: Role[];
+  members: Member[];
+  invitations: Invitation[];
+}
+
+export interface StoredSetlist {
+  draft: SetlistItem[];
+  draftVersion: number;
+  revisions: SetlistRevision[];
+  /** Chave de idempotência → número da revisão publicada. */
+  publications: Map<string, number>;
+}
+
+/** Estado do "servidor" simulado. Mutável apenas dentro do mock. */
+export interface MockDatabase {
+  currentUserId: string | null;
+  users: User[];
+  ministries: Ministry[];
+  memberships: Map<string, StoredMembership>;
+  events: MinistryEvent[];
+  songs: SongFixture[];
+  liturgy: readonly LiturgicalDay[];
+  setlists: Map<string, StoredSetlist>;
+  plans: readonly Plan[];
+}
+
+/** Cópia profunda de dados JSON, para nunca expor o estado interno. */
+export const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+const PUBLISHED_AT = '2026-11-28T15:00:00.000Z';
+
+export function createDatabase(): MockDatabase {
+  return {
+    currentUserId: null,
+    users: copy([...userFixtures]),
+    ministries: copy([...ministryFixtures]),
+    memberships: new Map(
+      membershipFixtures.map((m) => [
+        m.ministryId,
+        {
+          roles: copy([...m.roles]),
+          members: copy([...m.members]),
+          invitations: copy([...m.invitations]),
+        },
+      ]),
+    ),
+    events: copy([...eventFixtures]),
+    songs: copy([...songFixtures]),
+    liturgy: liturgyFixtures,
+    setlists: new Map(
+      setlistFixtures.map((s) => [
+        s.eventId,
+        {
+          draft: copy([...s.draft]),
+          draftVersion: 1,
+          revisions: s.published
+            ? [
+                {
+                  id: `${s.eventId}-rev-1`,
+                  number: 1,
+                  items: copy([...s.published]),
+                  publishedAt: PUBLISHED_AT,
+                  publishedBy: 'user-ana',
+                },
+              ]
+            : [],
+          publications: new Map(),
+        },
+      ]),
+    ),
+    plans: planFixtures,
+  };
+}

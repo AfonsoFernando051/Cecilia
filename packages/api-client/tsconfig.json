@@ -1,4 +1,8 @@
 {
   "extends": "@missa/tsconfig/library.json",
+  "compilerOptions": {
+    // Fronteira de rede: usa timers e, em E2, fetch. Os pacotes puros não incluem DOM.
+    "lib": ["ES2023", "DOM"]
+  },
   "include": ["src", "*.config.ts"]
 }

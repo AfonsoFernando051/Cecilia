@@ -1,0 +1,52 @@
+import type { User } from '@missa/domain';
+import { ApiError } from '../../errors';
+import type { SessionApi } from '../../ports';
+import type { MockContext } from '../context';
+import { copy } from '../database';
+
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+/** Autenticação simulada: qualquer senha não vazia é aceita para contas de demonstração. */
+export function createSessionApi(ctx: MockContext): SessionApi {
+  return {
+    async signIn({ email, password }) {
+      await ctx.simulate();
+      const db = ctx.db();
+      const user = db.users.find((u) => u.email === normalizeEmail(email));
+      if (!user || password.length === 0) throw new ApiError('unauthorized');
+      db.currentUserId = user.id;
+      return copy(user);
+    },
+    async signUp({ displayName, email, password }) {
+      await ctx.simulate();
+      const db = ctx.db();
+      const normalized = normalizeEmail(email);
+      if (!displayName.trim() || !normalized.includes('@') || password.length < 8) {
+        throw new ApiError('validation');
+      }
+      if (db.users.some((u) => u.email === normalized)) throw new ApiError('conflict');
+      const user: User = {
+        id: ctx.createId('user'),
+        displayName: displayName.trim(),
+        email: normalized,
+        isModerator: false,
+      };
+      db.users.push(user);
+      db.currentUserId = user.id;
+      return copy(user);
+    },
+    async requestPasswordReset(email) {
+      await ctx.simulate();
+      if (!normalizeEmail(email).includes('@')) throw new ApiError('validation');
+    },
+    async signOut() {
+      ctx.db().currentUserId = null;
+    },
+    async me() {
+      await ctx.simulate();
+      const db = ctx.db();
+      const user = db.users.find((u) => u.id === db.currentUserId);
+      return user ? copy(user) : null;
+    },
+  };
+}

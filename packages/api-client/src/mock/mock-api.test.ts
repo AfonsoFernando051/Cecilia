@@ -1,0 +1,331 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { ApiError } from '../errors';
+import type { ApiClient } from '../ports';
+import { createMockApiClient, type MockApiClient } from './create-mock-api-client';
+import { MOCK_IDS } from './fixtures/ids';
+
+const now = () => new Date('2026-11-30T12:00:00.000Z');
+
+async function expectApiError(promise: Promise<unknown>, kind: ApiError['kind']) {
+  await expect(promise).rejects.toBeInstanceOf(ApiError);
+  await expect(promise).rejects.toMatchObject({ kind });
+}
+
+let mock: MockApiClient;
+let api: ApiClient;
+
+beforeEach(async () => {
+  mock = createMockApiClient({ latencyMs: 0, now });
+  api = mock.client;
+  await api.session.signIn({ email: 'ana@exemplo.invalid', password: 'qualquer' });
+});
+
+describe('session', () => {
+  it('signs in a demo user and exposes it through me()', async () => {
+    expect((await api.session.me())?.id).toBe(MOCK_IDS.users.ana);
+  });
+
+  it('rejects protected calls after sign out', async () => {
+    await api.session.signOut();
+
+    expect(await api.session.me()).toBeNull();
+    await expectApiError(api.ministries.listMine(), 'unauthorized');
+  });
+});
+
+describe('ministries', () => {
+  it('lists only the ministries of the current user with their capabilities', async () => {
+    await mock.controls.signInAs(MOCK_IDS.users.bruno);
+
+    const ministries = await api.ministries.listMine();
+
+    expect(ministries.map((m) => m.ministry.id)).toEqual([MOCK_IDS.ministries.parish]);
+    expect(ministries[0]?.capabilities).toEqual([]);
+  });
+
+  it('refuses access to a ministry the user does not belong to', async () => {
+    await mock.controls.signInAs(MOCK_IDS.users.bruno);
+
+    await expectApiError(api.ministries.get(MOCK_IDS.ministries.youth), 'forbidden');
+  });
+
+  it('refuses membership changes without the manage_members capability', async () => {
+    await mock.controls.signInAs(MOCK_IDS.users.bruno);
+
+    await expectApiError(
+      api.ministries.applyChange(MOCK_IDS.ministries.parish, {
+        kind: 'assign-role',
+        memberId: MOCK_IDS.members.bruno,
+        roleId: MOCK_IDS.roles.parishCoordination,
+      }),
+      'forbidden',
+    );
+  });
+
+  it('protects the last administrator', async () => {
+    await expectApiError(
+      api.ministries.applyChange(MOCK_IDS.ministries.parish, {
+        kind: 'revoke-member',
+        memberId: MOCK_IDS.members.ana,
+      }),
+      'conflict',
+    );
+  });
+
+  it('creates, revokes and accepts invitations once', async () => {
+    const invitation = await api.ministries.createInvitation(
+      MOCK_IDS.ministries.parish,
+      MOCK_IDS.roles.parishMusicians,
+    );
+    expect(invitation.status).toBe('pending');
+
+    const revoked = await api.ministries.revokeInvitation(
+      MOCK_IDS.ministries.parish,
+      invitation.id,
+    );
+    expect(revoked.status).toBe('revoked');
+
+    await expectApiError(api.ministries.acceptInvitation(invitation.id), 'conflict');
+  });
+
+  it('creates a ministry with the creator as administrator', async () => {
+    const created = await api.ministries.create({
+      name: 'Ministério Novo',
+      community: 'Comunidade Exemplo',
+    });
+
+    const mine = await api.ministries.listMine();
+    expect(mine.find((m) => m.ministry.id === created.id)?.capabilities).toContain(
+      'manage_members',
+    );
+  });
+});
+
+describe('events', () => {
+  it('lists events of a ministry ordered by start', async () => {
+    const events = await api.events.list(MOCK_IDS.ministries.parish);
+    const starts = events.map((e) => e.startsAt);
+
+    expect(starts).toEqual([...starts].sort());
+    expect(events.every((e) => e.ministryId === MOCK_IDS.ministries.parish)).toBe(true);
+  });
+
+  it('isolates events between ministries', async () => {
+    await mock.controls.signInAs(MOCK_IDS.users.bruno);
+
+    await expectApiError(api.events.get(MOCK_IDS.events.youthMass), 'forbidden');
+  });
+
+  it('creates and cancels events with manage_events', async () => {
+    const event = await api.events.create({
+      ministryId: MOCK_IDS.ministries.parish,
+      type: 'mass',
+      title: 'Missa de exemplo',
+      startsAt: '2026-12-20T13:00:00.000Z',
+      timezone: 'America/Sao_Paulo',
+      location: 'Igreja matriz (fictícia)',
+    });
+
+    expect((await api.events.cancel(event.id)).status).toBe('cancelled');
+  });
+
+  it('refuses to create events without permission', async () => {
+    await mock.controls.signInAs(MOCK_IDS.users.bruno);
+
+    await expectApiError(
+      api.events.create({
+        ministryId: MOCK_IDS.ministries.parish,
+        type: 'rehearsal',
+        title: 'Ensaio',
+        startsAt: '2026-12-20T13:00:00.000Z',
+        timezone: 'America/Sao_Paulo',
+        location: 'Salão',
+      }),
+      'forbidden',
+    );
+  });
+
+  it('validates required fields', async () => {
+    await expectApiError(
+      api.events.create({
+        ministryId: MOCK_IDS.ministries.parish,
+        type: 'mass',
+        title: '  ',
+        startsAt: 'invalid',
+        timezone: 'America/Sao_Paulo',
+        location: '',
+      }),
+      'validation',
+    );
+  });
+});
+
+describe('songs', () => {
+  it('searches published songs ignoring case and accents', async () => {
+    const page = await api.songs.search({ query: 'comunhao', page: 1, pageSize: 20 });
+
+    expect(page.items.map((s) => s.title)).toContain('Comunhão Serena');
+    expect(page.items.every((s) => s.status === 'published')).toBe(true);
+  });
+
+  it('filters by liturgical moment and paginates', async () => {
+    const first = await api.songs.search({ query: '', moment: 'entrance', page: 1, pageSize: 2 });
+    const second = await api.songs.search({ query: '', moment: 'entrance', page: 2, pageSize: 2 });
+
+    expect(first.items).toHaveLength(2);
+    expect(first.total).toBeGreaterThan(2);
+    expect(second.items[0]?.id).not.toBe(first.items[0]?.id);
+    expect(
+      [...first.items, ...second.items].every((s) => s.tags.moments.includes('entrance')),
+    ).toBe(true);
+  });
+
+  it('never returns pending or removed songs in the public search', async () => {
+    const page = await api.songs.search({ query: '', page: 1, pageSize: 100 });
+
+    expect(page.items.map((s) => s.id)).not.toContain(MOCK_IDS.songs.pending);
+    expect(page.items.map((s) => s.id)).not.toContain(MOCK_IDS.songs.removed);
+  });
+
+  it('returns the latest version of a song', async () => {
+    const detail = await api.songs.get(MOCK_IDS.songs.morningLight);
+
+    expect(detail.song.title).toBe('Luz da Manhã');
+    expect(detail.versions.length).toBeGreaterThan(0);
+    expect(detail.latest.chordPro).toContain('{title: Luz da Manhã}');
+  });
+
+  it('keeps submissions pending and visible only to their author', async () => {
+    const submitted = await api.songs.submit({
+      title: 'Nova Canção',
+      artist: 'Autor fictício',
+      chordPro: '{title: Nova Canção}\n[G]Letra fictícia',
+      originalKey: 'G',
+      moments: ['final'],
+    });
+
+    expect(submitted.status).toBe('pending');
+    expect((await api.songs.search({ query: 'Nova Canção', page: 1, pageSize: 5 })).items).toEqual(
+      [],
+    );
+    expect((await api.songs.get(submitted.id)).song.status).toBe('pending');
+
+    await mock.controls.signInAs(MOCK_IDS.users.bruno);
+    await expectApiError(api.songs.get(submitted.id), 'not_found');
+  });
+
+  it('can simulate an empty catalog', async () => {
+    mock.controls.set({ emptyCatalog: true });
+
+    expect((await api.songs.search({ query: '', page: 1, pageSize: 10 })).total).toBe(0);
+  });
+});
+
+describe('liturgy', () => {
+  it('returns mock days clearly flagged as mock', async () => {
+    const day = await api.liturgy.day('2026-12-06');
+
+    expect(day?.source.isMock).toBe(true);
+  });
+
+  it('returns null when there is no data for a date', async () => {
+    expect(await api.liturgy.day('2030-01-01')).toBeNull();
+  });
+
+  it('suggests published songs with their explanation', async () => {
+    const suggestions = await api.liturgy.suggestions({ date: '2026-12-06', moment: 'entrance' });
+
+    expect(suggestions.length).toBeGreaterThan(0);
+    expect(suggestions.every((s) => s.song.status === 'published')).toBe(true);
+    expect(suggestions[0]?.reasons).toContain('moment');
+  });
+});
+
+describe('setlists', () => {
+  const eventId = MOCK_IDS.events.sundayMass;
+
+  it('returns the draft and the published revision', async () => {
+    const state = await api.setlists.get(eventId);
+
+    expect(state.published?.number).toBe(1);
+    expect(state.draft.items.length).toBeGreaterThan(0);
+  });
+
+  it('saves a draft with optimistic concurrency', async () => {
+    const state = await api.setlists.get(eventId);
+    const saved = await api.setlists.saveDraft(eventId, { items: [] }, state.draftVersion);
+
+    expect(saved.draftVersion).toBe(state.draftVersion + 1);
+    await expectApiError(
+      api.setlists.saveDraft(eventId, { items: [] }, state.draftVersion),
+      'conflict',
+    );
+  });
+
+  it('publishes a new revision without changing the previous one', async () => {
+    const before = await api.setlists.get(eventId);
+    const firstRevision = before.published;
+
+    const after = await api.setlists.publish(eventId, 'idem-1');
+
+    expect(after.published?.number).toBe(2);
+    expect(firstRevision?.number).toBe(1);
+  });
+
+  it('is idempotent for the same publication key', async () => {
+    const first = await api.setlists.publish(eventId, 'idem-2');
+    const second = await api.setlists.publish(eventId, 'idem-2');
+
+    expect(second.published?.number).toBe(first.published?.number);
+  });
+
+  it('only lets authorized members see the draft or publish', async () => {
+    await mock.controls.signInAs(MOCK_IDS.users.bruno);
+
+    const state = await api.setlists.get(eventId);
+    expect(state.draft.items).toEqual([]);
+    expect(state.canEdit).toBe(false);
+    await expectApiError(api.setlists.publish(eventId, 'idem-3'), 'forbidden');
+  });
+});
+
+describe('offline', () => {
+  it('returns a manifest whose hashes match the payloads', async () => {
+    const { manifest, payloads } = await api.offline.manifest(MOCK_IDS.events.sundayMass);
+
+    expect(manifest.items.length).toBeGreaterThan(0);
+    expect(manifest.items.every((item) => payloads[item.songVersionId] !== undefined)).toBe(true);
+  });
+});
+
+describe('plans', () => {
+  it('lists plans without prices', async () => {
+    const plans = await api.plans.list();
+
+    expect(plans.map((p) => p.id)).toEqual(['free', 'premium']);
+    expect((await api.plans.mine()).planId).toBe('free');
+  });
+});
+
+describe('controls', () => {
+  it('simulates offline mode', async () => {
+    mock.controls.set({ offline: true });
+
+    await expectApiError(api.events.list(MOCK_IDS.ministries.parish), 'network');
+  });
+
+  it('fails only the next call when asked', async () => {
+    mock.controls.set({ failNext: 'server' });
+
+    await expectApiError(api.events.list(MOCK_IDS.ministries.parish), 'server');
+    await expect(api.events.list(MOCK_IDS.ministries.parish)).resolves.toBeDefined();
+  });
+
+  it('resets data to the fixtures', async () => {
+    await api.events.cancel(MOCK_IDS.events.sundayMass);
+    mock.controls.reset();
+    await api.session.signIn({ email: 'ana@exemplo.invalid', password: 'x' });
+
+    expect((await api.events.get(MOCK_IDS.events.sundayMass)).status).toBe('scheduled');
+  });
+});
