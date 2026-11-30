@@ -1,0 +1,15 @@
+pnpm-lock.yaml
+node_modules
+.next
+.expo
+.turbo
+coverage
+dist
+apps/mobile/android
+apps/mobile/ios
+apps/web/test-results
+apps/web/playwright-report
+docs/screenshots
+docs
+*.md
+.claude

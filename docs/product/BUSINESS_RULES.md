@@ -1,0 +1,16 @@
+# Regras de negócio
+- BR01: usuário pode integrar vários ministérios; cada associação tem estado e permissões próprias.
+- BR02: administrador configura capacidades de membros (gerenciar membros, eventos, repertórios, publicar); preservar ao menos um administrador. Moderação global é separada.
+- BR03: eventos pertencem a um ministério; apenas membros autorizados acessam seus dados.
+- BR04: catálogo publicado é visível a todos os usuários autenticados; contribuições pendentes são restritas ao autor e moderadores. Não há biblioteca privada de cifras no MVP.
+- BR05: publicar exige evidência de autorização compatível com exibição, distribuição e offline; metadados de direitos não são públicos integralmente.
+- BR06: música possui versões imutáveis; repertório publicado referencia versão específica. Atualização de cifra não altera silenciosamente eventos existentes.
+- BR07: cada item guarda posição, momento litúrgico opcional e tom do evento. Preferência pessoal tem precedência apenas na leitura individual.
+- BR08: missas usam modelo editável com momentos condicionais; não sugerir Glória ou outros elementos quando incompatíveis com a celebração. Calendário não substitui orientação litúrgica local.
+- BR09: sugestões são determinísticas por momento, tempo, celebração e tags revisadas; sem IA no MVP. Se não houver opções, informar ausência e permitir busca manual.
+- BR10: publicação cria revisão imutável; edição posterior é rascunho até republicação. Cancelamento é explícito.
+- BR11: offline é leitura de repertório previamente baixado e preferências locais; mudanças compartilhadas exigem rede no MVP.
+- BR12: retirada de conteúdo e revogação de membro bloqueiam acesso online imediatamente e invalidam cache na reconexão. Revogação instantânea sem rede é impossível; validade offline deve respeitar licença e política aprovada.
+- BR13: convites têm token aleatório armazenado como hash, prazo e uso único; permissões são atribuídas pelo administrador.
+- BR14: funcionalidades essenciais gratuitas; limites e benefícios premium dependem de decisão comercial.
+- BR15: calendário usa data local do evento, região e versão da fonte; transferências e solenidades locais requerem configuração/revisão.

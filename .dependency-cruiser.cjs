@@ -1,0 +1,75 @@
+/**
+ * Limites de dependência entre pacotes e apps.
+ * Fonte: docs/development/ENGINEERING_STANDARDS.md, seção 4.
+ * @type {import('dependency-cruiser').IConfiguration}
+ */
+const internalPackages = ['chords', 'domain', 'api-client', 'design-tokens', 'sync'];
+
+/** Pacotes internos que cada pacote pode importar. */
+const allowedByPackage = {
+  chords: [],
+  'design-tokens': [],
+  domain: ['chords'],
+  'api-client': ['domain'],
+  sync: ['domain'],
+};
+
+const packageRules = Object.entries(allowedByPackage).map(([name, allowed]) => {
+  const forbidden = internalPackages.filter((pkg) => pkg !== name && !allowed.includes(pkg));
+  return {
+    name: `${name}-allowed-dependencies`,
+    comment: `packages/${name} só pode depender de: ${allowed.join(', ') || 'nenhum pacote interno'}`,
+    severity: 'error',
+    from: { path: `^packages/${name}/` },
+    to: { path: forbidden.length ? `^packages/(${forbidden.join('|')})/` : '^$' },
+  };
+});
+
+module.exports = {
+  forbidden: [
+    {
+      name: 'no-circular',
+      severity: 'error',
+      from: {},
+      to: { circular: true },
+    },
+    {
+      name: 'packages-not-to-apps',
+      comment: 'Pacotes compartilhados nunca importam apps.',
+      severity: 'error',
+      from: { path: '^packages/' },
+      to: { path: '^apps/' },
+    },
+    {
+      name: 'web-not-to-mobile',
+      severity: 'error',
+      from: { path: '^apps/web/' },
+      to: { path: '^apps/mobile/' },
+    },
+    {
+      name: 'mobile-not-to-web',
+      severity: 'error',
+      from: { path: '^apps/mobile/' },
+      to: { path: '^apps/web/' },
+    },
+    {
+      name: 'pure-packages-no-ui-frameworks',
+      comment: 'chords, domain e sync não conhecem React, Next, Expo ou React Native.',
+      severity: 'error',
+      from: { path: '^packages/(chords|domain|sync)/' },
+      to: { path: 'node_modules/(react|react-dom|react-native|next|expo[^/]*)/' },
+    },
+    ...packageRules,
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: '(^|/)(\\.next|\\.expo|dist|coverage|node_modules)/' },
+    tsPreCompilationDeps: true,
+    combinedDependencies: true,
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types', 'react-native'],
+      extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
+    },
+  },
+};

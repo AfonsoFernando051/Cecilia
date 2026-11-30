@@ -1,0 +1,48 @@
+# Requisitos de software — v1.0
+Todos os RF abaixo são MVP, exceto onde indicado. Critérios são verificáveis; metas de desempenho são propostas.
+
+| ID | Requisito funcional | Critério de aceite |
+|---|---|---|
+| RF01 | Cadastro, login, recuperação e logout | Usuário autenticado acessa sua conta; sessão inválida não acessa API protegida |
+| RF02 | Criar e alternar ministérios | Usuário participa de dois grupos e alterna sem misturar dados |
+| RF03 | Convites com expiração e revogação | Convite válido permite ingresso uma vez; expirado/revogado falha |
+| RF04 | Permissões configuráveis | Administrador concede ou retira capacidades; API aplica mudança |
+| RF05 | Catálogo público autenticado | Qualquer usuário cadastrado pesquisa cifras publicadas sem integrar ministério |
+| RF06 | Pesquisa e filtros | Busca por título, artista e categoria litúrgica; resultados paginados |
+| RF07 | Cadastro e edição ChordPro | Editor valida sintaxe e mostra prévia; versão anterior preservada |
+| RF08 | Moderação e direitos | Submissão não aparece no catálogo antes de aprovação e registro de autorização |
+| RF09 | Denúncia e retirada | Moderador retira publicação e impede novos downloads |
+| RF10 | Eventos | Criar, editar, cancelar e consultar eventos com tipo, data, fuso e local |
+| RF11 | Estrutura litúrgica | Missa recebe modelo editável; ensaio recebe lista livre |
+| RF12 | Calendário litúrgico | Exibe celebração, tempo e cor conforme data, região e fonte versionada |
+| RF13 | Sugestões musicais | Recomenda somente cifras publicadas adequadas ao momento e contexto; explica motivo e permite escolha manual |
+| RF14 | Repertório ordenado | Adicionar, remover, repetir e reordenar itens; ordem persistida |
+| RF15 | Tonalidade por item | Alterar tom de um item não altera música original nem outros eventos |
+| RF16 | Publicação do repertório | Membros autorizados veem revisão publicada; rascunho não substitui publicação |
+| RF17 | Modo músico | Navegar entre itens, ajustar fonte, tema e visibilidade de acordes |
+| RF18 | Transposição | Preserva sufixos, transpõe baixos invertidos e mantém letra intacta |
+| RF19 | Preferências pessoais | Tom pessoal não altera tom compartilhado; restaurar tom do evento |
+| RF20 | Download offline | Baixa revisão completa e informa sucesso, erro, espaço e última sincronização |
+| RF21 | Leitura offline | Após reiniciar sem rede, abre repertório baixado, navega e transpõe localmente |
+| RF22 | Reconexão | Detecta revisão nova, atualiza atomicamente e mantém última cópia válida em caso de falha |
+| RF23 | Gestão local | Usuário remove downloads; logout limpa dados privados da conta |
+| RF24 | Planos e direitos | API diferencia direitos free/premium sem confiar no cliente; cobrança real pendente |
+| RF25 | Administração de catálogo | Moderador revisa versões, evidências e denúncias com auditoria |
+| RF26 | Privacidade | Usuário solicita exclusão de conta; tratamento e retenção documentados |
+
+## Requisitos não funcionais
+| ID | Requisito | Verificação proposta |
+|---|---|---|
+| RNF01 | Segurança | TLS, tokens validados por emissor/audiência/expiração, autorização por recurso, testes negativos de acesso cruzado |
+| RNF02 | Privacidade | Minimização, política LGPD, exportação/exclusão conforme aplicável, sem segredos em logs |
+| RNF03 | Desempenho | API p95 até 500 ms para leituras comuns em teste de 100 usuários concorrentes; abertura local até 2 s em dispositivo de referência |
+| RNF04 | Disponibilidade | Meta mensal 99,5% para API, com monitoramento; modo offline independe da API |
+| RNF05 | Acessibilidade | WCAG 2.2 AA na web; leitores de tela, contraste e alvos de toque adequados no mobile |
+| RNF06 | Compatibilidade | Testar Chrome, Safari, Firefox e Edge atuais; Android/iOS conforme versões suportadas pelo Expo escolhido |
+| RNF07 | Integridade | Transações, chaves estrangeiras, revisão otimista e downloads atômicos |
+| RNF08 | Observabilidade | Logs estruturados sem letras/tokens, métricas, alertas e rastreamento por request ID |
+| RNF09 | Recuperação | Backups diários; metas RPO 24h/RTO 8h; testar restauração antes do lançamento |
+| RNF10 | Manutenibilidade | Módulos independentes, contratos OpenAPI, CI com lint, tipos e testes |
+| RNF11 | Offline | Persistência após reinício; aviso de cache antigo; sem promessa de armazenamento permanente no navegador |
+| RNF12 | Usabilidade musical | Sem rolagem horizontal obrigatória para leitura normal; acordes associados à letra; controles acessíveis durante execução |
+| RNF13 | Direitos autorais | Registro de escopo territorial, validade e permissão offline; retirada e expiração aplicadas na próxima sincronização e conforme política local |

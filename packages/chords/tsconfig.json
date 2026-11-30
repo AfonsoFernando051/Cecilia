@@ -1,0 +1,4 @@
+{
+  "extends": "@missa/tsconfig/library.json",
+  "include": ["src", "*.config.ts"]
+}
