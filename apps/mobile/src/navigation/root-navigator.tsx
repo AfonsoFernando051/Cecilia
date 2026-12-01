@@ -7,6 +7,7 @@ const MEMBER_ROUTES = [
   '(tabs)',
   'events/new',
   'events/[id]',
+  'events/[id]/edit',
   'songs/new',
   'songs/[id]',
   'play/[eventId]',

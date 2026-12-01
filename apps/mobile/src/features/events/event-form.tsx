@@ -1,0 +1,128 @@
+import { isApiError } from '@missa/api-client';
+import {
+  eventTimezoneOptions,
+  formatBrDate,
+  maskBrDate,
+  maskTime,
+  parseBrDate,
+  useEventSubmission,
+  useLiturgicalDay,
+  type EventFormValues,
+  type EventTarget,
+} from '@missa/app-core';
+import { eventTypeLabels, type EventType, type MinistryEvent } from '@missa/domain';
+import { useState } from 'react';
+import { Button } from '../../ui/button';
+import { SelectField } from '../../ui/select-field';
+import { ErrorState, LoadingState } from '../../ui/states';
+import { Heading, Muted, Strong } from '../../ui/text';
+import { TextField } from '../../ui/text-field';
+import { LiturgicalDaySummary } from '../calendar/liturgical-day';
+
+const TYPES: ReadonlyArray<{ value: EventType; label: string }> = [
+  { value: 'mass', label: eventTypeLabels.mass },
+  { value: 'rehearsal', label: eventTypeLabels.rehearsal },
+];
+
+interface EventFormProps {
+  readonly target: EventTarget;
+  readonly initial: EventFormValues;
+  readonly submitLabel: string;
+  readonly pendingLabel: string;
+  readonly onSaved: (event: MinistryEvent) => void;
+  /** Oferecido quando o evento mudou em outro lugar. */
+  readonly onReload?: () => void;
+}
+
+export function EventForm(props: EventFormProps) {
+  const { target, initial, onSaved, onReload } = props;
+  const [values, setValues] = useState(initial);
+  // A pessoa digita DD/MM/AAAA; o formulário compartilhado trabalha com AAAA-MM-DD.
+  const [dateText, setDateText] = useState(() => formatBrDate(initial.date));
+  const { errors, failure, pending, submit } = useEventSubmission(target);
+  const date = parseBrDate(dateText);
+  const day = useLiturgicalDay(date);
+  const conflict = isApiError(failure) && failure.kind === 'conflict';
+
+  const set =
+    <Field extends keyof EventFormValues>(field: Field) =>
+    (value: EventFormValues[Field]) =>
+      setValues((current) => ({ ...current, [field]: value }));
+
+  const save = async () => {
+    const saved = await submit({ ...values, date: date ?? '' });
+    if (saved) onSaved(saved);
+  };
+
+  return (
+    <>
+      {target.kind === 'new' ? (
+        <SelectField
+          label="Tipo de evento"
+          value={values.type}
+          options={TYPES}
+          onChange={set('type')}
+        />
+      ) : (
+        <>
+          <Strong>Tipo: {eventTypeLabels[values.type]}.</Strong>
+          <Muted>O tipo não muda depois de criado.</Muted>
+        </>
+      )}
+      <TextField
+        label="Título"
+        value={values.title}
+        onChangeText={set('title')}
+        error={errors.title}
+      />
+      <TextField
+        label="Data (DD/MM/AAAA)"
+        value={dateText}
+        onChangeText={(text) => setDateText(maskBrDate(text))}
+        keyboardType="number-pad"
+        error={errors.date}
+      />
+      <TextField
+        label="Horário (HH:MM)"
+        value={values.time}
+        onChangeText={(text) => set('time')(maskTime(text))}
+        keyboardType="number-pad"
+        error={errors.time}
+      />
+      <SelectField
+        label="Fuso horário"
+        value={values.timezone}
+        options={eventTimezoneOptions(initial.timezone)}
+        onChange={set('timezone')}
+      />
+      <TextField
+        label="Local"
+        value={values.location}
+        onChangeText={set('location')}
+        error={errors.location}
+      />
+      <Heading>Dia litúrgico</Heading>
+      {date === null ? (
+        <Muted>Informe a data para ver o dia no calendário.</Muted>
+      ) : day.isPending ? (
+        <LoadingState label="Consultando o calendário" />
+      ) : day.isError ? (
+        <ErrorState error={day.error} />
+      ) : (
+        <LiturgicalDaySummary day={day.data ?? null} />
+      )}
+      {failure !== null && <ErrorState error={failure} />}
+      {conflict && onReload && (
+        <>
+          <Button label="Recarregar dados" variant="outline" onPress={onReload} />
+          <Muted>O que você digitou será substituído pela versão atual.</Muted>
+        </>
+      )}
+      <Button
+        label={pending ? props.pendingLabel : props.submitLabel}
+        disabled={pending}
+        onPress={() => void save()}
+      />
+    </>
+  );
+}

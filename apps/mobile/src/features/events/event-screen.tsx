@@ -6,7 +6,7 @@ import {
   useEventPermissions,
   useLiturgicalDay,
 } from '@missa/app-core';
-import { eventStatusLabels, type MinistryEvent } from '@missa/domain';
+import { eventStatusLabels, isEventEditable, type MinistryEvent } from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Badge } from '../../ui/badge';
@@ -69,16 +69,23 @@ function EventDetails({ event }: { event: MinistryEvent }) {
       )}
       <SetlistSection eventId={event.id} eventType={event.type} date={date} />
       {cancel.isError && <ErrorState error={cancel.error} />}
-      {canManageEvents && !cancelled && (
-        <ConfirmButton
-          label="Cancelar evento"
-          variant="ghost"
-          title="Cancelar evento"
-          message="O evento continua na lista como cancelado."
-          confirmLabel="Confirmar cancelamento"
-          confirmVariant="destructive"
-          onConfirm={() => cancel.mutate()}
-        />
+      {canManageEvents && isEventEditable(event) && (
+        <>
+          <Button
+            label="Editar evento"
+            variant="outline"
+            onPress={() => router.push(`/events/${event.id}/edit`)}
+          />
+          <ConfirmButton
+            label="Cancelar evento"
+            variant="ghost"
+            title="Cancelar evento"
+            message="O evento continua na lista como cancelado."
+            confirmLabel="Confirmar cancelamento"
+            confirmVariant="destructive"
+            onConfirm={() => cancel.mutate()}
+          />
+        </>
       )}
     </Screen>
   );

@@ -68,4 +68,26 @@ describe('EventScreen', () => {
 
     expect(await screen.findByText('Sem permissão')).toBeTruthy();
   });
+
+  it('opens editing for who can manage a scheduled event', async () => {
+    await sunday();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar evento' }));
+
+    expect(router.push).toHaveBeenCalledWith(`/events/${events.sundayMass}/edit`);
+  });
+
+  it('does not offer editing to musicians', async () => {
+    await sunday(users.bruno);
+    await screen.findByText('Missa das 10h');
+
+    expect(screen.queryByRole('button', { name: 'Editar evento' })).toBeNull();
+  });
+
+  it('does not offer editing a cancelled event', async () => {
+    await renderApp(<EventScreen eventId={events.cancelledMass} />);
+    await screen.findByText('Cancelado');
+
+    expect(screen.queryByRole('button', { name: 'Editar evento' })).toBeNull();
+  });
 });
