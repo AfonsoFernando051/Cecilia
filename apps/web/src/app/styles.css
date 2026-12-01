@@ -424,3 +424,22 @@ input[type='checkbox'] {
   outline: 2px solid var(--mm-focus);
   outline-offset: -2px;
 }
+.dialog-scroll {
+  width: min(100% - 2rem, 36rem);
+  max-height: min(90vh, 48rem);
+  overflow-y: auto;
+}
+.skip-link {
+  position: absolute;
+  inset-inline-start: 0.5rem;
+  top: -10rem;
+  z-index: 50;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--mm-primary);
+  color: var(--mm-primary-foreground);
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: 0.5rem;
+}

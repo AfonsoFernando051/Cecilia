@@ -59,7 +59,7 @@ export function OnboardingScreen() {
   };
 
   return (
-    <main className="frame grid gap-8 py-10">
+    <main id="content" className="frame grid gap-8 py-10">
       <header className="grid gap-2">
         <p className="eyebrow">Primeiros passos</p>
         <h1>Bem-vindo ao Missa Música</h1>

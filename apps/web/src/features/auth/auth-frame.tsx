@@ -4,7 +4,7 @@ import { MockBadge } from '../../components/mock-badge';
 /** Moldura das telas de acesso: marca, título e aviso de simulação. */
 export function AuthFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
+    <main id="content" className="grid min-h-screen place-items-center px-4 py-10">
       <div className="grid w-full max-w-md gap-6">
         <p className="border-s-[3px] border-gold ps-3 font-serif text-xl font-semibold">
           Missa Música

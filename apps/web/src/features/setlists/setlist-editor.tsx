@@ -1,0 +1,165 @@
+'use client';
+
+import type { SongDetail } from '@missa/api-client';
+import {
+  massMoments,
+  momentLabels,
+  type EventType,
+  type LiturgicalDay,
+  type LiturgicalMoment,
+  type SetlistItem,
+} from '@missa/domain';
+import { Plus } from 'lucide-react';
+import { EmptyState, ErrorState, StatusMessage } from '../../components/states';
+import { Button } from '../../components/ui/button';
+import { createItemKey } from './item-key';
+import { PublishDialog } from './publish-dialog';
+import { SetlistItemRow } from './setlist-item-row';
+import { SongPicker } from './song-picker';
+import type { SetlistEditorController } from './use-setlist-editor';
+import { useSongDetails } from './use-song-details';
+
+const NOTICES = {
+  saved: 'Rascunho salvo.',
+  published: 'Repertório publicado (simulado).',
+} as const;
+
+interface SetlistEditorProps {
+  readonly editor: SetlistEditorController;
+  readonly eventType: EventType;
+  readonly date: string;
+  readonly day: LiturgicalDay | null;
+}
+
+const newItem = (detail: SongDetail, moment: LiturgicalMoment | null): SetlistItem => ({
+  itemKey: createItemKey(),
+  songId: detail.song.id,
+  songVersionId: detail.latest.id,
+  moment,
+  eventKey: detail.latest.originalKey,
+});
+
+function EmptyMoments({ editor, date, day }: Omit<SetlistEditorProps, 'eventType'>) {
+  const used = new Set(editor.draft.items.map((item) => item.moment));
+  const missing = massMoments(day).filter((moment) => !used.has(moment));
+  if (missing.length === 0) return null;
+  return (
+    <section className="grid gap-2" aria-labelledby="moments-title">
+      <h3 id="moments-title" className="text-base">
+        Momentos sem música
+      </h3>
+      <ul className="flex flex-wrap gap-2">
+        {missing.map((moment) => (
+          <li key={moment}>
+            <SongPicker
+              date={date}
+              moment={moment}
+              onPick={(detail) =>
+                editor.dispatch({ type: 'insert-by-moment', item: newItem(detail, moment) })
+              }
+              trigger={
+                <Button
+                  variant="secondary"
+                  compact
+                  aria-label={`Adicionar em ${momentLabels[moment]}`}
+                >
+                  <Plus aria-hidden size={16} />
+                  {momentLabels[moment]}
+                </Button>
+              }
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
+  const published = editor.server?.published;
+  return (
+    <div className="flex flex-wrap gap-2">
+      <span className={published ? 'badge badge-success' : 'badge'}>
+        {published ? `Publicado: revisão ${published.number}` : 'Ainda não publicado'}
+      </span>
+      {editor.publicationOutdated && published && (
+        <span className="badge badge-warning">Alterações não publicadas</span>
+      )}
+      {editor.isDirty && <span className="badge">Rascunho não salvo</span>}
+    </div>
+  );
+}
+
+export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorProps) {
+  const { draft, server, failure, notice, pending } = editor;
+  const lookup = useSongDetails(draft.items.map((item) => item.songId));
+
+  return (
+    <div className="grid gap-5">
+      <PublicationStatus editor={editor} />
+      {draft.items.length === 0 ? (
+        <EmptyState
+          title="Nenhuma música no repertório"
+          message={
+            eventType === 'mass'
+              ? 'Comece pelos momentos abaixo ou busque no catálogo.'
+              : 'Monte a lista livre do ensaio.'
+          }
+        />
+      ) : (
+        <ol aria-label="Repertório" className="divided border-y border-border">
+          {draft.items.map((item, index) => (
+            <SetlistItemRow
+              key={item.itemKey}
+              item={item}
+              position={index + 1}
+              isFirst={index === 0}
+              isLast={index === draft.items.length - 1}
+              lookup={lookup(item.songId)}
+              dispatch={editor.dispatch}
+            />
+          ))}
+        </ol>
+      )}
+      <div>
+        <SongPicker
+          date={date}
+          moment={null}
+          onPick={(detail) => editor.dispatch({ type: 'add', item: newItem(detail, null) })}
+          trigger={
+            <Button variant="secondary">
+              <Plus aria-hidden size={18} />
+              Adicionar música
+            </Button>
+          }
+        />
+      </div>
+      {eventType === 'mass' && <EmptyMoments editor={editor} date={date} day={day} />}
+      {failure !== null && (
+        <div className="grid justify-items-start gap-2">
+          <ErrorState error={failure} />
+          <Button variant="secondary" compact onClick={() => void editor.discard()}>
+            Descartar e recarregar
+          </Button>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+        <Button variant="secondary" disabled={pending} onClick={() => void editor.save()}>
+          Salvar rascunho
+        </Button>
+        {server?.canPublish ? (
+          <PublishDialog
+            nextRevision={(server.published?.number ?? 0) + 1}
+            disabled={pending || draft.items.length === 0 || !editor.publicationOutdated}
+            onConfirm={(key) => void editor.publish(key)}
+          />
+        ) : (
+          <p className="text-sm text-text-muted">
+            Seu papel permite editar, mas não pode publicar. Peça à coordenação.
+          </p>
+        )}
+        {notice && <StatusMessage>{NOTICES[notice]}</StatusMessage>}
+      </div>
+    </div>
+  );
+}

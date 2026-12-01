@@ -1,0 +1,95 @@
+'use client';
+
+import type { DownloadFailure } from '@missa/sync';
+import { useEffect } from 'react';
+import { MockBadge } from '../../components/mock-badge';
+import { Button } from '../../components/ui/button';
+import { formatEventTime } from '../events/event-format';
+import { useDownloads } from './downloads';
+
+const FAILURE_MESSAGES: Readonly<Record<DownloadFailure, string>> = {
+  network: 'Sem conexão para baixar.',
+  integrity: 'O arquivo chegou incompleto e foi descartado.',
+  storage: 'Não foi possível gravar no aparelho (espaço ou permissão).',
+  access_revoked: 'Seu acesso a este repertório foi retirado.',
+};
+
+const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+interface DownloadControlProps {
+  readonly eventId: string;
+  readonly publishedRevision: number;
+}
+
+/** Estado e ações do download simulado de um repertório (RF20, RF22). */
+export function DownloadControl({ eventId, publishedRevision }: DownloadControlProps) {
+  const downloads = useDownloads();
+  const state = downloads.stateOf(eventId);
+  const { notifyRemoteRevision } = downloads;
+
+  useEffect(() => {
+    notifyRemoteRevision(eventId, publishedRevision);
+  }, [eventId, publishedRevision, notifyRemoteRevision]);
+
+  const start = () => void downloads.download(eventId);
+  const current = state.status === 'not_downloaded' ? null : state.current;
+  const updateAvailable = state.status === 'ready' && state.latestRevision > state.current.revision;
+
+  return (
+    <div className="grid justify-items-start gap-2" aria-live="polite">
+      <p className="flex flex-wrap items-center gap-2 text-sm">
+        <MockBadge label="Download simulado" />
+        {state.status === 'not_downloaded' && 'Ainda não baixado.'}
+        {state.status === 'ready' && (
+          <span className="badge badge-success">
+            Baixado · revisão {state.current.revision} ·{' '}
+            {formatEventTime(state.current.downloadedAt, LOCAL_TIMEZONE)}
+          </span>
+        )}
+        {updateAvailable && <span className="badge badge-warning">Nova revisão disponível</span>}
+        {state.status === 'failed' && (
+          <span className="text-danger">{FAILURE_MESSAGES[state.reason]}</span>
+        )}
+      </p>
+      {state.status === 'failed' && current && (
+        <p className="text-sm text-text-muted">
+          A cópia anterior (revisão {current.revision}) continua disponível.
+        </p>
+      )}
+      {state.status === 'downloading' && (
+        <div
+          className="progress w-64 max-w-full"
+          role="progressbar"
+          aria-label="Baixando repertório"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(state.progress * 100)}
+        >
+          <span style={{ width: `${state.progress * 100}%` }} />
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {state.status === 'not_downloaded' && (
+          <Button variant="secondary" compact onClick={start}>
+            Baixar repertório (simulado)
+          </Button>
+        )}
+        {updateAvailable && (
+          <Button compact onClick={start}>
+            Atualizar download
+          </Button>
+        )}
+        {state.status === 'failed' && state.reason !== 'access_revoked' && (
+          <Button variant="secondary" compact onClick={start}>
+            Tentar baixar de novo
+          </Button>
+        )}
+        {current && state.status !== 'downloading' && (
+          <Button variant="ghost" compact onClick={() => void downloads.remove(eventId)}>
+            Remover download
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

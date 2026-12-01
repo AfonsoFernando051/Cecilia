@@ -46,6 +46,12 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const notifyRemoteRevision = useCallback(
+    (eventId: string, revision: number) =>
+      dispatchFor(eventId)({ type: 'remote-revision', revision }),
+    [dispatchFor],
+  );
+
   const value: DownloadsValue = {
     states,
     stateOf: (eventId) => states[eventId] ?? initialDownloadState,
@@ -62,8 +68,7 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
       await store.remove(eventId);
       dispatchFor(eventId)({ type: 'removed' });
     },
-    notifyRemoteRevision: (eventId, revision) =>
-      dispatchFor(eventId)({ type: 'remote-revision', revision }),
+    notifyRemoteRevision,
     readLocal: (eventId) => store.read(eventId),
     clearAll: async () => {
       await store.clear();

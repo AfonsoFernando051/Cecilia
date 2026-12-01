@@ -1,11 +1,11 @@
 import { themeStylesheet } from '@missa/design-tokens';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { ThemeProvider } from 'next-themes';
+import { AppProviders } from '../providers/app-providers';
 import './styles.css';
 
 export const metadata: Metadata = {
-  title: 'Missa Música',
+  title: { default: 'Missa Música', template: '%s · Missa Música' },
   description: 'Protótipo de preparação musical para celebrações.',
 };
 
@@ -16,9 +16,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <style>{themeStylesheet()}</style>
       </head>
       <body>
-        <ThemeProvider attribute="class" enableSystem defaultTheme="system">
-          {children}
-        </ThemeProvider>
+        <a href="#content" className="skip-link">
+          Pular para o conteúdo
+        </a>
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

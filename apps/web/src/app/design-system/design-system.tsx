@@ -29,7 +29,7 @@ export function DesignSystem() {
     : example;
 
   return (
-    <main>
+    <main id="content">
       <header className="masthead">
         <div className="frame masthead-content">
           <strong>Missa Música</strong>

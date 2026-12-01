@@ -66,9 +66,8 @@ export function PrototypeTools() {
         </Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogTitle className="flex items-center gap-2 text-xl">
-          Ferramentas do protótipo <MockBadge />
-        </DialogTitle>
+        <MockBadge />
+        <DialogTitle className="text-xl">Ferramentas do protótipo</DialogTitle>
         <DialogDescription className="text-sm text-text-muted">
           Simulam situações do servidor para validar estados da interface.
         </DialogDescription>
