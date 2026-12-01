@@ -1,0 +1,91 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
+import { act, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { renderCoreHook } from '../test/render-core-hook';
+import { useSong } from './use-song';
+import { useSongSubmission, type SongDraft } from './use-song-submission';
+
+const { songs } = MOCK_IDS;
+const draft: SongDraft = {
+  title: 'Canção Nova',
+  artist: 'Autor fictício',
+  originalKey: 'G',
+  chordPro: '[G]Letra fictícia',
+  moments: ['final'],
+  authorized: true,
+};
+
+describe('useSongSubmission for a new song', () => {
+  it('sends the song to moderation and returns its id', async () => {
+    const { result, mock } = await renderCoreHook(() => useSongSubmission({ kind: 'new' }));
+
+    const id = await act(() => result.current.submit(draft));
+
+    expect((await mock.client.songs.get(id ?? '')).song.status).toBe('pending');
+  });
+
+  it('explains missing fields without calling the server', async () => {
+    const { result } = await renderCoreHook(() => useSongSubmission({ kind: 'new' }));
+
+    const id = await act(() => result.current.submit({ ...draft, title: ' ', authorized: false }));
+
+    expect(id).toBeNull();
+    expect(result.current.errors).toEqual({
+      title: 'Informe o título.',
+      authorized: 'Confirme a autorização para enviar.',
+    });
+  });
+
+  it('keeps the failure so the screen can show it', async () => {
+    const { result, mock } = await renderCoreHook(() => useSongSubmission({ kind: 'new' }), {
+      offline: true,
+    });
+
+    const id = await act(() => result.current.submit(draft));
+
+    expect(id).toBeNull();
+    expect(result.current.failure).toMatchObject({ kind: 'network' });
+    expect(result.current.pending).toBe(false);
+    mock.controls.set({ offline: false });
+  });
+});
+
+describe('useSongSubmission for a new version', () => {
+  const target = { kind: 'new-version', songId: songs.morningLight } as const;
+
+  it('proposes the version, ignoring title and artist, and refreshes the song', async () => {
+    const { result } = await renderCoreHook(() => ({
+      song: useSong(songs.morningLight),
+      form: useSongSubmission(target),
+    }));
+    await waitFor(() => expect(result.current.song.data?.canPropose).toBe(true));
+
+    const id = await act(() =>
+      result.current.form.submit({ ...draft, title: '', artist: '', originalKey: 'A' }),
+    );
+
+    expect(id).toBe(songs.morningLight);
+    await waitFor(() => expect(result.current.song.data?.proposed?.originalKey).toBe('A'));
+  });
+
+  it('only asks for the sheet and the declaration', async () => {
+    const { result } = await renderCoreHook(() => useSongSubmission(target));
+
+    await act(() =>
+      result.current.submit({ ...draft, title: '', chordPro: '', authorized: false }),
+    );
+
+    expect(Object.keys(result.current.errors).sort()).toEqual(['authorized', 'chordPro']);
+  });
+
+  it('reports a refused proposal', async () => {
+    const { result } = await renderCoreHook(() => useSongSubmission(target), {
+      userId: MOCK_IDS.users.bruno,
+    });
+
+    const id = await act(() => result.current.submit(draft));
+
+    expect(id).toBeNull();
+    expect(result.current.failure).toMatchObject({ kind: 'forbidden' });
+  });
+});

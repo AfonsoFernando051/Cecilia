@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateSongSubmission } from './validate-submission';
+import { validateSongSubmission, validateVersionProposal } from './validate-submission';
 
 const valid = { title: 'T', artist: 'A', chordPro: '[G]a', authorized: true };
 
@@ -24,5 +24,24 @@ describe('validateSongSubmission', () => {
       'Corrija os erros da cifra antes de enviar.',
     );
     expect(validateSongSubmission({ ...valid, chordPro: '[xyz]a' })).toEqual({});
+  });
+});
+
+describe('validateVersionProposal', () => {
+  it('accepts a sheet with the rights declaration, without asking for title or artist', () => {
+    expect(validateVersionProposal({ chordPro: '[G]a', authorized: true })).toEqual({});
+  });
+
+  it('explains what is missing', () => {
+    expect(validateVersionProposal({ chordPro: ' ', authorized: false })).toEqual({
+      chordPro: 'Escreva a cifra.',
+      authorized: 'Confirme a autorização para enviar.',
+    });
+  });
+
+  it('blocks sheets with errors', () => {
+    expect(validateVersionProposal({ chordPro: '[C aberto', authorized: true }).chordPro).toBe(
+      'Corrija os erros da cifra antes de enviar.',
+    );
   });
 });
