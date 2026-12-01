@@ -158,6 +158,72 @@ describe('events', () => {
       'validation',
     );
   });
+
+  const changes = {
+    title: '  Missa das 11h  ',
+    startsAt: '2026-12-06T14:00:00.000Z',
+    timezone: 'America/Manaus',
+    location: 'Capela nova (fictícia)',
+  };
+
+  it('updates an event, keeping its type and advancing the version', async () => {
+    const before = await api.events.get(MOCK_IDS.events.sundayMass);
+
+    const updated = await api.events.update(before.id, changes, before.version);
+
+    expect(updated).toEqual({
+      ...before,
+      ...changes,
+      title: 'Missa das 11h',
+      version: before.version + 1,
+    });
+    expect(await api.events.get(before.id)).toEqual(updated);
+  });
+
+  it('ignores fields that cannot be edited', async () => {
+    const before = await api.events.get(MOCK_IDS.events.sundayMass);
+    const forged = { ...changes, ministryId: MOCK_IDS.ministries.youth, type: 'rehearsal' };
+
+    const updated = await api.events.update(before.id, forged, before.version);
+
+    expect(updated.ministryId).toBe(before.ministryId);
+    expect(updated.type).toBe('mass');
+  });
+
+  it('refuses an update based on an outdated version', async () => {
+    const before = await api.events.get(MOCK_IDS.events.sundayMass);
+    await api.events.update(before.id, changes, before.version);
+
+    await expectApiError(api.events.update(before.id, changes, before.version), 'conflict');
+  });
+
+  it('refuses to update a cancelled event', async () => {
+    const cancelled = await api.events.get(MOCK_IDS.events.cancelledMass);
+
+    await expectApiError(api.events.update(cancelled.id, changes, cancelled.version), 'conflict');
+  });
+
+  it('treats cancellation as a change that outdates open edits', async () => {
+    const before = await api.events.get(MOCK_IDS.events.sundayMass);
+
+    const cancelled = await api.events.cancel(before.id);
+
+    expect(cancelled.version).toBe(before.version + 1);
+  });
+
+  it('refuses to update events without permission or from another ministry', async () => {
+    await mock.controls.signInAs(MOCK_IDS.users.bruno);
+
+    await expectApiError(api.events.update(MOCK_IDS.events.sundayMass, changes, 1), 'forbidden');
+    await expectApiError(api.events.update(MOCK_IDS.events.youthMass, changes, 1), 'forbidden');
+  });
+
+  it('validates the updated fields', async () => {
+    await expectApiError(
+      api.events.update(MOCK_IDS.events.sundayMass, { ...changes, location: ' ' }, 1),
+      'validation',
+    );
+  });
 });
 
 describe('songs', () => {

@@ -14,6 +14,7 @@ export const eventFixtures: readonly MinistryEvent[] = [
     timezone: TIMEZONE,
     location: 'Salão paroquial (fictício)',
     status: 'scheduled',
+    version: 1,
   },
   {
     id: events.sundayMass,
@@ -24,6 +25,7 @@ export const eventFixtures: readonly MinistryEvent[] = [
     timezone: TIMEZONE,
     location: 'Igreja matriz (fictícia)',
     status: 'scheduled',
+    version: 1,
   },
   {
     id: events.cancelledMass,
@@ -34,6 +36,7 @@ export const eventFixtures: readonly MinistryEvent[] = [
     timezone: TIMEZONE,
     location: 'Capela (fictícia)',
     status: 'cancelled',
+    version: 1,
   },
   {
     id: events.nextSundayMass,
@@ -44,6 +47,7 @@ export const eventFixtures: readonly MinistryEvent[] = [
     timezone: TIMEZONE,
     location: 'Igreja matriz (fictícia)',
     status: 'scheduled',
+    version: 1,
   },
   {
     id: events.youthMass,
@@ -54,6 +58,7 @@ export const eventFixtures: readonly MinistryEvent[] = [
     timezone: TIMEZONE,
     location: 'Capela do bairro (fictícia)',
     status: 'scheduled',
+    version: 1,
   },
 ];
 

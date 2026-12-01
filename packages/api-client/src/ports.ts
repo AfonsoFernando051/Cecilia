@@ -73,10 +73,17 @@ export interface CreateEventInput {
   readonly location: string;
 }
 
+/** Campos que podem mudar depois da criação; o tipo define a estrutura do repertório. */
+export type UpdateEventInput = Pick<
+  CreateEventInput,
+  'title' | 'startsAt' | 'timezone' | 'location'
+>;
+
 export interface EventsApi {
   list(ministryId: string): Promise<MinistryEvent[]>;
   get(eventId: string): Promise<MinistryEvent>;
   create(input: CreateEventInput): Promise<MinistryEvent>;
+  update(eventId: string, input: UpdateEventInput, expectedVersion: number): Promise<MinistryEvent>;
   cancel(eventId: string): Promise<MinistryEvent>;
 }
 

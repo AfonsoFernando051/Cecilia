@@ -13,4 +13,6 @@ export interface MinistryEvent {
   readonly timezone: string;
   readonly location: string;
   readonly status: EventStatus;
+  /** Avança a cada mudança; base da concorrência otimista (If-Match). */
+  readonly version: number;
 }

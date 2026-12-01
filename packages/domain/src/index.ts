@@ -1,5 +1,6 @@
 export type { CatalogSong, SongStatus, SongTags, SongVersion, Viewer } from './catalog/types';
 export { canViewSong } from './catalog/visibility';
+export { isEventEditable } from './events/editing';
 export type { EventStatus, EventType, MinistryEvent } from './events/types';
 export * from './labels.pt-BR';
 export { massMoments } from './liturgy/mass-structure';

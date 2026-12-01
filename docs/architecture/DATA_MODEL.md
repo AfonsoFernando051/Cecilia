@@ -12,7 +12,7 @@
 | rights_records | id, version_id, evidence_ref, scope, territory, offline_allowed, expires_at |
 | song_tags | song_id, moment, season, celebration |
 | moderation_cases | id, version_id, status, reviewer_id, reason |
-| events | id, ministry_id, type, title, starts_at, timezone, region, status |
+| events | id, ministry_id, type, title, starts_at, timezone, region, status, version |
 | setlists | id, event_id, published_revision_id |
 | setlist_revisions | id, setlist_id, revision, state, created_by |
 | setlist_items | id, revision_id, song_version_id, position, event_key, liturgical_moment |
