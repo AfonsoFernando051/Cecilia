@@ -1,0 +1,99 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useTheme } from 'next-themes';
+import { useEffect, useState } from 'react';
+import { PageHeader } from '../../components/page-header';
+import { LoadingState } from '../../components/states';
+import { Button, ButtonLink } from '../../components/ui/button';
+import { SelectField } from '../../components/ui/field';
+import { useDownloads } from '../downloads/downloads';
+import { useActiveMinistry } from '../ministries/active-ministry';
+import { usePreferences } from '../preferences/preferences';
+import { useSession } from '../session/session';
+
+const SECTIONS = [
+  { href: '/calendar', label: 'Calendário' },
+  { href: '/downloads', label: 'Downloads' },
+  { href: '/plans', label: 'Planos' },
+] as const;
+
+function ThemeChoice() {
+  const { theme, setTheme } = useTheme();
+  // O tema só é conhecido no navegador; evita divergência na hidratação.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return (
+    <SelectField
+      label="Tema do aplicativo"
+      value={mounted ? (theme ?? 'system') : 'system'}
+      onChange={(e) => setTheme(e.currentTarget.value)}
+    >
+      <option value="system">Do sistema</option>
+      <option value="light">Claro</option>
+      <option value="dark">Escuro</option>
+    </SelectField>
+  );
+}
+
+export function ProfileScreen() {
+  const { user, signOut } = useSession();
+  const { ministries } = useActiveMinistry();
+  const preferences = usePreferences();
+  const downloads = useDownloads();
+  const router = useRouter();
+
+  if (!user) return <LoadingState />;
+
+  const leave = async () => {
+    await downloads.clearAll();
+    await signOut();
+    router.replace('/sign-in');
+  };
+
+  return (
+    <>
+      <PageHeader title="Perfil" />
+      <div className="grid max-w-xl gap-6">
+        <section className="panel grid gap-1 p-4" aria-label="Conta">
+          <p className="text-lg font-semibold">{user.displayName}</p>
+          <p className="text-muted-foreground">{user.email}</p>
+          <ul className="mt-2 grid gap-1 text-sm">
+            {ministries.map((m) => (
+              <li key={m.ministry.id}>
+                {m.ministry.name} · {m.roleName}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="panel grid gap-4 p-4" aria-labelledby="preferences-title">
+          <h2 id="preferences-title">Preferências deste aparelho</h2>
+          <ThemeChoice />
+          <label className="flex min-h-11 items-center gap-3">
+            <input
+              type="checkbox"
+              checked={preferences.showChords}
+              onChange={(e) => preferences.setShowChords(e.currentTarget.checked)}
+            />
+            Mostrar acordes no modo músico
+          </label>
+        </section>
+        <nav aria-label="Mais seções" className="flex flex-wrap gap-2">
+          {SECTIONS.map((section) => (
+            <ButtonLink key={section.href} href={section.href} variant="outline">
+              {section.label}
+            </ButtonLink>
+          ))}
+        </nav>
+        <section className="grid justify-items-start gap-3 border-t pt-4">
+          <Button variant="outline" onClick={() => void leave()}>
+            Sair da conta
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            A exclusão de conta ainda não está disponível neste protótipo.
+          </p>
+        </section>
+      </div>
+    </>
+  );
+}
