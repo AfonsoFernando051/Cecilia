@@ -1,50 +1,89 @@
-import type { NativeTheme } from '@missa/design-tokens';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
+import { fonts, useTheme } from '../theme/theme';
+
+export type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'destructive';
 
 interface ButtonProps {
-  label: string;
-  onPress?: () => void;
-  disabled?: boolean;
-  selected?: boolean;
-  theme: NativeTheme;
+  readonly label: string;
+  readonly onPress?: () => void;
+  readonly variant?: ButtonVariant;
+  readonly disabled?: boolean;
+  readonly selected?: boolean;
+  /** Substitui o rótulo lido pelo leitor de tela. */
+  readonly accessibilityLabel?: string;
+  readonly icon?: LucideIcon;
+  /** Mostra só o ícone; o rótulo continua acessível. */
+  readonly iconOnly?: boolean;
+  readonly grow?: boolean;
 }
 
-export function Button({ label, onPress, disabled, selected, theme }: ButtonProps) {
-  const { colors, spacing, radius, touchTarget, fontSize } = theme;
+export function Button(props: ButtonProps) {
+  const { label, onPress, variant = 'primary', disabled, selected, icon: Icon } = props;
+  const { colors, spacing, radius, touchTarget, fontSize } = useTheme();
+  const surface: Record<ButtonVariant, { background: string; foreground: string; border: string }> =
+    {
+      primary: {
+        background: colors.primary,
+        foreground: colors.primaryForeground,
+        border: colors.primary,
+      },
+      outline: { background: colors.card, foreground: colors.foreground, border: colors.input },
+      ghost: { background: 'transparent', foreground: colors.primary, border: 'transparent' },
+      destructive: {
+        background: colors.destructive,
+        foreground: colors.destructiveForeground,
+        border: colors.destructive,
+      },
+    };
+  const tone = disabled
+    ? { background: colors.muted, foreground: colors.mutedForeground, border: colors.muted }
+    : surface[variant];
+
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled, selected }}
+      accessibilityLabel={props.accessibilityLabel ?? label}
+      accessibilityState={{ disabled: Boolean(disabled), selected }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        {
-          minHeight: touchTarget,
-          minWidth: touchTarget,
-          paddingHorizontal: spacing[3],
-          paddingVertical: spacing[2],
-          borderRadius: radius.lg,
-          backgroundColor: disabled || selected === false ? colors.muted : colors.primary,
-          borderWidth: 1,
-          borderColor: selected === false ? colors.input : 'transparent',
-          opacity: pressed ? 0.85 : 1,
-        },
-      ]}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: spacing[2],
+        flexGrow: props.grow ? 1 : 0,
+        minHeight: touchTarget,
+        minWidth: touchTarget,
+        paddingHorizontal: props.iconOnly ? 0 : spacing[4],
+        paddingVertical: spacing[2],
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: selected ? colors.primary : tone.border,
+        backgroundColor: selected ? colors.secondary : tone.background,
+        opacity: pressed ? 0.85 : 1,
+      })}
     >
-      <Text
-        style={{
-          color: disabled || selected === false ? colors.mutedForeground : colors.primaryForeground,
-          fontSize: fontSize.sm,
-          fontFamily: 'Inter Bold',
-        }}
-      >
-        {label}
-      </Text>
+      {Icon && (
+        <Icon
+          size={20}
+          strokeWidth={1.75}
+          color={selected ? colors.secondaryForeground : tone.foreground}
+        />
+      )}
+      {props.iconOnly ? (
+        <View />
+      ) : (
+        <Text
+          style={{
+            color: selected ? colors.secondaryForeground : tone.foreground,
+            fontFamily: fonts.bold,
+            fontSize: fontSize.sm,
+          }}
+        >
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  button: { justifyContent: 'center', alignItems: 'center' },
-});

@@ -1,0 +1,100 @@
+import type { SongLookup } from '@missa/app-core';
+import { useCreateItemKey } from '@missa/app-core';
+import {
+  LITURGICAL_MOMENTS,
+  momentLabels,
+  type LiturgicalMoment,
+  type SetlistDraftAction,
+  type SetlistItem,
+} from '@missa/domain';
+import { ArrowDown, ArrowUp, Copy, Trash2 } from 'lucide-react-native';
+import { View } from 'react-native';
+import { useTheme } from '../../theme/theme';
+import { Button } from '../../ui/button';
+import { KeyStepper } from '../../ui/key-stepper';
+import { Panel } from '../../ui/panel';
+import { SelectField } from '../../ui/select-field';
+import { Muted } from '../../ui/text';
+import { SongTitle, titleOf } from './song-title';
+
+const NO_MOMENT = 'none';
+type MomentValue = LiturgicalMoment | typeof NO_MOMENT;
+
+const MOMENT_OPTIONS: ReadonlyArray<{ value: MomentValue; label: string }> = [
+  { value: NO_MOMENT, label: 'Sem momento' },
+  ...LITURGICAL_MOMENTS.map((moment) => ({ value: moment, label: momentLabels[moment] })),
+];
+
+interface SetlistItemCardProps {
+  readonly item: SetlistItem;
+  readonly position: number;
+  readonly isFirst: boolean;
+  readonly isLast: boolean;
+  readonly lookup: SongLookup;
+  readonly dispatch: (action: SetlistDraftAction) => void;
+}
+
+export function SetlistItemCard(props: SetlistItemCardProps) {
+  const { item, position, isFirst, isLast, lookup, dispatch } = props;
+  const { spacing } = useTheme();
+  const createItemKey = useCreateItemKey();
+  const title = titleOf(lookup);
+  const { itemKey } = item;
+  const originalKey =
+    (lookup.status === 'ready'
+      ? lookup.detail.versions.find((v) => v.id === item.songVersionId)?.originalKey
+      : undefined) ?? item.eventKey;
+
+  return (
+    <Panel>
+      <Muted>{position}.</Muted>
+      <SongTitle lookup={lookup} songId={item.songId} />
+      <SelectField
+        label={`Momento de ${title}`}
+        value={item.moment ?? NO_MOMENT}
+        options={MOMENT_OPTIONS}
+        onChange={(value) =>
+          dispatch({ type: 'set-moment', itemKey, moment: value === NO_MOMENT ? null : value })
+        }
+      />
+      <KeyStepper
+        label={`Tom de ${title}`}
+        value={item.eventKey}
+        originalKey={originalKey}
+        onChange={(key) => dispatch({ type: 'set-key', itemKey, key })}
+      />
+      <View style={{ flexDirection: 'row', gap: spacing[2] }}>
+        <Button
+          label={`Subir ${title}`}
+          variant="outline"
+          icon={ArrowUp}
+          iconOnly
+          disabled={isFirst}
+          onPress={() => dispatch({ type: 'move', itemKey, offset: -1 })}
+        />
+        <Button
+          label={`Descer ${title}`}
+          variant="outline"
+          icon={ArrowDown}
+          iconOnly
+          disabled={isLast}
+          onPress={() => dispatch({ type: 'move', itemKey, offset: 1 })}
+        />
+        <Button
+          label={`Repetir ${title}`}
+          variant="outline"
+          icon={Copy}
+          iconOnly
+          onPress={() => dispatch({ type: 'repeat', itemKey, newItemKey: createItemKey() })}
+        />
+        <Button
+          label={`Remover ${title}`}
+          variant="outline"
+          icon={Trash2}
+          iconOnly
+          onPress={() => dispatch({ type: 'remove', itemKey })}
+        />
+      </View>
+    </Panel>
+  );
+}

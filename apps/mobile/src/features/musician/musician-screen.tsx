@@ -1,0 +1,220 @@
+import {
+  useDownloads,
+  useItemIndex,
+  useMockSettings,
+  usePlayableSetlist,
+  usePreferences,
+  type PlayableSetlist,
+} from '@missa/app-core';
+import { momentLabels, resolveDisplayKey } from '@missa/domain';
+import { useKeepAwake } from 'expo-keep-awake';
+import { useRouter } from 'expo-router';
+import { AArrowDown, AArrowUp, Moon, Sun, X } from 'lucide-react-native';
+import { useState } from 'react';
+import { ScrollView, StatusBar, Switch, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { fonts, ThemeScope, useTheme } from '../../theme/theme';
+import { Badge } from '../../ui/badge';
+import { Button } from '../../ui/button';
+import { ChordSheet } from '../../ui/chord-sheet';
+import { KeyStepper } from '../../ui/key-stepper';
+import { Screen } from '../../ui/screen';
+import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
+import { Body, Muted, Rubric, Strong, Title } from '../../ui/text';
+
+interface MusicianScreenProps {
+  readonly eventId: string;
+  readonly initialItem?: number;
+}
+
+type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
+
+/** Execução sem navegação global, com tela acesa e controles grandes (design). */
+export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps) {
+  const setlist = usePlayableSetlist(eventId);
+  const preferences = usePreferences();
+  useKeepAwake();
+
+  if (setlist.status === 'ready' && setlist.revision.manifest.items.length > 0) {
+    return (
+      <ThemeScope name={preferences.stageTheme}>
+        <Stage eventId={eventId} initialItem={initialItem} setlist={setlist} />
+      </ThemeScope>
+    );
+  }
+  return (
+    <Screen title="Modo músico" back>
+      {setlist.status === 'loading' && <LoadingState label="Abrindo o repertório" />}
+      {(setlist.status === 'not-published' || setlist.status === 'ready') && (
+        <EmptyState
+          title="Nenhum repertório publicado"
+          message="O modo músico usa a revisão publicada pela coordenação."
+        />
+      )}
+      {setlist.status === 'error' && (
+        <>
+          <ErrorState error={setlist.error} onRetry={setlist.retry} />
+          <Body>Baixe o repertório antes de ficar sem conexão para tocar offline.</Body>
+        </>
+      )}
+    </Screen>
+  );
+}
+
+function SourceStatus({ eventId, setlist }: { eventId: string; setlist: ReadySetlist }) {
+  const { spacing } = useTheme();
+  const { offline } = useMockSettings();
+  const downloads = useDownloads();
+  const { manifest } = setlist.revision;
+  return (
+    <View style={{ gap: spacing[2] }}>
+      <Muted>
+        {manifest.eventTitle} · Revisão {manifest.revision}
+      </Muted>
+      <Badge
+        label={setlist.source === 'local' ? 'Cópia baixada' : 'Lendo do servidor (simulado)'}
+        tone={setlist.source === 'local' ? 'success' : 'neutral'}
+      />
+      {offline && <Badge label="Sem conexão" tone="warning" />}
+      {setlist.updateAvailable && (
+        <Button
+          label="Atualizar para a revisão nova"
+          variant="outline"
+          onPress={() => void downloads.download(eventId)}
+        />
+      )}
+    </View>
+  );
+}
+
+function Stage({
+  eventId,
+  initialItem,
+  setlist,
+}: {
+  eventId: string;
+  initialItem: number;
+  setlist: ReadySetlist;
+}) {
+  const router = useRouter();
+  const { colors, spacing, name } = useTheme();
+  const preferences = usePreferences();
+  const { manifest, payloads } = setlist.revision;
+  const navigation = useItemIndex(manifest.items.length, initialItem);
+  const [focused, setFocused] = useState(false);
+  const item = manifest.items[navigation.index];
+  if (!item) return null;
+
+  const display = resolveDisplayKey({
+    eventKey: item.eventKey,
+    personalKey: preferences.personalKeys[item.itemKey] ?? null,
+  });
+  const otherTheme = name === 'dark' ? 'light' : 'dark';
+  const leave = () => (router.canGoBack() ? router.back() : router.replace(`/events/${eventId}`));
+  const bar = { paddingHorizontal: spacing[4], paddingVertical: spacing[2] } as const;
+
+  return (
+    <SafeAreaView testID="stage" style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar hidden={focused} barStyle={name === 'dark' ? 'light-content' : 'dark-content'} />
+      <View style={[bar, { flexDirection: 'row', alignItems: 'center', gap: spacing[2] }]}>
+        <Button label="Sair do modo músico" variant="ghost" icon={X} iconOnly onPress={leave} />
+        {/* Posição e momento litúrgico ficam sempre visíveis (design). */}
+        <View style={{ flex: 1, alignItems: 'center' }} accessibilityLiveRegion="polite">
+          <Strong style={{ fontFamily: fonts.monoBold }}>
+            {`${navigation.index + 1} de ${manifest.items.length}`}
+          </Strong>
+          {item.moment && <Rubric>{momentLabels[item.moment]}</Rubric>}
+        </View>
+        {focused ? (
+          <Button label="Mostrar controles" variant="outline" onPress={() => setFocused(false)} />
+        ) : (
+          <Button
+            label={otherTheme === 'light' ? 'Usar tema claro' : 'Usar tema escuro'}
+            variant="ghost"
+            icon={otherTheme === 'light' ? Sun : Moon}
+            iconOnly
+            onPress={() => preferences.setStageTheme(otherTheme)}
+          />
+        )}
+      </View>
+      <ScrollView
+        key={item.itemKey}
+        contentContainerStyle={{ gap: spacing[3], padding: spacing[4] }}
+      >
+        {!focused && <SourceStatus eventId={eventId} setlist={setlist} />}
+        <Title>{item.songTitle}</Title>
+        <ChordSheet
+          source={payloads[item.songVersionId] ?? ''}
+          originalKey={item.originalKey}
+          displayKey={display.key}
+          showChords={preferences.showChords}
+          fontSize={preferences.fontSize}
+        />
+      </ScrollView>
+      {!focused && (
+        <View style={[bar, { gap: spacing[2], borderTopWidth: 1, borderTopColor: colors.border }]}>
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: spacing[2],
+            }}
+          >
+            <KeyStepper
+              label="Tom"
+              value={display.key}
+              originalKey={item.eventKey}
+              onChange={(key) =>
+                preferences.setPersonalKey(item.itemKey, key === item.eventKey ? null : key)
+              }
+            />
+            <Button
+              label="Diminuir fonte"
+              variant="outline"
+              icon={AArrowDown}
+              iconOnly
+              onPress={() => preferences.changeFontSize(-1)}
+            />
+            <Button
+              label="Aumentar fonte"
+              variant="outline"
+              icon={AArrowUp}
+              iconOnly
+              onPress={() => preferences.changeFontSize(1)}
+            />
+            <Button label="Modo foco" variant="ghost" onPress={() => setFocused(true)} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
+            <Switch
+              accessibilityLabel="Mostrar acordes"
+              value={preferences.showChords}
+              onValueChange={preferences.setShowChords}
+            />
+            <Body importantForAccessibility="no">Mostrar acordes</Body>
+          </View>
+          {display.source === 'personal' && (
+            <View style={{ gap: spacing[1] }}>
+              <Badge label={`Tom pessoal (evento: ${item.eventKey})`} tone="warning" />
+              <Button
+                label="Voltar ao tom do evento"
+                variant="ghost"
+                onPress={() => preferences.setPersonalKey(item.itemKey, null)}
+              />
+            </View>
+          )}
+          <View style={{ flexDirection: 'row', gap: spacing[3] }}>
+            <Button
+              label="Anterior"
+              variant="outline"
+              grow
+              disabled={navigation.isFirst}
+              onPress={navigation.previous}
+            />
+            <Button label="Próxima" grow disabled={navigation.isLast} onPress={navigation.next} />
+          </View>
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}

@@ -1,0 +1,72 @@
+import { describeError } from '@missa/app-core';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { useTheme } from '../theme/theme';
+import { Button } from './button';
+import { Body, Heading, Muted, Strong } from './text';
+
+export function LoadingState({ label = 'Carregando' }: { label?: string }) {
+  const { colors, spacing } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      style={{ padding: spacing[6], alignItems: 'center' }}
+    >
+      <ActivityIndicator color={colors.primary} />
+    </View>
+  );
+}
+
+export function EmptyState({
+  title,
+  message,
+  action,
+}: {
+  title: string;
+  message?: string;
+  action?: ReactNode;
+}) {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ gap: spacing[2], paddingVertical: spacing[6] }}>
+      <Heading>{title}</Heading>
+      {message && <Muted>{message}</Muted>}
+      {action}
+    </View>
+  );
+}
+
+export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const { colors, spacing, radius } = useTheme();
+  const { kind, title, message } = describeError(error);
+  return (
+    <View
+      accessibilityRole="alert"
+      style={{
+        gap: spacing[2],
+        padding: spacing[3],
+        borderLeftWidth: 3,
+        borderLeftColor: kind === 'forbidden' ? colors.warning : colors.destructive,
+        borderRadius: radius.lg,
+        backgroundColor: colors.card,
+      }}
+    >
+      <Strong>{title}</Strong>
+      <Body>{message}</Body>
+      {onRetry && kind !== 'forbidden' && (
+        <Button label="Tentar de novo" variant="outline" onPress={onRetry} />
+      )}
+    </View>
+  );
+}
+
+export function StatusMessage({ children }: { children: string }) {
+  const { colors } = useTheme();
+  return (
+    <Strong accessibilityLiveRegion="polite" style={{ color: colors.success }}>
+      {children}
+    </Strong>
+  );
+}

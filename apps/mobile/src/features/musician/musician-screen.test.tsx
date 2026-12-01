@@ -1,0 +1,139 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
+import { nativeTheme } from '@missa/design-tokens';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { useKeepAwake } from 'expo-keep-awake';
+import { View } from 'react-native';
+import { router } from '../../test/router-mock';
+import { renderApp } from '../../test/render-app';
+import { DownloadControl } from '../downloads/download-control';
+import { MusicianScreen } from './musician-screen';
+
+const { events } = MOCK_IDS;
+const open = (initialItem?: number) =>
+  renderApp(
+    <MusicianScreen eventId={events.sundayMass} {...(initialItem ? { initialItem } : {})} />,
+  );
+const first = () => screen.findByText('Luz da Manhã');
+const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
+const stage = () => screen.getByTestId('stage');
+
+describe('MusicianScreen', () => {
+  it('shows the first published item with position, moment, key and revision', async () => {
+    await open();
+    await first();
+
+    expect(screen.getByText('1 de 8')).toBeTruthy();
+    expect(screen.getByText('Entrada')).toBeTruthy();
+    expect(screen.getByText(/Revisão 1/)).toBeTruthy();
+    expect(screen.getByLabelText('Tom: G. Escolher outro tom')).toBeTruthy();
+    expect(screen.getByText('D/F#')).toBeTruthy();
+  });
+
+  it('moves between items within the edges', async () => {
+    await open();
+    await first();
+    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Próxima' }));
+
+    expect(screen.getByText('Perdão, Senhor (exemplo)')).toBeTruthy();
+    expect(screen.getByText('2 de 8')).toBeTruthy();
+  });
+
+  it('starts at the requested item', async () => {
+    await open(8);
+
+    expect(await screen.findByText('Envio')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Próxima' })).toBeDisabled();
+  });
+
+  it('transposes with a personal key and restores the event key', async () => {
+    const { mock } = await open();
+    await first();
+
+    await press('Subir meio tom');
+    expect(screen.getByText(/Tom pessoal \(evento: G\)/)).toBeTruthy();
+    expect((await mock.client.setlists.get(events.sundayMass)).published?.items[0]?.eventKey).toBe(
+      'G',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar ao tom do evento' }));
+
+    expect(screen.queryByText(/Tom pessoal/)).toBeNull();
+    expect(screen.getByText('D/F#')).toBeTruthy();
+  });
+
+  it('adjusts the text size and hides the chords', async () => {
+    await open();
+    await first();
+
+    await press('Aumentar fonte');
+    expect(screen.getByText('D/F#')).toHaveStyle({ fontSize: 20 });
+    await fireEvent(screen.getByLabelText('Mostrar acordes'), 'valueChange', false);
+
+    expect(screen.queryByText('D/F#')).toBeNull();
+  });
+
+  it('uses its own theme, dark by default', async () => {
+    await open();
+    await first();
+    expect(stage()).toHaveStyle({ backgroundColor: nativeTheme('dark').colors.background });
+
+    await press('Usar tema claro');
+
+    expect(stage()).toHaveStyle({ backgroundColor: nativeTheme('light').colors.background });
+  });
+
+  it('keeps position and moment in focus mode', async () => {
+    await open();
+    await first();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Modo foco' }));
+    expect(screen.queryByLabelText('Aumentar fonte')).toBeNull();
+    expect(screen.getByText('1 de 8')).toBeTruthy();
+    expect(screen.getByText('Entrada')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mostrar controles' }));
+
+    expect(screen.getByLabelText('Aumentar fonte')).toBeTruthy();
+  });
+
+  it('keeps the screen awake and offers a way out', async () => {
+    await open();
+    await first();
+
+    expect(useKeepAwake).toHaveBeenCalled();
+    await press('Sair do modo músico');
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('reads the downloaded copy', async () => {
+    const { mock } = await renderApp(
+      <View>
+        <DownloadControl eventId={events.sundayMass} publishedRevision={1} />
+        <MusicianScreen eventId={events.sundayMass} />
+      </View>,
+    );
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Baixar repertório (simulado)' }),
+    );
+    await screen.findByText(/Baixado · revisão 1/);
+
+    mock.controls.set({ offline: true });
+
+    expect(await screen.findByText('Cópia baixada')).toBeTruthy();
+    expect(await first()).toBeTruthy();
+  });
+
+  it('explains that offline reading needs a previous download', async () => {
+    await renderApp(<MusicianScreen eventId={events.sundayMass} />, {
+      setup: async (m) => m.controls.set({ offline: true }),
+    });
+
+    expect(await screen.findByText(/Baixe o repertório antes/)).toBeTruthy();
+  });
+
+  it('explains when nothing was published', async () => {
+    await renderApp(<MusicianScreen eventId={events.nextSundayMass} />);
+
+    expect(await screen.findByText('Nenhum repertório publicado')).toBeTruthy();
+  });
+});

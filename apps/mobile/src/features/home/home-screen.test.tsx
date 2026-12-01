@@ -1,0 +1,40 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { router } from '../../test/router-mock';
+import { renderApp } from '../../test/render-app';
+import { HomeScreen } from './home-screen';
+
+describe('HomeScreen', () => {
+  it('greets the user and lists the next events', async () => {
+    await renderApp(<HomeScreen />);
+
+    expect(await screen.findByText('Olá, Ana')).toBeTruthy();
+    await fireEvent.press(await screen.findByLabelText(/^Ensaio geral,/));
+    expect(router.push).toHaveBeenCalledWith(`/events/${MOCK_IDS.events.rehearsal}`);
+    expect(screen.queryByLabelText(/^Missa da noite,/)).toBeNull();
+  });
+
+  it('offers to create a mass only to those who can', async () => {
+    await renderApp(<HomeScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Nova missa' }));
+    expect(router.push).toHaveBeenCalledWith('/events/new');
+  });
+
+  it('hides creation from musicians', async () => {
+    await renderApp(<HomeScreen />, { userId: MOCK_IDS.users.bruno });
+
+    await screen.findByLabelText(/^Ensaio geral,/);
+    expect(screen.queryByRole('button', { name: 'Nova missa' })).toBeNull();
+  });
+
+  it('switches the active ministry', async () => {
+    await renderApp(<HomeScreen />);
+    await screen.findByLabelText(/^Ensaio geral,/);
+
+    await fireEvent.press(screen.getByLabelText(/^Ministério em uso:/));
+    await fireEvent.press(screen.getByText('Coral Jovem Exemplo'));
+
+    expect(await screen.findByLabelText(/^Missa jovem,/)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Ensaio geral,/)).toBeNull();
+  });
+});
