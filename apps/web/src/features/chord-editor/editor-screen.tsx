@@ -11,7 +11,12 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/field';
-import { describeDiagnostic, useApi } from '@missa/app-core';
+import {
+  describeDiagnostic,
+  useApi,
+  validateSongSubmission,
+  type SongSubmissionErrors,
+} from '@missa/app-core';
 
 const KEYS = [...listKeys('major'), ...listKeys('minor')].map(formatKey);
 const EXAMPLE = '{start_of_chorus: Refrão}\n[G]Escreva a sua [D]letra aqui\n{end_of_chorus}';
@@ -23,18 +28,6 @@ interface Draft {
   chordPro: string;
   moments: readonly LiturgicalMoment[];
   authorized: boolean;
-}
-
-type FieldErrors = Partial<Record<'title' | 'artist' | 'chordPro' | 'authorized', string>>;
-
-function validate(draft: Draft, hasErrors: boolean): FieldErrors {
-  const errors: FieldErrors = {};
-  if (!draft.title.trim()) errors.title = 'Informe o título.';
-  if (!draft.artist.trim()) errors.artist = 'Informe o artista ou autor.';
-  if (!draft.chordPro.trim()) errors.chordPro = 'Escreva a cifra.';
-  else if (hasErrors) errors.chordPro = 'Corrija os erros da cifra antes de enviar.';
-  if (!draft.authorized) errors.authorized = 'Confirme a autorização para enviar.';
-  return errors;
 }
 
 /** Editor ChordPro com prévia e envio para moderação (RF07, RF08, simulado). */
@@ -49,7 +42,7 @@ export function ChordEditorScreen() {
     authorized: false,
   });
   const [previewKey, setPreviewKey] = useState<string | null>(null);
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [errors, setErrors] = useState<SongSubmissionErrors>({});
   const [failure, setFailure] = useState<unknown>(null);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -64,10 +57,7 @@ export function ChordEditorScreen() {
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const found = validate(
-      draft,
-      diagnostics.some((d) => d.severity === 'error'),
-    );
+    const found = validateSongSubmission(draft);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setPending(true);

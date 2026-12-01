@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthGrid, monthLabel, shiftMonth } from './month-grid';
+import { formatDayAndMonth, monthGrid, monthLabel, shiftMonth } from './month-grid';
 
 describe('monthGrid', () => {
   it('starts weeks on Sunday and pads the edges with null', () => {
@@ -26,5 +26,11 @@ describe('shiftMonth', () => {
 describe('monthLabel', () => {
   it('names the month in Portuguese', () => {
     expect(monthLabel({ year: 2026, month: 12 })).toBe('Dezembro de 2026');
+  });
+});
+
+describe('formatDayAndMonth', () => {
+  it('speaks the day of a date', () => {
+    expect(formatDayAndMonth('2026-12-06')).toBe('6 de dezembro');
   });
 });

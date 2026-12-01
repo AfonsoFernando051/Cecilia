@@ -18,6 +18,7 @@ import {
   useClock,
   useMinistryEvents,
   type YearMonth,
+  formatDayAndMonth,
 } from '@missa/app-core';
 import { EventList } from '../events/event-row';
 import { LiturgicalColorMark, LiturgicalDaySummary } from '../liturgy/liturgical-day';
@@ -26,11 +27,6 @@ import { MinistryScope, type MinistryContextValue } from '../ministries/ministry
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
 
 const dayNumber = (date: string) => Number(date.slice(-2));
-
-const spokenDate = (date: string) =>
-  new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
-    new Date(`${date}T00:00:00Z`),
-  );
 
 function DayCell({
   date,
@@ -46,7 +42,7 @@ function DayCell({
   onSelect: () => void;
 }) {
   const label = [
-    spokenDate(date),
+    formatDayAndMonth(date),
     day && `${day.celebration}, cor ${liturgicalColorLabels[day.color].toLowerCase()}`,
     eventCount > 0 && `${eventCount} evento(s)`,
   ]
@@ -143,7 +139,10 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
         O círculo mostra a cor litúrgica e o traço indica dia com evento.
       </p>
       {selected && (
-        <section className="mt-6 grid gap-4" aria-label={`Detalhes de ${spokenDate(selected)}`}>
+        <section
+          className="mt-6 grid gap-4"
+          aria-label={`Detalhes de ${formatDayAndMonth(selected)}`}
+        >
           <LiturgicalDaySummary day={dayOn(selected) ?? null} />
           {eventsOn(selected).length > 0 ? (
             <EventList label="Eventos do dia" events={eventsOn(selected)} />

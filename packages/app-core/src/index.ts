@@ -1,5 +1,16 @@
-export { monthGrid, monthLabel, shiftMonth, type YearMonth } from './calendar/month-grid';
+export {
+  formatDayAndMonth,
+  monthGrid,
+  monthLabel,
+  shiftMonth,
+  type YearMonth,
+} from './calendar/month-grid';
 export { describeDiagnostic } from './chords/describe-diagnostic';
+export {
+  validateSongSubmission,
+  type SongSubmissionErrors,
+  type SongSubmissionFields,
+} from './chords/validate-submission';
 export { describeDownloadFailure } from './downloads/describe-failure';
 export { DownloadsProvider, useDownloads } from './downloads/downloads';
 export { describeError, type ErrorDescription } from './errors/describe-error';

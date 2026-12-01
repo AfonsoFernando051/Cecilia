@@ -32,3 +32,12 @@ export function monthLabel({ year, month }: YearMonth): string {
   }).format(new Date(Date.UTC(year, month - 1, 1)));
   return `${text.charAt(0).toLocaleUpperCase('pt-BR')}${text.slice(1)}`;
 }
+
+/** "6 de dezembro" para uma data AAAA-MM-DD. */
+export function formatDayAndMonth(date: string): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T00:00:00Z`));
+}
