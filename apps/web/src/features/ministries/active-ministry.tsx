@@ -23,6 +23,9 @@ export interface ActiveMinistry {
   readonly active: MinistrySummary | null;
   readonly isPending: boolean;
   readonly error: unknown;
+  /** Verdadeiro somente quando a lista foi carregada (mesmo vazia). */
+  readonly loaded: boolean;
+  retry(): void;
   select(ministryId: string | null): void;
   /** Apenas para UX; o servidor decide o acesso. */
   can(capability: Capability): boolean;
@@ -46,6 +49,8 @@ export function useActiveMinistry(): ActiveMinistry {
     active,
     isPending: query.isPending,
     error: query.error,
+    loaded: query.data !== undefined,
+    retry: () => void query.refetch(),
     select: state.select,
     can: (capability) => active?.capabilities.includes(capability) ?? false,
   };

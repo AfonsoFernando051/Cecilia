@@ -15,7 +15,7 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
-import { LoadingState } from '../../components/states';
+import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../../components/ui/dialog';
 import { useDownloads } from '../downloads/downloads';
@@ -140,35 +140,54 @@ function PrototypeBanner() {
   );
 }
 
+type Access =
+  | { readonly state: 'loading' | 'ready' | 'redirecting' }
+  | { readonly state: 'error'; readonly error: unknown; readonly retry: () => void };
+
 /** Garante sessão e ministério antes de mostrar o conteúdo. */
-function useAccessGuard(): 'loading' | 'ready' | 'redirecting' {
+function useAccessGuard(): Access {
   const router = useRouter();
   const session = useSession();
-  const { ministries, isPending } = useActiveMinistry();
+  const ministries = useActiveMinistry();
+  const withoutMinistry =
+    session.status === 'signed-in' && ministries.loaded && ministries.ministries.length === 0;
   const target =
-    session.status === 'signed-out'
-      ? '/sign-in'
-      : session.status === 'signed-in' && !isPending && ministries.length === 0
-        ? '/onboarding'
-        : null;
+    session.status === 'signed-out' ? '/sign-in' : withoutMinistry ? '/onboarding' : null;
 
   useEffect(() => {
     if (target) router.replace(target);
   }, [router, target]);
 
-  if (target) return 'redirecting';
-  if (session.status === 'loading' || isPending) return 'loading';
-  return 'ready';
+  if (target) return { state: 'redirecting' };
+  const failure =
+    session.status === 'error'
+      ? session.error
+      : session.status === 'signed-in' && !ministries.loaded
+        ? ministries.error
+        : null;
+  if (failure) {
+    const retry = () => {
+      session.retry();
+      ministries.retry();
+    };
+    return { state: 'error', error: failure, retry };
+  }
+  if (session.status === 'loading' || !ministries.loaded) return { state: 'loading' };
+  return { state: 'ready' };
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
   const access = useAccessGuard();
   const { active } = useActiveMinistry();
 
-  if (access !== 'ready') {
+  if (access.state !== 'ready') {
     return (
       <main className="frame py-10">
-        <LoadingState label="Abrindo o Missa Música" />
+        {access.state === 'error' ? (
+          <ErrorState error={access.error} onRetry={access.retry} />
+        ) : (
+          <LoadingState label="Abrindo o Missa Música" />
+        )}
       </main>
     );
   }

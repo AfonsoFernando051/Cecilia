@@ -28,6 +28,21 @@ describe('AppShell', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/onboarding'));
   });
 
+  it('offers a retry instead of redirecting when the server is unreachable', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<AppShell>conteúdo</AppShell>, {
+      setup: async (m) => m.controls.set({ offline: true }),
+    });
+
+    expect(await screen.findByText('Sem conexão')).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+
+    mock.controls.set({ offline: false });
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+
+    expect(await screen.findByText('conteúdo')).toBeTruthy();
+  });
+
   it('shows the content, the navigation and the active ministry', async () => {
     setLocation('/events');
     await renderApp(<AppShell>conteúdo</AppShell>);
