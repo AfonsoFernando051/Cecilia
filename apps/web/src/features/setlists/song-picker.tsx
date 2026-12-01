@@ -46,16 +46,16 @@ function SongChoice({
     <li className="flex flex-wrap items-center justify-between gap-2 py-3">
       <div className="min-w-0">
         <p className="font-semibold">{song.title}</p>
-        <p className="text-sm text-text-muted">{song.artist}</p>
+        <p className="text-sm text-muted-foreground">{song.artist}</p>
         {reasons && (
-          <p className="text-sm text-gold-text">
+          <p className="text-sm text-rubric">
             {reasons.map((reason) => suggestionReasonLabels[reason]).join(' · ')}
           </p>
         )}
       </div>
       <Button
-        variant="secondary"
-        compact
+        variant="outline"
+        size="sm"
         aria-label={`Escolher ${song.title}`}
         onClick={() => onChoose(song.id)}
       >
@@ -88,7 +88,9 @@ function Suggestions({
       {suggestions.isPending && <LoadingState label="Buscando sugestões" />}
       {suggestions.isError && <ErrorState error={suggestions.error} />}
       {suggestions.data?.length === 0 && (
-        <p className="text-text-muted">Sem sugestões para este momento. Use a busca abaixo.</p>
+        <p className="text-muted-foreground">
+          Sem sugestões para este momento. Use a busca abaixo.
+        </p>
       )}
       <ul className="divided">
         {suggestions.data?.map(({ song, reasons }) => (
@@ -127,7 +129,9 @@ function CatalogSearch({
       />
       {active && results.isPending && <LoadingState label="Buscando" />}
       {results.isError && <ErrorState error={results.error} />}
-      {results.data?.total === 0 && <p className="text-text-muted">Nenhuma música encontrada.</p>}
+      {results.data?.total === 0 && (
+        <p className="text-muted-foreground">Nenhuma música encontrada.</p>
+      )}
       <ul className="divided">
         {active &&
           results.data?.items.map((song) => (
@@ -167,14 +171,14 @@ export function SongPicker({ date, moment, trigger, onPick }: SongPickerProps) {
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="dialog-content dialog-scroll">
         <DialogTitle className="text-xl">{title}</DialogTitle>
-        <DialogDescription className="text-sm text-text-muted">
+        <DialogDescription className="text-sm text-muted-foreground">
           Somente cifras publicadas aparecem aqui.
         </DialogDescription>
         {failure !== null && <ErrorState error={failure} />}
         {moment && <Suggestions date={date} moment={moment} onChoose={onChoose} />}
         <CatalogSearch browseWithoutQuery={!moment} onChoose={onChoose} />
         <DialogClose asChild>
-          <Button variant="secondary">Cancelar</Button>
+          <Button variant="outline">Cancelar</Button>
         </DialogClose>
       </DialogContent>
     </Dialog>

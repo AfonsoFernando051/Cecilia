@@ -11,7 +11,7 @@ describe('TransposedChordSheet', () => {
     render(<TransposedChordSheet source={source} originalKey="G" displayKey="A" />);
 
     expect(screen.getByText('E/G#')).toBeTruthy();
-    expect(screen.getByText('Luz que')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'A, Luz que, E/G#, nasce' })).toBeTruthy();
     expect(screen.getByText('Refrão')).toBeTruthy();
   });
 
@@ -34,5 +34,16 @@ describe('TransposedChordSheet', () => {
     render(<TransposedChordSheet source={source} originalKey="H" displayKey="A" />);
 
     expect(screen.getByText('D/F#')).toBeTruthy();
+  });
+});
+
+describe('TransposedChordSheet layout', () => {
+  it('wraps lines only between words, keeping a chord inside its word', () => {
+    const { container } = render(
+      <TransposedChordSheet source="cla[Em]rear o dia" originalKey="G" displayKey="G" />,
+    );
+
+    const words = [...container.querySelectorAll('.chord-word')].map((w) => w.textContent);
+    expect(words).toEqual(['claEmrear ', 'o ', 'dia']);
   });
 });

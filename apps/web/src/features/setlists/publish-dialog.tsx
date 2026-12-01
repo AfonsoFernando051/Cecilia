@@ -52,7 +52,7 @@ export function PublishDialog({ nextRevision, disabled, onConfirm }: PublishDial
             Publicar (simulado)
           </Button>
           <DialogClose asChild>
-            <Button variant="secondary">Cancelar</Button>
+            <Button variant="outline">Cancelar</Button>
           </DialogClose>
         </div>
       </DialogContent>

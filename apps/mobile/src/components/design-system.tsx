@@ -32,16 +32,20 @@ export function DesignSystem() {
   const theme = nativeTheme(preferredTheme ?? systemTheme ?? 'light');
   const { colors, spacing, radius, fontSize, fontFamily, touchTarget } = theme;
   const headingStyle = {
-    color: colors.text,
-    fontFamily: fontFamily.serif,
+    color: colors.foreground,
+    fontFamily: 'Inter Bold',
     fontSize: fontSize['2xl'],
   } as const;
-  const bodyStyle = { color: colors.text, fontFamily: fontFamily.sans, fontSize: fontSize.md };
+  const bodyStyle = {
+    color: colors.foreground,
+    fontFamily: fontFamily.sans,
+    fontSize: fontSize.md,
+  };
   const panelStyle = {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     borderColor: colors.border,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: radius.lg,
+    borderRadius: radius.xxl,
     gap: spacing[4],
     padding: spacing[4],
   };
@@ -55,7 +59,7 @@ export function DesignSystem() {
             bodyStyle,
             {
               borderLeftWidth: spacing[1],
-              borderLeftColor: colors.accent,
+              borderLeftColor: colors.gold,
               paddingLeft: spacing[3],
               fontWeight: '700',
             },
@@ -67,7 +71,7 @@ export function DesignSystem() {
           <Text accessibilityRole="header" style={[headingStyle, { fontSize: fontSize['3xl'] }]}>
             Sistema de design
           </Text>
-          <Text style={[bodyStyle, { color: colors.textMuted }]}>
+          <Text style={[bodyStyle, { color: colors.mutedForeground }]}>
             Prévia dos componentes do Missa Música com dados fictícios.
           </Text>
         </View>
@@ -111,14 +115,14 @@ export function DesignSystem() {
           <TextInput
             accessibilityLabel="Nome do repertório"
             placeholder="Ex.: Ensaio de sábado"
-            placeholderTextColor={colors.textMuted}
+            placeholderTextColor={colors.mutedForeground}
             style={[
               bodyStyle,
               {
                 minHeight: touchTarget,
                 borderWidth: 1,
-                borderColor: colors.borderStrong,
-                borderRadius: radius.md,
+                borderColor: colors.input,
+                borderRadius: radius.lg,
                 paddingHorizontal: spacing[3],
               },
             ]}
@@ -127,13 +131,13 @@ export function DesignSystem() {
           <View
             style={{
               borderLeftWidth: spacing[1],
-              borderLeftColor: colors.accent,
-              backgroundColor: colors.surfaceMuted,
+              borderLeftColor: colors.gold,
+              backgroundColor: colors.muted,
               padding: spacing[3],
             }}
           >
             <Text style={[bodyStyle, { fontWeight: '700' }]}>Sem conexão</Text>
-            <Text style={[bodyStyle, { color: colors.textMuted }]}>
+            <Text style={[bodyStyle, { color: colors.mutedForeground }]}>
               Exemplo de aviso para o modo offline.
             </Text>
           </View>

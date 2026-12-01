@@ -1,12 +1,14 @@
 'use client';
 
-import { musicianFontSizes } from '@missa/design-tokens';
+import { musicianFontSizes, type ThemeName } from '@missa/design-tokens';
 import { createContext, use, useState, type ReactNode } from 'react';
 
 /** Preferências locais de leitura (RF17, RF19). Não alteram dados compartilhados. */
 export interface ReadingPreferences {
   readonly fontSizeIndex: number;
   readonly showChords: boolean;
+  /** Tema próprio do modo músico, escuro por padrão (design). */
+  readonly stageTheme: ThemeName;
   /** Tom pessoal por item do repertório (chave estável do item). */
   readonly personalKeys: Readonly<Record<string, string>>;
 }
@@ -15,16 +17,19 @@ interface PreferencesValue extends ReadingPreferences {
   readonly fontSize: number;
   changeFontSize(step: -1 | 1): void;
   setShowChords(show: boolean): void;
+  setStageTheme(theme: ThemeName): void;
   setPersonalKey(itemKey: string, key: string | null): void;
 }
 
-const DEFAULT_FONT_INDEX = 1;
+/** 18 px na escala do modo músico. */
+const DEFAULT_FONT_INDEX = 2;
 const PreferencesContext = createContext<PreferencesValue | null>(null);
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ReadingPreferences>({
     fontSizeIndex: DEFAULT_FONT_INDEX,
     showChords: true,
+    stageTheme: 'dark',
     personalKeys: {},
   });
 
@@ -37,6 +42,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         fontSizeIndex: Math.min(musicianFontSizes.length - 1, Math.max(0, s.fontSizeIndex + step)),
       })),
     setShowChords: (showChords) => setState((s) => ({ ...s, showChords })),
+    setStageTheme: (stageTheme) => setState((s) => ({ ...s, stageTheme })),
     setPersonalKey: (itemKey, key) =>
       setState((s) => {
         const others = Object.fromEntries(

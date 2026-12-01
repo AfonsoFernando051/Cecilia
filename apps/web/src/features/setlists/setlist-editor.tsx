@@ -59,8 +59,8 @@ function EmptyMoments({ editor, date, day }: Omit<SetlistEditorProps, 'eventType
               }
               trigger={
                 <Button
-                  variant="secondary"
-                  compact
+                  variant="outline"
+                  size="sm"
                   aria-label={`Adicionar em ${momentLabels[moment]}`}
                 >
                   <Plus aria-hidden size={16} />
@@ -107,7 +107,7 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
           }
         />
       ) : (
-        <ol aria-label="Repertório" className="divided border-y border-border">
+        <ol aria-label="Repertório" className="panel divided px-4">
           {draft.items.map((item, index) => (
             <SetlistItemRow
               key={item.itemKey}
@@ -127,7 +127,7 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
           moment={null}
           onPick={(detail) => editor.dispatch({ type: 'add', item: newItem(detail, null) })}
           trigger={
-            <Button variant="secondary">
+            <Button variant="outline">
               <Plus aria-hidden size={18} />
               Adicionar música
             </Button>
@@ -138,13 +138,13 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
       {failure !== null && (
         <div className="grid justify-items-start gap-2">
           <ErrorState error={failure} />
-          <Button variant="secondary" compact onClick={() => void editor.discard()}>
+          <Button variant="outline" size="sm" onClick={() => void editor.discard()}>
             Descartar e recarregar
           </Button>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-        <Button variant="secondary" disabled={pending} onClick={() => void editor.save()}>
+        <Button variant="outline" disabled={pending} onClick={() => void editor.save()}>
           Salvar rascunho
         </Button>
         {server?.canPublish ? (
@@ -154,7 +154,7 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
             onConfirm={(key) => void editor.publish(key)}
           />
         ) : (
-          <p className="text-sm text-text-muted">
+          <p className="text-sm text-muted-foreground">
             Seu papel permite editar, mas não pode publicar. Peça à coordenação.
           </p>
         )}

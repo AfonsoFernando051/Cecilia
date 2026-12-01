@@ -1,61 +1,41 @@
 'use client';
 
-import {
-  CalendarDays,
-  Church,
-  CircleUser,
-  Download,
-  Gem,
-  House,
-  ListMusic,
-  Menu,
-  Music,
-  type LucideIcon,
-} from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, type ReactNode } from 'react';
+import { LogoMark } from '../../components/brand/logo-mark';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../../components/ui/dialog';
 import { useDownloads } from '../downloads/downloads';
+import { formatEventDate } from '../events/event-format';
+import { useMinistryEvents, useUpcomingEvents } from '../events/queries';
 import { useActiveMinistry } from '../ministries/active-ministry';
 import { useMockSettings } from '../prototype-tools/mock-settings';
 import { PrototypeTools } from '../prototype-tools/prototype-tools';
 import { useSession } from '../session/session';
+import { bottomItems, detailParent, isCurrent, sidebarItems } from './navigation';
 
-interface NavItem {
-  readonly href: string;
-  readonly label: string;
-  readonly icon: LucideIcon;
+const SIDEBAR_EVENTS = 3;
+
+function Wordmark() {
+  return (
+    <Link
+      href="/"
+      className="flex shrink-0 items-center gap-2 text-base font-bold whitespace-nowrap no-underline"
+    >
+      <LogoMark />
+      Missa Música
+    </Link>
+  );
 }
-
-function navItems(ministryId: string | undefined): readonly NavItem[] {
-  return [
-    { href: '/', label: 'Início', icon: House },
-    { href: '/events', label: 'Eventos', icon: ListMusic },
-    { href: '/calendar', label: 'Calendário', icon: CalendarDays },
-    { href: '/songs', label: 'Músicas', icon: Music },
-    {
-      href: ministryId ? `/ministries/${ministryId}` : '/ministries',
-      label: 'Ministério',
-      icon: Church,
-    },
-    { href: '/downloads', label: 'Downloads', icon: Download },
-    { href: '/profile', label: 'Perfil', icon: CircleUser },
-    { href: '/plans', label: 'Planos', icon: Gem },
-  ];
-}
-
-const isCurrent = (pathname: string, href: string) =>
-  href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 
 function MinistrySwitcher() {
   const { ministries, active, select } = useActiveMinistry();
   const id = useId();
   return (
-    <div className="grid gap-1">
-      <label htmlFor={id} className="text-xs text-text-muted">
+    <div className="grid min-w-0 gap-1">
+      <label htmlFor={id} className="sr-only">
         Ministério em uso
       </label>
       <select
@@ -74,11 +54,39 @@ function MinistrySwitcher() {
   );
 }
 
-function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarEvents({ ministryId }: { ministryId: string | undefined }) {
+  const events = useMinistryEvents(ministryId);
+  const upcoming = useUpcomingEvents(events.data)
+    .filter((event) => event.status === 'scheduled')
+    .slice(0, SIDEBAR_EVENTS);
+  if (upcoming.length === 0) return null;
+  return (
+    <div className="grid gap-1">
+      <p className="eyebrow px-3">Próximos eventos</p>
+      <ul>
+        {upcoming.map((event) => (
+          <li key={event.id}>
+            <Link
+              href={`/events/${event.id}`}
+              className="nav-link flex-col items-start justify-center gap-0 text-sm"
+            >
+              <span className="text-foreground">{event.title}</span>
+              <span className="text-xs font-normal">
+                {formatEventDate(event.startsAt, event.timezone)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { active } = useActiveMinistry();
   const { user, signOut } = useSession();
-  const router = useRouter();
   const downloads = useDownloads();
 
   const leave = async () => {
@@ -88,43 +96,85 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   };
 
   return (
-    <div className="grid gap-6">
-      <MinistrySwitcher />
+    <aside
+      aria-label="Barra lateral"
+      className="sticky top-0 hidden max-h-dvh content-start gap-6 overflow-y-auto border-e px-3 py-5 lg:grid"
+    >
+      <div className="grid gap-4 px-1">
+        <Wordmark />
+        <MinistrySwitcher />
+      </div>
       <nav aria-label="Principal">
-        <ul className="grid gap-1">
-          {navItems(active?.ministry.id).map(({ href, label, icon: Icon }) => (
+        <ul className="grid gap-0.5">
+          {sidebarItems(active?.ministry.id).map(({ href, label, icon: Icon }) => (
             <li key={href}>
               <Link
                 href={href}
                 className="nav-link"
                 aria-current={isCurrent(pathname, href) ? 'page' : undefined}
-                onClick={onNavigate}
               >
-                <Icon aria-hidden size={18} />
+                <Icon aria-hidden size={20} strokeWidth={1.75} />
                 {label}
               </Link>
             </li>
           ))}
         </ul>
       </nav>
-      <div className="grid gap-2 border-t border-border pt-4 text-sm">
-        <span className="text-text-muted">{user?.displayName}</span>
-        <Button variant="secondary" compact onClick={() => void leave()}>
+      <SidebarEvents ministryId={active?.ministry.id} />
+      <div className="grid gap-2 border-t px-1 pt-4 text-sm">
+        <span className="text-muted-foreground">{user?.displayName}</span>
+        <Button variant="outline" size="sm" onClick={() => void leave()}>
           Sair
         </Button>
       </div>
-    </div>
+    </aside>
   );
 }
 
-function Wordmark() {
+function MobileHeader() {
+  const parent = detailParent(usePathname());
   return (
-    <Link
-      href="/"
-      className="border-s-[3px] border-gold ps-3 font-serif text-lg font-semibold no-underline"
-    >
-      Missa Música
-    </Link>
+    <header className="flex items-center justify-between gap-3 border-b px-4 py-2 lg:hidden">
+      {parent ? (
+        <Link
+          href={parent.href}
+          aria-label={`Voltar para ${parent.label}`}
+          className="flex min-h-11 items-center gap-1 font-semibold text-primary no-underline"
+        >
+          <ChevronLeft aria-hidden size={20} strokeWidth={1.75} />
+          {parent.label}
+        </Link>
+      ) : (
+        <>
+          <Wordmark />
+          <MinistrySwitcher />
+        </>
+      )}
+    </header>
+  );
+}
+
+function BottomBar() {
+  const pathname = usePathname();
+  const { active } = useActiveMinistry();
+  if (detailParent(pathname)) return null;
+  return (
+    <nav aria-label="Seções" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card lg:hidden">
+      <ul className="grid grid-cols-5">
+        {bottomItems(active?.ministry.id).map(({ href, label, icon: Icon }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              className="bottom-link"
+              aria-current={isCurrent(pathname, href) ? 'page' : undefined}
+            >
+              <Icon aria-hidden size={20} strokeWidth={1.75} />
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -132,7 +182,7 @@ function PrototypeBanner() {
   const { offline } = useMockSettings();
   return (
     <div className="prototype-banner">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-1">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1">
         <p>
           Protótipo com dados fictícios. Publicações e downloads são simulados e somem ao
           recarregar.
@@ -182,7 +232,6 @@ function useAccessGuard(): Access {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const access = useAccessGuard();
-  const { active } = useActiveMinistry();
 
   if (access.state !== 'ready') {
     return (
@@ -197,34 +246,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <PrototypeBanner />
-      <div className="mx-auto grid max-w-7xl lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <aside className="sticky top-0 hidden max-h-screen overflow-y-auto border-e border-border px-4 py-6 lg:block">
-          <div className="grid gap-8">
-            <Wordmark />
-            <Navigation />
-          </div>
-        </aside>
-        <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-2 lg:hidden">
-          <Wordmark />
-          <span className="min-w-0 truncate text-sm text-text-muted">{active?.ministry.name}</span>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="ghost" className="icon-button" aria-label="Abrir menu">
-                <Menu aria-hidden />
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sheet-content" aria-describedby={undefined}>
-              <DialogTitle className="mb-6 text-lg">Menu</DialogTitle>
-              <Navigation />
-            </DialogContent>
-          </Dialog>
-        </header>
-        <main id="content" className="min-w-0 px-4 py-6 md:px-8 md:py-10">
-          {children}
-        </main>
+      <div className="mx-auto grid max-w-7xl lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <Sidebar />
+        <div className="min-w-0">
+          <MobileHeader />
+          {/* Espaço inferior para a barra fixa no celular. */}
+          <main id="content" className="min-w-0 px-4 pt-5 pb-24 md:px-8 md:pt-8 lg:pb-10">
+            {children}
+          </main>
+        </div>
       </div>
+      <BottomBar />
     </div>
   );
 }

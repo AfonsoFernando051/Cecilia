@@ -24,17 +24,17 @@ export function Button({ label, onPress, disabled, selected, theme }: ButtonProp
           minWidth: touchTarget,
           paddingHorizontal: spacing[3],
           paddingVertical: spacing[2],
-          borderRadius: radius.md,
-          backgroundColor: disabled || selected === false ? colors.surfaceMuted : colors.primary,
+          borderRadius: radius.lg,
+          backgroundColor: disabled || selected === false ? colors.muted : colors.primary,
           borderWidth: 1,
-          borderColor: selected === false ? colors.borderStrong : 'transparent',
+          borderColor: selected === false ? colors.input : 'transparent',
           opacity: pressed ? 0.85 : 1,
         },
       ]}
     >
       <Text
         style={{
-          color: disabled || selected === false ? colors.textMuted : colors.primaryForeground,
+          color: disabled || selected === false ? colors.mutedForeground : colors.primaryForeground,
           fontSize: fontSize.sm,
           fontFamily: 'Inter Bold',
         }}

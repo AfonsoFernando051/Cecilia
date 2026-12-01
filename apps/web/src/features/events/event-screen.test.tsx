@@ -29,7 +29,7 @@ describe('EventScreen', () => {
     await screen.findByLabelText('Tom de Caminho de Vigília');
 
     expect(screen.queryByRole('link', { name: 'Abrir modo músico' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Baixar/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Baixar repertório/ })).toBeNull();
   });
 
   it('downloads the published revision (simulated) and shows its status', async () => {

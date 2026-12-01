@@ -9,7 +9,7 @@ import {
 } from '@missa/domain';
 import { ArrowDown, ArrowUp, Copy, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { KeySelector } from '../../components/key-selector';
+import { KeyStepper } from '../../components/key-stepper';
 import { Button } from '../../components/ui/button';
 import { createItemKey } from './item-key';
 import type { SongLookup } from './use-song-details';
@@ -19,7 +19,7 @@ const NO_MOMENT = '';
 export function SongHeading({ lookup, songId }: { lookup: SongLookup; songId: string }) {
   if (lookup.status === 'loading') return <h3 className="text-lg">Carregando…</h3>;
   if (lookup.status === 'unavailable') {
-    return <h3 className="text-lg text-danger">Conteúdo retirado</h3>;
+    return <h3 className="text-lg text-destructive">Conteúdo retirado</h3>;
   }
   return (
     <h3 className="text-lg">
@@ -30,6 +30,12 @@ export function SongHeading({ lookup, songId }: { lookup: SongLookup; songId: st
 
 const titleOf = (lookup: SongLookup) =>
   lookup.status === 'ready' ? lookup.detail.song.title : 'música';
+
+/** Tom original da versão usada no repertório; sem ela, o próprio tom do evento. */
+const originalKeyOf = (lookup: SongLookup, item: SetlistItem) =>
+  (lookup.status === 'ready'
+    ? lookup.detail.versions.find((version) => version.id === item.songVersionId)?.originalKey
+    : undefined) ?? item.eventKey;
 
 interface SetlistItemRowProps {
   readonly item: SetlistItem;
@@ -47,7 +53,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
 
   return (
     <li className="grid gap-3 py-4 md:grid-cols-[2rem_minmax(0,1fr)_auto] md:items-center">
-      <span className="font-serif text-xl text-gold-text" aria-hidden>
+      <span className="text-xl text-rubric" aria-hidden>
         {position}
       </span>
       <div className="grid min-w-0 gap-2">
@@ -76,17 +82,24 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
               ))}
             </select>
           </div>
-          <KeySelector
-            label={`Tom de ${title}`}
-            value={item.eventKey}
-            onChange={(key) => dispatch({ type: 'set-key', itemKey, key })}
-          />
+          <div className="grid gap-1.5">
+            <span className="text-sm font-semibold" aria-hidden>
+              Tom
+            </span>
+            <KeyStepper
+              label={`Tom de ${title}`}
+              value={item.eventKey}
+              originalKey={originalKeyOf(lookup, item)}
+              size="compact"
+              onChange={(key) => dispatch({ type: 'set-key', itemKey, key })}
+            />
+          </div>
         </div>
       </div>
       <div className="flex gap-1">
         <Button
           variant="ghost"
-          className="icon-button"
+          size="icon"
           aria-label={`Subir ${title}`}
           disabled={isFirst}
           onClick={() => dispatch({ type: 'move', itemKey, offset: -1 })}
@@ -95,7 +108,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
         </Button>
         <Button
           variant="ghost"
-          className="icon-button"
+          size="icon"
           aria-label={`Descer ${title}`}
           disabled={isLast}
           onClick={() => dispatch({ type: 'move', itemKey, offset: 1 })}
@@ -104,7 +117,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
         </Button>
         <Button
           variant="ghost"
-          className="icon-button"
+          size="icon"
           aria-label={`Repetir ${title}`}
           onClick={() => dispatch({ type: 'repeat', itemKey, newItemKey: createItemKey() })}
         >
@@ -112,7 +125,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
         </Button>
         <Button
           variant="ghost"
-          className="icon-button"
+          size="icon"
           aria-label={`Remover ${title}`}
           onClick={() => dispatch({ type: 'remove', itemKey })}
         >

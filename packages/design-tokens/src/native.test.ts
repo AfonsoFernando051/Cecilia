@@ -10,6 +10,8 @@ describe('nativeTheme', () => {
     expect(theme.name).toBe('dark');
     expect(theme.colors).toEqual(themes.dark);
     expect(theme.spacing).toBe(spacing);
+    expect(theme.fontFamily.mono).toBe('JetBrains Mono');
+    expect(theme.radius.xxl).toBe(16);
     expect(theme.radius).toBe(radius);
   });
 

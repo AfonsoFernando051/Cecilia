@@ -15,10 +15,10 @@ const declarations = (palette: Palette) =>
     .map(([name, value]) => `${name}:${value};`)
     .join('');
 
-/** Folha de estilo com o tema claro em `:root` e o escuro em `.dark`. */
+/** Folha de estilo: claro em `:root` e `.light`, escuro em `.dark` (qualquer container). */
 export function themeStylesheet(): string {
   return [
-    `:root{${declarations(themes.light)}color-scheme:light;}`,
+    `:root,.light{${declarations(themes.light)}color-scheme:light;}`,
     `.dark{${declarations(themes.dark)}color-scheme:dark;}`,
   ].join('\n');
 }

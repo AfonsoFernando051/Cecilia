@@ -22,8 +22,8 @@ interface EmptyStateProps {
 export function EmptyState({ title, message, action }: EmptyStateProps) {
   return (
     <div className="grid justify-items-start gap-2 border-y border-border py-8">
-      <p className="font-serif text-xl">{title}</p>
-      {message && <p className="text-text-muted">{message}</p>}
+      <p className="text-xl">{title}</p>
+      {message && <p className="text-muted-foreground">{message}</p>}
       {action}
     </div>
   );
@@ -46,7 +46,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
       </p>
       <p>{message}</p>
       {onRetry && kind !== 'forbidden' && (
-        <Button variant="secondary" compact className="mt-3" onClick={onRetry}>
+        <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
           Tentar de novo
         </Button>
       )}

@@ -1,43 +1,47 @@
+import { cva, type VariantProps } from 'class-variance-authority';
 import Link from 'next/link';
 import type { ComponentProps } from 'react';
+import { cn } from '../../lib/utils';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+// Button do shadcn/ui com o cva do handoff de design. `sm` tem 44 px no toque e 36 px
+// a partir de lg, para cumprir a regra de alvos de toque do próprio design.
+export const buttonVariants = cva(
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg text-[15px] font-semibold whitespace-nowrap no-underline transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  {
+    variants: {
+      variant: {
+        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
+        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        outline: 'border border-input bg-card text-foreground hover:bg-accent',
+        ghost: 'text-primary hover:bg-accent',
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+        link: 'text-primary underline-offset-4 hover:underline',
+      },
+      size: {
+        default: 'h-11 px-[18px]',
+        sm: 'h-11 rounded-md px-3.5 text-sm lg:h-9',
+        lg: 'h-13 rounded-xl px-[22px] text-base',
+        icon: 'size-11',
+        'icon-sm': 'size-11 rounded-md lg:size-9',
+      },
+    },
+    defaultVariants: { variant: 'default', size: 'default' },
+  },
+);
 
-const VARIANT_CLASS: Record<ButtonVariant, string> = {
-  primary: '',
-  secondary: 'button-secondary',
-  ghost: 'button-ghost',
-  danger: 'button-danger',
-};
+type ButtonStyleProps = VariantProps<typeof buttonVariants>;
 
-function buttonClass(variant: ButtonVariant, compact: boolean, className?: string) {
-  return [
-    'button inline-flex items-center justify-center gap-2',
-    VARIANT_CLASS[variant],
-    compact ? 'button-compact' : '',
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
-}
-
-interface ButtonStyleProps {
-  readonly variant?: ButtonVariant;
-  readonly compact?: boolean;
-}
-
-// Adaptado do Button do shadcn/ui (New York) para os tokens do Missa Música.
 export function Button({
   className,
   type = 'button',
-  variant = 'primary',
-  compact = false,
+  variant,
+  size,
   ...props
 }: ComponentProps<'button'> & ButtonStyleProps) {
   return (
     <button
       data-slot="button"
-      className={buttonClass(variant, compact, className)}
+      className={cn(buttonVariants({ variant, size }), className)}
       type={type}
       {...props}
     />
@@ -46,9 +50,9 @@ export function Button({
 
 export function ButtonLink({
   className,
-  variant = 'primary',
-  compact = false,
+  variant,
+  size,
   ...props
 }: ComponentProps<typeof Link> & ButtonStyleProps) {
-  return <Link className={buttonClass(variant, compact, className)} {...props} />;
+  return <Link className={cn(buttonVariants({ variant, size }), className)} {...props} />;
 }

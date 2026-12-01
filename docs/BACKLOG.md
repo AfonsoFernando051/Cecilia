@@ -33,7 +33,7 @@ Atualizado em 30/11/2026. Use este arquivo para acompanhar as demandas. O [roadm
 
 | ID | Área | Prioridade | Status | Demanda e critério de aceite | Referência |
 |---|---|---|---|---|---|
-| DEM-008 | Web | P1 | Aberta | Ligar o protótipo web. Navegar do login fictício à criação do evento, edição e publicação simulada do repertório e modo músico. Cobrir estados de erro, permissão e lista vazia. | E1 · US01–05 · [Checkpoint](development/E1_CHECKPOINT.md) |
+| DEM-008 | Web | P1 | Em andamento | Ligar o protótipo web. Feito: login simulado, onboarding, painel, eventos, repertório, publicação e download simulados e modo músico. Faltam calendário, biblioteca, editor, membros, downloads, perfil e planos. Navegar do login fictício à criação do evento, edição e publicação simulada do repertório e modo músico. Cobrir estados de erro, permissão e lista vazia. | E1 · US01–05 · [Checkpoint](development/E1_CHECKPOINT.md) |
 | DEM-009 | Mobile | P1 | Aberta | Ligar a mesma jornada no Expo e executar em Android e iOS. Conferir navegação, áreas seguras, leitores de tela e estados do protótipo. | E1 · US01–05 · RNF05–06 |
 | DEM-010 | Transversal | P1 | Aberta | Integrar sessão e ministérios à API. Entrar, renovar a sessão, sair, criar e alternar ministérios nos dois apps. Verificar isolamento entre contas. Depende de DEM-008, DEM-009 e DEM-011. | E2 · RF01–02 · [OpenAPI](../backend/openapi.yaml) |
 | DEM-021 | Transversal | P1 | Aberta | Entregar downloads reais e modo músico offline. Baixar revisão, fechar o app, ativar modo avião, reabrir, navegar e transpor. Na reconexão, falha de atualização preserva a última revisão válida. Depende de DEM-006, DEM-016 e DEM-019. | E6 · RF17–23 · ADR-004 |
@@ -63,6 +63,7 @@ Atualizado em 30/11/2026. Use este arquivo para acompanhar as demandas. O [roadm
 
 | ID | Área | Prioridade | Status | Entrega e evidência |
 |---|---|---|---|---|
+| DEM-028 | Transversal | P1 | Feita | Design do handoff aplicado: tokens verde e dourado, Inter e JetBrains Mono, cifra por palavra, controle de tom, barra inferior e modo músico com tema próprio. Validado por testes de tokens, componentes, jornada Playwright com axe e export Expo. Sem comparação com artboards, ainda não recebidos. [Design system](design/DESIGN_SYSTEM.md). |
 | DEM-001 | Transversal | P0 | Feita | Estrutura do monorepo, testes dos pacotes de domínio, cifras, cliente mock e sincronização. Evidência no [plano E1](development/E1_PLAN.md) e nos [pacotes](../packages). |
 | DEM-002 | Transversal | P1 | Feita | Primeiro recorte do design system em Next.js e Expo. O [checkpoint E1](development/E1_CHECKPOINT.md) registra os testes, builds e limites. |
 | DEM-003 | Backend | P0 | Feita | Bootstrap NestJS, migration, identificação e criação/listagem de ministérios no commit `5e90670`. Os oito testes HTTP passaram em PostgreSQL. [Contrato](../backend/openapi.yaml), [migration](../backend/migrations/1796083200000_identity-and-ministries.sql) e [testes HTTP](../backend/test/api.integration.test.ts). |

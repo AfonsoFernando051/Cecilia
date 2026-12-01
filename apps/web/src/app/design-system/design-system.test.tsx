@@ -10,7 +10,7 @@ describe('DesignSystem', () => {
     render(<DesignSystem />);
     fireEvent.change(screen.getByLabelText('Tom da prévia'), { target: { value: 'D' } });
     expect(screen.getByText('D/A')).toBeTruthy();
-    expect(screen.getByText('A manhã abre caminho')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'D/A, A manhã abre caminho' })).toBeTruthy();
   });
 
   it('closes the dialog on Escape and restores focus to its trigger', async () => {

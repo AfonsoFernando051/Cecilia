@@ -159,7 +159,7 @@ function EventForm({ ministry, initialDate }: MinistryContextValue & { initialDa
         <aside className="grid content-start gap-3" aria-labelledby="day-title">
           <h2 id="day-title">Dia litúrgico</h2>
           {!DATE_PATTERN.test(form.date) ? (
-            <p className="text-text-muted">Escolha a data para ver o dia no calendário.</p>
+            <p className="text-muted-foreground">Escolha a data para ver o dia no calendário.</p>
           ) : day.isPending ? (
             <LoadingState label="Consultando o calendário" />
           ) : day.isError ? (
@@ -168,7 +168,7 @@ function EventForm({ ministry, initialDate }: MinistryContextValue & { initialDa
             <LiturgicalDaySummary day={day.data ?? null} />
           )}
           {form.type === 'mass' && (
-            <p className="text-sm text-text-muted">
+            <p className="text-sm text-muted-foreground">
               A missa começa com o modelo de momentos editável no próximo passo.
             </p>
           )}

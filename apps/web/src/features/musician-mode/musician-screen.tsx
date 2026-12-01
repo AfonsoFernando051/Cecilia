@@ -2,15 +2,27 @@
 
 import { momentLabels, resolveDisplayKey } from '@missa/domain';
 import type { StoredRevision } from '@missa/sync';
-import { AArrowDown, AArrowUp, ChevronLeft, ChevronRight, CloudOff, Moon, X } from 'lucide-react';
-import { useTheme } from 'next-themes';
+import {
+  AArrowDown,
+  AArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  CloudOff,
+  Maximize,
+  Minimize,
+  Moon,
+  Sun,
+  X,
+} from 'lucide-react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
-import { KeySelector } from '../../components/key-selector';
+import { KeyStepper } from '../../components/key-stepper';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
 import { useDownloads } from '../downloads/downloads';
 import { useMockSettings } from '../prototype-tools/mock-settings';
 import { usePreferences } from '../preferences/preferences';
+import { useState } from 'react';
+import { useFullscreen } from './use-fullscreen';
 import { useItemNavigation } from './use-item-navigation';
 import { usePlayableSetlist, type PlayableSetlist } from './use-playable-setlist';
 import { useWakeLock } from './use-wake-lock';
@@ -43,7 +55,7 @@ export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps
           <p>Baixe o repertório antes de ficar sem conexão para tocar offline.</p>
         </>
       )}
-      <ButtonLink href={`/events/${eventId}`} variant="secondary" className="justify-self-start">
+      <ButtonLink href={`/events/${eventId}`} variant="outline" className="justify-self-start">
         Voltar ao evento
       </ButtonLink>
     </main>
@@ -57,7 +69,7 @@ function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlis
   const downloads = useDownloads();
   const { manifest }: StoredRevision = setlist.revision;
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
       <span>{manifest.eventTitle}</span>
       <span>· Revisão {manifest.revision}</span>
       <span className={setlist.source === 'local' ? 'badge badge-success' : 'badge'}>
@@ -69,7 +81,7 @@ function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlis
         </span>
       )}
       {setlist.updateAvailable && (
-        <Button variant="secondary" compact onClick={() => void downloads.download(eventId)}>
+        <Button variant="outline" size="sm" onClick={() => void downloads.download(eventId)}>
           Atualizar para a revisão nova
         </Button>
       )}
@@ -89,7 +101,8 @@ function Player({
   const { manifest, payloads } = setlist.revision;
   const navigation = useItemNavigation(manifest.items.length, initialItem);
   const preferences = usePreferences();
-  const { resolvedTheme, setTheme } = useTheme();
+  const fullscreen = useFullscreen();
+  const [focused, setFocused] = useState(false);
   const item = manifest.items[navigation.index];
   if (!item) return null;
 
@@ -97,89 +110,69 @@ function Player({
     eventKey: item.eventKey,
     personalKey: preferences.personalKeys[item.itemKey] ?? null,
   });
+  const otherTheme = preferences.stageTheme === 'dark' ? 'light' : 'dark';
+  const ThemeIcon = otherTheme === 'light' ? Sun : Moon;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 border-b border-border bg-background px-4 py-3">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
+    <div
+      data-testid="stage"
+      className={`${preferences.stageTheme} flex min-h-dvh flex-col bg-background text-foreground`}
+    >
+      <header className="sticky top-0 z-10 border-b bg-background px-4 py-2">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2">
           <ButtonLink
             href={`/events/${eventId}`}
             variant="ghost"
-            className="icon-button"
+            size="icon"
             aria-label="Sair do modo músico"
           >
-            <X aria-hidden />
+            <X aria-hidden strokeWidth={1.75} />
           </ButtonLink>
-          <span className="font-serif text-lg" aria-live="polite">
-            {navigation.index + 1} de {manifest.items.length}
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              className="icon-button"
-              aria-label="Diminuir fonte"
-              onClick={() => preferences.changeFontSize(-1)}
-            >
-              <AArrowDown aria-hidden />
-            </Button>
-            <Button
-              variant="ghost"
-              className="icon-button"
-              aria-label="Aumentar fonte"
-              onClick={() => preferences.changeFontSize(1)}
-            >
-              <AArrowUp aria-hidden />
-            </Button>
-            <Button
-              variant="ghost"
-              className="icon-button"
-              aria-label="Alternar tema claro e escuro"
-              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-            >
-              <Moon aria-hidden />
-            </Button>
+          {/* Posição e momento litúrgico ficam sempre visíveis (design). */}
+          <div className="min-w-0 text-center" aria-live="polite">
+            <p className="font-mono text-base font-bold">
+              {navigation.index + 1} de {manifest.items.length}
+            </p>
+            {item.moment && <p className="rubric">{momentLabels[item.moment]}</p>}
           </div>
+          {focused ? (
+            <Button variant="outline" size="sm" onClick={() => setFocused(false)}>
+              Mostrar controles
+            </Button>
+          ) : (
+            <div className="flex items-center">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={otherTheme === 'light' ? 'Usar tema claro' : 'Usar tema escuro'}
+                onClick={() => preferences.setStageTheme(otherTheme)}
+              >
+                <ThemeIcon aria-hidden strokeWidth={1.75} />
+              </Button>
+              {fullscreen.supported && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={fullscreen.active ? 'Sair da tela cheia' : 'Tela cheia'}
+                  onClick={fullscreen.toggle}
+                >
+                  {fullscreen.active ? (
+                    <Minimize aria-hidden strokeWidth={1.75} />
+                  ) : (
+                    <Maximize aria-hidden strokeWidth={1.75} />
+                  )}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       </header>
       <main
         id="content"
-        className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-5 px-4 py-6"
+        className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-4 px-4 py-5"
       >
-        <StatusBar eventId={eventId} setlist={setlist} />
-        <div className="grid gap-1">
-          {item.moment && <p className="moment-label">{momentLabels[item.moment]}</p>}
-          <h1 className="text-3xl">{item.songTitle}</h1>
-        </div>
-        <div className="flex flex-wrap items-end gap-4">
-          <KeySelector
-            label="Tom"
-            value={display.key}
-            withStepButtons
-            onChange={(key) =>
-              preferences.setPersonalKey(item.itemKey, key === item.eventKey ? null : key)
-            }
-          />
-          {display.source === 'personal' && (
-            <>
-              <span className="badge badge-warning">Tom pessoal (evento: {item.eventKey})</span>
-              <Button
-                variant="ghost"
-                compact
-                onClick={() => preferences.setPersonalKey(item.itemKey, null)}
-              >
-                Voltar ao tom do evento
-              </Button>
-            </>
-          )}
-          <label className="flex min-h-11 items-center gap-2">
-            <input
-              type="checkbox"
-              checked={preferences.showChords}
-              onChange={(e) => preferences.setShowChords(e.currentTarget.checked)}
-            />
-            Mostrar acordes
-          </label>
-        </div>
+        {!focused && <StatusBar eventId={eventId} setlist={setlist} />}
+        <h1>{item.songTitle}</h1>
         <TransposedChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}
@@ -188,21 +181,78 @@ function Player({
           fontSize={preferences.fontSize}
         />
       </main>
-      <nav
-        aria-label="Itens do repertório"
-        className="sticky bottom-0 border-t border-border bg-background px-4 py-3"
-      >
-        <div className="mx-auto grid max-w-4xl grid-cols-2 gap-3">
-          <Button variant="secondary" disabled={navigation.isFirst} onClick={navigation.previous}>
-            <ChevronLeft aria-hidden />
-            Anterior
-          </Button>
-          <Button disabled={navigation.isLast} onClick={navigation.next}>
-            Próxima
-            <ChevronRight aria-hidden />
-          </Button>
-        </div>
-      </nav>
+      {!focused && (
+        <footer className="sticky bottom-0 border-t bg-background px-4 py-3">
+          <div className="mx-auto grid max-w-4xl gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <KeyStepper
+                label="Tom"
+                value={display.key}
+                originalKey={item.eventKey}
+                onChange={(key) =>
+                  preferences.setPersonalKey(item.itemKey, key === item.eventKey ? null : key)
+                }
+              />
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Diminuir fonte"
+                  onClick={() => preferences.changeFontSize(-1)}
+                >
+                  <AArrowDown aria-hidden strokeWidth={1.75} />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Aumentar fonte"
+                  onClick={() => preferences.changeFontSize(1)}
+                >
+                  <AArrowUp aria-hidden strokeWidth={1.75} />
+                </Button>
+              </div>
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={preferences.showChords}
+                  onChange={(e) => preferences.setShowChords(e.currentTarget.checked)}
+                />
+                Mostrar acordes
+              </label>
+              <Button variant="ghost" size="sm" onClick={() => setFocused(true)}>
+                Modo foco
+              </Button>
+            </div>
+            {display.source === 'personal' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="badge badge-warning">Tom pessoal (evento: {item.eventKey})</span>
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => preferences.setPersonalKey(item.itemKey, null)}
+                >
+                  Voltar ao tom do evento
+                </Button>
+              </div>
+            )}
+            <nav aria-label="Itens do repertório" className="grid grid-cols-2 gap-3">
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={navigation.isFirst}
+                onClick={navigation.previous}
+              >
+                <ChevronLeft aria-hidden strokeWidth={1.75} />
+                Anterior
+              </Button>
+              <Button size="lg" disabled={navigation.isLast} onClick={navigation.next}>
+                Próxima
+                <ChevronRight aria-hidden strokeWidth={1.75} />
+              </Button>
+            </nav>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }

@@ -84,6 +84,48 @@ describe('MusicianScreen', () => {
     expect(sheet()?.className).toContain('chords-hidden');
   });
 
+  it('uses its own theme, dark by default, without changing the app theme', async () => {
+    const user = userEvent.setup();
+    const { container } = await open();
+    await title('Luz da Manhã');
+    const stage = () => container.querySelector('[data-testid="stage"]');
+
+    expect(stage()?.className).toContain('dark');
+    const appTheme = document.documentElement.className;
+    await user.click(screen.getByRole('button', { name: 'Usar tema claro' }));
+
+    expect(stage()?.className).toContain('light');
+    expect(document.documentElement.className).toBe(appTheme);
+  });
+
+  it('enters full screen when the browser supports it', async () => {
+    const user = userEvent.setup();
+    const requestFullscreen = vi.fn().mockResolvedValue(undefined);
+    document.documentElement.requestFullscreen = requestFullscreen;
+    await open();
+    await title('Luz da Manhã');
+
+    await user.click(screen.getByRole('button', { name: 'Tela cheia' }));
+
+    expect(requestFullscreen).toHaveBeenCalled();
+    delete (document.documentElement as { requestFullscreen?: unknown }).requestFullscreen;
+  });
+
+  it('hides the controls in focus mode but keeps the position and moment', async () => {
+    const user = userEvent.setup();
+    await open();
+    await title('Luz da Manhã');
+
+    await user.click(screen.getByRole('button', { name: 'Modo foco' }));
+
+    expect(screen.queryByRole('button', { name: 'Aumentar fonte' })).toBeNull();
+    expect(screen.getByText('1 de 8')).toBeTruthy();
+    expect(screen.getByText('Entrada')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Mostrar controles' }));
+    expect(screen.getByRole('button', { name: 'Aumentar fonte' })).toBeTruthy();
+  });
+
   it('links back to the event', async () => {
     await open();
     await title('Luz da Manhã');

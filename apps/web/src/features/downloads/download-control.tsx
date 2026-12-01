@@ -48,11 +48,11 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
         )}
         {updateAvailable && <span className="badge badge-warning">Nova revisão disponível</span>}
         {state.status === 'failed' && (
-          <span className="text-danger">{FAILURE_MESSAGES[state.reason]}</span>
+          <span className="text-destructive">{FAILURE_MESSAGES[state.reason]}</span>
         )}
       </p>
       {state.status === 'failed' && current && (
-        <p className="text-sm text-text-muted">
+        <p className="text-sm text-muted-foreground">
           A cópia anterior (revisão {current.revision}) continua disponível.
         </p>
       )}
@@ -70,22 +70,22 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
       )}
       <div className="flex flex-wrap gap-2">
         {state.status === 'not_downloaded' && (
-          <Button variant="secondary" compact onClick={start}>
+          <Button variant="outline" size="sm" onClick={start}>
             Baixar repertório (simulado)
           </Button>
         )}
         {updateAvailable && (
-          <Button compact onClick={start}>
+          <Button size="sm" onClick={start}>
             Atualizar download
           </Button>
         )}
         {state.status === 'failed' && state.reason !== 'access_revoked' && (
-          <Button variant="secondary" compact onClick={start}>
+          <Button variant="outline" size="sm" onClick={start}>
             Tentar baixar de novo
           </Button>
         )}
         {current && state.status !== 'downloading' && (
-          <Button variant="ghost" compact onClick={() => void downloads.remove(eventId)}>
+          <Button variant="ghost" size="sm" onClick={() => void downloads.remove(eventId)}>
             Remover download
           </Button>
         )}

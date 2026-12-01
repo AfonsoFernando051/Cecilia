@@ -43,15 +43,44 @@ describe('AppShell', () => {
     expect(await screen.findByText('conteúdo')).toBeTruthy();
   });
 
-  it('shows the content, the navigation and the active ministry', async () => {
+  it('shows the content and the sidebar with the active ministry and next events', async () => {
     setLocation('/events');
     await renderApp(<AppShell>conteúdo</AppShell>);
 
     expect(await screen.findByText('conteúdo')).toBeTruthy();
-    const nav = screen.getByRole('navigation', { name: 'Principal' });
-    const eventsLink = within(nav).getByRole('link', { name: /Eventos/ });
+    const sidebar = screen.getByRole('complementary', { name: 'Barra lateral' });
+    const nav = within(sidebar).getByRole('navigation', { name: 'Principal' });
+    const eventsLink = within(nav).getByRole('link', { name: 'Eventos' });
     expect(eventsLink.getAttribute('aria-current')).toBe('page');
-    expect(screen.getByLabelText('Ministério em uso')).toBeTruthy();
+    expect(within(sidebar).getByLabelText('Ministério em uso')).toBeTruthy();
+    expect(await within(sidebar).findByRole('link', { name: /Ensaio geral/ })).toBeTruthy();
+  });
+
+  it('offers a bottom bar with the main sections on small screens', async () => {
+    setLocation('/songs');
+    await renderApp(<AppShell>conteúdo</AppShell>);
+    await screen.findByText('conteúdo');
+
+    const bar = screen.getByRole('navigation', { name: 'Seções' });
+    expect(
+      within(bar)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Início', 'Eventos', 'Biblioteca', 'Ministério', 'Perfil']);
+    expect(within(bar).getByRole('link', { name: 'Biblioteca' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+  });
+
+  it('replaces the bottom bar with a way back on detail screens', async () => {
+    setLocation('/events/abc');
+    await renderApp(<AppShell>conteúdo</AppShell>);
+    await screen.findByText('conteúdo');
+
+    expect(screen.queryByRole('navigation', { name: 'Seções' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Voltar para Eventos' }).getAttribute('href')).toBe(
+      '/events',
+    );
   });
 
   it('marks the prototype as using fictitious data', async () => {

@@ -63,7 +63,7 @@ export function OnboardingScreen() {
       <header className="grid gap-2">
         <p className="eyebrow">Primeiros passos</p>
         <h1>Bem-vindo ao Missa Música</h1>
-        <p className="text-text-muted">
+        <p className="text-muted-foreground">
           Para preparar repertórios, crie o ministério da sua comunidade ou entre em um com o código
           de convite.
         </p>
@@ -72,7 +72,7 @@ export function OnboardingScreen() {
       <div className="grid gap-10 md:grid-cols-2">
         <form className="grid content-start gap-4" onSubmit={onCreate} noValidate>
           <h2>Criar ministério</h2>
-          <p className="text-sm text-text-muted">
+          <p className="text-sm text-muted-foreground">
             Você será a coordenação, com todas as permissões.
           </p>
           <TextField
@@ -92,7 +92,7 @@ export function OnboardingScreen() {
         </form>
         <form className="grid content-start gap-4" onSubmit={onJoin} noValidate>
           <h2>Entrar com convite</h2>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <MockBadge />
             Para testar, use o código <code>invitation-pending</code>.
           </p>
@@ -102,7 +102,7 @@ export function OnboardingScreen() {
             onChange={(e) => setCode(e.currentTarget.value)}
             error={error?.form === 'join' ? error.message : null}
           />
-          <Button type="submit" variant="secondary" disabled={pending || !code.trim()}>
+          <Button type="submit" variant="outline" disabled={pending || !code.trim()}>
             Entrar no ministério
           </Button>
         </form>

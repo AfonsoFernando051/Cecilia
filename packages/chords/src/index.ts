@@ -25,3 +25,4 @@ export {
 } from './key';
 export { parseChordPro } from './parser';
 export { transposeSong } from './transpose-song';
+export { toWords } from './words';

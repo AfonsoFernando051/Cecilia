@@ -95,7 +95,9 @@ export function SignInScreen() {
               onClick={() => void signIn(demo.email, DEMO_PASSWORD).catch(() => undefined)}
             >
               <span>{demo.displayName}</span>
-              <span className="text-sm font-normal text-text-muted">{DEMO_ROLES[demo.id]}</span>
+              <span className="text-sm font-normal text-muted-foreground">
+                {DEMO_ROLES[demo.id]}
+              </span>
             </Button>
           ))}
         </div>

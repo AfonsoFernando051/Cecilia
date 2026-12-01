@@ -11,11 +11,11 @@ export function EventRow({ event }: { event: MinistryEvent }) {
         href={`/events/${event.id}`}
         className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-4 no-underline"
       >
-        <span className="w-full text-sm text-text-muted sm:w-48">
+        <span className="w-full text-sm text-muted-foreground sm:w-48">
           {formatEventDate(event.startsAt, event.timezone)}
         </span>
         <span className={`font-semibold ${cancelled ? 'line-through' : ''}`}>{event.title}</span>
-        <span className="text-sm text-text-muted">
+        <span className="text-sm text-muted-foreground">
           {eventTypeLabels[event.type]} · {formatEventTime(event.startsAt, event.timezone)} ·{' '}
           {event.location}
         </span>
@@ -27,7 +27,7 @@ export function EventRow({ event }: { event: MinistryEvent }) {
 
 export function EventList({ label, events }: { label: string; events: readonly MinistryEvent[] }) {
   return (
-    <ul aria-label={label} className="divided border-y border-border">
+    <ul aria-label={label} className="panel divided px-4">
       {events.map((event) => (
         <EventRow key={event.id} event={event} />
       ))}

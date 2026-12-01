@@ -11,12 +11,4 @@ export {
   spacing,
   touchTarget,
 } from './scales';
-export {
-  brand,
-  liturgicalColors,
-  themes,
-  type ColorToken,
-  type LiturgicalColor,
-  type Palette,
-  type ThemeName,
-} from './themes';
+export { brand, themes, type ColorToken, type Palette, type ThemeName } from './themes';

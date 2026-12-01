@@ -16,7 +16,7 @@ export function CancelEventDialog({ onConfirm }: { onConfirm: () => void }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="secondary">Cancelar evento</Button>
+        <Button variant="outline">Cancelar evento</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogTitle className="text-xl">Cancelar evento</DialogTitle>
@@ -25,7 +25,7 @@ export function CancelEventDialog({ onConfirm }: { onConfirm: () => void }) {
         </DialogDescription>
         <div className="flex flex-wrap gap-2">
           <Button
-            variant="danger"
+            variant="destructive"
             onClick={() => {
               setOpen(false);
               onConfirm();
@@ -34,7 +34,7 @@ export function CancelEventDialog({ onConfirm }: { onConfirm: () => void }) {
             Confirmar cancelamento
           </Button>
           <DialogClose asChild>
-            <Button variant="secondary">Voltar</Button>
+            <Button variant="outline">Voltar</Button>
           </DialogClose>
         </div>
       </DialogContent>

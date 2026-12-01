@@ -36,7 +36,7 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
           canCreate && (
             <>
               <ButtonLink href="/events/new">Nova missa</ButtonLink>
-              <ButtonLink href="/songs/new" variant="secondary">
+              <ButtonLink href="/songs/new" variant="outline">
                 Contribuir com cifra
               </ButtonLink>
             </>
@@ -61,15 +61,15 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
         {upcoming.length > 0 && <EventList label="Próximos eventos" events={upcoming} />}
       </section>
       <section className="mt-10 grid gap-2 border-t border-border pt-6 text-sm">
-        <p className="text-text-muted">Atalhos</p>
+        <p className="text-muted-foreground">Atalhos</p>
         <div className="flex flex-wrap gap-2">
-          <ButtonLink href="/calendar" variant="secondary" compact>
+          <ButtonLink href="/calendar" variant="outline" size="sm">
             Calendário litúrgico
           </ButtonLink>
-          <ButtonLink href="/songs" variant="secondary" compact>
+          <ButtonLink href="/songs" variant="outline" size="sm">
             Buscar músicas
           </ButtonLink>
-          <ButtonLink href="/downloads" variant="secondary" compact>
+          <ButtonLink href="/downloads" variant="outline" size="sm">
             Downloads
           </ButtonLink>
         </div>

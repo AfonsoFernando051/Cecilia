@@ -27,9 +27,13 @@ for (const { width, theme } of [
         fullPage: true,
       });
     // A sessão simulada vive em memória: toda a jornada usa navegação interna.
-    const openNav = async (name: RegExp) => {
-      if (width < 1024) await page.getByRole('button', { name: 'Abrir menu' }).click();
-      await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name }).click();
+    const backToEvents = async () => {
+      if (width < 1024) await page.getByRole('link', { name: 'Voltar para Eventos' }).click();
+      else
+        await page
+          .getByRole('navigation', { name: 'Principal' })
+          .getByRole('link', { name: 'Eventos' })
+          .click();
     };
 
     await page.goto('/sign-in');
@@ -96,7 +100,14 @@ for (const { width, theme } of [
     await expect(page.getByRole('heading', { level: 1, name: 'Comunhão Serena' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Sair do modo músico' }).click();
-    await openNav(/Eventos/);
-    await expect(page.getByRole('link', { name: /Missa de demonstração/ })).toBeVisible();
+    await backToEvents();
+    await expect(
+      page
+        .getByRole('list', { name: 'Próximos eventos' })
+        .getByRole('link', { name: /Missa de demonstração/ }),
+    ).toBeVisible();
+    await expectAccessible(page);
+    await expectNoHorizontalScroll(page, width);
+    await shot('08-events');
   });
 }

@@ -60,7 +60,7 @@ export function PrototypeTools() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" compact aria-label="Ferramentas do protótipo">
+        <Button variant="ghost" size="sm" aria-label="Ferramentas do protótipo">
           <Wrench aria-hidden size={16} />
           <span className="hidden sm:inline">Ferramentas</span>
         </Button>
@@ -68,7 +68,7 @@ export function PrototypeTools() {
       <DialogContent>
         <MockBadge />
         <DialogTitle className="text-xl">Ferramentas do protótipo</DialogTitle>
-        <DialogDescription className="text-sm text-text-muted">
+        <DialogDescription className="text-sm text-muted-foreground">
           Simulam situações do servidor para validar estados da interface.
         </DialogDescription>
         <div className="grid w-full gap-4">
@@ -119,7 +119,7 @@ export function PrototypeTools() {
               </option>
             ))}
           </SelectField>
-          <Button variant="secondary" onClick={() => void resetData()}>
+          <Button variant="outline" onClick={() => void resetData()}>
             Restaurar dados fictícios
           </Button>
         </div>

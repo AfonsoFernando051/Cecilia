@@ -1,4 +1,12 @@
-import { parseChordPro, parseKey, transposeSong, type Line, type Song } from '@missa/chords';
+import {
+  parseChordPro,
+  parseKey,
+  toWords,
+  transposeSong,
+  type Line,
+  type Segment,
+  type Song,
+} from '@missa/chords';
 import type { CSSProperties } from 'react';
 
 interface ChordSheetProps {
@@ -23,14 +31,62 @@ function lineLabel(line: LyricsLine, showChords: boolean): string {
     .join(', ');
 }
 
-/** Renderiza a AST: cada segmento é uma coluna (acorde acima do trecho), sem depender de espaços. */
+/**
+ * Um acorde só reserva largura quando o próximo trecho também tem acorde (para não
+ * colidirem) ou quando fecha a linha sem letra; senão avança sobre a letra (design).
+ */
+function reservesWidth(segment: Segment, next: Segment | undefined): boolean {
+  if (segment.chord === null) return false;
+  return next === undefined ? segment.lyric.trim() === '' : next.chord !== null;
+}
+
+/** Cada palavra é indivisível; a linha quebra só entre palavras, sem separar acorde e sílaba. */
+function LyricsRow({ line, showChords }: { line: LyricsLine; showChords: boolean }) {
+  const words = toWords(line.segments);
+  const segments = words.flat();
+  const hasChords = segments.some((segment) => segment.chord !== null);
+  let position = 0;
+
+  return (
+    <div className="chord-line" role="group" aria-label={lineLabel(line, showChords)}>
+      {words.map((word, wordIndex) => (
+        <span className="chord-word" key={wordIndex} aria-hidden>
+          {word.map((segment, segmentIndex) => {
+            const next = segments[++position];
+            return (
+              <span className="chord-segment" key={segmentIndex}>
+                {hasChords && (
+                  <span
+                    className={
+                      reservesWidth(segment, next)
+                        ? 'chord-symbol chord-symbol-reserved'
+                        : 'chord-symbol'
+                    }
+                  >
+                    {segment.chord && <span>{segment.chord.text}</span>}
+                  </span>
+                )}
+                <span className="chord-lyric">{segment.lyric}</span>
+              </span>
+            );
+          })}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Renderiza a AST como no design: acorde sobre a sílaba, sem depender de espaços da fonte. */
 export function ChordSheet({ song, showChords = true, fontSize }: ChordSheetProps) {
   const style = fontSize ? ({ '--sheet-font-size': `${fontSize}px` } as CSSProperties) : undefined;
   return (
     <div className={showChords ? 'chord-sheet' : 'chord-sheet chords-hidden'} style={style}>
       {song.sections.map((section, sectionIndex) => (
-        <div key={sectionIndex} className="mb-4">
-          {section.label && <p className="section-label">{section.label}</p>}
+        <div
+          key={sectionIndex}
+          className={`mb-4 ${section.type === 'chorus' ? 'chord-chorus' : ''}`}
+        >
+          {section.label && <p className="rubric mb-2">{section.label}</p>}
           {section.lines.map((line, lineIndex) => {
             if (line.kind === 'empty') return <div key={lineIndex} className="h-3" />;
             if (line.kind === 'comment') {
@@ -40,21 +96,7 @@ export function ChordSheet({ song, showChords = true, fontSize }: ChordSheetProp
                 </p>
               );
             }
-            return (
-              <div
-                className="chord-line"
-                key={lineIndex}
-                role="group"
-                aria-label={lineLabel(line, showChords)}
-              >
-                {line.segments.map((segment, segmentIndex) => (
-                  <span className="chord-segment" key={segmentIndex} aria-hidden>
-                    <span className="chord-symbol">{segment.chord?.text}</span>
-                    <span>{segment.lyric}</span>
-                  </span>
-                ))}
-              </div>
-            );
+            return <LyricsRow key={lineIndex} line={line} showChords={showChords} />;
           })}
         </div>
       ))}

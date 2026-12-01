@@ -13,20 +13,22 @@ export const spacing = {
   16: 64,
 } as const;
 
+/** `lg`: botões e campos; `xl`: chips e folhas; `xxl`: cartões e painéis. */
 export const radius = {
-  sm: 4,
+  sm: 6,
   md: 8,
-  lg: 12,
+  lg: 10,
+  xl: 14,
+  xxl: 16,
   full: 9999,
 } as const;
 
 export const fontFamily = {
   sans: 'Inter',
-  serif: 'Source Serif 4',
-  mono: 'ui-monospace',
+  /** Letra e acordes das cifras. */
+  mono: 'JetBrains Mono',
 } as const;
 
-/** Tamanhos em px; `musician*` são os níveis ajustáveis do modo músico. */
 export const fontSize = {
   xs: 12,
   sm: 14,
@@ -38,7 +40,8 @@ export const fontSize = {
   '4xl': 36,
 } as const;
 
-export const musicianFontSizes = [16, 18, 20, 24, 28, 32] as const;
+/** Níveis do modo músico: 14 a 32 px (handoff de design). */
+export const musicianFontSizes = [14, 16, 18, 20, 22, 24, 28, 32] as const;
 
 export const lineHeight = {
   tight: 1.2,
@@ -46,7 +49,7 @@ export const lineHeight = {
   relaxed: 1.7,
 } as const;
 
-/** Alvo de toque mínimo (pt/px), alinhado a WCAG 2.5.8 e às diretrizes das lojas. */
+/** Alvo de toque mínimo (pt/px). */
 export const touchTarget = 44;
 
 export const motion = {

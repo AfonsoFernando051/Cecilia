@@ -14,7 +14,7 @@ export function PageHeader({ title, eyebrow, description, actions }: PageHeaderP
         <div className="grid min-w-0 gap-2">
           {eyebrow && <div className="eyebrow">{eyebrow}</div>}
           <h1 className="text-3xl md:text-4xl">{title}</h1>
-          {description && <div className="text-text-muted">{description}</div>}
+          {description && <div className="text-muted-foreground">{description}</div>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
