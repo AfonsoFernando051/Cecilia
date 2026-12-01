@@ -7,8 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { MockBadge } from '../../components/mock-badge';
 import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
-import { describeError, useActiveMinistry, useApi } from '@missa/app-core';
-import { isApiError } from '@missa/api-client';
+import { describeError, describeInvitationError, useActiveMinistry, useApi } from '@missa/app-core';
 
 /** Primeiro acesso: criar um ministério ou entrar por convite (RF02, RF03). */
 export function OnboardingScreen() {
@@ -31,11 +30,7 @@ export function OnboardingScreen() {
       router.replace('/');
     } catch (caught) {
       const message =
-        form === 'join' &&
-        isApiError(caught) &&
-        (caught.kind === 'conflict' || caught.kind === 'not_found')
-          ? 'Este convite não é válido: ele expirou, foi revogado ou já foi usado. Peça um novo à coordenação.'
-          : describeError(caught).message;
+        form === 'join' ? describeInvitationError(caught) : describeError(caught).message;
       setError({ form, message });
     } finally {
       setPending(false);

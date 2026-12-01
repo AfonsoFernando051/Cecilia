@@ -3,6 +3,18 @@ export { describeDiagnostic } from './chords/describe-diagnostic';
 export { DownloadsProvider, useDownloads } from './downloads/downloads';
 export { describeError, type ErrorDescription } from './errors/describe-error';
 export { formatEventDate, formatEventTime, localDateOf, toUtcIso } from './events/event-time';
+export {
+  demoAccountRole,
+  describeInvitationError,
+  describeSignInError,
+  describeSignUpError,
+} from './auth/messages';
+export {
+  EVENT_TIMEZONES,
+  validateEventDraft,
+  type EventDraftErrors,
+  type EventTimezone,
+} from './events/event-draft';
 export { formatBrDate, maskBrDate, maskTime, parseBrDate } from './events/br-date';
 export { useEvent, useLiturgicalDay, useMinistryEvents, useUpcomingEvents } from './events/queries';
 export { useActiveMinistry, type ActiveMinistry } from './ministries/active-ministry';

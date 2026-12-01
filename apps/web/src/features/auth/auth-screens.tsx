@@ -1,6 +1,5 @@
 'use client';
 
-import { isApiError } from '@missa/api-client';
 import { demoUsers } from '@missa/api-client/mock';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -8,17 +7,18 @@ import { useState, type FormEvent } from 'react';
 import { StatusMessage } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
-import { describeError, useApi, useSession } from '@missa/app-core';
+import {
+  demoAccountRole,
+  describeError,
+  describeSignInError,
+  describeSignUpError,
+  useApi,
+  useSession,
+} from '@missa/app-core';
 import { AuthFrame } from './auth-frame';
 
 const MIN_PASSWORD_LENGTH = 8;
 const DEMO_PASSWORD = 'demonstracao';
-const DEMO_ROLES: Readonly<Record<string, string>> = {
-  'user-ana': 'coordenação',
-  'user-bruno': 'músico',
-  'user-carla': 'vocal e moderação',
-};
-
 function useSubmit(action: () => Promise<void>, onError: (error: unknown) => string) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,13 +47,7 @@ export function SignInScreen() {
     await session.signIn(address, secret);
     router.replace('/');
   };
-  const { pending, error, submit } = useSubmit(
-    () => signIn(email, password),
-    (caught) =>
-      isApiError(caught) && caught.kind === 'unauthorized'
-        ? 'E-mail ou senha inválidos.'
-        : describeError(caught).message,
-  );
+  const { pending, error, submit } = useSubmit(() => signIn(email, password), describeSignInError);
 
   return (
     <AuthFrame title="Entrar">
@@ -94,7 +88,7 @@ export function SignInScreen() {
             >
               <span>{demo.displayName}</span>
               <span className="text-sm font-normal text-muted-foreground">
-                {DEMO_ROLES[demo.id]}
+                {demoAccountRole(demo.id)}
               </span>
             </Button>
           ))}
@@ -114,16 +108,10 @@ export function SignUpScreen() {
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  const { pending, error, submit } = useSubmit(
-    async () => {
-      await session.signUp(form.name, form.email, form.password);
-      router.replace('/onboarding');
-    },
-    (caught) =>
-      isApiError(caught) && caught.kind === 'conflict'
-        ? 'Já existe uma conta com este e-mail.'
-        : describeError(caught).message,
-  );
+  const { pending, error, submit } = useSubmit(async () => {
+    await session.signUp(form.name, form.email, form.password);
+    router.replace('/onboarding');
+  }, describeSignUpError);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();

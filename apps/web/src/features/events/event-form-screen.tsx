@@ -9,18 +9,18 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField, TextField } from '../../components/ui/field';
-import { toUtcIso, useApi, useLiturgicalDay } from '@missa/app-core';
+import {
+  toUtcIso,
+  useApi,
+  useLiturgicalDay,
+  EVENT_TIMEZONES,
+  validateEventDraft,
+  type EventDraftErrors,
+} from '@missa/app-core';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 
-const TIMEZONES: ReadonlyArray<{ value: string; label: string }> = [
-  { value: 'America/Sao_Paulo', label: 'Brasília (UTC−3)' },
-  { value: 'America/Manaus', label: 'Manaus (UTC−4)' },
-  { value: 'America/Rio_Branco', label: 'Rio Branco (UTC−5)' },
-  { value: 'America/Noronha', label: 'Fernando de Noronha (UTC−2)' },
-];
-
-const DEFAULT_TIMEZONE = 'America/Sao_Paulo';
+const DEFAULT_TIMEZONE = EVENT_TIMEZONES[0].value;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 interface FormState {
@@ -30,17 +30,6 @@ interface FormState {
   time: string;
   location: string;
   timezone: string;
-}
-
-type FieldErrors = Partial<Record<'title' | 'date' | 'time' | 'location', string>>;
-
-function validate(form: FormState): FieldErrors {
-  const errors: FieldErrors = {};
-  if (!form.title.trim()) errors.title = 'Informe o título.';
-  if (!DATE_PATTERN.test(form.date)) errors.date = 'Informe a data.';
-  if (!form.time) errors.time = 'Informe o horário.';
-  if (!form.location.trim()) errors.location = 'Informe o local.';
-  return errors;
 }
 
 export function EventFormScreen({ initialDate }: { initialDate?: string }) {
@@ -69,7 +58,7 @@ function EventForm({ ministry, initialDate }: MinistryContextValue & { initialDa
     location: '',
     timezone: DEFAULT_TIMEZONE,
   });
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [errors, setErrors] = useState<EventDraftErrors>({});
   const [failure, setFailure] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
   const day = useLiturgicalDay(DATE_PATTERN.test(form.date) ? form.date : null);
@@ -81,7 +70,10 @@ function EventForm({ ministry, initialDate }: MinistryContextValue & { initialDa
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const found = validate(form);
+    const found = validateEventDraft({
+      ...form,
+      date: DATE_PATTERN.test(form.date) ? form.date : null,
+    });
     setErrors(found);
     const startsAt = toUtcIso(form.date, form.time, form.timezone);
     if (Object.keys(found).length > 0 || !startsAt) return;
@@ -137,7 +129,7 @@ function EventForm({ ministry, initialDate }: MinistryContextValue & { initialDa
             />
           </div>
           <SelectField label="Fuso horário" value={form.timezone} onChange={set('timezone')}>
-            {TIMEZONES.map((zone) => (
+            {EVENT_TIMEZONES.map((zone) => (
               <option key={zone.value} value={zone.value}>
                 {zone.label}
               </option>
