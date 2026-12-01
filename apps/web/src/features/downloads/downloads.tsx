@@ -9,6 +9,7 @@ import {
   type StoredRevision,
 } from '@missa/sync';
 import { createContext, use, useCallback, useState, type ReactNode } from 'react';
+import { useClock } from '../../providers/clock';
 import { useApi } from '../../providers/data-provider';
 import { runDownload } from './run-download';
 
@@ -32,6 +33,7 @@ const DownloadsContext = createContext<DownloadsValue | null>(null);
  */
 export function DownloadsProvider({ children }: { children: ReactNode }) {
   const api = useApi();
+  const clock = useClock();
   const [store] = useState(() => createInMemoryOfflineStore());
   const [states, setStates] = useState<Record<string, DownloadState>>({});
 
@@ -53,7 +55,7 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
         store,
         eventId,
         dispatch: dispatchFor(eventId),
-        now: () => new Date(),
+        now: clock,
         progressDelayMs: PROGRESS_DELAY_MS,
       }),
     remove: async (eventId) => {

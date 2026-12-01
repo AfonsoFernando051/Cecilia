@@ -3,6 +3,8 @@ import { render, type RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { AppProviders } from '../providers/app-providers';
 
+export const TEST_NOW = '2026-11-30T12:00:00.000Z';
+
 export interface AppRender extends RenderResult {
   readonly mock: MockApiClient;
 }
@@ -19,11 +21,16 @@ export async function renderApp(
   ui: ReactElement,
   { userId = MOCK_IDS.users.ana, setup }: RenderAppOptions = {},
 ): Promise<AppRender> {
-  const mock = createMockApiClient({
-    latencyMs: 0,
-    now: () => new Date('2026-11-30T12:00:00.000Z'),
-  });
+  const clock = () => new Date(TEST_NOW);
+  const mock = createMockApiClient({ latencyMs: 0, now: clock });
   if (userId) await mock.controls.signInAs(userId);
   if (setup) await setup(mock);
-  return { mock, ...render(<AppProviders mock={mock}>{ui}</AppProviders>) };
+  return {
+    mock,
+    ...render(
+      <AppProviders mock={mock} clock={clock}>
+        {ui}
+      </AppProviders>,
+    ),
+  };
 }

@@ -6,18 +6,27 @@ import type { ReactNode } from 'react';
 import { DownloadsProvider } from '../features/downloads/downloads';
 import { ActiveMinistryProvider } from '../features/ministries/active-ministry';
 import { PreferencesProvider } from '../features/preferences/preferences';
+import { ClockProvider, type Clock } from './clock';
 import { DataProvider } from './data-provider';
 
-export function AppProviders({ children, mock }: { children: ReactNode; mock?: MockApiClient }) {
+interface AppProvidersProps {
+  readonly children: ReactNode;
+  readonly mock?: MockApiClient;
+  readonly clock?: Clock;
+}
+
+export function AppProviders({ children, mock, clock }: AppProvidersProps) {
   return (
     <ThemeProvider attribute="class" enableSystem defaultTheme="system">
-      <DataProvider {...(mock ? { mock } : {})}>
-        <ActiveMinistryProvider>
-          <PreferencesProvider>
-            <DownloadsProvider>{children}</DownloadsProvider>
-          </PreferencesProvider>
-        </ActiveMinistryProvider>
-      </DataProvider>
+      <ClockProvider {...(clock ? { clock } : {})}>
+        <DataProvider {...(mock ? { mock } : {})}>
+          <ActiveMinistryProvider>
+            <PreferencesProvider>
+              <DownloadsProvider>{children}</DownloadsProvider>
+            </PreferencesProvider>
+          </ActiveMinistryProvider>
+        </DataProvider>
+      </ClockProvider>
     </ThemeProvider>
   );
 }
