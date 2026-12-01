@@ -1,0 +1,201 @@
+/*
+ * Missa Música — tokens do design system (Tailwind CSS 4 + shadcn/ui)
+ * Fonte: canvas "Missa Música — Design system e protótipo", artboard Fundamentos.
+ * Substitui o globals.css gerado pelo `npx shadcn@latest init`.
+ */
+@import "tailwindcss";
+@import "tw-animate-css"; /* instalado pelo shadcn init */
+
+/* `dark:` vale dentro de qualquer ancestral com a classe .dark (html ou um container). */
+@custom-variant dark (&:is(.dark *));
+
+/* ------------------------------------------------------------------ */
+/* Tema claro                                                          */
+/* ------------------------------------------------------------------ */
+:root,
+.light {
+  --radius: 0.625rem; /* 10 px: botões e campos */
+
+  --background: #f7f7f2;
+  --foreground: #19221e; /* 15,2:1 */
+  --card: #ffffff;
+  --card-foreground: #19221e;
+  --popover: #ffffff;
+  --popover-foreground: #19221e;
+
+  --primary: #243b32; /* 11,2:1 no fundo */
+  --primary-foreground: #ffffff; /* 12,0:1 */
+  --secondary: #e4ece6; /* seleção, item ativo */
+  --secondary-foreground: #243b32;
+  --muted: #eeefe7;
+  --muted-foreground: #5b6660; /* 5,6:1 */
+  --accent: #eeefe7; /* hover de menus — neutro de propósito, não dourado */
+  --accent-foreground: #19221e;
+  --destructive: #b42318; /* 6,1:1 */
+
+  --border: #e2e3d9; /* divisores, decorativo */
+  --input: #838d86; /* borda de campo, 3,2:1 */
+  --ring: #527461; /* foco, 4,9:1 */
+
+  /* Produto */
+  --brand-primary: #243b32; /* marca: fixo nos dois temas */
+  --gold: #c9a66b; /* só detalhe no claro (2,1:1) — nunca texto */
+  --chord: #85662b; /* acordes, 5,0:1 */
+  --rubric: #527461; /* rótulo de momento litúrgico */
+  --key-changed: #f4ede0; /* tom alterado no evento */
+  --key-changed-foreground: #6f5421; /* 6,1:1 */
+
+  /* Tempos litúrgicos (proposta, sempre com texto ao lado) */
+  --liturgical-violet: #6b4fa0;
+  --liturgical-rose: #c2577f;
+  --liturgical-white: #ffffff;
+  --liturgical-green: #3e7a52;
+  --liturgical-red: #b42318;
+
+  /* shadcn Sidebar */
+  --sidebar: #f7f7f2;
+  --sidebar-foreground: #19221e;
+  --sidebar-primary: #243b32;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e4ece6;
+  --sidebar-accent-foreground: #243b32;
+  --sidebar-border: #e2e3d9;
+  --sidebar-ring: #527461;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tema escuro                                                         */
+/* ------------------------------------------------------------------ */
+.dark {
+  --background: #19221e;
+  --foreground: #eef0ea; /* 14,2:1 */
+  --card: #212c27;
+  --card-foreground: #eef0ea;
+  --popover: #212c27;
+  --popover-foreground: #eef0ea;
+
+  --primary: #a8c8b4; /* 9,0:1 — o verde clareia para manter contraste */
+  --primary-foreground: #13201a; /* 9,3:1 */
+  --secondary: #2c3d34;
+  --secondary-foreground: #eef0ea;
+  --muted: #2a3630;
+  --muted-foreground: #a3ada6; /* 7,1:1 */
+  --accent: #2a3630;
+  --accent-foreground: #eef0ea;
+  --destructive: #f2836f; /* 6,4:1 */
+
+  --border: #34413a;
+  --input: #6e7d74; /* 3,8:1 */
+  --ring: #a8c8b4;
+
+  --gold: #c9a66b;
+  --chord: #c9a66b; /* 7,1:1 — o dourado vira a cor dos acordes */
+  --rubric: #8fb09c; /* 6,9:1 */
+  --key-changed: #3a3324;
+  --key-changed-foreground: #d9bc85; /* 6,8:1 */
+
+  --liturgical-violet: #b59be0;
+  --liturgical-rose: #e58fb0;
+  --liturgical-white: #eef0ea;
+  --liturgical-green: #7fbf95;
+  --liturgical-red: #f2836f;
+
+  --sidebar: #19221e;
+  --sidebar-foreground: #eef0ea;
+  --sidebar-primary: #a8c8b4;
+  --sidebar-primary-foreground: #13201a;
+  --sidebar-accent: #2c3d34;
+  --sidebar-accent-foreground: #eef0ea;
+  --sidebar-border: #34413a;
+  --sidebar-ring: #a8c8b4;
+}
+
+/* ------------------------------------------------------------------ */
+/* Ponte para as utilities do Tailwind                                 */
+/* ------------------------------------------------------------------ */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px); /* 6 */
+  --radius-md: calc(var(--radius) - 2px); /* 8 */
+  --radius-lg: var(--radius); /* 10: botões, campos */
+  --radius-xl: calc(var(--radius) + 4px); /* 14: chips grandes, folhas */
+  /* rounded-2xl (16 px, padrão do Tailwind): cartões e painéis */
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand: var(--brand-primary);
+  --color-gold: var(--gold);
+  --color-chord: var(--chord);
+  --color-rubric: var(--rubric);
+  --color-key-changed: var(--key-changed);
+  --color-key-changed-foreground: var(--key-changed-foreground);
+  --color-liturgical-violet: var(--liturgical-violet);
+  --color-liturgical-rose: var(--liturgical-rose);
+  --color-liturgical-white: var(--liturgical-white);
+  --color-liturgical-green: var(--liturgical-green);
+  --color-liturgical-red: var(--liturgical-red);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --shadow-overlay: 0 12px 32px rgb(25 34 30 / 0.14), 0 2px 8px rgb(25 34 30 / 0.08);
+}
+
+/* Rubrica: nome do momento litúrgico, como as rubricas de um missal. */
+@utility rubric {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rubric);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* Foco visível em qualquer controle que não defina o próprio. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
