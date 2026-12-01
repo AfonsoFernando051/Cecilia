@@ -1,5 +1,5 @@
 # Missa Música
-Fundação do monorepo, prévia web e mobile do design system e primeiro recorte do backend em NestJS e PostgreSQL. Web e mobile têm a jornada principal navegável, ainda com dados fictícios em memória.
+Monorepo com os apps web e mobile e o primeiro recorte do backend em NestJS e PostgreSQL. Web e mobile têm a jornada principal navegável, ainda com dados fictícios em memória.
 
 ## Comece aqui
 - [PRD](docs/product/PRD.md)
@@ -16,7 +16,7 @@ Fundação do monorepo, prévia web e mobile do design system e primeiro recorte
 - [Instruções Claude Code](CLAUDE.md)
 - [Prompt inicial](docs/development/CLAUDE_KICKOFF.md)
 
-## Executar a prévia
+## Executar os apps
 
 Com Node 22 e Corepack habilitado:
 
