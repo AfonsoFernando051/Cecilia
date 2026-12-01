@@ -54,7 +54,9 @@ export function ChordEditorScreen() {
   const [failure, setFailure] = useState<unknown>(null);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const diagnostics = parseChordPro(draft.chordPro).diagnostics;
+  const diagnostics = [...parseChordPro(draft.chordPro).diagnostics].sort(
+    (a, b) => a.line - b.line,
+  );
 
   const update = (next: Partial<Draft>) => {
     setSubmittedId(null);

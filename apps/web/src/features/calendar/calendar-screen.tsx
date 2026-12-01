@@ -57,7 +57,7 @@ function DayCell({
     >
       <span className="text-sm font-semibold">{dayNumber(date)}</span>
       {day && <LiturgicalColorMark color={day.color} />}
-      {eventCount > 0 && <span className="badge">{eventCount}</span>}
+      {eventCount > 0 && <span aria-hidden className="h-1 w-5 rounded-full bg-primary" />}
     </button>
   );
 }
@@ -134,6 +134,9 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
           ),
         )}
       </div>
+      <p className="mt-2 text-sm text-muted-foreground">
+        O círculo mostra a cor litúrgica e o traço indica dia com evento.
+      </p>
       {selected && (
         <section className="mt-6 grid gap-4" aria-label={`Detalhes de ${spokenDate(selected)}`}>
           <LiturgicalDaySummary day={dayOn(selected) ?? null} />

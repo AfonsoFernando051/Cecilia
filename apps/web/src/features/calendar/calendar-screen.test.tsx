@@ -20,6 +20,12 @@ describe('CalendarScreen', () => {
     expect(screen.getByText('Calendário fictício')).toBeTruthy();
   });
 
+  it('explains the markers of the grid', async () => {
+    await renderApp(<CalendarScreen />);
+
+    expect(await screen.findByText(/o traço indica dia com evento/)).toBeTruthy();
+  });
+
   it('shows the celebration and events of the chosen day', async () => {
     await renderApp(<CalendarScreen />);
     const user = await openDecember();

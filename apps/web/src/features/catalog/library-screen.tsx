@@ -122,7 +122,10 @@ export function LibraryScreen() {
               </li>
             ))}
           </ul>
-          <nav aria-label="Páginas" className="mt-4 flex items-center justify-between gap-3">
+          <nav
+            aria-label="Páginas"
+            className="mt-4 flex flex-wrap items-center justify-between gap-3"
+          >
             <Button variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>
               Página anterior
             </Button>

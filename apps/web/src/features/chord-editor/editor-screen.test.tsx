@@ -45,6 +45,15 @@ describe('ChordEditorScreen', () => {
     expect(screen.getByText(/Linha 3: colchete de acorde aberto/)).toBeTruthy();
   });
 
+  it('orders the problems by line', async () => {
+    await renderApp(<ChordEditorScreen />);
+
+    await write('{soc}\n[D]ok\n[C aberto');
+
+    const items = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(items.map((text) => text?.slice(0, 7))).toEqual(['Linha 1', 'Linha 3']);
+  });
+
   it('blocks submission with errors or without the rights declaration', async () => {
     const user = userEvent.setup();
     await renderApp(<ChordEditorScreen />);

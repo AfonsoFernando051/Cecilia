@@ -1,0 +1,125 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { renderApp } from '../../test/render-app';
+import { MinistriesScreen } from './ministries-screen';
+import { MinistryScreen } from './ministry-screen';
+
+const { ministries, users, roles } = MOCK_IDS;
+const open = (userId: string = users.ana) =>
+  renderApp(<MinistryScreen ministryId={ministries.parish} />, { userId });
+const members = () => screen.findByRole('list', { name: 'Membros' });
+const invitations = () => screen.findByRole('list', { name: 'Convites' });
+
+describe('MinistriesScreen', () => {
+  it('lists my ministries with my role and offers to create or join another', async () => {
+    await renderApp(<MinistriesScreen />);
+
+    const list = await screen.findByRole('list', { name: 'Meus ministérios' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(list).getByText(/Músicos/)).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Criar ou entrar em outro' }).getAttribute('href'),
+    ).toBe('/onboarding');
+  });
+});
+
+describe('MinistryScreen', () => {
+  it('lets a manager change a member role', async () => {
+    const user = userEvent.setup();
+    const { mock } = await open();
+    await members();
+
+    await user.selectOptions(screen.getByLabelText('Papel de Bruno Lima'), roles.parishVocal);
+
+    await waitFor(async () => {
+      const detail = await mock.client.ministries.get(ministries.parish);
+      expect(detail.members.find((m) => m.displayName === 'Bruno Lima')?.roleId).toBe(
+        roles.parishVocal,
+      );
+    });
+  });
+
+  it('keeps at least one administrator', async () => {
+    const user = userEvent.setup();
+    await open();
+    await members();
+
+    await user.selectOptions(screen.getByLabelText('Papel de Ana Ribeiro'), roles.parishMusicians);
+
+    expect(await screen.findByText(/ao menos um administrador/)).toBeTruthy();
+  });
+
+  it('removes a member after confirmation', async () => {
+    const user = userEvent.setup();
+    await open();
+    await members();
+
+    await user.click(screen.getByRole('button', { name: 'Remover Bruno Lima' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remover membro' }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Remover Bruno Lima' })).toBeNull(),
+    );
+  });
+
+  it('changes the capabilities of a role', async () => {
+    const user = userEvent.setup();
+    const { mock } = await open();
+    await members();
+    const role = screen.getByRole('group', { name: 'Músicos' });
+
+    await user.click(within(role).getByRole('checkbox', { name: 'Editar repertórios' }));
+
+    await waitFor(async () => {
+      const detail = await mock.client.ministries.get(ministries.parish);
+      expect(detail.roles.find((r) => r.id === roles.parishMusicians)?.capabilities).toContain(
+        'manage_setlists',
+      );
+    });
+  });
+
+  it('shows invitation states and revokes a valid one', async () => {
+    const user = userEvent.setup();
+    await open();
+
+    const list = await invitations();
+    expect(within(list).getByText('Válido')).toBeTruthy();
+    expect(within(list).getByText('Expirado')).toBeTruthy();
+    expect(within(list).getByText('Revogado')).toBeTruthy();
+    await user.click(
+      within(list).getByRole('button', { name: /Revogar convite invitation-pending/ }),
+    );
+
+    await waitFor(() => expect(within(list).queryByText('Válido')).toBeNull());
+  });
+
+  it('creates an invitation with a chosen role', async () => {
+    const user = userEvent.setup();
+    await open();
+    await invitations();
+
+    await user.selectOptions(screen.getByLabelText('Papel do convite'), roles.parishVocal);
+    await user.click(screen.getByRole('button', { name: 'Gerar convite' }));
+
+    expect(await screen.findByText(/Convite criado/)).toBeTruthy();
+  });
+
+  it('shows a read-only view to members without permission', async () => {
+    await open(users.bruno);
+
+    expect(await members()).toBeTruthy();
+    expect(screen.queryByLabelText('Papel de Ana Ribeiro')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Convites' })).toBeNull();
+    expect(screen.getByText(/somente a coordenação/i)).toBeTruthy();
+  });
+
+  it('refuses ministries the user does not belong to', async () => {
+    await renderApp(<MinistryScreen ministryId={ministries.youth} />, { userId: users.bruno });
+
+    expect(await screen.findByText('Sem permissão')).toBeTruthy();
+  });
+});

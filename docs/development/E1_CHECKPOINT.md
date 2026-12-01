@@ -16,6 +16,13 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - `pnpm verify` passou com 22 tarefas e 279 testes Vitest. O build web e a exportação Expo para Android e iOS foram concluídos.
 - `pnpm test:e2e` passou com 10 cenários em Chromium, sem violações nas verificações automatizadas do axe. Foram geradas capturas de 390 e 1440 px nos dois temas.
 
+## Atualização: design do handoff e jornada web
+
+- O design do handoff (verde e dourado, Inter e JetBrains Mono) substituiu a prévia anterior em web e mobile. Os artboards de referência não foram recebidos, portanto não houve comparação tela a tela.
+- A web cobre a jornada principal e as demais telas com dados simulados em memória. Downloads e publicações somem ao recarregar.
+- `pnpm turbo run lint typecheck test test:coverage build` passou com 31 tarefas; `pnpm test:e2e` passou com 17 cenários em Chromium, com axe, nas larguras de 360 a 1440 px.
+- O mobile continua apenas com a prévia do design system, exportada para Android e iOS e não testada em aparelho.
+
 ## Próxima entrega
 
-O checkpoint cobre a prévia de componentes. O conjunto de componentes restante e a jornada com sessão, ministério, eventos, repertório e modo músico continuam pendentes. A validação em dispositivos Android e iOS e o fluxo offline após reinício pertencem às etapas respectivas. O envio ao GitHub está previsto para a conclusão da implementação inicial.
+Pendências: jornada no mobile, edição de evento e de versão de cifra, denúncia e moderação, integração com a API NestJS, validação em dispositivos e offline real após reinício.
