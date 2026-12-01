@@ -36,6 +36,9 @@ describe('runDownload', () => {
     });
 
     expect(finalState()).toMatchObject({ status: 'ready', current: { revision: 1 } });
+    const { payloads } = await mock.client.offline.manifest(MOCK_IDS.events.sundayMass);
+    const bytes = new TextEncoder().encode(Object.values(payloads).join('')).length;
+    expect(finalState()).toMatchObject({ current: { sizeBytes: bytes } });
     expect(events.filter((e) => e.type === 'progress').length).toBeGreaterThan(0);
     expect((await store.read(MOCK_IDS.events.sundayMass))?.manifest.revision).toBe(1);
   });

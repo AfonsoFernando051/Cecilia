@@ -1,5 +1,6 @@
 export { monthGrid, monthLabel, shiftMonth, type YearMonth } from './calendar/month-grid';
 export { describeDiagnostic } from './chords/describe-diagnostic';
+export { describeDownloadFailure } from './downloads/describe-failure';
 export { DownloadsProvider, useDownloads } from './downloads/downloads';
 export { describeError, type ErrorDescription } from './errors/describe-error';
 export { formatEventDate, formatEventTime, localDateOf, toUtcIso } from './events/event-time';
@@ -16,6 +17,7 @@ export {
   type EventTimezone,
 } from './events/event-draft';
 export { formatBrDate, maskBrDate, maskTime, parseBrDate } from './events/br-date';
+export { useEventPermissions } from './events/use-event-permissions';
 export { useEvent, useLiturgicalDay, useMinistryEvents, useUpcomingEvents } from './events/queries';
 export { useActiveMinistry, type ActiveMinistry } from './ministries/active-ministry';
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';

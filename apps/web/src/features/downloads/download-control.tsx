@@ -1,17 +1,9 @@
 'use client';
 
-import type { DownloadFailure } from '@missa/sync';
 import { useEffect } from 'react';
 import { MockBadge } from '../../components/mock-badge';
 import { Button } from '../../components/ui/button';
-import { formatEventTime, useDownloads } from '@missa/app-core';
-
-const FAILURE_MESSAGES: Readonly<Record<DownloadFailure, string>> = {
-  network: 'Sem conexão para baixar.',
-  integrity: 'O arquivo chegou incompleto e foi descartado.',
-  storage: 'Não foi possível gravar no aparelho (espaço ou permissão).',
-  access_revoked: 'Seu acesso a este repertório foi retirado.',
-};
+import { formatEventTime, useDownloads, describeDownloadFailure } from '@missa/app-core';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -47,7 +39,7 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
         )}
         {updateAvailable && <span className="badge badge-warning">Nova revisão disponível</span>}
         {state.status === 'failed' && (
-          <span className="text-destructive">{FAILURE_MESSAGES[state.reason]}</span>
+          <span className="text-destructive">{describeDownloadFailure(state.reason)}</span>
         )}
       </p>
       {state.status === 'failed' && current && (

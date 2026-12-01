@@ -27,9 +27,10 @@ function failureOf(error: unknown): DownloadFailure {
   return 'network';
 }
 
+/** Tamanho em UTF-8 sem `TextEncoder`, ausente em alguns motores JavaScript. */
 const byteLength = (payloads: Readonly<Record<string, string>>) =>
   Object.values(payloads).reduce(
-    (total, content) => total + new TextEncoder().encode(content).length,
+    (total, content) => total + encodeURIComponent(content).replace(/%[0-9A-F]{2}/g, '_').length,
     0,
   );
 

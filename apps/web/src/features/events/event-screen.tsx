@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { eventStatusLabels, eventTypeLabels, memberCan } from '@missa/domain';
+import { eventStatusLabels, eventTypeLabels } from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
@@ -14,7 +14,7 @@ import {
   useApi,
   useEvent,
   useLiturgicalDay,
-  useSession,
+  useEventPermissions,
 } from '@missa/app-core';
 import { DownloadControl } from '../downloads/download-control';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
@@ -31,21 +31,6 @@ export function EventScreen({ eventId }: { eventId: string }) {
 }
 
 type Loaded = NonNullable<ReturnType<typeof useEvent>['data']>;
-
-function useEventPermissions(ministryId: string) {
-  const api = useApi();
-  const { user } = useSession();
-  const detail = useQuery({
-    queryKey: queryKeys.ministry(ministryId),
-    queryFn: () => api.ministries.get(ministryId),
-  });
-  const member = detail.data?.members.find((m) => m.userId === user?.id);
-  // Apenas para UX: o servidor decide o acesso em cada operação.
-  return {
-    ministryName: detail.data?.ministry.name,
-    canManageEvents: memberCan(member, detail.data?.roles ?? [], 'manage_events'),
-  };
-}
 
 function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
   const api = useApi();
