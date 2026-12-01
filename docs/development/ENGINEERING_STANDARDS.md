@@ -75,11 +75,13 @@ Linhas e ramos: 90% em `packages/chords`, `packages/domain`, `packages/sync` e n
 | `packages/domain` | `chords` |
 | `packages/api-client` | `domain` |
 | `packages/sync` | `domain` |
+| `packages/app-core` | `chords`, `domain`, `api-client`, `design-tokens`, `sync` (ADR-007) |
 | `apps/web`, `apps/mobile` | qualquer pacote |
 | `backend/` | pacotes compartilhados |
 
 - Apps e backend se comunicam pelo contrato HTTP. Pacotes compartilhados desconhecem os aplicativos e o servidor. Web e mobile não se importam.
 - `chords`, `domain` e `sync` não conhecem React, Next.js, Expo, DOM ou armazenamento concreto. Adaptadores (Dexie, SQLite) ficam nos apps.
+- `app-core` usa React e TanStack Query, mas nenhuma API de plataforma; o que muda entre web e mobile entra por `PlatformServices`.
 - API pública declarada em `exports` do `package.json`.
 
 ### Backend (monólito modular, ADR-002)

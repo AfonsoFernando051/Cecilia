@@ -1,0 +1,10 @@
+{
+  "extends": "@missa/tsconfig/base.json",
+  "compilerOptions": {
+    // Sem APIs de DOM no código do pacote; a lib entra só pelos testes com Testing Library.
+    "lib": ["ES2023", "DOM"],
+    "jsx": "react-jsx",
+    "types": []
+  },
+  "include": ["src", "*.config.ts"]
+}

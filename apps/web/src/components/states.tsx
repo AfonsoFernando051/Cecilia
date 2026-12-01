@@ -1,6 +1,6 @@
 import { CloudOff, Lock, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { describeError } from '../features/errors/api-error-message';
+import { describeError } from '@missa/app-core';
 import { Button } from './ui/button';
 
 export function LoadingState({ label = 'Carregando' }: { label?: string }) {

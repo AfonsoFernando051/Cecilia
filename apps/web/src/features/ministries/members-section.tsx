@@ -12,7 +12,7 @@ import {
   DialogTrigger,
 } from '../../components/ui/dialog';
 import type { Member } from '@missa/domain';
-import type { MinistryActions } from './use-ministry-detail';
+import { type MinistryActions } from '@missa/app-core';
 
 interface MembersSectionProps {
   readonly ministryId: string;

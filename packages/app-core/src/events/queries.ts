@@ -3,8 +3,7 @@
 import { queryKeys } from '@missa/api-client';
 import type { MinistryEvent } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
-import { useClock } from '../../providers/clock';
-import { useApi } from '../../providers/data-provider';
+import { useApi, useClock } from '../platform/services';
 
 /** Eventos do ministério ativo; a chave inclui o ID, isolando os dados (RF02). */
 export function useMinistryEvents(ministryId: string | undefined) {

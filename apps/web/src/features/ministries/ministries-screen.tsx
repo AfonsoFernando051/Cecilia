@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
-import { useActiveMinistry } from './active-ministry';
+import { useActiveMinistry } from '@missa/app-core';
 
 export function MinistriesScreen() {
   const { ministries, loaded, error, retry } = useActiveMinistry();

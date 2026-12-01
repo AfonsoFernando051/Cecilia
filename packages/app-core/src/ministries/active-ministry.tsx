@@ -4,7 +4,7 @@ import { queryKeys, type MinistrySummary } from '@missa/api-client';
 import type { Capability } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { createContext, use, useState, type ReactNode } from 'react';
-import { useApi } from '../../providers/data-provider';
+import { useApi } from '../platform/services';
 
 interface ActiveMinistryState {
   readonly selectedId: string | null;

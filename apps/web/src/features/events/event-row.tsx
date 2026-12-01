@@ -1,6 +1,6 @@
 import { eventStatusLabels, eventTypeLabels, type MinistryEvent } from '@missa/domain';
 import Link from 'next/link';
-import { formatEventDate, formatEventTime } from './event-format';
+import { formatEventDate, formatEventTime } from '@missa/app-core';
 
 /** Evento como linha de lista (sem cartões), com estado de cancelamento visível. */
 export function EventRow({ event }: { event: MinistryEvent }) {

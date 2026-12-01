@@ -6,15 +6,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
-import { useApi } from '../../providers/data-provider';
+import {
+  formatEventDate,
+  formatEventTime,
+  localDateOf,
+  useActiveMinistry,
+  useApi,
+  useEvent,
+  useLiturgicalDay,
+  useSession,
+} from '@missa/app-core';
 import { DownloadControl } from '../downloads/download-control';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
-import { useActiveMinistry } from '../ministries/active-ministry';
-import { useSession } from '../session/session';
 import { SetlistSection } from '../setlists/setlist-section';
 import { CancelEventDialog } from './cancel-event-dialog';
-import { formatEventDate, formatEventTime, localDateOf } from './event-format';
-import { useEvent, useLiturgicalDay } from './queries';
 
 export function EventScreen({ eventId }: { eventId: string }) {
   const event = useEvent(eventId);

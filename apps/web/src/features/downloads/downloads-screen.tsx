@@ -7,12 +7,9 @@ import { MockBadge } from '../../components/mock-badge';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
-import { useApi } from '../../providers/data-provider';
-import { formatEventDate } from '../events/event-format';
-import { useMinistryEvents } from '../events/queries';
+import { formatEventDate, useApi, useDownloads, useMinistryEvents } from '@missa/app-core';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 import { DownloadControl } from './download-control';
-import { useDownloads } from './downloads';
 
 export function DownloadsScreen() {
   return <MinistryScope>{(scope) => <DownloadsContent {...scope} />}</MinistryScope>;

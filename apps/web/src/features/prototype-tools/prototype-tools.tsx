@@ -16,11 +16,13 @@ import {
   DialogTrigger,
 } from '../../components/ui/dialog';
 import { SelectField } from '../../components/ui/field';
-import { useMockControls } from '../../providers/data-provider';
-import { useDownloads } from '../downloads/downloads';
-import { useActiveMinistry } from '../ministries/active-ministry';
-import { useSession } from '../session/session';
-import { useMockSettings } from './mock-settings';
+import {
+  useActiveMinistry,
+  useDownloads,
+  useMockControls,
+  useMockSettings,
+  useSession,
+} from '@missa/app-core';
 
 const FAILURES: ReadonlyArray<{ value: ApiErrorKind | ''; label: string }> = [
   { value: '', label: 'Nenhuma' },

@@ -7,10 +7,7 @@ import { PageHeader } from '../../components/page-header';
 import { LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
-import { useDownloads } from '../downloads/downloads';
-import { useActiveMinistry } from '../ministries/active-ministry';
-import { usePreferences } from '../preferences/preferences';
-import { useSession } from '../session/session';
+import { useActiveMinistry, useDownloads, usePreferences, useSession } from '@missa/app-core';
 
 const SECTIONS = [
   { href: '/calendar', label: 'Calendário' },

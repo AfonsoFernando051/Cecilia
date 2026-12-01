@@ -4,7 +4,7 @@ import type { MinistrySummary } from '@missa/api-client';
 import type { Capability } from '@missa/domain';
 import type { ReactNode } from 'react';
 import { ErrorState, LoadingState } from '../../components/states';
-import { useActiveMinistry } from './active-ministry';
+import { useActiveMinistry } from '@missa/app-core';
 
 export interface MinistryContextValue {
   readonly ministry: MinistrySummary;

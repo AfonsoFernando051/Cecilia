@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatEventDate, formatEventTime, localDateOf, toUtcIso } from './event-format';
+import { formatEventDate, formatEventTime, localDateOf, toUtcIso } from './event-time';
 
 describe('localDateOf', () => {
   it('uses the event time zone, not UTC', () => {

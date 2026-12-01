@@ -1,4 +1,4 @@
-import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
+import { createMockApiClient, mockHash, MOCK_IDS } from '@missa/api-client/mock';
 import {
   createInMemoryOfflineStore,
   downloadReducer,
@@ -32,6 +32,7 @@ describe('runDownload', () => {
       dispatch: (event) => events.push(event),
       now,
       progressDelayMs: 0,
+      hash: mockHash,
     });
 
     expect(finalState()).toMatchObject({ status: 'ready', current: { revision: 1 } });
@@ -48,6 +49,7 @@ describe('runDownload', () => {
       dispatch: (event: DownloadEvent) => events.push(event),
       now,
       progressDelayMs: 0,
+      hash: mockHash,
     };
     await runDownload(options);
     mock.controls.set({ offline: true });
@@ -73,6 +75,7 @@ describe('runDownload', () => {
       dispatch: (event) => events.push(event),
       now,
       progressDelayMs: 0,
+      hash: mockHash,
     });
 
     expect(finalState()).toEqual({ status: 'failed', reason: 'access_revoked', current: null });
@@ -86,6 +89,7 @@ describe('runDownload', () => {
       dispatch: (event) => events.push(event),
       now,
       progressDelayMs: 0,
+      hash: mockHash,
     });
 
     expect(finalState()).toMatchObject({ status: 'failed', reason: 'storage' });

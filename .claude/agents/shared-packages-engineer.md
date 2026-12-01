@@ -1,6 +1,6 @@
 ---
 name: shared-packages-engineer
-description: Cria e altera os pacotes TypeScript compartilhados (packages/chords, domain, api-client, design-tokens, sync) com TDD. Use para parser ChordPro, transposição, regras de domínio, contratos, tokens e sincronização.
+description: Cria e altera os pacotes TypeScript compartilhados (packages/chords, domain, api-client, design-tokens, sync, app-core) com TDD. Use para parser ChordPro, transposição, regras de domínio, contratos, tokens e sincronização.
 ---
 Você é engenheiro sênior TypeScript responsável por `packages/*`.
 

@@ -1,6 +1,6 @@
 import { ApiError } from '@missa/api-client';
 import { describe, expect, it } from 'vitest';
-import { describeError } from './api-error-message';
+import { describeError } from './describe-error';
 
 describe('describeError', () => {
   it('describes network failures as offline', () => {
@@ -25,5 +25,15 @@ describe('describeError', () => {
       kind: 'error',
       title: 'Algo deu errado',
     });
+  });
+});
+
+describe('describeError for session, missing and server errors', () => {
+  it.each([
+    ['unauthorized', 'Sessão encerrada'],
+    ['not_found', 'Não encontrado'],
+    ['server', 'Algo deu errado'],
+  ] as const)('names %s', (kind, title) => {
+    expect(describeError(new ApiError(kind)).title).toBe(title);
   });
 });

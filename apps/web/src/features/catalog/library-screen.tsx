@@ -16,7 +16,7 @@ import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
 import { SelectField, TextField } from '../../components/ui/field';
-import { useApi } from '../../providers/data-provider';
+import { useApi } from '@missa/app-core';
 
 const PAGE_SIZE = 10;
 

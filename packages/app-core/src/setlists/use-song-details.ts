@@ -2,7 +2,7 @@
 
 import { isApiError, queryKeys, type SongDetail } from '@missa/api-client';
 import { useQueries } from '@tanstack/react-query';
-import { useApi } from '../../providers/data-provider';
+import { useApi } from '../platform/services';
 
 export type SongLookup =
   | { readonly status: 'loading' }

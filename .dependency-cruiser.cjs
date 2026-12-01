@@ -3,7 +3,7 @@
  * Fonte: docs/development/ENGINEERING_STANDARDS.md, seção 4.
  * @type {import('dependency-cruiser').IConfiguration}
  */
-const internalPackages = ['chords', 'domain', 'api-client', 'design-tokens', 'sync'];
+const internalPackages = ['chords', 'domain', 'api-client', 'design-tokens', 'sync', 'app-core'];
 
 /** Pacotes internos que cada pacote pode importar. */
 const allowedByPackage = {
@@ -12,6 +12,7 @@ const allowedByPackage = {
   domain: ['chords'],
   'api-client': ['domain'],
   sync: ['domain'],
+  'app-core': ['chords', 'domain', 'api-client', 'design-tokens', 'sync'],
 };
 
 const packageRules = Object.entries(allowedByPackage).map(([name, allowed]) => {
@@ -70,6 +71,13 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/(chords|domain|sync)/' },
       to: { path: 'node_modules/(react|react-dom|react-native|next|expo[^/]*)/' },
+    },
+    {
+      name: 'app-core-platform-agnostic',
+      comment: 'app-core é compartilhado por web e mobile: sem DOM, Next, React Native ou Expo.',
+      severity: 'error',
+      from: { path: '^packages/app-core/src/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: 'node_modules/(react-dom|react-native[^/]*|next|next-themes|expo[^/]*)/' },
     },
     ...packageRules,
   ],

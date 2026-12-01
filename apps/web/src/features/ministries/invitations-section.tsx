@@ -7,9 +7,7 @@ import { MockBadge } from '../../components/mock-badge';
 import { StatusMessage } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
-import { useClock } from '../../providers/clock';
-import { formatEventDate } from '../events/event-format';
-import type { MinistryActions } from './use-ministry-detail';
+import { formatEventDate, type MinistryActions, useClock } from '@missa/app-core';
 
 const STATUS: Readonly<Record<InvitationStatus, { label: string; badge: string }>> = {
   valid: { label: 'Válido', badge: 'badge badge-success' },

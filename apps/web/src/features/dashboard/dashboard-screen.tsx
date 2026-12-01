@@ -4,9 +4,8 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { PageHeader } from '../../components/page-header';
 import { ButtonLink } from '../../components/ui/button';
 import { EventList } from '../events/event-row';
-import { useMinistryEvents, useUpcomingEvents } from '../events/queries';
+import { useMinistryEvents, useSession, useUpcomingEvents } from '@missa/app-core';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
-import { useSession } from '../session/session';
 
 const MAX_UPCOMING = 4;
 

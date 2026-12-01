@@ -2,10 +2,9 @@
 
 import type { EventType } from '@missa/domain';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
-import { useLiturgicalDay } from '../events/queries';
+import { useLiturgicalDay, useSetlistEditor } from '@missa/app-core';
 import { PublishedSetlist } from './published-setlist';
 import { SetlistEditor } from './setlist-editor';
-import { useSetlistEditor } from './use-setlist-editor';
 
 interface SetlistSectionProps {
   readonly eventId: string;

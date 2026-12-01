@@ -31,7 +31,7 @@ Abra `/design-system` na web. Para abrir a mesma prévia no Expo, rode `pnpm dev
 
 ## Estrutura
 
-`apps/web` usa Next.js e Tailwind. `apps/mobile` usa Expo Router e React Native. As duas plataformas consomem a mesma biblioteca de cifras e os mesmos tokens. As portas de dados, os mocks, o domínio e o modelo de sincronização ficam em `packages/`.
+`apps/web` usa Next.js e Tailwind. `apps/mobile` usa Expo Router e React Native. As duas plataformas consomem a mesma biblioteca de cifras e os mesmos tokens. As portas de dados, os mocks, o domínio, o modelo de sincronização e a camada de aplicação compartilhada (`app-core`) ficam em `packages/`.
 
 ## Pendências para validação
 Licenciamento do catálogo público e offline; fonte litúrgica e região inicial; validade de cache offline; preços, limites, titular e momento de ativação da cobrança; identidade visual detalhada; versões de dependências e hospedagem. Decisões operacionais nestes documentos são propostas, não aprovações do usuário.

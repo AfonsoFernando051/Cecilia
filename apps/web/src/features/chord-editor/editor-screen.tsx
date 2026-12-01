@@ -11,8 +11,7 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/field';
-import { useApi } from '../../providers/data-provider';
-import { describeDiagnostic } from './describe-diagnostic';
+import { describeDiagnostic, useApi } from '@missa/app-core';
 
 const KEYS = [...listKeys('major'), ...listKeys('minor')].map(formatKey);
 const EXAMPLE = '{start_of_chorus: Refrão}\n[G]Escreva a sua [D]letra aqui\n{end_of_chorus}';

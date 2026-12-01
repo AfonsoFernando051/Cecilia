@@ -12,12 +12,10 @@ import {
 import { Plus } from 'lucide-react';
 import { EmptyState, ErrorState, StatusMessage } from '../../components/states';
 import { Button } from '../../components/ui/button';
-import { createItemKey } from './item-key';
+import { type SetlistEditorController, useCreateItemKey, useSongDetails } from '@missa/app-core';
 import { PublishDialog } from './publish-dialog';
 import { SetlistItemRow } from './setlist-item-row';
 import { SongPicker } from './song-picker';
-import type { SetlistEditorController } from './use-setlist-editor';
-import { useSongDetails } from './use-song-details';
 
 const NOTICES = {
   saved: 'Rascunho salvo.',
@@ -31,15 +29,20 @@ interface SetlistEditorProps {
   readonly day: LiturgicalDay | null;
 }
 
-const newItem = (detail: SongDetail, moment: LiturgicalMoment | null): SetlistItem => ({
-  itemKey: createItemKey(),
-  songId: detail.song.id,
-  songVersionId: detail.latest.id,
-  moment,
-  eventKey: detail.latest.originalKey,
-});
+/** Cria itens com a versão mais recente da música e o seu tom original. */
+function useNewItem() {
+  const createItemKey = useCreateItemKey();
+  return (detail: SongDetail, moment: LiturgicalMoment | null): SetlistItem => ({
+    itemKey: createItemKey(),
+    songId: detail.song.id,
+    songVersionId: detail.latest.id,
+    moment,
+    eventKey: detail.latest.originalKey,
+  });
+}
 
 function EmptyMoments({ editor, date, day }: Omit<SetlistEditorProps, 'eventType'>) {
+  const newItem = useNewItem();
   const used = new Set(editor.draft.items.map((item) => item.moment));
   const missing = massMoments(day).filter((moment) => !used.has(moment));
   if (missing.length === 0) return null;
@@ -93,6 +96,7 @@ function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
 export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorProps) {
   const { draft, server, failure, notice, pending } = editor;
   const lookup = useSongDetails(draft.items.map((item) => item.songId));
+  const newItem = useNewItem();
 
   return (
     <div className="grid gap-5">

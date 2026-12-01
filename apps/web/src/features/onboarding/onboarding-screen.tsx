@@ -7,9 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { MockBadge } from '../../components/mock-badge';
 import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
-import { useApi } from '../../providers/data-provider';
-import { describeError } from '../errors/api-error-message';
-import { useActiveMinistry } from '../ministries/active-ministry';
+import { describeError, useActiveMinistry, useApi } from '@missa/app-core';
 import { isApiError } from '@missa/api-client';
 
 /** Primeiro acesso: criar um ministério ou entrar por convite (RF02, RF03). */

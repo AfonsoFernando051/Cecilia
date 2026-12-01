@@ -7,13 +7,16 @@ import { useEffect, useId, type ReactNode } from 'react';
 import { LogoMark } from '../../components/brand/logo-mark';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
-import { useDownloads } from '../downloads/downloads';
-import { formatEventDate } from '../events/event-format';
-import { useMinistryEvents, useUpcomingEvents } from '../events/queries';
-import { useActiveMinistry } from '../ministries/active-ministry';
-import { useMockSettings } from '../prototype-tools/mock-settings';
+import {
+  formatEventDate,
+  useActiveMinistry,
+  useDownloads,
+  useMinistryEvents,
+  useMockSettings,
+  useSession,
+  useUpcomingEvents,
+} from '@missa/app-core';
 import { PrototypeTools } from '../prototype-tools/prototype-tools';
-import { useSession } from '../session/session';
 import { bottomItems, detailParent, isCurrent, sidebarItems } from './navigation';
 
 const SIDEBAR_EVENTS = 3;

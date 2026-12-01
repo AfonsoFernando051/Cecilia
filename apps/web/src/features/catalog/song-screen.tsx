@@ -8,7 +8,7 @@ import { TransposedChordSheet } from '../../components/chord-sheet';
 import { KeyStepper } from '../../components/key-stepper';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
-import { useApi } from '../../providers/data-provider';
+import { useApi } from '@missa/app-core';
 
 export function SongScreen({ songId }: { songId: string }) {
   const api = useApi();

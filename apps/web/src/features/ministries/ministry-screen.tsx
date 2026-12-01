@@ -6,7 +6,7 @@ import { ButtonLink } from '../../components/ui/button';
 import { InvitationsSection } from './invitations-section';
 import { MembersSection } from './members-section';
 import { RolesSection } from './roles-section';
-import { useMinistryDetail } from './use-ministry-detail';
+import { useMinistryDetail } from '@missa/app-core';
 
 export function MinistryScreen({ ministryId }: { ministryId: string }) {
   const { query, failure, run } = useMinistryDetail(ministryId);

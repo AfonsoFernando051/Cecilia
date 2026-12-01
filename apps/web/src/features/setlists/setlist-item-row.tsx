@@ -11,8 +11,7 @@ import { ArrowDown, ArrowUp, Copy, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { KeyStepper } from '../../components/key-stepper';
 import { Button } from '../../components/ui/button';
-import { createItemKey } from './item-key';
-import type { SongLookup } from './use-song-details';
+import { type SongLookup, useCreateItemKey } from '@missa/app-core';
 
 const NO_MOMENT = '';
 
@@ -50,6 +49,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
   const { item, position, isFirst, isLast, lookup, dispatch } = props;
   const title = titleOf(lookup);
   const { itemKey } = item;
+  const createItemKey = useCreateItemKey();
 
   return (
     <li className="grid gap-3 py-4 md:grid-cols-[2rem_minmax(0,1fr)_auto] md:items-center">

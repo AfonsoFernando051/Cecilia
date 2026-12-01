@@ -3,8 +3,8 @@
 import { isApiError, queryKeys, type ApiClient } from '@missa/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useApi } from '../../providers/data-provider';
-import { describeError } from '../errors/api-error-message';
+import { useApi } from '../platform/services';
+import { describeError } from '../errors/describe-error';
 
 const LAST_ADMIN_MESSAGE = 'É preciso manter ao menos um administrador no ministério.';
 

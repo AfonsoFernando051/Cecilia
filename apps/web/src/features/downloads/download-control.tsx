@@ -4,8 +4,7 @@ import type { DownloadFailure } from '@missa/sync';
 import { useEffect } from 'react';
 import { MockBadge } from '../../components/mock-badge';
 import { Button } from '../../components/ui/button';
-import { formatEventTime } from '../events/event-format';
-import { useDownloads } from './downloads';
+import { formatEventTime, useDownloads } from '@missa/app-core';
 
 const FAILURE_MESSAGES: Readonly<Record<DownloadFailure, string>> = {
   network: 'Sem conexão para baixar.',

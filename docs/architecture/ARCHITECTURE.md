@@ -21,6 +21,13 @@ O monorepo já tem regras de domínio e contratos em TypeScript. A API reaprovei
 
 O primeiro recorte da E2 valida JWTs assimétricos por JWKS, mantém uma conta local por emissor e sujeito, e autoriza consultas por associação ativa. A criação de ministério, papéis, capacidades e associação inicial é atômica no PostgreSQL. As tabelas impedem que uma associação aponte para papel de outro ministério. O provedor de identidade emite os tokens. O teste de integração usa chaves locais e PostgreSQL real.
 
+## ADR-007 — Camada de aplicação compartilhada (`packages/app-core`)
+Decisão de 2026-12-01, aprovada para a jornada mobile. Web e mobile usam os mesmos hooks de sessão, ministério ativo, preferências, downloads, editor de repertório, modo músico e gestão de ministério, além da formatação de datas, calendário e mensagens em pt-BR.
+
+O pacote depende de `chords`, `domain`, `api-client`, `design-tokens` e `sync`, com React e TanStack Query como dependências pares. Não importa DOM, Next.js, React Native nem Expo. Cada app fornece na sua raiz de composição as portas de plataforma (`PlatformServices`: cliente de dados, relógio, gerador de identificadores e hash). Telas, navegação, componentes e recursos nativos continuam em cada app.
+
+Impacto: a lógica saiu de `apps/web` com seus testes; correções de regra passam a valer nas duas plataformas. Em troca, mudar um hook exige verificar web e mobile.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

@@ -9,11 +9,9 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField, TextField } from '../../components/ui/field';
-import { useApi } from '../../providers/data-provider';
+import { toUtcIso, useApi, useLiturgicalDay } from '@missa/app-core';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
-import { toUtcIso } from './event-format';
-import { useLiturgicalDay } from './queries';
 
 const TIMEZONES: ReadonlyArray<{ value: string; label: string }> = [
   { value: 'America/Sao_Paulo', label: 'Brasília (UTC−3)' },

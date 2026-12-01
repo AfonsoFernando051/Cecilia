@@ -9,7 +9,7 @@ import {
 } from '@missa/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useApi } from '../../providers/data-provider';
+import { useApi } from '../platform/services';
 
 export type EditorNotice = 'saved' | 'published' | null;
 

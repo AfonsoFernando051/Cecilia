@@ -3,8 +3,8 @@
 import { isApiError, queryKeys } from '@missa/api-client';
 import type { StoredRevision } from '@missa/sync';
 import { useQuery } from '@tanstack/react-query';
-import { useApi } from '../../providers/data-provider';
 import { useDownloads } from '../downloads/downloads';
+import { useApi } from '../platform/services';
 
 export type PlayableSetlist =
   | { readonly status: 'loading' }

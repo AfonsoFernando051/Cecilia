@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../../components/ui/dialog';
-import { createItemKey } from './item-key';
+import { useCreateItemKey } from '@missa/app-core';
 
 interface PublishDialogProps {
   readonly nextRevision: number;
@@ -20,6 +20,7 @@ interface PublishDialogProps {
 }
 
 export function PublishDialog({ nextRevision, disabled, onConfirm }: PublishDialogProps) {
+  const createItemKey = useCreateItemKey();
   const [open, setOpen] = useState(false);
   // Uma chave por tentativa de publicação: repetir o envio não cria outra revisão.
   const [idempotencyKey, setIdempotencyKey] = useState('');

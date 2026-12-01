@@ -1,10 +1,10 @@
 import { isApiError, type ApiClient } from '@missa/api-client';
-import { mockHash } from '@missa/api-client/mock';
 import {
   installRevision,
   type DownloadEvent,
   type DownloadFailure,
   type OfflineStore,
+  type HashFunction,
 } from '@missa/sync';
 
 export interface RunDownloadOptions {
@@ -13,6 +13,7 @@ export interface RunDownloadOptions {
   readonly eventId: string;
   readonly dispatch: (event: DownloadEvent) => void;
   readonly now: () => Date;
+  readonly hash: HashFunction;
   /** Atraso entre etapas de progresso simuladas. */
   readonly progressDelayMs: number;
 }
@@ -37,7 +38,7 @@ const byteLength = (payloads: Readonly<Record<string, string>>) =>
  * de forma atômica no armazenamento local (memória no protótipo).
  */
 export async function runDownload(options: RunDownloadOptions): Promise<void> {
-  const { api, store, eventId, dispatch, now, progressDelayMs } = options;
+  const { api, store, eventId, dispatch, now, hash, progressDelayMs } = options;
   dispatch({ type: 'start' });
   try {
     const { manifest, payloads } = await api.offline.manifest(eventId);
@@ -45,7 +46,7 @@ export async function runDownload(options: RunDownloadOptions): Promise<void> {
       await wait(progressDelayMs);
       dispatch({ type: 'progress', progress });
     }
-    const result = await installRevision({ store, manifest, payloads, hash: mockHash });
+    const result = await installRevision({ store, manifest, payloads, hash });
     if (!result.ok) {
       dispatch({ type: 'failed', reason: result.error });
       return;

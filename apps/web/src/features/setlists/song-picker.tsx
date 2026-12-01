@@ -22,7 +22,7 @@ import {
   DialogTrigger,
 } from '../../components/ui/dialog';
 import { TextField } from '../../components/ui/field';
-import { useApi } from '../../providers/data-provider';
+import { useApi } from '@missa/app-core';
 
 const SEARCH_PAGE_SIZE = 8;
 

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { ErrorState, LoadingState } from '../../components/states';
-import { useSession } from './session';
+import { useSession } from '@missa/app-core';
 
 /** Guarda de sessão para rotas fora do shell (modo músico). */
 export function RequireSession({ children }: { children: ReactNode }) {

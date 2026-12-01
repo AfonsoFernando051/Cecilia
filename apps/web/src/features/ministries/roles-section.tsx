@@ -2,7 +2,7 @@
 
 import type { MinistryDetail } from '@missa/api-client';
 import { CAPABILITIES, capabilityLabels } from '@missa/domain';
-import type { MinistryActions } from './use-ministry-detail';
+import { type MinistryActions } from '@missa/app-core';
 
 /** Permissões configuráveis por papel (RF04, BR02). */
 export function RolesSection({

@@ -8,7 +8,7 @@ import { ButtonLink } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 import { EventList } from './event-row';
-import { useMinistryEvents, useUpcomingEvents } from './queries';
+import { useMinistryEvents, useUpcomingEvents } from '@missa/app-core';
 
 type TypeFilter = EventType | 'all';
 

@@ -7,7 +7,7 @@ import { Check } from 'lucide-react';
 import { useId } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
-import { useApi } from '../../providers/data-provider';
+import { useApi } from '@missa/app-core';
 import type { Plan } from '@missa/domain';
 
 function PlanSection({ plan, current }: { plan: Plan; current: boolean }) {

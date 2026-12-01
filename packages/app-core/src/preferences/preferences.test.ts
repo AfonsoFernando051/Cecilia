@@ -1,0 +1,41 @@
+import { musicianFontSizes } from '@missa/design-tokens';
+import { act } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { renderCoreHook } from '../test/render-core-hook';
+import { usePreferences } from './preferences';
+
+describe('usePreferences', () => {
+  it('starts at 18 px with chords and a dark musician theme', async () => {
+    const { result } = await renderCoreHook(usePreferences);
+
+    expect(result.current).toMatchObject({ fontSize: 18, showChords: true, stageTheme: 'dark' });
+  });
+
+  it('keeps the font size within the musician scale', async () => {
+    const { result } = await renderCoreHook(usePreferences);
+
+    for (let step = 0; step < 20; step += 1) act(() => result.current.changeFontSize(1));
+    expect(result.current.fontSize).toBe(musicianFontSizes.at(-1));
+    for (let step = 0; step < 20; step += 1) act(() => result.current.changeFontSize(-1));
+    expect(result.current.fontSize).toBe(musicianFontSizes[0]);
+  });
+
+  it('stores and clears a personal key per item', async () => {
+    const { result } = await renderCoreHook(usePreferences);
+
+    act(() => result.current.setPersonalKey('item-1', 'A'));
+    act(() => result.current.setPersonalKey('item-2', 'C'));
+    act(() => result.current.setPersonalKey('item-1', null));
+
+    expect(result.current.personalKeys).toEqual({ 'item-2': 'C' });
+  });
+
+  it('changes chord visibility and theme', async () => {
+    const { result } = await renderCoreHook(usePreferences);
+
+    act(() => result.current.setShowChords(false));
+    act(() => result.current.setStageTheme('light'));
+
+    expect(result.current).toMatchObject({ showChords: false, stageTheme: 'light' });
+  });
+});

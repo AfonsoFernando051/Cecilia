@@ -2,7 +2,7 @@
 
 import { momentLabels, type SetlistRevision } from '@missa/domain';
 import { SongHeading } from './setlist-item-row';
-import { useSongDetails } from './use-song-details';
+import { useSongDetails } from '@missa/app-core';
 
 /** Leitura da revisão publicada (RF16). */
 export function PublishedSetlist({ revision }: { revision: SetlistRevision }) {

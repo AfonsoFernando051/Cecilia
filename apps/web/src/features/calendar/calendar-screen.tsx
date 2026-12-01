@@ -9,14 +9,19 @@ import { MockBadge } from '../../components/mock-badge';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
-import { useClock } from '../../providers/clock';
-import { useApi } from '../../providers/data-provider';
+import {
+  localDateOf,
+  monthGrid,
+  monthLabel,
+  shiftMonth,
+  useApi,
+  useClock,
+  useMinistryEvents,
+  type YearMonth,
+} from '@missa/app-core';
 import { EventList } from '../events/event-row';
-import { localDateOf } from '../events/event-format';
-import { useMinistryEvents } from '../events/queries';
 import { LiturgicalColorMark, LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
-import { monthGrid, monthLabel, shiftMonth, type YearMonth } from './month-grid';
 
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
 
