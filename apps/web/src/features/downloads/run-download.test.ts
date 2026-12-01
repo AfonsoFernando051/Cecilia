@@ -36,7 +36,7 @@ describe('runDownload', () => {
 
     expect(finalState()).toMatchObject({ status: 'ready', current: { revision: 1 } });
     expect(events.filter((e) => e.type === 'progress').length).toBeGreaterThan(0);
-    expect((await store.read(MOCK_IDS.events.sundayMass))?.revision).toBe(1);
+    expect((await store.read(MOCK_IDS.events.sundayMass))?.manifest.revision).toBe(1);
   });
 
   it('reports a network failure and keeps the previous copy', async () => {
@@ -59,7 +59,7 @@ describe('runDownload', () => {
       reason: 'network',
       current: { revision: 1 },
     });
-    expect((await store.read(MOCK_IDS.events.sundayMass))?.revision).toBe(1);
+    expect((await store.read(MOCK_IDS.events.sundayMass))?.manifest.revision).toBe(1);
   });
 
   it('invalidates the local copy when access was revoked', async () => {

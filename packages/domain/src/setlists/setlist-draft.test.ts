@@ -76,6 +76,40 @@ describe('setlistDraftReducer', () => {
     ]);
   });
 
+  describe('insert-by-moment', () => {
+    const ordered = {
+      items: [item('in', { moment: 'entrance' }), item('co', { moment: 'communion' })],
+    };
+    const insert = (draftToUse: typeof ordered, itemKey: string, moment: SetlistItem['moment']) =>
+      keys(
+        setlistDraftReducer(draftToUse, {
+          type: 'insert-by-moment',
+          item: item(itemKey, { moment }),
+        }).items,
+      );
+
+    it('places the item before the first later moment of the template', () => {
+      expect(insert(ordered, 'of', 'offertory')).toEqual(['in', 'of', 'co']);
+      expect(insert(ordered, 'pe', 'penitential')).toEqual(['in', 'pe', 'co']);
+    });
+
+    it('places an item of the same moment after the existing ones', () => {
+      expect(insert(ordered, 'in2', 'entrance')).toEqual(['in', 'in2', 'co']);
+    });
+
+    it('appends when no later moment exists or the item has no moment', () => {
+      expect(insert(ordered, 'fi', 'final')).toEqual(['in', 'co', 'fi']);
+      expect(insert(ordered, 'free', null)).toEqual(['in', 'co', 'free']);
+    });
+
+    it('ignores items without a moment when looking for the position', () => {
+      const withFree = {
+        items: [item('free', { moment: null }), item('co', { moment: 'communion' })],
+      };
+      expect(insert(withFree, 'in', 'entrance')).toEqual(['free', 'in', 'co']);
+    });
+  });
+
   it('never mutates the previous draft', () => {
     const snapshot = JSON.stringify(draft);
     setlistDraftReducer(draft, { type: 'move', itemKey: 'a', offset: 1 });

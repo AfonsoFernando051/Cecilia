@@ -1,9 +1,10 @@
-import type { LiturgicalMoment } from '../liturgy/types';
+import { LITURGICAL_MOMENTS, type LiturgicalMoment } from '../liturgy/types';
 import { fail, ok, type Result } from '../shared/result';
 import type { SetlistDraft, SetlistItem, SetlistRevision } from './types';
 
 export type SetlistDraftAction =
   | { readonly type: 'add'; readonly item: SetlistItem }
+  | { readonly type: 'insert-by-moment'; readonly item: SetlistItem }
   | { readonly type: 'remove'; readonly itemKey: string }
   | { readonly type: 'repeat'; readonly itemKey: string; readonly newItemKey: string }
   | { readonly type: 'move'; readonly itemKey: string; readonly offset: -1 | 1 }
@@ -22,6 +23,22 @@ function updateItem(
 ): SetlistDraft {
   if (!draft.items.some((item) => item.itemKey === itemKey)) return draft;
   return { items: draft.items.map((item) => (item.itemKey === itemKey ? update(item) : item)) };
+}
+
+const momentOrder = (moment: LiturgicalMoment) => LITURGICAL_MOMENTS.indexOf(moment);
+
+/** Insere antes do primeiro item de momento posterior no modelo; sem momento, vai para o fim. */
+function insertByMoment(draft: SetlistDraft, item: SetlistItem): SetlistDraft {
+  const { moment } = item;
+  const position =
+    moment === null
+      ? -1
+      : draft.items.findIndex(
+          (other) => other.moment !== null && momentOrder(other.moment) > momentOrder(moment),
+        );
+  const items = [...draft.items];
+  items.splice(position === -1 ? items.length : position, 0, item);
+  return { items };
 }
 
 function moveItem(draft: SetlistDraft, itemKey: string, offset: -1 | 1): SetlistDraft {
@@ -48,6 +65,8 @@ export function setlistDraftReducer(draft: SetlistDraft, action: SetlistDraftAct
   switch (action.type) {
     case 'add':
       return { items: [...draft.items, action.item] };
+    case 'insert-by-moment':
+      return insertByMoment(draft, action.item);
     case 'remove':
       return draft.items.some((item) => item.itemKey === action.itemKey)
         ? { items: draft.items.filter((item) => item.itemKey !== action.itemKey) }

@@ -1,4 +1,3 @@
-import type { Payloads } from './manifest';
 import type { OfflineStore, StoredRevision } from './offline-store';
 
 interface MemoryStoreOptions {
@@ -16,19 +15,22 @@ const stagingKey = (eventId: string, revision: number) => `${eventId}@${revision
  * Adaptador em memória: usado em testes e no protótipo. Não persiste após reiniciar.
  */
 export function createInMemoryOfflineStore(options: MemoryStoreOptions = {}): InMemoryOfflineStore {
-  const staging = new Map<string, Payloads>();
+  const staging = new Map<string, StoredRevision>();
   const current = new Map<string, StoredRevision>();
 
   return {
-    async stage(eventId, revision, payloads) {
+    async stage(manifest, payloads) {
       if (options.failOnStage) throw new Error('storage unavailable');
-      staging.set(stagingKey(eventId, revision), { ...payloads });
+      staging.set(stagingKey(manifest.eventId, manifest.revision), {
+        manifest,
+        payloads: { ...payloads },
+      });
     },
     async commit(eventId, revision) {
       const key = stagingKey(eventId, revision);
-      const payloads = staging.get(key);
-      if (!payloads) return;
-      current.set(eventId, { revision, payloads });
+      const staged = staging.get(key);
+      if (!staged) return;
+      current.set(eventId, staged);
       staging.delete(key);
     },
     async discard(eventId, revision) {

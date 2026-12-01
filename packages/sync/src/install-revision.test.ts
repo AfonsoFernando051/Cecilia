@@ -7,8 +7,19 @@ const hash = (content: string) => `h:${content}`;
 
 const manifestFor = (revision: number, content: string): OfflineManifest => ({
   eventId: 'e1',
+  eventTitle: 'Missa de exemplo',
   revision,
-  items: [{ itemKey: 'a', songVersionId: 'v1', hash: hash(content) }],
+  items: [
+    {
+      itemKey: 'a',
+      songVersionId: 'v1',
+      hash: hash(content),
+      songTitle: 'Exemplo',
+      originalKey: 'C',
+      eventKey: 'D',
+      moment: 'entrance',
+    },
+  ],
 });
 
 describe('installRevision', () => {
@@ -23,7 +34,10 @@ describe('installRevision', () => {
     });
 
     expect(result).toEqual({ ok: true, value: 1 });
-    expect(await store.read('e1')).toEqual({ revision: 1, payloads: { v1: 'x' } });
+    expect(await store.read('e1')).toEqual({
+      manifest: manifestFor(1, 'x'),
+      payloads: { v1: 'x' },
+    });
   });
 
   it('keeps the previous revision when the new payload is corrupted', async () => {
@@ -38,7 +52,10 @@ describe('installRevision', () => {
     });
 
     expect(result).toEqual({ ok: false, error: 'integrity' });
-    expect(await store.read('e1')).toEqual({ revision: 1, payloads: { v1: 'x' } });
+    expect(await store.read('e1')).toEqual({
+      manifest: manifestFor(1, 'x'),
+      payloads: { v1: 'x' },
+    });
   });
 
   it('keeps the previous revision and discards staging when storage fails', async () => {

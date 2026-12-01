@@ -1,14 +1,20 @@
-import type { Result } from '@missa/domain';
+import type { LiturgicalMoment, Result } from '@missa/domain';
 
+/** Item do repertório com o necessário para tocar sem rede (ADR-004). */
 export interface ManifestItem {
   readonly itemKey: string;
   readonly songVersionId: string;
   readonly hash: string;
+  readonly songTitle: string;
+  readonly originalKey: string;
+  readonly eventKey: string;
+  readonly moment: LiturgicalMoment | null;
 }
 
 /** Manifesto de uma revisão publicada para uso offline (ADR-004). */
 export interface OfflineManifest {
   readonly eventId: string;
+  readonly eventTitle: string;
   readonly revision: number;
   readonly items: readonly ManifestItem[];
 }

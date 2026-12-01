@@ -3,13 +3,21 @@ import { validateManifest, type OfflineManifest } from './manifest';
 
 const fakeHash = (content: string) => `h:${content.length}:${content}`;
 
+const item = (itemKey: string, songVersionId: string, content: string) => ({
+  itemKey,
+  songVersionId,
+  hash: fakeHash(content),
+  songTitle: 'Exemplo',
+  originalKey: 'G',
+  eventKey: 'A',
+  moment: null,
+});
+
 const manifest: OfflineManifest = {
   eventId: 'e1',
+  eventTitle: 'Missa de exemplo',
   revision: 3,
-  items: [
-    { itemKey: 'a', songVersionId: 'v1', hash: fakeHash('[G]um') },
-    { itemKey: 'b', songVersionId: 'v2', hash: fakeHash('[C]dois') },
-  ],
+  items: [item('a', 'v1', '[G]um'), item('b', 'v2', '[C]dois')],
 };
 
 describe('validateManifest', () => {

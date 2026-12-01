@@ -15,21 +15,34 @@ export function createOfflineApi(ctx: MockContext): OfflineApi {
       ctx.requireMembership(event.ministryId);
       if (!revision) throw new ApiError('not_found', 'not-published');
 
+      const songs = db.songs.filter((s) => s.song.status !== 'removed');
       const versions = new Map(
-        db.songs
-          .flatMap((s) => (s.song.status === 'removed' ? [] : s.versions))
-          .map((v) => [v.id, v]),
+        songs.flatMap(({ song, versions: list }) =>
+          list.map((version) => [version.id, { version, songTitle: song.title }] as const),
+        ),
       );
       const payloads: Record<string, string> = {};
       const items = revision.items.flatMap((item) => {
-        const version = versions.get(item.songVersionId);
-        if (!version) return [];
+        const found = versions.get(item.songVersionId);
+        if (!found) return [];
+        const { version, songTitle } = found;
         payloads[version.id] = version.chordPro;
         return [
-          { itemKey: item.itemKey, songVersionId: version.id, hash: mockHash(version.chordPro) },
+          {
+            itemKey: item.itemKey,
+            songVersionId: version.id,
+            hash: mockHash(version.chordPro),
+            songTitle,
+            originalKey: version.originalKey,
+            eventKey: item.eventKey,
+            moment: item.moment,
+          },
         ];
       });
-      return copy({ manifest: { eventId, revision: revision.number, items }, payloads });
+      return copy({
+        manifest: { eventId, eventTitle: event.title, revision: revision.number, items },
+        payloads,
+      });
     },
   };
 }

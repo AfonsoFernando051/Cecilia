@@ -138,8 +138,17 @@ export interface SetlistsApi {
 
 export interface OfflineManifestDto {
   readonly eventId: string;
+  readonly eventTitle: string;
   readonly revision: number;
-  readonly items: readonly { itemKey: string; songVersionId: string; hash: string }[];
+  readonly items: readonly {
+    readonly itemKey: string;
+    readonly songVersionId: string;
+    readonly hash: string;
+    readonly songTitle: string;
+    readonly originalKey: string;
+    readonly eventKey: string;
+    readonly moment: LiturgicalMoment | null;
+  }[];
 }
 
 export interface OfflineApi {

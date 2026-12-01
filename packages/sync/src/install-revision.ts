@@ -26,7 +26,7 @@ export async function installRevision(input: InstallInput): Promise<InstallResul
   if (!validateManifest(manifest, payloads, hash).ok) return { ok: false, error: 'integrity' };
 
   try {
-    await store.stage(manifest.eventId, manifest.revision, payloads);
+    await store.stage(manifest, payloads);
   } catch {
     await store.discard(manifest.eventId, manifest.revision);
     return { ok: false, error: 'storage' };

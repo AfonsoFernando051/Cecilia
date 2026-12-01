@@ -296,6 +296,18 @@ describe('offline', () => {
     expect(manifest.items.length).toBeGreaterThan(0);
     expect(manifest.items.every((item) => payloads[item.songVersionId] !== undefined)).toBe(true);
   });
+
+  it('carries the metadata needed to play offline', async () => {
+    const { manifest } = await api.offline.manifest(MOCK_IDS.events.sundayMass);
+
+    expect(manifest.eventTitle).toBe('Missa das 10h');
+    expect(manifest.items[0]).toMatchObject({
+      songTitle: 'Luz da Manhã',
+      originalKey: 'G',
+      eventKey: 'G',
+      moment: 'entrance',
+    });
+  });
 });
 
 describe('plans', () => {

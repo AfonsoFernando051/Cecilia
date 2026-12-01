@@ -1,7 +1,7 @@
-import type { Payloads } from './manifest';
+import type { OfflineManifest, Payloads } from './manifest';
 
 export interface StoredRevision {
-  readonly revision: number;
+  readonly manifest: OfflineManifest;
   readonly payloads: Payloads;
 }
 
@@ -10,7 +10,7 @@ export interface StoredRevision {
  * `stage` grava em área temporária; `commit` troca o ponteiro atual de forma atômica.
  */
 export interface OfflineStore {
-  stage(eventId: string, revision: number, payloads: Payloads): Promise<void>;
+  stage(manifest: OfflineManifest, payloads: Payloads): Promise<void>;
   commit(eventId: string, revision: number): Promise<void>;
   discard(eventId: string, revision: number): Promise<void>;
   read(eventId: string): Promise<StoredRevision | null>;
