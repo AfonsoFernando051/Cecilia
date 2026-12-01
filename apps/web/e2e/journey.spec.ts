@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { useDemoClock } from './demo-clock';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -36,6 +37,7 @@ for (const { width, theme } of [
           .click();
     };
 
+    await useDemoClock(page);
     await page.goto('/sign-in');
     await expectAccessible(page);
     await shot('01-sign-in');

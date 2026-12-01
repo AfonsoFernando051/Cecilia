@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { useDemoClock } from './demo-clock';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const SIDEBAR_WIDTH = 1024;
@@ -39,6 +40,7 @@ for (const { width, theme } of [
       await area.getByRole('link', { name: label }).click();
     };
 
+    await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
     await check('dashboard', 'Olá, Ana');

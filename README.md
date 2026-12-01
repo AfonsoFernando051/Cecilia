@@ -1,5 +1,5 @@
 # Missa Música
-Fundação do monorepo, prévia web e mobile do design system e primeiro recorte do backend em NestJS e PostgreSQL. Os aplicativos ainda usam dados fictícios.
+Fundação do monorepo, prévia web e mobile do design system e primeiro recorte do backend em NestJS e PostgreSQL. Web e mobile têm a jornada principal navegável, ainda com dados fictícios em memória.
 
 ## Comece aqui
 - [PRD](docs/product/PRD.md)
@@ -25,7 +25,7 @@ pnpm install --frozen-lockfile
 pnpm dev:web
 ```
 
-Abra `/design-system` na web. Para abrir a mesma prévia no Expo, rode `pnpm dev:mobile`.
+Abra `http://localhost:3000` na web e entre com uma conta de demonstração. Para o app, rode `pnpm dev:mobile` e abra no Expo Go ou em um emulador.
 
 `pnpm verify` verifica a formatação, os limites entre pacotes, lint, tipos, testes e builds. Após o build web, instale o Chromium com `pnpm --filter @missa/web exec playwright install chromium` e rode `pnpm test:e2e` para testar a prévia no navegador.
 

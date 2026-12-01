@@ -23,6 +23,14 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - `pnpm turbo run lint typecheck test test:coverage build` passou com 31 tarefas; `pnpm test:e2e` passou com 17 cenários em Chromium, com axe, nas larguras de 360 a 1440 px.
 - O mobile continua apenas com a prévia do design system, exportada para Android e iOS e não testada em aparelho.
 
+## Atualização de 01/12/2026: jornada mobile
+
+- `packages/app-core` passou a concentrar a lógica de aplicação usada por web e mobile ([ADR-007](../architecture/ARCHITECTURE.md)).
+- O app Expo cobre a jornada principal e as demais telas com dados simulados em memória. A prévia do design system no mobile foi substituída pelo app.
+- `pnpm turbo run lint typecheck test test:coverage build` passou com 37 tarefas: 93 testes no `app-core`, 122 na web e 79 no mobile, além dos pacotes. Os bundles Android e iOS foram exportados.
+- `pnpm test:e2e` passou com 17 cenários. Os testes passaram a fixar o relógio do navegador, porque os dados fictícios têm datas de novembro e dezembro de 2026.
+- Não houve execução em aparelho nem emulador: o AVD local aponta para uma imagem de sistema que não está instalada.
+
 ## Próxima entrega
 
-Pendências: jornada no mobile, edição de evento e de versão de cifra, denúncia e moderação, integração com a API NestJS, validação em dispositivos e offline real após reinício.
+Pendências: validação em dispositivos Android e iOS, edição de evento e de versão de cifra, denúncia e moderação, integração com a API NestJS e offline real após reinício.
