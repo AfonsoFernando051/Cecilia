@@ -15,6 +15,8 @@ import {
   useMockSettings,
   useSession,
   useUpcomingEvents,
+  useAccess,
+  type Access,
 } from '@missa/app-core';
 import { PrototypeTools } from '../prototype-tools/prototype-tools';
 import { bottomItems, detailParent, isCurrent, sidebarItems } from './navigation';
@@ -197,40 +199,22 @@ function PrototypeBanner() {
   );
 }
 
-type Access =
-  | { readonly state: 'loading' | 'ready' | 'redirecting' }
-  | { readonly state: 'error'; readonly error: unknown; readonly retry: () => void };
-
-/** Garante sessão e ministério antes de mostrar o conteúdo. */
+/** Redireciona quem ainda não pode ver o conteúdo (UX; o servidor decide o acesso). */
 function useAccessGuard(): Access {
   const router = useRouter();
-  const session = useSession();
-  const ministries = useActiveMinistry();
-  const withoutMinistry =
-    session.status === 'signed-in' && ministries.loaded && ministries.ministries.length === 0;
+  const access = useAccess();
   const target =
-    session.status === 'signed-out' ? '/sign-in' : withoutMinistry ? '/onboarding' : null;
+    access.state === 'signed-out'
+      ? '/sign-in'
+      : access.state === 'onboarding'
+        ? '/onboarding'
+        : null;
 
   useEffect(() => {
     if (target) router.replace(target);
   }, [router, target]);
 
-  if (target) return { state: 'redirecting' };
-  const failure =
-    session.status === 'error'
-      ? session.error
-      : session.status === 'signed-in' && !ministries.loaded
-        ? ministries.error
-        : null;
-  if (failure) {
-    const retry = () => {
-      session.retry();
-      ministries.retry();
-    };
-    return { state: 'error', error: failure, retry };
-  }
-  if (session.status === 'loading' || !ministries.loaded) return { state: 'loading' };
-  return { state: 'ready' };
+  return access;
 }
 
 export function AppShell({ children }: { children: ReactNode }) {

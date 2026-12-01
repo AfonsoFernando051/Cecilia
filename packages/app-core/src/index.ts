@@ -3,6 +3,7 @@ export { describeDiagnostic } from './chords/describe-diagnostic';
 export { DownloadsProvider, useDownloads } from './downloads/downloads';
 export { describeError, type ErrorDescription } from './errors/describe-error';
 export { formatEventDate, formatEventTime, localDateOf, toUtcIso } from './events/event-time';
+export { formatBrDate, maskBrDate, maskTime, parseBrDate } from './events/br-date';
 export { useEvent, useLiturgicalDay, useMinistryEvents, useUpcomingEvents } from './events/queries';
 export { useActiveMinistry, type ActiveMinistry } from './ministries/active-ministry';
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';
@@ -12,6 +13,7 @@ export { AppCoreProvider } from './platform/app-core-provider';
 export { useApi, useClock, useCreateId, type PlatformServices } from './platform/services';
 export { usePreferences, type ReadingPreferences } from './preferences/preferences';
 export { MockControlsProvider, useMockControls, useMockSettings } from './prototype/mock-controls';
+export { useAccess, type Access } from './session/use-access';
 export { useSession, type Session, type SessionStatus } from './session/session';
 export { useCreateItemKey } from './setlists/use-create-item-key';
 export {
