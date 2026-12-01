@@ -2,15 +2,8 @@
   "extends": "@missa/tsconfig/base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    "lib": [
-      "ES2022"
-    ],
-    "types": [
-      "jest"
-    ]
+    "lib": ["ES2022"],
+    "types": ["jest"]
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx"
-  ]
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
 }

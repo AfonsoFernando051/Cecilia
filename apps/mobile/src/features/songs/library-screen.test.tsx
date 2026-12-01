@@ -1,0 +1,46 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { router } from '../../test/router-mock';
+import { renderApp } from '../../test/render-app';
+import { LibraryScreen } from './library-screen';
+
+describe('LibraryScreen', () => {
+  it('lists published songs with pagination and opens one', async () => {
+    await renderApp(<LibraryScreen />);
+
+    await fireEvent.press(await screen.findByLabelText(/^Caminho de Vigília,/));
+    expect(router.push).toHaveBeenCalledWith('/songs/song-vigil-path');
+    expect(screen.getByText('Página 1 de 2')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Canção em Moderação,/)).toBeNull();
+  });
+
+  it('searches ignoring accents', async () => {
+    await renderApp(<LibraryScreen />);
+    await screen.findByLabelText(/^Caminho de Vigília,/);
+
+    await fireEvent.changeText(screen.getByLabelText('Buscar por título ou artista'), 'comunhao');
+
+    expect(await screen.findByLabelText(/^Comunhão Serena,/)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Caminho de Vigília,/)).toBeNull();
+  });
+
+  it('filters by moment and shows the empty state', async () => {
+    await renderApp(<LibraryScreen />);
+    await screen.findByLabelText(/^Caminho de Vigília,/);
+
+    await fireEvent.press(screen.getByLabelText('Momento: Todos'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Ofertório' }));
+    expect(await screen.findByLabelText(/^Pão e Vinho,/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Tempo litúrgico: Todos'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Advento' }));
+
+    expect(await screen.findByText('Nenhuma música encontrada')).toBeTruthy();
+  });
+
+  it('offers to contribute', async () => {
+    await renderApp(<LibraryScreen />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Contribuir com cifra' }));
+
+    expect(router.push).toHaveBeenCalledWith('/songs/new');
+  });
+});

@@ -1,0 +1,50 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { router } from '../../test/router-mock';
+import { renderApp } from '../../test/render-app';
+import { ChordEditorScreen } from './editor-screen';
+
+const write = (source: string) =>
+  fireEvent.changeText(screen.getByLabelText('Cifra em ChordPro'), source);
+const submit = () => fireEvent.press(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+describe('ChordEditorScreen', () => {
+  it('previews the sheet and lists problems by line', async () => {
+    await renderApp(<ChordEditorScreen />);
+
+    await write('{soc}\n[D]Uma letra\n[C aberto');
+
+    expect(screen.getByLabelText('D, Uma letra')).toBeTruthy();
+    expect(screen.getByText(/Linha 1: seção aberta/)).toBeTruthy();
+    expect(screen.getByText(/Linha 3: colchete/)).toBeTruthy();
+  });
+
+  it('blocks incomplete submissions', async () => {
+    await renderApp(<ChordEditorScreen />);
+
+    await submit();
+
+    expect(screen.getByText('Informe o título.')).toBeTruthy();
+    expect(screen.getByText('Escreva a cifra.')).toBeTruthy();
+    expect(screen.getByText('Confirme a autorização para enviar.')).toBeTruthy();
+  });
+
+  it('submits for moderation and opens the pending song', async () => {
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Canção Nova');
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
+    await write('[G]Letra fictícia');
+    await fireEvent(
+      screen.getByLabelText('Declaro que tenho autorização para compartilhar'),
+      'valueChange',
+      true,
+    );
+
+    await submit();
+
+    expect(await screen.findByText(/aguarda moderação/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver envio' }));
+    const [path] = router.push.mock.calls.at(-1) as [string];
+    const id = path.split('/').pop() ?? '';
+    expect((await mock.client.songs.get(id)).song.status).toBe('pending');
+  });
+});

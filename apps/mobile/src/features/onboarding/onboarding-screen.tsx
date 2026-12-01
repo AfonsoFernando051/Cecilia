@@ -7,6 +7,7 @@ import {
   useSession,
 } from '@missa/app-core';
 import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { Panel } from '../../ui/panel';
@@ -16,9 +17,13 @@ import { TextField } from '../../ui/text-field';
 
 type Form = 'create' | 'join';
 
-/** Primeiro acesso: criar um ministério ou entrar por convite (RF02, RF03). */
-export function OnboardingScreen() {
+/**
+ * Criar um ministério ou entrar por convite (RF02, RF03): no primeiro acesso ou,
+ * com `additional`, para participar de mais um.
+ */
+export function OnboardingScreen({ additional = false }: { additional?: boolean }) {
   const api = useApi();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { select } = useActiveMinistry();
   const { signOut } = useSession();
@@ -35,6 +40,8 @@ export function OnboardingScreen() {
       const joined = await action();
       select(joined.id);
       await queryClient.invalidateQueries({ queryKey: queryKeys.ministries });
+      // No primeiro acesso a guarda de rotas navega sozinha.
+      if (additional) router.back();
     } catch (caught) {
       const message =
         form === 'join' ? describeInvitationError(caught) : describeError(caught).message;
@@ -53,7 +60,11 @@ export function OnboardingScreen() {
   };
 
   return (
-    <Screen title="Bem-vindo ao Missa Música" eyebrow="Primeiros passos">
+    <Screen
+      title={additional ? 'Outro ministério' : 'Bem-vindo ao Missa Música'}
+      eyebrow={additional ? 'Ministérios' : 'Primeiros passos'}
+      back={additional}
+    >
       <Panel>
         <Heading>Criar ministério</Heading>
         <Muted>Você será a coordenação, com todas as permissões.</Muted>
@@ -83,7 +94,9 @@ export function OnboardingScreen() {
           onPress={() => void enter('join', () => api.ministries.acceptInvitation(code.trim()))}
         />
       </Panel>
-      <Button label="Sair da conta" variant="ghost" onPress={() => void signOut()} />
+      {!additional && (
+        <Button label="Sair da conta" variant="ghost" onPress={() => void signOut()} />
+      )}
     </Screen>
   );
 }

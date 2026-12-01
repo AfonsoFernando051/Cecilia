@@ -1,9 +1,14 @@
 {
   "expo": {
-    "name": "Missa Música",
+    "name": "Missa M\u00fasica",
     "slug": "missa-musica",
     "scheme": "missa-musica",
     "platforms": ["ios", "android"],
-    "plugins": ["expo-router"]
+    "plugins": ["expo-router"],
+    "userInterfaceStyle": "automatic",
+    "orientation": "default",
+    "ios": {
+      "supportsTablet": true
+    }
   }
 }

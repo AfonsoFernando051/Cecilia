@@ -1,0 +1,118 @@
+import { queryKeys, type SongSearchInput } from '@missa/api-client';
+import { useApi } from '@missa/app-core';
+import {
+  LITURGICAL_MOMENTS,
+  LITURGICAL_SEASONS,
+  momentLabels,
+  seasonLabels,
+  type LiturgicalMoment,
+  type LiturgicalSeason,
+} from '@missa/domain';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Button } from '../../ui/button';
+import { ListRow } from '../../ui/panel';
+import { Screen } from '../../ui/screen';
+import { SelectField } from '../../ui/select-field';
+import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
+import { Muted } from '../../ui/text';
+import { TextField } from '../../ui/text-field';
+
+const PAGE_SIZE = 10;
+const ALL = 'all';
+type MomentFilter = LiturgicalMoment | typeof ALL;
+type SeasonFilter = LiturgicalSeason | typeof ALL;
+
+const MOMENTS: ReadonlyArray<{ value: MomentFilter; label: string }> = [
+  { value: ALL, label: 'Todos' },
+  ...LITURGICAL_MOMENTS.map((value) => ({ value, label: momentLabels[value] })),
+];
+const SEASONS: ReadonlyArray<{ value: SeasonFilter; label: string }> = [
+  { value: ALL, label: 'Todos' },
+  ...LITURGICAL_SEASONS.map((value) => ({ value, label: seasonLabels[value] })),
+];
+
+/** Biblioteca pública de cifras publicadas (RF05, RF06). */
+export function LibraryScreen() {
+  const api = useApi();
+  const router = useRouter();
+  const [query, setQuery] = useState('');
+  const [moment, setMoment] = useState<MomentFilter>(ALL);
+  const [season, setSeason] = useState<SeasonFilter>(ALL);
+  const [page, setPage] = useState(1);
+  const input: SongSearchInput = {
+    query,
+    page,
+    pageSize: PAGE_SIZE,
+    ...(moment === ALL ? {} : { moment }),
+    ...(season === ALL ? {} : { season }),
+  };
+  const results = useQuery({
+    queryKey: queryKeys.songs(input),
+    queryFn: () => api.songs.search(input),
+    placeholderData: keepPreviousData,
+  });
+  const totalPages = Math.max(1, Math.ceil((results.data?.total ?? 0) / PAGE_SIZE));
+  /** Todo filtro novo volta à primeira página. */
+  const filter =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      set(value);
+      setPage(1);
+    };
+
+  return (
+    <Screen title="Biblioteca">
+      <Muted>Cifras fictícias publicadas para qualquer pessoa cadastrada.</Muted>
+      <Button label="Contribuir com cifra" onPress={() => router.push('/songs/new')} />
+      <TextField
+        label="Buscar por título ou artista"
+        value={query}
+        onChangeText={filter(setQuery)}
+      />
+      <SelectField label="Momento" value={moment} options={MOMENTS} onChange={filter(setMoment)} />
+      <SelectField
+        label="Tempo litúrgico"
+        value={season}
+        options={SEASONS}
+        onChange={filter(setSeason)}
+      />
+      {results.isPending && <LoadingState label="Buscando músicas" />}
+      {results.isError && (
+        <ErrorState error={results.error} onRetry={() => void results.refetch()} />
+      )}
+      {results.data?.total === 0 && (
+        <EmptyState
+          title="Nenhuma música encontrada"
+          message="Ajuste a busca ou os filtros, ou contribua com uma cifra autorizada."
+        />
+      )}
+      {results.data?.items.map((song) => (
+        <ListRow
+          key={song.id}
+          title={song.title}
+          subtitle={`${song.artist} · ${song.tags.moments.map((m) => momentLabels[m]).join(', ')}`}
+          onPress={() => router.push(`/songs/${song.id}`)}
+        />
+      ))}
+      {totalPages > 1 && (
+        <>
+          <Muted>{`Página ${page} de ${totalPages}`}</Muted>
+          <Button
+            label="Página anterior"
+            variant="outline"
+            disabled={page === 1}
+            onPress={() => setPage(page - 1)}
+          />
+          <Button
+            label="Próxima página"
+            variant="outline"
+            disabled={page >= totalPages}
+            onPress={() => setPage(page + 1)}
+          />
+        </>
+      )}
+    </Screen>
+  );
+}

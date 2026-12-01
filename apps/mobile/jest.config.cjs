@@ -12,5 +12,10 @@ module.exports = {
   testMatch: ['<rootDir>/src/**/*.test.{ts,tsx}'],
   setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],
   testTimeout: 20000,
-  collectCoverageFrom: ['src/features/**/*.{ts,tsx}', 'src/ui/**/*.{ts,tsx}', '!src/**/*.test.{ts,tsx}'],
+  coverageThreshold: { global: { lines: 80, branches: 80, functions: 80, statements: 80 } },
+  collectCoverageFrom: [
+    'src/features/**/*.{ts,tsx}',
+    'src/ui/**/*.{ts,tsx}',
+    '!src/**/*.test.{ts,tsx}',
+  ],
 };

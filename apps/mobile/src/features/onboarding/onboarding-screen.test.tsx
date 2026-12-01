@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '../../test/render-app';
+import { router } from '../../test/router-mock';
 import { OnboardingScreen } from './onboarding-screen';
 
 const newUser = () =>
@@ -43,5 +44,18 @@ describe('OnboardingScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar no ministério' }));
 
     expect(await screen.findByText(/expirou, foi revogado ou já foi usado/)).toBeTruthy();
+  });
+});
+
+describe('OnboardingScreen for an existing member', () => {
+  it('adds another ministry and goes back', async () => {
+    const { mock } = await renderApp(<OnboardingScreen additional />);
+
+    await fireEvent.changeText(screen.getByLabelText('Nome do ministério'), 'Terceiro');
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar ministério' }));
+
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(await mock.client.ministries.listMine()).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: 'Sair da conta' })).toBeNull();
   });
 });

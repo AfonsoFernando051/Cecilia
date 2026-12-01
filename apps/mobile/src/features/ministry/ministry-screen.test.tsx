@@ -1,0 +1,81 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { renderApp } from '../../test/render-app';
+import { MinistryScreen } from './ministry-screen';
+
+const { ministries, users, roles } = MOCK_IDS;
+const open = (userId: string = users.ana) => renderApp(<MinistryScreen />, { userId });
+const ready = () => screen.findByText('Bruno Lima');
+
+describe('MinistryScreen', () => {
+  it('lets a manager change a member role', async () => {
+    const { mock } = await open();
+    await ready();
+
+    await fireEvent.press(screen.getByLabelText('Papel de Bruno Lima: Músicos'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Vocal' }));
+
+    await waitFor(async () => {
+      const detail = await mock.client.ministries.get(ministries.parish);
+      expect(detail.members.find((m) => m.displayName === 'Bruno Lima')?.roleId).toBe(
+        roles.parishVocal,
+      );
+    });
+  });
+
+  it('keeps at least one administrator', async () => {
+    await open();
+    await ready();
+
+    await fireEvent.press(screen.getByLabelText('Papel de Ana Ribeiro: Coordenação'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Músicos' }));
+
+    expect(await screen.findByText(/ao menos um administrador/)).toBeTruthy();
+  });
+
+  it('removes a member after confirmation', async () => {
+    await open();
+    await ready();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover Bruno Lima' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover membro' }));
+
+    await waitFor(() => expect(screen.queryByText('Bruno Lima')).toBeNull());
+  });
+
+  it('changes the capabilities of a role', async () => {
+    const { mock } = await open();
+    await ready();
+
+    await fireEvent(screen.getByLabelText('Músicos: Editar repertórios'), 'valueChange', true);
+
+    await waitFor(async () => {
+      const detail = await mock.client.ministries.get(ministries.parish);
+      expect(detail.roles.find((r) => r.id === roles.parishMusicians)?.capabilities).toContain(
+        'manage_setlists',
+      );
+    });
+  });
+
+  it('creates and revokes invitations', async () => {
+    await open();
+    await ready();
+    expect(screen.getByText('Válido')).toBeTruthy();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Revogar convite invitation-pending' }),
+    );
+    await waitFor(() => expect(screen.queryByText('Válido')).toBeNull());
+    await fireEvent.press(screen.getByRole('button', { name: 'Gerar convite' }));
+
+    expect(await screen.findByText(/Convite criado/)).toBeTruthy();
+  });
+
+  it('is read-only for members without permission', async () => {
+    await open(users.bruno);
+    await ready();
+
+    expect(screen.queryByRole('button', { name: 'Gerar convite' })).toBeNull();
+    expect(screen.getByText(/Somente a coordenação/)).toBeTruthy();
+  });
+});

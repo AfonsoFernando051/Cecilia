@@ -3,8 +3,9 @@ import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { JetBrainsMono_400Regular } from '@expo-google-fonts/jetbrains-mono/400Regular';
 import { JetBrainsMono_700Bold } from '@expo-google-fonts/jetbrains-mono/700Bold';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { RootNavigator } from '../navigation/root-navigator';
+import { MobileProviders } from '../providers/mobile-providers';
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -18,7 +19,9 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <MobileProviders>
+        <RootNavigator />
+      </MobileProviders>
     </SafeAreaProvider>
   );
 }
