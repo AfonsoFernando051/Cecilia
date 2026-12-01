@@ -1,0 +1,60 @@
+import { isApiError } from '@missa/api-client';
+
+export interface ErrorDescription {
+  readonly kind: 'offline' | 'forbidden' | 'error';
+  readonly title: string;
+  readonly message: string;
+}
+
+const GENERIC: ErrorDescription = {
+  kind: 'error',
+  title: 'Algo deu errado',
+  message: 'Não foi possível concluir agora. Tente de novo em instantes.',
+};
+
+/** Traduz erros da API em mensagens de interface (pt-BR). */
+export function describeError(error: unknown): ErrorDescription {
+  if (!isApiError(error)) return GENERIC;
+  switch (error.kind) {
+    case 'network':
+      return {
+        kind: 'offline',
+        title: 'Sem conexão',
+        message:
+          'Verifique a internet e tente de novo. Repertórios baixados continuam disponíveis.',
+      };
+    case 'forbidden':
+      return {
+        kind: 'forbidden',
+        title: 'Sem permissão',
+        message: 'Seu papel neste ministério não permite esta ação. Fale com a coordenação.',
+      };
+    case 'unauthorized':
+      return {
+        kind: 'error',
+        title: 'Sessão encerrada',
+        message: 'Entre novamente para continuar.',
+      };
+    case 'not_found':
+      return {
+        kind: 'error',
+        title: 'Não encontrado',
+        message: 'O conteúdo não existe ou foi retirado.',
+      };
+    case 'conflict':
+      return {
+        kind: 'error',
+        title: 'Os dados mudaram',
+        message:
+          'Outra pessoa alterou este conteúdo ou a regra não permite a mudança. Recarregue e tente de novo.',
+      };
+    case 'validation':
+      return {
+        kind: 'error',
+        title: 'Confira os dados',
+        message: 'Há campos obrigatórios vazios ou inválidos.',
+      };
+    case 'server':
+      return GENERIC;
+  }
+}

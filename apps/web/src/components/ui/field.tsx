@@ -1,0 +1,86 @@
+import { useId, type ComponentProps, type ReactNode } from 'react';
+
+interface FieldFrameProps {
+  readonly label: string;
+  readonly hint?: string;
+  readonly error?: string | null;
+  readonly children: (ids: { id: string; describedBy: string | undefined }) => ReactNode;
+}
+
+function FieldFrame({ label, hint, error, children }: FieldFrameProps) {
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={id}>{label}</label>
+      {children({ id, describedBy })}
+      {hint && (
+        <span id={hintId} className="field-hint">
+          {hint}
+        </span>
+      )}
+      {error && (
+        <span id={errorId} className="field-error">
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
+type FieldProps = { label: string; hint?: string; error?: string | null };
+
+export function TextField({ label, hint, error, ...props }: FieldProps & ComponentProps<'input'>) {
+  return (
+    <FieldFrame label={label} hint={hint} error={error}>
+      {({ id, describedBy }) => (
+        <input
+          id={id}
+          aria-describedby={describedBy}
+          aria-invalid={error ? true : undefined}
+          {...props}
+        />
+      )}
+    </FieldFrame>
+  );
+}
+
+export function TextAreaField({
+  label,
+  hint,
+  error,
+  ...props
+}: FieldProps & ComponentProps<'textarea'>) {
+  return (
+    <FieldFrame label={label} hint={hint} error={error}>
+      {({ id, describedBy }) => (
+        <textarea
+          id={id}
+          aria-describedby={describedBy}
+          aria-invalid={error ? true : undefined}
+          {...props}
+        />
+      )}
+    </FieldFrame>
+  );
+}
+
+export function SelectField({
+  label,
+  hint,
+  error,
+  children,
+  ...props
+}: FieldProps & ComponentProps<'select'>) {
+  return (
+    <FieldFrame label={label} hint={hint} error={error}>
+      {({ id, describedBy }) => (
+        <select id={id} aria-describedby={describedBy} {...props}>
+          {children}
+        </select>
+      )}
+    </FieldFrame>
+  );
+}

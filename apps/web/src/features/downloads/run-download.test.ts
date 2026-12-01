@@ -1,0 +1,93 @@
+import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
+import {
+  createInMemoryOfflineStore,
+  downloadReducer,
+  initialDownloadState,
+  type DownloadEvent,
+} from '@missa/sync';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { runDownload } from './run-download';
+
+const now = () => new Date('2026-11-30T12:00:00.000Z');
+
+describe('runDownload', () => {
+  let mock: ReturnType<typeof createMockApiClient>;
+  let events: DownloadEvent[];
+
+  beforeEach(async () => {
+    mock = createMockApiClient({ latencyMs: 0, now });
+    await mock.controls.signInAs(MOCK_IDS.users.ana);
+    events = [];
+  });
+
+  const finalState = () => events.reduce(downloadReducer, initialDownloadState);
+
+  it('downloads the published revision into the local store', async () => {
+    const store = createInMemoryOfflineStore();
+
+    await runDownload({
+      api: mock.client,
+      store,
+      eventId: MOCK_IDS.events.sundayMass,
+      dispatch: (event) => events.push(event),
+      now,
+      progressDelayMs: 0,
+    });
+
+    expect(finalState()).toMatchObject({ status: 'ready', current: { revision: 1 } });
+    expect(events.filter((e) => e.type === 'progress').length).toBeGreaterThan(0);
+    expect((await store.read(MOCK_IDS.events.sundayMass))?.revision).toBe(1);
+  });
+
+  it('reports a network failure and keeps the previous copy', async () => {
+    const store = createInMemoryOfflineStore();
+    const options = {
+      api: mock.client,
+      store,
+      eventId: MOCK_IDS.events.sundayMass,
+      dispatch: (event: DownloadEvent) => events.push(event),
+      now,
+      progressDelayMs: 0,
+    };
+    await runDownload(options);
+    mock.controls.set({ offline: true });
+
+    await runDownload(options);
+
+    expect(finalState()).toMatchObject({
+      status: 'failed',
+      reason: 'network',
+      current: { revision: 1 },
+    });
+    expect((await store.read(MOCK_IDS.events.sundayMass))?.revision).toBe(1);
+  });
+
+  it('invalidates the local copy when access was revoked', async () => {
+    const store = createInMemoryOfflineStore();
+    mock.controls.set({ failNext: 'forbidden' });
+
+    await runDownload({
+      api: mock.client,
+      store,
+      eventId: MOCK_IDS.events.sundayMass,
+      dispatch: (event) => events.push(event),
+      now,
+      progressDelayMs: 0,
+    });
+
+    expect(finalState()).toEqual({ status: 'failed', reason: 'access_revoked', current: null });
+  });
+
+  it('fails as storage when the local store cannot write', async () => {
+    await runDownload({
+      api: mock.client,
+      store: createInMemoryOfflineStore({ failOnStage: true }),
+      eventId: MOCK_IDS.events.sundayMass,
+      dispatch: (event) => events.push(event),
+      now,
+      progressDelayMs: 0,
+    });
+
+    expect(finalState()).toMatchObject({ status: 'failed', reason: 'storage' });
+  });
+});

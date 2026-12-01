@@ -1,0 +1,71 @@
+const LOCALE = 'pt-BR';
+const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+function partsIn(date: Date, timezone: string): Record<string, number> {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(date);
+  return Object.fromEntries(
+    parts.filter((p) => p.type !== 'literal').map((p) => [p.type, Number(p.value)]),
+  );
+}
+
+/** Diferença entre o relógio local do fuso e UTC, em ms, no instante dado. */
+function offsetMs(date: Date, timezone: string): number {
+  const p = partsIn(date, timezone);
+  const localAsUtc = Date.UTC(
+    p.year ?? 0,
+    (p.month ?? 1) - 1,
+    p.day ?? 1,
+    p.hour ?? 0,
+    p.minute ?? 0,
+    p.second ?? 0,
+  );
+  return localAsUtc - Math.floor(date.getTime() / 1000) * 1000;
+}
+
+/** Data local (AAAA-MM-DD) do evento no seu fuso; base para o calendário litúrgico (BR15). */
+export function localDateOf(startsAt: string, timezone: string): string {
+  const p = partsIn(new Date(startsAt), timezone);
+  const pad = (value: number | undefined) => String(value ?? 0).padStart(2, '0');
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+}
+
+export function formatEventDate(startsAt: string, timezone: string): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: timezone,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date(startsAt));
+}
+
+export function formatEventTime(startsAt: string, timezone: string): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(startsAt));
+}
+
+/** Converte data e hora locais do fuso do evento para ISO UTC. */
+export function toUtcIso(date: string, time: string, timezone: string): string | null {
+  const dateMatch = DATE_PATTERN.exec(date);
+  const timeMatch = TIME_PATTERN.exec(time);
+  if (!dateMatch || !timeMatch) return null;
+  const [, year, month, day] = dateMatch.map(Number);
+  const [, hour, minute] = timeMatch.map(Number);
+  const wallClock = Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1, hour ?? 0, minute ?? 0);
+  // Duas passagens acertam o deslocamento em transições de horário de verão.
+  const firstGuess = wallClock - offsetMs(new Date(wallClock), timezone);
+  const utc = wallClock - offsetMs(new Date(firstGuess), timezone);
+  return new Date(utc).toISOString();
+}
