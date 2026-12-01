@@ -1,0 +1,73 @@
+import { fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { renderApp } from '../../test/render-app';
+import { ChordEditorScreen } from './editor-screen';
+
+const editor = () => screen.findByLabelText('Cifra em ChordPro');
+const write = async (source: string) =>
+  fireEvent.change(await editor(), { target: { value: source } });
+const submit = () => screen.getByRole('button', { name: 'Enviar para moderação' });
+
+async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText('Título'), 'Canção Nova');
+  await user.type(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
+  await user.click(screen.getByRole('checkbox', { name: /Declaro que tenho autorização/ }));
+}
+
+describe('ChordEditorScreen', () => {
+  it('previews the chord sheet while typing', async () => {
+    await renderApp(<ChordEditorScreen />);
+
+    await write('[D]Uma letra [A]fictícia');
+
+    expect(screen.getByRole('group', { name: 'D, Uma letra, A, fictícia' })).toBeTruthy();
+  });
+
+  it('transposes the preview from the chosen original key', async () => {
+    const user = userEvent.setup();
+    await renderApp(<ChordEditorScreen />);
+    await write('[D]texto');
+    await user.selectOptions(screen.getByLabelText('Tom original'), 'D');
+
+    await user.selectOptions(screen.getByLabelText('Tom da prévia'), 'E');
+
+    // "E" também é opção dos seletores de tom: conferir pela linha da cifra.
+    expect(screen.getByRole('group', { name: 'E, texto' })).toBeTruthy();
+  });
+
+  it('lists problems with their line numbers', async () => {
+    await renderApp(<ChordEditorScreen />);
+
+    await write('[D]ok\n[xyz]estranho\n[C aberto');
+
+    expect(screen.getByText(/Linha 2: acorde não reconhecido/)).toBeTruthy();
+    expect(screen.getByText(/Linha 3: colchete de acorde aberto/)).toBeTruthy();
+  });
+
+  it('blocks submission with errors or without the rights declaration', async () => {
+    const user = userEvent.setup();
+    await renderApp(<ChordEditorScreen />);
+
+    await write('[C aberto');
+    await user.click(submit());
+
+    expect(screen.getByText('Informe o título.')).toBeTruthy();
+    expect(screen.getByText('Corrija os erros da cifra antes de enviar.')).toBeTruthy();
+    expect(screen.getByText('Confirme a autorização para enviar.')).toBeTruthy();
+  });
+
+  it('submits for moderation and links to the pending song', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await fillRequired(user);
+    await write('[G]Letra fictícia');
+
+    await user.click(submit());
+
+    expect(await screen.findByText(/aguarda moderação/)).toBeTruthy();
+    const link = screen.getByRole('link', { name: 'Ver envio' });
+    const id = link.getAttribute('href')?.split('/').pop() ?? '';
+    expect((await mock.client.songs.get(id)).song.status).toBe('pending');
+  });
+});
