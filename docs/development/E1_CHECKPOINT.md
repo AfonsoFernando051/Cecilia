@@ -31,6 +31,14 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - `pnpm test:e2e` passou com 17 cenários. Os testes passaram a fixar o relógio do navegador, porque os dados fictícios têm datas de novembro e dezembro de 2026.
 - Não houve execução em aparelho nem emulador: o AVD local aponta para uma imagem de sistema que não está instalada.
 
+## Atualização de 01/12/2026: edição de evento
+
+- Web e mobile editam título, data, horário, fuso e local de eventos agendados, com dados simulados (RF10).
+- O tipo não muda depois de criado, porque define a estrutura do repertório. Evento cancelado não é editável. Essas duas regras foram adotadas na implementação e aguardam confirmação.
+- A edição usa a versão do evento (equivalente a `If-Match`): uma mudança feita em outro lugar gera conflito, com opção de recarregar.
+- Uma cópia já baixada mantém o título anterior até um novo download, porque a revisão publicada não muda.
+- `pnpm turbo run lint typecheck test test:coverage build` passou com 37 tarefas: 111 testes no `app-core`, 131 na web e 90 no mobile, além dos pacotes. `pnpm test:e2e` passou com 17 cenários, incluindo a edição.
+
 ## Próxima entrega
 
-Pendências: validação em dispositivos Android e iOS, edição de evento e de versão de cifra, denúncia e moderação, integração com a API NestJS e offline real após reinício.
+Pendências: validação em dispositivos Android e iOS, edição de versão de cifra, denúncia e moderação, integração com a API NestJS e offline real após reinício.
