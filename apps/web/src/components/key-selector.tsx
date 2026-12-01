@@ -40,8 +40,8 @@ export function KeySelector({
           <Minus aria-hidden size={18} />
         </Button>
       )}
-      <label htmlFor={id}>
-        {label}
+      <div className="grid gap-1.5">
+        <label htmlFor={id}>{label}</label>
         <select
           id={id}
           value={current ? formatKey(current) : ''}
@@ -55,7 +55,7 @@ export function KeySelector({
             </option>
           ))}
         </select>
-      </label>
+      </div>
       {withStepButtons && (
         <Button
           variant="secondary"

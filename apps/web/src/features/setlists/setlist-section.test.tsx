@@ -89,6 +89,22 @@ describe('SetlistSection for editors', () => {
     expect(saved).toMatchObject({ songId: 'song-bread-wine', eventKey: 'E', moment: 'offertory' });
   });
 
+  it('lists catalog results beside suggestions only after the user types', async () => {
+    const user = userEvent.setup();
+    await renderApp(
+      <SetlistSection eventId={events.rehearsal} eventType="mass" date="2026-12-06" />,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar em Entrada' }));
+    const dialog = await screen.findByRole('dialog');
+    const vigil = { name: 'Escolher Caminho de Vigília' };
+    await within(dialog).findByRole('button', vigil);
+    expect(within(dialog).getAllByRole('button', vigil)).toHaveLength(1);
+
+    await user.type(within(dialog).getByLabelText('Buscar no catálogo'), 'envio');
+    expect(await within(dialog).findByRole('button', { name: 'Escolher Envio' })).toBeTruthy();
+  });
+
   it('lets the coordinator search the catalog manually', async () => {
     const user = userEvent.setup();
     await renderSunday();

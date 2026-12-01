@@ -17,8 +17,15 @@ export function DataProvider({ children, mock }: { children: ReactNode; mock?: M
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { retry: false, staleTime: 30_000, refetchOnWindowFocus: false },
-          mutations: { retry: false },
+          // `always`: a falta de rede deve virar erro visível, não uma consulta pausada,
+          // e leituras locais (downloads) precisam funcionar sem conexão.
+          queries: {
+            retry: false,
+            staleTime: 30_000,
+            refetchOnWindowFocus: false,
+            networkMode: 'always',
+          },
+          mutations: { retry: false, networkMode: 'always' },
         },
       }),
   );

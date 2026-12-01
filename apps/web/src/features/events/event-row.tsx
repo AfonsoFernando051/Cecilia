@@ -11,7 +11,7 @@ export function EventRow({ event }: { event: MinistryEvent }) {
         href={`/events/${event.id}`}
         className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-4 no-underline"
       >
-        <span className="w-full text-sm capitalize text-text-muted sm:w-48">
+        <span className="w-full text-sm text-text-muted sm:w-48">
           {formatEventDate(event.startsAt, event.timezone)}
         </span>
         <span className={`font-semibold ${cancelled ? 'line-through' : ''}`}>{event.title}</span>

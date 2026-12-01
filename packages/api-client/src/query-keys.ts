@@ -14,6 +14,7 @@ export const queryKeys = {
   liturgyMonth: (year: number, month: number) => ['liturgy', 'month', year, month] as const,
   suggestions: (date: string, moment: string) => ['liturgy', 'suggestions', date, moment] as const,
   setlist: (eventId: string) => ['setlist', eventId] as const,
+  offlineManifest: (eventId: string) => ['offline-manifest', eventId] as const,
   plans: ['plans'] as const,
   myPlan: ['plans', 'mine'] as const,
 };

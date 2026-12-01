@@ -35,7 +35,7 @@ export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
       </p>
       <p className="flex items-center gap-2 text-sm text-text-muted">
         <LiturgicalColorMark color={day.color} />
-        {seasonLabels[day.season]} · Cor {liturgicalColorLabels[day.color].toLowerCase()}
+        {seasonLabels[day.season]} · Cor litúrgica: {liturgicalColorLabels[day.color].toLowerCase()}
       </p>
     </div>
   );

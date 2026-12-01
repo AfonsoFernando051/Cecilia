@@ -53,8 +53,10 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
       <div className="grid min-w-0 gap-2">
         <SongHeading lookup={lookup} songId={item.songId} />
         <div className="flex flex-wrap items-end gap-3">
-          <label>
-            Momento
+          <div className="grid gap-1.5">
+            <span className="text-sm font-semibold" aria-hidden>
+              Momento
+            </span>
             <select
               aria-label={`Momento de ${title}`}
               value={item.moment ?? NO_MOMENT}
@@ -73,7 +75,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
                 </option>
               ))}
             </select>
-          </label>
+          </div>
           <KeySelector
             label={`Tom de ${title}`}
             value={item.eventKey}

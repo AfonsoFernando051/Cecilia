@@ -69,7 +69,9 @@ export function useSetlistEditor(eventId: string) {
     pending,
     dispatch(action: SetlistDraftAction) {
       setNotice(null);
-      setLocal(setlistDraftReducer(draft, action));
+      // Atualização funcional: callbacks assíncronos (escolha de música) não podem
+      // sobrescrever edições feitas depois que foram criados.
+      setLocal((current) => setlistDraftReducer(current ?? server?.draft ?? { items: [] }, action));
     },
     save: () =>
       run(async () => {

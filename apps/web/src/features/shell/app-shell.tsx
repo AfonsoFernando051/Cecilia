@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../../components/ui/dialog';
@@ -52,10 +52,14 @@ const isCurrent = (pathname: string, href: string) =>
 
 function MinistrySwitcher() {
   const { ministries, active, select } = useActiveMinistry();
+  const id = useId();
   return (
-    <label className="grid gap-1 text-xs text-text-muted">
-      Ministério em uso
+    <div className="grid gap-1">
+      <label htmlFor={id} className="text-xs text-text-muted">
+        Ministério em uso
+      </label>
       <select
+        id={id}
         value={active?.ministry.id ?? ''}
         onChange={(e) => select(e.currentTarget.value)}
         className="text-sm font-semibold"
@@ -66,7 +70,7 @@ function MinistrySwitcher() {
           </option>
         ))}
       </select>
-    </label>
+    </div>
   );
 }
 

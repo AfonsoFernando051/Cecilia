@@ -99,13 +99,22 @@ function Suggestions({
   );
 }
 
-function CatalogSearch({ onChoose }: { onChoose: (songId: string) => void }) {
+function CatalogSearch({
+  browseWithoutQuery,
+  onChoose,
+}: {
+  /** Sem sugestões na tela, lista o catálogo mesmo antes de digitar. */
+  browseWithoutQuery: boolean;
+  onChoose: (songId: string) => void;
+}) {
   const api = useApi();
   const [query, setQuery] = useState('');
+  const active = browseWithoutQuery || query.trim() !== '';
   const input = { query, page: 1, pageSize: SEARCH_PAGE_SIZE };
   const results = useQuery({
     queryKey: queryKeys.songs(input),
     queryFn: () => api.songs.search(input),
+    enabled: active,
   });
 
   return (
@@ -116,13 +125,14 @@ function CatalogSearch({ onChoose }: { onChoose: (songId: string) => void }) {
         value={query}
         onChange={(e) => setQuery(e.currentTarget.value)}
       />
-      {results.isPending && <LoadingState label="Buscando" />}
+      {active && results.isPending && <LoadingState label="Buscando" />}
       {results.isError && <ErrorState error={results.error} />}
       {results.data?.total === 0 && <p className="text-text-muted">Nenhuma música encontrada.</p>}
       <ul className="divided">
-        {results.data?.items.map((song) => (
-          <SongChoice key={song.id} song={song} onChoose={onChoose} />
-        ))}
+        {active &&
+          results.data?.items.map((song) => (
+            <SongChoice key={song.id} song={song} onChoose={onChoose} />
+          ))}
       </ul>
     </section>
   );
@@ -162,7 +172,7 @@ export function SongPicker({ date, moment, trigger, onPick }: SongPickerProps) {
         </DialogDescription>
         {failure !== null && <ErrorState error={failure} />}
         {moment && <Suggestions date={date} moment={moment} onChoose={onChoose} />}
-        <CatalogSearch onChoose={onChoose} />
+        <CatalogSearch browseWithoutQuery={!moment} onChoose={onChoose} />
         <DialogClose asChild>
           <Button variant="secondary">Cancelar</Button>
         </DialogClose>

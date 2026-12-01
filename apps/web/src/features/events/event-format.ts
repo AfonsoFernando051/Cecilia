@@ -40,12 +40,13 @@ export function localDateOf(startsAt: string, timezone: string): string {
 }
 
 export function formatEventDate(startsAt: string, timezone: string): string {
-  return new Intl.DateTimeFormat(LOCALE, {
+  const text = new Intl.DateTimeFormat(LOCALE, {
     timeZone: timezone,
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   }).format(new Date(startsAt));
+  return `${text.charAt(0).toLocaleUpperCase(LOCALE)}${text.slice(1)}`;
 }
 
 export function formatEventTime(startsAt: string, timezone: string): string {

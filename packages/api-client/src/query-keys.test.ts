@@ -15,6 +15,7 @@ describe('queryKeys', () => {
       queryKeys.liturgyMonth(2026, 12),
       queryKeys.suggestions('2026-12-06', 'entrance'),
       queryKeys.setlist('a'),
+      queryKeys.offlineManifest('a'),
     ].map((key) => JSON.stringify(key));
 
     expect(new Set(keys).size).toBe(keys.length);

@@ -12,7 +12,7 @@ describe('EventScreen', () => {
     await renderApp(<EventScreen eventId={events.sundayMass} />);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Missa das 10h' })).toBeTruthy();
-    expect(screen.getByText(/domingo, 6 de dezembro/i)).toBeTruthy();
+    expect(screen.getByText('Domingo, 6 de dezembro')).toBeTruthy();
     expect(screen.getByText(/Igreja matriz/)).toBeTruthy();
     expect(await screen.findByText('Domingo de exemplo do Advento II')).toBeTruthy();
     expect(await screen.findByRole('list', { name: 'Repertório' })).toBeTruthy();

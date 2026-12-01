@@ -9,9 +9,9 @@ describe('localDateOf', () => {
 });
 
 describe('formatEventDate', () => {
-  it('formats weekday and date in pt-BR', () => {
+  it('formats weekday and date in pt-BR, capitalizing only the first letter', () => {
     expect(formatEventDate('2026-12-06T13:00:00.000Z', 'America/Sao_Paulo')).toBe(
-      'domingo, 6 de dezembro',
+      'Domingo, 6 de dezembro',
     );
   });
 });
