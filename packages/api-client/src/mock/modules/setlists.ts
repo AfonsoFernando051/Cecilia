@@ -38,6 +38,17 @@ export function createSetlistsApi(ctx: MockContext): SetlistsApi {
       const { ministryId, setlist } = load(eventId);
       ctx.requireCapability(ministryId, 'manage_setlists');
       if (expectedVersion !== setlist.draftVersion) throw new ApiError('conflict', 'stale-draft');
+      // Versão em moderação não pode circular em repertórios nem downloads (RF08).
+      const pending = new Set(
+        ctx
+          .db()
+          .songs.flatMap((entry) => entry.versions)
+          .filter((version) => version.status === 'pending')
+          .map((version) => version.id),
+      );
+      if (draft.items.some((item) => pending.has(item.songVersionId))) {
+        throw new ApiError('validation', 'unpublished-version');
+      }
       setlist.draft = copy([...draft.items]);
       setlist.draftVersion += 1;
       return toState(eventId, ministryId, setlist);

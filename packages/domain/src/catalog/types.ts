@@ -18,6 +18,9 @@ export interface CatalogSong {
   readonly tags: SongTags;
 }
 
+/** Pendente até a moderação aprovar; só então entra em repertórios e downloads. */
+export type VersionStatus = 'published' | 'pending';
+
 /** Versão imutável de uma música (BR06). */
 export interface SongVersion {
   readonly id: string;
@@ -26,6 +29,7 @@ export interface SongVersion {
   readonly chordPro: string;
   readonly originalKey: string;
   readonly createdAt: string;
+  readonly status: VersionStatus;
 }
 
 export interface Viewer {

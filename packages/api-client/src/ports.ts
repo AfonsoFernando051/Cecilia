@@ -98,7 +98,16 @@ export interface SongSearchInput {
 export interface SongDetail {
   readonly song: CatalogSong;
   readonly versions: readonly SongVersion[];
+  /** Versão em uso; uma proposta pendente nunca ocupa este lugar. */
   readonly latest: SongVersion;
+  /** Proposta aguardando moderação, visível só ao autor e a moderadores. */
+  readonly proposed: SongVersion | null;
+  readonly canPropose: boolean;
+}
+
+export interface VersionProposal {
+  readonly chordPro: string;
+  readonly originalKey: string;
 }
 
 export interface SongSubmission {
@@ -114,6 +123,7 @@ export interface SongsApi {
   get(songId: string): Promise<SongDetail>;
   getVersion(versionId: string): Promise<SongVersion>;
   submit(input: SongSubmission): Promise<CatalogSong>;
+  proposeVersion(songId: string, input: VersionProposal): Promise<SongVersion>;
 }
 
 export interface SongSuggestion {

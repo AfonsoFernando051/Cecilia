@@ -1,5 +1,13 @@
-export type { CatalogSong, SongStatus, SongTags, SongVersion, Viewer } from './catalog/types';
+export type {
+  CatalogSong,
+  SongStatus,
+  SongTags,
+  SongVersion,
+  VersionStatus,
+  Viewer,
+} from './catalog/types';
 export { canViewSong } from './catalog/visibility';
+export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
 export { isEventEditable } from './events/editing';
 export type { EventStatus, EventType, MinistryEvent } from './events/types';
 export * from './labels.pt-BR';

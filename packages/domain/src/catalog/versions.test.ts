@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import type { CatalogSong, SongVersion, Viewer } from './types';
+import { canProposeVersion, canViewVersion, splitVersions } from './versions';
+
+const song: CatalogSong = {
+  id: 'song-1',
+  title: 'Canção de exemplo',
+  artist: 'Autor fictício',
+  status: 'published',
+  submittedBy: 'author',
+  tags: { moments: ['entrance'], seasons: [], celebrations: [] },
+};
+
+const version = (revision: number, status: SongVersion['status']): SongVersion => ({
+  id: `song-1-v${revision}`,
+  songId: 'song-1',
+  revision,
+  chordPro: '[G]letra fictícia',
+  originalKey: 'G',
+  createdAt: '2026-10-01T12:00:00.000Z',
+  status,
+});
+
+const author: Viewer = { userId: 'author', isModerator: false };
+const stranger: Viewer = { userId: 'stranger', isModerator: false };
+const moderator: Viewer = { userId: 'moderator', isModerator: true };
+
+describe('canViewVersion', () => {
+  it('shows published versions to everyone who can see the song', () => {
+    expect(canViewVersion(song, version(1, 'published'), stranger)).toBe(true);
+  });
+
+  it('shows a pending version only to its author and to moderators', () => {
+    const pending = version(2, 'pending');
+
+    expect(canViewVersion(song, pending, author)).toBe(true);
+    expect(canViewVersion(song, pending, moderator)).toBe(true);
+    expect(canViewVersion(song, pending, stranger)).toBe(false);
+  });
+
+  it('hides every version of a song the viewer cannot see', () => {
+    const removed = { ...song, status: 'removed' } as const;
+
+    expect(canViewVersion(removed, version(1, 'published'), stranger)).toBe(false);
+  });
+});
+
+describe('splitVersions', () => {
+  const history = [version(1, 'published'), version(2, 'published'), version(3, 'pending')];
+
+  it('keeps the published history and hands the proposal only to who may see it', () => {
+    expect(splitVersions(song, history, author)).toEqual({
+      current: [history[0], history[1]],
+      proposed: history[2],
+    });
+    expect(splitVersions(song, history, stranger)).toEqual({
+      current: [history[0], history[1]],
+      proposed: null,
+    });
+  });
+
+  it('treats every version of a song still in moderation as current for its author', () => {
+    const pendingSong = { ...song, status: 'pending' } as const;
+    const first = version(1, 'pending');
+
+    expect(splitVersions(pendingSong, [first], author)).toEqual({
+      current: [first],
+      proposed: null,
+    });
+    expect(splitVersions(pendingSong, [first], stranger)).toEqual({ current: [], proposed: null });
+  });
+});
+
+describe('canProposeVersion', () => {
+  const published = [version(1, 'published')];
+
+  it('allows only who submitted the song', () => {
+    expect(canProposeVersion(song, published, author)).toBe(true);
+    expect(canProposeVersion(song, published, stranger)).toBe(false);
+    expect(canProposeVersion(song, published, moderator)).toBe(false);
+  });
+
+  it('refuses while another proposal waits for moderation', () => {
+    expect(canProposeVersion(song, [...published, version(2, 'pending')], author)).toBe(false);
+  });
+
+  it('refuses unless the song is published', () => {
+    expect(canProposeVersion({ ...song, status: 'pending' }, published, author)).toBe(false);
+    expect(canProposeVersion({ ...song, status: 'removed' }, published, author)).toBe(false);
+  });
+
+  it('refuses songs without a recorded author', () => {
+    const seeded: CatalogSong = { ...song };
+    delete (seeded as { submittedBy?: string }).submittedBy;
+
+    expect(canProposeVersion(seeded, published, author)).toBe(false);
+  });
+});

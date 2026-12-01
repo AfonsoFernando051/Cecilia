@@ -61,6 +61,7 @@ function toFixture(spec: SongSpec): SongFixture {
       chordPro: chordPro(spec, body),
       originalKey: spec.key,
       createdAt: CREATED_AT,
+      status: spec.status === 'pending' ? 'pending' : 'published',
     })),
   };
 }
@@ -71,6 +72,8 @@ const specs: readonly SongSpec[] = [
     title: 'Luz da Manhã',
     key: 'G',
     moments: ['entrance'],
+    // Quem enviou pode propor novas versões (demonstra a edição de cifra).
+    submittedBy: MOCK_IDS.users.ana,
     previousBody: ['[G]Luz da manhã, vem [C]clarear', '[D]nossos passos no [G]lugar'],
     body: [
       '{start_of_verse}',

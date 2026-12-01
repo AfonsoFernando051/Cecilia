@@ -1,4 +1,14 @@
-import { canViewSong, type CatalogSong, type SongVersion } from '@missa/domain';
+import {
+  canProposeVersion,
+  canViewSong,
+  canViewVersion,
+  isSongAuthor,
+  splitVersions,
+  type CatalogSong,
+  type SongVersion,
+  type User,
+  type Viewer,
+} from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { Page, SongDetail, SongSearchInput, SongsApi } from '../../ports';
 import type { MockContext } from '../context';
@@ -14,6 +24,8 @@ export const normalizeText = (text: string) =>
 
 const MAX_PAGE_SIZE = 100;
 
+const viewerOf = (user: User): Viewer => ({ userId: user.id, isModerator: user.isModerator });
+
 function matches(song: CatalogSong, input: SongSearchInput): boolean {
   const query = normalizeText(input.query);
   const text = normalizeText(`${song.title} ${song.artist}`);
@@ -26,6 +38,7 @@ function matches(song: CatalogSong, input: SongSearchInput): boolean {
 }
 
 export function createSongsApi(ctx: MockContext): SongsApi {
+  const findEntry = (songId: string) => ctx.db().songs.find((entry) => entry.song.id === songId);
   const publishedSongs = () => (ctx.settings().emptyCatalog ? [] : ctx.db().songs);
 
   return {
@@ -48,25 +61,59 @@ export function createSongsApi(ctx: MockContext): SongsApi {
     },
     async get(songId) {
       await ctx.simulate();
-      const user = ctx.requireUser();
-      const entry = ctx.db().songs.find((s) => s.song.id === songId);
+      const viewer = viewerOf(ctx.requireUser());
+      const entry = findEntry(songId);
       // Conteúdo não visível responde como inexistente, sem revelar que existe.
-      if (!entry || !canViewSong(entry.song, { userId: user.id, isModerator: user.isModerator })) {
-        throw new ApiError('not_found');
-      }
-      const latest = entry.versions[entry.versions.length - 1];
+      if (!entry || !canViewSong(entry.song, viewer)) throw new ApiError('not_found');
+      const { current, proposed } = splitVersions(entry.song, entry.versions, viewer);
+      const latest = current[current.length - 1];
       if (!latest) throw new ApiError('not_found');
-      const detail: SongDetail = { song: entry.song, versions: entry.versions, latest };
+      const detail: SongDetail = {
+        song: entry.song,
+        versions: current,
+        latest,
+        proposed,
+        canPropose: canProposeVersion(entry.song, entry.versions, viewer),
+      };
       return copy(detail);
     },
     async getVersion(versionId) {
       await ctx.simulate();
-      ctx.requireUser();
-      const version = ctx
+      const viewer = viewerOf(ctx.requireUser());
+      const found = ctx
         .db()
-        .songs.flatMap((s) => (s.song.status === 'removed' ? [] : s.versions))
-        .find((v) => v.id === versionId);
-      if (!version) throw new ApiError('not_found');
+        .songs.filter((entry) => entry.song.status !== 'removed')
+        .flatMap((entry) => entry.versions.map((version) => ({ song: entry.song, version })))
+        .find(({ version }) => version.id === versionId);
+      if (!found || !canViewVersion(found.song, found.version, viewer)) {
+        throw new ApiError('not_found');
+      }
+      return copy(found.version);
+    },
+    async proposeVersion(songId, input) {
+      await ctx.simulate();
+      const viewer = viewerOf(ctx.requireUser());
+      const entry = findEntry(songId);
+      if (!entry || !canViewSong(entry.song, viewer)) throw new ApiError('not_found');
+      if (!isSongAuthor(entry.song, viewer)) throw new ApiError('forbidden');
+      if (!canProposeVersion(entry.song, entry.versions, viewer)) {
+        throw new ApiError('conflict', 'version-not-allowed');
+      }
+      if (!input.chordPro.trim() || !input.originalKey.trim()) throw new ApiError('validation');
+      const revision = (entry.versions[entry.versions.length - 1]?.revision ?? 0) + 1;
+      const version: SongVersion = {
+        id: `${songId}-v${revision}`,
+        songId,
+        revision,
+        chordPro: input.chordPro,
+        originalKey: input.originalKey,
+        createdAt: ctx.now().toISOString(),
+        status: 'pending',
+      };
+      const db = ctx.db();
+      db.songs = db.songs.map((e) =>
+        e.song.id === songId ? { ...e, versions: [...e.versions, version] } : e,
+      );
       return copy(version);
     },
     async submit(input) {
@@ -89,6 +136,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         chordPro: input.chordPro,
         originalKey: input.originalKey,
         createdAt: ctx.now().toISOString(),
+        status: 'pending',
       };
       ctx.db().songs.push({ song, versions: [version] });
       return copy(song);
