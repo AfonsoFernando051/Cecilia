@@ -32,11 +32,18 @@ function offsetMs(date: Date, timezone: string): number {
   return localAsUtc - Math.floor(date.getTime() / 1000) * 1000;
 }
 
+const pad = (value: number | undefined) => String(value ?? 0).padStart(2, '0');
+
 /** Data local (AAAA-MM-DD) do evento no seu fuso; base para o calendário litúrgico (BR15). */
 export function localDateOf(startsAt: string, timezone: string): string {
   const p = partsIn(new Date(startsAt), timezone);
-  const pad = (value: number | undefined) => String(value ?? 0).padStart(2, '0');
   return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+}
+
+/** Hora local (HH:MM) do evento no seu fuso. */
+export function localTimeOf(startsAt: string, timezone: string): string {
+  const p = partsIn(new Date(startsAt), timezone);
+  return `${pad(p.hour)}:${pad(p.minute)}`;
 }
 
 export function formatEventDate(startsAt: string, timezone: string): string {

@@ -1,4 +1,9 @@
+import type { EventType, MinistryEvent } from '@missa/domain';
+import { localDateOf, localTimeOf } from './event-time';
+
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DEFAULT_TIME = '10:00';
 
 /** Fusos oferecidos na criação de eventos; o primeiro é o padrão. */
 export const EVENT_TIMEZONES = [
@@ -27,4 +32,48 @@ export function validateEventDraft({ title, date, time, location }: EventDraftFi
   if (!TIME.test(time)) errors.time = 'Informe o horário.';
   if (!location.trim()) errors.location = 'Informe o local.';
   return errors;
+}
+
+/** O que a pessoa preenche ao criar ou editar um evento. */
+export interface EventFormValues {
+  readonly type: EventType;
+  readonly title: string;
+  /** AAAA-MM-DD; vazio enquanto não houver data válida. */
+  readonly date: string;
+  readonly time: string;
+  readonly location: string;
+  readonly timezone: string;
+}
+
+export const isIsoDate = (text: string): boolean => ISO_DATE.test(text);
+
+export function newEventValues(date = ''): EventFormValues {
+  return {
+    type: 'mass',
+    title: '',
+    date: isIsoDate(date) ? date : '',
+    time: DEFAULT_TIME,
+    location: '',
+    timezone: EVENT_TIMEZONES[0].value,
+  };
+}
+
+export function eventFormValuesOf(event: MinistryEvent): EventFormValues {
+  return {
+    type: event.type,
+    title: event.title,
+    date: localDateOf(event.startsAt, event.timezone),
+    time: localTimeOf(event.startsAt, event.timezone),
+    location: event.location,
+    timezone: event.timezone,
+  };
+}
+
+/** Inclui o fuso atual do evento, mesmo fora da lista, para a edição não o trocar. */
+export function eventTimezoneOptions(
+  current: string,
+): ReadonlyArray<{ readonly value: string; readonly label: string }> {
+  return EVENT_TIMEZONES.some((zone) => zone.value === current)
+    ? EVENT_TIMEZONES
+    : [...EVENT_TIMEZONES, { value: current, label: current }];
 }
