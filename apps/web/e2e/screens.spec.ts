@@ -63,6 +63,17 @@ for (const { width, theme } of [
     await check('library', 'Biblioteca');
     await page.getByRole('link', { name: /Caminho de Vigília/ }).click();
     await check('song', 'Caminho de Vigília');
+    // Quem enviou a música propõe uma nova versão; ela fica em moderação.
+    if (wide) await section('Biblioteca');
+    else await page.getByRole('link', { name: 'Voltar para Biblioteca' }).click();
+    await page.getByLabel('Buscar por título ou artista').fill('Luz da Manhã');
+    await page.getByRole('link', { name: /Luz da Manhã/ }).click();
+    await page.getByRole('link', { name: 'Propor nova versão' }).click();
+    await check('new-version', 'Nova versão');
+    await page.getByRole('checkbox', { name: /Declaro que tenho autorização/ }).check();
+    await page.getByRole('button', { name: 'Enviar para moderação' }).click();
+    await expect(page.getByText('Nova versão em moderação')).toBeVisible();
+    await check('song-proposal', 'Luz da Manhã');
     if (wide) await section('Biblioteca');
     else await page.getByRole('link', { name: 'Voltar para Biblioteca' }).click();
     await page.getByRole('link', { name: 'Contribuir com cifra' }).click();

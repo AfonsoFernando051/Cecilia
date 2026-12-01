@@ -39,4 +39,33 @@ describe('SongScreen', () => {
 
     expect(await screen.findByText('Não encontrado')).toBeTruthy();
   });
+
+  it('offers a new version to who submitted the song', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+
+    const link = await screen.findByRole('link', { name: 'Propor nova versão' });
+    expect(link.getAttribute('href')).toBe(`/songs/${songs.morningLight}/new-version`);
+  });
+
+  it('does not offer a new version to anyone else', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />, { userId: users.bruno });
+    await screen.findByRole('heading', { level: 1, name: 'Luz da Manhã' });
+
+    expect(screen.queryByRole('link', { name: 'Propor nova versão' })).toBeNull();
+  });
+
+  it('shows the author a proposal waiting for moderation, without replacing the published one', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />, {
+      setup: (mock) =>
+        mock.client.songs.proposeVersion(songs.morningLight, {
+          chordPro: '[G]Proposta fictícia',
+          originalKey: 'G',
+        }),
+    });
+
+    expect(await screen.findByText('Nova versão em moderação')).toBeTruthy();
+    expect(screen.getByText('2 versões')).toBeTruthy();
+    expect(screen.getByText('D/F#')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Propor nova versão' })).toBeNull();
+  });
 });

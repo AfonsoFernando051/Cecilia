@@ -1,0 +1,78 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { router } from '../../test/next-navigation';
+import { renderApp } from '../../test/render-app';
+import { NewVersionScreen } from './new-version-screen';
+
+const { songs, users } = MOCK_IDS;
+const sheet = () => screen.findByLabelText('Cifra em ChordPro') as Promise<HTMLTextAreaElement>;
+
+describe('NewVersionScreen', () => {
+  it('starts from the current version and does not ask for title or artist', async () => {
+    await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+
+    expect((await sheet()).value).toContain('Luz da ma[D/F#]nhã');
+    expect(screen.getByRole('heading', { level: 1, name: 'Nova versão' })).toBeTruthy();
+    expect(screen.getByText('Luz da Manhã')).toBeTruthy();
+    expect(screen.queryByLabelText('Título')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Momentos indicados' })).toBeNull();
+  });
+
+  it('requires the rights declaration', async () => {
+    const user = userEvent.setup();
+    await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    await sheet();
+
+    await user.click(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+    expect(screen.getByText('Confirme a autorização para enviar.')).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('sends the proposal to moderation and goes back to the song', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    fireEvent.change(await sheet(), { target: { value: '[A]Letra nova fictícia' } });
+    await user.selectOptions(screen.getByLabelText('Tom original'), 'A');
+    await user.click(screen.getByRole('checkbox', { name: /Declaro que tenho autorização/ }));
+
+    await user.click(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(`/songs/${songs.morningLight}`),
+    );
+    const detail = await mock.client.songs.get(songs.morningLight);
+    expect(detail.proposed).toMatchObject({ revision: 3, originalKey: 'A', status: 'pending' });
+    expect(detail.latest.revision).toBe(2);
+  });
+
+  it('explains that only who submitted the song can propose', async () => {
+    await renderApp(<NewVersionScreen songId={songs.morningLight} />, { userId: users.bruno });
+
+    expect(await screen.findByText('Você não pode propor uma nova versão')).toBeTruthy();
+    expect(screen.queryByLabelText('Cifra em ChordPro')).toBeNull();
+  });
+
+  it('asks to wait while another proposal is in moderation', async () => {
+    await renderApp(<NewVersionScreen songId={songs.morningLight} />, {
+      setup: (mock) =>
+        mock.client.songs.proposeVersion(songs.morningLight, {
+          chordPro: '[G]Proposta fictícia',
+          originalKey: 'G',
+        }),
+    });
+
+    expect(await screen.findByText('Há uma versão aguardando moderação')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Voltar à música' }).getAttribute('href')).toBe(
+      `/songs/${songs.morningLight}`,
+    );
+  });
+
+  it('does not reveal songs the user cannot see', async () => {
+    await renderApp(<NewVersionScreen songId={songs.pending} />, { userId: users.bruno });
+
+    expect(await screen.findByText('Não encontrado')).toBeTruthy();
+  });
+});
