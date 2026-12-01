@@ -1,7 +1,8 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
-import { act, waitFor } from '@testing-library/react';
+import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderCoreHook } from '../test/render-core-hook';
+import { renderWrapper } from '../test/wrapper';
 import { useEventEditing, type EventEditing } from './use-event-editing';
 
 const { events, users } = MOCK_IDS;
@@ -74,5 +75,22 @@ describe('useEventEditing', () => {
     });
 
     await waitFor(() => expect(result.current.state).toBe('ready'));
+  });
+
+  it('opens an event already in cache with the current server data', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(users.ana);
+    const { result, rerender } = renderHook(({ id }) => useEventEditing(id), {
+      initialProps: { id: events.sundayMass as string },
+      wrapper: renderWrapper(mock),
+    });
+    await waitFor(() => expect(result.current.state).toBe('ready'));
+    rerender({ id: events.rehearsal });
+    await waitFor(() => expect(ready(result.current).event.id).toBe(events.rehearsal));
+    await mock.client.events.update(events.sundayMass, changes, 1);
+
+    rerender({ id: events.sundayMass });
+
+    await waitFor(() => expect(ready(result.current).event.version).toBe(2));
   });
 });

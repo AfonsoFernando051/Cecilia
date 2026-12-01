@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { eventStatusLabels, eventTypeLabels } from '@missa/domain';
+import { eventStatusLabels, eventTypeLabels, isEventEditable } from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
@@ -73,8 +73,13 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
           actions={
             <>
               {published && <ButtonLink href={`/play/${eventId}`}>Abrir modo músico</ButtonLink>}
-              {canManageEvents && !cancelled && (
-                <CancelEventDialog onConfirm={() => cancel.mutate()} />
+              {canManageEvents && isEventEditable(event) && (
+                <>
+                  <ButtonLink variant="outline" href={`/events/${eventId}/edit`}>
+                    Editar evento
+                  </ButtonLink>
+                  <CancelEventDialog onConfirm={() => cancel.mutate()} />
+                </>
               )}
             </>
           }

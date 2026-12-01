@@ -47,6 +47,17 @@ for (const { width, theme } of [
 
     await section('Eventos');
     await check('events', 'Eventos');
+    await page
+      .getByRole('link', { name: /Missa das 10h/ })
+      .first()
+      .click();
+    await page.getByRole('link', { name: 'Editar evento' }).click();
+    await expect(page.getByLabel('Título')).toHaveValue('Missa das 10h');
+    await check('event-edit', 'Editar evento');
+    await page.getByLabel('Local').fill('Capela do ensaio (fictícia)');
+    await page.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByText('Capela do ensaio (fictícia)')).toBeVisible();
+    if (!wide) await page.getByRole('link', { name: 'Voltar para Eventos' }).click();
 
     await section('Biblioteca');
     await check('library', 'Biblioteca');

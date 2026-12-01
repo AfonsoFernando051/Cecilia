@@ -15,9 +15,13 @@ export function useMinistryEvents(ministryId: string | undefined) {
   });
 }
 
-export function useEvent(eventId: string) {
+export function useEvent(eventId: string, { staleTime }: { staleTime?: number } = {}) {
   const api = useApi();
-  return useQuery({ queryKey: queryKeys.event(eventId), queryFn: () => api.events.get(eventId) });
+  return useQuery({
+    queryKey: queryKeys.event(eventId),
+    queryFn: () => api.events.get(eventId),
+    ...(staleTime === undefined ? {} : { staleTime }),
+  });
 }
 
 export function useLiturgicalDay(date: string | null) {

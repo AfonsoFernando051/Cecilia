@@ -78,4 +78,24 @@ describe('EventScreen', () => {
     await screen.findByRole('heading', { level: 1, name: 'Missa jovem' });
     expect(await screen.findByText('Coral Jovem Exemplo')).toBeTruthy();
   });
+
+  it('offers editing to who can manage a scheduled event', async () => {
+    await renderApp(<EventScreen eventId={events.sundayMass} />);
+
+    const link = await screen.findByRole('link', { name: 'Editar evento' });
+    expect(link.getAttribute('href')).toBe(`/events/${events.sundayMass}/edit`);
+  });
+
+  it('does not offer editing without permission or after cancellation', async () => {
+    const { unmount } = await renderApp(<EventScreen eventId={events.sundayMass} />, {
+      userId: users.bruno,
+    });
+    await screen.findByRole('list', { name: 'Repertório' });
+    expect(screen.queryByRole('link', { name: 'Editar evento' })).toBeNull();
+    unmount();
+
+    await renderApp(<EventScreen eventId={events.cancelledMass} />);
+    await screen.findByText('Cancelado');
+    expect(screen.queryByRole('link', { name: 'Editar evento' })).toBeNull();
+  });
 });

@@ -22,7 +22,8 @@ export type EventEditing =
  * mudança feita em outro lugar gere conflito em vez de ser sobrescrita.
  */
 export function useEventEditing(eventId: string): EventEditing {
-  const query = useEvent(eventId);
+  // Sem prazo de validade: editar exige a versão atual, mesmo com o evento em cache.
+  const query = useEvent(eventId, { staleTime: 0 });
   const [opened, setOpened] = useState<MinistryEvent | null>(null);
   const event = opened?.id === eventId ? opened : null;
   // Só abre com dados buscados agora; o cache pode estar desatualizado.
