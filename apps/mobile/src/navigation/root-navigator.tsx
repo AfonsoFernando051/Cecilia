@@ -10,6 +10,7 @@ const MEMBER_ROUTES = [
   'events/[id]/edit',
   'songs/new',
   'songs/[id]',
+  'songs/[id]/new-version',
   'play/[eventId]',
   'downloads',
   'calendar',

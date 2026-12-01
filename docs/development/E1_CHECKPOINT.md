@@ -39,6 +39,14 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - Uma cópia já baixada mantém o título anterior até um novo download, porque a revisão publicada não muda.
 - `pnpm turbo run lint typecheck test test:coverage build` passou com 37 tarefas: 111 testes no `app-core`, 131 na web e 90 no mobile, além dos pacotes. `pnpm test:e2e` passou com 17 cenários, incluindo a edição.
 
+## Atualização de 01/12/2026: nova versão de cifra
+
+- Quem enviou uma música publicada propõe uma nova versão em web e mobile, com dados simulados (RF07, BR06). Decisão do usuário: só o autor propõe.
+- A proposta fica pendente. A versão publicada continua em uso, e a proposta só aparece para o autor e para moderadores. O servidor simulado recusa colocá-la em repertório e impede que outros usuários a leiam pelo identificador.
+- Regras adotadas na implementação, a confirmar: uma proposta por vez em cada música, e músicas do acervo inicial, sem autor registrado, não recebem propostas. Na demonstração, a música "Luz da Manhã" tem a Ana como autora.
+- Não existe a moderação que aprova ou recusa a proposta, então ela permanece em análise.
+- `pnpm turbo run lint typecheck test test:coverage build` passou com 37 tarefas: 124 testes no `app-core`, 140 na web, 99 no mobile e 66 no domínio, além dos pacotes. `pnpm test:e2e` passou com 17 cenários, incluindo a proposta.
+
 ## Próxima entrega
 
-Pendências: validação em dispositivos Android e iOS, edição de versão de cifra, denúncia e moderação, integração com a API NestJS e offline real após reinício.
+Pendências: validação em dispositivos Android e iOS, denúncia e moderação (aprovar propostas e novas cifras), integração com a API NestJS e offline real após reinício.

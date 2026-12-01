@@ -1,19 +1,19 @@
-import { queryKeys, type SongDetail } from '@missa/api-client';
-import { useApi } from '@missa/app-core';
+import type { SongDetail } from '@missa/api-client';
+import { useSong } from '@missa/app-core';
 import { momentLabels, songStatusLabels } from '@missa/domain';
-import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Badge } from '../../ui/badge';
+import { Button } from '../../ui/button';
 import { ChordSheet } from '../../ui/chord-sheet';
 import { KeyStepper } from '../../ui/key-stepper';
 import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { ErrorState, LoadingState } from '../../ui/states';
-import { Muted } from '../../ui/text';
+import { Heading, Muted } from '../../ui/text';
 
 export function SongScreen({ songId }: { songId: string }) {
-  const api = useApi();
-  const song = useQuery({ queryKey: queryKeys.song(songId), queryFn: () => api.songs.get(songId) });
+  const song = useSong(songId);
   if (song.data) return <SongDetails detail={song.data} />;
   return (
     <Screen title="Música" back>
@@ -27,7 +27,8 @@ export function SongScreen({ songId }: { songId: string }) {
 }
 
 function SongDetails({ detail }: { detail: SongDetail }) {
-  const { song, latest, versions } = detail;
+  const { song, latest, versions, proposed, canPropose } = detail;
+  const router = useRouter();
   const [readingKey, setReadingKey] = useState(latest.originalKey);
 
   return (
@@ -37,6 +38,29 @@ function SongDetails({ detail }: { detail: SongDetail }) {
       )}
       <Muted>{song.tags.moments.map((moment) => momentLabels[moment]).join(' · ')}</Muted>
       <Muted>{versions.length === 1 ? '1 versão' : `${versions.length} versões`}</Muted>
+      {canPropose && (
+        <Button
+          label="Propor nova versão"
+          variant="outline"
+          onPress={() => router.push(`/songs/${song.id}/new-version`)}
+        />
+      )}
+      {proposed && (
+        <>
+          <Heading>Nova versão em moderação</Heading>
+          <Muted>
+            A versão publicada continua valendo até a análise. Sua proposta, no tom{' '}
+            {proposed.originalKey}:
+          </Muted>
+          <Panel>
+            <ChordSheet
+              source={proposed.chordPro}
+              originalKey={proposed.originalKey}
+              displayKey={proposed.originalKey}
+            />
+          </Panel>
+        </>
+      )}
       <KeyStepper
         label="Tom para leitura"
         value={readingKey}
