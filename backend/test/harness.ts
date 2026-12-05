@@ -7,6 +7,7 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { runner } from 'node-pg-migrate';
 import { Pool } from 'pg';
 import { createApp } from '../src/app';
+import type { RequestLogEntry } from '../src/observability';
 
 const audience = 'authenticated';
 
@@ -21,6 +22,8 @@ export interface Harness {
   /** Acesso direto ao banco do teste, para preparar estados e conferir o que foi gravado. */
   readonly database: Pool;
   readonly issuer: string;
+  /** Registros de requisição escritos pela API. */
+  readonly logs: RequestLogEntry[];
   signToken(subject: string, options?: TokenOptions): Promise<string>;
   request(path: string, token?: string, init?: RequestOptions): Promise<Response>;
   stop(): Promise<void>;
@@ -67,6 +70,7 @@ export async function startHarness(): Promise<Harness> {
   await new Promise<void>((resolve) => jwks.listen(0, '127.0.0.1', resolve));
   const issuer = `http://127.0.0.1:${(jwks.address() as AddressInfo).port}/auth/v1`;
 
+  const logs: RequestLogEntry[] = [];
   const app: INestApplication = await createApp(
     {
       databaseUrl: scopedUrl.toString(),
@@ -75,6 +79,7 @@ export async function startHarness(): Promise<Harness> {
       jwksUrl: `${issuer}/.well-known/jwks.json`,
     },
     { logger: false, abortOnError: false },
+    (entry) => logs.push(entry),
   );
   await app.listen(0, '127.0.0.1');
   const baseUrl = `${await app.getUrl()}/api/v1`;
@@ -82,6 +87,7 @@ export async function startHarness(): Promise<Harness> {
   return {
     database,
     issuer,
+    logs,
     signToken(subject, options = {}) {
       return new SignJWT({
         email: `${subject}@example.test`,

@@ -1,33 +1,30 @@
 import 'reflect-metadata';
-import { Controller, Get, Module, StandardSchemaValidationPipe } from '@nestjs/common';
+import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import type { INestApplication, NestApplicationOptions } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { CatalogModule } from './catalog';
 import { RuntimeConfigModule } from './config';
 import type { ApplicationConfig } from './config';
+import { DatabaseModule } from './database/database';
 import { EventsModule } from './events';
-import { IdentityModule, Public } from './identity';
+import { HealthController } from './health';
+import { IdentityModule } from './identity';
 import { MinistriesModule } from './ministries';
 import { ModerationModule } from './moderation';
+import { requestLogging, writeRequestLog } from './observability';
+import type { RequestLog } from './observability';
 import { SetlistsModule } from './setlists';
 import { SyncModule } from './sync';
-
-@Controller('health')
-@Public(true)
-class HealthController {
-  @Get()
-  liveness() {
-    return { status: 'ok' };
-  }
-}
 
 export async function createApp(
   config: ApplicationConfig,
   options: NestApplicationOptions = {},
+  requestLog: RequestLog = writeRequestLog,
 ): Promise<INestApplication> {
   @Module({
     imports: [
       RuntimeConfigModule.register(config),
+      DatabaseModule,
       IdentityModule,
       MinistriesModule,
       EventsModule,
@@ -42,6 +39,8 @@ export async function createApp(
 
   const app = await NestFactory.create(AppModule, options);
   app.setGlobalPrefix('api/v1');
+  // Antes das rotas: também registra recusas de autenticação e caminhos inexistentes.
+  app.use(requestLogging(requestLog));
   app.useGlobalPipes(new StandardSchemaValidationPipe({ maxErrorMessagesLength: 512 }));
   return app;
 }

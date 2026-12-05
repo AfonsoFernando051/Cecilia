@@ -1,7 +1,11 @@
 openapi: 3.1.0
 info:
   title: Missa Música API
-  version: 0.7.0
+  description: >-
+    Toda resposta traz X-Request-Id, o mesmo do registro do servidor. Um ID enviado pelo
+    cliente é mantido se tiver até 64 caracteres entre letras, números, ponto, hífen e
+    sublinhado.
+  version: 0.8.0
 servers:
   - url: /api/v1
 security:
@@ -23,6 +27,32 @@ paths:
                 properties:
                   status:
                     const: ok
+  /health/ready:
+    get:
+      operationId: getReadiness
+      summary: Verifica se o servidor consegue atender, o que exige o banco de dados.
+      security: []
+      responses:
+        '200':
+          description: Pronto
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: ok
+        '503':
+          description: Sem acesso ao banco
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: unavailable
   /me:
     get:
       operationId: getCurrentUser

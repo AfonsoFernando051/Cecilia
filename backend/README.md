@@ -4,7 +4,8 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre identidade, minis
 
 | Método | Rota | O que faz |
 |---|---|---|
-| GET | `/api/v1/health` | Confirma que o processo HTTP está respondendo |
+| GET | `/api/v1/health` | Vida: o processo HTTP responde |
+| GET | `/api/v1/health/ready` | Prontidão: o banco responde; senão, 503 |
 | GET | `/api/v1/me` | Valida o token e cria a conta local no primeiro acesso |
 | GET | `/api/v1/ministries` | Lista os ministérios com associação ativa da conta |
 | POST | `/api/v1/ministries` | Cria o ministério e concede a Coordenação ao criador |
@@ -37,6 +38,10 @@ UPDATE users SET is_moderator = true WHERE email = 'pessoa@exemplo.invalid';
 ```
 
 As mudanças de membros e convites exigem a capacidade `manage_members` e entram em fila por ministério, para que duas ações simultâneas não deixem o ministério sem administrador nem usem um código duas vezes.
+
+## Registro de requisições
+
+Cada requisição recebe um ID, devolvido em `X-Request-Id`, e gera uma linha JSON na saída padrão com nível, método, padrão da rota, status e duração. O registro não contém URL recebida, parâmetros, cabeçalhos, corpo, tokens, códigos de convite ou conteúdo musical.
 
 ## Execução local
 
