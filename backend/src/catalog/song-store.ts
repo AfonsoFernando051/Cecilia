@@ -126,3 +126,44 @@ export async function searchPublished(db: Queryable, search: PublishedSearch) {
   );
   return { items: rows.map(toSong), total: counted.rows[0]?.total ?? 0 };
 }
+
+export async function findSongs(db: Queryable, songIds: readonly string[]) {
+  const { rows } = await db.query<SongRow>(
+    `SELECT ${SONG_COLUMNS} FROM songs WHERE id = ANY ($1::uuid[])`,
+    [[...new Set(songIds)]],
+  );
+  return new Map(rows.map((row) => [row.id, toSong(row)]));
+}
+
+export async function findSongIdOfVersion(db: Queryable, versionId: string) {
+  const { rows } = await db.query<{ songId: string }>(
+    'SELECT song_id AS "songId" FROM song_versions WHERE id = $1',
+    [versionId],
+  );
+  return rows[0]?.songId ?? null;
+}
+
+/** Em moderação, de músicas que não foram retiradas; primeiro a que espera há mais tempo. */
+export async function listPendingVersions(db: Queryable): Promise<SongVersion[]> {
+  const { rows } = await db.query<VersionRow>(
+    `SELECT ${VERSION_COLUMNS} FROM song_versions
+     WHERE status = 'pending'
+       AND song_id IN (SELECT id FROM songs WHERE status <> 'removed')
+     ORDER BY created_at, id`,
+    [],
+  );
+  return rows.map(toVersion);
+}
+
+export async function updateSongStatus(tx: Queryable, { id, status }: CatalogSong) {
+  await tx.query('UPDATE songs SET status = $2 WHERE id = $1', [id, status]);
+}
+
+/** Só a situação muda; o conteúdo de uma versão é imutável (BR06). */
+export async function updateVersionStatus(tx: Queryable, version: SongVersion) {
+  await tx.query('UPDATE song_versions SET status = $2, rejection_reason = $3 WHERE id = $1', [
+    version.id,
+    version.status,
+    version.rejectionReason ?? null,
+  ]);
+}

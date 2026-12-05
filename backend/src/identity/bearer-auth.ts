@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { User } from '@missa/domain';
 import {
   createParamDecorator,
+  ForbiddenException,
   Inject,
   Injectable,
   ServiceUnavailableException,
@@ -96,8 +97,22 @@ function nonBlank(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value : undefined;
 }
 
-export const CurrentUser = createParamDecorator((_data: unknown, context: ExecutionContext) => {
+/** Conta verificada pelo `BearerAuthGuard`, que roda antes dos demais. */
+function authenticatedUserOf(context: ExecutionContext): User {
   const { authenticatedUser } = context.switchToHttp().getRequest<AuthenticatedRequest>();
   if (!authenticatedUser) throw new UnauthorizedException();
   return authenticatedUser;
-});
+}
+
+export const CurrentUser = createParamDecorator((_data: unknown, context: ExecutionContext) =>
+  authenticatedUserOf(context),
+);
+
+/** Moderação é global e separada dos papéis de ministério (BR02). Recusa antes de ler a entrada. */
+@Injectable()
+export class ModeratorsOnly implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    if (!authenticatedUserOf(context).isModerator) throw new ForbiddenException();
+    return true;
+  }
+}

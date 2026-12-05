@@ -16,6 +16,7 @@ import {
 import { z } from 'zod';
 import { DatabaseModule } from '../database/database';
 import { CurrentUser } from '../identity';
+import { CatalogReview } from './catalog-review';
 import { Songs } from './songs';
 
 const MAX_SHEET_LENGTH = 20_000;
@@ -104,5 +105,10 @@ class SongsController {
   }
 }
 
-@Module({ imports: [DatabaseModule], controllers: [SongsController], providers: [Songs] })
+@Module({
+  imports: [DatabaseModule],
+  controllers: [SongsController],
+  providers: [Songs, CatalogReview],
+  exports: [CatalogReview],
+})
 export class CatalogModule {}

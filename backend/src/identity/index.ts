@@ -2,6 +2,7 @@ import type { User } from '@missa/domain';
 import { Controller, Get, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { DatabaseModule } from '../database/database';
+import { AccountDirectory } from './account-directory';
 import { Accounts } from './accounts';
 import { BearerAuthGuard, CurrentUser } from './bearer-auth';
 
@@ -16,8 +17,10 @@ class IdentityController {
 @Module({
   imports: [DatabaseModule],
   controllers: [IdentityController],
-  providers: [Accounts, { provide: APP_GUARD, useClass: BearerAuthGuard }],
+  providers: [Accounts, AccountDirectory, { provide: APP_GUARD, useClass: BearerAuthGuard }],
+  exports: [AccountDirectory],
 })
 export class IdentityModule {}
 
-export { CurrentUser, Public } from './bearer-auth';
+export { AccountDirectory } from './account-directory';
+export { CurrentUser, ModeratorsOnly, Public } from './bearer-auth';

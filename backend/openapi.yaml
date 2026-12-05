@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Missa Música API
-  version: 0.4.0
+  version: 0.5.0
 servers:
   - url: /api/v1
 security:
@@ -637,6 +637,168 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '503':
           $ref: '#/components/responses/IdentityProviderUnavailable'
+  /moderation/queue:
+    get:
+      operationId: getModerationQueue
+      summary: Envios aguardando análise, denúncias abertas e as 100 decisões mais recentes.
+      responses:
+        '200':
+          description: Fila de moderação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModerationQueue'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ModeratorsOnly'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /moderation/songs/{songId}:
+    parameters:
+      - $ref: '#/components/parameters/SongId'
+    get:
+      operationId: getModerationCase
+      summary: Versão publicada, versão em análise e denúncias abertas de uma música.
+      responses:
+        '200':
+          description: Caso de moderação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModerationCase'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ModeratorsOnly'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /moderation/submissions/{versionId}/decision:
+    parameters:
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: decideSubmission
+      summary: Aprova, registrando a autorização, ou recusa com motivo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [kind, evidence, coversUse]
+                  properties:
+                    kind:
+                      const: approve
+                    evidence:
+                      type: string
+                      description: Onde está registrada a autorização; visível só à moderação.
+                      minLength: 1
+                      maxLength: 1000
+                    coversUse:
+                      const: true
+                      description: Cobre exibição, distribuição e uso offline.
+                - type: object
+                  additionalProperties: false
+                  required: [kind, reason]
+                  properties:
+                    kind:
+                      const: reject
+                    reason:
+                      type: string
+                      minLength: 1
+                      maxLength: 1000
+      responses:
+        '204':
+          description: Decisão registrada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: A versão não está mais em análise (not-pending)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ModeratorsOnly'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /moderation/songs/{songId}/take-down:
+    parameters:
+      - $ref: '#/components/parameters/SongId'
+    post:
+      operationId: takeDownSong
+      summary: Retira uma música publicada do catálogo e dá procedência às denúncias.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerationReason'
+      responses:
+        '204':
+          description: Música retirada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: A música não está publicada (not-published)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ModeratorsOnly'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /moderation/songs/{songId}/dismiss-reports:
+    parameters:
+      - $ref: '#/components/parameters/SongId'
+    post:
+      operationId: dismissReports
+      summary: Arquiva as denúncias abertas, mantendo a música.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerationReason'
+      responses:
+        '204':
+          description: Denúncias arquivadas
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Não há denúncia aberta (no-open-report)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ModeratorsOnly'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
 components:
   securitySchemes:
     bearerAuth:
@@ -702,6 +864,12 @@ components:
             $ref: '#/components/schemas/Error'
     LastAdministrator:
       description: A mudança deixaria o ministério sem administrador (last-admin)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ModeratorsOnly:
+      description: A conta não é de moderação global
       content:
         application/json:
           schema:
@@ -1059,6 +1227,118 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+    ModerationReason:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    SongReport:
+      type: object
+      required: [id, songId, reporterId, reason, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        songId:
+          type: string
+          format: uuid
+        reporterId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+        status:
+          type: string
+          enum: [open, dismissed, upheld]
+        createdAt:
+          type: string
+          format: date-time
+    ModerationReport:
+      type: object
+      required: [report, song, reporterName]
+      properties:
+        report:
+          $ref: '#/components/schemas/SongReport'
+        song:
+          $ref: '#/components/schemas/Song'
+        reporterName:
+          type: string
+    ModerationQueue:
+      type: object
+      required: [submissions, reports, history]
+      properties:
+        submissions:
+          type: array
+          items:
+            type: object
+            required: [kind, song, version, authorName]
+            properties:
+              kind:
+                type: string
+                enum: [new-song, new-version]
+              song:
+                $ref: '#/components/schemas/Song'
+              version:
+                $ref: '#/components/schemas/SongVersion'
+              authorName:
+                type: string
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModerationReport'
+        history:
+          type: array
+          items:
+            type: object
+            required: [id, at, actorName, action, songId, songTitle, note]
+            properties:
+              id:
+                type: string
+                format: uuid
+              at:
+                type: string
+                format: date-time
+              actorName:
+                type: string
+              action:
+                type: string
+                enum: [version-approved, version-rejected, song-taken-down, reports-dismissed]
+              songId:
+                type: string
+                format: uuid
+              songTitle:
+                type: string
+              versionId:
+                type: string
+                format: uuid
+              note:
+                type: string
+    ModerationCase:
+      type: object
+      required: [song, authorName, published, pending, reports]
+      properties:
+        song:
+          $ref: '#/components/schemas/Song'
+        authorName:
+          oneOf:
+            - type: string
+            - type: 'null'
+        published:
+          oneOf:
+            - $ref: '#/components/schemas/SongVersion'
+            - type: 'null'
+        pending:
+          oneOf:
+            - $ref: '#/components/schemas/SongVersion'
+            - type: 'null'
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModerationReport'
     Error:
       type: object
       required: [statusCode, message]

@@ -1,6 +1,6 @@
 # Backend do Missa Música
 
-API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre identidade, ministérios, membros, papéis, convites, eventos e catálogo de cifras. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
+API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre identidade, ministérios, membros, papéis, convites, eventos, catálogo de cifras e moderação. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -22,6 +22,15 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre identidade, minis
 | GET | `/api/v1/songs/{songId}` | Música e versão em uso |
 | GET, POST | `/api/v1/songs/{songId}/versions/{versionId}` e `/versions` | Lê uma versão; propõe outra |
 | POST | `/api/v1/songs/{songId}/reports` | Denuncia uma música publicada |
+| GET | `/api/v1/moderation/queue` e `/moderation/songs/{songId}` | Fila e caso de moderação |
+| POST | `/api/v1/moderation/submissions/{versionId}/decision` | Aprova com a autorização registrada, ou recusa |
+| POST | `/api/v1/moderation/songs/{songId}/take-down` e `/dismiss-reports` | Retira a música ou arquiva denúncias |
+
+Não há rota para promover alguém a moderador. A promoção é feita no banco por quem administra o ambiente:
+
+```sql
+UPDATE users SET is_moderator = true WHERE email = 'pessoa@exemplo.invalid';
+```
 
 As mudanças de membros e convites exigem a capacidade `manage_members` e entram em fila por ministério, para que duas ações simultâneas não deixem o ministério sem administrador nem usem um código duas vezes.
 
