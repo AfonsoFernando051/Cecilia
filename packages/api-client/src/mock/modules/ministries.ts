@@ -9,7 +9,7 @@ import {
 import { ApiError } from '../../errors';
 import type { MinistriesApi, MinistryDetail } from '../../ports';
 import type { MockContext } from '../context';
-import { copy } from '../database';
+import { copy, type StoredMembership } from '../database';
 
 const INVITATION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -21,8 +21,8 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
     return ministry;
   };
 
-  const detail = (ministryId: string): MinistryDetail => {
-    const membership = ctx.requireMembership(ministryId);
+  /** Não exige associação: depois de sair, quem pediu ainda recebe o resultado, sem convites. */
+  const detail = (ministryId: string, membership: StoredMembership): MinistryDetail => {
     const canManage = ctx.can(ministryId, 'manage_members');
     return copy({
       ministry: findMinistry(ministryId),
@@ -58,7 +58,7 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
     },
     async get(ministryId) {
       await ctx.simulate();
-      return detail(ministryId);
+      return detail(ministryId, ctx.requireMembership(ministryId));
     },
     async create({ name, community }) {
       await ctx.simulate();
@@ -99,7 +99,7 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
         throw new ApiError(result.error === 'last-admin' ? 'conflict' : 'not_found', result.error);
       membership.members = [...result.value.members];
       membership.roles = [...result.value.roles];
-      return detail(ministryId);
+      return detail(ministryId, membership);
     },
     async createInvitation(ministryId, roleId) {
       await ctx.simulate();

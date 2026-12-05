@@ -72,6 +72,23 @@ describe('ministries', () => {
     );
   });
 
+  it('lets an administrator leave when another remains, answering without private data', async () => {
+    await api.ministries.applyChange(MOCK_IDS.ministries.parish, {
+      kind: 'assign-role',
+      memberId: MOCK_IDS.members.carla,
+      roleId: MOCK_IDS.roles.parishCoordination,
+    });
+
+    const after = await api.ministries.applyChange(MOCK_IDS.ministries.parish, {
+      kind: 'revoke-member',
+      memberId: MOCK_IDS.members.ana,
+    });
+
+    expect(after.myCapabilities).toEqual([]);
+    expect(after.invitations).toEqual([]);
+    await expectApiError(api.ministries.get(MOCK_IDS.ministries.parish), 'forbidden');
+  });
+
   it('creates, revokes and accepts invitations once', async () => {
     const invitation = await api.ministries.createInvitation(
       MOCK_IDS.ministries.parish,
