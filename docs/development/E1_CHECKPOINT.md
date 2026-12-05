@@ -108,6 +108,12 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - `/api/v1/health/ready` responde 503 sem banco, separado de `/api/v1/health` (DEM-012, parcial).
 - `pnpm --filter @missa/backend test:integration` passou com 85 testes em PostgreSQL 17.7.
 
+## Atualização de 05/12/2026: sugestões por momento
+
+- `GET /api/v1/liturgy/suggestions` devolve até cinco músicas publicadas para o momento, com a regra do domínio (DEM-018, parcial). Tempo e celebração não entram: não há fonte litúrgica.
+- A rota recebe data e momento, como os apps já pedem, em vez do identificador do evento previsto antes.
+- `pnpm --filter @missa/backend test:integration` passou com 89 testes em PostgreSQL 17.7.
+
 ## Próxima entrega
 
 Pendências: validação em dispositivos Android e iOS, integração dos apps com a API NestJS e offline real após reinício.
