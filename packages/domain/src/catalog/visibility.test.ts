@@ -30,4 +30,12 @@ describe('canViewSong', () => {
     expect(canViewSong(removed, { userId: 'author', isModerator: false })).toBe(false);
     expect(canViewSong(removed, { userId: 'mod', isModerator: true })).toBe(true);
   });
+
+  it('shows rejected songs only to their author and to moderators', () => {
+    const rejected = { ...base, status: 'rejected' as const };
+
+    expect(canViewSong(rejected, { userId: 'someone', isModerator: false })).toBe(false);
+    expect(canViewSong(rejected, { userId: 'author', isModerator: false })).toBe(true);
+    expect(canViewSong(rejected, { userId: 'mod', isModerator: true })).toBe(true);
+  });
 });

@@ -2,6 +2,7 @@ import type { SongStatus } from './catalog/types';
 import type { EventStatus, EventType } from './events/types';
 import type { LiturgicalColorName, LiturgicalMoment, LiturgicalSeason } from './liturgy/types';
 import type { Capability } from './ministries/permissions';
+import type { AuditAction } from './moderation/audit';
 import type { Entitlement } from './plans/types';
 import type { SuggestionReason } from './suggestions/suggest-songs';
 
@@ -57,7 +58,15 @@ export const eventStatusLabels: Readonly<Record<EventStatus, string>> = {
 export const songStatusLabels: Readonly<Record<SongStatus, string>> = {
   published: 'Publicada',
   pending: 'Em moderação',
+  rejected: 'Recusada',
   removed: 'Retirada',
+};
+
+export const auditActionLabels: Readonly<Record<AuditAction, string>> = {
+  'version-approved': 'Cifra aprovada',
+  'version-rejected': 'Cifra recusada',
+  'song-taken-down': 'Música retirada',
+  'reports-dismissed': 'Denúncias arquivadas',
 };
 
 export const suggestionReasonLabels: Readonly<Record<SuggestionReason, string>> = {

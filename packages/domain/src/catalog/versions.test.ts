@@ -52,10 +52,12 @@ describe('splitVersions', () => {
     expect(splitVersions(song, history, author)).toEqual({
       current: [history[0], history[1]],
       proposed: history[2],
+      rejected: null,
     });
     expect(splitVersions(song, history, stranger)).toEqual({
       current: [history[0], history[1]],
       proposed: null,
+      rejected: null,
     });
   });
 
@@ -66,8 +68,13 @@ describe('splitVersions', () => {
     expect(splitVersions(pendingSong, [first], author)).toEqual({
       current: [first],
       proposed: null,
+      rejected: null,
     });
-    expect(splitVersions(pendingSong, [first], stranger)).toEqual({ current: [], proposed: null });
+    expect(splitVersions(pendingSong, [first], stranger)).toEqual({
+      current: [],
+      proposed: null,
+      rejected: null,
+    });
   });
 });
 
@@ -94,5 +101,31 @@ describe('canProposeVersion', () => {
     delete (seeded as { submittedBy?: string }).submittedBy;
 
     expect(canProposeVersion(seeded, published, author)).toBe(false);
+  });
+});
+
+describe('rejected content (RF08)', () => {
+  const rejected = { ...version(2, 'rejected'), rejectionReason: 'Sem autorização' };
+
+  it('hands the author the rejection that is newer than the version in use', () => {
+    const history = [version(1, 'published'), rejected];
+
+    expect(splitVersions(song, history, author).rejected).toEqual(rejected);
+    expect(splitVersions(song, history, stranger).rejected).toBeNull();
+    expect(splitVersions(song, history, author).current).toEqual([history[0]]);
+  });
+
+  it('forgets a rejection once a later version is published', () => {
+    const history = [version(1, 'published'), rejected, version(3, 'published')];
+
+    expect(splitVersions(song, history, author).rejected).toBeNull();
+  });
+
+  it('keeps a rejected new song readable only by its author and moderators', () => {
+    const rejectedSong = { ...song, status: 'rejected' } as const;
+    const first = version(1, 'rejected');
+
+    expect(splitVersions(rejectedSong, [first], author).current).toEqual([first]);
+    expect(splitVersions(rejectedSong, [first], stranger).current).toEqual([]);
   });
 });

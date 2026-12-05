@@ -1,0 +1,202 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { ApiError } from '../errors';
+import type { ApiClient } from '../ports';
+import { createMockApiClient, type MockApiClient } from './create-mock-api-client';
+import { MOCK_IDS } from './fixtures/ids';
+
+const { songs, users } = MOCK_IDS;
+const proposal = { chordPro: '[G]Proposta fictícia', originalKey: 'G' };
+const approve = { kind: 'approve', evidence: 'Autorização fictícia por escrito' } as const;
+const reject = { kind: 'reject', reason: 'Falta a autorização' } as const;
+const pendingVersionId = `${songs.pending}-v1`;
+
+async function expectApiError(promise: Promise<unknown>, kind: ApiError['kind']) {
+  await expect(promise).rejects.toMatchObject({ kind });
+}
+
+let mock: MockApiClient;
+let api: ApiClient;
+const signInAs = (userId: string) => mock.controls.signInAs(userId);
+
+beforeEach(async () => {
+  mock = createMockApiClient({ latencyMs: 0, now: () => new Date('2026-11-30T12:00:00.000Z') });
+  api = mock.client;
+  await signInAs(users.carla);
+});
+
+describe('moderation access', () => {
+  it('is restricted to moderators in every operation', async () => {
+    await signInAs(users.ana);
+
+    await expectApiError(api.moderation.queue(), 'forbidden');
+    await expectApiError(api.moderation.get(songs.pending), 'forbidden');
+    await expectApiError(
+      api.moderation.review(songs.pending, pendingVersionId, approve),
+      'forbidden',
+    );
+    await expectApiError(api.moderation.takeDown(songs.morningLight, 'motivo'), 'forbidden');
+    await expectApiError(api.moderation.dismissReports(songs.reported, 'motivo'), 'forbidden');
+  });
+});
+
+describe('moderation queue', () => {
+  it('lists new songs and proposals waiting, and open reports', async () => {
+    await signInAs(users.ana);
+    await api.songs.proposeVersion(songs.morningLight, proposal);
+    await signInAs(users.carla);
+
+    const queue = await api.moderation.queue();
+
+    expect(queue.submissions.map((item) => [item.song.id, item.kind, item.authorName])).toEqual([
+      [songs.pending, 'new-song', 'Ana Ribeiro'],
+      [songs.morningLight, 'new-version', 'Ana Ribeiro'],
+    ]);
+    expect(queue.reports.map((item) => [item.song.id, item.reporterName])).toEqual([
+      [songs.reported, 'Bruno Lima'],
+    ]);
+    expect(queue.history).toEqual([]);
+  });
+
+  it('describes one case with what is published and what is waiting', async () => {
+    await signInAs(users.ana);
+    await api.songs.proposeVersion(songs.morningLight, proposal);
+    await signInAs(users.carla);
+
+    const found = await api.moderation.get(songs.morningLight);
+
+    expect(found.published?.revision).toBe(2);
+    expect(found.pending?.revision).toBe(3);
+    expect(found.authorName).toBe('Ana Ribeiro');
+    await expectApiError(api.moderation.get('nope'), 'not_found');
+  });
+});
+
+describe('review', () => {
+  it('publishes an approved song and records who decided and why', async () => {
+    await api.moderation.review(songs.pending, pendingVersionId, approve);
+
+    await signInAs(users.bruno);
+    expect((await api.songs.get(songs.pending)).song.status).toBe('published');
+    await signInAs(users.carla);
+    const queue = await api.moderation.queue();
+    expect(queue.submissions).toEqual([]);
+    expect(queue.history[0]).toMatchObject({
+      action: 'version-approved',
+      actorName: 'Carla Souza',
+      songId: songs.pending,
+      versionId: pendingVersionId,
+      note: approve.evidence,
+      at: '2026-11-30T12:00:00.000Z',
+    });
+  });
+
+  it('makes an approved proposal the version in use', async () => {
+    await signInAs(users.ana);
+    const proposed = await api.songs.proposeVersion(songs.morningLight, proposal);
+    await signInAs(users.carla);
+
+    await api.moderation.review(songs.morningLight, proposed.id, approve);
+
+    await signInAs(users.bruno);
+    expect((await api.songs.get(songs.morningLight)).latest.id).toBe(proposed.id);
+  });
+
+  it('shows the author why a proposal was rejected, and lets them try again', async () => {
+    await signInAs(users.ana);
+    const proposed = await api.songs.proposeVersion(songs.morningLight, proposal);
+    await signInAs(users.carla);
+
+    await api.moderation.review(songs.morningLight, proposed.id, reject);
+
+    await signInAs(users.ana);
+    const detail = await api.songs.get(songs.morningLight);
+    expect(detail.rejected?.rejectionReason).toBe(reject.reason);
+    expect(detail.canPropose).toBe(true);
+    expect(detail.latest.revision).toBe(2);
+    expect((await api.songs.proposeVersion(songs.morningLight, proposal)).revision).toBe(4);
+  });
+
+  it('hides a rejected new song from everyone but its author and moderators', async () => {
+    await api.moderation.review(songs.pending, pendingVersionId, reject);
+
+    await signInAs(users.ana);
+    expect((await api.songs.get(songs.pending)).song.status).toBe('rejected');
+    await signInAs(users.bruno);
+    await expectApiError(api.songs.get(songs.pending), 'not_found');
+  });
+
+  it('refuses a decision without evidence or reason, or already taken', async () => {
+    await expectApiError(
+      api.moderation.review(songs.pending, pendingVersionId, { kind: 'approve', evidence: '' }),
+      'validation',
+    );
+    await api.moderation.review(songs.pending, pendingVersionId, approve);
+
+    await expectApiError(
+      api.moderation.review(songs.pending, pendingVersionId, reject),
+      'conflict',
+    );
+    await expectApiError(api.moderation.review('nope', 'nope', approve), 'not_found');
+  });
+
+  it('keeps a rejected version out of setlists', async () => {
+    await signInAs(users.ana);
+    const proposed = await api.songs.proposeVersion(songs.morningLight, proposal);
+    await signInAs(users.carla);
+    await api.moderation.review(songs.morningLight, proposed.id, reject);
+    await signInAs(users.ana);
+    const state = await api.setlists.get(MOCK_IDS.events.rehearsal);
+    const item = {
+      itemKey: 'item-1',
+      songId: songs.morningLight,
+      songVersionId: proposed.id,
+      moment: null,
+      eventKey: 'G',
+    };
+
+    await expectApiError(
+      api.setlists.saveDraft(MOCK_IDS.events.rehearsal, { items: [item] }, state.draftVersion),
+      'validation',
+    );
+  });
+});
+
+describe('reports and take down', () => {
+  it('lets anyone report a published song once', async () => {
+    await signInAs(users.ana);
+
+    await api.songs.report(songs.morningLight, 'Conferir a autorização');
+
+    expect((await api.songs.get(songs.morningLight)).reportedByMe).toBe(true);
+    await expectApiError(api.songs.report(songs.morningLight, 'de novo'), 'conflict');
+    await expectApiError(api.songs.report(songs.reported, '  '), 'validation');
+    await expectApiError(api.songs.report('nope', 'motivo'), 'not_found');
+  });
+
+  it('removes a song from the catalog and closes its reports', async () => {
+    await api.moderation.takeDown(songs.reported, 'Sem autorização');
+
+    const queue = await api.moderation.queue();
+    expect(queue.reports).toEqual([]);
+    expect(queue.history[0]).toMatchObject({ action: 'song-taken-down', note: 'Sem autorização' });
+    await signInAs(users.bruno);
+    await expectApiError(api.songs.get(songs.reported), 'not_found');
+    await expectApiError(api.songs.getVersion(`${songs.reported}-v1`), 'not_found');
+  });
+
+  it('dismisses reports keeping the song available', async () => {
+    await api.moderation.dismissReports(songs.reported, 'Autorização conferida');
+
+    const queue = await api.moderation.queue();
+    expect(queue.reports).toEqual([]);
+    expect(queue.history[0]?.action).toBe('reports-dismissed');
+    expect((await api.songs.get(songs.reported)).song.status).toBe('published');
+  });
+
+  it('refuses to act without a reason or without something to act on', async () => {
+    await expectApiError(api.moderation.takeDown(songs.reported, ' '), 'validation');
+    await expectApiError(api.moderation.takeDown(songs.pending, 'motivo'), 'conflict');
+    await expectApiError(api.moderation.dismissReports(songs.reported, ''), 'validation');
+    await expectApiError(api.moderation.dismissReports(songs.morningLight, 'x'), 'conflict');
+  });
+});

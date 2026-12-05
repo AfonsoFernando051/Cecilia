@@ -1,0 +1,158 @@
+import {
+  reviewVersion,
+  splitVersions,
+  takeDownSong,
+  type AuditAction,
+  type CatalogEntry,
+  type SongReport,
+  type User,
+} from '@missa/domain';
+import { ApiError } from '../../errors';
+import type { ModerationApi, ModerationReport, ModerationSubmission } from '../../ports';
+import type { MockContext } from '../context';
+import { copy } from '../database';
+
+export function createModerationApi(ctx: MockContext): ModerationApi {
+  /** Moderação é global e separada dos papéis de ministério (BR02). */
+  const requireModerator = async (): Promise<User> => {
+    await ctx.simulate();
+    const user = ctx.requireUser();
+    if (!user.isModerator) throw new ApiError('forbidden');
+    return user;
+  };
+
+  const findEntry = (songId: string): CatalogEntry => {
+    const entry = ctx.db().songs.find((candidate) => candidate.song.id === songId);
+    if (!entry) throw new ApiError('not_found');
+    return entry;
+  };
+
+  const nameOf = (userId: string | undefined) =>
+    ctx.db().users.find((user) => user.id === userId)?.displayName ?? null;
+
+  const openReports = (songId?: string): readonly SongReport[] =>
+    ctx
+      .db()
+      .reports.filter(
+        (report) => report.status === 'open' && (songId === undefined || report.songId === songId),
+      );
+
+  const describeReport = (report: SongReport): ModerationReport => ({
+    report,
+    song: findEntry(report.songId).song,
+    reporterName: nameOf(report.reporterId) ?? 'Conta removida',
+  });
+
+  const save = (changed: CatalogEntry) => {
+    const db = ctx.db();
+    db.songs = db.songs.map((entry) => (entry.song.id === changed.song.id ? changed : entry));
+  };
+
+  const closeReports = (songId: string, status: 'dismissed' | 'upheld') => {
+    const db = ctx.db();
+    db.reports = db.reports.map((report) =>
+      report.songId === songId && report.status === 'open' ? { ...report, status } : report,
+    );
+  };
+
+  const record = (
+    actor: User,
+    action: AuditAction,
+    entry: CatalogEntry,
+    note: string,
+    versionId?: string,
+  ) => {
+    ctx.db().audit.unshift({
+      id: ctx.createId('audit'),
+      at: ctx.now().toISOString(),
+      actorName: actor.displayName,
+      action,
+      songId: entry.song.id,
+      songTitle: entry.song.title,
+      note: note.trim(),
+      ...(versionId ? { versionId } : {}),
+    });
+  };
+
+  const requireReason = (reason: string) => {
+    if (!reason.trim()) throw new ApiError('validation', 'missing-reason');
+  };
+
+  return {
+    async queue() {
+      await requireModerator();
+      const submissions: ModerationSubmission[] = ctx
+        .db()
+        .songs.filter((entry) => entry.song.status !== 'removed')
+        .flatMap(({ song, versions }) =>
+          versions
+            .filter((version) => version.status === 'pending')
+            .map((version) => ({
+              kind: song.status === 'pending' ? ('new-song' as const) : ('new-version' as const),
+              song,
+              version,
+              authorName: nameOf(song.submittedBy) ?? 'Conta removida',
+            })),
+        )
+        // Mais antiga primeiro: é a que espera há mais tempo.
+        .sort((a, b) => a.version.createdAt.localeCompare(b.version.createdAt));
+      return copy({
+        submissions,
+        reports: openReports().map(describeReport),
+        history: ctx.db().audit,
+      });
+    },
+    async get(songId) {
+      const user = await requireModerator();
+      const { song, versions } = findEntry(songId);
+      const { current, proposed } = splitVersions(song, versions, {
+        userId: user.id,
+        isModerator: true,
+      });
+      const isNew = song.status === 'pending';
+      return copy({
+        song,
+        authorName: nameOf(song.submittedBy),
+        published: isNew ? null : (current.at(-1) ?? null),
+        pending: isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed,
+        reports: openReports(songId).map(describeReport),
+      });
+    },
+    async review(songId, versionId, decision) {
+      const user = await requireModerator();
+      const result = reviewVersion(findEntry(songId), versionId, decision);
+      if (!result.ok) {
+        throw new ApiError(
+          result.error === 'not-pending' ? 'conflict' : 'validation',
+          result.error,
+        );
+      }
+      save(result.value);
+      const approved = decision.kind === 'approve';
+      record(
+        user,
+        approved ? 'version-approved' : 'version-rejected',
+        result.value,
+        approved ? decision.evidence : decision.reason,
+        versionId,
+      );
+    },
+    async takeDown(songId, reason) {
+      const user = await requireModerator();
+      requireReason(reason);
+      const result = takeDownSong(findEntry(songId));
+      if (!result.ok) throw new ApiError('conflict', result.error);
+      save(result.value);
+      closeReports(songId, 'upheld');
+      record(user, 'song-taken-down', result.value, reason);
+    },
+    async dismissReports(songId, reason) {
+      const user = await requireModerator();
+      requireReason(reason);
+      const entry = findEntry(songId);
+      if (openReports(songId).length === 0) throw new ApiError('conflict', 'no-open-report');
+      closeReports(songId, 'dismissed');
+      record(user, 'reports-dismissed', entry, reason);
+    },
+  };
+}

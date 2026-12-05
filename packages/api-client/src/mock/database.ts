@@ -8,9 +8,12 @@ import type {
   Role,
   SetlistItem,
   SetlistRevision,
+  SongReport,
   User,
 } from '@missa/domain';
+import type { AuditEntry } from '../ports';
 import { eventFixtures, setlistFixtures } from './fixtures/events';
+import { reportFixtures } from './fixtures/reports';
 import { liturgyFixtures } from './fixtures/liturgy';
 import { membershipFixtures, ministryFixtures, userFixtures } from './fixtures/people';
 import { planFixtures } from './fixtures/plans';
@@ -41,6 +44,8 @@ export interface MockDatabase {
   liturgy: readonly LiturgicalDay[];
   setlists: Map<string, StoredSetlist>;
   plans: readonly Plan[];
+  reports: SongReport[];
+  audit: AuditEntry[];
 }
 
 /** Cópia profunda de dados JSON, para nunca expor o estado interno. */
@@ -88,5 +93,7 @@ export function createDatabase(): MockDatabase {
       ]),
     ),
     plans: planFixtures,
+    reports: copy([...reportFixtures]),
+    audit: [],
   };
 }

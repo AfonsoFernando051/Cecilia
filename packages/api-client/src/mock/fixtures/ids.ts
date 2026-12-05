@@ -27,5 +27,6 @@ export const MOCK_IDS = {
     morningLight: 'song-morning-light',
     pending: 'song-pending',
     removed: 'song-removed',
+    reported: 'song-simple-offering',
   },
 } as const;

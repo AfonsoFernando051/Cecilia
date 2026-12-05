@@ -1,4 +1,5 @@
 import type {
+  AuditAction,
   Capability,
   CatalogSong,
   EventType,
@@ -12,9 +13,11 @@ import type {
   MinistryEvent,
   Plan,
   PlanId,
+  ReviewDecision,
   Role,
   SetlistDraft,
   SetlistRevision,
+  SongReport,
   SongVersion,
   SuggestionReason,
   User,
@@ -103,6 +106,9 @@ export interface SongDetail {
   /** Proposta aguardando moderação, visível só ao autor e a moderadores. */
   readonly proposed: SongVersion | null;
   readonly canPropose: boolean;
+  /** Última recusa ainda não superada, visível ao autor e a moderadores. */
+  readonly rejected: SongVersion | null;
+  readonly reportedByMe: boolean;
 }
 
 export interface VersionProposal {
@@ -124,6 +130,56 @@ export interface SongsApi {
   getVersion(versionId: string): Promise<SongVersion>;
   submit(input: SongSubmission): Promise<CatalogSong>;
   proposeVersion(songId: string, input: VersionProposal): Promise<SongVersion>;
+  report(songId: string, reason: string): Promise<void>;
+}
+
+export interface ModerationSubmission {
+  readonly kind: 'new-song' | 'new-version';
+  readonly song: CatalogSong;
+  readonly version: SongVersion;
+  readonly authorName: string;
+}
+
+export interface ModerationReport {
+  readonly report: SongReport;
+  readonly song: CatalogSong;
+  readonly reporterName: string;
+}
+
+export interface AuditEntry {
+  readonly id: string;
+  readonly at: string;
+  readonly actorName: string;
+  readonly action: AuditAction;
+  readonly songId: string;
+  readonly songTitle: string;
+  readonly versionId?: string;
+  /** Evidência de autorização ou motivo; restrito a moderadores (BR05). */
+  readonly note: string;
+}
+
+export interface ModerationQueue {
+  readonly submissions: readonly ModerationSubmission[];
+  readonly reports: readonly ModerationReport[];
+  /** Mais recente primeiro. */
+  readonly history: readonly AuditEntry[];
+}
+
+export interface ModerationCase {
+  readonly song: CatalogSong;
+  readonly authorName: string | null;
+  readonly published: SongVersion | null;
+  readonly pending: SongVersion | null;
+  readonly reports: readonly ModerationReport[];
+}
+
+/** Exclusivo de moderadores globais (BR02); o servidor recusa os demais. */
+export interface ModerationApi {
+  queue(): Promise<ModerationQueue>;
+  get(songId: string): Promise<ModerationCase>;
+  review(songId: string, versionId: string, decision: ReviewDecision): Promise<void>;
+  takeDown(songId: string, reason: string): Promise<void>;
+  dismissReports(songId: string, reason: string): Promise<void>;
 }
 
 export interface SongSuggestion {
@@ -188,4 +244,5 @@ export interface ApiClient {
   readonly setlists: SetlistsApi;
   readonly offline: OfflineApi;
   readonly plans: PlansApi;
+  readonly moderation: ModerationApi;
 }

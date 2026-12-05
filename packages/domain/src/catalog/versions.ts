@@ -11,20 +11,34 @@ export function canViewVersion(song: CatalogSong, version: SongVersion, viewer: 
   return version.status === 'published' || viewer.isModerator || isSongAuthor(song, viewer);
 }
 
+export interface SplitVersions {
+  /** O que está em uso. */
+  readonly current: readonly SongVersion[];
+  readonly proposed: SongVersion | null;
+  /** Recusa ainda não superada por uma versão publicada. */
+  readonly rejected: SongVersion | null;
+}
+
 /**
- * Separa o que está em uso (`current`) da proposta em moderação (`proposed`). Numa música
- * ainda não publicada, as próprias versões pendentes são o conteúdo em uso do autor.
+ * Separa o que está em uso da proposta em moderação e da última recusa. Numa música ainda
+ * não publicada, as próprias versões enviadas são o conteúdo que o autor vê.
  */
 export function splitVersions(
   song: CatalogSong,
   versions: readonly SongVersion[],
   viewer: Viewer,
-): { current: readonly SongVersion[]; proposed: SongVersion | null } {
+): SplitVersions {
   const visible = versions.filter((version) => canViewVersion(song, version, viewer));
-  if (song.status !== 'published') return { current: visible, proposed: null };
+  if (song.status === 'pending' || song.status === 'rejected') {
+    return { current: visible, proposed: null, rejected: null };
+  }
+  const current = visible.filter((version) => version.status === 'published');
+  const latestPublished = current[current.length - 1]?.revision ?? 0;
+  const newer = visible.filter((version) => version.revision > latestPublished);
   return {
-    current: visible.filter((version) => version.status === 'published'),
-    proposed: visible.find((version) => version.status === 'pending') ?? null,
+    current,
+    proposed: newer.find((version) => version.status === 'pending') ?? null,
+    rejected: newer.filter((version) => version.status === 'rejected').at(-1) ?? null,
   };
 }
 

@@ -5,6 +5,7 @@ import { createDatabase, type MockDatabase } from './database';
 import { createEventsApi } from './modules/events';
 import { createLiturgyApi } from './modules/liturgy';
 import { createMinistriesApi } from './modules/ministries';
+import { createModerationApi } from './modules/moderation';
 import { createOfflineApi } from './modules/offline';
 import { createPlansApi } from './modules/plans';
 import { createSessionApi } from './modules/session';
@@ -69,6 +70,7 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     setlists: createSetlistsApi(ctx),
     offline: createOfflineApi(ctx),
     plans: createPlansApi(ctx),
+    moderation: createModerationApi(ctx),
   };
 
   const controls: MockControls = {

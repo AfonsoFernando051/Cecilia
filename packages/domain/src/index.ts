@@ -59,3 +59,18 @@ export {
   type SuggestionInput,
   type SuggestionReason,
 } from './suggestions/suggest-songs';
+export {
+  reviewVersion,
+  takeDownSong,
+  type CatalogEntry,
+  type ReviewDecision,
+  type ReviewError,
+} from './moderation/review';
+export type { AuditAction } from './moderation/audit';
+export {
+  fileReport,
+  type ReportError,
+  type ReportInput,
+  type ReportStatus,
+  type SongReport,
+} from './moderation/reports';

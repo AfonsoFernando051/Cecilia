@@ -2,6 +2,7 @@ import {
   canProposeVersion,
   canViewSong,
   canViewVersion,
+  fileReport,
   isSongAuthor,
   splitVersions,
   type CatalogSong,
@@ -65,7 +66,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       const entry = findEntry(songId);
       // Conteúdo não visível responde como inexistente, sem revelar que existe.
       if (!entry || !canViewSong(entry.song, viewer)) throw new ApiError('not_found');
-      const { current, proposed } = splitVersions(entry.song, entry.versions, viewer);
+      const { current, proposed, rejected } = splitVersions(entry.song, entry.versions, viewer);
       const latest = current[current.length - 1];
       if (!latest) throw new ApiError('not_found');
       const detail: SongDetail = {
@@ -74,6 +75,15 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         latest,
         proposed,
         canPropose: canProposeVersion(entry.song, entry.versions, viewer),
+        rejected,
+        reportedByMe: ctx
+          .db()
+          .reports.some(
+            (report) =>
+              report.songId === songId &&
+              report.reporterId === viewer.userId &&
+              report.status === 'open',
+          ),
       };
       return copy(detail);
     },
@@ -115,6 +125,28 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         e.song.id === songId ? { ...e, versions: [...e.versions, version] } : e,
       );
       return copy(version);
+    },
+    async report(songId, reason) {
+      await ctx.simulate();
+      const viewer = viewerOf(ctx.requireUser());
+      const entry = findEntry(songId);
+      if (!entry || !canViewSong(entry.song, viewer)) throw new ApiError('not_found');
+      const db = ctx.db();
+      const result = fileReport({
+        id: ctx.createId('report'),
+        song: entry.song,
+        reports: db.reports,
+        reporterId: viewer.userId,
+        reason,
+        createdAt: ctx.now().toISOString(),
+      });
+      if (!result.ok) {
+        throw new ApiError(
+          result.error === 'missing-reason' ? 'validation' : 'conflict',
+          result.error,
+        );
+      }
+      db.reports.push(result.value);
     },
     async submit(input) {
       await ctx.simulate();

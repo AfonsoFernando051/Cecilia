@@ -1,6 +1,6 @@
 import type { LiturgicalMoment, LiturgicalSeason } from '../liturgy/types';
 
-export type SongStatus = 'published' | 'pending' | 'removed';
+export type SongStatus = 'published' | 'pending' | 'rejected' | 'removed';
 
 export interface SongTags {
   readonly moments: readonly LiturgicalMoment[];
@@ -19,7 +19,7 @@ export interface CatalogSong {
 }
 
 /** Pendente até a moderação aprovar; só então entra em repertórios e downloads. */
-export type VersionStatus = 'published' | 'pending';
+export type VersionStatus = 'published' | 'pending' | 'rejected';
 
 /** Versão imutável de uma música (BR06). */
 export interface SongVersion {
@@ -30,6 +30,8 @@ export interface SongVersion {
   readonly originalKey: string;
   readonly createdAt: string;
   readonly status: VersionStatus;
+  /** Explicação do moderador; só quem vê a versão recusada a recebe. */
+  readonly rejectionReason?: string;
 }
 
 export interface Viewer {
