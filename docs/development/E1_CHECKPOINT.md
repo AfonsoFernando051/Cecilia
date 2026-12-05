@@ -65,6 +65,15 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - `pnpm --filter @missa/backend test:integration` passou com 26 testes em PostgreSQL 17.7. A CI usa PostgreSQL 18.
 - Os aplicativos continuam no mock: a ligação depende do provedor de identidade (DEM-010, DEM-011).
 
+## Atualização de 05/12/2026: eventos no backend
+
+- A API cria, lista, consulta, edita e cancela eventos (RF10), com permissão `manage_events` para mudar e associação ativa para ler.
+- A edição exige `If-Match`; versão desatualizada responde 412 e, entre edições simultâneas, só uma é aplicada. Cancelamento é definitivo e repetir não muda nada.
+- O módulo de eventos consulta permissões pela interface pública do módulo de ministérios; uma regra de `dependency-cruiser` impede importar arquivos internos de outro módulo do backend.
+- O campo de região litúrgica do modelo de dados não foi criado: a região inicial depende da DEM-005.
+- A listagem devolve todos os eventos do ministério; paginação por período fica para quando houver histórico.
+- `pnpm --filter @missa/backend test:integration` passou com 37 testes em PostgreSQL 17.7.
+
 ## Próxima entrega
 
-Pendências: validação em dispositivos Android e iOS, persistência de eventos, repertórios e catálogo no backend, integração dos apps com a API NestJS e offline real após reinício.
+Pendências: validação em dispositivos Android e iOS, persistência de catálogo, repertórios e moderação no backend, integração dos apps com a API NestJS e offline real após reinício.

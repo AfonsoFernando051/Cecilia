@@ -16,7 +16,7 @@ Atualizado em 05/12/2026. Use este arquivo para acompanhar as demandas. O [roadm
 | Engenharia | pnpm, Turborepo, lint, tipos, testes, CI e regras de import | [Workspace](../pnpm-workspace.yaml) e [CI](../.github/workflows/ci.yml) |
 | Web e mobile | Prévia do design system com temas, componentes iniciais e cifra fictícia transponível | [Checkpoint E1](development/E1_CHECKPOINT.md). Web validada em Chromium. Mobile exportado para Android e iOS. |
 | Domínio | Parser ChordPro, transposição, capacidades, convites, estrutura litúrgica, rascunho, revisão, sugestões e máquina de download | [Pacotes compartilhados](../packages). Regras testadas e cliente com adaptador em memória. |
-| API e banco | Liveness, identificação por JWT, conta local, ministérios, membros, papéis e convites | [Backend](../backend/README.md) com PostgreSQL e teste HTTP. Aplicativos ainda usam o mock. |
+| API e banco | Liveness, identificação por JWT, conta local, ministérios, membros, papéis, convites e eventos | [Backend](../backend/README.md) com PostgreSQL e teste HTTP. Aplicativos ainda usam o mock. |
 
 ## Demandas em aberto
 
@@ -50,7 +50,7 @@ Atualizado em 05/12/2026. Use este arquivo para acompanhar as demandas. O [roadm
 | DEM-012 | P0 | Aberta | Preparar ambiente de homologação. Automatizar deploy e migrations, separar liveness de readiness e testar restauração de backup. | E2/E7 · RNF04, RNF08–09 |
 | DEM-014 | P1 | Aberta | Persistir catálogo e versões da cifra. Pesquisar por título, artista e momento, validar ChordPro e preservar versões referenciadas. | E3 · RF05–07 · BR06 |
 | DEM-015 | P1 | Em andamento | Moderar publicações e denúncias. Registrar evidência de autorização e impedir novos downloads de conteúdo retirado. Publicação de conteúdo real depende de DEM-004. Em andamento: fluxo completo simulado em web e mobile (aprovar com evidência, recusar com motivo, denunciar, arquivar, retirar e histórico), só para moderadores. Falta persistir e autorizar no backend. | E3 · RF08–09, RF25 |
-| DEM-016 | P1 | Aberta | Persistir eventos e repertórios. Testar ordem, repetição, tonalidade por item, disputa entre edições e publicação idempotente de revisão imutável. | E4 · RF10–11, RF14–16 |
+| DEM-016 | P1 | Em andamento | Persistir eventos e repertórios. Testar ordem, repetição, tonalidade por item, disputa entre edições e publicação idempotente de revisão imutável. Em andamento: eventos prontos na API (criar, consultar, editar com If-Match e cancelar), testados em PostgreSQL. Faltam os repertórios, que dependem do catálogo persistido (DEM-014). | E4 · RF10–11, RF14–16 |
 | DEM-017 | P1 | Bloqueada | Importar calendário litúrgico com data local, região e versão da fonte. Testar celebrações e transferências conforme dados aprovados. Depende de DEM-005. | E5 · RF12 · BR08, BR15 |
 | DEM-018 | P1 | Aberta | Servir sugestões por momento e contexto. Retornar opções publicadas com motivo e preservar busca manual quando não houver sugestões. Dados reais dependem de DEM-017. | E5 · RF13 · BR09 |
 | DEM-019 | P1 | Aberta | Entregar manifesto e payloads offline por revisão publicada. Testar integridade, autorização de acesso e indisponibilidade de conteúdo retirado. Depende de DEM-015 e DEM-016. | E6 · RF20–23 · ADR-004 |
