@@ -30,10 +30,11 @@ export function InvitationsSection({
 }) {
   const now = useClock()();
   const [roleId, setRoleId] = useState(detail.roles.at(-1)?.id ?? '');
-  const [created, setCreated] = useState<string | null>(null);
+  // Só existe nesta tela e agora: o servidor não consegue mostrar o código de novo (BR13).
+  const [code, setCode] = useState<string | null>(null);
   const create = async () => {
-    const invitation = await run((api) => api.ministries.createInvitation(ministryId, roleId));
-    if (invitation) setCreated(invitation.id);
+    const issued = await run((api) => api.ministries.createInvitation(ministryId, roleId));
+    if (issued) setCode(issued.code);
   };
 
   return (
@@ -47,20 +48,28 @@ export function InvitationsSection({
         onChange={setRoleId}
       />
       <Button label="Gerar convite" onPress={() => void create()} />
-      {created && <StatusMessage>{`Convite criado. Código: ${created}`}</StatusMessage>}
+      {code && (
+        <>
+          <StatusMessage>
+            Convite criado. Compartilhe o código agora: ele não será mostrado de novo.
+          </StatusMessage>
+          <Strong selectable testID="invitation-code">
+            {code}
+          </Strong>
+        </>
+      )}
       {detail.invitations.map((invitation) => {
         const status = invitationStatus(invitation, now);
+        const role = detail.roles.find((r) => r.id === invitation.roleId)?.name;
+        const expires = formatEventDate(invitation.expiresAt, LOCAL_TIMEZONE).toLowerCase();
         return (
           <Panel key={invitation.id}>
-            <Strong selectable>{invitation.id}</Strong>
-            <Muted>
-              {detail.roles.find((role) => role.id === invitation.roleId)?.name} · vence{' '}
-              {formatEventDate(invitation.expiresAt, LOCAL_TIMEZONE).toLowerCase()}
-            </Muted>
+            <Strong>Convite para {role}</Strong>
+            <Muted>vence {expires}</Muted>
             <Badge label={STATUS[status].label} tone={STATUS[status].tone} />
             {status === 'valid' && (
               <Button
-                label={`Revogar convite ${invitation.id}`}
+                label={`Revogar convite para ${role}, vence ${expires}`}
                 variant="ghost"
                 onPress={() =>
                   void run((api) => api.ministries.revokeInvitation(ministryId, invitation.id))

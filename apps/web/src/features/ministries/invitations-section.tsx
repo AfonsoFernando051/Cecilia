@@ -30,11 +30,12 @@ export function InvitationsSection({
 }) {
   const now = useClock()();
   const [roleId, setRoleId] = useState(detail.roles.at(-1)?.id ?? '');
-  const [created, setCreated] = useState<string | null>(null);
+  // Só existe nesta tela e agora: o servidor não consegue mostrar o código de novo (BR13).
+  const [code, setCode] = useState<string | null>(null);
 
   const create = async () => {
-    const invitation = await run((api) => api.ministries.createInvitation(ministryId, roleId));
-    if (invitation) setCreated(invitation.id);
+    const issued = await run((api) => api.ministries.createInvitation(ministryId, roleId));
+    if (issued) setCode(issued.code);
   };
 
   return (
@@ -56,25 +57,25 @@ export function InvitationsSection({
         </SelectField>
         <Button onClick={() => void create()}>Gerar convite</Button>
       </div>
-      {created && (
+      {code && (
         <StatusMessage>
-          Convite criado. Compartilhe o código <code className="font-mono">{created}</code>.
+          Convite criado. Compartilhe o código <code className="font-mono break-all">{code}</code>{' '}
+          agora: ele não será mostrado de novo.
         </StatusMessage>
       )}
       <ul aria-label="Convites" className="panel divided px-4">
         {detail.invitations.map((invitation) => {
           const status = invitationStatus(invitation, now);
+          const role = detail.roles.find((r) => r.id === invitation.roleId)?.name;
+          const expires = formatEventDate(invitation.expiresAt, LOCAL_TIMEZONE).toLowerCase();
           return (
             <li
               key={invitation.id}
               className="flex flex-wrap items-center justify-between gap-3 py-3"
             >
               <div className="grid gap-1">
-                <code className="font-mono text-sm break-all">{invitation.id}</code>
-                <span className="text-sm text-muted-foreground">
-                  {detail.roles.find((r) => r.id === invitation.roleId)?.name} · vence{' '}
-                  {formatEventDate(invitation.expiresAt, LOCAL_TIMEZONE).toLowerCase()}
-                </span>
+                <span className="font-semibold">Convite para {role}</span>
+                <span className="text-sm text-muted-foreground">vence {expires}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className={STATUS[status].badge}>{STATUS[status].label}</span>
@@ -82,7 +83,7 @@ export function InvitationsSection({
                   <Button
                     variant="ghost"
                     size="sm"
-                    aria-label={`Revogar convite ${invitation.id}`}
+                    aria-label={`Revogar convite para ${role}, vence ${expires}`}
                     onClick={() =>
                       void run((api) => api.ministries.revokeInvitation(ministryId, invitation.id))
                     }

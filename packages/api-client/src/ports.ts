@@ -57,14 +57,19 @@ export interface MinistryDetail {
   readonly myCapabilities: readonly Capability[];
 }
 
+export interface IssuedInvitation extends Invitation {
+  /** Segredo mostrado uma única vez; o servidor guarda apenas o hash (BR13). */
+  readonly code: string;
+}
+
 export interface MinistriesApi {
   listMine(): Promise<MinistrySummary[]>;
   get(ministryId: string): Promise<MinistryDetail>;
   create(input: { name: string; community: string }): Promise<Ministry>;
   applyChange(ministryId: string, change: MembershipChange): Promise<MinistryDetail>;
-  createInvitation(ministryId: string, roleId: string): Promise<Invitation>;
+  createInvitation(ministryId: string, roleId: string): Promise<IssuedInvitation>;
   revokeInvitation(ministryId: string, invitationId: string): Promise<Invitation>;
-  acceptInvitation(invitationId: string): Promise<Ministry>;
+  acceptInvitation(code: string): Promise<Ministry>;
 }
 
 export interface CreateEventInput {

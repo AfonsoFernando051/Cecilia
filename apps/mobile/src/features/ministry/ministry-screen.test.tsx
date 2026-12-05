@@ -57,18 +57,22 @@ describe('MinistryScreen', () => {
     });
   });
 
-  it('creates and revokes invitations', async () => {
-    await open();
+  it('creates and revokes invitations, showing a code only when created', async () => {
+    const { mock } = await open();
     await ready();
     expect(screen.getByText('Válido')).toBeTruthy();
+    // O código é segredo: a lista não mostra ID nem código (BR13).
+    expect(screen.queryByText('invitation-pending')).toBeNull();
 
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Revogar convite invitation-pending' }),
-    );
+    await fireEvent.press(screen.getByRole('button', { name: /^Revogar convite para Músicos/ }));
     await waitFor(() => expect(screen.queryByText('Válido')).toBeNull());
     await fireEvent.press(screen.getByRole('button', { name: 'Gerar convite' }));
 
-    expect(await screen.findByText(/Convite criado/)).toBeTruthy();
+    expect(await screen.findByText(/Convite criado.*não será mostrado de novo/)).toBeTruthy();
+    const code = screen.getByTestId('invitation-code').props.children as string;
+    await expect(mock.client.ministries.acceptInvitation(code)).resolves.toMatchObject({
+      id: ministries.parish,
+    });
   });
 
   it('is read-only for members without permission', async () => {

@@ -85,7 +85,28 @@ describe('ministries', () => {
     );
     expect(revoked.status).toBe('revoked');
 
-    await expectApiError(api.ministries.acceptInvitation(invitation.id), 'conflict');
+    await expectApiError(api.ministries.acceptInvitation(invitation.code), 'conflict');
+  });
+
+  it('issues a one-time code that is not the invitation id and is never listed (BR13)', async () => {
+    const issued = await api.ministries.createInvitation(
+      MOCK_IDS.ministries.parish,
+      MOCK_IDS.roles.parishMusicians,
+    );
+    const another = await api.ministries.createInvitation(
+      MOCK_IDS.ministries.parish,
+      MOCK_IDS.roles.parishMusicians,
+    );
+
+    expect(issued.code).not.toBe(issued.id);
+    expect(another.code).not.toBe(issued.code);
+    const detail = await api.ministries.get(MOCK_IDS.ministries.parish);
+    expect(detail.invitations.find((i) => i.id === issued.id)).not.toHaveProperty('code');
+    await mock.controls.signInAs(MOCK_IDS.users.bruno);
+    await expectApiError(api.ministries.acceptInvitation(issued.id), 'not_found');
+    expect((await api.ministries.acceptInvitation(` ${issued.code} `)).id).toBe(
+      MOCK_IDS.ministries.parish,
+    );
   });
 
   it('creates a ministry with the creator as administrator', async () => {

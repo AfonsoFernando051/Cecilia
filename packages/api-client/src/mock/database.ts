@@ -47,6 +47,8 @@ export interface MockDatabase {
   plans: readonly Plan[];
   reports: SongReport[];
   audit: AuditEntry[];
+  /** Código secreto → ID do convite. O servidor real guarda só o hash (BR13). */
+  invitationCodes: Map<string, string>;
 }
 
 /** Cópia profunda de dados JSON, para nunca expor o estado interno. */
@@ -100,5 +102,9 @@ export function createDatabase(now: Date): MockDatabase {
     plans: planFixtures,
     reports: copy([...reportFixtures]),
     audit: [],
+    // Nas fixtures o código é o próprio ID, para a demonstração poder ser digitada.
+    invitationCodes: new Map(
+      membershipFixtures.flatMap((m) => m.invitations.map(({ id }) => [id, id] as const)),
+    ),
   };
 }

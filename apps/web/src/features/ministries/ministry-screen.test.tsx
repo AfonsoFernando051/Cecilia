@@ -90,22 +90,29 @@ describe('MinistryScreen', () => {
     expect(within(list).getByText('Válido')).toBeTruthy();
     expect(within(list).getByText('Expirado')).toBeTruthy();
     expect(within(list).getByText('Revogado')).toBeTruthy();
-    await user.click(
-      within(list).getByRole('button', { name: /Revogar convite invitation-pending/ }),
-    );
+    // O código é segredo: depois de criado, nem o ID nem o código aparecem na lista (BR13).
+    expect(within(list).queryByText('invitation-pending')).toBeNull();
+    await user.click(within(list).getByRole('button', { name: /Revogar convite para Músicos/ }));
 
     await waitFor(() => expect(within(list).queryByText('Válido')).toBeNull());
   });
 
-  it('creates an invitation with a chosen role', async () => {
+  it('creates an invitation and shows its code only then', async () => {
     const user = userEvent.setup();
-    await open();
-    await invitations();
+    const { mock } = await open();
+    const list = await invitations();
 
     await user.selectOptions(screen.getByLabelText('Papel do convite'), roles.parishVocal);
     await user.click(screen.getByRole('button', { name: 'Gerar convite' }));
 
-    expect(await screen.findByText(/Convite criado/)).toBeTruthy();
+    const message = await screen.findByText(/Convite criado/);
+    expect(message.textContent).toMatch(/não será mostrado de novo/);
+    const code = message.querySelector('code')?.textContent ?? '';
+    expect(code).not.toBe('');
+    expect(within(list).queryByText(code)).toBeNull();
+    await expect(mock.client.ministries.acceptInvitation(code)).resolves.toMatchObject({
+      id: ministries.parish,
+    });
   });
 
   it('shows a read-only view to members without permission', async () => {

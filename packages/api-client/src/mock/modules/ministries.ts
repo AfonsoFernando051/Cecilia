@@ -114,7 +114,9 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
         expiresAt: new Date(ctx.now().getTime() + INVITATION_DAYS * DAY_MS).toISOString(),
       };
       membership.invitations.push(invitation);
-      return copy(invitation);
+      const code = ctx.createId('convite');
+      ctx.db().invitationCodes.set(code, invitation.id);
+      return copy({ ...invitation, code });
     },
     async revokeInvitation(ministryId, invitationId) {
       await ctx.simulate();
@@ -128,10 +130,11 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
       membership.invitations[index] = result.value;
       return copy(result.value);
     },
-    async acceptInvitation(invitationId) {
+    async acceptInvitation(code) {
       await ctx.simulate();
       const user = ctx.requireUser();
       const db = ctx.db();
+      const invitationId = db.invitationCodes.get(code.trim());
       for (const [ministryId, membership] of db.memberships) {
         const index = membership.invitations.findIndex((i) => i.id === invitationId);
         const invitation = membership.invitations[index];
