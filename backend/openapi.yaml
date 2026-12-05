@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Missa Música API
-  version: 0.2.0
+  version: 0.3.0
 servers:
   - url: /api/v1
 security:
@@ -310,6 +310,147 @@ paths:
                 $ref: '#/components/schemas/Error'
         '503':
           $ref: '#/components/responses/IdentityProviderUnavailable'
+  /ministries/{ministryId}/events:
+    parameters:
+      - $ref: '#/components/parameters/MinistryId'
+    get:
+      operationId: listEvents
+      summary: Eventos do ministério, do mais próximo ao mais distante, para qualquer membro.
+      responses:
+        '200':
+          description: Eventos, inclusive cancelados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+    post:
+      operationId: createEvent
+      summary: Cria uma missa ou um ensaio. Exige manage_events.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/EventChanges'
+                - type: object
+                  required: [type]
+                  properties:
+                    type:
+                      $ref: '#/components/schemas/EventType'
+              unevaluatedProperties: false
+      responses:
+        '201':
+          $ref: '#/components/responses/TaggedEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /events/{eventId}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: getEvent
+      summary: Um evento, para qualquer membro do ministério.
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+    patch:
+      operationId: updateEvent
+      summary: Muda título, início, fuso e local. O tipo não muda. Exige manage_events.
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: ETag da versão que a pessoa abriu, por exemplo "3".
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/EventChanges'
+              unevaluatedProperties: false
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Evento cancelado não muda (event-cancelled)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: O evento mudou desde a versão informada (stale-event)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '428':
+          description: Falta o cabeçalho If-Match (precondition-required)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /events/{eventId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: cancelEvent
+      summary: Cancela o evento de forma definitiva. Repetir não muda nada. Exige manage_events.
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
 components:
   securitySchemes:
     bearerAuth:
@@ -324,7 +465,24 @@ components:
       schema:
         type: string
         format: uuid
+    EventId:
+      name: eventId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   responses:
+    TaggedEvent:
+      description: Evento com a versão atual no ETag
+      headers:
+        ETag:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Event'
     MinistryDetail:
       description: Ministério como a conta o vê
       content:
@@ -496,6 +654,57 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Capability'
+    EventType:
+      type: string
+      enum: [mass, rehearsal]
+    EventChanges:
+      type: object
+      required: [title, startsAt, timezone, location]
+      properties:
+        title:
+          type: string
+          description: O servidor remove espaços nas pontas antes de validar.
+          minLength: 1
+          maxLength: 120
+        startsAt:
+          type: string
+          format: date-time
+          description: Com deslocamento ou Z; é gravado em UTC.
+        timezone:
+          type: string
+          description: Nome IANA do local, por exemplo America/Sao_Paulo.
+          maxLength: 64
+        location:
+          type: string
+          minLength: 1
+          maxLength: 200
+    Event:
+      type: object
+      required: [id, ministryId, type, title, startsAt, timezone, location, status, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ministryId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/EventType'
+        title:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        location:
+          type: string
+        status:
+          type: string
+          enum: [scheduled, cancelled]
+        version:
+          type: integer
+          minimum: 1
     Error:
       type: object
       required: [statusCode, message]

@@ -54,6 +54,16 @@ module.exports = {
       to: { path: '^apps/' },
     },
     {
+      name: 'backend-modules-public-api',
+      comment: 'Entre módulos do backend, só o index.ts. `database` é infraestrutura comum.',
+      severity: 'error',
+      from: { path: '^backend/src/([^/]+)/' },
+      to: {
+        path: '^backend/src/[^/]+/',
+        pathNot: ['^backend/src/$1/', '^backend/src/database/', '^backend/src/[^/]+/index\\.ts$'],
+      },
+    },
+    {
       name: 'web-not-to-mobile',
       severity: 'error',
       from: { path: '^apps/web/' },

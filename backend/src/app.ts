@@ -4,8 +4,9 @@ import type { INestApplication, NestApplicationOptions } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { RuntimeConfigModule } from './config';
 import type { ApplicationConfig } from './config';
+import { EventsModule } from './events';
 import { IdentityModule, Public } from './identity';
-import { MinistriesModule } from './ministries/ministries.module';
+import { MinistriesModule } from './ministries';
 
 @Controller('health')
 @Public(true)
@@ -21,7 +22,7 @@ export async function createApp(
   options: NestApplicationOptions = {},
 ): Promise<INestApplication> {
   @Module({
-    imports: [RuntimeConfigModule.register(config), IdentityModule, MinistriesModule],
+    imports: [RuntimeConfigModule.register(config), IdentityModule, MinistriesModule, EventsModule],
     controllers: [HealthController],
   })
   class AppModule {}

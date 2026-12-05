@@ -19,6 +19,7 @@ import { CurrentUser } from '../identity';
 import { Invitations } from './invitations';
 import { Memberships } from './memberships';
 import { Ministries } from './ministries';
+import { MinistryAccess } from './ministry-access';
 
 const createMinistrySchema = z.strictObject({
   name: z.string().trim().min(1).max(120),
@@ -124,6 +125,7 @@ class InvitationsController {
 @Module({
   imports: [DatabaseModule],
   controllers: [MinistriesController, InvitationsController],
-  providers: [Ministries, Memberships, Invitations],
+  providers: [Ministries, Memberships, Invitations, MinistryAccess],
+  exports: [MinistryAccess],
 })
 export class MinistriesModule {}
