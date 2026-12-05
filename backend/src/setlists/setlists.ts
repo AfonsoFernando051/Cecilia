@@ -52,6 +52,12 @@ export class Setlists {
     };
   }
 
+  /** Última revisão publicada, para quem participa do ministério do evento. */
+  async published(userId: string, eventId: string) {
+    const event = await this.events.get(userId, eventId);
+    return { event, revision: await latestRevision(this.database, eventId) };
+  }
+
   async saveDraft(
     userId: string,
     eventId: string,

@@ -1,0 +1,55 @@
+import { createHash } from 'node:crypto';
+import type { OfflineManifestDto } from '@missa/api-client';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { CatalogReferences } from '../catalog';
+import { Database } from '../database/database';
+import { Setlists } from '../setlists';
+
+export interface OfflinePackage {
+  readonly manifest: OfflineManifestDto;
+  /** ChordPro por ID de versão; o hash de cada item permite conferir a integridade. */
+  readonly payloads: Readonly<Record<string, string>>;
+}
+
+/** SHA-256 em hexadecimal do texto em UTF-8; o app confere o mesmo valor antes de instalar. */
+const hashOf = (content: string) => createHash('sha256').update(content, 'utf8').digest('hex');
+
+@Injectable()
+export class OfflinePackages {
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(Setlists) private readonly setlists: Setlists,
+    @Inject(CatalogReferences) private readonly catalog: CatalogReferences,
+  ) {}
+
+  /** A revisão publicada, nunca o rascunho (RF20, ADR-004). */
+  async of(userId: string, eventId: string): Promise<OfflinePackage> {
+    const { event, revision } = await this.setlists.published(userId, eventId);
+    if (!revision) throw new NotFoundException('not-published');
+    const contents = await this.catalog.contents(
+      this.database,
+      revision.items.map((item) => item.songVersionId),
+    );
+    const payloads: Record<string, string> = {};
+    const items = revision.items.flatMap((item) => {
+      const content = contents.get(item.songVersionId);
+      if (!content) return [];
+      payloads[item.songVersionId] = content.chordPro;
+      return [
+        {
+          itemKey: item.itemKey,
+          songVersionId: item.songVersionId,
+          hash: hashOf(content.chordPro),
+          songTitle: content.songTitle,
+          originalKey: content.originalKey,
+          eventKey: item.eventKey,
+          moment: item.moment,
+        },
+      ];
+    });
+    return {
+      manifest: { eventId, eventTitle: event.title, revision: revision.number, items },
+      payloads,
+    };
+  }
+}

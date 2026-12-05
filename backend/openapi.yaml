@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Missa Música API
-  version: 0.6.0
+  version: 0.7.0
 servers:
   - url: /api/v1
 security:
@@ -904,6 +904,39 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/IdentityProviderUnavailable'
+  /events/{eventId}/offline-manifest:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: getOfflinePackage
+      summary: >-
+        Última revisão publicada com o conteúdo para uso offline. Músicas retiradas ficam de
+        fora. A resposta não pode ser guardada por caches intermediários.
+      responses:
+        '200':
+          description: Manifesto e conteúdo
+          headers:
+            Cache-Control:
+              schema:
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfflinePackage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Evento inexistente ou repertório ainda não publicado (not-published)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
 components:
   securitySchemes:
     bearerAuth:
@@ -1523,6 +1556,52 @@ components:
           type: boolean
         canPublish:
           type: boolean
+    OfflinePackage:
+      type: object
+      required: [manifest, payloads]
+      properties:
+        manifest:
+          type: object
+          required: [eventId, eventTitle, revision, items]
+          properties:
+            eventId:
+              type: string
+              format: uuid
+            eventTitle:
+              type: string
+            revision:
+              type: integer
+              minimum: 1
+            items:
+              type: array
+              items:
+                type: object
+                required: [itemKey, songVersionId, hash, songTitle, originalKey, eventKey, moment]
+                properties:
+                  itemKey:
+                    type: string
+                  songVersionId:
+                    type: string
+                    format: uuid
+                  hash:
+                    type: string
+                    description: SHA-256 em hexadecimal do ChordPro em UTF-8.
+                    pattern: '^[0-9a-f]{64}$'
+                  songTitle:
+                    type: string
+                  originalKey:
+                    type: string
+                  eventKey:
+                    type: string
+                  moment:
+                    oneOf:
+                      - $ref: '#/components/schemas/LiturgicalMoment'
+                      - type: 'null'
+        payloads:
+          type: object
+          description: ChordPro por ID de versão.
+          additionalProperties:
+            type: string
     Error:
       type: object
       required: [statusCode, message]

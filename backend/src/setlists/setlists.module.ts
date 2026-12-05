@@ -97,5 +97,6 @@ function tagged(response: ServerResponse, state: SetlistState): SetlistState {
   imports: [DatabaseModule, EventsModule, MinistriesModule, CatalogModule],
   controllers: [SetlistsController],
   providers: [Setlists],
+  exports: [Setlists],
 })
 export class SetlistsModule {}
