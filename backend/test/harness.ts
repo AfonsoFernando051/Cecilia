@@ -29,6 +29,7 @@ export interface Harness {
 export interface RequestOptions {
   readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
   readonly body?: Record<string, unknown>;
+  readonly headers?: Record<string, string>;
 }
 
 /**
@@ -93,8 +94,8 @@ export async function startHarness(): Promise<Harness> {
         .setExpirationTime(options.expiration ?? '5m')
         .sign(options.key ?? pair.privateKey);
     },
-    request(path, token, { method, body } = {}) {
-      const headers = new Headers();
+    request(path, token, { method, body, headers: extra } = {}) {
+      const headers = new Headers(extra);
       if (token) headers.set('authorization', `Bearer ${token}`);
       if (body) headers.set('content-type', 'application/json');
       return fetch(`${baseUrl}${path}`, {
