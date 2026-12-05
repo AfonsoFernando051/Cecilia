@@ -9,6 +9,7 @@ import { DatabaseModule } from './database/database';
 import { EventsModule } from './events';
 import { HealthController } from './health';
 import { IdentityModule } from './identity';
+import { LiturgyModule } from './liturgy';
 import { MinistriesModule } from './ministries';
 import { ModerationModule } from './moderation';
 import { requestLogging, writeRequestLog } from './observability';
@@ -32,6 +33,7 @@ export async function createApp(
       ModerationModule,
       SetlistsModule,
       SyncModule,
+      LiturgyModule,
     ],
     controllers: [HealthController],
   })

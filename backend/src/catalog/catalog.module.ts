@@ -18,6 +18,7 @@ import { DatabaseModule } from '../database/database';
 import { CurrentUser } from '../identity';
 import { CatalogReferences } from './catalog-references';
 import { CatalogReview } from './catalog-review';
+import { PublishedCatalog } from './published-catalog';
 import { Songs } from './songs';
 
 const MAX_SHEET_LENGTH = 20_000;
@@ -109,7 +110,7 @@ class SongsController {
 @Module({
   imports: [DatabaseModule],
   controllers: [SongsController],
-  providers: [Songs, CatalogReview, CatalogReferences],
-  exports: [CatalogReview, CatalogReferences],
+  providers: [Songs, CatalogReview, CatalogReferences, PublishedCatalog],
+  exports: [CatalogReview, CatalogReferences, PublishedCatalog],
 })
 export class CatalogModule {}

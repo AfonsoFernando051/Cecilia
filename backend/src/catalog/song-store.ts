@@ -167,3 +167,11 @@ export async function updateVersionStatus(tx: Queryable, version: SongVersion) {
     version.rejectionReason ?? null,
   ]);
 }
+
+export async function listPublishedForMoment(db: Queryable, moment: LiturgicalMoment) {
+  const { rows } = await db.query<SongRow>(
+    `SELECT ${SONG_COLUMNS} FROM songs WHERE status = 'published' AND $1 = ANY (moments)`,
+    [moment],
+  );
+  return rows.map(toSong);
+}

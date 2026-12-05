@@ -5,7 +5,7 @@ info:
     Toda resposta traz X-Request-Id, o mesmo do registro do servidor. Um ID enviado pelo
     cliente é mantido se tiver até 64 caracteres entre letras, números, ponto, hífen e
     sublinhado.
-  version: 0.8.0
+  version: 0.9.0
 servers:
   - url: /api/v1
 security:
@@ -965,6 +965,50 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /liturgy/suggestions:
+    get:
+      operationId: suggestSongs
+      summary: Até cinco músicas publicadas para o momento, com o motivo.
+      description: >-
+        Sem fonte litúrgica definida, considera apenas o momento; a data passará a pesar quando
+        houver calendário.
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: moment
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/LiturgicalMoment'
+      responses:
+        '200':
+          description: Sugestões, possivelmente nenhuma
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 5
+                items:
+                  type: object
+                  required: [song, reasons]
+                  properties:
+                    song:
+                      $ref: '#/components/schemas/Song'
+                    reasons:
+                      type: array
+                      items:
+                        type: string
+                        enum: [moment, season, celebration]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '503':
           $ref: '#/components/responses/IdentityProviderUnavailable'
 components:
