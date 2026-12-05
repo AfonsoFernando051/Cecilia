@@ -41,6 +41,15 @@ export { useEventEditing, type EventEditing } from './events/use-event-editing';
 export { useEventPermissions } from './events/use-event-permissions';
 export { useEventSubmission, type EventTarget } from './events/use-event-submission';
 export { useEvent, useLiturgicalDay, useMinistryEvents, useUpcomingEvents } from './events/queries';
+export {
+  useIsModerator,
+  useModerationActions,
+  useModerationCase,
+  useModerationQueue,
+  type ApprovalFields,
+  type ModerationErrors,
+} from './moderation/moderation';
+export { useSongReport } from './moderation/use-song-report';
 export { useActiveMinistry, type ActiveMinistry } from './ministries/active-ministry';
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';
 export { useItemIndex } from './musician/use-item-index';
