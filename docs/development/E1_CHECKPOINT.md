@@ -102,6 +102,12 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - A validade do conteúdo offline não é informada: a política depende da DEM-006.
 - `pnpm --filter @missa/backend test:integration` passou com 78 testes em PostgreSQL 17.7.
 
+## Atualização de 05/12/2026: registro de requisições e prontidão
+
+- Cada requisição ganha um ID e uma linha JSON sem URL recebida, cabeçalhos, corpo ou conteúdo (DEM-023, parcial).
+- `/api/v1/health/ready` responde 503 sem banco, separado de `/api/v1/health` (DEM-012, parcial).
+- `pnpm --filter @missa/backend test:integration` passou com 85 testes em PostgreSQL 17.7.
+
 ## Próxima entrega
 
 Pendências: validação em dispositivos Android e iOS, integração dos apps com a API NestJS e offline real após reinício.

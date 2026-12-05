@@ -47,12 +47,12 @@ Atualizado em 05/12/2026. Use este arquivo para acompanhar as demandas. O [roadm
 | ID | Prioridade | Status | Demanda e critério de aceite | Referência |
 |---|---|---|---|---|
 | DEM-011 | P0 | Aberta | Configurar o provedor de identidade do ambiente de integração. Validar login, renovação, expiração e rejeição de tokens de outro emissor ou audiência. | E2 · RF01 · [Backend](../backend/README.md) |
-| DEM-012 | P0 | Aberta | Preparar ambiente de homologação. Automatizar deploy e migrations, separar liveness de readiness e testar restauração de backup. | E2/E7 · RNF04, RNF08–09 |
+| DEM-012 | P0 | Em andamento | Preparar ambiente de homologação. Automatizar deploy e migrations, separar liveness de readiness e testar restauração de backup. Em andamento: vida e prontidão separadas. Faltam deploy automatizado e teste de restauração, que dependem de escolher a hospedagem. | E2/E7 · RNF04, RNF08–09 |
 | DEM-017 | P1 | Bloqueada | Importar calendário litúrgico com data local, região e versão da fonte. Testar celebrações e transferências conforme dados aprovados. Depende de DEM-005. | E5 · RF12 · BR08, BR15 |
 | DEM-018 | P1 | Aberta | Servir sugestões por momento e contexto. Retornar opções publicadas com motivo e preservar busca manual quando não houver sugestões. Dados reais dependem de DEM-017. | E5 · RF13 · BR09 |
 | DEM-020 | P1 | Aberta | Implementar solicitação de exclusão, privacidade e limpeza de dados locais no logout. Validar política e retenção definidas em DEM-006. | E7 · RF23, RF26 · RNF02 |
 | DEM-022 | P2 | Aberta | Modelar direitos free e premium na API. Validar acesso por plano, preservando funcionalidades essenciais no gratuito. Preços, limites e cobrança dependem de decisão comercial. | E7 · RF24 · BR14 |
-| DEM-023 | P2 | Aberta | Instrumentar métricas, logs com ID de requisição e alertas. Testar ausência de tokens e conteúdo musical nos logs. | E7 · RNF08 |
+| DEM-023 | P2 | Em andamento | Instrumentar métricas, logs com ID de requisição e alertas. Testar ausência de tokens e conteúdo musical nos logs. Em andamento: ID por requisição e log estruturado sem dados sensíveis, testados. Faltam métricas e alertas, que dependem do ambiente (DEM-012). | E7 · RNF08 |
 
 ## Demandas feitas
 
