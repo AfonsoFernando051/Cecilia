@@ -7,6 +7,7 @@ import {
   House,
   ListMusic,
   Music,
+  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -50,12 +51,20 @@ export function sidebarItems(ministryId: string | undefined): readonly NavItem[]
   ];
 }
 
+/** Acrescentado só para moderadores globais. */
+export const moderationItem: NavItem = {
+  href: '/moderation',
+  label: 'Moderação',
+  icon: ShieldCheck,
+};
+
 export const isCurrent = (pathname: string, href: string) =>
   href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 
 const DETAIL_ROUTES: ReadonlyArray<{ pattern: RegExp; href: string; label: string }> = [
   { pattern: /^\/events\/.+/, href: '/events', label: 'Eventos' },
   { pattern: /^\/songs\/.+/, href: '/songs', label: 'Biblioteca' },
+  { pattern: /^\/moderation\/.+/, href: '/moderation', label: 'Moderação' },
   { pattern: /^\/ministries\/[^/]+\/.+/, href: '/ministries', label: 'Ministério' },
 ];
 

@@ -7,13 +7,21 @@ import { PageHeader } from '../../components/page-header';
 import { LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
-import { useActiveMinistry, useDownloads, usePreferences, useSession } from '@missa/app-core';
+import {
+  useActiveMinistry,
+  useDownloads,
+  useIsModerator,
+  usePreferences,
+  useSession,
+} from '@missa/app-core';
 
 const SECTIONS = [
   { href: '/calendar', label: 'Calendário' },
   { href: '/downloads', label: 'Downloads' },
   { href: '/plans', label: 'Planos' },
 ] as const;
+
+const MODERATION_SECTION = { href: '/moderation', label: 'Moderação' } as const;
 
 function ThemeChoice() {
   const { theme, setTheme } = useTheme();
@@ -39,6 +47,8 @@ export function ProfileScreen() {
   const preferences = usePreferences();
   const downloads = useDownloads();
   const router = useRouter();
+  const isModerator = useIsModerator();
+  const sections = isModerator ? [...SECTIONS, MODERATION_SECTION] : SECTIONS;
 
   if (!user) return <LoadingState />;
 
@@ -76,7 +86,7 @@ export function ProfileScreen() {
           </label>
         </section>
         <nav aria-label="Mais seções" className="flex flex-wrap gap-2">
-          {SECTIONS.map((section) => (
+          {sections.map((section) => (
             <ButtonLink key={section.href} href={section.href} variant="outline">
               {section.label}
             </ButtonLink>

@@ -1,3 +1,4 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -31,6 +32,13 @@ describe('ProfileScreen', () => {
     await renderApp(<ProfileScreen />);
 
     expect(await screen.findByLabelText('Tema do aplicativo')).toBeTruthy();
+  });
+
+  it('links moderators to the moderation area', async () => {
+    await renderApp(<ProfileScreen />, { userId: MOCK_IDS.users.carla });
+
+    const link = await screen.findByRole('link', { name: 'Moderação' });
+    expect(link.getAttribute('href')).toBe('/moderation');
   });
 
   it('signs out', async () => {

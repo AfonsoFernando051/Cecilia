@@ -11,6 +11,7 @@ import {
   formatEventDate,
   useActiveMinistry,
   useDownloads,
+  useIsModerator,
   useMinistryEvents,
   useMockSettings,
   useSession,
@@ -19,7 +20,7 @@ import {
   type Access,
 } from '@missa/app-core';
 import { PrototypeTools } from '../prototype-tools/prototype-tools';
-import { bottomItems, detailParent, isCurrent, sidebarItems } from './navigation';
+import { bottomItems, detailParent, isCurrent, moderationItem, sidebarItems } from './navigation';
 
 const SIDEBAR_EVENTS = 3;
 
@@ -93,6 +94,8 @@ function Sidebar() {
   const { active } = useActiveMinistry();
   const { user, signOut } = useSession();
   const downloads = useDownloads();
+  const isModerator = useIsModerator();
+  const items = sidebarItems(active?.ministry.id);
 
   const leave = async () => {
     await downloads.clearAll();
@@ -111,7 +114,7 @@ function Sidebar() {
       </div>
       <nav aria-label="Principal">
         <ul className="grid gap-0.5">
-          {sidebarItems(active?.ministry.id).map(({ href, label, icon: Icon }) => (
+          {(isModerator ? [...items, moderationItem] : items).map(({ href, label, icon: Icon }) => (
             <li key={href}>
               <Link
                 href={href}

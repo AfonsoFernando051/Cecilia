@@ -29,8 +29,9 @@ export function splitVersions(
   viewer: Viewer,
 ): SplitVersions {
   const visible = versions.filter((version) => canViewVersion(song, version, viewer));
-  if (song.status === 'pending' || song.status === 'rejected') {
-    return { current: visible, proposed: null, rejected: null };
+  if (song.status === 'pending') return { current: visible, proposed: null, rejected: null };
+  if (song.status === 'rejected') {
+    return { current: visible, proposed: null, rejected: visible.at(-1) ?? null };
   }
   const current = visible.filter((version) => version.status === 'published');
   const latestPublished = current[current.length - 1]?.revision ?? 0;

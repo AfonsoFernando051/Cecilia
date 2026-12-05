@@ -56,6 +56,19 @@ describe('AppShell', () => {
     expect(await within(sidebar).findByRole('link', { name: /Ensaio geral/ })).toBeTruthy();
   });
 
+  it('adds the moderation section only for moderators', async () => {
+    const { unmount } = await renderApp(<AppShell>conteúdo</AppShell>, {
+      userId: MOCK_IDS.users.carla,
+    });
+    const link = await screen.findByRole('link', { name: 'Moderação' });
+    expect(link.getAttribute('href')).toBe('/moderation');
+    unmount();
+
+    await renderApp(<AppShell>conteúdo</AppShell>);
+    await screen.findByText('conteúdo');
+    expect(screen.queryByRole('link', { name: 'Moderação' })).toBeNull();
+  });
+
   it('offers a bottom bar with the main sections on small screens', async () => {
     setLocation('/songs');
     await renderApp(<AppShell>conteúdo</AppShell>);

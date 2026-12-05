@@ -9,6 +9,7 @@ import { KeyStepper } from '../../components/key-stepper';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
+import { ReportSong } from './report-song';
 
 export function SongScreen({ songId }: { songId: string }) {
   const song = useSong(songId);
@@ -18,7 +19,7 @@ export function SongScreen({ songId }: { songId: string }) {
 }
 
 function SongDetails({ detail }: { detail: SongDetail }) {
-  const { song, latest, versions, proposed, canPropose } = detail;
+  const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
   const [readingKey, setReadingKey] = useState(latest.originalKey);
 
   return (
@@ -54,6 +55,12 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           </div>
         }
       />
+      {rejected && (
+        <div className="notice notice-danger">
+          <p className="font-semibold">Envio recusado pela moderação</p>
+          <p>{rejected.rejectionReason}</p>
+        </div>
+      )}
       {proposed && (
         <section className="notice notice-warning grid gap-3" aria-labelledby="proposal-title">
           <h2 id="proposal-title" className="text-lg">
@@ -93,6 +100,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           displayKey={readingKey}
         />
       </div>
+      {song.status === 'published' && <ReportSong songId={song.id} reported={reportedByMe} />}
     </article>
   );
 }

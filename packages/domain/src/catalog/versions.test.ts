@@ -126,6 +126,7 @@ describe('rejected content (RF08)', () => {
     const first = version(1, 'rejected');
 
     expect(splitVersions(rejectedSong, [first], author).current).toEqual([first]);
+    expect(splitVersions(rejectedSong, [first], author).rejected).toEqual(first);
     expect(splitVersions(rejectedSong, [first], stranger).current).toEqual([]);
   });
 });
