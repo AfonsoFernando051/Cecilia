@@ -1,7 +1,8 @@
+import { CAPABILITIES, memberCan } from '@missa/domain';
 import type { Capability, MembershipState } from '@missa/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../database/database';
-import { requireActiveMember, requireCapability } from './access';
+import { activeMember, requireActiveMember, requireCapability } from './access';
 import { loadMembership, requireMinistry } from './membership-store';
 
 /**
@@ -22,6 +23,14 @@ export class MinistryAccess {
     capability: Capability,
   ): Promise<void> {
     requireCapability(await this.membershipOf(ministryId), userId, capability);
+  }
+
+  /** O que a pessoa pode fazer no ministério; 403 para quem não participa. */
+  async capabilitiesOf(userId: string, ministryId: string): Promise<Capability[]> {
+    const state = await this.membershipOf(ministryId);
+    requireActiveMember(state, userId);
+    const member = activeMember(state, userId);
+    return CAPABILITIES.filter((capability) => memberCan(member, state.roles, capability));
   }
 
   private async membershipOf(ministryId: string): Promise<MembershipState> {

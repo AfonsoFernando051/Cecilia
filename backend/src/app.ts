@@ -9,6 +9,7 @@ import { EventsModule } from './events';
 import { IdentityModule, Public } from './identity';
 import { MinistriesModule } from './ministries';
 import { ModerationModule } from './moderation';
+import { SetlistsModule } from './setlists';
 
 @Controller('health')
 @Public(true)
@@ -31,6 +32,7 @@ export async function createApp(
       EventsModule,
       CatalogModule,
       ModerationModule,
+      SetlistsModule,
     ],
     controllers: [HealthController],
   })

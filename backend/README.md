@@ -1,6 +1,6 @@
 # Backend do Missa Música
 
-API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre identidade, ministérios, membros, papéis, convites, eventos, catálogo de cifras e moderação. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
+API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre identidade, ministérios, membros, papéis, convites, eventos, catálogo de cifras, moderação e repertórios. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -17,6 +17,9 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre identidade, minis
 | GET, POST | `/api/v1/ministries/{ministryId}/events` | Lista e cria eventos |
 | GET, PATCH | `/api/v1/events/{eventId}` | Consulta e edita; a edição exige `If-Match` com o ETag lido |
 | POST | `/api/v1/events/{eventId}/cancel` | Cancela de forma definitiva |
+| GET | `/api/v1/events/{eventId}/setlist` | Rascunho, revisão publicada e permissões |
+| PUT | `/api/v1/events/{eventId}/setlist/draft` | Grava o rascunho; exige `If-Match` |
+| POST | `/api/v1/events/{eventId}/setlist/publish` | Publica uma revisão; exige `Idempotency-Key` |
 | GET | `/api/v1/songs` | Busca no catálogo publicado por trecho, momento e tempo litúrgico |
 | POST | `/api/v1/songs/submissions` | Envia uma música nova para moderação |
 | GET | `/api/v1/songs/{songId}` | Música e versão em uso |

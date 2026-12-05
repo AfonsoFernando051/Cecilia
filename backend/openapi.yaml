@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Missa Música API
-  version: 0.5.0
+  version: 0.6.0
 servers:
   - url: /api/v1
 security:
@@ -799,6 +799,111 @@ paths:
           $ref: '#/components/responses/ModeratorsOnly'
         '503':
           $ref: '#/components/responses/IdentityProviderUnavailable'
+  /events/{eventId}/setlist:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: getSetlist
+      summary: >-
+        Rascunho, última revisão publicada e permissões. Quem não edita recebe o rascunho
+        vazio.
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedSetlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /events/{eventId}/setlist/draft:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    put:
+      operationId: saveSetlistDraft
+      summary: Substitui o rascunho, na ordem enviada. Exige manage_setlists.
+      description: >-
+        Cada item aponta uma versão publicada da música indicada. Um item já presente no
+        rascunho continua mesmo que a música tenha sido retirada.
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: ETag do rascunho aberto, por exemplo "2".
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 100
+                  items:
+                    $ref: '#/components/schemas/SetlistItem'
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedSetlist'
+        '412':
+          description: O rascunho mudou (stale-draft)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '428':
+          description: Falta o cabeçalho If-Match (precondition-required)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /events/{eventId}/setlist/publish:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: publishSetlist
+      summary: >-
+        Publica o rascunho como revisão imutável. Repetir a mesma chave não cria outra.
+        Exige publish_setlists.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedSetlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
 components:
   securitySchemes:
     bearerAuth:
@@ -828,6 +933,16 @@ components:
         type: string
         format: uuid
   responses:
+    TaggedSetlist:
+      description: Repertório com a versão do rascunho no ETag
+      headers:
+        ETag:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SetlistState'
     TaggedEvent:
       description: Evento com a versão atual no ETag
       headers:
@@ -1339,6 +1454,75 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ModerationReport'
+    SetlistItem:
+      type: object
+      additionalProperties: false
+      required: [itemKey, songId, songVersionId, moment, eventKey]
+      properties:
+        itemKey:
+          type: string
+          description: Identidade do item entre revisões; única no rascunho.
+          minLength: 1
+          maxLength: 64
+        songId:
+          type: string
+          format: uuid
+        songVersionId:
+          type: string
+          format: uuid
+        moment:
+          oneOf:
+            - $ref: '#/components/schemas/LiturgicalMoment'
+            - type: 'null'
+        eventKey:
+          type: string
+          description: Tom deste item no evento; não muda a música (RF15).
+    SetlistRevision:
+      type: object
+      required: [id, number, items, publishedAt, publishedBy]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          minimum: 1
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SetlistItem'
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          type: string
+          format: uuid
+    SetlistState:
+      type: object
+      required: [eventId, draft, draftVersion, published, canEdit, canPublish]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        draft:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/SetlistItem'
+        draftVersion:
+          type: integer
+          minimum: 1
+        published:
+          oneOf:
+            - $ref: '#/components/schemas/SetlistRevision'
+            - type: 'null'
+        canEdit:
+          type: boolean
+        canPublish:
+          type: boolean
     Error:
       type: object
       required: [statusCode, message]

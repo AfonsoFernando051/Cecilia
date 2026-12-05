@@ -16,6 +16,7 @@ import {
 import { z } from 'zod';
 import { DatabaseModule } from '../database/database';
 import { CurrentUser } from '../identity';
+import { CatalogReferences } from './catalog-references';
 import { CatalogReview } from './catalog-review';
 import { Songs } from './songs';
 
@@ -108,7 +109,7 @@ class SongsController {
 @Module({
   imports: [DatabaseModule],
   controllers: [SongsController],
-  providers: [Songs, CatalogReview],
-  exports: [CatalogReview],
+  providers: [Songs, CatalogReview, CatalogReferences],
+  exports: [CatalogReview, CatalogReferences],
 })
 export class CatalogModule {}

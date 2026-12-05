@@ -100,5 +100,6 @@ function tagged(response: ServerResponse, event: MinistryEvent): MinistryEvent {
   imports: [DatabaseModule, MinistriesModule],
   controllers: [EventsController],
   providers: [Events],
+  exports: [Events],
 })
 export class EventsModule {}
