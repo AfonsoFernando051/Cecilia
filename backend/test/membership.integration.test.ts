@@ -227,6 +227,28 @@ describe('invitations', () => {
     expect((await detail(admin.token, ministry.id)).members).toHaveLength(1);
   });
 
+  it('refuses to revoke an invitation already used or revoked', async () => {
+    const { admin, ministry, found } = await ministryWith('Músicos');
+    const revoke = (id: string) =>
+      api.request(`/ministries/${ministry.id}/invitations/${id}/revoke`, admin.token, {
+        method: 'POST',
+      });
+    const used = found.invitations[0]?.id ?? '';
+    const issued = (await (
+      await invite(admin.token, ministry.id, roleNamed(found, 'Músicos'))
+    ).json()) as IssuedInvitation;
+    expect((await revoke(issued.id)).status).toBe(200);
+
+    for (const [id, reason] of [
+      [used, 'used'],
+      [issued.id, 'revoked'],
+    ] as const) {
+      const response = await revoke(id);
+      expect(response.status).toBe(409);
+      expect(await errorMessage(response)).toBe(reason);
+    }
+  });
+
   it('keeps an already active member in their role', async () => {
     const { admin, ministry, found } = await ministryWith('Músicos');
     const roleId = roleNamed(found, 'Músicos');
@@ -293,6 +315,21 @@ describe('membership changes', () => {
 
     expect(removed.status).toBe(200);
     expect((await api.request(`/ministries/${ministry.id}`, guest.token)).status).toBe(403);
+  });
+
+  it('lets an administrator leave when another remains, answering without private data', async () => {
+    const { admin, guest, ministry, adminMemberId } = await ministryWith('Coordenação');
+
+    const left = await api.request(
+      `/ministries/${ministry.id}/members/${adminMemberId}`,
+      admin.token,
+      { method: 'PATCH', body: { status: 'revoked' } },
+    );
+
+    expect(left.status).toBe(200);
+    expect(await left.json()).toMatchObject({ myCapabilities: [], invitations: [] });
+    expect((await api.request(`/ministries/${ministry.id}`, admin.token)).status).toBe(403);
+    expect((await detail(guest.token, ministry.id)).myCapabilities).toContain('manage_members');
   });
 
   it('keeps at least one administrator (BR02)', async () => {

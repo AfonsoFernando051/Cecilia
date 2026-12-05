@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Missa Música API
-  version: 0.1.0
+  version: 0.2.0
 servers:
   - url: /api/v1
 security:
@@ -92,13 +92,269 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '503':
           $ref: '#/components/responses/IdentityProviderUnavailable'
+  /ministries/{ministryId}:
+    parameters:
+      - $ref: '#/components/parameters/MinistryId'
+    get:
+      operationId: getMinistry
+      summary: Membros e papéis de um ministério. Convites aparecem só para quem gerencia membros.
+      responses:
+        '200':
+          $ref: '#/components/responses/MinistryDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /ministries/{ministryId}/members/{memberId}:
+    parameters:
+      - $ref: '#/components/parameters/MinistryId'
+      - name: memberId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      operationId: changeMember
+      summary: Troca o papel ou remove um membro. Exige manage_members.
+      description: >-
+        Quem remove a si mesmo recebe o resultado já sem convites nem capacidades.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [roleId]
+                  properties:
+                    roleId:
+                      type: string
+                      format: uuid
+                - type: object
+                  additionalProperties: false
+                  required: [status]
+                  properties:
+                    status:
+                      const: revoked
+      responses:
+        '200':
+          $ref: '#/components/responses/MinistryDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LastAdministrator'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /ministries/{ministryId}/roles/{roleId}/capabilities:
+    parameters:
+      - $ref: '#/components/parameters/MinistryId'
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: setRoleCapabilities
+      summary: Define o que um papel pode fazer. Exige manage_members.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [capabilities]
+              properties:
+                capabilities:
+                  type: array
+                  maxItems: 4
+                  items:
+                    $ref: '#/components/schemas/Capability'
+      responses:
+        '200':
+          $ref: '#/components/responses/MinistryDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/LastAdministrator'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /ministries/{ministryId}/invitations:
+    parameters:
+      - $ref: '#/components/parameters/MinistryId'
+    post:
+      operationId: createInvitation
+      summary: Cria um convite de uso único, válido por 7 dias. Exige manage_members.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [roleId]
+              properties:
+                roleId:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: Convite criado. O código só aparece nesta resposta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedInvitation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /ministries/{ministryId}/invitations/{invitationId}/revoke:
+    parameters:
+      - $ref: '#/components/parameters/MinistryId'
+      - name: invitationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: revokeInvitation
+      summary: Revoga um convite pendente. Exige manage_members.
+      responses:
+        '200':
+          description: Convite revogado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Convite já usado (used) ou revogado (revoked)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /invitations/accept:
+    post:
+      operationId: acceptInvitation
+      summary: Entra no ministério com o código do convite.
+      description: >-
+        Quem já participa mantém o papel atual; quem havia saído volta com o papel do convite.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+      responses:
+        '200':
+          description: Ministério em que a conta entrou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ministry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Convite usado (used), revogado (revoked) ou expirado (expired)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  parameters:
+    MinistryId:
+      name: ministryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   responses:
+    MinistryDetail:
+      description: Ministério como a conta o vê
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MinistryDetail'
+    BadRequest:
+      description: Dados ou identificador inválidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: A conta não participa do ministério ou não tem a capacidade exigida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Recurso inexistente neste ministério, ou código de convite desconhecido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    LastAdministrator:
+      description: A mudança deixaria o ministério sem administrador (last-admin)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     Unauthorized:
       description: Token ausente, expirado ou inválido
       headers:
@@ -152,11 +408,94 @@ components:
         capabilities:
           type: array
           items:
-            type: string
-            enum: [manage_members, manage_events, manage_setlists, publish_setlists]
+            $ref: '#/components/schemas/Capability'
         memberCount:
           type: integer
           minimum: 1
+    Capability:
+      type: string
+      enum: [manage_members, manage_events, manage_setlists, publish_setlists]
+    Member:
+      type: object
+      required: [id, userId, displayName, roleId, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        roleId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [active, revoked]
+    Role:
+      type: object
+      required: [id, name, capabilities]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Capability'
+    Invitation:
+      type: object
+      required: [id, ministryId, roleId, status, expiresAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ministryId:
+          type: string
+          format: uuid
+        roleId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, accepted, revoked]
+        expiresAt:
+          type: string
+          format: date-time
+    IssuedInvitation:
+      allOf:
+        - $ref: '#/components/schemas/Invitation'
+        - type: object
+          required: [code]
+          properties:
+            code:
+              type: string
+              description: Segredo mostrado uma única vez; o servidor guarda apenas o hash.
+    MinistryDetail:
+      type: object
+      required: [ministry, members, roles, invitations, myCapabilities]
+      properties:
+        ministry:
+          $ref: '#/components/schemas/Ministry'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invitation'
+        myCapabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Capability'
     Error:
       type: object
       required: [statusCode, message]

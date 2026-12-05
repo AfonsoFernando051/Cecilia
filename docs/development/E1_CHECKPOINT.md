@@ -57,6 +57,14 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - O código de convite passou a ser um segredo próprio, mostrado só na criação (BR13). A lista identifica convites por papel e validade.
 - Corrigido: na web, trocar de conta pelas ferramentas do protótipo deixava nome e ministérios da conta anterior em partes que continuavam na tela. Um teste de navegador confere que mudanças de uma conta aparecem em outra (DEM-026).
 
+## Atualização de 05/12/2026: membros e convites no backend
+
+- A API expõe detalhes do ministério, troca de papel e de capacidades, remoção de membro e convites (DEM-013). Regras de último administrador e de uso do convite vêm de `packages/domain`.
+- O código do convite é aleatório, devolvido só na criação e guardado como SHA-256 (BR13).
+- Mudanças de um mesmo ministério entram em fila por trava no banco. Sem a trava, os dois testes de corrida falham.
+- `pnpm --filter @missa/backend test:integration` passou com 26 testes em PostgreSQL 17.7. A CI usa PostgreSQL 18.
+- Os aplicativos continuam no mock: a ligação depende do provedor de identidade (DEM-010, DEM-011).
+
 ## Próxima entrega
 
-Pendências: validação em dispositivos Android e iOS, persistência no backend, integração dos apps com a API NestJS e offline real após reinício.
+Pendências: validação em dispositivos Android e iOS, persistência de eventos, repertórios e catálogo no backend, integração dos apps com a API NestJS e offline real após reinício.

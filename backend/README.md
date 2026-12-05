@@ -1,6 +1,6 @@
 # Backend do Missa Música
 
-API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. O primeiro recorte cobre identidade e ministérios. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
+API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre identidade, ministérios, membros, papéis e convites. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -8,6 +8,14 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. O primeiro recorte cobr
 | GET | `/api/v1/me` | Valida o token e cria a conta local no primeiro acesso |
 | GET | `/api/v1/ministries` | Lista os ministérios com associação ativa da conta |
 | POST | `/api/v1/ministries` | Cria o ministério e concede a Coordenação ao criador |
+| GET | `/api/v1/ministries/{ministryId}` | Membros, papéis e, para quem gerencia membros, convites |
+| PATCH | `/api/v1/ministries/{ministryId}/members/{memberId}` | Troca o papel ou remove um membro |
+| PUT | `/api/v1/ministries/{ministryId}/roles/{roleId}/capabilities` | Define o que um papel pode fazer |
+| POST | `/api/v1/ministries/{ministryId}/invitations` | Cria um convite de uso único e devolve o código uma vez |
+| POST | `/api/v1/ministries/{ministryId}/invitations/{invitationId}/revoke` | Revoga um convite pendente |
+| POST | `/api/v1/invitations/accept` | Entra no ministério com o código |
+
+As mudanças de membros e convites exigem a capacidade `manage_members` e entram em fila por ministério, para que duas ações simultâneas não deixem o ministério sem administrador nem usem um código duas vezes.
 
 ## Execução local
 
@@ -23,7 +31,14 @@ As rotas privadas usam `Authorization: Bearer <access_token>`. Configure o emiss
 
 ## Testes de integração
 
-Use `TEST_DATABASE_URL` com um banco de teste e um usuário com acesso para criar e remover schemas. A suíte usa um schema descartável e um servidor JWKS local com chaves de teste.
+Use `TEST_DATABASE_URL` com um banco de teste e um usuário com acesso para criar e remover schemas. Cada arquivo de teste usa um schema descartável e um servidor JWKS local com chaves de teste.
+
+Para criar um banco local de teste no Ubuntu:
+
+```sh
+sudo -u postgres psql -c "CREATE USER missa WITH PASSWORD 'missa';"
+sudo -u postgres createdb -O missa missa_test
+```
 
 ```sh
 TEST_DATABASE_URL='postgresql://missa:missa@127.0.0.1:5432/missa_test' \
