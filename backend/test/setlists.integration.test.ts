@@ -1,12 +1,15 @@
-import type { SetlistState, SongDetail } from '@missa/api-client';
-import type { CatalogSong, MinistryEvent, SetlistItem } from '@missa/domain';
+import type { SetlistState } from '@missa/api-client';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type Harness } from './harness';
 import { errorMessage, ministryFixtures, roleNamed } from './ministry-fixtures';
+import { item, setlistFixtures } from './setlist-fixtures';
 
 let api: Harness;
 const { account, ministryWith } = ministryFixtures(() => api);
+const { submitSong, versionOf, publishedSong, createEvent, save, publish } = setlistFixtures(
+  () => api,
+);
 
 beforeAll(async () => {
   api = await startHarness();
@@ -15,69 +18,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await api?.stop();
 });
-
-async function moderator() {
-  const found = await account();
-  await api.database.query('UPDATE users SET is_moderator = true WHERE id = $1', [found.userId]);
-  return found;
-}
-
-const submitSong = async (token: string) => {
-  const response = await api.request('/songs/submissions', token, {
-    body: {
-      title: `Canção ${randomUUID()}`,
-      artist: 'Autor fictício',
-      chordPro: '[G]Letra fictícia',
-      originalKey: 'G',
-      moments: ['entrance'],
-    },
-  });
-  return (await response.json()) as CatalogSong;
-};
-
-const versionOf = async (token: string, songId: string) =>
-  ((await (await api.request(`/songs/${songId}`, token)).json()) as SongDetail).latest;
-
-/** Música publicada pela API: envio e aprovação. */
-async function publishedSong() {
-  const judge = await moderator();
-  const song = await submitSong(judge.token);
-  const version = await versionOf(judge.token, song.id);
-  const response = await api.request(
-    `/moderation/submissions/${version.id}/decision`,
-    judge.token,
-    {
-      body: { kind: 'approve', evidence: 'Autorização fictícia', coversUse: true },
-    },
-  );
-  expect(response.status).toBe(204);
-  return { judge, songId: song.id, versionId: version.id };
-}
-
-const item = (
-  song: { songId: string; versionId: string },
-  itemKey: string,
-  eventKey = 'G',
-): SetlistItem => ({
-  itemKey,
-  songId: song.songId,
-  songVersionId: song.versionId,
-  moment: 'entrance',
-  eventKey,
-});
-
-const createEvent = async (token: string, ministryId: string) =>
-  (await (
-    await api.request(`/ministries/${ministryId}/events`, token, {
-      body: {
-        type: 'mass',
-        title: 'Missa de teste',
-        startsAt: '2027-01-10T13:00:00Z',
-        timezone: 'America/Sao_Paulo',
-        location: 'Igreja (fictícia)',
-      },
-    })
-  ).json()) as MinistryEvent;
 
 /** Coordenação, um músico, um evento e uma música publicada. */
 async function setup() {
@@ -92,19 +32,6 @@ const read = async (token: string, eventId: string) => {
   expect(response.status).toBe(200);
   return (await response.json()) as SetlistState;
 };
-
-const save = (token: string, eventId: string, version: number | undefined, items: unknown[]) =>
-  api.request(`/events/${eventId}/setlist/draft`, token, {
-    method: 'PUT',
-    body: { items },
-    ...(version === undefined ? {} : { headers: { 'if-match': `"${version}"` } }),
-  });
-
-const publish = (token: string, eventId: string, key: string | undefined = randomUUID()) =>
-  api.request(`/events/${eventId}/setlist/publish`, token, {
-    method: 'POST',
-    ...(key === undefined ? {} : { headers: { 'idempotency-key': key } }),
-  });
 
 /** Atrasa a gravação só durante `work`, para os pedidos se sobreporem sempre. */
 async function whileSlow(table: string, event: 'INSERT', work: () => Promise<void>) {
