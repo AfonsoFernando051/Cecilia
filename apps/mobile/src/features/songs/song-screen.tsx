@@ -10,7 +10,8 @@ import { KeyStepper } from '../../ui/key-stepper';
 import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { ErrorState, LoadingState } from '../../ui/states';
-import { Heading, Muted } from '../../ui/text';
+import { Body, Heading, Muted } from '../../ui/text';
+import { ReportSong } from './report-song';
 
 export function SongScreen({ songId }: { songId: string }) {
   const song = useSong(songId);
@@ -27,7 +28,7 @@ export function SongScreen({ songId }: { songId: string }) {
 }
 
 function SongDetails({ detail }: { detail: SongDetail }) {
-  const { song, latest, versions, proposed, canPropose } = detail;
+  const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
   const router = useRouter();
   const [readingKey, setReadingKey] = useState(latest.originalKey);
 
@@ -44,6 +45,12 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           variant="outline"
           onPress={() => router.push(`/songs/${song.id}/new-version`)}
         />
+      )}
+      {rejected && (
+        <Panel>
+          <Heading>Envio recusado pela moderação</Heading>
+          <Body>{rejected.rejectionReason}</Body>
+        </Panel>
       )}
       {proposed && (
         <>
@@ -75,6 +82,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           displayKey={readingKey}
         />
       </Panel>
+      {song.status === 'published' && <ReportSong songId={song.id} reported={reportedByMe} />}
     </Screen>
   );
 }

@@ -1,4 +1,10 @@
-import { useActiveMinistry, useDownloads, usePreferences, useSession } from '@missa/app-core';
+import {
+  useActiveMinistry,
+  useDownloads,
+  useIsModerator,
+  usePreferences,
+  useSession,
+} from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { useThemeContext, type ThemePreference } from '../../theme/theme';
 import { Button } from '../../ui/button';
@@ -23,6 +29,7 @@ export function ProfileScreen() {
   const preferences = usePreferences();
   const downloads = useDownloads();
   const { preference, setPreference } = useThemeContext();
+  const isModerator = useIsModerator();
 
   const leave = async () => {
     await downloads.clearAll();
@@ -61,6 +68,9 @@ export function ProfileScreen() {
       <Button label="Calendário" variant="outline" onPress={() => router.push('/calendar')} />
       <Button label="Downloads" variant="outline" onPress={() => router.push('/downloads')} />
       <Button label="Planos" variant="outline" onPress={() => router.push('/plans')} />
+      {isModerator && (
+        <Button label="Moderação" variant="outline" onPress={() => router.push('/moderation')} />
+      )}
       <PrototypeTools />
       <Button label="Sair da conta" variant="outline" onPress={() => void leave()} />
       <Muted>A exclusão de conta ainda não está disponível neste protótipo.</Muted>

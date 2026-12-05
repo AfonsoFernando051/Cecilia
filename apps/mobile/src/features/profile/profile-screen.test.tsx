@@ -30,6 +30,21 @@ describe('ProfileScreen', () => {
     expect(await screen.findByText('bruno@exemplo.invalid')).toBeTruthy();
   });
 
+  it('opens the moderation area only for moderators', async () => {
+    await renderApp(<ProfileScreen />, { userId: MOCK_IDS.users.carla });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Moderação' }));
+
+    expect(router.push).toHaveBeenCalledWith('/moderation');
+  });
+
+  it('hides moderation from other people', async () => {
+    await renderApp(<ProfileScreen />);
+    await screen.findByText('ana@exemplo.invalid');
+
+    expect(screen.queryByRole('button', { name: 'Moderação' })).toBeNull();
+  });
+
   it('signs out', async () => {
     const { mock } = await renderApp(<ProfileScreen />);
 

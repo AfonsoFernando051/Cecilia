@@ -52,4 +52,42 @@ describe('SongScreen', () => {
     expect(screen.getByText('2 versões')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Propor nova versão' })).toBeNull();
   });
+
+  it('lets anyone report a published song, asking for a reason', async () => {
+    const { mock } = await renderApp(<SongScreen songId={songs.morningLight} />, {
+      userId: users.bruno,
+    });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Denunciar música' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denúncia' }));
+    expect(screen.getByText('Informe o motivo.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Motivo da denúncia'), 'Conferir');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denúncia' }));
+
+    expect(await screen.findByText(/Denúncia enviada/)).toBeTruthy();
+    expect((await mock.client.songs.get(songs.morningLight)).reportedByMe).toBe(true);
+  });
+
+  it('does not offer reports for songs still in moderation', async () => {
+    await renderApp(<SongScreen songId={songs.pending} />);
+    await screen.findByText('Em moderação');
+
+    expect(screen.queryByRole('button', { name: 'Denunciar música' })).toBeNull();
+  });
+
+  it('tells the author why a submission was rejected', async () => {
+    await renderApp(<SongScreen songId={songs.pending} />, {
+      setup: async (mock) => {
+        await mock.controls.signInAs(users.carla);
+        await mock.client.moderation.review(songs.pending, `${songs.pending}-v1`, {
+          kind: 'reject',
+          reason: 'Falta a autorização',
+        });
+        await mock.controls.signInAs(users.ana);
+      },
+    });
+
+    expect(await screen.findByText('Recusada')).toBeTruthy();
+    expect(screen.getByText('Falta a autorização')).toBeTruthy();
+  });
 });

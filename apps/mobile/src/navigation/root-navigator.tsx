@@ -15,6 +15,8 @@ const MEMBER_ROUTES = [
   'downloads',
   'calendar',
   'plans',
+  'moderation',
+  'moderation/[id]',
   'join',
 ] as const;
 
