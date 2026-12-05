@@ -241,6 +241,12 @@ describe('events', () => {
     await expectApiError(api.events.update(cancelled.id, changes, cancelled.version), 'conflict');
   });
 
+  it('cancels once: repeating it changes nothing', async () => {
+    const first = await api.events.cancel(MOCK_IDS.events.sundayMass);
+
+    expect(await api.events.cancel(MOCK_IDS.events.sundayMass)).toEqual(first);
+  });
+
   it('treats cancellation as a change that outdates open edits', async () => {
     const before = await api.events.get(MOCK_IDS.events.sundayMass);
 

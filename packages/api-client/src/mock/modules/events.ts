@@ -86,6 +86,8 @@ export function createEventsApi(ctx: MockContext): EventsApi {
       await ctx.simulate();
       const event = findEvent(eventId);
       ctx.requireCapability(event.ministryId, 'manage_events');
+      // Definitivo: repetir não conta como mudança.
+      if (!isEventEditable(event)) return copy(event);
       return replace({ ...event, status: 'cancelled', version: event.version + 1 });
     },
   };
