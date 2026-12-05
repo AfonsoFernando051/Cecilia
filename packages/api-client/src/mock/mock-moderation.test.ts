@@ -6,7 +6,11 @@ import { MOCK_IDS } from './fixtures/ids';
 
 const { songs, users } = MOCK_IDS;
 const proposal = { chordPro: '[G]Proposta fictícia', originalKey: 'G' };
-const approve = { kind: 'approve', evidence: 'Autorização fictícia por escrito' } as const;
+const approve = {
+  kind: 'approve',
+  evidence: 'Autorização fictícia por escrito',
+  coversUse: true,
+} as const;
 const reject = { kind: 'reject', reason: 'Falta a autorização' } as const;
 const pendingVersionId = `${songs.pending}-v1`;
 
@@ -127,7 +131,11 @@ describe('review', () => {
 
   it('refuses a decision without evidence or reason, or already taken', async () => {
     await expectApiError(
-      api.moderation.review(songs.pending, pendingVersionId, { kind: 'approve', evidence: '' }),
+      api.moderation.review(songs.pending, pendingVersionId, { ...approve, evidence: '' }),
+      'validation',
+    );
+    await expectApiError(
+      api.moderation.review(songs.pending, pendingVersionId, { ...approve, coversUse: false }),
       'validation',
     );
     await api.moderation.review(songs.pending, pendingVersionId, approve);

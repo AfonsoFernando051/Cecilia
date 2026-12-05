@@ -90,7 +90,11 @@ export function useModerationActions(songId: string) {
     pending,
     approve: (versionId: string, fields: ApprovalFields) =>
       run(approvalErrors(fields), () =>
-        api.moderation.review(songId, versionId, { kind: 'approve', evidence: fields.evidence }),
+        api.moderation.review(songId, versionId, {
+          kind: 'approve',
+          evidence: fields.evidence,
+          coversUse: fields.coversUse,
+        }),
       ),
     reject: (versionId: string, reason: string) =>
       run(reasonErrors(reason), () =>

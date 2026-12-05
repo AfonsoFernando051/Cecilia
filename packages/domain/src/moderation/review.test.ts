@@ -29,7 +29,11 @@ const proposal: CatalogEntry = {
   song,
   versions: [version(1, 'published'), version(2, 'pending')],
 };
-const approve = { kind: 'approve', evidence: 'Autorização fictícia por escrito' } as const;
+const approve = {
+  kind: 'approve',
+  evidence: 'Autorização fictícia por escrito',
+  coversUse: true,
+} as const;
 const reject = { kind: 'reject', reason: 'Sem autorização' } as const;
 
 describe('reviewVersion', () => {
@@ -71,9 +75,16 @@ describe('reviewVersion', () => {
   });
 
   it('requires evidence of authorization to approve (BR05)', () => {
-    expect(reviewVersion(newSong, 'v1', { kind: 'approve', evidence: '  ' })).toEqual({
+    expect(reviewVersion(newSong, 'v1', { ...approve, evidence: '  ' })).toEqual({
       ok: false,
       error: 'missing-evidence',
+    });
+  });
+
+  it('requires confirming that the authorization covers display, distribution and offline use', () => {
+    expect(reviewVersion(newSong, 'v1', { ...approve, coversUse: false })).toEqual({
+      ok: false,
+      error: 'missing-coverage',
     });
   });
 
