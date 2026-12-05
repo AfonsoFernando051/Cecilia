@@ -44,4 +44,12 @@ describe('SignInScreen', () => {
 
     expect(router.push).toHaveBeenCalledWith('/sign-up');
   });
+
+  it('opens the password recovery', async () => {
+    await renderApp(<SignInScreen />, { userId: null });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Esqueci a senha' }));
+
+    expect(router.push).toHaveBeenCalledWith('/recover');
+  });
 });

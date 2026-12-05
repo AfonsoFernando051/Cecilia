@@ -51,6 +51,7 @@ export function SignInScreen() {
         />
       ))}
       <Button label="Criar conta" variant="ghost" onPress={() => router.push('/sign-up')} />
+      <Button label="Esqueci a senha" variant="ghost" onPress={() => router.push('/recover')} />
     </AuthFrame>
   );
 }

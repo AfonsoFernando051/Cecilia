@@ -41,6 +41,7 @@ export function RootNavigator() {
       <Stack.Protected guard={access.state === 'signed-out'}>
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="sign-up" />
+        <Stack.Screen name="recover" />
       </Stack.Protected>
       <Stack.Protected guard={access.state === 'onboarding'}>
         <Stack.Screen name="onboarding" />
