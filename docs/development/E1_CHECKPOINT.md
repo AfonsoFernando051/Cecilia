@@ -74,6 +74,14 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - A listagem devolve todos os eventos do ministério; paginação por período fica para quando houver histórico.
 - `pnpm --filter @missa/backend test:integration` passou com 37 testes em PostgreSQL 17.7.
 
+## Atualização de 05/12/2026: catálogo no backend
+
+- A API persiste músicas e versões (DEM-014): envio, proposta de nova versão, busca, leitura e denúncia. A moderação ainda não está na API, então nada é publicado por ela.
+- A busca ignora maiúsculas e acentos com a mesma regra do app (`packages/domain`) e usa a extensão `pg_trgm`.
+- O ChordPro e o tom são validados no servidor com `packages/chords`. O backend passou a depender desse pacote interno.
+- Aprovar passa a exigir, no domínio, a confirmação de que a autorização cobre exibição, distribuição e uso offline (BR05).
+- `pnpm --filter @missa/backend test:integration` passou com 49 testes em PostgreSQL 17.7.
+
 ## Próxima entrega
 
-Pendências: validação em dispositivos Android e iOS, persistência de catálogo, repertórios e moderação no backend, integração dos apps com a API NestJS e offline real após reinício.
+Pendências: validação em dispositivos Android e iOS, persistência de moderação e repertórios no backend, integração dos apps com a API NestJS e offline real após reinício.
