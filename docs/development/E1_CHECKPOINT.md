@@ -54,6 +54,8 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - Decisões adotadas na implementação, a confirmar: moderação dentro do próprio app; moderador não é impedido de analisar o próprio envio; música recusada não recebe nova versão, precisa de novo envio.
 - Recuperação de senha simulada também no mobile.
 - Eventos e convites de demonstração avançam em semanas inteiras para ficar adiante do dia atual. O calendário litúrgico fictício continua em novembro e dezembro de 2026: fora dele, o app informa que não há dados.
+- O código de convite passou a ser um segredo próprio, mostrado só na criação (BR13). A lista identifica convites por papel e validade.
+- Corrigido: na web, trocar de conta pelas ferramentas do protótipo deixava nome e ministérios da conta anterior em partes que continuavam na tela. Um teste de navegador confere que mudanças de uma conta aparecem em outra (DEM-026).
 
 ## Próxima entrega
 
