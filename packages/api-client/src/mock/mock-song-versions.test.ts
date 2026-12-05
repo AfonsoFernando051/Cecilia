@@ -59,7 +59,7 @@ describe('proposeVersion', () => {
     const detail = await api.songs.get(songs.morningLight);
     expect(detail.proposed).toBeNull();
     expect(detail.latest.revision).toBe(2);
-    await expectApiError(api.songs.getVersion(created.id), 'not_found');
+    await expectApiError(api.songs.getVersion(songs.morningLight, created.id), 'not_found');
   });
 
   it('shows the proposal to moderators', async () => {
@@ -73,7 +73,7 @@ describe('proposeVersion', () => {
   it('lets the author read the proposed version by id', async () => {
     const created = await api.songs.proposeVersion(songs.morningLight, proposal);
 
-    expect((await api.songs.getVersion(created.id)).status).toBe('pending');
+    expect((await api.songs.getVersion(songs.morningLight, created.id)).status).toBe('pending');
   });
 
   it('accepts only one proposal at a time', async () => {

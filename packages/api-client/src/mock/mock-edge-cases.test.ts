@@ -137,10 +137,12 @@ describe('events, songs and liturgy edge cases', () => {
   });
 
   it('returns song versions and hides removed ones', async () => {
-    const version = await api.songs.getVersion(`${MOCK_IDS.songs.morningLight}-v1`);
+    const { morningLight, removed } = MOCK_IDS.songs;
+    const version = await api.songs.getVersion(morningLight, `${morningLight}-v1`);
 
     expect(version.revision).toBe(1);
-    await expectApiError(api.songs.getVersion(`${MOCK_IDS.songs.removed}-v1`), 'not_found');
+    await expectApiError(api.songs.getVersion(removed, `${removed}-v1`), 'not_found');
+    await expectApiError(api.songs.getVersion('song-mercy', `${morningLight}-v1`), 'not_found');
     await expectApiError(api.songs.get('nope'), 'not_found');
   });
 

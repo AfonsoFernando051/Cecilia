@@ -7,6 +7,7 @@ export type {
   Viewer,
 } from './catalog/types';
 export { canViewSong } from './catalog/visibility';
+export { normalizeSearchText } from './catalog/search';
 export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
 export { isEventEditable } from './events/editing';
 export type { EventStatus, EventType, MinistryEvent } from './events/types';

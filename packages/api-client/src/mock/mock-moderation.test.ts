@@ -189,7 +189,7 @@ describe('reports and take down', () => {
     expect(queue.history[0]).toMatchObject({ action: 'song-taken-down', note: 'Sem autorização' });
     await signInAs(users.bruno);
     await expectApiError(api.songs.get(songs.reported), 'not_found');
-    await expectApiError(api.songs.getVersion(`${songs.reported}-v1`), 'not_found');
+    await expectApiError(api.songs.getVersion(songs.reported, `${songs.reported}-v1`), 'not_found');
   });
 
   it('dismisses reports keeping the song available', async () => {

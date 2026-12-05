@@ -4,6 +4,7 @@ import {
   canViewVersion,
   fileReport,
   isSongAuthor,
+  normalizeSearchText,
   splitVersions,
   type CatalogSong,
   type SongVersion,
@@ -15,21 +16,13 @@ import type { Page, SongDetail, SongSearchInput, SongsApi } from '../../ports';
 import type { MockContext } from '../context';
 import { copy } from '../database';
 
-/** Busca sem diferenciar maiúsculas e acentos, como a busca do servidor. */
-export const normalizeText = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim();
-
 const MAX_PAGE_SIZE = 100;
 
 const viewerOf = (user: User): Viewer => ({ userId: user.id, isModerator: user.isModerator });
 
 function matches(song: CatalogSong, input: SongSearchInput): boolean {
-  const query = normalizeText(input.query);
-  const text = normalizeText(`${song.title} ${song.artist}`);
+  const query = normalizeSearchText(input.query);
+  const text = normalizeSearchText(`${song.title} ${song.artist}`);
   return (
     song.status === 'published' &&
     (query === '' || text.includes(query)) &&
@@ -87,18 +80,15 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       };
       return copy(detail);
     },
-    async getVersion(versionId) {
+    async getVersion(songId, versionId) {
       await ctx.simulate();
       const viewer = viewerOf(ctx.requireUser());
-      const found = ctx
-        .db()
-        .songs.filter((entry) => entry.song.status !== 'removed')
-        .flatMap((entry) => entry.versions.map((version) => ({ song: entry.song, version })))
-        .find(({ version }) => version.id === versionId);
-      if (!found || !canViewVersion(found.song, found.version, viewer)) {
-        throw new ApiError('not_found');
-      }
-      return copy(found.version);
+      const entry = findEntry(songId);
+      const version = entry?.versions.find((candidate) => candidate.id === versionId);
+      // Retirada ou invisível responde como inexistente.
+      if (!entry || !version || entry.song.status === 'removed') throw new ApiError('not_found');
+      if (!canViewVersion(entry.song, version, viewer)) throw new ApiError('not_found');
+      return copy(version);
     },
     async proposeVersion(songId, input) {
       await ctx.simulate();

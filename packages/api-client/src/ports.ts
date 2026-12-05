@@ -132,7 +132,7 @@ export interface SongSubmission {
 export interface SongsApi {
   search(input: SongSearchInput): Promise<Page<CatalogSong>>;
   get(songId: string): Promise<SongDetail>;
-  getVersion(versionId: string): Promise<SongVersion>;
+  getVersion(songId: string, versionId: string): Promise<SongVersion>;
   submit(input: SongSubmission): Promise<CatalogSong>;
   proposeVersion(songId: string, input: VersionProposal): Promise<SongVersion>;
   report(songId: string, reason: string): Promise<void>;
