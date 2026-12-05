@@ -1,0 +1,281 @@
+import type { Page, SongDetail } from '@missa/api-client';
+import type { CatalogSong, SongVersion } from '@missa/domain';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { startHarness, type Harness } from './harness';
+import { errorMessage, ministryFixtures } from './ministry-fixtures';
+
+let api: Harness;
+const { account } = ministryFixtures(() => api);
+
+beforeAll(async () => {
+  api = await startHarness();
+}, 30_000);
+
+afterAll(async () => {
+  await api?.stop();
+});
+
+/** Conteúdo fictício; nunca letras protegidas. */
+const sheet = '{title: Canção de teste}\n[G]Letra fictícia para [D]teste';
+const submission = (title = `Canção ${randomUUID()}`) => ({
+  title,
+  artist: 'Autor fictício',
+  chordPro: sheet,
+  originalKey: 'G',
+  moments: ['entrance'],
+});
+
+const submit = (token: string, body: Record<string, unknown> = submission()) =>
+  api.request('/songs/submissions', token, { body });
+
+async function submitted(token: string, title?: string): Promise<CatalogSong> {
+  const response = await submit(token, submission(title));
+  expect(response.status).toBe(201);
+  return (await response.json()) as CatalogSong;
+}
+
+/** A moderação tem testes próprios; aqui o banco arruma o estado de que a busca precisa. */
+async function publish(songId: string, seasons: readonly string[] = []) {
+  await api.database.query("UPDATE songs SET status = 'published', seasons = $2 WHERE id = $1", [
+    songId,
+    seasons,
+  ]);
+  await api.database.query("UPDATE song_versions SET status = 'published' WHERE song_id = $1", [
+    songId,
+  ]);
+}
+
+async function published(token: string, title?: string) {
+  const song = await submitted(token, title);
+  await publish(song.id);
+  return song;
+}
+
+const detail = async (token: string, songId: string) => {
+  const response = await api.request(`/songs/${songId}`, token);
+  expect(response.status).toBe(200);
+  return (await response.json()) as SongDetail;
+};
+
+const search = async (token: string, parameters: Record<string, string>) => {
+  const query = new URLSearchParams(parameters).toString();
+  const response = await api.request(`/songs?${query}`, token);
+  expect(response.status).toBe(200);
+  return (await response.json()) as Page<CatalogSong>;
+};
+
+const propose = (token: string, songId: string, body: Record<string, unknown> = {}) =>
+  api.request(`/songs/${songId}/versions`, token, {
+    body: { chordPro: '[A]Outra letra fictícia', originalKey: 'A', ...body },
+  });
+
+describe('submitting a song', () => {
+  it('keeps it pending and visible only to its author', async () => {
+    const author = await account();
+    const other = await account();
+
+    const response = await submit(author.token, submission('  Canção de Entrada  '));
+
+    expect(response.status).toBe(201);
+    const song = (await response.json()) as CatalogSong;
+    expect(song).toEqual({
+      id: expect.any(String),
+      title: 'Canção de Entrada',
+      artist: 'Autor fictício',
+      status: 'pending',
+      submittedBy: author.userId,
+      tags: { moments: ['entrance'], seasons: [], celebrations: [] },
+    });
+    const found = await detail(author.token, song.id);
+    expect(found.latest).toMatchObject({ revision: 1, status: 'pending', chordPro: sheet });
+    expect(found.canPropose).toBe(false);
+    expect((await api.request(`/songs/${song.id}`, other.token)).status).toBe(404);
+    expect((await search(other.token, { query: 'Canção de Entrada' })).total).toBe(0);
+  });
+
+  it('refuses broken sheets, unknown keys and fields the client cannot set', async () => {
+    const { token } = await account();
+    const invalid = [
+      { ...submission(), chordPro: '[C aberto' },
+      { ...submission(), chordPro: '   ' },
+      { ...submission(), chordPro: 'x'.repeat(20_001) },
+      { ...submission(), originalKey: 'H' },
+      { ...submission(), title: ' ' },
+      { ...submission(), artist: '' },
+      { ...submission(), moments: ['recreio'] },
+      { ...submission(), status: 'published' },
+      { ...submission(), submittedBy: randomUUID() },
+    ];
+
+    for (const body of invalid) {
+      expect((await submit(token, body)).status).toBe(400);
+    }
+    expect(
+      (await api.request('/songs/submissions', undefined, { body: submission() })).status,
+    ).toBe(401);
+  });
+});
+
+describe('searching the public catalog', () => {
+  it('finds published songs ignoring case and accents, with filters and pages', async () => {
+    const { token } = await account();
+    const marker = `marcador${randomUUID().slice(0, 8)}`;
+    const first = await published(token, `Comunhão Ágape ${marker}`);
+    const second = await published(token, `Bênção Final ${marker}`);
+    await publish(second.id, ['advent']);
+    await submitted(token, `Pendente ${marker}`);
+
+    const all = await search(token, { query: marker.toUpperCase() });
+
+    expect(all.items.map((song) => song.id)).toEqual([second.id, first.id]);
+    expect(all).toMatchObject({ total: 2, page: 1, pageSize: 20 });
+    expect((await search(token, { query: `comunhao agape ${marker}` })).total).toBe(1);
+    expect((await search(token, { query: marker, season: 'advent' })).items).toHaveLength(1);
+    expect((await search(token, { query: marker, moment: 'communion' })).total).toBe(0);
+    const page = await search(token, { query: marker, page: '2', pageSize: '1' });
+    expect(page.items.map((song) => song.id)).toEqual([first.id]);
+    expect(page.total).toBe(2);
+  });
+
+  it('treats the query as plain text and limits the page size', async () => {
+    const { token } = await account();
+    await published(token);
+
+    expect((await search(token, { query: '%' })).total).toBe(0);
+    expect((await search(token, { query: '_' })).total).toBe(0);
+    expect(await search(token, { pageSize: '1000', page: '0' })).toMatchObject({
+      page: 1,
+      pageSize: 100,
+    });
+    expect((await api.request('/songs?moment=recreio', token)).status).toBe(400);
+    expect((await api.request('/songs')).status).toBe(401);
+  });
+
+  it('does not tell others who submitted a published song', async () => {
+    const author = await account();
+    const reader = await account();
+    const song = await published(author.token);
+
+    const seen = await detail(reader.token, song.id);
+
+    expect(seen.song).not.toHaveProperty('submittedBy');
+    expect(seen).toMatchObject({ canPropose: false, proposed: null, reportedByMe: false });
+    expect((await detail(author.token, song.id)).song.submittedBy).toBe(author.userId);
+  });
+});
+
+describe('proposing a new version', () => {
+  it('adds a pending version only for its author, keeping the published one in use', async () => {
+    const author = await account();
+    const reader = await account();
+    const song = await published(author.token);
+    expect((await detail(author.token, song.id)).canPropose).toBe(true);
+
+    const response = await propose(author.token, song.id);
+
+    expect(response.status).toBe(201);
+    const proposal = (await response.json()) as SongVersion;
+    expect(proposal).toMatchObject({ songId: song.id, revision: 2, status: 'pending' });
+    const mine = await detail(author.token, song.id);
+    expect(mine.latest.revision).toBe(1);
+    expect(mine.proposed?.id).toBe(proposal.id);
+    expect(mine.canPropose).toBe(false);
+    expect((await detail(reader.token, song.id)).proposed).toBeNull();
+    const path = `/songs/${song.id}/versions/${proposal.id}`;
+    expect((await api.request(path, author.token)).status).toBe(200);
+    expect((await api.request(path, reader.token)).status).toBe(404);
+  });
+
+  it('shows pending content to moderators', async () => {
+    const author = await account();
+    const moderator = await account();
+    await api.database.query('UPDATE users SET is_moderator = true WHERE id = $1', [
+      moderator.userId,
+    ]);
+    const song = await submitted(author.token);
+
+    expect((await detail(moderator.token, song.id)).latest.status).toBe('pending');
+  });
+
+  it('refuses anyone but the author, a second proposal and unpublished songs', async () => {
+    const author = await account();
+    const reader = await account();
+    const song = await published(author.token);
+    const pending = await submitted(author.token);
+
+    expect((await propose(reader.token, song.id)).status).toBe(403);
+    expect((await propose(author.token, pending.id)).status).toBe(409);
+    expect((await propose(reader.token, pending.id)).status).toBe(404);
+    expect((await propose(author.token, randomUUID())).status).toBe(404);
+    expect((await propose(author.token, song.id, { chordPro: '[C aberto' })).status).toBe(400);
+    expect((await propose(author.token, song.id)).status).toBe(201);
+    expect((await propose(author.token, song.id)).status).toBe(409);
+  });
+
+  it('accepts only one of simultaneous proposals', async () => {
+    const author = await account();
+    const song = await published(author.token);
+    // Gravação lenta só neste teste, para os pedidos se sobreporem sempre.
+    await api.database.query(
+      `CREATE FUNCTION slow_version() RETURNS trigger LANGUAGE plpgsql
+       AS 'BEGIN PERFORM pg_sleep(0.2); RETURN NEW; END'`,
+    );
+    await api.database.query(
+      `CREATE TRIGGER slow_version BEFORE INSERT ON song_versions
+       FOR EACH ROW EXECUTE FUNCTION slow_version()`,
+    );
+    try {
+      const responses = await Promise.all(
+        Array.from({ length: 4 }, () => propose(author.token, song.id)),
+      );
+
+      expect(responses.map((response) => response.status).sort()).toEqual([201, 409, 409, 409]);
+    } finally {
+      await api.database.query('DROP TRIGGER slow_version ON song_versions');
+      await api.database.query('DROP FUNCTION slow_version');
+    }
+  });
+
+  it('only reads a version through its own song, and not after removal', async () => {
+    const { token } = await account();
+    const song = await published(token);
+    const other = await published(token);
+    const version = (await detail(token, song.id)).latest;
+
+    expect((await api.request(`/songs/${other.id}/versions/${version.id}`, token)).status).toBe(
+      404,
+    );
+    await api.database.query("UPDATE songs SET status = 'removed' WHERE id = $1", [song.id]);
+    expect((await api.request(`/songs/${song.id}/versions/${version.id}`, token)).status).toBe(404);
+    expect((await api.request(`/songs/${song.id}`, token)).status).toBe(404);
+  });
+});
+
+describe('reporting a song', () => {
+  const report = (token: string, songId: string, reason = 'Conferir a autorização') =>
+    api.request(`/songs/${songId}/reports`, token, { body: { reason } });
+
+  it('records one open report per person and song', async () => {
+    const author = await account();
+    const reader = await account();
+    const song = await published(author.token);
+
+    expect((await report(reader.token, song.id)).status).toBe(204);
+    expect((await detail(reader.token, song.id)).reportedByMe).toBe(true);
+    expect((await detail(author.token, song.id)).reportedByMe).toBe(false);
+    const again = await report(reader.token, song.id);
+    expect(again.status).toBe(409);
+    expect(await errorMessage(again)).toBe('already-reported');
+    expect((await report(reader.token, song.id, ' ')).status).toBe(400);
+  });
+
+  it('only accepts reports of published songs the person can see', async () => {
+    const author = await account();
+    const reader = await account();
+    const pending = await submitted(author.token);
+
+    expect((await report(reader.token, pending.id)).status).toBe(404);
+    expect((await report(author.token, pending.id)).status).toBe(409);
+  });
+});

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Missa Música API
-  version: 0.3.0
+  version: 0.4.0
 servers:
   - url: /api/v1
 security:
@@ -451,6 +451,192 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/IdentityProviderUnavailable'
+  /songs:
+    get:
+      operationId: searchSongs
+      summary: Busca no catálogo publicado, sem diferenciar maiúsculas e acentos.
+      parameters:
+        - name: query
+          in: query
+          description: Trecho do título ou do artista.
+          schema:
+            type: string
+            maxLength: 100
+            default: ''
+        - name: moment
+          in: query
+          schema:
+            $ref: '#/components/schemas/LiturgicalMoment'
+        - name: season
+          in: query
+          schema:
+            $ref: '#/components/schemas/LiturgicalSeason'
+        - name: page
+          in: query
+          description: Valores menores que 1 viram 1.
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          description: Limitado entre 1 e 100.
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Página de músicas publicadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SongPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /songs/submissions:
+    post:
+      operationId: submitSong
+      summary: Envia uma música nova para moderação, com a primeira versão da cifra.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SongSubmission'
+      responses:
+        '201':
+          description: Música pendente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Song'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /songs/{songId}:
+    parameters:
+      - $ref: '#/components/parameters/SongId'
+    get:
+      operationId: getSong
+      summary: >-
+        Música e versão em uso. Conteúdo pendente ou recusado só aparece para quem enviou
+        e para moderadores.
+      responses:
+        '200':
+          description: Detalhe da música
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SongDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /songs/{songId}/versions:
+    parameters:
+      - $ref: '#/components/parameters/SongId'
+    post:
+      operationId: proposeVersion
+      summary: Propõe uma nova versão. Só quem enviou a música, uma proposta por vez.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionProposal'
+      responses:
+        '201':
+          description: Versão pendente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SongVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          description: A conta não é de quem enviou a música
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Música não publicada ou já há proposta em moderação (version-not-allowed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /songs/{songId}/versions/{versionId}:
+    parameters:
+      - $ref: '#/components/parameters/SongId'
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getSongVersion
+      summary: Uma versão da música. Música retirada não entrega versões.
+      responses:
+        '200':
+          description: Versão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SongVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
+  /songs/{songId}/reports:
+    parameters:
+      - $ref: '#/components/parameters/SongId'
+    post:
+      operationId: reportSong
+      summary: Denuncia uma música publicada. Uma denúncia aberta por pessoa.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportInput'
+      responses:
+        '204':
+          description: Denúncia registrada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Já denunciada (already-reported) ou não publicada (not-published)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/IdentityProviderUnavailable'
 components:
   securitySchemes:
     bearerAuth:
@@ -467,6 +653,13 @@ components:
         format: uuid
     EventId:
       name: eventId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SongId:
+      name: songId
       in: path
       required: true
       schema:
@@ -705,6 +898,167 @@ components:
         version:
           type: integer
           minimum: 1
+    LiturgicalMoment:
+      type: string
+      enum:
+        [
+          entrance,
+          penitential,
+          gloria,
+          psalm,
+          gospel_acclamation,
+          offertory,
+          holy,
+          lamb_of_god,
+          communion,
+          thanksgiving,
+          final,
+        ]
+    LiturgicalSeason:
+      type: string
+      enum: [advent, christmas, ordinary, lent, triduum, easter]
+    Song:
+      type: object
+      required: [id, title, artist, status, tags]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        artist:
+          type: string
+        status:
+          type: string
+          enum: [published, pending, rejected, removed]
+        submittedBy:
+          type: string
+          format: uuid
+          description: Presente apenas para quem enviou e para moderadores.
+        tags:
+          type: object
+          required: [moments, seasons, celebrations]
+          properties:
+            moments:
+              type: array
+              items:
+                $ref: '#/components/schemas/LiturgicalMoment'
+            seasons:
+              type: array
+              items:
+                $ref: '#/components/schemas/LiturgicalSeason'
+            celebrations:
+              type: array
+              items:
+                type: string
+    SongVersion:
+      type: object
+      required: [id, songId, revision, chordPro, originalKey, createdAt, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        songId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        chordPro:
+          type: string
+        originalKey:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [published, pending, rejected]
+        rejectionReason:
+          type: string
+    SongDetail:
+      type: object
+      required: [song, versions, latest, proposed, rejected, canPropose, reportedByMe]
+      properties:
+        song:
+          $ref: '#/components/schemas/Song'
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SongVersion'
+        latest:
+          $ref: '#/components/schemas/SongVersion'
+        proposed:
+          oneOf:
+            - $ref: '#/components/schemas/SongVersion'
+            - type: 'null'
+        rejected:
+          oneOf:
+            - $ref: '#/components/schemas/SongVersion'
+            - type: 'null'
+        canPropose:
+          type: boolean
+        reportedByMe:
+          type: boolean
+    SongPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Song'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+    VersionProposal:
+      type: object
+      additionalProperties: false
+      required: [chordPro, originalKey]
+      properties:
+        chordPro:
+          type: string
+          description: ChordPro sem erros de sintaxe.
+          maxLength: 20000
+        originalKey:
+          type: string
+          description: Tom reconhecido, por exemplo G ou F#m.
+    SongSubmission:
+      type: object
+      additionalProperties: false
+      required: [title, artist, moments, chordPro, originalKey]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        artist:
+          type: string
+          minLength: 1
+          maxLength: 200
+        moments:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiturgicalMoment'
+        chordPro:
+          type: string
+          description: ChordPro sem erros de sintaxe.
+          maxLength: 20000
+        originalKey:
+          type: string
+          description: Tom reconhecido, por exemplo G ou F#m.
+    ReportInput:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
     Error:
       type: object
       required: [statusCode, message]

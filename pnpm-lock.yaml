@@ -475,6 +475,9 @@ importers:
       '@missa/api-client':
         specifier: workspace:*
         version: link:../packages/api-client
+      '@missa/chords':
+        specifier: workspace:*
+        version: link:../packages/chords
       '@missa/domain':
         specifier: workspace:*
         version: link:../packages/domain

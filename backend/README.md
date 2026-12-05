@@ -1,6 +1,6 @@
 # Backend do Missa Música
 
-API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre identidade, ministérios, membros, papéis, convites e eventos. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
+API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre identidade, ministérios, membros, papéis, convites, eventos e catálogo de cifras. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -17,6 +17,11 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre identidade, minis
 | GET, POST | `/api/v1/ministries/{ministryId}/events` | Lista e cria eventos |
 | GET, PATCH | `/api/v1/events/{eventId}` | Consulta e edita; a edição exige `If-Match` com o ETag lido |
 | POST | `/api/v1/events/{eventId}/cancel` | Cancela de forma definitiva |
+| GET | `/api/v1/songs` | Busca no catálogo publicado por trecho, momento e tempo litúrgico |
+| POST | `/api/v1/songs/submissions` | Envia uma música nova para moderação |
+| GET | `/api/v1/songs/{songId}` | Música e versão em uso |
+| GET, POST | `/api/v1/songs/{songId}/versions/{versionId}` e `/versions` | Lê uma versão; propõe outra |
+| POST | `/api/v1/songs/{songId}/reports` | Denuncia uma música publicada |
 
 As mudanças de membros e convites exigem a capacidade `manage_members` e entram em fila por ministério, para que duas ações simultâneas não deixem o ministério sem administrador nem usem um código duas vezes.
 
@@ -35,6 +40,8 @@ As rotas privadas usam `Authorization: Bearer <access_token>`. Configure o emiss
 ## Testes de integração
 
 Use `TEST_DATABASE_URL` com um banco de teste e um usuário com acesso para criar e remover schemas. Cada arquivo de teste usa um schema descartável e um servidor JWKS local com chaves de teste.
+
+As migrações instalam a extensão `pg_trgm`, usada na busca; o usuário que migra precisa do privilégio `CREATE` no banco.
 
 Para criar um banco local de teste no Ubuntu:
 
