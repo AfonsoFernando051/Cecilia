@@ -82,6 +82,13 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - Aprovar passa a exigir, no domínio, a confirmação de que a autorização cobre exibição, distribuição e uso offline (BR05).
 - `pnpm --filter @missa/backend test:integration` passou com 49 testes em PostgreSQL 17.7.
 
+## Atualização de 05/12/2026: moderação no backend
+
+- A API faz a fila, a decisão, a retirada, o arquivamento de denúncias e o histórico (DEM-015), só para moderadores globais. A promoção a moderador é feita no banco.
+- Aprovar grava a referência da autorização em `rights_records`. Escopo, território e validade não foram modelados: dependem da DEM-004.
+- Decisões simultâneas sobre a mesma música entram em fila; só uma é aplicada.
+- `pnpm --filter @missa/backend test:integration` passou com 60 testes em PostgreSQL 17.7.
+
 ## Próxima entrega
 
-Pendências: validação em dispositivos Android e iOS, persistência de moderação e repertórios no backend, integração dos apps com a API NestJS e offline real após reinício.
+Pendências: validação em dispositivos Android e iOS, persistência de repertórios no backend, integração dos apps com a API NestJS e offline real após reinício.
