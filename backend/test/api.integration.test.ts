@@ -1,116 +1,35 @@
 import assert from 'node:assert/strict';
-import type { webcrypto } from 'node:crypto';
-import { randomUUID } from 'node:crypto';
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import type { INestApplication } from '@nestjs/common';
-import { exportJWK, generateKeyPair, SignJWT } from 'jose';
-import { runner } from 'node-pg-migrate';
-import { Pool } from 'pg';
+import { generateKeyPair } from 'jose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app';
+import { startHarness, type Harness } from './harness';
 
-const audience = 'authenticated';
 const firstAccount = 'account-one';
 const secondAccount = 'account-two';
-const schema = `backend_test_${randomUUID().replaceAll('-', '')}`;
 
-let app: INestApplication | undefined;
-let database: Pool | undefined;
-let jwks: ReturnType<typeof createServer> | undefined;
-let baseUrl: string;
-let issuer: string;
-let privateKey: webcrypto.CryptoKey;
+let api: Harness | undefined;
+let database: Harness['database'] | undefined;
 let firstToken: string;
 let secondToken: string;
 
-async function signToken(
-  subject: string,
-  options: {
-    audience?: string;
-    expiration?: string;
-    issuer?: string;
-    key?: webcrypto.CryptoKey;
-  } = {},
-) {
-  return new SignJWT({
-    email: `${subject}@example.test`,
-    user_metadata: { display_name: 'Pessoa teste', isModerator: true },
-  })
-    .setProtectedHeader({ alg: 'ES256', kid: 'integration-key' })
-    .setIssuer(options.issuer ?? issuer)
-    .setAudience(options.audience ?? audience)
-    .setSubject(subject)
-    .setExpirationTime(options.expiration ?? '5m')
-    .sign(options.key ?? privateKey);
+function harness(): Harness {
+  assert(api);
+  return api;
 }
 
-async function request(path: string, token?: string, body?: Record<string, unknown>) {
-  const headers = new Headers();
-  if (token) headers.set('authorization', `Bearer ${token}`);
-  if (body) headers.set('content-type', 'application/json');
-  return fetch(`${baseUrl}${path}`, {
-    method: body ? 'POST' : 'GET',
-    headers,
-    body: body && JSON.stringify(body),
-  });
-}
+const signToken: Harness['signToken'] = (subject, options) => harness().signToken(subject, options);
+
+const request = (path: string, token?: string, body?: Record<string, unknown>) =>
+  harness().request(path, token, body ? { body } : {});
 
 beforeAll(async () => {
-  const databaseUrl = process.env.TEST_DATABASE_URL;
-  if (!databaseUrl)
-    throw new Error('Defina TEST_DATABASE_URL para executar os testes de integração.');
-
-  const scopedUrl = new URL(databaseUrl);
-  scopedUrl.searchParams.set('options', `-c search_path=${schema}`);
-  database = new Pool({ connectionString: scopedUrl.toString() });
-
-  await runner({
-    databaseUrl,
-    schema,
-    createSchema: true,
-    migrationsTable: 'pgmigrations',
-    dir: 'migrations',
-    direction: 'up',
-    log: () => undefined,
-  });
-
-  const pair = await generateKeyPair('ES256', { extractable: true });
-  privateKey = pair.privateKey;
-  const key = { ...(await exportJWK(pair.publicKey)), kid: 'integration-key', alg: 'ES256' };
-  const server = createServer((_request, response) => {
-    response.setHeader('content-type', 'application/json');
-    response.end(JSON.stringify({ keys: [key] }));
-  });
-  jwks = server;
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  issuer = `http://127.0.0.1:${(server.address() as AddressInfo).port}/auth/v1`;
-  app = await createApp(
-    {
-      databaseUrl: scopedUrl.toString(),
-      authAudience: audience,
-      authIssuer: issuer,
-      jwksUrl: `${issuer}/.well-known/jwks.json`,
-    },
-    { logger: false, abortOnError: false },
-  );
-  await app.listen(0, '127.0.0.1');
-  baseUrl = `${await app.getUrl()}/api/v1`;
+  api = await startHarness();
+  database = api.database;
   firstToken = await signToken(firstAccount);
   secondToken = await signToken(secondAccount);
-}, 15_000);
+}, 30_000);
 
 afterAll(async () => {
-  await app?.close();
-  jwks?.closeAllConnections();
-  jwks?.close();
-  if (database) {
-    try {
-      await database.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
-    } finally {
-      await database.end();
-    }
-  }
+  await api?.stop();
 });
 
 describe('API v1', () => {

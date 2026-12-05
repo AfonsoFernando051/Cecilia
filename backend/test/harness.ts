@@ -53,6 +53,8 @@ export async function startHarness(): Promise<Harness> {
     dir: 'migrations',
     direction: 'up',
     log: () => undefined,
+    // O bloqueio de migração vale para o banco inteiro: arquivos em paralelo esperam a vez.
+    advisoryLockMode: 'wait',
   });
 
   const pair = await generateKeyPair('ES256', { extractable: true });

@@ -179,7 +179,7 @@ describe('invitations', () => {
     expect(await errorMessage(again)).toBe('used');
   });
 
-  it('lets only one of two simultaneous accounts use a code', async () => {
+  it('lets only one of several simultaneous accounts use a code', async () => {
     const admin = await account();
     const ministry = await createMinistry(admin.token);
     const roleId = roleNamed(await detail(admin.token, ministry.id), 'Músicos');
