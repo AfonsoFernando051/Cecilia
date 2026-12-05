@@ -89,6 +89,13 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - Decisões simultâneas sobre a mesma música entram em fila; só uma é aplicada.
 - `pnpm --filter @missa/backend test:integration` passou com 60 testes em PostgreSQL 17.7.
 
+## Atualização de 05/12/2026: repertórios no backend
+
+- A API grava o rascunho do repertório e publica revisões (DEM-016). O rascunho usa `If-Match`; a publicação usa `Idempotency-Key`.
+- Só entra conteúdo publicado. Um item já presente continua no rascunho se a música for retirada depois, para a pessoa poder removê-lo ou reordenar.
+- Regra adotada na implementação, a confirmar: o repertório de um evento cancelado ainda pode ser editado, como no app.
+- `pnpm --filter @missa/backend test:integration` passou com 73 testes em PostgreSQL 17.7; sem a trava do repertório, os três testes de corrida falham.
+
 ## Próxima entrega
 
-Pendências: validação em dispositivos Android e iOS, persistência de repertórios no backend, integração dos apps com a API NestJS e offline real após reinício.
+Pendências: validação em dispositivos Android e iOS, integração dos apps com a API NestJS e offline real após reinício.
