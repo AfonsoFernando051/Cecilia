@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
@@ -28,9 +28,13 @@ describe('LibraryScreen', () => {
 
     await user.type(screen.getByLabelText('Buscar por título ou artista'), 'comunhao');
 
-    const found = await screen.findByRole('link', { name: /Comunhão Serena/ });
-    expect(found).toBeTruthy();
-    expect(within(await list()).getAllByRole('listitem')).toHaveLength(1);
+    // A lista anterior continua na tela até o resultado chegar, e já contém a procurada.
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('list', { name: 'Músicas' })).getAllByRole('listitem'),
+      ).toHaveLength(1),
+    );
+    expect(screen.getByRole('link', { name: /Comunhão Serena/ })).toBeTruthy();
   });
 
   it('filters by moment and by season', async () => {

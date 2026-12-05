@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { LibraryScreen } from './library-screen';
@@ -19,8 +19,9 @@ describe('LibraryScreen', () => {
 
     await fireEvent.changeText(screen.getByLabelText('Buscar por título ou artista'), 'comunhao');
 
-    expect(await screen.findByLabelText(/^Comunhão Serena,/)).toBeTruthy();
-    expect(screen.queryByLabelText(/^Caminho de Vigília,/)).toBeNull();
+    // A lista anterior continua na tela até o resultado chegar, e já contém a procurada.
+    await waitFor(() => expect(screen.queryByLabelText(/^Caminho de Vigília,/)).toBeNull());
+    expect(screen.getByLabelText(/^Comunhão Serena,/)).toBeTruthy();
   });
 
   it('filters by moment and shows the empty state', async () => {
