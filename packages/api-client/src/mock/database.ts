@@ -12,6 +12,7 @@ import type {
   User,
 } from '@missa/domain';
 import type { AuditEntry } from '../ports';
+import { demoShift } from './demo-dates';
 import { eventFixtures, setlistFixtures } from './fixtures/events';
 import { reportFixtures } from './fixtures/reports';
 import { liturgyFixtures } from './fixtures/liturgy';
@@ -53,7 +54,8 @@ export const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 const PUBLISHED_AT = '2026-11-28T15:00:00.000Z';
 
-export function createDatabase(): MockDatabase {
+export function createDatabase(now: Date): MockDatabase {
+  const shifted = demoShift(now);
   return {
     currentUserId: null,
     users: copy([...userFixtures]),
@@ -64,11 +66,14 @@ export function createDatabase(): MockDatabase {
         {
           roles: copy([...m.roles]),
           members: copy([...m.members]),
-          invitations: copy([...m.invitations]),
+          invitations: m.invitations.map((invitation) => ({
+            ...invitation,
+            expiresAt: shifted(invitation.expiresAt),
+          })),
         },
       ]),
     ),
-    events: copy([...eventFixtures]),
+    events: eventFixtures.map((event) => ({ ...event, startsAt: shifted(event.startsAt) })),
     songs: copy([...songFixtures]),
     liturgy: liturgyFixtures,
     setlists: new Map(

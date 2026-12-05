@@ -38,7 +38,8 @@ const DEFAULT_LATENCY_MS = 250;
 
 /** Cliente de API simulado, em memória. Nenhum dado sai do dispositivo. */
 export function createMockApiClient(options: MockOptions = {}): MockApiClient {
-  let db: MockDatabase = createDatabase();
+  const now = options.now ?? (() => new Date());
+  let db: MockDatabase = createDatabase(now());
   let settings: MockSettings = {
     offline: false,
     failNext: null,
@@ -58,7 +59,7 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     getDb: () => db,
     getSettings: () => settings,
     consumeFailure,
-    now: options.now ?? (() => new Date()),
+    now,
   });
 
   const client: ApiClient = {
@@ -84,7 +85,7 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
       notify();
     },
     reset() {
-      db = createDatabase();
+      db = createDatabase(now());
       notify();
     },
     subscribe(listener) {
