@@ -5,6 +5,7 @@ import { demoUsers } from '@missa/api-client/mock';
 import { useQueryClient } from '@tanstack/react-query';
 import { Wrench } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { MockBadge } from '../../components/mock-badge';
 import { Button } from '../../components/ui/button';
 import {
@@ -40,27 +41,36 @@ export function PrototypeTools() {
   const { user } = useSession();
   const { select } = useActiveMinistry();
   const downloads = useDownloads();
+  const [open, setOpen] = useState(false);
 
   const refresh = () => void queryClient.invalidateQueries();
 
-  const switchUser = async (userId: string) => {
-    await controls.signInAs(userId);
+  /**
+   * Nada da conta anterior pode ficar em tela. `resetQueries` apaga os dados e atualiza
+   * quem continua montado (um `clear()` os deixaria presos ao que já tinham).
+   */
+  const forgetAccountData = async () => {
     await downloads.clearAll();
     select(null);
-    queryClient.clear();
-    await queryClient.invalidateQueries();
+    await queryClient.resetQueries();
+  };
+
+  const switchUser = async (userId: string) => {
+    setOpen(false);
+    await controls.signInAs(userId);
+    await forgetAccountData();
     router.replace('/');
   };
 
   const resetData = async () => {
+    setOpen(false);
     controls.reset();
-    await downloads.clearAll();
-    queryClient.clear();
+    await forgetAccountData();
     router.replace('/sign-in');
   };
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="ghost" size="sm" aria-label="Ferramentas do protótipo">
           <Wrench aria-hidden size={16} />
