@@ -47,6 +47,14 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 - Não existe a moderação que aprova ou recusa a proposta, então ela permanece em análise.
 - `pnpm turbo run lint typecheck test test:coverage build` passou com 37 tarefas: 124 testes no `app-core`, 140 na web, 99 no mobile e 66 no domínio, além dos pacotes. `pnpm test:e2e` passou com 17 cenários, incluindo a proposta.
 
+## Atualização de 05/12/2026: moderação, recuperação de senha e datas de demonstração
+
+- Moderação simulada em web e mobile, visível só para moderadores globais (na demonstração, Carla). Aprovar exige a referência da autorização e a confirmação de que ela cobre exibição, distribuição e uso offline (BR05). Recusar exige motivo, que o autor vê. Cada decisão entra num histórico (RF08, RF09, RF25).
+- Qualquer pessoa denuncia uma música publicada, uma vez enquanto a denúncia estiver aberta. O moderador arquiva ou retira; música retirada sai das buscas e dos downloads.
+- Decisões adotadas na implementação, a confirmar: moderação dentro do próprio app; moderador não é impedido de analisar o próprio envio; música recusada não recebe nova versão, precisa de novo envio.
+- Recuperação de senha simulada também no mobile.
+- Eventos e convites de demonstração avançam em semanas inteiras para ficar adiante do dia atual. O calendário litúrgico fictício continua em novembro e dezembro de 2026: fora dele, o app informa que não há dados.
+
 ## Próxima entrega
 
-Pendências: validação em dispositivos Android e iOS, denúncia e moderação (aprovar propostas e novas cifras), integração com a API NestJS e offline real após reinício.
+Pendências: validação em dispositivos Android e iOS, persistência no backend, integração dos apps com a API NestJS e offline real após reinício.
