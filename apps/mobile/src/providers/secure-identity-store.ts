@@ -1,0 +1,43 @@
+import type { IdentityStore } from '@missa/api-client/http';
+import type { User } from '@missa/domain';
+import * as SecureStore from 'expo-secure-store';
+
+const KEY = 'missa.session.identity';
+const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
+
+function isIdentity(value: unknown): value is User {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'string' &&
+    value.id.length > 0 &&
+    'displayName' in value &&
+    typeof value.displayName === 'string' &&
+    'email' in value &&
+    typeof value.email === 'string' &&
+    'isModerator' in value &&
+    typeof value.isModerator === 'boolean'
+  );
+}
+
+const identityOf = ({ id, displayName, email, isModerator }: User): User => ({
+  id,
+  displayName,
+  email,
+  isModerator,
+});
+
+/** Dados mínimos da conta, guardados em uma chave separada do segredo de renovação. */
+export function createSecureIdentityStore(): IdentityStore {
+  return {
+    async read() {
+      const stored = await SecureStore.getItemAsync(KEY, options);
+      if (stored === null) return null;
+      const value: unknown = JSON.parse(stored);
+      return isIdentity(value) ? identityOf(value) : null;
+    },
+    write: (user) => SecureStore.setItemAsync(KEY, JSON.stringify(identityOf(user)), options),
+    clear: () => SecureStore.deleteItemAsync(KEY, options),
+  };
+}

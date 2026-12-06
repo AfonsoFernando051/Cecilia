@@ -2,6 +2,7 @@ import type { GoogleSessionApi, SessionApi } from '@missa/api-client';
 import {
   createRealApiClient,
   createTokenSessionApi,
+  rememberIdentity,
   type AuthorizedRequests,
 } from '@missa/api-client/http';
 import { createMockApiClient, mockHash, type MockApiClient } from '@missa/api-client/mock';
@@ -12,7 +13,7 @@ import {
   type ApiMode,
   type PlatformServices,
 } from '@missa/app-core';
-import type { OfflineStore } from '@missa/sync';
+import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { ThemeProvider } from '../theme/theme';
@@ -21,6 +22,7 @@ import { ConfigurationProblem } from './configuration-problem';
 import { createLocalId } from './create-local-id';
 import { readGoogleClientIds } from './google-config';
 import { createGoogleIdentity } from './google-identity';
+import { createSecureIdentityStore } from './secure-identity-store';
 import { createSecureSecretStore } from './secure-secret-store';
 
 interface MobileProvidersProps {
@@ -79,7 +81,7 @@ function compose({
     apiMode: mode,
     clock,
     createId: createLocalId,
-    hashContent: mockHash,
+    hashContent: mode === 'real' ? sha256Hex : mockHash,
     openOfflineStore,
   };
   if (mode === 'demo') {
@@ -87,7 +89,8 @@ function compose({
     const services: PlatformServices = { ...shared, api: server.client };
     return { services, controls: server.controls };
   }
-  const remote = session ?? httpSession(apiUrl);
+  const http = session ?? httpSession(apiUrl);
+  const remote = openOfflineStore ? rememberIdentity(http, createSecureIdentityStore()) : http;
   const services: PlatformServices = {
     ...shared,
     api: createRealApiClient(remote),
