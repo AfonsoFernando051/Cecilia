@@ -172,9 +172,14 @@ describe('MusicianScreen with a copy kept on the device (DEM-006, BR12)', () => 
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
   });
 
-  it('reads from the server, and offers to renew, when the copy is past its validity', async () => {
+  it('reads from the server and offers to renew when automatic renewal fails', async () => {
     await renderApp(<MusicianScreen eventId={events.sundayMass} />, {
       offlineStore: await storeKeptUntil(events.sundayMass, expired),
+      setup: async ({ client }) => {
+        const read = client.offline.manifest.bind(client.offline);
+        client.offline.manifest = (eventId, purpose) =>
+          purpose === 'download' ? Promise.reject(new ApiError('server')) : read(eventId, purpose);
+      },
     });
 
     expect(await screen.findByText('Luz da Manhã')).toBeTruthy();
