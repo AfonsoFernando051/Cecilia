@@ -1,92 +1,40 @@
-import type { User } from '@missa/domain';
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Inject,
-  Module,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
-import { z } from 'zod';
-import { CatalogModule } from '../catalog';
-import { DatabaseModule } from '../database/database';
-import { CurrentUser, IdentityModule, ModeratorsOnly } from '../identity';
-import { Moderation } from './moderation';
+import { Module } from '@nestjs/common';
+import { CatalogModule, CatalogReview } from '../catalog';
+import { Database, DatabaseModule } from '../database/database';
+import { AccountDirectory, IdentityModule } from '../identity';
+import { SystemClock } from '../kernel/infrastructure/system-clock';
+import { KernelModule } from '../kernel/kernel.module';
+import { ModerationController } from './api/moderation.controller';
+import { Moderation } from './application/moderation';
+import { PostgresAuditLog } from './infrastructure/postgres-audit-log';
+import { PostgresRightsRecords } from './infrastructure/postgres-rights-records';
 
-const note = z.string().trim().min(1).max(1000);
-/** A forma é conferida aqui; as regras (território, validade, exibição), no domínio. */
-const rightsSchema = z.strictObject({
-  grantor: note,
-  evidence: note,
-  attribution: note,
-  territory: z.array(z.string().max(5)).min(1).max(300),
-  expiresOn: z.string().max(10).nullable(),
-  uses: z.strictObject({
-    display: z.boolean(),
-    transposition: z.boolean(),
-    offline: z.boolean(),
-    pdfExport: z.boolean(),
-  }),
-});
-const decisionSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('approve'), rights: rightsSchema }),
-  z.strictObject({ kind: z.literal('reject'), reason: note }),
-]);
-const reasonSchema = z.strictObject({ reason: note });
-
-@Controller('moderation')
-@UseGuards(ModeratorsOnly)
-class ModerationController {
-  constructor(@Inject(Moderation) private readonly moderation: Moderation) {}
-
-  @Get('queue')
-  queue() {
-    return this.moderation.queue();
-  }
-
-  @Get('songs/:songId')
-  describeCase(@CurrentUser() user: User, @Param('songId', ParseUUIDPipe) songId: string) {
-    return this.moderation.describeCase(user, songId);
-  }
-
-  @Post('submissions/:versionId/decision')
-  @HttpCode(204)
-  async decide(
-    @CurrentUser() user: User,
-    @Param('versionId', ParseUUIDPipe) versionId: string,
-    @Body({ schema: decisionSchema }) decision: z.infer<typeof decisionSchema>,
-  ) {
-    await this.moderation.review(user, versionId, decision);
-  }
-
-  @Post('songs/:songId/take-down')
-  @HttpCode(204)
-  async takeDown(
-    @CurrentUser() user: User,
-    @Param('songId', ParseUUIDPipe) songId: string,
-    @Body({ schema: reasonSchema }) { reason }: z.infer<typeof reasonSchema>,
-  ) {
-    await this.moderation.takeDown(user, songId, reason);
-  }
-
-  @Post('songs/:songId/dismiss-reports')
-  @HttpCode(204)
-  async dismissReports(
-    @CurrentUser() user: User,
-    @Param('songId', ParseUUIDPipe) songId: string,
-    @Body({ schema: reasonSchema }) { reason }: z.infer<typeof reasonSchema>,
-  ) {
-    await this.moderation.dismissReports(user, songId, reason);
-  }
-}
-
+/** Composição do módulo: liga as portas da aplicação aos adaptadores (ADR-018). */
 @Module({
-  imports: [DatabaseModule, IdentityModule, CatalogModule],
+  imports: [DatabaseModule, KernelModule, IdentityModule, CatalogModule],
   controllers: [ModerationController],
-  providers: [Moderation],
+  providers: [
+    PostgresAuditLog,
+    PostgresRightsRecords,
+    {
+      provide: Moderation,
+      inject: [
+        CatalogReview,
+        AccountDirectory,
+        PostgresAuditLog,
+        PostgresRightsRecords,
+        Database,
+        SystemClock,
+      ],
+      useFactory: (
+        catalog: CatalogReview,
+        accounts: AccountDirectory,
+        audit: PostgresAuditLog,
+        rights: PostgresRightsRecords,
+        transactions: Database,
+        clock: SystemClock,
+      ) => new Moderation({ catalog, accounts, audit, rights, transactions, clock }),
+    },
+  ],
 })
 export class ModerationModule {}

@@ -52,7 +52,7 @@ Linhas e ramos: 90% em `packages/chords`, `packages/domain`, `packages/sync` e n
 - KISS e YAGNI: implemente o escopo da etapa. DRY para conhecimento, não para semelhança acidental; abstraia a partir da terceira repetição.
 - Erros explícitos e tipados; nunca engula exceção. Valide entrada externa na fronteira e confie nos tipos dentro dela.
 - TypeScript: `strict` e `noUncheckedIndexedAccess`; sem `any`; `as` e `!` só com justificativa.
-- Backend TypeScript: valide entradas HTTP em execução, use injeção por construtor e mantenha o acesso ao banco nas fronteiras do módulo.
+- Backend TypeScript: valide entradas HTTP em execução, use injeção por construtor e mantenha o acesso ao banco em `infrastructure` (ADR-018).
 
 ## 3. Alta coesão
 - Cada módulo, classe ou componente tem uma responsabilidade e um motivo para mudar.
@@ -66,6 +66,20 @@ Linhas e ramos: 90% em `packages/chords`, `packages/domain`, `packages/sync` e n
 - Dependa de contratos nas fronteiras (portas e adaptadores): armazenamento, API, autenticação, liturgia, relógio.
 - Composição em vez de herança. Respeite a Lei de Deméter. Aplique SOLID onde reduzir acoplamento real, sem interfaces sem propósito.
 - Cada módulo expõe uma API pública pequena; proibido importar arquivos internos de outro módulo e criar ciclos.
+
+### Clean Architecture (ADR-018)
+A dependência só aponta para dentro: detalhes dependem de políticas, nunca o contrário.
+
+| Círculo | Onde fica | Não conhece |
+|---|---|---|
+| Entidades | `packages/chords`, `packages/domain` | framework, I/O, biblioteca de plataforma |
+| Casos de uso | `backend/src/<módulo>/application`; `packages/sync`; `packages/app-core` | banco, HTTP, adaptador concreto |
+| Adaptadores | `backend/src/<módulo>/api` e `infrastructure`; `packages/api-client/src/http` e `src/mock`; armazenamento nos apps | regra de negócio |
+| Frameworks e composição | `*.module.ts`, `app.ts`, `main.ts`; `apps/*/src/providers` | — |
+
+- A regra nova entra no círculo mais interno que a comporta: regra pura em `domain`, orquestração no caso de uso.
+- O caso de uso declara a porta de que precisa; o adaptador a implementa; só a composição escolhe o adaptador.
+- Na dúvida entre duas camadas, fique com a mais interna e sem dependências.
 
 ### Monorepo TypeScript (dependências permitidas)
 | Origem | Pode depender de |
@@ -82,17 +96,34 @@ Linhas e ramos: 90% em `packages/chords`, `packages/domain`, `packages/sync` e n
 - Apps e backend se comunicam pelo contrato HTTP. Pacotes compartilhados desconhecem os aplicativos e o servidor. Web e mobile não se importam.
 - `chords`, `domain` e `sync` não conhecem React, Next.js, Expo, DOM ou armazenamento concreto. Adaptadores (Dexie, SQLite) ficam nos apps.
 - `app-core` usa React e TanStack Query, mas nenhuma API de plataforma; o que muda entre web e mobile entra por `PlatformServices`.
+- `app-core` depende das portas de `@missa/api-client` (`src/ports.ts`); dos adaptadores `http` e `mock`, só tipos. Quem cria o adaptador (HTTP ou mock, armazenamento, segredos) é a raiz de composição do app: `apps/web/src/providers/app-providers.tsx` e `apps/mobile/src/providers/mobile-providers.tsx`. Telas recebem tudo pelos hooks de `app-core` ou pelo contexto.
 - API pública declarada em `exports` do `package.json`.
 
-### Backend (monólito modular, ADR-002)
-- Módulos: identity, ministries, catalog, moderation, events, setlists, liturgy, sync, entitlements.
-- Camadas por módulo: `api` (controllers, DTOs) → `application` (casos de uso, portas) → `domain`. `infrastructure` implementa as portas.
-- Regras puras vivem em `packages/domain`. Controllers NestJS validam a entrada e chamam o caso de uso. Tipos de persistência ficam na fronteira do banco.
-- Entre módulos: somente interface pública de aplicação ou evento de domínio; referência por ID; sem acessar repositório ou tabela de outro módulo.
-- Controllers sem regra de negócio. Transação delimitada no caso de uso.
+### Backend (monólito modular, ADR-002 e ADR-018)
+- Módulos: identity, ministries, catalog, moderation, events, setlists, liturgy, sync, entitlements. `kernel` guarda o que é comum: `ApplicationError`, as portas `Clock`, `Ids`, `Transactions` e `ErrorLog` e seus adaptadores.
+- Estrutura de cada módulo:
+
+```text
+backend/src/<módulo>/
+  application/          casos de uso (classes simples), ports.ts e testes unitários *.test.ts
+  infrastructure/       adaptadores das portas: Postgres*, bibliotecas, node:*
+  api/                  controllers, guards e schemas zod
+  <módulo>.module.ts    composição: liga cada porta ao adaptador (useFactory)
+  index.ts              API pública do módulo
+```
+
+- **`application`** não importa NestJS, `pg`, `zod`, `node:*` nem outra biblioteca instalada. Do monorepo, só `@missa/domain`, `@missa/chords` e os tipos públicos de `@missa/api-client`. Sem decorators. Recebe tudo pelo construtor: até três dependências como parâmetros; acima disso, um objeto `<CasoDeUso>Dependencies`.
+- **Erros:** o caso de uso lança `ApplicationError(kind, code)` do `kernel`, nunca exceção HTTP. O `ApplicationErrorFilter` traduz para a resposta. Um `kind` novo exige mapeamento em `kernel/api/http-errors.ts` com teste.
+- **Relógio e IDs:** portas `Clock` e `Ids`; sem `new Date()` ou `randomUUID()` no caso de uso. Instantes comparados com o que o banco gravou vêm do relógio do banco, pelo repositório, e a porta deve dizer isso.
+- **Transação:** o caso de uso a delimita com `Transactions.run`. Repositórios não recebem conexão nem `tx`; a consulta entra na transação aberta.
+- **`infrastructure`:** um adaptador por porta, com `@Injectable()` quando o NestJS injeta o construtor dele; o adaptador criado por `useFactory` na composição dispensa. SQL parametrizado. Tipos de linha do banco não saem do adaptador.
+- **`api`:** valida a entrada com `zod`, chama o caso de uso e formata a resposta. Sem regra de negócio, sem SQL e sem importar `infrastructure`.
+- **Entre módulos:** o caso de uso declara a porta na própria `application` (como `MinistryAuthorization` em eventos). O `*.module.ts` a liga à classe pública do outro módulo, importada do `index.ts`. Referência por ID; sem acessar repositório ou tabela de outro módulo.
+- Regras puras vivem em `packages/domain`.
+- **Testes:** caso de uso novo ou alterado ganha teste unitário ao lado, com portas falsas em memória (modelo: `events/application/events.test.ts`). As portas falsas do núcleo estão em `kernel/application/fakes.ts`; as de um módulo, no `fakes.ts` da `application` dele, quando mais de um teste as usa. Teste de caracterização (código que já existia) prova que pode falhar com uma mutação no código. SQL, travas, concorrência e respostas HTTP ficam nos testes de `backend/test/`. `pnpm --filter @missa/backend test` roda os testes sem banco; `test:integration`, todos.
 
 ### Verificação automática
-A CI verifica as regras de import e ciclos no TypeScript. Regra sem verificação automática depende de revisão.
+`pnpm deps:check` (dependency-cruiser) roda na CI e verifica ciclos, as dependências entre pacotes, as APIs públicas dos módulos e as camadas da ADR-018: `application` sem framework nem biblioteca (`backend-application-framework-free`), só para dentro (`backend-application-inward`, `backend-application-shared-core-only`) e, do contrato, só tipos (`backend-application-contract-types-only`); `api` sem `infrastructure` e vice-versa; `chords`, `domain` e `sync` sem I/O (`pure-packages-no-io`); `app-core` sem os adaptadores de `api-client` em execução (`app-core-no-adapter-runtime`). Regra sem verificação automática, como a raiz de composição dos apps, depende de revisão.
 
 ## 5. Segurança, privacidade e conteúdo
 - Autorização no servidor, por recurso, negando por padrão; toda consulta de dados de ministério é escopada.

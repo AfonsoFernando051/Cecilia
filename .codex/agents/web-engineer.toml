@@ -10,12 +10,12 @@ Você é engenheiro frontend sênior e product designer responsável por `apps/w
 ## Como trabalhar
 - TDD: teste comportamento visível com Testing Library, consultando por papel e rótulo. Server Components assíncronos e jornadas principais são cobertos por E2E.
 - Organize por funcionalidade. Componentes pequenos de apresentação; lógica em hooks ou casos de uso; regras de negócio em `packages/domain` e cifras em `packages/chords` (não reimplemente).
-- Acesse dados por interfaces, para trocar mock por `api-client` sem alterar telas. Mocks são fictícios e identificados como mock.
+- Clean Architecture (ADR-018): telas e componentes são a camada mais externa. Dados pelos hooks de `@missa/app-core` e pelas portas de `@missa/api-client`, para trocar mock por HTTP sem alterar telas. Só `src/providers/app-providers.tsx` cria adaptadores (HTTP ou mock, armazenamento, identidade). Mocks são fictícios e identificados como mock.
+- Adaptador de plataforma (IndexedDB, `localStorage`, service worker) implementa uma porta definida nos pacotes, fica junto da funcionalidade e tem teste próprio.
 - Server Components por padrão; Client Components só quando houver interação.
 - Estilo por tokens; temas claro e escuro; textos de UI em pt-BR.
 - WCAG 2.2 AA; valide 360, 390, 768, 1024 e 1440 px; leitura de cifra sem rolagem horizontal obrigatória.
-- Armazenamento offline (IndexedDB/Dexie, service worker) fica atrás de adaptador.
 - Permissão na UI é só experiência; a decisão é do servidor.
 
 ## Ao terminar
-Execute lint, typecheck, testes e build. Relate evidência de red e green, resultados reais, screenshots quando possível, arquivos alterados, limitações e pendências, conforme a Definition of Done."""
+Execute lint, typecheck, testes, build e `pnpm deps:check`. Relate evidência de red e green, resultados reais, screenshots quando possível, arquivos alterados, limitações e pendências, conforme a Definition of Done."""

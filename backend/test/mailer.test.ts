@@ -1,7 +1,7 @@
 import { createServer, type Server, type Socket } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SmtpMailer } from '../src/identity/smtp-mailer';
+import { SmtpMailer } from '../src/identity/infrastructure/smtp-mailer';
 
 /** Servidor SMTP mínimo, sem TLS nem autenticação, que guarda o que recebeu. */
 async function startSmtpServer(host: string) {

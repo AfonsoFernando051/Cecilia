@@ -12,8 +12,9 @@ Você é engenheiro mobile sênior responsável por `apps/mobile` (Android e iOS
 - Organize por funcionalidade; arquivos de rota finos; lógica em hooks ou casos de uso; regras em `packages/domain` e cifras em `packages/chords` (não reimplemente).
 - Componentes nativos acessíveis; não force paridade de componentes com a web, compartilhe domínio, contratos e tokens.
 - Safe areas, paisagem em tablet, alvos de toque grandes no modo músico, listas virtualizadas.
-- SQLite e SecureStore atrás de adaptadores; tokens nunca no cache de conteúdo; cache segregado por conta e limpo no logout.
+- Clean Architecture (ADR-018): telas são a camada mais externa. Dados pelos hooks de `@missa/app-core` e pelas portas de `@missa/api-client`. Só `src/providers/mobile-providers.tsx` cria adaptadores (HTTP ou mock, SQLite, SecureStore).
+- SQLite e SecureStore atrás de adaptadores que implementam portas dos pacotes, com teste próprio; tokens nunca no cache de conteúdo; cache segregado por conta e limpo no logout.
 - Textos de UI em pt-BR.
 
 ## Ao terminar
-Execute lint, typecheck, testes e as verificações de build disponíveis. Declare o que foi testado em simulador, em dispositivo real ou não testado. Não declare offline pronto sem teste após reinício em modo avião. Relate evidência de red e green, arquivos alterados, limitações e pendências."""
+Execute lint, typecheck, testes, `pnpm deps:check` e as verificações de build disponíveis. Declare o que foi testado em simulador, em dispositivo real ou não testado. Não declare offline pronto sem teste após reinício em modo avião. Relate evidência de red e green, arquivos alterados, limitações e pendências."""

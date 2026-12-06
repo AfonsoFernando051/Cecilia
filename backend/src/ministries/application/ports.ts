@@ -1,0 +1,68 @@
+import type { MinistrySummary } from '@missa/api-client';
+import type {
+  Capability,
+  Invitation,
+  MembershipChange,
+  MembershipState,
+  Ministry,
+} from '@missa/domain';
+
+export interface NewMinistry {
+  readonly name: string;
+  readonly createdBy: string;
+  /** Papel de quem cria o ministério, com as capacidades indicadas. */
+  readonly coordinatorRole: string;
+  readonly coordinatorCapabilities: readonly Capability[];
+  /** Segundo papel, sem capacidades. */
+  readonly musicianRole: string;
+}
+
+export interface MinistryRepository {
+  /** Ministério, papéis, permissões e a associação de quem cria, gravados juntos. */
+  create(ministry: NewMinistry): Promise<Ministry>;
+  /** Os ministérios em que a conta participa, com o papel e as capacidades dela. */
+  summariesOf(userId: string): Promise<MinistrySummary[]>;
+}
+
+export interface MembershipRepository {
+  find(ministryId: string): Promise<Ministry | null>;
+  /**
+   * Trava o ministério até o fim da transação. Mudanças simultâneas de membros e convites
+   * entram em fila, e quem chega depois enxerga o que já foi gravado (BR02, BR13).
+   */
+  lock(ministryId: string): Promise<Ministry | null>;
+  load(ministryId: string): Promise<MembershipState>;
+  /** Grava uma mudança já aprovada pelas regras do domínio. */
+  save(ministryId: string, change: MembershipChange): Promise<void>;
+  /** Quem já participa mantém o papel; quem saiu volta com o papel indicado. */
+  admit(ministryId: string, userId: string, roleId: string): Promise<void>;
+}
+
+export type InvitationFilter =
+  | { readonly ministryId: string }
+  | { readonly ministryId: string; readonly invitationId: string }
+  | { readonly codeHash: string };
+
+export interface NewInvitation {
+  readonly ministryId: string;
+  readonly roleId: string;
+  readonly codeHash: string;
+  readonly createdBy: string;
+  readonly validityDays: number;
+}
+
+export interface InvitationRepository {
+  /** Mais antigos primeiro. O hash do código nunca sai do banco. */
+  find(filter: InvitationFilter): Promise<Invitation[]>;
+  insert(invitation: NewInvitation): Promise<Invitation>;
+  markRevoked(invitationId: string): Promise<void>;
+  markAccepted(invitationId: string, userId: string): Promise<void>;
+  /** O relógio de quem grava os prazos dos convites. */
+  now(): Promise<Date>;
+}
+
+/** Códigos de convite. Têm alta entropia, então um hash rápido basta para não guardá-los (BR13). */
+export interface InvitationCodes {
+  create(): string;
+  hash(code: string): string;
+}

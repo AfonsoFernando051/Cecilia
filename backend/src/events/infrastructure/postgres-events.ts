@@ -1,0 +1,97 @@
+import type { MinistryEvent } from '@missa/domain';
+import { Inject, Injectable } from '@nestjs/common';
+import { Database } from '../../database/database';
+import type { Queryable } from '../../database/database';
+import type { EventFields, EventRepository, Linked, NewEvent } from '../application/ports';
+
+const COLUMNS = `id, ministry_id AS "ministryId", type, title, starts_at AS "startsAt",
+  timezone, location, status, version`;
+
+interface EventRow extends Omit<MinistryEvent, 'startsAt'> {
+  readonly startsAt: Date;
+}
+
+async function select(
+  db: Queryable,
+  sql: string,
+  values: readonly unknown[],
+): Promise<MinistryEvent[]> {
+  const { rows } = await db.query<EventRow>(sql, values);
+  return rows.map((row) => ({ ...row, startsAt: row.startsAt.toISOString() }));
+}
+
+@Injectable()
+export class PostgresEvents implements EventRepository {
+  constructor(@Inject(Database) private readonly db: Queryable) {}
+
+  list(ministryId: string): Promise<MinistryEvent[]> {
+    return select(
+      this.db,
+      `SELECT ${COLUMNS} FROM events WHERE ministry_id = $1 ORDER BY starts_at, id`,
+      [ministryId],
+    );
+  }
+
+  async find(eventId: string): Promise<MinistryEvent | null> {
+    const [event] = await select(this.db, `SELECT ${COLUMNS} FROM events WHERE id = $1`, [eventId]);
+    return event ?? null;
+  }
+
+  async insert(event: Linked<NewEvent>, createdBy: string): Promise<MinistryEvent> {
+    const [created] = await select(
+      this.db,
+      `INSERT INTO events
+         (ministry_id, type, title, starts_at, timezone, location, location_id, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING ${COLUMNS}`,
+      [
+        event.ministryId,
+        event.type,
+        event.title,
+        event.startsAt,
+        event.timezone,
+        event.location,
+        event.locationId,
+        createdBy,
+      ],
+    );
+    if (!created) throw new Error('Created event could not be loaded');
+    return created;
+  }
+
+  async updateScheduled(
+    eventId: string,
+    version: number,
+    fields: Linked<EventFields>,
+  ): Promise<MinistryEvent | null> {
+    const [updated] = await select(
+      this.db,
+      `UPDATE events
+       SET title = $3, starts_at = $4, timezone = $5, location = $6,
+           location_id = coalesce($7, location_id), version = version + 1
+       WHERE id = $1 AND version = $2 AND status = 'scheduled'
+       RETURNING ${COLUMNS}`,
+      [
+        eventId,
+        version,
+        fields.title,
+        fields.startsAt,
+        fields.timezone,
+        fields.location,
+        fields.locationId,
+      ],
+    );
+    return updated ?? null;
+  }
+
+  async cancelScheduled(eventId: string): Promise<MinistryEvent | null> {
+    const [cancelled] = await select(
+      this.db,
+      `UPDATE events SET status = 'cancelled', version = version + 1
+       WHERE id = $1 AND status = 'scheduled'
+       RETURNING ${COLUMNS}`,
+      [eventId],
+    );
+    return cancelled ?? null;
+  }
+}

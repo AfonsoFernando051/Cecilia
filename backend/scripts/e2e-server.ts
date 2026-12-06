@@ -8,7 +8,7 @@ import { runner } from 'node-pg-migrate';
 import { Pool } from 'pg';
 import { createApp } from '../src/app';
 import { readEnvironment } from '../src/config';
-import { Passwords } from '../src/identity/passwords';
+import { Argon2Passwords } from '../src/identity/infrastructure/argon2-passwords';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -53,7 +53,7 @@ async function seedCatalog() {
     await database.query(
       `INSERT INTO user_credentials (user_id, email, password_hash)
        VALUES ($1, 'moderacao@example.test', $2)`,
-      [moderatorId, await new Passwords().hash('senha-da-moderacao-e2e')],
+      [moderatorId, await new Argon2Passwords().hash('senha-da-moderacao-e2e')],
     );
     for (const [title, moment] of [
       ['Caminho de Teste', 'entrance'],

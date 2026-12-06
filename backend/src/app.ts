@@ -9,6 +9,7 @@ import { DatabaseModule } from './database/database';
 import { EventsModule } from './events';
 import { HealthController } from './health';
 import { IdentityModule } from './identity';
+import { ApplicationErrorFilter } from './kernel/api/application-error-filter';
 import { LiturgyModule } from './liturgy';
 import { MinistriesModule } from './ministries';
 import { ModerationModule } from './moderation';
@@ -47,5 +48,7 @@ export async function createApp(
   // Antes das rotas: também registra recusas de autenticação e caminhos inexistentes.
   app.use(requestLogging(requestLog));
   app.useGlobalPipes(new StandardSchemaValidationPipe({ maxErrorMessagesLength: 512 }));
+  // Recusas dos casos de uso viram respostas HTTP só aqui, na borda (ADR-018).
+  app.useGlobalFilters(new ApplicationErrorFilter(app.getHttpAdapter()));
   return app;
 }

@@ -1,42 +1,28 @@
-import type { User } from '@missa/domain';
-import {
-  Controller,
-  Get,
-  Header,
-  Inject,
-  Module,
-  Param,
-  ParseUUIDPipe,
-  Query,
-} from '@nestjs/common';
-import { z } from 'zod';
-import { CatalogModule } from '../catalog';
-import { DatabaseModule } from '../database/database';
-import { CurrentUser } from '../identity';
-import { SetlistsModule } from '../setlists';
-import { OfflinePackages } from './offline-packages';
+import { Module } from '@nestjs/common';
+import { CatalogModule, CatalogReferences } from '../catalog';
+import { SystemClock } from '../kernel/infrastructure/system-clock';
+import { KernelModule } from '../kernel/kernel.module';
+import { Setlists, SetlistsModule } from '../setlists';
+import { OfflineController } from './api/offline.controller';
+import { OfflinePackages } from './application/offline-packages';
+import { NodeContentDigest } from './infrastructure/node-content-digest';
 
-const purposeSchema = z.strictObject({ purpose: z.enum(['read', 'download']).default('read') });
-
-@Controller('events/:eventId/offline-manifest')
-class OfflineController {
-  constructor(@Inject(OfflinePackages) private readonly packages: OfflinePackages) {}
-
-  /** Conteúdo autorizado por conta: nenhum cache intermediário pode guardá-lo. */
-  @Get()
-  @Header('Cache-Control', 'private, no-store')
-  download(
-    @CurrentUser() user: User,
-    @Param('eventId', ParseUUIDPipe) eventId: string,
-    @Query({ schema: purposeSchema }) { purpose }: z.infer<typeof purposeSchema>,
-  ) {
-    return this.packages.of(user.id, eventId, purpose);
-  }
-}
-
+/** Composição do módulo: liga as portas da aplicação aos adaptadores (ADR-018). */
 @Module({
-  imports: [DatabaseModule, SetlistsModule, CatalogModule],
+  imports: [KernelModule, SetlistsModule, CatalogModule],
   controllers: [OfflineController],
-  providers: [OfflinePackages],
+  providers: [
+    NodeContentDigest,
+    {
+      provide: OfflinePackages,
+      inject: [Setlists, CatalogReferences, NodeContentDigest, SystemClock],
+      useFactory: (
+        setlists: Setlists,
+        catalog: CatalogReferences,
+        digest: NodeContentDigest,
+        clock: SystemClock,
+      ) => new OfflinePackages({ setlists, catalog, digest, clock }),
+    },
+  ],
 })
 export class SyncModule {}

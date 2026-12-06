@@ -1,5 +1,5 @@
 /**
- * Limites de dependência entre pacotes e apps.
+ * Limites de dependência entre pacotes, apps e camadas (Clean Architecture, ADR-018).
  * Fonte: docs/development/ENGINEERING_STANDARDS.md, seção 4.
  * @type {import('dependency-cruiser').IConfiguration}
  */
@@ -25,6 +25,74 @@ const packageRules = Object.entries(allowedByPackage).map(([name, allowed]) => {
     to: { path: forbidden.length ? `^packages/(${forbidden.join('|')})/` : '^$' },
   };
 });
+
+/** Bibliotecas instaladas e módulos do Node: o que o núcleo puro e os casos de uso não importam. */
+const librariesAndRuntime = [
+  'npm',
+  'npm-dev',
+  'npm-optional',
+  'npm-peer',
+  'npm-bundled',
+  'npm-no-pkg',
+  'npm-unknown',
+  'core',
+];
+
+/** Camadas de cada módulo do backend: api → application ← infrastructure (ADR-018). */
+const backendLayerRules = [
+  {
+    name: 'backend-application-framework-free',
+    comment:
+      'Casos de uso e portas não importam NestJS, pg, jose, zod, módulos do Node nem outra biblioteca: o que precisam do mundo entra por porta.',
+    severity: 'error',
+    from: { path: '^backend/src/[^/]+/application/', pathNot: '\\.test\\.ts$' },
+    to: { dependencyTypes: librariesAndRuntime },
+  },
+  {
+    name: 'backend-application-inward',
+    comment:
+      'A aplicação depende só da própria aplicação e da aplicação do núcleo. O que vem de outro módulo entra por uma porta declarada aqui e ligada na composição (*.module.ts).',
+    severity: 'error',
+    from: { path: '^backend/src/([^/]+)/application/' },
+    to: {
+      path: '^backend/',
+      pathNot: ['^backend/src/$1/application/', '^backend/src/kernel/application/'],
+    },
+  },
+  {
+    name: 'backend-application-shared-core-only',
+    comment:
+      'Dos pacotes compartilhados, a aplicação usa o domínio, as cifras e os tipos do contrato (raiz de @missa/api-client), nunca adaptadores nem código de cliente.',
+    severity: 'error',
+    from: { path: '^backend/src/[^/]+/application/' },
+    to: {
+      path: '^packages/',
+      pathNot: ['^packages/(domain|chords)/', '^packages/api-client/src/index\\.ts$'],
+    },
+  },
+  {
+    name: 'backend-application-contract-types-only',
+    comment:
+      'Do contrato (@missa/api-client), a aplicação usa só tipos: erros, chaves de cache e o resto do código de cliente não entram no servidor.',
+    severity: 'error',
+    from: { path: '^backend/src/[^/]+/application/' },
+    to: { path: '^packages/api-client/', dependencyTypesNot: ['type-only'] },
+  },
+  {
+    name: 'backend-api-not-to-infrastructure',
+    comment: 'Controllers chamam casos de uso; nunca repositórios, SQL ou adaptadores.',
+    severity: 'error',
+    from: { path: '^backend/src/[^/]+/api/' },
+    to: { path: ['^backend/src/[^/]+/infrastructure/', '^backend/src/database/'] },
+  },
+  {
+    name: 'backend-infrastructure-not-to-api',
+    comment: 'Adaptadores implementam portas da aplicação e não conhecem HTTP.',
+    severity: 'error',
+    from: { path: '^backend/src/[^/]+/infrastructure/' },
+    to: { path: '^backend/src/[^/]+/api/' },
+  },
+];
 
 module.exports = {
   forbidden: [
@@ -55,12 +123,18 @@ module.exports = {
     },
     {
       name: 'backend-modules-public-api',
-      comment: 'Entre módulos do backend, só o index.ts. `database` é infraestrutura comum.',
+      comment:
+        'Entre módulos do backend, só o index.ts. `database` e `kernel` são infraestrutura e núcleo comuns.',
       severity: 'error',
       from: { path: '^backend/src/([^/]+)/' },
       to: {
         path: '^backend/src/[^/]+/',
-        pathNot: ['^backend/src/$1/', '^backend/src/database/', '^backend/src/[^/]+/index\\.ts$'],
+        pathNot: [
+          '^backend/src/$1/',
+          '^backend/src/database/',
+          '^backend/src/kernel/',
+          '^backend/src/[^/]+/index\\.ts$',
+        ],
       },
     },
     {
@@ -83,6 +157,25 @@ module.exports = {
       to: { path: 'node_modules/(react|react-dom|react-native|next|expo[^/]*)/' },
     },
     {
+      name: 'pure-packages-no-io',
+      comment:
+        'chords, domain e sync são o núcleo puro: sem bibliotecas nem módulos do Node. Relógio, IDs, hash e armazenamento entram por porta.',
+      severity: 'error',
+      from: { path: '^packages/(chords|domain|sync)/src/', pathNot: '\\.test\\.ts$' },
+      to: { dependencyTypes: librariesAndRuntime },
+    },
+    {
+      name: 'app-core-no-adapter-runtime',
+      comment:
+        'A camada de aplicação dos clientes usa as portas de @missa/api-client; os adaptadores HTTP e mock são escolhidos na raiz de composição de cada app.',
+      severity: 'error',
+      from: {
+        path: '^packages/app-core/src/',
+        pathNot: ['\\.test\\.tsx?$', '^packages/app-core/src/test/'],
+      },
+      to: { path: '^packages/api-client/src/(http|mock)/', dependencyTypesNot: ['type-only'] },
+    },
+    {
       name: 'app-core-platform-agnostic',
       comment: 'app-core é compartilhado por web e mobile: sem DOM, Next, React Native ou Expo.',
       severity: 'error',
@@ -90,10 +183,16 @@ module.exports = {
       to: { path: 'node_modules/(react-dom|react-native[^/]*|next|next-themes|expo[^/]*)/' },
     },
     ...packageRules,
+    ...backendLayerRules,
   ],
   options: {
+    // Bibliotecas entram no grafo como folhas: sem isso, as regras sobre elas nunca disparam.
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)(\\.next|\\.next-real|\\.expo|dist|coverage|node_modules)/' },
+    // Só as saídas de build do próprio workspace. Um padrão solto (`/dist/`) também tiraria
+    // do grafo as bibliotecas publicadas em `dist/`, como jose, nodemailer e next-themes.
+    exclude: {
+      path: '^(apps|backend|packages)/[^/]+/(\\.next|\\.next-real|\\.expo|dist|coverage)/',
+    },
     tsPreCompilationDeps: true,
     combinedDependencies: true,
     enhancedResolveOptions: {

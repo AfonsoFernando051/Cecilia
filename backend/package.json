@@ -11,6 +11,7 @@
     "db:migrate": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js up",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude '**/*.integration.test.ts' --exclude '**/node_modules/**'",
     "test:integration": "vitest run"
   },
   "dependencies": {
