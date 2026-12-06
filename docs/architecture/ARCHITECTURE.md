@@ -222,7 +222,9 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015 e a ADR-016. Vale para a web;
 
 **Entrada sem rede no navegador.** A ADR-020 acrescenta o service worker para carregar o aplicativo sem rede. O aceite em modo avião em aparelho continua pendente.
 
-**Falta na DEM-021.** SQLite, identidade no `SecureStore`, entrada pelas cópias e sincronização no mobile; aceite em modo avião; e remoção da opção de build.
+**Mobile.** O adaptador de identidade usa `SecureStore` quando a composição recebe um armazenamento de cópias. O adaptador de cópias usa `expo-sqlite` do SDK 58 para persistência nativa e transações exclusivas. Cada conta tem um arquivo, e a cópia temporária vira atual na mesma transação em que sai da área temporária. O contrato de armazenamento roda no Jest com o SQLite do Node e os tipos de Node do catálogo do workspace.
+
+**Falta na DEM-021.** Ligar SQLite e a entrada pelas cópias ao app mobile, configurar a conferência na reconexão, executar o aceite em modo avião e remover a opção de build da web.
 
 ## ADR-018 — Clean Architecture no monorepo e no backend
 Decisão de 2026-12-06, sobre a ADR-002, a ADR-006 e a ADR-007. Não muda rotas, respostas, SQL nem comportamento, e não adiciona dependências.
