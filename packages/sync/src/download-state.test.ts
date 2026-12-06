@@ -82,6 +82,13 @@ describe('downloadReducer', () => {
     expect(canOpenOffline(state, now)).toBe(false);
   });
 
+  it('invalidates the local copy when the server withdrew one of its songs (BR12)', () => {
+    const state = downloadReducer(ready(1), { type: 'failed', reason: 'content_withdrawn' });
+
+    expect(state).toEqual({ status: 'failed', reason: 'content_withdrawn', current: null });
+    expect(canOpenOffline(state, now)).toBe(false);
+  });
+
   describe('validity (DEM-006, BR12)', () => {
     const at = (iso: string) => new Date(iso);
 

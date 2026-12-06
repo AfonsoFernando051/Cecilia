@@ -8,7 +8,16 @@ export interface InstalledRevision {
   readonly sizeBytes: number;
 }
 
-export type DownloadFailure = 'network' | 'integrity' | 'storage' | 'access_revoked';
+/**
+ * `access_revoked` e `content_withdrawn` tiram o direito de guardar a cópia: ela deixa de
+ * existir no aparelho. As demais preservam a última cópia válida (ADR-004).
+ */
+export type DownloadFailure =
+  'network' | 'integrity' | 'storage' | 'access_revoked' | 'content_withdrawn';
+
+/** Falhas em que a cópia local deve ser apagada, em vez de preservada (BR12). */
+export const invalidatesCopy = (reason: DownloadFailure): boolean =>
+  reason === 'access_revoked' || reason === 'content_withdrawn';
 
 /**
  * Estado do download de um repertório (RF20–RF22). `current` é a última cópia válida,
@@ -63,8 +72,8 @@ export function downloadReducer(state: DownloadState, event: DownloadEvent): Dow
       return {
         status: 'failed',
         reason: event.reason,
-        // Revogação invalida a cópia local na reconexão (BR12).
-        current: event.reason === 'access_revoked' ? null : currentCopy(state),
+        // Revogação e retirada invalidam a cópia local na reconexão (BR12).
+        current: invalidatesCopy(event.reason) ? null : currentCopy(state),
       };
     case 'remote-revision':
       return state.status === 'ready' && event.revision > state.latestRevision

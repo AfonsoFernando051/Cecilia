@@ -1,5 +1,10 @@
 import { ApiError } from '@missa/api-client';
-import { MOCK_IDS, mockHash, type MockApiClient } from '@missa/api-client/mock';
+import {
+  createMockApiClient,
+  MOCK_IDS,
+  mockHash,
+  type MockApiClient,
+} from '@missa/api-client/mock';
 import { createInMemoryOfflineStore, installRevision, type OfflineManifest } from '@missa/sync';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -79,6 +84,24 @@ describe('usePlayableSetlist', () => {
         downloadedAt: TEST_NOW,
       }).then(() => store);
     };
+    /** Uma cópia que o servidor reconhece: a que ele próprio entrega, com a validade escolhida. */
+    const serverCopyUntil = async (validUntil: string) => {
+      const server = createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
+      await server.controls.signInAs(MOCK_IDS.users.ana);
+      const { manifest, payloads } = await server.client.offline.manifest(
+        events.sundayMass,
+        'download',
+      );
+      const store = createInMemoryOfflineStore();
+      await installRevision({
+        store,
+        manifest: { ...manifest, validUntil },
+        payloads,
+        hash: mockHash,
+        downloadedAt: TEST_NOW,
+      });
+      return store;
+    };
     /** O conteúdo não chega, mas a conta já é conhecida; sem identidade guardada, a conta some. */
     const contentUnreachable = (mock: MockApiClient) => {
       mock.client.offline.manifest = async () => {
@@ -105,9 +128,33 @@ describe('usePlayableSetlist', () => {
       );
     });
 
-    it('reads from the server, and says the copy expired, when it is past its validity', async () => {
+    it('renews the expired copy by itself and then opens it from the device', async () => {
+      const offlineStore = await serverCopyUntil(expired);
+      const { result } = await renderCoreHook(() => usePlayableSetlist(events.sundayMass), {
+        services: { openOfflineStore: () => offlineStore },
+      });
+
+      await waitFor(() =>
+        expect(result.current).toMatchObject({
+          status: 'ready',
+          source: 'local',
+          copyExpired: false,
+        }),
+      );
+      expect((await offlineStore.read(events.sundayMass))?.manifest.validUntil).toBe(valid);
+    });
+
+    it('reads from the server, and says the copy expired, while the renewal does not happen', async () => {
       const offlineStore = await copyUntil(expired);
       const { result } = await renderCoreHook(() => usePlayableSetlist(events.sundayMass), {
+        // Ler funciona; renovar (pedir para baixar) falha: a cópia segue vencida.
+        setup: (mock) => {
+          const read = mock.client.offline.manifest.bind(mock.client.offline);
+          mock.client.offline.manifest = (eventId, purpose) =>
+            purpose === 'download'
+              ? Promise.reject(new ApiError('server'))
+              : read(eventId, purpose);
+        },
         services: { openOfflineStore: () => offlineStore },
       });
 

@@ -117,6 +117,42 @@ describe('runDownload', () => {
     expect(finalState()).toEqual({ status: 'failed', reason: 'access_revoked', current: null });
   });
 
+  it('also erases the copy from the device when access was revoked, not only from the screen', async () => {
+    const store = createInMemoryOfflineStore();
+    const options = {
+      api: mock.client,
+      store,
+      eventId: MOCK_IDS.events.sundayMass,
+      dispatch: (event: DownloadEvent) => events.push(event),
+      now,
+      progressDelayMs: 0,
+      hash: mockHash,
+    };
+    await runDownload(options);
+    mock.controls.set({ failNext: 'forbidden' });
+
+    await runDownload(options);
+
+    expect(await store.read(MOCK_IDS.events.sundayMass)).toBeNull();
+  });
+
+  it('reports storage when the revoked copy cannot be erased from the device', async () => {
+    const store = createInMemoryOfflineStore();
+    mock.controls.set({ failNext: 'forbidden' });
+
+    await runDownload({
+      api: mock.client,
+      store: { ...store, remove: () => Promise.reject(new Error('locked')) },
+      eventId: MOCK_IDS.events.sundayMass,
+      dispatch: (event) => events.push(event),
+      now,
+      progressDelayMs: 0,
+      hash: mockHash,
+    });
+
+    expect(finalState()).toMatchObject({ status: 'failed', reason: 'storage' });
+  });
+
   it('fails as storage when the local store cannot write', async () => {
     await runDownload({
       api: mock.client,

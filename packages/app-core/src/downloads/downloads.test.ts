@@ -1,4 +1,5 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
+import { ApiError } from '@missa/api-client';
+import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import {
   canOpenOffline,
   createInMemoryOfflineStore,
@@ -44,6 +45,11 @@ describe('useDownloads', () => {
 });
 
 describe('useDownloads with the copies kept on the device (DEM-021)', () => {
+  /** O app abre sem alcançar o servidor: o que vale é o que o aparelho guardou. */
+  const withoutServer = (mock: MockApiClient) => {
+    vi.spyOn(mock.client.offline, 'manifest').mockRejectedValue(new ApiError('network'));
+  };
+
   const keptStore = async (eventId: string) => {
     const store = createInMemoryOfflineStore();
     await store.stage(copyOf(eventId, 1));
@@ -56,6 +62,7 @@ describe('useDownloads with the copies kept on the device (DEM-021)', () => {
     const open = vi.fn(() => store);
 
     const { result } = await renderCoreHook(useDownloads, {
+      setup: withoutServer,
       services: { openOfflineStore: open },
     });
 
@@ -79,6 +86,7 @@ describe('useDownloads with the copies kept on the device (DEM-021)', () => {
   it('does not hide a kept copy because the screen announced the published revision first', async () => {
     const store = await keptStore(eventId);
     const { result } = await renderCoreHook(useDownloads, {
+      setup: withoutServer,
       services: { openOfflineStore: () => store },
     });
 

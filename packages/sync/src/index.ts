@@ -3,6 +3,7 @@ export {
   downloadReducer,
   hasExpired,
   initialDownloadState,
+  invalidatesCopy,
   isUpdateAvailable,
   isValidAt,
   type DownloadEvent,
@@ -10,6 +11,7 @@ export {
   type DownloadState,
   type InstalledRevision,
 } from './download-state';
+export { judgeCopy, type CopyVerdict } from './judge-copy';
 export { installRevision, type InstallInput, type InstallResult } from './install-revision';
 export {
   validateManifest,

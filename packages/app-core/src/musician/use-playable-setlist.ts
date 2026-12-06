@@ -39,9 +39,16 @@ export function usePlayableSetlist(eventId: string): PlayableSetlist {
   const clock = useClock();
   const downloads = useDownloads();
   const state = downloads.stateOf(eventId);
-  const downloadedRevision = state.status === 'not_downloaded' ? 0 : (state.current?.revision ?? 0);
+  const kept = state.status === 'not_downloaded' ? null : state.current;
   const local = useQuery({
-    queryKey: ['local-revision', eventId, downloadedRevision],
+    // Renovar a mesma revisão também troca a cópia (validade, às vezes as músicas): a chave a distingue.
+    queryKey: [
+      'local-revision',
+      eventId,
+      kept?.revision ?? 0,
+      kept?.validUntil ?? '',
+      kept?.downloadedAt ?? '',
+    ],
     queryFn: () => downloads.readLocal(eventId),
     // Antes de ler o que o aparelho guardou, ainda não se sabe se há cópia.
     enabled: downloads.ready,

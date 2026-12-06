@@ -24,6 +24,12 @@ export interface PlatformServices {
    */
   readonly openOfflineStore?: ((accountId: string) => OfflineStore) | undefined;
   /**
+   * Avisa quando vale conferir as cópias com o servidor: a conexão voltou ou o app voltou ao
+   * primeiro plano (ADR-004). Devolve o cancelamento. A conferência ao abrir o app não depende
+   * desta porta.
+   */
+  readonly syncTriggers?: ((listener: () => void) => () => void) | undefined;
+  /**
    * Entrada com Google, só onde a plataforma a oferece (ADR-012). `null` quando a pessoa
    * desiste.
    */
@@ -54,4 +60,5 @@ export const useClock = () => useServices().clock;
 export const useCreateId = () => useServices().createId;
 export const useContentHash = () => useServices().hashContent;
 export const useOpenOfflineStore = () => useServices().openOfflineStore;
+export const useSyncTriggers = () => useServices().syncTriggers;
 export const useGoogleSignIn = () => useServices().googleSignIn;

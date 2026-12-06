@@ -87,6 +87,31 @@ describe('installRevision', () => {
   });
 });
 
+describe('installRevision when the swap fails', () => {
+  it('reports storage, discards what was staged and keeps the previous revision', async () => {
+    const store = createInMemoryOfflineStore();
+    await installRevision({
+      store,
+      manifest: manifestFor(1, 'x'),
+      payloads: { v1: 'x' },
+      hash,
+      downloadedAt,
+    });
+
+    const result = await installRevision({
+      store: { ...store, commit: () => Promise.reject(new Error('transaction aborted')) },
+      manifest: manifestFor(2, 'y'),
+      payloads: { v1: 'y' },
+      hash,
+      downloadedAt,
+    });
+
+    expect(result).toEqual({ ok: false, error: 'storage' });
+    expect((await store.read('e1'))?.manifest.revision).toBe(1);
+    expect(store.stagedCount()).toBe(0);
+  });
+});
+
 describe('createInMemoryOfflineStore', () => {
   it('removes an event and everything of an account on clear', async () => {
     const store = createInMemoryOfflineStore();

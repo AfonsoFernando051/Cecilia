@@ -15,6 +15,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -24,10 +25,14 @@ import {
   useClock,
   useContentHash,
   useOpenOfflineStore,
+  useSyncTriggers,
 } from '../platform/services';
 import { useSession } from '../session/session';
+import type { CopyNotice } from './copy-notice';
+import { createExclusive } from './exclusive';
 import { payloadBytes } from './payload-size';
 import { runDownload } from './run-download';
+import { syncCopies } from './sync-copies';
 
 /** Só a demonstração simula o andamento do download. */
 const DEMO_PROGRESS_DELAY_MS = 350;
@@ -40,6 +45,9 @@ interface DownloadsValue {
   download(eventId: string): Promise<void>;
   remove(eventId: string): Promise<void>;
   notifyRemoteRevision(eventId: string, revision: number): void;
+  /** Cópias que o servidor mandou apagar (acesso ou música retirados) e a pessoa ainda não viu. */
+  readonly notices: readonly CopyNotice[];
+  dismissNotice(eventId: string): void;
   readLocal(eventId: string): Promise<StoredRevision | null>;
   clearAll(): Promise<void>;
 }
@@ -61,7 +69,8 @@ const stateOfCopy = (copy: StoredRevision): DownloadState => ({
 /**
  * Downloads para uso offline. Onde a plataforma guarda as cópias no aparelho, cada conta usa o
  * seu armazenamento, lido ao abrir; sem isso (demonstração), as cópias ficam na memória e
- * somem ao recarregar.
+ * somem ao recarregar. Ao abrir e quando a plataforma avisa (conexão de volta), confere cada
+ * cópia com o servidor (RF22, BR12).
  */
 export function DownloadsProvider({ children }: { children: ReactNode }) {
   const api = useApi();
@@ -69,10 +78,16 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
   const clock = useClock();
   const hash = useContentHash();
   const openStore = useOpenOfflineStore();
+  const syncTriggers = useSyncTriggers();
   const accountId = useSession().user?.id ?? null;
   const [memoryStore] = useState(() => createInMemoryOfflineStore());
   const [states, setStates] = useState<Record<string, DownloadState>>({});
   const [loadedStore, setLoadedStore] = useState<OfflineStore | null>(null);
+  const [notices, setNotices] = useState<CopyNotice[]>([]);
+  /** Downloads pedidos pela pessoa, que a conferência automática não deve atropelar. */
+  const downloading = useRef(new Set<string>());
+  /** As escritas no armazenamento não se cruzam: ver `createExclusive`. */
+  const [exclusive] = useState(createExclusive);
 
   // Com armazenamento no aparelho, só há cópias quando há conta (ADR-016).
   const store = useMemo<OfflineStore | null>(() => {
@@ -82,6 +97,7 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setStates({});
+    setNotices([]);
     setLoadedStore(null);
     if (!store) return;
     let current = true;
@@ -114,6 +130,45 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // Confere as cópias ao abrir e a cada aviso da plataforma. Uma conferência por vez; um pedido
+  // feito durante ela vale uma nova ao final. O que chega depois de trocar de conta é ignorado.
+  useEffect(() => {
+    if (!store || loadedStore !== store) return;
+    let active = true;
+    let running = false;
+    let requestedAgain = false;
+    const run = async () => {
+      if (running) {
+        requestedAgain = true;
+        return;
+      }
+      running = true;
+      do {
+        requestedAgain = false;
+        await syncCopies({
+          offline: api.offline,
+          store,
+          hash,
+          now: clock,
+          dispatchFor: (eventId) => {
+            const dispatch = dispatchFor(eventId);
+            return (event) => active && dispatch(event);
+          },
+          onRemoved: (notice) => active && setNotices((now) => [...now, notice]),
+          skip: (eventId) => downloading.current.has(eventId),
+          exclusive,
+        });
+      } while (requestedAgain && active);
+      running = false;
+    };
+    void run();
+    const stopListening = syncTriggers?.(() => void run());
+    return () => {
+      active = false;
+      stopListening?.();
+    };
+  }, [store, loadedStore, api, hash, clock, dispatchFor, syncTriggers, exclusive]);
+
   const notifyRemoteRevision = useCallback(
     (eventId: string, revision: number) =>
       dispatchFor(eventId)({ type: 'remote-revision', revision }),
@@ -126,24 +181,32 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
     stateOf: (eventId) => states[eventId] ?? initialDownloadState,
     download: async (eventId) => {
       if (!store) return;
-      await runDownload({
-        api,
-        store,
-        eventId,
-        dispatch: dispatchFor(eventId),
-        now: clock,
-        hash,
-        progressDelayMs: demo ? DEMO_PROGRESS_DELAY_MS : 0,
-      });
+      downloading.current.add(eventId);
+      try {
+        await runDownload({
+          api,
+          store,
+          eventId,
+          dispatch: dispatchFor(eventId),
+          now: clock,
+          hash,
+          progressDelayMs: demo ? DEMO_PROGRESS_DELAY_MS : 0,
+        });
+      } finally {
+        downloading.current.delete(eventId);
+      }
     },
     remove: async (eventId) => {
-      await store?.remove(eventId);
+      if (store) await exclusive(() => store.remove(eventId));
       dispatchFor(eventId)({ type: 'removed' });
     },
     notifyRemoteRevision,
+    notices,
+    dismissNotice: (eventId) =>
+      setNotices((now) => now.filter((notice) => notice.eventId !== eventId)),
     readLocal: async (eventId) => (store ? store.read(eventId) : null),
     clearAll: async () => {
-      await store?.clear();
+      if (store) await exclusive(() => store.clear());
       setStates({});
     },
   };

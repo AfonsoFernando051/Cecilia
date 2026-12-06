@@ -29,10 +29,10 @@ export async function installRevision(input: InstallInput): Promise<InstallResul
 
   try {
     await store.stage({ manifest, payloads, downloadedAt });
+    await store.commit(manifest.eventId, manifest.revision);
   } catch {
     await store.discard(manifest.eventId, manifest.revision);
     return { ok: false, error: 'storage' };
   }
-  await store.commit(manifest.eventId, manifest.revision);
   return { ok: true, value: manifest.revision };
 }

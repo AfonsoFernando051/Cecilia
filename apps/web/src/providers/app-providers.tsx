@@ -48,6 +48,12 @@ const systemClock = () => new Date();
 /** Cópias no IndexedDB deste navegador, uma base por conta. */
 const openInBrowser = (accountId: string) => createIndexedDbOfflineStore(accountId);
 
+/** O navegador avisa que a conexão voltou: hora de conferir as cópias (ADR-004, RF22). */
+const onBrowserReconnect = (listener: () => void) => {
+  window.addEventListener('online', listener);
+  return () => window.removeEventListener('online', listener);
+};
+
 const cookieSession = () =>
   createCookieSessionApi({
     baseUrl: API_BASE_URL,
@@ -94,6 +100,7 @@ export function AppProviders({
       // O servidor confere o conteúdo com SHA-256; a demonstração, com o hash do protótipo.
       hashContent: mode === 'real' ? sha256Hex : mockHash,
       openOfflineStore: keepsCopies,
+      syncTriggers: onBrowserReconnect,
     };
     return { services, controls: server?.controls };
   });

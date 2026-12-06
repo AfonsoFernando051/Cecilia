@@ -269,6 +269,38 @@ Decisão de 2026-12-06, sobre a ADR-002, a ADR-006 e a ADR-007. Não muda rotas,
 - Têm teste unitário os casos de uso com mais caminhos: eventos, sessões, limite de tentativas, convites, membros, revisão da moderação, repertórios e pacote offline. Os demais (catálogo, redefinição de senha, autenticação, sugestões litúrgicas, criação de ministério e o restante da moderação) só mudaram de lugar e seguem cobertos pelos testes HTTP; o teste unitário deles está pendente.
 - `config.ts` importa o tipo `AttemptLimits` direto de `identity/application/attempt-limiter`, e não do `index.ts` do módulo: o módulo importa a configuração, e passar pelo `index.ts` criaria um ciclo. A dependência aponta para dentro, e a regra de API pública dos módulos não cobre os arquivos soltos em `src/`.
 
+## ADR-019 — Conferência das cópias com o servidor (DEM-021, etapa 3)
+Decisão de 2026-12-06, sobre a ADR-004, a ADR-015, a ADR-016 e a ADR-017. O PRD não dizia se uma revisão nova é baixada sozinha ou só avisada; o usuário decidiu em 06/12/2026: **baixa sozinha**, e a conferência bem-sucedida **renova a validade** ("7 dias desde a última autorização online", DEM-006). Quando o servidor deixa de entregar uma música da cópia, **a cópia inteira é apagada**, com aviso.
+
+**Quando.** Ao abrir o app, depois de ler as cópias da conta, e quando a plataforma avisa pela porta `PlatformServices.syncTriggers`: na web, o evento `online` do navegador; no mobile, a conexão e o primeiro plano (etapa do mobile). Uma conferência por vez; um pedido feito durante ela gera uma nova ao final. Sem rede nada acontece, e o app não cai.
+
+**Como.** Para cada cópia, o app pede `GET /events/{id}/offline-manifest?purpose=download`, a única consulta que responde com autoridade sobre acesso, revisão e conteúdo. Não há rota nova nem mudança no OpenAPI. O custo é o pacote (só texto) de cada cópia a cada conferência; um pedido só do manifesto fica como otimização, se a medição pedir.
+
+**Veredito.** `judgeCopy`, em `@missa/sync`, compara o manifesto da cópia com o do servidor:
+- `current` (mesma revisão e mesmas músicas): reinstala, o que renova a validade; o prazo novo é o que o servidor der, mesmo se mais curto.
+- `superseded` (revisão mais nova, ou o servidor entrega mais do que a cópia guardou): instala a nova de forma atômica.
+- `withdrawn` (o servidor deixou de entregar algo que a cópia tem, na mesma revisão): apaga a cópia e avisa. Uma revisão nova já troca tudo, então não é retirada.
+- `ahead` (a cópia é mais nova que o servidor, por exemplo após restaurar um backup): não faz nada.
+
+**Falhas.**
+- 403, ou 404 do evento: acesso retirado. Apaga a cópia (armazenamento e tela) e avisa.
+- Rede, 5xx, 401, 429 e qualquer erro não reconhecido: não provam nada; a cópia fica como estava, sem aviso.
+- Hash que não confere, falta de espaço ou falha na troca: a cópia anterior continua, e a tela mostra a falha com a revisão anterior ainda disponível (ADR-004).
+- A cópia só é apagada depois de o armazenamento confirmar; se não conseguir, tenta na próxima conferência e não avisa antes.
+
+**Escritas serializadas.** `createExclusive` faz a conferência, "remover" e a limpeza da conta escreverem uma por vez, e a conferência confere se a cópia ainda existe antes de agir. Sem isso, uma renovação em andamento terminava depois do logout e trazia a cópia de volta (RF23); um e2e achou a corrida, e testes determinísticos a reproduzem. A conferência ignora eventos que a pessoa está baixando, e o que chega depois de trocar de conta é descartado.
+
+**Avisos.** O provedor guarda a lista de cópias apagadas (`notices`); a web mostra um aviso acima de qualquer tela, inclusive a das cópias sem rede, com "Entendi". Os textos ficam em `@missa/app-core` (`describeCopyNotice`), para o mobile usar os mesmos.
+
+**Correções no caminho.** O download manual com acesso revogado só zerava a tela, e a cópia voltava ao reabrir; agora também a apaga do aparelho. `installRevision` trata a falha do `commit` como falha de armazenamento e limpa a área temporária. A leitura local do modo músico passou a perceber a renovação da mesma revisão.
+
+**Limites.**
+- A pessoa só vê o aviso se o app estiver aberto na conferência: o aviso não é guardado, e depois disso o repertório aparece como "ainda não baixado".
+- Um 404 de infraestrutura (rota fora do ar) no pedido da cópia seria lido como acesso retirado. A conferência só roda com a conta já confirmada, o que reduz o risco, mas não o elimina.
+- Não há ação manual de "verificar agora" (a ADR-004 a prevê); entra se a pesquisa de uso pedir.
+- Um download pedido pela pessoa que ainda estiver em andamento quando ela sair da conta pode terminar de instalar depois da limpeza. Já era assim antes; fica registrado.
+- A conferência no mobile e o aceite em modo avião seguem pendentes.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

@@ -1,12 +1,7 @@
-import { isApiError, type ApiClient } from '@missa/api-client';
-import {
-  installRevision,
-  type DownloadEvent,
-  type DownloadFailure,
-  type OfflineStore,
-  type HashFunction,
-} from '@missa/sync';
-import { payloadBytes } from './payload-size';
+import type { ApiClient } from '@missa/api-client';
+import type { DownloadEvent, HashFunction, OfflineStore } from '@missa/sync';
+import { isAccessRevoked } from './access-revoked';
+import { installAndReport } from './install-and-report';
 
 export interface RunDownloadOptions {
   readonly api: ApiClient;
@@ -20,13 +15,6 @@ export interface RunDownloadOptions {
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-function failureOf(error: unknown): DownloadFailure {
-  if (isApiError(error) && (error.kind === 'forbidden' || error.kind === 'not_found')) {
-    return 'access_revoked';
-  }
-  return 'network';
-}
 
 /**
  * Download simulado de um repertório publicado: busca o manifesto, valida e instala
@@ -43,22 +31,19 @@ export async function runDownload(options: RunDownloadOptions): Promise<void> {
       dispatch({ type: 'progress', progress });
     }
     const downloadedAt = now().toISOString();
-    const result = await installRevision({ store, manifest, payloads, hash, downloadedAt });
-    if (!result.ok) {
-      dispatch({ type: 'failed', reason: result.error });
+    await installAndReport({ store, manifest, payloads, hash, downloadedAt, dispatch });
+  } catch (error) {
+    if (!isAccessRevoked(error)) {
+      dispatch({ type: 'failed', reason: 'network' });
       return;
     }
-    dispatch({
-      type: 'succeeded',
-      installed: {
-        revision: result.value,
-        eventTitle: manifest.eventTitle,
-        downloadedAt,
-        validUntil: manifest.validUntil,
-        sizeBytes: payloadBytes(payloads),
-      },
-    });
-  } catch (error) {
-    dispatch({ type: 'failed', reason: failureOf(error) });
+    // Revogado: a cópia some do aparelho, não só da tela (BR12).
+    try {
+      await store.remove(eventId);
+    } catch {
+      dispatch({ type: 'failed', reason: 'storage' });
+      return;
+    }
+    dispatch({ type: 'failed', reason: 'access_revoked' });
   }
 }

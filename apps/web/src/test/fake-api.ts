@@ -114,7 +114,7 @@ export const offlinePackage = {
         songTitle: 'Caminho da API',
         originalKey: 'G',
         eventKey: 'G',
-        moment: 'entrance',
+        moment: 'entrance' as const,
       },
     ],
   },

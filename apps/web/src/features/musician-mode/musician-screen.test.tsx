@@ -190,6 +190,13 @@ const contentUnreachable = async ({ client }: MockApiClient) => {
   };
 };
 
+/** Ler do servidor funciona, mas renovar (pedir para baixar) não: a cópia segue vencida. */
+const renewalFails = async ({ client }: MockApiClient) => {
+  const read = client.offline.manifest.bind(client.offline);
+  client.offline.manifest = (eventId, purpose) =>
+    purpose === 'download' ? Promise.reject(new ApiError('server')) : read(eventId, purpose);
+};
+
 describe('MusicianScreen with a copy kept on the device (DEM-006, BR12)', () => {
   const expired = '2026-11-30T11:59:59.999Z';
   const valid = '2026-12-07T12:00:00.000Z';
@@ -216,9 +223,10 @@ describe('MusicianScreen with a copy kept on the device (DEM-006, BR12)', () => 
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
   });
 
-  it('reads from the server, and offers to renew, when the copy is past its validity', async () => {
+  it('reads from the server, and offers to renew, when the copy is past its validity and the renewal failed', async () => {
     renderApp(<MusicianScreen eventId={events.sundayMass} />, {
       offlineStore: await storeKeptUntil(events.sundayMass, expired),
+      setup: renewalFails,
     });
 
     expect(await title('Luz da Manhã')).toBeTruthy();

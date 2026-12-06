@@ -92,6 +92,37 @@ describe('offline package', () => {
     expect(Object.keys(payloads)).toEqual([second.versionId]);
   });
 
+  it('keeps the revision number and the other hashes when a song is taken down, so a device can tell a withdrawal from a new revision (BR12)', async () => {
+    const { guest, event, first, second } = await publishedEvent();
+    const before = (await (await download(guest.token, event.id)).json()) as OfflinePackage;
+    await api.request(`/moderation/songs/${first.songId}/take-down`, first.judge.token, {
+      body: { reason: 'Sem autorização' },
+    });
+
+    const after = (await (
+      await api.request(`/events/${event.id}/offline-manifest?purpose=download`, guest.token)
+    ).json()) as OfflinePackage;
+
+    expect(after.manifest.revision).toBe(before.manifest.revision);
+    const kept = before.manifest.items.filter((entry) => entry.songVersionId === second.versionId);
+    expect(after.manifest.items).toEqual(kept);
+  });
+
+  it('answers 403, not a server error, to a removed member who asks to download again (BR12)', async () => {
+    const { admin, guest, ministry, event, guestMemberId } = await publishedEvent();
+    await api.request(`/ministries/${ministry.id}/members/${guestMemberId}`, admin.token, {
+      method: 'PATCH',
+      body: { status: 'revoked' },
+    });
+
+    const response = await api.request(
+      `/events/${event.id}/offline-manifest?purpose=download`,
+      guest.token,
+    );
+
+    expect(response.status).toBe(403);
+  });
+
   it('refuses people outside the ministry, including removed members', async () => {
     const { admin, guest, ministry, event, guestMemberId } = await publishedEvent();
     const stranger = await account();

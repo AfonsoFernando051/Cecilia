@@ -15,6 +15,7 @@ export {
 export { useSong } from './catalog/use-song';
 export { useSongSubmission, type SongDraft, type SongTarget } from './catalog/use-song-submission';
 export { useVersionProposal, type VersionProposalAccess } from './catalog/use-version-proposal';
+export { describeCopyNotice, type CopyNotice } from './downloads/copy-notice';
 export { describeDownloadFailure } from './downloads/describe-failure';
 export { DownloadsProvider, useDownloads } from './downloads/downloads';
 export { describeError, type ErrorDescription } from './errors/describe-error';

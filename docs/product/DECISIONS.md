@@ -19,6 +19,10 @@ A definir:
 - Tratamento próprio para a atribuição de obras licenciadas e para as evidências de autorização.
 - Finalidade e prazo de cada dado retido, incluindo auditoria e backups (LGPD, arts. 15, 16 e 18).
 
+Esclarecido em 06/12/2026, ao implementar a conferência da DEM-021 ([ADR-019](../architecture/ARCHITECTURE.md)):
+- Ao abrir o app e ao reconectar, o app confere as cópias com o servidor. Uma revisão nova é baixada sozinha, e a conferência bem-sucedida renova a validade de 7 dias.
+- Se o servidor deixar de entregar uma música da cópia (retirada ou sem autorização offline), a cópia inteira é apagada do aparelho, a pessoa é avisada e pode baixar de novo.
+
 Teste de aceite (DEM-021): fechar e reabrir o app em modo avião, abrir um repertório válido, bloquear um vencido e confirmar que a reconexão remove o acesso revogado.
 
 ## DEM-005 — Fonte litúrgica
