@@ -15,6 +15,7 @@ const manifest = {
   eventId: 'e1',
   eventTitle: 'Missa das 10h',
   revision: 2,
+  validUntil: '2026-12-13T15:30:00.000Z',
   items: [
     {
       itemKey: 'k1',
@@ -114,6 +115,11 @@ describe('the package of a published revision over HTTP', () => {
     ],
     ['a sheet that is not text', { manifest, payloads: { v1: 3 } }],
     ['no payloads', { manifest }],
+    ['no validity', { manifest: { ...manifest, validUntil: undefined }, payloads: {} }],
+    [
+      'a validity that is not a date',
+      { manifest: { ...manifest, validUntil: 'amanhã' }, payloads: {} },
+    ],
   ])('refuses a package with %s', async (_, body) => {
     const { offline } = setup({ 'GET /events/e1/offline-manifest': { status: 200, body } });
 

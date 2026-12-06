@@ -12,12 +12,20 @@ function sha256(value: unknown): string {
   return hash;
 }
 
+/** Um instante que existe: uma data ilegível nunca poderia vencer a cópia. */
+function instant(value: unknown): string {
+  const moment = text(value);
+  if (Number.isNaN(Date.parse(moment))) throw new ApiError('server', 'unexpected_response');
+  return moment;
+}
+
 function parseManifest(value: unknown): OfflineManifestDto {
   const manifest = record(value);
   return {
     eventId: text(manifest.eventId),
     eventTitle: text(manifest.eventTitle),
     revision: integer(manifest.revision),
+    validUntil: instant(manifest.validUntil),
     items: listOf((entry) => {
       const item = record(entry);
       return {

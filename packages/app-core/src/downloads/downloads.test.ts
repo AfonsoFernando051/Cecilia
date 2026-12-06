@@ -3,6 +3,7 @@ import { canOpenOffline, isUpdateAvailable } from '@missa/sync';
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderCoreHook } from '../test/render-core-hook';
+import { TEST_NOW } from '../test/wrapper';
 import { useDownloads } from './downloads';
 
 const eventId = MOCK_IDS.events.sundayMass;
@@ -13,7 +14,7 @@ describe('useDownloads', () => {
 
     await act(() => result.current.download(eventId));
     await waitFor(() => expect(result.current.stateOf(eventId).status).toBe('ready'));
-    expect(canOpenOffline(result.current.stateOf(eventId))).toBe(true);
+    expect(canOpenOffline(result.current.stateOf(eventId), new Date(TEST_NOW))).toBe(true);
     expect((await result.current.readLocal(eventId))?.manifest.revision).toBe(1);
 
     act(() => result.current.notifyRemoteRevision(eventId, 2));

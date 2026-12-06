@@ -11,7 +11,7 @@ info:
     `/auth/cookie/*`, com cookies HttpOnly; o aplicativo, as rotas `/auth/token/*`, com os
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. O aplicativo
     também entra com Google em `/auth/token/google` (ADR-012).
-  version: 0.14.0
+  version: 0.15.0
 servers:
   - url: /api/v1
 security:
@@ -1161,7 +1161,8 @@ paths:
       description: >-
         Com `purpose=download`, ficam de fora também as versões cuja autorização não concede
         a cópia offline ou já venceu (ADR-014). Para ler, `purpose=read` (padrão), só vale a
-        exibição.
+        exibição. `manifest.validUntil` informa até quando a cópia pode ser aberta sem nova
+        conexão.
       parameters:
         - name: purpose
           in: query
@@ -2092,7 +2093,7 @@ components:
       properties:
         manifest:
           type: object
-          required: [eventId, eventTitle, revision, items]
+          required: [eventId, eventTitle, revision, validUntil, items]
           properties:
             eventId:
               type: string
@@ -2102,6 +2103,14 @@ components:
             revision:
               type: integer
               minimum: 1
+            validUntil:
+              type: string
+              format: date-time
+              description: >-
+                Até quando a cópia no aparelho pode ser aberta (DEM-006): 7 dias depois do
+                pedido, limitados ao fim do dia do menor prazo entre as autorizações das músicas
+                que podem ficar no aparelho. Depois disso o app bloqueia a abertura até
+                revalidar.
             items:
               type: array
               items:

@@ -9,6 +9,7 @@ const manifestFor = (revision: number, content: string): OfflineManifest => ({
   eventId: 'e1',
   eventTitle: 'Missa de exemplo',
   revision,
+  validUntil: '2026-12-08T12:00:00.000Z',
   items: [
     {
       itemKey: 'a',

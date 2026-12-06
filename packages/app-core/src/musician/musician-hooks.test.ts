@@ -1,8 +1,10 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
+import { MOCK_IDS, mockHash } from '@missa/api-client/mock';
+import { createInMemoryOfflineStore, installRevision, type OfflineManifest } from '@missa/sync';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useDownloads } from '../downloads/downloads';
 import { renderCoreHook } from '../test/render-core-hook';
+import { TEST_NOW } from '../test/wrapper';
 import { useItemIndex } from './use-item-index';
 import { usePlayableSetlist } from './use-playable-setlist';
 
@@ -46,6 +48,78 @@ describe('usePlayableSetlist', () => {
     await waitFor(() =>
       expect(result.current.setlist).toMatchObject({ status: 'ready', source: 'local' }),
     );
+  });
+
+  describe('with a copy already kept on the device (DEM-006, BR12)', () => {
+    const copyUntil = (validUntil: string) => {
+      const manifest: OfflineManifest = {
+        eventId: events.sundayMass,
+        eventTitle: 'Missa das 10h',
+        revision: 1,
+        validUntil,
+        items: [
+          {
+            itemKey: 'k1',
+            songVersionId: 'v1',
+            hash: mockHash('[G]Luz'),
+            songTitle: 'Luz',
+            originalKey: 'G',
+            eventKey: 'G',
+            moment: 'entrance',
+          },
+        ],
+      };
+      const store = createInMemoryOfflineStore();
+      return installRevision({ store, manifest, payloads: { v1: '[G]Luz' }, hash: mockHash }).then(
+        () => store,
+      );
+    };
+    // O relógio do teste marca TEST_NOW.
+    const valid = '2026-12-07T12:00:00.000Z';
+    const expired = new Date(new Date(TEST_NOW).getTime() - 1).toISOString();
+
+    it('opens it without network while it is valid', async () => {
+      const offlineStore = await copyUntil(valid);
+      const { result } = await renderCoreHook(() => usePlayableSetlist(events.sundayMass), {
+        offline: true,
+        services: { offlineStore },
+      });
+
+      await waitFor(() =>
+        expect(result.current).toMatchObject({
+          status: 'ready',
+          source: 'local',
+          copyExpired: false,
+        }),
+      );
+    });
+
+    it('reads from the server, and says the copy expired, when it is past its validity', async () => {
+      const offlineStore = await copyUntil(expired);
+      const { result } = await renderCoreHook(() => usePlayableSetlist(events.sundayMass), {
+        services: { offlineStore },
+      });
+
+      await waitFor(() =>
+        expect(result.current).toMatchObject({
+          status: 'ready',
+          source: 'online',
+          copyExpired: true,
+        }),
+      );
+    });
+
+    it('blocks it without network when it is past its validity', async () => {
+      const offlineStore = await copyUntil(expired);
+      const { result } = await renderCoreHook(() => usePlayableSetlist(events.sundayMass), {
+        offline: true,
+        services: { offlineStore },
+      });
+
+      await waitFor(() =>
+        expect(result.current).toMatchObject({ status: 'expired', validUntil: expired }),
+      );
+    });
   });
 
   it('says when nothing was published', async () => {

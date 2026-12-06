@@ -167,6 +167,21 @@ Decisão de 2026-12-06, sobre o modelo definido em 05/12/2026 ([decisões](../pr
 
 **Pendências.** Obra em domínio público, em que se confere a versão usada (arts. 14 e 45), e as primeiras autorizações, que dependem de terceiros.
 
+## ADR-015 — Validade da cópia offline (DEM-021)
+Decisão de 2026-12-06, sobre a política de validade aprovada em 05/12/2026 ([DEM-006](../product/DECISIONS.md)). É a primeira etapa da DEM-021; o armazenamento persistente vem em outra ADR.
+
+**O servidor define o prazo.** O pacote offline informa `manifest.validUntil`: 7 dias depois do pedido, limitados ao fim do dia (UTC) do menor prazo entre as autorizações das músicas que podem ficar no aparelho. A regra é `offlineValidUntil`, do domínio, que o servidor e o mock usam. As músicas deixadas de fora do download não entram na conta.
+
+**O aparelho cumpre o prazo.** A cópia guarda `validUntil`. Até o último instante ela abre sem rede. Depois, não abre: o modo músico lê do servidor e, sem rede, mostra o bloqueio com a data do vencimento; a tela de downloads mostra "Cópia vencida" e oferece renovar. Renovar é baixar de novo, o que traz um prazo novo e pode ser feito antes do vencimento. Uma data que não pode ser lida conta como vencida, e o adaptador HTTP recusa um pacote sem data válida.
+
+**Limite conhecido.** Quem decide é o relógio do aparelho: quem o atrasa mantém a cópia aberta, e sem rede nada impede isso. A revogação continua valendo na próxima conexão (BR12).
+
+**Ponto de extensão.** `PlatformServices.offlineStore` permite a cada plataforma dizer onde guarda as cópias. Sem ele, ficam em memória (modo demonstração).
+
+**Contrato.** OpenAPI 0.15.0: `manifest.validUntil` passa a ser obrigatório na resposta. Mudança compatível para quem ignora o campo.
+
+**Falta na DEM-021.** Armazenamento que sobreviva ao reinício (IndexedDB na web, SQLite no mobile), com o estado dos downloads lido dele ao abrir; SHA-256 de verdade no aparelho, que hoje usa o hash do protótipo e não confere o do servidor; sincronização na abertura e na reconexão (revisão nova, acesso revogado); abrir sem rede com a identidade guardada; o app web carregar sem rede; e o aceite em modo avião, que no mobile exige aparelho ou emulador.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

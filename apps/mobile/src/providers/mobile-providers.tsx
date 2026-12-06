@@ -12,6 +12,7 @@ import {
   type ApiMode,
   type PlatformServices,
 } from '@missa/app-core';
+import type { OfflineStore } from '@missa/sync';
 import { useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { ThemeProvider } from '../theme/theme';
@@ -33,6 +34,8 @@ interface MobileProvidersProps {
   readonly session?: RemoteSession;
   /** Por padrão, os de `EXPO_PUBLIC_GOOGLE_*`. Só valem no modo real. */
   readonly googleClientIds?: { webClientId?: string; iosClientId?: string } | undefined;
+  /** Onde ficam as cópias offline; sem ele, em memória. */
+  readonly offlineStore?: OfflineStore | undefined;
 }
 
 type RemoteSession = SessionApi & GoogleSessionApi & AuthorizedRequests;
@@ -70,8 +73,15 @@ function compose({
     webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   },
+  offlineStore,
 }: Omit<MobileProvidersProps, 'children'>) {
-  const shared = { apiMode: mode, clock, createId: createLocalId, hashContent: mockHash };
+  const shared = {
+    apiMode: mode,
+    clock,
+    createId: createLocalId,
+    hashContent: mockHash,
+    offlineStore,
+  };
   if (mode === 'demo') {
     const server = mock ?? createMockApiClient();
     const services: PlatformServices = { ...shared, api: server.client };

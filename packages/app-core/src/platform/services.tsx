@@ -2,6 +2,7 @@
 
 import type { ApiClient } from '@missa/api-client';
 import type { User } from '@missa/domain';
+import type { OfflineStore } from '@missa/sync';
 import { createContext, use, type ReactNode } from 'react';
 import type { ApiMode } from './api-mode';
 
@@ -16,6 +17,11 @@ export interface PlatformServices {
   readonly createId: () => string;
   /** Hash usado para conferir o conteúdo baixado. */
   readonly hashContent: (content: string) => string;
+  /**
+   * Onde ficam as cópias offline neste aparelho. Sem ela, valem cópias em memória, que somem
+   * ao reiniciar (modo demonstração).
+   */
+  readonly offlineStore?: OfflineStore | undefined;
   /**
    * Entrada com Google, só onde a plataforma a oferece (ADR-012). `null` quando a pessoa
    * desiste.
@@ -46,4 +52,5 @@ export const useApiMode = () => useServices().apiMode;
 export const useClock = () => useServices().clock;
 export const useCreateId = () => useServices().createId;
 export const useContentHash = () => useServices().hashContent;
+export const useOfflineStore = () => useServices().offlineStore;
 export const useGoogleSignIn = () => useServices().googleSignIn;

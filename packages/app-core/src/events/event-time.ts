@@ -64,6 +64,17 @@ export function formatEventTime(startsAt: string, timezone: string): string {
   }).format(new Date(startsAt));
 }
 
+/** Data e hora locais de um instante, como "7 de dezembro às 09:00". */
+export function formatInstant(instant: string, timezone: string): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: timezone,
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(instant));
+}
+
 /** Converte data e hora locais do fuso do evento para ISO UTC. */
 export function toUtcIso(date: string, time: string, timezone: string): string | null {
   const dateMatch = DATE_PATTERN.exec(date);

@@ -26,11 +26,14 @@ import {
   usePreferences,
   useApiMode,
   useFeatures,
+  formatInstant,
 } from '@missa/app-core';
 import { useState } from 'react';
 import { useFullscreen } from './use-fullscreen';
 import { useItemNavigation } from './use-item-navigation';
 import { useWakeLock } from './use-wake-lock';
+
+const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 interface MusicianScreenProps {
   readonly eventId: string;
@@ -53,6 +56,17 @@ export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps
         <EmptyState
           title="Nenhum repertório publicado"
           message="O modo músico usa a revisão publicada pela coordenação."
+        />
+      )}
+      {setlist.status === 'expired' && (
+        <EmptyState
+          title="Cópia baixada vencida"
+          message={`A cópia baixada venceu em ${formatInstant(setlist.validUntil, LOCAL_TIMEZONE)}. Conecte-se para renovar o download.`}
+          action={
+            <Button variant="outline" size="sm" onClick={setlist.retry}>
+              Tentar de novo
+            </Button>
+          }
         />
       )}
       {setlist.status === 'error' && (
@@ -97,6 +111,14 @@ function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlis
           : `Lendo do servidor${demo ? ' (simulado)' : ''}`}
       </span>
       {demo && <SimulatedOffline />}
+      {setlist.copyExpired && (
+        <>
+          <span className="badge badge-warning">Cópia baixada vencida</span>
+          <Button variant="outline" size="sm" onClick={() => void downloads.download(eventId)}>
+            Renovar download
+          </Button>
+        </>
+      )}
       {setlist.updateAvailable && (
         <Button variant="outline" size="sm" onClick={() => void downloads.download(eventId)}>
           Atualizar para a revisão nova

@@ -1,4 +1,5 @@
 import {
+  formatInstant,
   type PlayableSetlist,
   useApiMode,
   useDownloads,
@@ -29,6 +30,8 @@ interface MusicianScreenProps {
   readonly initialItem?: number;
 }
 
+const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
 
 /** Execução sem navegação global, com tela acesa e controles grandes (design). */
@@ -52,6 +55,13 @@ export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps
         <EmptyState
           title="Nenhum repertório publicado"
           message="O modo músico usa a revisão publicada pela coordenação."
+        />
+      )}
+      {setlist.status === 'expired' && (
+        <EmptyState
+          title="Cópia baixada vencida"
+          message={`A cópia baixada venceu em ${formatInstant(setlist.validUntil, LOCAL_TIMEZONE)}. Conecte-se para renovar o download.`}
+          action={<Button label="Tentar de novo" variant="outline" onPress={setlist.retry} />}
         />
       )}
       {setlist.status === 'error' && (
@@ -91,6 +101,16 @@ function SourceStatus({ eventId, setlist }: { eventId: string; setlist: ReadySet
         tone={setlist.source === 'local' ? 'success' : 'neutral'}
       />
       {demo && <SimulatedOffline />}
+      {setlist.copyExpired && (
+        <>
+          <Badge label="Cópia baixada vencida" tone="warning" />
+          <Button
+            label="Renovar download"
+            variant="outline"
+            onPress={() => void downloads.download(eventId)}
+          />
+        </>
+      )}
       {setlist.updateAvailable && (
         <Button
           label="Atualizar para a revisão nova"

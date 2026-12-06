@@ -8,6 +8,8 @@ export interface VersionContent {
   readonly originalKey: string;
   readonly chordPro: string;
   readonly permissions: VersionPermissions;
+  /** Último dia da autorização (AAAA-MM-DD); `null` sem prazo ou sem registro. */
+  readonly grantExpiresOn: string | null;
 }
 
 /** A autorização de cada versão, lida junto com ela; `granted` é falso sem registro. */
@@ -66,7 +68,13 @@ export class CatalogReferences {
     return new Map<string, VersionContent>(
       rows.map(({ versionId, songTitle, originalKey, chordPro, ...grant }) => [
         versionId,
-        { songTitle, originalKey, chordPro, permissions: permissionsOfRow(grant) },
+        {
+          songTitle,
+          originalKey,
+          chordPro,
+          permissions: permissionsOfRow(grant),
+          grantExpiresOn: grant.granted ? grant.expiresOn : null,
+        },
       ]),
     );
   }

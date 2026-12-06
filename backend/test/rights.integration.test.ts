@@ -231,6 +231,53 @@ describe('the offline copy', () => {
     expect((await manifestOf(guest.token, event.id)).items).toHaveLength(1);
   });
 
+  describe('validity (DEM-006)', () => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const dayIn = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10);
+
+    async function validUntilOf(
+      grants: ReadonlyArray<Parameters<typeof approve>[0]>,
+      purpose = 'download',
+    ) {
+      const { guest, event } = await eventWith(grants);
+      const before = Date.now();
+      const { validUntil } = await manifestOf(guest.token, event.id, purpose);
+      return { validUntil: new Date(validUntil), before, after: Date.now() };
+    }
+
+    it('lasts 7 days from the download when no grant has a term', async () => {
+      const { validUntil, before, after } = await validUntilOf([{}, {}]);
+
+      expect(validUntil.getTime()).toBeGreaterThanOrEqual(before + 7 * DAY_MS);
+      expect(validUntil.getTime()).toBeLessThanOrEqual(after + 7 * DAY_MS);
+    });
+
+    it('is limited by the earliest term among the songs copied, through the end of its day', async () => {
+      const { validUntil } = await validUntilOf([
+        { expiresOn: dayIn(30) },
+        { expiresOn: dayIn(3) },
+        {},
+      ]);
+
+      expect(validUntil.toISOString()).toBe(`${dayIn(3)}T23:59:59.999Z`);
+    });
+
+    it('does not count the term of a song that was left out of the download', async () => {
+      const { validUntil, before } = await validUntilOf([
+        {},
+        { expiresOn: dayIn(2), uses: { ...rights().uses, offline: false } },
+      ]);
+
+      expect(validUntil.getTime()).toBeGreaterThanOrEqual(before + 7 * DAY_MS);
+    });
+
+    it('is also informed when the package is only read', async () => {
+      const { validUntil, before } = await validUntilOf([{}], 'read');
+
+      expect(validUntil.getTime()).toBeGreaterThanOrEqual(before + 7 * DAY_MS);
+    });
+  });
+
   it('refuses a purpose that does not exist', async () => {
     const { guest, event } = await eventWith([{}]);
 

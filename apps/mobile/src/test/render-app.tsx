@@ -1,4 +1,5 @@
 import { createMockApiClient, MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
+import type { OfflineStore } from '@missa/sync';
 import { render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { MobileProviders } from '../providers/mobile-providers';
@@ -9,19 +10,27 @@ interface RenderAppOptions {
   /** Usuário da sessão simulada; `null` começa sem sessão. */
   readonly userId?: string | null;
   readonly setup?: (mock: MockApiClient) => Promise<unknown>;
+  /** Relógio do aparelho; o do servidor simulado continua em `TEST_NOW`. */
+  readonly clock?: () => Date;
+  /** Cópias offline já guardadas no aparelho. */
+  readonly offlineStore?: OfflineStore;
 }
 
 /** Renderiza com os provedores reais e um servidor simulado sem latência. */
 export async function renderApp(
   ui: ReactElement,
-  { userId = MOCK_IDS.users.ana, setup }: RenderAppOptions = {},
+  {
+    userId = MOCK_IDS.users.ana,
+    setup,
+    clock = () => new Date(TEST_NOW),
+    offlineStore,
+  }: RenderAppOptions = {},
 ) {
-  const clock = () => new Date(TEST_NOW);
-  const mock = createMockApiClient({ latencyMs: 0, now: clock });
+  const mock = createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
   if (userId) await mock.controls.signInAs(userId);
   if (setup) await setup(mock);
   const view = await render(
-    <MobileProviders mock={mock} clock={clock}>
+    <MobileProviders mock={mock} clock={clock} offlineStore={offlineStore}>
       {ui}
     </MobileProviders>,
   );

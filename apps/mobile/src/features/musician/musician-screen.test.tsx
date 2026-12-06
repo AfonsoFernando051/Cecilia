@@ -3,6 +3,7 @@ import { nativeTheme } from '@missa/design-tokens';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { View } from 'react-native';
+import { storeKeptUntil } from '../../test/offline-copy';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { DownloadControl } from '../downloads/download-control';
@@ -135,5 +136,44 @@ describe('MusicianScreen', () => {
     await renderApp(<MusicianScreen eventId={events.nextSundayMass} />);
 
     expect(await screen.findByText('Nenhum repertório publicado')).toBeTruthy();
+  });
+});
+
+describe('MusicianScreen with a copy kept on the device (DEM-006, BR12)', () => {
+  const expired = '2026-11-30T11:59:59.999Z';
+  const valid = '2026-12-07T12:00:00.000Z';
+  const offline = async ({ controls }: { controls: { set(value: { offline: boolean }): void } }) =>
+    controls.set({ offline: true });
+
+  it('plays the kept copy without network while it is valid', async () => {
+    await renderApp(<MusicianScreen eventId={events.sundayMass} />, {
+      offlineStore: await storeKeptUntil(events.sundayMass, valid),
+      setup: offline,
+    });
+
+    expect(await screen.findByText('Canção da cópia')).toBeTruthy();
+    expect(screen.getByText('Cópia baixada')).toBeTruthy();
+  });
+
+  it('blocks a copy past its validity when there is no network, until it is renewed', async () => {
+    await renderApp(<MusicianScreen eventId={events.sundayMass} />, {
+      offlineStore: await storeKeptUntil(events.sundayMass, expired),
+      setup: offline,
+    });
+
+    expect(await screen.findByText(/A cópia baixada venceu em 30 de novembro/)).toBeTruthy();
+    expect(screen.getByText(/Conecte-se para renovar/)).toBeTruthy();
+    expect(screen.queryByText('Canção da cópia')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
+  });
+
+  it('reads from the server, and offers to renew, when the copy is past its validity', async () => {
+    await renderApp(<MusicianScreen eventId={events.sundayMass} />, {
+      offlineStore: await storeKeptUntil(events.sundayMass, expired),
+    });
+
+    expect(await screen.findByText('Luz da Manhã')).toBeTruthy();
+    expect(screen.getByText(/Cópia baixada vencida/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Renovar download' })).toBeTruthy();
   });
 });

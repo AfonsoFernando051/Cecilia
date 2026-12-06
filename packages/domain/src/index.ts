@@ -30,6 +30,7 @@ export {
 } from './identity/session-rotation';
 export * from './labels.pt-BR';
 export { massMoments } from './liturgy/mass-structure';
+export { OFFLINE_VALIDITY_DAYS, offlineValidUntil } from './offline/validity';
 export {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,

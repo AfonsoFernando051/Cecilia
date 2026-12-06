@@ -16,6 +16,8 @@ export interface OfflineManifest {
   readonly eventId: string;
   readonly eventTitle: string;
   readonly revision: number;
+  /** Até quando a cópia pode ser aberta (ISO 8601, UTC); o servidor a define (DEM-006). */
+  readonly validUntil: string;
   readonly items: readonly ManifestItem[];
 }
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatEventDate, formatEventTime, localDateOf, localTimeOf, toUtcIso } from './event-time';
+import {
+  formatEventDate,
+  formatEventTime,
+  formatInstant,
+  localDateOf,
+  localTimeOf,
+  toUtcIso,
+} from './event-time';
 
 describe('localDateOf', () => {
   it('uses the event time zone, not UTC', () => {
@@ -26,6 +33,20 @@ describe('formatEventDate', () => {
 describe('formatEventTime', () => {
   it('formats the local time', () => {
     expect(formatEventTime('2026-12-06T13:00:00.000Z', 'America/Sao_Paulo')).toBe('10:00');
+  });
+});
+
+describe('formatInstant', () => {
+  it('formats the date and the local time of an instant', () => {
+    expect(formatInstant('2026-12-07T12:00:00.000Z', 'America/Sao_Paulo')).toBe(
+      '7 de dezembro às 09:00',
+    );
+  });
+
+  it('follows the time zone of the reader, even across midnight', () => {
+    expect(formatInstant('2026-12-08T02:30:00.000Z', 'America/Sao_Paulo')).toBe(
+      '7 de dezembro às 23:30',
+    );
   });
 });
 

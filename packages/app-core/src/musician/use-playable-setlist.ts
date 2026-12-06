@@ -1,29 +1,39 @@
 'use client';
 
 import { isApiError, queryKeys } from '@missa/api-client';
-import type { StoredRevision } from '@missa/sync';
+import { isValidAt, type StoredRevision } from '@missa/sync';
 import { useQuery } from '@tanstack/react-query';
 import { useDownloads } from '../downloads/downloads';
-import { useApi } from '../platform/services';
+import { useApi, useClock } from '../platform/services';
 
 export type PlayableSetlist =
   | { readonly status: 'loading' }
   | { readonly status: 'not-published' }
   | { readonly status: 'error'; readonly error: unknown; readonly retry: () => void }
+  /** A cópia baixada passou do prazo e não há rede para ler do servidor (BR12). */
+  | {
+      readonly status: 'expired';
+      readonly validUntil: string;
+      readonly retry: () => void;
+    }
   | {
       readonly status: 'ready';
       readonly revision: StoredRevision;
       /** `local`: cópia baixada neste aparelho; `online`: lida do servidor. */
       readonly source: 'local' | 'online';
       readonly updateAvailable: boolean;
+      /** Há cópia neste aparelho, mas passou do prazo e não foi aberta. */
+      readonly copyExpired: boolean;
     };
 
 /**
  * Prefere a cópia baixada (leitura estável e sem rede) e consulta o servidor
- * em paralelo apenas para avisar sobre revisão nova (RF21, RF22).
+ * em paralelo apenas para avisar sobre revisão nova (RF21, RF22). Uma cópia vencida não
+ * abre: lê-se do servidor, e sem rede o acesso fica bloqueado até renovar (DEM-006, BR12).
  */
 export function usePlayableSetlist(eventId: string): PlayableSetlist {
   const api = useApi();
+  const clock = useClock();
   const downloads = useDownloads();
   const state = downloads.stateOf(eventId);
   const downloadedRevision = state.status === 'not_downloaded' ? 0 : (state.current?.revision ?? 0);
@@ -37,17 +47,33 @@ export function usePlayableSetlist(eventId: string): PlayableSetlist {
     queryFn: () => api.offline.manifest(eventId),
   });
 
-  if (local.data) {
+  const copy = local.data;
+  const copyExpired = !!copy && !isValidAt(copy.manifest.validUntil, clock());
+  if (copy && !copyExpired) {
     return {
       status: 'ready',
-      revision: local.data,
+      revision: copy,
       source: 'local',
-      updateAvailable: (online.data?.manifest.revision ?? 0) > local.data.manifest.revision,
+      updateAvailable: (online.data?.manifest.revision ?? 0) > copy.manifest.revision,
+      copyExpired: false,
     };
   }
   if (local.isPending || online.isPending) return { status: 'loading' };
   if (online.data) {
-    return { status: 'ready', revision: online.data, source: 'online', updateAvailable: false };
+    return {
+      status: 'ready',
+      revision: online.data,
+      source: 'online',
+      updateAvailable: false,
+      copyExpired,
+    };
+  }
+  if (copy && !(isApiError(online.error) && online.error.kind === 'not_found')) {
+    return {
+      status: 'expired',
+      validUntil: copy.manifest.validUntil,
+      retry: () => void online.refetch(),
+    };
   }
   if (isApiError(online.error) && online.error.kind === 'not_found') {
     return { status: 'not-published' };

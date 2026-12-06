@@ -58,6 +58,7 @@ export async function runDownload(options: RunDownloadOptions): Promise<void> {
       installed: {
         revision: result.value,
         downloadedAt: now().toISOString(),
+        validUntil: manifest.validUntil,
         sizeBytes: byteLength(payloads),
       },
     });

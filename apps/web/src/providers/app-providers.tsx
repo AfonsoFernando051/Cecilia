@@ -14,6 +14,7 @@ import {
   type ApiMode,
   type PlatformServices,
 } from '@missa/app-core';
+import type { OfflineStore } from '@missa/sync';
 import { ThemeProvider } from 'next-themes';
 import { useState, type ReactNode } from 'react';
 import { readCsrfToken, runExclusive } from '../features/session/web-session';
@@ -26,6 +27,8 @@ interface AppProvidersProps {
   readonly mock?: MockApiClient;
   /** Substitui a sessão HTTP do modo real, em testes. */
   readonly session?: SessionApi & AuthorizedRequests;
+  /** Onde ficam as cópias offline; sem ele, em memória. */
+  readonly offlineStore?: OfflineStore;
 }
 
 /** Mesma origem da web: a reescrita do Next ou o proxy encaminham para o backend. */
@@ -48,6 +51,7 @@ export function AppProviders({
   mode = readApiMode(process.env.NEXT_PUBLIC_API_MODE),
   mock,
   session,
+  offlineStore,
 }: AppProvidersProps) {
   const [composition] = useState(() => {
     const server = mode === 'demo' ? (mock ?? createMockApiClient()) : null;
@@ -58,6 +62,7 @@ export function AppProviders({
       clock,
       createId: () => crypto.randomUUID(),
       hashContent: mockHash,
+      offlineStore,
     };
     return { services, controls: server?.controls };
   });

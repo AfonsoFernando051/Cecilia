@@ -38,6 +38,23 @@ describe('runDownload', () => {
     expect(manifest).toHaveBeenCalledWith(MOCK_IDS.events.sundayMass, 'download');
   });
 
+  it('keeps the validity the server gave to the copy (DEM-006)', async () => {
+    await runDownload({
+      api: mock.client,
+      store: createInMemoryOfflineStore(),
+      eventId: MOCK_IDS.events.sundayMass,
+      dispatch: (event) => events.push(event),
+      now,
+      progressDelayMs: 0,
+      hash: mockHash,
+    });
+
+    expect(finalState()).toMatchObject({
+      status: 'ready',
+      current: { validUntil: '2026-12-07T12:00:00.000Z' },
+    });
+  });
+
   it('downloads the published revision into the local store', async () => {
     const store = createInMemoryOfflineStore();
 

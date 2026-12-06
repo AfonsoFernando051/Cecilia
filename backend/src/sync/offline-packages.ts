@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { OfflineManifestDto, OfflinePurpose } from '@missa/api-client';
+import { offlineValidUntil } from '@missa/domain';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CatalogReferences } from '../catalog';
 import { Database } from '../database/database';
@@ -38,12 +39,15 @@ export class OfflinePackages {
       revision.items.map((item) => item.songVersionId),
     );
     const payloads: Record<string, string> = {};
+    // Só o prazo das músicas que podem ficar no aparelho limita a validade da cópia.
+    const grantExpiries: (string | null)[] = [];
     const items = revision.items.flatMap((item) => {
       const content = contents.get(item.songVersionId);
       if (!content) return [];
       // Guardar no aparelho exige a cópia offline concedida e em vigor (ADR-014).
       if (purpose === 'download' && !content.permissions.offline) return [];
       payloads[item.songVersionId] = content.chordPro;
+      if (content.permissions.offline) grantExpiries.push(content.grantExpiresOn);
       return [
         {
           itemKey: item.itemKey,
@@ -57,7 +61,13 @@ export class OfflinePackages {
       ];
     });
     return {
-      manifest: { eventId, eventTitle: event.title, revision: revision.number, items },
+      manifest: {
+        eventId,
+        eventTitle: event.title,
+        revision: revision.number,
+        validUntil: offlineValidUntil(new Date(), grantExpiries).toISOString(),
+        items,
+      },
       payloads,
     };
   }

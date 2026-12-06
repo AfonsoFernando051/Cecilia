@@ -19,7 +19,13 @@ export { describeDownloadFailure } from './downloads/describe-failure';
 export { DownloadsProvider, useDownloads } from './downloads/downloads';
 export { describeError, type ErrorDescription } from './errors/describe-error';
 export { useErrorDescription } from './errors/use-error-description';
-export { formatEventDate, formatEventTime, localDateOf, toUtcIso } from './events/event-time';
+export {
+  formatEventDate,
+  formatEventTime,
+  formatInstant,
+  localDateOf,
+  toUtcIso,
+} from './events/event-time';
 export {
   demoAccountRole,
   describePasswordProblem,

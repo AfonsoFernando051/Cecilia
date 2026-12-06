@@ -252,6 +252,8 @@ export interface OfflineManifestDto {
   readonly eventId: string;
   readonly eventTitle: string;
   readonly revision: number;
+  /** Até quando a cópia no aparelho pode ser aberta (ISO 8601, UTC); depois, só revalidando. */
+  readonly validUntil: string;
   readonly items: readonly {
     readonly itemKey: string;
     readonly songVersionId: string;

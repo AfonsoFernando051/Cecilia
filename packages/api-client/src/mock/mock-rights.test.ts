@@ -145,4 +145,26 @@ describe('the offline copy', () => {
       item.songVersionId,
     );
   });
+
+  describe('validity (DEM-006)', () => {
+    const validUntilOf = async (change: Partial<RightsGrant>) => {
+      await publishedWith(change);
+      const { manifest } = await api.offline.manifest(events.nextSundayMass, 'download');
+      return manifest.validUntil;
+    };
+
+    it('lasts 7 days from the download', async () => {
+      expect(await validUntilOf({})).toBe('2026-12-07T12:00:00.000Z');
+    });
+
+    it('is limited by the earliest term of the songs copied', async () => {
+      expect(await validUntilOf({ expiresOn: '2026-12-02' })).toBe('2026-12-02T23:59:59.999Z');
+    });
+
+    it('does not count the term of a song that was left out of the download', async () => {
+      const change = { expiresOn: '2026-12-02', uses: { ...grant().uses, offline: false } };
+
+      expect(await validUntilOf(change)).toBe('2026-12-07T12:00:00.000Z');
+    });
+  });
 });

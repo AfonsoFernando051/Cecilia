@@ -1,6 +1,8 @@
 export interface InstalledRevision {
   readonly revision: number;
   readonly downloadedAt: string;
+  /** Até quando a cópia pode ser aberta (ISO 8601, UTC), como o servidor informou (DEM-006). */
+  readonly validUntil: string;
   readonly sizeBytes: number;
 }
 
@@ -71,7 +73,21 @@ export function downloadReducer(state: DownloadState, event: DownloadEvent): Dow
   }
 }
 
-export const canOpenOffline = (state: DownloadState): boolean => currentCopy(state) !== null;
+/** Vale até o último instante de `validUntil`; uma data ilegível não vale (falha fechada). */
+export const isValidAt = (validUntil: string, now: Date): boolean =>
+  now.getTime() <= Date.parse(validUntil);
+
+/** Há cópia local e ela ainda vale: depois do prazo, só revalidando (BR12). */
+export function canOpenOffline(state: DownloadState, now: Date): boolean {
+  const copy = currentCopy(state);
+  return copy !== null && isValidAt(copy.validUntil, now);
+}
+
+/** Há cópia local, mas o prazo dela passou: precisa ser renovada com conexão. */
+export function hasExpired(state: DownloadState, now: Date): boolean {
+  const copy = currentCopy(state);
+  return copy !== null && !isValidAt(copy.validUntil, now);
+}
 
 export const isUpdateAvailable = (state: DownloadState): boolean =>
   state.status === 'ready' && state.latestRevision > state.current.revision;

@@ -26,6 +26,36 @@ describe('DownloadsScreen', () => {
     expect(await screen.findByText('Ainda não baixado.')).toBeTruthy();
   });
 
+  describe('validity of the copy (DEM-006)', () => {
+    it('shows until when the downloaded copy holds, and renews it before the mass', async () => {
+      const user = userEvent.setup();
+      await renderApp(<DownloadsScreen />);
+      await user.click(await screen.findByRole('button', { name: 'Baixar repertório (simulado)' }));
+      await screen.findByText(/Baixado · revisão 1/, undefined, { timeout: 3000 });
+
+      expect(screen.getByText(/Vale até 7 de dezembro às \d{2}:\d{2}/)).toBeTruthy();
+
+      await user.click(screen.getByRole('button', { name: 'Renovar validade' }));
+      expect(await screen.findByRole('progressbar', { name: 'Baixando repertório' })).toBeTruthy();
+      await screen.findByText(/Baixado · revisão 1/, undefined, { timeout: 3000 });
+    });
+
+    it('blocks a copy past its validity and offers to renew it', async () => {
+      const user = userEvent.setup();
+      // O relógio do aparelho já passou do prazo que o servidor deu à cópia.
+      await renderApp(<DownloadsScreen />, { clock: () => new Date('2026-12-08T00:00:00.000Z') });
+      await user.click(await screen.findByRole('button', { name: 'Baixar repertório (simulado)' }));
+
+      expect(
+        await screen.findByText(/Cópia vencida em 7 de dezembro/, undefined, { timeout: 3000 }),
+      ).toBeTruthy();
+      expect(screen.getByText(/Conecte-se para renovar/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Renovar download' })).toBeTruthy();
+      expect(screen.queryByText(/Baixado · revisão/)).toBeNull();
+      expect(screen.queryByText(/Vale até/)).toBeNull();
+    });
+  });
+
   it('explains when there is nothing to download', async () => {
     await renderApp(<DownloadsScreen />, {
       userId: null,

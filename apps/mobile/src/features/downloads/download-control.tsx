@@ -1,4 +1,11 @@
-import { describeDownloadFailure, formatEventTime, useDownloads } from '@missa/app-core';
+import {
+  describeDownloadFailure,
+  formatEventTime,
+  formatInstant,
+  useClock,
+  useDownloads,
+} from '@missa/app-core';
+import { hasExpired } from '@missa/sync';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
@@ -18,6 +25,7 @@ export function DownloadControl({
 }) {
   const { colors, spacing, radius } = useTheme();
   const downloads = useDownloads();
+  const clock = useClock();
   const state = downloads.stateOf(eventId);
   const { notifyRemoteRevision } = downloads;
 
@@ -27,23 +35,35 @@ export function DownloadControl({
 
   const start = () => void downloads.download(eventId);
   const current = state.status === 'not_downloaded' ? null : state.current;
+  // Vencida, a cópia não abre até ser renovada com conexão (DEM-006, BR12).
+  const expired = hasExpired(state, clock());
   const updateAvailable = state.status === 'ready' && state.latestRevision > state.current.revision;
 
   return (
     <View style={{ gap: spacing[2] }} accessibilityLiveRegion="polite">
       <Badge label="Download simulado" tone="mock" />
       {state.status === 'not_downloaded' && <Muted>Ainda não baixado.</Muted>}
-      {state.status === 'ready' && (
+      {state.status === 'ready' && !expired && (
         <Badge
           tone="success"
           label={`Baixado · revisão ${state.current.revision} · ${formatEventTime(state.current.downloadedAt, LOCAL_TIMEZONE)}`}
+        />
+      )}
+      {expired && current && (
+        <Badge
+          tone="warning"
+          label={`Cópia vencida em ${formatInstant(current.validUntil, LOCAL_TIMEZONE)}`}
         />
       )}
       {updateAvailable && <Badge label="Nova revisão disponível" tone="warning" />}
       {state.status === 'failed' && (
         <Muted style={{ color: colors.destructive }}>{describeDownloadFailure(state.reason)}</Muted>
       )}
-      {state.status === 'failed' && current && (
+      {current && !expired && (
+        <Muted>Vale até {formatInstant(current.validUntil, LOCAL_TIMEZONE)}.</Muted>
+      )}
+      {expired && <Muted>Conecte-se para renovar o download antes de tocar offline.</Muted>}
+      {state.status === 'failed' && current && !expired && (
         <Muted>A cópia anterior (revisão {current.revision}) continua disponível.</Muted>
       )}
       {state.status === 'downloading' && (
@@ -68,6 +88,13 @@ export function DownloadControl({
         <Button label="Baixar repertório (simulado)" variant="outline" onPress={start} />
       )}
       {updateAvailable && <Button label="Atualizar download" onPress={start} />}
+      {state.status === 'ready' && !updateAvailable && (
+        <Button
+          label={expired ? 'Renovar download' : 'Renovar validade'}
+          variant={expired ? 'primary' : 'outline'}
+          onPress={start}
+        />
+      )}
       {state.status === 'failed' && state.reason !== 'access_revoked' && (
         <Button label="Tentar baixar de novo" variant="outline" onPress={start} />
       )}

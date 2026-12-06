@@ -17,6 +17,7 @@ const manifest: OfflineManifest = {
   eventId: 'e1',
   eventTitle: 'Missa de exemplo',
   revision: 3,
+  validUntil: '2026-12-08T12:00:00.000Z',
   items: [item('a', 'v1', '[G]um'), item('b', 'v2', '[C]dois')],
 };
 

@@ -1,8 +1,10 @@
 export {
   canOpenOffline,
   downloadReducer,
+  hasExpired,
   initialDownloadState,
   isUpdateAvailable,
+  isValidAt,
   type DownloadEvent,
   type DownloadFailure,
   type DownloadState,
