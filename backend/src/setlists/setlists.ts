@@ -107,8 +107,9 @@ export class Setlists {
   }
 
   /**
-   * Cada item aponta uma versão da música indicada. Só entra conteúdo publicado; um item
-   * já presente continua, mesmo que a música tenha sido retirada depois.
+   * Cada item aponta uma versão da música indicada. Só entra conteúdo publicado, e um tom
+   * diferente do original exige a transposição concedida (ADR-014). Um item já presente
+   * continua, mesmo que a música tenha sido retirada ou a concessão tenha acabado.
    */
   private async requireUsable(
     tx: Queryable,
@@ -120,11 +121,19 @@ export class Setlists {
       items.map((item) => item.songVersionId),
     );
     const kept = new Set(current.map((item) => `${item.itemKey} ${item.songVersionId}`));
+    const keptInKey = new Set(
+      current.map((item) => `${item.itemKey} ${item.songVersionId} ${item.eventKey}`),
+    );
     for (const item of items) {
       const version = found.get(item.songVersionId);
       if (version?.songId !== item.songId) throw new BadRequestException('unknown-version');
       if (!version.publishable && !kept.has(`${item.itemKey} ${item.songVersionId}`)) {
         throw new BadRequestException('unpublished-version');
+      }
+      const transposed = item.eventKey !== version.originalKey;
+      const inKey = `${item.itemKey} ${item.songVersionId} ${item.eventKey}`;
+      if (transposed && !version.permissions.transposition && !keptInKey.has(inKey)) {
+        throw new BadRequestException('transposition-not-allowed');
       }
     }
   }

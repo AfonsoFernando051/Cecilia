@@ -3,20 +3,16 @@
 import { queryKeys } from '@missa/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useApi } from '../platform/services';
+import { useApi, useClock } from '../platform/services';
+import {
+  approvalErrors,
+  toRightsGrant,
+  type ApprovalErrors,
+  type ApprovalFields,
+} from './rights-form';
 import { useSession } from '../session/session';
 
-export interface ApprovalFields {
-  readonly evidence: string;
-  /** Confirmação de que cobre exibição, distribuição e uso offline (BR05). */
-  readonly coversUse: boolean;
-}
-
-export interface ModerationErrors {
-  readonly evidence?: string;
-  readonly coversUse?: string;
-  readonly reason?: string;
-}
+export type ModerationErrors = ApprovalErrors & { readonly reason?: string };
 
 const MISSING_REASON = 'Informe o motivo.';
 
@@ -44,19 +40,13 @@ export function useModerationCase(songId: string) {
   });
 }
 
-function approvalErrors({ evidence, coversUse }: ApprovalFields): ModerationErrors {
-  return {
-    ...(evidence.trim() ? {} : { evidence: 'Informe a evidência da autorização.' }),
-    ...(coversUse ? {} : { coversUse: 'Confirme o que a autorização cobre.' }),
-  };
-}
-
 const reasonErrors = (reason: string): ModerationErrors =>
   reason.trim() ? {} : { reason: MISSING_REASON };
 
 /** Decisões sobre uma música, com validação antes de chamar o servidor. */
 export function useModerationActions(songId: string) {
   const api = useApi();
+  const clock = useClock();
   const queryClient = useQueryClient();
   const [errors, setErrors] = useState<ModerationErrors>({});
   const [failure, setFailure] = useState<unknown>(null);
@@ -89,11 +79,10 @@ export function useModerationActions(songId: string) {
     failure,
     pending,
     approve: (versionId: string, fields: ApprovalFields) =>
-      run(approvalErrors(fields), () =>
+      run(approvalErrors(fields, clock().toISOString().slice(0, 10)), () =>
         api.moderation.review(songId, versionId, {
           kind: 'approve',
-          evidence: fields.evidence,
-          coversUse: fields.coversUse,
+          rights: toRightsGrant(fields),
         }),
       ),
     reject: (versionId: string, reason: string) =>

@@ -5,7 +5,7 @@ import {
   initialDownloadState,
   type DownloadEvent,
 } from '@missa/sync';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runDownload } from './run-download';
 
 const now = () => new Date('2026-11-30T12:00:00.000Z');
@@ -21,6 +21,22 @@ describe('runDownload', () => {
   });
 
   const finalState = () => events.reduce(downloadReducer, initialDownloadState);
+
+  it('asks for what may be kept on the device, not for what may only be read', async () => {
+    const manifest = vi.spyOn(mock.client.offline, 'manifest');
+
+    await runDownload({
+      api: mock.client,
+      store: createInMemoryOfflineStore(),
+      eventId: MOCK_IDS.events.sundayMass,
+      dispatch: (event) => events.push(event),
+      now,
+      progressDelayMs: 0,
+      hash: mockHash,
+    });
+
+    expect(manifest).toHaveBeenCalledWith(MOCK_IDS.events.sundayMass, 'download');
+  });
 
   it('downloads the published revision into the local store', async () => {
     const store = createInMemoryOfflineStore();

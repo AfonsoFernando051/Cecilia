@@ -12,6 +12,7 @@ import { OnboardingScreen } from '../features/onboarding/onboarding-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
 import { SetlistSection } from '../features/setlists/setlist-section';
 import { LibraryScreen } from '../features/songs/library-screen';
+import { AUTHORIZATION, fillAuthorization } from './authorization';
 import { fakeApi } from './fake-api';
 import { account, renderRealApp } from './render-real-app';
 import { router } from './router-mock';
@@ -218,7 +219,7 @@ describe('moderation in real mode', () => {
     expect(session.send).not.toHaveBeenCalledWith('/moderation/queue', undefined);
   });
 
-  it('approves only with the evidence and what it covers, through the API', async () => {
+  it('approves only with the whole authorization, through the API', async () => {
     const { session } = await renderRealApp(<ModerationCaseScreen songId="s2" />, moderator);
     await screen.findByRole('button', { name: 'Aprovar e publicar' });
 
@@ -228,18 +229,23 @@ describe('moderation in real mode', () => {
       '/moderation/submissions/v2/decision',
       expect.anything(),
     );
-    await fireEvent.changeText(screen.getByLabelText('Evidência da autorização'), 'Arquivo 12');
-    await fireEvent(
-      screen.getByLabelText('A autorização cobre exibição, distribuição e uso offline'),
-      'valueChange',
-      true,
-    );
+    await fillAuthorization();
     await press('Aprovar e publicar');
 
     expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
     expect(session.send).toHaveBeenCalledWith('/moderation/submissions/v2/decision', {
       method: 'POST',
-      body: { kind: 'approve', evidence: 'Arquivo 12', coversUse: true },
+      body: {
+        kind: 'approve',
+        rights: {
+          grantor: AUTHORIZATION.grantor,
+          evidence: AUTHORIZATION.evidence,
+          attribution: AUTHORIZATION.attribution,
+          territory: ['BR'],
+          expiresOn: null,
+          uses: { display: true, transposition: false, offline: true, pdfExport: false },
+        },
+      },
     });
   });
 

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { clientFixtures, peopleOf } from './client-fixtures';
 import { startHarness, type Harness } from './harness';
+import { approve } from './rights-fixtures';
 
 let api: Harness;
 const { browser, device } = clientFixtures(() => api);
@@ -54,11 +55,7 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
     expect(waiting).toMatchObject({ kind: 'new-song', authorName: author.user.displayName });
     const found = await judge.client.moderation.get(submitted.id);
     expect(found).toMatchObject({ authorName: author.user.displayName, published: null });
-    await judge.client.moderation.review(submitted.id, found.pending?.id ?? '', {
-      kind: 'approve',
-      evidence: 'Autorização fictícia do teste',
-      coversUse: true,
-    });
+    await judge.client.moderation.review(submitted.id, found.pending?.id ?? '', approve());
 
     const reader = await somebody();
     const search = await reader.client.songs.search({ query: title, page: 1, pageSize: 5 });
@@ -89,11 +86,11 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
     const found = await judge.client.moderation.get(submitted.id);
 
     await expect(
-      judge.client.moderation.review(submitted.id, found.pending?.id ?? '', {
-        kind: 'approve',
-        evidence: '   ',
-        coversUse: true,
-      }),
+      judge.client.moderation.review(
+        submitted.id,
+        found.pending?.id ?? '',
+        approve({ evidence: '   ' }),
+      ),
     ).rejects.toMatchObject({ kind: 'validation' });
   });
 
@@ -103,11 +100,7 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
     const judge = await moderator();
     const submitted = await author.client.songs.submit(sheet(unique()));
     const pending = await judge.client.moderation.get(submitted.id);
-    await judge.client.moderation.review(submitted.id, pending.pending?.id ?? '', {
-      kind: 'approve',
-      evidence: 'Autorização fictícia do teste',
-      coversUse: true,
-    });
+    await judge.client.moderation.review(submitted.id, pending.pending?.id ?? '', approve());
     await reader.client.songs.report(submitted.id, 'Letra com erro');
 
     const reported = await judge.client.moderation.get(submitted.id);

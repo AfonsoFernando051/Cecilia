@@ -42,8 +42,12 @@ for (const { width, theme } of [
 
     await page.getByRole('link', { name: 'Canção em Moderação' }).click();
     await check('moderation-case', 'Canção em Moderação');
+    await page.getByLabel('Quem autorizou').fill('Autor fictício, titular da obra');
     await page.getByLabel('Evidência da autorização').fill('Autorização fictícia por escrito');
-    await page.getByRole('checkbox', { name: /exibição, distribuição e uso/ }).check();
+    await page.getByLabel('Atribuição exigida').fill('Letra e música de Autor fictício.');
+    await page.getByLabel('Território').fill('BR');
+    await page.getByRole('checkbox', { name: 'Sem prazo definido' }).check();
+    await page.getByRole('checkbox', { name: /exibição da letra e da cifra/ }).check();
     await page.getByRole('button', { name: 'Aprovar e publicar' }).click();
     await expect(page.getByText('Cifra aprovada e publicada.')).toBeVisible();
     await page.getByRole('link', { name: 'Voltar à fila' }).click();

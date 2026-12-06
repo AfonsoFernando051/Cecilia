@@ -11,7 +11,7 @@ info:
     `/auth/cookie/*`, com cookies HttpOnly; o aplicativo, as rotas `/auth/token/*`, com os
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. O aplicativo
     também entra com Google em `/auth/token/google` (ADR-012).
-  version: 0.13.0
+  version: 0.14.0
 servers:
   - url: /api/v1
 security:
@@ -945,6 +945,13 @@ paths:
     post:
       operationId: decideSubmission
       summary: Aprova, registrando a autorização, ou recusa com motivo.
+      description: >-
+        Aprovar exige a autorização completa (ADR-014): quem autorizou, a evidência, a
+        atribuição exigida, o território, o prazo e os usos concedidos. A exibição de letra e
+        cifra é a base da publicação e precisa estar confirmada. Território fora do formato
+        (invalid-territory), data que não existe (invalid-expiry) e validade já vencida
+        (expired) respondem 400 com o código, como a falta de algum campo
+        (missing-grantor, missing-evidence, missing-attribution, missing-coverage).
       requestBody:
         required: true
         content:
@@ -953,18 +960,12 @@ paths:
               oneOf:
                 - type: object
                   additionalProperties: false
-                  required: [kind, evidence, coversUse]
+                  required: [kind, rights]
                   properties:
                     kind:
                       const: approve
-                    evidence:
-                      type: string
-                      description: Onde está registrada a autorização; visível só à moderação.
-                      minLength: 1
-                      maxLength: 1000
-                    coversUse:
-                      const: true
-                      description: Cobre exibição, distribuição e uso offline.
+                    rights:
+                      $ref: '#/components/schemas/RightsGrant'
                 - type: object
                   additionalProperties: false
                   required: [kind, reason]
@@ -1157,6 +1158,17 @@ paths:
       summary: >-
         Última revisão publicada com o conteúdo para uso offline. Músicas retiradas ficam de
         fora. A resposta não pode ser guardada por caches intermediários.
+      description: >-
+        Com `purpose=download`, ficam de fora também as versões cuja autorização não concede
+        a cópia offline ou já venceu (ADR-014). Para ler, `purpose=read` (padrão), só vale a
+        exibição.
+      parameters:
+        - name: purpose
+          in: query
+          schema:
+            type: string
+            enum: [read, download]
+            default: read
       responses:
         '200':
           description: Manifesto e conteúdo
@@ -1718,6 +1730,93 @@ components:
           enum: [published, pending, rejected]
         rejectionReason:
           type: string
+        attribution:
+          type: string
+          description: >-
+            Atribuição que o titular exige ao exibir a obra. Só em versões publicadas, e não
+            nos registros anteriores ao modelo completo.
+    RightsUses:
+      type: object
+      additionalProperties: false
+      required: [display, transposition, offline, pdfExport]
+      properties:
+        display:
+          type: boolean
+          description: Publicação da letra e da cifra; a base da aprovação.
+        transposition:
+          type: boolean
+          description: Usar a música em outro tom num repertório.
+        offline:
+          type: boolean
+          description: Guardar a cópia no aparelho.
+        pdfExport:
+          type: boolean
+          description: Exportação em PDF; ainda não existe, só é registrada.
+    RightsGrant:
+      type: object
+      additionalProperties: false
+      required: [grantor, evidence, attribution, territory, expiresOn, uses]
+      properties:
+        grantor:
+          type: string
+          description: Quem autorizou e em que condição, como "autor da obra".
+          minLength: 1
+          maxLength: 1000
+        evidence:
+          type: string
+          description: Onde está a autorização escrita; visível só à moderação.
+          minLength: 1
+          maxLength: 1000
+        attribution:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        territory:
+          type: array
+          minItems: 1
+          description: >-
+            `world` sozinho, ou códigos de país ISO 3166-1 de duas letras em maiúsculas, sem
+            repetição. Só é registrado: o servidor não sabe onde a pessoa está.
+          items:
+            type: string
+        expiresOn:
+          oneOf:
+            - type: string
+              format: date
+            - type: 'null'
+          description: Último dia de validade; vazio quando a autorização não tem prazo.
+        uses:
+          $ref: '#/components/schemas/RightsUses'
+    RecordedRights:
+      type: object
+      required: [evidence, grantor, attribution, territory, expiresOn, uses]
+      description: >-
+        A autorização registrada, só para a moderação. Os campos que o modelo anterior não
+        registrava vêm vazios nos registros antigos.
+      properties:
+        evidence:
+          type: string
+        grantor:
+          oneOf:
+            - type: string
+            - type: 'null'
+        attribution:
+          oneOf:
+            - type: string
+            - type: 'null'
+        territory:
+          oneOf:
+            - type: array
+              items:
+                type: string
+            - type: 'null'
+        expiresOn:
+          oneOf:
+            - type: string
+              format: date
+            - type: 'null'
+        uses:
+          $ref: '#/components/schemas/RightsUses'
     SongDetail:
       type: object
       required: [song, versions, latest, proposed, rejected, canPropose, reportedByMe]
@@ -1893,10 +1992,15 @@ components:
                 type: string
     ModerationCase:
       type: object
-      required: [song, authorName, published, pending, reports]
+      required: [song, rights, authorName, published, pending, reports]
       properties:
         song:
           $ref: '#/components/schemas/Song'
+        rights:
+          description: A autorização da versão em uso; vazio numa música ainda em análise.
+          oneOf:
+            - $ref: '#/components/schemas/RecordedRights'
+            - type: 'null'
         authorName:
           oneOf:
             - type: string

@@ -1,12 +1,12 @@
 import { ApiError } from '../../errors';
 import type { OfflineApi } from '../../ports';
 import type { MockContext } from '../context';
-import { copy } from '../database';
+import { copy, permissionsOfVersion } from '../database';
 import { mockHash } from '../hash';
 
 export function createOfflineApi(ctx: MockContext): OfflineApi {
   return {
-    async manifest(eventId) {
+    async manifest(eventId, purpose = 'read') {
       await ctx.simulate();
       const db = ctx.db();
       const event = db.events.find((e) => e.id === eventId);
@@ -26,6 +26,11 @@ export function createOfflineApi(ctx: MockContext): OfflineApi {
         const found = versions.get(item.songVersionId);
         if (!found) return [];
         const { version, songTitle } = found;
+        // Guardar no aparelho exige a cópia offline concedida e em vigor (ADR-014).
+        const today = ctx.now().toISOString().slice(0, 10);
+        if (purpose === 'download' && !permissionsOfVersion(db, version.id, today).offline) {
+          return [];
+        }
         payloads[version.id] = version.chordPro;
         return [
           {

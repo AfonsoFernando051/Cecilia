@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type Harness } from './harness';
 import { errorMessage, ministryFixtures } from './ministry-fixtures';
+import { approve, rights } from './rights-fixtures';
 
 let api: Harness;
 const { account } = ministryFixtures(() => api);
@@ -16,11 +17,7 @@ afterAll(async () => {
   await api?.stop();
 });
 
-const approval = {
-  kind: 'approve',
-  evidence: 'Autorização fictícia por escrito',
-  coversUse: true,
-};
+const approval = approve();
 const rejection = { kind: 'reject', reason: 'Falta a autorização' };
 
 async function moderator() {
@@ -147,19 +144,23 @@ describe('deciding a submission', () => {
     expect((await decide(judge.token, first.id, approval)).status).toBe(204);
 
     expect((await detail(reader.token, song.id)).song.status).toBe('published');
-    const rights = await api.database.query(
+    const recorded = await api.database.query(
       'SELECT evidence_ref, offline_allowed, recorded_by FROM rights_records WHERE version_id = $1',
       [first.id],
     );
-    expect(rights.rows).toEqual([
-      { evidence_ref: approval.evidence, offline_allowed: true, recorded_by: judge.userId },
+    expect(recorded.rows).toEqual([
+      {
+        evidence_ref: approval.rights.evidence,
+        offline_allowed: true,
+        recorded_by: judge.userId,
+      },
     ]);
     const entry = (await queue(judge.token)).history.find((item) => item.songId === song.id);
     expect(entry).toMatchObject({
       action: 'version-approved',
       actorName: 'Pessoa teste',
       versionId: first.id,
-      note: approval.evidence,
+      note: approval.rights.evidence,
       songTitle: song.title,
     });
   });
@@ -168,8 +169,8 @@ describe('deciding a submission', () => {
     const { judge, first } = await songBy({ approved: false });
 
     for (const body of [
-      { ...approval, evidence: ' ' },
-      { ...approval, coversUse: false },
+      approve({ evidence: ' ' }),
+      approve({ uses: { ...rights().uses, display: false } }),
       { kind: 'approve', evidence: 'x' },
       { ...rejection, reason: '' },
       { kind: 'ignore' },

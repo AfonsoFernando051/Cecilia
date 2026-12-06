@@ -5,12 +5,15 @@ import type {
   Ministry,
   MinistryEvent,
   Plan,
+  RightsGrant,
   Role,
   SetlistItem,
   SetlistRevision,
   SongReport,
   User,
+  VersionPermissions,
 } from '@missa/domain';
+import { permissionsOf } from '@missa/domain';
 import type { AuditEntry } from '../ports';
 import { demoShift } from './demo-dates';
 import { eventFixtures, setlistFixtures } from './fixtures/events';
@@ -53,7 +56,19 @@ export interface MockDatabase {
   audit: AuditEntry[];
   /** Código secreto → ID do convite. O servidor real guarda só o hash (BR13). */
   invitationCodes: Map<string, string>;
+  /** ID da versão → autorização registrada ao aprovar (ADR-014). */
+  rights: Map<string, RightsGrant>;
 }
+
+/** A autorização das cifras fictícias de demonstração, que representam obras já autorizadas. */
+const FIXTURE_RIGHTS: RightsGrant = {
+  grantor: 'Autor fictício (demonstração)',
+  evidence: 'Autorização fictícia de demonstração',
+  attribution: 'Cifra fictícia, criada para a demonstração.',
+  territory: ['world'],
+  expiresOn: null,
+  uses: { display: true, transposition: true, offline: true, pdfExport: false },
+};
 
 /** Cópia profunda de dados JSON, para nunca expor o estado interno. */
 export const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -128,5 +143,32 @@ export function createDatabase(now: Date): MockDatabase {
     invitationCodes: new Map(
       membershipFixtures.flatMap((m) => m.invitations.map(({ id }) => [id, id] as const)),
     ),
+    rights: new Map(
+      songFixtures.flatMap(({ versions }) =>
+        versions
+          .filter((version) => version.status === 'published')
+          .map((version) => [version.id, FIXTURE_RIGHTS] as const),
+      ),
+    ),
   };
+}
+
+/** O que a autorização registrada de uma versão permite hoje, além da exibição (ADR-014). */
+export function permissionsOfVersion(
+  db: MockDatabase,
+  versionId: string,
+  today: string,
+): VersionPermissions {
+  const grant = db.rights.get(versionId);
+  return permissionsOf(
+    grant
+      ? {
+          transposition: grant.uses.transposition,
+          offline: grant.uses.offline,
+          pdfExport: grant.uses.pdfExport,
+          expiresOn: grant.expiresOn,
+        }
+      : null,
+    today,
+  );
 }

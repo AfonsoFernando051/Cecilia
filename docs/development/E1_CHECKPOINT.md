@@ -85,7 +85,7 @@ Os testes de componente reproduzem a falta da transposição e do diálogo antes
 ## Atualização de 05/12/2026: moderação no backend
 
 - A API faz a fila, a decisão, a retirada, o arquivamento de denúncias e o histórico (DEM-015), só para moderadores globais. A promoção a moderador é feita no banco.
-- Aprovar grava a referência da autorização em `rights_records`. Escopo, território e validade não foram modelados: dependem da DEM-004.
+- Aprovar grava a referência da autorização em `rights_records`. Escopo, território e validade foram modelados depois, na DEM-004 (ADR-014, 06/12/2026).
 - Decisões simultâneas sobre a mesma música entram em fila; só uma é aplicada.
 - `pnpm --filter @missa/backend test:integration` passou com 60 testes em PostgreSQL 17.7.
 

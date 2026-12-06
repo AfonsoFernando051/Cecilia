@@ -1,7 +1,12 @@
 'use client';
 
-import { useModerationActions, useModerationCase } from '@missa/app-core';
-import type { ModerationCase } from '@missa/api-client';
+import {
+  describeRights,
+  useModerationActions,
+  useModerationCase,
+  type ApprovalFields,
+} from '@missa/app-core';
+import type { ModerationCase, RecordedRights } from '@missa/api-client';
 import { songStatusLabels, type SongVersion } from '@missa/domain';
 import { useState } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
@@ -30,7 +35,7 @@ function CaseLoader({ songId }: { songId: string }) {
 }
 
 function CaseDetails({ songId, found }: { songId: string; found: ModerationCase }) {
-  const { song, authorName, published, pending, reports } = found;
+  const { song, authorName, published, pending, reports, rights } = found;
   // Fica no topo porque as seções somem quando não há mais o que decidir.
   const [done, setDone] = useState<string | null>(null);
 
@@ -56,6 +61,7 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
         {published && <Sheet title="Versão publicada" version={published} />}
         {pending && <Sheet title="Em análise" version={pending} />}
       </div>
+      {rights && <RecordedAuthorization rights={rights} />}
       {pending && <Review songId={songId} versionId={pending.id} onDone={setDone} />}
       {reports.length > 0 && (
         <section className="grid gap-3" aria-labelledby="open-reports">
@@ -74,6 +80,41 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
         <Removal songId={songId} hasReports={reports.length > 0} onDone={setDone} />
       )}
     </article>
+  );
+}
+
+/** A autorização da versão em uso, para a moderação conferir (BR05, DEM-004). */
+function RecordedAuthorization({ rights }: { rights: RecordedRights }) {
+  const described = describeRights(rights);
+  const rows = [
+    ['Quem autorizou', described.grantor],
+    ['Evidência', described.evidence],
+    ['Atribuição exigida', described.attribution],
+    ['Território', described.territory],
+    ['Validade', described.term],
+  ] as const;
+  return (
+    <section className="grid max-w-xl gap-2" aria-labelledby="rights-title">
+      <h2 id="rights-title">Autorização registrada</h2>
+      <dl className="panel grid gap-2 p-4">
+        {rows.map(([label, value]) => (
+          <div key={label} className="grid gap-0.5">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+        <div className="grid gap-0.5">
+          <dt className="text-sm text-muted-foreground">Usos concedidos</dt>
+          <dd>
+            <ul>
+              {described.uses.map((use) => (
+                <li key={use}>{use}</li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 
@@ -100,16 +141,53 @@ interface DecisionProps {
   readonly onDone: (message: string) => void;
 }
 
+const BLANK: ApprovalFields = {
+  grantor: '',
+  evidence: '',
+  attribution: '',
+  territory: '',
+  expiresOn: '',
+  noTerm: false,
+  uses: { display: false, transposition: false, offline: false, pdfExport: false },
+};
+
+function UseCheckbox({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-11 items-start gap-3 font-normal">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.currentTarget.checked)}
+      />
+      {label}
+    </label>
+  );
+}
+
 function Review({ songId, versionId, onDone }: DecisionProps & { versionId: string }) {
   const actions = useModerationActions(songId);
-  const [evidence, setEvidence] = useState('');
-  const [coversUse, setCoversUse] = useState(false);
+  const [form, setForm] = useState(BLANK);
   const [reason, setReason] = useState('');
+  const { errors } = actions;
+  const text =
+    (field: 'grantor' | 'evidence' | 'attribution' | 'territory' | 'expiresOn') =>
+    (event: { currentTarget: { value: string } }) => {
+      const { value } = event.currentTarget;
+      setForm((current) => ({ ...current, [field]: value }));
+    };
+  const allow = (use: keyof ApprovalFields['uses']) => (checked: boolean) =>
+    setForm((current) => ({ ...current, uses: { ...current.uses, [use]: checked } }));
 
   const approve = async () => {
-    if (await actions.approve(versionId, { evidence, coversUse })) {
-      onDone('Cifra aprovada e publicada.');
-    }
+    if (await actions.approve(versionId, form)) onDone('Cifra aprovada e publicada.');
   };
   const reject = async () => {
     if (await actions.reject(versionId, reason)) onDone('Cifra recusada.');
@@ -119,23 +197,74 @@ function Review({ songId, versionId, onDone }: DecisionProps & { versionId: stri
     <section className="grid max-w-xl gap-6" aria-labelledby="decision-title">
       <h2 id="decision-title">Decisão</h2>
       <div className="grid gap-3">
+        <TextField
+          label="Quem autorizou"
+          hint='Nome e condição, como "autor da obra".'
+          value={form.grantor}
+          onChange={text('grantor')}
+          error={errors.grantor}
+        />
         <TextAreaField
           label="Evidência da autorização"
           hint="Onde está registrada a autorização. Visível só para moderadores."
           rows={3}
-          value={evidence}
-          onChange={(e) => setEvidence(e.currentTarget.value)}
-          error={actions.errors.evidence}
+          value={form.evidence}
+          onChange={text('evidence')}
+          error={errors.evidence}
         />
-        <label className="flex min-h-11 items-start gap-3 font-normal">
-          <input
-            type="checkbox"
-            checked={coversUse}
-            onChange={(e) => setCoversUse(e.currentTarget.checked)}
+        <TextField
+          label="Atribuição exigida"
+          hint="Texto que o titular exige ao exibir a obra."
+          value={form.attribution}
+          onChange={text('attribution')}
+          error={errors.attribution}
+        />
+        <TextField
+          label="Território"
+          hint='Códigos de país separados por vírgula, como BR, ou "mundo".'
+          value={form.territory}
+          onChange={text('territory')}
+          error={errors.territory}
+        />
+        <div className="grid gap-1">
+          <TextField
+            label="Válida até"
+            type="date"
+            value={form.noTerm ? '' : form.expiresOn}
+            disabled={form.noTerm}
+            onChange={text('expiresOn')}
+            error={errors.expiresOn}
           />
-          A autorização cobre exibição, distribuição e uso offline.
-        </label>
-        {actions.errors.coversUse && <p className="field-error">{actions.errors.coversUse}</p>}
+          <UseCheckbox
+            label="Sem prazo definido"
+            checked={form.noTerm}
+            onChange={(noTerm) => setForm((current) => ({ ...current, noTerm }))}
+          />
+        </div>
+        <fieldset className="grid gap-1">
+          <legend className="font-semibold">Usos concedidos</legend>
+          <UseCheckbox
+            label="A autorização cobre a exibição da letra e da cifra."
+            checked={form.uses.display}
+            onChange={allow('display')}
+          />
+          {errors.display && <p className="field-error">{errors.display}</p>}
+          <UseCheckbox
+            label="Transposição: usar a música em outro tom."
+            checked={form.uses.transposition}
+            onChange={allow('transposition')}
+          />
+          <UseCheckbox
+            label="Cópia offline no aparelho."
+            checked={form.uses.offline}
+            onChange={allow('offline')}
+          />
+          <UseCheckbox
+            label="Exportação em PDF."
+            checked={form.uses.pdfExport}
+            onChange={allow('pdfExport')}
+          />
+        </fieldset>
         <Button
           className="justify-self-start"
           disabled={actions.pending}

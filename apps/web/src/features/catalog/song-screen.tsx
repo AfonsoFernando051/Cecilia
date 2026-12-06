@@ -100,6 +100,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           displayKey={readingKey}
         />
       </div>
+      {latest.attribution && <p className="text-sm text-muted-foreground">{latest.attribution}</p>}
       {song.status === 'published' && <ReportSong songId={song.id} reported={reportedByMe} />}
     </article>
   );

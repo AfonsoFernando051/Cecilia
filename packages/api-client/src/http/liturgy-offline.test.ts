@@ -78,6 +78,24 @@ describe('the package of a published revision over HTTP', () => {
     await expect(offline.manifest('e1')).resolves.toEqual(body);
   });
 
+  it('asks only for what may be downloaded when the purpose is to download', async () => {
+    const body = { manifest, payloads: { v1: '[G]Luz' } };
+    const { offline, server } = setup({
+      'GET /events/e1/offline-manifest?purpose=download': { status: 200, body },
+      'GET /events/e1/offline-manifest': { status: 200, body },
+    });
+
+    await offline.manifest('e1', 'download');
+    await offline.manifest('e1', 'read');
+    await offline.manifest('e1');
+
+    expect(server.routes()).toEqual([
+      'GET /events/e1/offline-manifest?purpose=download',
+      'GET /events/e1/offline-manifest',
+      'GET /events/e1/offline-manifest',
+    ]);
+  });
+
   it('tells apart an event that was never published', async () => {
     const { offline } = setup({
       'GET /events/e1/offline-manifest': { status: 404, body: { message: 'not-published' } },

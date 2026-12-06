@@ -38,7 +38,9 @@ Decidido:
 - O envio pelo usuário inicia a revisão; a moderação só publica depois de conferir a autorização.
 - Em obra em domínio público, conferir também a versão usada, porque tradução ou arranjo podem ter proteção própria (arts. 14 e 45).
 
-Pendente: obter as primeiras autorizações.
+Registrado no sistema em 06/12/2026 ([ADR-014](../architecture/ARCHITECTURE.md)): a moderação preenche os campos ao aprovar, o servidor libera a cópia offline e a transposição só se concedidas e dentro do prazo, e a atribuição aparece na tela da música. Território e exportação em PDF ficam só registrados, porque o servidor não sabe o país da pessoa e o PDF ainda não existe.
+
+Pendente: obter as primeiras autorizações; tratar a obra em domínio público (versão usada); decidir o que acontece com a cifra cujo prazo vence, além da cópia offline.
 
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

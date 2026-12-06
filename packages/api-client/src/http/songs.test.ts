@@ -79,6 +79,20 @@ describe('songs over HTTP', () => {
     await expect(api.getVersion('s1', 'v1')).resolves.toEqual(version);
   });
 
+  it('keeps the attribution that the owner of the work requires', async () => {
+    const attributed = { ...version, attribution: 'Letra de Autora fictícia.' };
+    const { api } = setup({
+      'GET /songs/s1': {
+        status: 200,
+        body: { ...detail, versions: [attributed], latest: attributed },
+      },
+    });
+
+    await expect(api.get('s1')).resolves.toMatchObject({
+      latest: { attribution: 'Letra de Autora fictícia.' },
+    });
+  });
+
   it('keeps the proposal and the refusal that the API shows to the author', async () => {
     const proposed = { ...version, id: 'v2', revision: 2, status: 'pending' };
     const rejected = {

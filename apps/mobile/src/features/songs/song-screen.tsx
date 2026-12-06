@@ -82,6 +82,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           displayKey={readingKey}
         />
       </Panel>
+      {latest.attribution && <Muted>{latest.attribution}</Muted>}
       {song.status === 'published' && <ReportSong songId={song.id} reported={reportedByMe} />}
     </Screen>
   );

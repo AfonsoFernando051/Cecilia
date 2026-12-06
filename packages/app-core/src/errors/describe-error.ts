@@ -49,6 +49,13 @@ export function describeError(error: unknown): ErrorDescription {
           'Outra pessoa alterou este conteúdo ou a regra não permite a mudança. Recarregue e tente de novo.',
       };
     case 'validation':
+      if (error.message === 'transposition-not-allowed') {
+        return {
+          kind: 'error',
+          title: 'Tom não permitido',
+          message: 'A autorização desta música não permite mudar o tom.',
+        };
+      }
       return {
         kind: 'error',
         title: 'Confira os dados',

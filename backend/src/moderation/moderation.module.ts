@@ -18,13 +18,22 @@ import { CurrentUser, IdentityModule, ModeratorsOnly } from '../identity';
 import { Moderation } from './moderation';
 
 const note = z.string().trim().min(1).max(1000);
-const decisionSchema = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('approve'),
-    evidence: note,
-    /** Confirmação de que cobre exibição, distribuição e uso offline (BR05). */
-    coversUse: z.literal(true),
+/** A forma é conferida aqui; as regras (território, validade, exibição), no domínio. */
+const rightsSchema = z.strictObject({
+  grantor: note,
+  evidence: note,
+  attribution: note,
+  territory: z.array(z.string().max(5)).min(1).max(300),
+  expiresOn: z.string().max(10).nullable(),
+  uses: z.strictObject({
+    display: z.boolean(),
+    transposition: z.boolean(),
+    offline: z.boolean(),
+    pdfExport: z.boolean(),
   }),
+});
+const decisionSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('approve'), rights: rightsSchema }),
   z.strictObject({ kind: z.literal('reject'), reason: note }),
 ]);
 const reasonSchema = z.strictObject({ reason: note });

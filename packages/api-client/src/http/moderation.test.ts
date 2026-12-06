@@ -48,8 +48,17 @@ const queue = {
     },
   ],
 };
+const recorded = {
+  evidence: 'Carta no arquivo 12',
+  grantor: 'Autora, titular da obra',
+  attribution: 'Letra de Autora fictícia.',
+  territory: ['BR', 'PT'],
+  expiresOn: '2027-06-30',
+  uses: { display: true, transposition: true, offline: false, pdfExport: false },
+};
 const found = {
   song,
+  rights: null,
   authorName: 'Ana',
   published: null,
   pending,
@@ -69,6 +78,25 @@ describe('moderation over HTTP', () => {
     await expect(api.queue()).resolves.toEqual(queue);
   });
 
+  it('reads the recorded authorization of a published song, with the fields an old record lacks', async () => {
+    const published = { ...pending, status: 'published' };
+    const old = {
+      evidence: 'Registro anterior',
+      grantor: null,
+      attribution: null,
+      territory: null,
+      expiresOn: null,
+      uses: { display: true, transposition: false, offline: true, pdfExport: false },
+    };
+    const { api } = setup({
+      'GET /moderation/songs/s1': { status: 200, body: { ...found, published, rights: recorded } },
+      'GET /moderation/songs/s2': { status: 200, body: { ...found, published, rights: old } },
+    });
+
+    await expect(api.get('s1')).resolves.toMatchObject({ rights: recorded });
+    await expect(api.get('s2')).resolves.toMatchObject({ rights: old });
+  });
+
   it('reads a case, with an author that may be gone', async () => {
     const { api } = setup({
       'GET /moderation/songs/s1': { status: 200, body: found },
@@ -79,25 +107,24 @@ describe('moderation over HTTP', () => {
     await expect(api.get('s2')).resolves.toMatchObject({ authorName: null });
   });
 
-  it('approves with the evidence and what it covers, sending only those fields', async () => {
+  it('approves with the whole authorization, sending only its fields', async () => {
     const { api, server } = setup({
       'POST /moderation/submissions/v1/decision': { status: 204 },
     });
+    const rights = {
+      grantor: 'Autora, titular da obra',
+      evidence: 'Carta no arquivo 12',
+      attribution: 'Letra de Autora fictícia.',
+      territory: ['BR'],
+      expiresOn: null,
+      uses: { display: true, transposition: true, offline: false, pdfExport: false },
+    };
 
     await expect(
-      api.review('s1', 'v1', {
-        kind: 'approve',
-        evidence: 'Autorização no arquivo 12',
-        coversUse: true,
-        extra: 'sobra',
-      } as never),
+      api.review('s1', 'v1', { kind: 'approve', rights: { ...rights, extra: 'sobra' } } as never),
     ).resolves.toBeUndefined();
 
-    expect(server.calls[0]?.body).toEqual({
-      kind: 'approve',
-      evidence: 'Autorização no arquivo 12',
-      coversUse: true,
-    });
+    expect(server.calls[0]?.body).toEqual({ kind: 'approve', rights });
   });
 
   it('rejects with the reason', async () => {

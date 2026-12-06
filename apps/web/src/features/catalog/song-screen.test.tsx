@@ -17,6 +17,12 @@ describe('SongScreen', () => {
     expect(screen.getByText('2 versões')).toBeTruthy();
   });
 
+  it('shows the attribution that the owner of the work requires', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+
+    expect(await screen.findByText('Cifra fictícia, criada para a demonstração.')).toBeTruthy();
+  });
+
   it('transposes only the reading, not the song', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<SongScreen songId={songs.morningLight} />);

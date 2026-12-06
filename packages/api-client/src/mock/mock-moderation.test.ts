@@ -1,3 +1,4 @@
+import type { RightsGrant } from '@missa/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ApiError } from '../errors';
 import type { ApiClient } from '../ports';
@@ -6,11 +7,17 @@ import { MOCK_IDS } from './fixtures/ids';
 
 const { songs, users } = MOCK_IDS;
 const proposal = { chordPro: '[G]Proposta fictícia', originalKey: 'G' };
-const approve = {
-  kind: 'approve',
+const rights: RightsGrant = {
+  grantor: 'Autor fictício, titular da obra',
   evidence: 'Autorização fictícia por escrito',
-  coversUse: true,
-} as const;
+  attribution: 'Letra e música de Autor fictício.',
+  territory: ['BR'],
+  expiresOn: null,
+  uses: { display: true, transposition: true, offline: true, pdfExport: false },
+};
+const approve = { kind: 'approve', rights } as const;
+const approveWith = (change: Partial<RightsGrant>) =>
+  ({ kind: 'approve', rights: { ...rights, ...change } }) as const;
 const reject = { kind: 'reject', reason: 'Falta a autorização' } as const;
 const pendingVersionId = `${songs.pending}-v1`;
 
@@ -89,7 +96,7 @@ describe('review', () => {
       actorName: 'Carla Souza',
       songId: songs.pending,
       versionId: pendingVersionId,
-      note: approve.evidence,
+      note: approve.rights.evidence,
       at: '2026-11-30T12:00:00.000Z',
     });
   });
@@ -131,11 +138,15 @@ describe('review', () => {
 
   it('refuses a decision without evidence or reason, or already taken', async () => {
     await expectApiError(
-      api.moderation.review(songs.pending, pendingVersionId, { ...approve, evidence: '' }),
+      api.moderation.review(songs.pending, pendingVersionId, approveWith({ evidence: '' })),
       'validation',
     );
     await expectApiError(
-      api.moderation.review(songs.pending, pendingVersionId, { ...approve, coversUse: false }),
+      api.moderation.review(
+        songs.pending,
+        pendingVersionId,
+        approveWith({ uses: { ...rights.uses, display: false } }),
+      ),
       'validation',
     );
     await api.moderation.review(songs.pending, pendingVersionId, approve);

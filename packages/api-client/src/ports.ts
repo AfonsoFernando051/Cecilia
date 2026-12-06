@@ -14,6 +14,7 @@ import type {
   Plan,
   PlanId,
   ReviewDecision,
+  RightsUses,
   Role,
   SetlistDraft,
   SetlistRevision,
@@ -188,8 +189,23 @@ export interface ModerationQueue {
   readonly history: readonly AuditEntry[];
 }
 
+/**
+ * A autorização registrada de uma versão publicada (ADR-014), só para a moderação. Os campos
+ * que não eram registrados antes do modelo completo vêm vazios nos registros anteriores.
+ */
+export interface RecordedRights {
+  readonly evidence: string;
+  readonly grantor: string | null;
+  readonly attribution: string | null;
+  readonly territory: readonly string[] | null;
+  readonly expiresOn: string | null;
+  readonly uses: RightsUses;
+}
+
 export interface ModerationCase {
   readonly song: CatalogSong;
+  /** Da versão em uso; `null` numa música ainda em moderação. */
+  readonly rights: RecordedRights | null;
   readonly authorName: string | null;
   readonly published: SongVersion | null;
   readonly pending: SongVersion | null;
@@ -247,9 +263,16 @@ export interface OfflineManifestDto {
   }[];
 }
 
+/**
+ * `read`: exibir a revisão publicada. `download`: guardá-la no aparelho, o que só vale para
+ * as versões cuja autorização concede a cópia offline e não venceu (ADR-014).
+ */
+export type OfflinePurpose = 'read' | 'download';
+
 export interface OfflineApi {
   manifest(
     eventId: string,
+    purpose?: OfflinePurpose,
   ): Promise<{ manifest: OfflineManifestDto; payloads: Readonly<Record<string, string>> }>;
 }
 

@@ -32,6 +32,8 @@ export interface SongVersion {
   readonly status: VersionStatus;
   /** Explicação do moderador; só quem vê a versão recusada a recebe. */
   readonly rejectionReason?: string;
+  /** Atribuição que o titular exige ao exibir a obra (DEM-004); só em versões publicadas. */
+  readonly attribution?: string;
 }
 
 export interface Viewer {

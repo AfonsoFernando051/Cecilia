@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { OfflineManifestDto } from '@missa/api-client';
+import type { OfflineManifestDto, OfflinePurpose } from '@missa/api-client';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CatalogReferences } from '../catalog';
 import { Database } from '../database/database';
@@ -22,8 +22,15 @@ export class OfflinePackages {
     @Inject(CatalogReferences) private readonly catalog: CatalogReferences,
   ) {}
 
-  /** A revisão publicada, nunca o rascunho (RF20, ADR-004). */
-  async of(userId: string, eventId: string): Promise<OfflinePackage> {
+  /**
+   * A revisão publicada, nunca o rascunho (RF20, ADR-004). Para ler, vale a exibição; para
+   * baixar, só as versões cuja autorização concede a cópia offline.
+   */
+  async of(
+    userId: string,
+    eventId: string,
+    purpose: OfflinePurpose = 'read',
+  ): Promise<OfflinePackage> {
     const { event, revision } = await this.setlists.published(userId, eventId);
     if (!revision) throw new NotFoundException('not-published');
     const contents = await this.catalog.contents(
@@ -34,6 +41,8 @@ export class OfflinePackages {
     const items = revision.items.flatMap((item) => {
       const content = contents.get(item.songVersionId);
       if (!content) return [];
+      // Guardar no aparelho exige a cópia offline concedida e em vigor (ADR-014).
+      if (purpose === 'download' && !content.permissions.offline) return [];
       payloads[item.songVersionId] = content.chordPro;
       return [
         {

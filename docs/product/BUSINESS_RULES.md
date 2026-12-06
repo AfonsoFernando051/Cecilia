@@ -3,7 +3,7 @@
 - BR02: administrador configura capacidades de membros (gerenciar membros, eventos, repertórios, publicar); preservar ao menos um administrador. Moderação global é separada.
 - BR03: eventos pertencem a um ministério; apenas membros autorizados acessam seus dados.
 - BR04: catálogo publicado é visível a todos os usuários autenticados; contribuições pendentes são restritas ao autor e moderadores. Não há biblioteca privada de cifras no MVP.
-- BR05: publicar exige evidência de autorização compatível com exibição, distribuição e offline; metadados de direitos não são públicos integralmente.
+- BR05: publicar exige o registro da autorização: quem autorizou, a evidência, a atribuição exigida, o território, o prazo e os usos concedidos. A exibição de letra e cifra é a base; transposição, cópia offline e exportação em PDF são concedidas à parte e o servidor só libera o que foi concedido e não venceu. A atribuição é pública; quem autorizou, a evidência e o prazo só chegam à moderação (ADR-014).
 - BR06: música possui versões imutáveis; repertório publicado referencia versão específica. Atualização de cifra não altera silenciosamente eventos existentes.
 - BR07: cada item guarda posição, momento litúrgico opcional e tom do evento. Preferência pessoal tem precedência apenas na leitura individual.
 - BR08: missas usam modelo editável com momentos condicionais; não sugerir Glória ou outros elementos quando incompatíveis com a celebração. Calendário não substitui orientação litúrgica local.

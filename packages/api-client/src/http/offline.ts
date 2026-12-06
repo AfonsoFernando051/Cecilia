@@ -42,7 +42,13 @@ function parsePackage(value: unknown) {
 export function createHttpOfflineApi(send: Send): OfflineApi {
   const ask = requester(send);
   return {
-    manifest: (eventId) =>
-      ask(`/events/${encodeURIComponent(eventId)}/offline-manifest`, parsePackage),
+    // Para baixar, o servidor deixa de fora o que a autorização não concede (ADR-014).
+    manifest: (eventId, purpose = 'read') =>
+      ask(
+        `/events/${encodeURIComponent(eventId)}/offline-manifest${
+          purpose === 'download' ? '?purpose=download' : ''
+        }`,
+        parsePackage,
+      ),
   };
 }

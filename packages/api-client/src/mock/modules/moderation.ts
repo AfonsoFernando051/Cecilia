@@ -8,7 +8,12 @@ import {
   type User,
 } from '@missa/domain';
 import { ApiError } from '../../errors';
-import type { ModerationApi, ModerationReport, ModerationSubmission } from '../../ports';
+import type {
+  ModerationApi,
+  ModerationReport,
+  ModerationSubmission,
+  RecordedRights,
+} from '../../ports';
 import type { MockContext } from '../context';
 import { copy } from '../database';
 
@@ -110,17 +115,26 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
         isModerator: true,
       });
       const isNew = song.status === 'pending';
+      const inUse = isNew ? null : (current.at(-1) ?? null);
+      const grant = inUse ? ctx.db().rights.get(inUse.id) : undefined;
+      const rights: RecordedRights | null = grant ? { ...grant, uses: { ...grant.uses } } : null;
       return copy({
         song,
+        rights,
         authorName: nameOf(song.submittedBy),
-        published: isNew ? null : (current.at(-1) ?? null),
+        published: inUse,
         pending: isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed,
         reports: openReports(songId).map(describeReport),
       });
     },
     async review(songId, versionId, decision) {
       const user = await requireModerator();
-      const result = reviewVersion(findEntry(songId), versionId, decision);
+      const result = reviewVersion(
+        findEntry(songId),
+        versionId,
+        decision,
+        ctx.now().toISOString().slice(0, 10),
+      );
       if (!result.ok) {
         throw new ApiError(
           result.error === 'not-pending' ? 'conflict' : 'validation',
@@ -128,12 +142,12 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
         );
       }
       save(result.value);
-      const approved = decision.kind === 'approve';
+      if (decision.kind === 'approve') ctx.db().rights.set(versionId, copy(decision.rights));
       record(
         user,
-        approved ? 'version-approved' : 'version-rejected',
+        decision.kind === 'approve' ? 'version-approved' : 'version-rejected',
         result.value,
-        approved ? decision.evidence : decision.reason,
+        decision.kind === 'approve' ? decision.rights.evidence : decision.reason,
         versionId,
       );
     },

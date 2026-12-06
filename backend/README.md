@@ -26,7 +26,7 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | GET | `/api/v1/events/{eventId}/setlist` | Rascunho, revisão publicada e permissões |
 | PUT | `/api/v1/events/{eventId}/setlist/draft` | Grava o rascunho; exige `If-Match` |
 | POST | `/api/v1/events/{eventId}/setlist/publish` | Publica uma revisão; exige `Idempotency-Key` |
-| GET | `/api/v1/events/{eventId}/offline-manifest` | Revisão publicada com conteúdo e hashes SHA-256 |
+| GET | `/api/v1/events/{eventId}/offline-manifest` | Revisão publicada com conteúdo e hashes SHA-256; `?purpose=download` deixa de fora as versões sem cópia offline concedida |
 | GET | `/api/v1/liturgy/suggestions?date=&moment=` | Sugestões por momento; sem calendário litúrgico ainda |
 | GET | `/api/v1/songs` | Busca no catálogo publicado por trecho, momento e tempo litúrgico |
 | POST | `/api/v1/songs/submissions` | Envia uma música nova para moderação |

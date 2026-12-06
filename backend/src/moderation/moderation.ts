@@ -17,9 +17,17 @@ import { CatalogReview } from '../catalog';
 import { Database } from '../database/database';
 import type { Queryable } from '../database/database';
 import { AccountDirectory } from '../identity';
-import { insertAudit, insertRightsRecord, recentAudit } from './moderation-store';
+import {
+  findRecordedRights,
+  insertAudit,
+  insertRightsRecord,
+  recentAudit,
+} from './moderation-store';
 
 const REMOVED_ACCOUNT = 'Conta removida';
+
+/** A data a que a validade das autorizações se refere (AAAA-MM-DD, em UTC). */
+const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 function required<Value>(value: Value | null | undefined): Value {
   if (value === null || value === undefined) throw new NotFoundException();
@@ -86,10 +94,12 @@ export class Moderation {
     const viewer = { userId: moderator.id, isModerator: true };
     const { current, proposed } = splitVersions(song, versions, viewer);
     const isNew = song.status === 'pending';
+    const inUse = isNew ? null : (current.at(-1) ?? null);
     return {
       song,
+      rights: inUse ? await findRecordedRights(this.database, inUse.id) : null,
       authorName: song.submittedBy ? nameOf(song.submittedBy) : null,
-      published: isNew ? null : (current.at(-1) ?? null),
+      published: inUse,
       pending: isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed,
       reports: reports.map((report) => describeReport(report, song, nameOf)),
     };
@@ -99,7 +109,7 @@ export class Moderation {
     return this.database.transaction(async (tx) => {
       const songId = required(await this.catalog.songIdOfVersion(tx, versionId));
       const entry = await this.locked(tx, songId);
-      const result = reviewVersion(entry, versionId, decision);
+      const result = reviewVersion(entry, versionId, decision, todayUtc());
       if (!result.ok) {
         throw result.error === 'not-pending'
           ? new ConflictException(result.error)
@@ -110,7 +120,7 @@ export class Moderation {
       if (approved) {
         await insertRightsRecord(tx, {
           versionId,
-          evidence: decision.evidence,
+          rights: decision.rights,
           recordedBy: moderator.id,
         });
       }
@@ -119,7 +129,7 @@ export class Moderation {
         action: approved ? 'version-approved' : 'version-rejected',
         songId,
         versionId,
-        note: approved ? decision.evidence : decision.reason,
+        note: approved ? decision.rights.evidence : decision.reason,
       });
     });
   }

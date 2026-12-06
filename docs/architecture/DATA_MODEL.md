@@ -14,7 +14,7 @@
 | invitations | id, ministry_id, token_hash, expires_at, status |
 | songs | id, title, authors, artist, status |
 | song_versions | id, song_id, chordpro, original_key, revision, status |
-| rights_records | id, version_id, evidence_ref, scope, territory, offline_allowed, expires_at |
+| rights_records | id, version_id, grantor, evidence_ref, attribution, territory (lista: `world` ou países ISO), expires_on (vazio = sem prazo), offline_allowed, transposition_allowed, pdf_export_allowed, recorded_by, recorded_at (ADR-014) |
 | song_tags | song_id, moment, season, celebration |
 | moderation_cases | id, version_id, status, reviewer_id, reason |
 | locations | id, ministry_id, name, search_key (única por ministério) |

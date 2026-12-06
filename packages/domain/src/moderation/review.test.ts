@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogSong, SongVersion } from '../catalog/types';
+import type { RightsGrant } from './rights';
 import { reviewVersion, takeDownSong, type CatalogEntry } from './review';
 
 const song: CatalogSong = {
@@ -29,16 +30,23 @@ const proposal: CatalogEntry = {
   song,
   versions: [version(1, 'published'), version(2, 'pending')],
 };
-const approve = {
-  kind: 'approve',
+const TODAY = '2026-12-06';
+const rights: RightsGrant = {
+  grantor: 'Autor fictício, titular da obra',
   evidence: 'Autorização fictícia por escrito',
-  coversUse: true,
-} as const;
+  attribution: 'Letra e música de Autor fictício.',
+  territory: ['BR'],
+  expiresOn: null,
+  uses: { display: true, transposition: false, offline: true, pdfExport: false },
+};
+const approve = { kind: 'approve', rights } as const;
+const approveWith = (change: Partial<RightsGrant>) =>
+  ({ kind: 'approve', rights: { ...rights, ...change } }) as const;
 const reject = { kind: 'reject', reason: 'Sem autorização' } as const;
 
 describe('reviewVersion', () => {
   it('publishes a new song and its version when approved', () => {
-    const result = reviewVersion(newSong, 'v1', approve);
+    const result = reviewVersion(newSong, 'v1', approve, TODAY);
 
     expect(result).toMatchObject({
       ok: true,
@@ -47,7 +55,7 @@ describe('reviewVersion', () => {
   });
 
   it('publishes a proposal without touching the previous version', () => {
-    const result = reviewVersion(proposal, 'v2', approve);
+    const result = reviewVersion(proposal, 'v2', approve, TODAY);
 
     expect(result.ok && result.value.versions).toEqual([
       proposal.versions[0],
@@ -56,7 +64,7 @@ describe('reviewVersion', () => {
   });
 
   it('rejects a new song keeping the reason for its author', () => {
-    const result = reviewVersion(newSong, 'v1', reject);
+    const result = reviewVersion(newSong, 'v1', reject, TODAY);
 
     expect(result).toMatchObject({
       ok: true,
@@ -68,28 +76,44 @@ describe('reviewVersion', () => {
   });
 
   it('rejects a proposal while the song stays published', () => {
-    const result = reviewVersion(proposal, 'v2', reject);
+    const result = reviewVersion(proposal, 'v2', reject, TODAY);
 
     expect(result.ok && result.value.song.status).toBe('published');
     expect(result.ok && result.value.versions[1]?.status).toBe('rejected');
   });
 
   it('requires evidence of authorization to approve (BR05)', () => {
-    expect(reviewVersion(newSong, 'v1', { ...approve, evidence: '  ' })).toEqual({
+    expect(reviewVersion(newSong, 'v1', approveWith({ evidence: '  ' }), TODAY)).toEqual({
       ok: false,
       error: 'missing-evidence',
     });
   });
 
-  it('requires confirming that the authorization covers display, distribution and offline use', () => {
-    expect(reviewVersion(newSong, 'v1', { ...approve, coversUse: false })).toEqual({
+  it('requires confirming that the authorization covers the display of lyrics and chords', () => {
+    const decision = approveWith({ uses: { ...rights.uses, display: false } });
+
+    expect(reviewVersion(newSong, 'v1', decision, TODAY)).toEqual({
       ok: false,
       error: 'missing-coverage',
     });
   });
 
+  it.each([
+    ['who authorized', { grantor: '' }, 'missing-grantor'],
+    ['the attribution', { attribution: ' ' }, 'missing-attribution'],
+    ['a valid territory', { territory: [] }, 'invalid-territory'],
+    ['a term that exists', { expiresOn: '2027-02-30' }, 'invalid-expiry'],
+    ['a term that has not ended', { expiresOn: '2026-12-05' }, 'expired'],
+  ] as const)('requires %s to approve (DEM-004)', (_what, change, error) => {
+    expect(reviewVersion(newSong, 'v1', approveWith(change), TODAY)).toEqual({ ok: false, error });
+  });
+
+  it('approves with a term that ends today', () => {
+    expect(reviewVersion(newSong, 'v1', approveWith({ expiresOn: TODAY }), TODAY).ok).toBe(true);
+  });
+
   it('requires a reason to reject', () => {
-    expect(reviewVersion(newSong, 'v1', { kind: 'reject', reason: '' })).toEqual({
+    expect(reviewVersion(newSong, 'v1', { kind: 'reject', reason: '' }, TODAY)).toEqual({
       ok: false,
       error: 'missing-reason',
     });
@@ -100,7 +124,10 @@ describe('reviewVersion', () => {
     ['a version already published', proposal, 'v1'],
     ['a removed song', { ...proposal, song: { ...song, status: 'removed' } }, 'v2'],
   ] as const)('refuses to review %s', (_case, entry, versionId) => {
-    expect(reviewVersion(entry, versionId, approve)).toEqual({ ok: false, error: 'not-pending' });
+    expect(reviewVersion(entry, versionId, approve, TODAY)).toEqual({
+      ok: false,
+      error: 'not-pending',
+    });
   });
 });
 

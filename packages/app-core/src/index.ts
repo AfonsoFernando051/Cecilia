@@ -56,9 +56,10 @@ export {
   useModerationActions,
   useModerationCase,
   useModerationQueue,
-  type ApprovalFields,
   type ModerationErrors,
 } from './moderation/moderation';
+export { type ApprovalFields } from './moderation/rights-form';
+export { describeRights, type RightsDescription } from './moderation/describe-rights';
 export { useSongReport } from './moderation/use-song-report';
 export { useActiveMinistry, type ActiveMinistry } from './ministries/active-ministry';
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';

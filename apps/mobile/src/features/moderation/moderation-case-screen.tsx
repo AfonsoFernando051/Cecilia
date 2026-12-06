@@ -1,7 +1,13 @@
-import type { ModerationCase } from '@missa/api-client';
-import { useModerationActions, useModerationCase } from '@missa/app-core';
+import type { ModerationCase, RecordedRights } from '@missa/api-client';
+import {
+  describeRights,
+  useModerationActions,
+  useModerationCase,
+  type ApprovalFields,
+} from '@missa/app-core';
 import { songStatusLabels, type SongVersion } from '@missa/domain';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { ChordSheet } from '../../ui/chord-sheet';
@@ -35,7 +41,7 @@ function CaseLoader({ songId }: { songId: string }) {
 }
 
 function CaseDetails({ songId, found }: { songId: string; found: ModerationCase }) {
-  const { song, authorName, published, pending, reports } = found;
+  const { song, authorName, published, pending, reports, rights } = found;
   // Fica no topo porque as seções somem quando não há mais o que decidir.
   const [done, setDone] = useState<string | null>(null);
 
@@ -48,6 +54,7 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       {done && <StatusMessage>{done}</StatusMessage>}
       {published && <Sheet title="Versão publicada" version={published} />}
       {pending && <Sheet title="Em análise" version={pending} />}
+      {rights && <RecordedAuthorization rights={rights} />}
       {pending && <Review songId={songId} versionId={pending.id} onDone={setDone} />}
       {reports.length > 0 && (
         <>
@@ -63,6 +70,35 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       {song.status === 'published' && (
         <Removal songId={songId} hasReports={reports.length > 0} onDone={setDone} />
       )}
+    </>
+  );
+}
+
+/** A autorização da versão em uso, para a moderação conferir (BR05, DEM-004). */
+function RecordedAuthorization({ rights }: { rights: RecordedRights }) {
+  const described = describeRights(rights);
+  const rows = [
+    ['Quem autorizou', described.grantor],
+    ['Evidência', described.evidence],
+    ['Atribuição exigida', described.attribution],
+    ['Território', described.territory],
+    ['Validade', described.term],
+  ] as const;
+  return (
+    <>
+      <Heading>Autorização registrada</Heading>
+      <Panel>
+        {rows.map(([label, value]) => (
+          <View key={label}>
+            <Muted>{label}</Muted>
+            <Body>{value}</Body>
+          </View>
+        ))}
+        <Muted>Usos concedidos</Muted>
+        {described.uses.map((use) => (
+          <Body key={use}>{use}</Body>
+        ))}
+      </Panel>
     </>
   );
 }
@@ -90,16 +126,30 @@ interface DecisionProps {
   readonly onDone: (message: string) => void;
 }
 
+const BLANK: ApprovalFields = {
+  grantor: '',
+  evidence: '',
+  attribution: '',
+  territory: '',
+  expiresOn: '',
+  noTerm: false,
+  uses: { display: false, transposition: false, offline: false, pdfExport: false },
+};
+
 function Review({ songId, versionId, onDone }: DecisionProps & { versionId: string }) {
   const actions = useModerationActions(songId);
-  const [evidence, setEvidence] = useState('');
-  const [coversUse, setCoversUse] = useState(false);
+  const [form, setForm] = useState(BLANK);
   const [reason, setReason] = useState('');
+  const { errors } = actions;
+  const text =
+    (field: 'grantor' | 'evidence' | 'attribution' | 'territory' | 'expiresOn') =>
+    (value: string) =>
+      setForm((current) => ({ ...current, [field]: value }));
+  const allow = (use: keyof ApprovalFields['uses']) => (checked: boolean) =>
+    setForm((current) => ({ ...current, uses: { ...current.uses, [use]: checked } }));
 
   const approve = async () => {
-    if (await actions.approve(versionId, { evidence, coversUse })) {
-      onDone('Cifra aprovada e publicada.');
-    }
+    if (await actions.approve(versionId, form)) onDone('Cifra aprovada e publicada.');
   };
   const reject = async () => {
     if (await actions.reject(versionId, reason)) onDone('Cifra recusada.');
@@ -109,19 +159,73 @@ function Review({ songId, versionId, onDone }: DecisionProps & { versionId: stri
     <>
       <Heading>Decisão</Heading>
       <TextField
+        label="Quem autorizou"
+        hint='Nome e condição, como "autor da obra".'
+        value={form.grantor}
+        onChangeText={text('grantor')}
+        error={errors.grantor}
+      />
+      <TextField
         label="Evidência da autorização"
         hint="Onde está registrada a autorização. Visível só para moderadores."
-        value={evidence}
-        onChangeText={setEvidence}
-        error={actions.errors.evidence}
+        value={form.evidence}
+        onChangeText={text('evidence')}
+        error={errors.evidence}
+      />
+      <TextField
+        label="Atribuição exigida"
+        hint="Texto que o titular exige ao exibir a obra."
+        value={form.attribution}
+        onChangeText={text('attribution')}
+        error={errors.attribution}
+      />
+      <TextField
+        label="Território"
+        hint='Códigos de país separados por vírgula, como BR, ou "mundo".'
+        value={form.territory}
+        onChangeText={text('territory')}
+        autoCapitalize="characters"
+        error={errors.territory}
+      />
+      <TextField
+        label="Válida até (AAAA-MM-DD)"
+        value={form.noTerm ? '' : form.expiresOn}
+        onChangeText={text('expiresOn')}
+        editable={!form.noTerm}
+        keyboardType="numbers-and-punctuation"
+        error={errors.expiresOn}
       />
       <SwitchRow
-        label="A autorização cobre exibição, distribuição e uso offline."
-        accessibilityLabel="A autorização cobre exibição, distribuição e uso offline"
-        value={coversUse}
-        onChange={setCoversUse}
+        label="Sem prazo definido"
+        value={form.noTerm}
+        onChange={(noTerm) => setForm((current) => ({ ...current, noTerm }))}
       />
-      {actions.errors.coversUse && <Muted>{actions.errors.coversUse}</Muted>}
+      <Heading>Usos concedidos</Heading>
+      <SwitchRow
+        label="A autorização cobre a exibição da letra e da cifra."
+        accessibilityLabel="A autorização cobre a exibição da letra e da cifra"
+        value={form.uses.display}
+        onChange={allow('display')}
+      />
+      {errors.display && <Muted>{errors.display}</Muted>}
+      <SwitchRow
+        label="Transposição: usar a música em outro tom."
+        accessibilityLabel="Transposição: usar a música em outro tom"
+        value={form.uses.transposition}
+        onChange={allow('transposition')}
+      />
+      <SwitchRow
+        label="Cópia offline no aparelho."
+        accessibilityLabel="Cópia offline no aparelho"
+        value={form.uses.offline}
+        onChange={allow('offline')}
+      />
+      <SwitchRow
+        label="Exportação em PDF."
+        accessibilityLabel="Exportação em PDF"
+        value={form.uses.pdfExport}
+        onChange={allow('pdfExport')}
+      />
       <Button
         label="Aprovar e publicar"
         disabled={actions.pending}

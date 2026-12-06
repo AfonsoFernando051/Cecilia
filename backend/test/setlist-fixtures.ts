@@ -1,9 +1,10 @@
 import type { SongDetail } from '@missa/api-client';
-import type { CatalogSong, MinistryEvent, SetlistItem } from '@missa/domain';
+import type { CatalogSong, MinistryEvent, RightsGrant, SetlistItem } from '@missa/domain';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import type { Harness } from './harness';
 import { ministryFixtures } from './ministry-fixtures';
+import { approve } from './rights-fixtures';
 
 export const item = (
   song: { songId: string; versionId: string },
@@ -46,14 +47,14 @@ export function setlistFixtures(harness: () => Harness) {
     ((await (await harness().request(`/songs/${songId}`, token)).json()) as SongDetail).latest;
 
   /** Música publicada pela API: envio e aprovação. */
-  async function publishedSong(title?: string) {
+  async function publishedSong(title?: string, change: Partial<RightsGrant> = {}) {
     const judge = await moderator();
     const song = await submitSong(judge.token, title);
     const version = await versionOf(judge.token, song.id);
     const response = await harness().request(
       `/moderation/submissions/${version.id}/decision`,
       judge.token,
-      { body: { kind: 'approve', evidence: 'Autorização fictícia', coversUse: true } },
+      { body: approve(change) },
     );
     expect(response.status).toBe(204);
     return { judge, songId: song.id, versionId: version.id };

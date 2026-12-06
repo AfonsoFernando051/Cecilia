@@ -2,6 +2,7 @@ import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { fillAuthorization } from '../../test/authorization';
 import { renderApp } from '../../test/render-app';
 import { ModerationCaseScreen } from './moderation-case-screen';
 
@@ -18,22 +19,70 @@ async function proposeAsAuthor(mock: MockApiClient) {
 }
 
 describe('ModerationCaseScreen', () => {
-  it('approves a new song only with evidence and confirmation', async () => {
+  it('approves a new song only with the whole authorization', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);
     const approve = await screen.findByRole('button', { name: 'Aprovar e publicar' });
 
     await user.click(approve);
-    expect(screen.getByText('Informe a evidência da autorização.')).toBeTruthy();
-    expect(screen.getByText('Confirme o que a autorização cobre.')).toBeTruthy();
+    for (const problem of [
+      'Informe quem autorizou.',
+      'Informe a evidência da autorização.',
+      'Informe a atribuição exigida.',
+      'Informe o território: códigos de país, como BR, ou "mundo".',
+      'Informe a validade ou marque "Sem prazo definido".',
+      'Confirme que a autorização cobre a exibição da letra e da cifra.',
+    ]) {
+      expect(screen.getByText(problem)).toBeTruthy();
+    }
 
-    await user.type(screen.getByLabelText('Evidência da autorização'), 'Autorização fictícia');
-    await user.click(screen.getByRole('checkbox', { name: /exibição, distribuição e uso/ }));
+    await fillAuthorization(user);
     await user.click(approve);
 
     expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
     expect((await mock.client.songs.get(songs.pending)).song.status).toBe('published');
     expect(screen.queryByRole('button', { name: 'Aprovar e publicar' })).toBeNull();
+  });
+
+  it('records the territory, the term and the uses that were chosen', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);
+    await screen.findByRole('button', { name: 'Aprovar e publicar' });
+
+    await user.type(screen.getByLabelText('Quem autorizou'), 'Herdeira da autora');
+    await user.type(screen.getByLabelText('Evidência da autorização'), 'Carta 7');
+    await user.type(screen.getByLabelText('Atribuição exigida'), 'Letra de Autora fictícia.');
+    await user.type(screen.getByLabelText('Território'), 'br, pt');
+    await user.type(screen.getByLabelText('Válida até'), '2099-12-31');
+    await user.click(screen.getByRole('checkbox', { name: /exibição da letra e da cifra/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Exportação em PDF/ }));
+    await user.click(screen.getByRole('button', { name: 'Aprovar e publicar' }));
+
+    expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
+    expect((await mock.client.moderation.get(songs.pending)).rights).toEqual({
+      grantor: 'Herdeira da autora',
+      evidence: 'Carta 7',
+      attribution: 'Letra de Autora fictícia.',
+      territory: ['BR', 'PT'],
+      expiresOn: '2099-12-31',
+      uses: { display: true, transposition: false, offline: false, pdfExport: true },
+    });
+  });
+
+  it('shows the recorded authorization of a song that is already published', async () => {
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, asModerator);
+
+    const section = await screen.findByRole('region', { name: 'Autorização registrada' });
+    for (const text of [
+      'Autor fictício (demonstração)',
+      'Autorização fictícia de demonstração',
+      'Mundo todo',
+      'Sem prazo definido',
+      'Exibição da letra e da cifra',
+      'Cópia offline',
+    ]) {
+      expect(within(section).getByText(text)).toBeTruthy();
+    }
   });
 
   it('compares the published version with the proposal and rejects with a reason', async () => {

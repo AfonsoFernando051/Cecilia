@@ -2,6 +2,7 @@ import type { SongSuggestion, SongDetail } from '@missa/api-client';
 import type { CatalogSong, LiturgicalMoment } from '@missa/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type Harness } from './harness';
+import { approve } from './rights-fixtures';
 import { setlistFixtures } from './setlist-fixtures';
 
 let api: Harness;
@@ -31,7 +32,7 @@ async function song(title: string, moment: LiturgicalMoment, { approved = true }
   if (approved) {
     const version: SongDetail['latest'] = await versionOf(judge.token, created.id);
     await api.request(`/moderation/submissions/${version.id}/decision`, judge.token, {
-      body: { kind: 'approve', evidence: 'Autorização fictícia', coversUse: true },
+      body: approve(),
     });
   }
   return { judge, id: created.id };

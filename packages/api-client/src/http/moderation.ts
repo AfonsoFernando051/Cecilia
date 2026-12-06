@@ -1,4 +1,4 @@
-import type { AuditAction, ReviewDecision, SongReport } from '@missa/domain';
+import type { AuditAction, ReviewDecision, RightsUses, SongReport } from '@missa/domain';
 import type {
   AuditEntry,
   ModerationApi,
@@ -6,9 +6,10 @@ import type {
   ModerationQueue,
   ModerationReport,
   ModerationSubmission,
+  RecordedRights,
 } from '../ports';
 import { requester, type Send } from './http';
-import { listOf, nullable, oneOf, record, text } from './responses';
+import { flag, listOf, nullable, oneOf, record, text } from './responses';
 import { parseSong, parseVersion } from './songs';
 
 const ACTIONS: readonly AuditAction[] = [
@@ -72,10 +73,34 @@ function parseQueue(value: unknown): ModerationQueue {
   };
 }
 
+function parseUses(value: unknown): RightsUses {
+  const uses = record(value);
+  return {
+    display: flag(uses.display),
+    transposition: flag(uses.transposition),
+    offline: flag(uses.offline),
+    pdfExport: flag(uses.pdfExport),
+  };
+}
+
+/** Os campos que os registros anteriores ao modelo completo não têm chegam como `null`. */
+function parseRights(value: unknown): RecordedRights {
+  const rights = record(value);
+  return {
+    evidence: text(rights.evidence),
+    grantor: nullable(text)(rights.grantor),
+    attribution: nullable(text)(rights.attribution),
+    territory: nullable(listOf(text))(rights.territory),
+    expiresOn: nullable(text)(rights.expiresOn),
+    uses: parseUses(rights.uses),
+  };
+}
+
 function parseCase(value: unknown): ModerationCase {
   const found = record(value);
   return {
     song: parseSong(found.song),
+    rights: nullable(parseRights)(found.rights),
     authorName: nullable(text)(found.authorName),
     published: nullable(parseVersion)(found.published),
     pending: nullable(parseVersion)(found.pending),
@@ -84,10 +109,26 @@ function parseCase(value: unknown): ModerationCase {
 }
 
 /** A API recusa campos desconhecidos na decisão. */
-const decisionBody = (decision: ReviewDecision) =>
-  decision.kind === 'approve'
-    ? { kind: decision.kind, evidence: decision.evidence, coversUse: decision.coversUse }
-    : { kind: decision.kind, reason: decision.reason };
+const decisionBody = (decision: ReviewDecision) => {
+  if (decision.kind === 'reject') return { kind: decision.kind, reason: decision.reason };
+  const { grantor, evidence, attribution, territory, expiresOn, uses } = decision.rights;
+  return {
+    kind: decision.kind,
+    rights: {
+      grantor,
+      evidence,
+      attribution,
+      territory,
+      expiresOn,
+      uses: {
+        display: uses.display,
+        transposition: uses.transposition,
+        offline: uses.offline,
+        pdfExport: uses.pdfExport,
+      },
+    },
+  };
+};
 
 const songPath = (songId: string) => `/moderation/songs/${encodeURIComponent(songId)}`;
 

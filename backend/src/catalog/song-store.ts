@@ -4,16 +4,20 @@ import type { Queryable } from '../database/database';
 
 const SONG_COLUMNS = `id, title, artist, status, submitted_by AS "submittedBy",
   moments, seasons, celebrations`;
-const VERSION_COLUMNS = `id, song_id AS "songId", revision, chordpro AS "chordPro",
-  original_key AS "originalKey", status, rejection_reason AS "rejectionReason",
-  created_at AS "createdAt"`;
+const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.revision,
+  version.chordpro AS "chordPro", version.original_key AS "originalKey", version.status,
+  version.rejection_reason AS "rejectionReason", version.created_at AS "createdAt",
+  rights.attribution`;
+/** Versões com a atribuição da autorização, quando há. */
+const VERSIONS = `song_versions version LEFT JOIN rights_records rights ON rights.version_id = version.id`;
 
 type SongRow = Omit<CatalogSong, 'submittedBy' | 'tags'> &
   CatalogSong['tags'] & { readonly submittedBy: string | null };
 
-type VersionRow = Omit<SongVersion, 'createdAt' | 'rejectionReason'> & {
+type VersionRow = Omit<SongVersion, 'createdAt' | 'rejectionReason' | 'attribution'> & {
   readonly createdAt: Date;
   readonly rejectionReason: string | null;
+  readonly attribution: string | null;
 };
 
 function toSong({ submittedBy, moments, seasons, celebrations, ...song }: SongRow): CatalogSong {
@@ -24,11 +28,17 @@ function toSong({ submittedBy, moments, seasons, celebrations, ...song }: SongRo
   };
 }
 
-function toVersion({ createdAt, rejectionReason, ...version }: VersionRow): SongVersion {
+function toVersion({
+  createdAt,
+  rejectionReason,
+  attribution,
+  ...version
+}: VersionRow): SongVersion {
   return {
     ...version,
     createdAt: createdAt.toISOString(),
     ...(rejectionReason ? { rejectionReason } : {}),
+    ...(attribution ? { attribution } : {}),
   };
 }
 
@@ -50,7 +60,7 @@ export async function lockSong(tx: Queryable, songId: string): Promise<CatalogSo
 
 export async function listVersions(db: Queryable, songId: string): Promise<SongVersion[]> {
   const { rows } = await db.query<VersionRow>(
-    `SELECT ${VERSION_COLUMNS} FROM song_versions WHERE song_id = $1 ORDER BY revision`,
+    `SELECT ${VERSION_COLUMNS} FROM ${VERSIONS} WHERE version.song_id = $1 ORDER BY version.revision`,
     [songId],
   );
   return rows.map(toVersion);
@@ -92,7 +102,9 @@ export async function insertVersion(tx: Queryable, version: NewVersion): Promise
   const { rows } = await tx.query<VersionRow>(
     `INSERT INTO song_versions (song_id, revision, chordpro, original_key, created_by)
      VALUES ($1, $2, $3, $4, $5)
-     RETURNING ${VERSION_COLUMNS}`,
+     RETURNING id, song_id AS "songId", revision, chordpro AS "chordPro",
+       original_key AS "originalKey", status, rejection_reason AS "rejectionReason",
+       created_at AS "createdAt", NULL::text AS attribution`,
     [version.songId, version.revision, version.chordPro, version.originalKey, version.createdBy],
   );
   if (!rows[0]) throw new Error('Created version could not be loaded');
@@ -146,10 +158,10 @@ export async function findSongIdOfVersion(db: Queryable, versionId: string) {
 /** Em moderação, de músicas que não foram retiradas; primeiro a que espera há mais tempo. */
 export async function listPendingVersions(db: Queryable): Promise<SongVersion[]> {
   const { rows } = await db.query<VersionRow>(
-    `SELECT ${VERSION_COLUMNS} FROM song_versions
-     WHERE status = 'pending'
-       AND song_id IN (SELECT id FROM songs WHERE status <> 'removed')
-     ORDER BY created_at, id`,
+    `SELECT ${VERSION_COLUMNS} FROM ${VERSIONS}
+     WHERE version.status = 'pending'
+       AND version.song_id IN (SELECT id FROM songs WHERE status <> 'removed')
+     ORDER BY version.created_at, version.id`,
     [],
   );
   return rows.map(toVersion);

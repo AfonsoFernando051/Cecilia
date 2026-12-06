@@ -144,6 +144,29 @@ Decisão de 2026-12-06, ao seguir a DEM-010. Substitui o trecho do ADR-009 em qu
 
 **Limites.** Sem calendário litúrgico (DEM-005), o repertório de uma missa mostra todos os momentos, inclusive o Glória, e as sugestões consideram só o momento. A moderação aparece só para contas de moderação, marcadas no banco (`users.is_moderator`); não há tela para conceder esse papel, e o servidor recusa quem não o tem. Sem rede, o app real não abre dados já vistos (DEM-021). Listas não têm paginação, como na API. Ao ser encerrada pelo servidor, a sessão não limpa downloads locais, o que a DEM-021 e a DEM-020 vão tratar.
 
+## ADR-014 — Registro das autorizações de uso (DEM-004)
+Decisão de 2026-12-06, sobre o modelo definido em 05/12/2026 ([decisões](../product/DECISIONS.md)): cada versão publicada tem a autorização de quem a cedeu, registrada pela moderação.
+
+**O que se registra ao aprovar.** Quem autorizou; onde está a autorização escrita (evidência, nunca pública); a atribuição exigida; o território; o prazo (uma data de validade ou "sem prazo", escolhido de forma explícita); e os usos concedidos. A exibição de letra e cifra é a base da publicação, e a moderação a confirma. Transposição, cópia offline e exportação em PDF são concedidas à parte.
+
+**O que o servidor faz com o registro.**
+- Recusa aprovar sem algum campo, sem confirmar a exibição, com território fora do formato ou com validade já vencida.
+- A cópia offline é entregue só se foi concedida e não venceu: o pacote pedido para download (`?purpose=download`) deixa de fora as versões sem essa concessão. A leitura online do mesmo pacote só exige a exibição.
+- Gravar o rascunho de um repertório com tom diferente do original exige a concessão de transposição. Um item que já estava no rascunho com aquele tom continua, como já acontece com músicas retiradas.
+- A atribuição acompanha a versão e aparece na tela da música. A moderação vê o registro inteiro no caso.
+
+**O que só é registrado, por falta de decisão ou de funcionalidade.**
+- Território: o servidor não sabe em que país a pessoa está.
+- Exportação em PDF: ainda não existe.
+- O que acontece com uma cifra quando a autorização vence, fora da cópia offline.
+- O prazo de validade do download pelo menor prazo das músicas (DEM-006), que pede o armazenamento no aparelho (DEM-021).
+
+**Registros anteriores.** A migration só acrescenta colunas. Quem foi aprovado antes mantém o que tinha: exibição e a cópia offline que a confirmação de então cobria, sem transposição nem PDF, que não foram concedidos. Os campos novos ficam vazios nesses registros, e o banco passa a exigi-los em todo registro novo. Uma versão publicada sem registro só tem a exibição.
+
+**Contrato.** Mudança incompatível em `POST /moderation/submissions/{id}/decision`: `coversUse` dá lugar ao registro. Não há consumidor publicado. OpenAPI 0.14.0.
+
+**Pendências.** Obra em domínio público, em que se confere a versão usada (arts. 14 e 45), e as primeiras autorizações, que dependem de terceiros.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

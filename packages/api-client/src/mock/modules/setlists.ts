@@ -2,7 +2,7 @@ import { publishRevision } from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { SetlistState, SetlistsApi } from '../../ports';
 import type { MockContext } from '../context';
-import { copy, type StoredSetlist } from '../database';
+import { copy, permissionsOfVersion, type StoredSetlist } from '../database';
 
 export function createSetlistsApi(ctx: MockContext): SetlistsApi {
   const load = (eventId: string): { ministryId: string; setlist: StoredSetlist } => {
@@ -48,6 +48,28 @@ export function createSetlistsApi(ctx: MockContext): SetlistsApi {
       );
       if (draft.items.some((item) => unpublished.has(item.songVersionId))) {
         throw new ApiError('validation', 'unpublished-version');
+      }
+      // Um tom diferente do original exige a transposição concedida; um item que já usava o
+      // tom continua (ADR-014).
+      const db = ctx.db();
+      const today = ctx.now().toISOString().slice(0, 10);
+      const originalKeys = new Map(
+        db.songs.flatMap((entry) => entry.versions).map((v) => [v.id, v.originalKey] as const),
+      );
+      const kept = new Set(
+        setlist.draft.map((item) => `${item.itemKey} ${item.songVersionId} ${item.eventKey}`),
+      );
+      for (const item of draft.items) {
+        const original = originalKeys.get(item.songVersionId);
+        const inKey = `${item.itemKey} ${item.songVersionId} ${item.eventKey}`;
+        if (
+          original !== undefined &&
+          item.eventKey !== original &&
+          !permissionsOfVersion(db, item.songVersionId, today).transposition &&
+          !kept.has(inKey)
+        ) {
+          throw new ApiError('validation', 'transposition-not-allowed');
+        }
       }
       setlist.draft = copy([...draft.items]);
       setlist.draftVersion += 1;
