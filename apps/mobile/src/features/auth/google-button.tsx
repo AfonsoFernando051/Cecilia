@@ -1,0 +1,32 @@
+import { describeGoogleSignInError, useSession } from '@missa/app-core';
+import { Button } from '../../ui/button';
+import { Muted } from '../../ui/text';
+import { useTheme } from '../../theme/theme';
+import { useSubmit } from './use-submit';
+
+/**
+ * Aparece só onde a entrada com Google está configurada. O primeiro acesso cria a conta,
+ * então o mesmo botão serve à entrada e ao cadastro.
+ */
+export function GoogleButton() {
+  const { signInWithGoogle } = useSession();
+  const { colors } = useTheme();
+  const { pending, error, submit } = useSubmit(describeGoogleSignInError);
+  if (!signInWithGoogle) return null;
+
+  return (
+    <>
+      <Button
+        label="Continuar com Google"
+        variant="outline"
+        disabled={pending}
+        onPress={() => void submit(signInWithGoogle)}
+      />
+      {error && (
+        <Muted accessibilityLiveRegion="polite" style={{ color: colors.destructive }}>
+          {error}
+        </Muted>
+      )}
+    </>
+  );
+}

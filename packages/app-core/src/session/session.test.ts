@@ -58,3 +58,48 @@ describe('useSession', () => {
     expect(result.current.status).toBe('signed-in');
   });
 });
+
+const fromGoogle = {
+  id: 'google-1',
+  displayName: 'Pessoa Google',
+  email: 'google@exemplo.invalid',
+  isModerator: false,
+};
+
+describe('useSession with Google', () => {
+  const open = async (googleSignIn?: () => Promise<typeof fromGoogle | null>) => {
+    const view = await renderCoreHook(useSession, {
+      userId: null,
+      services: googleSignIn ? { googleSignIn } : {},
+    });
+    await waitFor(() => expect(view.result.current.status).toBe('signed-out'));
+    return view;
+  };
+
+  it('is not offered where the platform has no Google sign-in', async () => {
+    const { result } = await open();
+
+    expect(result.current.signInWithGoogle).toBeNull();
+  });
+
+  it('switches to the account that came from Google', async () => {
+    const { result } = await open(async () => fromGoogle);
+
+    await act(async () => {
+      await expect(result.current.signInWithGoogle?.()).resolves.toEqual(fromGoogle);
+    });
+
+    await waitFor(() => expect(result.current.user).toEqual(fromGoogle));
+    expect(result.current.status).toBe('signed-in');
+  });
+
+  it('stays signed out, without failing, when the person gives up', async () => {
+    const { result } = await open(async () => null);
+
+    await act(async () => {
+      await expect(result.current.signInWithGoogle?.()).resolves.toBeNull();
+    });
+
+    expect(result.current.status).toBe('signed-out');
+  });
+});

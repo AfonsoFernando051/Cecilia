@@ -184,3 +184,33 @@ describe('token session', () => {
     expect(secrets.current()).toBeNull();
   });
 });
+
+describe('token session with Google', () => {
+  it('exchanges the Google token for a session of its own', async () => {
+    const { api, server, secrets } = setup({
+      'POST /auth/token/google': { status: 200, body: { user, ...tokens('1') } },
+      'GET /me': me,
+    });
+
+    await expect(api.signInWithGoogle('token-do-google')).resolves.toEqual(user);
+    await expect(api.me()).resolves.toEqual(user);
+
+    expect(server.calls[0]?.body).toEqual({ idToken: 'token-do-google' });
+    expect(secrets.current()).toBe('refresh-1');
+    expect(server.calls[1]?.headers.authorization).toBe('Bearer access-1');
+  });
+
+  it.each([
+    [401, 'invalid_google_credential', 'unauthorized'],
+    [409, 'email_in_use', 'conflict'],
+    [503, 'google_sign_in_unavailable', 'server'],
+  ])('keeps the code of a %i refusal and stores nothing', async (status, code, kind) => {
+    const { api, secrets } = setup({
+      'POST /auth/token/google': { status, body: { message: code } },
+    });
+
+    await expect(api.signInWithGoogle('x')).rejects.toMatchObject({ kind, message: code });
+
+    expect(secrets.current()).toBeNull();
+  });
+});

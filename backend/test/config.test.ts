@@ -75,6 +75,19 @@ describe('readEnvironment', () => {
     expect(problemWith({ WEB_ORIGINS: 'http://app.example.test' })).toThrow(/WEB_ORIGINS/);
   });
 
+  it('offers Google sign-in only when its client ID is configured', () => {
+    expect(problemWith({})().google).toBeUndefined();
+    expect(problemWith({ GOOGLE_CLIENT_ID: '' })().google).toBeUndefined();
+    expect(problemWith({ GOOGLE_CLIENT_ID: 'web.apps.googleusercontent.com' })().google).toEqual({
+      clientId: 'web.apps.googleusercontent.com',
+    });
+  });
+
+  it('refuses a client ID that is not one of Google', () => {
+    expect(problemWith({ GOOGLE_CLIENT_ID: 'GOCSPX-um-segredo' })).toThrow(/GOOGLE_CLIENT_ID/);
+    expect(problemWith({ GOOGLE_CLIENT_ID: 'GOCSPX-um-segredo' })).not.toThrow(/um-segredo/);
+  });
+
   it('refuses an origin with a path', () => {
     expect(problemWith({ WEB_ORIGINS: 'https://app.example.test/app' })).toThrow(/WEB_ORIGINS/);
   });

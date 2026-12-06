@@ -8,6 +8,7 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | GET | `/api/v1/health/ready` | Prontidão: o banco responde; senão, 503 |
 | POST | `/api/v1/auth/cookie/signup`, `/login`, `/refresh`, `/logout` | Sessão da web, em cookies |
 | POST | `/api/v1/auth/token/signup`, `/login`, `/refresh`, `/logout` | Sessão do aplicativo, com os segredos no corpo |
+| POST | `/api/v1/auth/token/google` | Entrada do aplicativo com Google; cria a conta no primeiro acesso |
 | POST | `/api/v1/auth/password-reset` e `/password-reset/confirm` | Pede o link por e-mail e troca a senha |
 | GET | `/api/v1/me` | A conta da sessão |
 | GET | `/api/v1/ministries` | Lista os ministérios com associação ativa da conta |
@@ -52,11 +53,13 @@ Cada requisição recebe um ID, devolvido em `X-Request-Id`, e gera uma linha JS
 
 A API mantém as próprias contas ([ADR-009](../docs/architecture/ARCHITECTURE.md)). Senhas em Argon2id; token de acesso ES256 de 15 minutos; segredo de renovação de uso único, válido por 30 dias sem uso; link de redefinição de uso único, válido por 30 minutos. Logout encerra a sessão; trocar a senha encerra todas. Rotas privadas aceitam `Authorization: Bearer <token>` ou o cookie `mm_access`; escrever com cookie exige `Origin` permitida e `X-CSRF-Token`.
 
+O aplicativo também entra com Google ([ADR-012](../docs/architecture/ARCHITECTURE.md)): a API confere o token de identidade e abre a mesma sessão. A conta criada assim não tem senha até a pessoa definir uma pela recuperação. Um e-mail de outra conta nunca é vinculado.
+
 Limites por janela, guardados no banco, com resposta 429 e `Retry-After`:
 
 | Operação | Limite |
 |---|---|
-| Login | 5 por conta e endereço, 50 por conta e 100 por endereço em 15 minutos |
+| Login | 5 por conta e endereço, 50 por conta e 100 por endereço em 15 minutos; a entrada com Google conta no limite por endereço |
 | Cadastro | 20 por endereço por hora |
 | Pedido de recuperação | 3 por e-mail e 20 por endereço por hora |
 | Confirmação de recuperação | 20 por endereço em 15 minutos |
@@ -84,6 +87,7 @@ Para o processo compilado, use `pnpm --filter @missa/backend build` e `pnpm --fi
 | `PASSWORD_RESET_URL` | sim | Página `/reset-password` da web; o link leva o token no fragmento |
 | `SMTP_URL` e `MAIL_FROM` | uma das duas formas | `smtps://usuario:senha@host:465` ou `smtp://host:587` (STARTTLS obrigatório fora de localhost) e remetente |
 | `MAIL_OUTBOX_DIR` | uma das duas formas | Só desenvolvimento: cada e-mail vira um arquivo JSON, com o link. Recusada com `NODE_ENV=production` |
+| `GOOGLE_CLIENT_ID` | não | Client ID Web do Google, para a entrada com Google no app ([configuração](../docs/development/GOOGLE_SIGN_IN.md)). Sem ele, a rota responde 503 |
 | `TRUSTED_PROXIES` | não | Proxies cujo `X-Forwarded-For` é aceito (formato `trust proxy` do Express) |
 | `HOST`, `PORT` | não | Padrão `127.0.0.1:3001` |
 

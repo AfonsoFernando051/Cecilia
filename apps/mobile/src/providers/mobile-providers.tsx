@@ -1,4 +1,4 @@
-import type { SessionApi } from '@missa/api-client';
+import type { GoogleSessionApi, SessionApi } from '@missa/api-client';
 import { createAccountOnlyApiClient, createTokenSessionApi } from '@missa/api-client/http';
 import { createMockApiClient, mockHash, type MockApiClient } from '@missa/api-client/mock';
 import {
@@ -9,10 +9,13 @@ import {
   type PlatformServices,
 } from '@missa/app-core';
 import { useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { ThemeProvider } from '../theme/theme';
 import { readApiUrl } from './api-url';
 import { ConfigurationProblem } from './configuration-problem';
 import { createLocalId } from './create-local-id';
+import { readGoogleClientIds } from './google-config';
+import { createGoogleIdentity } from './google-identity';
 import { createSecureSecretStore } from './secure-secret-store';
 
 interface MobileProvidersProps {
@@ -23,17 +26,32 @@ interface MobileProvidersProps {
   readonly apiUrl?: string | undefined;
   readonly mock?: MockApiClient;
   /** Substitui a sessão HTTP do modo real, em testes. */
-  readonly session?: SessionApi;
+  readonly session?: RemoteSession;
+  /** Por padrão, os de `EXPO_PUBLIC_GOOGLE_*`. Só valem no modo real. */
+  readonly googleClientIds?: { webClientId?: string; iosClientId?: string } | undefined;
 }
+
+type RemoteSession = SessionApi & GoogleSessionApi;
 
 const systemClock = () => new Date();
 
-function httpSession(apiUrl: string | undefined): SessionApi {
+function httpSession(apiUrl: string | undefined): RemoteSession {
   return createTokenSessionApi({
     baseUrl: readApiUrl(apiUrl, { release: !__DEV__ }),
     fetch: (input, init) => fetch(input, init),
     secrets: createSecureSecretStore(),
   });
+}
+
+/** `undefined` sem os client IDs: as telas não oferecem o Google (ADR-012). */
+function googleSignIn(session: RemoteSession, values: MobileProvidersProps['googleClientIds']) {
+  const ids = readGoogleClientIds(values ?? {}, Platform.OS);
+  if (!ids) return undefined;
+  const requestIdToken = createGoogleIdentity(ids);
+  return async () => {
+    const idToken = await requestIdToken();
+    return idToken === null ? null : session.signInWithGoogle(idToken);
+  };
 }
 
 /** Lança com a explicação quando falta configuração: nunca recorre ao mock. */
@@ -44,16 +62,24 @@ function compose({
   apiUrl = process.env.EXPO_PUBLIC_API_URL,
   mock,
   session,
+  googleClientIds = {
+    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+  },
 }: Omit<MobileProvidersProps, 'children'>) {
-  const server = mode === 'demo' ? (mock ?? createMockApiClient()) : null;
+  const shared = { apiMode: mode, clock, createId: createLocalId, hashContent: mockHash };
+  if (mode === 'demo') {
+    const server = mock ?? createMockApiClient();
+    const services: PlatformServices = { ...shared, api: server.client };
+    return { services, controls: server.controls };
+  }
+  const remote = session ?? httpSession(apiUrl);
   const services: PlatformServices = {
-    api: server ? server.client : createAccountOnlyApiClient(session ?? httpSession(apiUrl)),
-    apiMode: mode,
-    clock,
-    createId: createLocalId,
-    hashContent: mockHash,
+    ...shared,
+    api: createAccountOnlyApiClient(remote),
+    googleSignIn: googleSignIn(remote, googleClientIds),
   };
-  return { services, controls: server?.controls };
+  return { services, controls: undefined };
 }
 
 type Composition = ReturnType<typeof compose> | { readonly problem: string };

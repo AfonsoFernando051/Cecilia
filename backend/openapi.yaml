@@ -9,8 +9,9 @@ info:
 
     A API mantém as próprias contas e sessões (ADR-009). A web usa as rotas
     `/auth/cookie/*`, com cookies HttpOnly; o aplicativo, as rotas `/auth/token/*`, com os
-    segredos no corpo e o token de acesso no cabeçalho `Authorization`.
-  version: 0.12.0
+    segredos no corpo e o token de acesso no cabeçalho `Authorization`. O aplicativo
+    também entra com Google em `/auth/token/google` (ADR-012).
+  version: 0.13.0
 servers:
   - url: /api/v1
 security:
@@ -151,6 +152,56 @@ paths:
           $ref: '#/components/responses/InvalidCredentials'
         '429':
           $ref: '#/components/responses/TooManyAttempts'
+  /auth/token/google:
+    post:
+      operationId: signInWithGoogle
+      summary: >-
+        Troca o token de identidade do Google por uma sessão do aplicativo; cria a conta
+        no primeiro acesso.
+      description: >-
+        A API confere assinatura (RS256, chaves do Google), emissor, audiência igual a
+        GOOGLE_CLIENT_ID, validade, `sub` e e-mail verificado. A conta é identificada
+        pelo `sub`. Um e-mail que já é de outra conta nunca é vinculado. A conta criada
+        não tem senha. Depois da entrada, a sessão é igual à das outras rotas
+        `/auth/token/*`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [idToken]
+              properties:
+                idToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 8192
+                  description: ID token emitido para o client ID Web da API.
+      responses:
+        '200':
+          $ref: '#/components/responses/TokenSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Token do Google recusado (invalid_google_credential)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          $ref: '#/components/responses/EmailInUse'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+        '503':
+          description: >-
+            Entrada com Google não configurada ou chaves do Google inacessíveis
+            (google_sign_in_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /auth/token/refresh:
     post:
       operationId: renewTokenSession

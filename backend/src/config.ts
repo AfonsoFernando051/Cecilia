@@ -55,6 +55,8 @@ const environmentSchema = z.object({
   MAIL_FROM: z.string().trim().min(1).optional(),
   MAIL_OUTBOX_DIR: z.string().trim().min(1).optional(),
   TRUSTED_PROXIES: z.string().trim().min(1).optional(),
+  // Client ID do tipo "Web" do Google; não é segredo. Um client secret colado aqui é recusado.
+  GOOGLE_CLIENT_ID: z.string().trim().endsWith('.apps.googleusercontent.com').optional(),
   NODE_ENV: z.string().optional(),
   HOST: z.string().trim().min(1).default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
@@ -80,6 +82,13 @@ export interface AttemptLimits {
   readonly confirmResetByAddress: AttemptRule;
 }
 
+export interface GoogleSignInSettings {
+  /** Audiência esperada nos tokens de identidade. */
+  readonly clientId: string;
+  /** Só os testes trocam o endereço das chaves; não há variável de ambiente. */
+  readonly jwksUrl?: string;
+}
+
 export interface ApplicationConfig {
   readonly databaseUrl: string;
   readonly authIssuer: string;
@@ -92,6 +101,8 @@ export interface ApplicationConfig {
   readonly mail: MailSettings;
   /** Valor de `trust proxy` do Express; sem ele, o IP é o da conexão. */
   readonly trustedProxies?: string;
+  /** Ausente: a entrada com Google responde indisponível. */
+  readonly google?: GoogleSignInSettings;
   /** Só os testes sobrescrevem; não há variável de ambiente. */
   readonly attemptLimits?: AttemptLimits | undefined;
 }
@@ -138,6 +149,7 @@ export function readEnvironment(environment: NodeJS.ProcessEnv) {
     secureCookies,
     passwordResetUrl: env.PASSWORD_RESET_URL,
     mail: mailSettings(env, production),
+    ...(env.GOOGLE_CLIENT_ID ? { google: { clientId: env.GOOGLE_CLIENT_ID } } : {}),
     ...(env.TRUSTED_PROXIES ? { trustedProxies: env.TRUSTED_PROXIES } : {}),
   };
 }

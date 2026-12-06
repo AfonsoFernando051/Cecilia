@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { TextField } from '../../ui/text-field';
 import { AuthFrame } from './auth-frame';
+import { GoogleButton } from './google-button';
 import { useSubmit } from './use-submit';
 
 export function SignUpScreen() {
@@ -42,6 +43,7 @@ export function SignUpScreen() {
         error={passwordError}
       />
       <Button label="Criar conta" disabled={pending} onPress={onSubmit} />
+      <GoogleButton />
     </AuthFrame>
   );
 }

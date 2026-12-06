@@ -3,12 +3,14 @@ import { demoUsers } from '@missa/api-client/mock';
 import { describe, expect, it } from 'vitest';
 import {
   demoAccountRole,
+  describeGoogleSignInError,
   describeInvitationError,
   describePasswordProblem,
   describeResetError,
   describeSignInError,
   describeSignUpError,
 } from './messages';
+import { IdentityProviderError } from './identity-provider';
 
 describe('access messages', () => {
   it('says only to check the connection, without mentioning downloads', () => {
@@ -63,5 +65,43 @@ describe('password reset', () => {
       'Este link não é mais válido. Peça um novo em "Esqueci a senha".',
     );
     expect(describeResetError(new ApiError('network'))).toMatch(/internet/);
+  });
+});
+
+describe('Google sign-in', () => {
+  const generic = 'Não foi possível continuar com Google. Tente de novo ou use e-mail e senha.';
+
+  it.each([
+    [
+      new ApiError('conflict', 'email_in_use'),
+      'Já existe uma conta com este e-mail. Entre com e-mail e senha; se não lembrar a senha, use “Esqueci a senha”.',
+    ],
+    [
+      new ApiError('unauthorized', 'invalid_google_credential'),
+      'O Google não confirmou sua conta. Tente de novo.',
+    ],
+    [
+      new ApiError('server', 'google_sign_in_unavailable'),
+      'A entrada com Google está indisponível. Use e-mail e senha.',
+    ],
+    [new ApiError('network'), 'Verifique a internet e tente de novo.'],
+    [
+      new IdentityProviderError('play_services'),
+      'Atualize ou ative o Google Play Services para continuar com Google.',
+    ],
+    [
+      new IdentityProviderError('no_account'),
+      'Adicione uma conta Google ao aparelho e tente de novo.',
+    ],
+    [new IdentityProviderError('failed'), generic],
+    [new Error('RNGoogleSignin: DEVELOPER_ERROR'), generic],
+  ])('explains %s in Portuguese', (error, message) => {
+    expect(describeGoogleSignInError(error)).toBe(message);
+  });
+
+  it('keeps the general explanation for other answers of the API', () => {
+    expect(describeGoogleSignInError(new ApiError('rate_limited'))).toBe(
+      describeSignInError(new ApiError('rate_limited')),
+    );
   });
 });

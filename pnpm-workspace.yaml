@@ -31,3 +31,8 @@ allowBuilds:
   # Binários pré-compilados vêm em pacotes por plataforma; o script não é necessário.
   '@parcel/watcher': false
   esbuild: true
+
+permissions:
+  # O pacote traz instruções para agentes de IA; o projeto não as instala.
+  react-native-nitro-google-signin:
+    skills: false

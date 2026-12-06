@@ -27,7 +27,9 @@ export {
   describeInvitationError,
   describeSignInError,
   describeSignUpError,
+  describeGoogleSignInError,
 } from './auth/messages';
+export { IdentityProviderError, type IdentityProviderProblem } from './auth/identity-provider';
 export {
   EVENT_TIMEZONES,
   eventFormValuesOf,

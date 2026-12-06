@@ -5,6 +5,8 @@ jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 
 jest.mock('expo-secure-store', () => require('./secure-store-mock'));
 
+jest.mock('react-native-nitro-google-signin', () => require('./google-signin-mock'));
+
 // Esperas assíncronas toleram máquinas carregadas; as asserções não mudam.
 require('@testing-library/react-native').configure({ asyncUtilTimeout: 5000 });
 
@@ -21,4 +23,6 @@ afterEach(() => {
   router.push.mockClear();
   router.replace.mockClear();
   router.back.mockClear();
+  const { google } = require('./google-signin-mock');
+  Object.values<jest.Mock>(google).forEach((call) => call.mockClear());
 });

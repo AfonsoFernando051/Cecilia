@@ -24,12 +24,59 @@ export async function insertCredential(
   tx: Queryable,
   userId: string,
   email: string,
-  passwordHash: string,
+  /** `null` numa conta que não entra por senha. */
+  passwordHash: string | null,
 ): Promise<boolean> {
   const { rowCount } = await tx.query(
     `INSERT INTO user_credentials (user_id, email, password_hash) VALUES ($1, $2, $3)
      ON CONFLICT (email) DO NOTHING`,
     [userId, email, passwordHash],
+  );
+  return rowCount === 1;
+}
+
+/** Identidade de um emissor externo, como o `sub` do Google. */
+export interface ExternalIdentity {
+  readonly issuer: string;
+  readonly subject: string;
+}
+
+export async function findAccountOfIdentity(
+  db: Queryable,
+  { issuer, subject }: ExternalIdentity,
+): Promise<User | null> {
+  const { rows } = await db.query<User>(
+    `SELECT ${USER_COLUMNS} FROM users WHERE auth_issuer = $1 AND auth_subject = $2`,
+    [issuer, subject],
+  );
+  return rows[0] ?? null;
+}
+
+/** `null` quando a identidade já tem conta, inclusive por um acesso simultâneo. */
+export async function insertIdentityAccount(
+  tx: Queryable,
+  { issuer, subject }: ExternalIdentity,
+  { displayName, email }: { readonly displayName: string; readonly email: string },
+): Promise<User | null> {
+  const { rows } = await tx.query<User>(
+    `INSERT INTO users (auth_issuer, auth_subject, email, display_name)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (auth_issuer, auth_subject) DO NOTHING
+     RETURNING ${USER_COLUMNS}`,
+    [issuer, subject, email, displayName],
+  );
+  return rows[0] ?? null;
+}
+
+/** Inclui contas antigas sem credencial, que guardam o e-mail como foi recebido. */
+export async function isEmailOfAnotherAccount(
+  db: Queryable,
+  email: string,
+  userId: string,
+): Promise<boolean> {
+  const { rowCount } = await db.query(
+    'SELECT 1 FROM users WHERE lower(email) = $1 AND id <> $2 LIMIT 1',
+    [email, userId],
   );
   return rowCount === 1;
 }

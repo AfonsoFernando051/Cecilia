@@ -9,17 +9,21 @@ import {
 } from '@missa/api-client/http';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { startGoogle } from './google-fixtures';
 import { startHarness, type Harness } from './harness';
 import { resetTokenIn, waitForMail } from './mailbox';
 
 let api: Harness;
+let google: Awaited<ReturnType<typeof startGoogle>>;
 
 beforeAll(async () => {
-  api = await startHarness();
+  google = await startGoogle();
+  api = await startHarness({ google: google.settings });
 }, 30_000);
 
 afterAll(async () => {
   await api?.stop();
+  await google?.stop();
 });
 
 const WEB = 'http://localhost:3000';
@@ -112,6 +116,31 @@ describe('app session against the API', () => {
       other.signIn({ email: input.email, password: 'senha-errada' }),
     ).rejects.toMatchObject({ kind: 'unauthorized' });
     await expect(other.signUp(input)).rejects.toMatchObject({ kind: 'conflict' });
+  });
+});
+
+describe('app session with Google against the API', () => {
+  it('survives a restart and ends on sign out, like the others', async () => {
+    const phone = device();
+
+    const user = await phone.openApp().signInWithGoogle(await google.idToken());
+    const reopened = phone.openApp();
+    await expect(reopened.me()).resolves.toEqual(user);
+    await reopened.signOut();
+
+    expect(phone.stored()).toBeNull();
+    await expect(phone.openApp().me()).resolves.toBeNull();
+  });
+
+  it('reports an e-mail already in use with the code of the API', async () => {
+    const input = person();
+    await device().openApp().signUp(input);
+
+    await expect(
+      device()
+        .openApp()
+        .signInWithGoogle(await google.idToken({ email: input.email })),
+    ).rejects.toMatchObject({ kind: 'conflict', message: 'email_in_use' });
   });
 });
 

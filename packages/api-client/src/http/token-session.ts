@@ -1,6 +1,6 @@
 import type { User } from '@missa/domain';
 import { isApiError } from '../errors';
-import type { SessionApi } from '../ports';
+import type { GoogleSessionApi, SessionApi } from '../ports';
 import { signInBody, signUpBody } from './credentials';
 import { createSender, expectStatus, type HttpOptions } from './http';
 import { recoveryRequests } from './recovery';
@@ -21,7 +21,7 @@ export interface TokenSessionOptions extends HttpOptions {
  * Sessão do aplicativo. Só o segredo de renovação é guardado; o token de acesso fica em
  * memória e é obtido de novo quando o app reabre ou quando vence.
  */
-export function createTokenSessionApi(options: TokenSessionOptions): SessionApi {
+export function createTokenSessionApi(options: TokenSessionOptions): SessionApi & GoogleSessionApi {
   const send = createSender(options, 'omit');
   const { secrets } = options;
   let accessToken: string | null = null;
@@ -81,6 +81,7 @@ export function createTokenSessionApi(options: TokenSessionOptions): SessionApi 
     ...recoveryRequests(send),
     signIn: (input) => start('/auth/token/login', signInBody(input), 200),
     signUp: (input) => start('/auth/token/signup', signUpBody(input), 201),
+    signInWithGoogle: (idToken) => start('/auth/token/google', { idToken }, 200),
     async me() {
       if (!accessToken && !(await renew())) return null;
       let reply = await readAccount();

@@ -11,6 +11,8 @@ import {
   insertCredential,
   lockUnchangedPassword,
 } from './account-store';
+import { accountOfGoogle } from './google-accounts';
+import { GoogleIdTokens } from './google-id-tokens';
 import { Passwords } from './passwords';
 import { hashSecret, newSecret } from './secrets';
 import {
@@ -56,6 +58,7 @@ export class Sessions {
     @Inject(AccessTokens) private readonly accessTokens: AccessTokens,
     @Inject(Passwords) private readonly passwords: Passwords,
     @Inject(AttemptLimiter) private readonly attempts: AttemptLimiter,
+    @Inject(GoogleIdTokens) private readonly googleTokens: GoogleIdTokens,
   ) {}
 
   async signUp(input: SignUpInput, { transport, address }: Origin): Promise<OpenedSession> {
@@ -92,6 +95,15 @@ export class Sessions {
       }
       return this.open(tx, user, transport);
     });
+  }
+
+  /** Entra com uma credencial do Google; a sessão aberta é a mesma dos outros meios. */
+  async signInWithGoogle(idToken: string, { transport, address }: Origin): Promise<OpenedSession> {
+    await this.attempts.googleSignIn(address);
+    const profile = await this.googleTokens.verify(idToken);
+    return this.database.transaction(async (tx) =>
+      this.open(tx, await accountOfGoogle(tx, profile), transport),
+    );
   }
 
   /** Troca o segredo de renovação; a decisão é a de `decideRefresh`. */

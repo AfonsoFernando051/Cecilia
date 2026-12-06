@@ -6,6 +6,7 @@ import { Button } from '../../ui/button';
 import { Heading } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { AuthFrame } from './auth-frame';
+import { GoogleButton } from './google-button';
 import { useSubmit } from './use-submit';
 
 const DEMO_PASSWORD = 'demonstracao';
@@ -40,6 +41,7 @@ export function SignInScreen() {
         error={error}
       />
       <Button label="Entrar" disabled={pending} onPress={() => signIn(email, password)} />
+      <GoogleButton />
       {demo && (
         <>
           <Heading>Contas de demonstração</Heading>

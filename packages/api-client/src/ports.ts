@@ -44,6 +44,12 @@ export interface SessionApi {
   me(): Promise<User | null>;
 }
 
+/** Entrada por um provedor externo, que só o aplicativo oferece (ADR-012). */
+export interface GoogleSessionApi {
+  /** Troca o token de identidade do Google por uma sessão do Missa Música. */
+  signInWithGoogle(idToken: string): Promise<User>;
+}
+
 export interface MinistrySummary {
   readonly ministry: Ministry;
   readonly roleName: string;

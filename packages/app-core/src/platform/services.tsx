@@ -1,6 +1,7 @@
 'use client';
 
 import type { ApiClient } from '@missa/api-client';
+import type { User } from '@missa/domain';
 import { createContext, use, type ReactNode } from 'react';
 import type { ApiMode } from './api-mode';
 
@@ -15,6 +16,11 @@ export interface PlatformServices {
   readonly createId: () => string;
   /** Hash usado para conferir o conteúdo baixado. */
   readonly hashContent: (content: string) => string;
+  /**
+   * Entrada com Google, só onde a plataforma a oferece (ADR-012). `null` quando a pessoa
+   * desiste.
+   */
+  readonly googleSignIn?: (() => Promise<User | null>) | undefined;
 }
 
 const ServicesContext = createContext<PlatformServices | null>(null);
@@ -40,3 +46,4 @@ export const useApiMode = () => useServices().apiMode;
 export const useClock = () => useServices().clock;
 export const useCreateId = () => useServices().createId;
 export const useContentHash = () => useServices().hashContent;
+export const useGoogleSignIn = () => useServices().googleSignIn;

@@ -1,4 +1,4 @@
-import type { SessionApi } from '@missa/api-client';
+import type { GoogleSessionApi, SessionApi } from '@missa/api-client';
 import type { User } from '@missa/domain';
 import { render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
@@ -12,7 +12,7 @@ export const account: User = {
 };
 
 /** Sessão de mentira da API real; sobrescreva o que o teste precisa observar. */
-export function fakeSession(overrides: Partial<SessionApi> = {}) {
+export function fakeSession(overrides: Partial<SessionApi & GoogleSessionApi> = {}) {
   return {
     me: jest.fn(async () => account as User | null),
     signIn: jest.fn(async () => account),
@@ -20,15 +20,26 @@ export function fakeSession(overrides: Partial<SessionApi> = {}) {
     signOut: jest.fn(async () => undefined),
     requestPasswordReset: jest.fn(async () => undefined),
     resetPassword: jest.fn(async () => undefined),
+    signInWithGoogle: jest.fn(async () => account),
     ...overrides,
-  } satisfies SessionApi;
+  } satisfies SessionApi & GoogleSessionApi;
 }
 
+/** Client IDs de mentira, como os de um ambiente com a entrada com Google ligada. */
+export const googleClientIds = {
+  webClientId: 'web.apps.googleusercontent.com',
+  iosClientId: 'ios.apps.googleusercontent.com',
+};
+
 /** Renderiza no modo real, sem servidor simulado. */
-export async function renderRealApp(ui: ReactElement, overrides: Partial<SessionApi> = {}) {
+export async function renderRealApp(
+  ui: ReactElement,
+  overrides: Partial<SessionApi & GoogleSessionApi> = {},
+  options: { googleClientIds?: Partial<typeof googleClientIds> } = {},
+) {
   const session = fakeSession(overrides);
   const view = await render(
-    <MobileProviders mode="real" session={session}>
+    <MobileProviders mode="real" session={session} {...options}>
       {ui}
     </MobileProviders>,
   );

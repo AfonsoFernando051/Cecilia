@@ -64,6 +64,11 @@ export class AttemptLimiter {
     ]);
   }
 
+  /** Conta no mesmo limite por endereço do login por senha. */
+  googleSignIn(address: string): Promise<void> {
+    return this.consume('signInByAddress', address);
+  }
+
   signUp(address: string): Promise<void> {
     return this.consume('signUpByAddress', address);
   }

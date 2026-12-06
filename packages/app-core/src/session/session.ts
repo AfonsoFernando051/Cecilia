@@ -3,7 +3,7 @@
 import { queryKeys } from '@missa/api-client';
 import type { User } from '@missa/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useApi } from '../platform/services';
+import { useApi, useGoogleSignIn } from '../platform/services';
 
 export type SessionStatus = 'loading' | 'signed-in' | 'signed-out' | 'error';
 
@@ -15,6 +15,8 @@ export interface Session {
   retry(): void;
   signIn(email: string, password: string): Promise<User>;
   signUp(displayName: string, email: string, password: string): Promise<User>;
+  /** `null` onde não há entrada com Google. A chamada resolve `null` se a pessoa desistir. */
+  readonly signInWithGoogle: (() => Promise<User | null>) | null;
   signOut(): Promise<void>;
 }
 
@@ -22,6 +24,7 @@ export interface Session {
 export function useSession(): Session {
   const api = useApi();
   const queryClient = useQueryClient();
+  const google = useGoogleSignIn();
   const me = useQuery({ queryKey: queryKeys.me, queryFn: () => api.session.me() });
 
   /**
@@ -51,6 +54,12 @@ export function useSession(): Session {
     signIn: async (email, password) => start(await api.session.signIn({ email, password })),
     signUp: async (displayName, email, password) =>
       start(await api.session.signUp({ displayName, email, password })),
+    signInWithGoogle: google
+      ? async () => {
+          const user = await google();
+          return user && start(user);
+        }
+      : null,
     signOut: async () => {
       await api.session.signOut();
       switchAccount(null);

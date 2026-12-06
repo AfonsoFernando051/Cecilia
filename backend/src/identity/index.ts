@@ -9,6 +9,7 @@ import { AttemptLimiter } from './attempt-limiter';
 import { AccountDirectory } from './account-directory';
 import { AuthGuard, CurrentUser } from './auth-guard';
 import { CookieAuthController } from './cookie-auth-controller';
+import { GoogleIdTokens } from './google-id-tokens';
 import { Mailer } from './mailer';
 import { OutboxMailer } from './outbox-mailer';
 import { PasswordResetController } from './password-reset-controller';
@@ -46,6 +47,7 @@ const mailer = {
     AccessTokens,
     AccountDirectory,
     AttemptLimiter,
+    GoogleIdTokens,
     mailer,
     PasswordResets,
     Passwords,

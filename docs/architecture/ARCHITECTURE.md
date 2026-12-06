@@ -103,7 +103,33 @@ Decisão de 2026-12-05, pedida pelo usuário. Um local é só um cadastro para p
 
 **Limites.** Não há como corrigir a grafia de um local já registrado: uma variação só de caixa, acento ou espaço volta ao nome gravado. Renomear, juntar ou apagar locais pede uma tela própria, ainda não decidida.
 
+## ADR-012 — Entrada com Google no app (DEM-030)
+Decisão de 2026-12-05, pedida pelo usuário. Acrescenta ao ADR-009 um segundo meio de entrada, só no app Android e iOS, no modo real.
+
+**Fluxo.** O app pede ao Google um token de identidade (ID token) destinado ao client ID Web da API e o envia a `POST /auth/token/google`. A API valida o token e abre a sessão própria: a partir daí, renovação, armazenamento seguro e logout são os do ADR-009. Nenhum token do Google é guardado, e o app encerra a sessão do Google no aparelho depois de obter o token, então a próxima entrada volta a perguntar a conta.
+
+**Validação.** No backend, com `jose` (já era dependência) e as chaves públicas do Google: assinatura RS256, emissor `accounts.google.com` ou `https://accounts.google.com`, audiência igual a `GOOGLE_CLIENT_ID`, validade, `sub` e e-mail com `email_verified` verdadeiro.
+
+**Conta.** Identificada só pelo `sub`, gravado em `users.auth_issuer = 'https://accounts.google.com'` e `auth_subject`, par que o banco já torna único; não há migração. O primeiro acesso cria a conta e uma credencial sem senha, que reserva o e-mail. Se o e-mail já for de outra conta, inclusive uma antiga sem credencial, a resposta é 409 `email_in_use` e nada é gravado. Não há vínculo por e-mail. Nos acessos seguintes, mudanças de nome ou e-mail no Google não alteram a conta.
+
+**Impacto no ADR-009.**
+- A entrada passa a ter um meio que depende de terceiro. Cadastro, login e recuperação por senha continuam iguais.
+- Conta criada pelo Google não tem senha: o login por senha responde credenciais inválidas. "Esqueci a senha" permite definir uma, provando a posse do e-mail, e a conta passa a ter os dois meios.
+- O cadastro por senha com o e-mail de uma conta Google responde `email_in_use`.
+- A entrada com Google conta no limite de login por endereço.
+- Cookies e web não mudam.
+
+**Dependências novas, só no app.** `react-native-nitro-google-signin` (MIT) e a dependência par `react-native-nitro-modules`. Motivo: usa o Credential Manager no Android, que o Google indica no lugar do SDK antigo, sem custo, e consta no guia do Expo. A alternativa mais difundida, `@react-native-google-signin/google-signin`, só oferece o Credential Manager no plano pago. Risco: a biblioteca é recente e sua tabela de compatibilidade vai até o React Native 0.87, enquanto o projeto usa o 0.88; só um build nativo confirma. Ela fica atrás de uma porta, num único arquivo. Expo Go não a executa.
+
+**Configuração.** É opcional por ambiente. Sem `GOOGLE_CLIENT_ID`, a rota responde 503 e o restante funciona. Sem client ID no app, o botão não aparece; configuração pela metade interrompe o app com a explicação. Os passos estão em [GOOGLE_SIGN_IN.md](../development/GOOGLE_SIGN_IN.md). Client IDs não são segredos; o fluxo não usa client secret.
+
+**Limitações e pendências.**
+- Um ID token interceptado pode ser reapresentado até vencer (cerca de 1 hora): o servidor não emite nonce.
+- Revogar o acesso ou excluir a conta no Google não encerra sessões já abertas no Missa Música.
+- Não há como vincular o Google a uma conta que já existe; isso pede tela e decisão próprias.
+- O botão usa o estilo do app, sem o logotipo do Google; as regras de marca precisam ser conferidas antes da publicação.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 
-POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/calendar?date=&region=; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
+POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/token/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/calendar?date=&region=; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
