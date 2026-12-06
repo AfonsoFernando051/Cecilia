@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import process from 'node:process';
 import { URL } from 'node:url';
 
@@ -25,6 +26,7 @@ const rewrites = apiRewrites();
 
 /** @type {import('next').NextConfig} */
 export default {
+  env: { OFFLINE_SHELL_RELEASE: randomUUID() },
   transpilePackages: [
     '@missa/api-client',
     '@missa/app-core',

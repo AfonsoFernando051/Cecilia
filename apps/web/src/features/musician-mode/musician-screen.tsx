@@ -16,7 +16,7 @@ import {
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { KeyStepper } from '../../components/key-stepper';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
-import { Button, ButtonLink } from '../../components/ui/button';
+import { Button, ButtonLink, buttonVariants } from '../../components/ui/button';
 import {
   type PlayableRevision,
   type PlayableSetlist,
@@ -38,16 +38,28 @@ const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 interface MusicianScreenProps {
   readonly eventId: string;
   readonly initialItem?: number;
+  readonly fromOfflineCopies?: boolean;
 }
 
 /** Execução sem navegação global, com controles grandes (DESIGN_SYSTEM). */
-export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps) {
+export function MusicianScreen({
+  eventId,
+  initialItem = 1,
+  fromOfflineCopies = false,
+}: MusicianScreenProps) {
   const setlist = usePlayableSetlist(eventId);
   const downloadsConnected = useFeatures().downloads;
   useWakeLock();
 
   if (setlist.status === 'ready' && setlist.revision.manifest.items.length > 0) {
-    return <Player eventId={eventId} initialItem={initialItem} setlist={setlist} />;
+    return (
+      <Player
+        eventId={eventId}
+        initialItem={initialItem}
+        setlist={setlist}
+        fromOfflineCopies={fromOfflineCopies}
+      />
+    );
   }
   return (
     <main id="content" className="frame grid gap-4 py-10">
@@ -77,9 +89,18 @@ export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps
           )}
         </>
       )}
-      <ButtonLink href={`/events/${eventId}`} variant="outline" className="justify-self-start">
-        Voltar ao evento
-      </ButtonLink>
+      {fromOfflineCopies ? (
+        <a
+          href="/offline"
+          className={buttonVariants({ variant: 'outline', className: 'justify-self-start' })}
+        >
+          Voltar às cópias
+        </a>
+      ) : (
+        <ButtonLink href={`/events/${eventId}`} variant="outline" className="justify-self-start">
+          Voltar ao evento
+        </ButtonLink>
+      )}
     </main>
   );
 }
@@ -132,10 +153,12 @@ function Player({
   eventId,
   initialItem,
   setlist,
+  fromOfflineCopies,
 }: {
   eventId: string;
   initialItem: number;
   setlist: ReadySetlist;
+  fromOfflineCopies: boolean;
 }) {
   const { manifest, payloads } = setlist.revision;
   const navigation = useItemNavigation(manifest.items.length, initialItem);
@@ -159,14 +182,24 @@ function Player({
     >
       <header className="sticky top-0 z-10 border-b bg-background px-4 py-2">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-2">
-          <ButtonLink
-            href={`/events/${eventId}`}
-            variant="ghost"
-            size="icon"
-            aria-label="Sair do modo músico"
-          >
-            <X aria-hidden strokeWidth={1.75} />
-          </ButtonLink>
+          {fromOfflineCopies ? (
+            <a
+              href="/offline"
+              className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+              aria-label="Sair do modo músico"
+            >
+              <X aria-hidden strokeWidth={1.75} />
+            </a>
+          ) : (
+            <ButtonLink
+              href={`/events/${eventId}`}
+              variant="ghost"
+              size="icon"
+              aria-label="Sair do modo músico"
+            >
+              <X aria-hidden strokeWidth={1.75} />
+            </ButtonLink>
+          )}
           {/* Posição e momento litúrgico ficam sempre visíveis (design). */}
           <div className="min-w-0 text-center" aria-live="polite">
             <p className="font-mono text-base font-bold">

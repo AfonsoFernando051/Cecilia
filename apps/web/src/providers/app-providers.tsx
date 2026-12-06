@@ -18,6 +18,7 @@ import {
 import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { ThemeProvider } from 'next-themes';
 import { useState, type ReactNode } from 'react';
+import { OfflineShell } from '../features/downloads/offline-shell';
 import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-offline-store';
 import { createLocalIdentityStore } from '../features/session/local-identity-store';
 import { readCsrfToken, runExclusive } from '../features/session/web-session';
@@ -109,6 +110,9 @@ export function AppProviders({
 
   return (
     <ThemeProvider attribute="class" enableSystem defaultTheme="system">
+      {mode === 'real' && offlineDownloads && process.env.NODE_ENV === 'production' && (
+        <OfflineShell />
+      )}
       {/* Os controles do servidor simulado só existem na demonstração. */}
       {composition.controls ? (
         <MockControlsProvider controls={composition.controls}>{app}</MockControlsProvider>

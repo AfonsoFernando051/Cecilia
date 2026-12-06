@@ -220,9 +220,9 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015 e a ADR-016. Vale para a web;
 - Sem rede o modo músico só lê; as escritas seguem exigindo conexão.
 - Sair sem rede não é possível: a saída depende do servidor, e a identidade fica até ela se confirmar.
 
-**Ainda não é "offline pronto".** O e2e derruba a API depois do download e abre a cópia, mas o próprio app (HTML e JavaScript) ainda vem da rede: sem service worker, reabrir o app em modo avião real não funciona. Esse aceite continua pendente.
+**Entrada sem rede no navegador.** A ADR-020 acrescenta o service worker para carregar o aplicativo sem rede. O aceite em modo avião em aparelho continua pendente.
 
-**Falta na DEM-021.** SQLite e `SecureStore` no mobile (e a tela de entrada pelas cópias); sincronização na abertura e na reconexão; o app web carregar sem rede (service worker); o aceite em modo avião; e remover a opção de build.
+**Falta na DEM-021.** SQLite, identidade no `SecureStore`, entrada pelas cópias e sincronização no mobile; aceite em modo avião; e remoção da opção de build.
 
 ## ADR-018 — Clean Architecture no monorepo e no backend
 Decisão de 2026-12-06, sobre a ADR-002, a ADR-006 e a ADR-007. Não muda rotas, respostas, SQL nem comportamento, e não adiciona dependências.
@@ -300,6 +300,10 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015, a ADR-016 e a ADR-017. O PRD
 - Não há ação manual de "verificar agora" (a ADR-004 a prevê); entra se a pesquisa de uso pedir.
 - Um download pedido pela pessoa que ainda estiver em andamento quando ela sair da conta pode terminar de instalar depois da limpeza. Já era assim antes; fica registrado.
 - A conferência no mobile e o aceite em modo avião seguem pendentes.
+
+## ADR-020 — Entrada web para repertórios sem rede (DEM-021)
+
+Implementação da ADR-004, com a opção de build da ADR-016. Um service worker na web guarda o documento público de `/offline` e os recursos estáticos do mesmo build. O service worker só usa o documento guardado na falta de rede e redireciona a entrada principal para essa rota. O modo músico aberto por essa tela usa o mesmo documento para qualquer repertório, identificado pela URL. As APIs, a sessão e as cifras ficam fora do Cache Storage. As cifras continuam segregadas no IndexedDB por conta e sujeitas à validade da cópia. A instalação é por build e exige uma visita online em contexto seguro (HTTPS ou localhost). Se o navegador impedir ou apagar o cache, a entrada offline precisa ser instalada novamente com conexão. O aceite em modo avião em aparelho segue pendente.
 
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.

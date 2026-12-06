@@ -3,6 +3,7 @@ import { check } from './accessible';
 
 const PASSWORD = 'senha-do-teste-e2e';
 const SONG = 'Caminho de Teste';
+const SECOND_SONG = 'Comunhão de Teste';
 
 async function signUp(page: Page, name: string, email: string) {
   await page.goto('/sign-up');
@@ -83,11 +84,16 @@ for (const { width, theme } of [
     await page.getByRole('button', { name: 'Criar evento' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Missa das cópias' })).toBeVisible();
     const eventUrl = page.url();
-    await page.getByRole('button', { name: 'Adicionar em Entrada' }).click();
-    await page
-      .getByRole('dialog', { name: 'Adicionar música: Entrada' })
-      .getByRole('button', { name: `Escolher ${SONG}` })
-      .click();
+    for (const [moment, song] of [
+      ['Entrada', SONG],
+      ['Comunhão', SECOND_SONG],
+    ]) {
+      await page.getByRole('button', { name: `Adicionar em ${moment}` }).click();
+      await page
+        .getByRole('dialog', { name: `Adicionar música: ${moment}` })
+        .getByRole('button', { name: `Escolher ${song}` })
+        .click();
+    }
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await expect(page.getByText('Rascunho salvo.')).toBeVisible();
     await page.getByRole('button', { name: 'Publicar repertório' }).click();
@@ -123,6 +129,42 @@ for (const { width, theme } of [
     await expect(another.getByText(/Baixado · revisão 1/)).toBeVisible();
     await another.close();
 
+    // Fechar a aba e reabrir a aplicação com toda a rede desligada.
+    if (width === 390) {
+      const context = page.context();
+      const homeUrl = new URL('/', eventUrl).href;
+      await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+      const cachedPaths = await page.evaluate(async () => {
+        const shell = (await caches.keys()).find((name) => name.startsWith('missa-offline-shell-'));
+        if (!shell) return [];
+        const cache = await caches.open(shell);
+        return (await cache.keys()).map((request) => new URL(request.url).pathname);
+      });
+      expect(cachedPaths).toContain('/offline');
+      expect(
+        cachedPaths.every((path) => path === '/offline' || path.startsWith('/_next/static/')),
+      ).toBe(true);
+      await page.close();
+      await context.setOffline(true);
+      const reopened = await context.newPage();
+      await reopened.setViewportSize({ width, height: 900 });
+      await reopened.emulateMedia({ colorScheme: theme });
+      await reopened.goto(homeUrl);
+      await expect(reopened).toHaveURL(/\/offline$/);
+      await expect(reopened.getByText('Missa das cópias')).toBeVisible();
+      await reopened.getByRole('link', { name: 'Abrir modo músico' }).click();
+      await expect(reopened.getByRole('heading', { level: 1, name: SONG })).toBeVisible();
+      await expect(reopened.getByText('Cópia baixada')).toBeVisible();
+      await reopened.getByRole('button', { name: 'Próxima' }).click();
+      await expect(reopened.getByRole('heading', { level: 1, name: SECOND_SONG })).toBeVisible();
+      await reopened.getByRole('button', { name: 'Subir meio tom' }).click();
+      await expect(reopened.getByText(/Tom pessoal/)).toBeVisible();
+      await reopened.getByRole('link', { name: 'Sair do modo músico' }).click();
+      await expect(reopened.getByText('Missa das cópias')).toBeVisible();
+      await context.setOffline(false);
+      page = reopened;
+    }
+
     // O modo músico abre a cópia do aparelho.
     await page.goto(eventUrl);
     await page.getByRole('link', { name: 'Abrir modo músico' }).click();
@@ -130,7 +172,7 @@ for (const { width, theme } of [
     await expect(page.getByText('Cópia baixada')).toBeVisible();
     await expect(page.getByText('Lendo do servidor')).toHaveCount(0);
 
-    // Sem o servidor, o shell não abre, mas a cópia do aparelho abre e toca (ADR-016, ADR-017).
+    // Com a API inacessível, a mensagem do painel leva às cópias do aparelho (ADR-017).
     expect(await rememberedIdentity(page)).toContain('Coordenadora E2E');
     await page.route('**/api/v1/**', (route) => route.abort());
     await page.goto('/');

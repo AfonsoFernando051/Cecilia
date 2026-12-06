@@ -36,7 +36,7 @@ describe('OfflineCopiesScreen', () => {
     expect(screen.getByText(/Revisão 3/)).toBeTruthy();
     expect(screen.getByText(/Vale até 1 de janeiro/)).toBeTruthy();
     expect(screen.getByRole('link', { name: /Abrir modo músico/ }).getAttribute('href')).toBe(
-      '/play/e1',
+      '/offline?event=e1',
     );
   });
 

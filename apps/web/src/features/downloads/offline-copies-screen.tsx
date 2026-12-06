@@ -4,7 +4,7 @@ import { formatInstant, useClock, useDownloads } from '@missa/app-core';
 import { isValidAt, type InstalledRevision } from '@missa/sync';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, LoadingState } from '../../components/states';
-import { ButtonLink } from '../../components/ui/button';
+import { ButtonLink, buttonVariants } from '../../components/ui/button';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -25,7 +25,9 @@ function CopyRow({ eventId, copy, now }: OfflineCopy & { readonly now: Date }) {
           : `Cópia vencida em ${formatInstant(copy.validUntil, LOCAL_TIMEZONE)}.`}
       </p>
       {valid ? (
-        <ButtonLink href={`/play/${eventId}`}>Abrir modo músico</ButtonLink>
+        <a className={buttonVariants()} href={`/offline?event=${encodeURIComponent(eventId)}`}>
+          Abrir modo músico
+        </a>
       ) : (
         <p className="text-sm text-muted-foreground">
           Conecte-se para renovar o download antes de tocar offline.
