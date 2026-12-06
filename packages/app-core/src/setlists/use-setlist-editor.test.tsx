@@ -5,6 +5,58 @@ import { renderWrapper } from '../test/wrapper';
 import { useSetlistEditor } from './use-setlist-editor';
 
 describe('useSetlistEditor', () => {
+  async function editWhileAnotherEditorSaves() {
+    const eventId = MOCK_IDS.events.sundayMass;
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(MOCK_IDS.users.ana);
+    const api = mock.client.setlists;
+    const initial = await api.get(eventId);
+    const { result } = renderHook(() => useSetlistEditor(eventId), {
+      wrapper: renderWrapper(mock),
+    });
+    await waitFor(() => expect(result.current.server?.draftVersion).toBe(initial.draftVersion));
+
+    act(() => result.current.dispatch({ type: 'remove', itemKey: 'sm-1' }));
+    const localDraft = result.current.draft;
+    const remoteDraft = { items: initial.draft.items.filter((item) => item.itemKey !== 'sm-2') };
+    const remote = await api.saveDraft(eventId, remoteDraft, initial.draftVersion);
+    await act(async () => {
+      await result.current.query.refetch();
+    });
+    await waitFor(() => expect(result.current.server?.draftVersion).toBe(remote.draftVersion));
+    return { result, api, eventId, remote, localDraft };
+  }
+
+  it.each(['save', 'publish'] as const)(
+    'keeps a conflicting edit on %s after refresh',
+    async (action) => {
+      const { result, api, eventId, remote, localDraft } = await editWhileAnotherEditorSaves();
+      await act(() =>
+        action === 'save' ? result.current.save() : result.current.publish('attempt'),
+      );
+
+      expect(result.current.failure).toMatchObject({ kind: 'conflict', message: 'stale-draft' });
+      expect(result.current.isDirty).toBe(true);
+      expect(result.current.draft).toEqual(localDraft);
+      expect(await api.get(eventId)).toEqual(remote);
+    },
+  );
+
+  it('starts the next edit from the refreshed version after discarding', async () => {
+    const { result, api, eventId, remote } = await editWhileAnotherEditorSaves();
+    await act(() => result.current.discard());
+    expect(result.current.draft).toEqual(remote.draft);
+    act(() => result.current.dispatch({ type: 'remove', itemKey: 'sm-1' }));
+    const nextDraft = result.current.draft;
+    await act(() => result.current.save());
+
+    expect(result.current.notice).toBe('saved');
+    expect(await api.get(eventId)).toMatchObject({
+      draft: nextDraft,
+      draftVersion: remote.draftVersion + 1,
+    });
+  });
+
   it('keeps earlier edits when a stale dispatch is called later', async () => {
     const mock = createMockApiClient({ latencyMs: 0 });
     await mock.controls.signInAs(MOCK_IDS.users.ana);

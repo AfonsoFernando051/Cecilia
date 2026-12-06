@@ -11,6 +11,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApi } from '../platform/services';
 
+interface LocalEdit {
+  readonly draft: SetlistDraft;
+  readonly baseVersion: number;
+}
+
 export type EditorNotice = 'saved' | 'published' | null;
 
 /**
@@ -24,13 +29,13 @@ export function useSetlistEditor(eventId: string) {
     queryKey: queryKeys.setlist(eventId),
     queryFn: () => api.setlists.get(eventId),
   });
-  const [local, setLocal] = useState<SetlistDraft | null>(null);
+  const [local, setLocal] = useState<LocalEdit | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [notice, setNotice] = useState<EditorNotice>(null);
   const [pending, setPending] = useState(false);
 
   const server = query.data;
-  const draft = local ?? server?.draft ?? { items: [] };
+  const draft = local?.draft ?? server?.draft ?? { items: [] };
   const publicationOutdated = server ? hasUnpublishedChanges(draft, server.published) : false;
 
   const store = (state: SetlistState) =>
@@ -52,7 +57,7 @@ export function useSetlistEditor(eventId: string) {
   const persist = async (): Promise<SetlistState> => {
     if (!server) throw new Error('repertório ainda não carregado');
     if (local === null) return server;
-    const saved = await api.setlists.saveDraft(eventId, local, server.draftVersion);
+    const saved = await api.setlists.saveDraft(eventId, local.draft, local.baseVersion);
     store(saved);
     setLocal(null);
     return saved;
@@ -71,7 +76,11 @@ export function useSetlistEditor(eventId: string) {
       setNotice(null);
       // Atualização funcional: callbacks assíncronos (escolha de música) não podem
       // sobrescrever edições feitas depois que foram criados.
-      setLocal((current) => setlistDraftReducer(current ?? server?.draft ?? { items: [] }, action));
+      if (!server) return;
+      setLocal((current) => ({
+        draft: setlistDraftReducer(current?.draft ?? server.draft, action),
+        baseVersion: current?.baseVersion ?? server.draftVersion,
+      }));
     },
     save: () =>
       run(async () => {
