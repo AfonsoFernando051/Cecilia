@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import { BASE_URL, fakeServer } from './fake-server';
+import { createSender } from './http';
+import { createHttpSongsApi } from './songs';
+
+const tags = { moments: ['entrance'], seasons: ['advent'], celebrations: [] };
+const song = {
+  id: 's1',
+  title: 'Caminho de Vigília',
+  artist: 'Autor fictício',
+  status: 'published',
+  tags,
+};
+const version = {
+  id: 'v1',
+  songId: 's1',
+  revision: 1,
+  chordPro: '{title: Caminho}\n[G]Luz',
+  originalKey: 'G',
+  createdAt: '2026-11-01T12:00:00.000Z',
+  status: 'published',
+};
+const detail = {
+  song: { ...song, submittedBy: 'u1' },
+  versions: [version],
+  latest: version,
+  proposed: null,
+  rejected: null,
+  canPropose: true,
+  reportedByMe: false,
+};
+
+function setup(routes: Parameters<typeof fakeServer>[0]) {
+  const server = fakeServer(routes);
+  const send = createSender({ baseUrl: BASE_URL, fetch: server.fetch }, 'omit');
+  return { server, api: createHttpSongsApi(send) };
+}
+
+describe('songs over HTTP', () => {
+  it('searches with every filter, encoded', async () => {
+    const page = { items: [song], page: 2, pageSize: 5, total: 7 };
+    const { api, server } = setup({
+      'GET /songs?query=ora%C3%A7%C3%A3o%20%26%20luz&moment=entrance&season=advent&page=2&pageSize=5':
+        { status: 200, body: page },
+    });
+
+    await expect(
+      api.search({
+        query: 'oração & luz',
+        moment: 'entrance',
+        season: 'advent',
+        page: 2,
+        pageSize: 5,
+      }),
+    ).resolves.toEqual(page);
+    expect(server.calls).toHaveLength(1);
+  });
+
+  it('leaves out the filters that were not chosen', async () => {
+    const { api, server } = setup({
+      'GET /songs?query=&page=1&pageSize=20': {
+        status: 200,
+        body: { items: [], page: 1, pageSize: 20, total: 0 },
+      },
+    });
+
+    await api.search({ query: '', page: 1, pageSize: 20 });
+
+    expect(server.routes()).toEqual(['GET /songs?query=&page=1&pageSize=20']);
+  });
+
+  it('reads a song with its versions and a version by itself', async () => {
+    const { api } = setup({
+      'GET /songs/s1': { status: 200, body: detail },
+      'GET /songs/s1/versions/v1': { status: 200, body: version },
+    });
+
+    await expect(api.get('s1')).resolves.toEqual(detail);
+    await expect(api.getVersion('s1', 'v1')).resolves.toEqual(version);
+  });
+
+  it('keeps the proposal and the refusal that the API shows to the author', async () => {
+    const proposed = { ...version, id: 'v2', revision: 2, status: 'pending' };
+    const rejected = {
+      ...version,
+      id: 'v3',
+      revision: 3,
+      status: 'rejected',
+      rejectionReason: 'Sem autorização',
+    };
+    const { api } = setup({
+      'GET /songs/s1': { status: 200, body: { ...detail, proposed, rejected } },
+    });
+
+    await expect(api.get('s1')).resolves.toMatchObject({ proposed, rejected });
+  });
+
+  it('submits a song sending only its fields', async () => {
+    const { api, server } = setup({
+      'POST /songs/submissions': { status: 201, body: { ...song, status: 'pending' } },
+    });
+    const input = {
+      title: 'Nova',
+      artist: 'Autor',
+      chordPro: '[G]Luz',
+      originalKey: 'G',
+      moments: ['entrance'] as const,
+      extra: 'sobra',
+    };
+
+    await expect(api.submit(input)).resolves.toMatchObject({ status: 'pending' });
+
+    expect(server.calls[0]?.body).toEqual({
+      title: 'Nova',
+      artist: 'Autor',
+      chordPro: '[G]Luz',
+      originalKey: 'G',
+      moments: ['entrance'],
+    });
+  });
+
+  it('proposes a version and reports a song', async () => {
+    const { api, server } = setup({
+      'POST /songs/s1/versions': { status: 201, body: { ...version, status: 'pending' } },
+      'POST /songs/s1/reports': { status: 204 },
+    });
+
+    await expect(
+      api.proposeVersion('s1', { chordPro: '[A]Luz', originalKey: 'A', extra: 'x' } as never),
+    ).resolves.toMatchObject({ status: 'pending' });
+    await expect(api.report('s1', 'Letra errada')).resolves.toBeUndefined();
+
+    expect(server.calls.map((call) => call.body)).toEqual([
+      { chordPro: '[A]Luz', originalKey: 'A' },
+      { reason: 'Letra errada' },
+    ]);
+  });
+
+  it.each([
+    [404, 'not_found', 'Not Found'],
+    [403, 'forbidden', 'Forbidden'],
+    [409, 'conflict', 'already-reported'],
+  ])('turns status %i into the %s error with the code of the API', async (status, kind, code) => {
+    const { api } = setup({ 'POST /songs/s1/reports': { status, body: { message: code } } });
+
+    await expect(api.report('s1', 'x')).rejects.toMatchObject({ kind, message: code });
+  });
+
+  it.each([
+    ['a status that does not exist', { ...song, status: 'archived' }],
+    [
+      'tags that are not lists',
+      { ...song, tags: { moments: 'entrance', seasons: [], celebrations: [] } },
+    ],
+    ['an unknown moment', { ...song, tags: { ...tags, moments: ['dance'] } }],
+  ])('refuses a song with %s', async (_, body) => {
+    const { api } = setup({
+      'GET /songs?query=&page=1&pageSize=20': {
+        status: 200,
+        body: { items: [body], page: 1, pageSize: 20, total: 1 },
+      },
+    });
+
+    await expect(api.search({ query: '', page: 1, pageSize: 20 })).rejects.toMatchObject({
+      message: 'unexpected_response',
+    });
+  });
+});

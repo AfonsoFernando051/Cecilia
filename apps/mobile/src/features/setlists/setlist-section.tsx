@@ -1,4 +1,4 @@
-import { useLiturgicalDay, useSetlistEditor } from '@missa/app-core';
+import { useFeatures, useLiturgicalDay, useSetlistEditor } from '@missa/app-core';
 import type { EventType } from '@missa/domain';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
@@ -19,7 +19,7 @@ interface SetlistSectionProps {
 export function SetlistSection({ eventId, eventType, date }: SetlistSectionProps) {
   const { spacing } = useTheme();
   const editor = useSetlistEditor(eventId);
-  const day = useLiturgicalDay(date);
+  const day = useLiturgicalDay(useFeatures().liturgy ? date : null);
   const { query, server } = editor;
 
   return (

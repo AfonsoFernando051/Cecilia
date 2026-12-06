@@ -1,15 +1,19 @@
 /** Telas já ligadas à API: o que ainda não está ligado some, sem erro nem dado fictício. */
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { ChordEditorScreen } from '../features/chord-editor/editor-screen';
 import { EventFormScreen } from '../features/events/event-form-screen';
 import { EventScreen } from '../features/events/event-screen';
 import { HomeScreen } from '../features/home/home-screen';
 import { MinistryScreen } from '../features/ministry/ministry-screen';
+import { MusicianScreen } from '../features/musician/musician-screen';
 import { OnboardingScreen } from '../features/onboarding/onboarding-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
+import { SetlistSection } from '../features/setlists/setlist-section';
+import { LibraryScreen } from '../features/songs/library-screen';
+import { fakeApi } from './fake-api';
 import { account, renderRealApp } from './render-real-app';
 import { router } from './router-mock';
 
-const NOT_YET = /Repertório, cifras e calendário ainda não estão disponíveis/;
 const button = (name: string | RegExp) => screen.queryByRole('button', { name });
 const failure = () => screen.queryByText(/Ainda não disponível|Algo deu errado/);
 
@@ -30,7 +34,7 @@ describe('event in real mode', () => {
 
     expect(await screen.findByText('Missa da API')).toBeTruthy();
     expect(screen.getByText('Matriz da API')).toBeTruthy();
-    expect(screen.getByText(NOT_YET)).toBeTruthy();
+    expect(await screen.findByText('Repertório')).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Editar evento' })).toBeTruthy();
     expect(button('Abrir modo músico')).toBeNull();
     expect(failure()).toBeNull();
@@ -91,7 +95,103 @@ describe('profile in real mode', () => {
     }
     expect(screen.queryByText(/protótipo/i)).toBeNull();
     expect(screen.queryByText('Ferramentas do protótipo')).toBeNull();
-    expect(screen.queryByText('Mostrar acordes no modo músico')).toBeNull();
+    expect(screen.getByText('Mostrar acordes no modo músico')).toBeTruthy();
     expect(screen.getByText(/exclusão de conta ainda não está disponível/)).toBeTruthy();
+  });
+});
+
+const demoWording = /simulad|fictíci|protótipo|servidor real|Mock/i;
+
+/** Todo texto visível da árvore renderizada. */
+function shownText(): string {
+  return JSON.stringify(screen.toJSON()).replace(/"(?:[^"\\]|\\.)*":/g, ' ');
+}
+
+describe('library in real mode', () => {
+  it('lists the catalog of the API without calling it fictitious', async () => {
+    const { session } = await renderRealApp(<LibraryScreen />);
+
+    expect(await screen.findByLabelText(/^Caminho da API,/)).toBeTruthy();
+    expect(screen.getByText('Cifras publicadas para qualquer pessoa cadastrada.')).toBeTruthy();
+    expect(session.send).toHaveBeenCalledWith(expect.stringMatching(/^\/songs\?query=/), undefined);
+    expect(shownText()).not.toMatch(demoWording);
+  });
+
+  it('sends a new sheet to moderation through the API, with no simulation label', async () => {
+    const { session } = await renderRealApp(<ChordEditorScreen />);
+
+    await fireEvent.changeText(await screen.findByLabelText('Título'), 'Caminho da API');
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor'), 'Autor da API');
+    await fireEvent.changeText(screen.getByLabelText('Cifra em ChordPro'), '[G]Luz');
+    await fireEvent(
+      screen.getByLabelText('Declaro que tenho autorização para compartilhar'),
+      'valueChange',
+      true,
+    );
+    expect(shownText()).not.toMatch(demoWording);
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+    expect(await screen.findByText(/aguarda moderação/)).toBeTruthy();
+    expect(session.send).toHaveBeenCalledWith(
+      '/songs/submissions',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+});
+
+describe('setlist in real mode', () => {
+  it('prepares, saves and publishes through the API, with no simulation label', async () => {
+    const { session } = await renderRealApp(
+      <SetlistSection eventId="e1" eventType="mass" date="2027-01-10" />,
+    );
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Adicionar em Entrada' }));
+    expect(await screen.findByText(/Indicada para o momento/)).toBeTruthy();
+    await fireEvent.press(await screen.findByLabelText('Escolher Caminho da API'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Salvar rascunho' }));
+
+    expect(await screen.findByText('Rascunho salvo.')).toBeTruthy();
+    expect(session.send).toHaveBeenCalledWith(
+      '/events/e1/setlist/draft',
+      expect.objectContaining({ method: 'PUT', headers: { 'if-match': '"1"' } }),
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar repertório' }));
+    expect(shownText()).not.toMatch(demoWording);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Publicar' }));
+
+    expect(await screen.findByText('Repertório publicado.')).toBeTruthy();
+    expect(session.send).toHaveBeenCalledWith(
+      '/events/e1/setlist/publish',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(shownText()).not.toMatch(demoWording);
+  });
+
+  it('does not ask for the liturgical calendar, which is not connected', async () => {
+    await renderRealApp(<SetlistSection eventId="e1" eventType="mass" date="2027-01-10" />);
+
+    expect(await screen.findByText('Momentos sem música')).toBeTruthy();
+    expect(screen.queryByText(/Ainda não disponível|Algo deu errado/)).toBeNull();
+  });
+});
+
+describe('musician mode in real mode', () => {
+  it('reads the published revision from the server, with no simulation or download wording', async () => {
+    await renderRealApp(<MusicianScreen eventId="e1" />);
+
+    expect(await screen.findByText('Caminho da API')).toBeTruthy();
+    expect(screen.getByText(/Revisão 1/)).toBeTruthy();
+    expect(screen.getByText('Lendo do servidor')).toBeTruthy();
+    expect(shownText()).not.toMatch(demoWording);
+  });
+
+  it('does not tell to download when the server cannot be reached', async () => {
+    await renderRealApp(<MusicianScreen eventId="e1" />, {
+      send: fakeApi({ 'GET /events/e1/offline-manifest': { status: 503, body: undefined } }),
+    });
+
+    expect(await screen.findByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
+    expect(screen.queryByText(/Baixe o repertório/)).toBeNull();
   });
 });

@@ -1,7 +1,10 @@
 /** Os adaptadores HTTP dos apps, ligados à API do teste como num navegador e num aparelho. */
+import type { SessionApi } from '@missa/api-client';
 import {
   createCookieSessionApi,
+  createRealApiClient,
   createTokenSessionApi,
+  type AuthorizedRequests,
   type SecretStore,
 } from '@missa/api-client/http';
 import { randomUUID } from 'node:crypto';
@@ -74,4 +77,28 @@ export function clientFixtures(harness: () => Harness) {
   }
 
   return { browser, device };
+}
+
+/** Pessoas e ministérios pela própria API, com o cliente que o app de cada uma usaria. */
+export function peopleOf(newSession: () => SessionApi & AuthorizedRequests) {
+  async function somebody() {
+    const input = person();
+    const session = newSession();
+    let ends = 0;
+    session.onEnded(() => {
+      ends += 1;
+    });
+    const user = await session.signUp(input);
+    return { input, user, client: createRealApiClient(session), ends: () => ends };
+  }
+
+  async function coordinator() {
+    const admin = await somebody();
+    const ministry = await admin.client.ministries.create({ name: 'Coro de teste' });
+    const detail = await admin.client.ministries.get(ministry.id);
+    const roleId = (name: string) => detail.roles.find((role) => role.name === name)?.id ?? '';
+    return { ...admin, ministry, musicians: roleId('Músicos') };
+  }
+
+  return { somebody, coordinator };
 }

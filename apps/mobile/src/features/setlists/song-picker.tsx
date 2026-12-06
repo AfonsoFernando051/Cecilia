@@ -1,5 +1,5 @@
 import { queryKeys, type SongDetail } from '@missa/api-client';
-import { useApi } from '@missa/app-core';
+import { useApi, useApiMode } from '@missa/app-core';
 import {
   momentLabels,
   suggestionReasonLabels,
@@ -68,6 +68,7 @@ function Suggestions({
   onChoose: (songId: string) => void;
 }) {
   const api = useApi();
+  const demo = useApiMode() === 'demo';
   const { spacing } = useTheme();
   const suggestions = useQuery({
     queryKey: queryKeys.suggestions(date, moment),
@@ -76,7 +77,7 @@ function Suggestions({
   return (
     <View style={{ gap: spacing[3] }}>
       <Heading>Sugestões</Heading>
-      <Badge label="Mock" tone="mock" />
+      {demo && <Badge label="Mock" tone="mock" />}
       {suggestions.isPending && <LoadingState label="Buscando sugestões" />}
       {suggestions.isError && <ErrorState error={suggestions.error} />}
       {suggestions.data?.length === 0 && (

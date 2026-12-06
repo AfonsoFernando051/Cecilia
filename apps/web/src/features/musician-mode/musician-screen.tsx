@@ -24,6 +24,8 @@ import {
   useMockSettings,
   usePlayableSetlist,
   usePreferences,
+  useApiMode,
+  useFeatures,
 } from '@missa/app-core';
 import { useState } from 'react';
 import { useFullscreen } from './use-fullscreen';
@@ -38,6 +40,7 @@ interface MusicianScreenProps {
 /** Execução sem navegação global, com controles grandes (DESIGN_SYSTEM). */
 export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps) {
   const setlist = usePlayableSetlist(eventId);
+  const downloadsConnected = useFeatures().downloads;
   useWakeLock();
 
   if (setlist.status === 'ready' && setlist.revision.manifest.items.length > 0) {
@@ -55,7 +58,9 @@ export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps
       {setlist.status === 'error' && (
         <>
           <ErrorState error={setlist.error} onRetry={setlist.retry} />
-          <p>Baixe o repertório antes de ficar sem conexão para tocar offline.</p>
+          {downloadsConnected && (
+            <p>Baixe o repertório antes de ficar sem conexão para tocar offline.</p>
+          )}
         </>
       )}
       <ButtonLink href={`/events/${eventId}`} variant="outline" className="justify-self-start">
@@ -67,8 +72,19 @@ export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps
 
 type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
 
-function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlist }) {
+/** Só a demonstração simula a falta de conexão. */
+function SimulatedOffline() {
   const { offline } = useMockSettings();
+  if (!offline) return null;
+  return (
+    <span className="badge badge-warning">
+      <CloudOff aria-hidden size={14} /> Sem conexão
+    </span>
+  );
+}
+
+function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlist }) {
+  const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
   const { manifest }: StoredRevision = setlist.revision;
   return (
@@ -76,13 +92,11 @@ function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlis
       <span>{manifest.eventTitle}</span>
       <span>· Revisão {manifest.revision}</span>
       <span className={setlist.source === 'local' ? 'badge badge-success' : 'badge'}>
-        {setlist.source === 'local' ? 'Cópia baixada' : 'Lendo do servidor (simulado)'}
+        {setlist.source === 'local'
+          ? 'Cópia baixada'
+          : `Lendo do servidor${demo ? ' (simulado)' : ''}`}
       </span>
-      {offline && (
-        <span className="badge badge-warning">
-          <CloudOff aria-hidden size={14} /> Sem conexão
-        </span>
-      )}
+      {demo && <SimulatedOffline />}
       {setlist.updateAvailable && (
         <Button variant="outline" size="sm" onClick={() => void downloads.download(eventId)}>
           Atualizar para a revisão nova

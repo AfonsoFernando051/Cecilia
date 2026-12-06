@@ -25,6 +25,21 @@ export function oneOf<Option extends string>(options: readonly Option[], value: 
   return found;
 }
 
+export function flag(value: unknown): boolean {
+  if (typeof value !== 'boolean') throw unexpected();
+  return value;
+}
+
+export const nullable =
+  <Item>(parse: (item: unknown) => Item) =>
+  (value: unknown): Item | null =>
+    value === null ? null : parse(value);
+
+export const dictionaryOf =
+  <Item>(parse: (item: unknown) => Item) =>
+  (value: unknown): Record<string, Item> =>
+    Object.fromEntries(Object.entries(record(value)).map(([key, item]) => [key, parse(item)]));
+
 export const listOf =
   <Item>(parse: (item: unknown) => Item) =>
   (value: unknown): Item[] => {

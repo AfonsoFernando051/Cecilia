@@ -2,9 +2,8 @@
  * Os adaptadores de ministérios e eventos dos apps contra a API de verdade, pelos dois
  * transportes: cookies com CSRF (web) e token (app).
  */
-import { createRealApiClient } from '@missa/api-client/http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { clientFixtures, person } from './client-fixtures';
+import { clientFixtures, peopleOf } from './client-fixtures';
 import { startHarness, type Harness } from './harness';
 import { resetTokenIn, waitForMail } from './mailbox';
 
@@ -25,25 +24,7 @@ const transports = [
 ] as const;
 
 describe.each(transports)('ministries and events, %s', (_, newSession) => {
-  /** Uma pessoa nova, conectada, com o cliente que o app dela usaria. */
-  async function somebody() {
-    const input = person();
-    const session = newSession();
-    let ends = 0;
-    session.onEnded(() => {
-      ends += 1;
-    });
-    const user = await session.signUp(input);
-    return { input, user, client: createRealApiClient(session), ends: () => ends };
-  }
-
-  async function coordinator() {
-    const admin = await somebody();
-    const ministry = await admin.client.ministries.create({ name: 'Coro de teste' });
-    const detail = await admin.client.ministries.get(ministry.id);
-    const roleId = (name: string) => detail.roles.find((role) => role.name === name)?.id ?? '';
-    return { ...admin, ministry, musicians: roleId('Músicos') };
-  }
+  const { somebody, coordinator } = peopleOf(newSession);
 
   const mass = (ministryId: string, location: string) => ({
     ministryId,

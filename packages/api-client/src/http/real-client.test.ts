@@ -21,21 +21,33 @@ describe('real client', () => {
     const { session, asked } = fakeSession();
     const client = createRealApiClient(session);
 
-    await client.ministries.listMine();
-    await client.events.list('m1');
+    // Só as rotas importam aqui: o corpo `[]` não tem o formato de algumas respostas.
+    await Promise.allSettled([
+      client.ministries.listMine(),
+      client.events.list('m1'),
+      client.songs.search({ query: '', page: 1, pageSize: 5 }),
+      client.setlists.get('e1'),
+      client.offline.manifest('e1'),
+      client.liturgy.suggestions({ date: '2027-01-10', moment: 'entrance' }),
+    ]);
 
     expect(client.session).toBe(session);
-    expect(asked).toEqual(['/ministries', '/ministries/m1/events']);
+    expect(asked).toEqual([
+      '/ministries',
+      '/ministries/m1/events',
+      '/songs?query=&page=1&pageSize=5',
+      '/events/e1/setlist',
+      '/events/e1/offline-manifest',
+      '/liturgy/suggestions?date=2027-01-10&moment=entrance',
+    ]);
   });
 
   it('refuses the areas not yet connected, instead of answering with demo data', async () => {
     const client = createRealApiClient(fakeSession().session);
 
     for (const call of [
-      () => client.songs.search({} as never),
       () => client.liturgy.day('2026-12-06'),
-      () => client.setlists.get('e'),
-      () => client.offline.manifest('e'),
+      () => client.liturgy.month(2026, 12),
       () => client.plans.list(),
       () => client.moderation.queue(),
     ]) {

@@ -1,5 +1,10 @@
 import type { SongDetail } from '@missa/api-client';
-import { useCreateItemKey, useSongDetails, type SetlistEditorController } from '@missa/app-core';
+import {
+  type SetlistEditorController,
+  useApiMode,
+  useCreateItemKey,
+  useSongDetails,
+} from '@missa/app-core';
 import {
   massMoments,
   momentLabels,
@@ -20,8 +25,10 @@ import { SongPicker } from './song-picker';
 
 const NOTICES = {
   saved: 'Rascunho salvo.',
-  published: 'Repertório publicado (simulado).',
+  published: 'Repertório publicado.',
 } as const;
+
+const DEMO_NOTICES = { ...NOTICES, published: 'Repertório publicado (simulado).' } as const;
 
 interface SetlistEditorProps {
   readonly editor: SetlistEditorController;
@@ -52,6 +59,7 @@ function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
 
 function PublishAction({ editor }: { editor: SetlistEditorController }) {
   const createItemKey = useCreateItemKey();
+  const demo = useApiMode() === 'demo';
   const { server, pending, draft, publicationOutdated } = editor;
   if (!server?.canPublish) {
     return <Muted>Seu papel permite editar, mas não pode publicar. Peça à coordenação.</Muted>;
@@ -61,8 +69,10 @@ function PublishAction({ editor }: { editor: SetlistEditorController }) {
     <ConfirmButton
       label="Publicar repertório"
       title="Publicar repertório"
-      message={`Cria a revisão ${next}, visível aos membros. A anterior não muda. Publicação simulada.`}
-      confirmLabel="Publicar (simulado)"
+      message={`Cria a revisão ${next}, visível aos membros. A anterior não muda.${
+        demo ? ' Publicação simulada.' : ''
+      }`}
+      confirmLabel={demo ? 'Publicar (simulado)' : 'Publicar'}
       disabled={pending || draft.items.length === 0 || !publicationOutdated}
       // Uma chave por confirmação: reenviar não cria outra revisão.
       onConfirm={() => void editor.publish(createItemKey())}
@@ -75,6 +85,7 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
   const createItemKey = useCreateItemKey();
   const [target, setTarget] = useState<PickerTarget>(undefined);
   const { draft, failure, notice, pending } = editor;
+  const notices = useApiMode() === 'demo' ? DEMO_NOTICES : NOTICES;
   const lookup = useSongDetails(draft.items.map((item) => item.songId));
   const used = new Set(draft.items.map((item) => item.moment));
   const missing = eventType === 'mass' ? massMoments(day).filter((m) => !used.has(m)) : [];
@@ -145,7 +156,7 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
         onPress={() => void editor.save()}
       />
       <PublishAction editor={editor} />
-      {notice && <StatusMessage>{NOTICES[notice]}</StatusMessage>}
+      {notice && <StatusMessage>{notices[notice]}</StatusMessage>}
       {target !== undefined && (
         <SongPicker
           date={date}

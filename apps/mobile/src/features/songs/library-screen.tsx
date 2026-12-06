@@ -1,5 +1,5 @@
 import { queryKeys, type SongSearchInput } from '@missa/api-client';
-import { useApi } from '@missa/app-core';
+import { useApi, useApiMode } from '@missa/app-core';
 import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
@@ -36,6 +36,7 @@ const SEASONS: ReadonlyArray<{ value: SeasonFilter; label: string }> = [
 /** Biblioteca pública de cifras publicadas (RF05, RF06). */
 export function LibraryScreen() {
   const api = useApi();
+  const demo = useApiMode() === 'demo';
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [moment, setMoment] = useState<MomentFilter>(ALL);
@@ -64,7 +65,7 @@ export function LibraryScreen() {
 
   return (
     <Screen title="Biblioteca">
-      <Muted>Cifras fictícias publicadas para qualquer pessoa cadastrada.</Muted>
+      <Muted>Cifras {demo ? 'fictícias ' : ''}publicadas para qualquer pessoa cadastrada.</Muted>
       <Button label="Contribuir com cifra" onPress={() => router.push('/songs/new')} />
       <TextField
         label="Buscar por título ou artista"

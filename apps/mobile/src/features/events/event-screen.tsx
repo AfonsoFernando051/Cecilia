@@ -72,10 +72,8 @@ function EventDetails({ event }: { event: MinistryEvent }) {
           )}
         </>
       )}
-      {features.setlists ? (
+      {features.setlists && (
         <SetlistSection eventId={event.id} eventType={event.type} date={date} />
-      ) : (
-        <Muted>Repertório, cifras e calendário ainda não estão disponíveis nesta versão.</Muted>
       )}
       {cancel.isError && <ErrorState error={cancel.error} />}
       {canManageEvents && isEventEditable(event) && (

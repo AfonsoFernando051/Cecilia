@@ -17,16 +17,17 @@ export interface Features {
 
 /**
  * O que a fonte de dados atual atende. No modo real as áreas são ligadas uma a uma
- * (ADR-013); até lá somem da navegação e das telas, sem dados fictícios.
+ * (ADR-013); até lá somem da navegação e das telas, sem dados fictícios. Catálogo e
+ * repertórios já vêm da API; faltam calendário, downloads, planos e moderação.
  */
 export function useFeatures(): Features {
-  const connected = useApiMode() === 'demo';
+  const demo = useApiMode() === 'demo';
   return {
-    catalog: connected,
-    setlists: connected,
-    liturgy: connected,
-    downloads: connected,
-    plans: connected,
-    moderation: connected,
+    catalog: true,
+    setlists: true,
+    liturgy: demo,
+    downloads: demo,
+    plans: demo,
+    moderation: demo,
   };
 }

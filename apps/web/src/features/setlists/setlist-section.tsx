@@ -2,7 +2,7 @@
 
 import type { EventType } from '@missa/domain';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
-import { useLiturgicalDay, useSetlistEditor } from '@missa/app-core';
+import { useFeatures, useLiturgicalDay, useSetlistEditor } from '@missa/app-core';
 import { PublishedSetlist } from './published-setlist';
 import { SetlistEditor } from './setlist-editor';
 
@@ -16,7 +16,7 @@ interface SetlistSectionProps {
 /** Repertório do evento: edição para quem tem permissão, leitura da publicação para os demais. */
 export function SetlistSection({ eventId, eventType, date }: SetlistSectionProps) {
   const editor = useSetlistEditor(eventId);
-  const day = useLiturgicalDay(date);
+  const day = useLiturgicalDay(useFeatures().liturgy ? date : null);
   const { query, server } = editor;
 
   return (

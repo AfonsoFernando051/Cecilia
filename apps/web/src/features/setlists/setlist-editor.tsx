@@ -12,15 +12,22 @@ import {
 import { Plus } from 'lucide-react';
 import { EmptyState, ErrorState, StatusMessage } from '../../components/states';
 import { Button } from '../../components/ui/button';
-import { type SetlistEditorController, useCreateItemKey, useSongDetails } from '@missa/app-core';
+import {
+  type SetlistEditorController,
+  useApiMode,
+  useCreateItemKey,
+  useSongDetails,
+} from '@missa/app-core';
 import { PublishDialog } from './publish-dialog';
 import { SetlistItemRow } from './setlist-item-row';
 import { SongPicker } from './song-picker';
 
 const NOTICES = {
   saved: 'Rascunho salvo.',
-  published: 'Repertório publicado (simulado).',
+  published: 'Repertório publicado.',
 } as const;
+
+const DEMO_NOTICES = { ...NOTICES, published: 'Repertório publicado (simulado).' } as const;
 
 interface SetlistEditorProps {
   readonly editor: SetlistEditorController;
@@ -95,6 +102,7 @@ function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
 
 export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorProps) {
   const { draft, server, failure, notice, pending } = editor;
+  const notices = useApiMode() === 'demo' ? DEMO_NOTICES : NOTICES;
   const lookup = useSongDetails(draft.items.map((item) => item.songId));
   const newItem = useNewItem();
 
@@ -162,7 +170,7 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
             Seu papel permite editar, mas não pode publicar. Peça à coordenação.
           </p>
         )}
-        {notice && <StatusMessage>{NOTICES[notice]}</StatusMessage>}
+        {notice && <StatusMessage>{notices[notice]}</StatusMessage>}
       </div>
     </div>
   );

@@ -2,6 +2,7 @@
  * Sobe a API para os testes de ponta a ponta do modo real: schema descartável no banco de
  * teste, chave de assinatura nova e e-mail na caixa local. Remove o schema ao encerrar.
  */
+import { normalizeSearchText } from '@missa/domain';
 import { exportJWK, generateKeyPair } from 'jose';
 import { runner } from 'node-pg-migrate';
 import { Pool } from 'pg';
@@ -32,6 +33,46 @@ await runner({
 });
 const scopedUrl = new URL(databaseUrl);
 scopedUrl.searchParams.set('options', `-c search_path=${schema}`);
+
+/**
+ * Cifras fictícias já publicadas, só para o teste de navegador. No modo real ainda não há
+ * tela de moderação, e sem músicas publicadas não há repertório a montar. A evidência de
+ * autorização é registrada como a moderação faria (BR05).
+ */
+async function seedCatalog() {
+  const database = new Pool({ connectionString: scopedUrl.toString() });
+  try {
+    const { rows } = await database.query<{ id: string }>(
+      `INSERT INTO users (auth_issuer, auth_subject, email, display_name, is_moderator)
+       VALUES ('e2e-seed', 'moderacao', 'moderacao@example.test', 'Moderação do teste', true)
+       RETURNING id`,
+    );
+    const moderatorId = rows[0]?.id;
+    for (const [title, moment] of [
+      ['Caminho de Teste', 'entrance'],
+      ['Comunhão de Teste', 'communion'],
+    ] as const) {
+      const song = await database.query<{ id: string }>(
+        `INSERT INTO songs (title, artist, status, submitted_by, moments, search_text)
+         VALUES ($1, 'Autor fictício', 'published', $2, ARRAY[$3], $4) RETURNING id`,
+        [title, moderatorId, moment, normalizeSearchText(`${title} Autor fictício`)],
+      );
+      const version = await database.query<{ id: string }>(
+        `INSERT INTO song_versions (song_id, revision, chordpro, original_key, status, created_by)
+         VALUES ($1, 1, $2, 'G', 'published', $3) RETURNING id`,
+        [song.rows[0]?.id, `{title: ${title}}\n[G]Letra fictícia de [D]teste`, moderatorId],
+      );
+      await database.query(
+        `INSERT INTO rights_records (version_id, evidence_ref, offline_allowed, recorded_by)
+         VALUES ($1, 'Autorização fictícia do teste', true, $2)`,
+        [version.rows[0]?.id, moderatorId],
+      );
+    }
+  } finally {
+    await database.end();
+  }
+}
+await seedCatalog();
 
 const { privateKey } = await generateKeyPair('ES256', { extractable: true });
 const config = readEnvironment({

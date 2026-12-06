@@ -30,10 +30,10 @@ Abra `http://localhost:3000` na web e entre com uma conta de demonstração. Par
 
 ## Modos dos aplicativos
 
-| Modo | Identidade, ministérios e eventos | Cifras, repertórios, calendário, downloads, planos e moderação |
+| Modo | Identidade, ministérios e eventos | Catálogo, repertórios, calendário, downloads, planos e moderação |
 |---|---|---|
 | `demo` (padrão) | Simulados: contas de demonstração, qualquer senha; somem ao recarregar | Fictícios, em memória |
-| `real` | Backend: cadastro, login, sessão, recuperação de senha, ministérios (membros, papéis e convites) e eventos com locais; no app, também a entrada com Google, se configurada | Ainda não ligados: somem da navegação (DEM-010, [ADR-013](docs/architecture/ARCHITECTURE.md)) |
+| `real` | Backend: cadastro, login, sessão, recuperação de senha, ministérios (membros, papéis e convites) e eventos com locais; no app, também a entrada com Google, se configurada | Biblioteca, cifras, repertórios, sugestões por momento e modo músico (lendo do servidor) vêm da API. Calendário, downloads, planos e moderação ainda não: somem da navegação (DEM-010, [ADR-013](docs/architecture/ARCHITECTURE.md)) |
 
 Uma sessão real nunca vê dados fictícios, e o modo real não recorre à demonstração quando falta configuração.
 

@@ -1,4 +1,4 @@
-import { useVersionProposal } from '@missa/app-core';
+import { useApiMode, useVersionProposal } from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
@@ -11,6 +11,7 @@ import { ChordEditor, EMPTY_DRAFT } from './chord-editor';
 export function NewVersionScreen({ songId }: { songId: string }) {
   const router = useRouter();
   const access = useVersionProposal(songId);
+  const demo = useApiMode() === 'demo';
   const back = () => {
     if (router.canGoBack()) router.back();
     else router.replace(`/songs/${songId}`);
@@ -31,7 +32,7 @@ export function NewVersionScreen({ songId }: { songId: string }) {
   const { song, latest } = access.detail;
   return (
     <Screen title="Nova versão" eyebrow={song.title} back>
-      <Badge label="Envio simulado" tone="mock" />
+      {demo && <Badge label="Envio simulado" tone="mock" />}
       <Muted>A versão publicada continua valendo até a nova ser aprovada.</Muted>
       {access.state === 'ready' && (
         <ChordEditor

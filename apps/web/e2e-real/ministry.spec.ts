@@ -37,6 +37,7 @@ for (const { width, theme } of [
     await expect(menu().getByRole('link')).toHaveText([
       'Início',
       'Eventos',
+      'Biblioteca',
       'Ministério',
       'Perfil',
     ]);
@@ -50,7 +51,7 @@ for (const { width, theme } of [
     await page.getByLabel('Local').fill('Salão paroquial — Centro');
     await page.getByRole('button', { name: 'Criar evento' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Missa de domingo' })).toBeVisible();
-    await expect(page.getByText(/ainda não estão disponíveis/)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Repertório' })).toBeVisible();
     await check(page, 'event', width);
 
     // Os dados são do servidor: continuam depois de recarregar, com o acesso renovado.

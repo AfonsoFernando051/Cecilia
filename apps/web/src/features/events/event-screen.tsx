@@ -93,13 +93,7 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
       {published && features.downloads && (
         <DownloadControl eventId={eventId} publishedRevision={published.number} />
       )}
-      {features.setlists ? (
-        <SetlistSection eventId={eventId} eventType={event.type} date={date} />
-      ) : (
-        <p className="notice">
-          Repertório, cifras e calendário ainda não estão disponíveis nesta versão.
-        </p>
-      )}
+      {features.setlists && <SetlistSection eventId={eventId} eventType={event.type} date={date} />}
     </article>
   );
 }

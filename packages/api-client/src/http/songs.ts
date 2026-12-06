@@ -1,0 +1,108 @@
+import {
+  LITURGICAL_MOMENTS,
+  LITURGICAL_SEASONS,
+  type CatalogSong,
+  type SongVersion,
+} from '@missa/domain';
+import type { Page, SongDetail, SongsApi } from '../ports';
+import { requester, type Send } from './http';
+import { flag, integer, listOf, nullable, oneOf, record, text } from './responses';
+
+export const parseMoment = (value: unknown) => oneOf(LITURGICAL_MOMENTS, value);
+
+export function parseSong(value: unknown): CatalogSong {
+  const song = record(value);
+  const tags = record(song.tags);
+  return {
+    id: text(song.id),
+    title: text(song.title),
+    artist: text(song.artist),
+    status: oneOf(['published', 'pending', 'rejected', 'removed'], song.status),
+    // Só quem enviou a música e os moderadores recebem este campo.
+    ...(song.submittedBy === undefined ? {} : { submittedBy: text(song.submittedBy) }),
+    tags: {
+      moments: listOf(parseMoment)(tags.moments),
+      seasons: listOf((season) => oneOf(LITURGICAL_SEASONS, season))(tags.seasons),
+      celebrations: listOf(text)(tags.celebrations),
+    },
+  };
+}
+
+function parseVersion(value: unknown): SongVersion {
+  const version = record(value);
+  return {
+    id: text(version.id),
+    songId: text(version.songId),
+    revision: integer(version.revision),
+    chordPro: text(version.chordPro),
+    originalKey: text(version.originalKey),
+    createdAt: text(version.createdAt),
+    status: oneOf(['published', 'pending', 'rejected'], version.status),
+    ...(version.rejectionReason === undefined
+      ? {}
+      : { rejectionReason: text(version.rejectionReason) }),
+  };
+}
+
+function parseDetail(value: unknown): SongDetail {
+  const detail = record(value);
+  return {
+    song: parseSong(detail.song),
+    versions: listOf(parseVersion)(detail.versions),
+    latest: parseVersion(detail.latest),
+    proposed: nullable(parseVersion)(detail.proposed),
+    canPropose: flag(detail.canPropose),
+    rejected: nullable(parseVersion)(detail.rejected),
+    reportedByMe: flag(detail.reportedByMe),
+  };
+}
+
+function parsePage(value: unknown): Page<CatalogSong> {
+  const page = record(value);
+  return {
+    items: listOf(parseSong)(page.items),
+    page: integer(page.page),
+    pageSize: integer(page.pageSize),
+    total: integer(page.total),
+  };
+}
+
+const segment = encodeURIComponent;
+const songPath = (songId: string) => `/songs/${segment(songId)}`;
+
+export function createHttpSongsApi(send: Send): SongsApi {
+  const ask = requester(send);
+  return {
+    search: ({ query, moment, season, page, pageSize }) =>
+      ask(
+        `/songs?query=${segment(query)}${moment ? `&moment=${moment}` : ''}${
+          season ? `&season=${season}` : ''
+        }&page=${page}&pageSize=${pageSize}`,
+        parsePage,
+      ),
+    get: (songId) => ask(songPath(songId), parseDetail),
+    getVersion: (songId, versionId) =>
+      ask(`${songPath(songId)}/versions/${segment(versionId)}`, parseVersion),
+    submit: ({ title, artist, chordPro, originalKey, moments }) =>
+      ask(
+        '/songs/submissions',
+        parseSong,
+        { method: 'POST', body: { title, artist, chordPro, originalKey, moments } },
+        201,
+      ),
+    proposeVersion: (songId, { chordPro, originalKey }) =>
+      ask(
+        `${songPath(songId)}/versions`,
+        parseVersion,
+        { method: 'POST', body: { chordPro, originalKey } },
+        201,
+      ),
+    report: (songId, reason) =>
+      ask(
+        `${songPath(songId)}/reports`,
+        () => undefined,
+        { method: 'POST', body: { reason } },
+        204,
+      ),
+  };
+}

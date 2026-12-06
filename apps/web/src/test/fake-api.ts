@@ -16,7 +16,51 @@ export const realEvent = {
   version: 1,
 };
 
-const capabilities = ['manage_members', 'manage_events'];
+export const realSong = {
+  id: 's1',
+  title: 'Caminho da API',
+  artist: 'Autor da API',
+  status: 'published',
+  tags: { moments: ['entrance'], seasons: [], celebrations: [] },
+};
+
+export const realVersion = {
+  id: 'v1',
+  songId: 's1',
+  revision: 1,
+  chordPro: '{title: Caminho da API}\n[G]Luz da [D]API',
+  originalKey: 'G',
+  createdAt: '2026-11-01T12:00:00.000Z',
+  status: 'published',
+};
+
+const entry = {
+  itemKey: 'k1',
+  songId: 's1',
+  songVersionId: 'v1',
+  moment: 'entrance',
+  eventKey: 'G',
+};
+
+/** Repertório editável por quem é da coordenação, ainda vazio. */
+export const emptySetlist = {
+  eventId: 'e1',
+  draft: { items: [] },
+  draftVersion: 1,
+  published: null,
+  canEdit: true,
+  canPublish: true,
+};
+
+const revision = {
+  id: 'r1',
+  number: 1,
+  items: [entry],
+  publishedAt: '2026-12-01T12:00:00.000Z',
+  publishedBy: 'u1',
+};
+
+const capabilities = ['manage_members', 'manage_events', 'manage_setlists', 'publish_setlists'];
 
 /** A conta dos testes de modo real, como membro da coordenação. */
 const member = {
@@ -44,7 +88,54 @@ const defaults: Record<string, { status: number; body: unknown }> = {
     },
   },
   'GET /ministries/m1/events': { status: 200, body: [realEvent] },
-  'GET /ministries/m1/locations?search=': { status: 200, body: [] },
+  'GET /ministries/m1/locations': { status: 200, body: [] },
+  'GET /songs': { status: 200, body: { items: [realSong], page: 1, pageSize: 20, total: 1 } },
+  'GET /songs/s1': {
+    status: 200,
+    body: {
+      song: realSong,
+      versions: [realVersion],
+      latest: realVersion,
+      proposed: null,
+      rejected: null,
+      canPropose: false,
+      reportedByMe: false,
+    },
+  },
+  'GET /songs/s1/versions/v1': { status: 200, body: realVersion },
+  'POST /songs/submissions': { status: 201, body: { ...realSong, status: 'pending' } },
+  'GET /events/e1/setlist': { status: 200, body: emptySetlist },
+  'PUT /events/e1/setlist/draft': {
+    status: 200,
+    body: { ...emptySetlist, draft: { items: [entry] }, draftVersion: 2 },
+  },
+  'POST /events/e1/setlist/publish': {
+    status: 200,
+    body: { ...emptySetlist, draft: { items: [entry] }, draftVersion: 2, published: revision },
+  },
+  'GET /liturgy/suggestions': { status: 200, body: [{ song: realSong, reasons: ['moment'] }] },
+  'GET /events/e1/offline-manifest': {
+    status: 200,
+    body: {
+      manifest: {
+        eventId: 'e1',
+        eventTitle: 'Missa da API',
+        revision: 1,
+        items: [
+          {
+            itemKey: 'k1',
+            songVersionId: 'v1',
+            hash: 'a'.repeat(64),
+            songTitle: 'Caminho da API',
+            originalKey: 'G',
+            eventKey: 'G',
+            moment: 'entrance',
+          },
+        ],
+      },
+      payloads: { v1: realVersion.chordPro },
+    },
+  },
   'POST /ministries/m1/events': { status: 201, body: realEvent },
   'GET /events/e1': { status: 200, body: realEvent },
   'POST /events/e1/cancel': { status: 200, body: { ...realEvent, status: 'cancelled' } },
@@ -54,8 +145,8 @@ export function fakeApi(replies: Partial<typeof defaults> = {}) {
   const routes = { ...defaults, ...replies };
   return vi.fn<AuthorizedRequests['send']>(async (path, request) => {
     const route = `${request?.method ?? 'GET'} ${path}`;
-    // A busca de locais varia com o que é digitado.
-    const known = routes[route] ?? routes[route.replace(/search=.*/, 'search=')];
+    // Buscas e sugestões variam com o que é pedido: vale a rota sem a consulta.
+    const known = routes[route] ?? routes[route.split('?')[0] ?? route];
     return known ?? { status: 404, body: undefined };
   });
 }

@@ -16,7 +16,7 @@ import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
 import { SelectField, TextField } from '../../components/ui/field';
-import { useApi } from '@missa/app-core';
+import { useApi, useApiMode } from '@missa/app-core';
 
 const PAGE_SIZE = 10;
 
@@ -41,6 +41,7 @@ function toSearch({ query, moment, season }: Filters, page: number): SongSearchI
 /** Biblioteca pública de cifras publicadas (RF05, RF06). */
 export function LibraryScreen() {
   const api = useApi();
+  const demo = useApiMode() === 'demo';
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
   const input = toSearch(filters, page);
@@ -60,7 +61,9 @@ export function LibraryScreen() {
     <>
       <PageHeader
         title="Biblioteca"
-        description={<p>Cifras fictícias publicadas para qualquer pessoa cadastrada.</p>}
+        description={
+          <p>Cifras {demo ? 'fictícias ' : ''}publicadas para qualquer pessoa cadastrada.</p>
+        }
         actions={<ButtonLink href="/songs/new">Contribuir com cifra</ButtonLink>}
       />
       <div className="mb-4 grid gap-3 md:grid-cols-[2fr_1fr_1fr]">

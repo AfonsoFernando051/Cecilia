@@ -58,11 +58,7 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
         {events.isSuccess && upcoming.length === 0 && (
           <EmptyState
             title="Nenhum evento agendado"
-            message={
-              features.setlists
-                ? 'Crie a próxima missa ou ensaio para preparar o repertório.'
-                : 'Crie a próxima missa ou ensaio.'
-            }
+            message="Crie a próxima missa ou ensaio para preparar o repertório."
             action={
               canCreate ? <ButtonLink href="/events/new">Criar evento</ButtonLink> : undefined
             }

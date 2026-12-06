@@ -152,7 +152,7 @@ describe('AppShell in real mode', () => {
     });
 
     expect(await screen.findByText('conteúdo')).toBeTruthy();
-    const connected = ['Início', 'Eventos', 'Ministério', 'Perfil'];
+    const connected = ['Início', 'Eventos', 'Biblioteca', 'Ministério', 'Perfil'];
     expect(links(screen.getByRole('navigation', { name: 'Principal' }))).toEqual(connected);
     expect(links(screen.getByRole('navigation', { name: 'Seções' }))).toEqual(connected);
     const sidebar = screen.getByRole('complementary', { name: 'Barra lateral' });

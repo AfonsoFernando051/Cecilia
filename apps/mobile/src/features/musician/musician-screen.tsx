@@ -1,10 +1,12 @@
 import {
+  type PlayableSetlist,
+  useApiMode,
   useDownloads,
+  useFeatures,
   useItemIndex,
   useMockSettings,
   usePlayableSetlist,
   usePreferences,
-  type PlayableSetlist,
 } from '@missa/app-core';
 import { momentLabels, resolveDisplayKey } from '@missa/domain';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -33,6 +35,7 @@ type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
 export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps) {
   const setlist = usePlayableSetlist(eventId);
   const preferences = usePreferences();
+  const downloadsConnected = useFeatures().downloads;
   useKeepAwake();
 
   if (setlist.status === 'ready' && setlist.revision.manifest.items.length > 0) {
@@ -54,16 +57,24 @@ export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps
       {setlist.status === 'error' && (
         <>
           <ErrorState error={setlist.error} onRetry={setlist.retry} />
-          <Body>Baixe o repertório antes de ficar sem conexão para tocar offline.</Body>
+          {downloadsConnected && (
+            <Body>Baixe o repertório antes de ficar sem conexão para tocar offline.</Body>
+          )}
         </>
       )}
     </Screen>
   );
 }
 
+/** Só a demonstração simula a falta de conexão. */
+function SimulatedOffline() {
+  const { offline } = useMockSettings();
+  return offline ? <Badge label="Sem conexão" tone="warning" /> : null;
+}
+
 function SourceStatus({ eventId, setlist }: { eventId: string; setlist: ReadySetlist }) {
   const { spacing } = useTheme();
-  const { offline } = useMockSettings();
+  const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
   const { manifest } = setlist.revision;
   return (
@@ -72,10 +83,14 @@ function SourceStatus({ eventId, setlist }: { eventId: string; setlist: ReadySet
         {manifest.eventTitle} · Revisão {manifest.revision}
       </Muted>
       <Badge
-        label={setlist.source === 'local' ? 'Cópia baixada' : 'Lendo do servidor (simulado)'}
+        label={
+          setlist.source === 'local'
+            ? 'Cópia baixada'
+            : `Lendo do servidor${demo ? ' (simulado)' : ''}`
+        }
         tone={setlist.source === 'local' ? 'success' : 'neutral'}
       />
-      {offline && <Badge label="Sem conexão" tone="warning" />}
+      {demo && <SimulatedOffline />}
       {setlist.updateAvailable && (
         <Button
           label="Atualizar para a revisão nova"

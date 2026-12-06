@@ -1,0 +1,68 @@
+import type { SetlistItem, SetlistRevision } from '@missa/domain';
+import type { SetlistState, SetlistsApi } from '../ports';
+import { requester, type Send } from './http';
+import { flag, integer, listOf, nullable, record, text } from './responses';
+import { parseMoment } from './songs';
+
+function parseItem(value: unknown): SetlistItem {
+  const item = record(value);
+  return {
+    itemKey: text(item.itemKey),
+    songId: text(item.songId),
+    songVersionId: text(item.songVersionId),
+    moment: nullable(parseMoment)(item.moment),
+    eventKey: text(item.eventKey),
+  };
+}
+
+function parseRevision(value: unknown): SetlistRevision {
+  const revision = record(value);
+  return {
+    id: text(revision.id),
+    number: integer(revision.number),
+    items: listOf(parseItem)(revision.items),
+    publishedAt: text(revision.publishedAt),
+    publishedBy: text(revision.publishedBy),
+  };
+}
+
+function parseState(value: unknown): SetlistState {
+  const state = record(value);
+  return {
+    eventId: text(state.eventId),
+    draft: { items: listOf(parseItem)(record(state.draft).items) },
+    draftVersion: integer(state.draftVersion),
+    published: nullable(parseRevision)(state.published),
+    canEdit: flag(state.canEdit),
+    canPublish: flag(state.canPublish),
+  };
+}
+
+/** A API recusa campos desconhecidos em cada item. */
+const itemBody = ({ itemKey, songId, songVersionId, moment, eventKey }: SetlistItem) => ({
+  itemKey,
+  songId,
+  songVersionId,
+  moment,
+  eventKey,
+});
+
+const setlistPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist`;
+
+export function createHttpSetlistsApi(send: Send): SetlistsApi {
+  const ask = requester(send);
+  return {
+    get: (eventId) => ask(setlistPath(eventId), parseState),
+    saveDraft: (eventId, draft, expectedVersion) =>
+      ask(`${setlistPath(eventId)}/draft`, parseState, {
+        method: 'PUT',
+        body: { items: draft.items.map(itemBody) },
+        headers: { 'if-match': `"${expectedVersion}"` },
+      }),
+    publish: (eventId, idempotencyKey) =>
+      ask(`${setlistPath(eventId)}/publish`, parseState, {
+        method: 'POST',
+        headers: { 'idempotency-key': idempotencyKey },
+      }),
+  };
+}

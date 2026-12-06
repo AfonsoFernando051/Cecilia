@@ -17,15 +17,15 @@ describe('useFeatures', () => {
     });
   });
 
-  it('has only ministries and events in real mode, until the others are connected', async () => {
+  it('has the catalog and the setlists in real mode, until the others are connected', async () => {
     const { result } = await renderCoreHook(useFeatures, {
       userId: null,
       services: realServices({ me: async () => null }).services,
     });
 
     expect(result.current).toEqual({
-      catalog: false,
-      setlists: false,
+      catalog: true,
+      setlists: true,
       liturgy: false,
       downloads: false,
       plans: false,

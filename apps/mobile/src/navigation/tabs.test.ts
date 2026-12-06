@@ -20,7 +20,7 @@ describe('visibleTabs', () => {
     ]);
   });
 
-  it('leaves the library out while the catalog is not connected', () => {
+  it('leaves out a tab whose area is not connected', () => {
     expect(visibleTabs({ ...features, catalog: false }).map((tab) => tab.name)).toEqual([
       'index',
       'events',

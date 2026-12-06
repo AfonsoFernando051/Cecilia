@@ -22,7 +22,7 @@ import {
   DialogTrigger,
 } from '../../components/ui/dialog';
 import { TextField } from '../../components/ui/field';
-import { useApi } from '@missa/app-core';
+import { useApi, useApiMode } from '@missa/app-core';
 
 const SEARCH_PAGE_SIZE = 8;
 
@@ -75,6 +75,7 @@ function Suggestions({
   onChoose: (songId: string) => void;
 }) {
   const api = useApi();
+  const demo = useApiMode() === 'demo';
   const suggestions = useQuery({
     queryKey: queryKeys.suggestions(date, moment),
     queryFn: () => api.liturgy.suggestions({ date, moment }),
@@ -83,7 +84,7 @@ function Suggestions({
   return (
     <section className="grid w-full gap-1" aria-label="Sugestões">
       <p className="flex items-center gap-2 text-lg font-semibold">
-        Sugestões <MockBadge />
+        Sugestões {demo && <MockBadge />}
       </p>
       {suggestions.isPending && <LoadingState label="Buscando sugestões" />}
       {suggestions.isError && <ErrorState error={suggestions.error} />}

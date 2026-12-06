@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../../components/ui/dialog';
-import { useCreateItemKey } from '@missa/app-core';
+import { useApiMode, useCreateItemKey } from '@missa/app-core';
 
 interface PublishDialogProps {
   readonly nextRevision: number;
@@ -21,6 +21,7 @@ interface PublishDialogProps {
 
 export function PublishDialog({ nextRevision, disabled, onConfirm }: PublishDialogProps) {
   const createItemKey = useCreateItemKey();
+  const demo = useApiMode() === 'demo';
   const [open, setOpen] = useState(false);
   // Uma chave por tentativa de publicação: repetir o envio não cria outra revisão.
   const [idempotencyKey, setIdempotencyKey] = useState('');
@@ -37,11 +38,11 @@ export function PublishDialog({ nextRevision, disabled, onConfirm }: PublishDial
         <Button disabled={disabled}>Publicar repertório</Button>
       </DialogTrigger>
       <DialogContent>
-        <MockBadge label="Simulado" />
+        {demo && <MockBadge label="Simulado" />}
         <DialogTitle className="text-xl">Publicar repertório</DialogTitle>
         <DialogDescription>
-          Cria a revisão {nextRevision}, visível aos membros. A revisão anterior não muda. Nada é
-          enviado a um servidor real.
+          Cria a revisão {nextRevision}, visível aos membros. A revisão anterior não muda.
+          {demo ? ' Nada é enviado a um servidor real.' : ''}
         </DialogDescription>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -50,7 +51,7 @@ export function PublishDialog({ nextRevision, disabled, onConfirm }: PublishDial
               onConfirm(idempotencyKey);
             }}
           >
-            Publicar (simulado)
+            {demo ? 'Publicar (simulado)' : 'Publicar'}
           </Button>
           <DialogClose asChild>
             <Button variant="outline">Cancelar</Button>

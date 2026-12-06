@@ -21,10 +21,16 @@ describe('RequireSession', () => {
 });
 
 describe('RequireSession in real mode', () => {
-  it('sends a signed-in account home, since this area is not connected yet', async () => {
+  it('renders the musician area, since the setlists come from the API', async () => {
     renderRealApp(<RequireSession>protegido</RequireSession>);
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
-    expect(screen.queryByText('protegido')).toBeNull();
+    expect(await screen.findByText('protegido')).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('redirects anonymous visitors', async () => {
+    renderRealApp(<RequireSession>protegido</RequireSession>, { me: async () => null });
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sign-in'));
   });
 });
