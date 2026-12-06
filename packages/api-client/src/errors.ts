@@ -1,5 +1,14 @@
 export type ApiErrorKind =
-  'network' | 'unauthorized' | 'forbidden' | 'not_found' | 'conflict' | 'validation' | 'server';
+  | 'network'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'not_found'
+  | 'conflict'
+  | 'validation'
+  | 'rate_limited'
+  /** O recurso ainda não está ligado à API real. */
+  | 'unavailable'
+  | 'server';
 
 /** Erro padronizado da API; espelha o futuro Problem Details do backend. */
 export class ApiError extends Error {

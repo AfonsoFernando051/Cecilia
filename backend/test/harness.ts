@@ -1,15 +1,29 @@
 import type { webcrypto } from 'node:crypto';
 import { randomUUID } from 'node:crypto';
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { runner } from 'node-pg-migrate';
 import { Pool } from 'pg';
 import { createApp } from '../src/app';
+import type { ApplicationConfig } from '../src/config';
 import type { RequestLogEntry } from '../src/observability';
 
 const audience = 'authenticated';
+
+const unlimited = { attempts: 10_000, windowSeconds: 60 };
+/** Todas as suítes chegam do mesmo endereço; o limite real é testado à parte. */
+const generousLimits: ApplicationConfig['attemptLimits'] = {
+  signInByAddress: unlimited,
+  signInByAccountAndAddress: unlimited,
+  signInByAccount: unlimited,
+  signUpByAddress: unlimited,
+  resetByAddress: unlimited,
+  resetByEmail: unlimited,
+  confirmResetByAddress: unlimited,
+};
 
 export interface TokenOptions {
   readonly audience?: string;
@@ -21,9 +35,12 @@ export interface TokenOptions {
 export interface Harness {
   /** Acesso direto ao banco do teste, para preparar estados e conferir o que foi gravado. */
   readonly database: Pool;
-  readonly issuer: string;
+  /** Configuração usada pela API do teste. */
+  readonly config: ApplicationConfig;
+  readonly baseUrl: string;
   /** Registros de requisição escritos pela API. */
   readonly logs: RequestLogEntry[];
+  /** Cria a conta e uma sessão no banco e assina o token de acesso dela. */
   signToken(subject: string, options?: TokenOptions): Promise<string>;
   request(path: string, token?: string, init?: RequestOptions): Promise<Response>;
   stop(): Promise<void>;
@@ -35,11 +52,35 @@ export interface RequestOptions {
   readonly headers?: Record<string, string>;
 }
 
+async function insertedId(database: Pool, sql: string, values: readonly unknown[]) {
+  const { rows } = await database.query<{ id: string }>(sql, [...values]);
+  if (!rows[0]) throw new Error('Preparação do teste não gravou a linha esperada.');
+  return rows[0].id;
+}
+
+async function createAccountSession(database: Pool, subject: string) {
+  const userId = await insertedId(
+    database,
+    `INSERT INTO users (auth_issuer, auth_subject, email, display_name)
+     VALUES ('test', $1, $2, 'Pessoa teste')
+     ON CONFLICT (auth_issuer, auth_subject) DO UPDATE SET email = EXCLUDED.email
+     RETURNING id`,
+    [subject, `${subject}@example.test`],
+  );
+  const sessionId = await insertedId(
+    database,
+    `INSERT INTO auth_sessions (user_id, expires_at)
+     VALUES ($1, now() + interval '1 day') RETURNING id`,
+    [userId],
+  );
+  return { userId, sessionId };
+}
+
 /**
- * Sobe a API contra um schema descartável do PostgreSQL de teste, com um provedor de
- * identidade local. Cada arquivo de teste tem o seu, então rodam em paralelo.
+ * Sobe a API contra um schema descartável do PostgreSQL de teste, com uma chave de
+ * assinatura própria. Cada arquivo de teste tem o seu, então rodam em paralelo.
  */
-export async function startHarness(): Promise<Harness> {
+export async function startHarness(overrides: Partial<ApplicationConfig> = {}): Promise<Harness> {
   const databaseUrl = process.env.TEST_DATABASE_URL;
   if (!databaseUrl)
     throw new Error('Defina TEST_DATABASE_URL para executar os testes de integração.');
@@ -62,22 +103,22 @@ export async function startHarness(): Promise<Harness> {
   });
 
   const pair = await generateKeyPair('ES256', { extractable: true });
-  const key = { ...(await exportJWK(pair.publicKey)), kid: 'integration-key', alg: 'ES256' };
-  const jwks = createServer((_request, response) => {
-    response.setHeader('content-type', 'application/json');
-    response.end(JSON.stringify({ keys: [key] }));
-  });
-  await new Promise<void>((resolve) => jwks.listen(0, '127.0.0.1', resolve));
-  const issuer = `http://127.0.0.1:${(jwks.address() as AddressInfo).port}/auth/v1`;
+  const config: ApplicationConfig = {
+    databaseUrl: scopedUrl.toString(),
+    authIssuer: 'http://127.0.0.1:3001',
+    authAudience: audience,
+    signingKey: await exportJWK(pair.privateKey),
+    webOrigins: ['http://localhost:3000'],
+    secureCookies: false,
+    passwordResetUrl: 'http://localhost:3000/reset-password',
+    mail: { kind: 'outbox', directory: join(tmpdir(), schema) },
+    attemptLimits: generousLimits,
+    ...overrides,
+  };
 
   const logs: RequestLogEntry[] = [];
   const app: INestApplication = await createApp(
-    {
-      databaseUrl: scopedUrl.toString(),
-      authAudience: audience,
-      authIssuer: issuer,
-      jwksUrl: `${issuer}/.well-known/jwks.json`,
-    },
+    config,
     { logger: false, abortOnError: false },
     (entry) => logs.push(entry),
   );
@@ -86,17 +127,17 @@ export async function startHarness(): Promise<Harness> {
 
   return {
     database,
-    issuer,
+    config,
+    baseUrl,
     logs,
-    signToken(subject, options = {}) {
-      return new SignJWT({
-        email: `${subject}@example.test`,
-        user_metadata: { display_name: 'Pessoa teste', isModerator: true },
-      })
-        .setProtectedHeader({ alg: 'ES256', kid: 'integration-key' })
-        .setIssuer(options.issuer ?? issuer)
-        .setAudience(options.audience ?? audience)
-        .setSubject(subject)
+    async signToken(subject, options = {}) {
+      const { userId, sessionId } = await createAccountSession(database, subject);
+      // `isModerator` no token nunca promove ninguém: o servidor lê o banco.
+      return new SignJWT({ sid: sessionId, isModerator: true })
+        .setProtectedHeader({ alg: 'ES256' })
+        .setIssuer(options.issuer ?? config.authIssuer)
+        .setAudience(options.audience ?? config.authAudience)
+        .setSubject(userId)
         .setExpirationTime(options.expiration ?? '5m')
         .sign(options.key ?? pair.privateKey);
     },
@@ -112,8 +153,7 @@ export async function startHarness(): Promise<Harness> {
     },
     async stop() {
       await app.close();
-      jwks.closeAllConnections();
-      jwks.close();
+      await rm(join(tmpdir(), schema), { recursive: true, force: true });
       try {
         await database.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
       } finally {

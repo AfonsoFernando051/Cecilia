@@ -18,9 +18,12 @@ export { useVersionProposal, type VersionProposalAccess } from './catalog/use-ve
 export { describeDownloadFailure } from './downloads/describe-failure';
 export { DownloadsProvider, useDownloads } from './downloads/downloads';
 export { describeError, type ErrorDescription } from './errors/describe-error';
+export { useErrorDescription } from './errors/use-error-description';
 export { formatEventDate, formatEventTime, localDateOf, toUtcIso } from './events/event-time';
 export {
   demoAccountRole,
+  describePasswordProblem,
+  describeResetError,
   describeInvitationError,
   describeSignInError,
   describeSignUpError,
@@ -54,11 +57,19 @@ export { useActiveMinistry, type ActiveMinistry } from './ministries/active-mini
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';
 export { useItemIndex } from './musician/use-item-index';
 export { usePlayableSetlist, type PlayableSetlist } from './musician/use-playable-setlist';
+export { readApiMode, type ApiMode } from './platform/api-mode';
 export { AppCoreProvider } from './platform/app-core-provider';
-export { useApi, useClock, useCreateId, type PlatformServices } from './platform/services';
+export {
+  useApi,
+  useApiMode,
+  useClock,
+  useCreateId,
+  type PlatformServices,
+} from './platform/services';
 export { usePreferences, type ReadingPreferences } from './preferences/preferences';
 export { MockControlsProvider, useMockControls, useMockSettings } from './prototype/mock-controls';
 export { useAccess, type Access } from './session/use-access';
+export { useSignOut } from './session/use-sign-out';
 export { PdfReadError, type PdfReadFailure } from './sheet-import/pdf-read-error';
 export {
   useChordSheetImport,

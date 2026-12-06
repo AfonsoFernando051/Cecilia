@@ -1,5 +1,5 @@
 # Missa Música
-Monorepo com os apps web e mobile e o primeiro recorte do backend em NestJS e PostgreSQL. Web e mobile têm a jornada principal navegável, ainda com dados fictícios em memória.
+Monorepo com os apps web e mobile e o backend em NestJS e PostgreSQL. Os apps têm dois modos: a demonstração, com a jornada principal navegável e dados fictícios em memória, e o modo real, em que por enquanto só a conta está ligada à API.
 
 ## Comece aqui
 - [PRD](docs/product/PRD.md)
@@ -7,6 +7,7 @@ Monorepo com os apps web e mobile e o primeiro recorte do backend em NestJS e Po
 - [Regras de negócio](docs/product/BUSINESS_RULES.md)
 - [Arquitetura](docs/architecture/ARCHITECTURE.md)
 - [Modelo de dados](docs/architecture/DATA_MODEL.md)
+- [Decisões de produto](docs/product/DECISIONS.md)
 - [Backend e execução local](backend/README.md)
 - [Design system e fluxos](docs/design/DESIGN_SYSTEM.md)
 - [Roadmap](docs/development/ROADMAP.md)
@@ -26,6 +27,23 @@ pnpm dev:web
 ```
 
 Abra `http://localhost:3000` na web e entre com uma conta de demonstração. Para o app, rode `pnpm dev:mobile` e abra no Expo Go ou em um emulador.
+
+## Modos dos aplicativos
+
+| Modo | Identidade | Ministérios, eventos, cifras, repertórios, calendário, downloads e planos |
+|---|---|---|
+| `demo` (padrão) | Simulada: contas de demonstração, qualquer senha | Fictícios, em memória; somem ao recarregar |
+| `real` | Backend: cadastro, login, sessão, logout e recuperação de senha | Ainda não ligados: o app mostra a conta e avisa (DEM-010) |
+
+Uma sessão real nunca vê dados fictícios, e o modo real não recorre à demonstração quando falta configuração.
+
+### Modo real
+
+1. Configure e suba o backend ([backend/README.md](backend/README.md)), com `WEB_ORIGINS=http://localhost:3000` e `PASSWORD_RESET_URL=http://localhost:3000/reset-password`.
+2. **Web:** copie `apps/web/.env.example` para `apps/web/.env.local` e rode `pnpm dev:web`. As duas variáveis valem no build: `NEXT_PUBLIC_API_MODE=real` e `API_PROXY_TARGET` (endereço do backend). Sem o segundo, o build falha.
+3. **Mobile:** copie `apps/mobile/.env.example` para `apps/mobile/.env` e rode `pnpm dev:mobile`. `EXPO_PUBLIC_API_URL` é o endereço da API visto pelo aparelho, como `http://192.168.0.10:3001/api/v1` (o backend precisa de `HOST=0.0.0.0` para aceitar a rede local). Sem a variável, o app mostra "Configuração incompleta". Em build de publicação, é exigido HTTPS.
+
+O link de recuperação abre a página web, também quando o pedido foi feito no app. Com `localhost` no link, ele só abre no próprio computador.
 
 `pnpm verify` verifica a formatação, os limites entre pacotes, lint, tipos, testes e builds. Após o build web, instale o Chromium com `pnpm --filter @missa/web exec playwright install chromium` e rode `pnpm test:e2e` para testar a prévia no navegador.
 

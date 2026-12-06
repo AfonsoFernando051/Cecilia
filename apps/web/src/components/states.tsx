@@ -1,6 +1,6 @@
 import { CloudOff, Lock, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { describeError } from '@missa/app-core';
+import { useErrorDescription } from '@missa/app-core';
 import { Button } from './ui/button';
 
 export function LoadingState({ label = 'Carregando' }: { label?: string }) {
@@ -33,7 +33,7 @@ const ICONS = { offline: CloudOff, forbidden: Lock, error: TriangleAlert } as co
 
 /** Mostra erro, ausência de rede ou de permissão de forma distinguível (DESIGN_SYSTEM). */
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const { kind, title, message } = describeError(error);
+  const { kind, title, message } = useErrorDescription(error);
   const Icon = ICONS[kind];
   return (
     <div

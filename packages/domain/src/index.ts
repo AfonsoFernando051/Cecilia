@@ -11,6 +11,22 @@ export { normalizeSearchText } from './catalog/search';
 export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
 export { isEventEditable } from './events/editing';
 export type { EventStatus, EventType, MinistryEvent } from './events/types';
+export {
+  DISPLAY_NAME_MAX_LENGTH,
+  EMAIL_MAX_LENGTH,
+  isValidEmail,
+  normalizeEmail,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  passwordProblem,
+  type PasswordProblem,
+} from './identity/credentials';
+export {
+  decideRefresh,
+  REFRESH_REUSE_GRACE_MS,
+  type RefreshDecision,
+  type RefreshState,
+} from './identity/session-rotation';
 export * from './labels.pt-BR';
 export { massMoments } from './liturgy/mass-structure';
 export {

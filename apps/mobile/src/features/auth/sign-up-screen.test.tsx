@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '../../test/render-app';
 import { SignUpScreen } from './sign-up-screen';
+import { renderRealApp } from '../../test/render-real-app';
 
 const fill = async (password: string) => {
   await fireEvent.changeText(screen.getByLabelText('Nome'), 'Pessoa Nova');
@@ -27,5 +28,17 @@ describe('SignUpScreen', () => {
 
     expect(screen.getByText('Use pelo menos 8 caracteres.')).toBeTruthy();
     expect(await mock.client.session.me()).toBeNull();
+  });
+});
+
+describe('SignUpScreen password limit', () => {
+  it('refuses a password over 128 characters before calling the API', async () => {
+    const { session } = await renderRealApp(<SignUpScreen />, { me: async () => null });
+
+    await fireEvent.changeText(screen.getByLabelText('Senha'), 'a'.repeat(129));
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar conta' }));
+
+    expect(await screen.findByText('Use no máximo 128 caracteres.')).toBeTruthy();
+    expect(session.signUp).not.toHaveBeenCalled();
   });
 });

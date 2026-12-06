@@ -2,6 +2,11 @@
 | Entidade | Campos essenciais |
 |---|---|
 | users | id, auth_subject, display_name, status |
+| user_credentials | user_id, email (único), password_hash (Argon2id; nulo até definir) |
+| auth_sessions | id, user_id, csrf_hash (web), expires_at, revoked_at, revoked_reason |
+| auth_refresh_tokens | token_hash, session_id, used_at |
+| password_reset_tokens | token_hash, user_id, expires_at, used_at |
+| auth_attempts | bucket (hash), window_started_at, attempts |
 | ministries | id, name, created_by |
 | ministry_members | ministry_id, user_id, status, role_id |
 | ministry_roles | id, ministry_id, name |

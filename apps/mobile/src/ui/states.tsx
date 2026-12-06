@@ -1,4 +1,4 @@
-import { describeError } from '@missa/app-core';
+import { useErrorDescription } from '@missa/app-core';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useTheme } from '../theme/theme';
@@ -40,7 +40,7 @@ export function EmptyState({
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { colors, spacing, radius } = useTheme();
-  const { kind, title, message } = describeError(error);
+  const { kind, title, message } = useErrorDescription(error);
   return (
     <View
       accessibilityRole="alert"
@@ -66,6 +66,16 @@ export function StatusMessage({ children }: { children: string }) {
   const { colors } = useTheme();
   return (
     <Strong accessibilityLiveRegion="polite" style={{ color: colors.success }}>
+      {children}
+    </Strong>
+  );
+}
+
+/** Falha de uma ação, anunciada por leitores de tela. */
+export function AlertMessage({ children }: { children: string }) {
+  const { colors } = useTheme();
+  return (
+    <Strong accessibilityRole="alert" style={{ color: colors.destructive }}>
       {children}
     </Strong>
   );

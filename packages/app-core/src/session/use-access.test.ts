@@ -1,5 +1,7 @@
+import { createAccountOnlyApiClient } from '@missa/api-client/http';
+import type { SessionApi } from '@missa/api-client';
 import { act, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderCoreHook } from '../test/render-core-hook';
 import { useAccess } from './use-access';
 import { useSession } from './session';
@@ -45,5 +47,36 @@ describe('useAccess', () => {
     });
 
     await waitFor(() => expect(result.current.state).toBe('ready'));
+  });
+});
+
+describe('useAccess in real mode', () => {
+  const realServices = (me: SessionApi['me']) => {
+    const api = createAccountOnlyApiClient({ me } as SessionApi);
+    const listMine = vi.spyOn(api.ministries, 'listMine');
+    return { listMine, services: { api, apiMode: 'real' as const } };
+  };
+  const account = {
+    id: 'u',
+    displayName: 'Pessoa',
+    email: 'p@exemplo.invalid',
+    isModerator: false,
+  };
+
+  it('has only the account for a signed-in person, without asking for ministries', async () => {
+    const { services, listMine } = realServices(async () => account);
+
+    const { result } = await renderCoreHook(useAccess, { userId: null, services });
+
+    await waitFor(() => expect(result.current.state).toBe('account'));
+    expect(listMine).not.toHaveBeenCalled();
+  });
+
+  it('is signed out without a session', async () => {
+    const { services } = realServices(async () => null);
+
+    const { result } = await renderCoreHook(useAccess, { userId: null, services });
+
+    await waitFor(() => expect(result.current.state).toBe('signed-out'));
   });
 });

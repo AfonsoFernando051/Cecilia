@@ -20,7 +20,7 @@ const MEMBER_ROUTES = [
   'join',
 ] as const;
 
-/** Guarda de rotas pela sessão simulada (UX; o servidor decide o acesso). */
+/** Guarda de rotas pela sessão (UX; o servidor decide o acesso). */
 export function RootNavigator() {
   const access = useAccess();
 
@@ -42,6 +42,9 @@ export function RootNavigator() {
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="sign-up" />
         <Stack.Screen name="recover" />
+      </Stack.Protected>
+      <Stack.Protected guard={access.state === 'account'}>
+        <Stack.Screen name="account" />
       </Stack.Protected>
       <Stack.Protected guard={access.state === 'onboarding'}>
         <Stack.Screen name="onboarding" />

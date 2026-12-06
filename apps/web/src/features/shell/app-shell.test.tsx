@@ -1,9 +1,11 @@
+import { ApiError } from '@missa/api-client';
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { router, setLocation } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
+import { renderRealApp } from '../../test/render-real-app';
 import { AppShell } from './app-shell';
 
 describe('AppShell', () => {
@@ -134,5 +136,40 @@ describe('AppShell', () => {
     await user.click(screen.getByRole('button', { name: 'Sair' }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sign-in'));
+  });
+});
+
+describe('AppShell in real mode', () => {
+  it('shows the account instead of the demonstration areas', async () => {
+    renderRealApp(<AppShell>conteúdo</AppShell>);
+
+    expect(await screen.findByText('real@exemplo.invalid')).toBeTruthy();
+    expect(screen.queryByText('conteúdo')).toBeNull();
+    expect(screen.queryByText(/Protótipo/)).toBeNull();
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it('redirects to sign in without a session', async () => {
+    renderRealApp(<AppShell>conteúdo</AppShell>, { me: async () => null });
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sign-in'));
+  });
+});
+
+describe('leaving from the sidebar', () => {
+  it('explains a sign out that failed and stays', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<AppShell>conteúdo</AppShell>);
+    mock.client.session.signOut = async () => {
+      throw new ApiError('network');
+    };
+    const sidebar = await screen.findByRole('complementary', { name: 'Barra lateral' });
+
+    await user.click(within(sidebar).getByRole('button', { name: 'Sair' }));
+
+    expect((await within(sidebar).findByRole('alert')).textContent).toContain(
+      'Não foi possível sair.',
+    );
+    expect(router.replace).not.toHaveBeenCalledWith('/sign-in');
   });
 });

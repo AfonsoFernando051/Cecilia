@@ -60,18 +60,26 @@ describe('API v1', () => {
     }
   });
 
-  it('provisions exactly one account when first requests arrive together', async () => {
-    const token = await signToken('first-login-race');
-    const responses = await Promise.all(Array.from({ length: 5 }, () => request('/me', token)));
-    expect(responses.map((response) => response.status)).toEqual([200, 200, 200, 200, 200]);
-    const accounts = await Promise.all(responses.map((response) => response.json()));
-    expect(accounts[0]).toEqual({
+  it('returns the account of the token, without trusting its other claims', async () => {
+    const response = await request('/me', await signToken('claims-are-not-authority'));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
       id: expect.any(String),
       displayName: 'Pessoa teste',
-      email: 'first-login-race@example.test',
+      email: 'claims-are-not-authority@example.test',
       isModerator: false,
     });
-    expect(accounts).toEqual(Array.from({ length: 5 }, () => accounts[0]));
+  });
+
+  it('refuses a well-signed token whose session was revoked', async () => {
+    assert(database);
+    const token = await signToken('revoked-session');
+    await database.query(
+      `UPDATE auth_sessions SET revoked_at = now(), revoked_reason = 'logout'
+       WHERE user_id = (SELECT id FROM users WHERE auth_subject = 'revoked-session')`,
+    );
+
+    expect((await request('/me', token)).status).toBe(401);
   });
 
   it('creates a ministry and grants coordination to its creator only', async () => {

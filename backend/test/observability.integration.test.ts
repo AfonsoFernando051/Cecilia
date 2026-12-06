@@ -139,12 +139,7 @@ describe('readiness', () => {
   it('stays alive but not ready without a database', async () => {
     // Porta 9 (discard): nada escuta, então a conexão é recusada na hora.
     const offline = await createApp(
-      {
-        databaseUrl: 'postgresql://missa:missa@127.0.0.1:9/missa',
-        authIssuer: api.issuer,
-        authAudience: 'authenticated',
-        jwksUrl: `${api.issuer}/.well-known/jwks.json`,
-      },
+      { ...api.config, databaseUrl: 'postgresql://missa:missa@127.0.0.1:9/missa' },
       { logger: false, abortOnError: false },
     );
     await offline.listen(0, '127.0.0.1');

@@ -20,6 +20,19 @@ describe('describeError', () => {
     expect(describeError(new ApiError('validation')).title).toBe('Confira os dados');
   });
 
+  it('asks to wait when there were too many attempts', () => {
+    expect(describeError(new ApiError('rate_limited'))).toMatchObject({
+      title: 'Muitas tentativas',
+      message: 'Aguarde alguns minutos antes de tentar de novo.',
+    });
+  });
+
+  it('says when a feature is not connected to the real API yet', () => {
+    expect(describeError(new ApiError('unavailable')).message).toBe(
+      'Este recurso ainda não está ligado à API.',
+    );
+  });
+
   it('falls back to a generic message for unknown errors', () => {
     expect(describeError(new Error('boom'))).toMatchObject({
       kind: 'error',

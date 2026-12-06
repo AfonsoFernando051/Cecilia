@@ -1,9 +1,9 @@
 import {
   useActiveMinistry,
-  useDownloads,
   useIsModerator,
   usePreferences,
   useSession,
+  useSignOut,
 } from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { useThemeContext, type ThemePreference } from '../../theme/theme';
@@ -11,7 +11,7 @@ import { Button } from '../../ui/button';
 import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { SelectField } from '../../ui/select-field';
-import { LoadingState } from '../../ui/states';
+import { AlertMessage, LoadingState } from '../../ui/states';
 import { SwitchRow } from '../../ui/switch-row';
 import { Heading, Muted, Strong } from '../../ui/text';
 import { PrototypeTools } from './prototype-tools';
@@ -24,17 +24,12 @@ const THEMES: ReadonlyArray<{ value: ThemePreference; label: string }> = [
 
 export function ProfileScreen() {
   const router = useRouter();
-  const { user, signOut } = useSession();
+  const { user } = useSession();
+  const { signOut, pending, error } = useSignOut();
   const { ministries } = useActiveMinistry();
   const preferences = usePreferences();
-  const downloads = useDownloads();
   const { preference, setPreference } = useThemeContext();
   const isModerator = useIsModerator();
-
-  const leave = async () => {
-    await downloads.clearAll();
-    await signOut();
-  };
 
   return (
     <Screen title="Perfil">
@@ -72,7 +67,13 @@ export function ProfileScreen() {
         <Button label="Moderação" variant="outline" onPress={() => router.push('/moderation')} />
       )}
       <PrototypeTools />
-      <Button label="Sair da conta" variant="outline" onPress={() => void leave()} />
+      <Button
+        label="Sair da conta"
+        variant="outline"
+        disabled={pending}
+        onPress={() => void signOut()}
+      />
+      {error && <AlertMessage>{error}</AlertMessage>}
       <Muted>A exclusão de conta ainda não está disponível neste protótipo.</Muted>
     </Screen>
   );

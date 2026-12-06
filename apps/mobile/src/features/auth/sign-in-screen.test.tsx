@@ -2,6 +2,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
+import { renderRealApp } from '../../test/render-real-app';
 import { SignInScreen } from './sign-in-screen';
 
 describe('SignInScreen', () => {
@@ -51,5 +52,24 @@ describe('SignInScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Esqueci a senha' }));
 
     expect(router.push).toHaveBeenCalledWith('/recover');
+  });
+});
+
+describe('SignInScreen in real mode', () => {
+  it('signs in without demonstration accounts or simulation notices', async () => {
+    const { session } = await renderRealApp(<SignInScreen />, { me: async () => null });
+    expect(screen.queryByText(/simulad/i)).toBeNull();
+    expect(screen.queryByText('Contas de demonstração')).toBeNull();
+
+    await fireEvent.changeText(screen.getByLabelText('E-mail'), 'real@exemplo.invalid');
+    await fireEvent.changeText(screen.getByLabelText('Senha'), 'senha-bem-longa');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+
+    await waitFor(() =>
+      expect(session.signIn).toHaveBeenCalledWith({
+        email: 'real@exemplo.invalid',
+        password: 'senha-bem-longa',
+      }),
+    );
   });
 });

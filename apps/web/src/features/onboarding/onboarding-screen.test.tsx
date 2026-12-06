@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
+import { renderRealApp } from '../../test/render-real-app';
 import { OnboardingScreen } from './onboarding-screen';
 
 async function newUser() {
@@ -48,5 +49,14 @@ describe('OnboardingScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar no ministério' }));
 
     expect(await screen.findByText(/expirou, foi revogado ou já foi usado/)).toBeTruthy();
+  });
+});
+
+describe('OnboardingScreen in real mode', () => {
+  it('goes home, since ministries are not connected to the API yet', async () => {
+    renderRealApp(<OnboardingScreen />);
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
+    expect(screen.queryByLabelText('Nome do ministério')).toBeNull();
   });
 });

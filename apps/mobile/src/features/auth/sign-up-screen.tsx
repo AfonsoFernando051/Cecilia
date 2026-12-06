@@ -1,11 +1,10 @@
-import { describeSignUpError, useSession } from '@missa/app-core';
+import { describePasswordProblem, describeSignUpError, useSession } from '@missa/app-core';
+import { PASSWORD_MIN_LENGTH } from '@missa/domain';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { TextField } from '../../ui/text-field';
 import { AuthFrame } from './auth-frame';
 import { useSubmit } from './use-submit';
-
-const MIN_PASSWORD_LENGTH = 8;
 
 export function SignUpScreen() {
   const session = useSession();
@@ -16,12 +15,9 @@ export function SignUpScreen() {
   const { pending, error, submit } = useSubmit(describeSignUpError);
 
   const onSubmit = () => {
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setPasswordError('Use pelo menos 8 caracteres.');
-      return;
-    }
-    setPasswordError(null);
-    void submit(() => session.signUp(name, email, password));
+    const problem = describePasswordProblem(password);
+    setPasswordError(problem);
+    if (!problem) void submit(() => session.signUp(name, email, password));
   };
 
   return (
@@ -42,7 +38,7 @@ export function SignUpScreen() {
         onChangeText={setPassword}
         secureTextEntry
         autoComplete="new-password"
-        hint="Mínimo de 8 caracteres."
+        hint={`Mínimo de ${PASSWORD_MIN_LENGTH} caracteres.`}
         error={passwordError}
       />
       <Button label="Criar conta" disabled={pending} onPress={onSubmit} />

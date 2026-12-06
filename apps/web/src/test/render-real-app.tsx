@@ -1,0 +1,39 @@
+import type { SessionApi } from '@missa/api-client';
+import type { User } from '@missa/domain';
+import { render } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { vi } from 'vitest';
+import { AppProviders } from '../providers/app-providers';
+
+export const account: User = {
+  id: '11111111-1111-4111-8111-111111111111',
+  displayName: 'Pessoa Real',
+  email: 'real@exemplo.invalid',
+  isModerator: false,
+};
+
+/** Sessão de mentira da API real; sobrescreva o que o teste precisa observar. */
+export function fakeSession(overrides: Partial<SessionApi> = {}) {
+  return {
+    me: vi.fn(async () => account as User | null),
+    signIn: vi.fn(async () => account),
+    signUp: vi.fn(async () => account),
+    signOut: vi.fn(async () => undefined),
+    requestPasswordReset: vi.fn(async () => undefined),
+    resetPassword: vi.fn(async () => undefined),
+    ...overrides,
+  } satisfies SessionApi;
+}
+
+/** Renderiza no modo real, sem servidor simulado. */
+export function renderRealApp(ui: ReactElement, overrides: Partial<SessionApi> = {}) {
+  const session = fakeSession(overrides);
+  return {
+    session,
+    ...render(
+      <AppProviders mode="real" session={session}>
+        {ui}
+      </AppProviders>,
+    ),
+  };
+}

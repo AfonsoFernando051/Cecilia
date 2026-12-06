@@ -4,11 +4,21 @@ import { describe, expect, it } from 'vitest';
 import {
   demoAccountRole,
   describeInvitationError,
+  describePasswordProblem,
+  describeResetError,
   describeSignInError,
   describeSignUpError,
 } from './messages';
 
 describe('access messages', () => {
+  it('says only to check the connection, without mentioning downloads', () => {
+    for (const describeFailure of [describeSignInError, describeSignUpError, describeResetError]) {
+      expect(describeFailure(new ApiError('network'))).toBe(
+        'Verifique a internet e tente de novo.',
+      );
+    }
+  });
+
   it('hides which credential was wrong', () => {
     expect(describeSignInError(new ApiError('unauthorized'))).toBe('E-mail ou senha inválidos.');
     expect(describeSignInError(new ApiError('network'))).toMatch(/internet/);
@@ -36,5 +46,22 @@ describe('access messages', () => {
       'vocal e moderação',
     ]);
     expect(demoAccountRole('outro')).toBe('');
+  });
+});
+
+describe('password rules', () => {
+  it('explains which limit was broken, and nothing for a valid password', () => {
+    expect(describePasswordProblem('1234567')).toBe('Use pelo menos 8 caracteres.');
+    expect(describePasswordProblem('a'.repeat(129))).toBe('Use no máximo 128 caracteres.');
+    expect(describePasswordProblem('12345678')).toBeNull();
+  });
+});
+
+describe('password reset', () => {
+  it('tells apart a link that no longer works from other failures', () => {
+    expect(describeResetError(new ApiError('validation', 'invalid_reset_token'))).toBe(
+      'Este link não é mais válido. Peça um novo em "Esqueci a senha".',
+    );
+    expect(describeResetError(new ApiError('network'))).toMatch(/internet/);
   });
 });

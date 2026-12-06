@@ -49,3 +49,9 @@ jobs:
       - run: pnpm --filter @missa/backend test:integration
         env:
           TEST_DATABASE_URL: postgresql://missa:missa@127.0.0.1:${{ job.services.postgres.ports[5432] }}/missa_test
+      - name: Conta no modo real, no navegador
+        run: |
+          pnpm --filter @missa/web exec playwright install --with-deps chromium
+          pnpm test:e2e:real
+        env:
+          TEST_DATABASE_URL: postgresql://missa:missa@127.0.0.1:${{ job.services.postgres.ports[5432] }}/missa_test

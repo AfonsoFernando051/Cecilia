@@ -10,15 +10,16 @@ import { Button } from '../../components/ui/button';
 import {
   formatEventDate,
   useActiveMinistry,
-  useDownloads,
   useIsModerator,
   useMinistryEvents,
   useMockSettings,
   useSession,
+  useSignOut,
   useUpcomingEvents,
   useAccess,
   type Access,
 } from '@missa/app-core';
+import { AccountScreen } from '../account/account-screen';
 import { PrototypeTools } from '../prototype-tools/prototype-tools';
 import { bottomItems, detailParent, isCurrent, moderationItem, sidebarItems } from './navigation';
 
@@ -92,15 +93,13 @@ function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { active } = useActiveMinistry();
-  const { user, signOut } = useSession();
-  const downloads = useDownloads();
+  const { user } = useSession();
+  const { signOut, pending, error } = useSignOut();
   const isModerator = useIsModerator();
   const items = sidebarItems(active?.ministry.id);
 
   const leave = async () => {
-    await downloads.clearAll();
-    await signOut();
-    router.replace('/sign-in');
+    if (await signOut()) router.replace('/sign-in');
   };
 
   return (
@@ -131,9 +130,14 @@ function Sidebar() {
       <SidebarEvents ministryId={active?.ministry.id} />
       <div className="grid gap-2 border-t px-1 pt-4 text-sm">
         <span className="text-muted-foreground">{user?.displayName}</span>
-        <Button variant="outline" size="sm" onClick={() => void leave()}>
+        <Button variant="outline" size="sm" disabled={pending} onClick={() => void leave()}>
           Sair
         </Button>
+        {error && (
+          <p role="alert" className="notice notice-danger">
+            {error}
+          </p>
+        )}
       </div>
     </aside>
   );
@@ -222,6 +226,8 @@ function useAccessGuard(): Access {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const access = useAccessGuard();
+
+  if (access.state === 'account') return <AccountScreen />;
 
   if (access.state !== 'ready') {
     return (

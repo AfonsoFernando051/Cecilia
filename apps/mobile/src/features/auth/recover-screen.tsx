@@ -1,4 +1,4 @@
-import { describeError, useApi } from '@missa/app-core';
+import { describeError, useApi, useApiMode } from '@missa/app-core';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { StatusMessage } from '../../ui/states';
@@ -6,9 +6,10 @@ import { TextField } from '../../ui/text-field';
 import { AuthFrame } from './auth-frame';
 import { useSubmit } from './use-submit';
 
-/** Recuperação de senha simulada (RF01); a resposta não revela se a conta existe. */
+/** Recuperação de senha (RF01); a resposta não revela se a conta existe. */
 export function RecoverScreen() {
   const api = useApi();
+  const demo = useApiMode() === 'demo';
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const { pending, error, submit } = useSubmit((caught) => describeError(caught).message);
@@ -34,8 +35,9 @@ export function RecoverScreen() {
       <Button label="Enviar instruções" disabled={pending} onPress={request} />
       {sent && (
         <StatusMessage>
-          Se houver uma conta com este e-mail, ela receberá as instruções. Envio simulado: nenhum
-          e-mail é enviado no protótipo.
+          {demo
+            ? 'Se houver uma conta com este e-mail, ela receberá as instruções. Envio simulado: nenhum e-mail é enviado no protótipo.'
+            : 'Se houver uma conta com este e-mail, ela receberá as instruções.'}
         </StatusMessage>
       )}
     </AuthFrame>

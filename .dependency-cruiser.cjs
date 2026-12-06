@@ -93,7 +93,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)(\\.next|\\.expo|dist|coverage|node_modules)/' },
+    exclude: { path: '(^|/)(\\.next|\\.next-real|\\.expo|dist|coverage|node_modules)/' },
     tsPreCompilationDeps: true,
     combinedDependencies: true,
     enhancedResolveOptions: {

@@ -3,14 +3,31 @@
 import { queryKeys } from '@missa/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { MockBadge } from '../../components/mock-badge';
+import { LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
-import { describeError, describeInvitationError, useActiveMinistry, useApi } from '@missa/app-core';
+import {
+  describeError,
+  describeInvitationError,
+  useActiveMinistry,
+  useApi,
+  useApiMode,
+} from '@missa/app-core';
+
+/** No modo real os ministérios ainda não estão ligados à API: volta para a conta. */
+export function OnboardingScreen() {
+  const real = useApiMode() === 'real';
+  const router = useRouter();
+  useEffect(() => {
+    if (real) router.replace('/');
+  }, [real, router]);
+  return real ? <LoadingState /> : <Onboarding />;
+}
 
 /** Primeiro acesso: criar um ministério ou entrar por convite (RF02, RF03). */
-export function OnboardingScreen() {
+function Onboarding() {
   const api = useApi();
   const router = useRouter();
   const queryClient = useQueryClient();

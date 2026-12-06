@@ -1,0 +1,44 @@
+import {
+  DISPLAY_NAME_MAX_LENGTH,
+  EMAIL_MAX_LENGTH,
+  isValidEmail,
+  normalizeEmail,
+  PASSWORD_MAX_LENGTH,
+  passwordProblem,
+} from '@missa/domain';
+import { z } from 'zod';
+
+/** Folga para espaços nas pontas, que a normalização remove. */
+const email = z
+  .string()
+  .max(EMAIL_MAX_LENGTH * 2)
+  .transform(normalizeEmail);
+
+const newPassword = z.string().refine((value) => passwordProblem(value) === null);
+
+export const signUpSchema = z.strictObject({
+  displayName: z.string().trim().min(1).max(DISPLAY_NAME_MAX_LENGTH),
+  email: email.refine(isValidEmail),
+  password: newPassword,
+});
+
+/** No login não há regra de formato: o que não confere é só "credenciais inválidas". */
+export const loginSchema = z.strictObject({
+  email,
+  password: z.string().max(PASSWORD_MAX_LENGTH * 2),
+});
+
+export const refreshSchema = z.strictObject({ refreshToken: z.string().min(1).max(200) });
+
+export const resetRequestSchema = z.strictObject({ email: email.refine(isValidEmail) });
+
+export const confirmResetSchema = z.strictObject({
+  token: z.string().min(1).max(200),
+  password: newPassword,
+});
+
+export type ResetRequestBody = z.infer<typeof resetRequestSchema>;
+export type ConfirmResetBody = z.infer<typeof confirmResetSchema>;
+export type RefreshBody = z.infer<typeof refreshSchema>;
+export type SignUpBody = z.infer<typeof signUpSchema>;
+export type LoginBody = z.infer<typeof loginSchema>;

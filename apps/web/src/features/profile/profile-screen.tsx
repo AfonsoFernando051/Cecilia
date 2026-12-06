@@ -9,10 +9,10 @@ import { Button, ButtonLink } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
 import {
   useActiveMinistry,
-  useDownloads,
   useIsModerator,
   usePreferences,
   useSession,
+  useSignOut,
 } from '@missa/app-core';
 
 const SECTIONS = [
@@ -42,10 +42,10 @@ function ThemeChoice() {
 }
 
 export function ProfileScreen() {
-  const { user, signOut } = useSession();
+  const { user } = useSession();
+  const { signOut, pending, error } = useSignOut();
   const { ministries } = useActiveMinistry();
   const preferences = usePreferences();
-  const downloads = useDownloads();
   const router = useRouter();
   const isModerator = useIsModerator();
   const sections = isModerator ? [...SECTIONS, MODERATION_SECTION] : SECTIONS;
@@ -53,9 +53,7 @@ export function ProfileScreen() {
   if (!user) return <LoadingState />;
 
   const leave = async () => {
-    await downloads.clearAll();
-    await signOut();
-    router.replace('/sign-in');
+    if (await signOut()) router.replace('/sign-in');
   };
 
   return (
@@ -93,9 +91,14 @@ export function ProfileScreen() {
           ))}
         </nav>
         <section className="grid justify-items-start gap-3 border-t pt-4">
-          <Button variant="outline" onClick={() => void leave()}>
+          <Button variant="outline" disabled={pending} onClick={() => void leave()}>
             Sair da conta
           </Button>
+          {error && (
+            <p role="alert" className="notice notice-danger">
+              {error}
+            </p>
+          )}
           <p className="text-sm text-muted-foreground">
             A exclusão de conta ainda não está disponível neste protótipo.
           </p>

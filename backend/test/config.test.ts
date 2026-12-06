@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { readEnvironment } from '../src/config';
+
+const signingKey = JSON.stringify({ kty: 'EC', crv: 'P-256', x: 'x', y: 'y', d: 'd' });
+
+const complete = {
+  DATABASE_URL: 'postgresql://missa:missa@127.0.0.1:5432/missa',
+  AUTH_ISSUER: 'https://api.example.test',
+  AUTH_AUDIENCE: 'missa-apps',
+  AUTH_SIGNING_KEY: signingKey,
+  WEB_ORIGINS: 'https://app.example.test, https://admin.example.test',
+  PASSWORD_RESET_URL: 'https://app.example.test/reset-password',
+  SMTP_URL: 'smtps://user:secret@smtp.example.test:465',
+  MAIL_FROM: 'Missa Música <nao-responda@example.test>',
+};
+
+const problemWith = (change: Record<string, string | undefined>) => () =>
+  readEnvironment({ ...complete, ...change });
+
+describe('readEnvironment', () => {
+  it('reads a complete production configuration', () => {
+    const config = readEnvironment({ ...complete, NODE_ENV: 'production' });
+
+    expect(config).toMatchObject({
+      webOrigins: ['https://app.example.test', 'https://admin.example.test'],
+      secureCookies: true,
+      mail: { kind: 'smtp', url: complete.SMTP_URL, from: complete.MAIL_FROM },
+      signingKey: { crv: 'P-256', d: 'd' },
+      port: 3001,
+    });
+  });
+
+  it.each([
+    'AUTH_SIGNING_KEY',
+    'WEB_ORIGINS',
+    'PASSWORD_RESET_URL',
+    'AUTH_ISSUER',
+    'AUTH_AUDIENCE',
+    'DATABASE_URL',
+  ])('names %s when it is missing', (name) => {
+    expect(problemWith({ [name]: undefined })).toThrow(name);
+  });
+
+  it('refuses a public key as signing key, without echoing the value', () => {
+    const publicOnly = JSON.stringify({ kty: 'EC', crv: 'P-256', x: 'x', y: 'segredo-y' });
+
+    expect(problemWith({ AUTH_SIGNING_KEY: publicOnly })).toThrow(/AUTH_SIGNING_KEY/);
+    expect(problemWith({ AUTH_SIGNING_KEY: publicOnly })).not.toThrow(/segredo-y/);
+  });
+
+  it('requires a way to send e-mail', () => {
+    expect(problemWith({ SMTP_URL: undefined, MAIL_FROM: undefined })).toThrow(/SMTP_URL/);
+    expect(problemWith({ MAIL_FROM: undefined })).toThrow(/MAIL_FROM/);
+  });
+
+  it('accepts a local mail outbox in development only', () => {
+    const local = {
+      SMTP_URL: undefined,
+      MAIL_FROM: undefined,
+      MAIL_OUTBOX_DIR: '/tmp/caixa',
+    };
+
+    expect(problemWith(local)().mail).toEqual({ kind: 'outbox', directory: '/tmp/caixa' });
+    expect(problemWith({ ...local, NODE_ENV: 'production' })).toThrow(/MAIL_OUTBOX_DIR/);
+  });
+
+  it('allows plain HTTP only for localhost outside production, without Secure cookies', () => {
+    const local = {
+      WEB_ORIGINS: 'http://localhost:3000',
+      PASSWORD_RESET_URL: 'http://localhost:3000/reset-password',
+    };
+
+    expect(problemWith(local)().secureCookies).toBe(false);
+    expect(problemWith({ ...local, NODE_ENV: 'production' })).toThrow(/WEB_ORIGINS/);
+    expect(problemWith({ WEB_ORIGINS: 'http://app.example.test' })).toThrow(/WEB_ORIGINS/);
+  });
+
+  it('refuses an origin with a path', () => {
+    expect(problemWith({ WEB_ORIGINS: 'https://app.example.test/app' })).toThrow(/WEB_ORIGINS/);
+  });
+});

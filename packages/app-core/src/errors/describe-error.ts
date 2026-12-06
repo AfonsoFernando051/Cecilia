@@ -54,6 +54,18 @@ export function describeError(error: unknown): ErrorDescription {
         title: 'Confira os dados',
         message: 'Há campos obrigatórios vazios ou inválidos.',
       };
+    case 'rate_limited':
+      return {
+        kind: 'error',
+        title: 'Muitas tentativas',
+        message: 'Aguarde alguns minutos antes de tentar de novo.',
+      };
+    case 'unavailable':
+      return {
+        kind: 'error',
+        title: 'Ainda não disponível',
+        message: 'Este recurso ainda não está ligado à API.',
+      };
     case 'server':
       return GENERIC;
   }

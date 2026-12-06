@@ -1,4 +1,4 @@
-import type { User } from '@missa/domain';
+import { passwordProblem, type User } from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { SessionApi } from '../../ports';
 import type { MockContext } from '../context';
@@ -38,6 +38,11 @@ export function createSessionApi(ctx: MockContext): SessionApi {
     async requestPasswordReset(email) {
       await ctx.simulate();
       if (!normalizeEmail(email).includes('@')) throw new ApiError('validation');
+    },
+    async resetPassword(token, password) {
+      await ctx.simulate();
+      // Simulado: não há e-mail nem link de verdade na demonstração.
+      if (!token || passwordProblem(password)) throw new ApiError('validation');
     },
     async signOut() {
       ctx.db().currentUserId = null;

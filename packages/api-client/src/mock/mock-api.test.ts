@@ -451,3 +451,11 @@ describe('controls', () => {
     expect((await api.events.get(MOCK_IDS.events.sundayMass)).status).toBe('scheduled');
   });
 });
+
+describe('password reset', () => {
+  it('accepts a token and a valid password, and refuses a short one', async () => {
+    await expect(api.session.resetPassword('qualquer', 'senha-longa')).resolves.toBeUndefined();
+    await expectApiError(api.session.resetPassword('qualquer', 'curta'), 'validation');
+    await expectApiError(api.session.resetPassword('', 'senha-longa'), 'validation');
+  });
+});

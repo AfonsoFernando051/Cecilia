@@ -41,6 +41,9 @@ export async function createApp(
 
   const app = await NestFactory.create(AppModule, options);
   app.setGlobalPrefix('api/v1');
+  if (config.trustedProxies) {
+    app.getHttpAdapter().getInstance().set('trust proxy', config.trustedProxies);
+  }
   // Antes das rotas: também registra recusas de autenticação e caminhos inexistentes.
   app.use(requestLogging(requestLog));
   app.useGlobalPipes(new StandardSchemaValidationPipe({ maxErrorMessagesLength: 512 }));

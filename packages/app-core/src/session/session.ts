@@ -18,7 +18,7 @@ export interface Session {
   signOut(): Promise<void>;
 }
 
-/** Sessão simulada. Fica só na memória da aba (decisão D2 do plano E1). */
+/** Sessão da conta, simulada ou real conforme o modo da API. */
 export function useSession(): Session {
   const api = useApi();
   const queryClient = useQueryClient();

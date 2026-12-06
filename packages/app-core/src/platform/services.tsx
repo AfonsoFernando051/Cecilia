@@ -2,11 +2,13 @@
 
 import type { ApiClient } from '@missa/api-client';
 import { createContext, use, type ReactNode } from 'react';
+import type { ApiMode } from './api-mode';
 
 /** Portas que cada plataforma fornece na sua raiz de composição. */
 export interface PlatformServices {
-  /** Fonte de dados: hoje o mock em memória; em E2, um cliente HTTP. */
+  /** Fonte de dados: o mock em memória no modo demo; o cliente HTTP no modo real. */
   readonly api: ApiClient;
+  readonly apiMode: ApiMode;
   /** Relógio injetável, para telas e testes não dependerem da hora real. */
   readonly clock: () => Date;
   /** Identificador único (a plataforma decide como gerar). */
@@ -34,6 +36,7 @@ function useServices(): PlatformServices {
 }
 
 export const useApi = () => useServices().api;
+export const useApiMode = () => useServices().apiMode;
 export const useClock = () => useServices().clock;
 export const useCreateId = () => useServices().createId;
 export const useContentHash = () => useServices().hashContent;

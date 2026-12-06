@@ -1,10 +1,14 @@
+import type { webcrypto } from 'node:crypto';
 import { Global, Module } from '@nestjs/common';
 import type { DynamicModule } from '@nestjs/common';
 import { z } from 'zod';
 
-const oidcUrl = z.url().refine((value) => {
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+/** HTTPS, ou HTTP somente na própria máquina. Sem credenciais, consulta ou fragmento. */
+function isSafeUrl(value: string): boolean {
   const url = new URL(value);
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  const local = LOCAL_HOSTS.includes(url.hostname);
   return (
     (url.protocol === 'https:' || (local && url.protocol === 'http:')) &&
     !url.username &&
@@ -12,38 +16,129 @@ const oidcUrl = z.url().refine((value) => {
     !url.search &&
     !url.hash
   );
+}
+
+const safeUrl = z.url().refine(isSafeUrl);
+
+const webOrigins = z
+  .string()
+  .transform((list) => list.split(',').map((origin) => origin.trim()))
+  .pipe(z.array(safeUrl.refine((value) => new URL(value).origin === value)).min(1));
+
+const privateKeyShape = z.object({
+  kty: z.literal('EC'),
+  crv: z.literal('P-256'),
+  x: z.string().min(1),
+  y: z.string().min(1),
+  d: z.string().min(1),
 });
+
+function parseJson(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+/** JWK privada ES256 em uma linha, gerada por `pnpm --filter @missa/backend auth:keygen`. */
+const signingKey = z.string().transform(parseJson).pipe(privateKeyShape);
 
 const environmentSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }),
-  AUTH_ISSUER: oidcUrl,
+  AUTH_ISSUER: safeUrl,
   AUTH_AUDIENCE: z.string().trim().min(1),
-  AUTH_JWKS_URL: oidcUrl,
+  AUTH_SIGNING_KEY: signingKey,
+  WEB_ORIGINS: webOrigins,
+  PASSWORD_RESET_URL: safeUrl,
+  SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+  MAIL_FROM: z.string().trim().min(1).optional(),
+  MAIL_OUTBOX_DIR: z.string().trim().min(1).optional(),
+  TRUSTED_PROXIES: z.string().trim().min(1).optional(),
+  NODE_ENV: z.string().optional(),
   HOST: z.string().trim().min(1).default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
 });
+
+export type MailSettings =
+  | { readonly kind: 'smtp'; readonly url: string; readonly from: string }
+  | { readonly kind: 'outbox'; readonly directory: string };
+
+export interface AttemptRule {
+  readonly attempts: number;
+  readonly windowSeconds: number;
+}
+
+/** Limites das rotas de autenticação. Padrões em `identity/attempt-limiter`. */
+export interface AttemptLimits {
+  readonly signInByAddress: AttemptRule;
+  readonly signInByAccountAndAddress: AttemptRule;
+  readonly signInByAccount: AttemptRule;
+  readonly signUpByAddress: AttemptRule;
+  readonly resetByAddress: AttemptRule;
+  readonly resetByEmail: AttemptRule;
+  readonly confirmResetByAddress: AttemptRule;
+}
 
 export interface ApplicationConfig {
   readonly databaseUrl: string;
   readonly authIssuer: string;
   readonly authAudience: string;
-  readonly jwksUrl: string;
+  readonly signingKey: webcrypto.JsonWebKey;
+  /** Origens da web autorizadas a usar sessão por cookie. */
+  readonly webOrigins: readonly string[];
+  readonly secureCookies: boolean;
+  readonly passwordResetUrl: string;
+  readonly mail: MailSettings;
+  /** Valor de `trust proxy` do Express; sem ele, o IP é o da conexão. */
+  readonly trustedProxies?: string;
+  /** Só os testes sobrescrevem; não há variável de ambiente. */
+  readonly attemptLimits?: AttemptLimits | undefined;
+}
+
+/** Mensagem só com os nomes das variáveis: os valores podem ser segredos. */
+const invalid = (names: readonly string[]) =>
+  new Error(`Invalid backend configuration: ${[...new Set(names)].join(', ')}`);
+
+type Environment = z.infer<typeof environmentSchema>;
+
+function mailSettings(env: Environment, production: boolean): MailSettings {
+  if (env.SMTP_URL) {
+    if (!env.MAIL_FROM) throw invalid(['MAIL_FROM']);
+    return { kind: 'smtp', url: env.SMTP_URL, from: env.MAIL_FROM };
+  }
+  if (!env.MAIL_OUTBOX_DIR) throw invalid(['SMTP_URL']);
+  // A caixa local grava links de redefinição em disco: só para desenvolvimento.
+  if (production) throw invalid(['MAIL_OUTBOX_DIR']);
+  return { kind: 'outbox', directory: env.MAIL_OUTBOX_DIR };
 }
 
 export function readEnvironment(environment: NodeJS.ProcessEnv) {
-  const parsed = environmentSchema.safeParse(environment);
-  if (!parsed.success) {
-    const names = parsed.error.issues.map((issue) => issue.path[0]).join(', ');
-    throw new Error(`Invalid backend configuration: ${names}`);
-  }
+  // `NOME=` em um arquivo .env conta como ausente.
+  const present = Object.fromEntries(Object.entries(environment).filter(([, value]) => value));
+  const parsed = environmentSchema.safeParse(present);
+  if (!parsed.success) throw invalid(parsed.error.issues.map((issue) => String(issue.path[0])));
   const env = parsed.data;
+
+  const production = env.NODE_ENV === 'production';
+  const secureCookies = env.WEB_ORIGINS.every((origin) => origin.startsWith('https:'));
+  if (production && !secureCookies) throw invalid(['WEB_ORIGINS']);
+  if (production && !env.PASSWORD_RESET_URL.startsWith('https:')) {
+    throw invalid(['PASSWORD_RESET_URL']);
+  }
+
   return {
     host: env.HOST,
     port: env.PORT,
     databaseUrl: env.DATABASE_URL,
     authIssuer: env.AUTH_ISSUER,
     authAudience: env.AUTH_AUDIENCE,
-    jwksUrl: env.AUTH_JWKS_URL,
+    signingKey: env.AUTH_SIGNING_KEY,
+    webOrigins: env.WEB_ORIGINS,
+    secureCookies,
+    passwordResetUrl: env.PASSWORD_RESET_URL,
+    mail: mailSettings(env, production),
+    ...(env.TRUSTED_PROXIES ? { trustedProxies: env.TRUSTED_PROXIES } : {}),
   };
 }
 

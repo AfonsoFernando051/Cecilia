@@ -1,0 +1,172 @@
+import { describe, expect, it } from 'vitest';
+import { createCookieSessionApi } from './cookie-session';
+import { BASE_URL, fakeServer, user } from './fake-server';
+
+function setup(routes: Parameters<typeof fakeServer>[0], csrfToken: string | null = 'csrf-1') {
+  const server = fakeServer(routes);
+  let locked = 0;
+  const api = createCookieSessionApi({
+    baseUrl: BASE_URL,
+    fetch: server.fetch,
+    readCsrfToken: () => csrfToken,
+    runExclusive: async (work) => {
+      locked += 1;
+      return work();
+    },
+  });
+  return { server, api, lockedTimes: () => locked };
+}
+
+const me = { status: 200, body: user };
+const refused = { status: 401 };
+
+describe('cookie session', () => {
+  it('signs in with cookies of the same origin', async () => {
+    const { api, server } = setup({ 'POST /auth/cookie/login': { status: 200, body: { user } } });
+
+    await expect(api.signIn({ email: user.email, password: 'senha-longa' })).resolves.toEqual(user);
+
+    expect(server.calls[0]?.credentials).toBe('same-origin');
+    expect(server.calls[0]?.headers['content-type']).toBe('application/json');
+  });
+
+  it('sends only the credentials, whatever else the form object carries', async () => {
+    const { api, server } = setup({ 'POST /auth/cookie/login': { status: 200, body: { user } } });
+    const form = { email: user.email, password: 'senha-longa', displayName: 'sobra' };
+
+    await api.signIn(form);
+
+    expect(server.calls[0]?.body).toEqual({ email: user.email, password: 'senha-longa' });
+  });
+
+  it('signs up', async () => {
+    const { api } = setup({ 'POST /auth/cookie/signup': { status: 201, body: { user } } });
+
+    await expect(
+      api.signUp({ displayName: 'Pessoa Teste', email: user.email, password: 'senha-longa' }),
+    ).resolves.toEqual(user);
+  });
+
+  it('reads the account of the cookie', async () => {
+    const { api } = setup({ 'GET /me': me });
+
+    await expect(api.me()).resolves.toEqual(user);
+  });
+
+  it('is signed out without trying to renew when there is no session cookie', async () => {
+    const { api, server } = setup({ 'GET /me': refused }, null);
+
+    await expect(api.me()).resolves.toBeNull();
+    expect(server.routes()).toEqual(['GET /me']);
+  });
+
+  it('renews the cookies with the CSRF token when the access cookie expired', async () => {
+    const { api, server, lockedTimes } = setup({
+      'GET /me': [refused, refused, me],
+      'POST /auth/cookie/refresh': { status: 204 },
+    });
+
+    await expect(api.me()).resolves.toEqual(user);
+
+    const refresh = server.calls.find((call) => call.route === 'POST /auth/cookie/refresh');
+    expect(refresh?.headers['x-csrf-token']).toBe('csrf-1');
+    expect(lockedTimes()).toBe(1);
+  });
+
+  it('does not renew again when another tab has just done it', async () => {
+    const { api, server } = setup({ 'GET /me': [refused, me] });
+
+    await expect(api.me()).resolves.toEqual(user);
+
+    expect(server.routes()).toEqual(['GET /me', 'GET /me', 'GET /me']);
+  });
+
+  it('is signed out when the server ended the session', async () => {
+    const { api } = setup({ 'GET /me': refused, 'POST /auth/cookie/refresh': refused });
+
+    await expect(api.me()).resolves.toBeNull();
+  });
+
+  it('reads the account again when the renewal was superseded', async () => {
+    const { api } = setup({
+      'GET /me': [refused, refused, me],
+      'POST /auth/cookie/refresh': { status: 409 },
+    });
+
+    await expect(api.me()).resolves.toEqual(user);
+  });
+
+  it('reports a server failure instead of signing out', async () => {
+    const { api } = setup({ 'GET /me': refused, 'POST /auth/cookie/refresh': { status: 500 } });
+
+    await expect(api.me()).rejects.toMatchObject({ kind: 'server' });
+  });
+
+  it('signs out with the CSRF token', async () => {
+    const { api, server } = setup({ 'POST /auth/cookie/logout': { status: 204 } });
+
+    await api.signOut();
+
+    expect(server.calls[0]?.headers['x-csrf-token']).toBe('csrf-1');
+  });
+
+  it('reports a sign out that did not reach the server, since the cookie remains', async () => {
+    const { api, server } = setup({});
+    server.goOffline();
+
+    await expect(api.signOut()).rejects.toMatchObject({ kind: 'network' });
+  });
+});
+
+describe('account requests', () => {
+  it.each([
+    [401, 'unauthorized'],
+    [403, 'forbidden'],
+    [409, 'conflict'],
+    [400, 'validation'],
+    [429, 'rate_limited'],
+    [503, 'server'],
+  ])('turns status %i into the %s error', async (status, kind) => {
+    const { api } = setup({
+      'POST /auth/cookie/login': { status, body: { message: 'codigo' } },
+    });
+
+    await expect(api.signIn({ email: user.email, password: 'x' })).rejects.toMatchObject({ kind });
+  });
+
+  it('refuses an answer that is not the expected account', async () => {
+    const { api } = setup({ 'GET /me': { status: 200, body: { id: 1 } } });
+
+    await expect(api.me()).rejects.toMatchObject({ kind: 'server' });
+  });
+
+  it('asks for the recovery e-mail', async () => {
+    const { api, server } = setup({ 'POST /auth/password-reset': { status: 202 } });
+
+    await api.requestPasswordReset(user.email);
+
+    expect(server.calls[0]?.body).toEqual({ email: user.email });
+  });
+
+  it('sets the new password with the token of the link', async () => {
+    const { api, server } = setup({ 'POST /auth/password-reset/confirm': { status: 204 } });
+
+    await api.resetPassword('token-do-link', 'senha-nova-longa');
+
+    expect(server.calls[0]?.body).toEqual({ token: 'token-do-link', password: 'senha-nova-longa' });
+  });
+
+  it('keeps the server code of a refused link', async () => {
+    const { api } = setup({
+      'POST /auth/password-reset/confirm': {
+        status: 400,
+        body: { message: 'invalid_reset_token' },
+      },
+    });
+
+    await expect(api.resetPassword('velho', 'senha-nova-longa')).rejects.toMatchObject({
+      kind: 'validation',
+      message: 'invalid_reset_token',
+    });
+  });
+});

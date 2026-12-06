@@ -5,11 +5,17 @@ info:
     Toda resposta traz X-Request-Id, o mesmo do registro do servidor. Um ID enviado pelo
     cliente é mantido se tiver até 64 caracteres entre letras, números, ponto, hífen e
     sublinhado.
-  version: 0.9.0
+
+
+    A API mantém as próprias contas e sessões (ADR-009). A web usa as rotas
+    `/auth/cookie/*`, com cookies HttpOnly; o aplicativo, as rotas `/auth/token/*`, com os
+    segredos no corpo e o token de acesso no cabeçalho `Authorization`.
+  version: 0.10.0
 servers:
   - url: /api/v1
 security:
   - bearerAuth: []
+  - cookieAuth: []
 paths:
   /health:
     get:
@@ -53,10 +59,193 @@ paths:
                 properties:
                   status:
                     const: unavailable
+  /auth/cookie/signup:
+    post:
+      operationId: signUpWithCookie
+      summary: Cria a conta e abre uma sessão por cookie.
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/SignUp'
+      responses:
+        '201':
+          $ref: '#/components/responses/CookieSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
+        '409':
+          $ref: '#/components/responses/EmailInUse'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+  /auth/cookie/login:
+    post:
+      operationId: signInWithCookie
+      summary: Abre uma sessão por cookie.
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/Login'
+      responses:
+        '200':
+          $ref: '#/components/responses/CookieSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/InvalidCredentials'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+  /auth/cookie/refresh:
+    post:
+      operationId: renewCookieSession
+      summary: Troca o segredo do cookie mm_refresh. Exige Origin e X-CSRF-Token.
+      security: []
+      responses:
+        '204':
+          description: Cookies renovados
+        '401':
+          $ref: '#/components/responses/SessionEnded'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
+        '409':
+          $ref: '#/components/responses/RefreshSuperseded'
+  /auth/cookie/logout:
+    post:
+      operationId: signOutWithCookie
+      summary: Encerra a sessão do cookie e apaga os cookies. Exige Origin e X-CSRF-Token.
+      security: []
+      responses:
+        '204':
+          description: Sessão encerrada ou inexistente
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
+  /auth/token/signup:
+    post:
+      operationId: signUpWithToken
+      summary: Cria a conta e abre uma sessão do aplicativo.
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/SignUp'
+      responses:
+        '201':
+          $ref: '#/components/responses/TokenSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/EmailInUse'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+  /auth/token/login:
+    post:
+      operationId: signInWithToken
+      summary: Abre uma sessão do aplicativo.
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/Login'
+      responses:
+        '200':
+          $ref: '#/components/responses/TokenSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/InvalidCredentials'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+  /auth/token/refresh:
+    post:
+      operationId: renewTokenSession
+      summary: Troca o segredo de renovação; o anterior deixa de valer.
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/RefreshToken'
+      responses:
+        '200':
+          description: Segredos novos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionTokens'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/SessionEnded'
+        '409':
+          $ref: '#/components/responses/RefreshSuperseded'
+  /auth/token/logout:
+    post:
+      operationId: signOutWithToken
+      summary: Encerra a sessão do segredo informado.
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/RefreshToken'
+      responses:
+        '204':
+          description: Sessão encerrada ou inexistente
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /auth/password-reset:
+    post:
+      operationId: requestPasswordReset
+      summary: >-
+        Envia por e-mail um link de redefinição, se a conta existir. A resposta é a mesma
+        nos dois casos.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '202':
+          description: Pedido aceito
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+  /auth/password-reset/confirm:
+    post:
+      operationId: confirmPasswordReset
+      summary: >-
+        Troca a senha com o token do link, de uso único e válido por 30 minutos, e encerra
+        todas as sessões da conta.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, password]
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+      responses:
+        '204':
+          description: Senha trocada
+        '400':
+          description: Dados inválidos, ou token desconhecido, usado ou vencido (invalid_reset_token)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
   /me:
     get:
       operationId: getCurrentUser
-      summary: Obtém a conta local associada ao token e a cria no primeiro acesso.
+      summary: Obtém a conta da sessão.
       responses:
         '200':
           description: Conta autenticada
@@ -66,8 +255,6 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /ministries:
     get:
       operationId: listMyMinistries
@@ -83,8 +270,6 @@ paths:
                   $ref: '#/components/schemas/MinistrySummary'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
     post:
       operationId: createMinistry
       summary: Cria o ministério e associa a conta autenticada à Coordenação.
@@ -120,8 +305,6 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /ministries/{ministryId}:
     parameters:
       - $ref: '#/components/parameters/MinistryId'
@@ -139,8 +322,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /ministries/{ministryId}/members/{memberId}:
     parameters:
       - $ref: '#/components/parameters/MinistryId'
@@ -187,8 +368,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/LastAdministrator'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /ministries/{ministryId}/roles/{roleId}/capabilities:
     parameters:
       - $ref: '#/components/parameters/MinistryId'
@@ -228,8 +407,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/LastAdministrator'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /ministries/{ministryId}/invitations:
     parameters:
       - $ref: '#/components/parameters/MinistryId'
@@ -263,8 +440,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /ministries/{ministryId}/invitations/{invitationId}/revoke:
     parameters:
       - $ref: '#/components/parameters/MinistryId'
@@ -298,8 +473,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /invitations/accept:
     post:
       operationId: acceptInvitation
@@ -338,8 +511,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /ministries/{ministryId}/events:
     parameters:
       - $ref: '#/components/parameters/MinistryId'
@@ -363,8 +534,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
     post:
       operationId: createEvent
       summary: Cria uma missa ou um ensaio. Exige manage_events.
@@ -392,8 +561,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /events/{eventId}:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -411,8 +578,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
     patch:
       operationId: updateEvent
       summary: Muda título, início, fuso e local. O tipo não muda. Exige manage_events.
@@ -460,8 +625,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /events/{eventId}/cancel:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -479,8 +642,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /songs:
     get:
       operationId: searchSongs
@@ -524,8 +685,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /songs/submissions:
     post:
       operationId: submitSong
@@ -547,8 +706,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /songs/{songId}:
     parameters:
       - $ref: '#/components/parameters/SongId'
@@ -570,8 +727,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /songs/{songId}/versions:
     parameters:
       - $ref: '#/components/parameters/SongId'
@@ -609,8 +764,6 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /songs/{songId}/versions/{versionId}:
     parameters:
       - $ref: '#/components/parameters/SongId'
@@ -636,8 +789,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /songs/{songId}/reports:
     parameters:
       - $ref: '#/components/parameters/SongId'
@@ -665,8 +816,6 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /moderation/queue:
     get:
       operationId: getModerationQueue
@@ -682,8 +831,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/ModeratorsOnly'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /moderation/songs/{songId}:
     parameters:
       - $ref: '#/components/parameters/SongId'
@@ -705,8 +852,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/ModeratorsOnly'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /moderation/submissions/{versionId}/decision:
     parameters:
       - name: versionId
@@ -765,8 +910,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/ModeratorsOnly'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /moderation/songs/{songId}/take-down:
     parameters:
       - $ref: '#/components/parameters/SongId'
@@ -796,8 +939,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/ModeratorsOnly'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /moderation/songs/{songId}/dismiss-reports:
     parameters:
       - $ref: '#/components/parameters/SongId'
@@ -827,8 +968,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/ModeratorsOnly'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /events/{eventId}/setlist:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -848,8 +987,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /events/{eventId}/setlist/draft:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -903,8 +1040,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /events/{eventId}/setlist/publish:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -932,8 +1067,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /events/{eventId}/offline-manifest:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -965,8 +1098,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
   /liturgy/suggestions:
     get:
       operationId: suggestSongs
@@ -1009,14 +1140,66 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '503':
-          $ref: '#/components/responses/IdentityProviderUnavailable'
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: Token de acesso emitido por esta API, válido por 15 minutos.
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: mm_access
+      description: >-
+        Sessão da web. Em toda escrita, envie também `Origin` permitida e o cabeçalho
+        `X-CSRF-Token` com o valor do cookie mm_csrf.
+  requestBodies:
+    SignUp:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [displayName, email, password]
+            properties:
+              displayName:
+                type: string
+                minLength: 1
+                maxLength: 120
+              email:
+                type: string
+                format: email
+                description: Guardado sem espaços nas pontas e em minúsculas.
+              password:
+                type: string
+                minLength: 8
+                maxLength: 128
+    Login:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [email, password]
+            properties:
+              email:
+                type: string
+              password:
+                type: string
+    RefreshToken:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [refreshToken]
+            properties:
+              refreshToken:
+                type: string
   parameters:
     MinistryId:
       name: ministryId
@@ -1097,7 +1280,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Unauthorized:
-      description: Token ausente, expirado ou inválido
+      description: Token ausente, expirado, inválido ou de uma sessão encerrada
       headers:
         WWW-Authenticate:
           schema:
@@ -1106,13 +1289,88 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
-    IdentityProviderUnavailable:
-      description: Provedor de identidade indisponível para validar o token
+    InvalidCredentials:
+      description: E-mail ou senha inválidos (invalid_credentials); não diz qual dos dois
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    EmailInUse:
+      description: Já existe conta com este e-mail (email_in_use)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    OriginNotAllowed:
+      description: Origem ausente ou fora de WEB_ORIGINS, ou token anti-CSRF inválido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    SessionEnded:
+      description: Sessão encerrada ou vencida, ou segredo desconhecido (session_ended)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RefreshSuperseded:
+      description: >-
+        Outra requisição acabou de trocar este segredo (refresh_superseded). Nada é emitido
+        e a sessão continua.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyAttempts:
+      description: Limite de tentativas atingido (too_many_attempts)
+      headers:
+        Retry-After:
+          description: Segundos até a janela recomeçar
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    CookieSession:
+      description: Conta autenticada; os cookies mm_access, mm_refresh e mm_csrf são definidos
+      headers:
+        Set-Cookie:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [user]
+            properties:
+              user:
+                $ref: '#/components/schemas/User'
+    TokenSession:
+      description: Conta autenticada e os segredos da sessão
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/SessionTokens'
+              - type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
   schemas:
+    SessionTokens:
+      type: object
+      required: [accessToken, refreshToken, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+          description: De uso único; cada renovação devolve outro. Vale 30 dias sem uso.
+        expiresIn:
+          type: integer
+          description: Validade do token de acesso, em segundos.
     User:
       type: object
       required: [id, displayName, email, isModerator]

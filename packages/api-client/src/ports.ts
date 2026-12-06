@@ -38,6 +38,8 @@ export interface SessionApi {
   signIn(input: { email: string; password: string }): Promise<User>;
   signUp(input: { displayName: string; email: string; password: string }): Promise<User>;
   requestPasswordReset(email: string): Promise<void>;
+  /** Troca a senha com o token do link recebido por e-mail; encerra todas as sessões. */
+  resetPassword(token: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   me(): Promise<User | null>;
 }

@@ -1,12 +1,15 @@
 # Backend do Missa Música
 
-API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre identidade, ministérios, membros, papéis, convites, eventos, catálogo de cifras, moderação, repertórios, o pacote offline e sugestões por momento. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
+API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões, ministérios, membros, papéis, convites, eventos, catálogo de cifras, moderação, repertórios, o pacote offline e sugestões por momento. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
 
 | Método | Rota | O que faz |
 |---|---|---|
 | GET | `/api/v1/health` | Vida: o processo HTTP responde |
 | GET | `/api/v1/health/ready` | Prontidão: o banco responde; senão, 503 |
-| GET | `/api/v1/me` | Valida o token e cria a conta local no primeiro acesso |
+| POST | `/api/v1/auth/cookie/signup`, `/login`, `/refresh`, `/logout` | Sessão da web, em cookies |
+| POST | `/api/v1/auth/token/signup`, `/login`, `/refresh`, `/logout` | Sessão do aplicativo, com os segredos no corpo |
+| POST | `/api/v1/auth/password-reset` e `/password-reset/confirm` | Pede o link por e-mail e troca a senha |
+| GET | `/api/v1/me` | A conta da sessão |
 | GET | `/api/v1/ministries` | Lista os ministérios com associação ativa da conta |
 | POST | `/api/v1/ministries` | Cria o ministério e concede a Coordenação ao criador |
 | GET | `/api/v1/ministries/{ministryId}` | Membros, papéis e, para quem gerencia membros, convites |
@@ -44,21 +47,76 @@ As mudanças de membros e convites exigem a capacidade `manage_members` e entram
 
 Cada requisição recebe um ID, devolvido em `X-Request-Id`, e gera uma linha JSON na saída padrão com nível, método, padrão da rota, status e duração. O registro não contém URL recebida, parâmetros, cabeçalhos, corpo, tokens, códigos de convite ou conteúdo musical.
 
+## Contas e sessões
+
+A API mantém as próprias contas ([ADR-009](../docs/architecture/ARCHITECTURE.md)). Senhas em Argon2id; token de acesso ES256 de 15 minutos; segredo de renovação de uso único, válido por 30 dias sem uso; link de redefinição de uso único, válido por 30 minutos. Logout encerra a sessão; trocar a senha encerra todas. Rotas privadas aceitam `Authorization: Bearer <token>` ou o cookie `mm_access`; escrever com cookie exige `Origin` permitida e `X-CSRF-Token`.
+
+Limites por janela, guardados no banco, com resposta 429 e `Retry-After`:
+
+| Operação | Limite |
+|---|---|
+| Login | 5 por conta e endereço, 50 por conta e 100 por endereço em 15 minutos |
+| Cadastro | 20 por endereço por hora |
+| Pedido de recuperação | 3 por e-mail e 20 por endereço por hora |
+| Confirmação de recuperação | 20 por endereço em 15 minutos |
+
 ## Execução local
 
 A partir da raiz, com as dependências instaladas e PostgreSQL em execução:
 
-1. Copie `backend/.env.example` para `backend/.env` e configure a conexão com o PostgreSQL e o provedor de identidade. O exemplo de conexão usa o banco `missa` e um usuário local com permissão para criar as tabelas. Use PostgreSQL 18 para reproduzir o ambiente testado.
-2. Rode `pnpm --filter @missa/backend db:migrate` para aplicar as migrations.
-3. Rode `pnpm --filter @missa/backend dev` e acesse `http://127.0.0.1:3001/api/v1/health`.
+1. Copie `backend/.env.example` para `backend/.env` e ajuste a conexão. O exemplo usa o banco `missa` e um usuário local com permissão para criar as tabelas. Use PostgreSQL 18 para reproduzir o ambiente testado.
+2. Rode `pnpm --filter @missa/backend auth:keygen` e cole a linha impressa no `.env`.
+3. Rode `pnpm --filter @missa/backend db:migrate` para aplicar as migrations.
+4. Rode `pnpm --filter @missa/backend dev` e acesse `http://127.0.0.1:3001/api/v1/health`.
 
 Para o processo compilado, use `pnpm --filter @missa/backend build` e `pnpm --filter @missa/backend start`. O endereço de escuta padrão é o loopback. Em um contêiner, configure `HOST=0.0.0.0` quando o serviço precisar receber conexões de fora do contêiner.
 
-As rotas privadas usam `Authorization: Bearer <access_token>`. Configure o emissor, a audiência e o endereço JWKS do provedor. Para Supabase, use uma chave de assinatura assimétrica ES256 ou RS256 e o token de acesso de uma conta com e-mail. A criação de sessão acontece no provedor. Web e mobile ainda usam o adaptador de dados fictícios.
+### Variáveis de ambiente
+
+| Variável | Obrigatória | Conteúdo |
+|---|---|---|
+| `DATABASE_URL` | sim | Conexão PostgreSQL |
+| `AUTH_ISSUER` | sim | URL que identifica esta API nos tokens (HTTPS; HTTP só em localhost) |
+| `AUTH_AUDIENCE` | sim | Público dos tokens, como `missa-apps` |
+| `AUTH_SIGNING_KEY` | sim, segredo | JWK privada ES256 em uma linha (`auth:keygen`) |
+| `WEB_ORIGINS` | sim | Origens da web autorizadas, separadas por vírgula |
+| `PASSWORD_RESET_URL` | sim | Página `/reset-password` da web; o link leva o token no fragmento |
+| `SMTP_URL` e `MAIL_FROM` | uma das duas formas | `smtps://usuario:senha@host:465` ou `smtp://host:587` (STARTTLS obrigatório fora de localhost) e remetente |
+| `MAIL_OUTBOX_DIR` | uma das duas formas | Só desenvolvimento: cada e-mail vira um arquivo JSON, com o link. Recusada com `NODE_ENV=production` |
+| `TRUSTED_PROXIES` | não | Proxies cujo `X-Forwarded-For` é aceito (formato `trust proxy` do Express) |
+| `HOST`, `PORT` | não | Padrão `127.0.0.1:3001` |
+
+Com `NODE_ENV=production`, as origens e o link precisam ser HTTPS. Os cookies são `Secure` quando todas as origens são HTTPS. Configuração ausente ou inválida impede a inicialização, informando só o nome da variável. A chave de assinatura não deve ir para o repositório; trocá-la invalida os tokens de acesso em uso, que os apps renovam em seguida.
+
+### Proxy e limite de tentativas
+
+Web e API precisam estar na mesma origem. No desenvolvimento, a reescrita do Next faz isso, mas ela não informa o IP de quem chamou: todos os usuários da web contam como um só endereço. Em um ambiente publicado, coloque um proxy na frente que envie `/api/v1` direto ao backend, escreva `X-Forwarded-For` e esteja em `TRUSTED_PROXIES`. Não confie em um proxy que repasse o cabeçalho recebido do cliente.
+
+### Validar a entrega real de e-mail
+
+Os testes usam a caixa local e um servidor SMTP de mentira. Para validar a entrega de verdade, ainda pendente:
+
+1. Contrate ou configure um servidor SMTP e um domínio remetente com SPF, DKIM e DMARC.
+2. Defina `SMTP_URL` (com TLS), `MAIL_FROM` e `PASSWORD_RESET_URL` com o endereço publicado da web.
+3. Peça a recuperação para uma caixa real e confira entrega, pasta de spam, remetente e o link em computador e celular.
+4. Conclua a troca de senha e confira que as sessões antigas caíram.
+
+Falhas de envio aparecem no log como `Password reset delivery failed`, sem endereço nem link; não há nova tentativa automática.
+
+### Contas do provedor de identidade anterior
+
+Contas criadas pela validação de tokens externos continuam no banco, com seus ministérios e papéis, mas não têm senha. Não há vínculo automático. Depois de confirmar por outro meio que a pessoa controla o e-mail, quem administra o ambiente executa:
+
+```sql
+INSERT INTO user_credentials (user_id, email)
+SELECT id, lower(email) FROM users WHERE id = '<id da conta>';
+```
+
+A pessoa então define a senha em "Esqueci a senha". Se o mesmo e-mail já tiver outra conta, o comando falha pela unicidade e o caso precisa ser resolvido à mão.
 
 ## Testes de integração
 
-Use `TEST_DATABASE_URL` com um banco de teste e um usuário com acesso para criar e remover schemas. Cada arquivo de teste usa um schema descartável e um servidor JWKS local com chaves de teste.
+Use `TEST_DATABASE_URL` com um banco de teste e um usuário com acesso para criar e remover schemas. Cada arquivo de teste usa um schema descartável, uma chave de assinatura própria e a caixa de e-mail local.
 
 As migrações instalam a extensão `pg_trgm`, usada na busca; o usuário que migra precisa do privilégio `CREATE` no banco.
 
@@ -72,4 +130,10 @@ sudo -u postgres createdb -O missa missa_test
 ```sh
 TEST_DATABASE_URL='postgresql://missa:missa@127.0.0.1:5432/missa_test' \
   pnpm --filter @missa/backend test:integration
+```
+
+A jornada de conta no navegador, com backend e web no modo real, também usa esse banco:
+
+```sh
+TEST_DATABASE_URL='postgresql://missa:missa@127.0.0.1:5432/missa_test' pnpm test:e2e:real
 ```

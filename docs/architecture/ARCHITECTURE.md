@@ -1,5 +1,5 @@
 # Arquitetura inicial
-## ADR-001 — Stack proposta (backend substituído pelo ADR-006)
+## ADR-001 — Stack proposta (backend substituído pelo ADR-006; autenticação, pelo ADR-009)
 Next.js web; React Native/Expo mobile; TypeScript strict; Java 21/Spring Boot; PostgreSQL/Flyway; Supabase Auth (OIDC/JWT, validar configuração); Spring Security; OpenAPI; pnpm/Turborepo; Docker; GitHub Actions; EAS. A proposta original de backend foi substituída pelo ADR-006.
 
 ## ADR-002 — Monólito modular
@@ -19,7 +19,7 @@ Decisão de 2026-11-30. Adotar TypeScript com NestJS sobre Node.js 22, PostgreSQ
 
 O monorepo já tem regras de domínio e contratos em TypeScript. A API reaproveita essas regras no servidor e publica um contrato REST para web e mobile. O ganho esperado é reduzir duplicação e manutenção de ferramentas. O tamanho da hospedagem depende de medição com a aplicação em uso.
 
-O primeiro recorte da E2 valida JWTs assimétricos por JWKS, mantém uma conta local por emissor e sujeito, e autoriza consultas por associação ativa. A criação de ministério, papéis, capacidades e associação inicial é atômica no PostgreSQL. As tabelas impedem que uma associação aponte para papel de outro ministério. O provedor de identidade emite os tokens. O teste de integração usa chaves locais e PostgreSQL real.
+O primeiro recorte da E2 validava JWTs assimétricos por JWKS de um provedor externo (substituído pelo ADR-009), mantém uma conta local por emissor e sujeito, e autoriza consultas por associação ativa. A criação de ministério, papéis, capacidades e associação inicial é atômica no PostgreSQL. As tabelas impedem que uma associação aponte para papel de outro ministério. Desde o ADR-009 o próprio backend emite os tokens. O teste de integração usa chaves locais e PostgreSQL real.
 
 ## ADR-007 — Camada de aplicação compartilhada (`packages/app-core`)
 Decisão de 2026-12-01, aprovada para a jornada mobile. Web e mobile usam os mesmos hooks de sessão, ministério ativo, preferências, downloads, editor de repertório, modo músico e gestão de ministério, além da formatação de datas, calendário e mensagens em pt-BR.
@@ -45,7 +45,43 @@ Pendente para o mobile:
 
 Recomendação: (a). Reaproveita o leitor testado na web, mantém o arquivo no aparelho e não espera a DEM-010.
 
+## ADR-009 — Autenticação própria no backend (DEM-011)
+Decisão de 2026-12-05, aprovada pelo usuário. O backend NestJS é responsável pela identidade e pelas sessões, no PostgreSQL já usado. Substitui o provedor externo (Supabase Auth, OIDC e Spring Security) do ADR-001 e a validação por JWKS do ADR-006.
+
+**Contas e senhas.** O cadastro cria a conta de domínio (`users`) e a credencial na mesma transação. O e-mail é normalizado e único entre credenciais, garantido pelo banco. A senha tem de 8 a 128 caracteres e é guardada com Argon2id (19 MiB, 2 iterações, 1 via), pela biblioteca `@node-rs/argon2`: binários prontos, sem script de instalação e sem dependências.
+
+**Sessões.**
+- Token de acesso: JWT ES256 assinado pela API, com 15 minutos e as claims `iss`, `aud`, `sub`, `sid` e `exp`. A API reaproveita a validação com `jose` e, a cada requisição, confere se a sessão `sid` continua ativa. Assim, logout e redefinição de senha valem na hora, sem esperar o token vencer.
+- Renovação: segredo opaco de 256 bits, guardado só como SHA-256, válido por 30 dias sem uso. Cada renovação o troca. Usar de novo um segredo já trocado encerra a sessão inteira.
+- Concorrência: duas renovações simultâneas com o mesmo segredo geram um só sucessor. A outra recebe 409 e não encerra a sessão se chegar até 10 segundos depois da troca; nenhum token é devolvido no reuso.
+- Logout encerra a sessão. Redefinir a senha encerra todas as sessões da conta.
+
+**Web.** A API fica na mesma origem que a web (`/api/v1`, por reescrita do Next ou por proxy). Acesso e renovação vão em cookies HttpOnly, SameSite=Strict e Secure sobre HTTPS; o de renovação só é enviado às rotas de sessão. Contra CSRF: as rotas que criam ou encerram sessão por cookie exigem `Origin` permitida (`WEB_ORIGINS`), e toda operação de escrita autenticada por cookie exige também o cabeçalho `X-CSRF-Token`, conferido contra o hash guardado na sessão. Não há CORS.
+
+**Mobile.** Os tokens trafegam no corpo e no cabeçalho `Authorization`. Só o segredo de renovação é guardado, com `expo-secure-store` (Keychain ou Keystore); o token de acesso fica em memória.
+
+**Recuperação de senha.** Token aleatório de uso único, com 30 minutos, guardado só como hash. Um pedido novo invalida o anterior. A resposta é a mesma exista ou não a conta, e o envio acontece depois dela. O link abre a página web de redefinição, com o token no fragmento (`#`), que não chega a servidores nem a `Referer`. O envio passa por uma porta, com adaptador SMTP (`nodemailer`) e adaptadores de teste.
+
+**Limite de tentativas.** Contadores no PostgreSQL, por janela, com as chaves guardadas como hash: login por conta e endereço, por conta e por endereço; cadastro e recuperação por endereço e, na recuperação, também por e-mail. A resposta é 429 com `Retry-After`. O IP vem da conexão; `X-Forwarded-For` só é considerado quando o proxy está em `TRUSTED_PROXIES`.
+
+**Modos dos aplicativos.** `demo` (padrão) continua como antes, todo em memória. `real` usa a API para a identidade e falha na inicialização se faltar configuração, sem recorrer ao mock. Nesse modo, ministérios, eventos, cifras e as demais áreas ainda não estão ligados: o app mostra a conta e avisa isso, sem exibir dados fictícios sob uma conta real. Ligar essas áreas continua na DEM-010 e seguintes.
+
+**Referência conceitual (Petrimonium).** Adotados: acesso curto com renovação opaca rotativa guardada como hash, revogação no logout e na troca de senha, token de recuperação de uso único e comparação com hash fictício quando a conta não existe. Diferenças: Argon2id no lugar de BCrypt; o reuso encerra a sessão afetada, não todas; o token de recuperação é consumido na mesma transação que troca a senha; nenhum token vai para o log, nem em desenvolvimento; limites persistidos no banco, não em memória.
+
+**Impacto no ADR-001.** Saem Supabase Auth e Spring Security. `AUTH_JWKS_URL` deixa de existir e entram a chave de assinatura, as origens web e o e-mail. Contas deixam de ser criadas no primeiro acesso a `/me`: só o cadastro as cria. A API passa a ser a guardiã das credenciais, com os deveres de backup, rotação de chave e resposta a incidentes que o provedor assumiria.
+
+**Migração.** A migration só acrescenta tabelas (`user_credentials`, `auth_sessions`, `auth_refresh_tokens`, `password_reset_tokens`, `auth_attempts`). Contas, ministérios, papéis e permissões continuam ligados ao mesmo `users.id`. Não há ambiente publicado nem contas reais conhecidas. Se algum ambiente tiver contas do emissor antigo, elas permanecem, mas não entram até receber uma credencial. Não há vínculo automático por e-mail, porque isso entregaria a conta a quem não provou ter o endereço: quem administra o ambiente confirma a posse e cria a credencial sem senha, e a pessoa a define pela recuperação (ver [backend](../../backend/README.md)).
+
+**Limitações e pendências.**
+- O e-mail não é verificado no cadastro, e o cadastro informa quando o endereço já tem conta. Verificação de e-mail precisa de decisão própria.
+- Uma única chave de assinatura: trocá-la invalida os tokens de acesso em uso, que são renovados em seguida.
+- Sem rede, o app real não confirma a sessão. Abrir conteúdo offline depende da DEM-021 e da política da DEM-006.
+- No mobile, sair sem rede apaga o segredo do aparelho, mas a sessão no servidor só expira depois. Na web, sair exige a API, porque o cookie HttpOnly não pode ser apagado pela página.
+- Se a resposta de uma renovação se perder, a pessoa precisa entrar de novo.
+- A sessão não tem prazo máximo: usada ao menos a cada 30 dias, continua válida.
+- Linhas antigas de sessões, segredos usados, links e contadores ainda não são removidas.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 
-GET /me; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/calendar?date=&region=; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
+POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/calendar?date=&region=; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
