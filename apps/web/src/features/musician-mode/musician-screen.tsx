@@ -1,7 +1,6 @@
 'use client';
 
 import { momentLabels, resolveDisplayKey } from '@missa/domain';
-import type { StoredRevision } from '@missa/sync';
 import {
   AArrowDown,
   AArrowUp,
@@ -19,6 +18,7 @@ import { KeyStepper } from '../../components/key-stepper';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
 import {
+  type PlayableRevision,
   type PlayableSetlist,
   useDownloads,
   useMockSettings,
@@ -100,7 +100,7 @@ function SimulatedOffline() {
 function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlist }) {
   const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
-  const { manifest }: StoredRevision = setlist.revision;
+  const { manifest }: PlayableRevision = setlist.revision;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
       <span>{manifest.eventTitle}</span>

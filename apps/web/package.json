@@ -50,6 +50,7 @@
     "vitest": "catalog:",
     "@playwright/test": "1.65.1",
     "@axe-core/playwright": "4.14.1",
+    "fake-indexeddb": "6.2.9",
     "@vitest/coverage-v8": "catalog:"
   }
 }

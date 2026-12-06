@@ -1,8 +1,12 @@
 /** Telas já ligadas à API: o que ainda não está ligado some, sem erro nem dado fictício. */
+import { sha256Hex } from '@missa/sync';
+import { IDBFactory } from 'fake-indexeddb';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { DashboardScreen } from '../features/dashboard/dashboard-screen';
+import { DownloadsScreen } from '../features/downloads/downloads-screen';
+import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-offline-store';
 import { EventFormScreen } from '../features/events/event-form-screen';
 import { EventScreen } from '../features/events/event-screen';
 import { LibraryScreen } from '../features/catalog/library-screen';
@@ -14,7 +18,7 @@ import { ModerationScreen } from '../features/moderation/moderation-screen';
 import { MusicianScreen } from '../features/musician-mode/musician-screen';
 import { SetlistSection } from '../features/setlists/setlist-section';
 import { ProfileScreen } from '../features/profile/profile-screen';
-import { fakeApi } from './fake-api';
+import { fakeApi, offlinePackage, publishedSetlist, realVersion } from './fake-api';
 import { AUTHORIZATION, fillAuthorization } from './authorization';
 import { router } from './next-navigation';
 import { account, renderRealApp } from './render-real-app';
@@ -292,5 +296,77 @@ describe('moderation in real mode', () => {
       method: 'POST',
       body: { kind: 'reject', reason: 'Falta autorização' },
     });
+  });
+});
+
+describe('downloads in real mode (DEM-021)', () => {
+  const published = {
+    send: fakeApi({ 'GET /events/e1/setlist': { status: 200, body: publishedSetlist } }),
+  };
+  const browser = () => {
+    const factory = new IDBFactory();
+    return (accountId: string) => createIndexedDbOfflineStore(accountId, factory);
+  };
+
+  it('keeps the copy on the device, checked against the SHA-256 of the server, with no simulation label', async () => {
+    const user = userEvent.setup();
+    const openOfflineStore = browser();
+    renderRealApp(<DownloadsScreen />, published, { offlineDownloads: true, openOfflineStore });
+
+    await user.click(await screen.findByRole('button', { name: 'Baixar repertório' }));
+
+    expect(await screen.findByText(/Baixado · revisão 1/)).toBeTruthy();
+    expect(screen.getByText(/Vale até/)).toBeTruthy();
+    expect(shownText()).not.toMatch(demoWording);
+    const kept = await openOfflineStore(account.id).read('e1');
+    expect(kept?.payloads).toEqual({ v1: realVersion.chordPro });
+    expect(kept?.manifest.items[0]?.hash).toBe(sha256Hex(realVersion.chordPro));
+  });
+
+  it('shows the copy again after the app is reopened', async () => {
+    const user = userEvent.setup();
+    const openOfflineStore = browser();
+    const first = renderRealApp(<DownloadsScreen />, published, {
+      offlineDownloads: true,
+      openOfflineStore,
+    });
+    await user.click(await screen.findByRole('button', { name: 'Baixar repertório' }));
+    await screen.findByText(/Baixado · revisão 1/);
+    first.unmount();
+
+    renderRealApp(<DownloadsScreen />, published, { offlineDownloads: true, openOfflineStore });
+
+    expect(await screen.findByText(/Baixado · revisão 1/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Renovar validade' })).toBeTruthy();
+  });
+
+  it('refuses a copy whose content does not match the hash of the server', async () => {
+    const user = userEvent.setup();
+    const openOfflineStore = browser();
+    renderRealApp(
+      <DownloadsScreen />,
+      {
+        send: fakeApi({
+          'GET /events/e1/setlist': { status: 200, body: publishedSetlist },
+          'GET /events/e1/offline-manifest': {
+            status: 200,
+            body: { ...offlinePackage, payloads: { v1: 'conteúdo adulterado' } },
+          },
+        }),
+      },
+      { offlineDownloads: true, openOfflineStore },
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Baixar repertório' }));
+
+    expect(await screen.findByText(/chegou incompleto e foi descartado/)).toBeTruthy();
+    expect(await openOfflineStore(account.id).list()).toEqual([]);
+  });
+
+  it('does not offer downloads while the build keeps them off', async () => {
+    renderRealApp(<ProfileScreen />, {});
+
+    expect(await screen.findByText('Coro real · Coordenação')).toBeTruthy();
+    expect(link('Downloads')).toBeNull();
   });
 });

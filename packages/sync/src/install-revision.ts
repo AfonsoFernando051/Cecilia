@@ -11,6 +11,8 @@ export interface InstallInput {
   readonly manifest: OfflineManifest;
   readonly payloads: Payloads;
   readonly hash: HashFunction;
+  /** Quando a cópia foi baixada (ISO 8601, UTC). */
+  readonly downloadedAt: string;
 }
 
 export type InstallResult =
@@ -22,11 +24,11 @@ export type InstallResult =
  * Qualquer falha mantém a cópia anterior intacta (ADR-004, RF22).
  */
 export async function installRevision(input: InstallInput): Promise<InstallResult> {
-  const { store, manifest, payloads, hash } = input;
+  const { store, manifest, payloads, hash, downloadedAt } = input;
   if (!validateManifest(manifest, payloads, hash).ok) return { ok: false, error: 'integrity' };
 
   try {
-    await store.stage(manifest, payloads);
+    await store.stage({ manifest, payloads, downloadedAt });
   } catch {
     await store.discard(manifest.eventId, manifest.revision);
     return { ok: false, error: 'storage' };

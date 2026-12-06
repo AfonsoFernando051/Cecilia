@@ -19,10 +19,11 @@ export function createInMemoryOfflineStore(options: MemoryStoreOptions = {}): In
   const current = new Map<string, StoredRevision>();
 
   return {
-    async stage(manifest, payloads) {
+    async stage(revision) {
       if (options.failOnStage) throw new Error('storage unavailable');
+      const { manifest, payloads } = revision;
       staging.set(stagingKey(manifest.eventId, manifest.revision), {
-        manifest,
+        ...revision,
         payloads: { ...payloads },
       });
     },
@@ -38,6 +39,9 @@ export function createInMemoryOfflineStore(options: MemoryStoreOptions = {}): In
     },
     async read(eventId) {
       return current.get(eventId) ?? null;
+    },
+    async list() {
+      return [...current.values()];
     },
     async remove(eventId) {
       current.delete(eventId);

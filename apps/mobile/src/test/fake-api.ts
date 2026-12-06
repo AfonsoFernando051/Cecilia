@@ -166,7 +166,7 @@ const defaults: Record<string, { status: number; body: unknown }> = {
         eventId: 'e1',
         eventTitle: 'Missa da API',
         revision: 1,
-        validUntil: '2026-12-13T12:00:00.000Z',
+        validUntil: '2099-01-01T00:00:00.000Z',
         items: [
           {
             itemKey: 'k1',

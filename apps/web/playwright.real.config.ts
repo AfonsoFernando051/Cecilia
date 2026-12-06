@@ -35,7 +35,13 @@ export default defineConfig({
     {
       command: `pnpm exec next build && pnpm exec next start --port ${WEB_PORT}`,
       url: `${web}/sign-in`,
-      env: { NEXT_PUBLIC_API_MODE: 'real', API_PROXY_TARGET: api, NEXT_DIST_DIR: '.next-real' },
+      env: {
+        NEXT_PUBLIC_API_MODE: 'real',
+        // Os downloads ficam desligados no modo real até o aceite em modo avião passar.
+        NEXT_PUBLIC_OFFLINE_DOWNLOADS: 'true',
+        API_PROXY_TARGET: api,
+        NEXT_DIST_DIR: '.next-real',
+      },
       timeout: 240_000,
     },
   ],

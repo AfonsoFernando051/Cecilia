@@ -1,5 +1,6 @@
 /** Respostas da API de mentira dos testes de modo real, por `MÉTODO /caminho`. */
 import type { AuthorizedRequests } from '@missa/api-client/http';
+import { sha256Hex } from '@missa/sync';
 import { vi } from 'vitest';
 
 export const realMinistry = { id: 'm1', name: 'Coro real' };
@@ -79,6 +80,14 @@ const revision = {
   publishedBy: 'u1',
 };
 
+/** Repertório publicado, com a revisão que o servidor entrega para baixar. */
+export const publishedSetlist = {
+  ...emptySetlist,
+  draft: { items: [entry] },
+  draftVersion: 2,
+  published: revision,
+};
+
 const capabilities = ['manage_members', 'manage_events', 'manage_setlists', 'publish_setlists'];
 
 /** A conta dos testes de modo real, como membro da coordenação. */
@@ -88,6 +97,28 @@ const member = {
   displayName: 'Pessoa Real',
   roleId: 'r1',
   status: 'active',
+};
+
+/** O pacote offline da revisão publicada, com o SHA-256 que o servidor calcula. */
+export const offlinePackage = {
+  manifest: {
+    eventId: 'e1',
+    eventTitle: 'Missa da API',
+    revision: 1,
+    validUntil: '2099-01-01T00:00:00.000Z',
+    items: [
+      {
+        itemKey: 'k1',
+        songVersionId: 'v1',
+        hash: sha256Hex(realVersion.chordPro),
+        songTitle: 'Caminho da API',
+        originalKey: 'G',
+        eventKey: 'G',
+        moment: 'entrance',
+      },
+    ],
+  },
+  payloads: { v1: realVersion.chordPro },
 };
 
 const defaults: Record<string, { status: number; body: unknown }> = {
@@ -155,34 +186,9 @@ const defaults: Record<string, { status: number; body: unknown }> = {
     status: 200,
     body: { ...emptySetlist, draft: { items: [entry] }, draftVersion: 2 },
   },
-  'POST /events/e1/setlist/publish': {
-    status: 200,
-    body: { ...emptySetlist, draft: { items: [entry] }, draftVersion: 2, published: revision },
-  },
+  'POST /events/e1/setlist/publish': { status: 200, body: publishedSetlist },
   'GET /liturgy/suggestions': { status: 200, body: [{ song: realSong, reasons: ['moment'] }] },
-  'GET /events/e1/offline-manifest': {
-    status: 200,
-    body: {
-      manifest: {
-        eventId: 'e1',
-        eventTitle: 'Missa da API',
-        revision: 1,
-        validUntil: '2026-12-13T12:00:00.000Z',
-        items: [
-          {
-            itemKey: 'k1',
-            songVersionId: 'v1',
-            hash: 'a'.repeat(64),
-            songTitle: 'Caminho da API',
-            originalKey: 'G',
-            eventKey: 'G',
-            moment: 'entrance',
-          },
-        ],
-      },
-      payloads: { v1: realVersion.chordPro },
-    },
-  },
+  'GET /events/e1/offline-manifest': { status: 200, body: offlinePackage },
   'POST /ministries/m1/events': { status: 201, body: realEvent },
   'GET /events/e1': { status: 200, body: realEvent },
   'POST /events/e1/cancel': { status: 200, body: { ...realEvent, status: 'cancelled' } },

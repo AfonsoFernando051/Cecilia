@@ -18,10 +18,11 @@ export interface PlatformServices {
   /** Hash usado para conferir o conteúdo baixado. */
   readonly hashContent: (content: string) => string;
   /**
-   * Onde ficam as cópias offline neste aparelho. Sem ela, valem cópias em memória, que somem
-   * ao reiniciar (modo demonstração).
+   * Abre o armazenamento das cópias offline de uma conta neste aparelho (ADR-016). Cada conta
+   * tem o seu, e sem conta não se abre nenhum. Sem esta porta, valem cópias em memória, que
+   * somem ao reiniciar (modo demonstração), e o modo real não oferece downloads.
    */
-  readonly offlineStore?: OfflineStore | undefined;
+  readonly openOfflineStore?: ((accountId: string) => OfflineStore) | undefined;
   /**
    * Entrada com Google, só onde a plataforma a oferece (ADR-012). `null` quando a pessoa
    * desiste.
@@ -52,5 +53,5 @@ export const useApiMode = () => useServices().apiMode;
 export const useClock = () => useServices().clock;
 export const useCreateId = () => useServices().createId;
 export const useContentHash = () => useServices().hashContent;
-export const useOfflineStore = () => useServices().offlineStore;
+export const useOpenOfflineStore = () => useServices().openOfflineStore;
 export const useGoogleSignIn = () => useServices().googleSignIn;

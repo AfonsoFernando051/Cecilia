@@ -6,6 +6,7 @@ import {
   type OfflineStore,
   type HashFunction,
 } from '@missa/sync';
+import { payloadBytes } from './payload-size';
 
 export interface RunDownloadOptions {
   readonly api: ApiClient;
@@ -27,13 +28,6 @@ function failureOf(error: unknown): DownloadFailure {
   return 'network';
 }
 
-/** Tamanho em UTF-8 sem `TextEncoder`, ausente em alguns motores JavaScript. */
-const byteLength = (payloads: Readonly<Record<string, string>>) =>
-  Object.values(payloads).reduce(
-    (total, content) => total + encodeURIComponent(content).replace(/%[0-9A-F]{2}/g, '_').length,
-    0,
-  );
-
 /**
  * Download simulado de um repertório publicado: busca o manifesto, valida e instala
  * de forma atômica no armazenamento local (memória no protótipo).
@@ -48,7 +42,8 @@ export async function runDownload(options: RunDownloadOptions): Promise<void> {
       await wait(progressDelayMs);
       dispatch({ type: 'progress', progress });
     }
-    const result = await installRevision({ store, manifest, payloads, hash });
+    const downloadedAt = now().toISOString();
+    const result = await installRevision({ store, manifest, payloads, hash, downloadedAt });
     if (!result.ok) {
       dispatch({ type: 'failed', reason: result.error });
       return;
@@ -57,9 +52,9 @@ export async function runDownload(options: RunDownloadOptions): Promise<void> {
       type: 'succeeded',
       installed: {
         revision: result.value,
-        downloadedAt: now().toISOString(),
+        downloadedAt,
         validUntil: manifest.validUntil,
-        sizeBytes: byteLength(payloads),
+        sizeBytes: payloadBytes(payloads),
       },
     });
   } catch (error) {

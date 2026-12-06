@@ -1,4 +1,5 @@
-import { MOCK_IDS, mockHash } from '@missa/api-client/mock';
+import { ApiError } from '@missa/api-client';
+import { MOCK_IDS, mockHash, type MockApiClient } from '@missa/api-client/mock';
 import { createInMemoryOfflineStore, installRevision, type OfflineManifest } from '@missa/sync';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -70,9 +71,19 @@ describe('usePlayableSetlist', () => {
         ],
       };
       const store = createInMemoryOfflineStore();
-      return installRevision({ store, manifest, payloads: { v1: '[G]Luz' }, hash: mockHash }).then(
-        () => store,
-      );
+      return installRevision({
+        store,
+        manifest,
+        payloads: { v1: '[G]Luz' },
+        hash: mockHash,
+        downloadedAt: TEST_NOW,
+      }).then(() => store);
+    };
+    /** O conteúdo não chega, mas a conta já é conhecida; sem identidade guardada, a conta some. */
+    const contentUnreachable = (mock: MockApiClient) => {
+      mock.client.offline.manifest = async () => {
+        throw new ApiError('network');
+      };
     };
     // O relógio do teste marca TEST_NOW.
     const valid = '2026-12-07T12:00:00.000Z';
@@ -81,8 +92,8 @@ describe('usePlayableSetlist', () => {
     it('opens it without network while it is valid', async () => {
       const offlineStore = await copyUntil(valid);
       const { result } = await renderCoreHook(() => usePlayableSetlist(events.sundayMass), {
-        offline: true,
-        services: { offlineStore },
+        setup: contentUnreachable,
+        services: { openOfflineStore: () => offlineStore },
       });
 
       await waitFor(() =>
@@ -97,7 +108,7 @@ describe('usePlayableSetlist', () => {
     it('reads from the server, and says the copy expired, when it is past its validity', async () => {
       const offlineStore = await copyUntil(expired);
       const { result } = await renderCoreHook(() => usePlayableSetlist(events.sundayMass), {
-        services: { offlineStore },
+        services: { openOfflineStore: () => offlineStore },
       });
 
       await waitFor(() =>
@@ -112,8 +123,8 @@ describe('usePlayableSetlist', () => {
     it('blocks it without network when it is past its validity', async () => {
       const offlineStore = await copyUntil(expired);
       const { result } = await renderCoreHook(() => usePlayableSetlist(events.sundayMass), {
-        offline: true,
-        services: { offlineStore },
+        setup: contentUnreachable,
+        services: { openOfflineStore: () => offlineStore },
       });
 
       await waitFor(() =>

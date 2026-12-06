@@ -2,6 +2,9 @@
 
 import { isApiError, queryKeys } from '@missa/api-client';
 import { isValidAt, type StoredRevision } from '@missa/sync';
+
+/** O que o modo músico precisa de uma revisão, lida do aparelho ou do servidor. */
+export type PlayableRevision = Pick<StoredRevision, 'manifest' | 'payloads'>;
 import { useQuery } from '@tanstack/react-query';
 import { useDownloads } from '../downloads/downloads';
 import { useApi, useClock } from '../platform/services';
@@ -18,7 +21,7 @@ export type PlayableSetlist =
     }
   | {
       readonly status: 'ready';
-      readonly revision: StoredRevision;
+      readonly revision: PlayableRevision;
       /** `local`: cópia baixada neste aparelho; `online`: lida do servidor. */
       readonly source: 'local' | 'online';
       readonly updateAvailable: boolean;
@@ -40,6 +43,8 @@ export function usePlayableSetlist(eventId: string): PlayableSetlist {
   const local = useQuery({
     queryKey: ['local-revision', eventId, downloadedRevision],
     queryFn: () => downloads.readLocal(eventId),
+    // Antes de ler o que o aparelho guardou, ainda não se sabe se há cópia.
+    enabled: downloads.ready,
     staleTime: 0,
   });
   const online = useQuery({

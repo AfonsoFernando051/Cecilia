@@ -7,7 +7,13 @@ import { MockBadge } from '../../components/mock-badge';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
-import { formatEventDate, useApi, useDownloads, useMinistryEvents } from '@missa/app-core';
+import {
+  formatEventDate,
+  useApi,
+  useApiMode,
+  useDownloads,
+  useMinistryEvents,
+} from '@missa/app-core';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 import { DownloadControl } from './download-control';
 
@@ -18,6 +24,7 @@ export function DownloadsScreen() {
 function DownloadsContent({ ministry }: MinistryContextValue) {
   const api = useApi();
   const downloads = useDownloads();
+  const demo = useApiMode() === 'demo';
   const events = useMinistryEvents(ministry.ministry.id);
   const scheduled = (events.data ?? []).filter((event) => event.status === 'scheduled');
   const setlists = useQueries({
@@ -42,8 +49,15 @@ function DownloadsContent({ ministry }: MinistryContextValue) {
         title="Downloads"
         description={
           <p className="flex flex-wrap items-center gap-2">
-            <MockBadge label="Simulado" />
-            As cópias ficam na memória desta aba e somem ao recarregar. O offline real vem depois.
+            {demo ? (
+              <>
+                <MockBadge label="Simulado" />
+                As cópias ficam na memória desta aba e somem ao recarregar. O offline real vem
+                depois.
+              </>
+            ) : (
+              'As cópias ficam neste aparelho e valem por até 7 dias. Renove com conexão antes da missa.'
+            )}
           </p>
         }
         actions={

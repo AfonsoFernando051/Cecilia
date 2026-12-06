@@ -1,6 +1,7 @@
 import type { SessionApi } from '@missa/api-client';
 import type { AuthorizedRequests } from '@missa/api-client/http';
 import type { User } from '@missa/domain';
+import type { OfflineStore } from '@missa/sync';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
@@ -33,12 +34,16 @@ export function fakeSession(overrides: Partial<SessionApi & AuthorizedRequests> 
 export function renderRealApp(
   ui: ReactElement,
   overrides: Partial<SessionApi & AuthorizedRequests> = {},
+  device: {
+    readonly offlineDownloads?: boolean;
+    readonly openOfflineStore?: (accountId: string) => OfflineStore;
+  } = {},
 ) {
   const session = fakeSession(overrides);
   return {
     session,
     ...render(
-      <AppProviders mode="real" session={session}>
+      <AppProviders mode="real" session={session} {...device}>
         {ui}
       </AppProviders>,
     ),

@@ -7,6 +7,7 @@ import {
   describeDownloadFailure,
   formatEventTime,
   formatInstant,
+  useApiMode,
   useClock,
   useDownloads,
 } from '@missa/app-core';
@@ -23,6 +24,7 @@ interface DownloadControlProps {
 export function DownloadControl({ eventId, publishedRevision }: DownloadControlProps) {
   const downloads = useDownloads();
   const clock = useClock();
+  const demo = useApiMode() === 'demo';
   const state = downloads.stateOf(eventId);
   const { notifyRemoteRevision } = downloads;
 
@@ -39,7 +41,7 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
   return (
     <div className="grid justify-items-start gap-2" aria-live="polite">
       <p className="flex flex-wrap items-center gap-2 text-sm">
-        <MockBadge label="Download simulado" />
+        {demo && <MockBadge label="Download simulado" />}
         {state.status === 'not_downloaded' && 'Ainda não baixado.'}
         {state.status === 'ready' && !expired && (
           <span className="badge badge-success">
@@ -87,7 +89,7 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
       <div className="flex flex-wrap gap-2">
         {state.status === 'not_downloaded' && (
           <Button variant="outline" size="sm" onClick={start}>
-            Baixar repertório (simulado)
+            {demo ? 'Baixar repertório (simulado)' : 'Baixar repertório'}
           </Button>
         )}
         {updateAvailable && (

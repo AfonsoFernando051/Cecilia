@@ -1,6 +1,6 @@
 'use client';
 
-import { useApiMode } from './services';
+import { useApiMode, useOpenOfflineStore } from './services';
 
 /** Áreas além de identidade, ministérios e eventos, que todo modo atende. */
 export interface Features {
@@ -18,15 +18,17 @@ export interface Features {
 /**
  * O que a fonte de dados atual atende. No modo real as áreas são ligadas uma a uma
  * (ADR-013); até lá somem da navegação e das telas, sem dados fictícios. Catálogo,
- * repertórios e moderação já vêm da API; faltam calendário, downloads e planos.
+ * repertórios e moderação já vêm da API; faltam calendário e planos. Os downloads valem onde
+ * a plataforma guarda as cópias no aparelho (ADR-016).
  */
 export function useFeatures(): Features {
   const demo = useApiMode() === 'demo';
+  const keepsCopies = useOpenOfflineStore() !== undefined;
   return {
     catalog: true,
     setlists: true,
     liturgy: demo,
-    downloads: demo,
+    downloads: demo || keepsCopies,
     plans: demo,
     moderation: true,
   };

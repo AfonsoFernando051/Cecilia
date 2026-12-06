@@ -7,6 +7,7 @@ export async function storeKeptUntil(eventId: string, validUntil: string) {
   await installRevision({
     store,
     hash: mockHash,
+    downloadedAt: '2026-11-30T12:00:00.000Z',
     payloads: { 'copy-v1': '[G]Luz da cópia' },
     manifest: {
       eventId,

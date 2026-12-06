@@ -20,4 +20,5 @@ export {
   type Payloads,
 } from './manifest';
 export { createInMemoryOfflineStore, type InMemoryOfflineStore } from './memory-store';
+export { sha256Hex } from './sha256';
 export type { OfflineStore, StoredRevision } from './offline-store';

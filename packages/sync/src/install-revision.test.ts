@@ -4,6 +4,7 @@ import type { OfflineManifest } from './manifest';
 import { createInMemoryOfflineStore } from './memory-store';
 
 const hash = (content: string) => `h:${content}`;
+const downloadedAt = '2026-12-01T12:00:00.000Z';
 
 const manifestFor = (revision: number, content: string): OfflineManifest => ({
   eventId: 'e1',
@@ -32,30 +33,40 @@ describe('installRevision', () => {
       manifest: manifestFor(1, 'x'),
       payloads: { v1: 'x' },
       hash,
+      downloadedAt,
     });
 
     expect(result).toEqual({ ok: true, value: 1 });
     expect(await store.read('e1')).toEqual({
       manifest: manifestFor(1, 'x'),
       payloads: { v1: 'x' },
+      downloadedAt,
     });
   });
 
   it('keeps the previous revision when the new payload is corrupted', async () => {
     const store = createInMemoryOfflineStore();
-    await installRevision({ store, manifest: manifestFor(1, 'x'), payloads: { v1: 'x' }, hash });
+    await installRevision({
+      store,
+      manifest: manifestFor(1, 'x'),
+      payloads: { v1: 'x' },
+      hash,
+      downloadedAt,
+    });
 
     const result = await installRevision({
       store,
       manifest: manifestFor(2, 'y'),
       payloads: { v1: 'corrompido' },
       hash,
+      downloadedAt,
     });
 
     expect(result).toEqual({ ok: false, error: 'integrity' });
     expect(await store.read('e1')).toEqual({
       manifest: manifestFor(1, 'x'),
       payloads: { v1: 'x' },
+      downloadedAt,
     });
   });
 
@@ -67,6 +78,7 @@ describe('installRevision', () => {
       manifest: manifestFor(1, 'x'),
       payloads: { v1: 'x' },
       hash,
+      downloadedAt,
     });
 
     expect(result).toEqual({ ok: false, error: 'storage' });
@@ -78,12 +90,24 @@ describe('installRevision', () => {
 describe('createInMemoryOfflineStore', () => {
   it('removes an event and everything of an account on clear', async () => {
     const store = createInMemoryOfflineStore();
-    await installRevision({ store, manifest: manifestFor(1, 'x'), payloads: { v1: 'x' }, hash });
+    await installRevision({
+      store,
+      manifest: manifestFor(1, 'x'),
+      payloads: { v1: 'x' },
+      hash,
+      downloadedAt,
+    });
 
     await store.remove('e1');
     expect(await store.read('e1')).toBeNull();
 
-    await installRevision({ store, manifest: manifestFor(1, 'x'), payloads: { v1: 'x' }, hash });
+    await installRevision({
+      store,
+      manifest: manifestFor(1, 'x'),
+      payloads: { v1: 'x' },
+      hash,
+      downloadedAt,
+    });
     await store.clear();
     expect(await store.read('e1')).toBeNull();
   });

@@ -37,7 +37,11 @@ export async function renderApp(
   return {
     mock,
     ...render(
-      <AppProviders mock={mock} clock={clock} {...(offlineStore ? { offlineStore } : {})}>
+      <AppProviders
+        mock={mock}
+        clock={clock}
+        {...(offlineStore ? { openOfflineStore: () => offlineStore } : {})}
+      >
         {ui}
       </AppProviders>,
     ),

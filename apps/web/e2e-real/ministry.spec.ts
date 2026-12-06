@@ -34,11 +34,13 @@ for (const { width, theme } of [
     await page.getByLabel('Nome do ministério').fill('Coro E2E');
     await page.getByRole('button', { name: 'Criar ministério' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+    // Os downloads estão ligados neste build (ADR-016); a barra do celular os deixa no perfil.
     await expect(menu().getByRole('link')).toHaveText([
       'Início',
       'Eventos',
       'Biblioteca',
       'Ministério',
+      ...(wide ? ['Downloads'] : []),
       'Perfil',
     ]);
     await expect(page.getByText(/Protótipo/)).toHaveCount(0);

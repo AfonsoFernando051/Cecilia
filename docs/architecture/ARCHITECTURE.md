@@ -180,7 +180,26 @@ Decisão de 2026-12-06, sobre a política de validade aprovada em 05/12/2026 ([D
 
 **Contrato.** OpenAPI 0.15.0: `manifest.validUntil` passa a ser obrigatório na resposta. Mudança compatível para quem ignora o campo.
 
-**Falta na DEM-021.** Armazenamento que sobreviva ao reinício (IndexedDB na web, SQLite no mobile), com o estado dos downloads lido dele ao abrir; SHA-256 de verdade no aparelho, que hoje usa o hash do protótipo e não confere o do servidor; sincronização na abertura e na reconexão (revisão nova, acesso revogado); abrir sem rede com a identidade guardada; o app web carregar sem rede; e o aceite em modo avião, que no mobile exige aparelho ou emulador.
+**Falta na DEM-021.** O armazenamento persistente e o SHA-256 real foram feitos na ADR-016. Faltam: sincronização na abertura e na reconexão (revisão nova, acesso revogado); abrir sem rede com a identidade guardada; o app web carregar sem rede; e o aceite em modo avião, que no mobile exige aparelho ou emulador.
+
+## ADR-016 — Cópias offline no aparelho (DEM-021, etapa 2)
+Decisão de 2026-12-06, sobre a ADR-004 e a ADR-015. Vale para a web; o mobile segue a mesma porta na etapa seguinte.
+
+**Onde ficam.** A porta `OfflineStore` ganhou `list` e o horário do download (`downloadedAt`). A web a implementa sobre o IndexedDB do navegador, sem biblioteca. `stage` grava numa área temporária e `commit` a promove numa única transação: uma queda no meio nunca deixa meia cópia, e o que sobra de um download interrompido não aparece. Os casos que todo adaptador cumpre estão em `@missa/sync/testing`, para o SQLite do mobile rodar os mesmos.
+
+**Uma base por conta.** O app abre o armazenamento da conta que está em tela (`missa-offline-<id>`) e nenhum quando não há conta. Assim, outra pessoa que entra no mesmo aparelho, mesmo depois de a sessão terminar sem sair, não vê as cópias da anterior. Sair da conta apaga as cópias dela e só as dela. Se a sessão termina sem sair, as cópias ficam e continuam valendo pelo prazo da ADR-015.
+
+**Ao abrir.** O app lê as cópias da conta no aparelho e mostra cada uma como baixada, com o prazo. O modo músico espera essa leitura antes de decidir entre a cópia e o servidor.
+
+**SHA-256 de verdade.** O servidor entrega o SHA-256 de cada cifra, e o aparelho o confere antes de instalar. `sha256Hex`, em `@missa/sync`, é síncrona e sem dependência, e os testes a comparam com o SHA-256 da plataforma, inclusive com acentos, símbolos e fronteiras de preenchimento. A demonstração continua com o hash do protótipo.
+
+**Opção de build.** Os downloads do modo real só aparecem com `NEXT_PUBLIC_OFFLINE_DOWNLOADS=true`. Ligá-los antes de o app abrir sem rede prometeria o que ainda não funciona. A opção sai quando o aceite em modo avião passar. Os e2e do modo real a ligam.
+
+**Dependência.** `fake-indexeddb` (desenvolvimento, web), para testar o adaptador com as transações reais do IndexedDB.
+
+**Limites.** As cópias ficam em claro no armazenamento do navegador, como qualquer cache; quem controla o aparelho as lê. O navegador pode apagá-las por falta de espaço, e ainda não pedimos armazenamento persistente nem avisamos a pessoa (ADR-004). Sem rede, o app ainda não sabe quem é a conta, porque a identidade não é guardada; por isso, abrir uma cópia sem rede depende da etapa de identidade offline.
+
+**Falta na DEM-021.** Armazenamento SQLite no mobile; identidade offline; sincronização na abertura e na reconexão (revisão nova, acesso revogado); o app web carregar sem rede; e o aceite em modo avião.
 
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.

@@ -1,4 +1,5 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
+import { ApiError } from '@missa/api-client';
+import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -182,6 +183,13 @@ describe('MusicianScreen', () => {
   });
 });
 
+/** O conteúdo não chega, mas a conta já é conhecida; sem identidade guardada, ela some. */
+const contentUnreachable = async ({ client }: MockApiClient) => {
+  client.offline.manifest = async () => {
+    throw new ApiError('network');
+  };
+};
+
 describe('MusicianScreen with a copy kept on the device (DEM-006, BR12)', () => {
   const expired = '2026-11-30T11:59:59.999Z';
   const valid = '2026-12-07T12:00:00.000Z';
@@ -189,7 +197,7 @@ describe('MusicianScreen with a copy kept on the device (DEM-006, BR12)', () => 
   it('plays the kept copy without network while it is valid', async () => {
     renderApp(<MusicianScreen eventId={events.sundayMass} />, {
       offlineStore: await storeKeptUntil(events.sundayMass, valid),
-      setup: async ({ controls }) => controls.set({ offline: true }),
+      setup: contentUnreachable,
     });
 
     expect(await title('Canção da cópia')).toBeTruthy();
@@ -199,7 +207,7 @@ describe('MusicianScreen with a copy kept on the device (DEM-006, BR12)', () => 
   it('blocks a copy past its validity when there is no network, until it is renewed', async () => {
     renderApp(<MusicianScreen eventId={events.sundayMass} />, {
       offlineStore: await storeKeptUntil(events.sundayMass, expired),
-      setup: async ({ controls }) => controls.set({ offline: true }),
+      setup: contentUnreachable,
     });
 
     expect(await screen.findByText(/A cópia baixada venceu em 30 de novembro/)).toBeTruthy();

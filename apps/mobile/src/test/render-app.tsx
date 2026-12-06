@@ -30,7 +30,11 @@ export async function renderApp(
   if (userId) await mock.controls.signInAs(userId);
   if (setup) await setup(mock);
   const view = await render(
-    <MobileProviders mock={mock} clock={clock} offlineStore={offlineStore}>
+    <MobileProviders
+      mock={mock}
+      clock={clock}
+      openOfflineStore={offlineStore ? () => offlineStore : undefined}
+    >
       {ui}
     </MobileProviders>,
   );

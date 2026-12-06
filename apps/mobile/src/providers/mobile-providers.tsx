@@ -34,8 +34,8 @@ interface MobileProvidersProps {
   readonly session?: RemoteSession;
   /** Por padrão, os de `EXPO_PUBLIC_GOOGLE_*`. Só valem no modo real. */
   readonly googleClientIds?: { webClientId?: string; iosClientId?: string } | undefined;
-  /** Onde ficam as cópias offline; sem ele, em memória. */
-  readonly offlineStore?: OfflineStore | undefined;
+  /** Abre o armazenamento das cópias offline de uma conta; sem ele, em memória (ADR-016). */
+  readonly openOfflineStore?: ((accountId: string) => OfflineStore) | undefined;
 }
 
 type RemoteSession = SessionApi & GoogleSessionApi & AuthorizedRequests;
@@ -73,14 +73,14 @@ function compose({
     webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   },
-  offlineStore,
+  openOfflineStore,
 }: Omit<MobileProvidersProps, 'children'>) {
   const shared = {
     apiMode: mode,
     clock,
     createId: createLocalId,
     hashContent: mockHash,
-    offlineStore,
+    openOfflineStore,
   };
   if (mode === 'demo') {
     const server = mock ?? createMockApiClient();

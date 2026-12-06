@@ -14,9 +14,10 @@ import {
   type ApiMode,
   type PlatformServices,
 } from '@missa/app-core';
-import type { OfflineStore } from '@missa/sync';
+import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { ThemeProvider } from 'next-themes';
 import { useState, type ReactNode } from 'react';
+import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-offline-store';
 import { readCsrfToken, runExclusive } from '../features/session/web-session';
 
 interface AppProvidersProps {
@@ -27,14 +28,23 @@ interface AppProvidersProps {
   readonly mock?: MockApiClient;
   /** Substitui a sessão HTTP do modo real, em testes. */
   readonly session?: SessionApi & AuthorizedRequests;
-  /** Onde ficam as cópias offline; sem ele, em memória. */
-  readonly offlineStore?: OfflineStore;
+  /**
+   * Liga os downloads no modo real, com as cópias no IndexedDB do navegador (ADR-016). Por
+   * padrão, o de `NEXT_PUBLIC_OFFLINE_DOWNLOADS`, fixado no build: fica desligado até o
+   * aceite em modo avião passar.
+   */
+  readonly offlineDownloads?: boolean;
+  /** Substitui o IndexedDB como lugar das cópias, em testes. */
+  readonly openOfflineStore?: (accountId: string) => OfflineStore;
 }
 
 /** Mesma origem da web: a reescrita do Next ou o proxy encaminham para o backend. */
 const API_BASE_URL = '/api/v1';
 
 const systemClock = () => new Date();
+
+/** Cópias no IndexedDB deste navegador, uma base por conta. */
+const openInBrowser = (accountId: string) => createIndexedDbOfflineStore(accountId);
 
 const cookieSession = () =>
   createCookieSessionApi({
@@ -51,7 +61,8 @@ export function AppProviders({
   mode = readApiMode(process.env.NEXT_PUBLIC_API_MODE),
   mock,
   session,
-  offlineStore,
+  offlineDownloads = process.env.NEXT_PUBLIC_OFFLINE_DOWNLOADS === 'true',
+  openOfflineStore,
 }: AppProvidersProps) {
   const [composition] = useState(() => {
     const server = mode === 'demo' ? (mock ?? createMockApiClient()) : null;
@@ -61,8 +72,10 @@ export function AppProviders({
       apiMode: mode,
       clock,
       createId: () => crypto.randomUUID(),
-      hashContent: mockHash,
-      offlineStore,
+      // O servidor confere o conteúdo com SHA-256; a demonstração, com o hash do protótipo.
+      hashContent: mode === 'real' ? sha256Hex : mockHash,
+      openOfflineStore:
+        openOfflineStore ?? (offlineDownloads && mode === 'real' ? openInBrowser : undefined),
     };
     return { services, controls: server?.controls };
   });
