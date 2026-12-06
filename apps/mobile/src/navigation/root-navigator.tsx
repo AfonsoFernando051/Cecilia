@@ -1,5 +1,9 @@
-import { useAccess, useFeatures, type Features } from '@missa/app-core';
+import { isApiError } from '@missa/api-client';
+import { useAccess, useApiMode, useFeatures, useSession, type Features } from '@missa/app-core';
 import { Stack } from 'expo-router';
+import { View } from 'react-native';
+import { CopyNotices } from '../features/downloads/copy-notices';
+import { OfflineLibrary } from '../features/downloads/offline-library';
 import { Screen } from '../ui/screen';
 import { ErrorState, LoadingState } from '../ui/states';
 
@@ -23,8 +27,30 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
 
 /** Guarda de rotas pela sessão (UX; o servidor decide o acesso). */
 export function RootNavigator() {
+  return (
+    <View style={{ flex: 1 }}>
+      <CopyNotices />
+      <AccessNavigator />
+    </View>
+  );
+}
+
+function AccessNavigator() {
   const access = useAccess();
   const features = useFeatures();
+  const { status } = useSession();
+  const real = useApiMode() === 'real';
+
+  if (
+    access.state === 'error' &&
+    real &&
+    features.downloads &&
+    status === 'signed-in' &&
+    isApiError(access.error) &&
+    (access.error.kind === 'network' || access.error.kind === 'server')
+  ) {
+    return <OfflineLibrary onRetry={access.retry} />;
+  }
 
   if (access.state === 'loading' || access.state === 'error') {
     return (

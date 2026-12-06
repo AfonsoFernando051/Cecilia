@@ -28,6 +28,7 @@ import { Body, Muted, Rubric, Strong, Title } from '../../ui/text';
 interface MusicianScreenProps {
   readonly eventId: string;
   readonly initialItem?: number;
+  readonly onExit?: (() => void) | undefined;
 }
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -35,7 +36,7 @@ const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
 
 /** Execução sem navegação global, com tela acesa e controles grandes (design). */
-export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps) {
+export function MusicianScreen({ eventId, initialItem = 1, onExit }: MusicianScreenProps) {
   const setlist = usePlayableSetlist(eventId);
   const preferences = usePreferences();
   const downloadsConnected = useFeatures().downloads;
@@ -44,12 +45,13 @@ export function MusicianScreen({ eventId, initialItem = 1 }: MusicianScreenProps
   if (setlist.status === 'ready' && setlist.revision.manifest.items.length > 0) {
     return (
       <ThemeScope name={preferences.stageTheme}>
-        <Stage eventId={eventId} initialItem={initialItem} setlist={setlist} />
+        <Stage eventId={eventId} initialItem={initialItem} setlist={setlist} onExit={onExit} />
       </ThemeScope>
     );
   }
   return (
-    <Screen title="Modo músico" back>
+    <Screen title="Modo músico" back={!onExit}>
+      {onExit && <Button label="Voltar às cópias" variant="outline" onPress={onExit} />}
       {setlist.status === 'loading' && <LoadingState label="Abrindo o repertório" />}
       {(setlist.status === 'not-published' || setlist.status === 'ready') && (
         <EmptyState
@@ -126,10 +128,12 @@ function Stage({
   eventId,
   initialItem,
   setlist,
+  onExit,
 }: {
   eventId: string;
   initialItem: number;
   setlist: ReadySetlist;
+  onExit?: (() => void) | undefined;
 }) {
   const router = useRouter();
   const { colors, spacing, name } = useTheme();
@@ -145,7 +149,8 @@ function Stage({
     personalKey: preferences.personalKeys[item.itemKey] ?? null,
   });
   const otherTheme = name === 'dark' ? 'light' : 'dark';
-  const leave = () => (router.canGoBack() ? router.back() : router.replace(`/events/${eventId}`));
+  const leave =
+    onExit ?? (() => (router.canGoBack() ? router.back() : router.replace(`/events/${eventId}`)));
   const bar = { paddingHorizontal: spacing[4], paddingVertical: spacing[2] } as const;
 
   return (

@@ -41,7 +41,7 @@ Uma sessão real nunca vê dados fictícios, e o modo real não recorre à demon
 
 1. Configure e suba o backend ([backend/README.md](backend/README.md)), com `WEB_ORIGINS=http://localhost:3000` e `PASSWORD_RESET_URL=http://localhost:3000/reset-password`.
 2. **Web:** copie `apps/web/.env.example` para `apps/web/.env.local` e rode `pnpm dev:web`. As duas variáveis valem no build: `NEXT_PUBLIC_API_MODE=real` e `API_PROXY_TARGET` (endereço do backend). Sem o segundo, o build falha.
-3. **Mobile:** copie `apps/mobile/.env.example` para `apps/mobile/.env` e rode `pnpm dev:mobile`. `EXPO_PUBLIC_API_URL` é o endereço da API visto pelo aparelho, como `http://192.168.0.10:3001/api/v1` (o backend precisa de `HOST=0.0.0.0` para aceitar a rede local). Sem a variável, o app mostra "Configuração incompleta". Em build de publicação, é exigido HTTPS.
+3. **Mobile:** copie `apps/mobile/.env.example` para `apps/mobile/.env` e rode `pnpm dev:mobile`. `EXPO_PUBLIC_API_URL` é o endereço da API visto pelo aparelho, como `http://192.168.0.10:3001/api/v1` (o backend precisa de `HOST=0.0.0.0` para aceitar a rede local). Sem a variável, o app mostra "Configuração incompleta". Em build de publicação, é exigido HTTPS. Para homologar downloads no Android e iOS, defina `EXPO_PUBLIC_OFFLINE_DOWNLOADS=true` no bundle real. Baixe um repertório com conexão antes de testar a reabertura sem rede.
 4. **Entrar com Google no app (opcional):** pede credenciais OAuth e um development build; ver [GOOGLE_SIGN_IN.md](docs/development/GOOGLE_SIGN_IN.md).
 
 O link de recuperação abre a página web, também quando o pedido foi feito no app. Com `localhost` no link, ele só abre no próprio computador.

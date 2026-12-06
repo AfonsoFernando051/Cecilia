@@ -224,7 +224,9 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015 e a ADR-016. Vale para a web;
 
 **Mobile.** O adaptador de identidade usa `SecureStore` quando a composição recebe um armazenamento de cópias. O adaptador de cópias usa `expo-sqlite` do SDK 58 para persistência nativa e transações exclusivas. Cada conta tem um arquivo, e a cópia temporária vira atual na mesma transação em que sai da área temporária. O contrato de armazenamento roda no Jest com o SQLite do Node e os tipos de Node do catálogo do workspace.
 
-**Falta na DEM-021.** Ligar SQLite e a entrada pelas cópias ao app mobile, configurar a conferência na reconexão, executar o aceite em modo avião e remover a opção de build da web.
+**Composição mobile.** Em Android e iOS, `EXPO_PUBLIC_OFFLINE_DOWNLOADS=true` liga o SQLite no modo real. Uma conta reconhecida que não consegue carregar os ministérios por falha de rede ou servidor vê as cópias do aparelho. Cópias vencidas ficam na lista sem ação de abrir. O retorno ao primeiro plano e os eventos de conectividade do `expo-network` disparam a conferência pelo mesmo caso de uso da web. O módulo Expo fornece os eventos nativos no Android e iOS. Os avisos de cópia removida aparecem acima da tela atual.
+
+**Falta na DEM-021.** Executar o aceite em modo avião em aparelho e remover as opções de build após a validação.
 
 ## ADR-018 — Clean Architecture no monorepo e no backend
 Decisão de 2026-12-06, sobre a ADR-002, a ADR-006 e a ADR-007. Não muda rotas, respostas, SQL nem comportamento, e não adiciona dependências.

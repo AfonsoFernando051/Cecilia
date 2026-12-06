@@ -1,5 +1,11 @@
 import { queryKeys } from '@missa/api-client';
-import { formatEventDate, useApi, useDownloads, useMinistryEvents } from '@missa/app-core';
+import {
+  formatEventDate,
+  useApi,
+  useApiMode,
+  useDownloads,
+  useMinistryEvents,
+} from '@missa/app-core';
 import { useQueries } from '@tanstack/react-query';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
@@ -20,6 +26,7 @@ export function DownloadsScreen() {
 
 function DownloadsContent({ ministry }: MinistryScopeValue) {
   const api = useApi();
+  const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
   const events = useMinistryEvents(ministry.ministry.id);
   const scheduled = (events.data ?? []).filter((event) => event.status === 'scheduled');
@@ -40,8 +47,12 @@ function DownloadsContent({ ministry }: MinistryScopeValue) {
 
   return (
     <Screen title="Downloads" eyebrow={ministry.ministry.name} back>
-      <Badge label="Simulado" tone="mock" />
-      <Muted>As cópias ficam na memória e somem ao fechar o app. O offline real vem depois.</Muted>
+      {demo && <Badge label="Simulado" tone="mock" />}
+      <Muted>
+        {demo
+          ? 'As cópias ficam na memória e somem ao fechar o app.'
+          : 'As cópias ficam neste aparelho e podem ser abertas sem conexão enquanto estiverem válidas.'}
+      </Muted>
       {hasCopies && (
         <Button
           label="Remover todos os downloads"

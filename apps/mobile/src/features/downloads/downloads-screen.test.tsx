@@ -1,6 +1,17 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { createInMemoryOfflineStore as mockCreateInMemoryOfflineStore } from '@missa/sync';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { MobileProviders } from '../../providers/mobile-providers';
+import { createSqliteOfflineStore } from '../../providers/sqlite-offline-store';
+import { fakeApi } from '../../test/fake-api';
+import { account, fakeSession } from '../../test/render-real-app';
 import { renderApp } from '../../test/render-app';
 import { DownloadsScreen } from './downloads-screen';
+
+jest.mock('expo-network', () => ({ addNetworkStateListener: () => ({ remove: jest.fn() }) }));
+
+jest.mock('../../providers/sqlite-offline-store', () => ({
+  createSqliteOfflineStore: jest.fn(() => mockCreateInMemoryOfflineStore()),
+}));
 
 describe('DownloadsScreen', () => {
   describe('validity of the copy (DEM-006)', () => {
@@ -44,4 +55,19 @@ describe('DownloadsScreen', () => {
     expect(await screen.findByText('Ainda não baixado.')).toBeTruthy();
     expect(screen.getByText(/somem ao fechar o app/)).toBeTruthy();
   });
+});
+
+it('uses the account SQLite store and presents real downloads when enabled', async () => {
+  const published = await fakeApi()('/events/e1/setlist/publish', { method: 'POST' });
+  const session = fakeSession({ send: fakeApi({ 'GET /events/e1/setlist': published }) });
+
+  await render(
+    <MobileProviders mode="real" offlineDownloads session={session}>
+      <DownloadsScreen />
+    </MobileProviders>,
+  );
+
+  expect(await screen.findByRole('button', { name: /^Baixar repertório$/ })).toBeVisible();
+  expect(screen.queryByText(/simulado|somem ao fechar/i)).toBeNull();
+  expect(createSqliteOfflineStore).toHaveBeenCalledWith(account.id);
 });

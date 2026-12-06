@@ -22,6 +22,8 @@ import { ConfigurationProblem } from './configuration-problem';
 import { createLocalId } from './create-local-id';
 import { readGoogleClientIds } from './google-config';
 import { createGoogleIdentity } from './google-identity';
+import { onMobileCopySync } from './mobile-copy-sync';
+import { createSqliteOfflineStore } from './sqlite-offline-store';
 import { createSecureIdentityStore } from './secure-identity-store';
 import { createSecureSecretStore } from './secure-secret-store';
 
@@ -36,6 +38,7 @@ interface MobileProvidersProps {
   readonly session?: RemoteSession;
   /** Por padrão, os de `EXPO_PUBLIC_GOOGLE_*`. Só valem no modo real. */
   readonly googleClientIds?: { webClientId?: string; iosClientId?: string } | undefined;
+  readonly offlineDownloads?: boolean;
   /** Abre o armazenamento das cópias offline de uma conta; sem ele, em memória (ADR-016). */
   readonly openOfflineStore?: ((accountId: string) => OfflineStore) | undefined;
 }
@@ -75,6 +78,7 @@ function compose({
     webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   },
+  offlineDownloads = process.env.EXPO_PUBLIC_OFFLINE_DOWNLOADS === 'true',
   openOfflineStore,
 }: Omit<MobileProvidersProps, 'children'>) {
   const shared = {
@@ -89,11 +93,16 @@ function compose({
     const services: PlatformServices = { ...shared, api: server.client };
     return { services, controls: server.controls };
   }
+  const native = Platform.OS === 'android' || Platform.OS === 'ios';
+  const localStore =
+    openOfflineStore ?? (offlineDownloads && native ? createSqliteOfflineStore : undefined);
   const http = session ?? httpSession(apiUrl);
-  const remote = openOfflineStore ? rememberIdentity(http, createSecureIdentityStore()) : http;
+  const remote = localStore ? rememberIdentity(http, createSecureIdentityStore()) : http;
   const services: PlatformServices = {
     ...shared,
     api: createRealApiClient(remote),
+    openOfflineStore: localStore,
+    ...(offlineDownloads && localStore ? { syncTriggers: onMobileCopySync } : {}),
     googleSignIn: googleSignIn(remote, googleClientIds),
   };
   return { services, controls: undefined };

@@ -2,6 +2,7 @@ import {
   describeDownloadFailure,
   formatEventTime,
   formatInstant,
+  useApiMode,
   useClock,
   useDownloads,
 } from '@missa/app-core';
@@ -15,7 +16,7 @@ import { Muted } from '../../ui/text';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** Estado e ações do download simulado de um repertório (RF20, RF22). */
+/** Estado e ações do download de um repertório (RF20, RF22). */
 export function DownloadControl({
   eventId,
   publishedRevision,
@@ -26,6 +27,7 @@ export function DownloadControl({
   const { colors, spacing, radius } = useTheme();
   const downloads = useDownloads();
   const clock = useClock();
+  const demo = useApiMode() === 'demo';
   const state = downloads.stateOf(eventId);
   const { notifyRemoteRevision } = downloads;
 
@@ -41,7 +43,7 @@ export function DownloadControl({
 
   return (
     <View style={{ gap: spacing[2] }} accessibilityLiveRegion="polite">
-      <Badge label="Download simulado" tone="mock" />
+      {demo && <Badge label="Download simulado" tone="mock" />}
       {state.status === 'not_downloaded' && <Muted>Ainda não baixado.</Muted>}
       {state.status === 'ready' && !expired && (
         <Badge
@@ -85,7 +87,11 @@ export function DownloadControl({
         </View>
       )}
       {state.status === 'not_downloaded' && (
-        <Button label="Baixar repertório (simulado)" variant="outline" onPress={start} />
+        <Button
+          label={demo ? 'Baixar repertório (simulado)' : 'Baixar repertório'}
+          variant="outline"
+          onPress={start}
+        />
       )}
       {updateAvailable && <Button label="Atualizar download" onPress={start} />}
       {state.status === 'ready' && !updateAvailable && (

@@ -1,0 +1,117 @@
+import { ApiError } from '@missa/api-client';
+import { createInMemoryOfflineStore } from '@missa/sync';
+import { copyOf } from '@missa/sync/testing';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { addNetworkStateListener, NetworkStateType, type NetworkState } from 'expo-network';
+import { MobileProviders } from '../providers/mobile-providers';
+import { createSecureIdentityStore } from '../providers/secure-identity-store';
+import { account, fakeSession } from '../test/render-real-app';
+import { RootNavigator } from './root-navigator';
+
+jest.mock('expo-network', () => ({
+  addNetworkStateListener: jest.fn(),
+  NetworkStateType: { WIFI: 'WIFI' },
+}));
+
+const clients = new Set<QueryClient>();
+afterEach(() => {
+  clients.forEach((client) => client.clear());
+  clients.clear();
+});
+
+function App() {
+  clients.add(useQueryClient());
+  return <RootNavigator />;
+}
+
+const unreachable = async () => {
+  throw new ApiError('network');
+};
+
+it('opens a valid downloaded setlist without a connection and returns to the copies', async () => {
+  await createSecureIdentityStore().write(account);
+  const store = createInMemoryOfflineStore();
+  const valid = copyOf('valid', 1);
+  const expired = copyOf('expired', 1);
+  await store.stage(valid);
+  await store.commit('valid', 1);
+  await store.stage({
+    ...expired,
+    manifest: { ...expired.manifest, validUntil: '2026-12-01T12:00:00.000Z' },
+  });
+  await store.commit('expired', 1);
+  const session = fakeSession({ me: unreachable, send: unreachable });
+
+  await render(
+    <MobileProviders
+      mode="real"
+      session={session}
+      clock={() => new Date('2026-12-06T12:00:00.000Z')}
+      openOfflineStore={() => store}
+    >
+      <App />
+    </MobileProviders>,
+  );
+
+  expect(await screen.findByText('Missa valid')).toBeVisible();
+  expect(screen.getByText('Missa expired')).toBeVisible();
+  expect(screen.getByText(/Cópia vencida/)).toBeVisible();
+  expect(screen.getAllByRole('button', { name: /Abrir modo músico/ })).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button', { name: /Abrir modo músico/ }));
+  expect(await screen.findByText('Cópia baixada')).toBeVisible();
+  await fireEvent.press(screen.getByRole('button', { name: 'Sair do modo músico' }));
+  expect(await screen.findByText('Missa valid')).toBeVisible();
+});
+
+it('removes a revoked copy when the device reconnects', async () => {
+  await createSecureIdentityStore().write(account);
+  const store = createInMemoryOfflineStore();
+  await store.stage(copyOf('revoked', 1));
+  await store.commit('revoked', 1);
+  let revoked = false;
+  const send = jest.fn(async () => {
+    if (revoked) return { status: 403, body: undefined };
+    throw new ApiError('network');
+  });
+  let onNetworkChange: ((state: NetworkState) => void) | undefined;
+  const remove = jest.fn();
+  jest.mocked(addNetworkStateListener).mockImplementation((listener) => {
+    onNetworkChange = listener;
+    return { remove };
+  });
+
+  const app = await render(
+    <MobileProviders
+      mode="real"
+      offlineDownloads
+      session={fakeSession({ me: unreachable, send })}
+      clock={() => new Date('2026-12-06T12:00:00.000Z')}
+      openOfflineStore={() => store}
+    >
+      <App />
+    </MobileProviders>,
+  );
+
+  await screen.findByText('Missa revoked');
+  await waitFor(() =>
+    expect(send).toHaveBeenCalledWith(
+      '/events/revoked/offline-manifest?purpose=download',
+      undefined,
+    ),
+  );
+  expect(onNetworkChange).toBeDefined();
+  revoked = true;
+  await act(async () => {
+    onNetworkChange?.({
+      type: NetworkStateType.WIFI,
+      isConnected: true,
+      isInternetReachable: true,
+    });
+  });
+
+  expect(await screen.findByText(/Seu acesso a "Missa revoked" foi retirado/)).toBeVisible();
+  expect(await store.read('revoked')).toBeNull();
+  await app.unmount();
+  expect(remove).toHaveBeenCalled();
+});
