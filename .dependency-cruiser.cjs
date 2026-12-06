@@ -45,7 +45,7 @@ const backendLayerRules = [
     comment:
       'Casos de uso e portas não importam NestJS, pg, jose, zod, módulos do Node nem outra biblioteca: o que precisam do mundo entra por porta.',
     severity: 'error',
-    from: { path: '^backend/src/[^/]+/application/' },
+    from: { path: '^backend/src/[^/]+/application/', pathNot: '\\.test\\.ts$' },
     to: { dependencyTypes: librariesAndRuntime },
   },
   {
@@ -69,6 +69,14 @@ const backendLayerRules = [
       path: '^packages/',
       pathNot: ['^packages/(domain|chords)/', '^packages/api-client/src/index\\.ts$'],
     },
+  },
+  {
+    name: 'backend-application-contract-types-only',
+    comment:
+      'Do contrato (@missa/api-client), a aplicação usa só tipos: erros, chaves de cache e o resto do código de cliente não entram no servidor.',
+    severity: 'error',
+    from: { path: '^backend/src/[^/]+/application/' },
+    to: { path: '^packages/api-client/', dependencyTypesNot: ['type-only'] },
   },
   {
     name: 'backend-api-not-to-infrastructure',
@@ -180,7 +188,11 @@ module.exports = {
   options: {
     // Bibliotecas entram no grafo como folhas: sem isso, as regras sobre elas nunca disparam.
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)(\\.next|\\.next-real|\\.expo|dist|coverage)/' },
+    // Só as saídas de build do próprio workspace. Um padrão solto (`/dist/`) também tiraria
+    // do grafo as bibliotecas publicadas em `dist/`, como jose, nodemailer e next-themes.
+    exclude: {
+      path: '^(apps|backend|packages)/[^/]+/(\\.next|\\.next-real|\\.expo|dist|coverage)/',
+    },
     tsPreCompilationDeps: true,
     combinedDependencies: true,
     enhancedResolveOptions: {

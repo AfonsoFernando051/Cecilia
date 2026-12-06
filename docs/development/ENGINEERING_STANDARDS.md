@@ -123,7 +123,7 @@ backend/src/<módulo>/
 - **Testes:** caso de uso novo ou alterado ganha teste unitário ao lado, com portas falsas em memória (modelo: `events/application/events.test.ts`). SQL, travas, concorrência e respostas HTTP ficam nos testes de `backend/test/`.
 
 ### Verificação automática
-`pnpm deps:check` (dependency-cruiser) roda na CI e verifica ciclos, as dependências entre pacotes, as APIs públicas dos módulos e as camadas da ADR-018: `application` sem framework nem biblioteca (`backend-application-framework-free`), só para dentro (`backend-application-inward`, `backend-application-shared-core-only`); `api` sem `infrastructure` e vice-versa; `chords`, `domain` e `sync` sem I/O (`pure-packages-no-io`); `app-core` sem os adaptadores de `api-client` em execução (`app-core-no-adapter-runtime`). Regra sem verificação automática, como a raiz de composição dos apps, depende de revisão.
+`pnpm deps:check` (dependency-cruiser) roda na CI e verifica ciclos, as dependências entre pacotes, as APIs públicas dos módulos e as camadas da ADR-018: `application` sem framework nem biblioteca (`backend-application-framework-free`), só para dentro (`backend-application-inward`, `backend-application-shared-core-only`) e, do contrato, só tipos (`backend-application-contract-types-only`); `api` sem `infrastructure` e vice-versa; `chords`, `domain` e `sync` sem I/O (`pure-packages-no-io`); `app-core` sem os adaptadores de `api-client` em execução (`app-core-no-adapter-runtime`). Regra sem verificação automática, como a raiz de composição dos apps, depende de revisão.
 
 ## 5. Segurança, privacidade e conteúdo
 - Autorização no servidor, por recurso, negando por padrão; toda consulta de dados de ministério é escopada.

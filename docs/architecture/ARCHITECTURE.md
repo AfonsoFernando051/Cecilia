@@ -227,7 +227,7 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015 e a ADR-016. Vale para a web;
 ## ADR-018 — Clean Architecture no monorepo e no backend
 Decisão de 2026-12-06, sobre a ADR-002, a ADR-006 e a ADR-007. Não muda rotas, respostas, SQL nem comportamento, e não adiciona dependências.
 
-**O problema.** Os serviços do backend misturavam regra de aplicação com detalhes: lançavam exceções HTTP do NestJS, recebiam `Database` e a transação (`tx`) por parâmetro, chamavam `node:crypto` e `new Date()` diretamente e importavam serviços de outros módulos pela classe concreta. Testar um caso de uso exigia banco e HTTP. As camadas da seção 4 dos [padrões de engenharia](../development/ENGINEERING_STANDARDS.md) não eram verificadas, e as regras de import sobre bibliotecas (React, Next.js, Expo fora dos apps) nunca disparavam: o `exclude` do dependency-cruiser tirava `node_modules` do grafo.
+**O problema.** Os serviços do backend misturavam regra de aplicação com detalhes: lançavam exceções HTTP do NestJS, recebiam `Database` e a transação (`tx`) por parâmetro, chamavam `node:crypto` e `new Date()` diretamente e importavam serviços de outros módulos pela classe concreta. Testar um caso de uso exigia banco e HTTP. As camadas da seção 4 dos [padrões de engenharia](../development/ENGINEERING_STANDARDS.md) não eram verificadas, e as regras de import sobre bibliotecas (React, Next.js, Expo fora dos apps) nunca disparavam: o `exclude` do dependency-cruiser tirava do grafo `node_modules` e tudo o que estivesse numa pasta `dist/`.
 
 **A regra de dependência.** O código-fonte só aponta para dentro: detalhes (framework, banco, HTTP, bibliotecas) dependem de políticas (casos de uso, domínio), nunca o contrário. No monorepo:
 
@@ -251,13 +251,14 @@ Decisão de 2026-12-06, sobre a ADR-002, a ADR-006 e a ADR-007. Não muda rotas,
 **Entre módulos.** O caso de uso declara, na própria `application`, a porta de que precisa (por exemplo `MinistryAuthorization` em eventos, `CatalogVersions` em repertórios). A composição liga essa porta à classe pública do outro módulo. Nenhum caso de uso importa outro módulo; a dependência fica visível no `*.module.ts`.
 
 **Verificação automática** (`pnpm deps:check`):
-- `backend-application-framework-free`: `application` não importa biblioteca instalada nem módulo do Node.
+- `backend-application-framework-free`: `application` não importa biblioteca instalada nem módulo do Node. Os testes ao lado (`*.test.ts`) podem importar o `vitest`.
 - `backend-application-inward`: `application` só importa a própria `application` e `kernel/application`.
 - `backend-application-shared-core-only`: dos pacotes, só `domain`, `chords` e o índice de `api-client`.
+- `backend-application-contract-types-only`: de `api-client`, só tipos (`import type`); erros, chaves de cache e o resto do código de cliente não entram no servidor.
 - `backend-api-not-to-infrastructure` e `backend-infrastructure-not-to-api`.
 - `pure-packages-no-io`: `chords`, `domain` e `sync` não importam biblioteca instalada nem módulo do Node.
 - `app-core-no-adapter-runtime`: `app-core` não importa em execução os adaptadores de `api-client` (`http`, `mock`); só os tipos.
-- O `exclude` deixou de tirar `node_modules`: as bibliotecas entram no grafo como folhas, sem serem percorridas, e as regras sobre React, Next.js e Expo voltaram a valer. Nenhuma violação existente apareceu.
+- O `exclude` agora só tira as saídas de build do próprio workspace (`^(apps|backend|packages)/<pacote>/dist/` e semelhantes). Antes, ele tirava `node_modules` inteiro, e um padrão solto `/dist/` também escondia as bibliotecas publicadas em `dist/` (`jose`, `nodemailer`, `next-themes`, parte do `next`). As bibliotecas entram no grafo como folhas, sem serem percorridas. Arquivos de sonda confirmaram que `jose`, `nodemailer` e um import de execução de `api-client` em `application` são barrados; nenhuma violação existente apareceu.
 
 **Testes.** Os testes HTTP em `backend/test` continuam cobrindo SQL, travas e respostas e não mudaram, exceto caminhos de import. Casos de uso novos ou alterados ganham teste unitário ao lado do código, com portas falsas em memória; `events/application/events.test.ts` é o modelo. Um teste de integração cobre as transações do `Database`.
 
