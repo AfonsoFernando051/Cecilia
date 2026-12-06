@@ -1,7 +1,11 @@
 'use client';
 
 import type { ApiClient, SessionApi } from '@missa/api-client';
-import { createAccountOnlyApiClient, createCookieSessionApi } from '@missa/api-client/http';
+import {
+  createCookieSessionApi,
+  createRealApiClient,
+  type AuthorizedRequests,
+} from '@missa/api-client/http';
 import { createMockApiClient, mockHash, type MockApiClient } from '@missa/api-client/mock';
 import {
   AppCoreProvider,
@@ -21,7 +25,7 @@ interface AppProvidersProps {
   readonly mode?: ApiMode;
   readonly mock?: MockApiClient;
   /** Substitui a sessão HTTP do modo real, em testes. */
-  readonly session?: SessionApi;
+  readonly session?: SessionApi & AuthorizedRequests;
 }
 
 /** Mesma origem da web: a reescrita do Next ou o proxy encaminham para o backend. */
@@ -47,9 +51,7 @@ export function AppProviders({
 }: AppProvidersProps) {
   const [composition] = useState(() => {
     const server = mode === 'demo' ? (mock ?? createMockApiClient()) : null;
-    const api: ApiClient = server
-      ? server.client
-      : createAccountOnlyApiClient(session ?? cookieSession());
+    const api: ApiClient = server ? server.client : createRealApiClient(session ?? cookieSession());
     const services: PlatformServices = {
       api,
       apiMode: mode,

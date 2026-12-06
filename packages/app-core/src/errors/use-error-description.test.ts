@@ -1,7 +1,6 @@
 import { ApiError } from '@missa/api-client';
-import { createAccountOnlyApiClient } from '@missa/api-client/http';
-import type { SessionApi } from '@missa/api-client';
 import { describe, expect, it } from 'vitest';
+import { realServices } from '../test/real-services';
 import { renderCoreHook } from '../test/render-core-hook';
 import { useErrorDescription } from './use-error-description';
 
@@ -15,11 +14,9 @@ describe('useErrorDescription', () => {
   });
 
   it('does not promise downloads in real mode, where there are none yet', async () => {
-    const api = createAccountOnlyApiClient({ me: async () => null } as unknown as SessionApi);
-
     const { result } = await renderCoreHook(() => useErrorDescription(offline), {
       userId: null,
-      services: { api, apiMode: 'real' },
+      services: realServices({ me: async () => null }).services,
     });
 
     expect(result.current).toEqual({

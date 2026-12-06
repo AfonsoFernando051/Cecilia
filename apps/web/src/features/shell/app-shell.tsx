@@ -18,10 +18,18 @@ import {
   useUpcomingEvents,
   useAccess,
   type Access,
+  useApiMode,
+  useFeatures,
 } from '@missa/app-core';
-import { AccountScreen } from '../account/account-screen';
 import { PrototypeTools } from '../prototype-tools/prototype-tools';
-import { bottomItems, detailParent, isCurrent, moderationItem, sidebarItems } from './navigation';
+import {
+  availableItems,
+  bottomItems,
+  detailParent,
+  isCurrent,
+  moderationItem,
+  sidebarItems,
+} from './navigation';
 
 const SIDEBAR_EVENTS = 3;
 
@@ -96,7 +104,9 @@ function Sidebar() {
   const { user } = useSession();
   const { signOut, pending, error } = useSignOut();
   const isModerator = useIsModerator();
-  const items = sidebarItems(active?.ministry.id);
+  const features = useFeatures();
+  const sections = sidebarItems(active?.ministry.id);
+  const items = availableItems(isModerator ? [...sections, moderationItem] : sections, features);
 
   const leave = async () => {
     if (await signOut()) router.replace('/sign-in');
@@ -113,7 +123,7 @@ function Sidebar() {
       </div>
       <nav aria-label="Principal">
         <ul className="grid gap-0.5">
-          {(isModerator ? [...items, moderationItem] : items).map(({ href, label, icon: Icon }) => (
+          {items.map(({ href, label, icon: Icon }) => (
             <li key={href}>
               <Link
                 href={href}
@@ -169,22 +179,25 @@ function MobileHeader() {
 function BottomBar() {
   const pathname = usePathname();
   const { active } = useActiveMinistry();
+  const features = useFeatures();
   if (detailParent(pathname)) return null;
   return (
     <nav aria-label="Seções" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card lg:hidden">
-      <ul className="grid grid-cols-5">
-        {bottomItems(active?.ministry.id).map(({ href, label, icon: Icon }) => (
-          <li key={href}>
-            <Link
-              href={href}
-              className="bottom-link"
-              aria-current={isCurrent(pathname, href) ? 'page' : undefined}
-            >
-              <Icon aria-hidden size={20} strokeWidth={1.75} />
-              {label}
-            </Link>
-          </li>
-        ))}
+      <ul className="grid auto-cols-fr grid-flow-col">
+        {availableItems(bottomItems(active?.ministry.id), features).map(
+          ({ href, label, icon: Icon }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="bottom-link"
+                aria-current={isCurrent(pathname, href) ? 'page' : undefined}
+              >
+                <Icon aria-hidden size={20} strokeWidth={1.75} />
+                {label}
+              </Link>
+            </li>
+          ),
+        )}
       </ul>
     </nav>
   );
@@ -226,8 +239,8 @@ function useAccessGuard(): Access {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const access = useAccessGuard();
-
-  if (access.state === 'account') return <AccountScreen />;
+  // Os avisos e as ferramentas do protótipo só existem sobre dados fictícios.
+  const demo = useApiMode() === 'demo';
 
   if (access.state !== 'ready') {
     return (
@@ -243,7 +256,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh">
-      <PrototypeBanner />
+      {demo && <PrototypeBanner />}
       <div className="mx-auto grid max-w-7xl lg:grid-cols-[17rem_minmax(0,1fr)]">
         <Sidebar />
         <div className="min-w-0">

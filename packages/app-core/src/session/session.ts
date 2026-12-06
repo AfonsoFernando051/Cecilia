@@ -4,6 +4,7 @@ import { queryKeys } from '@missa/api-client';
 import type { User } from '@missa/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApi, useGoogleSignIn } from '../platform/services';
+import { switchAccount } from './switch-account';
 
 export type SessionStatus = 'loading' | 'signed-in' | 'signed-out' | 'error';
 
@@ -27,16 +28,8 @@ export function useSession(): Session {
   const google = useGoogleSignIn();
   const me = useQuery({ queryKey: queryKeys.me, queryFn: () => api.session.me() });
 
-  /**
-   * Troca a conta da sessão. `resetQueries` apaga os dados da conta anterior e mantém
-   * os componentes já montados atualizados (um `clear()` os deixaria presos ao estado antigo).
-   */
-  const switchAccount = (user: User | null) => {
-    queryClient.setQueryData(queryKeys.me, user);
-    void queryClient.resetQueries({ predicate: (query) => query.queryKey[0] !== queryKeys.me[0] });
-  };
   const start = (user: User) => {
-    switchAccount(user);
+    switchAccount(queryClient, user);
     return user;
   };
 
@@ -62,7 +55,7 @@ export function useSession(): Session {
       : null,
     signOut: async () => {
       await api.session.signOut();
-      switchAccount(null);
+      switchAccount(queryClient, null);
     },
   };
 }

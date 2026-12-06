@@ -5,7 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { router, setLocation } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
-import { renderRealApp } from '../../test/render-real-app';
+import { fakeApi } from '../../test/fake-api';
+import { account, renderRealApp } from '../../test/render-real-app';
 import { AppShell } from './app-shell';
 
 describe('AppShell', () => {
@@ -140,17 +141,40 @@ describe('AppShell', () => {
 });
 
 describe('AppShell in real mode', () => {
-  it('shows the account instead of the demonstration areas', async () => {
-    renderRealApp(<AppShell>conteúdo</AppShell>);
+  const links = (navigation: HTMLElement) =>
+    within(navigation)
+      .getAllByRole('link')
+      .map((link) => link.textContent);
 
-    expect(await screen.findByText('real@exemplo.invalid')).toBeTruthy();
-    expect(screen.queryByText('conteúdo')).toBeNull();
-    expect(screen.queryByText(/Protótipo/)).toBeNull();
-    expect(screen.queryByRole('navigation')).toBeNull();
+  it('opens the app with the connected areas only, without prototype notices', async () => {
+    renderRealApp(<AppShell>conteúdo</AppShell>, {
+      me: async () => ({ ...account, isModerator: true }),
+    });
+
+    expect(await screen.findByText('conteúdo')).toBeTruthy();
+    const connected = ['Início', 'Eventos', 'Ministério', 'Perfil'];
+    expect(links(screen.getByRole('navigation', { name: 'Principal' }))).toEqual(connected);
+    expect(links(screen.getByRole('navigation', { name: 'Seções' }))).toEqual(connected);
+    const sidebar = screen.getByRole('complementary', { name: 'Barra lateral' });
+    expect(within(sidebar).getByRole('option', { name: 'Coro real' })).toBeTruthy();
+    expect(await within(sidebar).findByRole('link', { name: /Missa da API/ })).toBeTruthy();
+    expect(screen.queryByText(/Protótipo|dados fictícios/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ferramentas do protótipo' })).toBeNull();
+  });
+
+  it('sends an account without a ministry to onboarding', async () => {
+    renderRealApp(<AppShell>conteúdo</AppShell>, {
+      send: fakeApi({ 'GET /ministries': { status: 200, body: [] } }),
+    });
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/onboarding'));
   });
 
   it('redirects to sign in without a session', async () => {
-    renderRealApp(<AppShell>conteúdo</AppShell>, { me: async () => null });
+    renderRealApp(<AppShell>conteúdo</AppShell>, {
+      me: async () => null,
+      send: fakeApi({ 'GET /ministries': { status: 401, body: undefined } }),
+    });
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sign-in'));
   });

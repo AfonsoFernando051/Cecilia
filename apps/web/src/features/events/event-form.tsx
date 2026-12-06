@@ -4,6 +4,7 @@ import {
   eventTimezoneOptions,
   isIsoDate,
   useEventSubmission,
+  useFeatures,
   useLiturgicalDay,
   type EventFormValues,
   type EventTarget,
@@ -41,7 +42,8 @@ export function EventForm({
   const [values, setValues] = useState(initial);
   const { errors, failure, pending, submit } = useEventSubmission(target);
   const hasDate = isIsoDate(values.date);
-  const day = useLiturgicalDay(hasDate ? values.date : null);
+  const features = useFeatures();
+  const day = useLiturgicalDay(features.liturgy && hasDate ? values.date : null);
   const conflict = isApiError(failure) && failure.kind === 'conflict';
   const ministryId = target.kind === 'new' ? target.ministryId : target.event.ministryId;
 
@@ -124,23 +126,25 @@ export function EventForm({
           {secondaryAction}
         </div>
       </form>
-      <aside className="grid content-start gap-3" aria-labelledby="day-title">
-        <h2 id="day-title">Dia litúrgico</h2>
-        {!hasDate ? (
-          <p className="text-muted-foreground">Escolha a data para ver o dia no calendário.</p>
-        ) : day.isPending ? (
-          <LoadingState label="Consultando o calendário" />
-        ) : day.isError ? (
-          <ErrorState error={day.error} />
-        ) : (
-          <LiturgicalDaySummary day={day.data ?? null} />
-        )}
-        {target.kind === 'new' && values.type === 'mass' && (
-          <p className="text-sm text-muted-foreground">
-            A missa começa com o modelo de momentos editável no próximo passo.
-          </p>
-        )}
-      </aside>
+      {features.liturgy && (
+        <aside className="grid content-start gap-3" aria-labelledby="day-title">
+          <h2 id="day-title">Dia litúrgico</h2>
+          {!hasDate ? (
+            <p className="text-muted-foreground">Escolha a data para ver o dia no calendário.</p>
+          ) : day.isPending ? (
+            <LoadingState label="Consultando o calendário" />
+          ) : day.isError ? (
+            <ErrorState error={day.error} />
+          ) : (
+            <LiturgicalDaySummary day={day.data ?? null} />
+          )}
+          {target.kind === 'new' && values.type === 'mass' && (
+            <p className="text-sm text-muted-foreground">
+              A missa começa com o modelo de momentos editável no próximo passo.
+            </p>
+          )}
+        </aside>
+      )}
     </div>
   );
 }

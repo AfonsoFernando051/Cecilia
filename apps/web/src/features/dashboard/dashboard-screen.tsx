@@ -4,7 +4,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { PageHeader } from '../../components/page-header';
 import { ButtonLink } from '../../components/ui/button';
 import { EventList } from '../events/event-row';
-import { useMinistryEvents, useSession, useUpcomingEvents } from '@missa/app-core';
+import { useFeatures, useMinistryEvents, useSession, useUpcomingEvents } from '@missa/app-core';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 
 const MAX_UPCOMING = 4;
@@ -20,6 +20,12 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
     .filter((event) => event.status === 'scheduled')
     .slice(0, MAX_UPCOMING);
   const canCreate = can('manage_events');
+  const features = useFeatures();
+  const shortcuts = [
+    { href: '/calendar', label: 'Calendário litúrgico', available: features.liturgy },
+    { href: '/songs', label: 'Buscar músicas', available: features.catalog },
+    { href: '/downloads', label: 'Downloads', available: features.downloads },
+  ].filter((shortcut) => shortcut.available);
 
   return (
     <>
@@ -34,9 +40,11 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
           canCreate && (
             <>
               <ButtonLink href="/events/new">Nova missa</ButtonLink>
-              <ButtonLink href="/songs/new" variant="outline">
-                Contribuir com cifra
-              </ButtonLink>
+              {features.catalog && (
+                <ButtonLink href="/songs/new" variant="outline">
+                  Contribuir com cifra
+                </ButtonLink>
+              )}
             </>
           )
         }
@@ -50,7 +58,11 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
         {events.isSuccess && upcoming.length === 0 && (
           <EmptyState
             title="Nenhum evento agendado"
-            message="Crie a próxima missa ou ensaio para preparar o repertório."
+            message={
+              features.setlists
+                ? 'Crie a próxima missa ou ensaio para preparar o repertório.'
+                : 'Crie a próxima missa ou ensaio.'
+            }
             action={
               canCreate ? <ButtonLink href="/events/new">Criar evento</ButtonLink> : undefined
             }
@@ -58,20 +70,18 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
         )}
         {upcoming.length > 0 && <EventList label="Próximos eventos" events={upcoming} />}
       </section>
-      <section className="mt-10 grid gap-2 border-t border-border pt-6 text-sm">
-        <p className="text-muted-foreground">Atalhos</p>
-        <div className="flex flex-wrap gap-2">
-          <ButtonLink href="/calendar" variant="outline" size="sm">
-            Calendário litúrgico
-          </ButtonLink>
-          <ButtonLink href="/songs" variant="outline" size="sm">
-            Buscar músicas
-          </ButtonLink>
-          <ButtonLink href="/downloads" variant="outline" size="sm">
-            Downloads
-          </ButtonLink>
-        </div>
-      </section>
+      {shortcuts.length > 0 && (
+        <section className="mt-10 grid gap-2 border-t border-border pt-6 text-sm">
+          <p className="text-muted-foreground">Atalhos</p>
+          <div className="flex flex-wrap gap-2">
+            {shortcuts.map((shortcut) => (
+              <ButtonLink key={shortcut.href} href={shortcut.href} variant="outline" size="sm">
+                {shortcut.label}
+              </ButtonLink>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

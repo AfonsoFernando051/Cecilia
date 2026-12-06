@@ -1,5 +1,7 @@
 import {
   useActiveMinistry,
+  useApiMode,
+  useFeatures,
   useIsModerator,
   usePreferences,
   useSession,
@@ -30,6 +32,8 @@ export function ProfileScreen() {
   const preferences = usePreferences();
   const { preference, setPreference } = useThemeContext();
   const isModerator = useIsModerator();
+  const features = useFeatures();
+  const demo = useApiMode() === 'demo';
 
   return (
     <Screen title="Perfil">
@@ -54,19 +58,27 @@ export function ProfileScreen() {
           options={THEMES}
           onChange={setPreference}
         />
-        <SwitchRow
-          label="Mostrar acordes no modo músico"
-          value={preferences.showChords}
-          onChange={preferences.setShowChords}
-        />
+        {features.setlists && (
+          <SwitchRow
+            label="Mostrar acordes no modo músico"
+            value={preferences.showChords}
+            onChange={preferences.setShowChords}
+          />
+        )}
       </Panel>
-      <Button label="Calendário" variant="outline" onPress={() => router.push('/calendar')} />
-      <Button label="Downloads" variant="outline" onPress={() => router.push('/downloads')} />
-      <Button label="Planos" variant="outline" onPress={() => router.push('/plans')} />
-      {isModerator && (
+      {features.liturgy && (
+        <Button label="Calendário" variant="outline" onPress={() => router.push('/calendar')} />
+      )}
+      {features.downloads && (
+        <Button label="Downloads" variant="outline" onPress={() => router.push('/downloads')} />
+      )}
+      {features.plans && (
+        <Button label="Planos" variant="outline" onPress={() => router.push('/plans')} />
+      )}
+      {isModerator && features.moderation && (
         <Button label="Moderação" variant="outline" onPress={() => router.push('/moderation')} />
       )}
-      <PrototypeTools />
+      {demo && <PrototypeTools />}
       <Button
         label="Sair da conta"
         variant="outline"
@@ -74,7 +86,7 @@ export function ProfileScreen() {
         onPress={() => void signOut()}
       />
       {error && <AlertMessage>{error}</AlertMessage>}
-      <Muted>A exclusão de conta ainda não está disponível neste protótipo.</Muted>
+      <Muted>A exclusão de conta ainda não está disponível{demo ? ' neste protótipo' : ''}.</Muted>
     </Screen>
   );
 }

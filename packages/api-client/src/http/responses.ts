@@ -4,15 +4,33 @@ import { ApiError } from '../errors';
 /** A resposta é entrada externa: confere o formato antes de confiar nos tipos. */
 const unexpected = () => new ApiError('server', 'unexpected_response');
 
-function record(value: unknown): Record<string, unknown> {
+export function record(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || !value) throw unexpected();
   return value as Record<string, unknown>;
 }
 
-function text(value: unknown): string {
+export function text(value: unknown): string {
   if (typeof value !== 'string' || !value) throw unexpected();
   return value;
 }
+
+export function integer(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value)) throw unexpected();
+  return value;
+}
+
+export function oneOf<Option extends string>(options: readonly Option[], value: unknown): Option {
+  const found = options.find((option) => option === value);
+  if (found === undefined) throw unexpected();
+  return found;
+}
+
+export const listOf =
+  <Item>(parse: (item: unknown) => Item) =>
+  (value: unknown): Item[] => {
+    if (!Array.isArray(value)) throw unexpected();
+    return value.map(parse);
+  };
 
 export function parseUser(value: unknown): User {
   const { id, displayName, email, isModerator } = record(value);

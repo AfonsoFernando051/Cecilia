@@ -1,34 +1,22 @@
 import { ApiError } from '../errors';
 import type { ApiClient, SessionApi } from '../ports';
+import { createHttpEventsApi } from './events';
+import type { AuthorizedRequests } from './http';
+import { createHttpMinistriesApi } from './ministries';
 
 const unavailable = async (): Promise<never> => {
   throw new ApiError('unavailable');
 };
 
 /**
- * Cliente do modo real enquanto só a identidade está ligada à API (DEM-010). As demais
- * áreas recusam de forma explícita, sem recorrer a dados fictícios.
+ * Cliente do modo real: identidade, ministérios e eventos vêm da API (ADR-013). As áreas
+ * ainda não ligadas recusam de forma explícita, sem recorrer a dados fictícios.
  */
-export function createAccountOnlyApiClient(session: SessionApi): ApiClient {
+export function createRealApiClient(session: SessionApi & AuthorizedRequests): ApiClient {
   return {
     session,
-    ministries: {
-      listMine: unavailable,
-      get: unavailable,
-      create: unavailable,
-      applyChange: unavailable,
-      createInvitation: unavailable,
-      revokeInvitation: unavailable,
-      acceptInvitation: unavailable,
-    },
-    events: {
-      suggestLocations: unavailable,
-      list: unavailable,
-      get: unavailable,
-      create: unavailable,
-      update: unavailable,
-      cancel: unavailable,
-    },
+    ministries: createHttpMinistriesApi(session.send),
+    events: createHttpEventsApi(session.send),
     songs: {
       search: unavailable,
       get: unavailable,

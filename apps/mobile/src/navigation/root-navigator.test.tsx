@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react-native';
+import { fakeApi } from '../test/fake-api';
 import { renderRealApp } from '../test/render-real-app';
 import { RootNavigator } from './root-navigator';
 
@@ -13,20 +14,46 @@ jest.mock('expo-router', () => {
   return { Stack, useRouter: () => jest.requireActual('../test/router-mock').router };
 });
 
+const NOT_CONNECTED = [
+  'songs/new',
+  'songs/[id]',
+  'songs/[id]/new-version',
+  'play/[eventId]',
+  'downloads',
+  'calendar',
+  'plans',
+  'moderation',
+  'moderation/[id]',
+];
+
 describe('RootNavigator in real mode', () => {
-  it('offers only the account screen to a signed-in person', async () => {
+  it('offers the connected areas to a member, and none of the others', async () => {
     await renderRealApp(<RootNavigator />);
 
-    expect(await screen.findByText('account')).toBeTruthy();
-    for (const route of ['(tabs)', 'onboarding', 'sign-in', 'songs/new']) {
+    for (const route of ['(tabs)', 'events/new', 'events/[id]', 'events/[id]/edit', 'join']) {
+      expect(await screen.findByText(route)).toBeTruthy();
+    }
+    for (const route of [...NOT_CONNECTED, 'account', 'onboarding', 'sign-in']) {
       expect(screen.queryByText(route)).toBeNull();
     }
   });
 
+  it('offers only onboarding to an account without a ministry', async () => {
+    await renderRealApp(<RootNavigator />, {
+      send: fakeApi({ 'GET /ministries': { status: 200, body: [] } }),
+    });
+
+    expect(await screen.findByText('onboarding')).toBeTruthy();
+    expect(screen.queryByText('(tabs)')).toBeNull();
+  });
+
   it('offers the access screens without a session', async () => {
-    await renderRealApp(<RootNavigator />, { me: async () => null });
+    await renderRealApp(<RootNavigator />, {
+      me: async () => null,
+      send: fakeApi({ 'GET /ministries': { status: 401, body: undefined } }),
+    });
 
     expect(await screen.findByText('sign-in')).toBeTruthy();
-    expect(screen.queryByText('account')).toBeNull();
+    expect(screen.queryByText('(tabs)')).toBeNull();
   });
 });

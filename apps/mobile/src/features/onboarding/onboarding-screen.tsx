@@ -4,6 +4,7 @@ import {
   describeInvitationError,
   useActiveMinistry,
   useApi,
+  useApiMode,
   useSession,
 } from '@missa/app-core';
 import { useQueryClient } from '@tanstack/react-query';
@@ -27,6 +28,7 @@ export function OnboardingScreen({ additional = false }: { additional?: boolean 
   const queryClient = useQueryClient();
   const { select } = useActiveMinistry();
   const { signOut } = useSession();
+  const demo = useApiMode() === 'demo';
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<{ form: Form; message: string } | null>(null);
@@ -77,7 +79,7 @@ export function OnboardingScreen({ additional = false }: { additional?: boolean 
       </Panel>
       <Panel>
         <Heading>Entrar com convite</Heading>
-        <Muted>Para testar, use o código invitation-pending.</Muted>
+        {demo && <Muted>Para testar, use o código invitation-pending.</Muted>}
         <TextField
           label="Código do convite"
           value={code}

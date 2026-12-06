@@ -65,6 +65,7 @@ export { useMinistryDetail, type MinistryActions } from './ministries/use-minist
 export { useItemIndex } from './musician/use-item-index';
 export { usePlayableSetlist, type PlayableSetlist } from './musician/use-playable-setlist';
 export { readApiMode, type ApiMode } from './platform/api-mode';
+export { useFeatures, type Features } from './platform/features';
 export { AppCoreProvider } from './platform/app-core-provider';
 export {
   useApi,

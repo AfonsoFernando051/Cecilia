@@ -3,32 +3,58 @@
 import { queryKeys } from '@missa/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { MockBadge } from '../../components/mock-badge';
-import { LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
+import { RequireAccount } from '../session/require-session';
 import {
   describeError,
   describeInvitationError,
   useActiveMinistry,
   useApi,
   useApiMode,
+  useSession,
+  useSignOut,
 } from '@missa/app-core';
 
-/** No modo real os ministérios ainda não estão ligados à API: volta para a conta. */
-export function OnboardingScreen() {
-  const real = useApiMode() === 'real';
+/** Quem ainda não participa de um ministério também precisa conseguir sair da conta. */
+function LeaveAccount() {
+  const { user } = useSession();
+  const { signOut, pending, error } = useSignOut();
   const router = useRouter();
-  useEffect(() => {
-    if (real) router.replace('/');
-  }, [real, router]);
-  return real ? <LoadingState /> : <Onboarding />;
+
+  const leave = async () => {
+    if (await signOut()) router.replace('/sign-in');
+  };
+
+  return (
+    <section className="grid justify-items-start gap-3 border-t pt-4">
+      {user && <p className="text-sm text-muted-foreground">Você entrou como {user.email}.</p>}
+      <Button variant="outline" disabled={pending} onClick={() => void leave()}>
+        Sair da conta
+      </Button>
+      {error && (
+        <p role="alert" className="notice notice-danger">
+          {error}
+        </p>
+      )}
+    </section>
+  );
 }
 
 /** Primeiro acesso: criar um ministério ou entrar por convite (RF02, RF03). */
+export function OnboardingScreen() {
+  return (
+    <RequireAccount>
+      <Onboarding />
+    </RequireAccount>
+  );
+}
+
 function Onboarding() {
   const api = useApi();
+  const demo = useApiMode() === 'demo';
   const router = useRouter();
   const queryClient = useQueryClient();
   const { select } = useActiveMinistry();
@@ -96,10 +122,12 @@ function Onboarding() {
         </form>
         <form className="grid content-start gap-4" onSubmit={onJoin} noValidate>
           <h2>Entrar com convite</h2>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <MockBadge />
-            Para testar, use o código <code>invitation-pending</code>.
-          </p>
+          {demo && (
+            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <MockBadge />
+              Para testar, use o código <code>invitation-pending</code>.
+            </p>
+          )}
           <TextField
             label="Código do convite"
             value={code}
@@ -111,6 +139,7 @@ function Onboarding() {
           </Button>
         </form>
       </div>
+      <LeaveAccount />
     </main>
   );
 }

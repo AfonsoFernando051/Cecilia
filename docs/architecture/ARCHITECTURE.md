@@ -64,7 +64,7 @@ Decisão de 2026-12-05, aprovada pelo usuário. O backend NestJS é responsável
 
 **Limite de tentativas.** Contadores no PostgreSQL, por janela, com as chaves guardadas como hash: login por conta e endereço, por conta e por endereço; cadastro e recuperação por endereço e, na recuperação, também por e-mail. A resposta é 429 com `Retry-After`. O IP vem da conexão; `X-Forwarded-For` só é considerado quando o proxy está em `TRUSTED_PROXIES`.
 
-**Modos dos aplicativos.** `demo` (padrão) continua como antes, todo em memória. `real` usa a API para a identidade e falha na inicialização se faltar configuração, sem recorrer ao mock. Nesse modo, ministérios, eventos, cifras e as demais áreas ainda não estão ligados: o app mostra a conta e avisa isso, sem exibir dados fictícios sob uma conta real. Ligar essas áreas continua na DEM-010 e seguintes.
+**Modos dos aplicativos.** `demo` (padrão) continua como antes, todo em memória. `real` usa a API para a identidade e falha na inicialização se faltar configuração, sem recorrer ao mock. Nesse modo, ministérios, eventos, cifras e as demais áreas ainda não estão ligados: o app mostra a conta e avisa isso, sem exibir dados fictícios sob uma conta real. Ligar essas áreas continua na DEM-010 e seguintes. (Ministérios e eventos: ver ADR-013.)
 
 **Referência conceitual (Petrimonium).** Adotados: acesso curto com renovação opaca rotativa guardada como hash, revogação no logout e na troca de senha, token de recuperação de uso único e comparação com hash fictício quando a conta não existe. Diferenças: Argon2id no lugar de BCrypt; o reuso encerra a sessão afetada, não todas; o token de recuperação é consumido na mesma transação que troca a senha; nenhum token vai para o log, nem em desenvolvimento; limites persistidos no banco, não em memória.
 
@@ -128,6 +128,21 @@ Decisão de 2026-12-05, pedida pelo usuário. Acrescenta ao ADR-009 um segundo m
 - Revogar o acesso ou excluir a conta no Google não encerra sessões já abertas no Missa Música.
 - Não há como vincular o Google a uma conta que já existe; isso pede tela e decisão próprias.
 - O botão usa o estilo do app, sem o logotipo do Google; as regras de marca precisam ser conferidas antes da publicação.
+
+## ADR-013 — Modo real: ministérios e eventos pela API (DEM-010)
+Decisão de 2026-12-06, ao seguir a DEM-010. Substitui o trecho do ADR-009 em que o modo real mostrava só a conta.
+
+**Ligado.** Identidade, ministérios (membros, papéis e convites) e eventos (com os locais). Os adaptadores HTTP ficam em `api-client`, sem dependência nova, e conferem o formato de cada resposta.
+
+**Não ligado.** Catálogo e cifras, repertórios, calendário litúrgico, downloads, planos e moderação. No modo real essas áreas somem da navegação e das telas; um endereço aberto direto responde "Ainda não disponível". Nada fictício aparece para uma conta real. `useFeatures` em `app-core` diz o que a fonte de dados atende, para ligar uma área por vez.
+
+**Requisições em nome da conta.** Cada adaptador de sessão envia as requisições privadas: no app, com o token de acesso; na web, com os cookies e `X-CSRF-Token` nas escritas. Um 401 renova o acesso uma vez e repete o pedido, o que é seguro porque a recusa acontece antes de qualquer efeito. Se a renovação for recusada, a sessão avisa (`onEnded`) e o app volta à tela de entrada sem os dados da conta.
+
+**Contrato.** A API não mudou. O cliente passa a tratar 412 (evento alterado por outra pessoa) como conflito.
+
+**Telas.** O onboarding exige sessão e mostra a conta em uso, com a saída, para quem ainda não participa de um ministério. A tela de conta do modo real, que só avisava o que faltava, deixa de existir.
+
+**Limites.** Sem rede, o app real não abre dados já vistos (DEM-021). Listas não têm paginação, como na API. Ao ser encerrada pelo servidor, a sessão não limpa downloads locais, o que a DEM-021 e a DEM-020 vão tratar.
 
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.

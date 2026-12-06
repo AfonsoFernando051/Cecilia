@@ -1,5 +1,6 @@
 import {
   useActiveMinistry,
+  useFeatures,
   useMinistryEvents,
   useSession,
   useUpcomingEvents,
@@ -23,6 +24,7 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
   const router = useRouter();
   const { user } = useSession();
   const { ministries, select } = useActiveMinistry();
+  const features = useFeatures();
   const events = useMinistryEvents(ministry.ministry.id);
   const upcoming = useUpcomingEvents(events.data)
     .filter((event) => event.status === 'scheduled')
@@ -45,12 +47,16 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       {events.isSuccess && upcoming.length === 0 && <EmptyState title="Nenhum evento agendado" />}
       <EventList events={upcoming} />
-      <Button
-        label="Calendário litúrgico"
-        variant="outline"
-        onPress={() => router.push('/calendar')}
-      />
-      <Button label="Downloads" variant="outline" onPress={() => router.push('/downloads')} />
+      {features.liturgy && (
+        <Button
+          label="Calendário litúrgico"
+          variant="outline"
+          onPress={() => router.push('/calendar')}
+        />
+      )}
+      {features.downloads && (
+        <Button label="Downloads" variant="outline" onPress={() => router.push('/downloads')} />
+      )}
     </Screen>
   );
 }

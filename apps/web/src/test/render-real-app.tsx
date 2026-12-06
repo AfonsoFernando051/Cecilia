@@ -1,9 +1,11 @@
 import type { SessionApi } from '@missa/api-client';
+import type { AuthorizedRequests } from '@missa/api-client/http';
 import type { User } from '@missa/domain';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
 import { AppProviders } from '../providers/app-providers';
+import { fakeApi } from './fake-api';
 
 export const account: User = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -13,7 +15,7 @@ export const account: User = {
 };
 
 /** Sessão de mentira da API real; sobrescreva o que o teste precisa observar. */
-export function fakeSession(overrides: Partial<SessionApi> = {}) {
+export function fakeSession(overrides: Partial<SessionApi & AuthorizedRequests> = {}) {
   return {
     me: vi.fn(async () => account as User | null),
     signIn: vi.fn(async () => account),
@@ -21,12 +23,17 @@ export function fakeSession(overrides: Partial<SessionApi> = {}) {
     signOut: vi.fn(async () => undefined),
     requestPasswordReset: vi.fn(async () => undefined),
     resetPassword: vi.fn(async () => undefined),
+    send: fakeApi(),
+    onEnded: () => () => undefined,
     ...overrides,
-  } satisfies SessionApi;
+  } satisfies SessionApi & AuthorizedRequests;
 }
 
 /** Renderiza no modo real, sem servidor simulado. */
-export function renderRealApp(ui: ReactElement, overrides: Partial<SessionApi> = {}) {
+export function renderRealApp(
+  ui: ReactElement,
+  overrides: Partial<SessionApi & AuthorizedRequests> = {},
+) {
   const session = fakeSession(overrides);
   return {
     session,

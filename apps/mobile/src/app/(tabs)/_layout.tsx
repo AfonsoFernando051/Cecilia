@@ -1,17 +1,11 @@
+import { useFeatures } from '@missa/app-core';
 import { Tabs } from 'expo-router';
-import { Church, CircleUser, House, ListMusic, Music, type LucideIcon } from 'lucide-react-native';
+import { allTabs, visibleTabs } from '../../navigation/tabs';
 import { fonts, useTheme } from '../../theme/theme';
-
-const TABS: ReadonlyArray<{ name: string; title: string; icon: LucideIcon }> = [
-  { name: 'index', title: 'Início', icon: House },
-  { name: 'events', title: 'Eventos', icon: ListMusic },
-  { name: 'songs', title: 'Biblioteca', icon: Music },
-  { name: 'ministry', title: 'Ministério', icon: Church },
-  { name: 'profile', title: 'Perfil', icon: CircleUser },
-];
 
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const shown = new Set(visibleTabs(useFeatures()).map((tab) => tab.name));
   return (
     <Tabs
       screenOptions={{
@@ -22,12 +16,14 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 11 },
       }}
     >
-      {TABS.map(({ name, title, icon: Icon }) => (
+      {allTabs.map(({ name, title, icon: Icon }) => (
         <Tabs.Screen
           key={name}
           name={name}
           options={{
             title,
+            // `href: null` tira a aba da barra sem remover a rota.
+            ...(shown.has(name) ? {} : { href: null }),
             tabBarIcon: ({ color }) => <Icon size={20} strokeWidth={1.75} color={String(color)} />,
           }}
         />

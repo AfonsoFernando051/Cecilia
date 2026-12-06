@@ -1,8 +1,10 @@
 import type { GoogleSessionApi, SessionApi } from '@missa/api-client';
+import type { AuthorizedRequests } from '@missa/api-client/http';
 import type { User } from '@missa/domain';
 import { render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { MobileProviders } from '../providers/mobile-providers';
+import { fakeApi } from './fake-api';
 
 export const account: User = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -12,7 +14,9 @@ export const account: User = {
 };
 
 /** Sessão de mentira da API real; sobrescreva o que o teste precisa observar. */
-export function fakeSession(overrides: Partial<SessionApi & GoogleSessionApi> = {}) {
+export function fakeSession(
+  overrides: Partial<SessionApi & GoogleSessionApi & AuthorizedRequests> = {},
+) {
   return {
     me: jest.fn(async () => account as User | null),
     signIn: jest.fn(async () => account),
@@ -21,8 +25,10 @@ export function fakeSession(overrides: Partial<SessionApi & GoogleSessionApi> = 
     requestPasswordReset: jest.fn(async () => undefined),
     resetPassword: jest.fn(async () => undefined),
     signInWithGoogle: jest.fn(async () => account),
+    send: fakeApi(),
+    onEnded: () => () => undefined,
     ...overrides,
-  } satisfies SessionApi & GoogleSessionApi;
+  } satisfies SessionApi & GoogleSessionApi & AuthorizedRequests;
 }
 
 /** Client IDs de mentira, como os de um ambiente com a entrada com Google ligada. */
@@ -34,7 +40,7 @@ export const googleClientIds = {
 /** Renderiza no modo real, sem servidor simulado. */
 export async function renderRealApp(
   ui: ReactElement,
-  overrides: Partial<SessionApi & GoogleSessionApi> = {},
+  overrides: Partial<SessionApi & GoogleSessionApi & AuthorizedRequests> = {},
   options: { googleClientIds?: Partial<typeof googleClientIds> } = {},
 ) {
   const session = fakeSession(overrides);

@@ -214,3 +214,127 @@ describe('token session with Google', () => {
     expect(secrets.current()).toBeNull();
   });
 });
+
+describe('requests on behalf of the account, in the app', () => {
+  const created = { status: 201, body: { id: 'm1' } };
+  const renewalRefused = { status: 401, body: { message: 'session_ended' } };
+
+  function watching(routes: Parameters<typeof fakeServer>[0], stored: string | null = 'refresh-1') {
+    const context = setup(routes, stored);
+    let ends = 0;
+    context.api.onEnded(() => {
+      ends += 1;
+    });
+    return { ...context, ends: () => ends };
+  }
+
+  it('renews first when the app has just opened, and sends the access token', async () => {
+    const { api, server } = watching({
+      'POST /auth/token/refresh': renewal,
+      'POST /ministries': created,
+    });
+
+    const reply = await api.send('/ministries', { method: 'POST', body: { name: 'Coro' } });
+
+    expect(reply).toEqual({ status: 201, body: { id: 'm1' } });
+    expect(server.routes()).toEqual(['POST /auth/token/refresh', 'POST /ministries']);
+    expect(server.calls[1]?.headers.authorization).toBe('Bearer access-2');
+    expect(server.calls[1]?.body).toEqual({ name: 'Coro' });
+  });
+
+  it('renews an expired access once and repeats the request with its headers', async () => {
+    const { api, server, ends } = watching({
+      'POST /auth/token/refresh': [renewal, { status: 200, body: tokens('3') }],
+      'PATCH /events/e1': [refused, { status: 200 }],
+    });
+
+    const reply = await api.send('/events/e1', {
+      method: 'PATCH',
+      body: {},
+      headers: { 'if-match': '"2"' },
+    });
+
+    expect(reply.status).toBe(200);
+    expect(server.calls.at(-1)?.headers).toMatchObject({
+      authorization: 'Bearer access-3',
+      'if-match': '"2"',
+    });
+    expect(ends()).toBe(0);
+  });
+
+  it('renews once for requests that arrive together', async () => {
+    const { api, server } = watching({
+      'POST /auth/token/refresh': renewal,
+      'GET /ministries': { status: 200, body: [] },
+    });
+
+    await Promise.all([api.send('/ministries'), api.send('/ministries')]);
+
+    expect(server.routes().filter((route) => route === 'POST /auth/token/refresh')).toHaveLength(1);
+  });
+
+  it('renews once when two requests find the same access expired', async () => {
+    const { api, server } = watching({
+      'GET /me': me,
+      'POST /auth/token/refresh': [renewal, { status: 200, body: tokens('3') }],
+      'GET /ministries': [refused, refused, { status: 200, body: [] }],
+    });
+    await api.me().catch(() => null);
+    server.calls.length = 0;
+
+    const replies = await Promise.all([api.send('/ministries'), api.send('/ministries')]);
+
+    expect(replies.map((reply) => reply.status)).toEqual([200, 200]);
+    expect(server.routes().filter((route) => route === 'POST /auth/token/refresh')).toHaveLength(1);
+  });
+
+  it('announces the end when the server refuses to renew', async () => {
+    const { api, secrets, ends } = watching({ 'POST /auth/token/refresh': renewalRefused });
+
+    const reply = await api.send('/ministries');
+
+    expect(reply.status).toBe(401);
+    expect(secrets.current()).toBeNull();
+    expect(ends()).toBe(1);
+  });
+
+  it('announces the end when even a new access is refused', async () => {
+    const { api, ends } = watching({
+      'POST /auth/token/refresh': renewal,
+      'GET /ministries': refused,
+    });
+
+    expect((await api.send('/ministries')).status).toBe(401);
+    expect(ends()).toBe(1);
+  });
+
+  it('keeps a refusal of permission apart from the end of the session', async () => {
+    const { api, ends } = watching({
+      'POST /auth/token/refresh': renewal,
+      'GET /ministries/m1': { status: 403 },
+    });
+
+    expect((await api.send('/ministries/m1')).status).toBe(403);
+    expect(ends()).toBe(0);
+  });
+
+  it('does not announce an end when asking who is signed in', async () => {
+    const { api, ends } = watching({ 'POST /auth/token/refresh': renewalRefused });
+
+    await expect(api.me()).resolves.toBeNull();
+
+    expect(ends()).toBe(0);
+  });
+
+  it('stops announcing to whoever cancelled the notice', async () => {
+    const { api } = setup({ 'POST /auth/token/refresh': renewalRefused }, 'refresh-1');
+    let ends = 0;
+    api.onEnded(() => {
+      ends += 1;
+    })();
+
+    await api.send('/ministries');
+
+    expect(ends).toBe(0);
+  });
+});

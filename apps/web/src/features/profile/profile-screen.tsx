@@ -9,6 +9,8 @@ import { Button, ButtonLink } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
 import {
   useActiveMinistry,
+  useApiMode,
+  useFeatures,
   useIsModerator,
   usePreferences,
   useSession,
@@ -16,12 +18,12 @@ import {
 } from '@missa/app-core';
 
 const SECTIONS = [
-  { href: '/calendar', label: 'Calendário' },
-  { href: '/downloads', label: 'Downloads' },
-  { href: '/plans', label: 'Planos' },
+  { href: '/calendar', label: 'Calendário', area: 'liturgy' },
+  { href: '/downloads', label: 'Downloads', area: 'downloads' },
+  { href: '/plans', label: 'Planos', area: 'plans' },
 ] as const;
 
-const MODERATION_SECTION = { href: '/moderation', label: 'Moderação' } as const;
+const MODERATION_SECTION = { href: '/moderation', label: 'Moderação', area: 'moderation' } as const;
 
 function ThemeChoice() {
   const { theme, setTheme } = useTheme();
@@ -48,7 +50,11 @@ export function ProfileScreen() {
   const preferences = usePreferences();
   const router = useRouter();
   const isModerator = useIsModerator();
-  const sections = isModerator ? [...SECTIONS, MODERATION_SECTION] : SECTIONS;
+  const features = useFeatures();
+  const demo = useApiMode() === 'demo';
+  const sections = [...SECTIONS, ...(isModerator ? [MODERATION_SECTION] : [])].filter(
+    (section) => features[section.area],
+  );
 
   if (!user) return <LoadingState />;
 
@@ -74,22 +80,26 @@ export function ProfileScreen() {
         <section className="panel grid gap-4 p-4" aria-labelledby="preferences-title">
           <h2 id="preferences-title">Preferências deste aparelho</h2>
           <ThemeChoice />
-          <label className="flex min-h-11 items-center gap-3">
-            <input
-              type="checkbox"
-              checked={preferences.showChords}
-              onChange={(e) => preferences.setShowChords(e.currentTarget.checked)}
-            />
-            Mostrar acordes no modo músico
-          </label>
+          {features.setlists && (
+            <label className="flex min-h-11 items-center gap-3">
+              <input
+                type="checkbox"
+                checked={preferences.showChords}
+                onChange={(e) => preferences.setShowChords(e.currentTarget.checked)}
+              />
+              Mostrar acordes no modo músico
+            </label>
+          )}
         </section>
-        <nav aria-label="Mais seções" className="flex flex-wrap gap-2">
-          {sections.map((section) => (
-            <ButtonLink key={section.href} href={section.href} variant="outline">
-              {section.label}
-            </ButtonLink>
-          ))}
-        </nav>
+        {sections.length > 0 && (
+          <nav aria-label="Mais seções" className="flex flex-wrap gap-2">
+            {sections.map((section) => (
+              <ButtonLink key={section.href} href={section.href} variant="outline">
+                {section.label}
+              </ButtonLink>
+            ))}
+          </nav>
+        )}
         <section className="grid justify-items-start gap-3 border-t pt-4">
           <Button variant="outline" disabled={pending} onClick={() => void leave()}>
             Sair da conta
@@ -100,7 +110,7 @@ export function ProfileScreen() {
             </p>
           )}
           <p className="text-sm text-muted-foreground">
-            A exclusão de conta ainda não está disponível neste protótipo.
+            A exclusão de conta ainda não está disponível{demo ? ' neste protótipo' : ''}.
           </p>
         </section>
       </div>

@@ -2,9 +2,17 @@ import type { User } from '@missa/domain';
 import { isApiError } from '../errors';
 import type { GoogleSessionApi, SessionApi } from '../ports';
 import { signInBody, signUpBody } from './credentials';
-import { createSender, expectStatus, type HttpOptions } from './http';
+import {
+  createSender,
+  expectStatus,
+  type AuthorizedRequests,
+  type HttpOptions,
+  type HttpReply,
+  type Send,
+} from './http';
 import { recoveryRequests } from './recovery';
 import { parseTokens, parseUser, parseUserEnvelope } from './responses';
+import { sessionEnd } from './session-end';
 
 /** Onde o aplicativo guarda o segredo de renovação: o armazenamento seguro do sistema. */
 export interface SecretStore {
@@ -12,6 +20,9 @@ export interface SecretStore {
   write(secret: string): Promise<void>;
   clear(): Promise<void>;
 }
+
+/** Não há segredo para obter um acesso: nada é pedido ao servidor. */
+const NO_SESSION: HttpReply = { status: 401, body: undefined };
 
 export interface TokenSessionOptions extends HttpOptions {
   readonly secrets: SecretStore;
@@ -21,8 +32,11 @@ export interface TokenSessionOptions extends HttpOptions {
  * Sessão do aplicativo. Só o segredo de renovação é guardado; o token de acesso fica em
  * memória e é obtido de novo quando o app reabre ou quando vence.
  */
-export function createTokenSessionApi(options: TokenSessionOptions): SessionApi & GoogleSessionApi {
-  const send = createSender(options, 'omit');
+export function createTokenSessionApi(
+  options: TokenSessionOptions,
+): SessionApi & GoogleSessionApi & AuthorizedRequests {
+  const request = createSender(options, 'omit');
+  const ending = sessionEnd();
   const { secrets } = options;
   let accessToken: string | null = null;
   let renewal: Promise<boolean> | null = null;
@@ -41,7 +55,7 @@ export function createTokenSessionApi(options: TokenSessionOptions): SessionApi 
   const exchange = async () => {
     const refreshToken = await secrets.read();
     if (!refreshToken) return false;
-    const reply = await send('/auth/token/refresh', { method: 'POST', body: { refreshToken } });
+    const reply = await request('/auth/token/refresh', { method: 'POST', body: { refreshToken } });
     if (reply.status === 401) {
       await forget();
       return false;
@@ -58,11 +72,32 @@ export function createTokenSessionApi(options: TokenSessionOptions): SessionApi 
     return renewal;
   };
 
-  const readAccount = () =>
-    send('/me', { headers: { authorization: `Bearer ${accessToken ?? ''}` } });
+  const withAccess: Send = (path, init = {}) =>
+    request(path, {
+      ...init,
+      headers: { ...init.headers, authorization: `Bearer ${accessToken ?? ''}` },
+    });
+
+  /** Obtém o acesso que falta ou venceu e repete o pedido uma vez. */
+  const authorized: Send = async (path, init) => {
+    if (!accessToken && !(await renew())) return NO_SESSION;
+    const used = accessToken;
+    const reply = await withAccess(path, init);
+    if (reply.status !== 401) return reply;
+    // Outro pedido pode já ter trocado o acesso enquanto este esperava a resposta.
+    if (accessToken === used) accessToken = null;
+    if (!accessToken && !(await renew())) return reply;
+    return withAccess(path, init);
+  };
+
+  const sendForAccount: Send = async (path, init) => {
+    const reply = await authorized(path, init);
+    if (reply.status === 401) ending.announce();
+    return reply;
+  };
 
   const start = async (path: string, body: unknown, status: number): Promise<User> => {
-    const reply = expectStatus(await send(path, { method: 'POST', body }), status);
+    const reply = expectStatus(await request(path, { method: 'POST', body }), status);
     const user = parseUserEnvelope(reply.body);
     await keep(reply.body);
     return user;
@@ -71,27 +106,23 @@ export function createTokenSessionApi(options: TokenSessionOptions): SessionApi 
   /** Sem conexão, a sessão no servidor vence sozinha; o aparelho já a esqueceu. */
   const endOnServer = async (refreshToken: string) => {
     try {
-      await send('/auth/token/logout', { method: 'POST', body: { refreshToken } });
+      await request('/auth/token/logout', { method: 'POST', body: { refreshToken } });
     } catch (error) {
       if (!isApiError(error)) throw error;
     }
   };
 
   return {
-    ...recoveryRequests(send),
+    ...recoveryRequests(request),
+    send: sendForAccount,
+    onEnded: ending.onEnded,
     signIn: (input) => start('/auth/token/login', signInBody(input), 200),
     signUp: (input) => start('/auth/token/signup', signUpBody(input), 201),
     signInWithGoogle: (idToken) => start('/auth/token/google', { idToken }, 200),
     async me() {
-      if (!accessToken && !(await renew())) return null;
-      let reply = await readAccount();
-      if (reply.status === 401) {
-        accessToken = null;
-        if (!(await renew())) return null;
-        reply = await readAccount();
-        if (reply.status === 401) return null;
-      }
-      return parseUser(expectStatus(reply, 200).body);
+      // Sem aviso de fim: a própria resposta já diz que ninguém está conectado.
+      const reply = await authorized('/me');
+      return reply.status === 401 ? null : parseUser(expectStatus(reply, 200).body);
     },
     async signOut() {
       // Espera uma renovação em andamento, que gravaria um segredo depois da saída. A falha

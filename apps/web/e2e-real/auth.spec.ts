@@ -1,9 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-
-const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+import { check } from './accessible';
 
 /** Link de redefinição entregue ao adaptador de e-mail local para este endereço. */
 function resetLinkFor(address: string): string | undefined {
@@ -14,16 +12,6 @@ function resetLinkFor(address: string): string | undefined {
     ?.text.match(/https?:\/\/\S+#token=\S+/)?.[0];
 }
 
-async function check(page: Page, name: string, width: number) {
-  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-    width,
-  );
-  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(violations, name).toEqual([]);
-  await page.screenshot({ path: test.info().outputPath(`${name}-${width}.png`), fullPage: true });
-}
-
 async function signIn(page: Page, email: string, password: string) {
   await page.goto('/sign-in');
   await page.getByLabel('E-mail').fill(email);
@@ -31,7 +19,9 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByRole('button', { name: 'Entrar' }).click();
 }
 
-const accountHeading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Sua conta' });
+/** Uma conta sem ministério começa pela criação ou pelo convite. */
+const accountHeading = (page: Page) =>
+  page.getByRole('heading', { level: 1, name: 'Bem-vindo ao Missa Música' });
 const signInHeading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Entrar' });
 
 for (const { width, theme } of [
@@ -53,7 +43,7 @@ for (const { width, theme } of [
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await expect(accountHeading(page)).toBeVisible();
     await expect(page.getByText(email)).toBeVisible();
-    await check(page, 'account', width);
+    await check(page, 'onboarding', width);
 
     // Os segredos ficam fora do alcance da página.
     const cookies = await page.context().cookies();

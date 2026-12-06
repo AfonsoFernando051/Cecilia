@@ -6,6 +6,7 @@ import {
   maskTime,
   parseBrDate,
   useEventSubmission,
+  useFeatures,
   useLiturgicalDay,
   type EventFormValues,
   type EventTarget,
@@ -42,7 +43,8 @@ export function EventForm(props: EventFormProps) {
   const [dateText, setDateText] = useState(() => formatBrDate(initial.date));
   const { errors, failure, pending, submit } = useEventSubmission(target);
   const date = parseBrDate(dateText);
-  const day = useLiturgicalDay(date);
+  const features = useFeatures();
+  const day = useLiturgicalDay(features.liturgy ? date : null);
   const conflict = isApiError(failure) && failure.kind === 'conflict';
 
   const set =
@@ -102,15 +104,19 @@ export function EventForm(props: EventFormProps) {
         onChange={set('location')}
         error={errors.location}
       />
-      <Heading>Dia litúrgico</Heading>
-      {date === null ? (
-        <Muted>Informe a data para ver o dia no calendário.</Muted>
-      ) : day.isPending ? (
-        <LoadingState label="Consultando o calendário" />
-      ) : day.isError ? (
-        <ErrorState error={day.error} />
-      ) : (
-        <LiturgicalDaySummary day={day.data ?? null} />
+      {features.liturgy && (
+        <>
+          <Heading>Dia litúrgico</Heading>
+          {date === null ? (
+            <Muted>Informe a data para ver o dia no calendário.</Muted>
+          ) : day.isPending ? (
+            <LoadingState label="Consultando o calendário" />
+          ) : day.isError ? (
+            <ErrorState error={day.error} />
+          ) : (
+            <LiturgicalDaySummary day={day.data ?? null} />
+          )}
+        </>
       )}
       {failure !== null && <ErrorState error={failure} />}
       {conflict && onReload && (

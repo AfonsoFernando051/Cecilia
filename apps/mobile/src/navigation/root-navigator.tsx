@@ -1,28 +1,30 @@
-import { useAccess } from '@missa/app-core';
+import { useAccess, useFeatures, type Features } from '@missa/app-core';
 import { Stack } from 'expo-router';
 import { Screen } from '../ui/screen';
 import { ErrorState, LoadingState } from '../ui/states';
 
-const MEMBER_ROUTES = [
-  '(tabs)',
-  'events/new',
-  'events/[id]',
-  'events/[id]/edit',
-  'songs/new',
-  'songs/[id]',
-  'songs/[id]/new-version',
-  'play/[eventId]',
-  'downloads',
-  'calendar',
-  'plans',
-  'moderation',
-  'moderation/[id]',
-  'join',
-] as const;
+/** Rotas de quem participa de um ministério; `area` é o que precisa estar ligado (ADR-013). */
+const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
+  { name: '(tabs)' },
+  { name: 'events/new' },
+  { name: 'events/[id]' },
+  { name: 'events/[id]/edit' },
+  { name: 'songs/new', area: 'catalog' },
+  { name: 'songs/[id]', area: 'catalog' },
+  { name: 'songs/[id]/new-version', area: 'catalog' },
+  { name: 'play/[eventId]', area: 'setlists' },
+  { name: 'downloads', area: 'downloads' },
+  { name: 'calendar', area: 'liturgy' },
+  { name: 'plans', area: 'plans' },
+  { name: 'moderation', area: 'moderation' },
+  { name: 'moderation/[id]', area: 'moderation' },
+  { name: 'join' },
+];
 
 /** Guarda de rotas pela sessão (UX; o servidor decide o acesso). */
 export function RootNavigator() {
   const access = useAccess();
+  const features = useFeatures();
 
   if (access.state === 'loading' || access.state === 'error') {
     return (
@@ -43,14 +45,11 @@ export function RootNavigator() {
         <Stack.Screen name="sign-up" />
         <Stack.Screen name="recover" />
       </Stack.Protected>
-      <Stack.Protected guard={access.state === 'account'}>
-        <Stack.Screen name="account" />
-      </Stack.Protected>
       <Stack.Protected guard={access.state === 'onboarding'}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
       <Stack.Protected guard={access.state === 'ready'}>
-        {MEMBER_ROUTES.map((name) => (
+        {MEMBER_ROUTES.filter(({ area }) => !area || features[area]).map(({ name }) => (
           <Stack.Screen key={name} name={name} />
         ))}
       </Stack.Protected>

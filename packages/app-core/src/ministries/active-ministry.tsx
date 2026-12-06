@@ -4,7 +4,7 @@ import { queryKeys, type MinistrySummary } from '@missa/api-client';
 import type { Capability } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { createContext, use, useState, type ReactNode } from 'react';
-import { useApi, useApiMode } from '../platform/services';
+import { useApi } from '../platform/services';
 
 interface ActiveMinistryState {
   readonly selectedId: string | null;
@@ -39,8 +39,6 @@ export function useActiveMinistry(): ActiveMinistry {
   const query = useQuery({
     queryKey: queryKeys.ministries,
     queryFn: () => api.ministries.listMine(),
-    // No modo real os ministérios ainda não estão ligados à API (DEM-010).
-    enabled: useApiMode() === 'demo',
   });
   const ministries = query.data ?? [];
   const active =

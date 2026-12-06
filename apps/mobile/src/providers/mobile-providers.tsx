@@ -1,5 +1,9 @@
 import type { GoogleSessionApi, SessionApi } from '@missa/api-client';
-import { createAccountOnlyApiClient, createTokenSessionApi } from '@missa/api-client/http';
+import {
+  createRealApiClient,
+  createTokenSessionApi,
+  type AuthorizedRequests,
+} from '@missa/api-client/http';
 import { createMockApiClient, mockHash, type MockApiClient } from '@missa/api-client/mock';
 import {
   AppCoreProvider,
@@ -31,7 +35,7 @@ interface MobileProvidersProps {
   readonly googleClientIds?: { webClientId?: string; iosClientId?: string } | undefined;
 }
 
-type RemoteSession = SessionApi & GoogleSessionApi;
+type RemoteSession = SessionApi & GoogleSessionApi & AuthorizedRequests;
 
 const systemClock = () => new Date();
 
@@ -76,7 +80,7 @@ function compose({
   const remote = session ?? httpSession(apiUrl);
   const services: PlatformServices = {
     ...shared,
-    api: createAccountOnlyApiClient(remote),
+    api: createRealApiClient(remote),
     googleSignIn: googleSignIn(remote, googleClientIds),
   };
   return { services, controls: undefined };

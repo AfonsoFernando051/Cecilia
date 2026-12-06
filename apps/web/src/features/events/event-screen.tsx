@@ -15,6 +15,7 @@ import {
   useEvent,
   useLiturgicalDay,
   useEventPermissions,
+  useFeatures,
 } from '@missa/app-core';
 import { DownloadControl } from '../downloads/download-control';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
@@ -37,11 +38,13 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
   const queryClient = useQueryClient();
   const { active } = useActiveMinistry();
   const date = localDateOf(event.startsAt, event.timezone);
-  const day = useLiturgicalDay(date);
+  const features = useFeatures();
+  const day = useLiturgicalDay(features.liturgy ? date : null);
   const { ministryName, canManageEvents } = useEventPermissions(event.ministryId);
   const setlist = useQuery({
     queryKey: queryKeys.setlist(eventId),
     queryFn: () => api.setlists.get(eventId),
+    enabled: features.setlists,
   });
   const cancel = useMutation({
     mutationFn: () => api.events.cancel(eventId),
@@ -87,8 +90,16 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
         {cancel.isError && <ErrorState error={cancel.error} />}
         {day.isSuccess && <LiturgicalDaySummary day={day.data} />}
       </div>
-      {published && <DownloadControl eventId={eventId} publishedRevision={published.number} />}
-      <SetlistSection eventId={eventId} eventType={event.type} date={date} />
+      {published && features.downloads && (
+        <DownloadControl eventId={eventId} publishedRevision={published.number} />
+      )}
+      {features.setlists ? (
+        <SetlistSection eventId={eventId} eventType={event.type} date={date} />
+      ) : (
+        <p className="notice">
+          Repertório, cifras e calendário ainda não estão disponíveis nesta versão.
+        </p>
+      )}
     </article>
   );
 }

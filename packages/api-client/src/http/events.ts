@@ -1,0 +1,62 @@
+import type { MinistryEvent } from '@missa/domain';
+import type { EventsApi, LocationSuggestion, UpdateEventInput } from '../ports';
+import { requester, type Send } from './http';
+import { integer, listOf, oneOf, record, text } from './responses';
+
+function parseEvent(value: unknown): MinistryEvent {
+  const event = record(value);
+  return {
+    id: text(event.id),
+    ministryId: text(event.ministryId),
+    type: oneOf(['mass', 'rehearsal'], event.type),
+    title: text(event.title),
+    startsAt: text(event.startsAt),
+    timezone: text(event.timezone),
+    location: text(event.location),
+    status: oneOf(['scheduled', 'cancelled'], event.status),
+    version: integer(event.version),
+  };
+}
+
+function parsePlace(value: unknown): LocationSuggestion {
+  const { id, name } = record(value);
+  return { id: text(id), name: text(name) };
+}
+
+/** A API recusa campos desconhecidos. */
+const editable = ({ title, startsAt, timezone, location }: UpdateEventInput) => ({
+  title,
+  startsAt,
+  timezone,
+  location,
+});
+
+const segment = encodeURIComponent;
+const eventPath = (eventId: string) => `/events/${segment(eventId)}`;
+
+export function createHttpEventsApi(send: Send): EventsApi {
+  const ask = requester(send);
+  return {
+    suggestLocations: (ministryId, search) =>
+      ask(
+        `/ministries/${segment(ministryId)}/locations?search=${segment(search)}`,
+        listOf(parsePlace),
+      ),
+    list: (ministryId) => ask(`/ministries/${segment(ministryId)}/events`, listOf(parseEvent)),
+    get: (eventId) => ask(eventPath(eventId), parseEvent),
+    create: ({ ministryId, type, ...input }) =>
+      ask(
+        `/ministries/${segment(ministryId)}/events`,
+        parseEvent,
+        { method: 'POST', body: { type, ...editable(input) } },
+        201,
+      ),
+    update: (eventId, input, expectedVersion) =>
+      ask(eventPath(eventId), parseEvent, {
+        method: 'PATCH',
+        body: editable(input),
+        headers: { 'if-match': `"${expectedVersion}"` },
+      }),
+    cancel: (eventId) => ask(`${eventPath(eventId)}/cancel`, parseEvent, { method: 'POST' }),
+  };
+}

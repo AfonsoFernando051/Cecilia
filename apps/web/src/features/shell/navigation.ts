@@ -1,3 +1,4 @@
+import type { Features } from '@missa/app-core';
 import {
   CalendarDays,
   Church,
@@ -49,6 +50,23 @@ export function sidebarItems(ministryId: string | undefined): readonly NavItem[]
     profile,
     { href: '/plans', label: 'Planos', icon: Gem },
   ];
+}
+
+/** Área de cada seção que nem toda fonte de dados atende. */
+const AREA_OF: Readonly<Record<string, keyof Features>> = {
+  '/songs': 'catalog',
+  '/calendar': 'liturgy',
+  '/downloads': 'downloads',
+  '/plans': 'plans',
+  '/moderation': 'moderation',
+};
+
+/** Tira da navegação o que ainda não está ligado (ADR-013). */
+export function availableItems(items: readonly NavItem[], features: Features): readonly NavItem[] {
+  return items.filter(({ href }) => {
+    const area = AREA_OF[href];
+    return !area || features[area];
+  });
 }
 
 /** Acrescentado só para moderadores globais. */

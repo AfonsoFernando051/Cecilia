@@ -1,6 +1,6 @@
 /**
- * `demo` usa o servidor simulado em memória; `real`, a API. Hoje o modo real liga só a
- * identidade (DEM-010).
+ * `demo` usa o servidor simulado em memória; `real`, a API. O que o modo real já atende
+ * está em `useFeatures` (ADR-013).
  */
 export type ApiMode = 'demo' | 'real';
 

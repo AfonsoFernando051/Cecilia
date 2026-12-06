@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { DownloadsProvider } from '../downloads/downloads';
 import { ActiveMinistryProvider } from '../ministries/active-ministry';
 import { PreferencesProvider } from '../preferences/preferences';
+import { SessionEndWatcher } from '../session/session-end-watcher';
 import { ServicesProvider, type PlatformServices } from './services';
 
 const STALE_TIME_MS = 30_000;
@@ -37,6 +38,7 @@ export function AppCoreProvider({
   return (
     <ServicesProvider services={services}>
       <QueryClientProvider client={queryClient}>
+        <SessionEndWatcher />
         <ActiveMinistryProvider>
           <PreferencesProvider>
             <DownloadsProvider>{children}</DownloadsProvider>

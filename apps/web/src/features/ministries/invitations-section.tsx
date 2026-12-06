@@ -7,7 +7,7 @@ import { MockBadge } from '../../components/mock-badge';
 import { StatusMessage } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
-import { formatEventDate, type MinistryActions, useClock } from '@missa/app-core';
+import { formatEventDate, type MinistryActions, useApiMode, useClock } from '@missa/app-core';
 
 const STATUS: Readonly<Record<InvitationStatus, { label: string; badge: string }>> = {
   valid: { label: 'Válido', badge: 'badge badge-success' },
@@ -29,6 +29,7 @@ export function InvitationsSection({
   run: MinistryActions;
 }) {
   const now = useClock()();
+  const demo = useApiMode() === 'demo';
   const [roleId, setRoleId] = useState(detail.roles.at(-1)?.id ?? '');
   // Só existe nesta tela e agora: o servidor não consegue mostrar o código de novo (BR13).
   const [code, setCode] = useState<string | null>(null);
@@ -41,7 +42,7 @@ export function InvitationsSection({
   return (
     <section className="grid gap-3" aria-labelledby="invitations-title">
       <h2 id="invitations-title" className="flex flex-wrap items-center gap-2">
-        Convites <MockBadge label="Simulado" />
+        Convites {demo && <MockBadge label="Simulado" />}
       </h2>
       <div className="flex flex-wrap items-end gap-3">
         <SelectField

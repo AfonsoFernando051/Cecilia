@@ -1,5 +1,5 @@
 import type { MinistryDetail } from '@missa/api-client';
-import { formatEventDate, useClock, type MinistryActions } from '@missa/app-core';
+import { formatEventDate, useApiMode, useClock, type MinistryActions } from '@missa/app-core';
 import { invitationStatus, type InvitationStatus } from '@missa/domain';
 import { useState } from 'react';
 import { Badge, type BadgeTone } from '../../ui/badge';
@@ -29,6 +29,7 @@ export function InvitationsSection({
   run: MinistryActions;
 }) {
   const now = useClock()();
+  const demo = useApiMode() === 'demo';
   const [roleId, setRoleId] = useState(detail.roles.at(-1)?.id ?? '');
   // Só existe nesta tela e agora: o servidor não consegue mostrar o código de novo (BR13).
   const [code, setCode] = useState<string | null>(null);
@@ -40,7 +41,7 @@ export function InvitationsSection({
   return (
     <>
       <Heading>Convites</Heading>
-      <Badge label="Simulado" tone="mock" />
+      {demo && <Badge label="Simulado" tone="mock" />}
       <SelectField
         label="Papel do convite"
         value={roleId}

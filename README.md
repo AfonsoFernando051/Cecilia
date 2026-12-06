@@ -1,5 +1,5 @@
 # Missa Música
-Monorepo com os apps web e mobile e o backend em NestJS e PostgreSQL. Os apps têm dois modos: a demonstração, com a jornada principal navegável e dados fictícios em memória, e o modo real, em que por enquanto só a conta está ligada à API.
+Monorepo com os apps web e mobile e o backend em NestJS e PostgreSQL. Os apps têm dois modos: a demonstração, com a jornada principal navegável e dados fictícios em memória, e o modo real, em que a conta, os ministérios e os eventos já vêm da API.
 
 ## Comece aqui
 - [PRD](docs/product/PRD.md)
@@ -30,10 +30,10 @@ Abra `http://localhost:3000` na web e entre com uma conta de demonstração. Par
 
 ## Modos dos aplicativos
 
-| Modo | Identidade | Ministérios, eventos, cifras, repertórios, calendário, downloads e planos |
+| Modo | Identidade, ministérios e eventos | Cifras, repertórios, calendário, downloads, planos e moderação |
 |---|---|---|
-| `demo` (padrão) | Simulada: contas de demonstração, qualquer senha | Fictícios, em memória; somem ao recarregar |
-| `real` | Backend: cadastro, login, sessão, logout e recuperação de senha; no app, também a entrada com Google, se configurada | Ainda não ligados: o app mostra a conta e avisa (DEM-010) |
+| `demo` (padrão) | Simulados: contas de demonstração, qualquer senha; somem ao recarregar | Fictícios, em memória |
+| `real` | Backend: cadastro, login, sessão, recuperação de senha, ministérios (membros, papéis e convites) e eventos com locais; no app, também a entrada com Google, se configurada | Ainda não ligados: somem da navegação (DEM-010, [ADR-013](docs/architecture/ARCHITECTURE.md)) |
 
 Uma sessão real nunca vê dados fictícios, e o modo real não recorre à demonstração quando falta configuração.
 

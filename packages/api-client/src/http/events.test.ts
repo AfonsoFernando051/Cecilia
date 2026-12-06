@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { createHttpEventsApi } from './events';
+import { BASE_URL, fakeServer } from './fake-server';
+import { createSender } from './http';
+
+const event = {
+  id: 'e1',
+  ministryId: 'm1',
+  type: 'mass',
+  title: 'Missa das 10h',
+  startsAt: '2027-01-10T13:00:00.000Z',
+  timezone: 'America/Sao_Paulo',
+  location: 'Matriz',
+  status: 'scheduled',
+  version: 2,
+};
+const fields = {
+  title: event.title,
+  startsAt: event.startsAt,
+  timezone: event.timezone,
+  location: event.location,
+};
+
+function setup(routes: Parameters<typeof fakeServer>[0]) {
+  const server = fakeServer(routes);
+  const send = createSender({ baseUrl: BASE_URL, fetch: server.fetch }, 'omit');
+  return { server, api: createHttpEventsApi(send) };
+}
+
+describe('events over HTTP', () => {
+  it('lists the events of a ministry and reads one of them', async () => {
+    const { api } = setup({
+      'GET /ministries/m1/events': { status: 200, body: [event] },
+      'GET /events/e1': { status: 200, body: event },
+    });
+
+    await expect(api.list('m1')).resolves.toEqual([event]);
+    await expect(api.get('e1')).resolves.toEqual(event);
+  });
+
+  it('creates an event in the ministry of the path, without repeating it in the body', async () => {
+    const { api, server } = setup({
+      'POST /ministries/m1/events': { status: 201, body: event },
+    });
+
+    await expect(api.create({ ...fields, type: 'mass', ministryId: 'm1' })).resolves.toEqual(event);
+
+    expect(server.calls[0]?.body).toEqual({ ...fields, type: 'mass' });
+  });
+
+  it('updates from the version that was opened, sending only what may change', async () => {
+    const { api, server } = setup({ 'PATCH /events/e1': { status: 200, body: event } });
+    const input = { ...fields, type: 'rehearsal' as const };
+
+    await api.update('e1', input, 2);
+
+    expect(server.calls[0]?.headers['if-match']).toBe('"2"');
+    expect(server.calls[0]?.body).toEqual(fields);
+  });
+
+  it('cancels an event', async () => {
+    const cancelled = { ...event, status: 'cancelled' };
+    const { api } = setup({ 'POST /events/e1/cancel': { status: 200, body: cancelled } });
+
+    await expect(api.cancel('e1')).resolves.toEqual(cancelled);
+  });
+
+  it('asks for the places that match what was typed', async () => {
+    const places = [{ id: 'l1', name: 'Salão paroquial — Centro' }];
+    const { api } = setup({
+      'GET /ministries/m1/locations?search=sal%C3%A3o%20%26%20%25': { status: 200, body: places },
+    });
+
+    await expect(api.suggestLocations('m1', 'salão & %')).resolves.toEqual(places);
+  });
+
+  it.each([
+    [412, 'stale-event'],
+    [409, 'event-cancelled'],
+  ])('reports status %i (%s) as a conflict', async (status, code) => {
+    const { api } = setup({ 'PATCH /events/e1': { status, body: { message: code } } });
+
+    await expect(api.update('e1', fields, 1)).rejects.toMatchObject({
+      kind: 'conflict',
+      message: code,
+    });
+  });
+
+  it.each([
+    ['an unknown type', { ...event, type: 'party' }],
+    ['an unknown status', { ...event, status: 'draft' }],
+    ['no version', { ...event, version: undefined }],
+  ])('refuses an event with %s', async (_, body) => {
+    const { api } = setup({ 'GET /events/e1': { status: 200, body } });
+
+    await expect(api.get('e1')).rejects.toMatchObject({ message: 'unexpected_response' });
+  });
+});

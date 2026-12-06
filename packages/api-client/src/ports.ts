@@ -42,6 +42,8 @@ export interface SessionApi {
   resetPassword(token: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   me(): Promise<User | null>;
+  /** Avisa quando o servidor encerra a sessão em uso. O mock não tem o que avisar. */
+  readonly onEnded?: ((listener: () => void) => () => void) | undefined;
 }
 
 /** Entrada por um provedor externo, que só o aplicativo oferece (ADR-012). */

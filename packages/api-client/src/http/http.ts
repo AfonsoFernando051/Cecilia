@@ -7,7 +7,7 @@ export interface HttpOptions {
 }
 
 export interface HttpRequest {
-  readonly method?: 'GET' | 'POST';
+  readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
   readonly body?: unknown;
   readonly headers?: Record<string, string>;
 }
@@ -24,6 +24,8 @@ const KINDS: Readonly<Record<number, ApiErrorKind>> = {
   403: 'forbidden',
   404: 'not_found',
   409: 'conflict',
+  // `If-Match` vencido: outra pessoa alterou o conteúdo.
+  412: 'conflict',
   422: 'validation',
   429: 'rate_limited',
 };
@@ -43,6 +45,27 @@ export function expectStatus(reply: HttpReply, status: number): HttpReply {
 }
 
 export type Send = (path: string, request?: HttpRequest) => Promise<HttpReply>;
+
+/**
+ * Requisições em nome da conta, que a sessão sabe autenticar: um acesso vencido é renovado
+ * e o pedido repetido uma vez. Uma resposta 401 significa que a sessão acabou.
+ */
+export interface AuthorizedRequests {
+  readonly send: Send;
+  /** Avisa quando um pedido descobre que a sessão acabou. Devolve o cancelamento do aviso. */
+  readonly onEnded: (listener: () => void) => () => void;
+}
+
+/** Pede e devolve o corpo já conferido; falha se o status não for o esperado. */
+export const requester =
+  (send: Send) =>
+  async <Result>(
+    path: string,
+    parse: (body: unknown) => Result,
+    request?: HttpRequest,
+    status = 200,
+  ): Promise<Result> =>
+    parse(expectStatus(await send(path, request), status).body);
 
 export function createSender(
   { baseUrl, fetch }: HttpOptions,

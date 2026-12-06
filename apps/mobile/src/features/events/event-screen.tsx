@@ -4,6 +4,7 @@ import {
   useApi,
   useEvent,
   useEventPermissions,
+  useFeatures,
   useLiturgicalDay,
 } from '@missa/app-core';
 import { eventStatusLabels, isEventEditable, type MinistryEvent } from '@missa/domain';
@@ -39,11 +40,13 @@ function EventDetails({ event }: { event: MinistryEvent }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const date = localDateOf(event.startsAt, event.timezone);
-  const day = useLiturgicalDay(date);
+  const features = useFeatures();
+  const day = useLiturgicalDay(features.liturgy ? date : null);
   const { ministryName, canManageEvents } = useEventPermissions(event.ministryId);
   const setlist = useQuery({
     queryKey: queryKeys.setlist(event.id),
     queryFn: () => api.setlists.get(event.id),
+    enabled: features.setlists,
   });
   const cancel = useMutation({
     mutationFn: () => api.events.cancel(event.id),
@@ -64,10 +67,16 @@ function EventDetails({ event }: { event: MinistryEvent }) {
       {published && (
         <>
           <Button label="Abrir modo músico" onPress={() => router.push(`/play/${event.id}`)} />
-          <DownloadControl eventId={event.id} publishedRevision={published.number} />
+          {features.downloads && (
+            <DownloadControl eventId={event.id} publishedRevision={published.number} />
+          )}
         </>
       )}
-      <SetlistSection eventId={event.id} eventType={event.type} date={date} />
+      {features.setlists ? (
+        <SetlistSection eventId={event.id} eventType={event.type} date={date} />
+      ) : (
+        <Muted>Repertório, cifras e calendário ainda não estão disponíveis nesta versão.</Muted>
+      )}
       {cancel.isError && <ErrorState error={cancel.error} />}
       {canManageEvents && isEventEditable(event) && (
         <>

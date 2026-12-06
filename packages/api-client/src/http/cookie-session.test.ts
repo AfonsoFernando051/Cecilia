@@ -170,3 +170,76 @@ describe('account requests', () => {
     });
   });
 });
+
+describe('requests on behalf of the account, in the web', () => {
+  function watching(routes: Parameters<typeof fakeServer>[0], csrfToken: string | null = 'csrf-1') {
+    const context = setup(routes, csrfToken);
+    let ends = 0;
+    context.api.onEnded(() => {
+      ends += 1;
+    });
+    return { ...context, ends: () => ends };
+  }
+
+  it('sends the cookies and, only when writing, the CSRF token', async () => {
+    const { api, server } = watching({
+      'GET /ministries': { status: 200, body: [] },
+      'PUT /ministries/m1/roles/r1/capabilities': { status: 200 },
+    });
+
+    await api.send('/ministries');
+    await api.send('/ministries/m1/roles/r1/capabilities', { method: 'PUT', body: {} });
+
+    expect(server.calls.map((call) => call.credentials)).toEqual(['same-origin', 'same-origin']);
+    expect(server.calls[0]?.headers['x-csrf-token']).toBeUndefined();
+    expect(server.calls[1]?.headers['x-csrf-token']).toBe('csrf-1');
+  });
+
+  it('renews expired cookies and repeats the request', async () => {
+    const { api, server, ends, lockedTimes } = watching({
+      'POST /ministries': [refused, { status: 201, body: { id: 'm1' } }],
+      'GET /me': refused,
+      'POST /auth/cookie/refresh': { status: 204 },
+    });
+
+    const reply = await api.send('/ministries', { method: 'POST', body: { name: 'Coro' } });
+
+    expect(reply.status).toBe(201);
+    expect(server.routes()).toEqual([
+      'POST /ministries',
+      'GET /me',
+      'POST /auth/cookie/refresh',
+      'POST /ministries',
+    ]);
+    expect(lockedTimes()).toBe(1);
+    expect(ends()).toBe(0);
+  });
+
+  it('announces the end when the server refuses to renew', async () => {
+    const { api, ends } = watching({
+      'GET /ministries': refused,
+      'GET /me': refused,
+      'POST /auth/cookie/refresh': refused,
+    });
+
+    expect((await api.send('/ministries')).status).toBe(401);
+    expect(ends()).toBe(1);
+  });
+
+  it('announces the end without trying to renew when the session cookie is gone', async () => {
+    const { api, server, ends } = watching({ 'GET /ministries': refused }, null);
+
+    expect((await api.send('/ministries')).status).toBe(401);
+
+    expect(server.routes()).toEqual(['GET /ministries']);
+    expect(ends()).toBe(1);
+  });
+
+  it('does not announce an end to a visitor who asks who is signed in', async () => {
+    const { api, ends } = watching({ 'GET /me': refused }, null);
+
+    await expect(api.me()).resolves.toBeNull();
+
+    expect(ends()).toBe(0);
+  });
+});

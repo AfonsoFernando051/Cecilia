@@ -3,24 +3,41 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { ErrorState, LoadingState } from '../../components/states';
-import { useApiMode, useSession } from '@missa/app-core';
+import { useFeatures, useSession } from '@missa/app-core';
 
-/** Guarda de sessão para rotas fora do shell (modo músico). */
-export function RequireSession({ children }: { children: ReactNode }) {
+function Waiting() {
   const { status, error, retry } = useSession();
-  const router = useRouter();
-  const demo = useApiMode() === 'demo';
-
-  useEffect(() => {
-    if (status === 'signed-out') router.replace('/sign-in');
-    // No modo real estas áreas ainda não estão ligadas à API: volta para a conta.
-    else if (status === 'signed-in' && !demo) router.replace('/');
-  }, [status, demo, router]);
-
-  if (status === 'signed-in' && demo) return <>{children}</>;
   return (
     <main id="content" className="frame py-10">
       {status === 'error' ? <ErrorState error={error} onRetry={retry} /> : <LoadingState />}
     </main>
   );
+}
+
+/** Guarda de sessão para rotas fora do shell: quem não entrou vai para a entrada. */
+export function RequireAccount({ children }: { children: ReactNode }) {
+  const { status } = useSession();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (status === 'signed-out') router.replace('/sign-in');
+  }, [status, router]);
+
+  return status === 'signed-in' ? <>{children}</> : <Waiting />;
+}
+
+/**
+ * Guarda das áreas de repertório (modo músico). Onde elas ainda não estão ligadas à API
+ * (ADR-013), a pessoa volta ao início.
+ */
+export function RequireSession({ children }: { children: ReactNode }) {
+  const { status } = useSession();
+  const router = useRouter();
+  const connected = useFeatures().setlists;
+
+  useEffect(() => {
+    if (status === 'signed-in' && !connected) router.replace('/');
+  }, [status, connected, router]);
+
+  return <RequireAccount>{connected ? children : <Waiting />}</RequireAccount>;
 }

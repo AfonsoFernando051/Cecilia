@@ -1,7 +1,8 @@
-import { createAccountOnlyApiClient } from '@missa/api-client/http';
-import type { SessionApi } from '@missa/api-client';
+import { ApiError } from '@missa/api-client';
 import { act, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { useActiveMinistry } from '../ministries/active-ministry';
+import { realMinistry, realServices } from '../test/real-services';
 import { renderCoreHook } from '../test/render-core-hook';
 import { useAccess } from './use-access';
 import { useSession } from './session';
@@ -51,32 +52,61 @@ describe('useAccess', () => {
 });
 
 describe('useAccess in real mode', () => {
-  const realServices = (me: SessionApi['me']) => {
-    const api = createAccountOnlyApiClient({ me } as SessionApi);
-    const listMine = vi.spyOn(api.ministries, 'listMine');
-    return { listMine, services: { api, apiMode: 'real' as const } };
+  const open = async (options: Parameters<typeof realServices>[0] = {}) => {
+    const real = realServices(options);
+    const view = await renderCoreHook(
+      () => ({ access: useAccess(), session: useSession(), ministry: useActiveMinistry() }),
+      { userId: null, services: real.services },
+    );
+    return { ...real, ...view };
   };
-  const account = {
-    id: 'u',
-    displayName: 'Pessoa',
-    email: 'p@exemplo.invalid',
-    isModerator: false,
-  };
+  const state = (view: Awaited<ReturnType<typeof open>>) => view.result.current.access.state;
 
-  it('has only the account for a signed-in person, without asking for ministries', async () => {
-    const { services, listMine } = realServices(async () => account);
+  it('is ready for a member, with the ministries of the API', async () => {
+    const view = await open();
 
-    const { result } = await renderCoreHook(useAccess, { userId: null, services });
+    await waitFor(() => expect(state(view)).toBe('ready'));
+    expect(view.result.current.ministry.active?.ministry.name).toBe('Coro real');
+    expect(view.asked).toHaveBeenCalledWith('/ministries', undefined);
+  });
 
-    await waitFor(() => expect(result.current.state).toBe('account'));
-    expect(listMine).not.toHaveBeenCalled();
+  it('asks for onboarding when the account has no ministry yet', async () => {
+    const view = await open({ send: async () => ({ status: 200, body: [] }) });
+
+    await waitFor(() => expect(state(view)).toBe('onboarding'));
   });
 
   it('is signed out without a session', async () => {
-    const { services } = realServices(async () => null);
+    const view = await open({
+      me: async () => null,
+      send: async () => ({ status: 401, body: undefined }),
+    });
 
-    const { result } = await renderCoreHook(useAccess, { userId: null, services });
+    await waitFor(() => expect(state(view)).toBe('signed-out'));
+  });
 
-    await waitFor(() => expect(result.current.state).toBe('signed-out'));
+  it('offers a retry when the ministries cannot be loaded', async () => {
+    const view = await open({
+      send: async () => {
+        throw new ApiError('network');
+      },
+    });
+
+    await waitFor(() => expect(state(view)).toBe('error'));
+  });
+
+  it('goes back to signed out, without the data, when the server ends the session', async () => {
+    let revoked = false;
+    const view = await open({
+      send: async () =>
+        revoked ? { status: 401, body: undefined } : { status: 200, body: [realMinistry] },
+    });
+    await waitFor(() => expect(state(view)).toBe('ready'));
+
+    revoked = true;
+    act(() => view.endSession());
+
+    await waitFor(() => expect(state(view)).toBe('signed-out'));
+    await waitFor(() => expect(view.result.current.ministry.ministries).toEqual([]));
   });
 });
