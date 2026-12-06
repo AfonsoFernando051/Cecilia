@@ -19,6 +19,7 @@ import {
   useAccess,
   type Access,
   useApiMode,
+  useErrorDescription,
   useFeatures,
 } from '@missa/app-core';
 import { PrototypeTools } from '../prototype-tools/prototype-tools';
@@ -237,6 +238,28 @@ function useAccessGuard(): Access {
   return access;
 }
 
+/**
+ * Sem rede o shell não abre (ele precisa dos ministérios do servidor), mas as cópias do
+ * aparelho não dependem dele: a pessoa chega a elas por uma tela própria (ADR-016).
+ */
+function ShellError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const unreachable = useErrorDescription(error).kind === 'offline';
+  const real = useApiMode() === 'real';
+  const keepsCopies = useFeatures().downloads;
+  return (
+    <>
+      <ErrorState error={error} onRetry={onRetry} />
+      {unreachable && real && keepsCopies && (
+        <p className="pt-4">
+          <Link href="/offline" className="font-semibold">
+            Abrir as cópias deste aparelho
+          </Link>
+        </p>
+      )}
+    </>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const access = useAccessGuard();
   // Os avisos e as ferramentas do protótipo só existem sobre dados fictícios.
@@ -246,7 +269,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
       <main className="frame py-10">
         {access.state === 'error' ? (
-          <ErrorState error={access.error} onRetry={access.retry} />
+          <ShellError error={access.error} onRetry={access.retry} />
         ) : (
           <LoadingState label="Abrindo o Missa Música" />
         )}

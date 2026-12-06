@@ -1,5 +1,7 @@
 export interface InstalledRevision {
   readonly revision: number;
+  /** Título do evento, para listar a cópia sem consultar o servidor. */
+  readonly eventTitle: string;
   readonly downloadedAt: string;
   /** Até quando a cópia pode ser aberta (ISO 8601, UTC), como o servidor informou (DEM-006). */
   readonly validUntil: string;

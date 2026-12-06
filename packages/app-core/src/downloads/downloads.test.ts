@@ -67,6 +67,7 @@ describe('useDownloads with the copies kept on the device (DEM-021)', () => {
       status: 'ready',
       current: {
         revision: 1,
+        eventTitle: kept.manifest.eventTitle,
         downloadedAt: kept.downloadedAt,
         validUntil: kept.manifest.validUntil,
         sizeBytes: bytes,

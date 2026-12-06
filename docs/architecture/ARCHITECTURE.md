@@ -197,9 +197,32 @@ Decisão de 2026-12-06, sobre a ADR-004 e a ADR-015. Vale para a web; o mobile s
 
 **Dependência.** `fake-indexeddb` (desenvolvimento, web), para testar o adaptador com as transações reais do IndexedDB.
 
-**Limites.** As cópias ficam em claro no armazenamento do navegador, como qualquer cache; quem controla o aparelho as lê. O navegador pode apagá-las por falta de espaço, e ainda não pedimos armazenamento persistente nem avisamos a pessoa (ADR-004). Sem rede, o app ainda não sabe quem é a conta, porque a identidade não é guardada; por isso, abrir uma cópia sem rede depende da etapa de identidade offline.
+**Limites.** As cópias ficam em claro no armazenamento do navegador, como qualquer cache; quem controla o aparelho as lê. O navegador pode apagá-las por falta de espaço, e ainda não pedimos armazenamento persistente nem avisamos a pessoa (ADR-004). Sem rede, o app precisava saber quem é a conta; isso veio na [ADR-017](#adr-017--identidade-offline-e-entrada-pelas-cópias-do-aparelho-dem-021-etapa-4).
 
-**Falta na DEM-021.** Armazenamento SQLite no mobile; identidade offline; sincronização na abertura e na reconexão (revisão nova, acesso revogado); o app web carregar sem rede; e o aceite em modo avião.
+**Falta na DEM-021.** Armazenamento SQLite no mobile; sincronização na abertura e na reconexão (revisão nova, acesso revogado); o app web carregar sem rede; e o aceite em modo avião. A identidade offline foi feita na ADR-017.
+
+## ADR-017 — Identidade offline e entrada pelas cópias do aparelho (DEM-021, etapa 4)
+Decisão de 2026-12-06, sobre a ADR-004, a ADR-015 e a ADR-016. Vale para a web; o mobile segue a mesma porta na etapa do SQLite.
+
+**O problema.** Sem rede, `GET /me` falha e o app não sabe quem é a conta. Sem conta não há base de cópias para abrir (uma por conta, ADR-016), e o shell do app não abre porque depende dos ministérios do servidor.
+
+**O que o aparelho lembra.** `rememberIdentity`, em `@missa/api-client`, decora a sessão e guarda só `id`, `displayName`, `email` e `isModerator`, numa porta `IdentityStore`. Nunca guarda token, cookie ou senha. A web a implementa sobre o `localStorage` (`missa-identity`), valida o formato ao ler e descarta o que não for o esperado.
+
+**Quando vale a identidade lembrada.** Só quando `GET /me` não alcança o servidor (rede ou erro do servidor). Se o servidor responde que ninguém entrou, a identidade é apagada. Entrar, criar conta e entrar com Google gravam. Sair apaga, depois de o servidor confirmar. Uma sessão que termina (`onEnded`) apaga antes de avisar o app. Uma falha do próprio armazenamento é tolerada: o app volta a depender da rede, sem quebrar.
+
+**Só onde há cópias.** A composição só lembra a identidade no modo real com os downloads ligados (`NEXT_PUBLIC_OFFLINE_DOWNLOADS`, ADR-016). Sem cópias no aparelho, nada é lembrado.
+
+**Entrada sem rede.** Quando o shell não abre por falta de conexão, a mensagem de erro oferece "Abrir as cópias deste aparelho", que leva a `/offline`. Essa tela fica fora do shell e lê só o aparelho: lista os repertórios baixados (título, revisão, validade), abre o modo músico dos que valem e, nos vencidos, pede conexão para renovar (ADR-015). O título do evento passou a ser guardado com a cópia (`eventTitle`) para essa lista não consultar o servidor.
+
+**Limites conhecidos.**
+- A identidade lembrada pode estar velha: a pessoa pode ter perdido acesso ou a conta ter mudado. O servidor continua decidindo; ao reconectar, `GET /me` e a API revalidam. O `isModerator` lembrado só define o que aparece na tela, nunca o que o servidor aceita.
+- O `localStorage` guarda nome e e-mail em claro, como o restante do navegador; quem controla o aparelho os lê.
+- Sem rede o modo músico só lê; as escritas seguem exigindo conexão.
+- Sair sem rede não é possível: a saída depende do servidor, e a identidade fica até ela se confirmar.
+
+**Ainda não é "offline pronto".** O e2e derruba a API depois do download e abre a cópia, mas o próprio app (HTML e JavaScript) ainda vem da rede: sem service worker, reabrir o app em modo avião real não funciona. Esse aceite continua pendente.
+
+**Falta na DEM-021.** SQLite e `SecureStore` no mobile (e a tela de entrada pelas cópias); sincronização na abertura e na reconexão; o app web carregar sem rede (service worker); o aceite em modo avião; e remover a opção de build.
 
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.

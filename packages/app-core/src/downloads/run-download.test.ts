@@ -51,7 +51,7 @@ describe('runDownload', () => {
 
     expect(finalState()).toMatchObject({
       status: 'ready',
-      current: { validUntil: '2026-12-07T12:00:00.000Z' },
+      current: { validUntil: '2026-12-07T12:00:00.000Z', eventTitle: 'Missa das 10h' },
     });
   });
 

@@ -25,6 +25,8 @@ vi.mock('next/navigation', async () => (await import('./next-navigation')).navig
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  // A identidade lembrada fica no aparelho; um teste não herda a do anterior.
+  window.localStorage.clear();
   Object.values(router).forEach((fn) => fn.mockReset());
   setLocation('/');
 });

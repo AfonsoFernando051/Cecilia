@@ -45,6 +45,10 @@ async function copiesOnDevice(page: Page): Promise<Record<string, number>> {
   });
 }
 
+/** O que o aparelho lembra de quem entrou (para abrir o app sem rede), ou null. */
+const rememberedIdentity = (page: Page) =>
+  page.evaluate(() => window.localStorage.getItem('missa-identity'));
+
 const total = (copies: Record<string, number>) =>
   Object.values(copies).reduce((sum, count) => sum + count, 0);
 
@@ -126,6 +130,22 @@ for (const { width, theme } of [
     await expect(page.getByText('Cópia baixada')).toBeVisible();
     await expect(page.getByText('Lendo do servidor')).toHaveCount(0);
 
+    // Sem o servidor, o shell não abre, mas a cópia do aparelho abre e toca (ADR-016, ADR-017).
+    expect(await rememberedIdentity(page)).toContain('Coordenadora E2E');
+    await page.route('**/api/v1/**', (route) => route.abort());
+    await page.goto('/');
+    await expect(page.getByText('Sem conexão')).toBeVisible();
+    await page.getByRole('link', { name: 'Abrir as cópias deste aparelho' }).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Cópias neste aparelho' }),
+    ).toBeVisible();
+    await expect(page.getByText('Missa das cópias')).toBeVisible();
+    await check(page, 'offline-copies', width);
+    await page.getByRole('link', { name: 'Abrir modo músico' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: SONG })).toBeVisible();
+    await expect(page.getByText('Cópia baixada')).toBeVisible();
+    await page.unroute('**/api/v1/**');
+
     // A sessão termina sem sair da conta: quem entra depois não vê a cópia da outra pessoa.
     await page.context().clearCookies();
     await signUp(page, 'Músico E2E', musician);
@@ -145,5 +165,6 @@ for (const { width, theme } of [
     await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();
     await leave(page);
     expect(total(await copiesOnDevice(page))).toBe(0);
+    expect(await rememberedIdentity(page)).toBeNull();
   });
 }

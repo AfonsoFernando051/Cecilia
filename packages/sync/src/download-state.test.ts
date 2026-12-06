@@ -11,6 +11,7 @@ import {
 
 const installed = (revision: number): InstalledRevision => ({
   revision,
+  eventTitle: 'Missa das 10h',
   downloadedAt: '2026-12-01T12:00:00.000Z',
   validUntil: '2026-12-08T12:00:00.000Z',
   sizeBytes: 2048,

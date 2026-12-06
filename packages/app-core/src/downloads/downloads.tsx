@@ -50,6 +50,7 @@ const stateOfCopy = (copy: StoredRevision): DownloadState => ({
   status: 'ready',
   current: {
     revision: copy.manifest.revision,
+    eventTitle: copy.manifest.eventTitle,
     downloadedAt: copy.downloadedAt,
     validUntil: copy.manifest.validUntil,
     sizeBytes: payloadBytes(copy.payloads),

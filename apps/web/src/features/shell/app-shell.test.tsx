@@ -1,5 +1,6 @@
 import { ApiError } from '@missa/api-client';
 import { MOCK_IDS } from '@missa/api-client/mock';
+import { createInMemoryOfflineStore } from '@missa/sync';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -179,6 +180,48 @@ describe('AppShell in real mode', () => {
     });
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/onboarding'));
+  });
+
+  describe('with the server unreachable', () => {
+    const unreachable = async () => {
+      throw new ApiError('network');
+    };
+
+    it('points to the copies kept on the device when downloads are on', async () => {
+      renderRealApp(
+        <AppShell>conteúdo</AppShell>,
+        { send: unreachable },
+        { offlineDownloads: true, openOfflineStore: () => createInMemoryOfflineStore() },
+      );
+
+      expect(await screen.findByText('Sem conexão')).toBeTruthy();
+      expect(
+        screen.getByRole('link', { name: 'Abrir as cópias deste aparelho' }).getAttribute('href'),
+      ).toBe('/offline');
+      expect(router.replace).not.toHaveBeenCalled();
+    });
+
+    it('does not mention device copies where downloads are off', async () => {
+      renderRealApp(<AppShell>conteúdo</AppShell>, { send: unreachable });
+
+      expect(await screen.findByText('Sem conexão')).toBeTruthy();
+      expect(screen.queryByRole('link', { name: /cópias deste aparelho/ })).toBeNull();
+    });
+
+    it('does not offer device copies for an error that is not the connection', async () => {
+      renderRealApp(
+        <AppShell>conteúdo</AppShell>,
+        {
+          send: async () => {
+            throw new ApiError('server');
+          },
+        },
+        { offlineDownloads: true, openOfflineStore: () => createInMemoryOfflineStore() },
+      );
+
+      expect(await screen.findByRole('alert')).toBeTruthy();
+      expect(screen.queryByRole('link', { name: /cópias deste aparelho/ })).toBeNull();
+    });
   });
 
   it('redirects to sign in without a session', async () => {

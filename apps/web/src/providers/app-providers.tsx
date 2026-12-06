@@ -4,6 +4,7 @@ import type { ApiClient, SessionApi } from '@missa/api-client';
 import {
   createCookieSessionApi,
   createRealApiClient,
+  rememberIdentity,
   type AuthorizedRequests,
 } from '@missa/api-client/http';
 import { createMockApiClient, mockHash, type MockApiClient } from '@missa/api-client/mock';
@@ -18,6 +19,7 @@ import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { ThemeProvider } from 'next-themes';
 import { useState, type ReactNode } from 'react';
 import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-offline-store';
+import { createLocalIdentityStore } from '../features/session/local-identity-store';
 import { readCsrfToken, runExclusive } from '../features/session/web-session';
 
 interface AppProvidersProps {
@@ -54,6 +56,19 @@ const cookieSession = () =>
     runExclusive,
   });
 
+/**
+ * A sessão do modo real. Quem baixou para tocar offline precisa abrir o app sem a rede: o
+ * aparelho lembra quem entrou, só enquanto a pessoa não sair (ADR-017). Sem cópias no
+ * aparelho, nada é lembrado.
+ */
+function realSession(
+  keepsCopies: ((accountId: string) => OfflineStore) | undefined,
+  session?: SessionApi & AuthorizedRequests,
+): SessionApi & AuthorizedRequests {
+  const http = session ?? cookieSession();
+  return keepsCopies ? rememberIdentity(http, createLocalIdentityStore()) : http;
+}
+
 /** Raiz de composição da web: único ponto que conhece os adaptadores de dados. */
 export function AppProviders({
   children,
@@ -66,7 +81,11 @@ export function AppProviders({
 }: AppProvidersProps) {
   const [composition] = useState(() => {
     const server = mode === 'demo' ? (mock ?? createMockApiClient()) : null;
-    const api: ApiClient = server ? server.client : createRealApiClient(session ?? cookieSession());
+    const keepsCopies =
+      openOfflineStore ?? (offlineDownloads && mode === 'real' ? openInBrowser : undefined);
+    const api: ApiClient = server
+      ? server.client
+      : createRealApiClient(realSession(keepsCopies, session));
     const services: PlatformServices = {
       api,
       apiMode: mode,
@@ -74,8 +93,7 @@ export function AppProviders({
       createId: () => crypto.randomUUID(),
       // O servidor confere o conteúdo com SHA-256; a demonstração, com o hash do protótipo.
       hashContent: mode === 'real' ? sha256Hex : mockHash,
-      openOfflineStore:
-        openOfflineStore ?? (offlineDownloads && mode === 'real' ? openInBrowser : undefined),
+      openOfflineStore: keepsCopies,
     };
     return { services, controls: server?.controls };
   });
