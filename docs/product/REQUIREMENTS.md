@@ -4,7 +4,7 @@ Todos os RF abaixo são MVP, exceto onde indicado. Critérios são verificáveis
 | ID | Requisito funcional | Critério de aceite |
 |---|---|---|
 | RF01 | Cadastro, login, recuperação e logout | Usuário autenticado acessa sua conta; sessão inválida não acessa API protegida |
-| RF02 | Criar e alternar ministérios | Usuário participa de dois grupos e alterna sem misturar dados |
+| RF02 | Criar e alternar ministérios | Usuário cria um ministério informando só o nome, participa de dois e alterna sem misturar dados |
 | RF03 | Convites com expiração e revogação | Convite válido permite ingresso uma vez; expirado/revogado falha |
 | RF04 | Permissões configuráveis | Administrador concede ou retira capacidades; API aplica mudança |
 | RF05 | Catálogo público autenticado | Qualquer usuário cadastrado pesquisa cifras publicadas sem integrar ministério |

@@ -144,7 +144,7 @@ describe('ministry isolation', () => {
     const owner = await signUp(harness());
     const outsider = await signUp(harness());
     const created = await api.request('/ministries', owner.session.accessToken, {
-      body: { name: 'Coro fechado', community: '' },
+      body: { name: 'Coro fechado' },
     });
     assert.equal(created.status, 201);
     const { id } = (await created.json()) as { id: string };

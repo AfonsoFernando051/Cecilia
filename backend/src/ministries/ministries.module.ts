@@ -21,10 +21,7 @@ import { Memberships } from './memberships';
 import { Ministries } from './ministries';
 import { MinistryAccess } from './ministry-access';
 
-const createMinistrySchema = z.strictObject({
-  name: z.string().trim().min(1).max(120),
-  community: z.string().trim().max(160),
-});
+const createMinistrySchema = z.strictObject({ name: z.string().trim().min(1).max(120) });
 /** Uma mudança por pedido: trocar o papel ou remover o membro. */
 const memberChangeSchema = z.union([
   z.strictObject({ roleId: z.uuid() }),
@@ -54,7 +51,7 @@ class MinistriesController {
     @CurrentUser() user: User,
     @Body({ schema: createMinistrySchema }) input: z.infer<typeof createMinistrySchema>,
   ) {
-    return this.ministries.create(user.id, input);
+    return this.ministries.create(user.id, input.name);
   }
 
   @Get(':ministryId')

@@ -22,6 +22,14 @@ describe('DashboardScreen', () => {
     expect(link.getAttribute('href')).toBe('/events/new');
   });
 
+  it('identifies the group only by the ministry', async () => {
+    await renderApp(<DashboardScreen />);
+
+    await screen.findByRole('list', { name: 'Próximos eventos' });
+    expect(screen.getByText(/Ministério de Música Exemplo/)).toBeTruthy();
+    expect(screen.queryByText(/Comunidade/)).toBeNull();
+  });
+
   it('hides creation from members without permission', async () => {
     await renderApp(<DashboardScreen />, { userId: MOCK_IDS.users.bruno });
 
@@ -38,7 +46,7 @@ describe('DashboardScreen', () => {
           email: 'n@exemplo.invalid',
           password: '12345678',
         });
-        await client.ministries.create({ name: 'Novo', community: 'Comunidade' });
+        await client.ministries.create({ name: 'Novo' });
       },
     });
 

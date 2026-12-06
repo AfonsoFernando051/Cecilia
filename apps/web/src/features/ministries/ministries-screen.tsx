@@ -27,7 +27,7 @@ export function MinistriesScreen() {
               >
                 <span className="font-semibold">{m.ministry.name}</span>
                 <span className="text-sm text-muted-foreground">
-                  {m.ministry.community} · {m.roleName} · {m.memberCount} membros
+                  {m.roleName} · {m.memberCount} membros
                 </span>
               </Link>
             </li>

@@ -22,7 +22,6 @@ export function MinistryScreen({ ministryId }: { ministryId: string }) {
   return (
     <div className="grid gap-8">
       <PageHeader
-        eyebrow={detail.ministry.community}
         title={detail.ministry.name}
         actions={
           <ButtonLink href="/ministries" variant="outline">

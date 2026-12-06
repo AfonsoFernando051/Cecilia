@@ -10,7 +10,7 @@ info:
     A API mantém as próprias contas e sessões (ADR-009). A web usa as rotas
     `/auth/cookie/*`, com cookies HttpOnly; o aplicativo, as rotas `/auth/token/*`, com os
     segredos no corpo e o token de acesso no cabeçalho `Authorization`.
-  version: 0.10.0
+  version: 0.11.0
 servers:
   - url: /api/v1
 security:
@@ -280,16 +280,13 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [name, community]
+              required: [name]
               properties:
                 name:
                   type: string
                   description: O servidor remove espaços nas pontas antes de validar.
                   minLength: 1
                   maxLength: 120
-                community:
-                  type: string
-                  maxLength: 160
       responses:
         '201':
           description: Ministério criado
@@ -1387,14 +1384,12 @@ components:
           type: boolean
     Ministry:
       type: object
-      required: [id, name, community]
+      required: [id, name]
       properties:
         id:
           type: string
           format: uuid
         name:
-          type: string
-        community:
           type: string
     MinistrySummary:
       type: object

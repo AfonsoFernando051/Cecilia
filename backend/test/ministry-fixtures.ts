@@ -26,7 +26,7 @@ export function ministryFixtures(harness: () => Harness) {
 
   async function createMinistry(token: string): Promise<Ministry> {
     const response = await harness().request('/ministries', token, {
-      body: { name: 'Coro de teste', community: '' },
+      body: { name: 'Coro de teste' },
     });
     return (await response.json()) as Ministry;
   }

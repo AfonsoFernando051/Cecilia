@@ -35,7 +35,7 @@ describe('DownloadsScreen', () => {
           email: 'n@exemplo.invalid',
           password: '12345678',
         });
-        await client.ministries.create({ name: 'Novo', community: '' });
+        await client.ministries.create({ name: 'Novo' });
       },
     });
 

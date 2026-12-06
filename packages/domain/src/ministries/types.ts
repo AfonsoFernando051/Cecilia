@@ -8,5 +8,4 @@ export interface User {
 export interface Ministry {
   readonly id: string;
   readonly name: string;
-  readonly community: string;
 }

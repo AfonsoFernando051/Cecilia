@@ -28,7 +28,6 @@ export function OnboardingScreen({ additional = false }: { additional?: boolean 
   const { select } = useActiveMinistry();
   const { signOut } = useSession();
   const [name, setName] = useState('');
-  const [community, setCommunity] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<{ form: Form; message: string } | null>(null);
   const [pending, setPending] = useState(false);
@@ -56,7 +55,7 @@ export function OnboardingScreen({ additional = false }: { additional?: boolean 
       setError({ form: 'create', message: 'Informe o nome do ministério.' });
       return;
     }
-    void enter('create', () => api.ministries.create({ name, community }));
+    void enter('create', () => api.ministries.create({ name }));
   };
 
   return (
@@ -74,7 +73,6 @@ export function OnboardingScreen({ additional = false }: { additional?: boolean 
           onChangeText={setName}
           error={error?.form === 'create' ? error.message : null}
         />
-        <TextField label="Comunidade" value={community} onChangeText={setCommunity} />
         <Button label="Criar ministério" disabled={pending} onPress={create} />
       </Panel>
       <Panel>

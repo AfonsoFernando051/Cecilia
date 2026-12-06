@@ -29,10 +29,7 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
     .slice(0, MAX_UPCOMING);
 
   return (
-    <Screen
-      title={user ? `Olá, ${user.displayName.split(' ')[0]}` : 'Olá'}
-      eyebrow={ministry.ministry.community}
-    >
+    <Screen title={user ? `Olá, ${user.displayName.split(' ')[0]}` : 'Olá'}>
       <SelectField
         label="Ministério em uso"
         value={ministry.ministry.id}

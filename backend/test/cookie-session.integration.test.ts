@@ -78,7 +78,7 @@ const meStatus = async (browser: Browser) =>
   (await call('/me', { browser, method: 'GET', origin: null, csrf: null })).status;
 
 const createMinistry = (browser: Browser, change: Partial<CallOptions> = {}) =>
-  call('/ministries', { browser, body: { name: 'Coro', community: '' }, ...change });
+  call('/ministries', { browser, body: { name: 'Coro' }, ...change });
 
 describe('cookie session', () => {
   it('sets HttpOnly session cookies and never puts the tokens in the body', async () => {
@@ -156,7 +156,7 @@ describe('CSRF protection', () => {
   it('still refuses a ministry the account does not belong to', async () => {
     const owner = await signUp(api);
     const created = await api.request('/ministries', owner.session.accessToken, {
-      body: { name: 'Coro fechado', community: '' },
+      body: { name: 'Coro fechado' },
     });
     const { id } = (await created.json()) as { id: string };
     const { browser } = await signedUpBrowser();

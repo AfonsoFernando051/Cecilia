@@ -116,7 +116,7 @@ describe('request logs', () => {
     );
     try {
       const response = await api.request('/ministries', token, {
-        body: { name: 'Coro', community: '' },
+        body: { name: 'Coro' },
       });
 
       expect(response.status).toBe(500);

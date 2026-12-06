@@ -1,5 +1,5 @@
 # Regras de negócio
-- BR01: usuário pode integrar vários ministérios; cada associação tem estado e permissões próprias.
+- BR01: usuário pode integrar vários ministérios; cada associação tem estado e permissões próprias. O ministério é a única unidade de organização: não há comunidade nem outro agrupamento acima dele.
 - BR02: administrador configura capacidades de membros (gerenciar membros, eventos, repertórios, publicar); preservar ao menos um administrador. Moderação global é separada.
 - BR03: eventos pertencem a um ministério; apenas membros autorizados acessam seus dados.
 - BR04: catálogo publicado é visível a todos os usuários autenticados; contribuições pendentes são restritas ao autor e moderadores. Não há biblioteca privada de cifras no MVP.

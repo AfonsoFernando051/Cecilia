@@ -1,6 +1,6 @@
 import type { webcrypto } from 'node:crypto';
 import { randomUUID } from 'node:crypto';
-import { rm } from 'node:fs/promises';
+import { readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
@@ -80,7 +80,25 @@ async function createAccountSession(database: Pool, subject: string) {
  * Sobe a API contra um schema descartável do PostgreSQL de teste, com uma chave de
  * assinatura própria. Cada arquivo de teste tem o seu, então rodam em paralelo.
  */
-export async function startHarness(overrides: Partial<ApplicationConfig> = {}): Promise<Harness> {
+export interface HarnessOptions {
+  /** Aplica as migrações anteriores a `migration`, roda `seed` e só então o restante. */
+  readonly seedBefore?: {
+    readonly migration: string;
+    readonly seed: (database: Pool) => Promise<void>;
+  };
+}
+
+/** Quantas migrações vêm antes da indicada; todas, se ela não existir. */
+async function migrationsBefore(migration: string) {
+  const files = (await readdir('migrations')).sort();
+  const index = files.findIndex((file) => file.startsWith(migration));
+  return index === -1 ? files.length : index;
+}
+
+export async function startHarness(
+  overrides: Partial<ApplicationConfig> = {},
+  { seedBefore }: HarnessOptions = {},
+): Promise<Harness> {
   const databaseUrl = process.env.TEST_DATABASE_URL;
   if (!databaseUrl)
     throw new Error('Defina TEST_DATABASE_URL para executar os testes de integração.');
@@ -90,17 +108,24 @@ export async function startHarness(overrides: Partial<ApplicationConfig> = {}): 
   scopedUrl.searchParams.set('options', `-c search_path=${schema}`);
   const database = new Pool({ connectionString: scopedUrl.toString() });
 
-  await runner({
-    databaseUrl,
-    schema,
-    createSchema: true,
-    migrationsTable: 'pgmigrations',
-    dir: 'migrations',
-    direction: 'up',
-    log: () => undefined,
-    // O bloqueio de migração vale para o banco inteiro: arquivos em paralelo esperam a vez.
-    advisoryLockMode: 'wait',
-  });
+  const migrate = (count?: number) =>
+    runner({
+      databaseUrl,
+      schema,
+      createSchema: true,
+      migrationsTable: 'pgmigrations',
+      dir: 'migrations',
+      direction: 'up',
+      log: () => undefined,
+      // O bloqueio de migração vale para o banco inteiro: arquivos em paralelo esperam a vez.
+      advisoryLockMode: 'wait',
+      ...(count === undefined ? {} : { count }),
+    });
+  if (seedBefore) {
+    await migrate(await migrationsBefore(seedBefore.migration));
+    await seedBefore.seed(database);
+  }
+  await migrate();
 
   const pair = await generateKeyPair('ES256', { extractable: true });
   const config: ApplicationConfig = {

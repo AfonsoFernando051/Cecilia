@@ -23,6 +23,14 @@ describe('MinistryScreen', () => {
     });
   });
 
+  it('shows no community on the ministry page', async () => {
+    await open();
+
+    await ready();
+    expect(screen.getByText('Ministério de Música Exemplo')).toBeTruthy();
+    expect(screen.queryByText(/Comunidade/)).toBeNull();
+  });
+
   it('keeps at least one administrator', async () => {
     await open();
     await ready();

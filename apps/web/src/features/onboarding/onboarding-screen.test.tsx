@@ -17,12 +17,13 @@ async function newUser() {
 }
 
 describe('OnboardingScreen', () => {
-  it('creates a ministry and goes to the dashboard', async () => {
+  it('creates a ministry without asking for a community', async () => {
     const user = userEvent.setup();
     const { mock } = await newUser();
 
     await user.type(screen.getByLabelText('Nome do ministério'), 'Ministério da Manhã');
-    await user.type(screen.getByLabelText('Comunidade'), 'Comunidade Exemplo');
+    expect(screen.queryByLabelText('Comunidade')).toBeNull();
+    expect(screen.queryByText(/comunidade/i)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Criar ministério' }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));

@@ -3,7 +3,7 @@ import type { Member, MembershipChange, MembershipState, Ministry, Role } from '
 import { NotFoundException } from '@nestjs/common';
 import type { Queryable } from '../database/database';
 
-const MINISTRY_BY_ID = 'SELECT id, name, community FROM ministries WHERE id = $1';
+const MINISTRY_BY_ID = 'SELECT id, name FROM ministries WHERE id = $1';
 
 export async function requireMinistry(db: Queryable, ministryId: string): Promise<Ministry> {
   const { rows } = await db.query<Ministry>(MINISTRY_BY_ID, [ministryId]);

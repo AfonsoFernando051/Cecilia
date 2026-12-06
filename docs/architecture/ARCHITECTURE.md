@@ -81,6 +81,13 @@ Decisão de 2026-12-05, aprovada pelo usuário. O backend NestJS é responsável
 - A sessão não tem prazo máximo: usada ao menos a cada 30 dias, continua válida.
 - Linhas antigas de sessões, segredos usados, links e contadores ainda não são removidas.
 
+## ADR-010 — O ministério é a única unidade de organização
+Decisão de 2026-12-05, pedida pelo usuário. O conceito de comunidade sai do produto. Quem usa o app continua podendo participar de vários ministérios, com papéis e permissões em cada um. O campo "Local" continua sendo uma informação do evento.
+
+**Contrato.** Mudança incompatível: `POST /ministries` recebe só `name` e recusa `community`; `Ministry` deixa de trazer o campo. Não há consumidor publicado: não existe ambiente no ar, e os apps ainda não chamam as rotas de ministério (DEM-010). OpenAPI 0.11.0.
+
+**Banco.** A migration `1796461200000` só dá o padrão `''` à coluna `ministries.community`, para que a API possa deixar de gravá-la. Nada é apagado, e voltar a versão anterior do backend continua possível. Remover a coluna descarta dados já gravados e fica para uma migração posterior (DEM-032).
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

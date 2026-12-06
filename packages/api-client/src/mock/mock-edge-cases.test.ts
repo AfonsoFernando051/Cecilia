@@ -88,7 +88,7 @@ describe('ministries edge cases', () => {
   });
 
   it('refuses ministries without a name', async () => {
-    await expectApiError(api.ministries.create({ name: ' ', community: '' }), 'validation');
+    await expectApiError(api.ministries.create({ name: ' ' }), 'validation');
   });
 
   it('adds the user to the ministry when accepting a valid invitation', async () => {

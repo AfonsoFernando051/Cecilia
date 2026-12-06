@@ -60,7 +60,7 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
       await ctx.simulate();
       return detail(ministryId, ctx.requireMembership(ministryId));
     },
-    async create({ name, community }) {
+    async create({ name }) {
       await ctx.simulate();
       const user = ctx.requireUser();
       if (!name.trim()) throw new ApiError('validation');
@@ -68,7 +68,6 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
       const ministry: Ministry = {
         id: ctx.createId('ministry'),
         name: name.trim(),
-        community: community.trim(),
       };
       const adminRoleId = ctx.createId('role');
       db.ministries.push(ministry);

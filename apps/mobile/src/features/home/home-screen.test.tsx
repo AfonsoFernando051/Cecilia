@@ -14,6 +14,13 @@ describe('HomeScreen', () => {
     expect(screen.queryByLabelText(/^Missa da noite,/)).toBeNull();
   });
 
+  it('identifies the group only by the ministry', async () => {
+    await renderApp(<HomeScreen />);
+
+    await screen.findByLabelText(/^Ensaio geral,/);
+    expect(screen.queryByText(/Comunidade/)).toBeNull();
+  });
+
   it('offers to create a mass only to those who can', async () => {
     await renderApp(<HomeScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Nova missa' }));

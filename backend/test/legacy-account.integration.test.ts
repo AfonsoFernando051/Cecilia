@@ -24,7 +24,7 @@ describe('an account from the previous identity provider', () => {
     const before = await api.signToken('conta-antiga');
     const me = (await (await api.request('/me', before)).json()) as { id: string };
     const created = await api.request('/ministries', before, {
-      body: { name: 'Coro antigo', community: '' },
+      body: { name: 'Coro antigo' },
     });
     assert.equal(created.status, 201);
     const ministries = await (await api.request('/ministries', before)).json();

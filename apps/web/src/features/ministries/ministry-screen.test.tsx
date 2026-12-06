@@ -25,6 +25,25 @@ describe('MinistriesScreen', () => {
   });
 });
 
+describe('ministry as the only unit of organization', () => {
+  it('lists and details ministries without a community', async () => {
+    await renderApp(<MinistriesScreen />);
+    const list = await screen.findByRole('list', { name: 'Meus ministérios' });
+    expect(within(list).getByText('Coordenação · 3 membros')).toBeTruthy();
+    expect(screen.queryByText(/Comunidade/)).toBeNull();
+  });
+
+  it('shows no community on the ministry page', async () => {
+    await open();
+
+    await members();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Ministério de Música Exemplo' }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Comunidade/)).toBeNull();
+  });
+});
+
 describe('MinistryScreen', () => {
   it('lets a manager change a member role', async () => {
     const user = userEvent.setup();

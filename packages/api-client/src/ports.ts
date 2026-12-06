@@ -67,7 +67,7 @@ export interface IssuedInvitation extends Invitation {
 export interface MinistriesApi {
   listMine(): Promise<MinistrySummary[]>;
   get(ministryId: string): Promise<MinistryDetail>;
-  create(input: { name: string; community: string }): Promise<Ministry>;
+  create(input: { name: string }): Promise<Ministry>;
   applyChange(ministryId: string, change: MembershipChange): Promise<MinistryDetail>;
   createInvitation(ministryId: string, roleId: string): Promise<IssuedInvitation>;
   revokeInvitation(ministryId: string, invitationId: string): Promise<Invitation>;

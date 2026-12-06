@@ -15,8 +15,9 @@ const newUser = () =>
   });
 
 describe('OnboardingScreen', () => {
-  it('creates a ministry', async () => {
+  it('creates a ministry without asking for a community', async () => {
     const { mock } = await newUser();
+    expect(screen.queryByLabelText('Comunidade')).toBeNull();
 
     await fireEvent.changeText(screen.getByLabelText('Nome do ministério'), 'Ministério Novo');
     await fireEvent.press(screen.getByRole('button', { name: 'Criar ministério' }));

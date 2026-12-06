@@ -5,6 +5,9 @@ Registro das definições dadas pelo usuário em 05/12/2026. Os textos citam a l
 ## DEM-011 — Identidade
 Autenticação própria no backend NestJS, com sessões no PostgreSQL. Ver [ADR-009](../architecture/ARCHITECTURE.md).
 
+## DEM-031 — Unidade de organização
+O ministério é a única unidade de organização do produto. O campo "Comunidade" foi retirado; o "Local" continua sendo uma informação do evento. Ver [ADR-010](../architecture/ARCHITECTURE.md).
+
 ## DEM-006 — Offline, revogação e exclusão de conta
 Decidido:
 - A cópia offline vale por até 7 dias desde a última autorização online, limitada pelo menor prazo das licenças das músicas baixadas. O app mostra o vencimento e permite renovar antes da missa.
@@ -19,7 +22,7 @@ A definir:
 Teste de aceite (DEM-021): fechar e reabrir o app em modo avião, abrir um repertório válido, bloquear um vencido e confirmar que a reconexão remove o acesso revogado.
 
 ## DEM-005 — Fonte litúrgica
-Decidido: o Diretório da Liturgia da Igreja no Brasil, da CNBB, é a referência editorial. Começa pelo rito romano no Brasil e por uma diocese piloto, de preferência a da primeira comunidade que testar o app.
+Decidido: o Diretório da Liturgia da Igreja no Brasil, da CNBB, é a referência editorial. Começa pelo rito romano no Brasil e por uma diocese piloto, de preferência a do primeiro ministério que testar o app.
 
 Proposta para o piloto: importar data, celebração, tempo e cor litúrgica, registrando edição da fonte, região e revisão editorial. Leituras integrais e textos litúrgicos ficam fora do escopo inicial.
 

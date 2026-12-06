@@ -27,7 +27,7 @@ function MinistryContent({ ministry }: MinistryScopeValue) {
   const canManage = detail?.myCapabilities.includes('manage_members') ?? false;
 
   return (
-    <Screen title={ministry.ministry.name} eyebrow={ministry.ministry.community}>
+    <Screen title={ministry.ministry.name}>
       {query.isPending && <LoadingState label="Carregando o ministério" />}
       {query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
       {failure && (

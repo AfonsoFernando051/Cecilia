@@ -44,9 +44,7 @@ describe('API v1', () => {
     expect(response.status).toBe(401);
     expect(response.headers.get('www-authenticate')).toBe('Bearer');
     expect((await request('/ministries')).status).toBe(401);
-    expect(
-      (await request('/ministries', undefined, { name: 'Sem sessão', community: '' })).status,
-    ).toBe(401);
+    expect((await request('/ministries', undefined, { name: 'Sem sessão' })).status).toBe(401);
   });
 
   it('rejects malformed, expired, forged and wrong-issuer or audience bearer tokens', async () => {
@@ -82,18 +80,11 @@ describe('API v1', () => {
     expect((await request('/me', token)).status).toBe(401);
   });
 
-  it('creates a ministry and grants coordination to its creator only', async () => {
-    const response = await request('/ministries', firstToken, {
-      name: ' Coro Novo ',
-      community: ' Comunidade Teste ',
-    });
+  it('creates a ministry from its name alone and grants coordination to its creator only', async () => {
+    const response = await request('/ministries', firstToken, { name: ' Coro Novo ' });
     expect(response.status).toBe(201);
     const ministry = await response.json();
-    expect(ministry).toEqual({
-      id: expect.any(String),
-      name: 'Coro Novo',
-      community: 'Comunidade Teste',
-    });
+    expect(ministry).toEqual({ id: expect.any(String), name: 'Coro Novo' });
     const ownMinistries = await request('/ministries', firstToken);
     expect(ownMinistries.status).toBe(200);
     expect(await ownMinistries.json()).toEqual([
@@ -113,7 +104,7 @@ describe('API v1', () => {
   it('omits ministries where the account membership has been revoked', async () => {
     assert(database);
     const token = await signToken('revoked-member');
-    const created = await request('/ministries', token, { name: 'Coro revogado', community: '' });
+    const created = await request('/ministries', token, { name: 'Coro revogado' });
     expect(created.status).toBe(201);
     const ministry = await created.json();
     assert(ministry && typeof ministry === 'object' && 'id' in ministry);
@@ -134,7 +125,6 @@ describe('API v1', () => {
     try {
       const response = await request('/ministries', firstToken, {
         name: 'Coro que falhou',
-        community: '',
       });
       expect(response.status).toBe(500);
       expect(await response.json()).toEqual({ statusCode: 500, message: 'Internal server error' });
@@ -149,8 +139,9 @@ describe('API v1', () => {
 
   it('rejects an empty title or an attempt to supply creator and permissions', async () => {
     const invalidBodies = [
-      { name: ' ', community: '' },
-      { name: 'Coro', community: '', createdBy: secondAccount, capabilities: ['manage_members'] },
+      { name: ' ' },
+      { name: 'Coro', community: 'Comunidade que não existe mais' },
+      { name: 'Coro', createdBy: secondAccount, capabilities: ['manage_members'] },
     ];
     for (const body of invalidBodies) {
       expect((await request('/ministries', firstToken, body)).status).toBe(400);

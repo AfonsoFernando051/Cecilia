@@ -24,7 +24,6 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
   return (
     <>
       <PageHeader
-        eyebrow={ministry.ministry.community}
         title={user ? `Olá, ${user.displayName.split(' ')[0]}` : 'Olá'}
         description={
           <p>

@@ -4,35 +4,30 @@ import type { Ministry } from '@missa/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../database/database';
 
-interface MinistryInput {
-  readonly name: string;
-  readonly community: string;
-}
-
 @Injectable()
 export class Ministries {
   constructor(@Inject(Database) private readonly database: Database) {}
 
-  async create(userId: string, { name, community }: MinistryInput): Promise<Ministry> {
+  async create(userId: string, name: string): Promise<Ministry> {
     // One PostgreSQL statement commits the ministry, roles, grants and creator membership together.
     const created = await this.database.query<Ministry>(
       `WITH new_ministry AS (
-         INSERT INTO ministries (name, community, created_by) VALUES ($1, $2, $3)
-         RETURNING id, name, community
+         INSERT INTO ministries (name, created_by) VALUES ($1, $2)
+         RETURNING id, name
        ), new_roles AS (
          INSERT INTO ministry_roles (ministry_id, name)
          SELECT new_ministry.id, role.name
-         FROM new_ministry CROSS JOIN (VALUES ($4::text), ($5::text)) AS role(name)
+         FROM new_ministry CROSS JOIN (VALUES ($3::text), ($4::text)) AS role(name)
          RETURNING id, ministry_id, name
        ), initial_permissions AS (
          INSERT INTO role_permissions (role_id, capability)
-         SELECT id, unnest($6::text[]) FROM new_roles WHERE name = $4
+         SELECT id, unnest($5::text[]) FROM new_roles WHERE name = $3
        ), first_member AS (
          INSERT INTO ministry_members (ministry_id, user_id, role_id)
-         SELECT ministry_id, $3, id FROM new_roles WHERE name = $4
+         SELECT ministry_id, $2, id FROM new_roles WHERE name = $3
        )
-       SELECT id, name, community FROM new_ministry`,
-      [name, community, userId, 'Coordenação', 'Músicos', [...CAPABILITIES]],
+       SELECT id, name FROM new_ministry`,
+      [name, userId, 'Coordenação', 'Músicos', [...CAPABILITIES]],
     );
     const ministry = created.rows[0];
     if (!ministry) throw new Error('Created ministry could not be loaded');
@@ -41,7 +36,7 @@ export class Ministries {
 
   async listFor(userId: string): Promise<MinistrySummary[]> {
     const { rows } = await this.database.query<MinistrySummary>(
-      `SELECT jsonb_build_object('id', ministry.id, 'name', ministry.name, 'community', ministry.community) AS ministry,
+      `SELECT jsonb_build_object('id', ministry.id, 'name', ministry.name) AS ministry,
               role.name AS "roleName",
               ARRAY(SELECT capability FROM role_permissions WHERE role_id = role.id ORDER BY array_position($2::text[], capability)) AS capabilities,
               (SELECT count(*)::integer FROM ministry_members

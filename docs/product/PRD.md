@@ -11,7 +11,7 @@ Centralizar a preparação e execução musical católica: encontrar cifras auto
 - Moderador da plataforma: verificar conteúdo, direitos e denúncias.
 
 ## Decisões aprovadas
-Web, Android e iOS no lançamento; catálogo público para todos os usuários; freemium; offline obrigatório no MVP; permissões configuráveis por ministério; identidade verde e dourado (design de 30/11/2026, que substitui azul-marinho e dourado); estrutura litúrgica, calendário e sugestões; interface pt-BR.
+Web, Android e iOS no lançamento; catálogo público para todos os usuários; freemium; offline obrigatório no MVP; permissões configuráveis por ministério; ministério como única unidade de organização (05/12/2026, sem o conceito de comunidade); identidade verde e dourado (design de 30/11/2026, que substitui azul-marinho e dourado); estrutura litúrgica, calendário e sugestões; interface pt-BR.
 
 ## Jornada principal
 Cadastrar → criar/entrar em ministério → criar missa → consultar calendário e sugestões → escolher cifras → ordenar e definir tons → publicar repertório → baixar/sincronizar → executar offline.

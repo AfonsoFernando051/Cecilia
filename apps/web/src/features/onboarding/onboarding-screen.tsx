@@ -32,7 +32,7 @@ function Onboarding() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { select } = useActiveMinistry();
-  const [ministry, setMinistry] = useState({ name: '', community: '' });
+  const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<{ form: 'create' | 'join'; message: string } | null>(null);
   const [pending, setPending] = useState(false);
@@ -56,11 +56,11 @@ function Onboarding() {
 
   const onCreate = (event: FormEvent) => {
     event.preventDefault();
-    if (!ministry.name.trim()) {
+    if (!name.trim()) {
       setError({ form: 'create', message: 'Informe o nome do ministério.' });
       return;
     }
-    void enter('create', () => api.ministries.create(ministry));
+    void enter('create', () => api.ministries.create({ name }));
   };
 
   const onJoin = (event: FormEvent) => {
@@ -74,8 +74,7 @@ function Onboarding() {
         <p className="eyebrow">Primeiros passos</p>
         <h1>Bem-vindo ao Missa Música</h1>
         <p className="text-muted-foreground">
-          Para preparar repertórios, crie o ministério da sua comunidade ou entre em um com o código
-          de convite.
+          Para preparar repertórios, crie um ministério ou entre em um com o código de convite.
         </p>
         <hr className="gold-rule mt-4" />
       </header>
@@ -87,14 +86,9 @@ function Onboarding() {
           </p>
           <TextField
             label="Nome do ministério"
-            value={ministry.name}
-            onChange={(e) => setMinistry({ ...ministry, name: e.currentTarget.value })}
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
             error={error?.form === 'create' ? error.message : null}
-          />
-          <TextField
-            label="Comunidade"
-            value={ministry.community}
-            onChange={(e) => setMinistry({ ...ministry, community: e.currentTarget.value })}
           />
           <Button type="submit" disabled={pending}>
             Criar ministério
