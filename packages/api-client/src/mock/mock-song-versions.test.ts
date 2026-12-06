@@ -113,7 +113,52 @@ describe('proposeVersion', () => {
   });
 });
 
-describe('pending versions and setlists', () => {
+describe('catalog versions in setlist drafts', () => {
+  it.each([
+    { songId: songs.morningLight, songVersionId: 'unknown' },
+    { songId: songs.reported, songVersionId: `${songs.morningLight}-v1` },
+  ])('refuses a version outside the given song: $songVersionId', async (reference) => {
+    const state = await api.setlists.get(events.rehearsal);
+    const item = { ...reference, itemKey: 'new', moment: null, eventKey: 'G' };
+
+    await expect(
+      api.setlists.saveDraft(events.rehearsal, { items: [item] }, state.draftVersion),
+    ).rejects.toMatchObject({ kind: 'validation', message: 'unknown-version' });
+    expect(await api.setlists.get(events.rehearsal)).toEqual(state);
+  });
+
+  it('retains an existing item after take-down but refuses another occurrence', async () => {
+    const state = await api.setlists.get(events.rehearsal);
+    const version = (await api.songs.get(songs.reported)).latest;
+    const existing = {
+      itemKey: 'existing',
+      songId: songs.reported,
+      songVersionId: version.id,
+      eventKey: version.originalKey,
+      moment: null,
+    };
+    const saved = await api.setlists.saveDraft(
+      events.rehearsal,
+      { items: [existing] },
+      state.draftVersion,
+    );
+    await mock.controls.signInAs(users.carla);
+    await api.moderation.takeDown(songs.reported, 'Retirada de teste');
+    await mock.controls.signInAs(users.ana);
+    const kept = await api.setlists.saveDraft(events.rehearsal, saved.draft, saved.draftVersion);
+
+    await expect(
+      api.setlists.saveDraft(
+        events.rehearsal,
+        {
+          items: [existing, { ...existing, itemKey: 'new' }],
+        },
+        kept.draftVersion,
+      ),
+    ).rejects.toMatchObject({ kind: 'validation', message: 'unpublished-version' });
+    expect(await api.setlists.get(events.rehearsal)).toEqual(kept);
+  });
+
   it('refuses to put a pending version in a setlist draft', async () => {
     const created = await api.songs.proposeVersion(songs.morningLight, proposal);
     const state = await api.setlists.get(events.rehearsal);

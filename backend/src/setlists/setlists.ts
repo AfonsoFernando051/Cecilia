@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { SetlistState } from '@missa/api-client';
-import { publishRevision } from '@missa/domain';
+import { checkDraftItems, publishRevision } from '@missa/domain';
 import type { Capability, MinistryEvent, SetlistItem } from '@missa/domain';
 import {
   BadRequestException,
@@ -119,21 +119,7 @@ export class Setlists {
       tx,
       items.map((item) => item.songVersionId),
     );
-    const kept = new Set(current.map((item) => `${item.itemKey} ${item.songVersionId}`));
-    const keptInKey = new Set(
-      current.map((item) => `${item.itemKey} ${item.songVersionId} ${item.eventKey}`),
-    );
-    for (const item of items) {
-      const version = found.get(item.songVersionId);
-      if (version?.songId !== item.songId) throw new BadRequestException('unknown-version');
-      if (!version.publishable && !kept.has(`${item.itemKey} ${item.songVersionId}`)) {
-        throw new BadRequestException('unpublished-version');
-      }
-      const transposed = item.eventKey !== version.originalKey;
-      const inKey = `${item.itemKey} ${item.songVersionId} ${item.eventKey}`;
-      if (transposed && !version.permissions.transposition && !keptInKey.has(inKey)) {
-        throw new BadRequestException('transposition-not-allowed');
-      }
-    }
+    const error = checkDraftItems(items, current, found);
+    if (error) throw new BadRequestException(error);
   }
 }

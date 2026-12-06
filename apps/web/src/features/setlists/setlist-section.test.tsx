@@ -166,22 +166,27 @@ describe('SetlistSection for editors', () => {
     await renderApp(
       <SetlistSection eventId={events.rehearsal} eventType="rehearsal" date="2026-12-03" />,
       {
-        setup: ({ client }) =>
-          client.setlists.saveDraft(
+        setup: async ({ client, controls }) => {
+          const { latest } = await client.songs.get(songs.morningLight);
+          await client.setlists.saveDraft(
             events.rehearsal,
             {
               items: [
                 {
                   itemKey: 'x',
-                  songId: songs.removed,
-                  songVersionId: `${songs.removed}-v1`,
+                  songId: songs.morningLight,
+                  songVersionId: latest.id,
                   moment: null,
-                  eventKey: 'C',
+                  eventKey: latest.originalKey,
                 },
               ],
             },
             1,
-          ),
+          );
+          await controls.signInAs(users.carla);
+          await client.moderation.takeDown(songs.morningLight, 'Retirada de teste');
+          await controls.signInAs(users.ana);
+        },
       },
     );
 

@@ -61,6 +61,7 @@ export {
 } from './ministries/permissions';
 export type { Ministry, User } from './ministries/types';
 export type { Entitlement, Plan, PlanId } from './plans/types';
+export { checkDraftItems, type SetlistVersionReference } from './setlists/check-draft-items';
 export { resolveDisplayKey, type DisplayKey, type DisplayKeyInput } from './setlists/display-key';
 export {
   hasUnpublishedChanges,

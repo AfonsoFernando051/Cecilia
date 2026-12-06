@@ -1,16 +1,7 @@
 import { permissionsOf } from '@missa/domain';
-import type { StoredPermissions, VersionPermissions } from '@missa/domain';
+import type { SetlistVersionReference, StoredPermissions, VersionPermissions } from '@missa/domain';
 import { Injectable } from '@nestjs/common';
 import type { Queryable } from '../database/database';
-
-export interface VersionReference {
-  readonly songId: string;
-  /** Versão e música publicadas: pode entrar num repertório (RF08, BR12). */
-  readonly publishable: boolean;
-  readonly originalKey: string;
-  /** O que a autorização registrada permite hoje, além da exibição (ADR-014). */
-  readonly permissions: VersionPermissions;
-}
 
 export interface VersionContent {
   readonly songTitle: string;
@@ -50,7 +41,7 @@ export class CatalogReferences {
        WHERE version.id = ANY ($1::uuid[])`,
       [[...new Set(versionIds)]],
     );
-    return new Map<string, VersionReference>(
+    return new Map<string, SetlistVersionReference>(
       rows.map(({ versionId, songId, publishable, originalKey, ...grant }) => [
         versionId,
         { songId, publishable, originalKey, permissions: permissionsOfRow(grant) },

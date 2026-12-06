@@ -1,4 +1,4 @@
-import { publishRevision } from '@missa/domain';
+import { checkDraftItems, publishRevision, type SetlistVersionReference } from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { SetlistState, SetlistsApi } from '../../ports';
 import type { MockContext } from '../context';
@@ -38,39 +38,21 @@ export function createSetlistsApi(ctx: MockContext): SetlistsApi {
       const { ministryId, setlist } = load(eventId);
       ctx.requireCapability(ministryId, 'manage_setlists');
       if (expectedVersion !== setlist.draftVersion) throw new ApiError('conflict', 'stale-draft');
-      // Versão em moderação ou recusada não pode circular em repertórios nem downloads (RF08).
-      const unpublished = new Set(
-        ctx
-          .db()
-          .songs.flatMap((entry) => entry.versions)
-          .filter((version) => version.status !== 'published')
-          .map((version) => version.id),
-      );
-      if (draft.items.some((item) => unpublished.has(item.songVersionId))) {
-        throw new ApiError('validation', 'unpublished-version');
-      }
-      // Um tom diferente do original exige a transposição concedida; um item que já usava o
-      // tom continua (ADR-014).
       const db = ctx.db();
       const today = ctx.now().toISOString().slice(0, 10);
-      const originalKeys = new Map(
-        db.songs.flatMap((entry) => entry.versions).map((v) => [v.id, v.originalKey] as const),
-      );
-      const kept = new Set(
-        setlist.draft.map((item) => `${item.itemKey} ${item.songVersionId} ${item.eventKey}`),
-      );
-      for (const item of draft.items) {
-        const original = originalKeys.get(item.songVersionId);
-        const inKey = `${item.itemKey} ${item.songVersionId} ${item.eventKey}`;
-        if (
-          original !== undefined &&
-          item.eventKey !== original &&
-          !permissionsOfVersion(db, item.songVersionId, today).transposition &&
-          !kept.has(inKey)
-        ) {
-          throw new ApiError('validation', 'transposition-not-allowed');
+      const references = new Map<string, SetlistVersionReference>();
+      for (const { song, versions } of db.songs) {
+        for (const version of versions) {
+          references.set(version.id, {
+            songId: song.id,
+            publishable: song.status === 'published' && version.status === 'published',
+            originalKey: version.originalKey,
+            permissions: permissionsOfVersion(db, version.id, today),
+          });
         }
       }
+      const error = checkDraftItems(draft.items, setlist.draft, references);
+      if (error) throw new ApiError('validation', error);
       setlist.draft = copy([...draft.items]);
       setlist.draftVersion += 1;
       return toState(eventId, ministryId, setlist);
