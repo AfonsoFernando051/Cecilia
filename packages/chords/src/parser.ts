@@ -1,5 +1,6 @@
 import { parseChord } from './chord';
 import { parseKey } from './key';
+import { NO_CHORD_ANNOTATIONS } from './no-chord';
 import type {
   ChordSymbol,
   Diagnostic,
@@ -43,7 +44,6 @@ const SECTION_END_DIRECTIVES = new Set([
   'eob',
 ]);
 
-const NO_CHORD_ANNOTATIONS = new Set(['N.C.', 'N.C', 'NC']);
 const SOURCE_COMMENT_PREFIX = '#';
 
 interface OpenSection {

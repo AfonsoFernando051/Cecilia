@@ -24,5 +24,7 @@ export {
   transposeKey,
 } from './key';
 export { parseChordPro } from './parser';
+export { convertChordSheet, type ChordSheetConversion } from './sheet-import/convert-chord-sheet';
+export { layoutTextRuns, type TextRun } from './sheet-import/layout-text-runs';
 export { transposeSong } from './transpose-song';
 export { toWords } from './words';

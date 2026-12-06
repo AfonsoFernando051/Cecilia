@@ -28,6 +28,23 @@ O pacote depende de `chords`, `domain`, `api-client`, `design-tokens` e `sync`, 
 
 Impacto: a lógica saiu de `apps/web` com seus testes; correções de regra passam a valer nas duas plataformas. Em troca, mudar um hook exige verificar web e mobile.
 
+## ADR-008 — Importação de cifra em PDF
+Proposta de 2026-12-05. A conversão, a camada compartilhada e a web estão implementadas. O mobile aguarda decisão.
+
+Nos PDFs de cifra, o formato mais comum traz os acordes na linha de cima da letra. A conversão é pura e fica em `packages/chords`. `layoutTextRuns` reconstrói as colunas a partir do texto posicionado de cada página. `convertChordSheet` põe cada acorde antes da sílaba que fica sob ele. Também reconhece rótulos de seção (`[Intro]`, `[Refrão]`, `Refrão:`), a linha `Tom:`, marcas de repetição e acordes já escritos entre colchetes. O refrão vira seção de refrão; os outros rótulos viram comentário. No `app-core`, `useChordSheetImport` aplica o limite de 5 MB e descreve o resultado em pt-BR. Cada plataforma fornece só a leitura do arquivo.
+
+Na web, o navegador lê o arquivo com `pdfjs-dist`. O build `legacy` atende Safari anterior ao 18.2, comum em tablets antigos. A biblioteca é carregada sob demanda, num chunk separado, e o worker é um asset estático. O arquivo não sai do aparelho. O resultado só preenche o editor, e a importação pode ser desfeita até a primeira edição. A pessoa confere a prévia. O envio continua exigindo a declaração de autorização e a moderação (RF07, RF08, BR05).
+
+Dependência: `pdfjs-dist` (Mozilla, Apache-2.0) é o leitor de PDF de referência dos navegadores. Ele informa a posição de cada trecho, necessária para alinhar os acordes. Alternativas como `pdf-parse` rodam só em Node e perdem a posição. O pacote traz `@napi-rs/canvas` como dependência opcional, usada apenas em Node.
+
+Limites: PDFs digitalizados não têm texto e são recusados, sem OCR. Com fontes proporcionais, o alinhamento é aproximado. Título, artista e cabeçalhos de página entram como letra, para a pessoa revisar.
+
+Pendente para o mobile:
+- (a) Ler no aparelho com um componente DOM do Expo (`'use dom'`), que roda o leitor da web numa WebView, e escolher o arquivo com `expo-document-picker`. O arquivo fica no aparelho e a função não depende da API. Acrescenta duas dependências nativas e só pode ser verificada em aparelho.
+- (b) Criar `POST /api/v1/song-imports/pdf`, que lê o arquivo com pdf.js em Node e devolve o ChordPro. Uma implementação atende os dois clientes. O arquivo passa pelo servidor, com autenticação, limite de tamanho e sem registrar conteúdo. O mobile só ganha a função depois da integração com a API (DEM-010).
+
+Recomendação: (a). Reaproveita o leitor testado na web, mantém o arquivo no aparelho e não espera a DEM-010.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

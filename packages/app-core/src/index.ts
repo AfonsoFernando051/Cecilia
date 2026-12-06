@@ -59,6 +59,13 @@ export { useApi, useClock, useCreateId, type PlatformServices } from './platform
 export { usePreferences, type ReadingPreferences } from './preferences/preferences';
 export { MockControlsProvider, useMockControls, useMockSettings } from './prototype/mock-controls';
 export { useAccess, type Access } from './session/use-access';
+export { PdfReadError, type PdfReadFailure } from './sheet-import/pdf-read-error';
+export {
+  useChordSheetImport,
+  type ChordSheetImportState,
+  type ImportedChordSheet,
+  type PdfFile,
+} from './sheet-import/use-chord-sheet-import';
 export { useSession, type Session, type SessionStatus } from './session/session';
 export { useCreateItemKey } from './setlists/use-create-item-key';
 export {

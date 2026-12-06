@@ -29,7 +29,8 @@
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "tailwind-merge": "3.7.1",
-    "@missa/app-core": "workspace:*"
+    "@missa/app-core": "workspace:*",
+    "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "@missa/eslint-config": "workspace:*",
