@@ -17,7 +17,7 @@ import { Events } from '../events';
 import { MinistryAccess } from '../ministries';
 import {
   draftItems,
-  draftVersion,
+  readDraft,
   insertRevision,
   latestRevision,
   lockSetlist,
@@ -44,8 +44,7 @@ export class Setlists {
     return {
       eventId,
       // Rascunho é invisível para quem não edita (US03).
-      draft: { items: canEdit ? await draftItems(this.database, eventId) : [] },
-      draftVersion: await draftVersion(this.database, eventId),
+      ...(await readDraft(this.database, eventId, canEdit)),
       published: await latestRevision(this.database, eventId),
       canEdit,
       canPublish: capabilities.includes('publish_setlists'),

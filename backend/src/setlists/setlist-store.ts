@@ -42,12 +42,18 @@ export async function lockSetlist(tx: Queryable, eventId: string): Promise<numbe
   return rows[0].draftVersion;
 }
 
-export async function draftVersion(db: Queryable, eventId: string): Promise<number> {
-  const { rows } = await db.query<{ draftVersion: number }>(
-    'SELECT draft_version AS "draftVersion" FROM setlists WHERE event_id = $1',
-    [eventId],
+export async function readDraft(db: Queryable, eventId: string, canEdit: boolean) {
+  const { rows } = await db.query<{ draftVersion: number; items: SetlistItem[] }>(
+    `SELECT draft_version AS "draftVersion",
+            ARRAY(SELECT row_to_json(item) FROM (
+              SELECT ${ITEM_COLUMNS} FROM setlist_draft_items
+              WHERE event_id = $1 AND $2::boolean ORDER BY position
+            ) AS item) AS items
+     FROM setlists WHERE event_id = $1`,
+    [eventId, canEdit],
   );
-  return rows[0]?.draftVersion ?? 1;
+  const { draftVersion, items } = rows[0] ?? { draftVersion: 1, items: [] };
+  return { draftVersion, draft: { items } };
 }
 
 export async function draftItems(db: Queryable, eventId: string): Promise<SetlistItem[]> {

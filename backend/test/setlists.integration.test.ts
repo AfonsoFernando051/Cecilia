@@ -69,6 +69,48 @@ describe('reading a setlist', () => {
     expect(await read(guest.token, event.id)).toMatchObject({ canEdit: false, canPublish: false });
   });
 
+  it('returns draft items and their version from the same database snapshot', async () => {
+    const { admin, event, song } = await setup();
+    const original = item(song, 'a', 'G');
+    const updated = { ...original, eventKey: 'D' };
+    expect((await save(admin.token, event.id, 1, [original])).status).toBe(200);
+
+    const writer = await api.database.connect();
+    let reading: Promise<SetlistState>;
+    try {
+      await writer.query('BEGIN');
+      await writer.query('LOCK TABLE setlists IN ACCESS EXCLUSIVE MODE');
+      reading = read(admin.token, event.id);
+      // The reader is waiting for the version row. Commit the new draft before it resumes.
+      await expect
+        .poll(async () => {
+          const { rows } = await writer.query<{ blocked: boolean }>(
+            'SELECT EXISTS (SELECT FROM pg_locks WHERE NOT granted AND relation = $1::regclass) AS blocked',
+            ['setlists'],
+          );
+          return rows[0]?.blocked;
+        })
+        .toBe(true);
+      await writer.query('UPDATE setlist_draft_items SET event_key = $2 WHERE event_id = $1', [
+        event.id,
+        updated.eventKey,
+      ]);
+      await writer.query('UPDATE setlists SET draft_version = 3 WHERE event_id = $1', [event.id]);
+      await writer.query('COMMIT');
+    } catch (error) {
+      await writer.query('ROLLBACK');
+      throw error;
+    } finally {
+      writer.release();
+    }
+
+    const { draft, draftVersion } = await reading;
+    expect([
+      { items: [original], version: 2 },
+      { items: [updated], version: 3 },
+    ]).toContainEqual({ items: draft.items, version: draftVersion });
+  });
+
   it('refuses people outside the ministry and unknown events', async () => {
     const { admin, event } = await setup();
     const stranger = await account();
