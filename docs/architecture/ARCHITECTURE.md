@@ -132,9 +132,9 @@ Decisão de 2026-12-05, pedida pelo usuário. Acrescenta ao ADR-009 um segundo m
 ## ADR-013 — Modo real: ministérios e eventos pela API (DEM-010)
 Decisão de 2026-12-06, ao seguir a DEM-010. Substitui o trecho do ADR-009 em que o modo real mostrava só a conta.
 
-**Ligado.** Identidade, ministérios (membros, papéis e convites), eventos (com os locais), catálogo de músicas (busca, leitura, envio, nova versão e denúncia), repertórios (rascunho, publicação e leitura), sugestões por momento e a leitura online do pacote de uma revisão publicada, que alimenta o modo músico. Os adaptadores HTTP ficam em `api-client`, sem dependência nova, e conferem o formato de cada resposta.
+**Ligado.** Identidade, ministérios (membros, papéis e convites), eventos (com os locais), catálogo de músicas (busca, leitura, envio, nova versão e denúncia), repertórios (rascunho, publicação e leitura), sugestões por momento, a leitura online do pacote de uma revisão publicada, que alimenta o modo músico, e a moderação do catálogo (fila, caso, aprovação com evidência, recusa, retirada e arquivamento de denúncias). Os adaptadores HTTP ficam em `api-client`, sem dependência nova, e conferem o formato de cada resposta.
 
-**Não ligado.** Calendário litúrgico (dia e mês), downloads, planos e moderação. No modo real essas áreas somem da navegação e das telas; um endereço aberto direto responde "Ainda não disponível". Nada fictício aparece para uma conta real. `useFeatures` em `app-core` diz o que a fonte de dados atende, para ligar uma área por vez.
+**Não ligado.** Calendário litúrgico (dia e mês), downloads e planos. No modo real essas áreas somem da navegação e das telas; um endereço aberto direto responde "Ainda não disponível". Nada fictício aparece para uma conta real. `useFeatures` em `app-core` diz o que a fonte de dados atende, para ligar uma área por vez.
 
 **Requisições em nome da conta.** Cada adaptador de sessão envia as requisições privadas: no app, com o token de acesso; na web, com os cookies e `X-CSRF-Token` nas escritas. Um 401 renova o acesso uma vez e repete o pedido, o que é seguro porque a recusa acontece antes de qualquer efeito. Se a renovação for recusada, a sessão avisa (`onEnded`) e o app volta à tela de entrada sem os dados da conta.
 
@@ -142,7 +142,7 @@ Decisão de 2026-12-06, ao seguir a DEM-010. Substitui o trecho do ADR-009 em qu
 
 **Telas.** O onboarding exige sessão e mostra a conta em uso, com a saída, para quem ainda não participa de um ministério. A tela de conta do modo real, que só avisava o que faltava, deixa de existir.
 
-**Limites.** Sem calendário litúrgico (DEM-005), o repertório de uma missa mostra todos os momentos, inclusive o Glória, e as sugestões consideram só o momento. Sem a tela de moderação, uma música enviada no modo real fica pendente até um moderador decidir pela API. Sem rede, o app real não abre dados já vistos (DEM-021). Listas não têm paginação, como na API. Ao ser encerrada pelo servidor, a sessão não limpa downloads locais, o que a DEM-021 e a DEM-020 vão tratar.
+**Limites.** Sem calendário litúrgico (DEM-005), o repertório de uma missa mostra todos os momentos, inclusive o Glória, e as sugestões consideram só o momento. A moderação aparece só para contas de moderação, marcadas no banco (`users.is_moderator`); não há tela para conceder esse papel, e o servidor recusa quem não o tem. Sem rede, o app real não abre dados já vistos (DEM-021). Listas não têm paginação, como na API. Ao ser encerrada pelo servidor, a sessão não limpa downloads locais, o que a DEM-021 e a DEM-020 vão tratar.
 
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.

@@ -1,0 +1,145 @@
+/**
+ * O adaptador de moderação dos apps contra a API de verdade, pelos dois transportes:
+ * cookies com CSRF (web) e token (app).
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import { clientFixtures, peopleOf } from './client-fixtures';
+import { startHarness, type Harness } from './harness';
+
+let api: Harness;
+const { browser, device } = clientFixtures(() => api);
+
+beforeAll(async () => {
+  api = await startHarness();
+}, 30_000);
+
+afterAll(async () => {
+  await api?.stop();
+});
+
+const transports = [
+  ['web (cookies)', () => browser().session],
+  ['app (token)', () => device().openApp()],
+] as const;
+
+describe.each(transports)('moderation, %s', (_, newSession) => {
+  const { somebody } = peopleOf(newSession);
+
+  /** Quem modera: a conta é comum e o banco a promove, como o servidor faz. */
+  async function moderator() {
+    const judge = await somebody();
+    await api.database.query('UPDATE users SET is_moderator = true WHERE id = $1', [judge.user.id]);
+    return judge;
+  }
+
+  const sheet = (title: string) => ({
+    title,
+    artist: 'Autor fictício',
+    chordPro: `{title: ${title}}\n[G]Letra fictícia`,
+    originalKey: 'G',
+    moments: ['entrance' as const],
+  });
+
+  const unique = () => `Cifra ${randomUUID().slice(0, 8)}`;
+
+  it('shows a submission to the moderator and publishes it with the evidence', async () => {
+    const author = await somebody();
+    const judge = await moderator();
+    const title = unique();
+    const submitted = await author.client.songs.submit(sheet(title));
+
+    const queue = await judge.client.moderation.queue();
+    const waiting = queue.submissions.find((entry) => entry.song.id === submitted.id);
+    expect(waiting).toMatchObject({ kind: 'new-song', authorName: author.user.displayName });
+    const found = await judge.client.moderation.get(submitted.id);
+    expect(found).toMatchObject({ authorName: author.user.displayName, published: null });
+    await judge.client.moderation.review(submitted.id, found.pending?.id ?? '', {
+      kind: 'approve',
+      evidence: 'Autorização fictícia do teste',
+      coversUse: true,
+    });
+
+    const reader = await somebody();
+    const search = await reader.client.songs.search({ query: title, page: 1, pageSize: 5 });
+    expect(search.items.map((song) => song.id)).toEqual([submitted.id]);
+    const history = (await judge.client.moderation.queue()).history;
+    expect(history[0]).toMatchObject({ action: 'version-approved', songId: submitted.id });
+  });
+
+  it('rejects with a reason that the author can read', async () => {
+    const author = await somebody();
+    const judge = await moderator();
+    const submitted = await author.client.songs.submit(sheet(unique()));
+    const found = await judge.client.moderation.get(submitted.id);
+
+    await judge.client.moderation.review(submitted.id, found.pending?.id ?? '', {
+      kind: 'reject',
+      reason: 'Sem autorização do autor',
+    });
+
+    const mine = await author.client.songs.get(submitted.id);
+    expect(mine.rejected).toMatchObject({ rejectionReason: 'Sem autorização do autor' });
+  });
+
+  it('keeps a moderator from approving without evidence and tells why', async () => {
+    const author = await somebody();
+    const judge = await moderator();
+    const submitted = await author.client.songs.submit(sheet(unique()));
+    const found = await judge.client.moderation.get(submitted.id);
+
+    await expect(
+      judge.client.moderation.review(submitted.id, found.pending?.id ?? '', {
+        kind: 'approve',
+        evidence: '   ',
+        coversUse: true,
+      }),
+    ).rejects.toMatchObject({ kind: 'validation' });
+  });
+
+  it('archives reports and takes a song down', async () => {
+    const author = await somebody();
+    const reader = await somebody();
+    const judge = await moderator();
+    const submitted = await author.client.songs.submit(sheet(unique()));
+    const pending = await judge.client.moderation.get(submitted.id);
+    await judge.client.moderation.review(submitted.id, pending.pending?.id ?? '', {
+      kind: 'approve',
+      evidence: 'Autorização fictícia do teste',
+      coversUse: true,
+    });
+    await reader.client.songs.report(submitted.id, 'Letra com erro');
+
+    const reported = await judge.client.moderation.get(submitted.id);
+    expect(reported.reports).toMatchObject([
+      { reporterName: reader.user.displayName, report: { reason: 'Letra com erro' } },
+    ]);
+    await judge.client.moderation.dismissReports(submitted.id, 'Sem fundamento');
+    await expect(
+      judge.client.moderation.dismissReports(submitted.id, 'De novo'),
+    ).rejects.toMatchObject({ kind: 'conflict', message: 'no-open-report' });
+
+    await judge.client.moderation.takeDown(submitted.id, 'Direitos');
+
+    await expect(reader.client.songs.get(submitted.id)).rejects.toMatchObject({
+      kind: 'not_found',
+    });
+    const actions = (await judge.client.moderation.queue()).history.map((entry) => entry.action);
+    expect(actions).toEqual(
+      expect.arrayContaining(['song-taken-down', 'reports-dismissed', 'version-approved']),
+    );
+  });
+
+  it('keeps everything from whoever is not a moderator', async () => {
+    const author = await somebody();
+    const submitted = await author.client.songs.submit(sheet(unique()));
+    const forbidden = { kind: 'forbidden' };
+
+    await expect(author.client.moderation.queue()).rejects.toMatchObject(forbidden);
+    await expect(author.client.moderation.get(submitted.id)).rejects.toMatchObject(forbidden);
+    await expect(author.client.moderation.takeDown(submitted.id, 'x')).rejects.toMatchObject(
+      forbidden,
+    );
+    expect(author.ends()).toBe(0);
+  });
+});

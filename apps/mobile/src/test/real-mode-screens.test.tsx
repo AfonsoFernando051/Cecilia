@@ -5,6 +5,8 @@ import { EventFormScreen } from '../features/events/event-form-screen';
 import { EventScreen } from '../features/events/event-screen';
 import { HomeScreen } from '../features/home/home-screen';
 import { MinistryScreen } from '../features/ministry/ministry-screen';
+import { ModerationCaseScreen } from '../features/moderation/moderation-case-screen';
+import { ModerationScreen } from '../features/moderation/moderation-screen';
 import { MusicianScreen } from '../features/musician/musician-screen';
 import { OnboardingScreen } from '../features/onboarding/onboarding-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
@@ -90,9 +92,10 @@ describe('profile in real mode', () => {
     await renderRealApp(<ProfileScreen />, { me: async () => ({ ...account, isModerator: true }) });
 
     expect(await screen.findByText('Coro real · Coordenação')).toBeTruthy();
-    for (const name of ['Calendário', 'Downloads', 'Planos', 'Moderação']) {
+    for (const name of ['Calendário', 'Downloads', 'Planos']) {
       expect(button(name)).toBeNull();
     }
+    expect(button('Moderação')).toBeTruthy();
     expect(screen.queryByText(/protótipo/i)).toBeNull();
     expect(screen.queryByText('Ferramentas do protótipo')).toBeNull();
     expect(screen.getByText('Mostrar acordes no modo músico')).toBeTruthy();
@@ -193,5 +196,64 @@ describe('musician mode in real mode', () => {
 
     expect(await screen.findByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
     expect(screen.queryByText(/Baixe o repertório/)).toBeNull();
+  });
+});
+
+describe('moderation in real mode', () => {
+  const moderator = { me: async () => ({ ...account, isModerator: true }) };
+  const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+
+  it('lists what waits for analysis, from the API, with no simulation label', async () => {
+    await renderRealApp(<ModerationScreen />, moderator);
+
+    expect(await screen.findByLabelText(/Cifra enviada/)).toBeTruthy();
+    expect(screen.getByText(/enviada por Autora da API/)).toBeTruthy();
+    expect(shownText()).not.toMatch(demoWording);
+  });
+
+  it('does not even ask the API for the queue of who is not a moderator', async () => {
+    const { session } = await renderRealApp(<ModerationScreen />);
+
+    expect(await screen.findByText('Área restrita a moderadores')).toBeTruthy();
+    expect(session.send).not.toHaveBeenCalledWith('/moderation/queue', undefined);
+  });
+
+  it('approves only with the evidence and what it covers, through the API', async () => {
+    const { session } = await renderRealApp(<ModerationCaseScreen songId="s2" />, moderator);
+    await screen.findByRole('button', { name: 'Aprovar e publicar' });
+
+    await press('Aprovar e publicar');
+    expect(screen.getByText('Informe a evidência da autorização.')).toBeTruthy();
+    expect(session.send).not.toHaveBeenCalledWith(
+      '/moderation/submissions/v2/decision',
+      expect.anything(),
+    );
+    await fireEvent.changeText(screen.getByLabelText('Evidência da autorização'), 'Arquivo 12');
+    await fireEvent(
+      screen.getByLabelText('A autorização cobre exibição, distribuição e uso offline'),
+      'valueChange',
+      true,
+    );
+    await press('Aprovar e publicar');
+
+    expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
+    expect(session.send).toHaveBeenCalledWith('/moderation/submissions/v2/decision', {
+      method: 'POST',
+      body: { kind: 'approve', evidence: 'Arquivo 12', coversUse: true },
+    });
+  });
+
+  it('rejects with a reason through the API', async () => {
+    const { session } = await renderRealApp(<ModerationCaseScreen songId="s2" />, moderator);
+    await screen.findByRole('button', { name: 'Recusar' });
+
+    await fireEvent.changeText(screen.getByLabelText('Motivo da recusa'), 'Falta autorização');
+    await press('Recusar');
+
+    expect(await screen.findByText('Cifra recusada.')).toBeTruthy();
+    expect(session.send).toHaveBeenCalledWith('/moderation/submissions/v2/decision', {
+      method: 'POST',
+      body: { kind: 'reject', reason: 'Falta autorização' },
+    });
   });
 });

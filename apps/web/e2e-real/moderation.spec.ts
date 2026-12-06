@@ -1,0 +1,97 @@
+import { expect, test, type Page } from '@playwright/test';
+import { check } from './accessible';
+
+const PASSWORD = 'senha-do-teste-e2e';
+/** Conta de moderação criada pelo servidor de teste (backend/scripts/e2e-server.ts). */
+const MODERATOR = { email: 'moderacao@example.test', password: 'senha-da-moderacao-e2e' };
+
+async function newAccountWithMinistry(page: Page, name: string, email: string) {
+  await page.goto('/sign-up');
+  await page.getByLabel('Nome').fill(name);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.getByLabel('Nome do ministério').fill(`Coro de ${name}`);
+  await page.getByRole('button', { name: 'Criar ministério' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+}
+
+for (const { width, theme } of [
+  { width: 390, theme: 'light' },
+  { width: 1440, theme: 'dark' },
+] as const) {
+  test(`moderation at ${width}px in ${theme} mode`, async ({ page, browser }) => {
+    const unique = `${width}-${Date.now()}`;
+    const title = `Cifra para moderar ${unique}`;
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme: theme });
+    await newAccountWithMinistry(page, 'Autora E2E', `autora-${unique}@example.test`);
+
+    // Quem não modera não vê a área, e o servidor recusa mesmo pelo endereço direto.
+    await page.goto('/moderation');
+    await expect(page.getByText('Área restrita a moderadores')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Moderação' })).toHaveCount(0);
+
+    await page.goto('/songs/new');
+    await page.getByLabel('Título', { exact: true }).fill(title);
+    await page.getByLabel('Artista ou autor').fill('Autora E2E');
+    await page.getByLabel('Cifra em ChordPro').fill('[G]Letra fictícia de [D]moderação');
+    await page.getByRole('checkbox', { name: /Declaro que tenho autorização/ }).check();
+    await page.getByRole('button', { name: 'Enviar para moderação' }).click();
+    await expect(page.getByText(/aguarda moderação/)).toBeVisible();
+
+    // Uma música já publicada é denunciada para a moderação decidir.
+    await page.goto('/songs');
+    await page.getByLabel('Buscar por título ou artista').fill('comunhao');
+    await page.getByRole('link', { name: /Comunhão de Teste/ }).click();
+    await page.getByRole('button', { name: 'Denunciar música' }).click();
+    await page.getByLabel('Motivo da denúncia').fill(`Letra com erro ${unique}`);
+    await page.getByRole('button', { name: 'Enviar denúncia' }).click();
+    await expect(page.getByText(/denúncia/i).first()).toBeVisible();
+
+    // A moderação entra como qualquer pessoa e decide.
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const judge = await context.newPage();
+    await judge.goto('/sign-in');
+    await judge.getByLabel('E-mail').fill(MODERATOR.email);
+    await judge.getByLabel('Senha').fill(MODERATOR.password);
+    await judge.getByRole('button', { name: 'Entrar' }).click();
+    // A primeira execução cria o ministério da conta; as seguintes já o encontram.
+    await expect(judge.getByRole('heading', { level: 1, name: /^Olá|Bem-vindo/ })).toBeVisible();
+    if (await judge.getByLabel('Nome do ministério').isVisible()) {
+      await judge.getByLabel('Nome do ministério').fill('Moderação do teste');
+      await judge.getByRole('button', { name: 'Criar ministério' }).click();
+    }
+    await expect(judge.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+    await judge.goto('/moderation');
+    await expect(judge.getByRole('heading', { level: 1, name: 'Moderação' })).toBeVisible();
+    await expect(judge.getByText(/simulad/i)).toHaveCount(0);
+    await judge.getByRole('link', { name: title }).click();
+    await expect(judge.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await check(judge, 'case', width);
+
+    // Sem evidência e sem confirmar o que ela cobre, a aprovação não segue.
+    await judge.getByRole('button', { name: 'Aprovar e publicar' }).click();
+    await expect(judge.getByText('Informe a evidência da autorização.')).toBeVisible();
+    await judge.getByLabel('Evidência da autorização').fill(`Arquivo ${unique}`);
+    await judge.getByRole('checkbox', { name: /exibição, distribuição e uso/ }).check();
+    await judge.getByRole('button', { name: 'Aprovar e publicar' }).click();
+    await expect(judge.getByText('Cifra aprovada e publicada.')).toBeVisible();
+
+    await judge.goto('/moderation');
+    await expect(judge.getByText(`Letra com erro ${unique}`)).toHaveCount(0);
+    await judge.getByRole('link', { name: 'Comunhão de Teste' }).first().click();
+    await expect(judge.getByText(`Letra com erro ${unique}`)).toBeVisible();
+    await judge.getByLabel('Justificativa').fill('Conferido: sem erro');
+    await judge.getByRole('button', { name: 'Arquivar denúncias' }).click();
+    await expect(judge.getByText('Denúncias arquivadas.')).toBeVisible();
+    await judge.goto('/moderation');
+    await check(judge, 'queue', width);
+    await context.close();
+
+    // A cifra aprovada já aparece na biblioteca de quem a enviou.
+    await page.goto('/songs');
+    await page.getByLabel('Buscar por título ou artista').fill(title.toLowerCase());
+    await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible();
+  });
+}

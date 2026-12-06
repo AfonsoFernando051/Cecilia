@@ -1,5 +1,5 @@
 import type { ModerationQueue } from '@missa/api-client';
-import { useModerationQueue } from '@missa/app-core';
+import { useApiMode, useModerationQueue } from '@missa/app-core';
 import { auditActionLabels } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { Badge } from '../../ui/badge';
@@ -13,9 +13,10 @@ const SUBMISSION_LABELS = { 'new-song': 'Cifra nova', 'new-version': 'Nova vers�
 
 /** Fila de moderação: envios, denúncias e o registro das decisões (RF08, RF09, RF25). */
 export function ModerationScreen() {
+  const demo = useApiMode() === 'demo';
   return (
     <Screen title="Moderação" back>
-      <Badge label="Moderação simulada" tone="mock" />
+      {demo && <Badge label="Moderação simulada" tone="mock" />}
       <ModeratorOnly>
         <Queue />
       </ModeratorOnly>

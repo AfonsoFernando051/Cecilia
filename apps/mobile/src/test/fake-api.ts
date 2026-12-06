@@ -33,6 +33,24 @@ export const realVersion = {
   status: 'published',
 };
 
+export const pendingSong = {
+  id: 's2',
+  title: 'Cifra enviada',
+  artist: 'Autor da API',
+  status: 'pending',
+  tags: { moments: ['entrance'], seasons: [], celebrations: [] },
+};
+
+export const pendingVersion = {
+  id: 'v2',
+  songId: 's2',
+  revision: 1,
+  chordPro: '[G]Letra enviada',
+  originalKey: 'G',
+  createdAt: '2026-12-01T12:00:00.000Z',
+  status: 'pending',
+};
+
 const entry = {
   itemKey: 'k1',
   songId: 's1',
@@ -103,6 +121,32 @@ const defaults: Record<string, { status: number; body: unknown }> = {
   },
   'GET /songs/s1/versions/v1': { status: 200, body: realVersion },
   'POST /songs/submissions': { status: 201, body: { ...realSong, status: 'pending' } },
+  'GET /moderation/queue': {
+    status: 200,
+    body: {
+      submissions: [
+        {
+          kind: 'new-song',
+          song: pendingSong,
+          version: pendingVersion,
+          authorName: 'Autora da API',
+        },
+      ],
+      reports: [],
+      history: [],
+    },
+  },
+  'GET /moderation/songs/s2': {
+    status: 200,
+    body: {
+      song: pendingSong,
+      authorName: 'Autora da API',
+      published: null,
+      pending: pendingVersion,
+      reports: [],
+    },
+  },
+  'POST /moderation/submissions/v2/decision': { status: 204, body: undefined },
   'GET /events/e1/setlist': { status: 200, body: emptySetlist },
   'PUT /events/e1/setlist/draft': {
     status: 200,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useModerationQueue } from '@missa/app-core';
+import { useApiMode, useModerationQueue } from '@missa/app-core';
 import type { ModerationQueue } from '@missa/api-client';
 import { auditActionLabels } from '@missa/domain';
 import Link from 'next/link';
@@ -14,9 +14,13 @@ const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyl
 
 /** Fila de moderação: envios, denúncias e o registro das decisões (RF08, RF09, RF25). */
 export function ModerationScreen() {
+  const demo = useApiMode() === 'demo';
   return (
     <>
-      <PageHeader title="Moderação" description={<MockBadge label="Moderação simulada" />} />
+      <PageHeader
+        title="Moderação"
+        {...(demo ? { description: <MockBadge label="Moderação simulada" /> } : {})}
+      />
       <ModeratorOnly>
         <Queue />
       </ModeratorOnly>

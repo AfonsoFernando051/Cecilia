@@ -8,6 +8,7 @@ import { runner } from 'node-pg-migrate';
 import { Pool } from 'pg';
 import { createApp } from '../src/app';
 import { readEnvironment } from '../src/config';
+import { Passwords } from '../src/identity/passwords';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -35,9 +36,9 @@ const scopedUrl = new URL(databaseUrl);
 scopedUrl.searchParams.set('options', `-c search_path=${schema}`);
 
 /**
- * Cifras fictícias já publicadas, só para o teste de navegador. No modo real ainda não há
- * tela de moderação, e sem músicas publicadas não há repertório a montar. A evidência de
- * autorização é registrada como a moderação faria (BR05).
+ * Cifras fictícias já publicadas e uma conta de moderação, só para o teste de navegador.
+ * Sem músicas publicadas não há repertório a montar. A evidência de autorização é registrada
+ * como a moderação faria (BR05).
  */
 async function seedCatalog() {
   const database = new Pool({ connectionString: scopedUrl.toString() });
@@ -48,6 +49,12 @@ async function seedCatalog() {
        RETURNING id`,
     );
     const moderatorId = rows[0]?.id;
+    // Quem modera entra pelo app como qualquer pessoa: a conta tem e-mail e senha.
+    await database.query(
+      `INSERT INTO user_credentials (user_id, email, password_hash)
+       VALUES ($1, 'moderacao@example.test', $2)`,
+      [moderatorId, await new Passwords().hash('senha-da-moderacao-e2e')],
+    );
     for (const [title, moment] of [
       ['Caminho de Teste', 'entrance'],
       ['Comunhão de Teste', 'communion'],

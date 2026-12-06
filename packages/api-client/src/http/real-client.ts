@@ -4,6 +4,7 @@ import { createHttpEventsApi } from './events';
 import type { AuthorizedRequests } from './http';
 import { createHttpLiturgyApi } from './liturgy';
 import { createHttpMinistriesApi } from './ministries';
+import { createHttpModerationApi } from './moderation';
 import { createHttpOfflineApi } from './offline';
 import { createHttpSetlistsApi } from './setlists';
 import { createHttpSongsApi } from './songs';
@@ -26,12 +27,6 @@ export function createRealApiClient(session: SessionApi & AuthorizedRequests): A
     setlists: createHttpSetlistsApi(session.send),
     offline: createHttpOfflineApi(session.send),
     plans: { list: unavailable, mine: unavailable },
-    moderation: {
-      queue: unavailable,
-      get: unavailable,
-      review: unavailable,
-      takeDown: unavailable,
-      dismissReports: unavailable,
-    },
+    moderation: createHttpModerationApi(session.send),
   };
 }

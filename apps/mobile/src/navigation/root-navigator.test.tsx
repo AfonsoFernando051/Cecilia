@@ -14,7 +14,7 @@ jest.mock('expo-router', () => {
   return { Stack, useRouter: () => jest.requireActual('../test/router-mock').router };
 });
 
-const NOT_CONNECTED = ['downloads', 'calendar', 'plans', 'moderation', 'moderation/[id]'];
+const NOT_CONNECTED = ['downloads', 'calendar', 'plans'];
 
 describe('RootNavigator in real mode', () => {
   it('offers the connected areas to a member, and none of the others', async () => {
@@ -29,6 +29,8 @@ describe('RootNavigator in real mode', () => {
       'songs/[id]',
       'songs/[id]/new-version',
       'play/[eventId]',
+      'moderation',
+      'moderation/[id]',
       'join',
     ]) {
       expect(await screen.findByText(route)).toBeTruthy();

@@ -153,13 +153,24 @@ describe('AppShell in real mode', () => {
 
     expect(await screen.findByText('conteúdo')).toBeTruthy();
     const connected = ['Início', 'Eventos', 'Biblioteca', 'Ministério', 'Perfil'];
-    expect(links(screen.getByRole('navigation', { name: 'Principal' }))).toEqual(connected);
+    // A moderação só entra na barra lateral, e só para quem é moderador.
+    expect(links(screen.getByRole('navigation', { name: 'Principal' }))).toEqual([
+      ...connected,
+      'Moderação',
+    ]);
     expect(links(screen.getByRole('navigation', { name: 'Seções' }))).toEqual(connected);
     const sidebar = screen.getByRole('complementary', { name: 'Barra lateral' });
     expect(within(sidebar).getByRole('option', { name: 'Coro real' })).toBeTruthy();
     expect(await within(sidebar).findByRole('link', { name: /Missa da API/ })).toBeTruthy();
     expect(screen.queryByText(/Protótipo|dados fictícios/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ferramentas do protótipo' })).toBeNull();
+  });
+
+  it('does not offer moderation to who is not a moderator', async () => {
+    renderRealApp(<AppShell>conteúdo</AppShell>);
+
+    await screen.findByText('conteúdo');
+    expect(screen.queryByRole('link', { name: 'Moderação' })).toBeNull();
   });
 
   it('sends an account without a ministry to onboarding', async () => {

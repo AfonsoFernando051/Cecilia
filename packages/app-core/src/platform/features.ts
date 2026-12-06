@@ -17,8 +17,8 @@ export interface Features {
 
 /**
  * O que a fonte de dados atual atende. No modo real as áreas são ligadas uma a uma
- * (ADR-013); até lá somem da navegação e das telas, sem dados fictícios. Catálogo e
- * repertórios já vêm da API; faltam calendário, downloads, planos e moderação.
+ * (ADR-013); até lá somem da navegação e das telas, sem dados fictícios. Catálogo,
+ * repertórios e moderação já vêm da API; faltam calendário, downloads e planos.
  */
 export function useFeatures(): Features {
   const demo = useApiMode() === 'demo';
@@ -28,6 +28,6 @@ export function useFeatures(): Features {
     liturgy: demo,
     downloads: demo,
     plans: demo,
-    moderation: demo,
+    moderation: true,
   };
 }

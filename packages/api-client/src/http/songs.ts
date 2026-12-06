@@ -28,7 +28,7 @@ export function parseSong(value: unknown): CatalogSong {
   };
 }
 
-function parseVersion(value: unknown): SongVersion {
+export function parseVersion(value: unknown): SongVersion {
   const version = record(value);
   return {
     id: text(version.id),

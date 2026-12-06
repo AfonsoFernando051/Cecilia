@@ -29,6 +29,7 @@ describe('real client', () => {
       client.setlists.get('e1'),
       client.offline.manifest('e1'),
       client.liturgy.suggestions({ date: '2027-01-10', moment: 'entrance' }),
+      client.moderation.queue(),
     ]);
 
     expect(client.session).toBe(session);
@@ -39,6 +40,7 @@ describe('real client', () => {
       '/events/e1/setlist',
       '/events/e1/offline-manifest',
       '/liturgy/suggestions?date=2027-01-10&moment=entrance',
+      '/moderation/queue',
     ]);
   });
 
@@ -49,7 +51,6 @@ describe('real client', () => {
       () => client.liturgy.day('2026-12-06'),
       () => client.liturgy.month(2026, 12),
       () => client.plans.list(),
-      () => client.moderation.queue(),
     ]) {
       await expect(call()).rejects.toMatchObject({ kind: 'unavailable' });
     }
