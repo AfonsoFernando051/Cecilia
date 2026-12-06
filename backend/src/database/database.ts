@@ -24,12 +24,21 @@ async function sanitized<Result>(operation: () => Promise<Result>): Promise<Resu
   }
 }
 
+/** A conexão de uma transação e se ela já terminou, para quem ainda tiver a referência. */
+interface OpenTransaction {
+  readonly connection: Queryable;
+  ended: boolean;
+}
+
 @Injectable()
 export class Database implements Queryable, Transactions, OnModuleDestroy {
   private readonly pool: Pool;
   private readonly logger = new Logger(Database.name);
-  /** A transação aberta por `run` na cadeia assíncrona atual, se houver. */
-  private readonly openTransaction = new AsyncLocalStorage<Queryable>();
+  /**
+   * A transação aberta por `run` na cadeia assíncrona atual. Trabalho disparado sem `await`
+   * herda a referência e pode durar mais que a transação: por isso ela guarda se terminou.
+   */
+  private readonly openTransaction = new AsyncLocalStorage<OpenTransaction>();
 
   constructor(@Inject(API_CONFIG) config: ApplicationConfig) {
     this.pool = new Pool({ connectionString: config.databaseUrl, connectionTimeoutMillis: 5_000 });
@@ -40,7 +49,7 @@ export class Database implements Queryable, Transactions, OnModuleDestroy {
 
   /** Na transação aberta por `run`, se houver; senão, numa conexão livre do pool. */
   query<Row extends QueryResultRow>(sql: string, values: readonly unknown[]) {
-    const tx = this.openTransaction.getStore();
+    const tx = this.inProgress();
     if (tx) return tx.query<Row>(sql, values);
     return sanitized(() => this.pool.query<Row>(sql, [...values]));
   }
@@ -50,17 +59,20 @@ export class Database implements Queryable, Transactions, OnModuleDestroy {
    * Dentro de outra transação, junta-se a ela (ADR-018).
    */
   async run<Result>(work: () => Promise<Result>): Promise<Result> {
-    if (this.openTransaction.getStore()) return work();
+    if (this.inProgress()) return work();
     const client = await sanitized(() => this.pool.connect());
-    const tx: Queryable = {
-      query: <Row extends QueryResultRow>(sql: string, values: readonly unknown[]) =>
-        sanitized(() => client.query<Row>(sql, [...values])),
+    const open: OpenTransaction = {
+      connection: {
+        query: <Row extends QueryResultRow>(sql: string, values: readonly unknown[]) =>
+          sanitized(() => client.query<Row>(sql, [...values])),
+      },
+      ended: false,
     };
     let broken = false;
     try {
-      await tx.query('BEGIN', []);
-      const result = await this.openTransaction.run(tx, work);
-      await tx.query('COMMIT', []);
+      await open.connection.query('BEGIN', []);
+      const result = await this.openTransaction.run(open, work);
+      await open.connection.query('COMMIT', []);
       return result;
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {
@@ -69,9 +81,17 @@ export class Database implements Queryable, Transactions, OnModuleDestroy {
       });
       throw error;
     } finally {
+      // Depois daqui a conexão pode servir a outra requisição: nada mais entra por ela.
+      open.ended = true;
       // Uma conexão que não desfez a transação não pode voltar ao pool.
       client.release(broken);
     }
+  }
+
+  /** A transação da cadeia atual, enquanto não terminou. */
+  private inProgress(): Queryable | null {
+    const open = this.openTransaction.getStore();
+    return open && !open.ended ? open.connection : null;
   }
 
   async onModuleDestroy() {

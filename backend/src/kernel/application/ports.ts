@@ -7,8 +7,11 @@ export interface Ids {
 
 /**
  * Delimita uma transação no caso de uso. Toda consulta feita pelos repositórios durante
- * `work` entra nela, inclusive as de outros módulos; uma exceção desfaz tudo. Chamada
- * dentro de outra transação, junta-se a ela.
+ * `work` entra nela, inclusive as de outros módulos; uma exceção desfaz tudo.
+ *
+ * Chamada dentro de outra transação, junta-se a ela, sem SAVEPOINT: se a de dentro falhar e
+ * a de fora capturar a exceção e seguir, o que a de dentro gravou fica. Trabalho disparado
+ * sem `await` que continue depois do fim de `work` não está mais na transação.
  */
 export interface Transactions {
   run<Result>(work: () => Promise<Result>): Promise<Result>;
