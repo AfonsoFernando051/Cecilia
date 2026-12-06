@@ -1,3 +1,5 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
+import { createInMemoryOfflineStore } from '@missa/sync';
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useDownloads } from '../downloads/downloads';
@@ -11,7 +13,7 @@ describe('useSignOut', () => {
   it('removes the downloads of the account and ends the session', async () => {
     const { result } = await renderCoreHook(hook);
     await waitFor(() => expect(result.current.session.status).toBe('signed-in'));
-    await act(() => result.current.downloads.download('event-sunday'));
+    await act(() => result.current.downloads.download(MOCK_IDS.events.sundayMass));
     expect(Object.keys(result.current.downloads.states)).not.toEqual([]);
     let done = false;
 
@@ -21,6 +23,36 @@ describe('useSignOut', () => {
 
     expect(done).toBe(true);
     await waitFor(() => expect(result.current.session.status).toBe('signed-out'));
+    expect(result.current.downloads.states).toEqual({});
+  });
+
+  it('does not restore a download whose server response arrives after logout', async () => {
+    const store = createInMemoryOfflineStore();
+    const { result, mock } = await renderCoreHook(hook, {
+      services: { openOfflineStore: () => store },
+    });
+    await waitFor(() => expect(result.current.downloads.ready).toBe(true));
+    const eventId = MOCK_IDS.events.sundayMass;
+    const revision = await mock.client.offline.manifest(eventId, 'download');
+    let release = () => {};
+    mock.client.offline.manifest = () =>
+      new Promise((resolve) => {
+        release = () => resolve(revision);
+      });
+
+    let download = Promise.resolve();
+    act(() => {
+      download = result.current.downloads.download(eventId);
+    });
+    await act(async () => {
+      expect(await result.current.out.signOut()).toBe(true);
+    });
+    await act(async () => {
+      release();
+      await download;
+    });
+
+    expect(await store.list()).toHaveLength(0);
     expect(result.current.downloads.states).toEqual({});
   });
 

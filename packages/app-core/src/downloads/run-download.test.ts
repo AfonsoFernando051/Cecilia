@@ -8,6 +8,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runDownload } from './run-download';
 
+const write = (work: () => Promise<void>) => work();
 const now = () => new Date('2026-11-30T12:00:00.000Z');
 
 describe('runDownload', () => {
@@ -30,6 +31,7 @@ describe('runDownload', () => {
       store: createInMemoryOfflineStore(),
       eventId: MOCK_IDS.events.sundayMass,
       dispatch: (event) => events.push(event),
+      write,
       now,
       progressDelayMs: 0,
       hash: mockHash,
@@ -44,6 +46,7 @@ describe('runDownload', () => {
       store: createInMemoryOfflineStore(),
       eventId: MOCK_IDS.events.sundayMass,
       dispatch: (event) => events.push(event),
+      write,
       now,
       progressDelayMs: 0,
       hash: mockHash,
@@ -63,6 +66,7 @@ describe('runDownload', () => {
       store,
       eventId: MOCK_IDS.events.sundayMass,
       dispatch: (event) => events.push(event),
+      write,
       now,
       progressDelayMs: 0,
       hash: mockHash,
@@ -83,6 +87,7 @@ describe('runDownload', () => {
       store,
       eventId: MOCK_IDS.events.sundayMass,
       dispatch: (event: DownloadEvent) => events.push(event),
+      write,
       now,
       progressDelayMs: 0,
       hash: mockHash,
@@ -109,6 +114,7 @@ describe('runDownload', () => {
       store,
       eventId: MOCK_IDS.events.sundayMass,
       dispatch: (event) => events.push(event),
+      write,
       now,
       progressDelayMs: 0,
       hash: mockHash,
@@ -124,6 +130,7 @@ describe('runDownload', () => {
       store,
       eventId: MOCK_IDS.events.sundayMass,
       dispatch: (event: DownloadEvent) => events.push(event),
+      write,
       now,
       progressDelayMs: 0,
       hash: mockHash,
@@ -145,6 +152,7 @@ describe('runDownload', () => {
       store: { ...store, remove: () => Promise.reject(new Error('locked')) },
       eventId: MOCK_IDS.events.sundayMass,
       dispatch: (event) => events.push(event),
+      write,
       now,
       progressDelayMs: 0,
       hash: mockHash,
@@ -159,6 +167,7 @@ describe('runDownload', () => {
       store: createInMemoryOfflineStore({ failOnStage: true }),
       eventId: MOCK_IDS.events.sundayMass,
       dispatch: (event) => events.push(event),
+      write,
       now,
       progressDelayMs: 0,
       hash: mockHash,

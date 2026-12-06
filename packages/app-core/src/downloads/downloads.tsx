@@ -88,6 +88,7 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
   const downloading = useRef(new Set<string>());
   /** As escritas no armazenamento não se cruzam: ver `createExclusive`. */
   const [exclusive] = useState(createExclusive);
+  const cleanupGeneration = useRef(0);
 
   // Com armazenamento no aparelho, só há cópias quando há conta (ADR-016).
   const store = useMemo<OfflineStore | null>(() => {
@@ -182,12 +183,21 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
     download: async (eventId) => {
       if (!store) return;
       downloading.current.add(eventId);
+      const generation = cleanupGeneration.current;
+      const isCurrent = () => cleanupGeneration.current === generation;
+      const dispatch = dispatchFor(eventId);
       try {
         await runDownload({
           api,
           store,
           eventId,
-          dispatch: dispatchFor(eventId),
+          dispatch: (event) => {
+            if (isCurrent()) dispatch(event);
+          },
+          write: (work) =>
+            exclusive(async () => {
+              if (isCurrent()) await work();
+            }),
           now: clock,
           hash,
           progressDelayMs: demo ? DEMO_PROGRESS_DELAY_MS : 0,
@@ -206,6 +216,7 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
       setNotices((now) => now.filter((notice) => notice.eventId !== eventId)),
     readLocal: async (eventId) => (store ? store.read(eventId) : null),
     clearAll: async () => {
+      cleanupGeneration.current += 1;
       if (store) await exclusive(() => store.clear());
       setStates({});
     },

@@ -298,7 +298,7 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015, a ADR-016 e a ADR-017. O PRD
 - A pessoa só vê o aviso se o app estiver aberto na conferência: o aviso não é guardado, e depois disso o repertório aparece como "ainda não baixado".
 - Um 404 de infraestrutura (rota fora do ar) no pedido da cópia seria lido como acesso retirado. A conferência só roda com a conta já confirmada, o que reduz o risco, mas não o elimina.
 - Não há ação manual de "verificar agora" (a ADR-004 a prevê); entra se a pesquisa de uso pedir.
-- Um download pedido pela pessoa que ainda estiver em andamento quando ela sair da conta pode terminar de instalar depois da limpeza. Já era assim antes; fica registrado.
+- Em 06/12/2026, os downloads manuais passaram a compartilhar a fila de escrita com a limpeza do logout. Uma escrita iniciada termina antes da limpeza. Respostas de downloads anteriores à limpeza são descartadas se ainda não começaram a gravar, conforme o teste de regressão de RF23.
 - A conferência no mobile e o aceite em modo avião seguem pendentes.
 
 ## ADR-020 — Entrada web para repertórios sem rede (DEM-021)

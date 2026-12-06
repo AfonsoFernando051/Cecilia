@@ -8,6 +8,8 @@ export interface RunDownloadOptions {
   readonly store: OfflineStore;
   readonly eventId: string;
   readonly dispatch: (event: DownloadEvent) => void;
+  /** Serializa a escrita com a limpeza e descarta respostas de downloads já invalidados. */
+  readonly write: (work: () => Promise<void>) => Promise<void>;
   readonly now: () => Date;
   readonly hash: HashFunction;
   /** Atraso entre etapas de progresso simuladas. */
@@ -17,11 +19,10 @@ export interface RunDownloadOptions {
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Download simulado de um repertório publicado: busca o manifesto, valida e instala
- * de forma atômica no armazenamento local (memória no protótipo).
+ * Busca o manifesto de um repertório publicado, valida e instala a cópia de forma atômica.
  */
 export async function runDownload(options: RunDownloadOptions): Promise<void> {
-  const { api, store, eventId, dispatch, now, hash, progressDelayMs } = options;
+  const { api, store, eventId, dispatch, write, now, hash, progressDelayMs } = options;
   dispatch({ type: 'start' });
   try {
     // Guardar no aparelho só vale para o que a autorização concede (ADR-014).
@@ -31,19 +32,23 @@ export async function runDownload(options: RunDownloadOptions): Promise<void> {
       dispatch({ type: 'progress', progress });
     }
     const downloadedAt = now().toISOString();
-    await installAndReport({ store, manifest, payloads, hash, downloadedAt, dispatch });
+    await write(() =>
+      installAndReport({ store, manifest, payloads, hash, downloadedAt, dispatch }),
+    );
   } catch (error) {
     if (!isAccessRevoked(error)) {
       dispatch({ type: 'failed', reason: 'network' });
       return;
     }
     // Revogado: a cópia some do aparelho, não só da tela (BR12).
-    try {
-      await store.remove(eventId);
-    } catch {
-      dispatch({ type: 'failed', reason: 'storage' });
-      return;
-    }
-    dispatch({ type: 'failed', reason: 'access_revoked' });
+    await write(async () => {
+      try {
+        await store.remove(eventId);
+      } catch {
+        dispatch({ type: 'failed', reason: 'storage' });
+        return;
+      }
+      dispatch({ type: 'failed', reason: 'access_revoked' });
+    });
   }
 }
