@@ -3,6 +3,7 @@ import { ApiError } from '../../errors';
 import type { EventsApi, UpdateEventInput } from '../../ports';
 import type { MockContext } from '../context';
 import { copy } from '../database';
+import { findOrCreateLocation, suggestLocations } from '../locations';
 
 function validate(input: UpdateEventInput): void {
   const invalid =
@@ -30,6 +31,16 @@ export function createEventsApi(ctx: MockContext): EventsApi {
     return event;
   };
 
+  /** Liga o evento ao local do ministério e devolve o nome que o local já tem. */
+  const placeEvent = (eventId: string, ministryId: string, name: string): string => {
+    const db = ctx.db();
+    const place = findOrCreateLocation(db.locations, { ministryId, name }, () =>
+      ctx.createId('location'),
+    );
+    db.eventLocations.set(eventId, place.id);
+    return place.name;
+  };
+
   const replace = (changed: MinistryEvent): MinistryEvent => {
     const db = ctx.db();
     db.events = db.events.map((e) => (e.id === changed.id ? changed : e));
@@ -37,6 +48,13 @@ export function createEventsApi(ctx: MockContext): EventsApi {
   };
 
   return {
+    async suggestLocations(ministryId, search) {
+      await ctx.simulate();
+      ctx.requireCapability(ministryId, 'manage_events');
+      const db = ctx.db();
+      const used = new Set(db.eventLocations.values());
+      return suggestLocations(db.locations, used, { ministryId, search });
+    },
     async list(ministryId) {
       await ctx.simulate();
       ctx.requireMembership(ministryId);
@@ -55,11 +73,14 @@ export function createEventsApi(ctx: MockContext): EventsApi {
       await ctx.simulate();
       ctx.requireCapability(input.ministryId, 'manage_events');
       validate(input);
+      const id = ctx.createId('event');
+      const fields = editableFields(input);
       const event: MinistryEvent = {
-        ...editableFields(input),
+        ...fields,
+        location: placeEvent(id, input.ministryId, fields.location),
         ministryId: input.ministryId,
         type: input.type,
-        id: ctx.createId('event'),
+        id,
         status: 'scheduled',
         version: 1,
       };
@@ -80,7 +101,13 @@ export function createEventsApi(ctx: MockContext): EventsApi {
       if (!isEventEditable(event)) throw new ApiError('conflict', 'event-cancelled');
       if (expectedVersion !== event.version) throw new ApiError('conflict', 'stale-event');
       validate(input);
-      return replace({ ...event, ...editableFields(input), version: event.version + 1 });
+      const fields = editableFields(input);
+      // Texto intocado mantém o vínculo e a grafia que o evento já mostra.
+      const location =
+        fields.location === event.location
+          ? event.location
+          : placeEvent(eventId, event.ministryId, fields.location);
+      return replace({ ...event, ...fields, location, version: event.version + 1 });
     },
     async cancel(eventId) {
       await ctx.simulate();

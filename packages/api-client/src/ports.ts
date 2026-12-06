@@ -89,7 +89,15 @@ export type UpdateEventInput = Pick<
   'title' | 'startsAt' | 'timezone' | 'location'
 >;
 
+/** Local já usado pelo ministério, para preencher o campo "Local" (ADR-011). */
+export interface LocationSuggestion {
+  readonly id: string;
+  readonly name: string;
+}
+
 export interface EventsApi {
+  /** Locais em uso no ministério, sem diferenciar caixa e acentos. */
+  suggestLocations(ministryId: string, search: string): Promise<LocationSuggestion[]>;
   list(ministryId: string): Promise<MinistryEvent[]>;
   get(eventId: string): Promise<MinistryEvent>;
   create(input: CreateEventInput): Promise<MinistryEvent>;

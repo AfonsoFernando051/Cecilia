@@ -22,6 +22,7 @@ export function createAccountOnlyApiClient(session: SessionApi): ApiClient {
       acceptInvitation: unavailable,
     },
     events: {
+      suggestLocations: unavailable,
       list: unavailable,
       get: unavailable,
       create: unavailable,

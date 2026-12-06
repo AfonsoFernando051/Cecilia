@@ -12,7 +12,7 @@ Todos os RF abaixo são MVP, exceto onde indicado. Critérios são verificáveis
 | RF07 | Cadastro e edição ChordPro | Editor valida sintaxe e mostra prévia; versão anterior preservada |
 | RF08 | Moderação e direitos | Submissão não aparece no catálogo antes de aprovação e registro de autorização |
 | RF09 | Denúncia e retirada | Moderador retira publicação e impede novos downloads |
-| RF10 | Eventos | Criar, editar, cancelar e consultar eventos com tipo, data, fuso e local |
+| RF10 | Eventos | Criar, editar, cancelar e consultar eventos com tipo, data, fuso e local; o campo “Local” sugere os locais já usados pelo ministério e aceita um novo |
 | RF11 | Estrutura litúrgica | Missa recebe modelo editável; ensaio recebe lista livre |
 | RF12 | Calendário litúrgico | Exibe celebração, tempo e cor conforme data, região e fonte versionada |
 | RF13 | Sugestões musicais | Recomenda somente cifras publicadas adequadas ao momento e contexto; explica motivo e permite escolha manual |

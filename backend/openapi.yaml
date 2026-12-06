@@ -10,7 +10,7 @@ info:
     A API mantém as próprias contas e sessões (ADR-009). A web usa as rotas
     `/auth/cookie/*`, com cookies HttpOnly; o aplicativo, as rotas `/auth/token/*`, com os
     segredos no corpo e o token de acesso no cabeçalho `Authorization`.
-  version: 0.11.0
+  version: 0.12.0
 servers:
   - url: /api/v1
 security:
@@ -508,6 +508,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /ministries/{ministryId}/locations:
+    parameters:
+      - $ref: '#/components/parameters/MinistryId'
+    get:
+      operationId: searchLocations
+      summary: >-
+        Locais já usados pelos eventos do ministério, para o campo "Local". Até 8, sem
+        diferenciar caixa e acentos; primeiro os que começam com o texto. Exige manage_events.
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+            default: ''
+      responses:
+        '200':
+          description: Locais em uso
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 8
+                items:
+                  $ref: '#/components/schemas/Location'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /ministries/{ministryId}/events:
     parameters:
       - $ref: '#/components/parameters/MinistryId'
@@ -1512,8 +1546,22 @@ components:
           maxLength: 64
         location:
           type: string
+          description: >-
+            Nome do local. O servidor liga o evento ao local do ministério com o mesmo nome,
+            sem diferenciar caixa, acentos ou espaços repetidos, e responde com o nome que o
+            registro já tem; se não houver, cria-o na mesma transação do evento. Na edição,
+            um texto igual ao atual mantém o vínculo.
           minLength: 1
           maxLength: 200
+    Location:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
     Event:
       type: object
       required: [id, ministryId, type, title, startsAt, timezone, location, status, version]

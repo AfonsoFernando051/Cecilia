@@ -15,6 +15,7 @@ import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField, TextField } from '../../components/ui/field';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
+import { LocationField } from './location-field';
 
 interface EventFormProps {
   readonly target: EventTarget;
@@ -42,6 +43,7 @@ export function EventForm({
   const hasDate = isIsoDate(values.date);
   const day = useLiturgicalDay(hasDate ? values.date : null);
   const conflict = isApiError(failure) && failure.kind === 'conflict';
+  const ministryId = target.kind === 'new' ? target.ministryId : target.event.ministryId;
 
   const set = (field: keyof EventFormValues) => (event: { currentTarget: { value: string } }) => {
     const { value } = event.currentTarget;
@@ -98,10 +100,10 @@ export function EventForm({
             </option>
           ))}
         </SelectField>
-        <TextField
-          label="Local"
+        <LocationField
+          ministryId={ministryId}
           value={values.location}
-          onChange={set('location')}
+          onChange={(location) => setValues((current) => ({ ...current, location }))}
           error={errors.location}
         />
         {failure !== null && <ErrorState error={failure} />}

@@ -18,6 +18,7 @@ import { ErrorState, LoadingState } from '../../ui/states';
 import { Heading, Muted, Strong } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { LiturgicalDaySummary } from '../calendar/liturgical-day';
+import { LocationField } from './location-field';
 
 const TYPES: ReadonlyArray<{ value: EventType; label: string }> = [
   { value: 'mass', label: eventTypeLabels.mass },
@@ -95,10 +96,10 @@ export function EventForm(props: EventFormProps) {
         options={eventTimezoneOptions(initial.timezone)}
         onChange={set('timezone')}
       />
-      <TextField
-        label="Local"
+      <LocationField
+        ministryId={target.kind === 'new' ? target.ministryId : target.event.ministryId}
         value={values.location}
-        onChangeText={set('location')}
+        onChange={set('location')}
         error={errors.location}
       />
       <Heading>Dia litúrgico</Heading>

@@ -48,6 +48,7 @@ export function useEventSubmission(target: EventTarget) {
           : await api.events.update(target.event.id, fields, target.event.version);
       queryClient.setQueryData(queryKeys.event(saved.id), saved);
       await queryClient.invalidateQueries({ queryKey: queryKeys.events(saved.ministryId) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.locationsOf(saved.ministryId) });
       // `pending` continua ligado: a tela navega e um segundo envio não deve acontecer.
       return saved;
     } catch (caught) {

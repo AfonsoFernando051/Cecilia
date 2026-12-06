@@ -42,6 +42,11 @@ export {
 export { formatBrDate, maskBrDate, maskTime, parseBrDate } from './events/br-date';
 export { useEventEditing, type EventEditing } from './events/use-event-editing';
 export { useEventPermissions } from './events/use-event-permissions';
+export {
+  LOCATION_HINT,
+  LOCATIONS_UNAVAILABLE,
+  useLocationSuggestions,
+} from './events/use-location-suggestions';
 export { useEventSubmission, type EventTarget } from './events/use-event-submission';
 export { useEvent, useLiturgicalDay, useMinistryEvents, useUpcomingEvents } from './events/queries';
 export {

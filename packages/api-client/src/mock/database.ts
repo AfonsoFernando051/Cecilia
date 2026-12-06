@@ -19,6 +19,7 @@ import { liturgyFixtures } from './fixtures/liturgy';
 import { membershipFixtures, ministryFixtures, userFixtures } from './fixtures/people';
 import { planFixtures } from './fixtures/plans';
 import { songFixtures, type SongFixture } from './fixtures/songs';
+import { findOrCreateLocation, type StoredLocation } from './locations';
 
 export interface StoredMembership {
   roles: Role[];
@@ -41,6 +42,9 @@ export interface MockDatabase {
   ministries: Ministry[];
   memberships: Map<string, StoredMembership>;
   events: MinistryEvent[];
+  locations: StoredLocation[];
+  /** ID do evento → ID do local. */
+  eventLocations: Map<string, string>;
   songs: SongFixture[];
   liturgy: readonly LiturgicalDay[];
   setlists: Map<string, StoredSetlist>;
@@ -55,6 +59,23 @@ export interface MockDatabase {
 export const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 const PUBLISHED_AT = '2026-11-28T15:00:00.000Z';
+
+/** Os locais dos eventos de demonstração, como a migração faz com os eventos antigos. */
+function placesOfFixtureEvents() {
+  const locations: StoredLocation[] = [];
+  const eventLocations = new Map(
+    eventFixtures.map((event) => {
+      const place = { ministryId: event.ministryId, name: event.location };
+      const stored = findOrCreateLocation(
+        locations,
+        place,
+        () => `location-${locations.length + 1}`,
+      );
+      return [event.id, stored.id];
+    }),
+  );
+  return { locations, eventLocations };
+}
 
 export function createDatabase(now: Date): MockDatabase {
   const shifted = demoShift(now);
@@ -76,6 +97,7 @@ export function createDatabase(now: Date): MockDatabase {
       ]),
     ),
     events: eventFixtures.map((event) => ({ ...event, startsAt: shifted(event.startsAt) })),
+    ...placesOfFixtureEvents(),
     songs: copy([...songFixtures]),
     liturgy: liturgyFixtures,
     setlists: new Map(

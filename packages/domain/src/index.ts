@@ -10,6 +10,7 @@ export { canViewSong } from './catalog/visibility';
 export { normalizeSearchText } from './catalog/search';
 export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
 export { isEventEditable } from './events/editing';
+export { locationKey } from './events/location-key';
 export type { EventStatus, EventType, MinistryEvent } from './events/types';
 export {
   DISPLAY_NAME_MAX_LENGTH,

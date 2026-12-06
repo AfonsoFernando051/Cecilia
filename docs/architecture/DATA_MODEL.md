@@ -17,7 +17,8 @@
 | rights_records | id, version_id, evidence_ref, scope, territory, offline_allowed, expires_at |
 | song_tags | song_id, moment, season, celebration |
 | moderation_cases | id, version_id, status, reviewer_id, reason |
-| events | id, ministry_id, type, title, starts_at, timezone, region, status, version |
+| locations | id, ministry_id, name, search_key (única por ministério) |
+| events | id, ministry_id, type, title, starts_at, timezone, location, location_id (opcional), region, status, version |
 | setlists | id, event_id, published_revision_id |
 | setlist_revisions | id, setlist_id, revision, state, created_by |
 | setlist_items | id, revision_id, song_version_id, position, event_key, liturgical_moment |
@@ -28,4 +29,4 @@
 | subscriptions | id, owner_user_id, plan_id, status, provider_ref (titular provisório) |
 | audit_events | id, actor_id, action, resource_id, occurred_at |
 
-Relações: users N:N ministries via members; ministry 1:N events; event 1:1 setlist; setlist 1:N revisions; revision 1:N items; song 1:N versions; version 1:N rights records. IDs UUID; timestamps UTC; unicidade de associação e posição por revisão; validação de escopo de ministério. Modelo conceitual, não migration executável. Revisar titular da assinatura antes de implementar cobrança.
+Relações: users N:N ministries via members; ministry 1:N events; ministry 1:N locations; location 1:N events; event 1:1 setlist; setlist 1:N revisions; revision 1:N items; song 1:N versions; version 1:N rights records. IDs UUID; timestamps UTC; unicidade de associação e posição por revisão; validação de escopo de ministério. Modelo conceitual, não migration executável. Revisar titular da assinatura antes de implementar cobrança.

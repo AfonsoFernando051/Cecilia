@@ -12,6 +12,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Res,
 } from '@nestjs/common';
 import { z } from 'zod';
@@ -40,10 +41,20 @@ const eventFields = {
 const createEventSchema = z.strictObject({ type: z.enum(['mass', 'rehearsal']), ...eventFields });
 /** O tipo não muda: ele define a estrutura do repertório. */
 const updateEventSchema = z.strictObject(eventFields);
+const locationSearchSchema = z.strictObject({ search: z.string().max(200).default('') });
 
 @Controller()
 class EventsController {
   constructor(@Inject(Events) private readonly events: Events) {}
+
+  @Get('ministries/:ministryId/locations')
+  locations(
+    @CurrentUser() user: User,
+    @Param('ministryId', ParseUUIDPipe) ministryId: string,
+    @Query({ schema: locationSearchSchema }) { search }: z.infer<typeof locationSearchSchema>,
+  ) {
+    return this.events.locations(user.id, ministryId, search);
+  }
 
   @Get('ministries/:ministryId/events')
   list(@CurrentUser() user: User, @Param('ministryId', ParseUUIDPipe) ministryId: string) {

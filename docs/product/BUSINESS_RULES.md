@@ -14,3 +14,4 @@
 - BR13: convites têm token aleatório armazenado como hash, prazo e uso único; permissões são atribuídas pelo administrador.
 - BR14: funcionalidades essenciais gratuitas; limites e benefícios premium dependem de decisão comercial.
 - BR15: calendário usa data local do evento, região e versão da fonte; transferências e solenidades locais requerem configuração/revisão.
+- BR16: o local de um evento é um texto livre. Cada ministério vê, como sugestão, só os locais que os próprios eventos usam. Nomes que diferem apenas em caixa, acentos ou espaços são o mesmo local; para distinguir lugares de mesmo nome, quem preenche acrescenta o bairro ou outra referência. Editar um evento nunca altera o cadastro compartilhado.

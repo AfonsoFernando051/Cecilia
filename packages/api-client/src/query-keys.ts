@@ -6,6 +6,9 @@ export const queryKeys = {
   ministries: ['ministries'] as const,
   ministry: (ministryId: string) => ['ministries', ministryId] as const,
   events: (ministryId: string) => ['events', ministryId] as const,
+  /** Prefixo de todas as buscas de locais do ministério. */
+  locationsOf: (ministryId: string) => ['locations', ministryId] as const,
+  locations: (ministryId: string, search: string) => ['locations', ministryId, search] as const,
   event: (eventId: string) => ['event', eventId] as const,
   songs: (input: SongSearchInput) => ['songs', input] as const,
   song: (songId: string) => ['song', songId] as const,
