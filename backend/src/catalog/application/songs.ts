@@ -1,0 +1,177 @@
+import type { Page, SongDetail } from '@missa/api-client';
+import {
+  canProposeVersion,
+  canViewSong,
+  canViewVersion,
+  fileReport,
+  isSongAuthor,
+  splitVersions,
+} from '@missa/domain';
+import type {
+  CatalogSong,
+  LiturgicalMoment,
+  LiturgicalSeason,
+  SongVersion,
+  Viewer,
+} from '@missa/domain';
+import type { Clock } from '../../kernel/application/clock';
+import { ApplicationError } from '../../kernel/application/errors';
+import type { Ids, Transactions } from '../../kernel/application/ports';
+import type { ReportRepository, SongRepository } from './ports';
+
+const MAX_PAGE_SIZE = 100;
+
+export interface SearchInput {
+  readonly query: string;
+  readonly moment?: LiturgicalMoment | undefined;
+  readonly season?: LiturgicalSeason | undefined;
+  readonly page: number;
+  readonly pageSize: number;
+}
+
+export interface SheetInput {
+  readonly chordPro: string;
+  readonly originalKey: string;
+}
+
+export interface SubmissionInput extends SheetInput {
+  readonly title: string;
+  readonly artist: string;
+  readonly moments: readonly LiturgicalMoment[];
+}
+
+/** Quem enviou aparece só para a própria pessoa e para moderadores. */
+function visibleTo(song: CatalogSong, viewer: Viewer): CatalogSong {
+  if (viewer.isModerator || isSongAuthor(song, viewer)) return song;
+  const { id, title, artist, status, tags } = song;
+  return { id, title, artist, status, tags };
+}
+
+/** Conteúdo invisível responde como inexistente, sem revelar que existe (BR04). */
+function requireVisible(song: CatalogSong | null, viewer: Viewer): CatalogSong {
+  if (!song || !canViewSong(song, viewer)) throw new ApplicationError('not-found');
+  return song;
+}
+
+export interface SongsDependencies {
+  readonly songs: SongRepository;
+  readonly reports: ReportRepository;
+  readonly transactions: Transactions;
+  readonly clock: Clock;
+  readonly ids: Ids;
+}
+
+export class Songs {
+  constructor(private readonly deps: SongsDependencies) {}
+
+  async search(viewer: Viewer, input: SearchInput): Promise<Page<CatalogSong>> {
+    const page = Math.max(1, input.page);
+    const pageSize = Math.min(Math.max(1, input.pageSize), MAX_PAGE_SIZE);
+    const found = await this.deps.songs.searchPublished({
+      query: input.query,
+      moment: input.moment,
+      season: input.season,
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+    });
+    return {
+      items: found.items.map((song) => visibleTo(song, viewer)),
+      total: found.total,
+      page,
+      pageSize,
+    };
+  }
+
+  async detail(viewer: Viewer, songId: string): Promise<SongDetail> {
+    const { song, versions } = await this.visibleEntry(viewer, songId);
+    const { current, proposed, rejected } = splitVersions(song, versions, viewer);
+    const latest = current.at(-1);
+    if (!latest) throw new ApplicationError('not-found');
+    const reports = await this.deps.reports.open(songId);
+    return {
+      song: visibleTo(song, viewer),
+      versions: current,
+      latest,
+      proposed,
+      rejected,
+      canPropose: canProposeVersion(song, versions, viewer),
+      reportedByMe: reports.some((report) => report.reporterId === viewer.userId),
+    };
+  }
+
+  async version(viewer: Viewer, songId: string, versionId: string): Promise<SongVersion> {
+    const { song, versions } = await this.visibleEntry(viewer, songId);
+    const version = versions.find((candidate) => candidate.id === versionId);
+    // Conteúdo retirado não é entregue nem a quem modera (BR12).
+    if (!version || song.status === 'removed' || !canViewVersion(song, version, viewer)) {
+      throw new ApplicationError('not-found');
+    }
+    return version;
+  }
+
+  /** Música nova e sua primeira versão, juntas e em moderação (RF08). */
+  submit(viewer: Viewer, input: SubmissionInput): Promise<CatalogSong> {
+    const { songs, transactions } = this.deps;
+    return transactions.run(async () => {
+      const song = await songs.insertSong({
+        title: input.title,
+        artist: input.artist,
+        moments: input.moments,
+        submittedBy: viewer.userId,
+      });
+      await songs.insertVersion({
+        songId: song.id,
+        revision: 1,
+        chordPro: input.chordPro,
+        originalKey: input.originalKey,
+        createdBy: viewer.userId,
+      });
+      return song;
+    });
+  }
+
+  propose(viewer: Viewer, songId: string, sheet: SheetInput): Promise<SongVersion> {
+    const { songs, transactions } = this.deps;
+    return transactions.run(async () => {
+      const song = requireVisible(await songs.lock(songId), viewer);
+      if (!isSongAuthor(song, viewer)) throw new ApplicationError('forbidden');
+      const versions = await songs.versionsOf(songId);
+      if (!canProposeVersion(song, versions, viewer)) {
+        throw new ApplicationError('conflict', 'version-not-allowed');
+      }
+      return songs.insertVersion({
+        songId,
+        revision: (versions.at(-1)?.revision ?? 0) + 1,
+        chordPro: sheet.chordPro,
+        originalKey: sheet.originalKey,
+        createdBy: viewer.userId,
+      });
+    });
+  }
+
+  report(viewer: Viewer, songId: string, reason: string): Promise<void> {
+    const { songs, reports, transactions, clock, ids } = this.deps;
+    return transactions.run(async () => {
+      const song = requireVisible(await songs.lock(songId), viewer);
+      const result = fileReport({
+        id: ids.next(),
+        song,
+        reports: await reports.open(songId),
+        reporterId: viewer.userId,
+        reason,
+        createdAt: clock.now().toISOString(),
+      });
+      if (!result.ok) {
+        throw result.error === 'missing-reason'
+          ? new ApplicationError('invalid', result.error)
+          : new ApplicationError('conflict', result.error);
+      }
+      await reports.insert(result.value);
+    });
+  }
+
+  private async visibleEntry(viewer: Viewer, songId: string) {
+    const song = requireVisible(await this.deps.songs.find(songId), viewer);
+    return { song, versions: await this.deps.songs.versionsOf(songId) };
+  }
+}

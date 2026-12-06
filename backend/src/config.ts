@@ -2,6 +2,7 @@ import type { webcrypto } from 'node:crypto';
 import { Global, Module } from '@nestjs/common';
 import type { DynamicModule } from '@nestjs/common';
 import { z } from 'zod';
+import type { AttemptLimits } from './identity/application/attempt-limiter';
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
@@ -66,22 +67,6 @@ export type MailSettings =
   | { readonly kind: 'smtp'; readonly url: string; readonly from: string }
   | { readonly kind: 'outbox'; readonly directory: string };
 
-export interface AttemptRule {
-  readonly attempts: number;
-  readonly windowSeconds: number;
-}
-
-/** Limites das rotas de autenticação. Padrões em `identity/attempt-limiter`. */
-export interface AttemptLimits {
-  readonly signInByAddress: AttemptRule;
-  readonly signInByAccountAndAddress: AttemptRule;
-  readonly signInByAccount: AttemptRule;
-  readonly signUpByAddress: AttemptRule;
-  readonly resetByAddress: AttemptRule;
-  readonly resetByEmail: AttemptRule;
-  readonly confirmResetByAddress: AttemptRule;
-}
-
 export interface GoogleSignInSettings {
   /** Audiência esperada nos tokens de identidade. */
   readonly clientId: string;
@@ -103,7 +88,7 @@ export interface ApplicationConfig {
   readonly trustedProxies?: string;
   /** Ausente: a entrada com Google responde indisponível. */
   readonly google?: GoogleSignInSettings;
-  /** Só os testes sobrescrevem; não há variável de ambiente. */
+  /** Limites das rotas de autenticação. Só os testes sobrescrevem; não há variável de ambiente. */
   readonly attemptLimits?: AttemptLimits | undefined;
 }
 

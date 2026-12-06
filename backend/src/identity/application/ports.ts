@@ -1,0 +1,152 @@
+import type { RefreshState, User } from '@missa/domain';
+
+export interface AccountNameRepository {
+  displayNames(userIds: readonly string[]): Promise<Map<string, string>>;
+}
+
+export interface NewAccount {
+  readonly displayName: string;
+  readonly email: string;
+}
+
+/** Identidade de um emissor externo, como o `sub` do Google. */
+export interface ExternalIdentity {
+  readonly issuer: string;
+  readonly subject: string;
+}
+
+export interface Credential {
+  readonly user: User;
+  /** `null` numa conta vinculada que ainda não definiu senha. */
+  readonly passwordHash: string | null;
+}
+
+export interface AccountRepository {
+  /** Conta criada pelo cadastro próprio, sem emissor externo. */
+  insert(account: NewAccount): Promise<User>;
+  /**
+   * `false` quando o e-mail já tem credencial, inclusive por um cadastro simultâneo.
+   * `passwordHash` é `null` numa conta que não entra por senha.
+   */
+  insertCredential(userId: string, email: string, passwordHash: string | null): Promise<boolean>;
+  findOfIdentity(identity: ExternalIdentity): Promise<User | null>;
+  /** `null` quando a identidade já tem conta, inclusive por um acesso simultâneo. */
+  insertOfIdentity(identity: ExternalIdentity, account: NewAccount): Promise<User | null>;
+  /** Inclui contas antigas sem credencial, que guardam o e-mail como foi recebido. */
+  isEmailOfAnotherAccount(email: string, userId: string): Promise<boolean>;
+  findCredential(email: string): Promise<Credential | null>;
+  /**
+   * Segura a credencial até o fim da transação, desde que a senha continue a mesma. Uma
+   * redefinição em andamento faz esperar e depois recusar.
+   */
+  lockUnchangedPassword(userId: string, passwordHash: string): Promise<boolean>;
+}
+
+export interface SessionClaims {
+  readonly userId: string;
+  readonly sessionId: string;
+}
+
+export interface ActiveSession {
+  readonly user: User;
+  readonly csrfHash: string | null;
+}
+
+export interface PresentedSecret extends RefreshState, SessionClaims {
+  /** Relógio do banco, o mesmo que gravou os instantes comparados. */
+  readonly now: Date;
+}
+
+export interface SessionOfSecret {
+  readonly sessionId: string;
+  readonly csrfHash: string | null;
+}
+
+export type RevocationReason = 'logout' | 'reuse' | 'password-reset';
+
+export interface SessionRepository {
+  /** Abre a sessão com o prazo de inatividade e devolve o ID dela. */
+  insert(userId: string, csrfHash: string | null): Promise<string>;
+  insertRefreshToken(sessionId: string, tokenHash: string): Promise<void>;
+  /** A conta da sessão, enquanto ela não foi encerrada nem venceu. */
+  findActive(claims: SessionClaims): Promise<ActiveSession | null>;
+  /**
+   * Trava a sessão dona do segredo, para que renovações simultâneas entrem em fila, e só
+   * então lê se o segredo já foi usado.
+   */
+  lockOfSecret(tokenHash: string): Promise<PresentedSecret | null>;
+  /** Marca o segredo como trocado, grava o sucessor e reinicia o prazo de inatividade. */
+  replaceSecret(sessionId: string, tokenHash: string, successorHash: string): Promise<void>;
+  revoke(sessionId: string, reason: RevocationReason): Promise<void>;
+  revokeAllOf(userId: string, reason: RevocationReason): Promise<void>;
+  /** A sessão a que um segredo de renovação pertence, mesmo já encerrada. */
+  findOfSecret(tokenHash: string): Promise<SessionOfSecret | null>;
+}
+
+export interface PasswordResetRepository {
+  /** Segura a credencial para que pedidos simultâneos não deixem dois links válidos. */
+  lockAccountByEmail(email: string): Promise<string | null>;
+  insertToken(userId: string, tokenHash: string): Promise<void>;
+  discardTokens(userId: string): Promise<void>;
+  isUsable(tokenHash: string): Promise<boolean>;
+  /** Marca o token como usado num só comando: de duas confirmações, uma o encontra livre. */
+  consume(tokenHash: string): Promise<string | null>;
+  updatePassword(userId: string, passwordHash: string): Promise<void>;
+}
+
+export interface AttemptCount {
+  readonly attempts: number;
+  /** Segundos até a janela recomeçar. */
+  readonly retryAfterSeconds: number;
+}
+
+/** Contadores por janela, que valem após reiniciar e entre instâncias. */
+export interface AttemptCounter {
+  count(key: readonly string[], windowSeconds: number): Promise<AttemptCount | null>;
+  forget(key: readonly string[]): Promise<void>;
+}
+
+export interface PasswordHasher {
+  hash(password: string): Promise<string>;
+  /** Sem conta, faz o mesmo trabalho: o tempo de resposta não revela se ela existe. */
+  matches(password: string, storedHash: string | undefined): Promise<boolean>;
+}
+
+/** Tokens de acesso curtos, assinados e conferidos pela própria API (ADR-009). */
+export interface AccessTokens {
+  issue(claims: SessionClaims): Promise<string>;
+  /** `null` para qualquer token que não foi emitido por esta API ou já venceu. */
+  verify(token: string): Promise<SessionClaims | null>;
+}
+
+export interface GoogleProfile {
+  /** `sub`: identifica a conta do Google; o e-mail pode mudar. */
+  readonly subject: string;
+  readonly email: string;
+  readonly displayName: string;
+}
+
+/**
+ * Confere o token de identidade que o app recebeu do Google (ADR-012). Recusa token
+ * inválido como `unauthenticated` e falta de configuração ou de chaves como `unavailable`.
+ */
+export interface GoogleIdentities {
+  verify(idToken: string): Promise<GoogleProfile>;
+}
+
+/** Segredos opacos de 256 bits para renovação, CSRF e redefinição de senha. */
+export interface Secrets {
+  create(): string;
+  /** Com essa entropia, um hash rápido basta para não guardar o segredo. */
+  hash(secret: string): string;
+}
+
+export interface PasswordResetMessage {
+  readonly to: string;
+  readonly link: string;
+  readonly minutes: number;
+}
+
+export interface Mailer {
+  sendPasswordReset(message: PasswordResetMessage): Promise<void>;
+}

@@ -224,6 +224,49 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015 e a ADR-016. Vale para a web;
 
 **Falta na DEM-021.** SQLite e `SecureStore` no mobile (e a tela de entrada pelas cópias); sincronização na abertura e na reconexão; o app web carregar sem rede (service worker); o aceite em modo avião; e remover a opção de build.
 
+## ADR-018 — Clean Architecture no monorepo e no backend
+Decisão de 2026-12-06, sobre a ADR-002, a ADR-006 e a ADR-007. Não muda rotas, respostas, SQL nem comportamento, e não adiciona dependências.
+
+**O problema.** Os serviços do backend misturavam regra de aplicação com detalhes: lançavam exceções HTTP do NestJS, recebiam `Database` e a transação (`tx`) por parâmetro, chamavam `node:crypto` e `new Date()` diretamente e importavam serviços de outros módulos pela classe concreta. Testar um caso de uso exigia banco e HTTP. As camadas da seção 4 dos [padrões de engenharia](../development/ENGINEERING_STANDARDS.md) não eram verificadas, e as regras de import sobre bibliotecas (React, Next.js, Expo fora dos apps) nunca disparavam: o `exclude` do dependency-cruiser tirava `node_modules` do grafo.
+
+**A regra de dependência.** O código-fonte só aponta para dentro: detalhes (framework, banco, HTTP, bibliotecas) dependem de políticas (casos de uso, domínio), nunca o contrário. No monorepo:
+
+| Círculo | Onde fica |
+|---|---|
+| Entidades (regras puras) | `packages/chords`, `packages/domain` |
+| Casos de uso | `backend/src/<módulo>/application`; nos clientes, `packages/sync` (puro) e `packages/app-core` (ADR-007) |
+| Adaptadores de interface | `backend/src/<módulo>/api` (controllers) e `infrastructure` (PostgreSQL, `argon2`, `jose`, SMTP, `node:crypto`); nos clientes, `packages/api-client` (portas em `src/ports.ts`, adaptadores em `src/http` e `src/mock`) |
+| Frameworks e composição | `backend/src/<módulo>/<módulo>.module.ts`, `app.ts`, `main.ts`; `apps/web` e `apps/mobile` (Next.js, Expo, IndexedDB, SQLite) |
+
+**Backend: um módulo por funcionalidade, quatro partes.**
+- `application/`: casos de uso em classes simples, sem decorators, e as portas (`ports.ts`) que eles precisam. Não importa NestJS, `pg`, `zod`, `node:*` nem outra biblioteca instalada. Do monorepo, só `@missa/domain`, `@missa/chords` e os tipos públicos de `@missa/api-client`. Lança `ApplicationError`.
+- `infrastructure/`: adaptadores das portas (`Postgres*`, `Argon2Passwords`, `JoseAccessTokens`, `SmtpMailer`, `NodeSecrets` e outros). O SQL fica aqui.
+- `api/`: controllers, guards, cookies e schemas `zod`. Validam a entrada, chamam o caso de uso e formatam a resposta. Não acessam `infrastructure` nem o banco.
+- `<módulo>.module.ts`: a composição. Liga cada porta ao adaptador com `useFactory` e exporta só o que outros módulos podem usar; `index.ts` é a API pública.
+
+**Núcleo comum (`backend/src/kernel`).** `ApplicationError` (tipos `invalid`, `unauthenticated`, `forbidden`, `not-found`, `conflict`, `precondition-failed`, `precondition-required`, `too-many-attempts`, `unavailable`) e `TooManyAttempts` (com `retryAfterSeconds`). As portas `Clock`, `Ids`, `Transactions` e `ErrorLog`, com `SystemClock`, `RandomIds` e `NestErrorLog`. Um filtro global (`ApplicationErrorFilter`) traduz o erro para a mesma resposta HTTP de antes, inclusive o 429 com `Retry-After`; um teste compara cada tradução com a exceção do NestJS que ela substitui.
+
+**Transações sem `tx`.** `Database` implementa `Transactions.run(work)` com `AsyncLocalStorage`: toda consulta feita durante `work`, por qualquer repositório e de qualquer módulo, entra na mesma transação. Um `run` dentro de outro junta-se ao de fora. Assim, o caso de uso decide onde a transação começa e termina, e os repositórios não recebem a conexão.
+
+**Entre módulos.** O caso de uso declara, na própria `application`, a porta de que precisa (por exemplo `MinistryAuthorization` em eventos, `CatalogVersions` em repertórios). A composição liga essa porta à classe pública do outro módulo. Nenhum caso de uso importa outro módulo; a dependência fica visível no `*.module.ts`.
+
+**Verificação automática** (`pnpm deps:check`):
+- `backend-application-framework-free`: `application` não importa biblioteca instalada nem módulo do Node.
+- `backend-application-inward`: `application` só importa a própria `application` e `kernel/application`.
+- `backend-application-shared-core-only`: dos pacotes, só `domain`, `chords` e o índice de `api-client`.
+- `backend-api-not-to-infrastructure` e `backend-infrastructure-not-to-api`.
+- `pure-packages-no-io`: `chords`, `domain` e `sync` não importam biblioteca instalada nem módulo do Node.
+- `app-core-no-adapter-runtime`: `app-core` não importa em execução os adaptadores de `api-client` (`http`, `mock`); só os tipos.
+- O `exclude` deixou de tirar `node_modules`: as bibliotecas entram no grafo como folhas, sem serem percorridas, e as regras sobre React, Next.js e Expo voltaram a valer. Nenhuma violação existente apareceu.
+
+**Testes.** Os testes HTTP em `backend/test` continuam cobrindo SQL, travas e respostas e não mudaram, exceto caminhos de import. Casos de uso novos ou alterados ganham teste unitário ao lado do código, com portas falsas em memória; `events/application/events.test.ts` é o modelo. Um teste de integração cobre as transações do `Database`.
+
+**Limites conhecidos.**
+- Os casos de uso usam os tipos de `@missa/api-client` (como `SongDetail`) como forma de saída. É uma concessão: o contrato HTTP é compartilhado e versionado, e copiá-lo criaria tipos paralelos.
+- Alguns repositórios devolvem o relógio do banco (por exemplo, nas sessões e nos convites), porque os instantes comparados foram gravados por ele. Nesses casos, a porta `Clock` não é usada de propósito.
+- Nos apps, a regra de composição (só `providers/` cria o adaptador de `api-client`) é de revisão, não automática. As telas de entrada e as ferramentas do protótipo importam `demoUsers` do mock: são dados de demonstração do modo protótipo e não escolhem adaptador.
+- Só eventos tem teste unitário de caso de uso. Os demais módulos seguem cobertos pelos testes HTTP e ganham testes unitários quando forem alterados.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

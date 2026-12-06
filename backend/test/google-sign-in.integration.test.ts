@@ -3,7 +3,7 @@ import { DISPLAY_NAME_MAX_LENGTH } from '@missa/domain';
 import { generateKeyPair, SignJWT } from 'jose';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_ATTEMPT_LIMITS } from '../src/identity/attempt-limiter';
+import { DEFAULT_ATTEMPT_LIMITS } from '../src/identity/application/attempt-limiter';
 import { newCredentials, postJson, signUp, type TokenSession } from './auth-fixtures';
 import { enterWithGoogle, GOOGLE_CLIENT_ID, googleEmail, startGoogle } from './google-fixtures';
 import { startHarness, type Harness } from './harness';

@@ -15,6 +15,7 @@ Siga docs/development/ENGINEERING_STANDARDS.md em todo código. Resumo:
 - Código limpo: nomes do domínio, funções pequenas e puras, sem `any`, erros explícitos, KISS/YAGNI.
 - Alta coesão: organizar por funcionalidade; uma responsabilidade por unidade; sem `utils` genérico para domínio.
 - Baixo acoplamento: portas e adaptadores nas fronteiras; respeitar a tabela de dependências entre pacotes e módulos; sem ciclos nem imports internos de outro módulo.
+- Clean Architecture (ADR-018): a dependência só aponta para dentro. No backend, cada módulo tem `application` (casos de uso e portas, sem NestJS, banco, HTTP ou biblioteca; erros por `ApplicationError`; relógio, IDs e transação por portas do `kernel`), `infrastructure` (adaptadores e SQL), `api` (controllers sem regra) e `<módulo>.module.ts` (composição). Nos clientes, regras em `domain`/`chords`, casos de uso em `app-core`/`sync`, adaptadores atrás das portas de `api-client`, criados só em `apps/*/src/providers`. `pnpm deps:check` verifica.
 
 ## Agentes do projeto (.claude/agents)
 shared-packages-engineer (packages/*), web-engineer (apps/web), mobile-engineer (apps/mobile), backend-engineer (backend/), code-reviewer (revisão antes de aprovar uma entrega).

@@ -1,0 +1,169 @@
+import type {
+  AuditEntry,
+  ModerationCase,
+  ModerationQueue,
+  ModerationReport,
+} from '@missa/api-client';
+import { reviewVersion, splitVersions, takeDownSong } from '@missa/domain';
+import type { CatalogEntry, CatalogSong, ReviewDecision, SongReport, User } from '@missa/domain';
+import { utcDateOf } from '../../kernel/application/clock';
+import type { Clock } from '../../kernel/application/clock';
+import { ApplicationError, requireFound } from '../../kernel/application/errors';
+import type { Transactions } from '../../kernel/application/ports';
+import type { AccountNames, AuditLog, CatalogForReview, RightsRecords } from './ports';
+
+const REMOVED_ACCOUNT = 'Conta removida';
+
+export interface ModerationDependencies {
+  readonly catalog: CatalogForReview;
+  readonly accounts: AccountNames;
+  readonly audit: AuditLog;
+  readonly rights: RightsRecords;
+  readonly transactions: Transactions;
+  readonly clock: Clock;
+}
+
+export class Moderation {
+  constructor(private readonly deps: ModerationDependencies) {}
+
+  async queue(): Promise<ModerationQueue> {
+    const { catalog, audit } = this.deps;
+    const versions = await catalog.pendingVersions();
+    const reports = await catalog.openReports();
+    const history = await audit.recent();
+    const songs = await catalog.songs([
+      ...versions.map((version) => version.songId),
+      ...reports.map((report) => report.songId),
+      ...history.map((record) => record.songId),
+    ]);
+    const nameOf = await this.namesOf([
+      ...[...songs.values()].flatMap((song) => song.submittedBy ?? []),
+      ...reports.map((report) => report.reporterId),
+      ...history.map((record) => record.actorId),
+    ]);
+    const songOf = (songId: string) => requireFound(songs.get(songId));
+    return {
+      submissions: versions.map((version) => {
+        const song = songOf(version.songId);
+        return {
+          kind: song.status === 'pending' ? 'new-song' : 'new-version',
+          song,
+          version,
+          authorName: nameOf(song.submittedBy),
+        };
+      }),
+      reports: reports.map((report) => describeReport(report, songOf(report.songId), nameOf)),
+      history: history.map(
+        ({ id, actorId, action, songId, versionId, note, occurredAt }): AuditEntry => ({
+          id,
+          at: occurredAt.toISOString(),
+          actorName: nameOf(actorId),
+          action,
+          songId,
+          songTitle: songOf(songId).title,
+          note,
+          ...(versionId ? { versionId } : {}),
+        }),
+      ),
+    };
+  }
+
+  async describeCase(moderator: User, songId: string): Promise<ModerationCase> {
+    const { catalog, rights } = this.deps;
+    const { song, versions } = requireFound(await catalog.entry(songId));
+    const reports = await catalog.openReports(songId);
+    const nameOf = await this.namesOf([
+      ...(song.submittedBy ? [song.submittedBy] : []),
+      ...reports.map((report) => report.reporterId),
+    ]);
+    const viewer = { userId: moderator.id, isModerator: true };
+    const { current, proposed } = splitVersions(song, versions, viewer);
+    const isNew = song.status === 'pending';
+    const inUse = isNew ? null : (current.at(-1) ?? null);
+    return {
+      song,
+      rights: inUse ? await rights.find(inUse.id) : null,
+      authorName: song.submittedBy ? nameOf(song.submittedBy) : null,
+      published: inUse,
+      pending: isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed,
+      reports: reports.map((report) => describeReport(report, song, nameOf)),
+    };
+  }
+
+  review(moderator: User, versionId: string, decision: ReviewDecision): Promise<void> {
+    const { catalog, audit, rights, transactions, clock } = this.deps;
+    return transactions.run(async () => {
+      const songId = requireFound(await catalog.songIdOfVersion(versionId));
+      const entry = await this.locked(songId);
+      const result = reviewVersion(entry, versionId, decision, utcDateOf(clock.now()));
+      if (!result.ok) {
+        throw result.error === 'not-pending'
+          ? new ApplicationError('conflict', result.error)
+          : new ApplicationError('invalid', result.error);
+      }
+      await catalog.saveReview(result.value, versionId);
+      const approved = decision.kind === 'approve';
+      if (approved) {
+        await rights.insert({ versionId, rights: decision.rights, recordedBy: moderator.id });
+      }
+      await audit.record({
+        actorId: moderator.id,
+        action: approved ? 'version-approved' : 'version-rejected',
+        songId,
+        versionId,
+        note: approved ? decision.rights.evidence : decision.reason,
+      });
+    });
+  }
+
+  takeDown(moderator: User, songId: string, reason: string): Promise<void> {
+    const { catalog, audit, transactions } = this.deps;
+    return transactions.run(async () => {
+      const result = takeDownSong(await this.locked(songId));
+      if (!result.ok) throw new ApplicationError('conflict', result.error);
+      await catalog.saveSongStatus(result.value.song);
+      await catalog.closeReports(songId, 'upheld');
+      await audit.record({
+        actorId: moderator.id,
+        action: 'song-taken-down',
+        songId,
+        versionId: null,
+        note: reason,
+      });
+    });
+  }
+
+  dismissReports(moderator: User, songId: string, reason: string): Promise<void> {
+    const { catalog, audit, transactions } = this.deps;
+    return transactions.run(async () => {
+      await this.locked(songId);
+      const open = await catalog.openReports(songId);
+      if (open.length === 0) throw new ApplicationError('conflict', 'no-open-report');
+      await catalog.closeReports(songId, 'dismissed');
+      await audit.record({
+        actorId: moderator.id,
+        action: 'reports-dismissed',
+        songId,
+        versionId: null,
+        note: reason,
+      });
+    });
+  }
+
+  private async locked(songId: string): Promise<CatalogEntry> {
+    return requireFound(await this.deps.catalog.lockEntry(songId));
+  }
+
+  private async namesOf(userIds: readonly string[]) {
+    const names = await this.deps.accounts.displayNames(userIds);
+    return (userId: string | undefined) => (userId && names.get(userId)) || REMOVED_ACCOUNT;
+  }
+}
+
+function describeReport(
+  report: SongReport,
+  song: CatalogSong,
+  nameOf: (userId: string) => string,
+): ModerationReport {
+  return { report, song, reporterName: nameOf(report.reporterId) };
+}

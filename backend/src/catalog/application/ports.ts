@@ -1,0 +1,83 @@
+import type {
+  CatalogSong,
+  LiturgicalMoment,
+  LiturgicalSeason,
+  SongReport,
+  SongVersion,
+  StoredPermissions,
+} from '@missa/domain';
+
+export interface NewSong {
+  readonly title: string;
+  readonly artist: string;
+  readonly moments: readonly LiturgicalMoment[];
+  readonly submittedBy: string;
+}
+
+export interface NewVersion {
+  readonly songId: string;
+  readonly revision: number;
+  readonly chordPro: string;
+  readonly originalKey: string;
+  readonly createdBy: string;
+}
+
+export interface PublishedSearch {
+  readonly query: string;
+  readonly moment?: LiturgicalMoment | undefined;
+  readonly season?: LiturgicalSeason | undefined;
+  readonly limit: number;
+  readonly offset: number;
+}
+
+export interface SongRepository {
+  find(songId: string): Promise<CatalogSong | null>;
+  /** Trava a música até o fim da transação: propostas, denúncias e decisões entram em fila. */
+  lock(songId: string): Promise<CatalogSong | null>;
+  findMany(songIds: readonly string[]): Promise<Map<string, CatalogSong>>;
+  versionsOf(songId: string): Promise<SongVersion[]>;
+  songIdOfVersion(versionId: string): Promise<string | null>;
+  /** Em moderação, de músicas que não foram retiradas; primeiro a que espera há mais tempo. */
+  pendingVersions(): Promise<SongVersion[]>;
+  insertSong(song: NewSong): Promise<CatalogSong>;
+  insertVersion(version: NewVersion): Promise<SongVersion>;
+  /** Só músicas publicadas (BR04); o texto digitado é literal, sem curingas. */
+  searchPublished(search: PublishedSearch): Promise<{ items: CatalogSong[]; total: number }>;
+  publishedForMoment(moment: LiturgicalMoment): Promise<CatalogSong[]>;
+  saveSongStatus(song: CatalogSong): Promise<void>;
+  /** Só a situação muda; o conteúdo de uma versão é imutável (BR06). */
+  saveVersionStatus(version: SongVersion): Promise<void>;
+}
+
+export interface ReportRepository {
+  /** Denúncias abertas, de uma música ou de todo o catálogo. */
+  open(songId?: string): Promise<SongReport[]>;
+  close(songId: string, status: 'dismissed' | 'upheld'): Promise<void>;
+  insert(report: SongReport): Promise<void>;
+}
+
+/** A autorização gravada de uma versão; `null` quando não há registro. */
+export type StoredGrant = StoredPermissions | null;
+
+export interface StoredReference {
+  readonly versionId: string;
+  readonly songId: string;
+  /** Versão e música publicadas. */
+  readonly publishable: boolean;
+  readonly originalKey: string;
+  readonly grant: StoredGrant;
+}
+
+export interface StoredContent {
+  readonly versionId: string;
+  readonly songTitle: string;
+  readonly originalKey: string;
+  readonly chordPro: string;
+  readonly grant: StoredGrant;
+}
+
+export interface VersionReferenceRepository {
+  references(versionIds: readonly string[]): Promise<StoredReference[]>;
+  /** Conteúdo que ainda pode ser entregue: o de músicas retiradas fica de fora (BR12). */
+  publishedContents(versionIds: readonly string[]): Promise<StoredContent[]>;
+}

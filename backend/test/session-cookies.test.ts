@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ApplicationConfig } from '../src/config';
-import { SessionCookies } from '../src/identity/session-cookies';
+import { SessionCookies } from '../src/identity/api/session-cookies';
+import { NodeSecrets } from '../src/identity/infrastructure/node-secrets';
 
 /** Opções passadas ao Express quando a web é servida com ou sem HTTPS. */
 function writtenWith(secureCookies: boolean) {
   const written: { name: string; secure: unknown }[] = [];
-  const cookies = new SessionCookies({ secureCookies } as ApplicationConfig);
+  const cookies = new SessionCookies({ secureCookies } as ApplicationConfig, new NodeSecrets());
   const response = {
     cookie: (name: string, _value: string, options: { secure: boolean }) =>
       written.push({ name, secure: options.secure }),
