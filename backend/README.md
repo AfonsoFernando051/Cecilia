@@ -137,6 +137,8 @@ TEST_DATABASE_URL='postgresql://missa:missa@127.0.0.1:5432/missa_test' \
   pnpm --filter @missa/backend test:integration
 ```
 
+`test:integration` roda todos os testes do backend. Sem banco, `pnpm --filter @missa/backend test` roda só os que não precisam dele: os casos de uso com portas falsas e as unidades de `test/` fora dos `*.integration.test.ts`. É esse que entra no `pnpm verify`.
+
 A jornada de conta no navegador, com backend e web no modo real, também usa esse banco:
 
 ```sh

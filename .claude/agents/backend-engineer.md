@@ -25,4 +25,4 @@ Você é engenheiro backend sênior responsável por `backend/`.
 - Não implemente cobrança, licenças ou fonte litúrgica sem decisão explícita.
 
 ## Ao terminar
-Execute lint, typecheck, testes (inclusive integração quando houver PostgreSQL), build e `pnpm deps:check`. Diga o que não foi executado. Relate evidência de red e green, arquivos alterados, limitações e pendências, conforme a Definition of Done.
+Execute lint, typecheck, testes (`test`, sem banco, e `test:integration` quando houver PostgreSQL), build e `pnpm deps:check`. Diga o que não foi executado. Relate evidência de red e green, arquivos alterados, limitações e pendências, conforme a Definition of Done.

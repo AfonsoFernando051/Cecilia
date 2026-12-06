@@ -2,6 +2,7 @@ import type { webcrypto } from 'node:crypto';
 import { Global, Module } from '@nestjs/common';
 import type { DynamicModule } from '@nestjs/common';
 import { z } from 'zod';
+// Direto do arquivo, não do `index.ts` do módulo: o módulo importa esta configuração (ADR-018).
 import type { AttemptLimits } from './identity/application/attempt-limiter';
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];

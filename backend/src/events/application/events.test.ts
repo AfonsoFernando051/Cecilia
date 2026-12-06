@@ -1,7 +1,7 @@
 import type { Capability, MinistryEvent } from '@missa/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ApplicationError } from '../../kernel/application/errors';
-import type { Transactions } from '../../kernel/application/ports';
+import { RecordingTransactions, refusalOf } from '../../kernel/application/fakes';
 import { etagOf, Events } from './events';
 import type {
   EventFields,
@@ -112,23 +112,6 @@ const access: MinistryAuthorization = {
   requireMember: () => Promise.resolve(),
   requireCapability: (userId: string, _ministryId: string, _capability: Capability) =>
     userId === MANAGER ? Promise.resolve() : Promise.reject(new ApplicationError('forbidden')),
-};
-
-class RecordingTransactions implements Transactions {
-  opened = 0;
-
-  run<Result>(work: () => Promise<Result>): Promise<Result> {
-    this.opened += 1;
-    return work();
-  }
-}
-
-const refusalOf = async (attempt: Promise<unknown>) => {
-  const error: unknown = await attempt.then(
-    () => null,
-    (reason: unknown) => reason,
-  );
-  return error instanceof ApplicationError ? { kind: error.kind, code: error.code } : error;
 };
 
 describe('Events', () => {
