@@ -9,7 +9,7 @@ import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import {
-  formatEventDate,
+  useFormatEventDate,
   useApi,
   useApiMode,
   useDownloads,
@@ -26,6 +26,7 @@ export function DownloadsScreen() {
 function DownloadsContent({ ministry }: MinistryContextValue) {
   const api = useApi();
   const downloads = useDownloads();
+  const formatDate = useFormatEventDate();
   const demo = useApiMode() === 'demo';
   const events = useMinistryEvents(ministry.ministry.id);
   const scheduled = (events.data ?? []).filter((event) => event.status === 'scheduled');
@@ -95,7 +96,7 @@ function DownloadsContent({ ministry }: MinistryContextValue) {
                   {event.title}
                 </Link>{' '}
                 <span className="text-sm text-muted-foreground">
-                  · {formatEventDate(event.startsAt, event.timezone)}
+                  · {formatDate(event.startsAt, event.timezone)}
                 </span>
               </p>
               <DownloadControl eventId={event.id} publishedRevision={revision} />

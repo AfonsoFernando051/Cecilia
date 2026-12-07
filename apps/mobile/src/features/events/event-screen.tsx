@@ -19,7 +19,7 @@ import { Muted } from '../../ui/text';
 import { LiturgicalDaySummary } from '../calendar/liturgical-day';
 import { DownloadControl } from '../downloads/download-control';
 import { SetlistSection } from '../setlists/setlist-section';
-import { describeEvent } from './event-list';
+import { useDescribeEvent } from './event-list';
 
 export function EventScreen({ eventId }: { eventId: string }) {
   const event = useEvent(eventId);
@@ -38,6 +38,7 @@ export function EventScreen({ eventId }: { eventId: string }) {
 function EventDetails({ event }: { event: MinistryEvent }) {
   const api = useApi();
   const router = useRouter();
+  const describeEvent = useDescribeEvent();
   const queryClient = useQueryClient();
   const date = localDateOf(event.startsAt, event.timezone);
   const features = useFeatures();

@@ -28,7 +28,11 @@ import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-sco
 import { LiturgicalColorMark, LiturgicalDaySummary } from './liturgical-day';
 
 const WEEK = 7;
-const CELL_WIDTH = `${100 / WEEK}%` as const;
+
+const weeksOf = <Cell,>(cells: readonly Cell[]) =>
+  Array.from({ length: cells.length / WEEK }, (_, week) =>
+    cells.slice(week * WEEK, (week + 1) * WEEK),
+  );
 
 function DayCell({
   date,
@@ -58,7 +62,7 @@ function DayCell({
       accessibilityState={{ selected }}
       onPress={onSelect}
       style={{
-        width: CELL_WIDTH,
+        flex: 1,
         minHeight: touchTarget + 12,
         alignItems: 'center',
         gap: 3,
@@ -137,21 +141,31 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
         <ErrorState error={liturgy.error} onRetry={() => void liturgy.refetch()} />
       )}
       {liturgy.isPending && <LoadingState label="Carregando o calendário" />}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {monthGrid(month).map((date, index) =>
-          date === null ? (
-            <View key={`empty-${index}`} style={{ width: CELL_WIDTH }} />
-          ) : (
-            <DayCell
-              key={date}
-              date={date}
-              day={dayOn(date)}
-              eventCount={eventsOn(date).length}
-              selected={selected === date}
-              onSelect={() => setSelected(date)}
-            />
-          ),
-        )}
+      <View>
+        {weeksOf(monthGrid(month)).map((week, weekIndex) => (
+          // `collapsable={false}`: sem a linha na hierarquia nativa, o leitor de tela embaralha os dias.
+          <View
+            key={weekIndex}
+            testID="calendar-week"
+            collapsable={false}
+            style={{ flexDirection: 'row' }}
+          >
+            {week.map((date, index) =>
+              date === null ? (
+                <View key={`empty-${index}`} style={{ flex: 1 }} />
+              ) : (
+                <DayCell
+                  key={date}
+                  date={date}
+                  day={dayOn(date)}
+                  eventCount={eventsOn(date).length}
+                  selected={selected === date}
+                  onSelect={() => setSelected(date)}
+                />
+              ),
+            )}
+          </View>
+        ))}
       </View>
       <Muted>Semanas começam no domingo. O traço indica dia com evento.</Muted>
       {selected && (

@@ -1,6 +1,6 @@
 import { queryKeys } from '@missa/api-client';
 import {
-  formatEventDate,
+  useFormatEventDate,
   useApi,
   useApiMode,
   useDownloads,
@@ -28,6 +28,7 @@ function DownloadsContent({ ministry }: MinistryScopeValue) {
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
+  const formatDate = useFormatEventDate();
   const events = useMinistryEvents(ministry.ministry.id);
   const scheduled = (events.data ?? []).filter((event) => event.status === 'scheduled');
   const setlists = useQueries({
@@ -71,7 +72,7 @@ function DownloadsContent({ ministry }: MinistryScopeValue) {
       {published.map(({ event, revision }) => (
         <Panel key={event.id}>
           <Strong>{event.title}</Strong>
-          <Muted>{formatEventDate(event.startsAt, event.timezone)}</Muted>
+          <Muted>{formatDate(event.startsAt, event.timezone)}</Muted>
           <DownloadControl eventId={event.id} publishedRevision={revision} />
         </Panel>
       ))}

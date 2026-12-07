@@ -1,5 +1,5 @@
 import type { MinistryDetail } from '@missa/api-client';
-import { formatEventDate, useApiMode, useClock, type MinistryActions } from '@missa/app-core';
+import { useFormatEventDate, useApiMode, useClock, type MinistryActions } from '@missa/app-core';
 import { invitationStatus, type InvitationStatus } from '@missa/domain';
 import { useState } from 'react';
 import { Badge, type BadgeTone } from '../../ui/badge';
@@ -28,6 +28,7 @@ export function InvitationsSection({
   detail: MinistryDetail;
   run: MinistryActions;
 }) {
+  const formatDate = useFormatEventDate();
   const now = useClock()();
   const demo = useApiMode() === 'demo';
   const [roleId, setRoleId] = useState(detail.roles.at(-1)?.id ?? '');
@@ -62,7 +63,7 @@ export function InvitationsSection({
       {detail.invitations.map((invitation) => {
         const status = invitationStatus(invitation, now);
         const role = detail.roles.find((r) => r.id === invitation.roleId)?.name;
-        const expires = formatEventDate(invitation.expiresAt, LOCAL_TIMEZONE).toLowerCase();
+        const expires = formatDate(invitation.expiresAt, LOCAL_TIMEZONE).toLowerCase();
         return (
           <Panel key={invitation.id}>
             <Strong>Convite para {role}</Strong>

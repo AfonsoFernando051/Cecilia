@@ -17,6 +17,14 @@ describe('EventScreen', () => {
     expect(await screen.findByText('Domingo de exemplo do Advento II')).toBeTruthy();
   });
 
+  it('shows the year of an event from another year', async () => {
+    await renderApp(<EventScreen eventId={events.sundayMass} />, {
+      clock: () => new Date('2027-03-01T12:00:00.000Z'),
+    });
+
+    expect(await screen.findByText(/^Domingo, 6 de dezembro de 2026,/)).toBeTruthy();
+  });
+
   it('opens the musician mode when there is a publication', async () => {
     await sunday();
 

@@ -7,7 +7,7 @@ import { MockBadge } from '../../components/mock-badge';
 import { StatusMessage } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
-import { formatEventDate, type MinistryActions, useApiMode, useClock } from '@missa/app-core';
+import { useFormatEventDate, type MinistryActions, useApiMode, useClock } from '@missa/app-core';
 
 const STATUS: Readonly<Record<InvitationStatus, { label: string; badge: string }>> = {
   valid: { label: 'Válido', badge: 'badge badge-success' },
@@ -28,6 +28,7 @@ export function InvitationsSection({
   detail: MinistryDetail;
   run: MinistryActions;
 }) {
+  const formatDate = useFormatEventDate();
   const now = useClock()();
   const demo = useApiMode() === 'demo';
   const [roleId, setRoleId] = useState(detail.roles.at(-1)?.id ?? '');
@@ -68,7 +69,7 @@ export function InvitationsSection({
         {detail.invitations.map((invitation) => {
           const status = invitationStatus(invitation, now);
           const role = detail.roles.find((r) => r.id === invitation.roleId)?.name;
-          const expires = formatEventDate(invitation.expiresAt, LOCAL_TIMEZONE).toLowerCase();
+          const expires = formatDate(invitation.expiresAt, LOCAL_TIMEZONE).toLowerCase();
           return (
             <li
               key={invitation.id}

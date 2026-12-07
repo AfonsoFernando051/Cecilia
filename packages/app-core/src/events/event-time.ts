@@ -46,13 +46,17 @@ export function localTimeOf(startsAt: string, timezone: string): string {
   return `${pad(p.hour)}:${pad(p.minute)}`;
 }
 
-export function formatEventDate(startsAt: string, timezone: string): string {
+/** "Domingo, 6 de dezembro"; com o ano quando não é o de `now`, no fuso do evento. */
+export function formatEventDate(startsAt: string, timezone: string, now: Date): string {
+  const date = new Date(startsAt);
+  const otherYear = partsIn(date, timezone).year !== partsIn(now, timezone).year;
   const text = new Intl.DateTimeFormat(LOCALE, {
     timeZone: timezone,
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-  }).format(new Date(startsAt));
+    ...(otherYear ? { year: 'numeric' } : {}),
+  }).format(date);
   return `${text.charAt(0).toLocaleUpperCase(LOCALE)}${text.slice(1)}`;
 }
 

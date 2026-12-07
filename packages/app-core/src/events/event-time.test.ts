@@ -23,9 +23,24 @@ describe('localTimeOf', () => {
 });
 
 describe('formatEventDate', () => {
+  const now = new Date('2026-11-30T12:00:00.000Z');
+  const format = (startsAt: string) => formatEventDate(startsAt, 'America/Sao_Paulo', now);
+
   it('formats weekday and date in pt-BR, capitalizing only the first letter', () => {
-    expect(formatEventDate('2026-12-06T13:00:00.000Z', 'America/Sao_Paulo')).toBe(
-      'Domingo, 6 de dezembro',
+    expect(format('2026-12-06T13:00:00.000Z')).toBe('Domingo, 6 de dezembro');
+  });
+
+  it('shows the year of a date that is not in the current year', () => {
+    expect(format('2001-10-30T12:00:00.000Z')).toBe('Terça-feira, 30 de outubro de 2001');
+    expect(format('2027-01-10T13:00:00.000Z')).toBe('Domingo, 10 de janeiro de 2027');
+  });
+
+  it('compares the years in the event time zone, not in UTC', () => {
+    expect(format('2027-01-01T01:00:00.000Z')).toBe('Quinta-feira, 31 de dezembro');
+    // 22h de 31/12 em São Paulo: em UTC o ano já virou, mas o evento do dia segue sem ano.
+    const newYearsEve = new Date('2027-01-01T01:00:00.000Z');
+    expect(formatEventDate('2026-12-31T15:00:00.000Z', 'America/Sao_Paulo', newYearsEve)).toBe(
+      'Quinta-feira, 31 de dezembro',
     );
   });
 });

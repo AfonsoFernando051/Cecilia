@@ -7,7 +7,7 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import {
-  formatEventDate,
+  useFormatEventDate,
   formatEventTime,
   localDateOf,
   useActiveMinistry,
@@ -34,6 +34,7 @@ export function EventScreen({ eventId }: { eventId: string }) {
 type Loaded = NonNullable<ReturnType<typeof useEvent>['data']>;
 
 function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
+  const formatDate = useFormatEventDate();
   const api = useApi();
   const queryClient = useQueryClient();
   const { active } = useActiveMinistry();
@@ -64,7 +65,7 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
           title={event.title}
           description={
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>{formatEventDate(event.startsAt, event.timezone)}</span>
+              <span>{formatDate(event.startsAt, event.timezone)}</span>
               <span>{formatEventTime(event.startsAt, event.timezone)}</span>
               <span>{event.location}</span>
               <span>{eventTypeLabels[event.type]}</span>

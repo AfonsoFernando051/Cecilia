@@ -8,7 +8,7 @@ import { LogoMark } from '../../components/brand/logo-mark';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import {
-  formatEventDate,
+  useFormatEventDate,
   useActiveMinistry,
   useIsModerator,
   useMinistryEvents,
@@ -72,6 +72,7 @@ function MinistrySwitcher() {
 
 function SidebarEvents({ ministryId }: { ministryId: string | undefined }) {
   const events = useMinistryEvents(ministryId);
+  const formatDate = useFormatEventDate();
   const upcoming = useUpcomingEvents(events.data)
     .filter((event) => event.status === 'scheduled')
     .slice(0, SIDEBAR_EVENTS);
@@ -88,7 +89,7 @@ function SidebarEvents({ ministryId }: { ministryId: string | undefined }) {
             >
               <span className="text-foreground">{event.title}</span>
               <span className="text-xs font-normal">
-                {formatEventDate(event.startsAt, event.timezone)}
+                {formatDate(event.startsAt, event.timezone)}
               </span>
             </Link>
           </li>

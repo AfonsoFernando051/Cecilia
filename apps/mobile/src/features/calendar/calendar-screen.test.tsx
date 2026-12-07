@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { CalendarScreen } from './calendar-screen';
@@ -15,5 +15,29 @@ describe('CalendarScreen', () => {
     expect(await screen.findByLabelText(/^Missa das 10h,/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Criar evento nesta data' }));
     expect(router.push).toHaveBeenCalledWith('/events/new?date=2026-12-06');
+  });
+
+  // No Android, semanas soltas numa grade com quebra se sobrepõem em 1 px e o leitor de tela
+  // alterna entre elas. Cada semana precisa ser uma linha que exista na hierarquia nativa.
+  it('keeps each week in its own native row, so the days are read in order', async () => {
+    await renderApp(<CalendarScreen />);
+    await screen.findByText('Novembro de 2026');
+
+    const weeks = screen.getAllByTestId('calendar-week');
+
+    const daysOf = (week: (typeof weeks)[number]) =>
+      within(week)
+        .getAllByRole('button')
+        .map((cell) => Number(/^\d+/.exec(String(cell.props.accessibilityLabel))?.[0]));
+    expect(weeks.map(daysOf)).toEqual([
+      [1, 2, 3, 4, 5, 6, 7],
+      [8, 9, 10, 11, 12, 13, 14],
+      [15, 16, 17, 18, 19, 20, 21],
+      [22, 23, 24, 25, 26, 27, 28],
+      [29, 30],
+    ]);
+    // Sete colunas mesmo onde não há dia, para os dias não se alargarem nem saírem da coluna.
+    expect(weeks.map((week) => week.children.length)).toEqual(Array(5).fill(7));
+    expect(weeks.map((week) => week.props.collapsable)).toEqual(Array(5).fill(false));
   });
 });
