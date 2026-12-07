@@ -64,6 +64,9 @@ function AccessNavigator() {
     );
   }
 
+  // Sem destino indicado, o Expo Router escolhe sozinho entre as rotas liberadas ("recover").
+  const toSignIn = access.state === 'signed-out' ? '/sign-in' : undefined;
+
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={access.state === 'signed-out'}>
@@ -71,12 +74,16 @@ function AccessNavigator() {
         <Stack.Screen name="sign-up" />
         <Stack.Screen name="recover" />
       </Stack.Protected>
-      <Stack.Protected guard={access.state === 'onboarding'}>
+      <Stack.Protected guard={access.state === 'onboarding'} redirectTo={toSignIn}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
-      <Stack.Protected guard={access.state === 'ready'}>
-        {MEMBER_ROUTES.filter(({ area }) => !area || features[area]).map(({ name }) => (
-          <Stack.Screen key={name} name={name} />
+      <Stack.Protected guard={access.state === 'ready'} redirectTo={toSignIn}>
+        {/* Área desligada fica declarada atrás de uma guarda fechada: rota que não se declara, o
+            Expo Router inclui sem guarda nenhuma. */}
+        {MEMBER_ROUTES.map(({ name, area }) => (
+          <Stack.Protected key={name} guard={!area || features[area]}>
+            <Stack.Screen name={name} />
+          </Stack.Protected>
         ))}
       </Stack.Protected>
     </Stack>

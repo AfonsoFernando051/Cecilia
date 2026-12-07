@@ -3,7 +3,7 @@ module.exports = {
   preset: 'jest-expo',
   // Com pnpm os pacotes ficam em node_modules/.pnpm/<id>/node_modules/<nome>.
   transformIgnorePatterns: [
-    'node_modules/(?!\\.pnpm)(?!((jest-)?react-native|@react-native|expo|expo-.*|@expo|@expo-google-fonts|lucide-react-native|react-native-svg|test-renderer)(/|$|-))',
+    'node_modules/(?!\\.pnpm)(?!((jest-)?react-native|@react-native|expo|expo-.*|@expo|@expo-google-fonts|lucide-react-native|react-native-svg|test-renderer|standard-navigation)(/|$|-))',
   ],
   // O build ESM (.mjs) do lucide não é carregado pelo Jest; os testes usam o CommonJS.
   moduleNameMapper: {
