@@ -178,6 +178,7 @@ function Player({
   return (
     <div
       data-testid="stage"
+      data-canvas={preferences.stageTheme}
       className={`${preferences.stageTheme} flex min-h-dvh flex-col bg-background text-foreground`}
     >
       <header className="sticky top-0 z-10 border-b bg-background px-4 py-2">

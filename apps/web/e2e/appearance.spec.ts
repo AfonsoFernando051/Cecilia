@@ -1,6 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
+
+const signIn = async (page: Page) => {
+  await useDemoClock(page);
+  await page.goto('/sign-in');
+  await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+};
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const PALETTES = [
@@ -21,9 +27,7 @@ for (const { width, theme } of [
         getComputedStyle(document.documentElement).getPropertyValue('--mm-primary').trim(),
       );
 
-    await useDemoClock(page);
-    await page.goto('/sign-in');
-    await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await signIn(page);
     await page
       .getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' })
       .getByRole('link', { name: 'Perfil' })
@@ -50,3 +54,73 @@ for (const { width, theme } of [
     expect(await primary()).toBe(theme === 'light' ? '#157347' : '#4ACB8B');
   });
 }
+
+for (const { app, stage, appBackground, stageBackground, toggle } of [
+  {
+    app: 'light',
+    stage: 'dark',
+    appBackground: 'rgb(255, 255, 255)',
+    stageBackground: 'rgb(22, 23, 24)',
+    toggle: false,
+  },
+  {
+    app: 'dark',
+    stage: 'light',
+    appBackground: 'rgb(22, 23, 24)',
+    stageBackground: 'rgb(255, 255, 255)',
+    toggle: true,
+  },
+] as const) {
+  test(`paints the page like the ${stage} stage over a ${app} app`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 780 });
+    await page.emulateMedia({ colorScheme: app });
+    // O que aparece ao puxar além do fim e a cor da barra de rolagem vêm do `<html>`.
+    const canvas = () =>
+      page.evaluate(() => {
+        const style = getComputedStyle(document.documentElement);
+        return { scheme: style.colorScheme, background: style.backgroundColor };
+      });
+
+    await signIn(page);
+    await page
+      .getByRole('link', { name: /Missa das 10h/ })
+      .first()
+      .click();
+    await page.getByRole('link', { name: 'Abrir modo músico' }).click();
+    if (toggle) await page.getByRole('button', { name: 'Usar tema claro' }).click();
+
+    await expect.poll(canvas).toEqual({ scheme: stage, background: stageBackground });
+
+    await page.getByRole('link', { name: 'Sair do modo músico' }).click();
+    await expect(page.getByRole('link', { name: 'Abrir modo músico' })).toBeVisible();
+    await expect.poll(async () => (await canvas()).scheme).toBe(app);
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+      appBackground,
+    );
+  });
+}
+
+test('keeps a long dialog inside the screen while the browser bar is showing', async ({ page }) => {
+  const visibleHeight = 500;
+  const browserBarHeight = 100;
+  await page.setViewportSize({ width: 390, height: visibleHeight });
+  await signIn(page);
+  await page.getByRole('link', { name: 'Nova missa' }).click();
+  await page.getByLabel('Título').fill('Missa de demonstração');
+  await page.getByLabel('Data').fill('2026-12-20');
+  await page.getByLabel('Local').fill('Igreja matriz (fictícia)');
+  await page.getByRole('button', { name: 'Criar evento' }).click();
+
+  // Como no celular: `vh` mede a tela sem a barra do navegador, maior que a área visível.
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send('Emulation.setSmallViewportHeightDifferenceOverride', {
+    difference: browserBarHeight,
+  });
+  await page.getByRole('button', { name: 'Adicionar em Entrada' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Adicionar música: Entrada' });
+  await expect(dialog.getByRole('button', { name: /Escolher/ }).first()).toBeVisible();
+
+  const box = await dialog.boundingBox();
+  expect(box?.y).toBeGreaterThanOrEqual(0);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(visibleHeight);
+});

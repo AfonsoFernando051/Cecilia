@@ -290,7 +290,8 @@
     inset: 50% auto auto 50%;
     transform: translate(-50%, -50%);
     width: min(100% - 2rem, 28rem);
-    max-height: min(90vh, 48rem);
+    /* svh: a área visível com a barra do navegador aberta; vh passaria dela no celular. */
+    max-height: min(90svh, 48rem);
     overflow-y: auto;
     display: grid;
     justify-items: start;

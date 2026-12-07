@@ -45,4 +45,21 @@ describe('themeStylesheet', () => {
     expect(block(':root,.light')).toContain('color-scheme:light;');
     expect(block('.dark')).toContain('color-scheme:dark;');
   });
+
+  it.each([
+    ['orange', ':root'],
+    ['green', '[data-palette="green"]'],
+    ['teal', '[data-palette="teal"]'],
+    ['classic', '[data-palette="classic"]'],
+  ] as const)(
+    'makes the %s page follow a full-screen container that fixes light or dark',
+    (name, root) => {
+      for (const scheme of ['light', 'dark'] as const) {
+        // `!important` vence o `color-scheme` que o next-themes põe no `style` do `<html>`.
+        expect(block(`${root}:has([data-canvas="${scheme}"])`)).toBe(
+          `{background-color:${themes[name][scheme].background};color-scheme:${scheme}!important;}`,
+        );
+      }
+    },
+  );
 });

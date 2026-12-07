@@ -100,6 +100,18 @@ describe('MusicianScreen', () => {
     expect(document.documentElement.className).toBe(appTheme);
   });
 
+  it('asks the page behind the stage to follow its light or dark', async () => {
+    const user = userEvent.setup();
+    const { container } = await open();
+    await title('Luz da Manhã');
+    const stage = () => container.querySelector<HTMLElement>('[data-testid="stage"]');
+
+    expect(stage()?.dataset.canvas).toBe('dark');
+    await user.click(screen.getByRole('button', { name: 'Usar tema claro' }));
+
+    expect(stage()?.dataset.canvas).toBe('light');
+  });
+
   it('enters full screen when the browser supports it', async () => {
     const user = userEvent.setup();
     const requestFullscreen = vi.fn().mockResolvedValue(undefined);
