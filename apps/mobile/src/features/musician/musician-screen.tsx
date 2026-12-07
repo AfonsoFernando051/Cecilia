@@ -14,7 +14,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
 import { AArrowDown, AArrowUp, Moon, Sun, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, StatusBar, Switch, View } from 'react-native';
+import { ScrollView, StatusBar, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fonts, ThemeScope, useTheme } from '../../theme/theme';
 import { Badge } from '../../ui/badge';
@@ -24,6 +24,7 @@ import { KeyStepper } from '../../ui/key-stepper';
 import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted, Rubric, Strong, Title } from '../../ui/text';
+import { ThemedSwitch } from '../../ui/themed-switch';
 
 interface MusicianScreenProps {
   readonly eventId: string;
@@ -226,7 +227,7 @@ function Stage({
             <Button label="Modo foco" variant="ghost" onPress={() => setFocused(true)} />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
-            <Switch
+            <ThemedSwitch
               accessibilityLabel="Mostrar acordes"
               value={preferences.showChords}
               onValueChange={preferences.setShowChords}

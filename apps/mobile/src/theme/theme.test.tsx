@@ -1,6 +1,6 @@
 import { nativeTheme } from '@missa/design-tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Pressable, Text } from 'react-native';
+import { Pressable, StatusBar, Text } from 'react-native';
 import { ThemeProvider, ThemeScope, useThemeContext, type AppearanceStore } from './theme';
 
 function Probe({ id = 'probe' }: { id?: string }) {
@@ -100,5 +100,30 @@ describe('ThemeProvider', () => {
     );
 
     expect(shown('scoped')).toBe(`system dark ${nativeTheme('dark', 'classic').palette}`);
+  });
+});
+
+describe('status bar', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  /** Estilo mais recente pedido ao sistema pela barra de status. */
+  function watchStatusBar() {
+    const push = jest.spyOn(StatusBar, 'pushStackEntry');
+    const replace = jest.spyOn(StatusBar, 'replaceStackEntry');
+    return () => (replace.mock.calls.at(-1)?.[1] ?? push.mock.calls.at(-1)?.[0])?.barStyle;
+  }
+
+  it('keeps the clock and icons readable when the mode differs from the phone', async () => {
+    const barStyle = watchStatusBar();
+    await render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    );
+    expect(barStyle()).toBe('dark-content');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'escuro' }));
+
+    expect(barStyle()).toBe('light-content');
   });
 });

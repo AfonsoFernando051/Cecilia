@@ -6,7 +6,7 @@ import {
   type ThemeName,
 } from '@missa/design-tokens';
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { StatusBar, useColorScheme } from 'react-native';
 
 export type ThemePreference = ThemeName | 'system';
 
@@ -79,7 +79,13 @@ export function ThemeProvider({
     setPreference: (next) => choose({ preference: next }),
     setPalette: (next) => choose({ palette: next }),
   };
-  return <ThemeContext value={value}>{children}</ThemeContext>;
+  return (
+    <ThemeContext value={value}>
+      {/* A pessoa pode escolher um modo diferente do telefone: os ícones do topo acompanham. */}
+      <StatusBar barStyle={value.theme.name === 'dark' ? 'light-content' : 'dark-content'} />
+      {children}
+    </ThemeContext>
+  );
 }
 
 /** Aplica o claro ou o escuro a uma parte da árvore (modo músico), na mesma paleta. */

@@ -85,6 +85,15 @@ describe('MusicianScreen', () => {
     expect(stage()).toHaveStyle({ backgroundColor: nativeTheme('light').colors.background });
   });
 
+  it('colors the chord switch with the palette of the stage', async () => {
+    await open();
+    await first();
+
+    expect(screen.getByLabelText('Mostrar acordes').props.onTintColor).toBe(
+      nativeTheme('dark').colors.primary,
+    );
+  });
+
   it('keeps position and moment in focus mode', async () => {
     await open();
     await first();

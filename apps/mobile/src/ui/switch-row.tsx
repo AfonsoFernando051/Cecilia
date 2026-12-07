@@ -1,6 +1,7 @@
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { useTheme } from '../theme/theme';
 import { Body } from './text';
+import { ThemedSwitch } from './themed-switch';
 
 interface SwitchRowProps {
   readonly label: string;
@@ -21,7 +22,7 @@ export function SwitchRow({ label, value, onChange, accessibilityLabel }: Switch
         minHeight: touchTarget,
       }}
     >
-      <Switch
+      <ThemedSwitch
         accessibilityLabel={accessibilityLabel ?? label}
         value={value}
         onValueChange={onChange}

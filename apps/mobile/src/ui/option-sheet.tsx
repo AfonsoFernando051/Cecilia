@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react-native';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/theme';
 import { Button } from './button';
 import { Body, Heading } from './text';
@@ -21,16 +22,20 @@ interface OptionSheetProps<Value extends string> {
 /** Folha inferior com uma lista de opções exclusivas. */
 export function OptionSheet<Value extends string>(props: OptionSheetProps<Value>) {
   const { colors, spacing, radius, touchTarget } = useTheme();
+  const insets = useSafeAreaInsets();
   if (!props.visible) return null;
   return (
     <Modal transparent animationType="slide" onRequestClose={props.onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}>
         <View
+          testID="option-sheet"
           accessibilityViewIsModal
           style={{
             maxHeight: '75%',
             gap: spacing[3],
             padding: spacing[4],
+            // A folha vai até a borda da tela, por baixo dos botões de navegação do sistema.
+            paddingBottom: spacing[4] + insets.bottom,
             backgroundColor: colors.card,
             borderTopLeftRadius: radius.xl,
             borderTopRightRadius: radius.xl,
