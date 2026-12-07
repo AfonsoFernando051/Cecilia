@@ -40,7 +40,7 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
       />
       <Muted>Seu papel: {ministry.roleName}</Muted>
       {can('manage_events') && (
-        <Button label="Nova missa" onPress={() => router.push('/events/new')} />
+        <Button label="Novo evento" onPress={() => router.push('/events/new')} />
       )}
       <Heading>Próximos eventos</Heading>
       {events.isPending && <LoadingState />}

@@ -105,7 +105,7 @@ test('keeps a long dialog inside the screen while the browser bar is showing', a
   const browserBarHeight = 100;
   await page.setViewportSize({ width: 390, height: visibleHeight });
   await signIn(page);
-  await page.getByRole('link', { name: 'Nova missa' }).click();
+  await page.getByRole('link', { name: 'Novo evento' }).click();
   await page.getByLabel('Título').fill('Missa de demonstração');
   await page.getByLabel('Data').fill('2026-12-20');
   await page.getByLabel('Local').fill('Igreja matriz (fictícia)');
@@ -148,7 +148,7 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`keeps hovered buttons readable in every palette in ${scheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await signIn(page);
-    await expectReadableHover(page, page.getByRole('link', { name: 'Nova missa' }));
+    await expectReadableHover(page, page.getByRole('link', { name: 'Novo evento' }));
 
     await page
       .getByRole('link', { name: /Missa das 10h/ })

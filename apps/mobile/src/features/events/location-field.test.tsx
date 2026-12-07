@@ -1,5 +1,6 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { pickDate } from '../../test/pickers';
 import { renderApp } from '../../test/render-app';
 import { EventEditScreen } from './event-edit-screen';
 import { EventFormScreen } from './event-form-screen';
@@ -48,7 +49,7 @@ describe('LocationField', () => {
     const { mock } = await typing('Capela Santa Luzia');
 
     await fireEvent.changeText(screen.getByLabelText('Título'), 'Missa');
-    await fireEvent.changeText(screen.getByLabelText('Data (DD/MM/AAAA)'), '20122026');
+    await pickDate('Data', '2026-12-20');
     await fireEvent.press(screen.getByRole('button', { name: 'Criar evento' }));
 
     await waitFor(async () =>

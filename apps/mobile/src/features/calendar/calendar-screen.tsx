@@ -25,6 +25,7 @@ import { useTheme } from '../../theme/theme';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { Screen } from '../../ui/screen';
+import { rowsOf } from '../../ui/rows-of';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Heading, Muted, Strong } from '../../ui/text';
 import { EventList } from '../events/event-list';
@@ -32,11 +33,6 @@ import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-sco
 import { LiturgicalColorMark, LiturgicalDaySummary } from './liturgical-day';
 
 const WEEK = 7;
-
-const weeksOf = <Cell,>(cells: readonly Cell[]) =>
-  Array.from({ length: cells.length / WEEK }, (_, week) =>
-    cells.slice(week * WEEK, (week + 1) * WEEK),
-  );
 
 function DayCell({
   date,
@@ -145,7 +141,7 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
       )}
       {liturgy.isPending && <LoadingState label="Carregando o calendário" />}
       <View>
-        {weeksOf(monthGrid(month)).map((week, weekIndex) => (
+        {rowsOf(monthGrid(month), WEEK).map((week, weekIndex) => (
           // `collapsable={false}`: sem a linha na hierarquia nativa, o leitor de tela embaralha os dias.
           <View
             key={weekIndex}

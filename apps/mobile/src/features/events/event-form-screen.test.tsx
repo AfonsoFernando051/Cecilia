@@ -1,6 +1,7 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
+import { pickDate, pickTime } from '../../test/pickers';
 import { renderApp } from '../../test/render-app';
 import { EventFormScreen } from './event-form-screen';
 
@@ -8,8 +9,8 @@ describe('EventFormScreen', () => {
   it('creates a mass in the local time zone and opens it', async () => {
     const { mock } = await renderApp(<EventFormScreen />);
     await fireEvent.changeText(await screen.findByLabelText('Título'), 'Missa de teste');
-    await fireEvent.changeText(screen.getByLabelText('Data (DD/MM/AAAA)'), '20122026');
-    await fireEvent.changeText(screen.getByLabelText('Horário (HH:MM)'), '1900');
+    await pickDate('Data', '2026-12-20');
+    await pickTime('Horário', '19:00');
     await fireEvent.changeText(screen.getByLabelText('Local'), 'Igreja');
     expect(await screen.findByText('Domingo de exemplo do Advento IV')).toBeTruthy();
 
@@ -28,12 +29,12 @@ describe('EventFormScreen', () => {
     await fireEvent.press(await screen.findByLabelText(/^Tipo de evento/));
     await fireEvent.press(screen.getByRole('radio', { name: 'Retiro' }));
     await fireEvent.changeText(screen.getByLabelText('Título'), 'Retiro de teste');
-    await fireEvent.changeText(screen.getByLabelText('Data de início (DD/MM/AAAA)'), '11122026');
+    await pickDate('Data de início', '2026-12-11');
     await fireEvent.changeText(screen.getByLabelText('Local'), 'Casa de retiros');
     await fireEvent.press(screen.getByRole('button', { name: 'Criar evento' }));
     expect(screen.getByText('Informe a data de término.')).toBeTruthy();
 
-    await fireEvent.changeText(screen.getByLabelText('Data de término (DD/MM/AAAA)'), '13122026');
+    await pickDate('Data de término', '2026-12-13');
     await fireEvent.press(screen.getByRole('button', { name: 'Criar evento' }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalled());
@@ -46,7 +47,7 @@ describe('EventFormScreen', () => {
   it('prefills the date received from the calendar', async () => {
     await renderApp(<EventFormScreen initialDate="2026-12-13" />);
 
-    expect((await screen.findByLabelText('Data (DD/MM/AAAA)')).props.value).toBe('13/12/2026');
+    expect(await screen.findByRole('button', { name: 'Data: 13/12/2026' })).toBeTruthy();
   });
 
   it('shows field errors without creating anything', async () => {

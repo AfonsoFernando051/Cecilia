@@ -32,7 +32,7 @@ describe('dashboard in real mode', () => {
     renderRealApp(<DashboardScreen />);
 
     expect(await screen.findByRole('link', { name: /Missa da API/ })).toBeTruthy();
-    expect(link('Nova missa')).toBeTruthy();
+    expect(link('Novo evento')).toBeTruthy();
     expect(link('Contribuir com cifra')).toBeTruthy();
     expect(link('Buscar músicas')).toBeTruthy();
     expect(link('Downloads')).toBeTruthy();

@@ -24,6 +24,9 @@ As três primeiras usam os mesmos neutros e mudam só o destaque. Os pares de te
 ## Navegação
 Web: barra lateral a partir de 1024 px, com seletor de ministério, seções, próximos eventos e perfil. Abaixo disso, barra inferior com Início, Eventos, Biblioteca, Ministério e Perfil; telas de detalhe trocam a barra por um caminho de volta. Mobile: tabs equivalentes.
 
+## Data e horário
+Ninguém digita data nem horário de evento. Na web valem os seletores do navegador. No app, o campo abre uma folha inferior: calendário do mês para a data (o término do retiro não oferece dias anteriores ao início) e grade de horas e minutos, de cinco em cinco, para o horário. São componentes próprios, sem biblioteca, para seguirem a paleta e o modo escolhidos.
+
 ## Cifra e modo músico
 A linha quebra só entre palavras, e o acorde fica sobre a sílaba. O modo músico não tem navegação global e usa claro ou escuro próprio, escuro por padrão, na paleta escolhida (na web, a página atrás do palco segue o mesmo claro ou escuro): sair, tema e tela cheia em cima; tom, tamanho da letra (14 a 32 px), acordes, modo foco e anterior/próxima embaixo. Posição no repertório e momento litúrgico ficam sempre visíveis. Mostra se a leitura vem de cópia baixada e qual a revisão. Suportar safe areas e paisagem em tablet.
 

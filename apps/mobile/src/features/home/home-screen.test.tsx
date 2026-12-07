@@ -23,7 +23,7 @@ describe('HomeScreen', () => {
 
   it('offers to create a mass only to those who can', async () => {
     await renderApp(<HomeScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Nova missa' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Novo evento' }));
     expect(router.push).toHaveBeenCalledWith('/events/new');
   });
 
@@ -31,7 +31,7 @@ describe('HomeScreen', () => {
     await renderApp(<HomeScreen />, { userId: MOCK_IDS.users.bruno });
 
     await screen.findByLabelText(/^Ensaio geral,/);
-    expect(screen.queryByRole('button', { name: 'Nova missa' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Novo evento' })).toBeNull();
   });
 
   it('switches the active ministry', async () => {

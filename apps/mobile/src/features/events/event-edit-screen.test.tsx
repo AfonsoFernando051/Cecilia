@@ -1,6 +1,7 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
+import { pickTime } from '../../test/pickers';
 import { renderApp } from '../../test/render-app';
 import { EventEditScreen } from './event-edit-screen';
 
@@ -15,8 +16,8 @@ describe('EventEditScreen', () => {
     await edit();
 
     expect(await value('Título')).toBe('Missa das 10h');
-    expect(await value('Data (DD/MM/AAAA)')).toBe('06/12/2026');
-    expect(await value('Horário (HH:MM)')).toBe('10:00');
+    expect(screen.getByRole('button', { name: 'Data: 06/12/2026' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Horário: 10:00' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Tipo de evento/ })).toBeNull();
     expect(screen.getByText(/O tipo não muda depois de criado/)).toBeTruthy();
   });
@@ -24,7 +25,7 @@ describe('EventEditScreen', () => {
   it('saves the changes and goes back to the event', async () => {
     const { mock } = await edit();
 
-    await fireEvent.changeText(await screen.findByLabelText('Horário (HH:MM)'), '1130');
+    await pickTime('Horário', '11:30');
     await fireEvent.changeText(screen.getByLabelText('Local'), 'Capela');
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar alterações' }));
 
@@ -50,10 +51,10 @@ describe('EventEditScreen', () => {
   it('shows field errors without saving', async () => {
     await edit();
 
-    await fireEvent.changeText(await screen.findByLabelText('Data (DD/MM/AAAA)'), '31022026');
+    await fireEvent.changeText(await screen.findByLabelText('Título'), '  ');
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar alterações' }));
 
-    expect(screen.getByText('Informe a data.')).toBeTruthy();
+    expect(screen.getByText('Informe o título.')).toBeTruthy();
     expect(router.back).not.toHaveBeenCalled();
   });
 

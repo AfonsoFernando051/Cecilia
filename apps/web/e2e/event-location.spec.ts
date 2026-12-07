@@ -15,7 +15,7 @@ for (const { width, theme } of [
     await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
-    await page.getByRole('link', { name: 'Nova missa' }).click();
+    await page.getByRole('link', { name: 'Novo evento' }).click();
 
     const field = page.getByRole('combobox', { name: 'Local' });
     await field.fill('salao');

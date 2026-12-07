@@ -15,6 +15,7 @@ import { SetlistSection } from '../features/setlists/setlist-section';
 import { LibraryScreen } from '../features/songs/library-screen';
 import { AUTHORIZATION, fillAuthorization } from './authorization';
 import { fakeApi, realDay } from './fake-api';
+import { pickDate } from './pickers';
 import { account, renderRealApp } from './render-real-app';
 import { router } from './router-mock';
 
@@ -26,7 +27,7 @@ describe('home in real mode', () => {
     await renderRealApp(<HomeScreen />);
 
     expect(await screen.findByLabelText(/^Missa da API,/)).toBeTruthy();
-    expect(button('Nova missa')).toBeTruthy();
+    expect(button('Novo evento')).toBeTruthy();
     expect(button('Calendário litúrgico')).toBeTruthy();
     expect(button('Downloads')).toBeNull();
   });
@@ -60,7 +61,7 @@ describe('event in real mode', () => {
     const { session } = await renderRealApp(<EventFormScreen />);
 
     await fireEvent.changeText(await screen.findByLabelText('Título'), 'Missa');
-    await fireEvent.changeText(screen.getByLabelText('Data (DD/MM/AAAA)'), '10012027');
+    await pickDate('Data', '2027-01-10');
     await fireEvent.changeText(screen.getByLabelText('Local'), 'Matriz');
     expect(await screen.findByText('Batismo do Senhor')).toBeTruthy();
     expect(screen.getByText(/Calculado e ainda não revisado/)).toBeTruthy();

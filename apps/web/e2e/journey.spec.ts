@@ -49,7 +49,7 @@ for (const { width, theme } of [
     await expectNoHorizontalScroll(page, width);
     await shot('02-dashboard');
 
-    await page.getByRole('link', { name: 'Nova missa' }).click();
+    await page.getByRole('link', { name: 'Novo evento' }).click();
     await page.getByLabel('Título').fill('Missa de demonstração');
     await page.getByLabel('Data').fill('2026-12-20');
     await page.getByLabel('Local').fill('Igreja matriz (fictícia)');

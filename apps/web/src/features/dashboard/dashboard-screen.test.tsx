@@ -18,7 +18,7 @@ describe('DashboardScreen', () => {
   it('offers to create a mass to coordinators', async () => {
     await renderApp(<DashboardScreen />);
 
-    const link = await screen.findByRole('link', { name: 'Nova missa' });
+    const link = await screen.findByRole('link', { name: 'Novo evento' });
     expect(link.getAttribute('href')).toBe('/events/new');
   });
 
@@ -34,7 +34,7 @@ describe('DashboardScreen', () => {
     await renderApp(<DashboardScreen />, { userId: MOCK_IDS.users.bruno });
 
     await screen.findByRole('list', { name: 'Próximos eventos' });
-    expect(screen.queryByRole('link', { name: 'Nova missa' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Novo evento' })).toBeNull();
   });
 
   it('explains when there are no upcoming events', async () => {

@@ -39,7 +39,7 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
         actions={
           canCreate && (
             <>
-              <ButtonLink href="/events/new">Nova missa</ButtonLink>
+              <ButtonLink href="/events/new">Novo evento</ButtonLink>
               {features.catalog && (
                 <ButtonLink href="/songs/new" variant="outline">
                   Contribuir com cifra

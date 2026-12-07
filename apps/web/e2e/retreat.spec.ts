@@ -29,7 +29,7 @@ for (const width of [390, 1440]) {
     await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
-    await page.getByRole('link', { name: 'Nova missa' }).click();
+    await page.getByRole('link', { name: 'Novo evento' }).click();
     await page.getByLabel('Tipo de evento').selectOption('retreat');
     await page.getByLabel('Título').fill('Retiro de exemplo');
     await page.getByLabel('Data de início').fill('2026-12-11');
