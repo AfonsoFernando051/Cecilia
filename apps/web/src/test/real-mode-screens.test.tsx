@@ -3,7 +3,7 @@ import { sha256Hex } from '@missa/sync';
 import { IDBFactory } from 'fake-indexeddb';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DashboardScreen } from '../features/dashboard/dashboard-screen';
 import { DownloadsScreen } from '../features/downloads/downloads-screen';
 import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-offline-store';
@@ -34,9 +34,8 @@ describe('dashboard in real mode', () => {
     expect(link('Nova missa')).toBeTruthy();
     expect(link('Contribuir com cifra')).toBeTruthy();
     expect(link('Buscar músicas')).toBeTruthy();
-    for (const name of ['Calendário litúrgico', 'Downloads']) {
-      expect(link(name)).toBeNull();
-    }
+    expect(link('Downloads')).toBeTruthy();
+    expect(link('Calendário litúrgico')).toBeNull();
   });
 });
 
@@ -112,7 +111,8 @@ describe('profile in real mode', () => {
     renderRealApp(<ProfileScreen />, { me: async () => ({ ...account, isModerator: true }) });
 
     expect(await screen.findByText('Coro real · Coordenação')).toBeTruthy();
-    for (const name of ['Calendário', 'Downloads', 'Planos']) {
+    expect(link('Downloads')).toBeTruthy();
+    for (const name of ['Calendário', 'Planos']) {
       expect(link(name)).toBeNull();
     }
     expect(link('Moderação')).toBeTruthy();
@@ -225,13 +225,13 @@ describe('musician mode in real mode', () => {
     expect(shownText()).not.toMatch(demoWording);
   });
 
-  it('does not tell to download when the server cannot be reached', async () => {
+  it('still tells to download while the server cannot be reached', async () => {
     renderRealApp(<MusicianScreen eventId="e1" />, {
       send: fakeApi({ 'GET /events/e1/offline-manifest': { status: 503, body: undefined } }),
     });
 
     expect(await screen.findByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
-    expect(screen.queryByText(/Baixe o repertório/)).toBeNull();
+    expect(screen.getByText(/Baixe o repertório/)).toBeTruthy();
   });
 });
 
@@ -311,7 +311,7 @@ describe('downloads in real mode (DEM-021)', () => {
   it('keeps the copy on the device, checked against the SHA-256 of the server, with no simulation label', async () => {
     const user = userEvent.setup();
     const openOfflineStore = browser();
-    renderRealApp(<DownloadsScreen />, published, { offlineDownloads: true, openOfflineStore });
+    renderRealApp(<DownloadsScreen />, published, { openOfflineStore });
 
     await user.click(await screen.findByRole('button', { name: 'Baixar repertório' }));
 
@@ -327,17 +327,59 @@ describe('downloads in real mode (DEM-021)', () => {
     const user = userEvent.setup();
     const openOfflineStore = browser();
     const first = renderRealApp(<DownloadsScreen />, published, {
-      offlineDownloads: true,
       openOfflineStore,
     });
     await user.click(await screen.findByRole('button', { name: 'Baixar repertório' }));
     await screen.findByText(/Baixado · revisão 1/);
     first.unmount();
 
-    renderRealApp(<DownloadsScreen />, published, { offlineDownloads: true, openOfflineStore });
+    renderRealApp(<DownloadsScreen />, published, { openOfflineStore });
 
     expect(await screen.findByText(/Baixado · revisão 1/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Renovar validade' })).toBeTruthy();
+  });
+
+  describe('storage the browser may erase (ADR-021)', () => {
+    const browserStorage = (grants: boolean) => {
+      const storage = { persisted: vi.fn(async () => false), persist: vi.fn(async () => grants) };
+      Object.defineProperty(navigator, 'storage', { value: storage, configurable: true });
+      return storage;
+    };
+    afterEach(() => Reflect.deleteProperty(navigator, 'storage'));
+
+    it('asks the browser to keep the copies once there is one, and says nothing when it agrees', async () => {
+      const user = userEvent.setup();
+      const storage = browserStorage(true);
+      renderRealApp(<DownloadsScreen />, published, { openOfflineStore: browser() });
+      expect(storage.persist).not.toHaveBeenCalled();
+
+      await user.click(await screen.findByRole('button', { name: 'Baixar repertório' }));
+
+      expect(await screen.findByText(/Baixado · revisão 1/)).toBeTruthy();
+      await waitFor(() => expect(storage.persist).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText(/pode apagar/)).toBeNull();
+    });
+
+    it('warns that the browser may erase the copies when it refuses to keep them', async () => {
+      const user = userEvent.setup();
+      browserStorage(false);
+      renderRealApp(<DownloadsScreen />, published, { openOfflineStore: browser() });
+
+      await user.click(await screen.findByRole('button', { name: 'Baixar repertório' }));
+
+      expect(
+        await screen.findByText(/O navegador pode apagar estas cópias se faltar espaço/),
+      ).toBeTruthy();
+    });
+
+    it('does not warn nor ask while there is no copy on the device', async () => {
+      const storage = browserStorage(false);
+      renderRealApp(<DownloadsScreen />, published, { openOfflineStore: browser() });
+
+      expect(await screen.findByRole('button', { name: 'Baixar repertório' })).toBeTruthy();
+      expect(storage.persist).not.toHaveBeenCalled();
+      expect(screen.queryByText(/pode apagar/)).toBeNull();
+    });
   });
 
   it('refuses a copy whose content does not match the hash of the server', async () => {
@@ -354,19 +396,12 @@ describe('downloads in real mode (DEM-021)', () => {
           },
         }),
       },
-      { offlineDownloads: true, openOfflineStore },
+      { openOfflineStore },
     );
 
     await user.click(await screen.findByRole('button', { name: 'Baixar repertório' }));
 
     expect(await screen.findByText(/chegou incompleto e foi descartado/)).toBeTruthy();
     expect(await openOfflineStore(account.id).list()).toEqual([]);
-  });
-
-  it('does not offer downloads while the build keeps them off', async () => {
-    renderRealApp(<ProfileScreen />, {});
-
-    expect(await screen.findByText('Coro real · Coordenação')).toBeTruthy();
-    expect(link('Downloads')).toBeNull();
   });
 });

@@ -2,6 +2,7 @@
 
 import { queryKeys } from '@missa/api-client';
 import { useQueries } from '@tanstack/react-query';
+import { TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { MockBadge } from '../../components/mock-badge';
 import { PageHeader } from '../../components/page-header';
@@ -16,6 +17,7 @@ import {
 } from '@missa/app-core';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 import { DownloadControl } from './download-control';
+import { usePersistentStorage } from './use-persistent-storage';
 
 export function DownloadsScreen() {
   return <MinistryScope>{(scope) => <DownloadsContent {...scope} />}</MinistryScope>;
@@ -41,6 +43,7 @@ function DownloadsContent({ ministry }: MinistryContextValue) {
   const hasCopies = Object.values(downloads.states).some(
     (state) => state.status !== 'not_downloaded' && state.current !== null,
   );
+  const persistence = usePersistentStorage(hasCopies && !demo);
 
   return (
     <>
@@ -68,6 +71,13 @@ function DownloadsContent({ ministry }: MinistryContextValue) {
           )
         }
       />
+      {persistence === 'not_persistent' && (
+        <p role="status" className="notice notice-warning mb-4 flex items-start gap-2">
+          <TriangleAlert aria-hidden size={18} className="mt-0.5 shrink-0" />O navegador pode apagar
+          estas cópias se faltar espaço no aparelho. Confira antes da missa se o repertório ainda
+          abre sem conexão.
+        </p>
+      )}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       {loading && !events.isError && <LoadingState />}
       {!loading && events.isSuccess && published.length === 0 && (

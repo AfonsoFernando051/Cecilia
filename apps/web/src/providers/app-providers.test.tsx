@@ -1,4 +1,5 @@
 import { useSession } from '@missa/app-core';
+import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
 import { createInMemoryOfflineStore } from '@missa/sync';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -70,47 +71,42 @@ describe('AppProviders remembering who signed in on this device', () => {
         throw new TypeError('Failed to fetch');
       }),
     );
-  const device = { offlineDownloads: true, openOfflineStore: () => createInMemoryOfflineStore() };
+  const device = { openOfflineStore: () => createInMemoryOfflineStore() };
 
-  it('keeps the person signed in when the app opens without the server, with offline copies on', async () => {
-    reachable();
-    const first = render(
-      <AppProviders mode="real" {...device}>
-        <Status />
-      </AppProviders>,
-    );
-    expect(await screen.findByText('signed-in Pessoa da API')).toBeTruthy();
-    first.unmount();
-
-    unreachable();
+  it('remembers nobody and registers no service worker in the demonstration', async () => {
+    const register = vi.fn(async () => undefined);
+    vi.stubGlobal('navigator', { ...navigator, serviceWorker: { register } });
+    const mock = createMockApiClient();
+    mock.controls.signInAs(MOCK_IDS.users.ana);
     render(
-      <AppProviders mode="real" {...device}>
+      <AppProviders mode="demo" mock={mock}>
         <Status />
       </AppProviders>,
     );
 
-    expect(await screen.findByText('signed-in Pessoa da API')).toBeTruthy();
+    expect(await screen.findByText(/^signed-in/)).toBeTruthy();
+    expect(window.localStorage.length).toBe(0);
+    expect(register).not.toHaveBeenCalled();
   });
 
-  it('remembers nothing where the device keeps no copies', async () => {
+  it('keeps the person signed in when the app opens without the server', async () => {
     reachable();
     const first = render(
-      <AppProviders mode="real">
+      <AppProviders mode="real" {...device}>
         <Status />
       </AppProviders>,
     );
     expect(await screen.findByText('signed-in Pessoa da API')).toBeTruthy();
     first.unmount();
-    expect(window.localStorage.length).toBe(0);
 
     unreachable();
     render(
-      <AppProviders mode="real">
+      <AppProviders mode="real" {...device}>
         <Status />
       </AppProviders>,
     );
 
-    expect(await screen.findByText('error')).toBeTruthy();
+    expect(await screen.findByText('signed-in Pessoa da API')).toBeTruthy();
   });
 
   it('forgets the person once the server says nobody is signed in', async () => {

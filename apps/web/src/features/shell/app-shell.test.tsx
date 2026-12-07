@@ -153,13 +153,14 @@ describe('AppShell in real mode', () => {
     });
 
     expect(await screen.findByText('conteúdo')).toBeTruthy();
-    const connected = ['Início', 'Eventos', 'Biblioteca', 'Ministério', 'Perfil'];
+    const bottomBar = ['Início', 'Eventos', 'Biblioteca', 'Ministério', 'Perfil'];
+    const connected = [...bottomBar.slice(0, 4), 'Downloads', 'Perfil'];
     // A moderação só entra na barra lateral, e só para quem é moderador.
     expect(links(screen.getByRole('navigation', { name: 'Principal' }))).toEqual([
       ...connected,
       'Moderação',
     ]);
-    expect(links(screen.getByRole('navigation', { name: 'Seções' }))).toEqual(connected);
+    expect(links(screen.getByRole('navigation', { name: 'Seções' }))).toEqual(bottomBar);
     const sidebar = screen.getByRole('complementary', { name: 'Barra lateral' });
     expect(within(sidebar).getByRole('option', { name: 'Coro real' })).toBeTruthy();
     expect(await within(sidebar).findByRole('link', { name: /Missa da API/ })).toBeTruthy();
@@ -187,11 +188,11 @@ describe('AppShell in real mode', () => {
       throw new ApiError('network');
     };
 
-    it('points to the copies kept on the device when downloads are on', async () => {
+    it('points to the copies kept on the device', async () => {
       renderRealApp(
         <AppShell>conteúdo</AppShell>,
         { send: unreachable },
-        { offlineDownloads: true, openOfflineStore: () => createInMemoryOfflineStore() },
+        { openOfflineStore: () => createInMemoryOfflineStore() },
       );
 
       expect(await screen.findByText('Sem conexão')).toBeTruthy();
@@ -199,13 +200,6 @@ describe('AppShell in real mode', () => {
         screen.getByRole('link', { name: 'Abrir as cópias deste aparelho' }).getAttribute('href'),
       ).toBe('/offline');
       expect(router.replace).not.toHaveBeenCalled();
-    });
-
-    it('does not mention device copies where downloads are off', async () => {
-      renderRealApp(<AppShell>conteúdo</AppShell>, { send: unreachable });
-
-      expect(await screen.findByText('Sem conexão')).toBeTruthy();
-      expect(screen.queryByRole('link', { name: /cópias deste aparelho/ })).toBeNull();
     });
 
     it('does not offer device copies for an error that is not the connection', async () => {
@@ -216,7 +210,7 @@ describe('AppShell in real mode', () => {
             throw new ApiError('server');
           },
         },
-        { offlineDownloads: true, openOfflineStore: () => createInMemoryOfflineStore() },
+        { openOfflineStore: () => createInMemoryOfflineStore() },
       );
 
       expect(await screen.findByRole('alert')).toBeTruthy();

@@ -21,7 +21,7 @@ async function deviceWith(validUntil: string | null) {
     await store.stage({ ...kept, manifest: { ...kept.manifest, validUntil } });
     await store.commit('e1', 3);
   }
-  return { offlineDownloads: true, openOfflineStore };
+  return { openOfflineStore };
 }
 
 describe('OfflineCopiesScreen', () => {

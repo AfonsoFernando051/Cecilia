@@ -134,7 +134,7 @@ Decisão de 2026-12-06, ao seguir a DEM-010. Substitui o trecho do ADR-009 em qu
 
 **Ligado.** Identidade, ministérios (membros, papéis e convites), eventos (com os locais), catálogo de músicas (busca, leitura, envio, nova versão e denúncia), repertórios (rascunho, publicação e leitura), sugestões por momento, a leitura online do pacote de uma revisão publicada, que alimenta o modo músico, e a moderação do catálogo (fila, caso, aprovação com evidência, recusa, retirada e arquivamento de denúncias). Os adaptadores HTTP ficam em `api-client`, sem dependência nova, e conferem o formato de cada resposta.
 
-**Não ligado.** Calendário litúrgico (dia e mês), downloads e planos. No modo real essas áreas somem da navegação e das telas; um endereço aberto direto responde "Ainda não disponível". Nada fictício aparece para uma conta real. `useFeatures` em `app-core` diz o que a fonte de dados atende, para ligar uma área por vez.
+**Não ligado.** Calendário litúrgico (dia e mês) e planos. (Os downloads foram ligados na DEM-021: na web sempre, no mobile com `EXPO_PUBLIC_OFFLINE_DOWNLOADS`.) No modo real essas áreas somem da navegação e das telas; um endereço aberto direto responde "Ainda não disponível". Nada fictício aparece para uma conta real. `useFeatures` em `app-core` diz o que a fonte de dados atende, para ligar uma área por vez.
 
 **Requisições em nome da conta.** Cada adaptador de sessão envia as requisições privadas: no app, com o token de acesso; na web, com os cookies e `X-CSRF-Token` nas escritas. Um 401 renova o acesso uma vez e repete o pedido, o que é seguro porque a recusa acontece antes de qualquer efeito. Se a renovação for recusada, a sessão avisa (`onEnded`) e o app volta à tela de entrada sem os dados da conta.
 
@@ -193,7 +193,7 @@ Decisão de 2026-12-06, sobre a ADR-004 e a ADR-015. Vale para a web; o mobile s
 
 **SHA-256 de verdade.** O servidor entrega o SHA-256 de cada cifra, e o aparelho o confere antes de instalar. `sha256Hex`, em `@missa/sync`, é síncrona e sem dependência, e os testes a comparam com o SHA-256 da plataforma, inclusive com acentos, símbolos e fronteiras de preenchimento. A demonstração continua com o hash do protótipo.
 
-**Opção de build.** Os downloads do modo real só aparecem com `NEXT_PUBLIC_OFFLINE_DOWNLOADS=true`. Ligá-los antes de o app abrir sem rede prometeria o que ainda não funciona. A opção sai quando o aceite em modo avião passar. Os e2e do modo real a ligam.
+**Opção de build (removida em 06/12/2026).** Os downloads do modo real ficavam atrás de `NEXT_PUBLIC_OFFLINE_DOWNLOADS=true` até o aceite passar. O [e2e de aceite](../../apps/web/e2e-real/offline-acceptance.spec.ts) fecha o navegador de verdade, reabre sem rede, navega, transpõe, bloqueia a cópia vencida e preserva a cópia diante de uma atualização adulterada; com ele verde, a opção saiu e o modo real sempre guarda cópias no IndexedDB. O aceite em aparelhos e em outros navegadores segue pendente (DEM-024).
 
 **Dependência.** `fake-indexeddb` (desenvolvimento, web), para testar o adaptador com as transações reais do IndexedDB.
 
@@ -210,7 +210,7 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015 e a ADR-016. Vale para a web;
 
 **Quando vale a identidade lembrada.** Só quando `GET /me` não alcança o servidor (rede ou erro do servidor). Se o servidor responde que ninguém entrou, a identidade é apagada. Entrar, criar conta e entrar com Google gravam. Sair apaga, depois de o servidor confirmar. Uma sessão que termina (`onEnded`) apaga antes de avisar o app. Uma falha do próprio armazenamento é tolerada: o app volta a depender da rede, sem quebrar.
 
-**Só onde há cópias.** A composição só lembra a identidade no modo real com os downloads ligados (`NEXT_PUBLIC_OFFLINE_DOWNLOADS`, ADR-016). Sem cópias no aparelho, nada é lembrado.
+**Só no modo real.** A composição lembra a identidade no modo real, onde há cópias (ADR-016). Na demonstração, nada é lembrado.
 
 **Entrada sem rede.** Quando o shell não abre por falta de conexão, a mensagem de erro oferece "Abrir as cópias deste aparelho", que leva a `/offline`. Essa tela fica fora do shell e lê só o aparelho: lista os repertórios baixados (título, revisão, validade), abre o modo músico dos que valem e, nos vencidos, pede conexão para renovar (ADR-015). O título do evento passou a ser guardado com a cópia (`eventTitle`) para essa lista não consultar o servidor.
 
@@ -287,8 +287,8 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015, a ADR-016 e a ADR-017. O PRD
 - `ahead` (a cópia é mais nova que o servidor, por exemplo após restaurar um backup): não faz nada.
 
 **Falhas.**
-- 403, ou 404 do evento: acesso retirado. Apaga a cópia (armazenamento e tela) e avisa.
-- Rede, 5xx, 401, 429 e qualquer erro não reconhecido: não provam nada; a cópia fica como estava, sem aviso.
+- 403: acesso retirado. Apaga a cópia (armazenamento e tela) e avisa. O 404 não conta, porque também responde uma rota fora do ar; se o evento foi apagado, a cópia fica até a pessoa removê-la.
+- Rede, 5xx, 401, 404, 429 e qualquer erro não reconhecido: não provam nada; a cópia fica como estava, sem aviso.
 - Hash que não confere, falta de espaço ou falha na troca: a cópia anterior continua, e a tela mostra a falha com a revisão anterior ainda disponível (ADR-004).
 - A cópia só é apagada depois de o armazenamento confirmar; se não conseguir, tenta na próxima conferência e não avisa antes.
 
@@ -300,7 +300,7 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015, a ADR-016 e a ADR-017. O PRD
 
 **Limites.**
 - A pessoa só vê o aviso se o app estiver aberto na conferência: o aviso não é guardado, e depois disso o repertório aparece como "ainda não baixado".
-- Um 404 de infraestrutura (rota fora do ar) no pedido da cópia seria lido como acesso retirado. A conferência só roda com a conta já confirmada, o que reduz o risco, mas não o elimina.
+- Um evento apagado (404) não remove a cópia sozinho; ela continua até vencer ou ser removida pela pessoa.
 - Não há ação manual de "verificar agora" (a ADR-004 a prevê); entra se a pesquisa de uso pedir.
 - Em 06/12/2026, os downloads manuais passaram a compartilhar a fila de escrita com a limpeza do logout. Uma escrita iniciada termina antes da limpeza. Respostas de downloads anteriores à limpeza são descartadas se ainda não começaram a gravar, conforme o teste de regressão de RF23.
 - A conferência no mobile e o aceite em modo avião seguem pendentes.
@@ -308,6 +308,23 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015, a ADR-016 e a ADR-017. O PRD
 ## ADR-020 — Entrada web para repertórios sem rede (DEM-021)
 
 Implementação da ADR-004, com a opção de build da ADR-016. Um service worker na web guarda o documento público de `/offline` e os recursos estáticos do mesmo build. O service worker só usa o documento guardado na falta de rede e redireciona a entrada principal para essa rota. O modo músico aberto por essa tela usa o mesmo documento para qualquer repertório, identificado pela URL. As APIs, a sessão e as cifras ficam fora do Cache Storage. As cifras continuam segregadas no IndexedDB por conta e sujeitas à validade da cópia. A instalação é por build e exige uma visita online em contexto seguro (HTTPS ou localhost). Se o navegador impedir ou apagar o cache, a entrada offline precisa ser instalada novamente com conexão. O aceite em modo avião em aparelho segue pendente.
+
+## ADR-021 — O que o service worker guarda e a proteção do armazenamento (DEM-021)
+Decisão de 2026-12-06, sobre a ADR-016 e a ADR-020. Registra as regras que o service worker já cumpre e as testa, e acrescenta o pedido de armazenamento persistente.
+
+**O que entra no Cache Storage.** Só o documento público de `/offline` e os arquivos `/_next/static/` que ele referencia, buscados sem credenciais. **Nunca** `/api/v1`, a sessão, as cifras ou qualquer coisa de uma conta: o service worker ignora tudo que não seja essa entrada e esses arquivos. As cifras ficam só no IndexedDB, por conta, sob a validade da cópia (ADR-016).
+
+**Sair da conta.** Como o Cache Storage não guarda nada pessoal, sair não precisa limpá-lo. O e2e [downloads.spec](../../apps/web/e2e-real/downloads.spec.ts) confere, antes e depois de sair, que o cache só tem `/offline` e `/_next/static/`. Se um dia o service worker passar a guardar algo por conta, a limpeza no logout entra na mesma mudança.
+
+**Modo músico sem rede.** A rota `/offline` é um documento estático que lê o evento na URL (`/offline?event=…`) e abre a cópia do IndexedDB. Não há uma página por repertório para guardar, e o `/play/[eventId]` online não é usado offline.
+
+**À mão, não Serwist.** O service worker tem cerca de 80 linhas: instala o documento, apaga as versões antigas de cache e responde à navegação e aos arquivos estáticos. Uma biblioteca de precache (Serwist, Workbox) traria geração de manifesto, estratégias de cache de runtime e uma dependência que acompanha as versões do Next, para guardar um documento e seus arquivos. O risco que ela reduz (mapear cada rota do build) não existe aqui, e o que ela amplia (cache de runtime) é justamente o que não queremos. Reavaliar se o app passar a precisar de mais rotas offline.
+
+**Armazenamento persistente.** O IndexedDB é "melhor esforço": o navegador pode apagá-lo com o aparelho cheio. Quando a tela de downloads abre com uma cópia no aparelho, ou logo depois de um download, ela pede `navigator.storage.persist()` (o Chrome decide por engajamento; o Firefox pode perguntar, e a pergunta pode se repetir a cada visita enquanto a pessoa não responder). O aviso de recusa só aparece nessa tela; quem entra direto por `/offline` não o vê. Se o navegador recusa, a tela avisa que ele pode apagar as cópias e pede que a pessoa confira o repertório antes da missa. Falta do recurso ou erro não geram aviso, porque não provam recusa. Ver `requestPersistentStorage` em `apps/web/src/features/downloads/persistent-storage.ts`.
+
+**Privacidade.** Sem a opção de build, todo login do modo real deixa nome, e-mail e id da conta no `localStorage` (ADR-017), apagados ao sair ou quando o servidor diz que não há sessão. Em computador compartilhado, quem não sair da conta deixa esses dados no navegador.
+
+**Limites.** Safari pode apagar dados de sites sem uso por cerca de sete dias, mesmo com `persist()`. A validade de 7 dias (DEM-006) acompanha isso, mas a cópia pode sumir antes de vencer; o aceite em Safari e Firefox segue no [roteiro manual](../development/OFFLINE_ACCEPTANCE.md).
 
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.

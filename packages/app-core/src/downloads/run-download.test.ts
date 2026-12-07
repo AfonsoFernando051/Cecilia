@@ -143,6 +143,27 @@ describe('runDownload', () => {
     expect(await store.read(MOCK_IDS.events.sundayMass)).toBeNull();
   });
 
+  it('keeps the copy on the device when the server does not find the event (404 proves nothing, ADR-019)', async () => {
+    const store = createInMemoryOfflineStore();
+    const options = {
+      api: mock.client,
+      store,
+      eventId: MOCK_IDS.events.sundayMass,
+      dispatch: (event: DownloadEvent) => events.push(event),
+      write,
+      now,
+      progressDelayMs: 0,
+      hash: mockHash,
+    };
+    await runDownload(options);
+    mock.controls.set({ failNext: 'not_found' });
+
+    await runDownload(options);
+
+    expect(await store.read(MOCK_IDS.events.sundayMass)).not.toBeNull();
+    expect(finalState()).toMatchObject({ status: 'failed', reason: 'network' });
+  });
+
   it('reports storage when the revoked copy cannot be erased from the device', async () => {
     const store = createInMemoryOfflineStore();
     mock.controls.set({ failNext: 'forbidden' });

@@ -37,8 +37,6 @@ export default defineConfig({
       url: `${web}/sign-in`,
       env: {
         NEXT_PUBLIC_API_MODE: 'real',
-        // Os downloads ficam desligados no modo real até o aceite em modo avião passar.
-        NEXT_PUBLIC_OFFLINE_DOWNLOADS: 'true',
         API_PROXY_TARGET: api,
         NEXT_DIST_DIR: '.next-real',
       },

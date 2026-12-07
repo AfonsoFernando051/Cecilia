@@ -1,7 +1,7 @@
 import type { SessionApi } from '@missa/api-client';
 import type { AuthorizedRequests } from '@missa/api-client/http';
 import type { User } from '@missa/domain';
-import type { OfflineStore } from '@missa/sync';
+import { createInMemoryOfflineStore, type OfflineStore } from '@missa/sync';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
@@ -35,15 +35,16 @@ export function renderRealApp(
   ui: ReactElement,
   overrides: Partial<SessionApi & AuthorizedRequests> = {},
   device: {
-    readonly offlineDownloads?: boolean;
     readonly openOfflineStore?: (accountId: string) => OfflineStore;
   } = {},
 ) {
   const session = fakeSession(overrides);
+  // O jsdom não tem IndexedDB: sem um armazenamento escolhido, as cópias ficam na memória.
+  const { openOfflineStore = () => createInMemoryOfflineStore() } = device;
   return {
     session,
     ...render(
-      <AppProviders mode="real" session={session} {...device}>
+      <AppProviders mode="real" session={session} openOfflineStore={openOfflineStore}>
         {ui}
       </AppProviders>,
     ),

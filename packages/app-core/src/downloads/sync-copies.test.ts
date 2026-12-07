@@ -276,24 +276,21 @@ describe('syncCopies (RF22, BR12, ADR-004)', () => {
       await keep(store, packageOf('e1', 1, [1]));
     });
 
-    it.each(['forbidden', 'not_found'] as const)(
-      'erases the copy when the server answers %s',
-      async (kind) => {
-        server.answers.set('e1', new ApiError(kind));
+    it('erases the copy when the server answers forbidden', async () => {
+      server.answers.set('e1', new ApiError('forbidden'));
 
-        await sync();
+      await sync();
 
-        expect(await store.read('e1')).toBeNull();
-        expect(stateOf('e1')).toEqual({
-          status: 'failed',
-          reason: 'access_revoked',
-          current: null,
-        });
-        expect(notices).toEqual([
-          { eventId: 'e1', eventTitle: 'Missa e1', reason: 'access_revoked' },
-        ]);
-      },
-    );
+      expect(await store.read('e1')).toBeNull();
+      expect(stateOf('e1')).toEqual({
+        status: 'failed',
+        reason: 'access_revoked',
+        current: null,
+      });
+      expect(notices).toEqual([
+        { eventId: 'e1', eventTitle: 'Missa e1', reason: 'access_revoked' },
+      ]);
+    });
 
     it('erases only the revoked copy and still brings the others up to date', async () => {
       await keep(store, packageOf('e2', 1, [2]));
@@ -319,21 +316,25 @@ describe('syncCopies (RF22, BR12, ADR-004)', () => {
   });
 
   describe('anything that is not a clear answer keeps the copy (ADR-004)', () => {
-    it.each(['network', 'server', 'unauthorized', 'rate_limited', 'unavailable'] as const)(
-      'keeps the copy untouched when the call fails with %s',
-      async (kind) => {
-        await keep(store, packageOf('e1', 1, [1]), OLD_VALIDITY);
-        server.answers.set('e1', new ApiError(kind));
+    it.each([
+      'network',
+      'server',
+      'unauthorized',
+      'rate_limited',
+      'unavailable',
+      'not_found',
+    ] as const)('keeps the copy untouched when the call fails with %s', async (kind) => {
+      await keep(store, packageOf('e1', 1, [1]), OLD_VALIDITY);
+      server.answers.set('e1', new ApiError(kind));
 
-        await sync();
+      await sync();
 
-        expect(await store.read('e1')).toMatchObject({
-          manifest: { revision: 1, validUntil: OLD_VALIDITY },
-        });
-        expect(events.e1).toBeUndefined();
-        expect(notices).toEqual([]);
-      },
-    );
+      expect(await store.read('e1')).toMatchObject({
+        manifest: { revision: 1, validUntil: OLD_VALIDITY },
+      });
+      expect(events.e1).toBeUndefined();
+      expect(notices).toEqual([]);
+    });
 
     it('keeps the copy when the server answers something the app does not understand', async () => {
       await keep(store, packageOf('e1', 1, [1]));

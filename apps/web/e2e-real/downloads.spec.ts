@@ -53,6 +53,23 @@ const rememberedIdentity = (page: Page) =>
 const total = (copies: Record<string, number>) =>
   Object.values(copies).reduce((sum, count) => sum + count, 0);
 
+/** Os caminhos que o service worker guardou no Cache Storage. */
+const shellCachePaths = (page: Page) =>
+  page.evaluate(async () => {
+    const paths: string[] = [];
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) paths.push(new URL(request.url).pathname);
+    }
+    return paths;
+  });
+
+/** Só a entrada pública e os arquivos do build: nada de API, de conta ou de música (ADR-021). */
+const expectOnlyPublicShell = (paths: string[]) =>
+  expect(paths.every((path) => path === '/offline' || path.startsWith('/_next/static/'))).toBe(
+    true,
+  );
+
 async function leave(page: Page) {
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Sair da conta' }).click();
@@ -134,16 +151,9 @@ for (const { width, theme } of [
       const context = page.context();
       const homeUrl = new URL('/', eventUrl).href;
       await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-      const cachedPaths = await page.evaluate(async () => {
-        const shell = (await caches.keys()).find((name) => name.startsWith('missa-offline-shell-'));
-        if (!shell) return [];
-        const cache = await caches.open(shell);
-        return (await cache.keys()).map((request) => new URL(request.url).pathname);
-      });
+      const cachedPaths = await shellCachePaths(page);
       expect(cachedPaths).toContain('/offline');
-      expect(
-        cachedPaths.every((path) => path === '/offline' || path.startsWith('/_next/static/')),
-      ).toBe(true);
+      expectOnlyPublicShell(cachedPaths);
       await page.close();
       await context.setOffline(true);
       const reopened = await context.newPage();
@@ -208,5 +218,10 @@ for (const { width, theme } of [
     await leave(page);
     expect(total(await copiesOnDevice(page))).toBe(0);
     expect(await rememberedIdentity(page)).toBeNull();
+    if (width === 390) {
+      const afterSignOut = await shellCachePaths(page);
+      expect(afterSignOut).toContain('/offline');
+      expectOnlyPublicShell(afterSignOut);
+    }
   });
 }

@@ -31,13 +31,7 @@ interface AppProvidersProps {
   readonly mock?: MockApiClient;
   /** Substitui a sessão HTTP do modo real, em testes. */
   readonly session?: SessionApi & AuthorizedRequests;
-  /**
-   * Liga os downloads no modo real, com as cópias no IndexedDB do navegador (ADR-016). Por
-   * padrão, o de `NEXT_PUBLIC_OFFLINE_DOWNLOADS`, fixado no build: fica desligado até o
-   * aceite em modo avião passar.
-   */
-  readonly offlineDownloads?: boolean;
-  /** Substitui o IndexedDB como lugar das cópias, em testes. */
+  /** Substitui o IndexedDB, onde o modo real guarda as cópias (ADR-016), em testes. */
   readonly openOfflineStore?: (accountId: string) => OfflineStore;
 }
 
@@ -65,15 +59,10 @@ const cookieSession = () =>
 
 /**
  * A sessão do modo real. Quem baixou para tocar offline precisa abrir o app sem a rede: o
- * aparelho lembra quem entrou, só enquanto a pessoa não sair (ADR-017). Sem cópias no
- * aparelho, nada é lembrado.
+ * aparelho lembra quem entrou, só enquanto a pessoa não sair (ADR-017).
  */
-function realSession(
-  keepsCopies: ((accountId: string) => OfflineStore) | undefined,
-  session?: SessionApi & AuthorizedRequests,
-): SessionApi & AuthorizedRequests {
-  const http = session ?? cookieSession();
-  return keepsCopies ? rememberIdentity(http, createLocalIdentityStore()) : http;
+function realSession(session?: SessionApi & AuthorizedRequests): SessionApi & AuthorizedRequests {
+  return rememberIdentity(session ?? cookieSession(), createLocalIdentityStore());
 }
 
 /** Raiz de composição da web: único ponto que conhece os adaptadores de dados. */
@@ -83,16 +72,12 @@ export function AppProviders({
   mode = readApiMode(process.env.NEXT_PUBLIC_API_MODE),
   mock,
   session,
-  offlineDownloads = process.env.NEXT_PUBLIC_OFFLINE_DOWNLOADS === 'true',
   openOfflineStore,
 }: AppProvidersProps) {
   const [composition] = useState(() => {
     const server = mode === 'demo' ? (mock ?? createMockApiClient()) : null;
-    const keepsCopies =
-      openOfflineStore ?? (offlineDownloads && mode === 'real' ? openInBrowser : undefined);
-    const api: ApiClient = server
-      ? server.client
-      : createRealApiClient(realSession(keepsCopies, session));
+    const keepsCopies = openOfflineStore ?? (mode === 'real' ? openInBrowser : undefined);
+    const api: ApiClient = server ? server.client : createRealApiClient(realSession(session));
     const services: PlatformServices = {
       api,
       apiMode: mode,
@@ -110,9 +95,7 @@ export function AppProviders({
 
   return (
     <ThemeProvider attribute="class" enableSystem defaultTheme="system">
-      {mode === 'real' && offlineDownloads && process.env.NODE_ENV === 'production' && (
-        <OfflineShell />
-      )}
+      {mode === 'real' && process.env.NODE_ENV === 'production' && <OfflineShell />}
       {/* Os controles do servidor simulado só existem na demonstração. */}
       {composition.controls ? (
         <MockControlsProvider controls={composition.controls}>{app}</MockControlsProvider>

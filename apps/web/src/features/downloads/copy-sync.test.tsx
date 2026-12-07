@@ -24,7 +24,7 @@ async function deviceKeeping(validUntil: string) {
     downloadedAt: '2026-11-30T12:00:00.000Z',
   });
   await store.commit('e1', offlinePackage.manifest.revision);
-  return { device: { offlineDownloads: true, openOfflineStore }, store };
+  return { device: { openOfflineStore }, store };
 }
 
 const screens = (
