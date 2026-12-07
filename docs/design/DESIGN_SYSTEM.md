@@ -12,7 +12,7 @@ A pessoa escolhe a paleta e, em separado, claro, escuro ou do sistema (padrão).
 | Azul-petróleo | #0B6E8A | #4FC3E0 |
 | Clássico (identidade anterior, verde e dourado) | #243B32 | #A8C8B4 |
 
-As três primeiras usam os mesmos neutros e mudam só o destaque. Os pares de texto e fundo são verificados por teste de contraste WCAG nas quatro paletas, nos dois modos. Cores litúrgicas, de erro e de sucesso não dependem da paleta escolhida; a Clássico mantém os próprios neutros, sucesso e aviso.
+As três primeiras usam os mesmos neutros e mudam só o destaque. Os pares de texto e fundo são verificados por teste de contraste WCAG nas quatro paletas, nos dois modos. Cores litúrgicas, de erro e de sucesso não dependem da paleta escolhida; a Clássico mantém os próprios neutros, sucesso e aviso. O hover dos botões preenchidos usa `primaryHover` e `destructiveHover`, cores opacas que escurecem no claro e clareiam no escuro; transparência sobre o fundo não serve, porque reduz o contraste do texto.
 
 - No tema claro, `gold` (detalhe da paleta) nunca é cor de texto (menos de 4,5:1). Acordes usam `chord`.
 - A marca usa `logoBackground` e `logoMark`: seguem a paleta e não mudam entre claro e escuro.

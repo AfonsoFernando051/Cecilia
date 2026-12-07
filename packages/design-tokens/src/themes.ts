@@ -7,6 +7,8 @@ export interface Palette {
   readonly card: string;
   readonly primary: string;
   readonly primaryForeground: string;
+  /** Hover do botão principal: opaco, para não perder contraste sobre o fundo. */
+  readonly primaryHover: string;
   /** Seleção e item ativo. */
   readonly secondary: string;
   readonly secondaryForeground: string;
@@ -17,6 +19,7 @@ export interface Palette {
   readonly accentForeground: string;
   readonly destructive: string;
   readonly destructiveForeground: string;
+  readonly destructiveHover: string;
   /** Divisores decorativos. */
   readonly border: string;
   /** Borda de campos, com contraste de componente. */
@@ -59,6 +62,36 @@ export const isPaletteName = (value: unknown): value is PaletteName =>
   paletteNames.some((name) => name === value);
 
 export type ColorToken = keyof Palette;
+
+/** Quanto o hover se afasta da cor de repouso. */
+const HOVER_SHIFT = 0.15;
+
+function mix(color: string, toward: string, amount: number): string {
+  const channel = (hex: string, index: number) =>
+    parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16);
+  const mixed = [0, 1, 2].map((index) =>
+    Math.round(channel(color, index) * (1 - amount) + channel(toward, index) * amount)
+      .toString(16)
+      .padStart(2, '0'),
+  );
+  return `#${mixed.join('')}`.toUpperCase();
+}
+
+/**
+ * O hover escurece no claro e clareia no escuro, sempre para longe da cor do texto do botão:
+ * assim ele nunca fica menos legível que em repouso.
+ */
+function withHover(
+  palette: Omit<Palette, 'primaryHover' | 'destructiveHover'>,
+  scheme: ThemeName,
+): Palette {
+  const toward = scheme === 'light' ? '#000000' : '#FFFFFF';
+  return {
+    ...palette,
+    primaryHover: mix(palette.primary, toward, HOVER_SHIFT),
+    destructiveHover: mix(palette.destructive, toward, HOVER_SHIFT),
+  };
+}
 
 /** Neutros comuns às paletas de destaque do design "opções de paleta". */
 const neutralLight = {
@@ -124,36 +157,42 @@ interface DarkAccent {
 function accentThemes(light: LightAccent, dark: DarkAccent): Record<ThemeName, Palette> {
   const logo = { logoBackground: light.primary, logoMark: '#FFFFFF' };
   return {
-    light: {
-      ...neutralLight,
-      ...logo,
-      primary: light.primary,
-      secondary: light.tint,
-      secondaryForeground: light.onTint,
-      ring: light.primary,
-      gold: light.detail,
-      chord: light.primary,
-      rubric: light.primary,
-      keyChanged: light.tint,
-      keyChangedForeground: light.onTint,
-    },
-    dark: {
-      ...neutralDark,
-      ...logo,
-      primary: dark.primary,
-      secondary: dark.tint,
-      secondaryForeground: dark.onTint,
-      ring: dark.primary,
-      gold: dark.primary,
-      chord: dark.chord,
-      rubric: dark.primary,
-      keyChanged: dark.tint,
-      keyChangedForeground: dark.keyChangedForeground,
-    },
+    light: withHover(
+      {
+        ...neutralLight,
+        ...logo,
+        primary: light.primary,
+        secondary: light.tint,
+        secondaryForeground: light.onTint,
+        ring: light.primary,
+        gold: light.detail,
+        chord: light.primary,
+        rubric: light.primary,
+        keyChanged: light.tint,
+        keyChangedForeground: light.onTint,
+      },
+      'light',
+    ),
+    dark: withHover(
+      {
+        ...neutralDark,
+        ...logo,
+        primary: dark.primary,
+        secondary: dark.tint,
+        secondaryForeground: dark.onTint,
+        ring: dark.primary,
+        gold: dark.primary,
+        chord: dark.chord,
+        rubric: dark.primary,
+        keyChanged: dark.tint,
+        keyChangedForeground: dark.keyChangedForeground,
+      },
+      'dark',
+    ),
   };
 }
 
-const classicLight: Palette = {
+const classicLight = {
   background: '#F7F7F2',
   foreground: '#19221E',
   card: '#FFFFFF',
@@ -186,7 +225,7 @@ const classicLight: Palette = {
   logoMark: '#C9A66B',
 };
 
-const classicDark: Palette = {
+const classicDark = {
   background: '#19221E',
   foreground: '#EEF0EA',
   card: '#212C27',
@@ -250,5 +289,5 @@ export const themes: Readonly<Record<PaletteName, Readonly<Record<ThemeName, Pal
       keyChangedForeground: '#8FDCEE',
     },
   ),
-  classic: { light: classicLight, dark: classicDark },
+  classic: { light: withHover(classicLight, 'light'), dark: withHover(classicDark, 'dark') },
 };

@@ -34,6 +34,9 @@ const textPairs: ReadonlyArray<[ColorToken, ColorToken]> = [
   ['destructive', 'card'],
   ['destructive', 'background'],
   ['destructiveForeground', 'destructive'],
+  ['primaryForeground', 'primaryHover'],
+  ['destructiveForeground', 'destructiveHover'],
+  ['primary', 'accent'],
   ['success', 'card'],
   ['warning', 'card'],
 ];
@@ -123,6 +126,16 @@ describe('themes', () => {
     it.each(textPairs)('%s on %s meets WCAG AA for text', (foreground, background) => {
       expect(contrastRatio(colors()[foreground], colors()[background])).toBeGreaterThanOrEqual(
         WCAG_AA_TEXT,
+      );
+    });
+
+    it.each([
+      ['primaryForeground', 'primary', 'primaryHover'],
+      ['destructiveForeground', 'destructive', 'destructiveHover'],
+    ] as const)('hovering never makes %s harder to read on %s', (text, resting, hovered) => {
+      expect(colors()[hovered]).not.toBe(colors()[resting]);
+      expect(contrastRatio(colors()[text], colors()[hovered])).toBeGreaterThan(
+        contrastRatio(colors()[text], colors()[resting]),
       );
     });
 

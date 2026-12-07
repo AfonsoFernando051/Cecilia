@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 
 const signIn = async (page: Page) => {
@@ -124,3 +124,38 @@ test('keeps a long dialog inside the screen while the browser bar is showing', a
   expect(box?.y).toBeGreaterThanOrEqual(0);
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(visibleHeight);
 });
+
+/** Passa o mouse no botão em cada paleta: a cor muda e o texto continua legível. */
+async function expectReadableHover(page: Page, button: Locator) {
+  // Sem transição, a cor medida é a final.
+  await page.addStyleTag({ content: '*{transition:none!important}' });
+  const background = () => button.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+  for (const { name } of PALETTES) {
+    await page.evaluate((palette) => {
+      document.documentElement.dataset.palette = palette;
+    }, name);
+    await page.mouse.move(0, 0);
+    const resting = await background();
+    await button.hover();
+    expect(await background(), `${name}: o hover precisa aparecer`).not.toBe(resting);
+    const { violations } = await new AxeBuilder({ page }).withRules('color-contrast').analyze();
+    expect(violations, name).toEqual([]);
+  }
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`keeps hovered buttons readable in every palette in ${scheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await signIn(page);
+    await expectReadableHover(page, page.getByRole('link', { name: 'Nova missa' }));
+
+    await page
+      .getByRole('link', { name: /Missa das 10h/ })
+      .first()
+      .click();
+    await page.getByRole('button', { name: 'Cancelar evento' }).click();
+    const confirm = page.getByRole('dialog').locator('button.bg-destructive');
+    await expectReadableHover(page, confirm);
+  });
+}

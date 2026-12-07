@@ -16,6 +16,7 @@
   --color-card: var(--mm-card);
   --color-primary: var(--mm-primary);
   --color-primary-foreground: var(--mm-primary-foreground);
+  --color-primary-hover: var(--mm-primary-hover);
   --color-secondary: var(--mm-secondary);
   --color-secondary-foreground: var(--mm-secondary-foreground);
   --color-muted: var(--mm-muted);
@@ -24,6 +25,7 @@
   --color-accent-foreground: var(--mm-accent-foreground);
   --color-destructive: var(--mm-destructive);
   --color-destructive-foreground: var(--mm-destructive-foreground);
+  --color-destructive-hover: var(--mm-destructive-hover);
   --color-border: var(--mm-border);
   --color-input: var(--mm-input);
   --color-ring: var(--mm-ring);
