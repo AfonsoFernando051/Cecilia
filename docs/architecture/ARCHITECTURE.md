@@ -1,4 +1,7 @@
 # Arquitetura inicial
+
+A [visão técnica do sistema](VISAO_TECNICA.md) apresenta os componentes em uso e acompanha um repertório da publicação ao download.
+
 ## ADR-001 — Stack proposta (backend substituído pelo ADR-006; autenticação, pelo ADR-009)
 Next.js web; React Native/Expo mobile; TypeScript strict; Java 21/Spring Boot; PostgreSQL/Flyway; Supabase Auth (OIDC/JWT, validar configuração); Spring Security; OpenAPI; pnpm/Turborepo; Docker; GitHub Actions; EAS. A proposta original de backend foi substituída pelo ADR-006.
 
