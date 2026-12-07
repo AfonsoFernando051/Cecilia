@@ -243,3 +243,44 @@ describe('requests on behalf of the account, in the web', () => {
     expect(ends()).toBe(0);
   });
 });
+
+describe('cookie session and account deletion (ADR-022)', () => {
+  const scheduled = { status: 202, body: { purgeAfter: '2026-12-22T12:00:00.000Z' } };
+
+  it('asks with the password and the anti-CSRF token', async () => {
+    const { api, server } = setup({ 'POST /me/deletion': scheduled });
+
+    await expect(api.requestAccountDeletion('senha-longa')).resolves.toEqual({
+      purgeAfter: '2026-12-22T12:00:00.000Z',
+    });
+
+    expect(server.calls[0]?.body).toEqual({ password: 'senha-longa' });
+    expect(server.calls[0]?.headers['x-csrf-token']).toBe('csrf-1');
+  });
+
+  it('reports a wrong password as the server answered it', async () => {
+    const { api } = setup({
+      'POST /me/deletion': { status: 403, body: { message: 'invalid_password' } },
+    });
+
+    await expect(api.requestAccountDeletion('errada')).rejects.toMatchObject({
+      kind: 'forbidden',
+      message: 'invalid_password',
+    });
+  });
+
+  it('announces that the account was deleted when the renewal says so', async () => {
+    const { api } = setup({
+      'GET /me': refused,
+      'POST /auth/cookie/refresh': { status: 401, body: { message: 'account_deleted' } },
+    });
+    let announced = 0;
+    api.onAccountDeleted?.(() => {
+      announced += 1;
+    });
+
+    await expect(api.me()).resolves.toBeNull();
+
+    expect(announced).toBe(1);
+  });
+});

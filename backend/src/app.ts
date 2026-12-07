@@ -2,13 +2,14 @@ import 'reflect-metadata';
 import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import type { INestApplication, NestApplicationOptions } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { AccountMembershipsModule } from './account-memberships.module';
 import { CatalogModule } from './catalog';
 import { RuntimeConfigModule } from './config';
 import type { ApplicationConfig } from './config';
 import { DatabaseModule } from './database/database';
 import { EventsModule } from './events';
 import { HealthController } from './health';
-import { IdentityModule } from './identity';
+import { clientAddressFrom, IdentityModule } from './identity';
 import { ApplicationErrorFilter } from './kernel/api/application-error-filter';
 import { LiturgyModule } from './liturgy';
 import { MinistriesModule } from './ministries';
@@ -29,6 +30,7 @@ export async function createApp(
       DatabaseModule,
       IdentityModule,
       MinistriesModule,
+      AccountMembershipsModule,
       EventsModule,
       CatalogModule,
       ModerationModule,
@@ -45,6 +47,7 @@ export async function createApp(
   if (config.trustedProxies) {
     app.getHttpAdapter().getInstance().set('trust proxy', config.trustedProxies);
   }
+  if (config.clientIpHeader) app.use(clientAddressFrom(config.clientIpHeader));
   // Antes das rotas: também registra recusas de autenticação e caminhos inexistentes.
   app.use(requestLogging(requestLog));
   app.useGlobalPipes(new StandardSchemaValidationPipe({ maxErrorMessagesLength: 512 }));

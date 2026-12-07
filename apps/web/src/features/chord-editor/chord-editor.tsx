@@ -13,7 +13,7 @@ import { SelectField, TextAreaField, TextField } from '../../components/ui/field
 import {
   describeDiagnostic,
   useSongSubmission,
-  type ImportedChordSheet,
+  useImportUndo,
   type SongDraft,
   type SongTarget,
 } from '@missa/app-core';
@@ -31,9 +31,6 @@ export const EMPTY_DRAFT: SongDraft = {
   authorized: false,
 };
 
-/** Cifra e tom de antes da importação, para desfazê-la. */
-type BeforeImport = Pick<SongDraft, 'chordPro' | 'originalKey'>;
-
 interface ChordEditorProps {
   readonly target: SongTarget;
   readonly initial: SongDraft;
@@ -48,7 +45,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
   const [draft, setDraft] = useState(initial);
   const [previewKey, setPreviewKey] = useState<string | null>(null);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
-  const [beforeImport, setBeforeImport] = useState<BeforeImport | null>(null);
+  const imported = useImportUndo(draft, setDraft);
   const { errors, failure, pending, submit } = useSongSubmission(target);
   const diagnostics = [...parseChordPro(draft.chordPro).diagnostics].sort(
     (a, b) => a.line - b.line,
@@ -56,27 +53,23 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
 
   const update = (next: Partial<SongDraft>) => {
     setSubmittedId(null);
-    // Depois de editar, desfazer a importação apagaria a edição.
-    setBeforeImport(null);
+    imported.forget();
     setDraft((current) => ({ ...current, ...next }));
   };
 
-  const applyImport = ({ chordPro, originalKey }: ImportedChordSheet) => {
+  const applyImport: typeof imported.apply = (sheet) => {
     setSubmittedId(null);
     setPreviewKey(null);
-    setBeforeImport({ chordPro: draft.chordPro, originalKey: draft.originalKey });
-    setDraft((current) => ({
-      ...current,
-      chordPro,
-      originalKey: originalKey ?? current.originalKey,
-    }));
+    imported.apply(sheet);
   };
 
-  const undoImport = (previous: BeforeImport) => {
-    setPreviewKey(null);
-    setBeforeImport(null);
-    setDraft((current) => ({ ...current, ...previous }));
-  };
+  const undo = imported.undo;
+  const undoImport =
+    undo &&
+    (() => {
+      setPreviewKey(null);
+      undo();
+    });
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -120,10 +113,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
             </option>
           ))}
         </SelectField>
-        <PdfImport
-          onImport={applyImport}
-          onUndo={beforeImport && (() => undoImport(beforeImport))}
-        />
+        <PdfImport onImport={applyImport} onUndo={undoImport} />
         <TextAreaField
           label="Cifra em ChordPro"
           rows={12}

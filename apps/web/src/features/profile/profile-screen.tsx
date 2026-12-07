@@ -16,6 +16,7 @@ import {
   useSession,
   useSignOut,
 } from '@missa/app-core';
+import { DeleteAccountDialog } from './delete-account-dialog';
 
 const SECTIONS = [
   { href: '/calendar', label: 'Calendário', area: 'liturgy' },
@@ -109,9 +110,12 @@ export function ProfileScreen() {
               {error}
             </p>
           )}
-          <p className="text-sm text-muted-foreground">
-            A exclusão de conta ainda não está disponível{demo ? ' neste protótipo' : ''}.
-          </p>
+          <DeleteAccountDialog />
+          {demo && (
+            <p className="text-sm text-muted-foreground">
+              Na demonstração, a exclusão é simulada: nada é apagado.
+            </p>
+          )}
         </section>
       </div>
     </>

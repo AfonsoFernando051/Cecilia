@@ -108,3 +108,41 @@ export function applyMembershipChange(
   if (countAdmins(next) === 0) return fail('last-admin');
   return ok(next);
 }
+
+/** Quem continua no ministério sem a conta: membros ativos e quem ainda pode voltar. */
+function whoStays(
+  { members }: MembershipState,
+  userId: string,
+  mayReturn: readonly string[],
+): readonly Member[] {
+  return members.filter(
+    (member) =>
+      member.userId !== userId && (member.status === 'active' || mayReturn.includes(member.userId)),
+  );
+}
+
+/**
+ * `true` quando a saída da conta deixaria outras pessoas num ministério sem administrador
+ * (BR02). Quem é o único membro pode sair: não resta ninguém a administrar. `mayReturn` são as
+ * contas com exclusão ainda reversível: podem voltar, mas não administram enquanto isso.
+ */
+export function leavesOthersWithoutAdmin(
+  state: MembershipState,
+  userId: string,
+  mayReturn: readonly string[] = [],
+): boolean {
+  const others = {
+    roles: state.roles,
+    members: state.members.filter((member) => member.userId !== userId),
+  };
+  const wasAdmin = countAdmins(state) > countAdmins(others);
+  return wasAdmin && whoStays(state, userId, mayReturn).length > 0 && countAdmins(others) === 0;
+}
+
+export function nobodyElseStays(
+  state: MembershipState,
+  userId: string,
+  mayReturn: readonly string[] = [],
+): boolean {
+  return whoStays(state, userId, mayReturn).length === 0;
+}

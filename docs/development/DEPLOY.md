@@ -1,0 +1,124 @@
+# Homologação na Fly.io (DEM-012)
+
+Roteiro para quem tem a conta da Fly.io. A configuração foi escrita e ensaiada sem conta: **nada foi publicado**, e as imagens não foram construídas com Docker nesta máquina (a CI as constrói). Decisão e motivos na [ADR-024](../architecture/ARCHITECTURE.md).
+
+## O que sobe
+
+| Peça | Onde | Acesso |
+|---|---|---|
+| Web (`missa-musica-homolog`) | [apps/web/fly.toml](../../apps/web/fly.toml) | Pública. Repassa `/api/v1` à API |
+| API (`missa-musica-api-homolog`) | [backend/fly.toml](../../backend/fly.toml) | Só pela rede privada |
+| Banco | Managed Postgres 18 em `gru` | Só a API |
+
+O aplicativo usa o mesmo endereço: `EXPO_PUBLIC_API_URL=https://missa-musica-homolog.fly.dev/api/v1`.
+
+## Custo, para aprovar antes
+
+Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/about/pricing), [Postgres](https://docs.fly.io/postgres)):
+
+- Banco, plano Developer: US$ 4 por mês (256 MB, sem pooler, até 20 conexões).
+- Duas máquinas `shared-cpu-1x` de 512 MB: US$ 3,69 por mês cada **nas regiões mais baratas**. O preço em `gru` não está na documentação; confira na calculadora.
+- Para produção, o plano Basic do banco custa US$ 38 por mês e guarda backups por 10 dias.
+
+## Preparação, uma vez
+
+1. Instale o `flyctl` e rode `fly auth login`.
+2. Crie os apps com os nomes dos `fly.toml`. Os nomes são globais: se algum estiver em uso, troque-o nos dois arquivos, inclusive nas URLs.
+
+   ```sh
+   fly apps create missa-musica-api-homolog
+   fly apps create missa-musica-homolog
+   ```
+
+3. Crie o banco e ligue-o à API. O `attach` grava o segredo `DATABASE_URL`.
+
+   ```sh
+   fly mpg create --name missa-homolog --region gru --plan dev-256 --pg-major-version 18
+   fly mpg list
+   fly mpg attach <ID do cluster> -a missa-musica-api-homolog
+   ```
+
+   Num plano com pooler, grave também `DIRECT_DATABASE_URL` com a conexão direta; as migrações a usam.
+
+4. Grave os segredos da API. A chave vem de `pnpm --filter @missa/backend auth:keygen`; não a guarde no repositório.
+
+   ```sh
+   fly secrets set --stage -a missa-musica-api-homolog \
+     AUTH_SIGNING_KEY='<chave gerada>' \
+     SMTP_URL='smtps://usuario:senha@host:465' \
+     MAIL_FROM='Missa Música <nao-responda@seu-dominio>'
+   ```
+
+   Esses comandos ficam no histórico do terminal, com os segredos: apague as linhas depois.
+
+   A API não sobe sem SMTP. Para a entrada com Google, acrescente `GOOGLE_CLIENT_ID` ([roteiro](GOOGLE_SIGN_IN.md)).
+
+## Publicar
+
+```sh
+bash scripts/deploy-homolog.sh
+```
+
+Publica a API primeiro. As migrações rodam antes de a versão nova entrar; se falharem, o deploy para. Se a primeira migração falhar ao criar a extensão `pg_trgm`, habilite-a no painel do banco e publique de novo.
+
+## Conferir depois do primeiro deploy
+
+1. `fly checks list -a missa-musica-api-homolog` mostra `ready` aprovado.
+2. `curl https://missa-musica-homolog.fly.dev/api/v1/health/ready` responde `{"status":"ok"}`.
+3. `fly ips list -a missa-musica-api-homolog` não lista nenhum IP. Se listar, remova com `fly ips release`.
+4. `fly status -a missa-musica-api-homolog` mostra uma máquina ligada. Ela precisa ficar ligada: é ela que elimina, de hora em hora, as contas com exclusão vencida (ADR-022).
+5. **Obrigatório: confira o IP de quem chama.** A API confia no cabeçalho `Fly-Client-IP`, e são duas conferências. Primeiro, que ninguém escolhe o próprio IP; este comando tenta forjá-lo:
+
+   ```sh
+   for i in 1 2 3 4 5 6; do
+     curl -s -o /dev/null -w '%{http_code}\n' \
+       -H 'content-type: application/json' -H "fly-client-ip: 203.0.113.$i" \
+       -d '{"email":"conferencia@example.invalid","password":"senha-errada-123"}' \
+       https://missa-musica-homolog.fly.dev/api/v1/auth/token/login
+   done
+   ```
+
+   O esperado são cinco `401` e um `429`. Se o sexto for `401`, o cabeçalho enviado pelo cliente está passando.
+
+   Depois, que o IP real chega à API: o resultado acima também sai quando ele não chega. Em até 15 minutos, **de outra rede** (o celular no 4G, por exemplo), repita uma vez, sem o laço:
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' -H 'content-type: application/json' \
+     -d '{"email":"conferencia@example.invalid","password":"senha-errada-123"}' \
+     https://missa-musica-homolog.fly.dev/api/v1/auth/token/login
+   ```
+
+   O esperado é `401`. Um `429` significa que a API vê o mesmo endereço para todos, e o limite de uma pessoa bloqueia as outras.
+
+   Se qualquer das duas falhar, não abra o ambiente para ninguém e revise a ADR-024.
+
+## Teste de restauração
+
+O [script](../../backend/scripts/verify-restore.sh) copia o banco, restaura num banco **vazio** e compara as linhas de cada tabela. Ele precisa de `pg_dump` 18 ou mais novo (nesta máquina há a versão 17).
+
+1. Em um terminal, `fly mpg proxy` (escolha o cluster); a conexão fica em `localhost:16380`.
+2. Em outro, com um PostgreSQL 18 local e um banco vazio:
+
+   ```sh
+   SOURCE_DATABASE_URL='postgresql://fly-user:<senha>@localhost:16380/fly-db' \
+   RESTORE_DATABASE_URL='postgresql://<usuário>:<senha>@127.0.0.1:5432/restauracao' \
+     bash backend/scripts/verify-restore.sh
+   ```
+
+3. Apague o banco `restauracao` depois: ele tem os mesmos dados pessoais da origem.
+
+Isso prova que os dados saem e voltam. A restauração dos backups automáticos da Fly.io não está documentada nas páginas lidas: pergunte ao suporte ou ensaie pelo painel antes da produção.
+
+## Prazos de retenção: o que falta
+
+| Prazo aprovado | Situação nesta hospedagem |
+|---|---|
+| Backups expiram em até 30 dias | Basic: 10 dias. Developer: prazo não documentado |
+| Registros de acesso (data, hora, IP) por 6 meses | **Não atendido.** A API não registra IP, e a Fly.io mantém os logs por 7 dias na busca do Grafana. Precisa de um registro próprio ou de exportação de logs antes da produção |
+
+## Pendências deste ambiente
+
+- Métricas e alertas (DEM-023). Sem eles, se a API cair de vez, a eliminação de contas vencidas para sem aviso; confira também a política de reinício da máquina.
+- Antes da produção, agrupar endereços IPv6 por bloco /64 nos limites de tentativas: hoje quem tem um bloco troca de endereço e contorna os limites de cadastro e de recuperação.
+- Entrega real de e-mail, ainda não validada ([backend/README.md](../../backend/README.md)).
+- Deploy automático a partir da CI: hoje é o script, rodado à mão.

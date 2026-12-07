@@ -154,7 +154,8 @@ describe('AppShell in real mode', () => {
 
     expect(await screen.findByText('conteúdo')).toBeTruthy();
     const bottomBar = ['Início', 'Eventos', 'Biblioteca', 'Ministério', 'Perfil'];
-    const connected = [...bottomBar.slice(0, 4), 'Downloads', 'Perfil'];
+    const [home, events, library, ministry, profile] = bottomBar;
+    const connected = [home, events, 'Calendário', library, ministry, 'Downloads', profile];
     // A moderação só entra na barra lateral, e só para quem é moderador.
     expect(links(screen.getByRole('navigation', { name: 'Principal' }))).toEqual([
       ...connected,

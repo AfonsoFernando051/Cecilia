@@ -1,6 +1,5 @@
 import { PdfReadError } from '@missa/app-core';
-import type { TextRun } from '@missa/chords';
-import { toTextRuns } from './pdf-text-runs';
+import { readPdfRuns, type PdfEngine, type TextRun } from '@missa/chords';
 
 /**
  * Build legado do pdf.js: funciona também em navegadores anteriores (Safari antes do
@@ -15,35 +14,18 @@ async function loadPdfjs() {
   return pdfjs;
 }
 
-type Pdfjs = Awaited<ReturnType<typeof loadPdfjs>>;
-
-function toReadError(pdfjs: Pdfjs, caught: unknown): PdfReadError {
-  const reason = caught instanceof pdfjs.PasswordException ? 'protected' : 'unreadable';
-  return new PdfReadError(reason, { cause: caught });
-}
-
 /**
  * Lê no navegador o texto posicionado de todas as páginas do PDF. O arquivo não sai do
  * aparelho. Falha ao abrir o arquivo vira `PdfReadError`.
  */
 export async function readPdfText(file: Blob): Promise<TextRun[]> {
   const pdfjs = await loadPdfjs();
-  const task = pdfjs.getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
-    verbosity: pdfjs.VerbosityLevel.ERRORS,
-  });
-  try {
-    const document = await task.promise.catch((caught: unknown) => {
-      throw toReadError(pdfjs, caught);
-    });
-    const runs: TextRun[] = [];
-    for (let number = 1; number <= document.numPages; number++) {
-      const page = await document.getPage(number);
-      const { items } = await page.getTextContent();
-      runs.push(...toTextRuns(number, items, page.getViewport({ scale: 1 })));
-    }
-    return runs;
-  } finally {
-    await task.destroy();
-  }
+  // Os tipos do pdf.js são mais amplos que a porta (`getDocument` aceita várias formas) e o
+  // TypeScript não os casa; os testes desta leitura usam a biblioteca de verdade.
+  const result = await readPdfRuns(
+    pdfjs as unknown as PdfEngine,
+    new Uint8Array(await file.arrayBuffer()),
+  );
+  if ('failure' in result) throw new PdfReadError(result.failure);
+  return result.runs;
 }

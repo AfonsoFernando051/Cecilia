@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Type } from '@nestjs/common';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { runner } from 'node-pg-migrate';
 import { Pool } from 'pg';
@@ -43,6 +43,8 @@ export interface Harness {
   /** Cria a conta e uma sessão no banco e assina o token de acesso dela. */
   signToken(subject: string, options?: TokenOptions): Promise<string>;
   request(path: string, token?: string, init?: RequestOptions): Promise<Response>;
+  /** Um caso de uso da API em execução, para disparar o que não tem rota, como uma rotina. */
+  get<Instance>(type: Type<Instance> | (abstract new (...args: never[]) => Instance)): Instance;
   stop(): Promise<void>;
 }
 
@@ -80,12 +82,17 @@ async function createAccountSession(database: Pool, subject: string) {
  * Sobe a API contra um schema descartável do PostgreSQL de teste, com uma chave de
  * assinatura própria. Cada arquivo de teste tem o seu, então rodam em paralelo.
  */
+interface SeedStage {
+  readonly migration: string;
+  readonly seed: (database: Pool) => Promise<void>;
+}
+
 export interface HarnessOptions {
-  /** Aplica as migrações anteriores a `migration`, roda `seed` e só então o restante. */
-  readonly seedBefore?: {
-    readonly migration: string;
-    readonly seed: (database: Pool) => Promise<void>;
-  };
+  /**
+   * Aplica as migrações anteriores a `migration`, roda `seed` e só então o restante. Várias
+   * etapas são dadas na ordem das migrações.
+   */
+  readonly seedBefore?: SeedStage | readonly SeedStage[];
 }
 
 /** Quantas migrações vêm antes da indicada; todas, se ela não existir. */
@@ -121,11 +128,21 @@ export async function startHarness(
       advisoryLockMode: 'wait',
       ...(count === undefined ? {} : { count }),
     });
-  if (seedBefore) {
-    await migrate(await migrationsBefore(seedBefore.migration));
-    await seedBefore.seed(database);
+  try {
+    let applied = 0;
+    for (const stage of [seedBefore ?? []].flat()) {
+      const before = await migrationsBefore(stage.migration);
+      // `count: 0` aplicaria todas as pendentes.
+      if (before > applied) await migrate(before - applied);
+      applied = before;
+      await stage.seed(database);
+    }
+    await migrate();
+  } catch (error) {
+    await database.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+    await database.end();
+    throw error;
   }
-  await migrate();
 
   const pair = await generateKeyPair('ES256', { extractable: true });
   const config: ApplicationConfig = {
@@ -175,6 +192,9 @@ export async function startHarness(
         headers,
         body: body && JSON.stringify(body),
       });
+    },
+    get(type) {
+      return app.get(type);
     },
     async stop() {
       await app.close();

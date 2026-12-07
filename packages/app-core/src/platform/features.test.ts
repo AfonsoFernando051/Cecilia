@@ -14,7 +14,7 @@ describe('useFeatures', () => {
       },
     });
 
-    expect(result.current).toMatchObject({ downloads: true, liturgy: false, plans: false });
+    expect(result.current).toMatchObject({ downloads: true, liturgy: true, plans: false });
   });
 
   it('has every area in the demonstration', async () => {
@@ -30,7 +30,7 @@ describe('useFeatures', () => {
     });
   });
 
-  it('has the catalog, the setlists and the moderation in real mode, until the others are connected', async () => {
+  it('has every connected area in real mode, the computed calendar included (ADR-023)', async () => {
     const { result } = await renderCoreHook(useFeatures, {
       userId: null,
       services: realServices({ me: async () => null }).services,
@@ -39,7 +39,7 @@ describe('useFeatures', () => {
     expect(result.current).toEqual({
       catalog: true,
       setlists: true,
-      liturgy: false,
+      liturgy: true,
       downloads: false,
       plans: false,
       moderation: true,

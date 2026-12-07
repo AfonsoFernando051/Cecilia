@@ -26,5 +26,11 @@ export {
 export { parseChordPro } from './parser';
 export { convertChordSheet, type ChordSheetConversion } from './sheet-import/convert-chord-sheet';
 export { layoutTextRuns, type TextRun } from './sheet-import/layout-text-runs';
+export {
+  readPdfRuns,
+  type PdfEngine,
+  type PdfOpenFailure,
+  type PdfReadResult,
+} from './sheet-import/read-pdf-runs';
 export { transposeSong } from './transpose-song';
 export { toWords } from './words';

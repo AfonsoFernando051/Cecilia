@@ -1,5 +1,6 @@
 import type { User } from '@missa/domain';
 import type { SessionApi } from '../ports';
+import { askAccountDeletion, saysAccountDeleted } from './account-deletion';
 import { signInBody, signUpBody } from './credentials';
 import {
   createSender,
@@ -31,6 +32,7 @@ export function createCookieSessionApi(
 ): SessionApi & AuthorizedRequests {
   const request = createSender(options, 'same-origin');
   const ending = sessionEnd();
+  const deletion = sessionEnd();
 
   const csrfHeaders = (): Record<string, string> => {
     const token = options.readCsrfToken();
@@ -48,6 +50,7 @@ export function createCookieSessionApi(
       });
       // 409: outra requisição acabou de renovar, e os cookies dela já valem.
       if (reply.status === 204 || reply.status === 409) return true;
+      if (saysAccountDeleted(reply)) deletion.announce();
       if (reply.status === 401 || reply.status === 403) return false;
       throw errorFrom(reply);
     });
@@ -83,6 +86,8 @@ export function createCookieSessionApi(
     ...recoveryRequests(request),
     send: sendForAccount,
     onEnded: ending.onEnded,
+    onAccountDeleted: deletion.onEnded,
+    requestAccountDeletion: (password) => askAccountDeletion(authorized, password),
     signIn: (input) => start('/auth/cookie/login', signInBody(input), 200),
     signUp: (input) => start('/auth/cookie/signup', signUpBody(input), 201),
     async me() {

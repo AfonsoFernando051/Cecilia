@@ -1,0 +1,31 @@
+# API de homologação (ADR-024, docs/development/DEPLOY.md). Sem serviço público: só a web a
+# alcança, pela rede privada. Não acrescente [http_service] sem rever CLIENT_IP_HEADER.
+app = "missa-musica-api-homolog"
+primary_region = "gru"
+
+[deploy]
+  release_command = "sh release.sh"
+
+[env]
+  HOST = "::"
+  PORT = "3001"
+  # A web repassa o cabeçalho que a Fly.io escreve com o IP de quem chamou.
+  CLIENT_IP_HEADER = "fly-client-ip"
+  # Endereço público da web: ajuste os três se mudar o nome do app da web.
+  AUTH_ISSUER = "https://missa-musica-homolog.fly.dev"
+  AUTH_AUDIENCE = "missa-apps"
+  WEB_ORIGINS = "https://missa-musica-homolog.fly.dev"
+  PASSWORD_RESET_URL = "https://missa-musica-homolog.fly.dev/reset-password"
+
+[checks.ready]
+  type = "http"
+  port = 3001
+  method = "get"
+  path = "/api/v1/health/ready"
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

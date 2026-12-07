@@ -8,6 +8,7 @@ const source = {
   name: 'Dados fictícios do protótipo',
   version: 'mock-2026.1',
   isMock: true,
+  reviewed: false,
 } as const;
 
 const day = (

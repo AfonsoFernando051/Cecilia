@@ -466,3 +466,23 @@ describe('password reset', () => {
     await expectApiError(api.session.resetPassword('', 'senha-longa'), 'validation');
   });
 });
+
+describe('account deletion in the demonstration (ADR-022)', () => {
+  it('refuses the only administrator of a ministry with other members (BR02)', async () => {
+    await expect(api.session.requestAccountDeletion('qualquer')).rejects.toMatchObject({
+      kind: 'conflict',
+      message: 'last_administrator',
+    });
+    expect(await api.session.me()).not.toBeNull();
+  });
+
+  it('schedules for 15 days from now and signs out', async () => {
+    await api.session.signIn({ email: 'bruno@exemplo.invalid', password: 'qualquer' });
+
+    await expect(api.session.requestAccountDeletion('qualquer')).resolves.toEqual({
+      purgeAfter: '2026-12-15T12:00:00.000Z',
+    });
+
+    expect(await api.session.me()).toBeNull();
+  });
+});

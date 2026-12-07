@@ -1,4 +1,6 @@
-export type PdfReadFailure = 'unreadable' | 'protected';
+import type { PdfOpenFailure } from '@missa/chords';
+
+export type PdfReadFailure = PdfOpenFailure;
 
 /** Falha conhecida ao ler o arquivo, lançada pelo leitor de PDF de cada plataforma. */
 export class PdfReadError extends Error {

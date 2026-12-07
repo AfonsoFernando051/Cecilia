@@ -12,6 +12,7 @@ export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from '
 export { isEventEditable } from './events/editing';
 export { locationKey } from './events/location-key';
 export type { EventStatus, EventType, MinistryEvent } from './events/types';
+export { ACCOUNT_DELETION_GRACE_DAYS } from './identity/account-deletion';
 export {
   DISPLAY_NAME_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
@@ -29,9 +30,16 @@ export {
   type RefreshState,
 } from './identity/session-rotation';
 export * from './labels.pt-BR';
+export {
+  COMPUTED_CALENDAR_SOURCE,
+  computeLiturgicalDay,
+  computeLiturgicalMonth,
+  isWithinComputedCalendar,
+} from './liturgy/calendar';
 export { massMoments } from './liturgy/mass-structure';
 export { OFFLINE_VALIDITY_DAYS, offlineValidUntil } from './offline/validity';
 export {
+  type EveningMass,
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
   type LiturgicalColorName,
@@ -51,6 +59,8 @@ export {
   ADMIN_CAPABILITY,
   CAPABILITIES,
   applyMembershipChange,
+  leavesOthersWithoutAdmin,
+  nobodyElseStays,
   memberCan,
   type Capability,
   type Member,

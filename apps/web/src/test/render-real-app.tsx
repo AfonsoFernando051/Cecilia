@@ -24,6 +24,7 @@ export function fakeSession(overrides: Partial<SessionApi & AuthorizedRequests> 
     signOut: vi.fn(async () => undefined),
     requestPasswordReset: vi.fn(async () => undefined),
     resetPassword: vi.fn(async () => undefined),
+    requestAccountDeletion: vi.fn(async () => ({ purgeAfter: '2026-12-22T12:00:00.000Z' })),
     send: fakeApi(),
     onEnded: () => () => undefined,
     ...overrides,

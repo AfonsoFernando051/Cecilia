@@ -29,6 +29,8 @@ describe('real client', () => {
       client.setlists.get('e1'),
       client.offline.manifest('e1'),
       client.liturgy.suggestions({ date: '2027-01-10', moment: 'entrance' }),
+      client.liturgy.day('2026-12-06'),
+      client.liturgy.month(2027, 1),
       client.moderation.queue(),
     ]);
 
@@ -40,6 +42,8 @@ describe('real client', () => {
       '/events/e1/setlist',
       '/events/e1/offline-manifest',
       '/liturgy/suggestions?date=2027-01-10&moment=entrance',
+      '/liturgy/days/2026-12-06',
+      '/liturgy/months/2027-01',
       '/moderation/queue',
     ]);
   });
@@ -47,12 +51,6 @@ describe('real client', () => {
   it('refuses the areas not yet connected, instead of answering with demo data', async () => {
     const client = createRealApiClient(fakeSession().session);
 
-    for (const call of [
-      () => client.liturgy.day('2026-12-06'),
-      () => client.liturgy.month(2026, 12),
-      () => client.plans.list(),
-    ]) {
-      await expect(call()).rejects.toMatchObject({ kind: 'unavailable' });
-    }
+    await expect(client.plans.list()).rejects.toMatchObject({ kind: 'unavailable' });
   });
 });

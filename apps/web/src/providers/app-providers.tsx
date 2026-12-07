@@ -59,10 +59,16 @@ const cookieSession = () =>
 
 /**
  * A sessão do modo real. Quem baixou para tocar offline precisa abrir o app sem a rede: o
- * aparelho lembra quem entrou, só enquanto a pessoa não sair (ADR-017).
+ * aparelho lembra quem entrou, só enquanto a pessoa não sair (ADR-017). Conta excluída leva
+ * junto as cópias dela (ADR-022).
  */
-function realSession(session?: SessionApi & AuthorizedRequests): SessionApi & AuthorizedRequests {
-  return rememberIdentity(session ?? cookieSession(), createLocalIdentityStore());
+function realSession(
+  openCopies: (accountId: string) => OfflineStore,
+  session?: SessionApi & AuthorizedRequests,
+): SessionApi & AuthorizedRequests {
+  return rememberIdentity(session ?? cookieSession(), createLocalIdentityStore(), {
+    eraseCopies: (accountId) => openCopies(accountId).clear(),
+  });
 }
 
 /** Raiz de composição da web: único ponto que conhece os adaptadores de dados. */
@@ -76,8 +82,11 @@ export function AppProviders({
 }: AppProvidersProps) {
   const [composition] = useState(() => {
     const server = mode === 'demo' ? (mock ?? createMockApiClient()) : null;
-    const keepsCopies = openOfflineStore ?? (mode === 'real' ? openInBrowser : undefined);
-    const api: ApiClient = server ? server.client : createRealApiClient(realSession(session));
+    const openCopies = openOfflineStore ?? openInBrowser;
+    const keepsCopies = mode === 'real' ? openCopies : openOfflineStore;
+    const api: ApiClient = server
+      ? server.client
+      : createRealApiClient(realSession(openCopies, session));
     const services: PlatformServices = {
       api,
       apiMode: mode,

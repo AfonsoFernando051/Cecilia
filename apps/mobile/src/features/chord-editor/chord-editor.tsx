@@ -1,6 +1,7 @@
 import { formatKey, listKeys, parseChordPro } from '@missa/chords';
 import {
   describeDiagnostic,
+  useImportUndo,
   useSongSubmission,
   type SongDraft,
   type SongTarget,
@@ -16,6 +17,7 @@ import { ErrorState, StatusMessage } from '../../ui/states';
 import { SwitchRow } from '../../ui/switch-row';
 import { Heading, Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
+import { PdfImport } from '../pdf-import/pdf-import';
 
 const KEYS = [...listKeys('major'), ...listKeys('minor')].map((key) => {
   const name = formatKey(key);
@@ -44,6 +46,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
   const router = useRouter();
   const [draft, setDraft] = useState(initial);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const imported = useImportUndo(draft, setDraft);
   const { errors, failure, pending, submit } = useSongSubmission(target);
   const diagnostics = [...parseChordPro(draft.chordPro).diagnostics].sort(
     (a, b) => a.line - b.line,
@@ -51,7 +54,13 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
 
   const update = (next: Partial<SongDraft>) => {
     setSubmittedId(null);
+    imported.forget();
     setDraft((current) => ({ ...current, ...next }));
+  };
+
+  const applyImport: typeof imported.apply = (sheet) => {
+    setSubmittedId(null);
+    imported.apply(sheet);
   };
 
   const send = async () => {
@@ -87,6 +96,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         options={KEYS}
         onChange={(originalKey) => update({ originalKey })}
       />
+      <PdfImport onImport={applyImport} onUndo={imported.undo} />
       <TextField
         label="Cifra em ChordPro"
         value={draft.chordPro}

@@ -10,6 +10,10 @@ class InMemoryCounter implements AttemptCounter {
   retryAfterSeconds = 30;
   private readonly attempts = new Map<string, number>();
 
+  discardOlderThan(): Promise<void> {
+    return Promise.resolve();
+  }
+
   count(key: readonly string[]): Promise<AttemptCount> {
     this.counted.push([...key]);
     const id = JSON.stringify(key);

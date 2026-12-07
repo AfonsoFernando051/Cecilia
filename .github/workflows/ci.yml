@@ -46,6 +46,8 @@ jobs:
           node-version-file: .nvmrc
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      - name: Teste de restauração de backup
+        run: pnpm --filter @missa/backend test:restore
       - run: pnpm --filter @missa/backend test:integration
         env:
           TEST_DATABASE_URL: postgresql://missa:missa@127.0.0.1:${{ job.services.postgres.ports[5432] }}/missa_test
@@ -55,3 +57,13 @@ jobs:
           pnpm test:e2e:real
         env:
           TEST_DATABASE_URL: postgresql://missa:missa@127.0.0.1:${{ job.services.postgres.ports[5432] }}/missa_test
+
+  # As imagens da homologação (ADR-024) só são construídas; nada é publicado.
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f backend/Dockerfile .
+      - run: >-
+          docker build -f apps/web/Dockerfile
+          --build-arg API_PROXY_TARGET=http://api.internal:3001 .

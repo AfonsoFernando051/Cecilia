@@ -1,4 +1,4 @@
-import type { RefreshState, User } from '@missa/domain';
+import type { MembershipState, RefreshState, User } from '@missa/domain';
 
 export interface AccountNameRepository {
   displayNames(userIds: readonly string[]): Promise<Map<string, string>>;
@@ -42,6 +42,50 @@ export interface AccountRepository {
   lockUnchangedPassword(userId: string, passwordHash: string): Promise<boolean>;
 }
 
+export type CancelOutcome = 'nothing-pending' | 'cancelled' | 'too-late';
+
+export interface AccountDeletionRepository {
+  /** `null` numa conta que não entra por senha. */
+  passwordHashOf(userId: string): Promise<string | null>;
+  /**
+   * Trava a conta até o fim da transação. Pedido, entrada e eliminação a travam antes de
+   * qualquer outra coisa, para um nunca passar no meio do outro.
+   */
+  lockAccount(userId: string): Promise<void>;
+  /** Registra o pedido e devolve o fim do prazo; um pedido repetido mantém o prazo. */
+  schedule(userId: string, graceDays: number): Promise<Date>;
+  /** Desfaz um pedido ainda no prazo. */
+  cancel(userId: string): Promise<CancelOutcome>;
+  /** Contas com o prazo vencido, ainda por eliminar. */
+  dueAccounts(): Promise<string[]>;
+  /** `false` se a conta já não está por eliminar. */
+  claimDue(userId: string): Promise<boolean>;
+  /** Apaga os dados pessoais, deixando o registro vazio a que a autoria aponta. */
+  erase(userId: string): Promise<void>;
+}
+
+export interface MinistryOfAccount extends MembershipState {
+  readonly id: string;
+  /** Quem saiu por um pedido de exclusão que ainda pode ser desfeito. */
+  readonly returningUserIds: readonly string[];
+}
+
+/** Os vínculos da conta com ministérios, de que o módulo `ministries` cuida. */
+export interface AccountMemberships {
+  /**
+   * Os ministérios em que a conta participa, travados até o fim da transação, como numa
+   * mudança de membros (BR02).
+   */
+  lockMinistriesOf(userId: string): Promise<MinistryOfAccount[]>;
+  /** Tira a conta dos ministérios, lembrando de onde, para ela poder voltar. */
+  suspend(userId: string): Promise<void>;
+  /** Devolve os vínculos suspensos que ninguém removeu enquanto isso. */
+  restore(userId: string): Promise<void>;
+  /** A conta não volta mais. */
+  forget(userId: string): Promise<void>;
+  revokePendingInvitations(ministryId: string): Promise<void>;
+}
+
 export interface SessionClaims {
   readonly userId: string;
   readonly sessionId: string;
@@ -55,6 +99,8 @@ export interface ActiveSession {
 export interface PresentedSecret extends RefreshState, SessionClaims {
   /** Relógio do banco, o mesmo que gravou os instantes comparados. */
   readonly now: Date;
+  /** A sessão foi encerrada por um pedido de exclusão que continua valendo. */
+  readonly accountDeleted: boolean;
 }
 
 export interface SessionOfSecret {
@@ -62,7 +108,7 @@ export interface SessionOfSecret {
   readonly csrfHash: string | null;
 }
 
-export type RevocationReason = 'logout' | 'reuse' | 'password-reset';
+export type RevocationReason = 'logout' | 'reuse' | 'password-reset' | 'account-deletion';
 
 export interface SessionRepository {
   /** Abre a sessão com o prazo de inatividade e devolve o ID dela. */
@@ -104,6 +150,8 @@ export interface AttemptCount {
 export interface AttemptCounter {
   count(key: readonly string[], windowSeconds: number): Promise<AttemptCount | null>;
   forget(key: readonly string[]): Promise<void>;
+  /** Apaga contagens cuja janela começou há mais de `seconds`. */
+  discardOlderThan(seconds: number): Promise<void>;
 }
 
 export interface PasswordHasher {

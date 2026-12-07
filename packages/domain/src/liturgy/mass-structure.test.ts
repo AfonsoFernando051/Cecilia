@@ -9,7 +9,7 @@ const day = (overrides: Partial<LiturgicalDay> = {}): LiturgicalDay => ({
   season: 'ordinary',
   color: 'green',
   gloria: true,
-  source: { name: 'Dados fictícios', version: 'mock-1', isMock: true },
+  source: { name: 'Dados fictícios', version: 'mock-1', isMock: true, reviewed: false },
   ...overrides,
 });
 
@@ -32,6 +32,17 @@ describe('massMoments', () => {
 
   it('omits the Gloria when the day data says it does not apply', () => {
     expect(massMoments(day({ gloria: false }))).not.toContain('gloria');
+  });
+
+  it('offers the Gloria when only the evening Mass has it', () => {
+    const evening = {
+      celebration: 'Solenidade fictícia',
+      season: 'christmas' as const,
+      color: 'white' as const,
+      gloria: true,
+    };
+
+    expect(massMoments(day({ gloria: false, evening }))).toContain('gloria');
   });
 
   it('keeps the Gloria when the day is unknown so the coordinator decides', () => {

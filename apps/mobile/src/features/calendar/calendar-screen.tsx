@@ -6,11 +6,12 @@ import {
   monthLabel,
   shiftMonth,
   useApi,
+  useApiMode,
   useClock,
   useMinistryEvents,
   type YearMonth,
 } from '@missa/app-core';
-import { liturgicalColorLabels, type LiturgicalDay } from '@missa/domain';
+import { liturgicalColorLabels, UNREVIEWED_CALENDAR_NOTE, type LiturgicalDay } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
@@ -86,6 +87,7 @@ export function CalendarScreen() {
 
 function CalendarContent({ ministry, can }: MinistryScopeValue) {
   const api = useApi();
+  const demo = useApiMode() === 'demo';
   const router = useRouter();
   const { spacing } = useTheme();
   const now = useClock()();
@@ -109,7 +111,11 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
 
   return (
     <Screen title="Calendário litúrgico" eyebrow={ministry.ministry.name} back>
-      <Badge label="Calendário fictício" tone="mock" />
+      {demo ? (
+        <Badge label="Calendário fictício" tone="mock" />
+      ) : (
+        <Muted>{UNREVIEWED_CALENDAR_NOTE}</Muted>
+      )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
         <Button
           label="Mês anterior"

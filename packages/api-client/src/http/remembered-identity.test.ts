@@ -35,6 +35,9 @@ function setup(me: SessionApi['me'], initial: User | null = null) {
     signOut: vi.fn<SessionApi['signOut']>(async () => undefined),
     requestPasswordReset: vi.fn<SessionApi['requestPasswordReset']>(async () => undefined),
     resetPassword: vi.fn<SessionApi['resetPassword']>(async () => undefined),
+    requestAccountDeletion: vi.fn<SessionApi['requestAccountDeletion']>(async () => ({
+      purgeAfter: '2026-12-22T12:00:00.000Z',
+    })),
     signInWithGoogle: vi.fn<GoogleSessionApi['signInWithGoogle']>(async () => bia),
     send: vi.fn(async () => ({ status: 200, body: undefined })),
     onEnded: (listener: () => void) => {
@@ -168,5 +171,56 @@ describe('rememberIdentity', () => {
     const { session, inner } = setup(async () => ana);
 
     expect(session.send).toBe(inner.send);
+  });
+});
+
+describe('rememberIdentity and a deleted account (ADR-022)', () => {
+  function deletedElsewhere(initial: User | null) {
+    const deletion = new Set<() => void>();
+    const memory = memoryStore(initial);
+    const erased: string[] = [];
+    const inner = {
+      ...setup(async () => null).inner,
+      me: async () => {
+        deletion.forEach((listener) => listener());
+        return null;
+      },
+      onAccountDeleted: (listener: () => void) => {
+        deletion.add(listener);
+        return () => deletion.delete(listener);
+      },
+      requestAccountDeletion: async () => ({ purgeAfter: '2026-12-22T12:00:00.000Z' }),
+    };
+    const session = rememberIdentity(inner, memory.store, {
+      eraseCopies: async (userId) => {
+        erased.push(userId);
+      },
+    });
+    return { session, erased, ...memory };
+  }
+
+  it('erases the copies of the remembered account before saying nobody is signed in', async () => {
+    const { session, erased, kept } = deletedElsewhere(ana);
+
+    await expect(session.me()).resolves.toBeNull();
+
+    expect(erased).toEqual([ana.id]);
+    expect(kept()).toBeNull();
+  });
+
+  it('erases nothing when the device remembers nobody', async () => {
+    const { session, erased } = deletedElsewhere(null);
+
+    await session.me();
+
+    expect(erased).toEqual([]);
+  });
+
+  it('forgets who was here once the person asks to delete the account', async () => {
+    const { session, kept } = deletedElsewhere(ana);
+
+    await session.requestAccountDeletion();
+
+    expect(kept()).toBeNull();
   });
 });

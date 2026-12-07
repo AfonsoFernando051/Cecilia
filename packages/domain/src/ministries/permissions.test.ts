@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { applyMembershipChange, memberCan, type Member, type Role } from './permissions';
+import {
+  applyMembershipChange,
+  leavesOthersWithoutAdmin,
+  memberCan,
+  nobodyElseStays,
+  type Member,
+  type Role,
+} from './permissions';
 
 const roles: Role[] = [
   {
@@ -113,5 +120,71 @@ describe('applyMembershipChange', () => {
     const snapshot = JSON.stringify({ members, roles });
     applyMembershipChange({ members, roles }, { kind: 'revoke-member', memberId: 'm2' });
     expect(JSON.stringify({ members, roles })).toBe(snapshot);
+  });
+});
+
+describe('leavesOthersWithoutAdmin (BR02, when an account is deleted)', () => {
+  const state = { members, roles };
+
+  it('holds the only administrator while others stay in the ministry', () => {
+    expect(leavesOthersWithoutAdmin(state, ana.userId)).toBe(true);
+  });
+
+  it('lets someone who is not an administrator leave', () => {
+    expect(leavesOthersWithoutAdmin(state, bruno.userId)).toBe(false);
+  });
+
+  it('lets an administrator leave when another one stays', () => {
+    const two = { roles, members: [ana, { ...bruno, roleId: 'coordinator' }] };
+    expect(leavesOthersWithoutAdmin(two, ana.userId)).toBe(false);
+  });
+
+  it('lets the only member leave, since nobody is left without an administrator', () => {
+    expect(leavesOthersWithoutAdmin({ roles, members: [ana] }, ana.userId)).toBe(false);
+  });
+
+  it('does not count revoked members as people who stay', () => {
+    const gone = { roles, members: [ana, { ...bruno, status: 'revoked' as const }] };
+    expect(leavesOthersWithoutAdmin(gone, ana.userId)).toBe(false);
+  });
+
+  it('does not count a revoked administrator as the one who stays', () => {
+    const revokedAdmin = {
+      ...bruno,
+      id: 'm3',
+      userId: 'u3',
+      roleId: 'coordinator',
+      status: 'revoked' as const,
+    };
+    expect(
+      leavesOthersWithoutAdmin({ roles, members: [ana, bruno, revokedAdmin] }, ana.userId),
+    ).toBe(true);
+  });
+});
+
+describe('people who can still come back (ADR-022)', () => {
+  const away = { ...bruno, status: 'revoked' as const };
+
+  it('count as staying, so the only administrator is held', () => {
+    expect(leavesOthersWithoutAdmin({ roles, members: [ana, away] }, ana.userId, ['u2'])).toBe(
+      true,
+    );
+  });
+
+  it('do not count as the administrator who stays', () => {
+    const adminAway = { ...away, roleId: 'coordinator' };
+    const carla = { ...bruno, id: 'm3', userId: 'u3' };
+
+    expect(
+      leavesOthersWithoutAdmin({ roles, members: [ana, adminAway, carla] }, ana.userId, ['u2']),
+    ).toBe(true);
+  });
+
+  it('keep the ministry from being considered empty', () => {
+    const state = { roles, members: [ana, away] };
+
+    expect(nobodyElseStays(state, ana.userId, ['u2'])).toBe(false);
+    expect(nobodyElseStays(state, ana.userId)).toBe(true);
+    expect(nobodyElseStays({ roles, members }, ana.userId)).toBe(false);
   });
 });

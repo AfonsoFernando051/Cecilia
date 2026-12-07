@@ -5,21 +5,28 @@ import { startHarness, type Harness } from './harness';
 
 let api: Harness;
 let behindProxy: Harness;
+let behindPlatform: Harness;
 
 beforeAll(async () => {
   // Sem sobrescrever, valem os limites de produção.
   api = await startHarness({ attemptLimits: undefined });
   behindProxy = await startHarness({ attemptLimits: undefined, trustedProxies: 'loopback' });
+  behindPlatform = await startHarness({
+    attemptLimits: undefined,
+    clientIpHeader: 'fly-client-ip',
+  });
 }, 60_000);
 
 afterAll(async () => {
   await api?.stop();
   await behindProxy?.stop();
+  await behindPlatform?.stop();
 });
 
 beforeEach(async () => {
   await api.database.query('DELETE FROM auth_attempts');
   await behindProxy.database.query('DELETE FROM auth_attempts');
+  await behindPlatform.database.query('DELETE FROM auth_attempts');
 });
 
 const login = (
@@ -121,6 +128,36 @@ describe('sign-in attempts', () => {
 
     expect((await from('203.0.113.1')).status).toBe(429);
     expect((await from('203.0.113.2')).status).toBe(401);
+  });
+
+  it('counts by the header of the hosting platform when one is configured (ADR-024)', async () => {
+    const email = unknownAddress();
+    const from = (address: string) =>
+      login(email, undefined, { 'fly-client-ip': address }, behindPlatform);
+    for (let attempt = 0; attempt < 6; attempt += 1) await from('203.0.113.1');
+
+    expect((await from('203.0.113.1')).status).toBe(429);
+    expect((await from('203.0.113.2')).status).toBe(401);
+  });
+
+  it('ignores the platform header when none is configured', async () => {
+    const email = unknownAddress();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await login(email, undefined, { 'fly-client-ip': `203.0.113.${attempt}` });
+    }
+
+    const spoofed = await login(email, undefined, { 'fly-client-ip': '203.0.113.200' });
+
+    expect(spoofed.status).toBe(429);
+  });
+
+  it('falls back to the connection address when the platform header is not an address', async () => {
+    const email = unknownAddress();
+    const from = (value: string) =>
+      login(email, undefined, { 'fly-client-ip': value }, behindPlatform);
+    for (let attempt = 0; attempt < 5; attempt += 1) await from(`inventado-${attempt}`);
+
+    expect((await from('outro-valor')).status).toBe(429);
   });
 
   it('keeps no e-mail or address in the counters', async () => {

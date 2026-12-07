@@ -1,6 +1,6 @@
 # Backend do Missa Música
 
-API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões, ministérios, membros, papéis, convites, eventos, catálogo de cifras, moderação, repertórios, o pacote offline e sugestões por momento. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
+API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões, ministérios, membros, papéis, convites, eventos, catálogo de cifras, moderação, repertórios, o pacote offline e sugestões por momento e calendário litúrgico calculado. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -27,7 +27,8 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | PUT | `/api/v1/events/{eventId}/setlist/draft` | Grava o rascunho; exige `If-Match` |
 | POST | `/api/v1/events/{eventId}/setlist/publish` | Publica uma revisão; exige `Idempotency-Key` |
 | GET | `/api/v1/events/{eventId}/offline-manifest` | Revisão publicada com conteúdo e hashes SHA-256; `?purpose=download` deixa de fora as versões sem cópia offline concedida |
-| GET | `/api/v1/liturgy/suggestions?date=&moment=` | Sugestões por momento; sem calendário litúrgico ainda |
+| GET | `/api/v1/liturgy/days/{data}` e `/liturgy/months/{AAAA-MM}` | Calendário Romano Geral calculado, não revisado |
+| GET | `/api/v1/liturgy/suggestions?date=&moment=` | Sugestões por momento e tempo litúrgico da data |
 | GET | `/api/v1/songs` | Busca no catálogo publicado por trecho, momento e tempo litúrgico |
 | POST | `/api/v1/songs/submissions` | Envia uma música nova para moderação |
 | GET | `/api/v1/songs/{songId}` | Música e versão em uso |
@@ -89,6 +90,7 @@ Para o processo compilado, use `pnpm --filter @missa/backend build` e `pnpm --fi
 | `MAIL_OUTBOX_DIR` | uma das duas formas | Só desenvolvimento: cada e-mail vira um arquivo JSON, com o link. Recusada com `NODE_ENV=production` |
 | `GOOGLE_CLIENT_ID` | não | Client ID Web do Google, para a entrada com Google no app ([configuração](../docs/development/GOOGLE_SIGN_IN.md)). Sem ele, a rota responde 503 |
 | `TRUSTED_PROXIES` | não | Proxies cujo `X-Forwarded-For` é aceito (formato `trust proxy` do Express) |
+| `CLIENT_IP_HEADER` | não | Cabeçalho da plataforma com o IP de quem chamou, como `fly-client-ip` (ver abaixo) |
 | `HOST`, `PORT` | não | Padrão `127.0.0.1:3001` |
 
 Com `NODE_ENV=production`, as origens e o link precisam ser HTTPS. Os cookies são `Secure` quando todas as origens são HTTPS. Configuração ausente ou inválida impede a inicialização, informando só o nome da variável. A chave de assinatura não deve ir para o repositório; trocá-la invalida os tokens de acesso em uso, que os apps renovam em seguida.
@@ -96,6 +98,8 @@ Com `NODE_ENV=production`, as origens e o link precisam ser HTTPS. Os cookies s�
 ### Proxy e limite de tentativas
 
 Web e API precisam estar na mesma origem. No desenvolvimento, a reescrita do Next faz isso, mas ela não informa o IP de quem chamou: todos os usuários da web contam como um só endereço. Em um ambiente publicado, coloque um proxy na frente que envie `/api/v1` direto ao backend, escreva `X-Forwarded-For` e esteja em `TRUSTED_PROXIES`. Não confie em um proxy que repasse o cabeçalho recebido do cliente.
+
+Na homologação ([ADR-024](../docs/architecture/ARCHITECTURE.md), [roteiro](../docs/development/DEPLOY.md)) a plataforma informa o IP num cabeçalho próprio, indicado por `CLIENT_IP_HEADER`. Defina-o somente se a API não puder ser alcançada sem passar por um proxy que sobrescreve esse cabeçalho; senão, quem chama escolhe o próprio IP.
 
 ### Validar a entrega real de e-mail
 
@@ -107,6 +111,17 @@ Os testes usam a caixa local e um servidor SMTP de mentira. Para validar a entre
 4. Conclua a troca de senha e confira que as sessões antigas caíram.
 
 Falhas de envio aparecem no log como `Password reset delivery failed`, sem endereço nem link; não há nova tentativa automática.
+
+### Remoção da coluna `community` (DEM-032)
+
+A migração `1796475600000_drop-ministry-community` para se algum ministério ainda tiver o valor antigo, para nada se perder. Nesse caso, exporte e esvazie, depois migre de novo. O arquivo tem dados do ambiente: guarde-o fora do repositório.
+
+O `&&` impede que a coluna seja esvaziada se a exportação falhar. Confira o arquivo antes de migrar.
+
+```sh
+psql "$DATABASE_URL" -c "\copy (SELECT id, name, community FROM ministries WHERE community <> '') TO 'comunidades.csv' WITH (FORMAT csv, HEADER)" &&
+psql "$DATABASE_URL" -c "UPDATE ministries SET community = ''"
+```
 
 ### Contas do provedor de identidade anterior
 
@@ -136,6 +151,8 @@ sudo -u postgres createdb -O missa missa_test
 TEST_DATABASE_URL='postgresql://missa:missa@127.0.0.1:5432/missa_test' \
   pnpm --filter @missa/backend test:integration
 ```
+
+`pnpm --filter @missa/backend test:restore` testa o script de restauração de backup num PostgreSQL descartável que ele mesmo cria; precisa dos binários do servidor (`initdb`).
 
 `test:integration` roda todos os testes do backend. Sem banco, `pnpm --filter @missa/backend test` roda só os que não precisam dele: os casos de uso com portas falsas e as unidades de `test/` fora dos `*.integration.test.ts`. É esse que entra no `pnpm verify`.
 

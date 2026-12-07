@@ -22,6 +22,11 @@ async function tolerating<Result>(work: () => Promise<Result>, fallback: Result)
   }
 }
 
+export interface RememberIdentityOptions {
+  /** Apaga as cópias offline da conta, quando ela foi excluída (ADR-022). */
+  readonly eraseCopies?: (userId: string) => Promise<void>;
+}
+
 /**
  * Faz o aparelho lembrar quem é a conta (ADR-017). O servidor continua mandando: só quando ele
  * não responde, `me` devolve a conta lembrada. Se ele diz que ninguém entrou, ou encerra a
@@ -31,6 +36,7 @@ async function tolerating<Result>(work: () => Promise<Result>, fallback: Result)
 export function rememberIdentity<Session extends SessionApi>(
   session: Session,
   store: IdentityStore,
+  { eraseCopies }: RememberIdentityOptions = {},
 ): Session {
   const remember = async (user: User) => {
     await tolerating(() => store.write(user), undefined);
@@ -38,6 +44,15 @@ export function rememberIdentity<Session extends SessionApi>(
   };
   const forget = () => tolerating(() => store.clear(), undefined);
   const google = (session as Partial<GoogleSessionApi>).signInWithGoogle;
+
+  let erasing: Promise<void> = Promise.resolve();
+  session.onAccountDeleted?.(() => {
+    erasing = tolerating(async () => {
+      const remembered = await store.read();
+      if (remembered) await eraseCopies?.(remembered.id);
+      await store.clear();
+    }, undefined);
+  });
 
   return {
     ...session,
@@ -50,9 +65,16 @@ export function rememberIdentity<Session extends SessionApi>(
       await session.signOut();
       await forget();
     },
+    async requestAccountDeletion(password) {
+      const scheduled = await session.requestAccountDeletion(password);
+      await forget();
+      return scheduled;
+    },
     async me() {
       try {
         const user = await session.me();
+        // A exclusão avisada durante a consulta termina de limpar antes da resposta.
+        await erasing;
         await (user ? remember(user) : forget());
         return user;
       } catch (error) {
@@ -64,7 +86,7 @@ export function rememberIdentity<Session extends SessionApi>(
     onEnded: session.onEnded
       ? (listener) =>
           session.onEnded?.(() => {
-            void forget().then(listener);
+            void erasing.then(forget).then(listener);
           }) ?? (() => undefined)
       : undefined,
   };

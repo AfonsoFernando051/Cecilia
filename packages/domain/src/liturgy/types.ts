@@ -30,11 +30,21 @@ export type LiturgicalColorName = 'green' | 'purple' | 'white' | 'red' | 'rose';
 export interface LiturgicalSource {
   readonly name: string;
   readonly version: string;
-  /** Verdadeiro enquanto não houver fonte litúrgica autorizada (ADR-005). */
+  /** Verdadeiro só nos dados fictícios da demonstração. */
   readonly isMock: boolean;
+  /** Falso enquanto ninguém conferiu os dados contra a referência editorial (ADR-023). */
+  readonly reviewed: boolean;
 }
 
-/** Dia litúrgico vindo de fonte versionada. As regras (ex.: Glória) vêm do dado, não do código. */
+/** O que a Missa da noite já celebra quando o dia seguinte começa na véspera (NUALC n. 3). */
+export interface EveningMass {
+  readonly celebration: string;
+  readonly season: LiturgicalSeason;
+  readonly color: LiturgicalColorName;
+  readonly gloria: boolean;
+}
+
+/** Dia litúrgico de fonte versionada. Os clientes leem as regras (ex.: Glória) deste dado. */
 export interface LiturgicalDay {
   readonly date: string;
   readonly region: string;
@@ -43,4 +53,7 @@ export interface LiturgicalDay {
   readonly color: LiturgicalColorName;
   readonly gloria: boolean;
   readonly source: LiturgicalSource;
+  /** O que a pessoa precisa saber sobre este dia, como uma possível transferência. */
+  readonly notice?: string;
+  readonly evening?: EveningMass;
 }

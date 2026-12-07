@@ -1,10 +1,15 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
+import { RequireSession } from '../session/require-session';
+import { openDocument } from './open-document';
 import { ProfileScreen } from './profile-screen';
+
+// O jsdom não carrega documentos: só se confere o endereço pedido.
+vi.mock('./open-document', () => ({ openDocument: vi.fn() }));
 
 describe('ProfileScreen', () => {
   it('shows the account and links to the other sections', async () => {
@@ -51,9 +56,68 @@ describe('ProfileScreen', () => {
     await expect(mock.client.session.me()).resolves.toBeNull();
   });
 
-  it('says account deletion is not available yet', async () => {
-    await renderApp(<ProfileScreen />);
+  describe('deleting the account (DEM-020)', () => {
+    const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(await screen.findByRole('button', { name: 'Excluir minha conta' }));
+      return screen.findByRole('dialog', { name: 'Excluir minha conta' });
+    };
 
-    expect(await screen.findByText(/exclusão de conta ainda não está disponível/i)).toBeTruthy();
+    it('says what happens before asking, including how to undo', async () => {
+      const user = userEvent.setup();
+      await renderApp(<ProfileScreen />, { userId: MOCK_IDS.users.bruno });
+
+      const dialog = await openDialog(user);
+
+      expect(dialog.textContent).toMatch(/sai dos ministérios agora/);
+      expect(dialog.textContent).toMatch(/apagados depois de 15 dias/);
+      expect(dialog.textContent).toMatch(/entrar de novo antes disso, o pedido é cancelado/);
+    });
+
+    it('asks with the password and goes to the confirmation page, signed out', async () => {
+      const user = userEvent.setup();
+      const { mock } = await renderApp(
+        <RequireSession>
+          <ProfileScreen />
+        </RequireSession>,
+        { userId: MOCK_IDS.users.bruno },
+      );
+      await openDialog(user);
+
+      await user.type(screen.getByLabelText('Sua senha'), 'qualquer');
+      await user.click(screen.getByRole('button', { name: 'Confirmar exclusão' }));
+
+      await waitFor(() => expect(openDocument).toHaveBeenCalledWith('/delete-account?requested=1'));
+      // A guarda de rotas não pode atravessar a confirmação com a tela de entrada.
+      expect(router.replace).not.toHaveBeenCalled();
+      await expect(mock.client.session.me()).resolves.toBeNull();
+    });
+
+    it('starts clean when opened again after a refusal', async () => {
+      const user = userEvent.setup();
+      await renderApp(<ProfileScreen />);
+      await openDialog(user);
+      await user.type(screen.getByLabelText('Sua senha'), 'qualquer');
+      await user.click(screen.getByRole('button', { name: 'Confirmar exclusão' }));
+      await screen.findByRole('alert');
+
+      await user.click(screen.getByRole('button', { name: 'Voltar' }));
+      await openDialog(user);
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByLabelText('Sua senha')).toHaveProperty('value', '');
+    });
+
+    it('explains a refusal and keeps the person where they are', async () => {
+      const user = userEvent.setup();
+      const { mock } = await renderApp(<ProfileScreen />);
+      await openDialog(user);
+
+      await user.type(screen.getByLabelText('Sua senha'), 'qualquer');
+      await user.click(screen.getByRole('button', { name: 'Confirmar exclusão' }));
+
+      expect((await screen.findByRole('alert')).textContent).toMatch(/Passe a administração/);
+      expect(openDocument).not.toHaveBeenCalled();
+      await expect(mock.client.session.me()).resolves.not.toBeNull();
+    });
   });
 });

@@ -1,4 +1,4 @@
-import type { TextRun } from '@missa/chords';
+import type { TextRun } from './layout-text-runs';
 
 /** Conversão de coordenadas da página do pdf.js (`PageViewport`). */
 export interface PdfPageGeometry {

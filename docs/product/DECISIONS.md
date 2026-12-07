@@ -46,5 +46,14 @@ Registrado no sistema em 06/12/2026 ([ADR-014](../architecture/ARCHITECTURE.md))
 
 Pendente: obter as primeiras autorizações; tratar a obra em domínio público (versão usada); decidir o que acontece com a cifra cujo prazo vence, além da cópia offline.
 
+## Aprovações de 07/12/2026
+O usuário aprovou as recomendações da [pesquisa](PESQUISA_DECISOES_2026-12.md). A leitura jurídica segue sem validação por advogado.
+
+- **DEM-005 — calendário.** Calcular o calendário no próprio sistema antes da resposta da CNBB, sem textos litúrgicos. Dados próprios do Brasil só entram conferidos contra o Diretório impresso; até a revisão, o calendário se identifica como calculado e não revisado. Substitui a regra de manter só o calendário fictício.
+- **DEM-004 — músicas.** Autorizações diretas de autores agora e pedido formal à CNBB em paralelo. Os contatos são do usuário e ainda não foram feitos.
+- **DEM-006 — retenção.** Sessões revogadas na hora do pedido confirmado; nome, e-mail, senha e vínculo Google eliminados em até 15 dias, período em que o pedido pode ser desfeito; registros de acesso (data, hora, IP) por 6 meses; backups expiram em até 30 dias; evidências de autorização e de moderação enquanto a obra estiver publicada, mais 5 anos; repertórios e eventos preservados com a autoria desvinculada.
+- **DEM-012 — hospedagem.** Fly.io em São Paulo (`gru`), API e Postgres 18. A conta e o pagamento são do usuário.
+- **DEM-007** um ministério piloto, o mesmo que define a diocese e o repertório. **DEM-022** lançar sem cobrança. **DEM-032** exportar os valores antigos e remover a coluna. **ADR-008** opção (a) no mobile.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

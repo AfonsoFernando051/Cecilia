@@ -29,7 +29,7 @@ O pacote depende de `chords`, `domain`, `api-client`, `design-tokens` e `sync`, 
 Impacto: a lógica saiu de `apps/web` com seus testes; correções de regra passam a valer nas duas plataformas. Em troca, mudar um hook exige verificar web e mobile.
 
 ## ADR-008 — Importação de cifra em PDF
-Proposta de 2026-12-05. A conversão, a camada compartilhada e a web estão implementadas. O mobile aguarda decisão.
+Proposta de 2026-12-05. No mobile, a opção (a) foi aprovada e implementada em 2026-12-07; falta validar em aparelho.
 
 Nos PDFs de cifra, o formato mais comum traz os acordes na linha de cima da letra. A conversão é pura e fica em `packages/chords`. `layoutTextRuns` reconstrói as colunas a partir do texto posicionado de cada página. `convertChordSheet` põe cada acorde antes da sílaba que fica sob ele. Também reconhece rótulos de seção (`[Intro]`, `[Refrão]`, `Refrão:`), a linha `Tom:`, marcas de repetição e acordes já escritos entre colchetes. O refrão vira seção de refrão; os outros rótulos viram comentário. No `app-core`, `useChordSheetImport` aplica o limite de 5 MB e descreve o resultado em pt-BR. Cada plataforma fornece só a leitura do arquivo.
 
@@ -39,11 +39,13 @@ Dependência: `pdfjs-dist` (Mozilla, Apache-2.0) é o leitor de PDF de referênc
 
 Limites: PDFs digitalizados não têm texto e são recusados, sem OCR. Com fontes proporcionais, o alinhamento é aproximado. Título, artista e cabeçalhos de página entram como letra, para a pessoa revisar.
 
-Pendente para o mobile:
-- (a) Ler no aparelho com um componente DOM do Expo (`'use dom'`), que roda o leitor da web numa WebView, e escolher o arquivo com `expo-document-picker`. O arquivo fica no aparelho e a função não depende da API. Acrescenta duas dependências nativas e só pode ser verificada em aparelho.
-- (b) Criar `POST /api/v1/song-imports/pdf`, que lê o arquivo com pdf.js em Node e devolve o ChordPro. Uma implementação atende os dois clientes. O arquivo passa pelo servidor, com autenticação, limite de tamanho e sem registrar conteúdo. O mobile só ganha a função depois da integração com a API (DEM-010).
+**Mobile (opção a, aprovada em 2026-12-07).** O arquivo é escolhido com `expo-document-picker`, lido em base64 com `expo-file-system` e entregue a um componente DOM do Expo (`'use dom'`), invisível, que roda o pdf.js numa WebView, na mesma thread. O texto posicionado volta ao app; a cópia que o seletor deixa no cache é apagada em seguida. Se a WebView não responder em 30 segundos, a importação falha. O laço de leitura das páginas e a conversão de coordenadas saíram da web para `packages/chords` (`readPdfRuns`), que recebe o pdf.js como porta e não depende dele.
 
-Recomendação: (a). Reaproveita o leitor testado na web, mantém o arquivo no aparelho e não espera a DEM-010.
+Dependências novas no app: `expo-document-picker` e `expo-file-system` (módulos nativos: exigem novo build de desenvolvimento); `pdfjs-dist`, na versão da web; `react-dom`, `react-native-web` e `@expo/metro-runtime`, que o Expo exige para componentes DOM em app sem Expo Web.
+
+Verificado sem aparelho: testes do app com o leitor simulado, e o bundle exportado para Android rodando num Chromium sem rede com PDFs fictícios (texto, protegido e inválido). Não verificado: o seletor, a WebView de um Android antigo, o iOS, a memória com um arquivo perto de 5 MB.
+
+Alternativa descartada: (b) `POST /api/v1/song-imports/pdf`, com pdf.js no servidor, que faria o arquivo sair do aparelho.
 
 ## ADR-009 — Autenticação própria no backend (DEM-011)
 Decisão de 2026-12-05, aprovada pelo usuário. O backend NestJS é responsável pela identidade e pelas sessões, no PostgreSQL já usado. Substitui o provedor externo (Supabase Auth, OIDC e Spring Security) do ADR-001 e a validação por JWKS do ADR-006.
@@ -86,7 +88,7 @@ Decisão de 2026-12-05, pedida pelo usuário. O conceito de comunidade sai do pr
 
 **Contrato.** Mudança incompatível: `POST /ministries` recebe só `name` e recusa `community`; `Ministry` deixa de trazer o campo. Não há consumidor publicado: não existe ambiente no ar, e os apps ainda não chamam as rotas de ministério (DEM-010). OpenAPI 0.11.0.
 
-**Banco.** A migration `1796461200000` só dá o padrão `''` à coluna `ministries.community`, para que a API possa deixar de gravá-la. Nada é apagado, e voltar a versão anterior do backend continua possível. Remover a coluna descarta dados já gravados e fica para uma migração posterior (DEM-032).
+**Banco.** A migration `1796461200000` só dá o padrão `''` à coluna `ministries.community`, para que a API possa deixar de gravá-la. Nada é apagado, e voltar a versão anterior do backend continua possível. Remover a coluna descarta dados já gravados e ficou para uma migração posterior (DEM-032), feita em 2026-12-07: a `1796475600000` remove a coluna e para enquanto houver valor não exportado.
 
 ## ADR-011 — Locais de eventos reutilizáveis
 Decisão de 2026-12-05, pedida pelo usuário. Um local é só um cadastro para preencher o campo "Local" de um evento; o ministério continua sendo a única unidade de organização (ADR-010).
@@ -326,7 +328,60 @@ Decisão de 2026-12-06, sobre a ADR-016 e a ADR-020. Registra as regras que o se
 
 **Limites.** Safari pode apagar dados de sites sem uso por cerca de sete dias, mesmo com `persist()`. A validade de 7 dias (DEM-006) acompanha isso, mas a cópia pode sumir antes de vencer; o aceite em Safari e Firefox segue no [roteiro manual](../development/OFFLINE_ACCEPTANCE.md).
 
+## ADR-022 — Exclusão de conta (DEM-020)
+Decisão de 2026-12-07, sobre a ADR-009, a ADR-013, a ADR-017 e a política aprovada em [DECISIONS.md](../product/DECISIONS.md).
+
+**Pedido.** `POST /me/deletion`, autenticado. Conta com senha confirma a senha, com o mesmo limite de tentativas do login; conta só do Google não tem senha a confirmar. Na mesma transação: os vínculos ativos com ministérios são suspensos, os links de redefinição são inutilizados, todas as sessões são revogadas (`account-deletion`) e fica registrado o prazo de 15 dias. Um pedido repetido mantém o prazo.
+
+**Último administrador (BR02).** O pedido é recusado (`409 last_administrator`) se a conta for a única administradora ativa de um ministério em que há outras pessoas, contando quem pediu exclusão e ainda pode voltar. Quem é o único membro pode sair; os convites pendentes desse ministério são revogados, para ninguém entrar num ministério sem quem o administre. Os dados ficam preservados. Consequência: se a outra pessoa do ministério pediu exclusão primeiro, quem administra só consegue pedir depois de ela ser eliminada ou de convidar outra pessoa para administrar. Vale quando as duas administram juntas e quando a outra não administra.
+
+**Desfazer.** Entrar de novo dentro do prazo, por senha ou Google, cancela o pedido e devolve os vínculos suspensos. Quem administra pode remover o membro durante o prazo, e a remoção vale mesmo que a pessoa volte. Vencido o prazo, o login é recusado, ainda que a eliminação não tenha rodado.
+
+**Concorrência.** Pedido, login e eliminação travam a linha da conta antes de qualquer outra coisa. Assim não sobra sessão aberta numa conta marcada para exclusão, nem há impasse entre login e eliminação.
+
+**Eliminação.** Vencido o prazo, o backend apaga a credencial e os links de redefinição e deixa o registro da conta sem dados pessoais (`Conta excluída`, sem e-mail nem identificador externo). Autoria em repertórios, eventos, músicas, autorizações e moderação continua apontando para esse registro vazio. Roda ao iniciar o backend e a cada hora, uma conta por transação; a falha numa não segura as outras. A mesma rotina apaga os contadores de tentativas antigos, cujas chaves derivam de e-mails e endereços.
+
+**Nos aparelhos.** A renovação de uma sessão revogada pela exclusão responde `401 account_deleted`. O app então apaga as cópias offline e a identidade lembrada daquela conta. Quem pede a exclusão apaga na hora, como ao sair. Aceito o pedido, o backend também retira os cookies de sessão, e a web abre a página pública como documento novo: uma navegação interna seria atravessada pela guarda de rotas, que leva à entrada.
+
+**Fronteira entre módulos.** O caso de uso fica em `identity`, que não pode depender de `ministries` (que já depende dele). `identity` declara a porta `AccountMemberships`, `ministries` a implementa com o SQL das próprias tabelas, e `account-memberships.module.ts` liga as duas na composição da API. A regra do administrador é a do domínio (`leavesOthersWithoutAdmin`).
+
+**Limites.**
+- Não há e-mail avisando do pedido.
+- A eliminação acontece na primeira rodada depois do prazo: até uma hora depois dos 15 dias, ou mais se o backend estiver parado. A hospedagem precisa manter ao menos uma instância ligada (DEM-012).
+- Durante o prazo, o membro suspenso não aparece na lista de membros; para removê-lo pela tela é preciso esperar ele voltar.
+- Num aparelho cuja sessão já venceu, o app não recebe o aviso e as cópias antigas ficam guardadas, sem conta que as abra. O mesmo vale se apagar falhar no aparelho que pediu.
+- Sessões encerradas continuam no banco, sem nome nem endereço; são elas que avisam os aparelhos. Não há rotina que as apague.
+- Os registros de acesso (6 meses), a expiração de backups (30 dias) e o prazo das evidências (5 anos) dependem do ambiente (DEM-012) ou de rotina ainda não escrita.
+- O texto das denúncias e as evidências de autorização podem conter nome da pessoa e são mantidos pelo prazo das evidências.
+
+## ADR-023 — Calendário litúrgico calculado (DEM-005, DEM-017)
+Decisão de 2026-12-07, sobre a ADR-005, conforme a aprovação registrada em [DECISIONS.md](../product/DECISIONS.md): calcular o calendário antes da resposta da CNBB, sem textos litúrgicos.
+
+**Fontes.** [Normas Universais sobre o Ano Litúrgico e o Calendário](https://www.liturgyoffice.org.uk/Calendar/Info/GNLY.pdf) (tempos, precedência e transferências); [Instrução Geral do Missal Romano](https://www.vatican.va/roman_curia/congregations/ccdds/documents/rc_con_ccdds_doc_20030317_ordinamento-messale_en.html), nn. 53 (Glória) e 346 (cores); solenidades e festas do [Calendário Geral](https://www.liturgyoffice.org.uk/Calendar/). Os nomes em português são tradução nossa.
+
+**Onde.** Cálculo puro em `packages/domain/src/liturgy`. A API o serve em `/liturgy/days/{data}` e `/liturgy/months/{AAAA-MM}` e o usa nas sugestões, para os clientes receberem correções sem nova versão nas lojas. Cada dia traz a fonte (`calculo-1`, `reviewed: false`) e a região `geral`; as telas dizem que é calculado e não revisado.
+
+**Transferências para domingo.** Epifania, Ascensão e Corpus Christi passam para domingo onde não são dia santo de guarda (n. 7). Quais lugares fazem isso é dado do calendário particular: o cálculo mantém a data geral e avisa, nesses dias e nos domingos correspondentes. Quando a Epifania transferida cai em 7 ou 8 de janeiro, avisa também a segunda-feira do Batismo do Senhor.
+
+**Missa da véspera.** Domingos e solenidades começam na tarde anterior (nn. 3 e 61). O horário do evento não é considerado, porque a hora de corte é decisão pendente: o dia traz `evening` com a celebração da noite, um aviso na tela, e o modelo da missa e as sugestões consideram as duas celebrações (o Glória é oferecido se qualquer uma o tiver). Por isso uma missa de sábado de manhã também vê o momento do Glória.
+
+**Limites.**
+- Não há dado do Brasil nem de diocese: transferências, padroeiros e solenidades próprias ficam de fora até serem conferidos contra o Diretório impresso. Por isso algumas datas diferem das celebradas no Brasil.
+- Memórias não entram.
+- O Glória nos dias da Oitava do Natal segue a prática do Missal, não conferida na fonte.
+- Chamar de "festa do Senhor" a Apresentação, a Transfiguração, a Exaltação da Santa Cruz e a Dedicação do Latrão é classificação nossa, a revisar.
+- Numa solenidade local em dia de semana, o modelo da missa não oferece o Glória; a música pode ser adicionada sem momento.
+
+## ADR-024 — Homologação na Fly.io (DEM-012)
+Decisão de 2026-12-07, conforme a aprovação da hospedagem em [DECISIONS.md](../product/DECISIONS.md). Ainda não publicada; o [roteiro](../development/DEPLOY.md) é do dono da conta.
+
+**Forma.** Dois apps e um banco em `gru`. A web é o único ponto público e repassa `/api/v1` à API pela rede privada, mantendo web e API na mesma origem. A API não tem serviço público, então a plataforma não a desliga por falta de tráfego e a rotina de exclusão (ADR-022) segue rodando. As migrações rodam como comando de release e interrompem o deploy se falharem.
+
+**IP de quem chama.** Os limites de tentativas dependem dele. A reescrita do Next repassa os cabeçalhos recebidos, inclusive o `Fly-Client-IP` escrito pelo proxy da plataforma; a API passa a lê-lo quando `CLIENT_IP_HEADER` está definido. Foi preferido ao `X-Forwarded-For`, cuja montagem a documentação não descreve. Só é seguro porque a API não é alcançável sem passar pela web, e o roteiro manda conferir no primeiro deploy que um cabeçalho forjado é sobrescrito e que o IP real chega. A rede privada é da organização: outro app ou túnel dela alcança a API e escolhe o próprio IP, então a organização não deve receber o que não for deste produto. Alternativa descartada: um terceiro app com proxy reverso.
+
+**Impacto.** `node-pg-migrate`, já usado, passa de dependência de desenvolvimento a dependência de execução, para migrar a partir da imagem. A web ganha a saída `standalone`, só na imagem. Nenhuma biblioteca nova.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 
-POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/token/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/calendar?date=&region=; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
+POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/token/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/days/{data}; GET /liturgy/months/{AAAA-MM}; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.

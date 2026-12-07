@@ -50,11 +50,50 @@ describe('suggestions over HTTP', () => {
     ).resolves.toEqual(suggestions);
   });
 
-  it('has no calendar to offer yet, and says so', async () => {
-    const { liturgy } = setup({});
+  const advent = {
+    date: '2026-12-13',
+    region: 'geral',
+    celebration: '3º Domingo do Advento',
+    season: 'advent',
+    color: 'rose',
+    gloria: false,
+    source: { name: 'Calendário', version: 'calculo-1', isMock: false, reviewed: false },
+  };
 
-    await expect(liturgy.day('2027-01-10')).rejects.toMatchObject({ kind: 'unavailable' });
-    await expect(liturgy.month(2027, 1)).rejects.toMatchObject({ kind: 'unavailable' });
+  it('asks for a day and for a month of the calendar', async () => {
+    const warned = {
+      ...advent,
+      date: '2027-01-06',
+      notice: 'Passa para domingo.',
+      evening: {
+        celebration: 'Solenidade fictícia',
+        season: 'christmas',
+        color: 'white',
+        gloria: true,
+      },
+    };
+    const { liturgy } = setup({
+      'GET /liturgy/days/2026-12-13': { status: 200, body: advent },
+      'GET /liturgy/months/2027-01': { status: 200, body: [warned] },
+    });
+
+    await expect(liturgy.day('2026-12-13')).resolves.toEqual(advent);
+    await expect(liturgy.month(2027, 1)).resolves.toEqual([warned]);
+  });
+
+  it.each([
+    { color: 'blue' },
+    { season: 'summer' },
+    { gloria: 'yes' },
+    { source: { name: 'x', version: '1', isMock: false } },
+  ])('refuses a day with %o', async (broken) => {
+    const { liturgy } = setup({
+      'GET /liturgy/days/2026-12-13': { status: 200, body: { ...advent, ...broken } },
+    });
+
+    await expect(liturgy.day('2026-12-13')).rejects.toMatchObject({
+      message: 'unexpected_response',
+    });
   });
 
   it('refuses a reason that does not exist', async () => {

@@ -90,6 +90,7 @@ export { usePreferences, type ReadingPreferences } from './preferences/preferenc
 export { MockControlsProvider, useMockControls, useMockSettings } from './prototype/mock-controls';
 export { useAccess, type Access } from './session/use-access';
 export { useSignOut } from './session/use-sign-out';
+export { useDeleteAccount } from './session/use-delete-account';
 export { PdfReadError, type PdfReadFailure } from './sheet-import/pdf-read-error';
 export {
   useChordSheetImport,
@@ -97,6 +98,7 @@ export {
   type ImportedChordSheet,
   type PdfFile,
 } from './sheet-import/use-chord-sheet-import';
+export { useImportUndo } from './sheet-import/use-import-undo';
 export { useSession, type Session, type SessionStatus } from './session/session';
 export { useCreateItemKey } from './setlists/use-create-item-key';
 export {

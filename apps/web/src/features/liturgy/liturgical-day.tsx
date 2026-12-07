@@ -1,6 +1,7 @@
 import {
   liturgicalColorLabels,
   seasonLabels,
+  UNREVIEWED_CALENDAR_NOTE,
   type LiturgicalColorName,
   type LiturgicalDay,
 } from '@missa/domain';
@@ -21,11 +22,7 @@ export function LiturgicalColorMark({ color }: { color: LiturgicalColorName }) {
 /** Resumo do dia litúrgico; a cor aparece como marca e como texto. */
 export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
   if (!day) {
-    return (
-      <p className="text-muted-foreground">
-        Sem dados litúrgicos para esta data. A fonte litúrgica oficial ainda não foi definida.
-      </p>
-    );
+    return <p className="text-muted-foreground">Sem dados litúrgicos para esta data.</p>;
   }
   return (
     <div className="grid gap-1">
@@ -37,6 +34,10 @@ export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
         <LiturgicalColorMark color={day.color} />
         {seasonLabels[day.season]} · Cor litúrgica: {liturgicalColorLabels[day.color].toLowerCase()}
       </p>
+      {day.notice && <p className="text-sm">{day.notice}</p>}
+      {!day.source.isMock && !day.source.reviewed && (
+        <p className="text-sm text-muted-foreground">{UNREVIEWED_CALENDAR_NOTE}</p>
+      )}
     </div>
   );
 }

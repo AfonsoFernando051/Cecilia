@@ -83,6 +83,17 @@ describe('readEnvironment', () => {
     });
   });
 
+  it('reads the header that carries the client address, in lower case, only when set', () => {
+    expect(problemWith({})().clientIpHeader).toBeUndefined();
+    expect(problemWith({ CLIENT_IP_HEADER: 'Fly-Client-IP' })().clientIpHeader).toBe(
+      'fly-client-ip',
+    );
+  });
+
+  it('refuses a client address header that is not a header name', () => {
+    expect(problemWith({ CLIENT_IP_HEADER: 'x forwarded for:' })).toThrow(/CLIENT_IP_HEADER/);
+  });
+
   it('refuses a client ID that is not one of Google', () => {
     expect(problemWith({ GOOGLE_CLIENT_ID: 'GOCSPX-um-segredo' })).toThrow(/GOOGLE_CLIENT_ID/);
     expect(problemWith({ GOOGLE_CLIENT_ID: 'GOCSPX-um-segredo' })).not.toThrow(/um-segredo/);

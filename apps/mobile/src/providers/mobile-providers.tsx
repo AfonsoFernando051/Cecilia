@@ -97,7 +97,12 @@ function compose({
   const localStore =
     openOfflineStore ?? (offlineDownloads && native ? createSqliteOfflineStore : undefined);
   const http = session ?? httpSession(apiUrl);
-  const remote = localStore ? rememberIdentity(http, createSecureIdentityStore()) : http;
+  // Conta excluída leva junto as cópias dela (ADR-022).
+  const remote = localStore
+    ? rememberIdentity(http, createSecureIdentityStore(), {
+        eraseCopies: (accountId) => localStore(accountId).clear(),
+      })
+    : http;
   const services: PlatformServices = {
     ...shared,
     api: createRealApiClient(remote),

@@ -338,3 +338,73 @@ describe('requests on behalf of the account, in the app', () => {
     expect(ends).toBe(0);
   });
 });
+
+describe('token session and account deletion (ADR-022)', () => {
+  const scheduled = { status: 202, body: { purgeAfter: '2026-12-22T12:00:00.000Z' } };
+  const deleted = { status: 401, body: { message: 'account_deleted' } };
+
+  it('asks with the password and forgets the secrets of this device', async () => {
+    const { api, server, secrets } = setup(
+      { 'POST /auth/token/refresh': renewal, 'POST /me/deletion': scheduled },
+      'refresh-1',
+    );
+
+    await expect(api.requestAccountDeletion('senha-longa')).resolves.toEqual({
+      purgeAfter: '2026-12-22T12:00:00.000Z',
+    });
+
+    expect(server.calls.at(-1)?.body).toEqual({ password: 'senha-longa' });
+    expect(secrets.current()).toBeNull();
+  });
+
+  it('sends no password for an account that has none', async () => {
+    const { api, server } = setup(
+      { 'POST /auth/token/refresh': renewal, 'POST /me/deletion': scheduled },
+      'refresh-1',
+    );
+
+    await api.requestAccountDeletion();
+
+    expect(server.calls.at(-1)?.body).toEqual({});
+  });
+
+  it('keeps the session when the server refuses the request', async () => {
+    const { api, secrets } = setup(
+      {
+        'POST /auth/token/refresh': renewal,
+        'POST /me/deletion': { status: 403, body: { message: 'invalid_password' } },
+      },
+      'refresh-1',
+    );
+
+    await expect(api.requestAccountDeletion('errada')).rejects.toMatchObject({
+      kind: 'forbidden',
+      message: 'invalid_password',
+    });
+    expect(secrets.current()).toBe('refresh-2');
+  });
+
+  it('announces that the account was deleted when the renewal says so', async () => {
+    const { api } = setup({ 'POST /auth/token/refresh': deleted }, 'refresh-1');
+    let announced = 0;
+    api.onAccountDeleted?.(() => {
+      announced += 1;
+    });
+
+    await expect(api.me()).resolves.toBeNull();
+
+    expect(announced).toBe(1);
+  });
+
+  it('does not announce a deletion for a session that just ended', async () => {
+    const { api } = setup({ 'POST /auth/token/refresh': refused }, 'refresh-1');
+    let announced = 0;
+    api.onAccountDeleted?.(() => {
+      announced += 1;
+    });
+
+    await api.me();
+
+    expect(announced).toBe(0);
+  });
+});

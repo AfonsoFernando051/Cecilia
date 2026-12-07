@@ -35,6 +35,11 @@ export interface Page<T> {
   readonly total: number;
 }
 
+export interface AccountDeletion {
+  /** Até quando entrar de novo desfaz o pedido. */
+  readonly purgeAfter: string;
+}
+
 export interface SessionApi {
   signIn(input: { email: string; password: string }): Promise<User>;
   signUp(input: { displayName: string; email: string; password: string }): Promise<User>;
@@ -42,6 +47,13 @@ export interface SessionApi {
   /** Troca a senha com o token do link recebido por e-mail; encerra todas as sessões. */
   resetPassword(token: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  /**
+   * Pede a exclusão da conta (ADR-022). Conta que entra por senha a envia. Aceito o pedido,
+   * as sessões acabam.
+   */
+  requestAccountDeletion(password?: string): Promise<AccountDeletion>;
+  /** Avisa que a conta foi excluída: o aparelho apaga o que guardou dela. */
+  readonly onAccountDeleted?: ((listener: () => void) => () => void) | undefined;
   me(): Promise<User | null>;
   /** Avisa quando o servidor encerra a sessão em uso. O mock não tem o que avisar. */
   readonly onEnded?: ((listener: () => void) => () => void) | undefined;

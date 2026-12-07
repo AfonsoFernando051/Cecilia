@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import process from 'node:process';
 import { URL } from 'node:url';
 
@@ -35,6 +36,10 @@ export default {
     '@missa/domain',
     '@missa/sync',
   ],
+  // Só na imagem de homologação (ADR-024): servidor com apenas o que ele usa.
+  ...(process.env.NEXT_OUTPUT === 'standalone'
+    ? { output: 'standalone', outputFileTracingRoot: join(import.meta.dirname, '../..') }
+    : {}),
   // Permite um build do modo real ao lado do build de demonstração.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   rewrites: async () => rewrites,

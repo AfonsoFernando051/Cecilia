@@ -18,7 +18,8 @@ import { ModerationScreen } from '../features/moderation/moderation-screen';
 import { MusicianScreen } from '../features/musician-mode/musician-screen';
 import { SetlistSection } from '../features/setlists/setlist-section';
 import { ProfileScreen } from '../features/profile/profile-screen';
-import { fakeApi, offlinePackage, publishedSetlist, realVersion } from './fake-api';
+import { CalendarScreen } from '../features/calendar/calendar-screen';
+import { fakeApi, offlinePackage, publishedSetlist, realDay, realVersion } from './fake-api';
 import { AUTHORIZATION, fillAuthorization } from './authorization';
 import { router } from './next-navigation';
 import { account, renderRealApp } from './render-real-app';
@@ -35,7 +36,7 @@ describe('dashboard in real mode', () => {
     expect(link('Contribuir com cifra')).toBeTruthy();
     expect(link('Buscar músicas')).toBeTruthy();
     expect(link('Downloads')).toBeTruthy();
-    expect(link('Calendário litúrgico')).toBeNull();
+    expect(link('Calendário litúrgico')).toBeTruthy();
   });
 });
 
@@ -77,15 +78,16 @@ describe('event in real mode', () => {
     expect(await screen.findByText('Cancelado')).toBeTruthy();
   });
 
-  it('is created without asking the liturgical calendar', async () => {
+  it('is created seeing the liturgical day of the date, computed and not reviewed', async () => {
     const user = userEvent.setup();
     const { session } = renderRealApp(<EventFormScreen />);
 
     await user.type(await screen.findByLabelText('Título'), 'Missa');
     await user.type(screen.getByLabelText('Data'), '2027-01-10');
     await user.type(screen.getByRole('combobox', { name: 'Local' }), 'Matriz');
-    expect(screen.queryByRole('heading', { name: 'Dia litúrgico' })).toBeNull();
-    expect(screen.queryByText(/modelo de momentos/)).toBeNull();
+    expect(await screen.findByText('Batismo do Senhor')).toBeTruthy();
+    expect(screen.getByText(/Calculado e ainda não revisado/)).toBeTruthy();
+    expect(shownText()).not.toMatch(demoWording);
     await user.click(screen.getByRole('button', { name: 'Criar evento' }));
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/events/e1'));
@@ -112,12 +114,12 @@ describe('profile in real mode', () => {
 
     expect(await screen.findByText('Coro real · Coordenação')).toBeTruthy();
     expect(link('Downloads')).toBeTruthy();
-    for (const name of ['Calendário', 'Planos']) {
-      expect(link(name)).toBeNull();
-    }
+    expect(link('Calendário')).toBeTruthy();
+    expect(link('Planos')).toBeNull();
     expect(link('Moderação')).toBeTruthy();
     expect(screen.queryByText(/protótipo/i)).toBeNull();
-    expect(screen.getByText(/exclusão de conta ainda não está disponível/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Excluir minha conta' })).toBeTruthy();
+    expect(screen.queryByText(/exclusão é simulada/)).toBeNull();
     expect(screen.getByText('Mostrar acordes no modo músico')).toBeTruthy();
   });
 });
@@ -207,11 +209,18 @@ describe('setlist in real mode', () => {
     expect(shownText()).not.toMatch(demoWording);
   });
 
-  it('does not ask for the liturgical calendar, which is not connected', async () => {
-    renderRealApp(<SetlistSection eventId="e1" eventType="mass" date="2027-01-10" />);
+  it('offers no Gloria when the day has none (BR08)', async () => {
+    renderRealApp(<SetlistSection eventId="e1" eventType="mass" date="2027-01-10" />, {
+      send: fakeApi({
+        'GET /liturgy/days/2027-01-10': { status: 200, body: { ...realDay, gloria: false } },
+      }),
+    });
 
-    expect(await screen.findByText('Momentos sem música')).toBeTruthy();
-    expect(screen.queryByText(/Ainda não disponível|Algo deu errado/)).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Adicionar em Entrada' })).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Adicionar em Glória' })).toBeNull(),
+    );
+    expect(failure()).toBeNull();
   });
 });
 
@@ -403,5 +412,23 @@ describe('downloads in real mode (DEM-021)', () => {
 
     expect(await screen.findByText(/chegou incompleto e foi descartado/)).toBeTruthy();
     expect(await openOfflineStore(account.id).list()).toEqual([]);
+  });
+});
+
+describe('calendar in real mode', () => {
+  it('shows the computed days, saying what they are, with no demonstration wording', async () => {
+    const base = fakeApi();
+    renderRealApp(<CalendarScreen />, {
+      send: async (path, request) => {
+        const month = /^\/liturgy\/months\/(\d{4}-\d{2})$/.exec(path)?.[1];
+        return month
+          ? { status: 200, body: [{ ...realDay, date: `${month}-10` }] }
+          : base(path, request);
+      },
+    });
+
+    expect(await screen.findByRole('button', { name: /Batismo do Senhor/ })).toBeTruthy();
+    expect(screen.getByText(/Calculado e ainda não revisado/)).toBeTruthy();
+    expect(shownText()).not.toMatch(demoWording);
   });
 });

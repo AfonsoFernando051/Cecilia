@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { liturgicalColorLabels, type LiturgicalDay } from '@missa/domain';
+import { liturgicalColorLabels, type LiturgicalDay, UNREVIEWED_CALENDAR_NOTE } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
@@ -15,6 +15,7 @@ import {
   monthLabel,
   shiftMonth,
   useApi,
+  useApiMode,
   useClock,
   useMinistryEvents,
   type YearMonth,
@@ -69,6 +70,7 @@ export function CalendarScreen() {
 
 function CalendarContent({ ministry, can }: MinistryContextValue) {
   const api = useApi();
+  const demo = useApiMode() === 'demo';
   const now = useClock()();
   const [month, setMonth] = useState<YearMonth>({
     year: now.getFullYear(),
@@ -95,10 +97,14 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
         eyebrow={ministry.ministry.name}
         title="Calendário litúrgico"
         description={
-          <p className="flex flex-wrap items-center gap-2">
-            <MockBadge label="Calendário fictício" />
-            Dados de demonstração; a fonte oficial ainda não foi definida.
-          </p>
+          demo ? (
+            <p className="flex flex-wrap items-center gap-2">
+              <MockBadge label="Calendário fictício" />
+              Dados de demonstração; a fonte oficial ainda não foi definida.
+            </p>
+          ) : (
+            <p>{UNREVIEWED_CALENDAR_NOTE}</p>
+          )
         }
       />
       <div className="mb-4 flex items-center justify-between gap-3">

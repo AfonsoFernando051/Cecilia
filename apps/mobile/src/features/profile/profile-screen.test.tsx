@@ -1,10 +1,13 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { ProfileScreen } from './profile-screen';
 
 describe('ProfileScreen', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('shows the account and opens the other sections', async () => {
     await renderApp(<ProfileScreen />);
     expect(await screen.findByText('ana@exemplo.invalid')).toBeTruthy();
@@ -43,6 +46,52 @@ describe('ProfileScreen', () => {
     await screen.findByText('ana@exemplo.invalid');
 
     expect(screen.queryByRole('button', { name: 'Moderação' })).toBeNull();
+  });
+
+  const askForDeletion = async () => {
+    await fireEvent.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
+    await fireEvent.changeText(screen.getByLabelText('Sua senha'), 'senha-qualquer');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar exclusão' }));
+  };
+
+  it('deletes the account after saying what happens, and tells how to undo it', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const { mock } = await renderApp(<ProfileScreen />, { userId: MOCK_IDS.users.bruno });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
+    expect(screen.getByText(/dados pessoais são apagados depois de 15 dias/)).toBeTruthy();
+    expect(screen.getByText(/a exclusão é simulada/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+
+    await askForDeletion();
+
+    await waitFor(async () => expect(await mock.client.session.me()).toBeNull());
+    expect(alert).toHaveBeenCalledWith(
+      'Pedido de exclusão registrado',
+      expect.stringMatching(/entre de novo em até 15 dias/i),
+    );
+  });
+
+  it('says why the only administrator cannot be deleted, and keeps the session', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const { mock } = await renderApp(<ProfileScreen />);
+
+    await askForDeletion();
+
+    expect(await screen.findByText(/única pessoa que administra/)).toBeTruthy();
+    expect(await mock.client.session.me()).not.toBeNull();
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('forgets the password typed when the person gives up', async () => {
+    await renderApp(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
+    await fireEvent.changeText(screen.getByLabelText('Sua senha'), 'senha-qualquer');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    expect(screen.queryByLabelText('Sua senha')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Excluir minha conta' }));
+
+    expect(screen.getByLabelText('Sua senha').props.value).toBe('');
   });
 
   it('signs out', async () => {

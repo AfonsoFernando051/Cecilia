@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import type { MinistryEvent } from '@missa/domain';
+import { isWithinComputedCalendar, type MinistryEvent } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useApi, useClock } from '../platform/services';
 
@@ -28,7 +28,9 @@ export function useLiturgicalDay(date: string | null) {
   const api = useApi();
   return useQuery({
     queryKey: queryKeys.liturgyDay(date ?? ''),
-    queryFn: () => api.liturgy.day(date ?? ''),
+    // Fora dos anos calculados não há dia a pedir; a tela diz que não há dados.
+    queryFn: async () =>
+      isWithinComputedCalendar(date ?? '') ? api.liturgy.day(date ?? '') : null,
     enabled: date !== null,
   });
 }

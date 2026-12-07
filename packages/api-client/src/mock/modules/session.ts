@@ -1,4 +1,9 @@
-import { passwordProblem, type User } from '@missa/domain';
+import {
+  ACCOUNT_DELETION_GRACE_DAYS,
+  leavesOthersWithoutAdmin,
+  passwordProblem,
+  type User,
+} from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { SessionApi } from '../../ports';
 import type { MockContext } from '../context';
@@ -46,6 +51,19 @@ export function createSessionApi(ctx: MockContext): SessionApi {
     },
     async signOut() {
       ctx.db().currentUserId = null;
+    },
+    async requestAccountDeletion() {
+      await ctx.simulate();
+      const user = ctx.requireUser();
+      const db = ctx.db();
+      const memberships = [...db.memberships.values()];
+      if (memberships.some((membership) => leavesOthersWithoutAdmin(membership, user.id))) {
+        throw new ApiError('conflict', 'last_administrator');
+      }
+      // Simulado: não há prazo correndo nem dados a eliminar na demonstração.
+      db.currentUserId = null;
+      const purgeAfter = new Date(ctx.now().getTime() + ACCOUNT_DELETION_GRACE_DAYS * 86_400_000);
+      return { purgeAfter: purgeAfter.toISOString() };
     },
     async me() {
       await ctx.simulate();

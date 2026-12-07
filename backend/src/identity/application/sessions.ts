@@ -2,6 +2,7 @@ import { decideRefresh } from '@missa/domain';
 import type { User } from '@missa/domain';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
+import type { AccountDeletions } from './account-deletions';
 import type { AttemptLimiter } from './attempt-limiter';
 import { accountOfGoogle } from './google-accounts';
 import type {
@@ -44,6 +45,7 @@ const INVALID_CREDENTIALS = 'invalid_credentials';
 export interface SessionsDependencies {
   readonly accounts: AccountRepository;
   readonly sessions: SessionRepository;
+  readonly returns: Pick<AccountDeletions, 'welcomeBack'>;
   readonly tokens: AccessTokens;
   readonly passwords: PasswordHasher;
   readonly attempts: AttemptLimiter;
@@ -86,6 +88,9 @@ export class Sessions {
 
     return transactions.run(async () => {
       const { user } = credential;
+      // Antes da credencial: a ordem das travas é a mesma da eliminação.
+      await this.welcomeBack(user.id);
+      // Uma recusa aqui desfaz a transação, e com ela o que a volta mudou.
       if (!(await accounts.lockUnchangedPassword(user.id, storedHash))) {
         throw new ApplicationError('unauthenticated', INVALID_CREDENTIALS);
       }
@@ -98,9 +103,11 @@ export class Sessions {
     const { accounts, attempts, google, transactions } = this.deps;
     await attempts.googleSignIn(address);
     const profile = await google.verify(idToken);
-    return transactions.run(async () =>
-      this.open(await accountOfGoogle(accounts, profile), transport),
-    );
+    return transactions.run(async () => {
+      const user = await accountOfGoogle(accounts, profile);
+      await this.welcomeBack(user.id);
+      return this.open(user, transport);
+    });
   }
 
   /** Troca o segredo de renovação; a decisão é a de `decideRefresh`. */
@@ -110,6 +117,9 @@ export class Sessions {
     const outcome = await transactions.run(() => this.rotate(secrets.hash(refreshToken)));
     if (outcome === 'superseded') throw new ApplicationError('conflict', 'refresh_superseded');
     if (outcome === 'ended') throw new ApplicationError('unauthenticated', 'session_ended');
+    if (outcome === 'account-deleted') {
+      throw new ApplicationError('unauthenticated', 'account_deleted');
+    }
     return outcome;
   }
 
@@ -124,10 +134,20 @@ export class Sessions {
     if (session) await this.deps.sessions.revoke(session.sessionId, 'logout');
   }
 
-  private async rotate(tokenHash: string): Promise<SessionSecrets | 'superseded' | 'ended'> {
+  /** Entrar de novo desfaz um pedido de exclusão ainda no prazo (ADR-022). */
+  private async welcomeBack(userId: string): Promise<void> {
+    if (!(await this.deps.returns.welcomeBack(userId))) {
+      throw new ApplicationError('unauthenticated', INVALID_CREDENTIALS);
+    }
+  }
+
+  private async rotate(
+    tokenHash: string,
+  ): Promise<SessionSecrets | 'superseded' | 'ended' | 'account-deleted'> {
     const { sessions, tokens, secrets } = this.deps;
     const presented = await sessions.lockOfSecret(tokenHash);
     if (!presented) return 'ended';
+    if (presented.accountDeleted) return 'account-deleted';
     const decision = decideRefresh(presented, presented.now);
     if (decision === 'superseded' || decision === 'ended') return decision;
     if (decision === 'reused') {

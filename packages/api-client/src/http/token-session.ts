@@ -1,5 +1,6 @@
 import type { User } from '@missa/domain';
 import { isApiError } from '../errors';
+import { askAccountDeletion, saysAccountDeleted } from './account-deletion';
 import type { GoogleSessionApi, SessionApi } from '../ports';
 import { signInBody, signUpBody } from './credentials';
 import {
@@ -37,6 +38,7 @@ export function createTokenSessionApi(
 ): SessionApi & GoogleSessionApi & AuthorizedRequests {
   const request = createSender(options, 'omit');
   const ending = sessionEnd();
+  const deletion = sessionEnd();
   const { secrets } = options;
   let accessToken: string | null = null;
   let renewal: Promise<boolean> | null = null;
@@ -57,6 +59,7 @@ export function createTokenSessionApi(
     if (!refreshToken) return false;
     const reply = await request('/auth/token/refresh', { method: 'POST', body: { refreshToken } });
     if (reply.status === 401) {
+      if (saysAccountDeleted(reply)) deletion.announce();
       await forget();
       return false;
     }
@@ -116,6 +119,13 @@ export function createTokenSessionApi(
     ...recoveryRequests(request),
     send: sendForAccount,
     onEnded: ending.onEnded,
+    onAccountDeleted: deletion.onEnded,
+    async requestAccountDeletion(password) {
+      const scheduled = await askAccountDeletion(authorized, password);
+      // O servidor já encerrou as sessões: o aparelho esquece os segredos.
+      await forget();
+      return scheduled;
+    },
     signIn: (input) => start('/auth/token/login', signInBody(input), 200),
     signUp: (input) => start('/auth/token/signup', signUpBody(input), 201),
     signInWithGoogle: (idToken) => start('/auth/token/google', { idToken }, 200),

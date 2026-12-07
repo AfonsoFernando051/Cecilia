@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { ACCOUNT_MEMBERSHIPS } from './account-memberships.token';
 import { API_CONFIG } from '../config';
 import type { ApplicationConfig } from '../config';
 import { Database, DatabaseModule } from '../database/database';
@@ -10,17 +11,20 @@ import { MeController } from './api/me.controller';
 import { PasswordResetController } from './api/password-reset.controller';
 import { SessionCookies } from './api/session-cookies';
 import { TokenAuthController } from './api/token-auth.controller';
+import { AccountDeletions } from './application/account-deletions';
 import { AccountDirectory } from './application/account-directory';
 import { AttemptLimiter, DEFAULT_ATTEMPT_LIMITS } from './application/attempt-limiter';
 import { Authentication } from './application/authentication';
 import { PasswordResets } from './application/password-resets';
-import type { Mailer } from './application/ports';
+import type { AccountMemberships, Mailer } from './application/ports';
 import { Sessions } from './application/sessions';
 import { Argon2Passwords } from './infrastructure/argon2-passwords';
 import { JoseAccessTokens } from './infrastructure/jose-access-tokens';
 import { JoseGoogleIdentities } from './infrastructure/jose-google-identities';
 import { NodeSecrets } from './infrastructure/node-secrets';
 import { OutboxMailer } from './infrastructure/outbox-mailer';
+import { AccountPurgeSchedule } from './infrastructure/account-purge-schedule';
+import { PostgresAccountDeletions } from './infrastructure/postgres-account-deletions';
 import { PostgresAccountNames } from './infrastructure/postgres-account-names';
 import { PostgresAccounts } from './infrastructure/postgres-accounts';
 import { PostgresAttemptCounter } from './infrastructure/postgres-attempt-counter';
@@ -37,6 +41,7 @@ const MAILER = Symbol('Mailer');
   controllers: [MeController, TokenAuthController, CookieAuthController, PasswordResetController],
   providers: [
     PostgresAccountNames,
+    PostgresAccountDeletions,
     PostgresAccounts,
     PostgresSessions,
     PostgresPasswordResets,
@@ -52,6 +57,41 @@ const MAILER = Symbol('Mailer');
         mail.kind === 'smtp'
           ? new SmtpMailer(mail.url, mail.from)
           : new OutboxMailer(mail.directory),
+    },
+    {
+      provide: AccountDeletions,
+      inject: [
+        PostgresAccountDeletions,
+        ACCOUNT_MEMBERSHIPS,
+        PostgresSessions,
+        PostgresPasswordResets,
+        Argon2Passwords,
+        AttemptLimiter,
+        Database,
+      ],
+      useFactory: (
+        deletions: PostgresAccountDeletions,
+        memberships: AccountMemberships,
+        sessions: PostgresSessions,
+        resets: PostgresPasswordResets,
+        passwords: Argon2Passwords,
+        attempts: AttemptLimiter,
+        transactions: Database,
+      ) =>
+        new AccountDeletions({
+          deletions,
+          memberships,
+          sessions,
+          resets,
+          passwords,
+          attempts,
+          transactions,
+        }),
+    },
+    {
+      provide: AccountPurgeSchedule,
+      inject: [AccountDeletions],
+      useFactory: (deletions: AccountDeletions) => new AccountPurgeSchedule(deletions),
     },
     {
       provide: AccountDirectory,
@@ -75,6 +115,7 @@ const MAILER = Symbol('Mailer');
       inject: [
         PostgresAccounts,
         PostgresSessions,
+        AccountDeletions,
         JoseAccessTokens,
         Argon2Passwords,
         AttemptLimiter,
@@ -85,6 +126,7 @@ const MAILER = Symbol('Mailer');
       useFactory: (
         accounts: PostgresAccounts,
         sessions: PostgresSessions,
+        returns: AccountDeletions,
         tokens: JoseAccessTokens,
         passwords: Argon2Passwords,
         attempts: AttemptLimiter,
@@ -95,6 +137,7 @@ const MAILER = Symbol('Mailer');
         new Sessions({
           accounts,
           sessions,
+          returns,
           tokens,
           passwords,
           attempts,

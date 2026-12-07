@@ -16,6 +16,7 @@ import { SelectField } from '../../ui/select-field';
 import { AlertMessage, LoadingState } from '../../ui/states';
 import { SwitchRow } from '../../ui/switch-row';
 import { Heading, Muted, Strong } from '../../ui/text';
+import { DeleteAccount } from './delete-account';
 import { PrototypeTools } from './prototype-tools';
 
 const THEMES: ReadonlyArray<{ value: ThemePreference; label: string }> = [
@@ -86,7 +87,7 @@ export function ProfileScreen() {
         onPress={() => void signOut()}
       />
       {error && <AlertMessage>{error}</AlertMessage>}
-      <Muted>A exclusão de conta ainda não está disponível{demo ? ' neste protótipo' : ''}.</Muted>
+      <DeleteAccount />
     </Screen>
   );
 }

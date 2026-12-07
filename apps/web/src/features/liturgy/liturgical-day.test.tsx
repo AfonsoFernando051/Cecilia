@@ -9,7 +9,7 @@ const day = {
   season: 'advent',
   color: 'purple',
   gloria: false,
-  source: { name: 'Dados fictícios', version: 'mock-1', isMock: true },
+  source: { name: 'Dados fictícios', version: 'mock-1', isMock: true, reviewed: false },
 } as const;
 
 describe('LiturgicalDaySummary', () => {
@@ -18,6 +18,20 @@ describe('LiturgicalDaySummary', () => {
 
     expect(screen.getByText(/Advento · Cor litúrgica: roxo/)).toBeTruthy();
     expect(screen.getByText('Calendário fictício')).toBeTruthy();
+  });
+
+  it('says that a computed calendar was not reviewed, and what may move (ADR-023)', () => {
+    const computed = {
+      ...day,
+      source: { name: 'Calendário', version: 'calculo-1', isMock: false, reviewed: false },
+      notice: 'Onde a Epifania não é dia santo de guarda, passa para domingo.',
+    };
+
+    render(<LiturgicalDaySummary day={computed} />);
+
+    expect(screen.getByText(/Calculado e ainda não revisado/)).toBeTruthy();
+    expect(screen.getByText(/passa para domingo/)).toBeTruthy();
+    expect(screen.queryByText('Calendário fictício')).toBeNull();
   });
 
   it('says there is no data instead of inventing it', () => {

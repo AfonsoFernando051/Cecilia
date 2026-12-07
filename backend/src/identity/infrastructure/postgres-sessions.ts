@@ -64,9 +64,17 @@ export class PostgresSessions implements SessionRepository {
     );
     const session = locked.rows[0];
     if (!session) return null;
-    const secret = await this.db.query<{ usedAt: Date | null; now: Date }>(
-      `SELECT used_at AS "usedAt", clock_timestamp() AS now
-       FROM auth_refresh_tokens WHERE token_hash = $1`,
+    const secret = await this.db.query<{
+      usedAt: Date | null;
+      now: Date;
+      accountDeleted: boolean;
+    }>(
+      `SELECT used_at AS "usedAt", clock_timestamp() AS now,
+              EXISTS (SELECT 1 FROM auth_sessions revoked
+                      JOIN account_deletions deletion ON deletion.user_id = revoked.user_id
+                      WHERE revoked.id = token.session_id
+                        AND revoked.revoked_reason = 'account-deletion') AS "accountDeleted"
+       FROM auth_refresh_tokens token WHERE token_hash = $1`,
       [tokenHash],
     );
     return secret.rows[0] ? { ...session, ...secret.rows[0] } : null;

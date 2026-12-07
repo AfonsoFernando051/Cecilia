@@ -1,0 +1,26 @@
+.git
+**/node_modules
+**/dist
+**/build
+**/coverage
+**/.next
+**/.next-*
+**/.turbo
+**/.expo
+**/test-results
+**/playwright-report
+**/.mail-outbox
+**/.pnpm-store
+apps/mobile/android
+apps/mobile/ios
+# Segredos nunca entram na imagem.
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.keystore
+**/*.jks
+**/*.p8
+**/*.p12
+**/client_secret*.json

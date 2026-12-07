@@ -26,6 +26,17 @@ describe('event queries', () => {
     expect(result.current.day.fetchStatus).toBe('idle');
   });
 
+  it('has no liturgical day, without asking, outside the computed years', async () => {
+    const { result } = await renderCoreHook(() => useLiturgicalDay('0002-05-01'), {
+      setup: (mock) => {
+        mock.client.liturgy.day = () => Promise.reject(new Error('não deveria perguntar'));
+      },
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toBeNull();
+  });
+
   it('loads one event and its liturgical day', async () => {
     const { result } = await renderCoreHook(() => ({
       event: useEvent(events.sundayMass),

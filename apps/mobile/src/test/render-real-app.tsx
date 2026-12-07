@@ -22,6 +22,7 @@ export function fakeSession(
     signIn: jest.fn(async () => account),
     signUp: jest.fn(async () => account),
     signOut: jest.fn(async () => undefined),
+    requestAccountDeletion: jest.fn(async () => ({ purgeAfter: '2026-12-22T12:00:00.000Z' })),
     requestPasswordReset: jest.fn(async () => undefined),
     resetPassword: jest.fn(async () => undefined),
     signInWithGoogle: jest.fn(async () => account),

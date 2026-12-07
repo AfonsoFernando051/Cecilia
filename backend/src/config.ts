@@ -57,6 +57,12 @@ const environmentSchema = z.object({
   MAIL_FROM: z.string().trim().min(1).optional(),
   MAIL_OUTBOX_DIR: z.string().trim().min(1).optional(),
   TRUSTED_PROXIES: z.string().trim().min(1).optional(),
+  CLIENT_IP_HEADER: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]+$/)
+    .optional(),
   // Client ID do tipo "Web" do Google; não é segredo. Um client secret colado aqui é recusado.
   GOOGLE_CLIENT_ID: z.string().trim().endsWith('.apps.googleusercontent.com').optional(),
   NODE_ENV: z.string().optional(),
@@ -87,6 +93,8 @@ export interface ApplicationConfig {
   readonly mail: MailSettings;
   /** Valor de `trust proxy` do Express; sem ele, o IP é o da conexão. */
   readonly trustedProxies?: string;
+  /** Cabeçalho da plataforma com o IP do cliente (ADR-024); prevalece sobre o da conexão. */
+  readonly clientIpHeader?: string;
   /** Ausente: a entrada com Google responde indisponível. */
   readonly google?: GoogleSignInSettings;
   /** Limites das rotas de autenticação. Só os testes sobrescrevem; não há variável de ambiente. */
@@ -137,6 +145,7 @@ export function readEnvironment(environment: NodeJS.ProcessEnv) {
     mail: mailSettings(env, production),
     ...(env.GOOGLE_CLIENT_ID ? { google: { clientId: env.GOOGLE_CLIENT_ID } } : {}),
     ...(env.TRUSTED_PROXIES ? { trustedProxies: env.TRUSTED_PROXIES } : {}),
+    ...(env.CLIENT_IP_HEADER ? { clientIpHeader: env.CLIENT_IP_HEADER } : {}),
   };
 }
 

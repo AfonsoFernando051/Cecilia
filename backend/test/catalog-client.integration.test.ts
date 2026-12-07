@@ -112,7 +112,7 @@ describe.each(transports)('catalog and setlists, %s', (_, newSession) => {
     });
   });
 
-  it('suggests published songs for a moment, with the reason, and has no calendar yet', async () => {
+  it('suggests published songs for a moment, with the reason, beside the computed day', async () => {
     const title = unique();
     await publishedSong(title);
     const reader = await somebody();
@@ -124,9 +124,13 @@ describe.each(transports)('catalog and setlists, %s', (_, newSession) => {
 
     expect(suggestions.length).toBeGreaterThan(0);
     expect(suggestions[0]?.reasons).toEqual(['moment']);
-    await expect(reader.client.liturgy.day('2027-01-10')).rejects.toMatchObject({
-      kind: 'unavailable',
+    await expect(reader.client.liturgy.day('2027-01-10')).resolves.toMatchObject({
+      date: '2027-01-10',
+      season: 'christmas',
+      celebration: 'Batismo do Senhor',
+      source: { isMock: false, reviewed: false },
     });
+    await expect(reader.client.liturgy.month(2027, 1)).resolves.toHaveLength(31);
   });
 
   it('edits, saves and publishes a setlist, and lets a musician read the publication', async () => {

@@ -23,7 +23,7 @@ const advent: LiturgicalDay = {
   season: 'advent',
   color: 'purple',
   gloria: false,
-  source: { name: 'Dados fictícios', version: 'mock-1', isMock: true },
+  source: { name: 'Dados fictícios', version: 'mock-1', isMock: true, reviewed: false },
 };
 
 const songs = [
@@ -75,5 +75,47 @@ describe('suggestSongs', () => {
 
   it('returns an empty list when nothing fits', () => {
     expect(suggestSongs({ moment: 'psalm', day: advent, songs })).toEqual([]);
+  });
+});
+
+describe('suggestSongs and the Mass being prepared', () => {
+  const christmasEve: LiturgicalDay = {
+    ...advent,
+    evening: {
+      celebration: 'Natal fictício',
+      season: 'christmas',
+      color: 'white',
+      gloria: true,
+    },
+  };
+  const gloria = [song('g', 'Louvor', { moments: ['gloria'] })];
+
+  it('suggests no Gloria on a day without it (BR08)', () => {
+    expect(suggestSongs({ moment: 'gloria', day: advent, songs: gloria })).toEqual([]);
+  });
+
+  it('suggests it when the evening Mass has it', () => {
+    expect(suggestSongs({ moment: 'gloria', day: christmasEve, songs: gloria })).toHaveLength(1);
+  });
+
+  it('accepts the season and the celebration of the evening Mass too', () => {
+    const tagged = [
+      ...songs,
+      song('8', 'Presépio', {
+        moments: ['entrance'],
+        seasons: ['christmas'],
+        celebrations: ['Natal fictício'],
+      }),
+    ];
+
+    const result = suggestSongs({ moment: 'entrance', day: christmasEve, songs: tagged });
+
+    expect(result.find((each) => each.songId === '3')?.reasons).toEqual(['moment', 'season']);
+    expect(result.find((each) => each.songId === '8')?.reasons).toEqual([
+      'moment',
+      'season',
+      'celebration',
+    ]);
+    expect(result.find((each) => each.songId === '1')?.reasons).toEqual(['moment', 'season']);
   });
 });

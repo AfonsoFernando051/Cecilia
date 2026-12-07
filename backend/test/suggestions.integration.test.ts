@@ -85,6 +85,25 @@ describe('song suggestions', () => {
     expect(await suggestions(judge.token, 'gloria')).toEqual([]);
   });
 
+  it('takes the liturgical season of the date into account (RF13, DEM-018)', async () => {
+    const { judge, id: advent } = await song('Comunhão do Advento', 'communion');
+    const { id: lent } = await song('Comunhão da Quaresma', 'communion');
+    for (const [id, season] of [
+      [advent, 'advent'],
+      [lent, 'lent'],
+    ]) {
+      await api.database.query('UPDATE songs SET seasons = ARRAY[$2] WHERE id = $1', [id, season]);
+    }
+
+    // 6 de dezembro de 2026 é o 2º domingo do Advento.
+    const response = await suggest(judge.token, 'date=2026-12-06&moment=communion');
+
+    const found = (await response.json()) as SongSuggestion[];
+    expect(found.map(({ song, reasons }) => [song.title, reasons])).toEqual([
+      ['Comunhão do Advento', ['moment', 'season']],
+    ]);
+  });
+
   it('validates the date and moment, and requires a session', async () => {
     const { token } = await moderator();
 

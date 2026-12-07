@@ -140,3 +140,54 @@ describe('AppProviders remembering who signed in on this device', () => {
     expect(await screen.findByText('error')).toBeTruthy();
   });
 });
+
+describe('AppProviders and an account deleted on another device (ADR-022)', () => {
+  const account = {
+    id: '1',
+    displayName: 'Pessoa da API',
+    email: 'api@exemplo.invalid',
+    isModerator: false,
+  };
+
+  afterEach(() => {
+    document.cookie = 'mm_csrf=; max-age=0';
+    window.localStorage.clear();
+  });
+
+  it('erases the copies and who it remembered when the renewal says the account is gone', async () => {
+    const store = createInMemoryOfflineStore();
+    const clear = vi.spyOn(store, 'clear');
+    const device = { openOfflineStore: () => store };
+    document.cookie = 'mm_csrf=token';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(account), { status: 200 })),
+    );
+    const first = render(
+      <AppProviders mode="real" {...device}>
+        <Status />
+      </AppProviders>,
+    );
+    expect(await screen.findByText('signed-in Pessoa da API')).toBeTruthy();
+    first.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ message: 'account_deleted' }), {
+            status: 401,
+          }),
+      ),
+    );
+    render(
+      <AppProviders mode="real" {...device}>
+        <Status />
+      </AppProviders>,
+    );
+
+    expect(await screen.findByText('signed-out')).toBeTruthy();
+    expect(clear).toHaveBeenCalled();
+    expect(window.localStorage.getItem('missa-identity')).toBeNull();
+  });
+});

@@ -8,12 +8,23 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type Harness } from './harness';
 
 const MIGRATION = '1796461200000_ministry-without-community';
+const REMOVAL = '1796475600000_drop-ministry-community';
 const OLD_CODE = 'codigo-de-convite-antigo';
 const ALL = ['manage_members', 'manage_events', 'manage_setlists', 'publish_setlists'];
 
 let api: Harness;
 let owner: string;
 const ids = { ministry: '', event: '' };
+let exported: unknown[] = [];
+
+/** O que quem administra o ambiente faz antes de a coluna sair (DEM-032). */
+async function exportCommunities(database: Pool) {
+  const { rows } = await database.query(
+    "SELECT name, community FROM ministries WHERE community <> ''",
+  );
+  exported = rows;
+  await database.query("UPDATE ministries SET community = ''");
+}
 
 async function insert(database: Pool, sql: string, values: readonly unknown[]) {
   const { rows } = await database.query<{ id: string }>(sql, [...values]);
@@ -66,7 +77,15 @@ async function seedOldRecords(database: Pool) {
 }
 
 beforeAll(async () => {
-  api = await startHarness({}, { seedBefore: { migration: MIGRATION, seed: seedOldRecords } });
+  api = await startHarness(
+    {},
+    {
+      seedBefore: [
+        { migration: MIGRATION, seed: seedOldRecords },
+        { migration: REMOVAL, seed: exportCommunities },
+      ],
+    },
+  );
   owner = await api.signToken('legacy-owner');
 }, 30_000);
 
@@ -111,14 +130,11 @@ describe('ministries recorded before the community was removed', () => {
     expect(await read('/ministries', guest)).toMatchObject([{ memberCount: 2 }]);
   });
 
-  it('have their stored data left in place for a later cleanup', async () => {
-    const { rows } = await api.database.query('SELECT community FROM ministries WHERE id = $1', [
-      ids.ministry,
+  it('had their stored value until it was exported, before the column was removed', async () => {
+    expect(exported).toEqual([{ name: 'Coro antigo', community: 'Comunidade antiga' }]);
+    const applied = await api.database.query('SELECT 1 FROM pgmigrations WHERE name = ANY($1)', [
+      [MIGRATION, REMOVAL],
     ]);
-    expect(rows).toEqual([{ community: 'Comunidade antiga' }]);
-    const applied = await api.database.query('SELECT 1 FROM pgmigrations WHERE name = $1', [
-      MIGRATION,
-    ]);
-    expect(applied.rowCount).toBe(1);
+    expect(applied.rowCount).toBe(2);
   });
 });

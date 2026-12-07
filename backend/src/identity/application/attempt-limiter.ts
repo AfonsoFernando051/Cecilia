@@ -69,6 +69,12 @@ export class AttemptLimiter {
     return this.consume('confirmResetByAddress', address);
   }
 
+  /** As chaves derivam de e-mails e endereços: passada a maior janela, não há por que ficarem. */
+  discardExpired(): Promise<void> {
+    const windows = Object.values(this.limits).map((rule: AttemptRule) => rule.windowSeconds);
+    return this.counter.discardOlderThan(Math.max(...windows));
+  }
+
   private async consume(name: keyof AttemptLimits, ...key: string[]): Promise<void> {
     const { attempts, windowSeconds } = this.limits[name];
     const current = await this.counter.count([name, ...key], windowSeconds);

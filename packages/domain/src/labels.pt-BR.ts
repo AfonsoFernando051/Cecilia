@@ -85,3 +85,7 @@ export const entitlementLabels: Readonly<Record<Entitlement, string>> = {
   advanced_organization: 'Organização em escala',
   personalization: 'Personalização avançada',
 };
+
+/** O que as telas dizem de um calendário que ninguém conferiu ainda (ADR-023). */
+export const UNREVIEWED_CALENDAR_NOTE =
+  'Calculado e ainda não revisado. Não inclui datas nem transferências próprias do Brasil ou da diocese: o domingo celebrado pode ser outro.';

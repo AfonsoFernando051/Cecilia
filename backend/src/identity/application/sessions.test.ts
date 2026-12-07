@@ -29,6 +29,7 @@ class InMemoryAccounts implements AccountRepository {
   private readonly credentials = new Map<string, { user: User; passwordHash: string | null }>();
   /** Simula uma redefinição de senha entre a conferência e a abertura da sessão. */
   passwordChangedMeanwhile = false;
+  onPasswordLock: () => void = () => {};
 
   insert(account: NewAccount): Promise<User> {
     const user = { id: `user-${this.credentials.size + 1}`, ...account, isModerator: false };
@@ -59,6 +60,7 @@ class InMemoryAccounts implements AccountRepository {
   }
 
   lockUnchangedPassword(userId: string, passwordHash: string): Promise<boolean> {
+    this.onPasswordLock();
     const stored = [...this.credentials.values()].find(({ user }) => user.id === userId);
     return Promise.resolve(!this.passwordChangedMeanwhile && stored?.passwordHash === passwordHash);
   }
@@ -152,6 +154,7 @@ const unused: PresentedSecret = {
   sessionExpiresAt: new Date(NOW.getTime() + 86_400_000),
   sessionRevokedAt: null,
   now: NOW,
+  accountDeleted: false,
 };
 
 describe('Sessions', () => {
@@ -159,18 +162,35 @@ describe('Sessions', () => {
   let sessions: InMemorySessions;
   let transactions: RecordingTransactions;
   let useCase: Sessions;
+  let cancelled: string[];
+  let erased: boolean;
+  let onWelcomeBack: () => void;
 
   beforeEach(() => {
     accounts = new InMemoryAccounts();
     sessions = new InMemorySessions();
     transactions = new RecordingTransactions();
+    cancelled = [];
+    erased = false;
+    onWelcomeBack = () => {};
     const attempts = new AttemptLimiter(
-      { count: () => Promise.resolve(null), forget: () => Promise.resolve() },
+      {
+        count: () => Promise.resolve(null),
+        forget: () => Promise.resolve(),
+        discardOlderThan: () => Promise.resolve(),
+      },
       DEFAULT_ATTEMPT_LIMITS,
     );
     useCase = new Sessions({
       accounts,
       sessions,
+      returns: {
+        welcomeBack: (userId) => {
+          onWelcomeBack();
+          cancelled.push(userId);
+          return Promise.resolve(!erased);
+        },
+      },
       tokens,
       passwords,
       attempts,
@@ -232,6 +252,21 @@ describe('Sessions', () => {
     });
   });
 
+  describe('refresh of a deleted account', () => {
+    it('says the account was deleted, so the device can erase what it keeps', async () => {
+      sessions.present('hash(old)', {
+        ...unused,
+        sessionRevokedAt: NOW,
+        accountDeleted: true,
+      });
+
+      expect(await refusalOf(useCase.refresh('old'))).toEqual({
+        kind: 'unauthenticated',
+        code: 'account_deleted',
+      });
+    });
+  });
+
   describe('sign in', () => {
     beforeEach(async () => {
       await useCase.signUp({ displayName: 'Ana', email: 'ana@x.test', password: 'pw' }, fromApp);
@@ -260,6 +295,37 @@ describe('Sessions', () => {
 
       expect(opened.csrfToken).not.toBeNull();
       expect(sessions.opened.get('session-2')?.csrfHash).toBe(`hash(${opened.csrfToken})`);
+    });
+
+    it('cancels a deletion request of whoever signs in again (ADR-022)', async () => {
+      const opened = await useCase.signIn({ email: 'ana@x.test', password: 'pw' }, fromApp);
+
+      expect(cancelled).toEqual([opened.user.id]);
+    });
+
+    it('takes the account before the credential, as the erasure does', async () => {
+      const order: string[] = [];
+      accounts.onPasswordLock = () => order.push('credential');
+      onWelcomeBack = () => order.push('account');
+
+      await useCase.signIn({ email: 'ana@x.test', password: 'pw' }, fromApp);
+
+      expect(order).toEqual(['account', 'credential']);
+    });
+
+    it('opens no session for an account that was already erased', async () => {
+      erased = true;
+
+      expect(
+        await refusalOf(useCase.signIn({ email: 'ana@x.test', password: 'pw' }, fromApp)),
+      ).toEqual({ kind: 'unauthenticated', code: 'invalid_credentials' });
+      expect(sessions.opened.size).toBe(1);
+    });
+
+    it('does not cancel anything on a wrong password', async () => {
+      await refusalOf(useCase.signIn({ email: 'ana@x.test', password: 'nope' }, fromApp));
+
+      expect(cancelled).toEqual([]);
     });
 
     it('gives the app no anti-CSRF token', async () => {

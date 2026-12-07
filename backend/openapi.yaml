@@ -306,6 +306,53 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /me/deletion:
+    post:
+      operationId: requestAccountDeletion
+      summary: Pede a exclusão da própria conta (ADR-022).
+      description: >-
+        Suspende os vínculos com ministérios e revoga todas as sessões. Entrar de novo antes de
+        `purgeAfter` desfaz o pedido; depois, os dados pessoais são eliminados.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                password:
+                  type: string
+                  description: Obrigatória nas contas que entram por senha.
+      responses:
+        '202':
+          description: Pedido registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [purgeAfter]
+                properties:
+                  purgeAfter:
+                    type: string
+                    format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Senha ausente ou errada (invalid_password), ou falta do token anti-CSRF.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: >-
+            Única administração de um ministério em que há outras pessoas (last_administrator).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
   /ministries:
     get:
       operationId: listMyMinistries
@@ -1193,13 +1240,61 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /liturgy/days/{date}:
+    get:
+      operationId: getLiturgicalDay
+      summary: O dia litúrgico calculado (ADR-023).
+      parameters:
+        - name: date
+          in: path
+          required: true
+          description: De 1970 a 2100.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Dia do Calendário Romano Geral, sem revisão editorial
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiturgicalDay'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /liturgy/months/{month}:
+    get:
+      operationId: getLiturgicalMonth
+      summary: Todos os dias de um mês do calendário calculado (ADR-023).
+      parameters:
+        - name: month
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+      responses:
+        '200':
+          description: Um item por dia, em ordem
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LiturgicalDay'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /liturgy/suggestions:
     get:
       operationId: suggestSongs
       summary: Até cinco músicas publicadas para o momento, com o motivo.
       description: >-
-        Sem fonte litúrgica definida, considera apenas o momento; a data passará a pesar quando
-        houver calendário.
+        Considera o momento e o tempo litúrgico da data, pelo calendário calculado: música
+        marcada para outro tempo fica de fora. Nas vésperas, vale também a celebração da noite.
+        Em dia sem Glória não há sugestões de Glória. Fora de 1970 a 2100, não filtra.
       parameters:
         - name: date
           in: query
@@ -1403,7 +1498,9 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     SessionEnded:
-      description: Sessão encerrada ou vencida, ou segredo desconhecido (session_ended)
+      description: >-
+        Sessão encerrada ou vencida, ou segredo desconhecido (session_ended). Sessão encerrada
+        pela exclusão da conta responde account_deleted, e o app apaga o que guardou dela.
       content:
         application/json:
           schema:
@@ -1653,6 +1750,58 @@ components:
         version:
           type: integer
           minimum: 1
+    LiturgicalDay:
+      type: object
+      required: [date, region, celebration, season, color, gloria, source]
+      properties:
+        date:
+          type: string
+          format: date
+        region:
+          type: string
+          description: '`geral` enquanto não houver calendário do Brasil ou de diocese.'
+        celebration:
+          type: string
+        season:
+          type: string
+          enum: [advent, christmas, ordinary, lent, triduum, easter]
+        color:
+          type: string
+          enum: [green, purple, white, red, rose]
+        gloria:
+          type: boolean
+        notice:
+          type: string
+          description: Aviso sobre o dia, como uma possível transferência para domingo.
+        evening:
+          type: object
+          description: >-
+            Presente quando a Missa da noite já é a do dia seguinte (domingo ou solenidade). O
+            horário de corte não é calculado.
+          required: [celebration, season, color, gloria]
+          properties:
+            celebration:
+              type: string
+            season:
+              type: string
+              enum: [advent, christmas, ordinary, lent, triduum, easter]
+            color:
+              type: string
+              enum: [green, purple, white, red, rose]
+            gloria:
+              type: boolean
+        source:
+          type: object
+          required: [name, version, isMock, reviewed]
+          properties:
+            name:
+              type: string
+            version:
+              type: string
+            isMock:
+              type: boolean
+            reviewed:
+              type: boolean
     LiturgicalMoment:
       type: string
       enum:

@@ -1,5 +1,6 @@
 /** Telas já ligadas à API: o que ainda não está ligado some, sem erro nem dado fictício. */
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { CalendarScreen } from '../features/calendar/calendar-screen';
 import { ChordEditorScreen } from '../features/chord-editor/editor-screen';
 import { EventFormScreen } from '../features/events/event-form-screen';
 import { EventScreen } from '../features/events/event-screen';
@@ -13,7 +14,7 @@ import { ProfileScreen } from '../features/profile/profile-screen';
 import { SetlistSection } from '../features/setlists/setlist-section';
 import { LibraryScreen } from '../features/songs/library-screen';
 import { AUTHORIZATION, fillAuthorization } from './authorization';
-import { fakeApi } from './fake-api';
+import { fakeApi, realDay } from './fake-api';
 import { account, renderRealApp } from './render-real-app';
 import { router } from './router-mock';
 
@@ -26,7 +27,7 @@ describe('home in real mode', () => {
 
     expect(await screen.findByLabelText(/^Missa da API,/)).toBeTruthy();
     expect(button('Nova missa')).toBeTruthy();
-    expect(button('Calendário litúrgico')).toBeNull();
+    expect(button('Calendário litúrgico')).toBeTruthy();
     expect(button('Downloads')).toBeNull();
   });
 });
@@ -55,13 +56,14 @@ describe('event in real mode', () => {
     expect(await screen.findByText('Cancelado')).toBeTruthy();
   });
 
-  it('is created without asking the liturgical calendar', async () => {
+  it('is created seeing the liturgical day of the date, computed and not reviewed', async () => {
     const { session } = await renderRealApp(<EventFormScreen />);
 
     await fireEvent.changeText(await screen.findByLabelText('Título'), 'Missa');
     await fireEvent.changeText(screen.getByLabelText('Data (DD/MM/AAAA)'), '10012027');
     await fireEvent.changeText(screen.getByLabelText('Local'), 'Matriz');
-    expect(screen.queryByText('Dia litúrgico')).toBeNull();
+    expect(await screen.findByText('Batismo do Senhor')).toBeTruthy();
+    expect(screen.getByText(/Calculado e ainda não revisado/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Criar evento' }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/events/e1'));
@@ -93,14 +95,37 @@ describe('profile in real mode', () => {
     await renderRealApp(<ProfileScreen />, { me: async () => ({ ...account, isModerator: true }) });
 
     expect(await screen.findByText('Coro real · Coordenação')).toBeTruthy();
-    for (const name of ['Calendário', 'Downloads', 'Planos']) {
+    expect(button('Calendário')).toBeTruthy();
+    for (const name of ['Downloads', 'Planos']) {
       expect(button(name)).toBeNull();
     }
     expect(button('Moderação')).toBeTruthy();
     expect(screen.queryByText(/protótipo/i)).toBeNull();
     expect(screen.queryByText('Ferramentas do protótipo')).toBeNull();
     expect(screen.getByText('Mostrar acordes no modo músico')).toBeTruthy();
-    expect(screen.getByText(/exclusão de conta ainda não está disponível/)).toBeTruthy();
+    expect(button('Excluir minha conta')).toBeTruthy();
+  });
+
+  it('asks the API to delete the account with the password typed', async () => {
+    const { session } = await renderRealApp(<ProfileScreen />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
+    await fireEvent.changeText(screen.getByLabelText('Sua senha'), 'senha-da-conta');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar exclusão' }));
+
+    await waitFor(() =>
+      expect(session.requestAccountDeletion).toHaveBeenCalledWith('senha-da-conta'),
+    );
+    expect(shownText()).not.toMatch(demoWording);
+  });
+
+  it('sends no password for who enters only with Google', async () => {
+    const { session } = await renderRealApp(<ProfileScreen />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar exclusão' }));
+
+    await waitFor(() => expect(session.requestAccountDeletion).toHaveBeenCalledWith(undefined));
   });
 });
 
@@ -172,11 +197,16 @@ describe('setlist in real mode', () => {
     expect(shownText()).not.toMatch(demoWording);
   });
 
-  it('does not ask for the liturgical calendar, which is not connected', async () => {
-    await renderRealApp(<SetlistSection eventId="e1" eventType="mass" date="2027-01-10" />);
+  it('offers no Gloria when the day has none (BR08)', async () => {
+    await renderRealApp(<SetlistSection eventId="e1" eventType="mass" date="2027-01-10" />, {
+      send: fakeApi({
+        'GET /liturgy/days/2027-01-10': { status: 200, body: { ...realDay, gloria: false } },
+      }),
+    });
 
-    expect(await screen.findByText('Momentos sem música')).toBeTruthy();
-    expect(screen.queryByText(/Ainda não disponível|Algo deu errado/)).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Adicionar em Entrada' })).toBeTruthy();
+    await waitFor(() => expect(button('Adicionar em Glória')).toBeNull());
+    expect(failure()).toBeNull();
   });
 });
 
@@ -261,5 +291,27 @@ describe('moderation in real mode', () => {
       method: 'POST',
       body: { kind: 'reject', reason: 'Falta autorização' },
     });
+  });
+});
+
+describe('calendar in real mode', () => {
+  it('shows the computed days, saying what they are, with no demonstration wording', async () => {
+    const base = fakeApi();
+    const { session } = await renderRealApp(<CalendarScreen />, {
+      send: jest.fn(async (path, request) => {
+        const month = /^\/liturgy\/months\/(\d{4}-\d{2})$/.exec(path)?.[1];
+        return month
+          ? { status: 200, body: [{ ...realDay, date: `${month}-10` }] }
+          : base(path, request);
+      }),
+    });
+
+    expect(await screen.findByLabelText(/Batismo do Senhor/)).toBeTruthy();
+    expect(screen.getByText(/Calculado e ainda não revisado/)).toBeTruthy();
+    expect(shownText()).not.toMatch(demoWording);
+    expect(session.send).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/liturgy\/months\//),
+      undefined,
+    );
   });
 });

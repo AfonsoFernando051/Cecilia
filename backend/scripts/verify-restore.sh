@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Teste de restauração (DEM-012): copia o banco de origem, restaura num banco vazio e compara
+# as linhas de cada tabela. Não escreve na origem. O destino precisa estar vazio.
+#
+#   SOURCE_DATABASE_URL=... RESTORE_DATABASE_URL=... bash scripts/verify-restore.sh
+#
+# O pg_dump precisa ser da mesma versão do servidor de origem ou mais novo. A cópia tem dados
+# pessoais e conteúdo musical: fica num arquivo temporário só seu, apagado no fim.
+set -euo pipefail
+umask 077
+
+: "${SOURCE_DATABASE_URL:?defina SOURCE_DATABASE_URL}"
+: "${RESTORE_DATABASE_URL:?defina RESTORE_DATABASE_URL}"
+
+query() { psql -X -v ON_ERROR_STOP=1 -qtA "$1" -c "$2"; }
+tables="SELECT format('%I.%I', schemaname, tablename) FROM pg_tables
+        WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1"
+
+existing=$(query "$RESTORE_DATABASE_URL" "$tables")
+if [ -n "$existing" ]; then
+  echo "O destino já tem tabelas; use um banco vazio." >&2
+  exit 1
+fi
+
+dump=$(mktemp)
+trap 'rm -f "$dump"' EXIT
+pg_dump --format=custom --no-owner --no-privileges --file="$dump" "$SOURCE_DATABASE_URL"
+pg_restore --no-owner --no-privileges --exit-on-error --dbname="$RESTORE_DATABASE_URL" "$dump"
+
+# Gravações na origem depois da cópia aparecem como diferença: rode com o ambiente parado.
+divergent=0
+source_tables=$(query "$SOURCE_DATABASE_URL" "$tables")
+while read -r table; do
+  expected=$(query "$SOURCE_DATABASE_URL" "SELECT count(*) FROM $table")
+  restored=$(query "$RESTORE_DATABASE_URL" "SELECT count(*) FROM $table")
+  if [ "$expected" = "$restored" ]; then
+    echo "$table $restored"
+  else
+    echo "DIVERGE: $table tem $expected na origem e $restored no destino" >&2
+    divergent=1
+  fi
+done <<<"$source_tables"
+
+if [ "$divergent" -ne 0 ]; then exit 1; fi
+echo "Restauração conferida."

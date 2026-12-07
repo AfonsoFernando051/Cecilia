@@ -40,6 +40,15 @@ export const confirmResetSchema = z.strictObject({
   password: newPassword,
 });
 
+/** Conta com senha a confirma; conta só do Google não envia nada. */
+export const deletionSchema = z.strictObject({
+  password: z
+    .string()
+    .max(PASSWORD_MAX_LENGTH * 2)
+    .optional(),
+});
+
+export type DeletionBody = z.infer<typeof deletionSchema>;
 export type ResetRequestBody = z.infer<typeof resetRequestSchema>;
 export type ConfirmResetBody = z.infer<typeof confirmResetSchema>;
 export type RefreshBody = z.infer<typeof refreshSchema>;

@@ -52,7 +52,9 @@ export class PostgresMemberships implements MembershipRepository {
         return;
       case 'revoke-member':
         await this.db.query(
-          "UPDATE ministry_members SET status = 'revoked' WHERE ministry_id = $1 AND id = $2",
+          // Remover vale também para quem ainda podia voltar (ADR-022).
+          `UPDATE ministry_members SET status = 'revoked', awaiting_return = false
+           WHERE ministry_id = $1 AND id = $2`,
           [ministryId, change.memberId],
         );
         return;
@@ -70,7 +72,7 @@ export class PostgresMemberships implements MembershipRepository {
     await this.db.query(
       `INSERT INTO ministry_members (ministry_id, user_id, role_id) VALUES ($1, $2, $3)
        ON CONFLICT (ministry_id, user_id)
-       DO UPDATE SET role_id = EXCLUDED.role_id, status = 'active'
+       DO UPDATE SET role_id = EXCLUDED.role_id, status = 'active', awaiting_return = false
        WHERE ministry_members.status = 'revoked'`,
       [ministryId, userId, roleId],
     );

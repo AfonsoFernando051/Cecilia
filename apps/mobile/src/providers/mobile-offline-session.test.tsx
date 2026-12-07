@@ -82,6 +82,33 @@ it('clears the secure identity on logout and does not restore it without network
   expect(await screen.findByText('error')).toBeVisible();
 });
 
+it('erases the copies when the account was deleted on another device (ADR-022)', async () => {
+  const online = await sessionView(fakeSession());
+  await screen.findByText(account.displayName);
+  await online.unmount();
+  const store = createInMemoryOfflineStore();
+  const clear = jest.spyOn(store, 'clear');
+  let announce = () => {};
+
+  await sessionView(
+    fakeSession({
+      onAccountDeleted: (listener) => {
+        announce = listener;
+        return () => undefined;
+      },
+      me: async () => {
+        announce();
+        return null;
+      },
+    }),
+    store,
+  );
+
+  expect(await screen.findByText('signed-out')).toBeVisible();
+  expect(clear).toHaveBeenCalled();
+  expect(items.size).toBe(0);
+});
+
 it.each(['{', '{"id":42}'])('rejects a damaged identity record %s', async (stored) => {
   const online = await sessionView(fakeSession());
   await screen.findByText(account.displayName);

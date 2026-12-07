@@ -2,8 +2,10 @@ import { LITURGICAL_MOMENTS, type LiturgicalDay, type LiturgicalMoment } from '.
 
 /**
  * Momentos do modelo editável de missa. Condições vêm do dado do dia litúrgico
- * (BR08 / ADR-005); dia desconhecido mantém o momento para o coordenador decidir.
+ * (BR08 / ADR-005); dia desconhecido mantém o momento para o coordenador decidir. Como o
+ * horário não é considerado, vale também o Glória da Missa da noite.
  */
 export function massMoments(day: LiturgicalDay | null): LiturgicalMoment[] {
-  return LITURGICAL_MOMENTS.filter((moment) => moment !== 'gloria' || day === null || day.gloria);
+  const gloria = day === null || day.gloria || day.evening?.gloria === true;
+  return LITURGICAL_MOMENTS.filter((moment) => moment !== 'gloria' || gloria);
 }

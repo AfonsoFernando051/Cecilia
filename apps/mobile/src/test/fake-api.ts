@@ -15,6 +15,21 @@ export const realEvent = {
   version: 1,
 };
 
+export const realDay = {
+  date: '2027-01-10',
+  region: 'geral',
+  celebration: 'Batismo do Senhor',
+  season: 'christmas',
+  color: 'white',
+  gloria: true,
+  source: {
+    name: 'Calendário Romano Geral, calculado',
+    version: 'calculo-1',
+    isMock: false,
+    reviewed: false,
+  },
+};
+
 export const realSong = {
   id: 's1',
   title: 'Caminho da API',
@@ -158,6 +173,7 @@ const defaults: Record<string, { status: number; body: unknown }> = {
     status: 200,
     body: { ...emptySetlist, draft: { items: [entry] }, draftVersion: 2, published: revision },
   },
+  'GET /liturgy/days/2027-01-10': { status: 200, body: realDay },
   'GET /liturgy/suggestions': { status: 200, body: [{ song: realSong, reasons: ['moment'] }] },
   'GET /events/e1/offline-manifest': {
     status: 200,

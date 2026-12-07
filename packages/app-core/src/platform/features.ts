@@ -18,8 +18,8 @@ export interface Features {
 /**
  * O que a fonte de dados atual atende. No modo real as áreas são ligadas uma a uma
  * (ADR-013); até lá somem da navegação e das telas, sem dados fictícios. Catálogo,
- * repertórios e moderação já vêm da API; faltam calendário e planos. Os downloads valem onde
- * a plataforma guarda as cópias no aparelho (ADR-016).
+ * repertórios, moderação e calendário calculado já vêm da API; faltam os planos. Os downloads
+ * valem onde a plataforma guarda as cópias no aparelho (ADR-016).
  */
 export function useFeatures(): Features {
   const demo = useApiMode() === 'demo';
@@ -27,7 +27,7 @@ export function useFeatures(): Features {
   return {
     catalog: true,
     setlists: true,
-    liturgy: demo,
+    liturgy: true,
     downloads: demo || keepsCopies,
     plans: demo,
     moderation: true,

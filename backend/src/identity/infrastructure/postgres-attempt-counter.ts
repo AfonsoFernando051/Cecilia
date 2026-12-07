@@ -32,6 +32,13 @@ export class PostgresAttemptCounter implements AttemptCounter {
     return current ? { attempts: current.count, retryAfterSeconds: current.retryAfter } : null;
   }
 
+  async discardOlderThan(seconds: number): Promise<void> {
+    await this.db.query(
+      'DELETE FROM auth_attempts WHERE window_started_at <= now() - make_interval(secs => $1)',
+      [seconds],
+    );
+  }
+
   async forget(key: readonly string[]): Promise<void> {
     await this.db.query('DELETE FROM auth_attempts WHERE bucket = $1', [bucketOf(key)]);
   }

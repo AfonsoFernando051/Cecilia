@@ -1,5 +1,6 @@
 import type { User } from '@missa/domain';
 import { ApiError } from '../errors';
+import type { AccountDeletion } from '../ports';
 
 /** A resposta é entrada externa: confere o formato antes de confiar nos tipos. */
 const unexpected = () => new ApiError('server', 'unexpected_response');
@@ -59,3 +60,7 @@ export function parseTokens(value: unknown) {
   const { accessToken, refreshToken } = record(value);
   return { accessToken: text(accessToken), refreshToken: text(refreshToken) };
 }
+
+export const parseAccountDeletion = (value: unknown): AccountDeletion => ({
+  purgeAfter: text(record(value).purgeAfter),
+});

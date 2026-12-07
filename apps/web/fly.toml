@@ -1,0 +1,25 @@
+# Web de homologação (ADR-024, docs/development/DEPLOY.md). Único ponto público: repassa
+# /api/v1 à API pela rede privada, e o aplicativo usa o mesmo endereço.
+app = "missa-musica-homolog"
+primary_region = "gru"
+
+[build.args]
+  API_PROXY_TARGET = "http://missa-musica-api-homolog.internal:3001"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/delete-account"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "15s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
