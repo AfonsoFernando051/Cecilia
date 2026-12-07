@@ -1,28 +1,92 @@
-import { nativeTheme, type NativeTheme, type ThemeName } from '@missa/design-tokens';
-import { createContext, use, useState, type ReactNode } from 'react';
+import {
+  defaultPaletteName,
+  nativeTheme,
+  type NativeTheme,
+  type PaletteName,
+  type ThemeName,
+} from '@missa/design-tokens';
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
 export type ThemePreference = ThemeName | 'system';
+
+/** Aparência escolhida neste aparelho. */
+export interface Appearance {
+  readonly preference: ThemePreference;
+  readonly palette: PaletteName;
+}
+
+export interface AppearanceStore {
+  read(): Promise<Partial<Appearance>>;
+  write(appearance: Appearance): Promise<void>;
+}
 
 interface ThemeValue {
   readonly theme: NativeTheme;
   readonly preference: ThemePreference;
   setPreference(preference: ThemePreference): void;
+  setPalette(palette: PaletteName): void;
 }
 
 const ThemeContext = createContext<ThemeValue | null>(null);
+const DEFAULT_APPEARANCE: Appearance = { preference: 'system', palette: defaultPaletteName };
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const system = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const [preference, setPreference] = useState<ThemePreference>('system');
-  const theme = nativeTheme(preference === 'system' ? system : preference);
-  return <ThemeContext value={{ theme, preference, setPreference }}>{children}</ThemeContext>;
+/**
+ * Lembrar a aparência é conveniência: se o armazenamento do aparelho falhar, o app segue com a
+ * escolha em memória em vez de interromper o uso.
+ */
+const keepInMemory = () => undefined;
+
+/** Sem armazenamento (componentes isolados), a escolha vale só enquanto a árvore existir. */
+const NOTHING_REMEMBERED: AppearanceStore = {
+  read: async () => ({}),
+  write: async () => undefined,
+};
+
+function useAppearance(store: AppearanceStore) {
+  const [appearance, setAppearance] = useState(DEFAULT_APPEARANCE);
+  const chosen = useRef(false);
+
+  useEffect(() => {
+    store.read().then((remembered) => {
+      if (!chosen.current) setAppearance((current) => ({ ...current, ...remembered }));
+    }, keepInMemory);
+  }, [store]);
+
+  const choose = (change: Partial<Appearance>) => {
+    chosen.current = true;
+    const next = { ...appearance, ...change };
+    setAppearance(next);
+    store.write(next).catch(keepInMemory);
+  };
+
+  return { appearance, choose };
 }
 
-/** Aplica um tema fixo a uma parte da árvore (modo músico, design). */
+export function ThemeProvider({
+  store = NOTHING_REMEMBERED,
+  children,
+}: {
+  store?: AppearanceStore;
+  children: ReactNode;
+}) {
+  const system = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const { appearance, choose } = useAppearance(store);
+  const { preference, palette } = appearance;
+  const value: ThemeValue = {
+    theme: nativeTheme(preference === 'system' ? system : preference, palette),
+    preference,
+    setPreference: (next) => choose({ preference: next }),
+    setPalette: (next) => choose({ palette: next }),
+  };
+  return <ThemeContext value={value}>{children}</ThemeContext>;
+}
+
+/** Aplica o claro ou o escuro a uma parte da árvore (modo músico), na mesma paleta. */
 export function ThemeScope({ name, children }: { name: ThemeName; children: ReactNode }) {
   const parent = useThemeContext();
-  return <ThemeContext value={{ ...parent, theme: nativeTheme(name) }}>{children}</ThemeContext>;
+  const theme = nativeTheme(name, parent.theme.palette);
+  return <ThemeContext value={{ ...parent, theme }}>{children}</ThemeContext>;
 }
 
 export function useThemeContext(): ThemeValue {

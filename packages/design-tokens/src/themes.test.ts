@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from './contrast';
-import { brand, themes, type ColorToken, type ThemeName } from './themes';
+import {
+  defaultPaletteName,
+  isPaletteName,
+  paletteLabels,
+  paletteNames,
+  themes,
+  type ColorToken,
+  type ThemeName,
+} from './themes';
 
 const WCAG_AA_TEXT = 4.5;
 const WCAG_NON_TEXT = 3;
@@ -37,71 +45,101 @@ const nonTextPairs: ReadonlyArray<[ColorToken, ColorToken]> = [
   ['primary', 'background'],
 ];
 
-const themeNames = Object.keys(themes) as ThemeName[];
+const themeNames: ReadonlyArray<ThemeName> = ['light', 'dark'];
+const combinations = paletteNames.flatMap((palette) =>
+  themeNames.map((theme) => [palette, theme] as const),
+);
+
+describe('palette choices', () => {
+  it('offers the three palettes of the design plus the previous one', () => {
+    expect(paletteNames.map((name) => paletteLabels[name])).toEqual([
+      'Laranja quente',
+      'Verde vivo',
+      'Azul-petróleo',
+      'Clássico',
+    ]);
+  });
+
+  it('starts with the palette the design recommends', () => {
+    expect(defaultPaletteName).toBe('orange');
+  });
+
+  it('recognizes only known palette names, so a stored value can be trusted', () => {
+    expect(isPaletteName('teal')).toBe(true);
+    expect(isPaletteName('purple')).toBe(false);
+    expect(isPaletteName('toString')).toBe(false);
+    expect(isPaletteName(null)).toBe(false);
+  });
+});
 
 describe('themes', () => {
-  it('keeps the brand colors fixed across themes', () => {
-    expect(brand).toEqual({ primary: '#243B32', gold: '#C9A66B' });
-  });
+  it.each([
+    ['orange', '#C2410C', '#C2410C', '#FF8A4C', '#FF9B5E'],
+    ['green', '#157347', '#157347', '#4ACB8B', '#5BD69A'],
+    ['teal', '#0B6E8A', '#0B6E8A', '#4FC3E0', '#62CDE6'],
+  ] as const)(
+    'uses the %s accent of the design in both modes',
+    (name, lightPrimary, lightChord, darkPrimary, darkChord) => {
+      expect(themes[name].light).toMatchObject({
+        background: '#FFFFFF',
+        foreground: '#1A1A1A',
+        primary: lightPrimary,
+        chord: lightChord,
+        logoBackground: lightPrimary,
+        logoMark: '#FFFFFF',
+      });
+      expect(themes[name].dark).toMatchObject({
+        background: '#161718',
+        foreground: '#EDEDED',
+        primary: darkPrimary,
+        chord: darkChord,
+        logoBackground: lightPrimary,
+        logoMark: '#FFFFFF',
+      });
+    },
+  );
 
-  it('uses the light palette of the design handoff', () => {
-    expect(themes.light).toMatchObject({
+  it('keeps the previous identity as the classic palette', () => {
+    expect(themes.classic.light).toMatchObject({
       background: '#F7F7F2',
-      foreground: '#19221E',
-      card: '#FFFFFF',
       primary: '#243B32',
-      secondary: '#E4ECE6',
-      muted: '#EEEFE7',
-      mutedForeground: '#5B6660',
-      destructive: '#B42318',
-      border: '#E2E3D9',
-      input: '#838D86',
-      ring: '#527461',
       gold: '#C9A66B',
       chord: '#85662B',
-      rubric: '#527461',
-      keyChanged: '#F4EDE0',
-      keyChangedForeground: '#6F5421',
+      logoBackground: '#243B32',
+      logoMark: '#C9A66B',
     });
-  });
-
-  it('uses the dark palette of the design handoff', () => {
-    expect(themes.dark).toMatchObject({
+    expect(themes.classic.dark).toMatchObject({
       background: '#19221E',
-      foreground: '#EEF0EA',
-      card: '#212C27',
       primary: '#A8C8B4',
-      primaryForeground: '#13201A',
-      mutedForeground: '#A3ADA6',
-      destructive: '#F2836F',
-      input: '#6E7D74',
       chord: '#C9A66B',
-      rubric: '#8FB09C',
-      keyChanged: '#3A3324',
-      keyChangedForeground: '#D9BC85',
+      logoBackground: '#243B32',
+      logoMark: '#C9A66B',
     });
   });
 
-  describe.each(themeNames)('%s theme', (name) => {
+  describe.each(combinations)('%s palette in %s mode', (palette, theme) => {
+    const colors = () => themes[palette][theme];
+
     it.each(textPairs)('%s on %s meets WCAG AA for text', (foreground, background) => {
-      expect(
-        contrastRatio(themes[name][foreground], themes[name][background]),
-      ).toBeGreaterThanOrEqual(WCAG_AA_TEXT);
+      expect(contrastRatio(colors()[foreground], colors()[background])).toBeGreaterThanOrEqual(
+        WCAG_AA_TEXT,
+      );
     });
 
     it.each(nonTextPairs)('%s on %s meets 3:1 for UI components', (foreground, background) => {
-      expect(
-        contrastRatio(themes[name][foreground], themes[name][background]),
-      ).toBeGreaterThanOrEqual(WCAG_NON_TEXT);
+      expect(contrastRatio(colors()[foreground], colors()[background])).toBeGreaterThanOrEqual(
+        WCAG_NON_TEXT,
+      );
     });
   });
 
-  it('records why gold is never light-theme text', () => {
-    expect(contrastRatio(themes.light.gold, themes.light.background)).toBeLessThan(WCAG_AA_TEXT);
+  it.each(paletteNames)('records why the %s detail color is never light-theme text', (name) => {
+    const { gold, background } = themes[name].light;
+    expect(contrastRatio(gold, background)).toBeLessThan(WCAG_AA_TEXT);
   });
 
-  it('defines the liturgical marks in both themes', () => {
-    expect(themes.light.liturgicalViolet).toBe('#6B4FA0');
-    expect(themes.dark.liturgicalViolet).toBe('#B59BE0');
+  it.each(paletteNames)('keeps the liturgical marks of the %s palette per mode', (name) => {
+    expect(themes[name].light.liturgicalViolet).toBe('#6B4FA0');
+    expect(themes[name].dark.liturgicalViolet).toBe('#B59BE0');
   });
 });

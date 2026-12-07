@@ -1,6 +1,7 @@
 import { themeStylesheet } from '@missa/design-tokens';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { paletteScript } from '../features/appearance/palette-script';
 import { CopyNotices } from '../features/downloads/copy-notices';
 import { AppProviders } from '../providers/app-providers';
 import './styles.css';
@@ -14,7 +15,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
-        <style>{themeStylesheet()}</style>
+        <style dangerouslySetInnerHTML={{ __html: themeStylesheet() }} />
+        <script dangerouslySetInnerHTML={{ __html: paletteScript }} />
       </head>
       <body>
         <a href="#content" className="skip-link">

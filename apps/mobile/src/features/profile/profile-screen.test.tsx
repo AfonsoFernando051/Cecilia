@@ -33,6 +33,20 @@ describe('ProfileScreen', () => {
     expect(await screen.findByText('bruno@exemplo.invalid')).toBeTruthy();
   });
 
+  it('changes the colors and the light or dark mode and remembers both on the device', async () => {
+    const first = await renderApp(<ProfileScreen />);
+    await fireEvent.press(screen.getByLabelText('Cores: Laranja quente'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Verde vivo' }));
+    await fireEvent.press(screen.getByLabelText('Tema do aplicativo: Do sistema'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Escuro' }));
+    await first.unmount();
+
+    await renderApp(<ProfileScreen />);
+
+    expect(await screen.findByLabelText('Cores: Verde vivo')).toBeTruthy();
+    expect(screen.getByLabelText('Tema do aplicativo: Escuro')).toBeTruthy();
+  });
+
   it('opens the moderation area only for moderators', async () => {
     await renderApp(<ProfileScreen />, { userId: MOCK_IDS.users.carla });
 

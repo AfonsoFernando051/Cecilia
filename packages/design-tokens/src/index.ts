@@ -11,4 +11,14 @@ export {
   spacing,
   touchTarget,
 } from './scales';
-export { brand, themes, type ColorToken, type Palette, type ThemeName } from './themes';
+export {
+  defaultPaletteName,
+  isPaletteName,
+  paletteLabels,
+  paletteNames,
+  themes,
+  type ColorToken,
+  type Palette,
+  type PaletteName,
+  type ThemeName,
+} from './themes';

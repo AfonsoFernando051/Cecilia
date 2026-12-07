@@ -16,6 +16,7 @@ import {
   useSession,
   useSignOut,
 } from '@missa/app-core';
+import { PaletteChoice } from '../appearance/palette-choice';
 import { DeleteAccountDialog } from './delete-account-dialog';
 
 const SECTIONS = [
@@ -81,6 +82,7 @@ export function ProfileScreen() {
         <section className="panel grid gap-4 p-4" aria-labelledby="preferences-title">
           <h2 id="preferences-title">Preferências deste aparelho</h2>
           <ThemeChoice />
+          <PaletteChoice />
           {features.setlists && (
             <label className="flex min-h-11 items-center gap-3">
               <input

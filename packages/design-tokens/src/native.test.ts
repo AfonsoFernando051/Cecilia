@@ -8,11 +8,18 @@ describe('nativeTheme', () => {
     const theme = nativeTheme('dark');
 
     expect(theme.name).toBe('dark');
-    expect(theme.colors).toEqual(themes.dark);
+    expect(theme.colors).toEqual(themes.orange.dark);
     expect(theme.spacing).toBe(spacing);
     expect(theme.fontFamily.mono).toBe('JetBrains Mono');
     expect(theme.radius.xxl).toBe(16);
     expect(theme.radius).toBe(radius);
+  });
+
+  it('uses the colors of the chosen palette', () => {
+    const theme = nativeTheme('light', 'teal');
+
+    expect(theme.palette).toBe('teal');
+    expect(theme.colors).toEqual(themes.teal.light);
   });
 
   it('exposes a minimum touch target of 44 points', () => {

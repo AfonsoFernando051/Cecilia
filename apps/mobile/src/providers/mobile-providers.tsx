@@ -24,6 +24,7 @@ import { readGoogleClientIds } from './google-config';
 import { createGoogleIdentity } from './google-identity';
 import { onMobileCopySync } from './mobile-copy-sync';
 import { createSqliteOfflineStore } from './sqlite-offline-store';
+import { createSecureAppearanceStore } from './secure-appearance-store';
 import { createSecureIdentityStore } from './secure-identity-store';
 import { createSecureSecretStore } from './secure-secret-store';
 
@@ -117,6 +118,7 @@ type Composition = ReturnType<typeof compose> | { readonly problem: string };
 
 /** Raiz de composição do app: único ponto que conhece os adaptadores de dados. */
 export function MobileProviders({ children, ...options }: MobileProvidersProps) {
+  const [appearanceStore] = useState(createSecureAppearanceStore);
   const [composition] = useState<Composition>(() => {
     try {
       return compose(options);
@@ -128,7 +130,7 @@ export function MobileProviders({ children, ...options }: MobileProvidersProps) 
 
   if ('problem' in composition) {
     return (
-      <ThemeProvider>
+      <ThemeProvider store={appearanceStore}>
         <ConfigurationProblem message={composition.problem} />
       </ThemeProvider>
     );
@@ -136,7 +138,7 @@ export function MobileProviders({ children, ...options }: MobileProvidersProps) 
 
   const app = <AppCoreProvider services={composition.services}>{children}</AppCoreProvider>;
   return (
-    <ThemeProvider>
+    <ThemeProvider store={appearanceStore}>
       {/* Os controles do servidor simulado só existem na demonstração. */}
       {composition.controls ? (
         <MockControlsProvider controls={composition.controls}>{app}</MockControlsProvider>

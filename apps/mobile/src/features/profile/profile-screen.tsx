@@ -7,6 +7,7 @@ import {
   useSession,
   useSignOut,
 } from '@missa/app-core';
+import { paletteLabels, paletteNames } from '@missa/design-tokens';
 import { useRouter } from 'expo-router';
 import { useThemeContext, type ThemePreference } from '../../theme/theme';
 import { Button } from '../../ui/button';
@@ -25,13 +26,15 @@ const THEMES: ReadonlyArray<{ value: ThemePreference; label: string }> = [
   { value: 'dark', label: 'Escuro' },
 ];
 
+const PALETTES = paletteNames.map((value) => ({ value, label: paletteLabels[value] }));
+
 export function ProfileScreen() {
   const router = useRouter();
   const { user } = useSession();
   const { signOut, pending, error } = useSignOut();
   const { ministries } = useActiveMinistry();
   const preferences = usePreferences();
-  const { preference, setPreference } = useThemeContext();
+  const { theme, preference, setPreference, setPalette } = useThemeContext();
   const isModerator = useIsModerator();
   const features = useFeatures();
   const demo = useApiMode() === 'demo';
@@ -59,6 +62,7 @@ export function ProfileScreen() {
           options={THEMES}
           onChange={setPreference}
         />
+        <SelectField label="Cores" value={theme.palette} options={PALETTES} onChange={setPalette} />
         {features.setlists && (
           <SwitchRow
             label="Mostrar acordes no modo músico"

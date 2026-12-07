@@ -37,6 +37,7 @@ describe('ProfileScreen', () => {
     await renderApp(<ProfileScreen />);
 
     expect(await screen.findByLabelText('Tema do aplicativo')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Cores' })).toBeTruthy();
   });
 
   it('links moderators to the moderation area', async () => {

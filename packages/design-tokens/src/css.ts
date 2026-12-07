@@ -1,4 +1,4 @@
-import { themes, type Palette } from './themes';
+import { defaultPaletteName, paletteNames, themes, type Palette, type ThemeName } from './themes';
 
 const toKebabCase = (token: string) =>
   token.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
@@ -10,15 +10,31 @@ export function cssVariables(palette: Palette): Record<string, string> {
   );
 }
 
-const declarations = (palette: Palette) =>
-  Object.entries(cssVariables(palette))
+const rule = (selector: string, palette: Palette, scheme: ThemeName) => {
+  const declarations = Object.entries(cssVariables(palette))
     .map(([name, value]) => `${name}:${value};`)
     .join('');
+  return `${selector}{${declarations}color-scheme:${scheme};}`;
+};
 
-/** Folha de estilo: claro em `:root` e `.light`, escuro em `.dark` (qualquer container). */
+/**
+ * Folha de estilo com todas as paletas. A padrão vale em `:root`, `.light` e `.dark`; as demais,
+ * quando o `<html>` tem `data-palette`. Qualquer container pode fixar o claro ou o escuro.
+ */
 export function themeStylesheet(): string {
+  const standard = themes[defaultPaletteName];
+  const chosen = paletteNames
+    .filter((name) => name !== defaultPaletteName)
+    .flatMap((name) => {
+      const root = `[data-palette="${name}"]`;
+      return [
+        rule(`${root},${root} .light`, themes[name].light, 'light'),
+        rule(`${root}.dark,${root} .dark`, themes[name].dark, 'dark'),
+      ];
+    });
   return [
-    `:root,.light{${declarations(themes.light)}color-scheme:light;}`,
-    `.dark{${declarations(themes.dark)}color-scheme:dark;}`,
+    rule(':root,.light', standard.light, 'light'),
+    rule('.dark', standard.dark, 'dark'),
+    ...chosen,
   ].join('\n');
 }

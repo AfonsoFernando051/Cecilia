@@ -55,5 +55,8 @@ O usuário aprovou as recomendações da [pesquisa](PESQUISA_DECISOES_2026-12.md
 - **DEM-012 — hospedagem.** Fly.io em São Paulo (`gru`), API e Postgres 18. A conta e o pagamento são do usuário.
 - **DEM-007** um ministério piloto, o mesmo que define a diocese e o repertório. **DEM-022** lançar sem cobrança. **DEM-032** exportar os valores antigos e remover a coluna. **ADR-008** opção (a) no mobile.
 
+## Cores e modo claro/escuro (07/12/2026)
+O usuário aprovou o canvas "Paletas Missa Música" e pediu que cada pessoa possa trocar as cores e o modo claro ou escuro. Implementado: as três paletas do canvas mais a anterior ("Clássico"), com a recomendada no canvas (Laranja quente) como padrão. O modo continua seguindo o sistema até a pessoa escolher. Ver [design system](../design/DESIGN_SYSTEM.md).
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

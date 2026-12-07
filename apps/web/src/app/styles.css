@@ -352,6 +352,37 @@
     font-size: 0.8125rem;
   }
 
+  /* ---------- Escolha de cores ---------- */
+  .palette-option {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid var(--mm-input);
+    border-radius: 10px;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+  }
+  .palette-option:has(input:checked) {
+    border-color: var(--mm-primary);
+    background: var(--mm-secondary);
+    color: var(--mm-secondary-foreground);
+  }
+  .palette-option input {
+    min-height: auto;
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    accent-color: var(--mm-primary);
+  }
+  .palette-swatch {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    border-radius: 999px;
+    background: var(--swatch);
+  }
+
   /* ---------- Controle de tom ---------- */
   select.key-value {
     appearance: none;

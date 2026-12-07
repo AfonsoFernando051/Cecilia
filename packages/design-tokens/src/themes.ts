@@ -1,9 +1,3 @@
-/** Cores de marca do handoff de design: fixas nos dois temas. */
-export const brand = {
-  primary: '#243B32',
-  gold: '#C9A66B',
-} as const;
-
 export type ThemeName = 'light' | 'dark';
 
 /** Tokens semânticos de cor. Componentes usam estes nomes, nunca valores soltos. */
@@ -43,15 +37,127 @@ export interface Palette {
   readonly liturgicalWhite: string;
   readonly liturgicalGreen: string;
   readonly liturgicalRed: string;
+  /** Marca do produto: igual no claro e no escuro de cada paleta. */
+  readonly logoBackground: string;
+  readonly logoMark: string;
 }
+
+/** Paletas que a pessoa pode escolher, na ordem em que aparecem. */
+export const paletteNames = ['orange', 'green', 'teal', 'classic'] as const;
+export type PaletteName = (typeof paletteNames)[number];
+
+export const defaultPaletteName: PaletteName = 'orange';
+
+export const paletteLabels: Readonly<Record<PaletteName, string>> = {
+  orange: 'Laranja quente',
+  green: 'Verde vivo',
+  teal: 'Azul-petróleo',
+  classic: 'Clássico',
+};
+
+export const isPaletteName = (value: unknown): value is PaletteName =>
+  paletteNames.some((name) => name === value);
 
 export type ColorToken = keyof Palette;
 
-const light: Palette = {
+/** Neutros comuns às paletas de destaque do design "opções de paleta". */
+const neutralLight = {
+  background: '#FFFFFF',
+  foreground: '#1A1A1A',
+  card: '#FFFFFF',
+  primaryForeground: '#FFFFFF',
+  muted: '#F4F4F5',
+  mutedForeground: '#5E5E66',
+  accent: '#F4F4F5',
+  accentForeground: '#1A1A1A',
+  destructive: '#B42318',
+  destructiveForeground: '#FFFFFF',
+  border: '#E4E4E7',
+  input: '#8B8B93',
+  success: '#1F7A3E',
+  warning: '#8A5300',
+  liturgicalViolet: '#6B4FA0',
+  liturgicalRose: '#C2577F',
+  liturgicalWhite: '#FFFFFF',
+  liturgicalGreen: '#3E7A52',
+  liturgicalRed: '#B42318',
+} as const;
+
+const neutralDark = {
+  background: '#161718',
+  foreground: '#EDEDED',
+  card: '#1F2022',
+  primaryForeground: '#121314',
+  muted: '#29292C',
+  mutedForeground: '#A6A6AB',
+  accent: '#29292C',
+  accentForeground: '#EDEDED',
+  destructive: '#F2836F',
+  destructiveForeground: '#161718',
+  border: '#2F3033',
+  input: '#6E6F75',
+  success: '#6CC48C',
+  warning: '#E0B160',
+  liturgicalViolet: '#B59BE0',
+  liturgicalRose: '#E58FB0',
+  liturgicalWhite: '#EDEDED',
+  liturgicalGreen: '#7FBF95',
+  liturgicalRed: '#F2836F',
+} as const;
+
+interface LightAccent {
+  readonly primary: string;
+  readonly tint: string;
+  readonly onTint: string;
+  /** Detalhe decorativo, mais claro que o primário. */
+  readonly detail: string;
+}
+
+interface DarkAccent {
+  readonly primary: string;
+  readonly tint: string;
+  readonly onTint: string;
+  readonly chord: string;
+  readonly keyChangedForeground: string;
+}
+
+function accentThemes(light: LightAccent, dark: DarkAccent): Record<ThemeName, Palette> {
+  const logo = { logoBackground: light.primary, logoMark: '#FFFFFF' };
+  return {
+    light: {
+      ...neutralLight,
+      ...logo,
+      primary: light.primary,
+      secondary: light.tint,
+      secondaryForeground: light.onTint,
+      ring: light.primary,
+      gold: light.detail,
+      chord: light.primary,
+      rubric: light.primary,
+      keyChanged: light.tint,
+      keyChangedForeground: light.onTint,
+    },
+    dark: {
+      ...neutralDark,
+      ...logo,
+      primary: dark.primary,
+      secondary: dark.tint,
+      secondaryForeground: dark.onTint,
+      ring: dark.primary,
+      gold: dark.primary,
+      chord: dark.chord,
+      rubric: dark.primary,
+      keyChanged: dark.tint,
+      keyChangedForeground: dark.keyChangedForeground,
+    },
+  };
+}
+
+const classicLight: Palette = {
   background: '#F7F7F2',
   foreground: '#19221E',
   card: '#FFFFFF',
-  primary: brand.primary,
+  primary: '#243B32',
   primaryForeground: '#FFFFFF',
   secondary: '#E4ECE6',
   secondaryForeground: '#243B32',
@@ -64,7 +170,7 @@ const light: Palette = {
   border: '#E2E3D9',
   input: '#838D86',
   ring: '#527461',
-  gold: brand.gold,
+  gold: '#C9A66B',
   chord: '#85662B',
   rubric: '#527461',
   keyChanged: '#F4EDE0',
@@ -76,9 +182,11 @@ const light: Palette = {
   liturgicalWhite: '#FFFFFF',
   liturgicalGreen: '#3E7A52',
   liturgicalRed: '#B42318',
+  logoBackground: '#243B32',
+  logoMark: '#C9A66B',
 };
 
-const dark: Palette = {
+const classicDark: Palette = {
   background: '#19221E',
   foreground: '#EEF0EA',
   card: '#212C27',
@@ -95,7 +203,7 @@ const dark: Palette = {
   border: '#34413A',
   input: '#6E7D74',
   ring: '#A8C8B4',
-  gold: brand.gold,
+  gold: '#C9A66B',
   chord: '#C9A66B',
   rubric: '#8FB09C',
   keyChanged: '#3A3324',
@@ -107,6 +215,40 @@ const dark: Palette = {
   liturgicalWhite: '#EEF0EA',
   liturgicalGreen: '#7FBF95',
   liturgicalRed: '#F2836F',
+  logoBackground: '#243B32',
+  logoMark: '#C9A66B',
 };
 
-export const themes: Readonly<Record<ThemeName, Palette>> = { light, dark };
+export const themes: Readonly<Record<PaletteName, Readonly<Record<ThemeName, Palette>>>> = {
+  orange: accentThemes(
+    { primary: '#C2410C', tint: '#FDEEE5', onTint: '#9A3412', detail: '#EA580C' },
+    {
+      primary: '#FF8A4C',
+      tint: '#3A2418',
+      onTint: '#FFE1D0',
+      chord: '#FF9B5E',
+      keyChangedForeground: '#FFB98F',
+    },
+  ),
+  green: accentThemes(
+    { primary: '#157347', tint: '#E6F4EC', onTint: '#0F5A37', detail: '#22A06B' },
+    {
+      primary: '#4ACB8B',
+      tint: '#1B3227',
+      onTint: '#D6F2E3',
+      chord: '#5BD69A',
+      keyChangedForeground: '#9BE5BE',
+    },
+  ),
+  teal: accentThemes(
+    { primary: '#0B6E8A', tint: '#E3F2F7', onTint: '#08546A', detail: '#1691B3' },
+    {
+      primary: '#4FC3E0',
+      tint: '#16303A',
+      onTint: '#D2EEF6',
+      chord: '#62CDE6',
+      keyChangedForeground: '#8FDCEE',
+    },
+  ),
+  classic: { light: classicLight, dark: classicDark },
+};
