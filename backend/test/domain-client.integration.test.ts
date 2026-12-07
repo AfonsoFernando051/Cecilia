@@ -31,6 +31,7 @@ describe.each(transports)('ministries and events, %s', (_, newSession) => {
     type: 'mass' as const,
     title: 'Missa das 10h',
     startsAt: '2027-01-10T13:00:00.000Z',
+    endDate: null,
     timezone: 'America/Sao_Paulo',
     location,
   });

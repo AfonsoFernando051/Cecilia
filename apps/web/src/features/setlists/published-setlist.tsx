@@ -1,6 +1,6 @@
 'use client';
 
-import { momentLabels, type SetlistRevision } from '@missa/domain';
+import { momentTitle, type SetlistRevision } from '@missa/domain';
 import { SongHeading } from './setlist-item-row';
 import { useSongDetails } from '@missa/app-core';
 
@@ -15,7 +15,7 @@ export function PublishedSetlist({ revision }: { revision: SetlistRevision }) {
             {index + 1}
           </span>
           <div className="min-w-0">
-            {item.moment && <p className="rubric">{momentLabels[item.moment]}</p>}
+            {momentTitle(item) && <p className="rubric">{momentTitle(item)}</p>}
             <SongHeading lookup={lookup(item.songId)} songId={item.songId} />
           </div>
           <span className="self-center font-mono font-bold text-chord">{item.eventKey}</span>

@@ -7,6 +7,7 @@ const item = (itemKey: string, overrides: Partial<SetlistItem> = {}): SetlistIte
   songId: `song-${itemKey}`,
   songVersionId: `version-${itemKey}`,
   moment: 'entrance',
+  momentName: null,
   eventKey: 'G',
   ...overrides,
 });

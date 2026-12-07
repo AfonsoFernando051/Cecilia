@@ -10,6 +10,7 @@ const itemOf = (n: number, hash = `${n}`.repeat(64).slice(0, 64)): ManifestItem 
   originalKey: 'G',
   eventKey: 'G',
   moment: null,
+  momentName: null,
 });
 
 const manifestOf = (

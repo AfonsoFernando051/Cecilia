@@ -29,7 +29,9 @@ export function useEventSubmission(target: EventTarget) {
   const submit = async (values: EventFormValues): Promise<MinistryEvent | null> => {
     const { type, title, date, time, location, timezone } = values;
     const found = validateEventDraft({
+      type,
       title,
+      endDate: values.endDate,
       date: isIsoDate(date) ? date : null,
       time,
       location,
@@ -40,7 +42,9 @@ export function useEventSubmission(target: EventTarget) {
 
     setPending(true);
     setFailure(null);
-    const fields = { title, startsAt, timezone, location };
+    // Um término digitado antes de trocar o tipo não vai junto.
+    const endDate = type === 'retreat' ? values.endDate : null;
+    const fields = { title, startsAt, endDate, timezone, location };
     try {
       const saved =
         target.kind === 'new'

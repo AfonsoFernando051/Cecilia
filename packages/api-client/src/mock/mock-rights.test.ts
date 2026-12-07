@@ -75,6 +75,7 @@ async function setlistWithPending(change: Partial<RightsGrant>, eventKey: string
     songId: songs.pending,
     songVersionId: pendingVersionId,
     moment: 'entrance' as const,
+    momentName: null,
     eventKey,
   };
   return {

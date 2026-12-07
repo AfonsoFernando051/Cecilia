@@ -665,7 +665,7 @@ paths:
           $ref: '#/components/responses/NotFound'
     post:
       operationId: createEvent
-      summary: Cria uma missa ou um ensaio. Exige manage_events.
+      summary: Cria uma missa, um ensaio ou um retiro. Exige manage_events.
       requestBody:
         required: true
         content:
@@ -709,7 +709,7 @@ paths:
           $ref: '#/components/responses/NotFound'
     patch:
       operationId: updateEvent
-      summary: Muda título, início, fuso e local. O tipo não muda. Exige manage_events.
+      summary: Muda título, início, término, fuso e local. O tipo não muda. Exige manage_events.
       parameters:
         - name: If-Match
           in: header
@@ -1687,7 +1687,7 @@ components:
             $ref: '#/components/schemas/Capability'
     EventType:
       type: string
-      enum: [mass, rehearsal]
+      enum: [mass, rehearsal, retreat]
     EventChanges:
       type: object
       required: [title, startsAt, timezone, location]
@@ -1701,6 +1701,12 @@ components:
           type: string
           format: date-time
           description: Com deslocamento ou Z; é gravado em UTC.
+        endDate:
+          type: [string, 'null']
+          format: date
+          description: >-
+            Último dia no fuso do local (ADR-025). Obrigatório no retiro, a partir do dia de
+            início; `null` ou ausente nos demais tipos.
         timezone:
           type: string
           description: Nome IANA do local, por exemplo America/Sao_Paulo.
@@ -1725,7 +1731,8 @@ components:
           type: string
     Event:
       type: object
-      required: [id, ministryId, type, title, startsAt, timezone, location, status, version]
+      required:
+        [id, ministryId, type, title, startsAt, endDate, timezone, location, status, version]
       properties:
         id:
           type: string
@@ -1740,6 +1747,10 @@ components:
         startsAt:
           type: string
           format: date-time
+        endDate:
+          type: [string, 'null']
+          format: date
+          description: Último dia do retiro; `null` nos demais tipos.
         timezone:
           type: string
         location:
@@ -2187,6 +2198,13 @@ components:
           oneOf:
             - $ref: '#/components/schemas/LiturgicalMoment'
             - type: 'null'
+        momentName:
+          type: [string, 'null']
+          maxLength: 60
+          description: >-
+            Nome livre do momento do retiro (ADR-025); várias músicas seguidas o repetem. Só
+            vale em retiro, sem `moment`, e as músicas de um nome ficam juntas. Ausente na
+            gravação equivale a `null`.
         eventKey:
           type: string
           description: Tom deste item no evento; não muda a música (RF15).
@@ -2264,7 +2282,17 @@ components:
               type: array
               items:
                 type: object
-                required: [itemKey, songVersionId, hash, songTitle, originalKey, eventKey, moment]
+                required:
+                  [
+                    itemKey,
+                    songVersionId,
+                    hash,
+                    songTitle,
+                    originalKey,
+                    eventKey,
+                    moment,
+                    momentName,
+                  ]
                 properties:
                   itemKey:
                     type: string
@@ -2281,6 +2309,9 @@ components:
                     type: string
                   eventKey:
                     type: string
+                  momentName:
+                    type: [string, 'null']
+                    description: Nome livre do momento do retiro.
                   moment:
                     oneOf:
                       - $ref: '#/components/schemas/LiturgicalMoment'

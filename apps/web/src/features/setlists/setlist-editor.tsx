@@ -19,6 +19,7 @@ import {
   useSongDetails,
 } from '@missa/app-core';
 import { PublishDialog } from './publish-dialog';
+import { RetreatMoments } from './retreat-moments';
 import { SetlistItemRow } from './setlist-item-row';
 import { SongPicker } from './song-picker';
 
@@ -26,6 +27,12 @@ const NOTICES = {
   saved: 'Rascunho salvo.',
   published: 'Repertório publicado.',
 } as const;
+
+const EMPTY_MESSAGES: Readonly<Record<EventType, string>> = {
+  mass: 'Comece pelos momentos abaixo ou busque no catálogo.',
+  rehearsal: 'Monte a lista livre do ensaio.',
+  retreat: 'Crie o primeiro momento do retiro e escolha as músicas.',
+};
 
 const DEMO_NOTICES = { ...NOTICES, published: 'Repertório publicado (simulado).' } as const;
 
@@ -44,6 +51,7 @@ function useNewItem() {
     songId: detail.song.id,
     songVersionId: detail.latest.id,
     moment,
+    momentName: null,
     eventKey: detail.latest.originalKey,
   });
 }
@@ -110,15 +118,8 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
     <div className="grid gap-5">
       <PublicationStatus editor={editor} />
       {draft.items.length === 0 ? (
-        <EmptyState
-          title="Nenhuma música no repertório"
-          message={
-            eventType === 'mass'
-              ? 'Comece pelos momentos abaixo ou busque no catálogo.'
-              : 'Monte a lista livre do ensaio.'
-          }
-        />
-      ) : (
+        <EmptyState title="Nenhuma música no repertório" message={EMPTY_MESSAGES[eventType]} />
+      ) : eventType === 'retreat' ? null : (
         <ol aria-label="Repertório" className="panel divided px-4">
           {draft.items.map((item, index) => (
             <SetlistItemRow
@@ -133,19 +134,28 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
           ))}
         </ol>
       )}
-      <div>
-        <SongPicker
+      {eventType === 'retreat' ? (
+        <RetreatMoments
+          editor={editor}
           date={date}
-          moment={null}
-          onPick={(detail) => editor.dispatch({ type: 'add', item: newItem(detail, null) })}
-          trigger={
-            <Button variant="outline">
-              <Plus aria-hidden size={18} />
-              Adicionar música
-            </Button>
-          }
+          lookup={lookup}
+          newItem={(detail) => newItem(detail, null)}
         />
-      </div>
+      ) : (
+        <div>
+          <SongPicker
+            date={date}
+            moment={null}
+            onPick={(detail) => editor.dispatch({ type: 'add', item: newItem(detail, null) })}
+            trigger={
+              <Button variant="outline">
+                <Plus aria-hidden size={18} />
+                Adicionar música
+              </Button>
+            }
+          />
+        </div>
+      )}
       {eventType === 'mass' && <EmptyMoments editor={editor} date={date} day={day} />}
       {failure !== null && (
         <div className="grid justify-items-start gap-2">

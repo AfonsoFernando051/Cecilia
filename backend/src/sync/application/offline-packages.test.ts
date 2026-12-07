@@ -18,6 +18,7 @@ const event: MinistryEvent = {
   type: 'mass',
   title: 'Missa das 10h',
   startsAt: '2026-12-13T13:00:00.000Z',
+  endDate: null,
   timezone: 'America/Sao_Paulo',
   location: 'Matriz',
   status: 'scheduled',
@@ -29,6 +30,7 @@ const itemOf = (n: number): SetlistItem => ({
   songId: `song-${n}`,
   songVersionId: `version-${n}`,
   moment: null,
+  momentName: null,
   eventKey: 'G',
 });
 

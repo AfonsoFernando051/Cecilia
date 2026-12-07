@@ -11,6 +11,7 @@ function parseItem(value: unknown): SetlistItem {
     songId: text(item.songId),
     songVersionId: text(item.songVersionId),
     moment: nullable(parseMoment)(item.moment),
+    momentName: nullable(text)(item.momentName),
     eventKey: text(item.eventKey),
   };
 }
@@ -39,12 +40,13 @@ function parseState(value: unknown): SetlistState {
 }
 
 /** A API recusa campos desconhecidos em cada item. */
-const itemBody = ({ itemKey, songId, songVersionId, moment, eventKey }: SetlistItem) => ({
-  itemKey,
-  songId,
-  songVersionId,
-  moment,
-  eventKey,
+const itemBody = (item: SetlistItem) => ({
+  itemKey: item.itemKey,
+  songId: item.songId,
+  songVersionId: item.songVersionId,
+  moment: item.moment,
+  momentName: item.momentName,
+  eventKey: item.eventKey,
 });
 
 const setlistPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist`;

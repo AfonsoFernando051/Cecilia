@@ -16,6 +16,26 @@ describe('event queries', () => {
     await waitFor(() => expect(result.current.length).toBe(4));
   });
 
+  it('keeps a retreat in progress among the upcoming events', async () => {
+    // O relógio do teste marca 30/11/2026.
+    const retreat = {
+      id: 'retreat-1',
+      ministryId: ministries.parish,
+      type: 'retreat',
+      title: 'Retiro',
+      startsAt: '2026-11-28T22:00:00.000Z',
+      endDate: '2026-12-01',
+      timezone: 'America/Sao_Paulo',
+      location: 'Casa',
+      status: 'scheduled',
+      version: 1,
+    } as const;
+
+    const { result } = await renderCoreHook(() => useUpcomingEvents([retreat]));
+
+    expect(result.current).toEqual([retreat]);
+  });
+
   it('waits for a ministry and a date before querying', async () => {
     const { result } = await renderCoreHook(() => ({
       list: useMinistryEvents(undefined),

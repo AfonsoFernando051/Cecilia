@@ -5,7 +5,8 @@ import type { Queryable } from '../../database/database';
 import type { SetlistRepository, StoredDraft } from '../application/ports';
 
 const ITEM_COLUMNS = `item_key AS "itemKey", song_id AS "songId",
-  song_version_id AS "songVersionId", moment, event_key AS "eventKey"`;
+  song_version_id AS "songVersionId", moment, moment_name AS "momentName",
+  event_key AS "eventKey"`;
 
 async function insertItems(
   db: Queryable,
@@ -17,8 +18,9 @@ async function insertItems(
   for (const [position, item] of items.entries()) {
     await db.query(
       `INSERT INTO ${table}
-         (${ownerColumn}, position, item_key, song_id, song_version_id, moment, event_key)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+         (${ownerColumn}, position, item_key, song_id, song_version_id, moment, event_key,
+          moment_name)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
         ownerId,
         position,
@@ -27,6 +29,7 @@ async function insertItems(
         item.songVersionId,
         item.moment,
         item.eventKey,
+        item.momentName,
       ],
     );
   }

@@ -9,7 +9,7 @@ import { ListRow } from '../../ui/panel';
 export function useDescribeEvent() {
   const formatDate = useFormatEventDate();
   return (event: MinistryEvent) =>
-    `${formatDate(event.startsAt, event.timezone)}, ${formatEventTime(event.startsAt, event.timezone)}, ${eventTypeLabels[event.type]}`;
+    `${formatDate(event.startsAt, event.timezone, event.endDate)}, ${formatEventTime(event.startsAt, event.timezone)}, ${eventTypeLabels[event.type]}`;
 }
 
 export function EventList({ events }: { events: readonly MinistryEvent[] }) {

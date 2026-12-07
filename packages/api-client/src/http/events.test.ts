@@ -9,6 +9,7 @@ const event = {
   type: 'mass',
   title: 'Missa das 10h',
   startsAt: '2027-01-10T13:00:00.000Z',
+  endDate: null,
   timezone: 'America/Sao_Paulo',
   location: 'Matriz',
   status: 'scheduled',
@@ -17,6 +18,7 @@ const event = {
 const fields = {
   title: event.title,
   startsAt: event.startsAt,
+  endDate: event.endDate,
   timezone: event.timezone,
   location: event.location,
 };
@@ -46,6 +48,18 @@ describe('events over HTTP', () => {
     await expect(api.create({ ...fields, type: 'mass', ministryId: 'm1' })).resolves.toEqual(event);
 
     expect(server.calls[0]?.body).toEqual({ ...fields, type: 'mass' });
+  });
+
+  it('sends and reads the end date of a retreat', async () => {
+    const retreat = { ...event, type: 'retreat', endDate: '2027-01-12' };
+    const { api, server } = setup({
+      'POST /ministries/m1/events': { status: 201, body: retreat },
+    });
+    const input = { ...fields, endDate: '2027-01-12', type: 'retreat' as const, ministryId: 'm1' };
+
+    await expect(api.create(input)).resolves.toEqual(retreat);
+
+    expect(server.calls[0]?.body).toEqual({ ...fields, endDate: '2027-01-12', type: 'retreat' });
   });
 
   it('updates from the version that was opened, sending only what may change', async () => {

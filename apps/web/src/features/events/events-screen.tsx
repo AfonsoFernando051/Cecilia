@@ -1,6 +1,6 @@
 'use client';
 
-import { eventTypeLabels, type EventType } from '@missa/domain';
+import { EVENT_TYPES, eventTypeLabels, type EventType } from '@missa/domain';
 import { useState } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
@@ -39,8 +39,11 @@ function EventsContent({ ministry, can }: MinistryContextValue) {
           onChange={(e) => setType(e.currentTarget.value as TypeFilter)}
         >
           <option value="all">Todos</option>
-          <option value="mass">{eventTypeLabels.mass}</option>
-          <option value="rehearsal">{eventTypeLabels.rehearsal}</option>
+          {EVENT_TYPES.map((option) => (
+            <option key={option} value={option}>
+              {eventTypeLabels[option]}
+            </option>
+          ))}
         </SelectField>
       </div>
       {events.isPending && <LoadingState />}

@@ -21,6 +21,7 @@ const eventAt = (location: string, ministryId: string = ministries.parish): Crea
   type: 'mass',
   title: 'Missa',
   startsAt: '2027-01-10T13:00:00.000Z',
+  endDate: null,
   timezone: 'America/Sao_Paulo',
   location,
 });

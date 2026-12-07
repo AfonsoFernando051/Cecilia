@@ -15,15 +15,24 @@ import { type SongLookup, useCreateItemKey } from '@missa/app-core';
 
 const NO_MOMENT = '';
 
-export function SongHeading({ lookup, songId }: { lookup: SongLookup; songId: string }) {
-  if (lookup.status === 'loading') return <h3 className="text-lg">Carregando…</h3>;
+export function SongHeading({
+  lookup,
+  songId,
+  as: Heading = 'h3',
+}: {
+  lookup: SongLookup;
+  songId: string;
+  /** `h4` quando o momento do retiro já é o `h3`. */
+  as?: 'h3' | 'h4';
+}) {
+  if (lookup.status === 'loading') return <Heading className="text-lg">Carregando…</Heading>;
   if (lookup.status === 'unavailable') {
-    return <h3 className="text-lg text-destructive">Conteúdo retirado</h3>;
+    return <Heading className="text-lg text-destructive">Conteúdo retirado</Heading>;
   }
   return (
-    <h3 className="text-lg">
+    <Heading className="text-lg">
       <Link href={`/songs/${songId}`}>{lookup.detail.song.title}</Link>
-    </h3>
+    </Heading>
   );
 }
 
@@ -43,6 +52,8 @@ interface SetlistItemRowProps {
   readonly isLast: boolean;
   readonly lookup: SongLookup;
   readonly dispatch: (action: SetlistDraftAction) => void;
+  /** No retiro a música já está sob o nome do momento: não há o que escolher. */
+  readonly inNamedMoment?: boolean;
 }
 
 export function SetlistItemRow(props: SetlistItemRowProps) {
@@ -57,31 +68,33 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
         {position}
       </span>
       <div className="grid min-w-0 gap-2">
-        <SongHeading lookup={lookup} songId={item.songId} />
+        <SongHeading lookup={lookup} songId={item.songId} as={props.inNamedMoment ? 'h4' : 'h3'} />
         <div className="flex flex-wrap items-end gap-3">
-          <div className="grid gap-1.5">
-            <span className="text-sm font-semibold" aria-hidden>
-              Momento
-            </span>
-            <select
-              aria-label={`Momento de ${title}`}
-              value={item.moment ?? NO_MOMENT}
-              onChange={(e) =>
-                dispatch({
-                  type: 'set-moment',
-                  itemKey,
-                  moment: (e.currentTarget.value || null) as LiturgicalMoment | null,
-                })
-              }
-            >
-              <option value={NO_MOMENT}>Sem momento</option>
-              {LITURGICAL_MOMENTS.map((moment) => (
-                <option key={moment} value={moment}>
-                  {momentLabels[moment]}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!props.inNamedMoment && (
+            <div className="grid gap-1.5">
+              <span className="text-sm font-semibold" aria-hidden>
+                Momento
+              </span>
+              <select
+                aria-label={`Momento de ${title}`}
+                value={item.moment ?? NO_MOMENT}
+                onChange={(e) =>
+                  dispatch({
+                    type: 'set-moment',
+                    itemKey,
+                    moment: (e.currentTarget.value || null) as LiturgicalMoment | null,
+                  })
+                }
+              >
+                <option value={NO_MOMENT}>Sem momento</option>
+                {LITURGICAL_MOMENTS.map((moment) => (
+                  <option key={moment} value={moment}>
+                    {momentLabels[moment]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="grid gap-1.5">
             <span className="text-sm font-semibold" aria-hidden>
               Tom

@@ -11,7 +11,7 @@ import {
   type EventFormValues,
   type EventTarget,
 } from '@missa/app-core';
-import { eventTypeLabels, type EventType, type MinistryEvent } from '@missa/domain';
+import { EVENT_TYPES, eventTypeLabels, type MinistryEvent } from '@missa/domain';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { SelectField } from '../../ui/select-field';
@@ -21,10 +21,7 @@ import { TextField } from '../../ui/text-field';
 import { LiturgicalDaySummary } from '../calendar/liturgical-day';
 import { LocationField } from './location-field';
 
-const TYPES: ReadonlyArray<{ value: EventType; label: string }> = [
-  { value: 'mass', label: eventTypeLabels.mass },
-  { value: 'rehearsal', label: eventTypeLabels.rehearsal },
-];
+const TYPES = EVENT_TYPES.map((value) => ({ value, label: eventTypeLabels[value] }));
 
 interface EventFormProps {
   readonly target: EventTarget;
@@ -41,6 +38,8 @@ export function EventForm(props: EventFormProps) {
   const [values, setValues] = useState(initial);
   // A pessoa digita DD/MM/AAAA; o formulário compartilhado trabalha com AAAA-MM-DD.
   const [dateText, setDateText] = useState(() => formatBrDate(initial.date));
+  const [endDateText, setEndDateText] = useState(() => formatBrDate(initial.endDate));
+  const isRetreat = values.type === 'retreat';
   const { errors, failure, pending, submit } = useEventSubmission(target);
   const date = parseBrDate(dateText);
   const features = useFeatures();
@@ -53,7 +52,11 @@ export function EventForm(props: EventFormProps) {
       setValues((current) => ({ ...current, [field]: value }));
 
   const save = async () => {
-    const saved = await submit({ ...values, date: date ?? '' });
+    const saved = await submit({
+      ...values,
+      date: date ?? '',
+      endDate: parseBrDate(endDateText) ?? '',
+    });
     if (saved) onSaved(saved);
   };
 
@@ -79,12 +82,21 @@ export function EventForm(props: EventFormProps) {
         error={errors.title}
       />
       <TextField
-        label="Data (DD/MM/AAAA)"
+        label={isRetreat ? 'Data de início (DD/MM/AAAA)' : 'Data (DD/MM/AAAA)'}
         value={dateText}
         onChangeText={(text) => setDateText(maskBrDate(text))}
         keyboardType="number-pad"
         error={errors.date}
       />
+      {isRetreat && (
+        <TextField
+          label="Data de término (DD/MM/AAAA)"
+          value={endDateText}
+          onChangeText={(text) => setEndDateText(maskBrDate(text))}
+          keyboardType="number-pad"
+          error={errors.endDate}
+        />
+      )}
       <TextField
         label="Horário (HH:MM)"
         value={values.time}

@@ -381,6 +381,17 @@ Decisão de 2026-12-07, conforme a aprovação da hospedagem em [DECISIONS.md](.
 
 **Impacto.** `node-pg-migrate`, já usado, passa de dependência de desenvolvimento a dependência de execução, para migrar a partir da imagem. A web ganha a saída `standalone`, só na imagem. Nenhuma biblioteca nova.
 
+## ADR-025 — Retiro: vários dias e momentos com nome livre (DEM-036)
+Decisão de 2026-12-07, a pedido do usuário ([DECISIONS.md](../product/DECISIONS.md)).
+
+**Evento.** Terceiro tipo, `retreat`, com `endDate`: o último dia no fuso do local, obrigatório no retiro e a partir do dia de início; nos demais tipos é `null`. O retiro aparece em cada dia do período no calendário e continua entre os próximos eventos até o fim do último dia.
+
+**Momentos.** Cada item do repertório ganha `momentName`, texto livre de até 60 caracteres, usado só no retiro e no lugar do `moment` litúrgico. Um momento é o conjunto de itens seguidos com o mesmo nome (sem diferenciar caixa e acentos); o servidor recusa o nome fora de retiro e o mesmo nome em dois trechos. O nome segue para a revisão publicada e para o pacote offline.
+
+**Alternativa descartada.** Uma entidade de momento no repertório, com itens apontando para ela. Permitiria gravar momentos ainda sem música, ao custo de mudar o formato do rascunho, da revisão, do pacote offline e das cópias já gravadas. Reavaliar se a coordenação precisar montar o roteiro antes de escolher as músicas.
+
+**Impacto.** Migração `1796479200000` (`events.end_date`, `moment_name` nas duas tabelas de itens), contrato OpenAPI, adaptadores e telas web e mobile. Na gravação, os campos novos são opcionais, então clientes antigos seguem criando missa e ensaio. Na leitura há incompatibilidade: os clientes novos exigem os campos novos (publicar a API antes), e um app antigo não lê a lista de um ministério que tenha um retiro. Nenhuma biblioteca nova.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

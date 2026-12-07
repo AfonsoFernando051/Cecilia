@@ -72,7 +72,7 @@ function DownloadsContent({ ministry }: MinistryScopeValue) {
       {published.map(({ event, revision }) => (
         <Panel key={event.id}>
           <Strong>{event.title}</Strong>
-          <Muted>{formatDate(event.startsAt, event.timezone)}</Muted>
+          <Muted>{formatDate(event.startsAt, event.timezone, event.endDate)}</Muted>
           <DownloadControl eventId={event.id} publishedRevision={revision} />
         </Panel>
       ))}

@@ -65,7 +65,7 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
           title={event.title}
           description={
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>{formatDate(event.startsAt, event.timezone)}</span>
+              <span>{formatDate(event.startsAt, event.timezone, event.endDate)}</span>
               <span>{formatEventTime(event.startsAt, event.timezone)}</span>
               <span>{event.location}</span>
               <span>{eventTypeLabels[event.type]}</span>

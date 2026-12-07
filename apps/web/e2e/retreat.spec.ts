@@ -1,0 +1,72 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { useDemoClock } from './demo-clock';
+
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+async function choose(page: Page, moment: string, song: string) {
+  const dialog = page.getByRole('dialog', { name: `Adicionar música: ${moment}` });
+  await dialog.getByLabel('Buscar no catálogo').fill(song);
+  await dialog.getByRole('button', { name: `Escolher ${song}` }).click();
+  await expect(dialog).toBeHidden();
+}
+
+for (const width of [390, 1440]) {
+  test(`prepares and plays a retreat at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const check = async (name: string) => {
+      const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+      expect(violations, name).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      await page.screenshot({
+        path: test.info().outputPath(`${name}-${width}.png`),
+        fullPage: true,
+      });
+    };
+
+    await useDemoClock(page);
+    await page.goto('/sign-in');
+    await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await page.getByRole('link', { name: 'Nova missa' }).click();
+    await page.getByLabel('Tipo de evento').selectOption('retreat');
+    await page.getByLabel('Título').fill('Retiro de exemplo');
+    await page.getByLabel('Data de início').fill('2026-12-11');
+    await page.getByLabel('Data de término').fill('2026-12-13');
+    await page.getByLabel('Local').fill('Casa de retiros (fictícia)');
+    await check('form');
+    await page.getByRole('button', { name: 'Criar evento' }).click();
+
+    await expect(
+      page.getByRole('main').getByText('Sexta-feira, 11 de dezembro a domingo, 13 de dezembro'),
+    ).toBeVisible();
+    await page.getByLabel('Nome do novo momento').fill('Adoração');
+    await page.getByRole('button', { name: 'Escolher a primeira música' }).click();
+    await choose(page, 'Adoração', 'Presença');
+    await page.getByRole('button', { name: 'Adicionar música em Adoração' }).click();
+    await choose(page, 'Adoração', 'Pão e Vinho');
+    await page.getByLabel('Nome do novo momento').fill('Envio');
+    await page.getByRole('button', { name: 'Escolher a primeira música' }).click();
+    await choose(page, 'Envio', 'Envio');
+    await expect(
+      page.getByRole('list', { name: 'Músicas de Adoração' }).getByRole('listitem'),
+    ).toHaveCount(2);
+    await check('moments');
+
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await expect(page.getByText('Rascunho salvo.')).toBeVisible();
+    await page.getByRole('button', { name: 'Publicar repertório' }).click();
+    await page.getByRole('button', { name: 'Publicar (simulado)' }).click();
+    await page.getByRole('link', { name: 'Abrir modo músico' }).click();
+
+    const stage = page.getByTestId('stage');
+    await expect(stage.getByText('1 de 3')).toBeVisible();
+    await expect(stage.getByText('Adoração')).toBeVisible();
+    await check('stage');
+    await page.getByRole('button', { name: 'Próxima' }).click();
+    await expect(stage.getByText('Adoração')).toBeVisible();
+    await page.getByRole('button', { name: 'Próxima' }).click();
+    await expect(stage.getByRole('heading', { level: 1, name: 'Envio' })).toBeVisible();
+  });
+}

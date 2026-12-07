@@ -1,23 +1,31 @@
-import { isEventEditable, type MinistryEvent } from '@missa/domain';
+import {
+  checkEventPeriod,
+  isEventEditable,
+  type EventType,
+  type MinistryEvent,
+} from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { EventsApi, UpdateEventInput } from '../../ports';
 import type { MockContext } from '../context';
 import { copy } from '../database';
 import { findOrCreateLocation, suggestLocations } from '../locations';
 
-function validate(input: UpdateEventInput): void {
+function validate(type: EventType, input: UpdateEventInput): void {
   const invalid =
     !input.title.trim() ||
     !input.location.trim() ||
     Number.isNaN(new Date(input.startsAt).getTime());
   if (invalid) throw new ApiError('validation');
+  const period = checkEventPeriod({ ...input, type });
+  if (period) throw new ApiError('validation', period);
 }
 
 /** Só os campos editáveis, normalizados; o restante da entrada é descartado. */
-function editableFields({ title, startsAt, timezone, location }: UpdateEventInput) {
+function editableFields({ title, startsAt, endDate, timezone, location }: UpdateEventInput) {
   return {
     title: title.trim(),
     startsAt: new Date(startsAt).toISOString(),
+    endDate,
     timezone,
     location: location.trim(),
   };
@@ -72,7 +80,7 @@ export function createEventsApi(ctx: MockContext): EventsApi {
     async create(input) {
       await ctx.simulate();
       ctx.requireCapability(input.ministryId, 'manage_events');
-      validate(input);
+      validate(input.type, input);
       const id = ctx.createId('event');
       const fields = editableFields(input);
       const event: MinistryEvent = {
@@ -100,7 +108,7 @@ export function createEventsApi(ctx: MockContext): EventsApi {
       ctx.requireCapability(event.ministryId, 'manage_events');
       if (!isEventEditable(event)) throw new ApiError('conflict', 'event-cancelled');
       if (expectedVersion !== event.version) throw new ApiError('conflict', 'stale-event');
-      validate(input);
+      validate(event.type, input);
       const fields = editableFields(input);
       // Texto intocado mantém o vínculo e a grafia que o evento já mostra.
       const location =

@@ -89,7 +89,7 @@ function SidebarEvents({ ministryId }: { ministryId: string | undefined }) {
             >
               <span className="text-foreground">{event.title}</span>
               <span className="text-xs font-normal">
-                {formatDate(event.startsAt, event.timezone)}
+                {formatDate(event.startsAt, event.timezone, event.endDate)}
               </span>
             </Link>
           </li>

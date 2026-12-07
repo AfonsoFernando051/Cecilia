@@ -58,6 +58,7 @@ describe('EventEditScreen', () => {
       {
         title: 'Alterada em outro lugar',
         startsAt: '2026-12-06T13:00:00.000Z',
+        endDate: null,
         timezone: 'America/Sao_Paulo',
         location: 'Capela',
       },

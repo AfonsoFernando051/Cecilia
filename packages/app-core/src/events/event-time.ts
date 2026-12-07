@@ -46,17 +46,33 @@ export function localTimeOf(startsAt: string, timezone: string): string {
   return `${pad(p.hour)}:${pad(p.minute)}`;
 }
 
-/** "Domingo, 6 de dezembro"; com o ano quando não é o de `now`, no fuso do evento. */
-export function formatEventDate(startsAt: string, timezone: string, now: Date): string {
-  const date = new Date(startsAt);
-  const otherYear = partsIn(date, timezone).year !== partsIn(now, timezone).year;
-  const text = new Intl.DateTimeFormat(LOCALE, {
+function dayText(date: Date, timezone: string, currentYear: number | undefined): string {
+  return new Intl.DateTimeFormat(LOCALE, {
     timeZone: timezone,
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-    ...(otherYear ? { year: 'numeric' } : {}),
+    ...(partsIn(date, timezone).year !== currentYear ? { year: 'numeric' } : {}),
   }).format(date);
+}
+
+/**
+ * "Domingo, 6 de dezembro"; com o ano quando não é o de `now`, no fuso do evento. Com
+ * `endDate`, o período: "Sexta-feira, 11 de dezembro a domingo, 13 de dezembro".
+ */
+export function formatEventDate(
+  startsAt: string,
+  timezone: string,
+  now: Date,
+  endDate: string | null = null,
+): string {
+  const currentYear = partsIn(now, timezone).year;
+  const first = dayText(new Date(startsAt), timezone, currentYear);
+  const lasts = endDate !== null && endDate !== localDateOf(startsAt, timezone);
+  // O último dia já é uma data local: meio-dia UTC, lido em UTC, não muda de dia.
+  const text = lasts
+    ? `${first} a ${dayText(new Date(`${endDate}T12:00:00Z`), 'UTC', currentYear)}`
+    : first;
   return `${text.charAt(0).toLocaleUpperCase(LOCALE)}${text.slice(1)}`;
 }
 

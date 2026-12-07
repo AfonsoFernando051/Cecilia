@@ -32,6 +32,8 @@ interface SetlistItemCardProps {
   readonly isLast: boolean;
   readonly lookup: SongLookup;
   readonly dispatch: (action: SetlistDraftAction) => void;
+  /** No retiro a música já está sob o nome do momento: não há o que escolher. */
+  readonly inNamedMoment?: boolean;
 }
 
 export function SetlistItemCard(props: SetlistItemCardProps) {
@@ -49,14 +51,16 @@ export function SetlistItemCard(props: SetlistItemCardProps) {
     <Panel>
       <Muted>{position}.</Muted>
       <SongTitle lookup={lookup} songId={item.songId} />
-      <SelectField
-        label={`Momento de ${title}`}
-        value={item.moment ?? NO_MOMENT}
-        options={MOMENT_OPTIONS}
-        onChange={(value) =>
-          dispatch({ type: 'set-moment', itemKey, moment: value === NO_MOMENT ? null : value })
-        }
-      />
+      {!props.inNamedMoment && (
+        <SelectField
+          label={`Momento de ${title}`}
+          value={item.moment ?? NO_MOMENT}
+          options={MOMENT_OPTIONS}
+          onChange={(value) =>
+            dispatch({ type: 'set-moment', itemKey, moment: value === NO_MOMENT ? null : value })
+          }
+        />
+      )}
       <KeyStepper
         label={`Tom de ${title}`}
         value={item.eventKey}

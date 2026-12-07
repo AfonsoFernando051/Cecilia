@@ -25,6 +25,7 @@ const manifest = {
       originalKey: 'G',
       eventKey: 'A',
       moment: 'entrance',
+      momentName: null,
     },
   ],
 };

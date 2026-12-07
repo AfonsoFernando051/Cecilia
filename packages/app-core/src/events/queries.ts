@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { isWithinComputedCalendar, type MinistryEvent } from '@missa/domain';
+import { isEventUpcoming, isWithinComputedCalendar, type MinistryEvent } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useApi, useClock } from '../platform/services';
 
@@ -37,6 +37,6 @@ export function useLiturgicalDay(date: string | null) {
 
 /** Eventos de agora em diante, em ordem; inclui cancelados para que sejam vistos. */
 export function useUpcomingEvents(events: readonly MinistryEvent[] | undefined) {
-  const now = useClock()().toISOString();
-  return (events ?? []).filter((event) => event.startsAt >= now);
+  const now = useClock()();
+  return (events ?? []).filter((event) => isEventUpcoming(event, now));
 }

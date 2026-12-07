@@ -28,6 +28,29 @@ describe('EventFormScreen', () => {
     expect(router.push).toHaveBeenCalledWith(`/events/${created?.id}`);
   });
 
+  it('creates a retreat with a first and a last day', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<EventFormScreen />);
+
+    await user.selectOptions(await screen.findByLabelText('Tipo de evento'), 'Retiro');
+    await user.type(screen.getByLabelText('Título'), 'Retiro de teste');
+    fireEvent.change(screen.getByLabelText('Data de início'), { target: { value: '2026-12-11' } });
+    await user.type(screen.getByLabelText('Local'), 'Casa de retiros');
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+    expect(await screen.findByText('Informe a data de término.')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Data de término'), {
+      target: { value: '2026-12-13' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const created = (await mock.client.events.list(MOCK_IDS.ministries.parish)).find(
+      (e) => e.title === 'Retiro de teste',
+    );
+    expect(created).toMatchObject({ type: 'retreat', endDate: '2026-12-13' });
+  });
+
   it('previews the mock liturgical day of the chosen date', async () => {
     await renderApp(<EventFormScreen />);
     await screen.findByLabelText('Título');

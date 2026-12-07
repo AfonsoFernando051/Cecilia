@@ -29,6 +29,8 @@ const SEARCH_PAGE_SIZE = 8;
 interface SongPickerProps {
   readonly date: string;
   readonly moment: LiturgicalMoment | null;
+  /** Momento com nome livre, do retiro: só muda o título, não há sugestões. */
+  readonly momentName?: string;
   readonly trigger: ReactNode;
   readonly onPick: (detail: SongDetail) => void;
 }
@@ -144,7 +146,7 @@ function CatalogSearch({
 }
 
 /** Escolha de música: sugestões explicadas por momento e busca manual sempre disponível. */
-export function SongPicker({ date, moment, trigger, onPick }: SongPickerProps) {
+export function SongPicker({ date, moment, momentName, trigger, onPick }: SongPickerProps) {
   const api = useApi();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -165,7 +167,8 @@ export function SongPicker({ date, moment, trigger, onPick }: SongPickerProps) {
   };
 
   const onChoose = (songId: string) => void choose(songId);
-  const title = moment ? `Adicionar música: ${momentLabels[moment]}` : 'Adicionar música';
+  const label = moment ? momentLabels[moment] : momentName;
+  const title = label ? `Adicionar música: ${label}` : 'Adicionar música';
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

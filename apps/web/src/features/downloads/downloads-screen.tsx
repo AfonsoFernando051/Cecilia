@@ -96,7 +96,7 @@ function DownloadsContent({ ministry }: MinistryContextValue) {
                   {event.title}
                 </Link>{' '}
                 <span className="text-sm text-muted-foreground">
-                  · {formatDate(event.startsAt, event.timezone)}
+                  · {formatDate(event.startsAt, event.timezone, event.endDate)}
                 </span>
               </p>
               <DownloadControl eventId={event.id} publishedRevision={revision} />

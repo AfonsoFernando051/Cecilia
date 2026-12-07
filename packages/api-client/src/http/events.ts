@@ -1,16 +1,17 @@
-import type { MinistryEvent } from '@missa/domain';
+import { EVENT_TYPES, type MinistryEvent } from '@missa/domain';
 import type { EventsApi, LocationSuggestion, UpdateEventInput } from '../ports';
 import { requester, type Send } from './http';
-import { integer, listOf, oneOf, record, text } from './responses';
+import { integer, listOf, nullable, oneOf, record, text } from './responses';
 
 function parseEvent(value: unknown): MinistryEvent {
   const event = record(value);
   return {
     id: text(event.id),
     ministryId: text(event.ministryId),
-    type: oneOf(['mass', 'rehearsal'], event.type),
+    type: oneOf(EVENT_TYPES, event.type),
     title: text(event.title),
     startsAt: text(event.startsAt),
+    endDate: nullable(text)(event.endDate),
     timezone: text(event.timezone),
     location: text(event.location),
     status: oneOf(['scheduled', 'cancelled'], event.status),
@@ -24,9 +25,10 @@ function parsePlace(value: unknown): LocationSuggestion {
 }
 
 /** A API recusa campos desconhecidos. */
-const editable = ({ title, startsAt, timezone, location }: UpdateEventInput) => ({
+const editable = ({ title, startsAt, endDate, timezone, location }: UpdateEventInput) => ({
   title,
   startsAt,
+  endDate,
   timezone,
   location,
 });

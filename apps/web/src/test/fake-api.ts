@@ -11,6 +11,7 @@ export const realEvent = {
   type: 'mass',
   title: 'Missa da API',
   startsAt: '2027-01-10T13:00:00.000Z',
+  endDate: null,
   timezone: 'America/Sao_Paulo',
   location: 'Matriz da API',
   status: 'scheduled',
@@ -74,6 +75,7 @@ const entry = {
   songId: 's1',
   songVersionId: 'v1',
   moment: 'entrance',
+  momentName: null,
   eventKey: 'G',
 };
 
@@ -130,6 +132,7 @@ export const offlinePackage = {
         originalKey: 'G',
         eventKey: 'G',
         moment: 'entrance' as const,
+        momentName: null,
       },
     ],
   },

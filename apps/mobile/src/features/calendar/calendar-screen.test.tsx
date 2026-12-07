@@ -1,3 +1,4 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
@@ -15,6 +16,31 @@ describe('CalendarScreen', () => {
     expect(await screen.findByLabelText(/^Missa das 10h,/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Criar evento nesta data' }));
     expect(router.push).toHaveBeenCalledWith('/events/new?date=2026-12-06');
+  });
+
+  it('shows a retreat on each of its days, with the period', async () => {
+    await renderApp(<CalendarScreen />, {
+      setup: (mock) =>
+        mock.client.events.create({
+          ministryId: MOCK_IDS.ministries.parish,
+          type: 'retreat',
+          title: 'Retiro de exemplo',
+          startsAt: '2026-12-11T22:00:00.000Z',
+          endDate: '2026-12-13',
+          timezone: 'America/Sao_Paulo',
+          location: 'Casa de retiros (fictícia)',
+        }),
+    });
+    await screen.findByText('Novembro de 2026');
+    await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }));
+
+    await fireEvent.press(await screen.findByLabelText(/^12 de dezembro/));
+
+    expect(
+      await screen.findByLabelText(
+        /^Retiro de exemplo, Sexta-feira, 11 de dezembro a domingo, 13 de dezembro/,
+      ),
+    ).toBeTruthy();
   });
 
   // No Android, semanas soltas numa grade com quebra se sobrepõem em 1 px e o leitor de tela

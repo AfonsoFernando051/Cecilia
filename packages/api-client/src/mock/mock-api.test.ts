@@ -167,6 +167,7 @@ describe('events', () => {
       type: 'mass',
       title: 'Missa de exemplo',
       startsAt: '2026-12-20T13:00:00.000Z',
+      endDate: null,
       timezone: 'America/Sao_Paulo',
       location: 'Igreja matriz (fictícia)',
     });
@@ -183,6 +184,7 @@ describe('events', () => {
         type: 'rehearsal',
         title: 'Ensaio',
         startsAt: '2026-12-20T13:00:00.000Z',
+        endDate: null,
         timezone: 'America/Sao_Paulo',
         location: 'Salão',
       }),
@@ -197,6 +199,7 @@ describe('events', () => {
         type: 'mass',
         title: '  ',
         startsAt: 'invalid',
+        endDate: null,
         timezone: 'America/Sao_Paulo',
         location: '',
       }),
@@ -207,6 +210,7 @@ describe('events', () => {
   const changes = {
     title: '  Missa das 11h  ',
     startsAt: '2026-12-06T14:00:00.000Z',
+    endDate: null,
     timezone: 'America/Manaus',
     location: 'Capela nova (fictícia)',
   };
@@ -423,6 +427,7 @@ describe('offline', () => {
       originalKey: 'G',
       eventKey: 'G',
       moment: 'entrance',
+      momentName: null,
     });
   });
 });

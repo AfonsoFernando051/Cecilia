@@ -11,7 +11,8 @@ export { normalizeSearchText } from './catalog/search';
 export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
 export { isEventEditable } from './events/editing';
 export { locationKey } from './events/location-key';
-export type { EventStatus, EventType, MinistryEvent } from './events/types';
+export { checkEventPeriod, eventCoversDate, isEventUpcoming } from './events/period';
+export { EVENT_TYPES, type EventStatus, type EventType, type MinistryEvent } from './events/types';
 export { ACCOUNT_DELETION_GRACE_DAYS } from './identity/account-deletion';
 export {
   DISPLAY_NAME_MAX_LENGTH,
@@ -73,6 +74,15 @@ export {
 export type { Ministry, User } from './ministries/types';
 export type { Entitlement, Plan, PlanId } from './plans/types';
 export { checkDraftItems, type SetlistVersionReference } from './setlists/check-draft-items';
+export {
+  checkMomentNames,
+  groupByMoment,
+  MOMENT_NAME_MAX_LENGTH,
+  momentKey,
+  momentTitle,
+  normalizeMomentName,
+  type MomentGroup,
+} from './setlists/moments';
 export { resolveDisplayKey, type DisplayKey, type DisplayKeyInput } from './setlists/display-key';
 export {
   hasUnpublishedChanges,

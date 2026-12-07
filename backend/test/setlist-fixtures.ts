@@ -15,6 +15,7 @@ export const item = (
   songId: song.songId,
   songVersionId: song.versionId,
   moment: 'entrance',
+  momentName: null,
   eventKey,
 });
 

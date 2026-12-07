@@ -8,6 +8,7 @@ const item = {
   songId: 's1',
   songVersionId: 'v1',
   moment: 'entrance',
+  momentName: null,
   eventKey: 'G',
 };
 const revision = {
@@ -58,6 +59,16 @@ describe('setlists over HTTP', () => {
 
     expect(server.calls[0]?.headers['if-match']).toBe('"3"');
     expect(server.calls[0]?.body).toEqual({ items: [item] });
+  });
+
+  it('sends and reads the free moment of a retreat song', async () => {
+    const named = { ...item, moment: null, momentName: 'Adoração' };
+    const body = { ...state, draft: { items: [named] }, published: null };
+    const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });
+
+    await expect(api.saveDraft('e1', { items: [named] } as never, 3)).resolves.toEqual(body);
+
+    expect(server.calls[0]?.body).toEqual({ items: [named] });
   });
 
   it('reports a draft that changed as a conflict', async () => {

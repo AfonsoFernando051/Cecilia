@@ -44,6 +44,7 @@ function packageOf(
         originalKey: 'G',
         eventKey: 'G',
         moment: null,
+        momentName: null,
       })),
     },
     payloads: Object.fromEntries(songs.map((n) => [`version-${n}`, payloadOf(n)])),

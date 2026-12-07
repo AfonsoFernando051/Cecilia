@@ -10,7 +10,7 @@ import {
   type EventTarget,
 } from '@missa/app-core';
 import { isApiError } from '@missa/api-client';
-import { eventTypeLabels, type MinistryEvent } from '@missa/domain';
+import { EVENT_TYPES, eventTypeLabels, type MinistryEvent } from '@missa/domain';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
@@ -42,6 +42,7 @@ export function EventForm({
   const [values, setValues] = useState(initial);
   const { errors, failure, pending, submit } = useEventSubmission(target);
   const hasDate = isIsoDate(values.date);
+  const isRetreat = values.type === 'retreat';
   const features = useFeatures();
   const day = useLiturgicalDay(features.liturgy && hasDate ? values.date : null);
   const conflict = isApiError(failure) && failure.kind === 'conflict';
@@ -63,8 +64,11 @@ export function EventForm({
       <form className="grid gap-4" onSubmit={onSubmit} noValidate>
         {target.kind === 'new' ? (
           <SelectField label="Tipo de evento" value={values.type} onChange={set('type')}>
-            <option value="mass">{eventTypeLabels.mass}</option>
-            <option value="rehearsal">{eventTypeLabels.rehearsal}</option>
+            {EVENT_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {eventTypeLabels[type]}
+              </option>
+            ))}
           </SelectField>
         ) : (
           <p>
@@ -81,7 +85,7 @@ export function EventForm({
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
-            label="Data"
+            label={isRetreat ? 'Data de início' : 'Data'}
             type="date"
             value={values.date}
             onChange={set('date')}
@@ -94,6 +98,16 @@ export function EventForm({
             onChange={set('time')}
             error={errors.time}
           />
+          {isRetreat && (
+            <TextField
+              label="Data de término"
+              type="date"
+              min={values.date}
+              value={values.endDate}
+              onChange={set('endDate')}
+              error={errors.endDate}
+            />
+          )}
         </div>
         <SelectField label="Fuso horário" value={values.timezone} onChange={set('timezone')}>
           {eventTimezoneOptions(initial.timezone).map((zone) => (
@@ -141,6 +155,11 @@ export function EventForm({
           {target.kind === 'new' && values.type === 'mass' && (
             <p className="text-sm text-muted-foreground">
               A missa começa com o modelo de momentos editável no próximo passo.
+            </p>
+          )}
+          {target.kind === 'new' && isRetreat && (
+            <p className="text-sm text-muted-foreground">
+              No próximo passo você cria os momentos do retiro, cada um com quantas músicas quiser.
             </p>
           )}
         </aside>

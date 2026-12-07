@@ -8,6 +8,7 @@ const item: SetlistItem = {
   songId: 'song',
   eventKey: 'D',
   moment: 'entrance',
+  momentName: null,
 };
 
 const version: SetlistVersionReference = {

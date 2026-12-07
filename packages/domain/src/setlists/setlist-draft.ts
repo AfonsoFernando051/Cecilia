@@ -1,10 +1,14 @@
 import { LITURGICAL_MOMENTS, type LiturgicalMoment } from '../liturgy/types';
 import { fail, ok, type Result } from '../shared/result';
+import { groupByMoment, momentKey, normalizeMomentName } from './moments';
 import type { SetlistDraft, SetlistItem, SetlistRevision } from './types';
 
 export type SetlistDraftAction =
   | { readonly type: 'add'; readonly item: SetlistItem }
   | { readonly type: 'insert-by-moment'; readonly item: SetlistItem }
+  | { readonly type: 'add-to-named-moment'; readonly item: SetlistItem }
+  | { readonly type: 'move-moment'; readonly momentName: string; readonly offset: -1 | 1 }
+  | { readonly type: 'rename-moment'; readonly from: string; readonly to: string }
   | { readonly type: 'remove'; readonly itemKey: string }
   | { readonly type: 'repeat'; readonly itemKey: string; readonly newItemKey: string }
   | { readonly type: 'move'; readonly itemKey: string; readonly offset: -1 | 1 }
@@ -45,10 +49,50 @@ function moveItem(draft: SetlistDraft, itemKey: string, offset: -1 | 1): Setlist
   const from = draft.items.findIndex((item) => item.itemKey === itemKey);
   const to = from + offset;
   const moving = draft.items[from];
-  if (!moving || to < 0 || to >= draft.items.length) return draft;
+  const neighbour = draft.items[to];
+  // A música não muda de momento do retiro ao subir ou descer.
+  if (!moving || !neighbour || momentKey(neighbour.momentName) !== momentKey(moving.momentName)) {
+    return draft;
+  }
   const items = draft.items.filter((_, index) => index !== from);
   items.splice(to, 0, moving);
   return { items };
+}
+
+const isIn = (item: SetlistItem, momentName: string) =>
+  momentKey(item.momentName) === momentKey(momentName);
+
+/** Depois da última música do momento; um nome novo abre um momento no fim. */
+function addToNamedMoment(draft: SetlistDraft, item: SetlistItem): SetlistDraft {
+  const typed = normalizeMomentName(item.momentName ?? '');
+  if (!typed) return draft;
+  // `findLastIndex` fica fora da `lib` do backend.
+  const last = draft.items.map((other) => isIn(other, typed)).lastIndexOf(true);
+  const items = [...draft.items];
+  const momentName = draft.items[last]?.momentName ?? typed;
+  items.splice(last === -1 ? items.length : last + 1, 0, { ...item, momentName });
+  return { items };
+}
+
+function moveMoment(draft: SetlistDraft, momentName: string, offset: -1 | 1): SetlistDraft {
+  const groups = groupByMoment(draft.items);
+  const from = groups.findIndex((group) => momentKey(group.momentName) === momentKey(momentName));
+  const moving = groups[from];
+  const to = from + offset;
+  if (!moving || to < 0 || to >= groups.length) return draft;
+  groups.splice(from, 1);
+  groups.splice(to, 0, moving);
+  return { items: groups.flatMap((group) => group.items) };
+}
+
+/** Recusa nome vazio ou de outro momento, que juntaria os dois. */
+function renameMoment(draft: SetlistDraft, from: string, to: string): SetlistDraft {
+  const name = normalizeMomentName(to);
+  const taken = momentKey(name) !== momentKey(from) && draft.items.some((i) => isIn(i, name));
+  if (!name || taken) return draft;
+  return {
+    items: draft.items.map((item) => (isIn(item, from) ? { ...item, momentName: name } : item)),
+  };
 }
 
 function repeatItem(draft: SetlistDraft, itemKey: string, newItemKey: string): SetlistDraft {
@@ -67,6 +111,12 @@ export function setlistDraftReducer(draft: SetlistDraft, action: SetlistDraftAct
       return { items: [...draft.items, action.item] };
     case 'insert-by-moment':
       return insertByMoment(draft, action.item);
+    case 'add-to-named-moment':
+      return addToNamedMoment(draft, action.item);
+    case 'move-moment':
+      return moveMoment(draft, action.momentName, action.offset);
+    case 'rename-moment':
+      return renameMoment(draft, action.from, action.to);
     case 'remove':
       return draft.items.some((item) => item.itemKey === action.itemKey)
         ? { items: draft.items.filter((item) => item.itemKey !== action.itemKey) }
@@ -112,6 +162,7 @@ const sameItem = (a: SetlistItem, b: SetlistItem | undefined) =>
   a.itemKey === b.itemKey &&
   a.songVersionId === b.songVersionId &&
   a.moment === b.moment &&
+  a.momentName === b.momentName &&
   a.eventKey === b.eventKey;
 
 export function hasUnpublishedChanges(

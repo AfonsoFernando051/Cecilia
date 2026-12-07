@@ -44,6 +44,7 @@ export function createOfflineApi(ctx: MockContext): OfflineApi {
             originalKey: version.originalKey,
             eventKey: item.eventKey,
             moment: item.moment,
+            momentName: item.momentName,
           },
         ];
       });

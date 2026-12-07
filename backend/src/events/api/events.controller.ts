@@ -1,4 +1,5 @@
 import type { ServerResponse } from 'node:http';
+import { EVENT_TYPES } from '@missa/domain';
 import type { MinistryEvent, User } from '@missa/domain';
 import {
   Body,
@@ -32,10 +33,12 @@ function isTimeZone(value: string): boolean {
 const eventFields = {
   title: z.string().trim().min(1).max(120),
   startsAt: z.iso.datetime({ offset: true }),
+  // Ausente em clientes anteriores ao retiro.
+  endDate: z.iso.date().nullable().default(null),
   timezone: z.string().max(64).refine(isTimeZone, 'Invalid IANA time zone'),
   location: z.string().trim().min(1).max(200),
 };
-const createEventSchema = z.strictObject({ type: z.enum(['mass', 'rehearsal']), ...eventFields });
+const createEventSchema = z.strictObject({ type: z.enum(EVENT_TYPES), ...eventFields });
 /** O tipo não muda: ele define a estrutura do repertório. */
 const updateEventSchema = z.strictObject(eventFields);
 const locationSearchSchema = z.strictObject({ search: z.string().max(200).default('') });

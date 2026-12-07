@@ -32,6 +32,7 @@ function manifestOf(eventId: string, revision: number): OfflineManifest {
         originalKey: 'G',
         eventKey: 'A',
         moment: 'entrance',
+        momentName: null,
       },
     ],
   };

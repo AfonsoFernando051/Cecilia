@@ -20,6 +20,7 @@ const manifestFor = (revision: number, content: string): OfflineManifest => ({
       originalKey: 'C',
       eventKey: 'D',
       moment: 'entrance',
+      momentName: null,
     },
   ],
 });

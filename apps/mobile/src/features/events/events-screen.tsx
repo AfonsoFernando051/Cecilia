@@ -1,5 +1,5 @@
 import { useMinistryEvents, useUpcomingEvents } from '@missa/app-core';
-import { eventTypeLabels, type EventType } from '@missa/domain';
+import { EVENT_TYPES, eventTypeLabels, type EventType } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
@@ -14,8 +14,7 @@ type TypeFilter = EventType | 'all';
 
 const FILTERS: ReadonlyArray<{ value: TypeFilter; label: string }> = [
   { value: 'all', label: 'Todos' },
-  { value: 'mass', label: eventTypeLabels.mass },
-  { value: 'rehearsal', label: eventTypeLabels.rehearsal },
+  ...EVENT_TYPES.map((value) => ({ value, label: eventTypeLabels[value] })),
 ];
 
 export function EventsScreen() {

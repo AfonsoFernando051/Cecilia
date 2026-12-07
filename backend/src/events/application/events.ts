@@ -1,4 +1,4 @@
-import { isEventEditable } from '@missa/domain';
+import { checkEventPeriod, isEventEditable } from '@missa/domain';
 import type { MinistryEvent } from '@missa/domain';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
@@ -19,6 +19,12 @@ function refusal(current: MinistryEvent) {
   return isEventEditable(current)
     ? new ApplicationError('precondition-failed', 'stale-event')
     : new ApplicationError('conflict', 'event-cancelled');
+}
+
+/** Só o retiro tem data de término, a partir do dia de início (ADR-025). */
+function requirePeriod(event: Parameters<typeof checkEventPeriod>[0]) {
+  const error = checkEventPeriod(event);
+  if (error) throw new ApplicationError('invalid', error);
 }
 
 export interface EventsDependencies {
@@ -50,6 +56,7 @@ export class Events {
 
   async create(userId: string, event: NewEvent): Promise<MinistryEvent> {
     await this.deps.access.requireCapability(userId, event.ministryId, 'manage_events');
+    requirePeriod(event);
     // O local novo só existe se o evento for gravado.
     return this.deps.transactions.run(async () =>
       this.deps.events.insert(await this.atLocation(event.ministryId, event), userId),
@@ -68,6 +75,7 @@ export class Events {
       throw new ApplicationError('precondition-required', 'precondition-required');
     }
     if (!isEventEditable(event) || ifMatch !== etagOf(event)) throw refusal(event);
+    requirePeriod({ ...fields, type: event.type });
     return this.deps.transactions.run(async () => {
       // Texto intocado mantém o vínculo e a grafia que o evento já mostra.
       const linked =

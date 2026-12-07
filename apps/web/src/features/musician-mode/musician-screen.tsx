@@ -1,6 +1,6 @@
 'use client';
 
-import { momentLabels, resolveDisplayKey } from '@missa/domain';
+import { momentTitle, resolveDisplayKey } from '@missa/domain';
 import {
   AArrowDown,
   AArrowUp,
@@ -206,7 +206,7 @@ function Player({
             <p className="font-mono text-base font-bold">
               {navigation.index + 1} de {manifest.items.length}
             </p>
-            {item.moment && <p className="rubric">{momentLabels[item.moment]}</p>}
+            {momentTitle(item) && <p className="rubric">{momentTitle(item)}</p>}
           </div>
           {focused ? (
             <Button variant="outline" size="sm" onClick={() => setFocused(false)}>

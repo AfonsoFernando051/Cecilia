@@ -1,5 +1,5 @@
 import type { SetlistState } from '@missa/api-client';
-import { checkDraftItems, publishRevision } from '@missa/domain';
+import { checkDraftItems, checkMomentNames, publishRevision } from '@missa/domain';
 import type { Capability, MinistryEvent, SetlistItem } from '@missa/domain';
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError } from '../../kernel/application/errors';
@@ -55,7 +55,9 @@ export class Setlists {
     items: readonly SetlistItem[],
   ): Promise<SetlistState> {
     const { setlists, transactions } = this.deps;
-    await this.permitted(userId, eventId, 'manage_setlists');
+    const { type } = await this.permitted(userId, eventId, 'manage_setlists');
+    const misplaced = checkMomentNames(type, items);
+    if (misplaced) throw new ApplicationError('invalid', misplaced);
     if (ifMatch === undefined) {
       throw new ApplicationError('precondition-required', 'precondition-required');
     }

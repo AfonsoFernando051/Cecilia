@@ -23,6 +23,8 @@ const SEARCH_PAGE_SIZE = 8;
 interface SongPickerProps {
   readonly date: string;
   readonly moment: LiturgicalMoment | null;
+  /** Momento com nome livre, do retiro: só muda o título, não há sugestões. */
+  readonly momentName?: string | null;
   readonly onPick: (detail: SongDetail) => void;
   readonly onClose: () => void;
 }
@@ -121,7 +123,7 @@ function CatalogSearch({
 }
 
 /** Escolha de música: sugestões explicadas por momento e busca manual sempre disponível. */
-export function SongPicker({ date, moment, onPick, onClose }: SongPickerProps) {
+export function SongPicker({ date, moment, momentName, onPick, onClose }: SongPickerProps) {
   const api = useApi();
   const queryClient = useQueryClient();
   const { colors, spacing } = useTheme();
@@ -141,6 +143,7 @@ export function SongPicker({ date, moment, onPick, onClose }: SongPickerProps) {
     }
   };
   const onChoose = (songId: string) => void choose(songId);
+  const label = moment ? momentLabels[moment] : momentName;
 
   return (
     <Modal animationType="slide" onRequestClose={onClose}>
@@ -149,7 +152,7 @@ export function SongPicker({ date, moment, onPick, onClose }: SongPickerProps) {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ gap: spacing[4], padding: spacing[4] }}
         >
-          <Title>{moment ? `Adicionar música: ${momentLabels[moment]}` : 'Adicionar música'}</Title>
+          <Title>{label ? `Adicionar música: ${label}` : 'Adicionar música'}</Title>
           <Muted>Somente cifras publicadas aparecem aqui.</Muted>
           {failure !== null && <ErrorState error={failure} />}
           {moment && <Suggestions date={date} moment={moment} onChoose={onChoose} />}

@@ -20,6 +20,7 @@ import { Button } from '../../ui/button';
 import { ConfirmButton } from '../../ui/confirm-dialog';
 import { EmptyState, ErrorState, StatusMessage } from '../../ui/states';
 import { Heading, Muted } from '../../ui/text';
+import { RetreatMoments } from './retreat-moments';
 import { SetlistItemCard } from './setlist-item';
 import { SongPicker } from './song-picker';
 
@@ -37,8 +38,22 @@ interface SetlistEditorProps {
   readonly day: LiturgicalDay | null;
 }
 
-/** `null`: escolha livre; `undefined`: seletor fechado. */
-type PickerTarget = LiturgicalMoment | null | undefined;
+/** Onde a música escolhida entra; `null` é o seletor fechado. */
+type PickerTarget = {
+  readonly moment: LiturgicalMoment | null;
+  readonly momentName: string | null;
+} | null;
+
+const FREE_CHOICE = { moment: null, momentName: null } as const;
+
+const actionFor = ({ moment, momentName }: NonNullable<PickerTarget>) =>
+  momentName ? 'add-to-named-moment' : moment ? 'insert-by-moment' : 'add';
+
+const EMPTY_MESSAGES: Readonly<Record<EventType, string>> = {
+  mass: 'Comece pelos momentos abaixo ou busque no catálogo.',
+  rehearsal: 'Monte a lista livre do ensaio.',
+  retreat: 'Crie o primeiro momento do retiro e escolha as músicas.',
+};
 
 function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
   const { spacing } = useTheme();
@@ -83,21 +98,22 @@ function PublishAction({ editor }: { editor: SetlistEditorController }) {
 export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorProps) {
   const { spacing } = useTheme();
   const createItemKey = useCreateItemKey();
-  const [target, setTarget] = useState<PickerTarget>(undefined);
+  const [target, setTarget] = useState<PickerTarget>(null);
   const { draft, failure, notice, pending } = editor;
   const notices = useApiMode() === 'demo' ? DEMO_NOTICES : NOTICES;
   const lookup = useSongDetails(draft.items.map((item) => item.songId));
   const used = new Set(draft.items.map((item) => item.moment));
   const missing = eventType === 'mass' ? massMoments(day).filter((m) => !used.has(m)) : [];
 
-  const add = (detail: SongDetail, moment: LiturgicalMoment | null) =>
+  const add = (detail: SongDetail, to: NonNullable<PickerTarget>) =>
     editor.dispatch({
-      type: moment ? 'insert-by-moment' : 'add',
+      type: actionFor(to),
       item: {
         itemKey: createItemKey(),
         songId: detail.song.id,
         songVersionId: detail.latest.id,
-        moment,
+        moment: to.moment,
+        momentName: to.momentName,
         eventKey: detail.latest.originalKey,
       },
     });
@@ -106,27 +122,34 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
     <View style={{ gap: spacing[3] }}>
       <PublicationStatus editor={editor} />
       {draft.items.length === 0 && (
-        <EmptyState
-          title="Nenhuma música no repertório"
-          message={
-            eventType === 'mass'
-              ? 'Comece pelos momentos abaixo ou busque no catálogo.'
-              : 'Monte a lista livre do ensaio.'
-          }
-        />
+        <EmptyState title="Nenhuma música no repertório" message={EMPTY_MESSAGES[eventType]} />
       )}
-      {draft.items.map((item, index) => (
-        <SetlistItemCard
-          key={item.itemKey}
-          item={item}
-          position={index + 1}
-          isFirst={index === 0}
-          isLast={index === draft.items.length - 1}
-          lookup={lookup(item.songId)}
-          dispatch={editor.dispatch}
+      {eventType === 'retreat' ? (
+        <RetreatMoments
+          editor={editor}
+          lookup={lookup}
+          onAddSong={(momentName) => setTarget({ moment: null, momentName })}
         />
-      ))}
-      <Button label="Adicionar música" variant="outline" onPress={() => setTarget(null)} />
+      ) : (
+        <>
+          {draft.items.map((item, index) => (
+            <SetlistItemCard
+              key={item.itemKey}
+              item={item}
+              position={index + 1}
+              isFirst={index === 0}
+              isLast={index === draft.items.length - 1}
+              lookup={lookup(item.songId)}
+              dispatch={editor.dispatch}
+            />
+          ))}
+          <Button
+            label="Adicionar música"
+            variant="outline"
+            onPress={() => setTarget(FREE_CHOICE)}
+          />
+        </>
+      )}
       {missing.length > 0 && <Heading>Momentos sem música</Heading>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
         {missing.map((moment) => (
@@ -135,7 +158,7 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
             label={momentLabels[moment]}
             accessibilityLabel={`Adicionar em ${momentLabels[moment]}`}
             variant="outline"
-            onPress={() => setTarget(moment)}
+            onPress={() => setTarget({ moment, momentName: null })}
           />
         ))}
       </View>
@@ -157,12 +180,13 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
       />
       <PublishAction editor={editor} />
       {notice && <StatusMessage>{notices[notice]}</StatusMessage>}
-      {target !== undefined && (
+      {target && (
         <SongPicker
           date={date}
-          moment={target}
+          moment={target.moment}
+          momentName={target.momentName}
           onPick={(detail) => add(detail, target)}
-          onClose={() => setTarget(undefined)}
+          onClose={() => setTarget(null)}
         />
       )}
     </View>

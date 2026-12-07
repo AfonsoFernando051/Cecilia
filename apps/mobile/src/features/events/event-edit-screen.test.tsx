@@ -31,6 +31,7 @@ describe('EventEditScreen', () => {
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(await mock.client.events.get(events.sundayMass)).toMatchObject({
       startsAt: '2026-12-06T14:30:00.000Z',
+      endDate: null,
       location: 'Capela',
     });
   });
@@ -64,6 +65,7 @@ describe('EventEditScreen', () => {
       {
         title: 'Alterada em outro lugar',
         startsAt: '2026-12-06T13:00:00.000Z',
+        endDate: null,
         timezone: 'America/Sao_Paulo',
         location: 'Capela',
       },

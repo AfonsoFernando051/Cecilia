@@ -1,0 +1,101 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { renderApp } from '../../test/render-app';
+import { SetlistSection } from './setlist-section';
+
+const { ministries } = MOCK_IDS;
+
+async function openRetreat() {
+  let eventId = '';
+  // O ID do evento só existe depois do `setup`; a tela o recebe por uma função.
+  function Retreat() {
+    return <SetlistSection eventId={eventId} eventType="retreat" date="2027-01-08" />;
+  }
+  const view = await renderApp(<Retreat />, {
+    setup: async (mock) => {
+      ({ id: eventId } = await mock.client.events.create({
+        ministryId: ministries.parish,
+        type: 'retreat',
+        title: 'Retiro de exemplo',
+        startsAt: '2027-01-08T22:00:00.000Z',
+        endDate: '2027-01-10',
+        timezone: 'America/Sao_Paulo',
+        location: 'Casa de retiros (fictícia)',
+      }));
+    },
+  });
+  await screen.findByLabelText('Nome do novo momento');
+  return { ...view, eventId };
+}
+
+const button = (name: string) => screen.getByRole('button', { name });
+const press = (name: string) => fireEvent.press(button(name));
+
+async function choose(song: string) {
+  await fireEvent.changeText(screen.getByLabelText('Buscar no catálogo'), song);
+  await fireEvent.press(await screen.findByLabelText(`Escolher ${song}`));
+  await waitFor(() => expect(screen.queryByLabelText('Buscar no catálogo')).toBeNull());
+}
+
+async function addMoment(name: string, song: string) {
+  await fireEvent.changeText(screen.getByLabelText('Nome do novo momento'), name);
+  await press('Escolher a primeira música');
+  expect(screen.getByText(`Adicionar música: ${name}`)).toBeTruthy();
+  await choose(song);
+}
+
+const songsOf = (moment: string) =>
+  within(screen.getByTestId(`moment-${moment}`))
+    .getAllByTestId('setlist-title')
+    .map((node) => node.props.children);
+
+const moments = () => screen.getAllByTestId('moment-title').map((node) => node.props.children);
+
+describe('SetlistSection of a retreat', () => {
+  it('has no mass moments to fill, only the ones the coordination creates', async () => {
+    await openRetreat();
+
+    expect(screen.getByText(/Crie o primeiro momento do retiro/)).toBeTruthy();
+    expect(screen.queryByText('Momentos sem música')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Adicionar música' })).toBeNull();
+    expect(button('Escolher a primeira música')).toBeDisabled();
+  });
+
+  it('puts several songs in one moment and saves them with its name', async () => {
+    const { mock, eventId } = await openRetreat();
+
+    await addMoment('Adoração', 'Presença');
+    await press('Adicionar música em Adoração');
+    await choose('Pão e Vinho');
+
+    await waitFor(() => expect(songsOf('Adoração')).toEqual(['Presença', 'Pão e Vinho']));
+    expect(screen.getByLabelText('Nome do novo momento').props.value).toBe('');
+    expect(screen.queryByLabelText(/^Momento de/)).toBeNull();
+
+    await press('Salvar rascunho');
+    await screen.findByText('Rascunho salvo.');
+    const { items } = (await mock.client.setlists.get(eventId)).draft;
+    expect(items.map((item) => [item.momentName, item.moment])).toEqual([
+      ['Adoração', null],
+      ['Adoração', null],
+    ]);
+  });
+
+  it('reorders whole moments and renames one, refusing a name in use', async () => {
+    await openRetreat();
+    await addMoment('Acolhida', 'Presença');
+    await addMoment('Envio', 'Envio');
+
+    await press('Subir o momento Envio');
+    expect(moments()).toEqual(['Envio', 'Acolhida']);
+
+    await press('Renomear o momento Acolhida');
+    await fireEvent.changeText(screen.getByLabelText('Novo nome de Acolhida'), 'envio');
+    await press('Salvar nome');
+    expect(screen.getByText('Já existe um momento com esse nome.')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('Novo nome de Acolhida'), 'Chegada');
+    await press('Salvar nome');
+    expect(moments()).toEqual(['Envio', 'Chegada']);
+  });
+});

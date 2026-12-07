@@ -1,7 +1,6 @@
 import { queryKeys } from '@missa/api-client';
 import {
   formatDayAndMonth,
-  localDateOf,
   monthGrid,
   monthLabel,
   shiftMonth,
@@ -11,7 +10,12 @@ import {
   useMinistryEvents,
   type YearMonth,
 } from '@missa/app-core';
-import { liturgicalColorLabels, UNREVIEWED_CALENDAR_NOTE, type LiturgicalDay } from '@missa/domain';
+import {
+  eventCoversDate,
+  liturgicalColorLabels,
+  UNREVIEWED_CALENDAR_NOTE,
+  type LiturgicalDay,
+} from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
@@ -105,8 +109,7 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
     queryFn: () => api.liturgy.month(month.year, month.month),
   });
   const events = useMinistryEvents(ministry.ministry.id);
-  const eventsOn = (date: string) =>
-    (events.data ?? []).filter((e) => localDateOf(e.startsAt, e.timezone) === date);
+  const eventsOn = (date: string) => (events.data ?? []).filter((e) => eventCoversDate(e, date));
   const dayOn = (date: string) => liturgy.data?.find((d) => d.date === date);
   const move = (step: -1 | 1) => {
     setMonth((current) => shiftMonth(current, step));

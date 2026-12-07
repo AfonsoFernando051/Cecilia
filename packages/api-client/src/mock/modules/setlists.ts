@@ -1,17 +1,25 @@
-import { checkDraftItems, publishRevision, type SetlistVersionReference } from '@missa/domain';
+import {
+  checkDraftItems,
+  checkMomentNames,
+  publishRevision,
+  type MinistryEvent,
+  type SetlistVersionReference,
+} from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { SetlistState, SetlistsApi } from '../../ports';
 import type { MockContext } from '../context';
 import { copy, permissionsOfVersion, type StoredSetlist } from '../database';
 
 export function createSetlistsApi(ctx: MockContext): SetlistsApi {
-  const load = (eventId: string): { ministryId: string; setlist: StoredSetlist } => {
+  const load = (
+    eventId: string,
+  ): { ministryId: string; type: MinistryEvent['type']; setlist: StoredSetlist } => {
     const db = ctx.db();
     const event = db.events.find((e) => e.id === eventId);
     const setlist = db.setlists.get(eventId);
     if (!event || !setlist) throw new ApiError('not_found');
     ctx.requireMembership(event.ministryId);
-    return { ministryId: event.ministryId, setlist };
+    return { ministryId: event.ministryId, type: event.type, setlist };
   };
 
   const toState = (eventId: string, ministryId: string, setlist: StoredSetlist): SetlistState => {
@@ -35,7 +43,7 @@ export function createSetlistsApi(ctx: MockContext): SetlistsApi {
     },
     async saveDraft(eventId, draft, expectedVersion) {
       await ctx.simulate();
-      const { ministryId, setlist } = load(eventId);
+      const { ministryId, type, setlist } = load(eventId);
       ctx.requireCapability(ministryId, 'manage_setlists');
       if (expectedVersion !== setlist.draftVersion) throw new ApiError('conflict', 'stale-draft');
       const db = ctx.db();
@@ -51,7 +59,9 @@ export function createSetlistsApi(ctx: MockContext): SetlistsApi {
           });
         }
       }
-      const error = checkDraftItems(draft.items, setlist.draft, references);
+      const error =
+        checkMomentNames(type, draft.items) ??
+        checkDraftItems(draft.items, setlist.draft, references);
       if (error) throw new ApiError('validation', error);
       setlist.draft = copy([...draft.items]);
       setlist.draftVersion += 1;

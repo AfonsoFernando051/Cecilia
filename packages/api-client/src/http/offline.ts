@@ -36,6 +36,7 @@ function parseManifest(value: unknown): OfflineManifestDto {
         originalKey: text(item.originalKey),
         eventKey: text(item.eventKey),
         moment: nullable(parseMoment)(item.moment),
+        momentName: nullable(text)(item.momentName),
       };
     })(manifest.items),
   };

@@ -3,6 +3,7 @@ import type { Capability, MinistryEvent } from '@missa/domain';
 export interface EventFields {
   readonly title: string;
   readonly startsAt: string;
+  readonly endDate: string | null;
   readonly timezone: string;
   readonly location: string;
 }

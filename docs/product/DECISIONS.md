@@ -58,5 +58,8 @@ O usuário aprovou as recomendações da [pesquisa](PESQUISA_DECISOES_2026-12.md
 ## Cores e modo claro/escuro (07/12/2026)
 O usuário aprovou o canvas "Paletas Missa Música" e pediu que cada pessoa possa trocar as cores e o modo claro ou escuro. Implementado: as três paletas do canvas mais a anterior ("Clássico"), com a recomendada no canvas (Laranja quente) como padrão. O modo continua seguindo o sistema até a pessoa escolher. Ver [design system](../design/DESIGN_SYSTEM.md).
 
+## Retiro (07/12/2026)
+O usuário pediu o tipo de evento "Retiro", com vários momentos como a missa, mas com várias músicas em cada um. Decidiu que os nomes dos momentos são livres, sem lista pronta, e que o retiro tem data de término. Ver [ADR-025](../architecture/ARCHITECTURE.md).
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

@@ -1,0 +1,159 @@
+import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { renderApp } from '../../test/render-app';
+import { SetlistSection } from './setlist-section';
+
+const { ministries, events, users } = MOCK_IDS;
+const retreat = {
+  ministryId: ministries.parish,
+  type: 'retreat',
+  title: 'Retiro de exemplo',
+  startsAt: '2027-01-08T22:00:00.000Z',
+  endDate: '2027-01-10',
+  timezone: 'America/Sao_Paulo',
+  location: 'Casa de retiros (fictícia)',
+} as const;
+
+async function openRetreat() {
+  const user = userEvent.setup();
+  let eventId = '';
+  const createRetreat = async (mock: MockApiClient) => {
+    ({ id: eventId } = await mock.client.events.create(retreat));
+  };
+  // O ID do evento só existe depois do `setup`; a tela o recebe por uma função.
+  function Retreat() {
+    return <SetlistSection eventId={eventId} eventType="retreat" date="2027-01-08" />;
+  }
+  const view = await renderApp(<Retreat />, { setup: createRetreat });
+  await screen.findByLabelText('Nome do novo momento');
+  return { ...view, user, eventId };
+}
+
+async function chooseFrom(user: UserEvent, dialogName: string, song: string) {
+  const dialog = await screen.findByRole('dialog', { name: dialogName });
+  await user.type(within(dialog).getByLabelText('Buscar no catálogo'), song);
+  await user.click(await within(dialog).findByRole('button', { name: `Escolher ${song}` }));
+}
+
+async function addMoment(user: UserEvent, name: string, song: string) {
+  await user.type(screen.getByLabelText('Nome do novo momento'), name);
+  await user.click(screen.getByRole('button', { name: 'Escolher a primeira música' }));
+  await chooseFrom(user, `Adicionar música: ${name}`, song);
+  await screen.findByRole('heading', { level: 3, name });
+}
+
+async function addTo(user: UserEvent, moment: string, song: string) {
+  await user.click(screen.getByRole('button', { name: `Adicionar música em ${moment}` }));
+  await chooseFrom(user, `Adicionar música: ${moment}`, song);
+}
+
+const songsOf = (moment: string) =>
+  within(screen.getByRole('list', { name: `Músicas de ${moment}` }))
+    .getAllByRole('heading', { level: 4 })
+    .map((heading) => heading.textContent);
+
+const moments = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+
+describe('SetlistSection of a retreat', () => {
+  it('has no mass moments to fill, only the ones the coordination creates', async () => {
+    await openRetreat();
+
+    expect(screen.getByText(/Crie o primeiro momento do retiro/)).toBeTruthy();
+    expect(screen.queryByText('Momentos sem música')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Escolher a primeira música' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+  });
+
+  it('puts several songs in one moment and saves them with its name', async () => {
+    const { user, mock, eventId } = await openRetreat();
+
+    await addMoment(user, 'Adoração', 'Presença');
+    await addTo(user, 'Adoração', 'Pão e Vinho');
+
+    await waitFor(() => expect(songsOf('Adoração')).toEqual(['Presença', 'Pão e Vinho']));
+    expect(screen.getByLabelText('Nome do novo momento')).toHaveProperty('value', '');
+    expect(screen.queryByRole('combobox', { name: 'Momento de Presença' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await screen.findByText('Rascunho salvo.');
+    const { items } = (await mock.client.setlists.get(eventId)).draft;
+    expect(items.map((item) => [item.momentName, item.moment])).toEqual([
+      ['Adoração', null],
+      ['Adoração', null],
+    ]);
+  });
+
+  it('reorders songs inside a moment and whole moments', async () => {
+    const { user } = await openRetreat();
+    await addMoment(user, 'Acolhida', 'Presença');
+    await addTo(user, 'Acolhida', 'Pão e Vinho');
+    await addMoment(user, 'Envio', 'Envio');
+
+    expect(await screen.findByRole('button', { name: 'Descer Pão e Vinho' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    await user.click(screen.getByRole('button', { name: 'Subir Pão e Vinho' }));
+    expect(songsOf('Acolhida')).toEqual(['Pão e Vinho', 'Presença']);
+
+    await user.click(screen.getByRole('button', { name: 'Subir o momento Envio' }));
+    expect(moments()).toEqual(['Envio', 'Acolhida']);
+  });
+
+  it('renames a moment, refusing the name of another one', async () => {
+    const { user } = await openRetreat();
+    await addMoment(user, 'Acolhida', 'Presença');
+    await addMoment(user, 'Envio', 'Envio');
+
+    await user.click(screen.getByRole('button', { name: 'Renomear o momento Acolhida' }));
+    const field = screen.getByLabelText('Novo nome de Acolhida');
+    await user.clear(field);
+    await user.type(field, 'envio');
+    await user.click(screen.getByRole('button', { name: 'Salvar nome' }));
+    expect(screen.getByText('Já existe um momento com esse nome.')).toBeTruthy();
+
+    await user.clear(field);
+    await user.type(field, 'Chegada');
+    await user.click(screen.getByRole('button', { name: 'Salvar nome' }));
+
+    expect(moments()).toEqual(['Chegada', 'Envio']);
+  });
+
+  it('shows the published retreat with the name of each moment', async () => {
+    const { user } = await openRetreat();
+    await addMoment(user, 'Adoração', 'Presença');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await screen.findByText('Rascunho salvo.');
+    await user.click(screen.getByRole('button', { name: 'Publicar repertório' }));
+    await user.click(await screen.findByRole('button', { name: 'Publicar (simulado)' }));
+
+    expect(await screen.findByText('Publicado: revisão 1')).toBeTruthy();
+  });
+
+  it('shows a member the name of each moment in the publication', async () => {
+    let eventId = '';
+    function Retreat() {
+      return <SetlistSection eventId={eventId} eventType="retreat" date="2027-01-08" />;
+    }
+
+    await renderApp(<Retreat />, {
+      setup: async (mock) => {
+        ({ id: eventId } = await mock.client.events.create(retreat));
+        const sunday = await mock.client.setlists.get(events.sundayMass);
+        const items = (sunday.published?.items ?? [])
+          .slice(0, 2)
+          .map((item) => ({ ...item, moment: null, momentName: 'Adoração' }));
+        await mock.client.setlists.saveDraft(eventId, { items }, 1);
+        await mock.client.setlists.publish(eventId, 'key-1');
+        await mock.controls.signInAs(users.bruno);
+      },
+    });
+
+    expect(await screen.findAllByText('Adoração')).toHaveLength(2);
+  });
+});

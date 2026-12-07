@@ -142,6 +142,7 @@ it('installs a package that matches the SHA-256 supplied by the real API', async
               originalKey: 'G',
               eventKey: 'G',
               moment: 'entrance',
+              momentName: null,
             },
           ],
         },

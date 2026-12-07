@@ -7,7 +7,14 @@ import {
   validateEventDraft,
 } from './event-draft';
 
-const valid = { title: 'Missa', date: '2026-12-06', time: '10:00', location: 'Igreja' };
+const valid = {
+  type: 'mass',
+  title: 'Missa',
+  date: '2026-12-06',
+  endDate: '',
+  time: '10:00',
+  location: 'Igreja',
+} as const;
 
 describe('validateEventDraft', () => {
   it('accepts a complete draft', () => {
@@ -15,7 +22,9 @@ describe('validateEventDraft', () => {
   });
 
   it('explains every missing field', () => {
-    expect(validateEventDraft({ title: ' ', date: null, time: '', location: '' })).toEqual({
+    expect(
+      validateEventDraft({ ...valid, title: ' ', date: null, time: '', location: '' }),
+    ).toEqual({
       title: 'Informe o título.',
       date: 'Informe a data.',
       time: 'Informe o horário.',
@@ -25,6 +34,19 @@ describe('validateEventDraft', () => {
 
   it.each(['25:00', '10:60', '9:00'])('rejects the time %j', (time) => {
     expect(validateEventDraft({ ...valid, time }).time).toBe('Informe o horário.');
+  });
+
+  it.each([
+    ['', 'Informe a data de término.'],
+    ['2026-12-05', 'O término não pode ser antes do início.'],
+  ])('rejects a retreat ending on "%s"', (endDate, message) => {
+    expect(validateEventDraft({ ...valid, type: 'retreat', endDate }).endDate).toBe(message);
+  });
+
+  it('accepts a retreat of one or more days, and ignores the end date of a mass', () => {
+    expect(validateEventDraft({ ...valid, type: 'retreat', endDate: '2026-12-06' })).toEqual({});
+    expect(validateEventDraft({ ...valid, type: 'retreat', endDate: '2026-12-08' })).toEqual({});
+    expect(validateEventDraft({ ...valid, endDate: '2026-12-01' })).toEqual({});
   });
 
   it('offers Brazilian time zones starting with Brasília', () => {
@@ -38,6 +60,7 @@ describe('newEventValues', () => {
       type: 'mass',
       title: '',
       date: '',
+      endDate: '',
       time: '10:00',
       location: '',
       timezone: 'America/Sao_Paulo',
@@ -58,6 +81,7 @@ describe('eventFormValuesOf', () => {
       type: 'rehearsal',
       title: 'Ensaio',
       startsAt: '2026-12-07T01:30:00.000Z',
+      endDate: null,
       timezone: 'America/Sao_Paulo',
       location: 'Salão',
       status: 'scheduled',
@@ -68,6 +92,7 @@ describe('eventFormValuesOf', () => {
       type: 'rehearsal',
       title: 'Ensaio',
       date: '2026-12-06',
+      endDate: '',
       time: '22:30',
       location: 'Salão',
       timezone: 'America/Sao_Paulo',

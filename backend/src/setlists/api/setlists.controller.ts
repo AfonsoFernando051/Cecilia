@@ -1,7 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import type { SetlistState } from '@missa/api-client';
 import { parseKey } from '@missa/chords';
-import { LITURGICAL_MOMENTS } from '@missa/domain';
+import { LITURGICAL_MOMENTS, MOMENT_NAME_MAX_LENGTH, normalizeMomentName } from '@missa/domain';
 import type { User } from '@missa/domain';
 import {
   BadRequestException,
@@ -29,6 +29,13 @@ const itemSchema = z.strictObject({
   songId: z.uuid(),
   songVersionId: z.uuid(),
   moment: z.enum(LITURGICAL_MOMENTS).nullable(),
+  // Ausente em clientes anteriores ao retiro.
+  momentName: z
+    .string()
+    .transform(normalizeMomentName)
+    .pipe(z.string().min(1).max(MOMENT_NAME_MAX_LENGTH))
+    .nullable()
+    .default(null),
   eventKey: z
     .string()
     .max(8)

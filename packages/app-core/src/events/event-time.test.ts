@@ -75,3 +75,26 @@ describe('toUtcIso', () => {
     expect(toUtcIso('2026-12-06', '25:99', 'America/Sao_Paulo')).toBeNull();
   });
 });
+
+describe('formatEventDate of a retreat', () => {
+  const now = new Date('2026-11-30T12:00:00.000Z');
+  const start = '2026-12-11T22:00:00.000Z';
+
+  it('shows the first and the last day', () => {
+    expect(formatEventDate(start, 'America/Sao_Paulo', now, '2026-12-13')).toBe(
+      'Sexta-feira, 11 de dezembro a domingo, 13 de dezembro',
+    );
+  });
+
+  it('shows a one-day retreat as a single date', () => {
+    expect(formatEventDate(start, 'America/Sao_Paulo', now, '2026-12-11')).toBe(
+      'Sexta-feira, 11 de dezembro',
+    );
+  });
+
+  it('shows the year of a last day in another year', () => {
+    expect(
+      formatEventDate('2026-12-31T22:00:00.000Z', 'America/Sao_Paulo', now, '2027-01-02'),
+    ).toBe('Quinta-feira, 31 de dezembro a sábado, 2 de janeiro de 2027');
+  });
+});

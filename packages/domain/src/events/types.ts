@@ -1,4 +1,6 @@
-export type EventType = 'mass' | 'rehearsal';
+export const EVENT_TYPES = ['mass', 'rehearsal', 'retreat'] as const;
+
+export type EventType = (typeof EVENT_TYPES)[number];
 
 export type EventStatus = 'scheduled' | 'cancelled';
 
@@ -9,6 +11,8 @@ export interface MinistryEvent {
   readonly title: string;
   /** Instante em ISO 8601 (UTC). */
   readonly startsAt: string;
+  /** Último dia (AAAA-MM-DD) no fuso do local. Só o retiro tem; nos demais é `null` (ADR-025). */
+  readonly endDate: string | null;
   /** Fuso IANA do local, ex.: America/Sao_Paulo. */
   readonly timezone: string;
   readonly location: string;

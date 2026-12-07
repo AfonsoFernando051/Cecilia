@@ -100,6 +100,8 @@ export interface CreateEventInput {
   readonly type: EventType;
   readonly title: string;
   readonly startsAt: string;
+  /** Último dia (AAAA-MM-DD); obrigatório no retiro e `null` nos demais (ADR-025). */
+  readonly endDate: string | null;
   readonly timezone: string;
   readonly location: string;
 }
@@ -107,7 +109,7 @@ export interface CreateEventInput {
 /** Campos que podem mudar depois da criação; o tipo define a estrutura do repertório. */
 export type UpdateEventInput = Pick<
   CreateEventInput,
-  'title' | 'startsAt' | 'timezone' | 'location'
+  'title' | 'startsAt' | 'endDate' | 'timezone' | 'location'
 >;
 
 /** Local já usado pelo ministério, para preencher o campo "Local" (ADR-011). */
@@ -274,6 +276,8 @@ export interface OfflineManifestDto {
     readonly originalKey: string;
     readonly eventKey: string;
     readonly moment: LiturgicalMoment | null;
+    /** Nome livre do momento do retiro (ADR-025). */
+    readonly momentName: string | null;
   }[];
 }
 

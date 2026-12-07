@@ -36,6 +36,7 @@ describe.each(transports)('catalog and setlists, %s', (_, newSession) => {
     type: 'mass' as const,
     title: 'Missa de teste',
     startsAt: '2027-01-10T13:00:00.000Z',
+    endDate: null,
     timezone: 'America/Sao_Paulo',
     location: 'Matriz',
   });
@@ -45,6 +46,7 @@ describe.each(transports)('catalog and setlists, %s', (_, newSession) => {
     songId: published.songId,
     songVersionId: published.versionId,
     moment: 'entrance' as const,
+    momentName: null,
     eventKey: 'G',
   });
 

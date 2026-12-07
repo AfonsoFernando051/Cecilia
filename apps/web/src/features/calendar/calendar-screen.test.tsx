@@ -41,6 +41,27 @@ describe('CalendarScreen', () => {
     );
   });
 
+  it('shows a retreat on each of its days, with the period', async () => {
+    await renderApp(<CalendarScreen />, {
+      setup: (mock) =>
+        mock.client.events.create({
+          ministryId: MOCK_IDS.ministries.parish,
+          type: 'retreat',
+          title: 'Retiro de exemplo',
+          startsAt: '2026-12-11T22:00:00.000Z',
+          endDate: '2026-12-13',
+          timezone: 'America/Sao_Paulo',
+          location: 'Casa de retiros (fictícia)',
+        }),
+    });
+    const user = await openDecember();
+
+    await user.click(screen.getByRole('button', { name: /^12 de dezembro/ }));
+
+    const link = await screen.findByRole('link', { name: /Retiro de exemplo/ });
+    expect(link.textContent).toContain('Sexta-feira, 11 de dezembro a domingo, 13 de dezembro');
+  });
+
   it('says when a day has no liturgical data', async () => {
     await renderApp(<CalendarScreen />);
     const user = await openDecember();

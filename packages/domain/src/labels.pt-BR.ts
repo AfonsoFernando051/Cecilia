@@ -48,6 +48,7 @@ export const capabilityLabels: Readonly<Record<Capability, string>> = {
 export const eventTypeLabels: Readonly<Record<EventType, string>> = {
   mass: 'Missa',
   rehearsal: 'Ensaio',
+  retreat: 'Retiro',
 };
 
 export const eventStatusLabels: Readonly<Record<EventStatus, string>> = {

@@ -15,3 +15,4 @@
 - BR14: funcionalidades essenciais gratuitas; limites e benefícios premium dependem de decisão comercial.
 - BR15: calendário usa data local do evento, região e versão da fonte; transferências e solenidades locais requerem configuração/revisão.
 - BR16: o local de um evento é um texto livre. Cada ministério vê, como sugestão, só os locais que os próprios eventos usam. Nomes que diferem apenas em caixa, acentos ou espaços são o mesmo local; para distinguir lugares de mesmo nome, quem preenche acrescenta o bairro ou outra referência. Editar um evento nunca altera o cadastro compartilhado.
+- BR17: o retiro tem data de término, a partir do dia de início, e momentos com nome livre no lugar dos momentos da missa. Cada momento aceita várias músicas, que ficam juntas; dois momentos do mesmo repertório não têm o mesmo nome. Um momento só é guardado quando tem ao menos uma música.

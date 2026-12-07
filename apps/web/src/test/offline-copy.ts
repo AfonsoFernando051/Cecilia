@@ -23,6 +23,7 @@ export async function storeKeptUntil(eventId: string, validUntil: string) {
           originalKey: 'G',
           eventKey: 'G',
           moment: 'entrance',
+          momentName: null,
         },
       ],
     },

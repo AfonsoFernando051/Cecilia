@@ -32,6 +32,7 @@ const event: MinistryEvent = {
   type: 'mass',
   title: 'Missa das 10h',
   startsAt: '2026-12-13T13:00:00.000Z',
+  endDate: null,
   timezone: 'America/Sao_Paulo',
   location: 'Matriz',
   status: 'scheduled',
@@ -43,6 +44,7 @@ const entrance: SetlistItem = {
   songId: 'song-1',
   songVersionId: 'version-1',
   moment: 'entrance',
+  momentName: null,
   eventKey: 'G',
 };
 
@@ -95,10 +97,13 @@ class InMemorySetlists implements SetlistRepository {
   }
 }
 
+/** O evento que o repertório consulta; os testes de retiro trocam o tipo. */
+let lookedUp = event;
+
 const events: EventLookup = {
   get: (_userId, eventId) =>
     eventId === event.id
-      ? Promise.resolve(event)
+      ? Promise.resolve(lookedUp)
       : Promise.reject(new ApplicationError('not-found')),
 };
 
@@ -134,6 +139,7 @@ describe('Setlists', () => {
   let useCase: Setlists;
 
   beforeEach(() => {
+    lookedUp = event;
     setlists = new InMemorySetlists();
     catalog = new InMemoryCatalog(new Map([['version-1', published('G', false)]]));
     useCase = new Setlists({
@@ -250,6 +256,25 @@ describe('Setlists', () => {
         kind: 'invalid',
         code: 'empty-setlist',
       });
+    });
+  });
+
+  describe('free moments of a retreat', () => {
+    const adoration: SetlistItem = { ...entrance, moment: null, momentName: 'Adoração' };
+
+    it('saves several songs in the same moment', async () => {
+      lookedUp = { ...event, type: 'retreat', endDate: '2026-12-15' };
+      const items = [adoration, { ...adoration, itemKey: 'item-2' }];
+
+      await expect(save(items)).resolves.toMatchObject({ draft: { items } });
+    });
+
+    it('refuses a free moment name in a mass and keeps the draft', async () => {
+      expect(await refusalOf(save([adoration]))).toEqual({
+        kind: 'invalid',
+        code: 'moment-name-not-allowed',
+      });
+      expect(setlists.items).toEqual([]);
     });
   });
 });

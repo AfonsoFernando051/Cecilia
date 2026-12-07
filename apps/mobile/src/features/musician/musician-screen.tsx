@@ -9,7 +9,7 @@ import {
   usePlayableSetlist,
   usePreferences,
 } from '@missa/app-core';
-import { momentLabels, resolveDisplayKey } from '@missa/domain';
+import { momentTitle, resolveDisplayKey } from '@missa/domain';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
 import { AArrowDown, AArrowUp, Moon, Sun, X } from 'lucide-react-native';
@@ -164,7 +164,7 @@ function Stage({
           <Strong style={{ fontFamily: fonts.monoBold }}>
             {`${navigation.index + 1} de ${manifest.items.length}`}
           </Strong>
-          {item.moment && <Rubric>{momentLabels[item.moment]}</Rubric>}
+          {momentTitle(item) && <Rubric>{momentTitle(item)}</Rubric>}
         </View>
         {focused ? (
           <Button label="Mostrar controles" variant="outline" onPress={() => setFocused(false)} />

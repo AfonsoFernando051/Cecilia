@@ -6,6 +6,8 @@ export interface SetlistItem {
   readonly songId: string;
   readonly songVersionId: string;
   readonly moment: LiturgicalMoment | null;
+  /** Nome livre do momento do retiro; várias músicas seguidas o repetem (ADR-025). */
+  readonly momentName: string | null;
   /** Tom do evento para este item (nome da tonalidade, ex.: "G", "F#m"). */
   readonly eventKey: string;
 }

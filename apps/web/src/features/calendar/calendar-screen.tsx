@@ -1,7 +1,12 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { liturgicalColorLabels, type LiturgicalDay, UNREVIEWED_CALENDAR_NOTE } from '@missa/domain';
+import {
+  eventCoversDate,
+  liturgicalColorLabels,
+  type LiturgicalDay,
+  UNREVIEWED_CALENDAR_NOTE,
+} from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
@@ -10,7 +15,6 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
 import {
-  localDateOf,
   monthGrid,
   monthLabel,
   shiftMonth,
@@ -82,8 +86,7 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
     queryFn: () => api.liturgy.month(month.year, month.month),
   });
   const events = useMinistryEvents(ministry.ministry.id);
-  const eventsOn = (date: string) =>
-    (events.data ?? []).filter((e) => localDateOf(e.startsAt, e.timezone) === date);
+  const eventsOn = (date: string) => (events.data ?? []).filter((e) => eventCoversDate(e, date));
   const dayOn = (date: string) => liturgy.data?.find((d) => d.date === date);
 
   const move = (step: -1 | 1) => {
