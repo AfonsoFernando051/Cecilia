@@ -6,8 +6,9 @@ import {
   useEventPermissions,
   useFeatures,
   useLiturgicalDay,
+  useMessages,
 } from '@missa/app-core';
-import { eventStatusLabels, isEventEditable, type MinistryEvent } from '@missa/domain';
+import { isEventEditable, type MinistryEvent } from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Badge } from '../../ui/badge';
@@ -36,6 +37,7 @@ export function EventScreen({ eventId }: { eventId: string }) {
 }
 
 function EventDetails({ event }: { event: MinistryEvent }) {
+  const t = useMessages();
   const api = useApi();
   const router = useRouter();
   const describeEvent = useDescribeEvent();
@@ -63,7 +65,7 @@ function EventDetails({ event }: { event: MinistryEvent }) {
     <Screen title={event.title} eyebrow={ministryName} back>
       <Muted>{describeEvent(event)}</Muted>
       <Muted>{event.location}</Muted>
-      {cancelled && <Badge label={eventStatusLabels.cancelled} tone="danger" />}
+      {cancelled && <Badge label={t.eventStatuses.cancelled} tone="danger" />}
       {day.isSuccess && <LiturgicalDaySummary day={day.data} />}
       {published && (
         <>

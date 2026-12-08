@@ -19,6 +19,7 @@
     "@missa/chords": "workspace:*",
     "@missa/design-tokens": "workspace:*",
     "@missa/domain": "workspace:*",
+    "@missa/i18n": "workspace:*",
     "@missa/sync": "workspace:*",
     "@tanstack/react-query": "5.108.4",
     "expo": "58.1.0",

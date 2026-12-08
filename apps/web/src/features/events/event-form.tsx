@@ -8,9 +8,10 @@ import {
   useLiturgicalDay,
   type EventFormValues,
   type EventTarget,
+  useMessages,
 } from '@missa/app-core';
 import { isApiError } from '@missa/api-client';
-import { EVENT_TYPES, eventTypeLabels, type MinistryEvent } from '@missa/domain';
+import { EVENT_TYPES, type MinistryEvent } from '@missa/domain';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
@@ -39,6 +40,7 @@ export function EventForm({
   onReload,
   secondaryAction,
 }: EventFormProps) {
+  const t = useMessages();
   const [values, setValues] = useState(initial);
   const { errors, failure, pending, submit } = useEventSubmission(target);
   const hasDate = isIsoDate(values.date);
@@ -66,13 +68,13 @@ export function EventForm({
           <SelectField label="Tipo de evento" value={values.type} onChange={set('type')}>
             {EVENT_TYPES.map((type) => (
               <option key={type} value={type}>
-                {eventTypeLabels[type]}
+                {t.eventTypes[type]}
               </option>
             ))}
           </SelectField>
         ) : (
           <p>
-            <span className="font-semibold">Tipo: {eventTypeLabels[values.type]}.</span>{' '}
+            <span className="font-semibold">Tipo: {t.eventTypes[values.type]}.</span>{' '}
             <span className="text-muted-foreground">O tipo não muda depois de criado.</span>
           </p>
         )}

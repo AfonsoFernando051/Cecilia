@@ -5,8 +5,9 @@ import {
   useSongSubmission,
   type SongDraft,
   type SongTarget,
+  useMessages,
 } from '@missa/app-core';
-import { LITURGICAL_MOMENTS, momentLabels, MEDIA_REFERENCE_MAX_LENGTH } from '@missa/domain';
+import { LITURGICAL_MOMENTS, MEDIA_REFERENCE_MAX_LENGTH } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
@@ -45,6 +46,7 @@ interface ChordEditorProps {
  * versão, título, artista e momentos são os da música e não aparecem para edição.
  */
 export function ChordEditor({ target, initial }: ChordEditorProps) {
+  const t = useMessages();
   const router = useRouter();
   const [draft, setDraft] = useState(initial);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
@@ -130,7 +132,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
           {LITURGICAL_MOMENTS.map((moment) => (
             <SwitchRow
               key={moment}
-              label={momentLabels[moment]}
+              label={t.moments[moment]}
               value={draft.moments.includes(moment)}
               onChange={(selected) =>
                 update({

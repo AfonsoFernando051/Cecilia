@@ -419,6 +419,25 @@ Decisão de 2026-12-07, a pedido do usuário ([DECISIONS.md](../product/DECISION
 - Na web, uma falha só é percebida quando o navegador não abre a aba.
 - Uma cópia offline mantém os links de quando foi baixada, até ser baixada de novo; a troca de um link não avisa que há atualização.
 
+## ADR-027 — Textos da interface e idiomas
+Decisão de 2026-12-08, a pedido do usuário: os textos deixam de ficar escritos nas telas, para o idioma poder ser trocado. A interface continua só em pt-BR até haver outro idioma pedido.
+
+**Pacote próprio, `@missa/i18n`.** Um catálogo tipado por idioma (`src/locales/pt-BR.ts`). O tipo `Messages` vem do catálogo em português: outro idioma que não tiver todos os textos não compila. Texto com valores ou plural é uma função. Depende só de `domain` (para os tipos) e não conhece React.
+
+**Como as telas leem.** `useMessages()`, em `app-core`, entrega o catálogo da raiz de composição (`PlatformServices.messages`; sem ele, pt-BR). Função pura que produz texto recebe o catálogo como argumento. O domínio não contém texto de interface.
+
+**Fora do catálogo.** Letras, cifras, nomes de músicas e tudo o que as pessoas digitam.
+
+**Alternativa descartada.** `i18next` ou `react-intl`: arquivos que tradutores editam e seleção de plural prontos, ao custo de dependências novas, chaves em texto sem checagem completa do compilador e, no Android, de `Intl.PluralRules`, que o motor do React Native não traz por inteiro. Reavaliar se a tradução passar a ser feita por quem não programa.
+
+**Etapas.**
+1. Pacote, hook e rótulos dos valores do domínio. **Feita.**
+2. Textos de `app-core` (erros, validações e avisos).
+3. Telas da web e do app.
+4. E-mail de redefinição de senha e textos que o servidor devolve ou grava ("Conta removida", papéis criados com o ministério).
+
+Datas, números e ordenação ainda usam `pt-BR` fixo; passam a seguir o idioma na etapa 3.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

@@ -89,6 +89,7 @@ export {
   useCreateId,
   type NetworkStatus,
   type PlatformServices,
+  useMessages,
 } from './platform/services';
 export { usePreferences, type ReadingPreferences } from './preferences/preferences';
 export { MockControlsProvider, useMockControls, useMockSettings } from './prototype/mock-controls';

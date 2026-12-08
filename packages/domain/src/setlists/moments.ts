@@ -1,6 +1,6 @@
+import type { LiturgicalMoment } from '../liturgy/types';
 import { normalizeSearchText } from '../catalog/search';
 import type { EventType } from '../events/types';
-import { momentLabels } from '../labels.pt-BR';
 import type { SetlistItem } from './types';
 
 export const MOMENT_NAME_MAX_LENGTH = 60;
@@ -28,12 +28,16 @@ export function groupByMoment(items: readonly SetlistItem[]): MomentGroup[] {
 }
 
 /** Nome mostrado junto da música: o livre do retiro ou o momento da missa. */
-export function momentTitle(item: {
-  readonly moment: SetlistItem['moment'];
-  /** Ausente nas cópias offline gravadas antes dos momentos livres. */
-  readonly momentName?: string | null;
-}): string | null {
-  return item.momentName ?? (item.moment ? momentLabels[item.moment] : null);
+export function momentTitle(
+  item: {
+    readonly moment: SetlistItem['moment'];
+    /** Ausente nas cópias offline gravadas antes dos momentos livres. */
+    readonly momentName?: string | null;
+  },
+  /** Nomes dos momentos no idioma da interface. */
+  names: Readonly<Record<LiturgicalMoment, string>>,
+): string | null {
+  return item.momentName ?? (item.moment ? names[item.moment] : null);
 }
 
 type MomentNameError = 'moment-name-not-allowed' | 'liturgical-moment-not-allowed' | 'split-moment';

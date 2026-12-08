@@ -23,10 +23,13 @@ import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-off
 import { createLocalIdentityStore } from '../features/session/local-identity-store';
 import { readCsrfToken, runExclusive } from '../features/session/web-session';
 import { browserNetwork, openInNewTab } from './browser-media';
+import type { Messages } from '@missa/i18n';
 
 interface AppProvidersProps {
   readonly children: ReactNode;
   readonly clock?: () => Date;
+  /** Idioma da interface (ADR-027); sem ele, pt-BR. */
+  readonly messages?: Messages | undefined;
   /** Por padrão, o de `NEXT_PUBLIC_API_MODE`, fixado no build. */
   readonly mode?: ApiMode;
   readonly mock?: MockApiClient;
@@ -76,6 +79,7 @@ function realSession(
 export function AppProviders({
   children,
   clock = systemClock,
+  messages,
   mode = readApiMode(process.env.NEXT_PUBLIC_API_MODE),
   mock,
   session,
@@ -103,7 +107,9 @@ export function AppProviders({
     return { services, controls: server?.controls };
   });
 
-  const app = <AppCoreProvider services={composition.services}>{children}</AppCoreProvider>;
+  const app = (
+    <AppCoreProvider services={{ ...composition.services, messages }}>{children}</AppCoreProvider>
+  );
 
   return (
     <ThemeProvider attribute="class" enableSystem defaultTheme="system">

@@ -1,11 +1,6 @@
-import {
-  liturgicalColorLabels,
-  seasonLabels,
-  UNREVIEWED_CALENDAR_NOTE,
-  type LiturgicalColorName,
-  type LiturgicalDay,
-} from '@missa/domain';
+import { type LiturgicalColorName, type LiturgicalDay } from '@missa/domain';
 import { MockBadge } from '../../components/mock-badge';
+import { useMessages } from '@missa/app-core';
 
 const MARK_CLASS: Readonly<Record<LiturgicalColorName, string>> = {
   purple: 'bg-liturgical-violet',
@@ -21,6 +16,7 @@ export function LiturgicalColorMark({ color }: { color: LiturgicalColorName }) {
 
 /** Resumo do dia litúrgico; a cor aparece como marca e como texto. */
 export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
+  const t = useMessages();
   if (!day) {
     return <p className="text-muted-foreground">Sem dados litúrgicos para esta data.</p>;
   }
@@ -32,11 +28,11 @@ export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
       </p>
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <LiturgicalColorMark color={day.color} />
-        {seasonLabels[day.season]} · Cor litúrgica: {liturgicalColorLabels[day.color].toLowerCase()}
+        {t.seasons[day.season]} · Cor litúrgica: {t.liturgicalColors[day.color].toLowerCase()}
       </p>
       {day.notice && <p className="text-sm">{day.notice}</p>}
       {!day.source.isMock && !day.source.reviewed && (
-        <p className="text-sm text-muted-foreground">{UNREVIEWED_CALENDAR_NOTE}</p>
+        <p className="text-sm text-muted-foreground">{t.unreviewedCalendarNote}</p>
       )}
     </div>
   );

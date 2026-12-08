@@ -1,8 +1,8 @@
 'use client';
 
 import type { MinistryDetail } from '@missa/api-client';
-import { CAPABILITIES, capabilityLabels } from '@missa/domain';
-import { type MinistryActions } from '@missa/app-core';
+import { CAPABILITIES } from '@missa/domain';
+import { type MinistryActions, useMessages } from '@missa/app-core';
 
 /** Permissões configuráveis por papel (RF04, BR02). */
 export function RolesSection({
@@ -14,6 +14,7 @@ export function RolesSection({
   detail: MinistryDetail;
   run: MinistryActions;
 }) {
+  const t = useMessages();
   return (
     <section className="grid gap-3" aria-labelledby="roles-title">
       <h2 id="roles-title">Papéis e permissões</h2>
@@ -39,7 +40,7 @@ export function RolesSection({
                     );
                   }}
                 />
-                {capabilityLabels[capability]}
+                {t.capabilities[capability]}
               </label>
             ))}
           </fieldset>

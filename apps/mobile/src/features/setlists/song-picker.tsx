@@ -1,12 +1,6 @@
 import { queryKeys, type SongDetail } from '@missa/api-client';
-import { useApi, useApiMode } from '@missa/app-core';
-import {
-  momentLabels,
-  suggestionReasonLabels,
-  type CatalogSong,
-  type LiturgicalMoment,
-  type SuggestionReason,
-} from '@missa/domain';
+import { useApi, useApiMode, useMessages } from '@missa/app-core';
+import { type CatalogSong, type LiturgicalMoment, type SuggestionReason } from '@missa/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
@@ -38,6 +32,7 @@ function Choice({
   reasons?: readonly SuggestionReason[];
   onChoose: (songId: string) => void;
 }) {
+  const t = useMessages();
   const { colors, spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
@@ -46,7 +41,7 @@ function Choice({
         <Muted>{song.artist}</Muted>
         {reasons && (
           <Muted style={{ color: colors.rubric }}>
-            {reasons.map((reason) => suggestionReasonLabels[reason]).join(' · ')}
+            {reasons.map((reason) => t.suggestionReasons[reason]).join(' · ')}
           </Muted>
         )}
       </View>
@@ -124,6 +119,7 @@ function CatalogSearch({
 
 /** Escolha de música: sugestões explicadas por momento e busca manual sempre disponível. */
 export function SongPicker({ date, moment, momentName, onPick, onClose }: SongPickerProps) {
+  const t = useMessages();
   const api = useApi();
   const queryClient = useQueryClient();
   const { colors, spacing } = useTheme();
@@ -143,7 +139,7 @@ export function SongPicker({ date, moment, momentName, onPick, onClose }: SongPi
     }
   };
   const onChoose = (songId: string) => void choose(songId);
-  const label = moment ? momentLabels[moment] : momentName;
+  const label = moment ? t.moments[moment] : momentName;
 
   return (
     <Modal animationType="slide" onRequestClose={onClose}>

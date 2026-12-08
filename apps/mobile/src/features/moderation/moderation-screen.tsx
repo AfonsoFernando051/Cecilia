@@ -1,6 +1,6 @@
 import type { ModerationQueue } from '@missa/api-client';
-import { useApiMode, useModerationQueue } from '@missa/app-core';
-import { auditActionLabels } from '@missa/domain';
+import { useApiMode, useModerationQueue, useMessages } from '@missa/app-core';
+
 import { useRouter } from 'expo-router';
 import { Badge } from '../../ui/badge';
 import { ListRow, Panel } from '../../ui/panel';
@@ -35,6 +35,7 @@ function Queue() {
 }
 
 function QueueSections({ queue: { submissions, reports, history } }: { queue: ModerationQueue }) {
+  const t = useMessages();
   const router = useRouter();
   const openCase = (songId: string) => router.push(`/moderation/${songId}`);
   return (
@@ -64,7 +65,7 @@ function QueueSections({ queue: { submissions, reports, history } }: { queue: Mo
       {history.map((entry) => (
         <Panel key={entry.id}>
           <Strong>
-            {auditActionLabels[entry.action]} · {entry.songTitle}
+            {t.auditActions[entry.action]} · {entry.songTitle}
           </Strong>
           <Body>{entry.note}</Body>
           <Muted>

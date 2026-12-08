@@ -8,6 +8,7 @@ import {
   useMockSettings,
   usePlayableSetlist,
   usePreferences,
+  useMessages,
 } from '@missa/app-core';
 import { momentTitle, resolveDisplayKey } from '@missa/domain';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -168,6 +169,7 @@ function Stage({
   rehearsing: boolean;
   onRehearsingChange: (rehearsing: boolean) => void;
 }) {
+  const t = useMessages();
   const router = useRouter();
   const { colors, spacing, name } = useTheme();
   const preferences = usePreferences();
@@ -196,7 +198,7 @@ function Stage({
           <Strong style={{ fontFamily: fonts.monoBold }}>
             {`${navigation.index + 1} de ${manifest.items.length}`}
           </Strong>
-          {momentTitle(item) && <Rubric>{momentTitle(item)}</Rubric>}
+          {momentTitle(item, t.moments) && <Rubric>{momentTitle(item, t.moments)}</Rubric>}
         </View>
         {focused ? (
           <Button label="Mostrar controles" variant="outline" onPress={() => setFocused(false)} />

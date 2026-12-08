@@ -4,10 +4,10 @@ import {
   useApiMode,
   useCreateItemKey,
   useSongDetails,
+  useMessages,
 } from '@missa/app-core';
 import {
   massMoments,
-  momentLabels,
   type EventType,
   type LiturgicalDay,
   type LiturgicalMoment,
@@ -96,6 +96,7 @@ function PublishAction({ editor }: { editor: SetlistEditorController }) {
 }
 
 export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorProps) {
+  const t = useMessages();
   const { spacing } = useTheme();
   const createItemKey = useCreateItemKey();
   const [target, setTarget] = useState<PickerTarget>(null);
@@ -155,8 +156,8 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
         {missing.map((moment) => (
           <Button
             key={moment}
-            label={momentLabels[moment]}
-            accessibilityLabel={`Adicionar em ${momentLabels[moment]}`}
+            label={t.moments[moment]}
+            accessibilityLabel={`Adicionar em ${t.moments[moment]}`}
             variant="outline"
             onPress={() => setTarget({ moment, momentName: null })}
           />

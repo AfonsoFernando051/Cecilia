@@ -1,3 +1,4 @@
+import { LITURGICAL_MOMENTS, type LiturgicalMoment } from '../liturgy/types';
 import { describe, expect, it } from 'vitest';
 import { checkMomentNames, groupByMoment, momentTitle, normalizeMomentName } from './moments';
 import { hasUnpublishedChanges, setlistDraftReducer } from './setlist-draft';
@@ -38,14 +39,18 @@ describe('groupByMoment', () => {
 });
 
 describe('momentTitle', () => {
+  const names = Object.fromEntries(
+    LITURGICAL_MOMENTS.map((moment) => [moment, `nome de ${moment}`]),
+  ) as Record<LiturgicalMoment, string>;
+
   it('shows the free name, the liturgical moment or nothing', () => {
-    expect(momentTitle(item('a', 'Adoração'))).toBe('Adoração');
-    expect(momentTitle({ ...item('a', null), moment: 'entrance' })).toBe('Entrada');
-    expect(momentTitle(item('a', null))).toBeNull();
+    expect(momentTitle(item('a', 'Adoração'), names)).toBe('Adoração');
+    expect(momentTitle({ ...item('a', null), moment: 'entrance' }, names)).toBe('nome de entrance');
+    expect(momentTitle(item('a', null), names)).toBeNull();
   });
 
   it('reads copies saved before free moments existed', () => {
-    expect(momentTitle({ moment: 'communion' })).toBe('Comunhão');
+    expect(momentTitle({ moment: 'communion' }, names)).toBe('nome de communion');
   });
 });
 

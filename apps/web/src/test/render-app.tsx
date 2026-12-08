@@ -1,4 +1,5 @@
 import { createMockApiClient, MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
+import type { Messages } from '@missa/i18n';
 import type { OfflineStore } from '@missa/sync';
 import { render, type RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
@@ -19,6 +20,8 @@ interface RenderAppOptions {
   readonly clock?: () => Date;
   /** Cópias offline já guardadas no aparelho. */
   readonly offlineStore?: OfflineStore;
+  /** Outro catálogo de textos, como o pseudo-idioma. */
+  readonly messages?: Messages;
 }
 
 /** Renderiza com provedores reais e um servidor simulado sem latência. */
@@ -29,6 +32,7 @@ export async function renderApp(
     setup,
     clock = () => new Date(TEST_NOW),
     offlineStore,
+    messages,
   }: RenderAppOptions = {},
 ): Promise<AppRender> {
   const mock = createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
@@ -40,6 +44,7 @@ export async function renderApp(
       <AppProviders
         mock={mock}
         clock={clock}
+        messages={messages}
         {...(offlineStore ? { openOfflineStore: () => offlineStore } : {})}
       >
         {ui}

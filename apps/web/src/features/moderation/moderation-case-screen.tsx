@@ -5,9 +5,10 @@ import {
   useModerationActions,
   useModerationCase,
   type ApprovalFields,
+  useMessages,
 } from '@missa/app-core';
 import type { ModerationCase, RecordedRights } from '@missa/api-client';
-import { songStatusLabels, type SongVersion } from '@missa/domain';
+import { type SongVersion } from '@missa/domain';
 import { useState } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { PageHeader } from '../../components/page-header';
@@ -37,6 +38,7 @@ function CaseLoader({ songId }: { songId: string }) {
 }
 
 function CaseDetails({ songId, found }: { songId: string; found: ModerationCase }) {
+  const t = useMessages();
   const { song, authorName, published, pending, reports, rights } = found;
   // Fica no topo porque as seções somem quando não há mais o que decidir.
   const [done, setDone] = useState<string | null>(null);
@@ -48,7 +50,7 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
         title={song.title}
         description={
           <p className="flex flex-wrap items-center gap-2">
-            <span className="badge">{songStatusLabels[song.status]}</span>
+            <span className="badge">{t.songStatuses[song.status]}</span>
             {authorName && <span>Enviada por {authorName}</span>}
           </p>
         }

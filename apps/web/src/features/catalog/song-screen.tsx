@@ -1,8 +1,8 @@
 'use client';
 
-import { useIsModerator, useSong } from '@missa/app-core';
+import { useIsModerator, useSong, useMessages } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
-import { momentLabels, seasonLabels, songStatusLabels } from '@missa/domain';
+
 import { useState } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { KeyStepper } from '../../components/key-stepper';
@@ -21,6 +21,7 @@ export function SongScreen({ songId }: { songId: string }) {
 }
 
 function SongDetails({ detail }: { detail: SongDetail }) {
+  const t = useMessages();
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
   const [readingKey, setReadingKey] = useState(latest.originalKey);
   const moderator = useIsModerator();
@@ -40,16 +41,16 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         description={
           <div className="flex flex-wrap items-center gap-2">
             {song.status !== 'published' && (
-              <span className="badge badge-warning">{songStatusLabels[song.status]}</span>
+              <span className="badge badge-warning">{t.songStatuses[song.status]}</span>
             )}
             {song.tags.moments.map((moment) => (
               <span key={moment} className="badge">
-                {momentLabels[moment]}
+                {t.moments[moment]}
               </span>
             ))}
             {song.tags.seasons.map((season) => (
               <span key={season} className="badge">
-                {seasonLabels[season]}
+                {t.seasons[season]}
               </span>
             ))}
             <span className="text-sm">

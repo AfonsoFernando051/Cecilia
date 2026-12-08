@@ -22,6 +22,7 @@
     "@radix-ui/react-dialog": "1.1.15",
     "@fontsource-variable/inter": "5.2.8",
     "@missa/domain": "workspace:*",
+    "@missa/i18n": "workspace:*",
     "@missa/api-client": "workspace:*",
     "@missa/sync": "workspace:*",
     "@tanstack/react-query": "5.108.4",

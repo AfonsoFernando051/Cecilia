@@ -9,13 +9,9 @@ import {
   useClock,
   useMinistryEvents,
   type YearMonth,
+  useMessages,
 } from '@missa/app-core';
-import {
-  eventCoversDate,
-  liturgicalColorLabels,
-  UNREVIEWED_CALENDAR_NOTE,
-  type LiturgicalDay,
-} from '@missa/domain';
+import { eventCoversDate, type LiturgicalDay } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
@@ -47,10 +43,11 @@ function DayCell({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const t = useMessages();
   const { colors, touchTarget } = useTheme();
   const label = [
     formatDayAndMonth(date),
-    day && `${day.celebration}, cor ${liturgicalColorLabels[day.color].toLowerCase()}`,
+    day && `${day.celebration}, cor ${t.liturgicalColors[day.color].toLowerCase()}`,
     eventCount > 0 && `${eventCount} evento(s)`,
   ]
     .filter(Boolean)
@@ -90,6 +87,7 @@ export function CalendarScreen() {
 }
 
 function CalendarContent({ ministry, can }: MinistryScopeValue) {
+  const t = useMessages();
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const router = useRouter();
@@ -117,7 +115,7 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
       {demo ? (
         <Badge label="Calendário fictício" tone="mock" />
       ) : (
-        <Muted>{UNREVIEWED_CALENDAR_NOTE}</Muted>
+        <Muted>{t.unreviewedCalendarNote}</Muted>
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
         <Button

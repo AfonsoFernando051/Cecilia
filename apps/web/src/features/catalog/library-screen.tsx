@@ -4,8 +4,6 @@ import { queryKeys, type SongSearchInput } from '@missa/api-client';
 import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
-  momentLabels,
-  seasonLabels,
   type LiturgicalMoment,
   type LiturgicalSeason,
 } from '@missa/domain';
@@ -16,7 +14,7 @@ import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
 import { SelectField, TextField } from '../../components/ui/field';
-import { useApi, useApiMode } from '@missa/app-core';
+import { useApi, useApiMode, useMessages } from '@missa/app-core';
 
 const PAGE_SIZE = 10;
 
@@ -40,6 +38,7 @@ function toSearch({ query, moment, season }: Filters, page: number): SongSearchI
 
 /** Biblioteca pública de cifras publicadas (RF05, RF06). */
 export function LibraryScreen() {
+  const t = useMessages();
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -81,7 +80,7 @@ export function LibraryScreen() {
           <option value="">Todos</option>
           {LITURGICAL_MOMENTS.map((moment) => (
             <option key={moment} value={moment}>
-              {momentLabels[moment]}
+              {t.moments[moment]}
             </option>
           ))}
         </SelectField>
@@ -93,7 +92,7 @@ export function LibraryScreen() {
           <option value="">Todos</option>
           {LITURGICAL_SEASONS.map((season) => (
             <option key={season} value={season}>
-              {seasonLabels[season]}
+              {t.seasons[season]}
             </option>
           ))}
         </SelectField>
@@ -118,7 +117,7 @@ export function LibraryScreen() {
                   <span className="text-sm text-muted-foreground">{song.artist}</span>
                   {song.tags.moments.length > 0 && (
                     <span className="rubric">
-                      {song.tags.moments.map((moment) => momentLabels[moment]).join(' · ')}
+                      {song.tags.moments.map((moment) => t.moments[moment]).join(' · ')}
                     </span>
                   )}
                 </Link>

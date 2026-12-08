@@ -18,6 +18,7 @@
     "@missa/chords": "workspace:*",
     "@missa/design-tokens": "workspace:*",
     "@missa/domain": "workspace:*",
+    "@missa/i18n": "workspace:*",
     "@missa/sync": "workspace:*"
   },
   "peerDependencies": {

@@ -1,5 +1,5 @@
-import { useEventsByPhase, useMinistryEvents } from '@missa/app-core';
-import { EVENT_TYPES, eventTypeLabels, type EventType } from '@missa/domain';
+import { useEventsByPhase, useMinistryEvents, useMessages } from '@missa/app-core';
+import { EVENT_TYPES, type EventType } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
@@ -12,16 +12,16 @@ import { EventList, InProgressEvents } from './event-list';
 
 type TypeFilter = EventType | 'all';
 
-const FILTERS: ReadonlyArray<{ value: TypeFilter; label: string }> = [
-  { value: 'all', label: 'Todos' },
-  ...EVENT_TYPES.map((value) => ({ value, label: eventTypeLabels[value] })),
-];
-
 export function EventsScreen() {
   return <MinistryScope title="Eventos">{(scope) => <EventsContent {...scope} />}</MinistryScope>;
 }
 
 function EventsContent({ ministry, can }: MinistryScopeValue) {
+  const t = useMessages();
+  const FILTERS: ReadonlyArray<{ value: TypeFilter; label: string }> = [
+    { value: 'all', label: 'Todos' },
+    ...EVENT_TYPES.map((value) => ({ value, label: t.eventTypes[value] })),
+  ];
   const router = useRouter();
   const events = useMinistryEvents(ministry.ministry.id);
   const [type, setType] = useState<TypeFilter>('all');

@@ -1,13 +1,7 @@
 'use client';
 
 import { queryKeys, type SongDetail } from '@missa/api-client';
-import {
-  momentLabels,
-  suggestionReasonLabels,
-  type CatalogSong,
-  type LiturgicalMoment,
-  type SuggestionReason,
-} from '@missa/domain';
+import { type CatalogSong, type LiturgicalMoment, type SuggestionReason } from '@missa/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { MockBadge } from '../../components/mock-badge';
@@ -22,7 +16,7 @@ import {
   DialogTrigger,
 } from '../../components/ui/dialog';
 import { TextField } from '../../components/ui/field';
-import { useApi, useApiMode } from '@missa/app-core';
+import { useApi, useApiMode, useMessages } from '@missa/app-core';
 
 const SEARCH_PAGE_SIZE = 8;
 
@@ -44,6 +38,7 @@ function SongChoice({
   reasons?: readonly SuggestionReason[];
   onChoose: (songId: string) => void;
 }) {
+  const t = useMessages();
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-3">
       <div className="min-w-0">
@@ -51,7 +46,7 @@ function SongChoice({
         <p className="text-sm text-muted-foreground">{song.artist}</p>
         {reasons && (
           <p className="text-sm text-rubric">
-            {reasons.map((reason) => suggestionReasonLabels[reason]).join(' · ')}
+            {reasons.map((reason) => t.suggestionReasons[reason]).join(' · ')}
           </p>
         )}
       </div>
@@ -147,6 +142,7 @@ function CatalogSearch({
 
 /** Escolha de música: sugestões explicadas por momento e busca manual sempre disponível. */
 export function SongPicker({ date, moment, momentName, trigger, onPick }: SongPickerProps) {
+  const t = useMessages();
   const api = useApi();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -167,7 +163,7 @@ export function SongPicker({ date, moment, momentName, trigger, onPick }: SongPi
   };
 
   const onChoose = (songId: string) => void choose(songId);
-  const label = moment ? momentLabels[moment] : momentName;
+  const label = moment ? t.moments[moment] : momentName;
   const title = label ? `Adicionar música: ${label}` : 'Adicionar música';
 
   return (

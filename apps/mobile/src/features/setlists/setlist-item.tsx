@@ -1,8 +1,7 @@
 import type { SongLookup } from '@missa/app-core';
-import { useCreateItemKey } from '@missa/app-core';
+import { useCreateItemKey, useMessages } from '@missa/app-core';
 import {
   LITURGICAL_MOMENTS,
-  momentLabels,
   type LiturgicalMoment,
   type SetlistDraftAction,
   type SetlistItem,
@@ -21,11 +20,6 @@ import { ListenLinks } from '../../ui/listen-links';
 const NO_MOMENT = 'none';
 type MomentValue = LiturgicalMoment | typeof NO_MOMENT;
 
-const MOMENT_OPTIONS: ReadonlyArray<{ value: MomentValue; label: string }> = [
-  { value: NO_MOMENT, label: 'Sem momento' },
-  ...LITURGICAL_MOMENTS.map((moment) => ({ value: moment, label: momentLabels[moment] })),
-];
-
 interface SetlistItemCardProps {
   readonly item: SetlistItem;
   readonly position: number;
@@ -38,6 +32,11 @@ interface SetlistItemCardProps {
 }
 
 export function SetlistItemCard(props: SetlistItemCardProps) {
+  const t = useMessages();
+  const MOMENT_OPTIONS: ReadonlyArray<{ value: MomentValue; label: string }> = [
+    { value: NO_MOMENT, label: 'Sem momento' },
+    ...LITURGICAL_MOMENTS.map((moment) => ({ value: moment, label: t.moments[moment] })),
+  ];
   const { item, position, isFirst, isLast, lookup, dispatch } = props;
   const { spacing } = useTheme();
   const createItemKey = useCreateItemKey();

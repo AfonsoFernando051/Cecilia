@@ -34,6 +34,7 @@ export default {
     '@missa/chords',
     '@missa/design-tokens',
     '@missa/domain',
+    '@missa/i18n',
     '@missa/sync',
   ],
   // Só na imagem de homologação (ADR-024): servidor com apenas o que ele usa.

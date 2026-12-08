@@ -2,7 +2,6 @@
 
 import {
   LITURGICAL_MOMENTS,
-  momentLabels,
   type LiturgicalMoment,
   type SetlistDraftAction,
   type SetlistItem,
@@ -11,7 +10,7 @@ import { ArrowDown, ArrowUp, Copy, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { KeyStepper } from '../../components/key-stepper';
 import { Button } from '../../components/ui/button';
-import { type SongLookup, useCreateItemKey } from '@missa/app-core';
+import { type SongLookup, useCreateItemKey, useMessages } from '@missa/app-core';
 import { ListenLinks } from '../../components/listen-links';
 
 const NO_MOMENT = '';
@@ -58,6 +57,7 @@ interface SetlistItemRowProps {
 }
 
 export function SetlistItemRow(props: SetlistItemRowProps) {
+  const t = useMessages();
   const { item, position, isFirst, isLast, lookup, dispatch } = props;
   const title = titleOf(lookup);
   const { itemKey } = item;
@@ -93,7 +93,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
                 <option value={NO_MOMENT}>Sem momento</option>
                 {LITURGICAL_MOMENTS.map((moment) => (
                   <option key={moment} value={moment}>
-                    {momentLabels[moment]}
+                    {t.moments[moment]}
                   </option>
                 ))}
               </select>

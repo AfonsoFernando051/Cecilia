@@ -1,6 +1,6 @@
 import { queryKeys } from '@missa/api-client';
-import { useApi } from '@missa/app-core';
-import { entitlementLabels } from '@missa/domain';
+import { useApi, useMessages } from '@missa/app-core';
+
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '../../ui/badge';
 import { Panel } from '../../ui/panel';
@@ -10,6 +10,7 @@ import { Body, Heading, Muted } from '../../ui/text';
 
 /** Planos modelados sem cobrança nem preços (RF24, PRD). */
 export function PlansScreen() {
+  const t = useMessages();
   const api = useApi();
   const plans = useQuery({ queryKey: queryKeys.plans, queryFn: () => api.plans.list() });
   const mine = useQuery({ queryKey: queryKeys.myPlan, queryFn: () => api.plans.mine() });
@@ -26,7 +27,7 @@ export function PlansScreen() {
           <Heading>{plan.name}</Heading>
           {mine.data?.planId === plan.id && <Badge label="Seu plano" tone="success" />}
           {plan.entitlements.map((entitlement) => (
-            <Body key={entitlement}>• {entitlementLabels[entitlement]}</Body>
+            <Body key={entitlement}>• {t.entitlements[entitlement]}</Body>
           ))}
         </Panel>
       ))}

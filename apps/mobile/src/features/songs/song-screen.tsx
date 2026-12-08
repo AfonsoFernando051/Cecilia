@@ -1,6 +1,6 @@
 import type { SongDetail } from '@missa/api-client';
-import { useIsModerator, useSong } from '@missa/app-core';
-import { momentLabels, songStatusLabels } from '@missa/domain';
+import { useIsModerator, useSong, useMessages } from '@missa/app-core';
+
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Badge } from '../../ui/badge';
@@ -30,6 +30,7 @@ export function SongScreen({ songId }: { songId: string }) {
 }
 
 function SongDetails({ detail }: { detail: SongDetail }) {
+  const t = useMessages();
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
   const router = useRouter();
   const [readingKey, setReadingKey] = useState(latest.originalKey);
@@ -37,10 +38,8 @@ function SongDetails({ detail }: { detail: SongDetail }) {
 
   return (
     <Screen title={song.title} eyebrow={song.artist} back>
-      {song.status !== 'published' && (
-        <Badge label={songStatusLabels[song.status]} tone="warning" />
-      )}
-      <Muted>{song.tags.moments.map((moment) => momentLabels[moment]).join(' · ')}</Muted>
+      {song.status !== 'published' && <Badge label={t.songStatuses[song.status]} tone="warning" />}
+      <Muted>{song.tags.moments.map((moment) => t.moments[moment]).join(' · ')}</Muted>
       <Muted>{versions.length === 1 ? '1 versão' : `${versions.length} versões`}</Muted>
       {canPropose && (
         <Button

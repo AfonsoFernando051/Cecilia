@@ -1,5 +1,5 @@
-import { formatEventHours, useFormatEventDate } from '@missa/app-core';
-import { eventStatusLabels, eventTypeLabels, type MinistryEvent } from '@missa/domain';
+import { formatEventHours, useFormatEventDate, useMessages } from '@missa/app-core';
+import { type MinistryEvent } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
@@ -8,9 +8,10 @@ import { Heading } from '../../ui/text';
 
 /** "Domingo, 6 de dezembro, 10:00, Missa". */
 export function useDescribeEvent() {
+  const t = useMessages();
   const formatDate = useFormatEventDate();
   return (event: MinistryEvent) =>
-    `${formatDate(event.startsAt, event.timezone, event.endDate)}, ${formatEventHours(event.startsAt, event.timezone, event.endTime)}, ${eventTypeLabels[event.type]}`;
+    `${formatDate(event.startsAt, event.timezone, event.endDate)}, ${formatEventHours(event.startsAt, event.timezone, event.endTime)}, ${t.eventTypes[event.type]}`;
 }
 
 const IN_PROGRESS = 'Em andamento';
@@ -22,6 +23,7 @@ export function EventList({
   events: readonly MinistryEvent[];
   inProgress?: boolean;
 }) {
+  const t = useMessages();
   const router = useRouter();
   const describeEvent = useDescribeEvent();
   const { spacing } = useTheme();
@@ -32,7 +34,7 @@ export function EventList({
           key={event.id}
           title={event.title}
           subtitle={describeEvent(event)}
-          {...(event.status === 'cancelled' ? { status: eventStatusLabels.cancelled } : {})}
+          {...(event.status === 'cancelled' ? { status: t.eventStatuses.cancelled } : {})}
           {...(inProgress ? { highlight: IN_PROGRESS } : {})}
           onPress={() => router.push(`/events/${event.id}`)}
         />

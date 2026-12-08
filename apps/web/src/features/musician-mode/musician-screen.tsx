@@ -27,6 +27,7 @@ import {
   useApiMode,
   useFeatures,
   formatInstant,
+  useMessages,
 } from '@missa/app-core';
 import { useState } from 'react';
 import { useFullscreen } from './use-fullscreen';
@@ -169,6 +170,7 @@ function Player({
   rehearsing: boolean;
   onRehearsingChange: (rehearsing: boolean) => void;
 }) {
+  const t = useMessages();
   const { manifest, payloads } = setlist.revision;
   const navigation = useItemNavigation(manifest.items.length, initialItem);
   const preferences = usePreferences();
@@ -215,7 +217,9 @@ function Player({
             <p className="font-mono text-base font-bold">
               {navigation.index + 1} de {manifest.items.length}
             </p>
-            {momentTitle(item) && <p className="rubric">{momentTitle(item)}</p>}
+            {momentTitle(item, t.moments) && (
+              <p className="rubric">{momentTitle(item, t.moments)}</p>
+            )}
           </div>
           {focused ? (
             <Button variant="outline" size="sm" onClick={() => setFocused(false)}>

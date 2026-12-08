@@ -1,7 +1,7 @@
 'use client';
 
 import { listKeys, formatKey, parseChordPro } from '@missa/chords';
-import { LITURGICAL_MOMENTS, MEDIA_REFERENCE_MAX_LENGTH, momentLabels } from '@missa/domain';
+import { LITURGICAL_MOMENTS, MEDIA_REFERENCE_MAX_LENGTH } from '@missa/domain';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -16,6 +16,7 @@ import {
   useImportUndo,
   type SongDraft,
   type SongTarget,
+  useMessages,
 } from '@missa/app-core';
 import { PdfImport } from '../pdf-import/pdf-import';
 
@@ -43,6 +44,7 @@ interface ChordEditorProps {
  * versão, título, artista e momentos são os da música e não aparecem para edição.
  */
 export function ChordEditor({ target, initial }: ChordEditorProps) {
+  const t = useMessages();
   const router = useRouter();
   const [draft, setDraft] = useState(initial);
   const [previewKey, setPreviewKey] = useState<string | null>(null);
@@ -151,7 +153,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
                       })
                     }
                   />
-                  {momentLabels[moment]}
+                  {t.moments[moment]}
                 </label>
               ))}
             </div>

@@ -1,8 +1,8 @@
 'use client';
 
-import { useApiMode, useModerationQueue } from '@missa/app-core';
+import { useApiMode, useModerationQueue, useMessages } from '@missa/app-core';
 import type { ModerationQueue } from '@missa/api-client';
-import { auditActionLabels } from '@missa/domain';
+
 import Link from 'next/link';
 import { MockBadge } from '../../components/mock-badge';
 import { PageHeader } from '../../components/page-header';
@@ -38,6 +38,7 @@ function Queue() {
 }
 
 function QueueSections({ queue: { submissions, reports, history } }: { queue: ModerationQueue }) {
+  const t = useMessages();
   return (
     <div className="grid max-w-3xl gap-8">
       <section className="grid gap-3" aria-labelledby="waiting-title">
@@ -86,7 +87,7 @@ function QueueSections({ queue: { submissions, reports, history } }: { queue: Mo
             {history.map((entry) => (
               <li key={entry.id} className="grid gap-0.5 py-3">
                 <span className="font-semibold">
-                  {auditActionLabels[entry.action]} · {entry.songTitle}
+                  {t.auditActions[entry.action]} · {entry.songTitle}
                 </span>
                 {/* A nota de troca de links traz endereços longos, sem onde quebrar. */}
                 <span className="[overflow-wrap:anywhere]">{entry.note}</span>

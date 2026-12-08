@@ -4,8 +4,9 @@ import {
   useModerationActions,
   useModerationCase,
   type ApprovalFields,
+  useMessages,
 } from '@missa/app-core';
-import { songStatusLabels, type SongVersion } from '@missa/domain';
+import { type SongVersion } from '@missa/domain';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Badge } from '../../ui/badge';
@@ -43,6 +44,7 @@ function CaseLoader({ songId }: { songId: string }) {
 }
 
 function CaseDetails({ songId, found }: { songId: string; found: ModerationCase }) {
+  const t = useMessages();
   const { song, authorName, published, pending, reports, rights } = found;
   // Fica no topo porque as seções somem quando não há mais o que decidir.
   const [done, setDone] = useState<string | null>(null);
@@ -51,7 +53,7 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
     <>
       <Heading>{song.title}</Heading>
       <Muted>{song.artist}</Muted>
-      <Badge label={songStatusLabels[song.status]} />
+      <Badge label={t.songStatuses[song.status]} />
       {authorName && <Muted>Enviada por {authorName}</Muted>}
       {done && <StatusMessage>{done}</StatusMessage>}
       {published && <Sheet title="Versão publicada" version={published} />}

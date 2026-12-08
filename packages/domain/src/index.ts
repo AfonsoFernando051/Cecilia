@@ -42,7 +42,6 @@ export {
   type RefreshDecision,
   type RefreshState,
 } from './identity/session-rotation';
-export * from './labels.pt-BR';
 export {
   COMPUTED_CALENDAR_SOURCE,
   computeLiturgicalDay,

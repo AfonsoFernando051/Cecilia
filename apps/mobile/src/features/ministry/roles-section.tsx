@@ -1,9 +1,10 @@
 import type { MinistryDetail } from '@missa/api-client';
 import type { MinistryActions } from '@missa/app-core';
-import { CAPABILITIES, capabilityLabels } from '@missa/domain';
+import { CAPABILITIES } from '@missa/domain';
 import { Panel } from '../../ui/panel';
 import { SwitchRow } from '../../ui/switch-row';
 import { Heading, Strong } from '../../ui/text';
+import { useMessages } from '@missa/app-core';
 
 /** Permissões configuráveis por papel (RF04, BR02). */
 export function RolesSection({
@@ -15,6 +16,7 @@ export function RolesSection({
   detail: MinistryDetail;
   run: MinistryActions;
 }) {
+  const t = useMessages();
   return (
     <>
       <Heading>Papéis e permissões</Heading>
@@ -24,8 +26,8 @@ export function RolesSection({
           {CAPABILITIES.map((capability) => (
             <SwitchRow
               key={capability}
-              label={capabilityLabels[capability]}
-              accessibilityLabel={`${role.name}: ${capabilityLabels[capability]}`}
+              label={t.capabilities[capability]}
+              accessibilityLabel={`${role.name}: ${t.capabilities[capability]}`}
               value={role.capabilities.includes(capability)}
               onChange={(granted) =>
                 void run((api) =>

@@ -1,6 +1,6 @@
 'use client';
 
-import { EVENT_TYPES, eventTypeLabels, type EventType } from '@missa/domain';
+import { EVENT_TYPES, type EventType } from '@missa/domain';
 import { useState } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
@@ -8,7 +8,7 @@ import { ButtonLink } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 import { EventList, InProgressEvents } from './event-row';
-import { useEventsByPhase, useMinistryEvents } from '@missa/app-core';
+import { useEventsByPhase, useMinistryEvents, useMessages } from '@missa/app-core';
 
 type TypeFilter = EventType | 'all';
 
@@ -17,6 +17,7 @@ export function EventsScreen() {
 }
 
 function EventsContent({ ministry, can }: MinistryContextValue) {
+  const t = useMessages();
   const events = useMinistryEvents(ministry.ministry.id);
   const [type, setType] = useState<TypeFilter>('all');
   const { inProgress, upcoming, past } = useEventsByPhase(events.data);
@@ -41,7 +42,7 @@ function EventsContent({ ministry, can }: MinistryContextValue) {
           <option value="all">Todos</option>
           {EVENT_TYPES.map((option) => (
             <option key={option} value={option}>
-              {eventTypeLabels[option]}
+              {t.eventTypes[option]}
             </option>
           ))}
         </SelectField>

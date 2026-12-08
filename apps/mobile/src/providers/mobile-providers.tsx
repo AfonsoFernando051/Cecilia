@@ -28,10 +28,13 @@ import { createSqliteOfflineStore } from './sqlite-offline-store';
 import { createSecureAppearanceStore } from './secure-appearance-store';
 import { createSecureIdentityStore } from './secure-identity-store';
 import { createSecureSecretStore } from './secure-secret-store';
+import type { Messages } from '@missa/i18n';
 
 interface MobileProvidersProps {
   readonly children: ReactNode;
   readonly clock?: () => Date;
+  /** Idioma da interface (ADR-027); sem ele, pt-BR. */
+  readonly messages?: Messages | undefined;
   /** Por padrão, o de `EXPO_PUBLIC_API_MODE`, fixado no bundle. */
   readonly mode?: ApiMode;
   readonly apiUrl?: string | undefined;
@@ -144,7 +147,11 @@ export function MobileProviders({ children, ...options }: MobileProvidersProps) 
     );
   }
 
-  const app = <AppCoreProvider services={composition.services}>{children}</AppCoreProvider>;
+  const app = (
+    <AppCoreProvider services={{ ...composition.services, messages: options.messages }}>
+      {children}
+    </AppCoreProvider>
+  );
   return (
     <ThemeProvider store={appearanceStore}>
       {/* Os controles do servidor simulado só existem na demonstração. */}

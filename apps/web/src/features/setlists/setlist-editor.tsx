@@ -3,7 +3,6 @@
 import type { SongDetail } from '@missa/api-client';
 import {
   massMoments,
-  momentLabels,
   type EventType,
   type LiturgicalDay,
   type LiturgicalMoment,
@@ -17,6 +16,7 @@ import {
   useApiMode,
   useCreateItemKey,
   useSongDetails,
+  useMessages,
 } from '@missa/app-core';
 import { PublishDialog } from './publish-dialog';
 import { RetreatMoments } from './retreat-moments';
@@ -57,6 +57,7 @@ function useNewItem() {
 }
 
 function EmptyMoments({ editor, date, day }: Omit<SetlistEditorProps, 'eventType'>) {
+  const t = useMessages();
   const newItem = useNewItem();
   const used = new Set(editor.draft.items.map((item) => item.moment));
   const missing = massMoments(day).filter((moment) => !used.has(moment));
@@ -79,10 +80,10 @@ function EmptyMoments({ editor, date, day }: Omit<SetlistEditorProps, 'eventType
                 <Button
                   variant="outline"
                   size="sm"
-                  aria-label={`Adicionar em ${momentLabels[moment]}`}
+                  aria-label={`Adicionar em ${t.moments[moment]}`}
                 >
                   <Plus aria-hidden size={16} />
-                  {momentLabels[moment]}
+                  {t.moments[moment]}
                 </Button>
               }
             />

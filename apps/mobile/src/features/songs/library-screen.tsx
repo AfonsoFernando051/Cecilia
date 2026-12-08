@@ -1,10 +1,8 @@
 import { queryKeys, type SongSearchInput } from '@missa/api-client';
-import { useApi, useApiMode } from '@missa/app-core';
+import { useApi, useApiMode, useMessages } from '@missa/app-core';
 import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
-  momentLabels,
-  seasonLabels,
   type LiturgicalMoment,
   type LiturgicalSeason,
 } from '@missa/domain';
@@ -24,17 +22,17 @@ const ALL = 'all';
 type MomentFilter = LiturgicalMoment | typeof ALL;
 type SeasonFilter = LiturgicalSeason | typeof ALL;
 
-const MOMENTS: ReadonlyArray<{ value: MomentFilter; label: string }> = [
-  { value: ALL, label: 'Todos' },
-  ...LITURGICAL_MOMENTS.map((value) => ({ value, label: momentLabels[value] })),
-];
-const SEASONS: ReadonlyArray<{ value: SeasonFilter; label: string }> = [
-  { value: ALL, label: 'Todos' },
-  ...LITURGICAL_SEASONS.map((value) => ({ value, label: seasonLabels[value] })),
-];
-
 /** Biblioteca pública de cifras publicadas (RF05, RF06). */
 export function LibraryScreen() {
+  const t = useMessages();
+  const MOMENTS: ReadonlyArray<{ value: MomentFilter; label: string }> = [
+    { value: ALL, label: 'Todos' },
+    ...LITURGICAL_MOMENTS.map((value) => ({ value, label: t.moments[value] })),
+  ];
+  const SEASONS: ReadonlyArray<{ value: SeasonFilter; label: string }> = [
+    { value: ALL, label: 'Todos' },
+    ...LITURGICAL_SEASONS.map((value) => ({ value, label: t.seasons[value] })),
+  ];
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const router = useRouter();
@@ -93,7 +91,7 @@ export function LibraryScreen() {
         <ListRow
           key={song.id}
           title={song.title}
-          subtitle={`${song.artist} · ${song.tags.moments.map((m) => momentLabels[m]).join(', ')}`}
+          subtitle={`${song.artist} · ${song.tags.moments.map((m) => t.moments[m]).join(', ')}`}
           onPress={() => router.push(`/songs/${song.id}`)}
         />
       ))}

@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { eventStatusLabels, eventTypeLabels, isEventEditable } from '@missa/domain';
+import { isEventEditable } from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
@@ -16,6 +16,7 @@ import {
   useLiturgicalDay,
   useEventPermissions,
   useFeatures,
+  useMessages,
 } from '@missa/app-core';
 import { DownloadControl } from '../downloads/download-control';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
@@ -34,6 +35,7 @@ export function EventScreen({ eventId }: { eventId: string }) {
 type Loaded = NonNullable<ReturnType<typeof useEvent>['data']>;
 
 function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
+  const t = useMessages();
   const formatDate = useFormatEventDate();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -68,10 +70,8 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
               <span>{formatDate(event.startsAt, event.timezone, event.endDate)}</span>
               <span>{formatEventHours(event.startsAt, event.timezone, event.endTime)}</span>
               <span>{event.location}</span>
-              <span>{eventTypeLabels[event.type]}</span>
-              {cancelled && (
-                <span className="badge badge-danger">{eventStatusLabels.cancelled}</span>
-              )}
+              <span>{t.eventTypes[event.type]}</span>
+              {cancelled && <span className="badge badge-danger">{t.eventStatuses.cancelled}</span>}
             </div>
           }
           actions={

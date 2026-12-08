@@ -1,16 +1,17 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { entitlementLabels } from '@missa/domain';
+
 import { useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useId } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
-import { useApi } from '@missa/app-core';
+import { useApi, useMessages } from '@missa/app-core';
 import type { Plan } from '@missa/domain';
 
 function PlanSection({ plan, current }: { plan: Plan; current: boolean }) {
+  const t = useMessages();
   const id = useId();
   return (
     <section className="panel grid content-start gap-3 p-4" aria-labelledby={id}>
@@ -20,7 +21,7 @@ function PlanSection({ plan, current }: { plan: Plan; current: boolean }) {
         {plan.entitlements.map((entitlement) => (
           <li key={entitlement} className="flex items-start gap-2">
             <Check aria-hidden size={18} strokeWidth={1.75} className="mt-0.5 text-success" />
-            {entitlementLabels[entitlement]}
+            {t.entitlements[entitlement]}
           </li>
         ))}
       </ul>

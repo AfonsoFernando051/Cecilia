@@ -1,14 +1,9 @@
-import {
-  liturgicalColorLabels,
-  seasonLabels,
-  UNREVIEWED_CALENDAR_NOTE,
-  type LiturgicalColorName,
-  type LiturgicalDay,
-} from '@missa/domain';
+import { type LiturgicalColorName, type LiturgicalDay } from '@missa/domain';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Badge } from '../../ui/badge';
 import { Muted, Strong } from '../../ui/text';
+import { useMessages } from '@missa/app-core';
 
 export function LiturgicalColorMark({ color }: { color: LiturgicalColorName }) {
   const { colors } = useTheme();
@@ -34,6 +29,7 @@ export function LiturgicalColorMark({ color }: { color: LiturgicalColorName }) {
 }
 
 export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
+  const t = useMessages();
   const { spacing } = useTheme();
   if (!day) {
     return <Muted>Sem dados litúrgicos para esta data.</Muted>;
@@ -45,12 +41,11 @@ export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
         <LiturgicalColorMark color={day.color} />
         <Muted>
-          {seasonLabels[day.season]} · Cor litúrgica:{' '}
-          {liturgicalColorLabels[day.color].toLowerCase()}
+          {t.seasons[day.season]} · Cor litúrgica: {t.liturgicalColors[day.color].toLowerCase()}
         </Muted>
       </View>
       {day.notice && <Muted>{day.notice}</Muted>}
-      {!day.source.isMock && !day.source.reviewed && <Muted>{UNREVIEWED_CALENDAR_NOTE}</Muted>}
+      {!day.source.isMock && !day.source.reviewed && <Muted>{t.unreviewedCalendarNote}</Muted>}
     </View>
   );
 }

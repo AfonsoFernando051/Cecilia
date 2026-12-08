@@ -3,7 +3,15 @@
  * Fonte: docs/development/ENGINEERING_STANDARDS.md, seção 4.
  * @type {import('dependency-cruiser').IConfiguration}
  */
-const internalPackages = ['chords', 'domain', 'api-client', 'design-tokens', 'sync', 'app-core'];
+const internalPackages = [
+  'chords',
+  'domain',
+  'api-client',
+  'design-tokens',
+  'sync',
+  'app-core',
+  'i18n',
+];
 
 /** Pacotes internos que cada pacote pode importar. */
 const allowedByPackage = {
@@ -12,7 +20,8 @@ const allowedByPackage = {
   domain: ['chords'],
   'api-client': ['domain'],
   sync: ['domain'],
-  'app-core': ['chords', 'domain', 'api-client', 'design-tokens', 'sync'],
+  i18n: ['domain'],
+  'app-core': ['chords', 'domain', 'api-client', 'design-tokens', 'sync', 'i18n'],
 };
 
 const packageRules = Object.entries(allowedByPackage).map(([name, allowed]) => {

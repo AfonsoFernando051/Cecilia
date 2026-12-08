@@ -5,6 +5,7 @@ import type { User } from '@missa/domain';
 import type { OfflineStore } from '@missa/sync';
 import { createContext, use, type ReactNode } from 'react';
 import type { ApiMode } from './api-mode';
+import { type Messages, ptBR } from '@missa/i18n';
 
 /** O que o aparelho sabe da própria conexão. */
 export interface NetworkStatus {
@@ -45,6 +46,8 @@ export interface PlatformServices {
    * desiste.
    */
   readonly googleSignIn?: (() => Promise<User | null>) | undefined;
+  /** Textos da interface no idioma escolhido pelo app (ADR-027). Sem eles, pt-BR. */
+  readonly messages?: Messages | undefined;
 }
 
 const ServicesContext = createContext<PlatformServices | null>(null);
@@ -75,3 +78,8 @@ export const useSyncTriggers = () => useServices().syncTriggers;
 export const useGoogleSignIn = () => useServices().googleSignIn;
 export const useOpenLink = () => useServices().openLink;
 export const useNetworkStatus = () => useServices().network;
+
+export function useMessages(): Messages {
+  // Sem provedor, como num componente de apresentação mostrado sozinho, vale o português.
+  return use(ServicesContext)?.messages ?? ptBR;
+}

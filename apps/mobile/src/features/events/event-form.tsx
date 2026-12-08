@@ -8,8 +8,9 @@ import {
   useLiturgicalDay,
   type EventFormValues,
   type EventTarget,
+  useMessages,
 } from '@missa/app-core';
-import { EVENT_TYPES, eventTypeLabels, type MinistryEvent } from '@missa/domain';
+import { EVENT_TYPES, type MinistryEvent } from '@missa/domain';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { DateField } from '../../ui/date-field';
@@ -20,8 +21,6 @@ import { TextField } from '../../ui/text-field';
 import { TimeField } from '../../ui/time-field';
 import { LiturgicalDaySummary } from '../calendar/liturgical-day';
 import { LocationField } from './location-field';
-
-const TYPES = EVENT_TYPES.map((value) => ({ value, label: eventTypeLabels[value] }));
 
 interface EventFormProps {
   readonly target: EventTarget;
@@ -34,6 +33,8 @@ interface EventFormProps {
 }
 
 export function EventForm(props: EventFormProps) {
+  const t = useMessages();
+  const TYPES = EVENT_TYPES.map((value) => ({ value, label: t.eventTypes[value] }));
   const { target, initial, onSaved, onReload } = props;
   const [values, setValues] = useState(initial);
   const isRetreat = values.type === 'retreat';
@@ -65,7 +66,7 @@ export function EventForm(props: EventFormProps) {
         />
       ) : (
         <>
-          <Strong>Tipo: {eventTypeLabels[values.type]}.</Strong>
+          <Strong>Tipo: {t.eventTypes[values.type]}.</Strong>
           <Muted>O tipo não muda depois de criado.</Muted>
         </>
       )}

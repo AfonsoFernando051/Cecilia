@@ -284,6 +284,9 @@ importers:
       '@missa/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@missa/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@missa/sync':
         specifier: workspace:*
         version: link:../../packages/sync
@@ -420,6 +423,9 @@ importers:
       '@missa/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@missa/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@missa/sync':
         specifier: workspace:*
         version: link:../../packages/sync
@@ -624,6 +630,9 @@ importers:
       '@missa/domain':
         specifier: workspace:*
         version: link:../domain
+      '@missa/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@missa/sync':
         specifier: workspace:*
         version: link:../sync
@@ -711,6 +720,31 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@napi-rs/canvas@1.2.1))(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15))
 
   packages/domain:
+    devDependencies:
+      '@missa/eslint-config':
+        specifier: workspace:*
+        version: link:../../tooling/eslint-config
+      '@missa/tsconfig':
+        specifier: workspace:*
+        version: link:../../tooling/tsconfig
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15))(vitest@5.1.2)
+      eslint:
+        specifier: 'catalog:'
+        version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@napi-rs/canvas@1.2.1))(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15))
+
+  packages/i18n:
+    dependencies:
+      '@missa/domain':
+        specifier: workspace:*
+        version: link:../domain
     devDependencies:
       '@missa/eslint-config':
         specifier: workspace:*

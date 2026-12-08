@@ -1,12 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import {
-  eventCoversDate,
-  liturgicalColorLabels,
-  type LiturgicalDay,
-  UNREVIEWED_CALENDAR_NOTE,
-} from '@missa/domain';
+import { eventCoversDate, type LiturgicalDay } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
@@ -24,6 +19,7 @@ import {
   useMinistryEvents,
   type YearMonth,
   formatDayAndMonth,
+  useMessages,
 } from '@missa/app-core';
 import { EventList } from '../events/event-row';
 import { LiturgicalColorMark, LiturgicalDaySummary } from '../liturgy/liturgical-day';
@@ -46,9 +42,10 @@ function DayCell({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const t = useMessages();
   const label = [
     formatDayAndMonth(date),
-    day && `${day.celebration}, cor ${liturgicalColorLabels[day.color].toLowerCase()}`,
+    day && `${day.celebration}, cor ${t.liturgicalColors[day.color].toLowerCase()}`,
     eventCount > 0 && `${eventCount} evento(s)`,
   ]
     .filter(Boolean)
@@ -73,6 +70,7 @@ export function CalendarScreen() {
 }
 
 function CalendarContent({ ministry, can }: MinistryContextValue) {
+  const t = useMessages();
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const now = useClock()();
@@ -106,7 +104,7 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
               Dados de demonstração; a fonte oficial ainda não foi definida.
             </p>
           ) : (
-            <p>{UNREVIEWED_CALENDAR_NOTE}</p>
+            <p>{t.unreviewedCalendarNote}</p>
           )
         }
       />
