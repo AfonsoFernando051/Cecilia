@@ -1,7 +1,9 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
+import { ptBR } from '@missa/i18n';
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderCoreHook } from '../test/render-core-hook';
+import { useApi } from '../platform/services';
 import { useActiveMinistry } from './active-ministry';
 import { useMinistryDetail } from './use-ministry-detail';
 
@@ -29,6 +31,26 @@ describe('useActiveMinistry', () => {
     act(() => result.current.retry());
 
     await waitFor(() => expect(result.current.loaded).toBe(true));
+  });
+});
+
+describe('the personal space', () => {
+  it('is shown with the catalog name, whatever the server stored', async () => {
+    const { result } = await renderCoreHook(() => ({ mine: useActiveMinistry(), api: useApi() }), {
+      services: {
+        messages: { ...ptBR, ministries: { ...ptBR.ministries, personalSpace: 'My space' } },
+      },
+    });
+    await waitFor(() => expect(result.current.mine.loaded).toBe(true));
+
+    await act(async () => {
+      const space = await result.current.api.ministries.openPersonalSpace();
+      result.current.mine.select(space.id);
+      result.current.mine.retry();
+    });
+
+    await waitFor(() => expect(result.current.mine.active?.ministry.name).toBe('My space'));
+    expect(result.current.mine.ministries[0]?.ministry.name).not.toBe('My space');
   });
 });
 

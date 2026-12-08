@@ -15,8 +15,30 @@ export function MinistryScreen() {
   const t = useMessages();
   return (
     <MinistryScope title={t.ministries.one}>
-      {(scope) => <MinistryContent {...scope} />}
+      {(scope) =>
+        scope.ministry.ministry.kind === 'personal' ? (
+          <PersonalSpace name={scope.ministry.ministry.name} />
+        ) : (
+          <MinistryContent {...scope} />
+        )
+      }
     </MinistryScope>
+  );
+}
+
+/** Sem membros nem convites: só o caminho para um ministério (ADR-028). */
+function PersonalSpace({ name }: { name: string }) {
+  const t = useMessages();
+  const router = useRouter();
+  return (
+    <Screen title={name}>
+      <Muted>{t.ministries.personalExplanation}</Muted>
+      <Button
+        label={t.ministries.createOrJoinMinistry}
+        variant="outline"
+        onPress={() => router.push('/join')}
+      />
+    </Screen>
   );
 }
 

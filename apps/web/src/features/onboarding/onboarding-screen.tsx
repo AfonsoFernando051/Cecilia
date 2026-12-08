@@ -21,6 +21,8 @@ import {
 
 const DEMO_INVITATION_CODE = 'invitation-pending';
 
+type Form = 'create' | 'join' | 'alone';
+
 /** Quem ainda não participa de um ministério também precisa conseguir sair da conta. */
 function LeaveAccount() {
   const t = useMessages();
@@ -62,13 +64,14 @@ function Onboarding() {
   const demo = useApiMode() === 'demo';
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { select } = useActiveMinistry();
+  const { select, ministries, loaded } = useActiveMinistry();
+  const hasSpace = ministries.some((mine) => mine.ministry.kind === 'personal');
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
-  const [error, setError] = useState<{ form: 'create' | 'join'; message: string } | null>(null);
+  const [error, setError] = useState<{ form: Form; message: string } | null>(null);
   const [pending, setPending] = useState(false);
 
-  const enter = async (form: 'create' | 'join', action: () => Promise<{ id: string }>) => {
+  const enter = async (form: Form, action: () => Promise<{ id: string }>) => {
     setPending(true);
     setError(null);
     try {
@@ -140,6 +143,24 @@ function Onboarding() {
           </Button>
         </form>
       </div>
+      {loaded && !hasSpace && (
+        <section className="grid justify-items-start gap-3 border-t pt-4">
+          <h2>{t.onboarding.aloneTitle}</h2>
+          <p className="text-sm text-muted-foreground">{t.onboarding.aloneDescription}</p>
+          {error?.form === 'alone' && (
+            <p role="alert" className="notice notice-danger">
+              {error.message}
+            </p>
+          )}
+          <Button
+            variant="outline"
+            disabled={pending}
+            onClick={() => void enter('alone', () => api.ministries.openPersonalSpace())}
+          >
+            {t.onboarding.useAlone}
+          </Button>
+        </section>
+      )}
       <LeaveAccount />
     </main>
   );

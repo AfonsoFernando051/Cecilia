@@ -4,7 +4,8 @@ import { queryKeys, type MinistrySummary } from '@missa/api-client';
 import type { Capability } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { createContext, use, useState, type ReactNode } from 'react';
-import { useApi } from '../platform/services';
+import { useApi, useMessages } from '../platform/services';
+import { withShownName } from './shown-name';
 
 interface ActiveMinistryState {
   readonly selectedId: string | null;
@@ -34,11 +35,14 @@ export interface ActiveMinistry {
 /** Ministério em uso. Alternar não mistura dados: cada consulta é escopada pelo ID (RF02). */
 export function useActiveMinistry(): ActiveMinistry {
   const api = useApi();
+  const t = useMessages();
   const state = use(ActiveMinistryContext);
   if (!state) throw new Error('ActiveMinistryProvider ausente');
   const query = useQuery({
     queryKey: queryKeys.ministries,
     queryFn: () => api.ministries.listMine(),
+    select: (mine) =>
+      mine.map((summary) => ({ ...summary, ministry: withShownName(summary.ministry, t) })),
   });
   const ministries = query.data ?? [];
   const active =

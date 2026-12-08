@@ -43,6 +43,21 @@ describe('Invitations', () => {
     ]);
   });
 
+  it('invites nobody to a personal space', async () => {
+    const personal = new Invitations({
+      memberships: new InMemoryMemberships(twoMembers(), { ...MINISTRY, kind: 'personal' }),
+      invitations,
+      codes: new CountingCodes(),
+      transactions: new RecordingTransactions(),
+    });
+
+    expect(await refusalOf(personal.issue(COORDINATOR, MINISTRY.id, 'role-music'))).toEqual({
+      kind: 'conflict',
+      code: 'personal_space',
+    });
+    expect(invitations.stored).toEqual([]);
+  });
+
   it('lets only people who manage members invite', async () => {
     expect(await refusalOf(useCase.issue(MUSICIAN, MINISTRY.id, 'role-music'))).toEqual({
       kind: 'forbidden',

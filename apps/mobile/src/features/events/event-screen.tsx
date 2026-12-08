@@ -46,7 +46,7 @@ function EventDetails({ event }: { event: MinistryEvent }) {
   const date = localDateOf(event.startsAt, event.timezone);
   const features = useFeatures();
   const day = useLiturgicalDay(features.liturgy ? date : null);
-  const { ministryName, canManageEvents } = useEventPermissions(event.ministryId);
+  const { ministryName, canManageEvents, isPersonalSpace } = useEventPermissions(event.ministryId);
   const setlist = useQuery({
     queryKey: queryKeys.setlist(event.id),
     queryFn: () => api.setlists.get(event.id),
@@ -77,7 +77,12 @@ function EventDetails({ event }: { event: MinistryEvent }) {
         </>
       )}
       {features.setlists && (
-        <SetlistSection eventId={event.id} eventType={event.type} date={date} />
+        <SetlistSection
+          eventId={event.id}
+          eventType={event.type}
+          date={date}
+          alone={isPersonalSpace}
+        />
       )}
       {cancel.isError && <ErrorState error={cancel.error} />}
       {canManageEvents && isEventEditable(event) && (

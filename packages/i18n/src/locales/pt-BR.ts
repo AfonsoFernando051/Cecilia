@@ -193,7 +193,7 @@ export const ptBR = {
     signedInAs: (email: string) => `Você entrou como ${email}.`,
     deleteMine: 'Excluir minha conta',
     deletionWarning: (days: number) =>
-      `Sua conta sai dos ministérios agora e os dados pessoais são apagados depois de ${days} dias. Se você entrar de novo antes disso, o pedido é cancelado. Repertórios e eventos continuam no ministério, sem o seu nome.`,
+      `Sua conta sai dos ministérios agora e os dados pessoais são apagados depois de ${days} dias. Se você entrar de novo antes disso, o pedido é cancelado. Repertórios e eventos continuam no ministério, sem o seu nome. O que está no seu espaço pessoal é apagado junto.`,
     yourPassword: 'Sua senha',
     googleOnlyHint: 'Se você entra só com o Google, deixe em branco.',
     confirmDeletion: 'Confirmar exclusão',
@@ -210,6 +210,9 @@ export const ptBR = {
   ministries: {
     one: 'Ministério',
     mine: 'Meus ministérios',
+    personalSpace: 'Meu espaço',
+    personalExplanation: 'Só você vê os eventos e repertórios deste espaço.',
+    createOrJoinMinistry: 'Criar ou entrar em um ministério',
     createOrJoin: 'Criar ou entrar em outro',
     roleAndMembers: (role: string, count: number) =>
       `${role} · ${count === 1 ? '1 membro' : `${count} membros`}`,
@@ -556,7 +559,7 @@ export const ptBR = {
     firstSteps: 'Primeiros passos',
     welcome: 'Bem-vindo ao Missa Música',
     introduction:
-      'Para preparar repertórios, crie um ministério ou entre em um com o código de convite.',
+      'Para preparar repertórios, crie um ministério, entre em um com o código de convite ou use sozinho.',
     otherMinistry: 'Outro ministério',
     createMinistry: 'Criar ministério',
     creatorRole: 'Você será a coordenação, com todas as permissões.',
@@ -567,6 +570,10 @@ export const ptBR = {
     tryTheCode: 'Para testar, use o código',
     invitationCode: 'Código do convite',
     joinMinistry: 'Entrar no ministério',
+    aloneTitle: 'Tocar sozinho',
+    aloneDescription:
+      'Um espaço só seu para montar repertórios. Dá para criar ou entrar em um ministério depois.',
+    useAlone: 'Usar sozinho',
   },
   profile: {
     title: 'Perfil',
@@ -600,7 +607,8 @@ export const ptBR = {
     copiesErased:
       'As cópias baixadas são apagadas do aparelho em que você pede. Nos outros, quando o app se conectar, se a sessão ainda estiver aberta.',
     dataErased: (days: number) => `Nome, e-mail e senha são apagados depois de ${days} dias.`,
-    contentStays: 'Repertórios e eventos continuam no ministério, sem o seu nome.',
+    contentStays:
+      'Repertórios e eventos continuam no ministério, sem o seu nome. O que está no seu espaço pessoal é apagado junto.',
     recordsKept:
       'Registros de autorização das músicas e de moderação são guardados enquanto a música estiver publicada e por mais 5 anos, mesmo depois da exclusão.',
     signInToRequest: 'Entrar para pedir a exclusão',
@@ -744,11 +752,12 @@ export const ptBR = {
     publish: 'Publicar repertório',
     publishConfirm: 'Publicar',
     publishSimulatedConfirm: 'Publicar (simulado)',
-    revisionExplanation: (revision: number) =>
-      `Cria a revisão ${revision}, visível aos membros. A revisão anterior não muda.`,
+    /** `alone`: no espaço pessoal não há membros para ver a revisão. */
+    revisionExplanation: (revision: number, alone: boolean) =>
+      `Cria a revisão ${revision}${alone ? '' : ', visível aos membros'}. A revisão anterior não muda.`,
     nothingSent: 'Nada é enviado a um servidor real.',
-    revisionConfirmation: (revision: number) =>
-      `Cria a revisão ${revision}, visível aos membros. A anterior não muda.`,
+    revisionConfirmation: (revision: number, alone: boolean) =>
+      `Cria a revisão ${revision}${alone ? '' : ', visível aos membros'}. A anterior não muda.`,
     simulatedPublication: 'Publicação simulada.',
     awaitingTitle: 'Repertório ainda não publicado',
     awaitingMessage: 'Quando a coordenação publicar, ele aparece aqui.',
@@ -893,6 +902,8 @@ export const ptBR = {
         `Abra o link para escolher uma nova senha. Ele vale por ${minutes} minutos e só funciona uma vez:`,
       ignore: 'Se você não pediu, ignore este e-mail: a senha continua a mesma.',
     },
+    /** Nome gravado no espaço pessoal; as telas o mostram a partir de `ministries`. */
+    personalSpaceName: 'Meu espaço',
     /** Papéis com que todo ministério começa; ficam gravados no banco. */
     coordinatorRole: 'Coordenação',
     musicianRole: 'Músicos',

@@ -3,7 +3,8 @@
 import { queryKeys } from '@missa/api-client';
 import { memberCan } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
-import { useApi } from '../platform/services';
+import { withShownName } from '../ministries/shown-name';
+import { useApi, useMessages } from '../platform/services';
 import { useSession } from '../session/session';
 
 /**
@@ -12,6 +13,7 @@ import { useSession } from '../session/session';
  */
 export function useEventPermissions(ministryId: string | undefined) {
   const api = useApi();
+  const t = useMessages();
   const session = useSession();
   const detail = useQuery({
     queryKey: queryKeys.ministry(ministryId ?? ''),
@@ -20,7 +22,8 @@ export function useEventPermissions(ministryId: string | undefined) {
   });
   const member = detail.data?.members.find((m) => m.userId === session.user?.id);
   return {
-    ministryName: detail.data?.ministry.name,
+    ministryName: detail.data && withShownName(detail.data.ministry, t).name,
+    isPersonalSpace: detail.data?.ministry.kind === 'personal',
     canManageEvents: memberCan(member, detail.data?.roles ?? [], 'manage_events'),
     isPending: session.status === 'loading' || detail.isPending,
     // Sem saber quem é a pessoa ou o ministério, não se pode concluir "sem permissão".

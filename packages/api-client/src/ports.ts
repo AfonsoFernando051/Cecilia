@@ -90,6 +90,8 @@ export interface MinistriesApi {
   listMine(): Promise<MinistrySummary[]>;
   get(ministryId: string): Promise<MinistryDetail>;
   create(input: { name: string }): Promise<Ministry>;
+  /** O espaço de quem toca sozinho (ADR-028): cria na primeira vez, depois devolve o mesmo. */
+  openPersonalSpace(): Promise<Ministry>;
   applyChange(ministryId: string, change: MembershipChange): Promise<MinistryDetail>;
   createInvitation(ministryId: string, roleId: string): Promise<IssuedInvitation>;
   revokeInvitation(ministryId: string, invitationId: string): Promise<Invitation>;

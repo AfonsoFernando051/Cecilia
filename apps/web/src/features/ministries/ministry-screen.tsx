@@ -17,6 +17,7 @@ export function MinistryScreen({ ministryId }: { ministryId: string }) {
     return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   }
   const detail = query.data;
+  if (detail.ministry.kind === 'personal') return <PersonalSpace name={detail.ministry.name} />;
   // Apenas para UX: o servidor decide o acesso em cada operação.
   const canManage = detail.myCapabilities.includes('manage_members');
 
@@ -44,6 +45,20 @@ export function MinistryScreen({ ministryId }: { ministryId: string }) {
       ) : (
         <p className="text-muted-foreground">{t.ministries.onlyCoordination}</p>
       )}
+    </div>
+  );
+}
+
+/** Sem membros nem convites: só o caminho para um ministério (ADR-028). */
+function PersonalSpace({ name }: { name: string }) {
+  const t = useMessages();
+  return (
+    <div className="grid justify-items-start gap-4">
+      <PageHeader title={name} />
+      <p className="text-muted-foreground">{t.ministries.personalExplanation}</p>
+      <ButtonLink href="/onboarding" variant="outline">
+        {t.ministries.createOrJoinMinistry}
+      </ButtonLink>
     </div>
   );
 }

@@ -5,7 +5,13 @@ export interface User {
   readonly isModerator: boolean;
 }
 
+export const MINISTRY_KINDS = ['group', 'personal'] as const;
+
+/** `personal` é o espaço de quem toca sozinho: um ministério de uma só pessoa (ADR-028). */
+export type MinistryKind = (typeof MINISTRY_KINDS)[number];
+
 export interface Ministry {
   readonly id: string;
   readonly name: string;
+  readonly kind: MinistryKind;
 }

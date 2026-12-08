@@ -65,6 +65,26 @@ export class PostgresAccountMemberships implements AccountMemberships {
     );
   }
 
+  async personalSpaceOf(userId: string): Promise<string | null> {
+    const { rows } = await this.db.query<{ id: string }>(
+      "SELECT id FROM ministries WHERE created_by = $1 AND kind = 'personal' FOR UPDATE",
+      [userId],
+    );
+    return rows[0]?.id ?? null;
+  }
+
+  async dissolve(ministryId: string): Promise<void> {
+    await this.db.query('DELETE FROM invitations WHERE ministry_id = $1', [ministryId]);
+    await this.db.query('DELETE FROM ministry_members WHERE ministry_id = $1', [ministryId]);
+    await this.db.query(
+      `DELETE FROM role_permissions WHERE role_id IN
+         (SELECT id FROM ministry_roles WHERE ministry_id = $1)`,
+      [ministryId],
+    );
+    await this.db.query('DELETE FROM ministry_roles WHERE ministry_id = $1', [ministryId]);
+    await this.db.query('DELETE FROM ministries WHERE id = $1', [ministryId]);
+  }
+
   async revokePendingInvitations(ministryId: string): Promise<void> {
     await this.db.query(
       "UPDATE invitations SET status = 'revoked' WHERE ministry_id = $1 AND status = 'pending'",

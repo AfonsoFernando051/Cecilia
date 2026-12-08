@@ -39,7 +39,13 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
     <>
       <PageHeader
         title={user ? t.home.greeting(user.displayName.split(' ')[0] ?? '') : t.home.hello}
-        description={<p>{t.home.ministryAndRole(ministry.ministry.name, ministry.roleName)}</p>}
+        description={
+          <p>
+            {ministry.ministry.kind === 'group'
+              ? t.home.ministryAndRole(ministry.ministry.name, ministry.roleName)
+              : ministry.ministry.name}
+          </p>
+        }
         actions={
           canCreate && (
             <>

@@ -12,6 +12,7 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | POST | `/api/v1/auth/password-reset` e `/password-reset/confirm` | Pede o link por e-mail e troca a senha |
 | GET | `/api/v1/me` | A conta da sessão |
 | GET | `/api/v1/ministries` | Lista os ministérios com associação ativa da conta |
+| PUT | `/api/v1/me/personal-space` | Cria o espaço pessoal da conta ou devolve o que já existe |
 | POST | `/api/v1/ministries` | Cria o ministério e concede a Coordenação ao criador |
 | GET | `/api/v1/ministries/{ministryId}` | Membros, papéis e, para quem gerencia membros, convites |
 | PATCH | `/api/v1/ministries/{ministryId}/members/{memberId}` | Troca o papel ou remove um membro |

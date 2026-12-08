@@ -1,7 +1,7 @@
 /** Respostas da API de mentira dos testes de modo real, por `MÉTODO /caminho`. */
 import type { AuthorizedRequests } from '@missa/api-client/http';
 
-export const realMinistry = { id: 'm1', name: 'Coro real' };
+export const realMinistry = { id: 'm1', name: 'Coro real', kind: 'group' };
 
 export const realEvent = {
   id: 'e1',

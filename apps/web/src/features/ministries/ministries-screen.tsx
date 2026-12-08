@@ -27,9 +27,11 @@ export function MinistriesScreen() {
                 className="grid gap-0.5 py-3 no-underline"
               >
                 <span className="font-semibold">{m.ministry.name}</span>
-                <span className="text-sm text-muted-foreground">
-                  {t.ministries.roleAndMembers(m.roleName, m.memberCount)}
-                </span>
+                {m.ministry.kind === 'group' && (
+                  <span className="text-sm text-muted-foreground">
+                    {t.ministries.roleAndMembers(m.roleName, m.memberCount)}
+                  </span>
+                )}
               </Link>
             </li>
           ))}

@@ -13,11 +13,14 @@ import type {
   PasswordHasher,
   PasswordResetRepository,
   SessionRepository,
+  SpaceContent,
 } from './ports';
 
 export interface AccountDeletionsDependencies {
   readonly deletions: AccountDeletionRepository;
   readonly memberships: AccountMemberships;
+  /** Na ordem em que podem ser apagados. */
+  readonly spaceContents: readonly SpaceContent[];
   readonly sessions: Pick<SessionRepository, 'revokeAllOf'>;
   readonly resets: Pick<PasswordResetRepository, 'discardTokens'>;
   readonly passwords: PasswordHasher;
@@ -79,9 +82,19 @@ export class AccountDeletions {
       await deletions.lockAccount(userId);
       if (!(await deletions.claimDue(userId))) return;
       await memberships.forget(userId);
+      await this.erasePersonalSpace(userId);
       await sessions.revokeAllOf(userId, 'account-deletion');
       await deletions.erase(userId);
     });
+  }
+
+  /** Ninguém mais tinha acesso ao espaço pessoal: ele sai junto com a conta (ADR-028). */
+  private async erasePersonalSpace(userId: string): Promise<void> {
+    const { memberships, spaceContents } = this.deps;
+    const spaceId = await memberships.personalSpaceOf(userId);
+    if (!spaceId) return;
+    for (const content of spaceContents) await content.erase(spaceId);
+    await memberships.dissolve(spaceId);
   }
 
   private async leaveMinistries(userId: string): Promise<void> {

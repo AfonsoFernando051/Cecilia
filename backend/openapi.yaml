@@ -11,7 +11,7 @@ info:
     `/auth/cookie/*`, com cookies HttpOnly; o aplicativo, as rotas `/auth/token/*`, com os
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. O aplicativo
     também entra com Google em `/auth/token/google` (ADR-012).
-  version: 0.17.0
+  version: 0.18.0
 servers:
   - url: /api/v1
 security:
@@ -306,13 +306,29 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /me/personal-space:
+    put:
+      operationId: openPersonalSpace
+      summary: Cria o espaço pessoal da conta ou devolve o que já existe (ADR-028).
+      responses:
+        '200':
+          description: O espaço pessoal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ministry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /me/deletion:
     post:
       operationId: requestAccountDeletion
       summary: Pede a exclusão da própria conta (ADR-022).
       description: >-
         Suspende os vínculos com ministérios e revoga todas as sessões. Entrar de novo antes de
-        `purgeAfter` desfaz o pedido; depois, os dados pessoais são eliminados.
+        `purgeAfter` desfaz o pedido; depois, os dados pessoais são eliminados, e o espaço
+        pessoal é apagado com o que há nele (ADR-028).
       requestBody:
         required: true
         content:
@@ -535,6 +551,12 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: Espaço pessoal, que não recebe convites (personal_space).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /ministries/{ministryId}/invitations/{invitationId}/revoke:
     parameters:
       - $ref: '#/components/parameters/MinistryId'
@@ -1491,7 +1513,9 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     LastAdministrator:
-      description: A mudança deixaria o ministério sem administrador (last-admin)
+      description: >-
+        A mudança deixaria o ministério sem administrador (last-admin), ou é num espaço pessoal
+        (personal_space).
       content:
         application/json:
           schema:
@@ -1612,13 +1636,19 @@ components:
           type: boolean
     Ministry:
       type: object
-      required: [id, name]
+      required: [id, name, kind]
       properties:
         id:
           type: string
           format: uuid
         name:
           type: string
+        kind:
+          type: string
+          enum: [group, personal]
+          description: >-
+            `personal` é o espaço de quem toca sozinho (ADR-028). Convites e mudanças de
+            membros ou capacidades nele respondem 409 personal_space.
     MinistrySummary:
       type: object
       required: [ministry, roleName, capabilities, memberCount]

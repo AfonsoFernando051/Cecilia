@@ -129,7 +129,7 @@ describe('ministries', () => {
   it('creates a ministry from its name alone, with the creator as administrator', async () => {
     const created = await api.ministries.create({ name: ' Ministério Novo ' });
 
-    expect(created).toEqual({ id: expect.any(String), name: 'Ministério Novo' });
+    expect(created).toEqual({ id: expect.any(String), name: 'Ministério Novo', kind: 'group' });
 
     const mine = await api.ministries.listMine();
     expect(mine.find((m) => m.ministry.id === created.id)?.capabilities).toContain(
@@ -139,9 +139,9 @@ describe('ministries', () => {
 });
 
 describe('ministry as the only unit of organization', () => {
-  it('describes the demonstration ministries only by their name', async () => {
+  it('describes the demonstration ministries only by their name and kind', async () => {
     for (const { ministry } of await api.ministries.listMine()) {
-      expect(Object.keys(ministry).sort()).toEqual(['id', 'name']);
+      expect(Object.keys(ministry).sort()).toEqual(['id', 'kind', 'name']);
     }
   });
 });

@@ -1,7 +1,11 @@
 import { interfaceMessages } from '@missa/i18n';
 import { Module } from '@nestjs/common';
 import { Database, DatabaseModule } from '../database/database';
-import { InvitationsController, MinistriesController } from './api/ministries.controller';
+import {
+  InvitationsController,
+  MinistriesController,
+  PersonalSpaceController,
+} from './api/ministries.controller';
 import { Invitations } from './application/invitations';
 import { Memberships } from './application/memberships';
 import { Ministries } from './application/ministries';
@@ -15,7 +19,7 @@ import { RandomInvitationCodes } from './infrastructure/random-invitation-codes'
 /** Composição do módulo: liga as portas da aplicação aos adaptadores (ADR-018). */
 @Module({
   imports: [DatabaseModule],
-  controllers: [MinistriesController, InvitationsController],
+  controllers: [MinistriesController, InvitationsController, PersonalSpaceController],
   providers: [
     PostgresMinistries,
     PostgresMemberships,
@@ -26,11 +30,12 @@ import { RandomInvitationCodes } from './infrastructure/random-invitation-codes'
       provide: Ministries,
       inject: [PostgresMinistries],
       useFactory: (ministries: PostgresMinistries) => {
-        const { coordinatorRole, musicianRole } = interfaceMessages.server;
-        return new Ministries(ministries, {
-          coordinator: coordinatorRole,
-          musician: musicianRole,
-        });
+        const { coordinatorRole, musicianRole, personalSpaceName } = interfaceMessages.server;
+        return new Ministries(
+          ministries,
+          { coordinator: coordinatorRole, musician: musicianRole },
+          personalSpaceName,
+        );
       },
     },
     {

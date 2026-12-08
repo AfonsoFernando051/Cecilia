@@ -28,6 +28,8 @@ interface SetlistEditorProps {
   readonly eventType: EventType;
   readonly date: string;
   readonly day: LiturgicalDay | null;
+  /** Repertório de um espaço pessoal (ADR-028). */
+  readonly alone: boolean;
 }
 
 /** Cria itens com a versão mais recente da música e o seu tom original. */
@@ -43,7 +45,7 @@ function useNewItem() {
   });
 }
 
-function EmptyMoments({ editor, date, day }: Omit<SetlistEditorProps, 'eventType'>) {
+function EmptyMoments({ editor, date, day }: Omit<SetlistEditorProps, 'eventType' | 'alone'>) {
   const t = useMessages();
   const newItem = useNewItem();
   const used = new Set(editor.draft.items.map((item) => item.moment));
@@ -93,7 +95,7 @@ function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
   );
 }
 
-export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorProps) {
+export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEditorProps) {
   const t = useMessages();
   const { draft, server, failure, notice, pending } = editor;
   const demo = useApiMode() === 'demo';
@@ -161,6 +163,7 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
         </Button>
         {server?.canPublish ? (
           <PublishDialog
+            alone={alone}
             nextRevision={(server.published?.number ?? 0) + 1}
             disabled={pending || draft.items.length === 0 || !editor.publicationOutdated}
             onConfirm={(key) => void editor.publish(key)}

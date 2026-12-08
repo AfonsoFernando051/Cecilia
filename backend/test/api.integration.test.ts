@@ -84,7 +84,7 @@ describe('API v1', () => {
     const response = await request('/ministries', firstToken, { name: ' Coro Novo ' });
     expect(response.status).toBe(201);
     const ministry = await response.json();
-    expect(ministry).toEqual({ id: expect.any(String), name: 'Coro Novo' });
+    expect(ministry).toEqual({ id: expect.any(String), name: 'Coro Novo', kind: 'group' });
     const ownMinistries = await request('/ministries', firstToken);
     expect(ownMinistries.status).toBe(200);
     expect(await ownMinistries.json()).toEqual([

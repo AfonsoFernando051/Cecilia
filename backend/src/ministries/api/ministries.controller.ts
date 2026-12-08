@@ -115,3 +115,14 @@ export class InvitationsController {
     return this.invitations.accept(user.id, code);
   }
 }
+
+/** O espaço de quem toca sozinho (ADR-028). Pedir de novo devolve o mesmo. */
+@Controller('me/personal-space')
+export class PersonalSpaceController {
+  constructor(@Inject(Ministries) private readonly ministries: Ministries) {}
+
+  @Put()
+  open(@CurrentUser() user: User) {
+    return this.ministries.openPersonalSpace(user.id);
+  }
+}

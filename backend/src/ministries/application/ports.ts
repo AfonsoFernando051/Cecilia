@@ -17,9 +17,14 @@ export interface NewMinistry {
   readonly musicianRole: string;
 }
 
+/** O espaço pessoal tem só o papel de quem o abre. */
+export type NewPersonalSpace = Omit<NewMinistry, 'musicianRole'>;
+
 export interface MinistryRepository {
   /** Ministério, papéis, permissões e a associação de quem cria, gravados juntos. */
   create(ministry: NewMinistry): Promise<Ministry>;
+  /** Cria o espaço pessoal da conta ou devolve o que já existe, também com pedidos simultâneos. */
+  findOrCreatePersonalSpace(space: NewPersonalSpace): Promise<Ministry>;
   /** Os ministérios em que a conta participa, com o papel e as capacidades dela. */
   summariesOf(userId: string): Promise<MinistrySummary[]>;
 }

@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApi, useMessages } from '../platform/services';
 import { describeError } from '../errors/describe-error';
+import { withShownName } from './shown-name';
 
 function messageFor(error: unknown, t: Messages): string {
   if (isApiError(error) && error.message === 'last-admin') return t.ministries.lastAdmin;
@@ -20,6 +21,7 @@ export function useMinistryDetail(ministryId: string) {
   const query = useQuery({
     queryKey: queryKeys.ministry(ministryId),
     queryFn: () => api.ministries.get(ministryId),
+    select: (detail) => ({ ...detail, ministry: withShownName(detail.ministry, t) }),
   });
   const [failure, setFailure] = useState<string | null>(null);
 

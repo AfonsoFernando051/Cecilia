@@ -23,10 +23,12 @@ export const ministryFixtures: readonly Ministry[] = [
   {
     id: ministries.parish,
     name: 'Ministério de Música Exemplo',
+    kind: 'group',
   },
   {
     id: ministries.youth,
     name: 'Coral Jovem Exemplo',
+    kind: 'group',
   },
 ];
 

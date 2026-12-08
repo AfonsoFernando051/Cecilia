@@ -44,7 +44,7 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
   const date = localDateOf(event.startsAt, event.timezone);
   const features = useFeatures();
   const day = useLiturgicalDay(features.liturgy ? date : null);
-  const { ministryName, canManageEvents } = useEventPermissions(event.ministryId);
+  const { ministryName, canManageEvents, isPersonalSpace } = useEventPermissions(event.ministryId);
   const setlist = useQuery({
     queryKey: queryKeys.setlist(eventId),
     queryFn: () => api.setlists.get(eventId),
@@ -97,7 +97,14 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
       {published && features.downloads && (
         <DownloadControl eventId={eventId} publishedRevision={published.number} />
       )}
-      {features.setlists && <SetlistSection eventId={eventId} eventType={event.type} date={date} />}
+      {features.setlists && (
+        <SetlistSection
+          eventId={eventId}
+          eventType={event.type}
+          date={date}
+          alone={isPersonalSpace}
+        />
+      )}
     </article>
   );
 }

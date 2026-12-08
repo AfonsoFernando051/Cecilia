@@ -1,7 +1,7 @@
 import { interfaceMessages } from '@missa/i18n';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ACCOUNT_MEMBERSHIPS } from './account-memberships.token';
+import { ACCOUNT_MEMBERSHIPS, SPACE_CONTENTS } from './account-memberships.token';
 import { API_CONFIG } from '../config';
 import type { ApplicationConfig } from '../config';
 import { Database, DatabaseModule } from '../database/database';
@@ -17,7 +17,7 @@ import { AccountDirectory } from './application/account-directory';
 import { AttemptLimiter, DEFAULT_ATTEMPT_LIMITS } from './application/attempt-limiter';
 import { Authentication } from './application/authentication';
 import { PasswordResets } from './application/password-resets';
-import type { AccountMemberships, Mailer } from './application/ports';
+import type { AccountMemberships, SpaceContent, Mailer } from './application/ports';
 import { Sessions } from './application/sessions';
 import { Argon2Passwords } from './infrastructure/argon2-passwords';
 import { JoseAccessTokens } from './infrastructure/jose-access-tokens';
@@ -64,6 +64,7 @@ const MAILER = Symbol('Mailer');
       inject: [
         PostgresAccountDeletions,
         ACCOUNT_MEMBERSHIPS,
+        SPACE_CONTENTS,
         PostgresSessions,
         PostgresPasswordResets,
         Argon2Passwords,
@@ -73,6 +74,7 @@ const MAILER = Symbol('Mailer');
       useFactory: (
         deletions: PostgresAccountDeletions,
         memberships: AccountMemberships,
+        spaceContents: readonly SpaceContent[],
         sessions: PostgresSessions,
         resets: PostgresPasswordResets,
         passwords: Argon2Passwords,
@@ -82,6 +84,7 @@ const MAILER = Symbol('Mailer');
         new AccountDeletions({
           deletions,
           memberships,
+          spaceContents,
           sessions,
           resets,
           passwords,

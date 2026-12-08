@@ -84,6 +84,15 @@ export interface AccountMemberships {
   /** A conta não volta mais. */
   forget(userId: string): Promise<void>;
   revokePendingInvitations(ministryId: string): Promise<void>;
+  /** O espaço pessoal da conta, travado até o fim da transação (ADR-028). */
+  personalSpaceOf(userId: string): Promise<string | null>;
+  /** Apaga o ministério com papéis e vínculos. O conteúdo dele precisa ter saído antes. */
+  dissolve(ministryId: string): Promise<void>;
+}
+
+/** O que um módulo guarda dentro de um espaço pessoal. */
+export interface SpaceContent {
+  erase(spaceId: string): Promise<void>;
 }
 
 export interface SessionClaims {

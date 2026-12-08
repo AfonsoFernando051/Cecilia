@@ -30,6 +30,8 @@ interface SetlistEditorProps {
   readonly eventType: EventType;
   readonly date: string;
   readonly day: LiturgicalDay | null;
+  /** Repertório de um espaço pessoal (ADR-028). */
+  readonly alone: boolean;
 }
 
 /** Onde a música escolhida entra; `null` é o seletor fechado. */
@@ -61,7 +63,7 @@ function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
   );
 }
 
-function PublishAction({ editor }: { editor: SetlistEditorController }) {
+function PublishAction({ editor, alone }: { editor: SetlistEditorController; alone: boolean }) {
   const t = useMessages();
   const createItemKey = useCreateItemKey();
   const demo = useApiMode() === 'demo';
@@ -74,7 +76,7 @@ function PublishAction({ editor }: { editor: SetlistEditorController }) {
     <ConfirmButton
       label={t.setlist.publish}
       title={t.setlist.publish}
-      message={`${t.setlist.revisionConfirmation(next)}${
+      message={`${t.setlist.revisionConfirmation(next, alone)}${
         demo ? ` ${t.setlist.simulatedPublication}` : ''
       }`}
       confirmLabel={demo ? t.setlist.publishSimulatedConfirm : t.setlist.publishConfirm}
@@ -85,7 +87,7 @@ function PublishAction({ editor }: { editor: SetlistEditorController }) {
   );
 }
 
-export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorProps) {
+export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEditorProps) {
   const t = useMessages();
   const { spacing } = useTheme();
   const createItemKey = useCreateItemKey();
@@ -175,7 +177,7 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
         disabled={pending}
         onPress={() => void editor.save()}
       />
-      <PublishAction editor={editor} />
+      <PublishAction editor={editor} alone={alone} />
       {target && (
         <SongPicker
           date={date}

@@ -13,10 +13,12 @@ interface SetlistSectionProps {
   readonly eventType: EventType;
   /** Data local do evento (AAAA-MM-DD). */
   readonly date: string;
+  /** O evento é de um espaço pessoal (ADR-028). */
+  readonly alone?: boolean;
 }
 
 /** Repertório do evento: edição para quem tem permissão, publicação para os demais. */
-export function SetlistSection({ eventId, eventType, date }: SetlistSectionProps) {
+export function SetlistSection({ eventId, eventType, date, alone = false }: SetlistSectionProps) {
   const t = useMessages();
   const { spacing } = useTheme();
   const editor = useSetlistEditor(eventId);
@@ -31,7 +33,13 @@ export function SetlistSection({ eventId, eventType, date }: SetlistSectionProps
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       )}
       {server?.canEdit && (
-        <SetlistEditor editor={editor} eventType={eventType} date={date} day={day.data ?? null} />
+        <SetlistEditor
+          editor={editor}
+          eventType={eventType}
+          date={date}
+          day={day.data ?? null}
+          alone={alone}
+        />
       )}
       {server && !server.canEdit && server.published && (
         <>

@@ -35,6 +35,7 @@ describe('AccountDeletions', () => {
   let due: string[];
   let cancelOutcome: CancelOutcome;
   let failing: string | null;
+  let personalSpace: string | null;
   let transactions: RecordingTransactions;
   let useCase: AccountDeletions;
 
@@ -50,6 +51,7 @@ describe('AccountDeletions', () => {
     due = [];
     cancelOutcome = 'cancelled';
     failing = null;
+    personalSpace = null;
     transactions = new RecordingTransactions();
     const deletions: AccountDeletionRepository = {
       passwordHashOf: () => Promise.resolve(storedHash),
@@ -75,11 +77,17 @@ describe('AccountDeletions', () => {
       restore: (userId) => note(`restore ${userId}`),
       forget: (userId) => note(`forget ${userId}`),
       revokePendingInvitations: (ministryId) => note(`revoke invitations ${ministryId}`),
+      personalSpaceOf: () => Promise.resolve(personalSpace),
+      dissolve: (ministryId) => note(`dissolve ${ministryId}`),
     };
     const counts = new Map<string, number>();
     useCase = new AccountDeletions({
       deletions,
       memberships,
+      spaceContents: [
+        { erase: (spaceId) => note(`erase setlists of ${spaceId}`) },
+        { erase: (spaceId) => note(`erase events of ${spaceId}`) },
+      ],
       sessions: { revokeAllOf: (userId, reason) => note(`revoke ${userId} ${reason}`) },
       resets: { discardTokens: (userId) => note(`discard tokens ${userId}`) },
       passwords: {
@@ -221,6 +229,22 @@ describe('AccountDeletions', () => {
         'discard attempts 3600',
       ]);
       expect(transactions.committed).toBe(3);
+    });
+
+    it('erases what the personal space holds, in the given order, then the space', async () => {
+      due = ['ana'];
+      personalSpace = 'space-1';
+
+      await useCase.purgeDue();
+
+      expect(done.slice(0, 5)).toEqual([
+        'lock ana',
+        'forget ana',
+        'erase setlists of space-1',
+        'erase events of space-1',
+        'dissolve space-1',
+      ]);
+      expect(transactions.committed).toBe(1);
     });
 
     it('does not let one failing account hold the others', async () => {

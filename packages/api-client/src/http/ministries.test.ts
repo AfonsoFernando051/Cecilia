@@ -3,7 +3,7 @@ import { BASE_URL, fakeServer } from './fake-server';
 import { createSender } from './http';
 import { createHttpMinistriesApi } from './ministries';
 
-const ministry = { id: 'm1', name: 'Coro de teste' };
+const ministry = { id: 'm1', name: 'Coro de teste', kind: 'group' };
 const role = { id: 'r1', name: 'Coordenação', capabilities: ['manage_members', 'manage_events'] };
 const member = {
   id: 'mb1',
@@ -57,6 +57,15 @@ describe('ministries over HTTP', () => {
     await expect(api.create(form)).resolves.toEqual(ministry);
 
     expect(server.calls[0]?.body).toEqual({ name: 'Coro de teste' });
+  });
+
+  it('opens the personal space of the account', async () => {
+    const space = { id: 'p1', name: 'Meu espaço', kind: 'personal' };
+    const { api, server } = setup({ 'PUT /me/personal-space': { status: 200, body: space } });
+
+    await expect(api.openPersonalSpace()).resolves.toEqual(space);
+
+    expect(server.calls[0]?.body).toBeUndefined();
   });
 
   it('changes the role of a member, removes one and sets the capabilities of a role', async () => {

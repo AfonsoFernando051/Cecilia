@@ -7,7 +7,7 @@
 | auth_refresh_tokens | token_hash, session_id, used_at |
 | password_reset_tokens | token_hash, user_id, expires_at, used_at |
 | auth_attempts | bucket (hash), window_started_at, attempts |
-| ministries | id, name, created_by |
+| ministries | id, name, created_by, kind (`group` ou `personal`; no máximo um `personal` por criador) |
 | ministry_members | ministry_id, user_id, status, role_id |
 | ministry_roles | id, ministry_id, name |
 | role_permissions | role_id, capability |
