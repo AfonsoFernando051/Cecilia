@@ -30,6 +30,23 @@ export function describePasswordProblem(password: string, t: Messages): string |
   return null;
 }
 
+export interface InvalidPassword {
+  readonly password?: string;
+  readonly confirmation?: string;
+}
+
+/** Senha escolhida e repetida: um problema por vez, no campo em que se corrige. */
+export function findPasswordProblem(
+  password: string,
+  confirmation: string,
+  t: Messages,
+): InvalidPassword {
+  const problem = describePasswordProblem(password, t);
+  if (problem) return { password: problem };
+  if (confirmation !== password) return { confirmation: t.auth.passwordsDiffer };
+  return {};
+}
+
 /** Códigos com que a API recusa a entrada com Google (ADR-012). */
 const GOOGLE_REFUSALS = [
   'email_in_use',

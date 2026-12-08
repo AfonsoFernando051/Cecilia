@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../../components/ui/dialog';
-import { TextField } from '../../components/ui/field';
+import { PasswordField } from '../../components/ui/password-field';
 import { openDocument } from './open-document';
 
 /** Pedido de exclusão da conta, com o que acontece dito antes (ADR-022). */
@@ -49,9 +49,8 @@ function DeletionForm() {
 
   return (
     <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
-      <TextField
+      <PasswordField
         label={t.account.yourPassword}
-        type="password"
         autoComplete="current-password"
         required
         value={password}

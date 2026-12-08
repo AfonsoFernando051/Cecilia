@@ -11,7 +11,8 @@ async function newAccountWithMinistry(page: Page, name: string, email: string) {
   await page.goto('/sign-up');
   await page.getByLabel('Nome').fill(name);
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
+  await page.getByLabel('Confirme a senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Criar conta' }).click();
   await page.getByLabel('Nome do ministério').fill(`Coro de ${name}`);
   await page.getByRole('button', { name: 'Criar ministério' }).click();
@@ -57,7 +58,7 @@ for (const { width, theme } of [
     const judge = await context.newPage();
     await judge.goto('/sign-in');
     await judge.getByLabel('E-mail').fill(MODERATOR.email);
-    await judge.getByLabel('Senha').fill(MODERATOR.password);
+    await judge.getByLabel('Senha', { exact: true }).fill(MODERATOR.password);
     await judge.getByRole('button', { name: 'Entrar' }).click();
     // A primeira execução cria o ministério da conta; as seguintes já o encontram.
     await expect(judge.getByRole('heading', { level: 1, name: /^Olá|Bem-vindo/ })).toBeVisible();

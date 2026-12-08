@@ -3,10 +3,11 @@ import { renderApp } from '../../test/render-app';
 import { SignUpScreen } from './sign-up-screen';
 import { renderRealApp } from '../../test/render-real-app';
 
-const fill = async (password: string) => {
+const fill = async (password: string, confirmation = password) => {
   await fireEvent.changeText(screen.getByLabelText('Nome'), 'Pessoa Nova');
   await fireEvent.changeText(screen.getByLabelText('E-mail'), 'nova@exemplo.invalid');
   await fireEvent.changeText(screen.getByLabelText('Senha'), password);
+  await fireEvent.changeText(screen.getByLabelText('Confirme a senha'), confirmation);
   await fireEvent.press(screen.getByRole('button', { name: 'Criar conta' }));
 };
 
@@ -19,6 +20,15 @@ describe('SignUpScreen', () => {
     await waitFor(async () =>
       expect((await mock.client.session.me())?.displayName).toBe('Pessoa Nova'),
     );
+  });
+
+  it('refuses a confirmation that differs from the password', async () => {
+    const { mock } = await renderApp(<SignUpScreen />, { userId: null });
+
+    await fill('senha-bem-longa', 'senha-bem-lonha');
+
+    expect(screen.getByText('As senhas não são iguais.')).toBeTruthy();
+    expect(await mock.client.session.me()).toBeNull();
   });
 
   it('validates the password length', async () => {

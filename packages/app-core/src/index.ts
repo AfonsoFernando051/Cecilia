@@ -33,6 +33,8 @@ export {
 export {
   demoAccountRole,
   describePasswordProblem,
+  findPasswordProblem,
+  type InvalidPassword,
   describeResetError,
   describeInvitationError,
   describeSignInError,

@@ -21,6 +21,19 @@ describe('SignInScreen', () => {
     expect((await mock.client.session.me())?.id).toBe(MOCK_IDS.users.ana);
   });
 
+  it('shows and hides the password on request', async () => {
+    const user = userEvent.setup();
+    await renderApp(<SignInScreen />, { userId: null });
+    const field = screen.getByLabelText('Senha');
+    expect(field.getAttribute('type')).toBe('password');
+
+    await user.click(screen.getByRole('button', { name: 'Mostrar: Senha' }));
+    expect(field.getAttribute('type')).toBe('text');
+
+    await user.click(screen.getByRole('button', { name: 'Ocultar: Senha' }));
+    expect(field.getAttribute('type')).toBe('password');
+  });
+
   it('shows an error for unknown accounts', async () => {
     const user = userEvent.setup();
     await renderApp(<SignInScreen />, { userId: null });
@@ -52,9 +65,25 @@ describe('SignUpScreen', () => {
     await user.type(screen.getByLabelText('Nome'), 'Pessoa Nova');
     await user.type(screen.getByLabelText('E-mail'), 'nova@exemplo.invalid');
     await user.type(screen.getByLabelText('Senha'), '12345678');
+    await user.type(screen.getByLabelText('Confirme a senha'), '12345678');
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/onboarding'));
+  });
+
+  it('refuses a confirmation that differs from the password', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<SignUpScreen />, { userId: null });
+
+    await user.type(screen.getByLabelText('Nome'), 'Pessoa');
+    await user.type(screen.getByLabelText('E-mail'), 'p@exemplo.invalid');
+    await user.type(screen.getByLabelText('Senha'), 'senha-bem-longa');
+    await user.type(screen.getByLabelText('Confirme a senha'), 'senha-bem-lonha');
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    expect(screen.getByText('As senhas não são iguais.')).toBeTruthy();
+    expect(await mock.client.session.me()).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it('validates the password length before calling the API', async () => {
@@ -64,6 +93,7 @@ describe('SignUpScreen', () => {
     await user.type(screen.getByLabelText('Nome'), 'Pessoa');
     await user.type(screen.getByLabelText('E-mail'), 'p@exemplo.invalid');
     await user.type(screen.getByLabelText('Senha'), '123');
+    await user.type(screen.getByLabelText('Confirme a senha'), '123');
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
 
     expect(screen.getByText('Use pelo menos 8 caracteres.')).toBeTruthy();
@@ -123,6 +153,7 @@ describe('access screens in real mode', () => {
     await user.type(screen.getByLabelText('Nome'), 'Pessoa Real');
     await user.type(screen.getByLabelText('E-mail'), 'real@exemplo.invalid');
     await user.type(screen.getByLabelText('Senha'), 'senha-bem-longa');
+    await user.type(screen.getByLabelText('Confirme a senha'), 'senha-bem-longa');
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
@@ -178,6 +209,17 @@ describe('ResetPasswordScreen', () => {
 
     expect(await screen.findByText('As senhas não são iguais.')).toBeTruthy();
     expect(session.resetPassword).not.toHaveBeenCalled();
+  });
+
+  it('shows each of the two passwords on its own', async () => {
+    openLink('#token=token-do-link');
+    renderRealApp(<ResetPasswordScreen />, { me: async () => null });
+    const repeated = await screen.findByLabelText('Repita a nova senha');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar: Repita a nova senha' }));
+
+    expect(repeated.getAttribute('type')).toBe('text');
+    expect(screen.getByLabelText('Nova senha').getAttribute('type')).toBe('password');
   });
 
   it('explains a link that no longer works', async () => {

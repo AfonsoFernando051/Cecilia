@@ -93,6 +93,16 @@ describe('ProfileScreen', () => {
       await expect(mock.client.session.me()).resolves.toBeNull();
     });
 
+    it('shows the password typed to confirm, on request', async () => {
+      const user = userEvent.setup();
+      await renderApp(<ProfileScreen />);
+      await openDialog(user);
+
+      await user.click(screen.getByRole('button', { name: 'Mostrar: Sua senha' }));
+
+      expect(screen.getByLabelText('Sua senha').getAttribute('type')).toBe('text');
+    });
+
     it('starts clean when opened again after a refusal', async () => {
       const user = userEvent.setup();
       await renderApp(<ProfileScreen />);

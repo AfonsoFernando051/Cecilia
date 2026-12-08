@@ -10,6 +10,7 @@ import {
   describeResetError,
   describeSignInError,
   describeSignUpError,
+  findPasswordProblem,
 } from './messages';
 import { IdentityProviderError } from './identity-provider';
 
@@ -59,6 +60,24 @@ describe('password rules', () => {
     expect(describePasswordProblem('1234567', ptBR)).toBe('Use pelo menos 8 caracteres.');
     expect(describePasswordProblem('a'.repeat(129), ptBR)).toBe('Use no máximo 128 caracteres.');
     expect(describePasswordProblem('12345678', ptBR)).toBeNull();
+  });
+});
+
+describe('a password typed twice', () => {
+  it('points at the first field when the password itself breaks a limit', () => {
+    expect(findPasswordProblem('123', '456', ptBR)).toEqual({
+      password: 'Use pelo menos 8 caracteres.',
+    });
+  });
+
+  it('points at the confirmation when it differs from a valid password', () => {
+    expect(findPasswordProblem('12345678', '12345679', ptBR)).toEqual({
+      confirmation: 'As senhas não são iguais.',
+    });
+  });
+
+  it('finds nothing when both are the same valid password', () => {
+    expect(findPasswordProblem('12345678', '12345678', ptBR)).toEqual({});
   });
 });
 
