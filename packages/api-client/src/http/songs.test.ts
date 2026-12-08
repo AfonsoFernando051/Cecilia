@@ -120,6 +120,7 @@ describe('songs over HTTP', () => {
       chordPro: '[G]Luz',
       originalKey: 'G',
       moments: ['entrance'] as const,
+      seasons: ['advent'] as const,
       extra: 'sobra',
     };
 
@@ -131,6 +132,7 @@ describe('songs over HTTP', () => {
       chordPro: '[G]Luz',
       originalKey: 'G',
       moments: ['entrance'],
+      seasons: ['advent'],
       links: { youtube: null, spotify: null },
     });
   });

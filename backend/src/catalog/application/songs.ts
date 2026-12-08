@@ -40,6 +40,7 @@ export interface SubmissionInput extends SheetInput {
   readonly title: string;
   readonly artist: string;
   readonly moments: readonly LiturgicalMoment[];
+  readonly seasons?: readonly LiturgicalSeason[] | undefined;
   readonly links?: Partial<SongLinks> | undefined;
 }
 
@@ -123,6 +124,7 @@ export class Songs {
         title: input.title,
         artist: input.artist,
         moments: input.moments,
+        seasons: input.seasons ?? [],
         submittedBy: viewer.userId,
       });
       await songs.insertVersion({

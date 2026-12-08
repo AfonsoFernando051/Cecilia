@@ -165,6 +165,8 @@ export interface SongSubmission {
   readonly chordPro: string;
   readonly originalKey: string;
   readonly moments: readonly LiturgicalMoment[];
+  /** Vazio ou ausente significa adequada a qualquer tempo. */
+  readonly seasons?: readonly LiturgicalSeason[];
   /** Onde ouvir; conferido pela moderação junto com a cifra (BR19). */
   readonly links?: SongLinks;
 }

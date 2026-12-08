@@ -44,6 +44,13 @@ describe('ModerationCaseScreen', () => {
     expect(screen.queryByRole('button', { name: 'Aprovar e publicar' })).toBeNull();
   });
 
+  it('shows the moments and seasons to check before approving', async () => {
+    await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);
+
+    expect(await screen.findByText('Momentos indicados: Entrada')).toBeTruthy();
+    expect(screen.getByText('Tempos litúrgicos indicados: qualquer tempo')).toBeTruthy();
+  });
+
   it('records the territory, the term and the uses that were chosen', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);

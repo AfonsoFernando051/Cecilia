@@ -71,6 +71,25 @@ const propose = (token: string, songId: string, body: Record<string, unknown> = 
   });
 
 describe('submitting a song', () => {
+  it('keeps the liturgical seasons it is marked for, without repeating them', async () => {
+    const { token } = await account();
+
+    const response = await submit(token, {
+      ...submission(),
+      seasons: ['advent', 'advent', 'lent'],
+    });
+
+    expect(response.status).toBe(201);
+    const song = (await response.json()) as CatalogSong;
+    expect((await detail(token, song.id)).song.tags.seasons).toEqual(['advent', 'lent']);
+  });
+
+  it('refuses a season that does not exist', async () => {
+    const { token } = await account();
+
+    expect((await submit(token, { ...submission(), seasons: ['summer'] })).status).toBe(400);
+  });
+
   it('keeps it pending and visible only to its author', async () => {
     const author = await account();
     const other = await account();

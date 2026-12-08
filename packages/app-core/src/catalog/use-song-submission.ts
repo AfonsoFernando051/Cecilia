@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { checkSongLinks, type LiturgicalMoment } from '@missa/domain';
+import { checkSongLinks, type LiturgicalMoment, type LiturgicalSeason } from '@missa/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -21,6 +21,8 @@ export interface SongDraft {
   readonly originalKey: string;
   readonly chordPro: string;
   readonly moments: readonly LiturgicalMoment[];
+  /** Vazio significa adequada a qualquer tempo. */
+  readonly seasons: readonly LiturgicalSeason[];
   /** Só na música nova; depois, quem troca é a moderação (BR19). */
   readonly youtube: string;
   readonly spotify: string;
@@ -49,8 +51,8 @@ export function useSongSubmission(target: SongTarget) {
       if (target.kind === 'new') {
         const links = checkSongLinks({ youtube: draft.youtube, spotify: draft.spotify });
         if (!links.ok) return null;
-        const { title, artist, chordPro, originalKey, moments } = draft;
-        const song = { title, artist, chordPro, originalKey, moments, links: links.value };
+        const { title, artist, chordPro, originalKey, moments, seasons } = draft;
+        const song = { title, artist, chordPro, originalKey, moments, seasons, links: links.value };
         return (await api.songs.submit(song)).id;
       }
       await api.songs.proposeVersion(target.songId, {

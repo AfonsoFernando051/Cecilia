@@ -1,10 +1,10 @@
 'use client';
 
 import { listKeys, formatKey, parseChordPro } from '@missa/chords';
-import { LITURGICAL_MOMENTS, MEDIA_REFERENCE_MAX_LENGTH } from '@missa/domain';
+import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, MEDIA_REFERENCE_MAX_LENGTH } from '@missa/domain';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { KeyStepper } from '../../components/key-stepper';
 import { ErrorState } from '../../components/states';
@@ -28,10 +28,53 @@ export const EMPTY_DRAFT: SongDraft = {
   originalKey: 'G',
   chordPro: '',
   moments: [],
+  seasons: [],
   youtube: '',
   spotify: '',
   authorized: false,
 };
+
+interface TagCheckboxesProps<Tag extends string> {
+  readonly legend: string;
+  readonly hint?: string;
+  readonly options: readonly Tag[];
+  readonly labels: Readonly<Record<Tag, string>>;
+  readonly selected: readonly Tag[];
+  readonly onChange: (selected: Tag[]) => void;
+}
+
+function TagCheckboxes<Tag extends string>(props: TagCheckboxesProps<Tag>) {
+  const { legend, hint, options, labels, selected, onChange } = props;
+  const hintId = useId();
+  return (
+    <fieldset className="grid gap-2" aria-describedby={hint ? hintId : undefined}>
+      <legend className="text-sm font-semibold">{legend}</legend>
+      {hint && (
+        <p id={hintId} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        {options.map((option) => (
+          <label key={option} className="flex min-h-11 items-center gap-2 font-normal">
+            <input
+              type="checkbox"
+              checked={selected.includes(option)}
+              onChange={(e) =>
+                onChange(
+                  e.currentTarget.checked
+                    ? [...selected, option]
+                    : selected.filter((other) => other !== option),
+                )
+              }
+            />
+            {labels[option]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 interface ChordEditorProps {
   readonly target: SongTarget;
@@ -40,7 +83,7 @@ interface ChordEditorProps {
 
 /**
  * Editor ChordPro com prévia e envio para moderação (RF07, RF08, simulado). Numa nova
- * versão, título, artista e momentos são os da música e não aparecem para edição.
+ * versão, título, artista, momentos e tempos são os da música e não aparecem para edição.
  */
 export function ChordEditor({ target, initial }: ChordEditorProps) {
   const t = useMessages();
@@ -136,27 +179,23 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
           </ul>
         )}
         {target.kind === 'new' && (
-          <fieldset className="grid gap-2">
-            <legend className="text-sm font-semibold">{t.editor.moments}</legend>
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
-              {LITURGICAL_MOMENTS.map((moment) => (
-                <label key={moment} className="flex min-h-11 items-center gap-2 font-normal">
-                  <input
-                    type="checkbox"
-                    checked={draft.moments.includes(moment)}
-                    onChange={(e) =>
-                      update({
-                        moments: e.currentTarget.checked
-                          ? [...draft.moments, moment]
-                          : draft.moments.filter((m) => m !== moment),
-                      })
-                    }
-                  />
-                  {t.moments[moment]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <>
+            <TagCheckboxes
+              legend={t.editor.moments}
+              options={LITURGICAL_MOMENTS}
+              labels={t.moments}
+              selected={draft.moments}
+              onChange={(moments) => update({ moments })}
+            />
+            <TagCheckboxes
+              legend={t.editor.seasons}
+              hint={t.editor.seasonsHint}
+              options={LITURGICAL_SEASONS}
+              labels={t.seasons}
+              selected={draft.seasons}
+              onChange={(seasons) => update({ seasons })}
+            />
+          </>
         )}
         {target.kind === 'new' && (
           <>

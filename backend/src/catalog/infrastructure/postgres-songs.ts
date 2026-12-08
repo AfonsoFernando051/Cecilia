@@ -105,13 +105,15 @@ export class PostgresSongs implements SongRepository {
 
   async insertSong(song: NewSong): Promise<CatalogSong> {
     const { rows } = await this.db.query<SongRow>(
-      `INSERT INTO songs (title, artist, moments, submitted_by, search_text, youtube_url, spotify_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO songs
+         (title, artist, moments, seasons, submitted_by, search_text, youtube_url, spotify_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING ${SONG_COLUMNS}`,
       [
         song.title,
         song.artist,
         [...new Set(song.moments)],
+        [...new Set(song.seasons)],
         song.submittedBy,
         normalizeSearchText(`${song.title} ${song.artist}`),
         song.links.youtube,

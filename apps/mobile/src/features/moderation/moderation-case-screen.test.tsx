@@ -33,6 +33,13 @@ describe('ModerationCaseScreen', () => {
     expect((await mock.client.songs.get(songs.pending)).song.status).toBe('published');
   });
 
+  it('shows the moments and seasons to check before approving', async () => {
+    await open(songs.pending);
+
+    expect(await screen.findByText('Momentos indicados: Entrada')).toBeTruthy();
+    expect(screen.getByText('Tempos litúrgicos indicados: qualquer tempo')).toBeTruthy();
+  });
+
   it('records the territory, the term and the uses that were chosen', async () => {
     const { mock } = await open(songs.pending);
     await screen.findByRole('button', { name: 'Aprovar e publicar' });

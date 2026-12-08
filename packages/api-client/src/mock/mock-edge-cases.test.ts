@@ -153,6 +153,19 @@ describe('events, songs and liturgy edge cases', () => {
     );
   });
 
+  it('keeps the seasons a submitted song is marked for', async () => {
+    const song = await api.songs.submit({
+      title: 'Canção do Advento',
+      artist: 'Autor fictício',
+      chordPro: '[G]Letra fictícia',
+      originalKey: 'G',
+      moments: ['entrance'],
+      seasons: ['advent'],
+    });
+
+    expect(song.tags.seasons).toEqual(['advent']);
+  });
+
   it('lets moderators read pending songs', async () => {
     await mock.controls.signInAs(MOCK_IDS.users.carla);
 

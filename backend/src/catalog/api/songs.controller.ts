@@ -35,6 +35,7 @@ const submissionSchema = z.strictObject({
   title: name,
   artist: name,
   moments: z.array(z.enum(LITURGICAL_MOMENTS)).max(LITURGICAL_MOMENTS.length),
+  seasons: z.array(z.enum(LITURGICAL_SEASONS)).max(LITURGICAL_SEASONS.length).optional(),
   links: songLinksSchema.optional(),
   ...sheetFields,
 });

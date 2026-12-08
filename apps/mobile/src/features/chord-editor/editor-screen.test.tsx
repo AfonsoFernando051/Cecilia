@@ -49,6 +49,30 @@ describe('ChordEditorScreen', () => {
   });
 });
 
+describe('liturgical seasons of a new song', () => {
+  it('sends the marked ones with the song and says what marking none means', async () => {
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Canção Nova');
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
+    await write('[G]Letra fictícia');
+    await fireEvent(
+      screen.getByLabelText('Declaro que tenho autorização para compartilhar'),
+      'valueChange',
+      true,
+    );
+    expect(screen.getByText(/vale para qualquer tempo/)).toBeTruthy();
+
+    await fireEvent(screen.getByLabelText('Quaresma'), 'valueChange', true);
+    await submit();
+
+    await screen.findByText(/aguarda moderação/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver envio' }));
+    const [path] = router.push.mock.calls.at(-1) as [string];
+    const sent = await mock.client.songs.get(path.split('/').pop() ?? '');
+    expect(sent.song.tags.seasons).toEqual(['lent']);
+  });
+});
+
 describe('links of a new song', () => {
   const video = 'https://youtu.be/abcDEF12_-3';
   const fill = async (field: string, link: string) => {

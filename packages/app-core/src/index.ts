@@ -12,6 +12,7 @@ export {
   type SongSubmissionErrors,
   type SongSubmissionFields,
 } from './chords/validate-submission';
+export { describeSongTags } from './catalog/describe-song-tags';
 export { useSong } from './catalog/use-song';
 export { useSongSubmission, type SongDraft, type SongTarget } from './catalog/use-song-submission';
 export { useVersionProposal, type VersionProposalAccess } from './catalog/use-version-proposal';

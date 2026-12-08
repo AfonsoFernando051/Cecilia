@@ -157,7 +157,11 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         artist: input.artist.trim(),
         status: 'pending',
         submittedBy: user.id,
-        tags: { moments: [...input.moments], seasons: [], celebrations: [] },
+        tags: {
+          moments: [...input.moments],
+          seasons: [...(input.seasons ?? [])],
+          celebrations: [],
+        },
         links: links.value,
       };
       const version: SongVersion = {
