@@ -48,6 +48,8 @@ O link de recuperação abre a página web, também quando o pedido foi feito no
 
 `pnpm verify` verifica a formatação, os limites entre pacotes, lint, tipos, testes e builds. Após o build web, instale o Chromium com `pnpm --filter @missa/web exec playwright install chromium` e rode `pnpm test:e2e` para testar a prévia no navegador.
 
+Os testes de integração precisam de um PostgreSQL de teste em `TEST_DATABASE_URL` e não entram no `pnpm verify`: `pnpm --filter @missa/backend test:integration` (API e banco), `pnpm test:e2e:real` (web no navegador contra a API) e `pnpm test:integration:mobile` (app mobile contra a API, sem aparelho nem emulador). Este último não substitui o teste no aparelho: SQLite, cofre de senhas, rede e Google são simulados.
+
 ## Estrutura
 
 `apps/web` usa Next.js e Tailwind. `apps/mobile` usa Expo Router e React Native. As duas plataformas consomem a mesma biblioteca de cifras e os mesmos tokens. As portas de dados, os mocks, o domínio, o modelo de sincronização e a camada de aplicação compartilhada (`app-core`) ficam em `packages/`.

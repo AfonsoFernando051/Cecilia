@@ -9,7 +9,7 @@ export default [
   uiTextsFromCatalog(['src/**/*.{ts,tsx}'], ['src/providers/api-url.ts', 'src/test/**']),
   {
     // As fábricas de `jest.mock` só podem usar `require`.
-    files: ['src/test/**'],
+    files: ['src/test/**', 'integration/**'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
 ];
