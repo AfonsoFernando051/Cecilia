@@ -130,7 +130,7 @@ Decisão de 2026-12-05, pedida pelo usuário. Acrescenta ao ADR-009 um segundo m
 
 **Limitações e pendências.**
 - Um ID token interceptado pode ser reapresentado até vencer (cerca de 1 hora): o servidor não emite nonce.
-- Revogar o acesso ou excluir a conta no Google não encerra sessões já abertas no Missa Música.
+- Revogar o acesso ou excluir a conta no Google não encerra sessões já abertas em Cecília.
 - Não há como vincular o Google a uma conta que já existe; isso pede tela e decisão próprias.
 - O botão usa o estilo do app, sem o logotipo do Google; as regras de marca precisam ser conferidas antes da publicação.
 
@@ -443,6 +443,43 @@ Decisão de 2026-12-08, a pedido do usuário: os textos deixam de ficar escritos
 **Servidor simulado.** Na demonstração, `api-client` escreve os próprios dados fictícios em português, inclusive papéis e "Conta removida": são dados de exemplo, e o pacote só depende de `domain`.
 
 **Idioma da interface.** `interfaceMessages`, em `@missa/i18n`, é o catálogo em uso: telas, páginas de servidor e o `lang` do HTML leem dele, e trocar o idioma é trocar essa linha. `Messages.locale` define o formato de datas, horas e a ordenação feita nas telas. A ordenação de títulos de músicas no domínio e no servidor simulado continua em pt-BR, porque os títulos são conteúdo em português.
+
+## ADR-028 — Espaço pessoal para quem toca sozinho (DEM-038)
+**Aceita e implementada** em 2026-12-08. O usuário pediu um perfil individual, aprovou o formato de espaço pessoal e confirmou os três pontos abaixo.
+
+**Problema.** Quem cria a conta e não quer um ministério fica preso nos primeiros passos: `useAccess` só libera o app com ao menos um ministério. Nem a biblioteca abre, contra o RF05. Quem toca sozinho não consegue preparar um repertório.
+
+**Decisão.** O espaço pessoal é um ministério de tipo `personal`, com um único membro, o dono, com todas as capacidades. Eventos, repertórios, locais, pacote offline e autorização continuam como estão. O ministério segue sendo a única unidade de organização ([ADR-010](#adr-010--o-ministério-é-a-única-unidade-de-organização)): muda o tipo, não o modelo.
+
+**Regras, aplicadas no servidor.**
+- No máximo um espaço pessoal por conta.
+- O espaço pessoal recusa convite, troca ou remoção de membro e mudança de capacidades (`409 personal_space`).
+- Criar ou entrar num ministério depois não altera o espaço pessoal, e a pessoa alterna entre eles como já faz entre ministérios.
+
+**Contrato.** `PUT /me/personal-space` cria o espaço ou devolve o que já existe. `Ministry` passa a trazer `kind` (`group` ou `personal`). A mudança só acrescenta.
+
+**Banco.** Uma migration cria `ministries.kind`, com padrão `group`, e um índice único parcial em `created_by` para o tipo `personal`. Os ministérios existentes não mudam. Desfazer a migration transforma os espaços pessoais em ministérios comuns de uma pessoa, sem perder dados.
+
+**Clientes (web e app).**
+- Os primeiros passos ganham a opção "Usar sozinho", ao lado de criar e de entrar com convite.
+- O seletor mostra "Meu espaço", lido do catálogo de textos pelo tipo, e não o nome gravado.
+- Com o espaço pessoal em uso, somem o papel ("Seu papel: …"), os membros e os convites. A área "Ministério" mostra como criar ou entrar em um.
+- O servidor simulado de `api-client` segue as mesmas regras.
+
+**Exclusão de conta (complementa a [ADR-022](#adr-022--exclusão-de-conta-dem-020)).** O único membro já pode pedir a exclusão, e hoje os dados do ministério são preservados. No espaço pessoal ninguém mais teria acesso a eles, e títulos e locais são texto que a pessoa digitou. Por isso, vencido o prazo de 15 dias, o backend apaga o espaço com seus eventos, repertórios e locais. Dentro do prazo, entrar de novo devolve tudo. As músicas enviadas ao catálogo não fazem parte do espaço e seguem a ADR-022. Cada módulo apaga os próprios dados, por portas ligadas na composição.
+
+**Alternativas descartadas.**
+- Eventos pertencentes direto à pessoa (`ministry_id` opcional): muda autorização, banco, contrato e offline, e cria dois caminhos em cada consulta, sem ganho para quem usa.
+- Liberar só a biblioteca a quem não tem ministério: atende o RF05, mas não permite montar repertório.
+
+**Etapas.** (1) Domínio e backend: migration, rota, recusas e eliminação. (2) Contrato, servidor simulado e `app-core`. (3) Telas da web e do app. Junto com a implementação, atualizar RF02, RF05, uma regra nova em BUSINESS_RULES, a jornada e o público do PRD, o DATA_MODEL e o OpenAPI.
+
+**Pontos confirmados.**
+1. O nome mostrado é "Meu espaço".
+2. Quem já participa de um ministério também pode criar o espaço pessoal.
+3. A eliminação da conta apaga o conteúdo do espaço pessoal.
+
+Fica de fora: se o espaço pessoal conta em limites de planos depende da decisão comercial (DEM-022).
 
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.

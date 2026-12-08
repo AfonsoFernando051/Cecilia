@@ -3,7 +3,7 @@ import { acceptInvitation, revokeInvitation } from '@missa/domain';
 import type { Invitation, Ministry } from '@missa/domain';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
-import { requireCapability } from './access';
+import { requireCapability, requireGroup } from './access';
 import type {
   InvitationCodes,
   InvitationFilter,
@@ -27,9 +27,10 @@ export class Invitations {
     const { memberships, invitations, codes, transactions } = this.deps;
     const code = codes.create();
     return transactions.run(async () => {
-      requireFound(await memberships.lock(ministryId));
+      const ministry = requireFound(await memberships.lock(ministryId));
       const state = await memberships.load(ministryId);
       requireCapability(state, userId, 'manage_members');
+      requireGroup(ministry);
       if (!state.roles.some((role) => role.id === roleId)) throw new ApplicationError('not-found');
       const invitation = await invitations.insert({
         ministryId,

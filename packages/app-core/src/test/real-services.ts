@@ -11,7 +11,7 @@ export const realAccount: User = {
 };
 
 export const realMinistry = {
-  ministry: { id: 'm1', name: 'Coro real' },
+  ministry: { id: 'm1', name: 'Coro real', kind: 'group' },
   roleName: 'Coordenação',
   capabilities: ['manage_events'],
   memberCount: 1,

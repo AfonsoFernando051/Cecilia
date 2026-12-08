@@ -1,13 +1,15 @@
 import { Module } from '@nestjs/common';
 import { CatalogModule, CatalogReferences } from '../catalog';
 import { Database, DatabaseModule } from '../database/database';
-import { Events, EventsModule } from '../events';
+import { Events, EventsModule, EventsOfSpace } from '../events';
 import { RandomIds } from '../kernel/infrastructure/random-ids';
 import { SystemClock } from '../kernel/infrastructure/system-clock';
 import { KernelModule } from '../kernel/kernel.module';
 import { MinistriesModule, MinistryAccess } from '../ministries';
 import { SetlistsController } from './api/setlists.controller';
 import { Setlists } from './application/setlists';
+import { SetlistsOfSpace } from './application/setlists-of-space';
+import { PostgresSetlistErasure } from './infrastructure/postgres-setlist-erasure';
 import { PostgresSetlists } from './infrastructure/postgres-setlists';
 
 /** Composição do módulo: liga as portas da aplicação aos adaptadores (ADR-018). */
@@ -16,6 +18,13 @@ import { PostgresSetlists } from './infrastructure/postgres-setlists';
   controllers: [SetlistsController],
   providers: [
     PostgresSetlists,
+    PostgresSetlistErasure,
+    {
+      provide: SetlistsOfSpace,
+      inject: [PostgresSetlistErasure, EventsOfSpace],
+      useFactory: (setlists: PostgresSetlistErasure, events: EventsOfSpace) =>
+        new SetlistsOfSpace(setlists, events),
+    },
     {
       provide: Setlists,
       inject: [
@@ -38,6 +47,6 @@ import { PostgresSetlists } from './infrastructure/postgres-setlists';
       ) => new Setlists({ setlists, events, access, catalog, transactions, clock, ids }),
     },
   ],
-  exports: [Setlists],
+  exports: [Setlists, SetlistsOfSpace],
 })
 export class SetlistsModule {}

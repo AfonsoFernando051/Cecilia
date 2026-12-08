@@ -5,7 +5,7 @@ import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
 import type { MembershipRepository } from '../application/ports';
 
-const MINISTRY_BY_ID = 'SELECT id, name FROM ministries WHERE id = $1';
+const MINISTRY_BY_ID = 'SELECT id, name, kind FROM ministries WHERE id = $1';
 
 @Injectable()
 export class PostgresMemberships implements MembershipRepository {

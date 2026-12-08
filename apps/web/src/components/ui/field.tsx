@@ -32,17 +32,32 @@ function FieldFrame({ label, hint, error, children }: FieldFrameProps) {
 
 type FieldProps = { label: string; hint?: string; error?: string | null };
 
-export function TextField({ label, hint, error, ...props }: FieldProps & ComponentProps<'input'>) {
+export function TextField({
+  label,
+  hint,
+  error,
+  trailing,
+  ...props
+}: FieldProps & ComponentProps<'input'> & { readonly trailing?: ReactNode }) {
   return (
     <FieldFrame label={label} hint={hint} error={error}>
-      {({ id, describedBy }) => (
-        <input
-          id={id}
-          aria-describedby={describedBy}
-          aria-invalid={error ? true : undefined}
-          {...props}
-        />
-      )}
+      {({ id, describedBy }) => {
+        const input = (
+          <input
+            id={id}
+            aria-describedby={describedBy}
+            aria-invalid={error ? true : undefined}
+            {...props}
+          />
+        );
+        if (!trailing) return input;
+        return (
+          <div className="flex items-center gap-2">
+            <div className="grid min-w-0 flex-1">{input}</div>
+            {trailing}
+          </div>
+        );
+      }}
     </FieldFrame>
   );
 }

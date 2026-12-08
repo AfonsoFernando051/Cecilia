@@ -101,7 +101,7 @@ const read = async (path: string, token = owner) => {
 
 describe('ministries recorded before the community was removed', () => {
   it('are listed and detailed without it, with the same role and permissions', async () => {
-    const ministry = { id: ids.ministry, name: 'Coro antigo' };
+    const ministry = { id: ids.ministry, name: 'Coro antigo', kind: 'group' };
 
     expect(await read('/ministries')).toEqual([
       { ministry, roleName: 'Coordenação', memberCount: 1, capabilities: ALL },
@@ -126,7 +126,11 @@ describe('ministries recorded before the community was removed', () => {
     const response = await api.request('/invitations/accept', guest, { body: { code: OLD_CODE } });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ id: ids.ministry, name: 'Coro antigo' });
+    expect(await response.json()).toEqual({
+      id: ids.ministry,
+      name: 'Coro antigo',
+      kind: 'group',
+    });
     expect(await read('/ministries', guest)).toMatchObject([{ memberCount: 2 }]);
   });
 

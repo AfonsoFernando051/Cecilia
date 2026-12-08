@@ -18,7 +18,8 @@ import { useTheme } from '../../theme/theme';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { ConfirmButton } from '../../ui/confirm-dialog';
-import { EmptyState, ErrorState, StatusMessage } from '../../ui/states';
+import { useScreenNotice } from '../../ui/screen';
+import { EmptyState, ErrorState } from '../../ui/states';
 import { Heading, Muted } from '../../ui/text';
 import { RetreatMoments } from './retreat-moments';
 import { SetlistItemCard } from './setlist-item';
@@ -29,6 +30,8 @@ interface SetlistEditorProps {
   readonly eventType: EventType;
   readonly date: string;
   readonly day: LiturgicalDay | null;
+  /** Repertório de um espaço pessoal (ADR-028). */
+  readonly alone: boolean;
 }
 
 /** Onde a música escolhida entra; `null` é o seletor fechado. */
@@ -60,7 +63,7 @@ function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
   );
 }
 
-function PublishAction({ editor }: { editor: SetlistEditorController }) {
+function PublishAction({ editor, alone }: { editor: SetlistEditorController; alone: boolean }) {
   const t = useMessages();
   const createItemKey = useCreateItemKey();
   const demo = useApiMode() === 'demo';
@@ -73,7 +76,7 @@ function PublishAction({ editor }: { editor: SetlistEditorController }) {
     <ConfirmButton
       label={t.setlist.publish}
       title={t.setlist.publish}
-      message={`${t.setlist.revisionConfirmation(next)}${
+      message={`${t.setlist.revisionConfirmation(next, alone)}${
         demo ? ` ${t.setlist.simulatedPublication}` : ''
       }`}
       confirmLabel={demo ? t.setlist.publishSimulatedConfirm : t.setlist.publishConfirm}
@@ -84,7 +87,7 @@ function PublishAction({ editor }: { editor: SetlistEditorController }) {
   );
 }
 
-export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorProps) {
+export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEditorProps) {
   const t = useMessages();
   const { spacing } = useTheme();
   const createItemKey = useCreateItemKey();
@@ -95,6 +98,8 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
     saved: t.setlist.saved,
     published: demo ? t.setlist.publishedSimulated : t.setlist.published,
   };
+  // Salvar e publicar são botões no fim de uma tela longa: a confirmação não pode rolar.
+  useScreenNotice(notice ? notices[notice] : null);
   const lookup = useSongDetails(draft.items.map((item) => item.songId));
   const used = new Set(draft.items.map((item) => item.moment));
   const missing = eventType === 'mass' ? massMoments(day).filter((m) => !used.has(m)) : [];
@@ -172,8 +177,7 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
         disabled={pending}
         onPress={() => void editor.save()}
       />
-      <PublishAction editor={editor} />
-      {notice && <StatusMessage>{notices[notice]}</StatusMessage>}
+      <PublishAction editor={editor} alone={alone} />
       {target && (
         <SongPicker
           date={date}

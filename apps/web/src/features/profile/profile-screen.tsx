@@ -81,7 +81,9 @@ export function ProfileScreen() {
           <ul className="mt-2 grid gap-1 text-sm">
             {ministries.map((m) => (
               <li key={m.ministry.id}>
-                {m.ministry.name} · {m.roleName}
+                {m.ministry.kind === 'group'
+                  ? `${m.ministry.name} · ${m.roleName}`
+                  : m.ministry.name}
               </li>
             ))}
           </ul>

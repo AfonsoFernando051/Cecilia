@@ -29,6 +29,22 @@ describe('SignInScreen', () => {
     );
   });
 
+  it('shows and hides the password on request, without the keyboard correcting it', async () => {
+    await renderApp(<SignInScreen />, { userId: null });
+    const field = () => screen.getByLabelText('Senha').props;
+    expect(field().secureTextEntry).toBe(true);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mostrar: Senha' }));
+    expect(field()).toMatchObject({
+      secureTextEntry: false,
+      autoCapitalize: 'none',
+      autoCorrect: false,
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ocultar: Senha' }));
+    expect(field().secureTextEntry).toBe(true);
+  });
+
   it('explains wrong credentials', async () => {
     await renderApp(<SignInScreen />, { userId: null });
 

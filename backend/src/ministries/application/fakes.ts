@@ -13,7 +13,11 @@ import type {
  * testes as importam.
  */
 
-export const MINISTRY: Ministry = { id: 'ministry-1', name: 'Ministério de Música' };
+export const MINISTRY: Ministry = {
+  id: 'ministry-1',
+  name: 'Ministério de Música',
+  kind: 'group',
+};
 export const COORDINATOR = 'ana';
 export const MUSICIAN = 'bia';
 
@@ -46,10 +50,13 @@ export class InMemoryMemberships implements MembershipRepository {
   /** Roda quando alguém trava o ministério, para simular quem chegou antes. */
   onLock: () => Promise<void> = () => Promise.resolve();
 
-  constructor(public state: MembershipState) {}
+  constructor(
+    public state: MembershipState,
+    private readonly ministry: Ministry = MINISTRY,
+  ) {}
 
   find(ministryId: string): Promise<Ministry | null> {
-    return Promise.resolve(ministryId === MINISTRY.id ? MINISTRY : null);
+    return Promise.resolve(ministryId === this.ministry.id ? this.ministry : null);
   }
 
   async lock(ministryId: string): Promise<Ministry | null> {

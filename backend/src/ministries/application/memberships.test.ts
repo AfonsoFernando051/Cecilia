@@ -31,6 +31,22 @@ describe('Memberships', () => {
     useCase = new Memberships(memberships, invitations, transactions);
   });
 
+  it('changes nobody and no permission in a personal space', async () => {
+    const space = new InMemoryMemberships(twoMembers(), { ...MINISTRY, kind: 'personal' });
+    const personal = new Memberships(space, invitations, transactions);
+
+    for (const change of [
+      { kind: 'revoke-member', memberId: 'member-2' },
+      { kind: 'set-role-capabilities', roleId: 'role-coord', capabilities: [] },
+    ] as const) {
+      expect(await refusalOf(personal.change(COORDINATOR, MINISTRY.id, change))).toEqual({
+        kind: 'conflict',
+        code: 'personal_space',
+      });
+    }
+    expect(space.saved).toEqual([]);
+  });
+
   it('keeps at least one administrator', async () => {
     const leaving = { kind: 'revoke-member', memberId: 'member-1' } as const;
 

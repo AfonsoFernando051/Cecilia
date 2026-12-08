@@ -1,6 +1,6 @@
-# Backlog — Missa Música
+# Backlog — Cecília
 
-Atualizado em 06/12/2026. Use este arquivo para acompanhar as demandas. O [roadmap](development/ROADMAP.md) define as etapas e os [requisitos](product/REQUIREMENTS.md) definem o comportamento esperado.
+Atualizado em 08/12/2026. Use este arquivo para acompanhar as demandas. O [roadmap](development/ROADMAP.md) define as etapas e os [requisitos](product/REQUIREMENTS.md) definem o comportamento esperado.
 
 ## Como manter
 
@@ -43,6 +43,7 @@ Atualizado em 06/12/2026. Use este arquivo para acompanhar as demandas. O [roadm
 | DEM-029 | Transversal | P2 | Em andamento | Importar cifra de PDF para o editor. Ler um PDF com texto, converter os acordes da linha de cima da letra em ChordPro e preencher a cifra e o tom. Permitir desfazer e manter o envio pela declaração de autorização e pela moderação. Em andamento: conversão em `chords`, estado e mensagens em `app-core` e importação na web feitos. Evidência em 05/12/2026: 38 testes da conversão, 10 do hook, 10 da web com PDFs reais lidos pelo pdf.js e 3 cenários Playwright com axe. Em 07/12/2026, com a opção (a) do ADR-008 aprovada, a importação chegou ao app, lendo o PDF no aparelho ([testes](../apps/mobile/src/features/pdf-import/pdf-import.test.tsx)); o bundle do leitor foi exercitado num Chromium sem rede. Falta validar em aparelho, com um novo build de desenvolvimento. | E3 · RF07–08 · [ADR-008](architecture/ARCHITECTURE.md) |
 | DEM-024 | Transversal | P2 | Aberta | Validar a jornada em aparelhos Android e iOS e navegadores de referência. Conferir acessibilidade, orientação, desempenho, offline e erros antes do piloto. Depende de DEM-021. | E8 · RNF03, RNF05–06, RNF11 |
 | DEM-027 | Transversal | P2 | Aberta | Integrar perfil e planos. Consultar plano ativo, encerrar sessão e iniciar solicitação de exclusão. Depende de DEM-010, DEM-020 e DEM-022. | E7 · RF01, RF24, RF26 |
+| DEM-038 | Transversal | P1 | Em andamento | Espaço pessoal para quem toca sozinho. Cadastrar, escolher "Usar sozinho", montar e publicar um repertório, baixar e abrir no modo músico; convite no espaço pessoal é recusado pela API. Implementado em 08/12/2026 (testes HTTP e jornada web até o download, no modo real). No Galaxy A34, com build de depuração: “Usar sozinho”, evento, publicação, download e modo músico após reiniciar o app com a API cortada. Falta o modo avião após reiniciar, que exige build final. | [ADR-028](architecture/ARCHITECTURE.md) · RF02, RF05, BR20 |
 | DEM-034 | Mobile | P2 | Aberta | Fechar as telas padrão do Expo Router, que ficam fora das guardas: `/_sitemap` abre sem sessão a lista de rotas, e um link inválido mostra "Unmatched Route", em inglês. Não expõe dados. Aceite: `sitemap: false` no `app.json`, tela de rota inexistente em pt-BR, teste com o roteador real e conferência num build nativo. Se a aba Biblioteca um dia puder ser desligada, guardar também a rota `/songs`, que hoje só é escondida. | RF01 · RNF01 |
 
 ### Backend e dados

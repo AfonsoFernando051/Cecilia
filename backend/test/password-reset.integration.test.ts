@@ -50,7 +50,7 @@ describe('password reset request', () => {
   it('mails a link to the web with the token in the fragment, for 30 minutes', async () => {
     const { message, token, session } = await accountWithLink();
 
-    expect(message?.subject).toBe('Redefinir sua senha no Missa Música');
+    expect(message?.subject).toBe('Redefinir a senha da sua conta Cecília');
     expect(message?.text).toContain(`${api.config.passwordResetUrl}#token=${token}`);
     expect(message?.text).toContain('30 minutos');
     const { rows } = await api.database.query<{ tokenHash: string; minutes: number }>(

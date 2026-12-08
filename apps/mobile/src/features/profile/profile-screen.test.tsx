@@ -96,6 +96,15 @@ describe('ProfileScreen', () => {
     expect(alert).not.toHaveBeenCalled();
   });
 
+  it('shows the password typed to confirm the deletion, on request', async () => {
+    await renderApp(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mostrar: Sua senha' }));
+
+    expect(screen.getByLabelText('Sua senha').props.secureTextEntry).toBe(false);
+  });
+
   it('forgets the password typed when the person gives up', async () => {
     await renderApp(<ProfileScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));

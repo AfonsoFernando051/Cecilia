@@ -3,7 +3,7 @@ import { applyMembershipChange, CAPABILITIES, memberCan } from '@missa/domain';
 import type { MembershipChange, MembershipState, Ministry } from '@missa/domain';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
-import { activeMember, requireActiveMember, requireCapability } from './access';
+import { activeMember, requireActiveMember, requireCapability, requireGroup } from './access';
 import type { InvitationRepository, MembershipRepository } from './ports';
 
 export class Memberships {
@@ -25,6 +25,7 @@ export class Memberships {
       const ministry = requireFound(await this.memberships.lock(ministryId));
       const state = await this.memberships.load(ministryId);
       requireCapability(state, userId, 'manage_members');
+      requireGroup(ministry);
       // Regra do domínio: alvo precisa ser deste ministério e sobrar um administrador.
       const result = applyMembershipChange(state, change);
       if (!result.ok) {

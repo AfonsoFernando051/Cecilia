@@ -1,5 +1,5 @@
 import { memberCan } from '@missa/domain';
-import type { Capability, Member, MembershipState } from '@missa/domain';
+import type { Capability, Member, MembershipState, Ministry } from '@missa/domain';
 import { ApplicationError } from '../../kernel/application/errors';
 
 export const activeMember = (state: MembershipState, userId: string): Member | undefined =>
@@ -18,4 +18,9 @@ export function requireCapability(
   if (!memberCan(activeMember(state, userId), state.roles, capability)) {
     throw new ApplicationError('forbidden');
   }
+}
+
+/** Num espaço pessoal ninguém entra, sai ou muda de permissão (ADR-028). */
+export function requireGroup(ministry: Ministry): void {
+  if (ministry.kind === 'personal') throw new ApplicationError('conflict', 'personal_space');
 }

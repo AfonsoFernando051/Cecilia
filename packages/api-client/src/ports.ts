@@ -62,7 +62,7 @@ export interface SessionApi {
 
 /** Entrada por um provedor externo, que só o aplicativo oferece (ADR-012). */
 export interface GoogleSessionApi {
-  /** Troca o token de identidade do Google por uma sessão do Missa Música. */
+  /** Troca o token de identidade do Google por uma sessão de Cecília. */
   signInWithGoogle(idToken: string): Promise<User>;
 }
 
@@ -90,6 +90,8 @@ export interface MinistriesApi {
   listMine(): Promise<MinistrySummary[]>;
   get(ministryId: string): Promise<MinistryDetail>;
   create(input: { name: string }): Promise<Ministry>;
+  /** O espaço de quem toca sozinho (ADR-028): cria na primeira vez, depois devolve o mesmo. */
+  openPersonalSpace(): Promise<Ministry>;
   applyChange(ministryId: string, change: MembershipChange): Promise<MinistryDetail>;
   createInvitation(ministryId: string, roleId: string): Promise<IssuedInvitation>;
   revokeInvitation(ministryId: string, invitationId: string): Promise<Invitation>;

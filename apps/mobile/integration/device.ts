@@ -56,6 +56,7 @@ export async function signUp(person: Person) {
   await type(t.auth.name, person.name);
   await type(t.common.email, person.email);
   await type(t.common.password, person.password);
+  await type(t.auth.repeatPassword, person.password);
   await press(t.auth.createAccount);
 }
 

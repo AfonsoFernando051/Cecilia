@@ -5,6 +5,7 @@ import {
   revokeInvitation,
   type Invitation,
   type Ministry,
+  type MinistryKind,
 } from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { MinistriesApi, MinistryDetail } from '../../ports';
@@ -19,6 +20,39 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
     const ministry = ctx.db().ministries.find((m) => m.id === ministryId);
     if (!ministry) throw new ApiError('not_found');
     return ministry;
+  };
+
+  /** Num espaço pessoal ninguém entra, sai ou muda de permissão (ADR-028). */
+  const requireGroup = (ministryId: string) => {
+    if (findMinistry(ministryId).kind === 'personal') {
+      throw new ApiError('conflict', 'personal_space');
+    }
+  };
+
+  /** Grava o ministério com quem o cria na coordenação, como o servidor. */
+  const start = (name: string, kind: MinistryKind, otherRoles: readonly string[]): Ministry => {
+    const user = ctx.requireUser();
+    const db = ctx.db();
+    const ministry: Ministry = { id: ctx.createId('ministry'), name, kind };
+    const adminRoleId = ctx.createId('role');
+    db.ministries.push(ministry);
+    db.memberships.set(ministry.id, {
+      roles: [
+        { id: adminRoleId, name: 'Coordenação', capabilities: [...CAPABILITIES] },
+        ...otherRoles.map((role) => ({ id: ctx.createId('role'), name: role, capabilities: [] })),
+      ],
+      members: [
+        {
+          id: ctx.createId('member'),
+          userId: user.id,
+          displayName: user.displayName,
+          roleId: adminRoleId,
+          status: 'active',
+        },
+      ],
+      invitations: [],
+    });
+    return copy(ministry);
   };
 
   /** Não exige associação: depois de sair, quem pediu ainda recebe o resultado, sem convites. */
@@ -39,7 +73,10 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
       await ctx.simulate();
       const user = ctx.requireUser();
       const db = ctx.db();
-      return db.ministries.flatMap((ministry) => {
+      const ordered = [...db.ministries].sort(
+        (a, b) => Number(a.kind === 'personal') - Number(b.kind === 'personal'),
+      );
+      return ordered.flatMap((ministry) => {
         const membership = db.memberships.get(ministry.id);
         const member = membership?.members.find(
           (m) => m.userId === user.id && m.status === 'active',
@@ -62,36 +99,25 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
     },
     async create({ name }) {
       await ctx.simulate();
-      const user = ctx.requireUser();
+      ctx.requireUser();
       if (!name.trim()) throw new ApiError('validation');
+      return start(name.trim(), 'group', ['Músicos']);
+    },
+    async openPersonalSpace() {
+      await ctx.simulate();
+      const { id } = ctx.requireUser();
       const db = ctx.db();
-      const ministry: Ministry = {
-        id: ctx.createId('ministry'),
-        name: name.trim(),
-      };
-      const adminRoleId = ctx.createId('role');
-      db.ministries.push(ministry);
-      db.memberships.set(ministry.id, {
-        roles: [
-          { id: adminRoleId, name: 'Coordenação', capabilities: [...CAPABILITIES] },
-          { id: ctx.createId('role'), name: 'Músicos', capabilities: [] },
-        ],
-        members: [
-          {
-            id: ctx.createId('member'),
-            userId: user.id,
-            displayName: user.displayName,
-            roleId: adminRoleId,
-            status: 'active',
-          },
-        ],
-        invitations: [],
-      });
-      return copy(ministry);
+      const mine = db.ministries.find(
+        (ministry) =>
+          ministry.kind === 'personal' &&
+          db.memberships.get(ministry.id)?.members.some((member) => member.userId === id),
+      );
+      return mine ? copy(mine) : start('Meu espaço', 'personal', []);
     },
     async applyChange(ministryId, change) {
       await ctx.simulate();
       ctx.requireCapability(ministryId, 'manage_members');
+      requireGroup(ministryId);
       const membership = ctx.requireMembership(ministryId);
       const result = applyMembershipChange(membership, change);
       if (!result.ok)
@@ -103,6 +129,7 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
     async createInvitation(ministryId, roleId) {
       await ctx.simulate();
       ctx.requireCapability(ministryId, 'manage_members');
+      requireGroup(ministryId);
       const membership = ctx.requireMembership(ministryId);
       if (!membership.roles.some((r) => r.id === roleId)) throw new ApiError('validation');
       const invitation: Invitation = {

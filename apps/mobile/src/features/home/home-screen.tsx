@@ -44,7 +44,7 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
         options={ministries.map((m) => ({ value: m.ministry.id, label: m.ministry.name }))}
         onChange={select}
       />
-      <Muted>{t.home.yourRole(ministry.roleName)}</Muted>
+      {ministry.ministry.kind === 'group' && <Muted>{t.home.yourRole(ministry.roleName)}</Muted>}
       {can('manage_events') && (
         <Button label={t.events.new} onPress={() => router.push('/events/new')} />
       )}

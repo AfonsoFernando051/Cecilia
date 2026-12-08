@@ -1,5 +1,6 @@
 import {
   CAPABILITIES,
+  MINISTRY_KINDS,
   type Invitation,
   type Member,
   type MembershipChange,
@@ -13,8 +14,8 @@ import { integer, listOf, oneOf, record, text } from './responses';
 const capabilities = listOf((value) => oneOf(CAPABILITIES, value));
 
 function parseMinistry(value: unknown): Ministry {
-  const { id, name } = record(value);
-  return { id: text(id), name: text(name) };
+  const { id, name, kind } = record(value);
+  return { id: text(id), name: text(name), kind: oneOf(MINISTRY_KINDS, kind) };
 }
 
 function parseRole(value: unknown): Role {
@@ -100,6 +101,7 @@ export function createHttpMinistriesApi(send: Send): MinistriesApi {
     get: (ministryId) => ask(ministryPath(ministryId), parseDetail),
     create: ({ name }) =>
       ask('/ministries', parseMinistry, { method: 'POST', body: { name } }, 201),
+    openPersonalSpace: () => ask('/me/personal-space', parseMinistry, { method: 'PUT' }),
     applyChange(ministryId, change) {
       const { path, request } = changeRequest(ministryId, change);
       return ask(path, parseDetail, request);

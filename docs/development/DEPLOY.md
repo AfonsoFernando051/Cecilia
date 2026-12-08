@@ -46,7 +46,7 @@ Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/abo
    fly secrets set --stage -a missa-musica-api-homolog \
      AUTH_SIGNING_KEY='<chave gerada>' \
      SMTP_URL='smtps://usuario:senha@host:465' \
-     MAIL_FROM='Missa Música <nao-responda@seu-dominio>'
+     MAIL_FROM='Cecília <nao-responda@seu-dominio>'
    ```
 
    Esses comandos ficam no histórico do terminal, com os segredos: apague as linhas depois.

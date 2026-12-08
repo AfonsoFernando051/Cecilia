@@ -3,7 +3,7 @@ import type { AuthorizedRequests } from '@missa/api-client/http';
 import { sha256Hex } from '@missa/sync';
 import { vi } from 'vitest';
 
-export const realMinistry = { id: 'm1', name: 'Coro real' };
+export const realMinistry = { id: 'm1', name: 'Coro real', kind: 'group' };
 
 export const realEvent = {
   id: 'e1',

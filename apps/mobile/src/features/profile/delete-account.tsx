@@ -5,7 +5,7 @@ import { Alert } from 'react-native';
 import { Button } from '../../ui/button';
 import { Panel } from '../../ui/panel';
 import { AlertMessage } from '../../ui/states';
-import { TextField } from '../../ui/text-field';
+import { PasswordField } from '../../ui/password-field';
 import { Body, Heading, Muted } from '../../ui/text';
 
 /** Pedido de exclusão da conta, com o que acontece dito antes (ADR-022). */
@@ -36,11 +36,9 @@ function DeletionForm({ onGiveUp }: { readonly onGiveUp: () => void }) {
       <Heading>{t.account.deleteMine}</Heading>
       <Body>{t.account.deletionWarning(ACCOUNT_DELETION_GRACE_DAYS)}</Body>
       {demo && <Muted>{t.account.deletionSimulated}</Muted>}
-      <TextField
+      <PasswordField
         label={t.account.yourPassword}
         hint={t.account.googleOnlyHint}
-        secureTextEntry
-        autoCapitalize="none"
         autoComplete="current-password"
         value={password}
         onChangeText={setPassword}

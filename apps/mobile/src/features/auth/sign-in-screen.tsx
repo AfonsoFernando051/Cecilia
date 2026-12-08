@@ -10,6 +10,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { Heading } from '../../ui/text';
+import { PasswordField } from '../../ui/password-field';
 import { TextField } from '../../ui/text-field';
 import { AuthFrame } from './auth-frame';
 import { GoogleButton } from './google-button';
@@ -39,11 +40,10 @@ export function SignInScreen() {
         autoCapitalize="none"
         autoComplete="email"
       />
-      <TextField
+      <PasswordField
         label={t.common.password}
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
         autoComplete="current-password"
         error={error}
       />

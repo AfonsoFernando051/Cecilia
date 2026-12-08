@@ -15,11 +15,13 @@ import { useApiMode, useCreateItemKey, useMessages } from '@missa/app-core';
 
 interface PublishDialogProps {
   readonly nextRevision: number;
+  /** Repertório de um espaço pessoal: ninguém mais vai vê-lo. */
+  readonly alone: boolean;
   readonly disabled: boolean;
   readonly onConfirm: (idempotencyKey: string) => void;
 }
 
-export function PublishDialog({ nextRevision, disabled, onConfirm }: PublishDialogProps) {
+export function PublishDialog({ nextRevision, alone, disabled, onConfirm }: PublishDialogProps) {
   const t = useMessages();
   const createItemKey = useCreateItemKey();
   const demo = useApiMode() === 'demo';
@@ -42,7 +44,8 @@ export function PublishDialog({ nextRevision, disabled, onConfirm }: PublishDial
         {demo && <MockBadge label={t.common.simulated} />}
         <DialogTitle className="text-xl">{t.setlist.publish}</DialogTitle>
         <DialogDescription>
-          {t.setlist.revisionExplanation(nextRevision)} {demo ? ` ${t.setlist.nothingSent}` : ''}
+          {t.setlist.revisionExplanation(nextRevision, alone)}{' '}
+          {demo ? ` ${t.setlist.nothingSent}` : ''}
         </DialogDescription>
         <div className="flex flex-wrap gap-2">
           <Button

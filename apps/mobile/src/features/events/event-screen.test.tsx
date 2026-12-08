@@ -2,6 +2,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
+import { scrollingContent } from '../../test/scrolling-content';
 import { EventScreen } from './event-screen';
 
 const { events, users } = MOCK_IDS;
@@ -31,6 +32,16 @@ describe('EventScreen', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Abrir modo músico' }));
 
     expect(router.push).toHaveBeenCalledWith(`/play/${events.sundayMass}`);
+  });
+
+  it('confirms a publication where it stays in sight, outside the scrolling content', async () => {
+    await sunday();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Publicar repertório' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar (simulado)' }));
+
+    expect(await screen.findByText('Repertório publicado (simulado).')).toBeTruthy();
+    expect(scrollingContent()).not.toContain('Repertório publicado (simulado).');
   });
 
   it('does not offer musician mode or download before publication', async () => {

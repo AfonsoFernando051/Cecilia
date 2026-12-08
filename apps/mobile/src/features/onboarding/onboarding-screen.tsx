@@ -14,10 +14,11 @@ import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
+import { AlertMessage } from '../../ui/states';
 import { Heading, Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 
-type Form = 'create' | 'join';
+type Form = 'create' | 'join' | 'alone';
 
 const DEMO_INVITATION_CODE = 'invitation-pending';
 
@@ -30,7 +31,8 @@ export function OnboardingScreen({ additional = false }: { additional?: boolean 
   const api = useApi();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { select } = useActiveMinistry();
+  const { select, ministries, loaded } = useActiveMinistry();
+  const hasSpace = ministries.some((mine) => mine.ministry.kind === 'personal');
   const { signOut } = useSession();
   const demo = useApiMode() === 'demo';
   const [name, setName] = useState('');
@@ -98,6 +100,19 @@ export function OnboardingScreen({ additional = false }: { additional?: boolean 
           onPress={() => void enter('join', () => api.ministries.acceptInvitation(code.trim()))}
         />
       </Panel>
+      {loaded && !hasSpace && (
+        <Panel>
+          <Heading>{t.onboarding.aloneTitle}</Heading>
+          <Muted>{t.onboarding.aloneDescription}</Muted>
+          {error?.form === 'alone' && <AlertMessage>{error.message}</AlertMessage>}
+          <Button
+            label={t.onboarding.useAlone}
+            variant="outline"
+            disabled={pending}
+            onPress={() => void enter('alone', () => api.ministries.openPersonalSpace())}
+          />
+        </Panel>
+      )}
       {!additional && (
         <Button label={t.account.signOut} variant="ghost" onPress={() => void signOut()} />
       )}

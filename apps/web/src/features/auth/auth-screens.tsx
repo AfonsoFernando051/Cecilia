@@ -8,10 +8,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { StatusMessage } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
+import { PasswordField } from '../../components/ui/password-field';
 import {
   demoAccountRole,
   describeError,
-  describePasswordProblem,
+  findPasswordProblem,
+  type InvalidPassword,
   describeResetError,
   describeSignInError,
   describeSignUpError,
@@ -69,9 +71,8 @@ export function SignInScreen() {
           onChange={(e) => setEmail(e.currentTarget.value)}
           required
         />
-        <TextField
+        <PasswordField
           label={t.common.password}
-          type="password"
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.currentTarget.value)}
@@ -118,8 +119,8 @@ export function SignUpScreen() {
   const router = useRouter();
   const session = useSession();
   const demo = useApiMode() === 'demo';
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
-  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirmation: '' });
+  const [invalid, setInvalid] = useState<InvalidPassword>({});
 
   const { pending, error, submit } = useSubmit(
     async () => {
@@ -132,9 +133,9 @@ export function SignUpScreen() {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const problem = describePasswordProblem(form.password, t);
-    setPasswordError(problem);
-    if (!problem) void submit();
+    const found = findPasswordProblem(form.password, form.confirmation, t);
+    setInvalid(found);
+    if (!found.password && !found.confirmation) void submit();
   };
 
   const update = (field: keyof typeof form) => (event: { currentTarget: { value: string } }) => {
@@ -161,14 +162,21 @@ export function SignUpScreen() {
           required
           error={error}
         />
-        <TextField
+        <PasswordField
           label={t.common.password}
-          type="password"
           autoComplete="new-password"
           value={form.password}
           onChange={update('password')}
           hint={t.auth.passwordHint(PASSWORD_MIN_LENGTH)}
-          error={passwordError}
+          error={invalid.password}
+          required
+        />
+        <PasswordField
+          label={t.auth.repeatPassword}
+          autoComplete="new-password"
+          value={form.confirmation}
+          onChange={update('confirmation')}
+          error={invalid.confirmation}
           required
         />
         <Button type="submit" disabled={pending}>
@@ -245,7 +253,7 @@ function NewPasswordForm({ token, onDone }: { token: string; onDone: () => void 
   const api = useApi();
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [invalid, setInvalid] = useState<{ password?: string; confirmation?: string }>({});
+  const [invalid, setInvalid] = useState<InvalidPassword>({});
   const { pending, error, submit } = useSubmit(
     async () => {
       await api.session.resetPassword(token, password);
@@ -256,18 +264,15 @@ function NewPasswordForm({ token, onDone }: { token: string; onDone: () => void 
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const problem = describePasswordProblem(password, t);
-    if (problem) return setInvalid({ password: problem });
-    if (confirmation !== password) return setInvalid({ confirmation: t.auth.passwordsDiffer });
-    setInvalid({});
-    void submit();
+    const found = findPasswordProblem(password, confirmation, t);
+    setInvalid(found);
+    if (!found.password && !found.confirmation) void submit();
   };
 
   return (
     <form className="grid gap-4" onSubmit={onSubmit} noValidate>
-      <TextField
+      <PasswordField
         label={t.auth.newPassword}
-        type="password"
         autoComplete="new-password"
         value={password}
         onChange={(e) => setPassword(e.currentTarget.value)}
@@ -275,9 +280,8 @@ function NewPasswordForm({ token, onDone }: { token: string; onDone: () => void 
         error={invalid.password}
         required
       />
-      <TextField
+      <PasswordField
         label={t.auth.repeatNewPassword}
-        type="password"
         autoComplete="new-password"
         value={confirmation}
         onChange={(e) => setConfirmation(e.currentTarget.value)}

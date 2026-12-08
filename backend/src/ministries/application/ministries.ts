@@ -13,7 +13,17 @@ export class Ministries {
   constructor(
     private readonly ministries: MinistryRepository,
     private readonly roleNames: StartingRoleNames,
+    private readonly personalSpaceName: string,
   ) {}
+
+  openPersonalSpace(userId: string): Promise<Ministry> {
+    return this.ministries.findOrCreatePersonalSpace({
+      name: this.personalSpaceName,
+      createdBy: userId,
+      coordinatorRole: this.roleNames.coordinator,
+      coordinatorCapabilities: CAPABILITIES,
+    });
+  }
 
   create(userId: string, name: string): Promise<Ministry> {
     return this.ministries.create({

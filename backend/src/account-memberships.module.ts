@@ -1,12 +1,25 @@
 import { Global, Module } from '@nestjs/common';
-import { ACCOUNT_MEMBERSHIPS } from './identity';
+import { EventsModule, EventsOfSpace } from './events';
+import { ACCOUNT_MEMBERSHIPS, SPACE_CONTENTS, type SpaceContent } from './identity';
 import { AccountMembershipsOfMinistries, MinistriesModule } from './ministries';
+import { SetlistsModule, SetlistsOfSpace } from './setlists';
 
-/** Liga a porta que `identity` declara ao adaptador de `ministries`, sem ciclo (ADR-022). */
+/**
+ * Liga as portas que `identity` declara aos módulos que guardam os dados, sem ciclo
+ * (ADR-022, ADR-028).
+ */
 @Global()
 @Module({
-  imports: [MinistriesModule],
-  providers: [{ provide: ACCOUNT_MEMBERSHIPS, useExisting: AccountMembershipsOfMinistries }],
-  exports: [ACCOUNT_MEMBERSHIPS],
+  imports: [MinistriesModule, EventsModule, SetlistsModule],
+  providers: [
+    { provide: ACCOUNT_MEMBERSHIPS, useExisting: AccountMembershipsOfMinistries },
+    {
+      provide: SPACE_CONTENTS,
+      // Os repertórios apontam para os eventos: saem antes deles.
+      inject: [SetlistsOfSpace, EventsOfSpace],
+      useFactory: (...contents: SpaceContent[]) => contents,
+    },
+  ],
+  exports: [ACCOUNT_MEMBERSHIPS, SPACE_CONTENTS],
 })
 export class AccountMembershipsModule {}

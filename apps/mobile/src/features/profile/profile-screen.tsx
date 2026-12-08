@@ -45,7 +45,7 @@ export function ProfileScreen() {
           <Muted>{user.email}</Muted>
           {ministries.map((m) => (
             <Muted key={m.ministry.id}>
-              {m.ministry.name} · {m.roleName}
+              {m.ministry.kind === 'group' ? `${m.ministry.name} · ${m.roleName}` : m.ministry.name}
             </Muted>
           ))}
         </Panel>

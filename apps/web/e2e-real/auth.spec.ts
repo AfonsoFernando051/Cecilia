@@ -15,13 +15,13 @@ function resetLinkFor(address: string): string | undefined {
 async function signIn(page: Page, email: string, password: string) {
   await page.goto('/sign-in');
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(password);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar' }).click();
 }
 
 /** Uma conta sem ministério começa pela criação ou pelo convite. */
 const accountHeading = (page: Page) =>
-  page.getByRole('heading', { level: 1, name: 'Bem-vindo ao Missa Música' });
+  page.getByRole('heading', { level: 1, name: 'Bem-vindo a Cecília' });
 const signInHeading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Entrar' });
 
 for (const { width, theme } of [
@@ -39,7 +39,8 @@ for (const { width, theme } of [
     await expect(page.getByText(/Login simulado/)).toHaveCount(0);
     await page.getByLabel('Nome').fill('Pessoa E2E');
     await page.getByLabel('E-mail').fill(email);
-    await page.getByLabel('Senha').fill(password);
+    await page.getByLabel('Senha', { exact: true }).fill(password);
+    await page.getByLabel('Confirme a senha', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await expect(accountHeading(page)).toBeVisible();
     await expect(page.getByText(email)).toBeVisible();
@@ -84,7 +85,7 @@ for (const { width, theme } of [
 
     await recovery.goto(resetLinkFor(email) ?? '');
     await recovery.getByLabel('Nova senha', { exact: true }).fill(newPassword);
-    await recovery.getByLabel('Repita a nova senha').fill(newPassword);
+    await recovery.getByLabel('Repita a nova senha', { exact: true }).fill(newPassword);
     expect(recovery.url()).not.toContain('token=');
     await check(recovery, 'reset-password', width);
     await recovery.getByRole('button', { name: 'Salvar nova senha' }).click();

@@ -1,5 +1,6 @@
 import {
-  describePasswordProblem,
+  findPasswordProblem,
+  type InvalidPassword,
   describeSignUpError,
   useSession,
   useMessages,
@@ -7,6 +8,7 @@ import {
 import { PASSWORD_MIN_LENGTH } from '@missa/domain';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
+import { PasswordField } from '../../ui/password-field';
 import { TextField } from '../../ui/text-field';
 import { AuthFrame } from './auth-frame';
 import { GoogleButton } from './google-button';
@@ -18,13 +20,16 @@ export function SignUpScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState('');
+  const [invalid, setInvalid] = useState<InvalidPassword>({});
   const { pending, error, submit } = useSubmit((caught: unknown) => describeSignUpError(caught, t));
 
   const onSubmit = () => {
-    const problem = describePasswordProblem(password, t);
-    setPasswordError(problem);
-    if (!problem) void submit(() => session.signUp(name, email, password));
+    const found = findPasswordProblem(password, confirmation, t);
+    setInvalid(found);
+    if (!found.password && !found.confirmation) {
+      void submit(() => session.signUp(name, email, password));
+    }
   };
 
   return (
@@ -39,14 +44,20 @@ export function SignUpScreen() {
         autoComplete="email"
         error={error}
       />
-      <TextField
+      <PasswordField
         label={t.common.password}
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
         autoComplete="new-password"
         hint={t.auth.passwordHint(PASSWORD_MIN_LENGTH)}
-        error={passwordError}
+        error={invalid.password}
+      />
+      <PasswordField
+        label={t.auth.repeatPassword}
+        value={confirmation}
+        onChangeText={setConfirmation}
+        autoComplete="new-password"
+        error={invalid.confirmation}
       />
       <Button label={t.auth.createAccount} disabled={pending} onPress={onSubmit} />
       <GoogleButton />
