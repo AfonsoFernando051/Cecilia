@@ -1,3 +1,4 @@
+import { paletteNames } from '@missa/design-tokens';
 import { ptBR, pseudoMessages } from '@missa/i18n';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -25,5 +26,14 @@ describe('texts of the interface', () => {
     const { result } = renderHook(() => useMessages());
 
     expect(result.current).toBe(ptBR);
+  });
+
+  it('names every palette of the design', () => {
+    expect(paletteNames.map((name) => ptBR.profile.palettes[name])).toEqual([
+      'Laranja quente',
+      'Verde vivo',
+      'Azul-petróleo',
+      'Clássico',
+    ]);
   });
 });

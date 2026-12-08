@@ -1,4 +1,4 @@
-import { useApiMode, useDeleteAccount } from '@missa/app-core';
+import { useApiMode, useDeleteAccount, useMessages } from '@missa/app-core';
 import { ACCOUNT_DELETION_GRACE_DAYS } from '@missa/domain';
 import { useState } from 'react';
 import { Alert } from 'react-native';
@@ -10,14 +10,16 @@ import { Body, Heading, Muted } from '../../ui/text';
 
 /** Pedido de exclusão da conta, com o que acontece dito antes (ADR-022). */
 export function DeleteAccount() {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   if (!open) {
-    return <Button label="Excluir minha conta" variant="outline" onPress={() => setOpen(true)} />;
+    return <Button label={t.account.deleteMine} variant="outline" onPress={() => setOpen(true)} />;
   }
   return <DeletionForm onGiveUp={() => setOpen(false)} />;
 }
 
 function DeletionForm({ onGiveUp }: { readonly onGiveUp: () => void }) {
+  const t = useMessages();
   const { requestDeletion, pending, error } = useDeleteAccount();
   const [password, setPassword] = useState('');
   const demo = useApiMode() === 'demo';
@@ -26,24 +28,17 @@ function DeletionForm({ onGiveUp }: { readonly onGiveUp: () => void }) {
     // Quem entra só com o Google não tem senha para informar.
     if (!(await requestDeletion(password || undefined))) return;
     // Um alerta do sistema continua na tela depois que a sessão acaba e a rota muda.
-    Alert.alert(
-      'Pedido de exclusão registrado',
-      `Para cancelar, entre de novo em até ${ACCOUNT_DELETION_GRACE_DAYS} dias.`,
-    );
+    Alert.alert(t.account.deletionRequested, t.account.cancelWithin(ACCOUNT_DELETION_GRACE_DAYS));
   };
 
   return (
     <Panel>
-      <Heading>Excluir minha conta</Heading>
-      <Body>
-        Sua conta sai dos ministérios agora e os dados pessoais são apagados depois de{' '}
-        {ACCOUNT_DELETION_GRACE_DAYS} dias. Se você entrar de novo antes disso, o pedido é
-        cancelado. Repertórios e eventos continuam no ministério, sem o seu nome.
-      </Body>
-      {demo && <Muted>Na demonstração, a exclusão é simulada: nada é apagado.</Muted>}
+      <Heading>{t.account.deleteMine}</Heading>
+      <Body>{t.account.deletionWarning(ACCOUNT_DELETION_GRACE_DAYS)}</Body>
+      {demo && <Muted>{t.account.deletionSimulated}</Muted>}
       <TextField
-        label="Sua senha"
-        hint="Se você entra só com o Google, deixe em branco."
+        label={t.account.yourPassword}
+        hint={t.account.googleOnlyHint}
         secureTextEntry
         autoCapitalize="none"
         autoComplete="current-password"
@@ -52,12 +47,12 @@ function DeletionForm({ onGiveUp }: { readonly onGiveUp: () => void }) {
       />
       {error && <AlertMessage>{error}</AlertMessage>}
       <Button
-        label="Confirmar exclusão"
+        label={t.account.confirmDeletion}
         variant="destructive"
         disabled={pending}
         onPress={() => void confirm()}
       />
-      <Button label="Voltar" variant="outline" onPress={onGiveUp} />
+      <Button label={t.common.back} variant="outline" onPress={onGiveUp} />
     </Panel>
   );
 }

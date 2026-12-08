@@ -1,5 +1,11 @@
 import { demoUsers } from '@missa/api-client/mock';
-import { useDownloads, useMockControls, useMockSettings, useSession } from '@missa/app-core';
+import {
+  useDownloads,
+  useMockControls,
+  useMockSettings,
+  useSession,
+  useMessages,
+} from '@missa/app-core';
 import { useQueryClient } from '@tanstack/react-query';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
@@ -10,6 +16,7 @@ import { Heading, Muted } from '../../ui/text';
 
 /** Painel para demonstrar estados do protótipo. Não existe no produto final. */
 export function PrototypeTools() {
+  const t = useMessages();
   const controls = useMockControls();
   const settings = useMockSettings();
   const queryClient = useQueryClient();
@@ -36,26 +43,26 @@ export function PrototypeTools() {
 
   return (
     <Panel>
-      <Heading>Ferramentas do protótipo</Heading>
-      <Badge label="Mock" tone="mock" />
-      <Muted>Simulam situações do servidor para validar estados da interface.</Muted>
+      <Heading>{t.prototypeTools.title}</Heading>
+      <Badge label={t.common.mock} tone="mock" />
+      <Muted>{t.prototypeTools.explanation}</Muted>
       <SelectField
-        label="Conta em uso"
+        label={t.prototypeTools.accountInUse}
         value={user?.id ?? ''}
         options={demoUsers.map((demo) => ({ value: demo.id, label: demo.displayName }))}
         onChange={(userId) => void switchUser(userId)}
       />
       <SwitchRow
-        label="Simular sem conexão"
+        label={t.prototypeTools.simulateOffline}
         value={settings.offline}
         onChange={(offline) => toggle({ offline })}
       />
       <SwitchRow
-        label="Catálogo vazio"
+        label={t.prototypeTools.emptyCatalog}
         value={settings.emptyCatalog}
         onChange={(emptyCatalog) => toggle({ emptyCatalog })}
       />
-      <Button label="Restaurar dados fictícios" variant="outline" onPress={() => void reset()} />
+      <Button label={t.prototypeTools.restore} variant="outline" onPress={() => void reset()} />
     </Panel>
   );
 }

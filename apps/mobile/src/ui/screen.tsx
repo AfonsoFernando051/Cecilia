@@ -1,3 +1,4 @@
+import { useMessages } from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -30,6 +31,7 @@ interface ScreenProps {
 }
 
 export function Screen({ title, eyebrow, back, children }: ScreenProps) {
+  const t = useMessages();
   const { colors, spacing } = useTheme();
   const router = useRouter();
   const [notice, setNotice] = useState<string | null>(null);
@@ -51,7 +53,12 @@ export function Screen({ title, eyebrow, back, children }: ScreenProps) {
       >
         {back && (
           <View style={{ alignSelf: 'flex-start' }}>
-            <Button label="Voltar" variant="ghost" icon={ChevronLeft} onPress={router.back} />
+            <Button
+              label={t.common.back}
+              variant="ghost"
+              icon={ChevronLeft}
+              onPress={router.back}
+            />
           </View>
         )}
         <View style={{ gap: spacing[1] }}>

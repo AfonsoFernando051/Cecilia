@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ptBR } from './messages';
-import { pseudoMessages } from './pseudo';
+import { pseudoMessages, textsOutsideTheCatalog } from './pseudo';
 
 describe('pseudo-language used to find text written outside the catalog', () => {
   const pseudo = pseudoMessages(ptBR);
@@ -23,5 +23,27 @@ describe('pseudo-language used to find text written outside the catalog', () => 
     expect((withValues as unknown as { versions: typeof versions }).versions(2)).toBe(
       '⟦2 versões⟧',
     );
+  });
+});
+
+describe('textsOutsideTheCatalog', () => {
+  it('accepts catalog texts, even one inside another, and symbols around them', () => {
+    const texts = ['⟦Entrar⟧', '⟦Linha 2: ⟦acorde⟧.⟧', '⟦Mínimo⟧ · 8', '—', '  '];
+
+    expect(textsOutsideTheCatalog(texts, [])).toEqual([]);
+  });
+
+  it('points at what was written outside it', () => {
+    const texts = ['Entrar', '⟦Olá⟧, bem-vindo', '⟦Senha⟧'];
+
+    expect(textsOutsideTheCatalog(texts, [])).toEqual(['Entrar', '⟦Olá⟧, bem-vindo']);
+  });
+
+  it('leaves out what is data, such as names, longest first', () => {
+    const texts = ['Ana · Ana Souza', 'Ana Souza · Coordenação', 'Anapolis'];
+
+    expect(textsOutsideTheCatalog(texts, ['Ana', 'Ana Souza', 'Coordenação'])).toEqual([
+      'Anapolis',
+    ]);
   });
 });

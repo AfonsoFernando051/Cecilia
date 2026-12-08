@@ -14,7 +14,6 @@ export {
 export {
   defaultPaletteName,
   isPaletteName,
-  paletteLabels,
   paletteNames,
   themes,
   type ColorToken,

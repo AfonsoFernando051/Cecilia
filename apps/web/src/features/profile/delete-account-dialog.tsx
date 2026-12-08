@@ -1,6 +1,6 @@
 'use client';
 
-import { useDeleteAccount } from '@missa/app-core';
+import { useDeleteAccount, useMessages } from '@missa/app-core';
 import { ACCOUNT_DELETION_GRACE_DAYS } from '@missa/domain';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/button';
@@ -17,17 +17,16 @@ import { openDocument } from './open-document';
 
 /** Pedido de exclusão da conta, com o que acontece dito antes (ADR-022). */
 export function DeleteAccountDialog() {
+  const t = useMessages();
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">Excluir minha conta</Button>
+        <Button variant="outline">{t.account.deleteMine}</Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogTitle className="text-xl">Excluir minha conta</DialogTitle>
+        <DialogTitle className="text-xl">{t.account.deleteMine}</DialogTitle>
         <DialogDescription>
-          Sua conta sai dos ministérios agora e os dados pessoais são apagados depois de{' '}
-          {ACCOUNT_DELETION_GRACE_DAYS} dias. Se você entrar de novo antes disso, o pedido é
-          cancelado. Repertórios e eventos continuam no ministério, sem o seu nome.
+          {t.account.deletionWarning(ACCOUNT_DELETION_GRACE_DAYS)}
         </DialogDescription>
         <DeletionForm />
       </DialogContent>
@@ -37,6 +36,7 @@ export function DeleteAccountDialog() {
 
 /** Montado só com o diálogo aberto: fechar esquece a senha digitada e a recusa anterior. */
 function DeletionForm() {
+  const t = useMessages();
   const { requestDeletion, pending, error } = useDeleteAccount({
     leave: () => openDocument('/delete-account?requested=1'),
   });
@@ -50,7 +50,7 @@ function DeletionForm() {
   return (
     <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
       <TextField
-        label="Sua senha"
+        label={t.account.yourPassword}
         type="password"
         autoComplete="current-password"
         required
@@ -64,11 +64,11 @@ function DeletionForm() {
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="destructive" disabled={pending}>
-          Confirmar exclusão
+          {t.account.confirmDeletion}
         </Button>
         <DialogClose asChild>
           <Button type="button" variant="outline">
-            Voltar
+            {t.common.back}
           </Button>
         </DialogClose>
       </div>

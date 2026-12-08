@@ -23,17 +23,19 @@ import {
   useMockControls,
   useMockSettings,
   useSession,
+  useMessages,
 } from '@missa/app-core';
 
-const FAILURES: ReadonlyArray<{ value: ApiErrorKind | ''; label: string }> = [
-  { value: '', label: 'Nenhuma' },
-  { value: 'server', label: 'Erro do servidor' },
-  { value: 'forbidden', label: 'Sem permissão' },
-  { value: 'conflict', label: 'Conflito de edição' },
-];
+const FAILURES = [
+  { value: '', name: 'none' },
+  { value: 'server', name: 'server' },
+  { value: 'forbidden', name: 'forbidden' },
+  { value: 'conflict', name: 'conflict' },
+] as const;
 
 /** Painel para demonstrar estados do protótipo. Não existe no produto final. */
 export function PrototypeTools() {
+  const t = useMessages();
   const controls = useMockControls();
   const settings = useMockSettings();
   const queryClient = useQueryClient();
@@ -72,20 +74,20 @@ export function PrototypeTools() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label="Ferramentas do protótipo">
+        <Button variant="ghost" size="sm" aria-label={t.prototypeTools.title}>
           <Wrench aria-hidden size={16} />
-          <span className="hidden sm:inline">Ferramentas</span>
+          <span className="hidden sm:inline">{t.prototypeTools.shortTitle}</span>
         </Button>
       </DialogTrigger>
       <DialogContent>
         <MockBadge />
-        <DialogTitle className="text-xl">Ferramentas do protótipo</DialogTitle>
+        <DialogTitle className="text-xl">{t.prototypeTools.title}</DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
-          Simulam situações do servidor para validar estados da interface.
+          {t.prototypeTools.explanation}
         </DialogDescription>
         <div className="grid w-full gap-4">
           <SelectField
-            label="Conta em uso"
+            label={t.prototypeTools.accountInUse}
             value={user?.id ?? ''}
             onChange={(e) => void switchUser(e.currentTarget.value)}
           >
@@ -104,7 +106,7 @@ export function PrototypeTools() {
                 refresh();
               }}
             />
-            Simular sem conexão
+            {t.prototypeTools.simulateOffline}
           </label>
           <label className="flex items-center gap-3">
             <input
@@ -115,10 +117,10 @@ export function PrototypeTools() {
                 refresh();
               }}
             />
-            Catálogo vazio
+            {t.prototypeTools.emptyCatalog}
           </label>
           <SelectField
-            label="Fazer a próxima chamada falhar"
+            label={t.prototypeTools.failNextCall}
             value={settings.failNext ?? ''}
             onChange={(e) => {
               const value = e.currentTarget.value as ApiErrorKind | '';
@@ -127,16 +129,16 @@ export function PrototypeTools() {
           >
             {FAILURES.map((failure) => (
               <option key={failure.value} value={failure.value}>
-                {failure.label}
+                {t.prototypeTools.failures[failure.name]}
               </option>
             ))}
           </SelectField>
           <Button variant="outline" onClick={() => void resetData()}>
-            Restaurar dados fictícios
+            {t.prototypeTools.restore}
           </Button>
         </div>
         <DialogClose asChild>
-          <Button>Fechar</Button>
+          <Button>{t.common.close}</Button>
         </DialogClose>
       </DialogContent>
     </Dialog>

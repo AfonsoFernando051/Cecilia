@@ -20,7 +20,7 @@ export function GoogleButton() {
   return (
     <>
       <Button
-        label="Continuar com Google"
+        label={t.auth.continueWithGoogle}
         variant="outline"
         disabled={pending}
         onPress={() => void submit(signInWithGoogle)}

@@ -1,3 +1,4 @@
+import { useMessages } from '@missa/app-core';
 import { useState } from 'react';
 import { Modal, View } from 'react-native';
 import { useTheme } from '../theme/theme';
@@ -17,6 +18,7 @@ interface ConfirmButtonProps {
 
 /** Botão que pede confirmação antes de uma ação que muda dados compartilhados. */
 export function ConfirmButton(props: ConfirmButtonProps) {
+  const t = useMessages();
   const { colors, spacing, radius } = useTheme();
   const [open, setOpen] = useState(false);
   return (
@@ -56,7 +58,7 @@ export function ConfirmButton(props: ConfirmButtonProps) {
                   props.onConfirm();
                 }}
               />
-              <Button label="Voltar" variant="outline" onPress={() => setOpen(false)} />
+              <Button label={t.common.back} variant="outline" onPress={() => setOpen(false)} />
             </View>
           </View>
         </Modal>

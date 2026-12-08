@@ -1,3 +1,6 @@
+'use client';
+
+import { useMessages } from '@missa/app-core';
 import { ACCOUNT_DELETION_GRACE_DAYS } from '@missa/domain';
 import Link from 'next/link';
 import { PageHeader } from '../../components/page-header';
@@ -8,46 +11,36 @@ import { ButtonLink } from '../../components/ui/button';
  * a exclusão sem o app instalado. Também confirma um pedido recém-feito.
  */
 export function DeleteAccountInfo({ requested }: { readonly requested: boolean }) {
+  const t = useMessages();
   return (
     <main id="content" className="frame grid max-w-2xl gap-6 py-10">
-      <PageHeader title="Excluir sua conta" />
+      <PageHeader title={t.deletionPage.title} />
       {requested && (
         <p role="status" className="notice notice-warning">
-          Pedido registrado. Seus dados serão apagados em {ACCOUNT_DELETION_GRACE_DAYS} dias. Se
-          você entrar de novo antes disso, o pedido é cancelado.
+          {t.deletionPage.requested(ACCOUNT_DELETION_GRACE_DAYS)}
         </p>
       )}
       <section className="grid gap-2" aria-labelledby="how-title">
-        <h2 id="how-title">Como pedir</h2>
+        <h2 id="how-title">{t.deletionPage.howTitle}</h2>
+        <p>{t.deletionPage.how}</p>
         <p>
-          Entre na sua conta, abra o Perfil e escolha “Excluir minha conta”. No aplicativo, o
-          caminho é o mesmo.
-        </p>
-        <p>
-          Se você entra só com o Google e não tem o aplicativo, use{' '}
-          <Link href="/recover">Esqueci a senha</Link> com o mesmo e-mail para criar uma senha e
-          entrar aqui.
+          {t.deletionPage.googleBefore} <Link href="/recover">{t.auth.forgotPassword}</Link>{' '}
+          {t.deletionPage.googleAfter}
         </p>
       </section>
       <section className="grid gap-2" aria-labelledby="what-title">
-        <h2 id="what-title">O que acontece</h2>
+        <h2 id="what-title">{t.deletionPage.whatTitle}</h2>
         <ul className="grid list-disc gap-1 pl-5">
-          <li>Sua conta sai dos ministérios e todas as sessões são encerradas na hora.</li>
-          <li>
-            As cópias baixadas são apagadas do aparelho em que você pede. Nos outros, quando o app
-            se conectar, se a sessão ainda estiver aberta.
-          </li>
-          <li>Nome, e-mail e senha são apagados depois de {ACCOUNT_DELETION_GRACE_DAYS} dias.</li>
-          <li>Repertórios e eventos continuam no ministério, sem o seu nome.</li>
-          <li>
-            Registros de autorização das músicas e de moderação são guardados enquanto a música
-            estiver publicada e por mais 5 anos, mesmo depois da exclusão.
-          </li>
+          <li>{t.deletionPage.leavesMinistries}</li>
+          <li>{t.deletionPage.copiesErased}</li>
+          <li>{t.deletionPage.dataErased(ACCOUNT_DELETION_GRACE_DAYS)}</li>
+          <li>{t.deletionPage.contentStays}</li>
+          <li>{t.deletionPage.recordsKept}</li>
         </ul>
       </section>
       {!requested && (
         <ButtonLink href="/sign-in" className="justify-self-start">
-          Entrar para pedir a exclusão
+          {t.deletionPage.signInToRequest}
         </ButtonLink>
       )}
     </main>

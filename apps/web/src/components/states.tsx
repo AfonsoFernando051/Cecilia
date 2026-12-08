@@ -1,11 +1,19 @@
+'use client';
+
 import { CloudOff, Lock, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useErrorDescription } from '@missa/app-core';
+import { useErrorDescription, useMessages } from '@missa/app-core';
 import { Button } from './ui/button';
 
-export function LoadingState({ label = 'Carregando' }: { label?: string }) {
+export function LoadingState({ label }: { label?: string }) {
+  const t = useMessages();
   return (
-    <div role="status" aria-busy="true" aria-label={label} className="grid gap-3 py-4">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label={label ?? t.common.loading}
+      className="grid gap-3 py-4"
+    >
       <div className="skeleton h-5 w-2/3" />
       <div className="skeleton h-5 w-1/2" />
       <div className="skeleton h-5 w-3/4" />
@@ -33,6 +41,7 @@ const ICONS = { offline: CloudOff, forbidden: Lock, error: TriangleAlert } as co
 
 /** Mostra erro, ausência de rede ou de permissão de forma distinguível (DESIGN_SYSTEM). */
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const t = useMessages();
   const { kind, title, message } = useErrorDescription(error);
   const Icon = ICONS[kind];
   return (
@@ -47,7 +56,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
       <p>{message}</p>
       {onRetry && kind !== 'forbidden' && (
         <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
-          Tentar de novo
+          {t.common.tryAgain}
         </Button>
       )}
     </div>

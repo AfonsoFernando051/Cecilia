@@ -28,10 +28,10 @@ export function SignUpScreen() {
   };
 
   return (
-    <AuthFrame title="Criar conta" back>
-      <TextField label="Nome" value={name} onChangeText={setName} autoComplete="name" />
+    <AuthFrame title={t.auth.createAccount} back>
+      <TextField label={t.auth.name} value={name} onChangeText={setName} autoComplete="name" />
       <TextField
-        label="E-mail"
+        label={t.common.email}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -40,15 +40,15 @@ export function SignUpScreen() {
         error={error}
       />
       <TextField
-        label="Senha"
+        label={t.common.password}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
         autoComplete="new-password"
-        hint={`Mínimo de ${PASSWORD_MIN_LENGTH} caracteres.`}
+        hint={t.auth.passwordHint(PASSWORD_MIN_LENGTH)}
         error={passwordError}
       />
-      <Button label="Criar conta" disabled={pending} onPress={onSubmit} />
+      <Button label={t.auth.createAccount} disabled={pending} onPress={onSubmit} />
       <GoogleButton />
     </AuthFrame>
   );

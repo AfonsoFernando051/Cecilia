@@ -51,13 +51,6 @@ export type PaletteName = (typeof paletteNames)[number];
 
 export const defaultPaletteName: PaletteName = 'orange';
 
-export const paletteLabels: Readonly<Record<PaletteName, string>> = {
-  orange: 'Laranja quente',
-  green: 'Verde vivo',
-  teal: 'Azul-petróleo',
-  classic: 'Clássico',
-};
-
 export const isPaletteName = (value: unknown): value is PaletteName =>
   paletteNames.some((name) => name === value);
 

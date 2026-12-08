@@ -30,9 +30,9 @@ export function SignInScreen() {
     void submit(() => session.signIn(address, secret));
 
   return (
-    <AuthFrame title="Entrar">
+    <AuthFrame title={t.auth.enterTitle}>
       <TextField
-        label="E-mail"
+        label={t.common.email}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -40,23 +40,27 @@ export function SignInScreen() {
         autoComplete="email"
       />
       <TextField
-        label="Senha"
+        label={t.common.password}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
         autoComplete="current-password"
         error={error}
       />
-      <Button label="Entrar" disabled={pending} onPress={() => signIn(email, password)} />
+      <Button
+        label={t.auth.enterTitle}
+        disabled={pending}
+        onPress={() => signIn(email, password)}
+      />
       <GoogleButton />
       {demo && (
         <>
-          <Heading>Contas de demonstração</Heading>
+          <Heading>{t.auth.demoAccounts}</Heading>
           {demoUsers.map((user) => (
             <Button
               key={user.id}
               label={`${user.displayName} · ${demoAccountRole(user.id, t)}`}
-              accessibilityLabel={`Entrar como ${user.displayName}`}
+              accessibilityLabel={t.auth.enterAs(user.displayName)}
               variant="outline"
               disabled={pending}
               onPress={() => signIn(user.email, DEMO_PASSWORD)}
@@ -64,8 +68,16 @@ export function SignInScreen() {
           ))}
         </>
       )}
-      <Button label="Criar conta" variant="ghost" onPress={() => router.push('/sign-up')} />
-      <Button label="Esqueci a senha" variant="ghost" onPress={() => router.push('/recover')} />
+      <Button
+        label={t.auth.createAccount}
+        variant="ghost"
+        onPress={() => router.push('/sign-up')}
+      />
+      <Button
+        label={t.auth.forgotPassword}
+        variant="ghost"
+        onPress={() => router.push('/recover')}
+      />
     </AuthFrame>
   );
 }

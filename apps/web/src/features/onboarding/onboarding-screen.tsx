@@ -19,8 +19,11 @@ import {
   useMessages,
 } from '@missa/app-core';
 
+const DEMO_INVITATION_CODE = 'invitation-pending';
+
 /** Quem ainda não participa de um ministério também precisa conseguir sair da conta. */
 function LeaveAccount() {
+  const t = useMessages();
   const { user } = useSession();
   const { signOut, pending, error } = useSignOut();
   const router = useRouter();
@@ -31,9 +34,9 @@ function LeaveAccount() {
 
   return (
     <section className="grid justify-items-start gap-3 border-t pt-4">
-      {user && <p className="text-sm text-muted-foreground">Você entrou como {user.email}.</p>}
+      {user && <p className="text-sm text-muted-foreground">{t.account.signedInAs(user.email)}</p>}
       <Button variant="outline" disabled={pending} onClick={() => void leave()}>
-        Sair da conta
+        {t.account.signOut}
       </Button>
       {error && (
         <p role="alert" className="notice notice-danger">
@@ -85,7 +88,7 @@ function Onboarding() {
   const onCreate = (event: FormEvent) => {
     event.preventDefault();
     if (!name.trim()) {
-      setError({ form: 'create', message: 'Informe o nome do ministério.' });
+      setError({ form: 'create', message: t.onboarding.missingMinistryName });
       return;
     }
     void enter('create', () => api.ministries.create({ name }));
@@ -99,45 +102,41 @@ function Onboarding() {
   return (
     <main id="content" className="frame grid gap-8 py-10">
       <header className="grid gap-2">
-        <p className="eyebrow">Primeiros passos</p>
-        <h1>Bem-vindo ao Missa Música</h1>
-        <p className="text-muted-foreground">
-          Para preparar repertórios, crie um ministério ou entre em um com o código de convite.
-        </p>
+        <p className="eyebrow">{t.onboarding.firstSteps}</p>
+        <h1>{t.onboarding.welcome}</h1>
+        <p className="text-muted-foreground">{t.onboarding.introduction}</p>
         <hr className="gold-rule mt-4" />
       </header>
       <div className="grid gap-10 md:grid-cols-2">
         <form className="grid content-start gap-4" onSubmit={onCreate} noValidate>
-          <h2>Criar ministério</h2>
-          <p className="text-sm text-muted-foreground">
-            Você será a coordenação, com todas as permissões.
-          </p>
+          <h2>{t.onboarding.createMinistry}</h2>
+          <p className="text-sm text-muted-foreground">{t.onboarding.creatorRole}</p>
           <TextField
-            label="Nome do ministério"
+            label={t.onboarding.ministryName}
             value={name}
             onChange={(e) => setName(e.currentTarget.value)}
             error={error?.form === 'create' ? error.message : null}
           />
           <Button type="submit" disabled={pending}>
-            Criar ministério
+            {t.onboarding.createMinistry}
           </Button>
         </form>
         <form className="grid content-start gap-4" onSubmit={onJoin} noValidate>
-          <h2>Entrar com convite</h2>
+          <h2>{t.onboarding.joinTitle}</h2>
           {demo && (
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <MockBadge />
-              Para testar, use o código <code>invitation-pending</code>.
+              {t.onboarding.tryTheCode} <code>{DEMO_INVITATION_CODE}</code>.
             </p>
           )}
           <TextField
-            label="Código do convite"
+            label={t.onboarding.invitationCode}
             value={code}
             onChange={(e) => setCode(e.currentTarget.value)}
             error={error?.form === 'join' ? error.message : null}
           />
           <Button type="submit" variant="outline" disabled={pending || !code.trim()}>
-            Entrar no ministério
+            {t.onboarding.joinMinistry}
           </Button>
         </form>
       </div>

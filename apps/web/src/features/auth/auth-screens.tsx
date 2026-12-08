@@ -22,7 +22,6 @@ import {
 } from '@missa/app-core';
 import { AuthFrame } from './auth-frame';
 
-const PASSWORD_HINT = `Mínimo de ${PASSWORD_MIN_LENGTH} caracteres.`;
 const DEMO_PASSWORD = 'demonstracao';
 function useSubmit(action: () => Promise<void>, onError: (error: unknown) => string) {
   const [pending, setPending] = useState(false);
@@ -60,10 +59,10 @@ export function SignInScreen() {
   );
 
   return (
-    <AuthFrame title="Entrar">
+    <AuthFrame title={t.auth.enterTitle}>
       <form className="grid gap-4" onSubmit={submit} noValidate>
         <TextField
-          label="E-mail"
+          label={t.common.email}
           type="email"
           autoComplete="email"
           value={email}
@@ -71,7 +70,7 @@ export function SignInScreen() {
           required
         />
         <TextField
-          label="Senha"
+          label={t.common.password}
           type="password"
           autoComplete="current-password"
           value={password}
@@ -80,13 +79,13 @@ export function SignInScreen() {
           error={error}
         />
         <Button type="submit" disabled={pending}>
-          {pending ? 'Entrando…' : 'Entrar'}
+          {pending ? t.auth.entering : t.auth.enterTitle}
         </Button>
       </form>
       {demo && (
         <section className="grid gap-3" aria-labelledby="demo-title">
           <h2 id="demo-title" className="text-lg">
-            Contas de demonstração
+            {t.auth.demoAccounts}
           </h2>
           <div className="divided border-y border-border">
             {demoUsers.map((demo) => (
@@ -107,8 +106,8 @@ export function SignInScreen() {
         </section>
       )}
       <p className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        <Link href="/sign-up">Criar conta</Link>
-        <Link href="/recover">Esqueci a senha</Link>
+        <Link href="/sign-up">{t.auth.createAccount}</Link>
+        <Link href="/recover">{t.auth.forgotPassword}</Link>
       </p>
     </AuthFrame>
   );
@@ -144,17 +143,17 @@ export function SignUpScreen() {
   };
 
   return (
-    <AuthFrame title="Criar conta">
+    <AuthFrame title={t.auth.createAccount}>
       <form className="grid gap-4" onSubmit={onSubmit} noValidate>
         <TextField
-          label="Nome"
+          label={t.auth.name}
           autoComplete="name"
           value={form.name}
           onChange={update('name')}
           required
         />
         <TextField
-          label="E-mail"
+          label={t.common.email}
           type="email"
           autoComplete="email"
           value={form.email}
@@ -163,21 +162,21 @@ export function SignUpScreen() {
           error={error}
         />
         <TextField
-          label="Senha"
+          label={t.common.password}
           type="password"
           autoComplete="new-password"
           value={form.password}
           onChange={update('password')}
-          hint={PASSWORD_HINT}
+          hint={t.auth.passwordHint(PASSWORD_MIN_LENGTH)}
           error={passwordError}
           required
         />
         <Button type="submit" disabled={pending}>
-          {pending ? 'Criando…' : 'Criar conta'}
+          {pending ? t.auth.creatingAccount : t.auth.createAccount}
         </Button>
       </form>
       <p className="text-sm">
-        Já tem conta? <Link href="/sign-in">Entrar</Link>
+        {t.auth.haveAccount} <Link href="/sign-in">{t.auth.enterTitle}</Link>
       </p>
     </AuthFrame>
   );
@@ -198,10 +197,10 @@ export function RecoverScreen() {
   );
 
   return (
-    <AuthFrame title="Recuperar senha">
+    <AuthFrame title={t.auth.recoverTitle}>
       <form className="grid gap-4" onSubmit={submit} noValidate>
         <TextField
-          label="E-mail"
+          label={t.common.email}
           type="email"
           autoComplete="email"
           value={email}
@@ -210,17 +209,17 @@ export function RecoverScreen() {
           required
         />
         <Button type="submit" disabled={pending}>
-          Enviar instruções
+          {t.auth.sendInstructions}
         </Button>
       </form>
       {sent && (
         <StatusMessage>
-          Se houver uma conta com este e-mail, ela receberá as instruções.
-          {demo && ' Envio simulado: nenhum e-mail é enviado no protótipo.'}
+          {t.auth.instructionsSent}
+          {demo && ` ${t.auth.sendingSimulated}`}
         </StatusMessage>
       )}
       <p className="text-sm">
-        <Link href="/sign-in">Voltar para o login</Link>
+        <Link href="/sign-in">{t.auth.backToSignIn}</Link>
       </p>
     </AuthFrame>
   );
@@ -259,7 +258,7 @@ function NewPasswordForm({ token, onDone }: { token: string; onDone: () => void 
     event.preventDefault();
     const problem = describePasswordProblem(password, t);
     if (problem) return setInvalid({ password: problem });
-    if (confirmation !== password) return setInvalid({ confirmation: 'As senhas não são iguais.' });
+    if (confirmation !== password) return setInvalid({ confirmation: t.auth.passwordsDiffer });
     setInvalid({});
     void submit();
   };
@@ -267,17 +266,17 @@ function NewPasswordForm({ token, onDone }: { token: string; onDone: () => void 
   return (
     <form className="grid gap-4" onSubmit={onSubmit} noValidate>
       <TextField
-        label="Nova senha"
+        label={t.auth.newPassword}
         type="password"
         autoComplete="new-password"
         value={password}
         onChange={(e) => setPassword(e.currentTarget.value)}
-        hint={PASSWORD_HINT}
+        hint={t.auth.passwordHint(PASSWORD_MIN_LENGTH)}
         error={invalid.password}
         required
       />
       <TextField
-        label="Repita a nova senha"
+        label={t.auth.repeatNewPassword}
         type="password"
         autoComplete="new-password"
         value={confirmation}
@@ -286,7 +285,7 @@ function NewPasswordForm({ token, onDone }: { token: string; onDone: () => void 
         required
       />
       <Button type="submit" disabled={pending}>
-        {pending ? 'Salvando…' : 'Salvar nova senha'}
+        {pending ? t.common.saving : t.auth.saveNewPassword}
       </Button>
       {error && (
         <p role="alert" className="notice notice-danger">
@@ -298,25 +297,22 @@ function NewPasswordForm({ token, onDone }: { token: string; onDone: () => void 
 }
 
 export function ResetPasswordScreen() {
+  const t = useMessages();
   const token = useLinkToken();
   const [done, setDone] = useState(false);
 
   return (
-    <AuthFrame title="Redefinir senha">
+    <AuthFrame title={t.auth.resetTitle}>
       {done ? (
-        <StatusMessage>
-          Senha alterada. As sessões abertas foram encerradas: entre com a nova senha.
-        </StatusMessage>
+        <StatusMessage>{t.auth.passwordChanged}</StatusMessage>
       ) : token === null ? (
-        <p className="notice notice-warning">
-          Este link está incompleto. Abra o link do e-mail de novo ou peça outro.
-        </p>
+        <p className="notice notice-warning">{t.auth.incompleteLink}</p>
       ) : (
         token && <NewPasswordForm token={token} onDone={() => setDone(true)} />
       )}
       <p className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        {done && <Link href="/sign-in">Entrar</Link>}
-        <Link href="/recover">Pedir um novo link</Link>
+        {done && <Link href="/sign-in">{t.auth.enterTitle}</Link>}
+        <Link href="/recover">{t.auth.askNewLink}</Link>
       </p>
     </AuthFrame>
   );

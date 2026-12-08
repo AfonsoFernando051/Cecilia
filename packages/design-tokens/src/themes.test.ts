@@ -3,7 +3,6 @@ import { contrastRatio } from './contrast';
 import {
   defaultPaletteName,
   isPaletteName,
-  paletteLabels,
   paletteNames,
   themes,
   type ColorToken,
@@ -55,12 +54,7 @@ const combinations = paletteNames.flatMap((palette) =>
 
 describe('palette choices', () => {
   it('offers the three palettes of the design plus the previous one', () => {
-    expect(paletteNames.map((name) => paletteLabels[name])).toEqual([
-      'Laranja quente',
-      'Verde vivo',
-      'Azul-petróleo',
-      'Clássico',
-    ]);
+    expect(paletteNames).toEqual(['orange', 'green', 'teal', 'classic']);
   });
 
   it('starts with the palette the design recommends', () => {

@@ -6,8 +6,9 @@ import {
   usePreferences,
   useSession,
   useSignOut,
+  useMessages,
 } from '@missa/app-core';
-import { paletteLabels, paletteNames } from '@missa/design-tokens';
+import { paletteNames } from '@missa/design-tokens';
 import { useRouter } from 'expo-router';
 import { useThemeContext, type ThemePreference } from '../../theme/theme';
 import { Button } from '../../ui/button';
@@ -20,15 +21,10 @@ import { Heading, Muted, Strong } from '../../ui/text';
 import { DeleteAccount } from './delete-account';
 import { PrototypeTools } from './prototype-tools';
 
-const THEMES: ReadonlyArray<{ value: ThemePreference; label: string }> = [
-  { value: 'system', label: 'Do sistema' },
-  { value: 'light', label: 'Claro' },
-  { value: 'dark', label: 'Escuro' },
-];
-
-const PALETTES = paletteNames.map((value) => ({ value, label: paletteLabels[value] }));
+const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark'];
 
 export function ProfileScreen() {
+  const t = useMessages();
   const router = useRouter();
   const { user } = useSession();
   const { signOut, pending, error } = useSignOut();
@@ -40,7 +36,7 @@ export function ProfileScreen() {
   const demo = useApiMode() === 'demo';
 
   return (
-    <Screen title="Perfil">
+    <Screen title={t.profile.title}>
       {!user ? (
         <LoadingState />
       ) : (
@@ -55,37 +51,58 @@ export function ProfileScreen() {
         </Panel>
       )}
       <Panel>
-        <Heading>Preferências deste aparelho</Heading>
+        <Heading>{t.profile.preferences}</Heading>
         <SelectField
-          label="Tema do aplicativo"
+          label={t.profile.theme}
           value={preference}
-          options={THEMES}
+          options={THEMES.map((value) => ({ value, label: t.profile.themes[value] }))}
           onChange={setPreference}
         />
-        <SelectField label="Cores" value={theme.palette} options={PALETTES} onChange={setPalette} />
+        <SelectField
+          label={t.profile.colors}
+          value={theme.palette}
+          options={paletteNames.map((value) => ({ value, label: t.profile.palettes[value] }))}
+          onChange={setPalette}
+        />
         {features.setlists && (
           <SwitchRow
-            label="Mostrar acordes no modo músico"
+            label={t.profile.showChords}
             value={preferences.showChords}
             onChange={preferences.setShowChords}
           />
         )}
       </Panel>
       {features.liturgy && (
-        <Button label="Calendário" variant="outline" onPress={() => router.push('/calendar')} />
+        <Button
+          label={t.navigation.calendar}
+          variant="outline"
+          onPress={() => router.push('/calendar')}
+        />
       )}
       {features.downloads && (
-        <Button label="Downloads" variant="outline" onPress={() => router.push('/downloads')} />
+        <Button
+          label={t.navigation.downloads}
+          variant="outline"
+          onPress={() => router.push('/downloads')}
+        />
       )}
       {features.plans && (
-        <Button label="Planos" variant="outline" onPress={() => router.push('/plans')} />
+        <Button
+          label={t.navigation.plans}
+          variant="outline"
+          onPress={() => router.push('/plans')}
+        />
       )}
       {isModerator && features.moderation && (
-        <Button label="Moderação" variant="outline" onPress={() => router.push('/moderation')} />
+        <Button
+          label={t.navigation.moderation}
+          variant="outline"
+          onPress={() => router.push('/moderation')}
+        />
       )}
       {demo && <PrototypeTools />}
       <Button
-        label="Sair da conta"
+        label={t.account.signOut}
         variant="outline"
         disabled={pending}
         onPress={() => void signOut()}

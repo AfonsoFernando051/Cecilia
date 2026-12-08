@@ -19,6 +19,8 @@ import { TextField } from '../../ui/text-field';
 
 type Form = 'create' | 'join';
 
+const DEMO_INVITATION_CODE = 'invitation-pending';
+
 /**
  * Criar um ministério ou entrar por convite (RF02, RF03): no primeiro acesso ou,
  * com `additional`, para participar de mais um.
@@ -56,7 +58,7 @@ export function OnboardingScreen({ additional = false }: { additional?: boolean 
 
   const create = () => {
     if (!name.trim()) {
-      setError({ form: 'create', message: 'Informe o nome do ministério.' });
+      setError({ form: 'create', message: t.onboarding.missingMinistryName });
       return;
     }
     void enter('create', () => api.ministries.create({ name }));
@@ -64,40 +66,40 @@ export function OnboardingScreen({ additional = false }: { additional?: boolean 
 
   return (
     <Screen
-      title={additional ? 'Outro ministério' : 'Bem-vindo ao Missa Música'}
-      eyebrow={additional ? 'Ministérios' : 'Primeiros passos'}
+      title={additional ? t.onboarding.otherMinistry : t.onboarding.welcome}
+      eyebrow={additional ? t.navigation.ministries : t.onboarding.firstSteps}
       back={additional}
     >
       <Panel>
-        <Heading>Criar ministério</Heading>
-        <Muted>Você será a coordenação, com todas as permissões.</Muted>
+        <Heading>{t.onboarding.createMinistry}</Heading>
+        <Muted>{t.onboarding.creatorRole}</Muted>
         <TextField
-          label="Nome do ministério"
+          label={t.onboarding.ministryName}
           value={name}
           onChangeText={setName}
           error={error?.form === 'create' ? error.message : null}
         />
-        <Button label="Criar ministério" disabled={pending} onPress={create} />
+        <Button label={t.onboarding.createMinistry} disabled={pending} onPress={create} />
       </Panel>
       <Panel>
-        <Heading>Entrar com convite</Heading>
-        {demo && <Muted>Para testar, use o código invitation-pending.</Muted>}
+        <Heading>{t.onboarding.joinTitle}</Heading>
+        {demo && <Muted>{`${t.onboarding.tryTheCode} ${DEMO_INVITATION_CODE}.`}</Muted>}
         <TextField
-          label="Código do convite"
+          label={t.onboarding.invitationCode}
           value={code}
           onChangeText={setCode}
           autoCapitalize="none"
           error={error?.form === 'join' ? error.message : null}
         />
         <Button
-          label="Entrar no ministério"
+          label={t.onboarding.joinMinistry}
           variant="outline"
           disabled={pending || !code.trim()}
           onPress={() => void enter('join', () => api.ministries.acceptInvitation(code.trim()))}
         />
       </Panel>
       {!additional && (
-        <Button label="Sair da conta" variant="ghost" onPress={() => void signOut()} />
+        <Button label={t.account.signOut} variant="ghost" onPress={() => void signOut()} />
       )}
     </Screen>
   );

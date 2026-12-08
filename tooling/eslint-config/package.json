@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./base": "./base.js"
+    "./base": "./base.js",
+    "./ui-texts": "./ui-texts.js"
   },
   "dependencies": {
     "@eslint/js": "catalog:",

@@ -1,17 +1,18 @@
-import { useErrorDescription } from '@missa/app-core';
+import { useErrorDescription, useMessages } from '@missa/app-core';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useTheme } from '../theme/theme';
 import { Button } from './button';
 import { Body, Heading, Muted, Strong } from './text';
 
-export function LoadingState({ label = 'Carregando' }: { label?: string }) {
+export function LoadingState({ label }: { label?: string }) {
+  const t = useMessages();
   const { colors, spacing } = useTheme();
   return (
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={label}
+      accessibilityLabel={label ?? t.common.loading}
       style={{ padding: spacing[6], alignItems: 'center' }}
     >
       <ActivityIndicator color={colors.primary} />
@@ -40,6 +41,7 @@ export function EmptyState({
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { colors, spacing, radius } = useTheme();
+  const t = useMessages();
   const { kind, title, message } = useErrorDescription(error);
   return (
     <View
@@ -56,7 +58,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
       <Strong>{title}</Strong>
       <Body>{message}</Body>
       {onRetry && kind !== 'forbidden' && (
-        <Button label="Tentar de novo" variant="outline" onPress={onRetry} />
+        <Button label={t.common.tryAgain} variant="outline" onPress={onRetry} />
       )}
     </View>
   );

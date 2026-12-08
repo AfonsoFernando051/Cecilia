@@ -23,9 +23,9 @@ export function RecoverScreen() {
     });
 
   return (
-    <AuthFrame title="Recuperar senha" back>
+    <AuthFrame title={t.auth.recoverTitle} back>
       <TextField
-        label="E-mail"
+        label={t.common.email}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -33,12 +33,10 @@ export function RecoverScreen() {
         autoComplete="email"
         error={error}
       />
-      <Button label="Enviar instruções" disabled={pending} onPress={request} />
+      <Button label={t.auth.sendInstructions} disabled={pending} onPress={request} />
       {sent && (
         <StatusMessage>
-          {demo
-            ? 'Se houver uma conta com este e-mail, ela receberá as instruções. Envio simulado: nenhum e-mail é enviado no protótipo.'
-            : 'Se houver uma conta com este e-mail, ela receberá as instruções.'}
+          {demo ? `${t.auth.instructionsSent} ${t.auth.sendingSimulated}` : t.auth.instructionsSent}
         </StatusMessage>
       )}
     </AuthFrame>
