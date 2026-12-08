@@ -13,6 +13,7 @@ import { OnboardingScreen } from '../features/onboarding/onboarding-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
 import { SetlistSection } from '../features/setlists/setlist-section';
 import { LibraryScreen } from '../features/songs/library-screen';
+import { Screen } from '../ui/screen';
 import { AUTHORIZATION, fillAuthorization } from './authorization';
 import { fakeApi, realDay } from './fake-api';
 import { pickDate } from './pickers';
@@ -172,7 +173,9 @@ describe('library in real mode', () => {
 describe('setlist in real mode', () => {
   it('prepares, saves and publishes through the API, with no simulation label', async () => {
     const { session } = await renderRealApp(
-      <SetlistSection eventId="e1" eventType="mass" date="2027-01-10" />,
+      <Screen title="Evento">
+        <SetlistSection eventId="e1" eventType="mass" date="2027-01-10" />
+      </Screen>,
     );
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Adicionar em Entrada' }));

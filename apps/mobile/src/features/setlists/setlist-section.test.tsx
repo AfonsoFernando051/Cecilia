@@ -1,15 +1,23 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '../../test/render-app';
+import { Screen } from '../../ui/screen';
 import { SetlistSection } from './setlist-section';
 
 const { events, users, songs } = MOCK_IDS;
 const sunday = (userId: string = users.ana) =>
-  renderApp(<SetlistSection eventId={events.sundayMass} eventType="mass" date="2026-12-06" />, {
-    userId,
-  });
+  renderApp(
+    <Screen title="Evento">
+      <SetlistSection eventId={events.sundayMass} eventType="mass" date="2026-12-06" />
+    </Screen>,
+    { userId },
+  );
 const nextSunday = () =>
-  renderApp(<SetlistSection eventId={events.nextSundayMass} eventType="mass" date="2026-12-13" />);
+  renderApp(
+    <Screen title="Evento">
+      <SetlistSection eventId={events.nextSundayMass} eventType="mass" date="2026-12-13" />
+    </Screen>,
+  );
 
 const titles = () => screen.getAllByTestId('setlist-title').map((node) => node.props.children);
 const press = (label: string) => fireEvent.press(screen.getByLabelText(label));

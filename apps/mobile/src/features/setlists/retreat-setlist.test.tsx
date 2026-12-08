@@ -1,6 +1,7 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderApp } from '../../test/render-app';
+import { Screen } from '../../ui/screen';
 import { SetlistSection } from './setlist-section';
 
 const { ministries } = MOCK_IDS;
@@ -9,7 +10,11 @@ async function openRetreat() {
   let eventId = '';
   // O ID do evento só existe depois do `setup`; a tela o recebe por uma função.
   function Retreat() {
-    return <SetlistSection eventId={eventId} eventType="retreat" date="2027-01-08" />;
+    return (
+      <Screen title="Evento">
+        <SetlistSection eventId={eventId} eventType="retreat" date="2027-01-08" />
+      </Screen>
+    );
   }
   const view = await renderApp(<Retreat />, {
     setup: async (mock) => {

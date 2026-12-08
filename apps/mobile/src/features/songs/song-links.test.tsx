@@ -3,29 +3,13 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { linkSong, SPOTIFY, YOUTUBE } from '../../test/linked-songs';
 import { renderApp } from '../../test/render-app';
+import { scrollingContent } from '../../test/scrolling-content';
 import { SongScreen } from './song-screen';
 
 const { songs, users } = MOCK_IDS;
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
-
-/** O que está dentro da área de rolagem da tela. */
-function scrollingContent(): string {
-  const find = (node: unknown): unknown => {
-    if (!node || typeof node !== 'object') return null;
-    const { type, children } = node as { type?: string; children?: unknown[] };
-    if (type === 'RCTScrollView') return node;
-    for (const child of Array.isArray(node) ? node : (children ?? [])) {
-      const found = find(child);
-      if (found) return found;
-    }
-    return null;
-  };
-  const scroll = find(screen.toJSON());
-  expect(scroll).toBeTruthy();
-  return JSON.stringify(scroll);
-}
 
 async function library(
   userId: string = users.ana,

@@ -18,7 +18,8 @@ import { useTheme } from '../../theme/theme';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { ConfirmButton } from '../../ui/confirm-dialog';
-import { EmptyState, ErrorState, StatusMessage } from '../../ui/states';
+import { useScreenNotice } from '../../ui/screen';
+import { EmptyState, ErrorState } from '../../ui/states';
 import { Heading, Muted } from '../../ui/text';
 import { RetreatMoments } from './retreat-moments';
 import { SetlistItemCard } from './setlist-item';
@@ -95,6 +96,8 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
     saved: t.setlist.saved,
     published: demo ? t.setlist.publishedSimulated : t.setlist.published,
   };
+  // Salvar e publicar são botões no fim de uma tela longa: a confirmação não pode rolar.
+  useScreenNotice(notice ? notices[notice] : null);
   const lookup = useSongDetails(draft.items.map((item) => item.songId));
   const used = new Set(draft.items.map((item) => item.moment));
   const missing = eventType === 'mass' ? massMoments(day).filter((m) => !used.has(m)) : [];
@@ -173,7 +176,6 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
         onPress={() => void editor.save()}
       />
       <PublishAction editor={editor} />
-      {notice && <StatusMessage>{notices[notice]}</StatusMessage>}
       {target && (
         <SongPicker
           date={date}
