@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Stack } from 'expo-router';
@@ -8,9 +8,18 @@ import { MobileProviders } from '../providers/mobile-providers';
 import { fakeApi } from '../test/fake-api';
 import { fakeSession } from '../test/render-real-app';
 import { RootNavigator } from './root-navigator';
+import NotFound from '../app/+not-found';
 
 // Com o roteador de verdade: o Expo Router inclui todo arquivo de rota, declarado ou não.
 jest.unmock('expo-router');
+
+// No Jest a configuração do Expo chega vazia: o roteador passa a ler a que o app.json produz.
+jest.mock('expo-constants', () => {
+  const actual = jest.requireActual('expo-constants');
+  const { getConfig } = jest.requireActual('expo/config');
+  const { exp } = getConfig(process.cwd(), { skipSDKVersionRequirement: true });
+  return { __esModule: true, ...actual, default: { ...actual.default, expoConfig: exp } };
+});
 
 const APP_DIR = join(__dirname, '..', 'app');
 
@@ -36,12 +45,14 @@ async function openApp(url: string, session: ReturnType<typeof fakeSession>) {
     screenNames().map((name) => [name, () => <Text>{`tela ${name}`}</Text>]),
   );
   await renderRouter(
-    { ...routes, _layout: Root, '(tabs)/_layout': () => <Stack /> },
+    { ...routes, '+not-found': NotFound, _layout: Root, '(tabs)/_layout': () => <Stack /> },
     { initialUrl: url },
   );
 }
 
-const screenNames = () => routeNames().filter((name) => !name.endsWith('_layout'));
+/** Layouts não são telas, e a de endereço inexistente tem os próprios testes abaixo. */
+const screenNames = () =>
+  routeNames().filter((name) => !name.endsWith('_layout') && name !== '+not-found');
 
 /** O caminho que um link usaria para pedir a rota. */
 const urlOf = (name: string) =>
@@ -121,5 +132,34 @@ describe('the real router', () => {
 
     expect(await screen.findByText('tela (tabs)/index')).toBeTruthy();
     expect(screen.queryByText('tela plans')).toBeNull();
+  });
+});
+
+describe('an address the app does not have', () => {
+  const goHome = () => fireEvent.press(screen.getByRole('button', { name: 'Ir para o início' }));
+
+  it('is explained in Portuguese, and leads someone without a session to sign-in', async () => {
+    await openApp('/nao-existe', signedOut());
+    expect(await screen.findByText('Tela não encontrada')).toBeTruthy();
+
+    await goHome();
+
+    expect(await screen.findByText('tela sign-in')).toBeTruthy();
+  });
+
+  it('leads a member back to the app', async () => {
+    await openApp('/nao-existe', fakeSession());
+    await screen.findByText('Tela não encontrada');
+
+    await goHome();
+
+    expect(await screen.findByText('tela (tabs)/index')).toBeTruthy();
+  });
+
+  it('includes the list of routes that the router would add by itself', async () => {
+    await openApp('/_sitemap', signedOut());
+
+    expect(await screen.findByText('Tela não encontrada')).toBeTruthy();
+    expect(screen.queryByText(/sitemap/i)).toBeNull();
   });
 });
