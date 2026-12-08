@@ -26,11 +26,11 @@ type SeasonFilter = LiturgicalSeason | typeof ALL;
 export function LibraryScreen() {
   const t = useMessages();
   const MOMENTS: ReadonlyArray<{ value: MomentFilter; label: string }> = [
-    { value: ALL, label: 'Todos' },
+    { value: ALL, label: t.library.all },
     ...LITURGICAL_MOMENTS.map((value) => ({ value, label: t.moments[value] })),
   ];
   const SEASONS: ReadonlyArray<{ value: SeasonFilter; label: string }> = [
-    { value: ALL, label: 'Todos' },
+    { value: ALL, label: t.library.all },
     ...LITURGICAL_SEASONS.map((value) => ({ value, label: t.seasons[value] })),
   ];
   const api = useApi();
@@ -62,30 +62,28 @@ export function LibraryScreen() {
     };
 
   return (
-    <Screen title="Biblioteca">
-      <Muted>Cifras {demo ? 'fictícias ' : ''}publicadas para qualquer pessoa cadastrada.</Muted>
-      <Button label="Contribuir com cifra" onPress={() => router.push('/songs/new')} />
-      <TextField
-        label="Buscar por título ou artista"
-        value={query}
-        onChangeText={filter(setQuery)}
-      />
-      <SelectField label="Momento" value={moment} options={MOMENTS} onChange={filter(setMoment)} />
+    <Screen title={t.navigation.library}>
+      <Muted>{demo ? t.library.demoDescription : t.library.description}</Muted>
+      <Button label={t.library.contribute} onPress={() => router.push('/songs/new')} />
+      <TextField label={t.library.search} value={query} onChangeText={filter(setQuery)} />
       <SelectField
-        label="Tempo litúrgico"
+        label={t.library.moment}
+        value={moment}
+        options={MOMENTS}
+        onChange={filter(setMoment)}
+      />
+      <SelectField
+        label={t.library.season}
         value={season}
         options={SEASONS}
         onChange={filter(setSeason)}
       />
-      {results.isPending && <LoadingState label="Buscando músicas" />}
+      {results.isPending && <LoadingState label={t.library.searching} />}
       {results.isError && (
         <ErrorState error={results.error} onRetry={() => void results.refetch()} />
       )}
       {results.data?.total === 0 && (
-        <EmptyState
-          title="Nenhuma música encontrada"
-          message="Ajuste a busca ou os filtros, ou contribua com uma cifra autorizada."
-        />
+        <EmptyState title={t.library.noneTitle} message={t.library.noneMessage} />
       )}
       {results.data?.items.map((song) => (
         <ListRow
@@ -97,15 +95,15 @@ export function LibraryScreen() {
       ))}
       {totalPages > 1 && (
         <>
-          <Muted>{`Página ${page} de ${totalPages}`}</Muted>
+          <Muted>{t.library.pageOf(page, totalPages)}</Muted>
           <Button
-            label="Página anterior"
+            label={t.library.previousPage}
             variant="outline"
             disabled={page === 1}
             onPress={() => setPage(page - 1)}
           />
           <Button
-            label="Próxima página"
+            label={t.library.nextPage}
             variant="outline"
             disabled={page >= totalPages}
             onPress={() => setPage(page + 1)}

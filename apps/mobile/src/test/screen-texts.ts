@@ -7,6 +7,8 @@ function collect(node: Node | string, texts: string[]) {
     texts.push(node);
     return;
   }
+  // A cifra é conteúdo, e não interface.
+  if (node.props?.testID === 'chord-sheet') return;
   for (const name of ANNOUNCED) {
     const value = node.props?.[name];
     if (typeof value === 'string') texts.push(value);

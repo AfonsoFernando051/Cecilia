@@ -80,7 +80,7 @@ export function ChordSheet(props: ChordSheetProps) {
   const song = transposed(source, originalKey, displayKey);
 
   return (
-    <View style={{ gap: spacing[4] }}>
+    <View testID="chord-sheet" style={{ gap: spacing[4] }}>
       {song.sections.map((section, sectionIndex) => (
         <View
           key={sectionIndex}

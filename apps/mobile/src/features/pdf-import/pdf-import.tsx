@@ -1,4 +1,9 @@
-import { PdfReadError, useChordSheetImport, type ImportedChordSheet } from '@missa/app-core';
+import {
+  PdfReadError,
+  useChordSheetImport,
+  type ImportedChordSheet,
+  useMessages,
+} from '@missa/app-core';
 import type { PdfReadResult, TextRun } from '@missa/chords';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
@@ -44,6 +49,7 @@ function discard(file: File) {
  * enviado: só a cifra convertida segue, depois de conferida, para moderação.
  */
 export function PdfImport({ onImport, onUndo }: PdfImportProps) {
+  const t = useMessages();
   const { state, importPdf, dismiss } = useChordSheetImport();
   const [reading, setReading] = useState<Reading | null>(null);
   const [pickerFailed, setPickerFailed] = useState(false);
@@ -100,12 +106,12 @@ export function PdfImport({ onImport, onUndo }: PdfImportProps) {
   return (
     <>
       <Button
-        label="Importar de PDF"
+        label={t.sheetImport.button}
         variant="outline"
         disabled={state.status === 'reading'}
         onPress={() => void choose()}
       />
-      <Muted>PDF com texto, com os acordes na linha de cima da letra.</Muted>
+      <Muted>{t.sheetImport.hint}</Muted>
       {reading && (
         <View
           style={{ width: 1, height: 1, opacity: 0 }}
@@ -115,7 +121,7 @@ export function PdfImport({ onImport, onUndo }: PdfImportProps) {
           <HiddenReader base64={reading.base64} onResult={reading.finish} dom={HIDDEN_SIZE} />
         </View>
       )}
-      {state.status === 'reading' && <StatusMessage>Lendo o PDF…</StatusMessage>}
+      {state.status === 'reading' && <StatusMessage>{t.sheetImport.reading}</StatusMessage>}
       {state.status === 'imported' && (
         <>
           {state.warning ? (
@@ -124,12 +130,12 @@ export function PdfImport({ onImport, onUndo }: PdfImportProps) {
             <StatusMessage>{state.message}</StatusMessage>
           )}
           {onUndo && (
-            <Button label="Desfazer importação" variant="outline" onPress={() => undo(onUndo)} />
+            <Button label={t.sheetImport.undo} variant="outline" onPress={() => undo(onUndo)} />
           )}
         </>
       )}
       {state.status === 'failed' && <AlertMessage>{state.message}</AlertMessage>}
-      {pickerFailed && <AlertMessage>Não foi possível abrir os arquivos do aparelho.</AlertMessage>}
+      {pickerFailed && <AlertMessage>{t.sheetImport.pickerFailed}</AlertMessage>}
     </>
   );
 }

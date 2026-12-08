@@ -6,6 +6,8 @@ export default [
   ...baseConfig,
   uiTextsFromCatalog([
     'src/features/{account-deletion,appearance,auth,onboarding,profile,prototype-tools,session}/**/*.tsx',
-    'src/components/{mock-badge,states}.tsx',
+    'src/features/{catalog,chord-editor,pdf-import}/**/*.tsx',
+    'src/components/{chord-sheet,key-stepper,listen-links,mock-badge,page-header,states}.tsx',
+    'src/components/ui/*.tsx',
   ]),
 ];

@@ -24,7 +24,7 @@ export function ListenLinks({ links, songTitle }: ListenLinksProps) {
             key={action.provider}
             variant="outline"
             disabled={listen.offline}
-            aria-label={songTitle && action.label.replace('Abrir', `Abrir ${songTitle}`)}
+            aria-label={songTitle && action.nameFor(songTitle)}
             onClick={() => void action.open()}
           >
             <ExternalLink aria-hidden strokeWidth={1.75} />

@@ -14,8 +14,9 @@ import { ListenLinks } from '../../components/listen-links';
 import { SongLinksEditor } from '../moderation/song-links-editor';
 
 export function SongScreen({ songId }: { songId: string }) {
+  const t = useMessages();
   const song = useSong(songId);
-  if (song.isPending) return <LoadingState label="Carregando a música" />;
+  if (song.isPending) return <LoadingState label={t.song.loading} />;
   if (song.isError) return <ErrorState error={song.error} onRetry={() => void song.refetch()} />;
   return <SongDetails detail={song.data} />;
 }
@@ -34,7 +35,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         actions={
           canPropose && (
             <ButtonLink variant="outline" href={`/songs/${song.id}/new-version`}>
-              Propor nova versão
+              {t.song.proposeVersion}
             </ButtonLink>
           )
         }
@@ -53,27 +54,22 @@ function SongDetails({ detail }: { detail: SongDetail }) {
                 {t.seasons[season]}
               </span>
             ))}
-            <span className="text-sm">
-              {versions.length === 1 ? '1 versão' : `${versions.length} versões`}
-            </span>
+            <span className="text-sm">{t.song.versionCount(versions.length)}</span>
           </div>
         }
       />
       {rejected && (
         <div className="notice notice-danger">
-          <p className="font-semibold">Envio recusado pela moderação</p>
+          <p className="font-semibold">{t.song.rejected}</p>
           <p>{rejected.rejectionReason}</p>
         </div>
       )}
       {proposed && (
         <section className="notice notice-warning grid gap-3" aria-labelledby="proposal-title">
           <h2 id="proposal-title" className="text-lg">
-            Nova versão em moderação
+            {t.song.proposalTitle}
           </h2>
-          <p>
-            A versão publicada continua valendo até a análise. Sua proposta, no tom{' '}
-            {proposed.originalKey}:
-          </p>
+          <p>{t.song.proposalNotice(proposed.originalKey)}</p>
           <div className="panel p-4">
             <TransposedChordSheet
               source={proposed.chordPro}
@@ -86,17 +82,15 @@ function SongDetails({ detail }: { detail: SongDetail }) {
       <ListenLinks links={song.links} />
       <div className="grid justify-items-start gap-1">
         <span className="text-sm font-semibold" aria-hidden>
-          Tom para leitura
+          {t.song.readingKey}
         </span>
         <KeyStepper
-          label="Tom para leitura"
+          label={t.song.readingKey}
           value={readingKey}
           originalKey={latest.originalKey}
           onChange={setReadingKey}
         />
-        <p className="text-sm text-muted-foreground">
-          Muda apenas a sua leitura. Tom original: {latest.originalKey}.
-        </p>
+        <p className="text-sm text-muted-foreground">{t.song.readingKeyHint(latest.originalKey)}</p>
       </div>
       <div className="panel p-4">
         <TransposedChordSheet

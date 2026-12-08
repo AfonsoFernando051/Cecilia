@@ -81,13 +81,13 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
       {target.kind === 'new' && (
         <>
           <TextField
-            label="Título"
+            label={t.editor.title}
             value={draft.title}
             onChangeText={(title) => update({ title })}
             error={errors.title}
           />
           <TextField
-            label="Artista ou autor"
+            label={t.editor.artist}
             value={draft.artist}
             onChangeText={(artist) => update({ artist })}
             error={errors.artist}
@@ -95,26 +95,26 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         </>
       )}
       <SelectField
-        label="Tom original"
+        label={t.editor.originalKey}
         value={draft.originalKey}
         options={KEYS}
         onChange={(originalKey) => update({ originalKey })}
       />
       <PdfImport onImport={applyImport} onUndo={imported.undo} />
       <TextField
-        label="Cifra em ChordPro"
+        label={t.editor.chordPro}
         value={draft.chordPro}
         onChangeText={(chordPro) => update({ chordPro })}
         multiline
         autoCapitalize="none"
         autoCorrect={false}
-        hint="Acordes entre colchetes antes da sílaba, ex.: [G]palavra."
+        hint={t.editor.chordProHint}
         error={errors.chordPro}
       />
       {diagnostics.map((diagnostic, index) => (
         <Muted key={index}>{describeDiagnostic(diagnostic, t)}</Muted>
       ))}
-      <Heading>Prévia</Heading>
+      <Heading>{t.editor.preview}</Heading>
       <Panel>
         {draft.chordPro.trim() ? (
           <ChordSheet
@@ -123,12 +123,12 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
             displayKey={draft.originalKey}
           />
         ) : (
-          <Muted>A prévia aparece enquanto você escreve.</Muted>
+          <Muted>{t.editor.previewEmpty}</Muted>
         )}
       </Panel>
       {target.kind === 'new' && (
         <>
-          <Heading>Momentos indicados</Heading>
+          <Heading>{t.editor.moments}</Heading>
           {LITURGICAL_MOMENTS.map((moment) => (
             <SwitchRow
               key={moment}
@@ -148,8 +148,8 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
       {target.kind === 'new' && (
         <>
           <TextField
-            label="Link do YouTube (opcional)"
-            hint="Onde ouvir a música. A moderação confere junto com a cifra."
+            label={t.editor.youtube}
+            hint={t.editor.linksHint}
             keyboardType="url"
             autoCapitalize="none"
             autoCorrect={false}
@@ -159,7 +159,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
             error={errors.youtube}
           />
           <TextField
-            label="Link do Spotify (opcional)"
+            label={t.editor.spotify}
             keyboardType="url"
             autoCapitalize="none"
             autoCorrect={false}
@@ -171,19 +171,19 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         </>
       )}
       <SwitchRow
-        label="Declaro que tenho autorização para compartilhar esta letra e cifra."
-        accessibilityLabel="Declaro que tenho autorização para compartilhar"
+        label={t.editor.declaration}
+        accessibilityLabel={t.editor.shortDeclaration}
         value={draft.authorized}
         onChange={(authorized) => update({ authorized })}
       />
       {errors.authorized && <Muted>{errors.authorized}</Muted>}
       {failure !== null && <ErrorState error={failure} />}
-      <Button label="Enviar para moderação" disabled={pending} onPress={() => void send()} />
+      <Button label={t.editor.submit} disabled={pending} onPress={() => void send()} />
       {submittedId && (
         <>
-          <StatusMessage>Envio registrado: aguarda moderação.</StatusMessage>
+          <StatusMessage>{t.editor.submitted}</StatusMessage>
           <Button
-            label="Ver envio"
+            label={t.editor.viewSubmission}
             variant="outline"
             onPress={() => router.push(`/songs/${submittedId}`)}
           />

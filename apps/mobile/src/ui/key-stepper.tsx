@@ -1,3 +1,4 @@
+import { useMessages } from '@missa/app-core';
 import { formatKey, listKeys, parseKey, transposeKey } from '@missa/chords';
 import { Minus, Plus } from 'lucide-react-native';
 import { useState } from 'react';
@@ -15,6 +16,7 @@ interface KeyStepperProps {
 
 /** Controle − tom + do design; tocar no tom abre a lista completa. */
 export function KeyStepper({ label, value, originalKey, onChange }: KeyStepperProps) {
+  const t = useMessages();
   const { colors, spacing, radius, touchTarget, fontSize } = useTheme();
   const [open, setOpen] = useState(false);
   const current = parseKey(value);
@@ -25,7 +27,7 @@ export function KeyStepper({ label, value, originalKey, onChange }: KeyStepperPr
   });
   const step = (semitones: number) =>
     current && onChange(formatKey(transposeKey(current, semitones)));
-  const description = changed ? `${value}, original ${originalKey}` : value;
+  const description = changed ? t.keys.changedFrom(value, originalKey) : value;
 
   return (
     <View
@@ -38,16 +40,10 @@ export function KeyStepper({ label, value, originalKey, onChange }: KeyStepperPr
         backgroundColor: colors.muted,
       }}
     >
-      <Button
-        label="Baixar meio tom"
-        variant="ghost"
-        icon={Minus}
-        iconOnly
-        onPress={() => step(-1)}
-      />
+      <Button label={t.keys.lower} variant="ghost" icon={Minus} iconOnly onPress={() => step(-1)} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${description}. Escolher outro tom`}
+        accessibilityLabel={t.keys.chooseAnother(label, description)}
         onPress={() => setOpen(true)}
         style={{
           minWidth: touchTarget + spacing[2],
@@ -68,7 +64,7 @@ export function KeyStepper({ label, value, originalKey, onChange }: KeyStepperPr
           {value}
         </Text>
       </Pressable>
-      <Button label="Subir meio tom" variant="ghost" icon={Plus} iconOnly onPress={() => step(1)} />
+      <Button label={t.keys.raise} variant="ghost" icon={Plus} iconOnly onPress={() => step(1)} />
       <OptionSheet
         title={label}
         visible={open}

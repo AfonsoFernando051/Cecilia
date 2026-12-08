@@ -16,14 +16,15 @@ import { ListenLinks } from '../../ui/listen-links';
 import { SongLinksEditor } from '../moderation/song-links-editor';
 
 export function SongScreen({ songId }: { songId: string }) {
+  const t = useMessages();
   const song = useSong(songId);
   if (song.data) return <SongDetails detail={song.data} />;
   return (
-    <Screen title="Música" back>
+    <Screen title={t.song.title} back>
       {song.isError ? (
         <ErrorState error={song.error} onRetry={() => void song.refetch()} />
       ) : (
-        <LoadingState label="Carregando a música" />
+        <LoadingState label={t.song.loading} />
       )}
     </Screen>
   );
@@ -40,27 +41,24 @@ function SongDetails({ detail }: { detail: SongDetail }) {
     <Screen title={song.title} eyebrow={song.artist} back>
       {song.status !== 'published' && <Badge label={t.songStatuses[song.status]} tone="warning" />}
       <Muted>{song.tags.moments.map((moment) => t.moments[moment]).join(' · ')}</Muted>
-      <Muted>{versions.length === 1 ? '1 versão' : `${versions.length} versões`}</Muted>
+      <Muted>{t.song.versionCount(versions.length)}</Muted>
       {canPropose && (
         <Button
-          label="Propor nova versão"
+          label={t.song.proposeVersion}
           variant="outline"
           onPress={() => router.push(`/songs/${song.id}/new-version`)}
         />
       )}
       {rejected && (
         <Panel>
-          <Heading>Envio recusado pela moderação</Heading>
+          <Heading>{t.song.rejected}</Heading>
           <Body>{rejected.rejectionReason}</Body>
         </Panel>
       )}
       {proposed && (
         <>
-          <Heading>Nova versão em moderação</Heading>
-          <Muted>
-            A versão publicada continua valendo até a análise. Sua proposta, no tom{' '}
-            {proposed.originalKey}:
-          </Muted>
+          <Heading>{t.song.proposalTitle}</Heading>
+          <Muted>{t.song.proposalNotice(proposed.originalKey)}</Muted>
           <Panel>
             <ChordSheet
               source={proposed.chordPro}
@@ -72,12 +70,12 @@ function SongDetails({ detail }: { detail: SongDetail }) {
       )}
       <ListenLinks links={song.links} />
       <KeyStepper
-        label="Tom para leitura"
+        label={t.song.readingKey}
         value={readingKey}
         originalKey={latest.originalKey}
         onChange={setReadingKey}
       />
-      <Muted>Muda apenas a sua leitura. Tom original: {latest.originalKey}.</Muted>
+      <Muted>{t.song.readingKeyHint(latest.originalKey)}</Muted>
       <Panel>
         <ChordSheet
           source={latest.chordPro}

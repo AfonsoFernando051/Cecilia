@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@missa/app-core';
 import { formatKey, listKeys, parseKey, transposeKey } from '@missa/chords';
 import { Minus, Plus } from 'lucide-react';
 import { useId } from 'react';
@@ -20,6 +21,7 @@ interface KeyStepperProps {
 
 /** Controle − tom + do design. O valor central também permite escolher o tom direto. */
 export function KeyStepper(props: KeyStepperProps) {
+  const t = useMessages();
   const { label, value, originalKey, onChange, size = 'touch', disabled } = props;
   const id = useId();
   const current = parseKey(value);
@@ -45,7 +47,7 @@ export function KeyStepper(props: KeyStepperProps) {
       <button
         type="button"
         className={stepClass}
-        aria-label="Baixar meio tom"
+        aria-label={t.keys.lower}
         disabled={disabled || !current}
         onClick={() => step(-1)}
       >
@@ -71,11 +73,11 @@ export function KeyStepper(props: KeyStepperProps) {
           </option>
         ))}
       </select>
-      {changed && <span className="sr-only">Tom original: {originalKey}</span>}
+      {changed && <span className="sr-only">{t.keys.original(originalKey)}</span>}
       <button
         type="button"
         className={stepClass}
-        aria-label="Subir meio tom"
+        aria-label={t.keys.raise}
         disabled={disabled || !current}
         onClick={() => step(1)}
       >

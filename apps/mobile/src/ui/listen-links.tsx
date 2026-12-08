@@ -26,7 +26,7 @@ export function ListenLinks({ links, songTitle }: ListenLinksProps) {
             key={action.provider}
             label={action.label}
             {...(songTitle && {
-              accessibilityLabel: action.label.replace('Abrir', `Abrir ${songTitle}`),
+              accessibilityLabel: action.nameFor(songTitle),
             })}
             variant="outline"
             icon={ExternalLink}

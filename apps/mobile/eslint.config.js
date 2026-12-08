@@ -7,7 +7,9 @@ export default [
   ...baseConfig,
   uiTextsFromCatalog([
     'src/features/{auth,onboarding,profile}/**/*.tsx',
-    'src/ui/{confirm-dialog,screen,states}.tsx',
+    'src/features/{chord-editor,pdf-import,songs}/**/*.tsx',
+    'src/ui/{badge,bottom-sheet,button,chord-sheet,confirm-dialog,field-button,key-stepper}.tsx',
+    'src/ui/{listen-links,option-sheet,panel,screen,select-field,states,switch-row,text,text-field}.tsx',
   ]),
   {
     // As fábricas de `jest.mock` só podem usar `require`.

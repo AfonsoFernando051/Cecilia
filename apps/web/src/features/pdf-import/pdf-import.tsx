@@ -1,6 +1,6 @@
 'use client';
 
-import { useChordSheetImport, type ImportedChordSheet } from '@missa/app-core';
+import { useChordSheetImport, type ImportedChordSheet, useMessages } from '@missa/app-core';
 import { FileUp } from 'lucide-react';
 import { useId, type ChangeEvent } from 'react';
 import { Button, buttonVariants } from '../../components/ui/button';
@@ -18,6 +18,7 @@ interface PdfImportProps {
  * não é enviado: só a cifra convertida segue, depois de conferida, para moderação.
  */
 export function PdfImport({ onImport, onUndo }: PdfImportProps) {
+  const t = useMessages();
   const { state, importPdf, dismiss } = useChordSheetImport();
   const hintId = useId();
   const reading = state.status === 'reading';
@@ -49,7 +50,7 @@ export function PdfImport({ onImport, onUndo }: PdfImportProps) {
           )}
         >
           <FileUp aria-hidden size={18} strokeWidth={1.75} />
-          Importar de PDF
+          {t.sheetImport.button}
           <input
             type="file"
             accept="application/pdf,.pdf"
@@ -60,12 +61,12 @@ export function PdfImport({ onImport, onUndo }: PdfImportProps) {
           />
         </label>
         <span id={hintId} className="field-hint">
-          PDF com texto, com os acordes na linha de cima da letra.
+          {t.sheetImport.hint}
         </span>
       </div>
       {reading && (
         <p role="status" aria-busy="true" className="field-hint">
-          Lendo o PDF…
+          {t.sheetImport.reading}
         </p>
       )}
       {state.status === 'imported' && (
@@ -76,7 +77,7 @@ export function PdfImport({ onImport, onUndo }: PdfImportProps) {
           <p>{state.message}</p>
           {onUndo && (
             <Button variant="outline" size="sm" onClick={() => undo(onUndo)}>
-              Desfazer importação
+              {t.sheetImport.undo}
             </Button>
           )}
         </div>

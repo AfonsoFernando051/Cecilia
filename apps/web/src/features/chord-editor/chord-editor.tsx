@@ -21,7 +21,6 @@ import {
 import { PdfImport } from '../pdf-import/pdf-import';
 
 const KEYS = [...listKeys('major'), ...listKeys('minor')].map(formatKey);
-const EXAMPLE = '{start_of_chorus: Refrão}\n[G]Escreva a sua [D]letra aqui\n{end_of_chorus}';
 
 export const EMPTY_DRAFT: SongDraft = {
   title: '',
@@ -90,13 +89,13 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         {target.kind === 'new' && (
           <>
             <TextField
-              label="Título"
+              label={t.editor.title}
               value={draft.title}
               onChange={(e) => update({ title: e.currentTarget.value })}
               error={errors.title}
             />
             <TextField
-              label="Artista ou autor"
+              label={t.editor.artist}
               value={draft.artist}
               onChange={(e) => update({ artist: e.currentTarget.value })}
               error={errors.artist}
@@ -104,7 +103,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
           </>
         )}
         <SelectField
-          label="Tom original"
+          label={t.editor.originalKey}
           value={draft.originalKey}
           onChange={(e) => {
             update({ originalKey: e.currentTarget.value });
@@ -119,18 +118,18 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         </SelectField>
         <PdfImport onImport={applyImport} onUndo={undoImport} />
         <TextAreaField
-          label="Cifra em ChordPro"
+          label={t.editor.chordPro}
           rows={12}
           className="font-mono"
           spellCheck={false}
-          placeholder={EXAMPLE}
-          hint="Acordes entre colchetes antes da sílaba, ex.: [G]palavra."
+          placeholder={t.editor.example}
+          hint={t.editor.chordProHint}
           value={draft.chordPro}
           onChange={(e) => update({ chordPro: e.currentTarget.value })}
           error={errors.chordPro}
         />
         {diagnostics.length > 0 && (
-          <ul aria-label="Problemas na cifra" className="notice notice-warning grid gap-1 text-sm">
+          <ul aria-label={t.editor.problems} className="notice notice-warning grid gap-1 text-sm">
             {diagnostics.map((diagnostic, index) => (
               <li key={index}>{describeDiagnostic(diagnostic, t)}</li>
             ))}
@@ -138,7 +137,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         )}
         {target.kind === 'new' && (
           <fieldset className="grid gap-2">
-            <legend className="text-sm font-semibold">Momentos indicados</legend>
+            <legend className="text-sm font-semibold">{t.editor.moments}</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {LITURGICAL_MOMENTS.map((moment) => (
                 <label key={moment} className="flex min-h-11 items-center gap-2 font-normal">
@@ -162,16 +161,16 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         {target.kind === 'new' && (
           <>
             <TextField
-              label="Link do YouTube (opcional)"
+              label={t.editor.youtube}
               type="url"
-              hint="Onde ouvir a música. A moderação confere junto com a cifra."
+              hint={t.editor.linksHint}
               maxLength={MEDIA_REFERENCE_MAX_LENGTH}
               value={draft.youtube}
               onChange={(e) => update({ youtube: e.currentTarget.value })}
               error={errors.youtube}
             />
             <TextField
-              label="Link do Spotify (opcional)"
+              label={t.editor.spotify}
               type="url"
               maxLength={MEDIA_REFERENCE_MAX_LENGTH}
               value={draft.spotify}
@@ -187,26 +186,26 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
               checked={draft.authorized}
               onChange={(e) => update({ authorized: e.currentTarget.checked })}
             />
-            Declaro que tenho autorização para compartilhar esta letra e cifra.
+            {t.editor.declaration}
           </label>
           {errors.authorized && <p className="field-error">{errors.authorized}</p>}
         </div>
         {failure !== null && <ErrorState error={failure} />}
         <Button type="submit" disabled={pending} className="justify-self-start">
-          Enviar para moderação
+          {t.editor.submit}
         </Button>
         {submittedId && (
           <p role="status" className="font-semibold text-success">
-            Envio registrado: aguarda moderação.{' '}
-            <Link href={`/songs/${submittedId}`}>Ver envio</Link>
+            {t.editor.submitted}{' '}
+            <Link href={`/songs/${submittedId}`}>{t.editor.viewSubmission}</Link>
           </p>
         )}
       </form>
       <section className="grid content-start gap-3" aria-labelledby="preview-title">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="preview-title">Prévia</h2>
+          <h2 id="preview-title">{t.editor.preview}</h2>
           <KeyStepper
-            label="Tom da prévia"
+            label={t.editor.previewKey}
             value={previewKey ?? draft.originalKey}
             originalKey={draft.originalKey}
             onChange={setPreviewKey}
@@ -220,7 +219,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
               displayKey={previewKey ?? draft.originalKey}
             />
           ) : (
-            <p className="text-muted-foreground">A prévia aparece enquanto você escreve.</p>
+            <p className="text-muted-foreground">{t.editor.previewEmpty}</p>
           )}
         </div>
       </section>

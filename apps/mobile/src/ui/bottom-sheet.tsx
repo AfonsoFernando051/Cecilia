@@ -1,3 +1,4 @@
+import { useMessages } from '@missa/app-core';
 import type { ReactNode } from 'react';
 import { Modal, ScrollView, View, type DimensionValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +16,7 @@ interface BottomSheetProps {
 
 /** Folha inferior sobre a tela, com título, conteúdo rolável e o botão de fechar. */
 export function BottomSheet(props: BottomSheetProps) {
+  const t = useMessages();
   const { colors, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -36,7 +38,7 @@ export function BottomSheet(props: BottomSheetProps) {
         >
           <Heading>{props.title}</Heading>
           <ScrollView>{props.children}</ScrollView>
-          <Button label="Fechar" variant="outline" onPress={props.onClose} />
+          <Button label={t.common.close} variant="outline" onPress={props.onClose} />
         </View>
       </View>
     </Modal>

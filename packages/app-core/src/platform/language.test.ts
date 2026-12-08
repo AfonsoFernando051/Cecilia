@@ -136,6 +136,8 @@ describe('shared texts in another language', () => {
     );
 
     expect(result.current?.actions[0]?.label).toEqual(marked);
+    // Nas listas o nome diz de qual música é, sem remendar o rótulo já traduzido.
+    expect(result.current?.actions[0]?.nameFor('Luz')).toBe('⟦Abrir Luz no YouTube⟧');
     await act(() => result.current?.actions[0]?.open());
 
     expect(result.current?.failure).toEqual(marked);

@@ -1,4 +1,4 @@
-import { useApiMode, useVersionProposal } from '@missa/app-core';
+import { useApiMode, useVersionProposal, useMessages } from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
@@ -9,6 +9,7 @@ import { ChordEditor, EMPTY_DRAFT } from './chord-editor';
 
 /** Nova versão de uma música existente; só quem a enviou chega ao editor (BR06). */
 export function NewVersionScreen({ songId }: { songId: string }) {
+  const t = useMessages();
   const router = useRouter();
   const access = useVersionProposal(songId);
   const demo = useApiMode() === 'demo';
@@ -19,11 +20,11 @@ export function NewVersionScreen({ songId }: { songId: string }) {
 
   if (access.state === 'loading' || access.state === 'error') {
     return (
-      <Screen title="Nova versão" back>
+      <Screen title={t.editor.newVersionTitle} back>
         {access.state === 'error' ? (
           <ErrorState error={access.error} onRetry={access.retry} />
         ) : (
-          <LoadingState label="Carregando a música" />
+          <LoadingState label={t.song.loading} />
         )}
       </Screen>
     );
@@ -31,9 +32,9 @@ export function NewVersionScreen({ songId }: { songId: string }) {
 
   const { song, latest } = access.detail;
   return (
-    <Screen title="Nova versão" eyebrow={song.title} back>
-      {demo && <Badge label="Envio simulado" tone="mock" />}
-      <Muted>A versão publicada continua valendo até a nova ser aprovada.</Muted>
+    <Screen title={t.editor.newVersionTitle} eyebrow={song.title} back>
+      {demo && <Badge label={t.editor.simulatedSubmission} tone="mock" />}
+      <Muted>{t.editor.currentStays}</Muted>
       {access.state === 'ready' && (
         <ChordEditor
           target={{ kind: 'new-version', songId }}
@@ -42,16 +43,16 @@ export function NewVersionScreen({ songId }: { songId: string }) {
       )}
       {access.state === 'in-moderation' && (
         <EmptyState
-          title="Há uma versão aguardando moderação"
-          message="Aguarde a análise antes de propor outra."
-          action={<Button label="Voltar à música" onPress={back} />}
+          title={t.editor.pendingTitle}
+          message={t.editor.pendingMessage}
+          action={<Button label={t.editor.backToSong} onPress={back} />}
         />
       )}
       {access.state === 'not-allowed' && (
         <EmptyState
-          title="Você não pode propor uma nova versão"
-          message="Só quem enviou a música propõe novas versões."
-          action={<Button label="Voltar à música" onPress={back} />}
+          title={t.editor.notAllowedTitle}
+          message={t.editor.notAllowedMessage}
+          action={<Button label={t.editor.backToSong} onPress={back} />}
         />
       )}
     </Screen>

@@ -59,25 +59,23 @@ export function LibraryScreen() {
   return (
     <>
       <PageHeader
-        title="Biblioteca"
-        description={
-          <p>Cifras {demo ? 'fictícias ' : ''}publicadas para qualquer pessoa cadastrada.</p>
-        }
-        actions={<ButtonLink href="/songs/new">Contribuir com cifra</ButtonLink>}
+        title={t.navigation.library}
+        description={<p>{demo ? t.library.demoDescription : t.library.description}</p>}
+        actions={<ButtonLink href="/songs/new">{t.library.contribute}</ButtonLink>}
       />
       <div className="mb-4 grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
         <TextField
-          label="Buscar por título ou artista"
+          label={t.library.search}
           type="search"
           value={filters.query}
           onChange={(e) => change({ query: e.currentTarget.value })}
         />
         <SelectField
-          label="Momento"
+          label={t.library.moment}
           value={filters.moment}
           onChange={(e) => change({ moment: e.currentTarget.value as Filters['moment'] })}
         >
-          <option value="">Todos</option>
+          <option value="">{t.library.all}</option>
           {LITURGICAL_MOMENTS.map((moment) => (
             <option key={moment} value={moment}>
               {t.moments[moment]}
@@ -85,11 +83,11 @@ export function LibraryScreen() {
           ))}
         </SelectField>
         <SelectField
-          label="Tempo litúrgico"
+          label={t.library.season}
           value={filters.season}
           onChange={(e) => change({ season: e.currentTarget.value as Filters['season'] })}
         >
-          <option value="">Todos</option>
+          <option value="">{t.library.all}</option>
           {LITURGICAL_SEASONS.map((season) => (
             <option key={season} value={season}>
               {t.seasons[season]}
@@ -97,19 +95,16 @@ export function LibraryScreen() {
           ))}
         </SelectField>
       </div>
-      {results.isPending && <LoadingState label="Buscando músicas" />}
+      {results.isPending && <LoadingState label={t.library.searching} />}
       {results.isError && (
         <ErrorState error={results.error} onRetry={() => void results.refetch()} />
       )}
       {results.data?.total === 0 && (
-        <EmptyState
-          title="Nenhuma música encontrada"
-          message="Ajuste a busca ou os filtros, ou contribua com uma cifra autorizada."
-        />
+        <EmptyState title={t.library.noneTitle} message={t.library.noneMessage} />
       )}
       {results.data && results.data.total > 0 && (
         <>
-          <ul aria-label="Músicas" className="panel divided px-4">
+          <ul aria-label={t.library.results} className="panel divided px-4">
             {results.data.items.map((song) => (
               <li key={song.id}>
                 <Link href={`/songs/${song.id}`} className="grid gap-0.5 py-3 no-underline">
@@ -125,21 +120,21 @@ export function LibraryScreen() {
             ))}
           </ul>
           <nav
-            aria-label="Páginas"
+            aria-label={t.library.pages}
             className="mt-4 flex flex-wrap items-center justify-between gap-3"
           >
             <Button variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>
-              Página anterior
+              {t.library.previousPage}
             </Button>
             <span aria-live="polite" className="text-sm text-muted-foreground">
-              Página {page} de {totalPages}
+              {t.library.pageOf(page, totalPages)}
             </span>
             <Button
               variant="outline"
               disabled={page >= totalPages}
               onClick={() => setPage(page + 1)}
             >
-              Próxima página
+              {t.library.nextPage}
             </Button>
           </nav>
         </>

@@ -25,6 +25,8 @@ export function useListenLinks(links: SongLinks | undefined) {
       return {
         provider,
         label: t.media.openIn(service),
+        /** Nome com o título da música, para as listas. */
+        nameFor: (songTitle: string) => t.media.openSongIn(songTitle, service),
         open: async () => {
           if (!online) return;
           setFailure(null);
