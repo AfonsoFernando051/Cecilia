@@ -523,7 +523,7 @@ export const ptBR = {
     incompleteConfiguration: 'Configuração incompleta',
     simulated: 'Simulado',
     cancel: 'Cancelar',
-    appName: 'Missa Música',
+    appName: 'Cecília',
     email: 'E-mail',
     password: 'Senha',
     saving: 'Salvando…',
@@ -544,7 +544,7 @@ export const ptBR = {
     currentMinistry: 'Ministério em uso',
     signOut: 'Sair',
     backTo: (place: string) => `Voltar para ${place}`,
-    openingApp: 'Abrindo o Missa Música',
+    openingApp: 'Abrindo Cecília',
     openLocalCopies: 'Abrir as cópias deste aparelho',
     skipToContent: 'Pular para o conteúdo',
     events: 'Eventos',
@@ -557,7 +557,7 @@ export const ptBR = {
   },
   onboarding: {
     firstSteps: 'Primeiros passos',
-    welcome: 'Bem-vindo ao Missa Música',
+    welcome: 'Bem-vindo a Cecília',
     introduction:
       'Para preparar repertórios, crie um ministério, entre em um com o código de convite ou use sozinho.',
     otherMinistry: 'Outro ministério',
@@ -896,8 +896,8 @@ export const ptBR = {
   /** O que o backend escreve: o e-mail e os nomes que ele grava ou devolve. */
   server: {
     passwordReset: {
-      subject: 'Redefinir sua senha no Missa Música',
-      requested: 'Recebemos um pedido para redefinir a senha da sua conta no Missa Música.',
+      subject: 'Redefinir a senha da sua conta Cecília',
+      requested: 'Recebemos um pedido para redefinir a senha da sua conta Cecília.',
       openLink: (minutes: number) =>
         `Abra o link para escolher uma nova senha. Ele vale por ${minutes} minutos e só funciona uma vez:`,
       ignore: 'Se você não pediu, ignore este e-mail: a senha continua a mesma.',

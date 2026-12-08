@@ -19,7 +19,7 @@ async function newUser() {
         password: '12345678',
       }),
   });
-  await screen.findByRole('heading', { level: 1, name: 'Bem-vindo ao Missa Música' });
+  await screen.findByRole('heading', { level: 1, name: 'Bem-vindo a Cecília' });
   return app;
 }
 

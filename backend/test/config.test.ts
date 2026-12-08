@@ -11,7 +11,7 @@ const complete = {
   WEB_ORIGINS: 'https://app.example.test, https://admin.example.test',
   PASSWORD_RESET_URL: 'https://app.example.test/reset-password',
   SMTP_URL: 'smtps://user:secret@smtp.example.test:465',
-  MAIL_FROM: 'Missa Música <nao-responda@example.test>',
+  MAIL_FROM: 'Cecília <nao-responda@example.test>',
 };
 
 const problemWith = (change: Record<string, string | undefined>) => () =>

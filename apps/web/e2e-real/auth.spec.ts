@@ -21,7 +21,7 @@ async function signIn(page: Page, email: string, password: string) {
 
 /** Uma conta sem ministério começa pela criação ou pelo convite. */
 const accountHeading = (page: Page) =>
-  page.getByRole('heading', { level: 1, name: 'Bem-vindo ao Missa Música' });
+  page.getByRole('heading', { level: 1, name: 'Bem-vindo a Cecília' });
 const signInHeading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Entrar' });
 
 for (const { width, theme } of [

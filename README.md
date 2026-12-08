@@ -1,4 +1,4 @@
-# Missa Música
+# Cecília
 Monorepo com os apps web e mobile e o backend em NestJS e PostgreSQL. Os apps têm dois modos: a demonstração, com a jornada principal navegável e dados fictícios em memória, e o modo real, em que os dados vêm da API; só os planos ainda não.
 
 ## Comece aqui

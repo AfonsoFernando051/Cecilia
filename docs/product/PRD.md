@@ -1,4 +1,4 @@
-# Missa Música — PRD v1.0
+# Cecília — PRD v1.0
 Status: decisões estratégicas aprovadas; detalhes operacionais propostos para validação.
 
 ## Visão

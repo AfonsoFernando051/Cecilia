@@ -32,7 +32,7 @@ export function DesignSystem() {
     <main id="content">
       <header className="masthead">
         <div className="frame masthead-content">
-          <strong>Missa Música</strong>
+          <strong>Cecília</strong>
           <label className="theme-control">
             Tema
             <select defaultValue="" onChange={(event) => setTheme(event.currentTarget.value)}>
@@ -49,7 +49,7 @@ export function DesignSystem() {
       <div className="frame">
         <div className="intro">
           <h1>Sistema de design</h1>
-          <p>Prévia dos componentes do Missa Música com dados fictícios.</p>
+          <p>Prévia dos componentes de Cecília com dados fictícios.</p>
         </div>
         <div className="showcase">
           <section className="panel" aria-labelledby="preview-title">

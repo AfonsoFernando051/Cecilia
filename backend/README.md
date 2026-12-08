@@ -1,4 +1,4 @@
-# Backend do Missa Música
+# Backend de Cecília
 
 API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões, ministérios, membros, papéis, convites, eventos, catálogo de cifras, moderação, repertórios, o pacote offline e sugestões por momento e calendário litúrgico calculado. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
 

@@ -62,7 +62,7 @@ export interface SessionApi {
 
 /** Entrada por um provedor externo, que só o aplicativo oferece (ADR-012). */
 export interface GoogleSessionApi {
-  /** Troca o token de identidade do Google por uma sessão do Missa Música. */
+  /** Troca o token de identidade do Google por uma sessão de Cecília. */
   signInWithGoogle(idToken: string): Promise<User>;
 }
 

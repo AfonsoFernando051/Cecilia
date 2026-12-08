@@ -31,7 +31,7 @@ async function requestIdToken(
   if (response.type === 'noSavedCredentialFound') throw new IdentityProviderError('no_account');
   const idToken = response.data?.idToken;
   if (!idToken) throw new IdentityProviderError('failed');
-  // A sessão é a do Missa Música: o aparelho não guarda a do Google, e a próxima entrada
+  // A sessão é a de Cecília: o aparelho não guarda a do Google, e a próxima entrada
   // volta a perguntar a conta. Falhar aqui não invalida o token já obtido.
   await GoogleOneTapSignIn.signOut().catch(() => undefined);
   return idToken;

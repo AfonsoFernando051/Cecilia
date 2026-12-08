@@ -1,4 +1,4 @@
-# Backlog — Missa Música
+# Backlog — Cecília
 
 Atualizado em 08/12/2026. Use este arquivo para acompanhar as demandas. O [roadmap](development/ROADMAP.md) define as etapas e os [requisitos](product/REQUIREMENTS.md) definem o comportamento esperado.
 

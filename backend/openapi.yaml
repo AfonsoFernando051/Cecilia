@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Missa Música API
+  title: Cecília API
   description: >-
     Toda resposta traz X-Request-Id, o mesmo do registro do servidor. Um ID enviado pelo
     cliente é mantido se tiver até 64 caracteres entre letras, números, ponto, hífen e

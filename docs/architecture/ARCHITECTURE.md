@@ -130,7 +130,7 @@ Decisão de 2026-12-05, pedida pelo usuário. Acrescenta ao ADR-009 um segundo m
 
 **Limitações e pendências.**
 - Um ID token interceptado pode ser reapresentado até vencer (cerca de 1 hora): o servidor não emite nonce.
-- Revogar o acesso ou excluir a conta no Google não encerra sessões já abertas no Missa Música.
+- Revogar o acesso ou excluir a conta no Google não encerra sessões já abertas em Cecília.
 - Não há como vincular o Google a uma conta que já existe; isso pede tela e decisão próprias.
 - O botão usa o estilo do app, sem o logotipo do Google; as regras de marca precisam ser conferidas antes da publicação.
 
