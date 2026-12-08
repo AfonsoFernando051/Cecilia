@@ -12,6 +12,7 @@ const draft: SongDraft = {
   originalKey: 'G',
   chordPro: '[G]Letra fictícia',
   moments: ['final'],
+  seasons: [],
   youtube: '',
   spotify: '',
   authorized: true,
@@ -24,6 +25,14 @@ describe('useSongSubmission for a new song', () => {
     const id = await act(() => result.current.submit(draft));
 
     expect((await mock.client.songs.get(id ?? '')).song.status).toBe('pending');
+  });
+
+  it('sends the liturgical seasons the song is marked for', async () => {
+    const { result, mock } = await renderCoreHook(() => useSongSubmission({ kind: 'new' }));
+
+    const id = await act(() => result.current.submit({ ...draft, seasons: ['advent', 'lent'] }));
+
+    expect((await mock.client.songs.get(id ?? '')).song.tags.seasons).toEqual(['advent', 'lent']);
   });
 
   it('explains missing fields without calling the server', async () => {

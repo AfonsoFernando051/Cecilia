@@ -2145,6 +2145,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LiturgicalMoment'
+        seasons:
+          type: array
+          description: Tempos a que a música serve; vazio ou ausente vale para qualquer tempo.
+          items:
+            $ref: '#/components/schemas/LiturgicalSeason'
         links:
           $ref: '#/components/schemas/SongLinks'
         chordPro:

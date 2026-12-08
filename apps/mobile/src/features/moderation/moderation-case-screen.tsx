@@ -1,6 +1,7 @@
 import type { ModerationCase, RecordedRights } from '@missa/api-client';
 import {
   describeRights,
+  describeSongTags,
   useModerationActions,
   useModerationCase,
   type ApprovalFields,
@@ -50,6 +51,7 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
   const { song, authorName, published, pending, reports, rights } = found;
   // Fica no topo porque as seções somem quando não há mais o que decidir.
   const [done, setDone] = useState<string | null>(null);
+  const tags = describeSongTags(song.tags, t);
 
   return (
     <>
@@ -60,6 +62,8 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       {done && <StatusMessage>{done}</StatusMessage>}
       {published && <Sheet title={t.moderation.publishedVersion} version={published} />}
       {pending && <Sheet title={t.moderation.underReview} version={pending} />}
+      <Body>{tags.moments}</Body>
+      <Body>{tags.seasons}</Body>
       <ListenLinks links={song.links} />
       {song.status !== 'removed' && (
         <SongLinksEditor key={song.id} songId={songId} links={song.links} />

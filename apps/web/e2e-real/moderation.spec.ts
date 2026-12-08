@@ -39,8 +39,11 @@ for (const { width, theme } of [
     await page.getByLabel('Título', { exact: true }).fill(title);
     await page.getByLabel('Artista ou autor').fill('Autora E2E');
     await page.getByLabel('Cifra em ChordPro').fill('[G]Letra fictícia de [D]moderação');
+    await page.getByRole('checkbox', { name: 'Entrada' }).check();
+    await page.getByRole('checkbox', { name: 'Advento' }).check();
     await page.getByLabel('Link do YouTube (opcional)').fill(VIDEO);
     await page.getByRole('checkbox', { name: /Declaro que tenho autorização/ }).check();
+    await check(page, 'editor', width);
     await page.getByRole('button', { name: 'Enviar para moderação' }).click();
     await expect(page.getByText(/aguarda moderação/)).toBeVisible();
 
@@ -73,6 +76,8 @@ for (const { width, theme } of [
     await judge.getByRole('link', { name: title }).click();
     await expect(judge.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect(judge.getByRole('button', { name: 'Abrir no YouTube' })).toBeVisible();
+    await expect(judge.getByText('Momentos indicados: Entrada')).toBeVisible();
+    await expect(judge.getByText('Tempos litúrgicos indicados: Advento')).toBeVisible();
     await check(judge, 'case', width);
 
     // A moderação acrescenta a faixa, e a troca vale na hora.
@@ -122,6 +127,8 @@ for (const { width, theme } of [
     // A cifra aprovada já aparece na biblioteca de quem a enviou.
     await page.goto('/songs');
     await page.getByLabel('Buscar por título ou artista').fill(title.toLowerCase());
+    // O tempo marcado no envio já serve de filtro (RF06).
+    await page.getByLabel('Tempo litúrgico').selectOption({ label: 'Advento' });
     await page.getByRole('link', { name: new RegExp(title) }).click();
     // Quem lê vê a atribuição que o titular exige, e não a evidência nem quem autorizou.
     await expect(page.getByText(`Letra de Autora E2E ${unique}, com autorização.`)).toBeVisible();

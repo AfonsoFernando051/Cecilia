@@ -12,6 +12,7 @@ const proposal = {
   originalKey: 'G',
   chordPro: '[G]Nova letra fictícia',
   moments: [],
+  seasons: [],
   youtube: '',
   spotify: '',
   authorized: true,

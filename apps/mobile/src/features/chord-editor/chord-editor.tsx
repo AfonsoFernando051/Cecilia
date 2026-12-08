@@ -7,7 +7,7 @@ import {
   type SongTarget,
   useMessages,
 } from '@missa/app-core';
-import { LITURGICAL_MOMENTS, MEDIA_REFERENCE_MAX_LENGTH } from '@missa/domain';
+import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, MEDIA_REFERENCE_MAX_LENGTH } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
@@ -31,10 +31,32 @@ export const EMPTY_DRAFT: SongDraft = {
   originalKey: 'G',
   chordPro: '',
   moments: [],
+  seasons: [],
   youtube: '',
   spotify: '',
   authorized: false,
 };
+
+interface TagSwitchesProps<Tag extends string> {
+  readonly options: readonly Tag[];
+  readonly labels: Readonly<Record<Tag, string>>;
+  readonly selected: readonly Tag[];
+  readonly onChange: (selected: Tag[]) => void;
+}
+
+function TagSwitches<Tag extends string>(props: TagSwitchesProps<Tag>) {
+  const { options, labels, selected, onChange } = props;
+  return options.map((option) => (
+    <SwitchRow
+      key={option}
+      label={labels[option]}
+      value={selected.includes(option)}
+      onChange={(on) =>
+        onChange(on ? [...selected, option] : selected.filter((other) => other !== option))
+      }
+    />
+  ));
+}
 
 interface ChordEditorProps {
   readonly target: SongTarget;
@@ -43,7 +65,7 @@ interface ChordEditorProps {
 
 /**
  * Editor ChordPro com prévia e envio simulado para moderação (RF07, RF08). Numa nova
- * versão, título, artista e momentos são os da música e não aparecem para edição.
+ * versão, título, artista, momentos e tempos são os da música e não aparecem para edição.
  */
 export function ChordEditor({ target, initial }: ChordEditorProps) {
   const t = useMessages();
@@ -129,20 +151,20 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
       {target.kind === 'new' && (
         <>
           <Heading>{t.editor.moments}</Heading>
-          {LITURGICAL_MOMENTS.map((moment) => (
-            <SwitchRow
-              key={moment}
-              label={t.moments[moment]}
-              value={draft.moments.includes(moment)}
-              onChange={(selected) =>
-                update({
-                  moments: selected
-                    ? [...draft.moments, moment]
-                    : draft.moments.filter((m) => m !== moment),
-                })
-              }
-            />
-          ))}
+          <TagSwitches
+            options={LITURGICAL_MOMENTS}
+            labels={t.moments}
+            selected={draft.moments}
+            onChange={(moments) => update({ moments })}
+          />
+          <Heading>{t.editor.seasons}</Heading>
+          <Muted>{t.editor.seasonsHint}</Muted>
+          <TagSwitches
+            options={LITURGICAL_SEASONS}
+            labels={t.seasons}
+            selected={draft.seasons}
+            onChange={(seasons) => update({ seasons })}
+          />
         </>
       )}
       {target.kind === 'new' && (

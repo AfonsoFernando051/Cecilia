@@ -2,6 +2,7 @@
 
 import {
   describeRights,
+  describeSongTags,
   useModerationActions,
   useModerationCase,
   type ApprovalFields,
@@ -43,6 +44,7 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
   const { song, authorName, published, pending, reports, rights } = found;
   // Fica no topo porque as seções somem quando não há mais o que decidir.
   const [done, setDone] = useState<string | null>(null);
+  const tags = describeSongTags(song.tags, t);
 
   return (
     <article className="grid gap-8">
@@ -65,6 +67,10 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       <div className="grid gap-6 lg:grid-cols-2">
         {published && <Sheet title={t.moderation.publishedVersion} version={published} />}
         {pending && <Sheet title={t.moderation.underReview} version={pending} />}
+      </div>
+      <div className="grid gap-1">
+        <p>{tags.moments}</p>
+        <p>{tags.seasons}</p>
       </div>
       <ListenLinks links={song.links} />
       {song.status !== 'removed' && (

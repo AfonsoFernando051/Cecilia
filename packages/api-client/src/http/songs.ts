@@ -94,11 +94,11 @@ export function createHttpSongsApi(send: Send): SongsApi {
     get: (songId) => ask(songPath(songId), parseDetail),
     getVersion: (songId, versionId) =>
       ask(`${songPath(songId)}/versions/${segment(versionId)}`, parseVersion),
-    submit: ({ title, artist, chordPro, originalKey, moments, links = NO_LINKS }) =>
+    submit: ({ title, artist, chordPro, originalKey, moments, seasons = [], links = NO_LINKS }) =>
       ask(
         '/songs/submissions',
         parseSong,
-        { method: 'POST', body: { title, artist, chordPro, originalKey, moments, links } },
+        { method: 'POST', body: { title, artist, chordPro, originalKey, moments, seasons, links } },
         201,
       ),
     proposeVersion: (songId, { chordPro, originalKey }) =>

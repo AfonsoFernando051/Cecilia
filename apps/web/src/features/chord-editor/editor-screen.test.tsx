@@ -81,6 +81,34 @@ describe('ChordEditorScreen', () => {
   });
 });
 
+describe('liturgical seasons of a new song', () => {
+  it('sends the marked ones with the song', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await write('[D]Letra fictícia');
+    await fillRequired(user);
+
+    await user.click(screen.getByRole('checkbox', { name: 'Advento' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Quaresma' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Advento' }));
+    await user.click(submit());
+
+    await screen.findByText(/Envio registrado/);
+    const href = screen.getByRole('link', { name: 'Ver envio' }).getAttribute('href') ?? '';
+    const sent = await mock.client.songs.get(href.replace('/songs/', ''));
+    expect(sent.song.tags.seasons).toEqual(['lent']);
+  });
+
+  it('says that marking none means any season', async () => {
+    await renderApp(<ChordEditorScreen />);
+
+    expect(screen.getByRole('group', { name: 'Tempos litúrgicos indicados' })).toHaveProperty(
+      'textContent',
+      expect.stringContaining('vale para qualquer tempo'),
+    );
+  });
+});
+
 describe('links of a new song', () => {
   const video = 'https://youtu.be/abcDEF12_-3';
 

@@ -12,6 +12,7 @@ export interface NewSong {
   readonly title: string;
   readonly artist: string;
   readonly moments: readonly LiturgicalMoment[];
+  readonly seasons: readonly LiturgicalSeason[];
   readonly links: SongLinks;
   readonly submittedBy: string;
 }

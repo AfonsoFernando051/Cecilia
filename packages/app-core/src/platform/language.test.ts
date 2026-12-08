@@ -162,6 +162,7 @@ describe('shared texts in another language', () => {
         originalKey: 'G',
         chordPro: '',
         moments: [],
+        seasons: [],
         youtube: 'x',
         spotify: 'x',
         authorized: false,
