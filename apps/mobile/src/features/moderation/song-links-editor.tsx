@@ -3,8 +3,9 @@ import { MEDIA_REFERENCE_MAX_LENGTH, type MediaProvider, type SongLinks } from '
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
+import { useScreenNotice } from '../../ui/screen';
 import { ErrorState } from '../../ui/states';
-import { Body, Heading } from '../../ui/text';
+import { Heading } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 
 const FIELDS: readonly [MediaProvider, string][] = [
@@ -16,6 +17,8 @@ const FIELDS: readonly [MediaProvider, string][] = [
 export function SongLinksEditor({ songId, links }: { songId: string; links: SongLinks }) {
   const { spacing } = useTheme();
   const editor = useSongLinksEditor(songId, links);
+  // No rodapé: os botões de ouvir surgem acima e empurrariam um aviso junto ao formulário.
+  useScreenNotice(editor.saved ? 'Links salvos.' : null);
 
   return (
     <View style={{ gap: spacing[2] }}>
@@ -39,7 +42,6 @@ export function SongLinksEditor({ songId, links }: { songId: string; links: Song
         disabled={editor.pending}
         onPress={() => void editor.save()}
       />
-      {editor.saved && <Body accessibilityLiveRegion="polite">Links salvos.</Body>}
       {editor.failure !== null && <ErrorState error={editor.failure} />}
     </View>
   );

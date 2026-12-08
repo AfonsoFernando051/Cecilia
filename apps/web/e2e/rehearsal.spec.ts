@@ -34,6 +34,8 @@ for (const width of [390, 1440]) {
     await page.getByLabel('Link do YouTube').fill(VIDEO);
     await page.getByRole('button', { name: 'Salvar links' }).click();
     await expect(page.getByText('Links salvos.')).toBeVisible();
+    // Os botões surgem acima do formulário, e o aviso continua à vista.
+    await expect(page.getByText('Links salvos.')).toBeInViewport();
     const open = page.getByRole('button', { name: 'Abrir no YouTube' });
     await expect(open).toBeVisible();
     await check('song');

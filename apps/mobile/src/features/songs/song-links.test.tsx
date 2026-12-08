@@ -10,6 +10,23 @@ const press = (name: string) => fireEvent.press(screen.getByRole('button', { nam
 const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
 
+/** O que está dentro da área de rolagem da tela. */
+function scrollingContent(): string {
+  const find = (node: unknown): unknown => {
+    if (!node || typeof node !== 'object') return null;
+    const { type, children } = node as { type?: string; children?: unknown[] };
+    if (type === 'RCTScrollView') return node;
+    for (const child of Array.isArray(node) ? node : (children ?? [])) {
+      const found = find(child);
+      if (found) return found;
+    }
+    return null;
+  };
+  const scroll = find(screen.toJSON());
+  expect(scroll).toBeTruthy();
+  return JSON.stringify(scroll);
+}
+
 async function library(
   userId: string = users.ana,
   links: { youtube?: string; spotify?: string } = { youtube: YOUTUBE, spotify: SPOTIFY },
@@ -62,5 +79,17 @@ describe('listening to a song from the library', () => {
       youtube: YOUTUBE,
       spotify: null,
     });
+  });
+
+  it('keeps the confirmation out of the scrolling area, where it cannot be pushed away', async () => {
+    await library(users.carla, {});
+
+    await type('Link do YouTube', YOUTUBE);
+    await press('Salvar links');
+    await screen.findByText('Links salvos.');
+
+    expect(scrollingContent()).not.toContain('Links salvos.');
+    await type('Link do Spotify', SPOTIFY);
+    expect(screen.queryByText('Links salvos.')).toBeNull();
   });
 });

@@ -1,11 +1,25 @@
 import { useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/theme';
 import { Button } from './button';
-import { Rubric, Title } from './text';
+import { Body, Rubric, Title } from './text';
+
+const NoticeContext = createContext<(notice: string | null) => void>(() => {});
+
+/**
+ * Mostra um aviso no rodapé da tela, fora da rolagem: continua à vista mesmo que o
+ * conteúdo se mova. `null` o retira.
+ */
+export function useScreenNotice(notice: string | null) {
+  const show = useContext(NoticeContext);
+  useEffect(() => {
+    show(notice);
+    return () => show(null);
+  }, [show, notice]);
+}
 
 interface ScreenProps {
   readonly title: string;
@@ -18,6 +32,7 @@ interface ScreenProps {
 export function Screen({ title, eyebrow, back, children }: ScreenProps) {
   const { colors, spacing } = useTheme();
   const router = useRouter();
+  const [notice, setNotice] = useState<string | null>(null);
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
@@ -44,8 +59,22 @@ export function Screen({ title, eyebrow, back, children }: ScreenProps) {
           <Title>{title}</Title>
           <View style={{ width: spacing[10], height: 2, backgroundColor: colors.gold }} />
         </View>
-        {children}
+        <NoticeContext.Provider value={setNotice}>{children}</NoticeContext.Provider>
       </ScrollView>
+      {notice && (
+        <SafeAreaView
+          edges={['bottom']}
+          style={{
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
+            backgroundColor: colors.card,
+          }}
+        >
+          <Body accessibilityLiveRegion="polite" style={{ padding: spacing[4] }}>
+            {notice}
+          </Body>
+        </SafeAreaView>
+      )}
     </SafeAreaView>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useSongLinksEditor } from '@missa/app-core';
 import { MEDIA_REFERENCE_MAX_LENGTH, type SongLinks } from '@missa/domain';
-import type { FormEvent } from 'react';
+import { useEffect, useRef, type FormEvent } from 'react';
 import { ErrorState, StatusMessage } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
@@ -10,6 +10,12 @@ import { TextField } from '../../components/ui/field';
 /** Só para moderadores: o link vale para todos os ministérios (BR19). */
 export function SongLinksEditor({ songId, links }: { songId: string; links: SongLinks }) {
   const editor = useSongLinksEditor(songId, links);
+  const confirmation = useRef<HTMLDivElement>(null);
+  // Salvar faz surgir os botões de ouvir acima, o que empurraria o aviso para fora da tela.
+  // Os links novos chegam depois do aviso, por isso a rolagem os acompanha.
+  useEffect(() => {
+    if (editor.saved) confirmation.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [editor.saved, links.youtube, links.spotify]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void editor.save();
@@ -44,7 +50,11 @@ export function SongLinksEditor({ songId, links }: { songId: string; links: Song
           Salvar links
         </Button>
       </form>
-      {editor.saved && <StatusMessage>Links salvos.</StatusMessage>}
+      {editor.saved && (
+        <div ref={confirmation}>
+          <StatusMessage>Links salvos.</StatusMessage>
+        </div>
+      )}
       {editor.failure !== null && <ErrorState error={editor.failure} />}
     </section>
   );

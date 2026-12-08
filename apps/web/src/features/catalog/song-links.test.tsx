@@ -1,5 +1,6 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { screen } from '@testing-library/react';
+import type { SongLinks } from '@missa/domain';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { linkSong, SPOTIFY, YOUTUBE } from '../../test/linked-songs';
@@ -9,7 +10,10 @@ import { SongScreen } from './song-screen';
 const { songs, users } = MOCK_IDS;
 const title = () => screen.findByRole('heading', { level: 1, name: 'Luz da Manhã' });
 
-async function library(userId: string = users.ana, links = { youtube: YOUTUBE, spotify: SPOTIFY }) {
+async function library(
+  userId: string = users.ana,
+  links: Partial<SongLinks> = { youtube: YOUTUBE, spotify: SPOTIFY },
+) {
   const user = userEvent.setup();
   const view = await renderApp(<SongScreen songId={songs.morningLight} />, {
     setup: async (mock) => {
@@ -37,7 +41,7 @@ describe('listening to a song from the library', () => {
   });
 
   it('shows nothing about listening when the song has no link', async () => {
-    await library(users.bruno, { youtube: null, spotify: null } as never);
+    await library(users.bruno, {});
 
     expect(screen.queryByRole('button', { name: /^Abrir no / })).toBeNull();
     expect(screen.queryByLabelText('Link do YouTube')).toBeNull();
@@ -66,5 +70,23 @@ describe('listening to a song from the library', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar links' }));
 
     expect(screen.getByText('Use um link https de vídeo do YouTube.')).toBeTruthy();
+  });
+
+  it('scrolls to the confirmation once the new buttons are on the page', async () => {
+    const buttonsWhenScrolled: boolean[] = [];
+    // O jsdom não rola a página: registra o que já havia nela a cada pedido de rolagem.
+    Element.prototype.scrollIntoView = function () {
+      buttonsWhenScrolled.push(!!screen.queryByRole('button', { name: 'Abrir no YouTube' }));
+    };
+    const { user } = await library(users.carla, {});
+
+    await user.click(screen.getByLabelText('Link do YouTube'));
+    await user.paste(YOUTUBE);
+    await user.click(screen.getByRole('button', { name: 'Salvar links' }));
+    await screen.findByRole('button', { name: 'Abrir no YouTube' });
+    await screen.findByText('Links salvos.');
+
+    await waitFor(() => expect(buttonsWhenScrolled.at(-1)).toBe(true));
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   });
 });
