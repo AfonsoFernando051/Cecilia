@@ -1,5 +1,5 @@
 # Missa Música
-Monorepo com os apps web e mobile e o backend em NestJS e PostgreSQL. Os apps têm dois modos: a demonstração, com a jornada principal navegável e dados fictícios em memória, e o modo real, em que a conta, os ministérios e os eventos já vêm da API.
+Monorepo com os apps web e mobile e o backend em NestJS e PostgreSQL. Os apps têm dois modos: a demonstração, com a jornada principal navegável e dados fictícios em memória, e o modo real, em que os dados vêm da API; só os planos ainda não.
 
 ## Comece aqui
 - [PRD](docs/product/PRD.md)
@@ -33,7 +33,7 @@ Abra `http://localhost:3000` na web e entre com uma conta de demonstração. Par
 | Modo | Identidade, ministérios e eventos | Catálogo, repertórios, moderação, calendário, downloads e planos |
 |---|---|---|
 | `demo` (padrão) | Simulados: contas de demonstração, qualquer senha; somem ao recarregar | Fictícios, em memória |
-| `real` | Backend: cadastro, login, sessão, recuperação de senha, ministérios (membros, papéis e convites) e eventos com locais; no app, também a entrada com Google, se configurada | Biblioteca, cifras, repertórios, sugestões por momento e modo músico (lendo do servidor) vêm da API. Moderação, para contas de moderação, também. Downloads valem na web (cópias no IndexedDB) e, no mobile, com `EXPO_PUBLIC_OFFLINE_DOWNLOADS`. Calendário e planos ainda não: somem da navegação (DEM-010, [ADR-013](docs/architecture/ARCHITECTURE.md)) |
+| `real` | Backend: cadastro, login, sessão, recuperação de senha, ministérios (membros, papéis e convites) e eventos com locais; no app, também a entrada com Google, se configurada | Biblioteca, cifras, repertórios, sugestões por momento e modo músico (lendo do servidor) vêm da API. Moderação, para contas de moderação, também. Downloads valem na web (cópias no IndexedDB) e, no mobile, com `EXPO_PUBLIC_OFFLINE_DOWNLOADS`. O calendário litúrgico vem da API, calculado e ainda não revisado, e as telas dizem isso. Os planos ainda não: somem da navegação (DEM-010, [ADR-013](docs/architecture/ARCHITECTURE.md)) |
 
 Uma sessão real nunca vê dados fictícios, e o modo real não recorre à demonstração quando falta configuração.
 
