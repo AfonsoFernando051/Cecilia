@@ -85,6 +85,7 @@ const item = (
   moment,
   momentName: null,
   eventKey,
+  referenceUrl: null,
 });
 
 const sundayPublished: readonly SetlistItem[] = [

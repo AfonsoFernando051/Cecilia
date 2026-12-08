@@ -10,6 +10,7 @@ const item = {
   moment: 'entrance',
   momentName: null,
   eventKey: 'G',
+  referenceUrl: null,
 };
 const revision = {
   id: 'r1',
@@ -69,6 +70,24 @@ describe('setlists over HTTP', () => {
     await expect(api.saveDraft('e1', { items: [named] } as never, 3)).resolves.toEqual(body);
 
     expect(server.calls[0]?.body).toEqual({ items: [named] });
+  });
+
+  it('sends and reads the reference link of an item', async () => {
+    const linked = { ...item, referenceUrl: 'https://youtu.be/abcDEF12_-3' };
+    const body = { ...state, draft: { items: [linked] }, published: null };
+    const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });
+
+    await expect(api.saveDraft('e1', { items: [linked] } as never, 3)).resolves.toEqual(body);
+
+    expect(server.calls[0]?.body).toEqual({ items: [linked] });
+  });
+
+  it('reads a setlist kept before reference links as having none', async () => {
+    const old = { ...item, referenceUrl: undefined };
+    const body = { ...state, draft: { items: [old] }, published: { ...revision, items: [old] } };
+    const { api } = setup({ 'GET /events/e1/setlist': { status: 200, body } });
+
+    await expect(api.get('e1')).resolves.toEqual(state);
   });
 
   it('reports a draft that changed as a conflict', async () => {

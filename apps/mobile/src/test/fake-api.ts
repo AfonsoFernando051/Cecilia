@@ -75,6 +75,7 @@ const entry = {
   songVersionId: 'v1',
   moment: 'entrance',
   momentName: null,
+  referenceUrl: null,
   eventKey: 'G',
 };
 
@@ -196,6 +197,7 @@ const defaults: Record<string, { status: number; body: unknown }> = {
             eventKey: 'G',
             moment: 'entrance',
             momentName: null,
+            referenceUrl: null,
           },
         ],
       },

@@ -77,6 +77,7 @@ const entry = {
   songVersionId: 'v1',
   moment: 'entrance',
   momentName: null,
+  referenceUrl: null,
   eventKey: 'G',
 };
 
@@ -134,6 +135,7 @@ export const offlinePackage = {
         eventKey: 'G',
         moment: 'entrance' as const,
         momentName: null,
+        referenceUrl: null,
       },
     ],
   },

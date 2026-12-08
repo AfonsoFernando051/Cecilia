@@ -36,6 +36,12 @@ export const nullable =
   (value: unknown): Item | null =>
     value === null ? null : parse(value);
 
+/** Campo que respostas e cópias anteriores a ele não trazem: ausente vale `null`. */
+export const optional =
+  <Item>(parse: (item: unknown) => Item) =>
+  (value: unknown): Item | null =>
+    value === undefined ? null : nullable(parse)(value);
+
 export const dictionaryOf =
   <Item>(parse: (item: unknown) => Item) =>
   (value: unknown): Record<string, Item> =>

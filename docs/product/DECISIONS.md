@@ -67,5 +67,8 @@ O usuário pediu que o evento do momento não vá para os anteriores: durante du
 ## Horário de término do retiro (07/12/2026)
 O usuário pediu que o retiro tenha também horário de término e fique em andamento nesse período. Os formulários exigem o horário; a API o aceita ausente, para os retiros já gravados, que seguem valendo até o fim do último dia. Essa tolerância é leitura da implementação.
 
+## Modo ensaio e referências de mídia (07/12/2026)
+O usuário pediu um link de referência por item do repertório (vídeo do YouTube ou faixa do Spotify), publicado junto com a revisão, e um Modo ensaio pessoal no modo músico, que começa desligado e mostra a ação de abrir o link oficial. Nesta primeira versão não há reprodução dentro do app. Ver BR19 e [ADR-026](../architecture/ARCHITECTURE.md).
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

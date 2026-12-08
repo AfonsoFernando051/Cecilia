@@ -10,6 +10,8 @@ export interface SetlistItem {
   readonly momentName: string | null;
   /** Tom do evento para este item (nome da tonalidade, ex.: "G", "F#m"). */
   readonly eventKey: string;
+  /** Gravação para ensaiar este item: vídeo do YouTube ou faixa do Spotify (BR19). */
+  readonly referenceUrl: string | null;
 }
 
 export interface SetlistDraft {

@@ -32,6 +32,7 @@ const itemOf = (n: number): SetlistItem => ({
   songVersionId: `version-${n}`,
   moment: null,
   momentName: null,
+  referenceUrl: null,
   eventKey: 'G',
 });
 

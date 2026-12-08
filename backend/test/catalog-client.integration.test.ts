@@ -48,6 +48,7 @@ describe.each(transports)('catalog and setlists, %s', (_, newSession) => {
     songVersionId: published.versionId,
     moment: 'entrance' as const,
     momentName: null,
+    referenceUrl: null,
     eventKey: 'G',
   });
 

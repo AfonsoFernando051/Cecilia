@@ -22,6 +22,16 @@ export function useMockControls(): MockControls {
   return controls;
 }
 
+const unchanging = () => () => {};
+const connected = () => false;
+
+/** A simulação de falta de rede do protótipo; no modo real não há servidor simulado. */
+export function useSimulatedOffline(): boolean {
+  const controls = use(MockControlsContext);
+  const read = controls ? () => controls.get().offline : connected;
+  return useSyncExternalStore(controls?.subscribe ?? unchanging, read, read);
+}
+
 export function useMockSettings(): MockSettings {
   const controls = useMockControls();
   return useSyncExternalStore(controls.subscribe, controls.get, controls.get);

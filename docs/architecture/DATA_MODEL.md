@@ -21,7 +21,7 @@
 | events | id, ministry_id, type, title, starts_at, timezone, location, location_id (opcional), region, status, version, end_date e end_time (só retiro, ADR-025) |
 | setlists | id, event_id, published_revision_id |
 | setlist_revisions | id, setlist_id, revision, state, created_by |
-| setlist_items | id, revision_id, song_version_id, position, event_key, liturgical_moment, moment_name (retiro, ADR-025) |
+| setlist_items | id, revision_id, song_version_id, position, event_key, liturgical_moment, moment_name (retiro, ADR-025), reference_url (ADR-026) |
 | liturgical_days | id, date, region, celebration, season, color, source_version |
 | user_preferences | user_id, theme, font_size, show_chords |
 | personal_item_preferences | user_id, item_id, personal_key |

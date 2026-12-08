@@ -24,6 +24,8 @@ for (const { width, scheme } of [
     const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
     await section.getByRole('link', { name: 'Eventos' }).click();
     await section.getByRole('link', { name: 'Início' }).click();
+    // As duas telas têm a lista: só medir depois que a do Início estiver no lugar.
+    await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeVisible();
 
     const main = page.getByRole('main');
     const now = main.getByRole('list', { name: 'Em andamento' });

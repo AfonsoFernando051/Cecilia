@@ -24,6 +24,7 @@ export async function storeKeptUntil(eventId: string, validUntil: string) {
           eventKey: 'G',
           moment: 'entrance',
           momentName: null,
+          referenceUrl: null,
         },
       ],
     },

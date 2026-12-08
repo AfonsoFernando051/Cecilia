@@ -11,7 +11,7 @@ info:
     `/auth/cookie/*`, com cookies HttpOnly; o aplicativo, as rotas `/auth/token/*`, com os
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. O aplicativo
     também entra com Google em `/auth/token/google` (ADR-012).
-  version: 0.15.0
+  version: 0.16.0
 servers:
   - url: /api/v1
 security:
@@ -2229,6 +2229,14 @@ components:
         eventKey:
           type: string
           description: Tom deste item no evento; não muda a música (RF15).
+        referenceUrl:
+          type: [string, 'null']
+          maxLength: 500
+          description: >-
+            Gravação para ensaiar este item (ADR-026): link HTTPS de vídeo do YouTube
+            (youtube.com, m.youtube.com, music.youtube.com ou youtu.be) ou de faixa do Spotify
+            (open.spotify.com). Outro endereço é recusado com `invalid-reference`. Ausente na
+            gravação equivale a `null`.
     SetlistRevision:
       type: object
       required: [id, number, items, publishedAt, publishedBy]
@@ -2333,6 +2341,9 @@ components:
                   momentName:
                     type: [string, 'null']
                     description: Nome livre do momento do retiro.
+                  referenceUrl:
+                    type: [string, 'null']
+                    description: Link de referência publicado com o item (ADR-026).
                   moment:
                     oneOf:
                       - $ref: '#/components/schemas/LiturgicalMoment'

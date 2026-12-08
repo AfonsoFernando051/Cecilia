@@ -11,6 +11,8 @@ export interface ManifestItem {
   readonly moment: LiturgicalMoment | null;
   /** Nome livre do momento do retiro; ausente nas cópias gravadas antes dele (ADR-025). */
   readonly momentName?: string | null;
+  /** Gravação para ensaiar; ausente nas cópias gravadas antes dela (ADR-026). */
+  readonly referenceUrl?: string | null;
 }
 
 /** Manifesto de uma revisão publicada para uso offline (ADR-004). */

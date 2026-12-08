@@ -2,6 +2,7 @@ import { mockHash, type MockApiClient } from '@missa/api-client/mock';
 import type { ReactNode } from 'react';
 import { AppCoreProvider } from '../platform/app-core-provider';
 import type { PlatformServices } from '../platform/services';
+import { MockControlsProvider } from '../prototype/mock-controls';
 
 export const TEST_NOW = '2026-11-30T12:00:00.000Z';
 
@@ -14,9 +15,14 @@ export function renderWrapper(mock: MockApiClient, overrides: Partial<PlatformSe
     createId: () => `id-${(sequence += 1)}`,
     hashContent: mockHash,
     apiMode: 'demo' as const,
+    openLink: () => Promise.resolve(),
     ...overrides,
   };
   return function Wrapper({ children }: { children: ReactNode }) {
-    return <AppCoreProvider services={services}>{children}</AppCoreProvider>;
+    return (
+      <MockControlsProvider controls={mock.controls}>
+        <AppCoreProvider services={services}>{children}</AppCoreProvider>
+      </MockControlsProvider>
+    );
   };
 }

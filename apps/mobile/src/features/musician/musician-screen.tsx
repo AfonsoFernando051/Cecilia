@@ -25,6 +25,7 @@ import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted, Rubric, Strong, Title } from '../../ui/text';
 import { ThemedSwitch } from '../../ui/themed-switch';
+import { RehearsalAction } from './rehearsal-action';
 
 interface MusicianScreenProps {
   readonly eventId: string;
@@ -41,12 +42,21 @@ export function MusicianScreen({ eventId, initialItem = 1, onExit }: MusicianScr
   const setlist = usePlayableSetlist(eventId);
   const preferences = usePreferences();
   const downloadsConnected = useFeatures().downloads;
+  // Pessoal e só desta sessão de leitura. Fica aqui para sobreviver a uma recarga da revisão.
+  const [rehearsing, setRehearsing] = useState(false);
   useKeepAwake();
 
   if (setlist.status === 'ready' && setlist.revision.manifest.items.length > 0) {
     return (
       <ThemeScope name={preferences.stageTheme}>
-        <Stage eventId={eventId} initialItem={initialItem} setlist={setlist} onExit={onExit} />
+        <Stage
+          eventId={eventId}
+          initialItem={initialItem}
+          setlist={setlist}
+          onExit={onExit}
+          rehearsing={rehearsing}
+          onRehearsingChange={setRehearsing}
+        />
       </ThemeScope>
     );
   }
@@ -76,6 +86,24 @@ export function MusicianScreen({ eventId, initialItem = 1, onExit }: MusicianScr
         </>
       )}
     </Screen>
+  );
+}
+
+function LabelledSwitch(props: {
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
+      <ThemedSwitch
+        accessibilityLabel={props.label}
+        value={props.value}
+        onValueChange={props.onChange}
+      />
+      <Body importantForAccessibility="no">{props.label}</Body>
+    </View>
   );
 }
 
@@ -130,11 +158,15 @@ function Stage({
   initialItem,
   setlist,
   onExit,
+  rehearsing,
+  onRehearsingChange,
 }: {
   eventId: string;
   initialItem: number;
   setlist: ReadySetlist;
   onExit?: (() => void) | undefined;
+  rehearsing: boolean;
+  onRehearsingChange: (rehearsing: boolean) => void;
 }) {
   const router = useRouter();
   const { colors, spacing, name } = useTheme();
@@ -184,6 +216,7 @@ function Stage({
       >
         {!focused && <SourceStatus eventId={eventId} setlist={setlist} />}
         <Title>{item.songTitle}</Title>
+        {rehearsing && <RehearsalAction key={item.itemKey} referenceUrl={item.referenceUrl} />}
         <ChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}
@@ -226,13 +259,13 @@ function Stage({
             />
             <Button label="Modo foco" variant="ghost" onPress={() => setFocused(true)} />
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
-            <ThemedSwitch
-              accessibilityLabel="Mostrar acordes"
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4] }}>
+            <LabelledSwitch
+              label="Mostrar acordes"
               value={preferences.showChords}
-              onValueChange={preferences.setShowChords}
+              onChange={preferences.setShowChords}
             />
-            <Body importantForAccessibility="no">Mostrar acordes</Body>
+            <LabelledSwitch label="Modo ensaio" value={rehearsing} onChange={onRehearsingChange} />
           </View>
           {display.source === 'personal' && (
             <View style={{ gap: spacing[1] }}>

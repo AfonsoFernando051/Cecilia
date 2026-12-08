@@ -6,6 +6,13 @@ import type { OfflineStore } from '@missa/sync';
 import { createContext, use, type ReactNode } from 'react';
 import type { ApiMode } from './api-mode';
 
+/** O que o aparelho sabe da própria conexão. */
+export interface NetworkStatus {
+  isOnline(): boolean;
+  /** Avisa a cada mudança; devolve o cancelamento. */
+  subscribe(listener: () => void): () => void;
+}
+
 /** Portas que cada plataforma fornece na sua raiz de composição. */
 export interface PlatformServices {
   /** Fonte de dados: o mock em memória no modo demo; o cliente HTTP no modo real. */
@@ -29,6 +36,10 @@ export interface PlatformServices {
    * desta porta.
    */
   readonly syncTriggers?: ((listener: () => void) => () => void) | undefined;
+  /** Abre um endereço fora do app (navegador ou app do serviço); falha se não conseguir. */
+  readonly openLink: (url: string) => Promise<void>;
+  /** Sem esta porta, o app não tem como saber que está sem rede. */
+  readonly network?: NetworkStatus | undefined;
   /**
    * Entrada com Google, só onde a plataforma a oferece (ADR-012). `null` quando a pessoa
    * desiste.
@@ -62,3 +73,5 @@ export const useContentHash = () => useServices().hashContent;
 export const useOpenOfflineStore = () => useServices().openOfflineStore;
 export const useSyncTriggers = () => useServices().syncTriggers;
 export const useGoogleSignIn = () => useServices().googleSignIn;
+export const useOpenLink = () => useServices().openLink;
+export const useNetworkStatus = () => useServices().network;

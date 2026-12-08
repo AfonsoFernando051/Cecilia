@@ -15,12 +15,13 @@ import {
 } from '@missa/app-core';
 import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { ThemeProvider } from '../theme/theme';
 import { readApiUrl } from './api-url';
 import { ConfigurationProblem } from './configuration-problem';
 import { createLocalId } from './create-local-id';
 import { readGoogleClientIds } from './google-config';
+import { createExpoNetworkStatus } from './expo-network-status';
 import { createGoogleIdentity } from './google-identity';
 import { onMobileCopySync } from './mobile-copy-sync';
 import { createSqliteOfflineStore } from './sqlite-offline-store';
@@ -47,6 +48,11 @@ interface MobileProvidersProps {
 type RemoteSession = SessionApi & GoogleSessionApi & AuthorizedRequests;
 
 const systemClock = () => new Date();
+
+/** O sistema abre o app do serviço ou, sem ele, o navegador (ADR-026). */
+const openOutside = async (url: string) => {
+  await Linking.openURL(url);
+};
 
 function httpSession(apiUrl: string | undefined): RemoteSession {
   return createTokenSessionApi({
@@ -88,6 +94,8 @@ function compose({
     createId: createLocalId,
     hashContent: mode === 'real' ? sha256Hex : mockHash,
     openOfflineStore,
+    openLink: openOutside,
+    network: createExpoNetworkStatus(),
   };
   if (mode === 'demo') {
     const server = mock ?? createMockApiClient();

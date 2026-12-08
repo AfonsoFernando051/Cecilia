@@ -395,6 +395,26 @@ Decisão de 2026-12-07, a pedido do usuário ([DECISIONS.md](../product/DECISION
 
 **Impacto.** Migrações `1796479200000` (`events.end_date`, `moment_name` nas duas tabelas de itens) e `1796482800000` (`events.end_time`), contrato OpenAPI, adaptadores e telas web e mobile. Na gravação, os campos novos são opcionais, então clientes antigos seguem criando missa e ensaio. Na leitura há incompatibilidade: os clientes novos exigem os campos novos (publicar a API antes), e um app antigo não lê a lista de um ministério que tenha um retiro. Um cliente anterior ao `endTime` que edite um retiro apaga o horário de término. Nenhuma biblioteca nova.
 
+## ADR-026 — Link de referência e Modo ensaio (DEM-037)
+Decisão de 2026-12-07, a pedido do usuário ([DECISIONS.md](../product/DECISIONS.md)). O app só abre o link no serviço de origem: não toca, incorpora, baixa nem consulta a mídia, e o streaming continua fora do MVP.
+
+**Onde mora.** `referenceUrl` no item do repertório, não na música: a mesma música pode ter outra gravação em outro evento, em outro ministério ou em outra ocorrência. Entra no rascunho, com a permissão (`manage_setlists`) e o `If-Match` já existentes, é copiado para a revisão publicada e segue no pacote offline.
+
+**O que é aceito.** `parseMediaReference`, no domínio, usada pelo servidor, pelo mock e pelas telas: HTTPS, sem usuário nem porta, até 500 caracteres. Vídeo do YouTube (`youtu.be`, e em `youtube.com`, `www.`, `m.` e `music.`: `/watch?v=`, `/shorts/`, `/live/`) ou faixa do Spotify (`open.spotify.com/track/`, com ou sem `intl-xx`). Playlists, álbuns, canais e encurtadores como `spotify.link` são recusados. A API não visita o endereço: confere o formato, não se a gravação existe.
+
+**Modo ensaio.** Estado da tela do modo músico: começa desligado, vale até sair dela e não é gravado nem enviado. Com ele ligado, o item com link aceito mostra "Abrir no YouTube" ou "Abrir no Spotify", inclusive no modo foco.
+
+**Portas novas em `PlatformServices`.** `openLink`: na web, aba nova sem `opener`; no app, `Linking.openURL`, que usa o app do serviço ou o navegador. `network` (opcional): na web, `navigator.onLine`; no app, `expo-network`, que já era dependência. Sem informação, vale haver rede.
+
+**Alternativas descartadas.** Link na música ou na versão da cifra (valeria para todos os ministérios e passaria pela moderação). Player incorporado (dependência, termos e rastreamento de terceiros).
+
+**Impacto.** Migração `1796486400000` (`reference_url` nas duas tabelas de itens), OpenAPI 0.16.0, adaptadores e telas web e mobile. Campo ausente vale `null` na gravação, na resposta lida pelos clientes novos e nas cópias offline antigas. Um cliente anterior ao campo que salve o rascunho apaga os links dele; a publicação anterior não muda. Nenhuma biblioteca nova.
+
+**Limites.**
+- `navigator.onLine` e o aviso do aparelho podem dizer que há rede quando a internet não responde; a falha aparece então no navegador ou no app do serviço.
+- Na web, uma falha só é percebida quando o navegador não abre a aba.
+- Na cópia offline, o link é o da revisão baixada.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

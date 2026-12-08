@@ -53,6 +53,7 @@ function useNewItem() {
     moment,
     momentName: null,
     eventKey: detail.latest.originalKey,
+    referenceUrl: null,
   });
 }
 

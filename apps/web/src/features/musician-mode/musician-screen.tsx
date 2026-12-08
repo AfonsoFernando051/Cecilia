@@ -29,6 +29,7 @@ import {
   formatInstant,
 } from '@missa/app-core';
 import { useState } from 'react';
+import { RehearsalAction } from './rehearsal-action';
 import { useFullscreen } from './use-fullscreen';
 import { useItemNavigation } from './use-item-navigation';
 import { useWakeLock } from './use-wake-lock';
@@ -49,6 +50,8 @@ export function MusicianScreen({
 }: MusicianScreenProps) {
   const setlist = usePlayableSetlist(eventId);
   const downloadsConnected = useFeatures().downloads;
+  // Pessoal e só desta sessão de leitura. Fica aqui para sobreviver a uma recarga da revisão.
+  const [rehearsing, setRehearsing] = useState(false);
   useWakeLock();
 
   if (setlist.status === 'ready' && setlist.revision.manifest.items.length > 0) {
@@ -58,6 +61,8 @@ export function MusicianScreen({
         initialItem={initialItem}
         setlist={setlist}
         fromOfflineCopies={fromOfflineCopies}
+        rehearsing={rehearsing}
+        onRehearsingChange={setRehearsing}
       />
     );
   }
@@ -154,11 +159,15 @@ function Player({
   initialItem,
   setlist,
   fromOfflineCopies,
+  rehearsing,
+  onRehearsingChange,
 }: {
   eventId: string;
   initialItem: number;
   setlist: ReadySetlist;
   fromOfflineCopies: boolean;
+  rehearsing: boolean;
+  onRehearsingChange: (rehearsing: boolean) => void;
 }) {
   const { manifest, payloads } = setlist.revision;
   const navigation = useItemNavigation(manifest.items.length, initialItem);
@@ -246,6 +255,7 @@ function Player({
       >
         {!focused && <StatusBar eventId={eventId} setlist={setlist} />}
         <h1>{item.songTitle}</h1>
+        {rehearsing && <RehearsalAction key={item.itemKey} referenceUrl={item.referenceUrl} />}
         <TransposedChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}
@@ -291,6 +301,14 @@ function Player({
                   onChange={(e) => preferences.setShowChords(e.currentTarget.checked)}
                 />
                 Mostrar acordes
+              </label>
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={rehearsing}
+                  onChange={(e) => onRehearsingChange(e.currentTarget.checked)}
+                />
+                Modo ensaio
               </label>
               <Button variant="ghost" size="sm" onClick={() => setFocused(true)}>
                 Modo foco

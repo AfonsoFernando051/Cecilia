@@ -75,6 +75,13 @@ export type { Ministry, User } from './ministries/types';
 export type { Entitlement, Plan, PlanId } from './plans/types';
 export { checkDraftItems, type SetlistVersionReference } from './setlists/check-draft-items';
 export {
+  MEDIA_REFERENCE_MAX_LENGTH,
+  mediaProviderLabels,
+  parseMediaReference,
+  type MediaProvider,
+  type MediaReference,
+} from './setlists/media-reference';
+export {
   checkMomentNames,
   groupByMoment,
   MOMENT_NAME_MAX_LENGTH,

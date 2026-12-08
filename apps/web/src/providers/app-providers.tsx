@@ -22,6 +22,7 @@ import { OfflineShell } from '../features/downloads/offline-shell';
 import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-offline-store';
 import { createLocalIdentityStore } from '../features/session/local-identity-store';
 import { readCsrfToken, runExclusive } from '../features/session/web-session';
+import { browserNetwork, openInNewTab } from './browser-media';
 
 interface AppProvidersProps {
   readonly children: ReactNode;
@@ -96,6 +97,8 @@ export function AppProviders({
       hashContent: mode === 'real' ? sha256Hex : mockHash,
       openOfflineStore: keepsCopies,
       syncTriggers: onBrowserReconnect,
+      openLink: openInNewTab,
+      network: browserNetwork,
     };
     return { services, controls: server?.controls };
   });

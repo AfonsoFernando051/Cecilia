@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { KeyStepper } from '../../components/key-stepper';
 import { Button } from '../../components/ui/button';
 import { type SongLookup, useCreateItemKey } from '@missa/app-core';
+import { ReferenceField } from './reference-field';
 
 const NO_MOMENT = '';
 
@@ -108,6 +109,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
             />
           </div>
         </div>
+        <ReferenceField item={item} title={title} dispatch={dispatch} />
       </div>
       <div className="flex gap-1">
         <Button

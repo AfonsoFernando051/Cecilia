@@ -47,6 +47,7 @@ const entrance: SetlistItem = {
   moment: 'entrance',
   momentName: null,
   eventKey: 'G',
+  referenceUrl: null,
 };
 
 const published = (originalKey: string, transposition: boolean): SetlistVersionReference => ({
@@ -257,6 +258,32 @@ describe('Setlists', () => {
         kind: 'invalid',
         code: 'empty-setlist',
       });
+    });
+  });
+
+  describe('reference links', () => {
+    const linked: SetlistItem = { ...entrance, referenceUrl: 'https://youtu.be/abcDEF12_-3' };
+
+    it('refuses a link that is not a video or a track and keeps the draft', async () => {
+      const wrong = { ...entrance, referenceUrl: 'https://example.test/video' };
+
+      expect(await refusalOf(save([wrong]))).toEqual({
+        kind: 'invalid',
+        code: 'invalid-reference',
+      });
+      expect(setlists.items).toEqual([]);
+    });
+
+    it('keeps the published link until the next publication', async () => {
+      await save([linked]);
+      await useCase.publish(COORDINATOR, event.id, 'key-1');
+
+      await save([
+        { ...linked, referenceUrl: 'https://open.spotify.com/track/0123456789abcdefABCDEF' },
+      ]);
+
+      const state = await useCase.state(MUSICIAN, event.id);
+      expect(state.published?.items[0]?.referenceUrl).toBe('https://youtu.be/abcDEF12_-3');
     });
   });
 

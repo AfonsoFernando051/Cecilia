@@ -280,6 +280,7 @@ export interface OfflineManifestDto {
     readonly moment: LiturgicalMoment | null;
     /** Nome livre do momento do retiro (ADR-025). */
     readonly momentName: string | null;
+    readonly referenceUrl: string | null;
   }[];
 }
 

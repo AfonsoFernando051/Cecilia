@@ -26,6 +26,7 @@ const manifest = {
       eventKey: 'A',
       moment: 'entrance',
       momentName: null,
+      referenceUrl: null,
     },
   ],
 };
@@ -112,6 +113,23 @@ describe('suggestions over HTTP', () => {
 });
 
 describe('the package of a published revision over HTTP', () => {
+  it('reads the reference link of an item, and its absence in old answers', async () => {
+    const [first] = manifest.items;
+    const answer = (item: object) => ({
+      manifest: { ...manifest, items: [item] },
+      payloads: { v1: '[G]Luz' },
+    });
+    const read = (item: object) =>
+      setup({ 'GET /events/e1/offline-manifest': { status: 200, body: answer(item) } })
+        .offline.manifest('e1')
+        .then((found) => found.manifest.items[0]?.referenceUrl);
+
+    await expect(
+      read({ ...first, referenceUrl: 'https://open.spotify.com/track/0123456789abcdefABCDEF' }),
+    ).resolves.toBe('https://open.spotify.com/track/0123456789abcdefABCDEF');
+    await expect(read({ ...first, referenceUrl: undefined })).resolves.toBeNull();
+  });
+
   it('reads the manifest with the sheets of each version', async () => {
     const body = { manifest, payloads: { v1: '[G]Luz' } };
     const { offline } = setup({ 'GET /events/e1/offline-manifest': { status: 200, body } });

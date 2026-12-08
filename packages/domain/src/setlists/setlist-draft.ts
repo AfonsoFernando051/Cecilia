@@ -14,6 +14,11 @@ export type SetlistDraftAction =
   | { readonly type: 'move'; readonly itemKey: string; readonly offset: -1 | 1 }
   | { readonly type: 'set-key'; readonly itemKey: string; readonly key: string }
   | {
+      readonly type: 'set-reference';
+      readonly itemKey: string;
+      readonly referenceUrl: string | null;
+    }
+  | {
       readonly type: 'set-moment';
       readonly itemKey: string;
       readonly moment: LiturgicalMoment | null;
@@ -127,6 +132,11 @@ export function setlistDraftReducer(draft: SetlistDraft, action: SetlistDraftAct
       return moveItem(draft, action.itemKey, action.offset);
     case 'set-key':
       return updateItem(draft, action.itemKey, (item) => ({ ...item, eventKey: action.key }));
+    case 'set-reference':
+      return updateItem(draft, action.itemKey, (item) => ({
+        ...item,
+        referenceUrl: action.referenceUrl,
+      }));
     case 'set-moment':
       return updateItem(draft, action.itemKey, (item) => ({ ...item, moment: action.moment }));
     case 'reset':
@@ -163,7 +173,8 @@ const sameItem = (a: SetlistItem, b: SetlistItem | undefined) =>
   a.songVersionId === b.songVersionId &&
   a.moment === b.moment &&
   a.momentName === b.momentName &&
-  a.eventKey === b.eventKey;
+  a.eventKey === b.eventKey &&
+  a.referenceUrl === b.referenceUrl;
 
 export function hasUnpublishedChanges(
   draft: SetlistDraft,

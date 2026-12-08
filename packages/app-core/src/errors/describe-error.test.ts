@@ -28,6 +28,14 @@ describe('describeError', () => {
     });
   });
 
+  it('explains a reference link from another service', () => {
+    expect(describeError(new ApiError('validation', 'invalid-reference'))).toEqual({
+      kind: 'error',
+      title: 'Link não aceito',
+      message: 'Use um link https de vídeo do YouTube ou de faixa do Spotify.',
+    });
+  });
+
   it('asks to wait when there were too many attempts', () => {
     expect(describeError(new ApiError('rate_limited'))).toMatchObject({
       title: 'Muitas tentativas',

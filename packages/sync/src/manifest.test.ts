@@ -12,6 +12,7 @@ const item = (itemKey: string, songVersionId: string, content: string) => ({
   eventKey: 'A',
   moment: null,
   momentName: null,
+  referenceUrl: null,
 });
 
 const manifest: OfflineManifest = {
