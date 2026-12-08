@@ -1707,6 +1707,12 @@ components:
           description: >-
             Último dia no fuso do local (ADR-025). Obrigatório no retiro, a partir do dia de
             início; `null` ou ausente nos demais tipos.
+        endTime:
+          type: [string, 'null']
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          description: >-
+            Horário do término no último dia, no fuso do local (ADR-025). Aceito só no retiro,
+            depois do início; `null` ou ausente nos demais tipos.
         timezone:
           type: string
           description: Nome IANA do local, por exemplo America/Sao_Paulo.
@@ -1732,7 +1738,19 @@ components:
     Event:
       type: object
       required:
-        [id, ministryId, type, title, startsAt, endDate, timezone, location, status, version]
+        [
+          id,
+          ministryId,
+          type,
+          title,
+          startsAt,
+          endDate,
+          endTime,
+          timezone,
+          location,
+          status,
+          version,
+        ]
       properties:
         id:
           type: string
@@ -1751,6 +1769,9 @@ components:
           type: [string, 'null']
           format: date
           description: Último dia do retiro; `null` nos demais tipos.
+        endTime:
+          type: [string, 'null']
+          description: Horário (HH:MM) do término do retiro; `null` se não houver.
         timezone:
           type: string
         location:

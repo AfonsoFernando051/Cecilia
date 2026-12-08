@@ -35,6 +35,8 @@ const eventFields = {
   startsAt: z.iso.datetime({ offset: true }),
   // Ausente em clientes anteriores ao retiro.
   endDate: z.iso.date().nullable().default(null),
+  // HH:MM no fuso do local.
+  endTime: z.iso.time({ precision: -1 }).nullable().default(null),
   timezone: z.string().max(64).refine(isTimeZone, 'Invalid IANA time zone'),
   location: z.string().trim().min(1).max(200),
 };

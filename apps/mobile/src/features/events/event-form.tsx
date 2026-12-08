@@ -82,17 +82,30 @@ export function EventForm(props: EventFormProps) {
         onChange={set('date')}
         error={errors.date}
       />
+      <TimeField
+        label={isRetreat ? 'Horário de início' : 'Horário'}
+        value={values.time}
+        onChange={set('time')}
+        error={errors.time}
+      />
       {isRetreat && (
-        <DateField
-          label="Data de término"
-          value={values.endDate}
-          today={today}
-          minDate={values.date || undefined}
-          onChange={set('endDate')}
-          error={errors.endDate}
-        />
+        <>
+          <DateField
+            label="Data de término"
+            value={values.endDate}
+            today={today}
+            minDate={values.date || undefined}
+            onChange={set('endDate')}
+            error={errors.endDate}
+          />
+          <TimeField
+            label="Horário de término"
+            value={values.endTime}
+            onChange={set('endTime')}
+            error={errors.endTime}
+          />
+        </>
       )}
-      <TimeField label="Horário" value={values.time} onChange={set('time')} error={errors.time} />
       <SelectField
         label="Fuso horário"
         value={values.timezone}

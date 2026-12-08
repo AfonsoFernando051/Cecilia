@@ -8,7 +8,7 @@ import { ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import {
   useFormatEventDate,
-  formatEventTime,
+  formatEventHours,
   localDateOf,
   useActiveMinistry,
   useApi,
@@ -66,7 +66,7 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
           description={
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>{formatDate(event.startsAt, event.timezone, event.endDate)}</span>
-              <span>{formatEventTime(event.startsAt, event.timezone)}</span>
+              <span>{formatEventHours(event.startsAt, event.timezone, event.endTime)}</span>
               <span>{event.location}</span>
               <span>{eventTypeLabels[event.type]}</span>
               {cancelled && (

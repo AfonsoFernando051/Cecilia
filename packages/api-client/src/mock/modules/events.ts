@@ -21,13 +21,14 @@ function validate(type: EventType, input: UpdateEventInput): void {
 }
 
 /** Só os campos editáveis, normalizados; o restante da entrada é descartado. */
-function editableFields({ title, startsAt, endDate, timezone, location }: UpdateEventInput) {
+function editableFields(input: UpdateEventInput) {
   return {
-    title: title.trim(),
-    startsAt: new Date(startsAt).toISOString(),
-    endDate,
-    timezone,
-    location: location.trim(),
+    title: input.title.trim(),
+    startsAt: new Date(input.startsAt).toISOString(),
+    endDate: input.endDate,
+    endTime: input.endTime,
+    timezone: input.timezone,
+    location: input.location.trim(),
   };
 }
 

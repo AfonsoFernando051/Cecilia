@@ -1,6 +1,6 @@
 import { eventStatusLabels, eventTypeLabels, type MinistryEvent } from '@missa/domain';
 import Link from 'next/link';
-import { useFormatEventDate, formatEventTime } from '@missa/app-core';
+import { useFormatEventDate, formatEventHours } from '@missa/app-core';
 
 /** Evento como linha de lista (sem cartões), com estado de cancelamento visível. */
 export function EventRow({ event, highlighted }: { event: MinistryEvent; highlighted?: boolean }) {
@@ -19,8 +19,8 @@ export function EventRow({ event, highlighted }: { event: MinistryEvent; highlig
         </span>
         <span className={`font-semibold ${cancelled ? 'line-through' : ''}`}>{event.title}</span>
         <span className={detail}>
-          {eventTypeLabels[event.type]} · {formatEventTime(event.startsAt, event.timezone)} ·{' '}
-          {event.location}
+          {eventTypeLabels[event.type]} ·{' '}
+          {formatEventHours(event.startsAt, event.timezone, event.endTime)} · {event.location}
         </span>
         {cancelled && <span className="badge badge-danger">{eventStatusLabels.cancelled}</span>}
       </Link>

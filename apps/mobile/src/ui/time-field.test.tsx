@@ -9,7 +9,7 @@ async function renderField(value: string) {
       <TimeField label="Horário" value={value} onChange={onChange} />
     </ThemeProvider>,
   );
-  await fireEvent.press(screen.getByRole('button', { name: `Horário: ${value}` }));
+  await fireEvent.press(screen.getByRole('button', { name: `Horário: ${value || 'Escolher'}` }));
   return onChange;
 }
 
@@ -23,6 +23,14 @@ describe('TimeField', () => {
     expect(option('10 horas')).toBeChecked();
     expect(option('00 minutos')).toBeChecked();
     expect(option('11 horas')).not.toBeChecked();
+  });
+
+  it('opens at noon when no time was chosen yet', async () => {
+    await renderField('');
+
+    expect(option('12 horas')).toBeChecked();
+    expect(option('00 minutos')).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Usar 12:00' })).toBeTruthy();
   });
 
   it('reports the hour and minute only when confirmed', async () => {

@@ -22,6 +22,7 @@ const sundayMass = {
   title: 'Missa das 10h',
   startsAt: '2026-12-06T13:00:00.000Z',
   endDate: null,
+  endTime: null,
   timezone: 'America/Sao_Paulo',
   location: 'Igreja',
   status: 'scheduled',
@@ -44,26 +45,33 @@ describe('useEventSubmission', () => {
     );
   });
 
-  it('creates a retreat with its end date', async () => {
+  it('creates a retreat with its end date and time', async () => {
     const { result } = await renderCoreHook(() =>
       useEventSubmission({ kind: 'new', ministryId: ministries.parish }),
     );
 
     const saved = await act(() =>
-      result.current.submit({ ...filled, type: 'retreat', endDate: '2026-12-22' }),
+      result.current.submit({
+        ...filled,
+        type: 'retreat',
+        endDate: '2026-12-22',
+        endTime: '16:00',
+      }),
     );
 
-    expect(saved).toMatchObject({ type: 'retreat', endDate: '2026-12-22' });
+    expect(saved).toMatchObject({ type: 'retreat', endDate: '2026-12-22', endTime: '16:00' });
   });
 
-  it('drops an end date typed before switching back to a mass', async () => {
+  it('drops an end typed before switching back to a mass', async () => {
     const { result } = await renderCoreHook(() =>
       useEventSubmission({ kind: 'new', ministryId: ministries.parish }),
     );
 
-    const saved = await act(() => result.current.submit({ ...filled, endDate: '2026-12-22' }));
+    const saved = await act(() =>
+      result.current.submit({ ...filled, endDate: '2026-12-22', endTime: '16:00' }),
+    );
 
-    expect(saved).toMatchObject({ type: 'mass', endDate: null });
+    expect(saved).toMatchObject({ type: 'mass', endDate: null, endTime: null });
   });
 
   it('explains missing fields without calling the server', async () => {

@@ -15,6 +15,7 @@ const event = (id: string, startsAt: string, overrides: object = {}) =>
     title: id,
     startsAt,
     endDate: null,
+    endTime: null,
     timezone: 'America/Sao_Paulo',
     location: 'Matriz',
     status: 'scheduled',

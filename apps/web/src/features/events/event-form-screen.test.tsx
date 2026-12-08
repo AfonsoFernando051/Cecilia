@@ -28,7 +28,7 @@ describe('EventFormScreen', () => {
     expect(router.push).toHaveBeenCalledWith(`/events/${created?.id}`);
   });
 
-  it('creates a retreat with a first and a last day', async () => {
+  it('creates a retreat with a first and a last day and an end time', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<EventFormScreen />);
 
@@ -43,12 +43,16 @@ describe('EventFormScreen', () => {
       target: { value: '2026-12-13' },
     });
     await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+    expect(await screen.findByText('Informe o horário de término.')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Horário de término'), { target: { value: '16:00' } });
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
 
     await waitFor(() => expect(router.push).toHaveBeenCalled());
     const created = (await mock.client.events.list(MOCK_IDS.ministries.parish)).find(
       (e) => e.title === 'Retiro de teste',
     );
-    expect(created).toMatchObject({ type: 'retreat', endDate: '2026-12-13' });
+    expect(created).toMatchObject({ type: 'retreat', endDate: '2026-12-13', endTime: '16:00' });
   });
 
   it('previews the mock liturgical day of the chosen date', async () => {

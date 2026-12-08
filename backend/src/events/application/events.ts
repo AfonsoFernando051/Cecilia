@@ -21,7 +21,7 @@ function refusal(current: MinistryEvent) {
     : new ApplicationError('conflict', 'event-cancelled');
 }
 
-/** Só o retiro tem data de término, a partir do dia de início (ADR-025). */
+/** Só o retiro tem término, depois do início (ADR-025). */
 function requirePeriod(event: Parameters<typeof checkEventPeriod>[0]) {
   const error = checkEventPeriod(event);
   if (error) throw new ApplicationError('invalid', error);

@@ -7,14 +7,17 @@ const retreat = {
   startsAt: '2026-12-11T22:00:00.000Z',
   timezone: 'America/Sao_Paulo',
   endDate: '2026-12-13',
+  endTime: '16:00',
 } as const;
 
-const mass = { ...retreat, type: 'mass', endDate: null } as const;
+const mass = { ...retreat, type: 'mass', endDate: null, endTime: null } as const;
 
 describe('checkEventPeriod', () => {
   it('accepts a retreat that ends on the day it starts or later', () => {
     expect(checkEventPeriod(retreat)).toBeNull();
-    expect(checkEventPeriod({ ...retreat, endDate: '2026-12-11' })).toBeNull();
+    const oneDay = { ...retreat, endDate: '2026-12-11', endTime: '22:00' };
+
+    expect(checkEventPeriod(oneDay)).toBeNull();
   });
 
   it('requires the end date of a retreat', () => {
@@ -27,9 +30,30 @@ describe('checkEventPeriod', () => {
 
   it('compares with the local start day, not the UTC one', () => {
     // 11/12 às 23h em São Paulo já é dia 12 em UTC.
-    const late = { ...retreat, startsAt: '2026-12-12T02:00:00.000Z', endDate: '2026-12-11' };
+    const late = {
+      ...retreat,
+      startsAt: '2026-12-12T02:00:00.000Z',
+      endDate: '2026-12-11',
+      endTime: '23:30',
+    };
 
     expect(checkEventPeriod(late)).toBeNull();
+  });
+
+  it('accepts a retreat saved without an end time', () => {
+    expect(checkEventPeriod({ ...retreat, endTime: null })).toBeNull();
+  });
+
+  it('refuses a retreat of one day that ends before or when it starts', () => {
+    const oneDay = { ...retreat, endDate: '2026-12-11' };
+
+    expect(checkEventPeriod({ ...oneDay, endTime: '19:00' })).toBe('end-before-start');
+    expect(checkEventPeriod({ ...oneDay, endTime: '18:00' })).toBe('end-before-start');
+    expect(checkEventPeriod({ ...oneDay, endTime: '19:01' })).toBeNull();
+  });
+
+  it('gives an end time only to retreats', () => {
+    expect(checkEventPeriod({ ...mass, endTime: '21:00' })).toBe('end-time-not-allowed');
   });
 
   it('keeps masses and rehearsals on a single day', () => {
@@ -68,11 +92,19 @@ describe('eventPhase', () => {
     expect(phaseAt('2026-12-12T00:00:00.000Z')).toBe('past');
   });
 
-  it('has a retreat in progress until its last local day is over', () => {
+  it('has a retreat in progress from its start until its local end time', () => {
+    // Termina domingo, 13/12, às 16h em São Paulo (19h UTC).
     expect(phaseAt('2026-12-11T21:00:00.000Z', retreat)).toBe('upcoming');
     expect(phaseAt('2026-12-13T15:00:00.000Z', retreat)).toBe('in-progress');
-    expect(phaseAt('2026-12-14T02:59:00.000Z', retreat)).toBe('in-progress');
-    expect(phaseAt('2026-12-14T03:00:00.000Z', retreat)).toBe('past');
+    expect(phaseAt('2026-12-13T18:59:00.000Z', retreat)).toBe('in-progress');
+    expect(phaseAt('2026-12-13T19:00:00.000Z', retreat)).toBe('past');
+  });
+
+  it('has a retreat without an end time in progress until its last local day is over', () => {
+    const open = { ...retreat, endTime: null };
+
+    expect(phaseAt('2026-12-14T02:59:00.000Z', open)).toBe('in-progress');
+    expect(phaseAt('2026-12-14T03:00:00.000Z', open)).toBe('past');
   });
 
   it('never has a cancelled event in progress', () => {

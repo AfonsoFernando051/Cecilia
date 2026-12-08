@@ -9,6 +9,7 @@ const event: MinistryEvent = {
   title: 'Missa de exemplo',
   startsAt: '2026-12-20T13:00:00.000Z',
   endDate: null,
+  endTime: null,
   timezone: 'America/Sao_Paulo',
   location: 'Igreja (fictícia)',
   status: 'scheduled',

@@ -50,6 +50,7 @@ describe('CalendarScreen', () => {
           title: 'Retiro de exemplo',
           startsAt: '2026-12-11T22:00:00.000Z',
           endDate: '2026-12-13',
+          endTime: null,
           timezone: 'America/Sao_Paulo',
           location: 'Casa de retiros (fictícia)',
         }),

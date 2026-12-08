@@ -19,6 +19,7 @@ const event: MinistryEvent = {
   title: 'Missa das 10h',
   startsAt: '2026-12-13T13:00:00.000Z',
   endDate: null,
+  endTime: null,
   timezone: 'America/Sao_Paulo',
   location: 'Matriz',
   status: 'scheduled',

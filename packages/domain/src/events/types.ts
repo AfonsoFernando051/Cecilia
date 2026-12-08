@@ -13,6 +13,11 @@ export interface MinistryEvent {
   readonly startsAt: string;
   /** Último dia (AAAA-MM-DD) no fuso do local. Só o retiro tem; nos demais é `null` (ADR-025). */
   readonly endDate: string | null;
+  /**
+   * Horário (HH:MM) do término no último dia, no fuso do local. Só o retiro tem; `null` também
+   * nos retiros gravados sem ele.
+   */
+  readonly endTime: string | null;
   /** Fuso IANA do local, ex.: America/Sao_Paulo. */
   readonly timezone: string;
   readonly location: string;

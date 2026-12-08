@@ -27,6 +27,7 @@ const scheduled: MinistryEvent = {
   title: 'Missa das 10h',
   startsAt: '2026-12-13T13:00:00.000Z',
   endDate: null,
+  endTime: null,
   timezone: 'America/Sao_Paulo',
   location: 'Matriz',
   status: 'scheduled',
@@ -37,6 +38,7 @@ const changes: EventFields = {
   title: 'Missa das 11h',
   startsAt: scheduled.startsAt,
   endDate: null,
+  endTime: null,
   timezone: scheduled.timezone,
   location: scheduled.location,
 };
@@ -64,6 +66,7 @@ class InMemoryEvents implements EventRepository {
       title: event.title,
       startsAt: event.startsAt,
       endDate: event.endDate,
+      endTime: event.endTime,
       timezone: event.timezone,
       location: event.location,
       status: 'scheduled',
@@ -80,8 +83,8 @@ class InMemoryEvents implements EventRepository {
       return Promise.resolve(null);
     }
     this.updates.push(fields);
-    const { title, startsAt, endDate, timezone, location } = fields;
-    const changed = { title, startsAt, endDate, timezone, location };
+    const { title, startsAt, endDate, endTime, timezone, location } = fields;
+    const changed = { title, startsAt, endDate, endTime, timezone, location };
     const updated = { ...current, ...changed, version: version + 1 };
     this.stored.set(eventId, updated);
     return Promise.resolve(updated);
@@ -213,6 +216,31 @@ describe('Events', () => {
       ['2026-12-12', 'end-before-start'],
     ])('refuses a retreat ending on %s', async (endDate, code) => {
       expect(await refusalOf(create({ ...retreat, endDate }))).toEqual({ kind: 'invalid', code });
+    });
+
+    it('creates a retreat with its end time', async () => {
+      await expect(create({ ...retreat, endTime: '16:00' })).resolves.toMatchObject({
+        endTime: '16:00',
+      });
+    });
+
+    it('refuses a retreat of one day ending before it starts', async () => {
+      // Começa às 10h em São Paulo.
+      const event = { ...retreat, endDate: '2026-12-13', endTime: '09:00' };
+
+      expect(await refusalOf(create(event))).toEqual({
+        kind: 'invalid',
+        code: 'end-before-start',
+      });
+    });
+
+    it('refuses to give a mass an end time', async () => {
+      const update = useCase.update(MANAGER, scheduled.id, etagOf(scheduled), {
+        ...changes,
+        endTime: '12:00',
+      });
+
+      expect(await refusalOf(update)).toEqual({ kind: 'invalid', code: 'end-time-not-allowed' });
     });
 
     it('refuses to give a mass an end date, even later', async () => {

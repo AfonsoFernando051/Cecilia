@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatEventDate,
+  formatEventHours,
   formatEventTime,
   formatInstant,
   localDateOf,
@@ -48,6 +49,18 @@ describe('formatEventDate', () => {
 describe('formatEventTime', () => {
   it('formats the local time', () => {
     expect(formatEventTime('2026-12-06T13:00:00.000Z', 'America/Sao_Paulo')).toBe('10:00');
+  });
+});
+
+describe('formatEventHours', () => {
+  const start = '2026-12-11T22:00:00.000Z';
+
+  it('shows only the start when there is no end time', () => {
+    expect(formatEventHours(start, 'America/Sao_Paulo', null)).toBe('19:00');
+  });
+
+  it('shows the end time of a retreat', () => {
+    expect(formatEventHours(start, 'America/Sao_Paulo', '16:00')).toBe('19:00, término às 16:00');
   });
 });
 

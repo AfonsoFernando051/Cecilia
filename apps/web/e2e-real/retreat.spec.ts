@@ -30,6 +30,7 @@ for (const width of [390, 1440]) {
     await page.getByLabel('Título').fill('Retiro de teste');
     await page.getByLabel('Data de início').fill('2099-01-09');
     await page.getByLabel('Data de término').fill('2099-01-11');
+    await page.getByLabel('Horário de término').fill('16:00');
     await page.getByLabel('Local').fill('Casa de retiros (fictícia)');
     await page.getByRole('button', { name: 'Criar evento' }).click();
     const main = page.getByRole('main');
@@ -52,6 +53,7 @@ for (const width of [390, 1440]) {
 
     await page.reload();
     await expect(main.getByText(PERIOD)).toBeVisible();
+    await expect(main.getByText('10:00, término às 16:00')).toBeVisible();
     await expect(main.getByRole('heading', { level: 3 })).toHaveText(['Acolhida', 'Adoração']);
     await expect(
       page.getByRole('list', { name: 'Músicas de Adoração' }).getByRole('listitem'),

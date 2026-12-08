@@ -18,7 +18,7 @@
 | song_tags | song_id, moment, season, celebration |
 | moderation_cases | id, version_id, status, reviewer_id, reason |
 | locations | id, ministry_id, name, search_key (única por ministério) |
-| events | id, ministry_id, type, title, starts_at, timezone, location, location_id (opcional), region, status, version, end_date (só retiro, ADR-025) |
+| events | id, ministry_id, type, title, starts_at, timezone, location, location_id (opcional), region, status, version, end_date e end_time (só retiro, ADR-025) |
 | setlists | id, event_id, published_revision_id |
 | setlist_revisions | id, setlist_id, revision, state, created_by |
 | setlist_items | id, revision_id, song_version_id, position, event_key, liturgical_moment, moment_name (retiro, ADR-025) |

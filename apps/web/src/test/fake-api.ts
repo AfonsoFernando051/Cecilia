@@ -12,6 +12,7 @@ export const realEvent = {
   title: 'Missa da API',
   startsAt: '2027-01-10T13:00:00.000Z',
   endDate: null,
+  endTime: null,
   timezone: 'America/Sao_Paulo',
   location: 'Matriz da API',
   status: 'scheduled',

@@ -64,5 +64,8 @@ O usuário pediu o tipo de evento "Retiro", com vários momentos como a missa, m
 ## Eventos em andamento (07/12/2026)
 O usuário pediu que o evento do momento não vá para os anteriores: durante duas horas a partir do início ele fica numa categoria "Em andamento", destacado com a cor escolhida nas preferências. Ver BR18 em [BUSINESS_RULES.md](BUSINESS_RULES.md). A extensão ao retiro (todo o período) e a exclusão dos cancelados são leituras da implementação.
 
+## Horário de término do retiro (07/12/2026)
+O usuário pediu que o retiro tenha também horário de término e fique em andamento nesse período. Os formulários exigem o horário; a API o aceita ausente, para os retiros já gravados, que seguem valendo até o fim do último dia. Essa tolerância é leitura da implementação.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

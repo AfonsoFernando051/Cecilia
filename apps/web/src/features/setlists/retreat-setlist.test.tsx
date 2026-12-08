@@ -12,6 +12,7 @@ const retreat = {
   title: 'Retiro de exemplo',
   startsAt: '2027-01-08T22:00:00.000Z',
   endDate: '2027-01-10',
+  endTime: null,
   timezone: 'America/Sao_Paulo',
   location: 'Casa de retiros (fictícia)',
 } as const;

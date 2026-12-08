@@ -16,12 +16,15 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => twoDigits(hour));
 const STEPS = Array.from({ length: 60 / MINUTE_STEP }, (_, step) => twoDigits(step * MINUTE_STEP));
 
 /** Os passos de cinco minutos e, se for outro, o minuto que o horário já tem. */
+/** Ponto de partida de um horário ainda não escolhido. */
+const NOON = '12:00';
+
 const minutesFor = (current: string) =>
   STEPS.includes(current) ? STEPS : [...STEPS, current].sort();
 
 interface TimeFieldProps {
   readonly label: string;
-  /** HH:MM. */
+  /** HH:MM; vazio quando ainda não escolhido. */
   readonly value: string;
   readonly onChange: (time: string) => void;
   readonly error?: string | null | undefined;
@@ -33,7 +36,7 @@ export function TimeField({ label, value, onChange, error }: TimeFieldProps) {
     <>
       <FieldButton
         label={label}
-        value={value}
+        value={value || 'Escolher'}
         icon={Clock}
         error={error}
         onPress={() => setOpen(true)}
@@ -60,7 +63,7 @@ function TimeSheet(props: {
   onConfirm: (time: string) => void;
 }) {
   const { spacing } = useTheme();
-  const [current = '00', currentMinute = '00'] = props.value.split(':');
+  const [current = '00', currentMinute = '00'] = (props.value || NOON).split(':');
   const [hour, setHour] = useState(current);
   const [minute, setMinute] = useState(currentMinute);
   return (

@@ -92,7 +92,7 @@ export function EventForm({
             error={errors.date}
           />
           <TextField
-            label="Horário"
+            label={isRetreat ? 'Horário de início' : 'Horário'}
             type="time"
             value={values.time}
             onChange={set('time')}
@@ -106,6 +106,15 @@ export function EventForm({
               value={values.endDate}
               onChange={set('endDate')}
               error={errors.endDate}
+            />
+          )}
+          {isRetreat && (
+            <TextField
+              label="Horário de término"
+              type="time"
+              value={values.endTime}
+              onChange={set('endTime')}
+              error={errors.endTime}
             />
           )}
         </div>

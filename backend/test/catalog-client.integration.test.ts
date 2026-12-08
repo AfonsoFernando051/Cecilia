@@ -37,6 +37,7 @@ describe.each(transports)('catalog and setlists, %s', (_, newSession) => {
     title: 'Missa de teste',
     startsAt: '2027-01-10T13:00:00.000Z',
     endDate: null,
+    endTime: null,
     timezone: 'America/Sao_Paulo',
     location: 'Matriz',
   });

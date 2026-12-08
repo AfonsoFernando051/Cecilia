@@ -10,6 +10,7 @@ const event = {
   title: 'Missa das 10h',
   startsAt: '2027-01-10T13:00:00.000Z',
   endDate: null,
+  endTime: null,
   timezone: 'America/Sao_Paulo',
   location: 'Matriz',
   status: 'scheduled',
@@ -19,6 +20,7 @@ const fields = {
   title: event.title,
   startsAt: event.startsAt,
   endDate: event.endDate,
+  endTime: null,
   timezone: event.timezone,
   location: event.location,
 };

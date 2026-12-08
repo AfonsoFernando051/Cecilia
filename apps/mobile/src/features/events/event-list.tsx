@@ -1,4 +1,4 @@
-import { formatEventTime, useFormatEventDate } from '@missa/app-core';
+import { formatEventHours, useFormatEventDate } from '@missa/app-core';
 import { eventStatusLabels, eventTypeLabels, type MinistryEvent } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
@@ -10,7 +10,7 @@ import { Heading } from '../../ui/text';
 export function useDescribeEvent() {
   const formatDate = useFormatEventDate();
   return (event: MinistryEvent) =>
-    `${formatDate(event.startsAt, event.timezone, event.endDate)}, ${formatEventTime(event.startsAt, event.timezone)}, ${eventTypeLabels[event.type]}`;
+    `${formatDate(event.startsAt, event.timezone, event.endDate)}, ${formatEventHours(event.startsAt, event.timezone, event.endTime)}, ${eventTypeLabels[event.type]}`;
 }
 
 const IN_PROGRESS = 'Em andamento';

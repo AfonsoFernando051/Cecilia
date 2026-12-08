@@ -102,6 +102,8 @@ export interface CreateEventInput {
   readonly startsAt: string;
   /** Último dia (AAAA-MM-DD); obrigatório no retiro e `null` nos demais (ADR-025). */
   readonly endDate: string | null;
+  /** Horário (HH:MM) do término; só o retiro aceita. */
+  readonly endTime: string | null;
   readonly timezone: string;
   readonly location: string;
 }
@@ -109,7 +111,7 @@ export interface CreateEventInput {
 /** Campos que podem mudar depois da criação; o tipo define a estrutura do repertório. */
 export type UpdateEventInput = Pick<
   CreateEventInput,
-  'title' | 'startsAt' | 'endDate' | 'timezone' | 'location'
+  'title' | 'startsAt' | 'endDate' | 'endTime' | 'timezone' | 'location'
 >;
 
 /** Local já usado pelo ministério, para preencher o campo "Local" (ADR-011). */

@@ -32,6 +32,7 @@ export function useEventSubmission(target: EventTarget) {
       type,
       title,
       endDate: values.endDate,
+      endTime: values.endTime,
       date: isIsoDate(date) ? date : null,
       time,
       location,
@@ -43,8 +44,10 @@ export function useEventSubmission(target: EventTarget) {
     setPending(true);
     setFailure(null);
     // Um término digitado antes de trocar o tipo não vai junto.
-    const endDate = type === 'retreat' ? values.endDate : null;
-    const fields = { title, startsAt, endDate, timezone, location };
+    const isRetreat = type === 'retreat';
+    const endDate = isRetreat ? values.endDate : null;
+    const endTime = isRetreat ? values.endTime : null;
+    const fields = { title, startsAt, endDate, endTime, timezone, location };
     try {
       const saved =
         target.kind === 'new'

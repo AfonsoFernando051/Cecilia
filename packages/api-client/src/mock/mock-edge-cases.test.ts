@@ -208,6 +208,7 @@ describe('setlists and offline edge cases', () => {
       title: 'Ensaio extra',
       startsAt: '2026-12-10T22:00:00.000Z',
       endDate: null,
+      endTime: null,
       timezone: 'America/Sao_Paulo',
       location: 'Salão',
     });

@@ -52,6 +52,22 @@ describe('retreats', () => {
     expect(await read.json()).toMatchObject({ type: 'retreat', endDate: '2027-01-10' });
   });
 
+  it('keeps the end time as typed and lets a client omit it', async () => {
+    const { admin, event } = await retreatOf();
+    expect(event.endTime).toBeNull();
+    const update = (endTime: string, version: number) =>
+      api.request(`/events/${event.id}`, admin.token, {
+        method: 'PATCH',
+        body: { ...changes, endDate: retreat.endDate, endTime },
+        headers: { 'if-match': `"${version}"` },
+      });
+
+    expect((await update('16h', 1)).status).toBe(400);
+    expect(await (await update('16:30', 1)).json()).toMatchObject({ endTime: '16:30' });
+    const read = await api.request(`/events/${event.id}`, admin.token);
+    expect(await read.json()).toMatchObject({ endTime: '16:30' });
+  });
+
   it('changes the end date and refuses one before the start', async () => {
     const { admin, event } = await retreatOf();
     const update = (endDate: string | null) =>

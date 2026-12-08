@@ -84,6 +84,16 @@ export function formatEventTime(startsAt: string, timezone: string): string {
   }).format(new Date(startsAt));
 }
 
+/** "19:00", ou "19:00, término às 16:00" quando há horário de término. */
+export function formatEventHours(
+  startsAt: string,
+  timezone: string,
+  endTime: string | null,
+): string {
+  const start = formatEventTime(startsAt, timezone);
+  return endTime ? `${start}, término às ${endTime}` : start;
+}
+
 /** Data e hora locais de um instante, como "7 de dezembro às 09:00". */
 export function formatInstant(instant: string, timezone: string): string {
   return new Intl.DateTimeFormat(LOCALE, {

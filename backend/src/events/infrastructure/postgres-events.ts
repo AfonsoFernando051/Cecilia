@@ -4,9 +4,10 @@ import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
 import type { EventFields, EventRepository, Linked, NewEvent } from '../application/ports';
 
-// A data vai como texto: o driver converteria `date` em instante no fuso do servidor.
+// Data e hora vão como texto: o driver converteria `date` em instante no fuso do servidor.
 const COLUMNS = `id, ministry_id AS "ministryId", type, title, starts_at AS "startsAt",
-  to_char(end_date, 'YYYY-MM-DD') AS "endDate", timezone, location, status, version`;
+  to_char(end_date, 'YYYY-MM-DD') AS "endDate", to_char(end_time, 'HH24:MI') AS "endTime",
+  timezone, location, status, version`;
 
 interface EventRow extends Omit<MinistryEvent, 'startsAt'> {
   readonly startsAt: Date;
@@ -43,8 +44,8 @@ export class PostgresEvents implements EventRepository {
       this.db,
       `INSERT INTO events
          (ministry_id, type, title, starts_at, timezone, location, location_id, created_by,
-          end_date)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          end_date, end_time)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING ${COLUMNS}`,
       [
         event.ministryId,
@@ -56,6 +57,7 @@ export class PostgresEvents implements EventRepository {
         event.locationId,
         createdBy,
         event.endDate,
+        event.endTime,
       ],
     );
     if (!created) throw new Error('Created event could not be loaded');
@@ -71,7 +73,8 @@ export class PostgresEvents implements EventRepository {
       this.db,
       `UPDATE events
        SET title = $3, starts_at = $4, timezone = $5, location = $6,
-           location_id = coalesce($7, location_id), end_date = $8, version = version + 1
+           location_id = coalesce($7, location_id), end_date = $8, end_time = $9,
+           version = version + 1
        WHERE id = $1 AND version = $2 AND status = 'scheduled'
        RETURNING ${COLUMNS}`,
       [
@@ -83,6 +86,7 @@ export class PostgresEvents implements EventRepository {
         fields.location,
         fields.locationId,
         fields.endDate,
+        fields.endTime,
       ],
     );
     return updated ?? null;
