@@ -49,6 +49,7 @@ export function MusicianScreen({
   initialItem = 1,
   fromOfflineCopies = false,
 }: MusicianScreenProps) {
+  const t = useMessages();
   const setlist = usePlayableSetlist(eventId);
   const downloadsConnected = useFeatures().downloads;
   // Pessoal e só desta sessão de leitura. Fica aqui para sobreviver a uma recarga da revisão.
@@ -69,20 +70,20 @@ export function MusicianScreen({
   }
   return (
     <main id="content" className="frame grid gap-4 py-10">
-      {setlist.status === 'loading' && <LoadingState label="Abrindo o repertório" />}
+      {setlist.status === 'loading' && <LoadingState label={t.musician.opening} />}
       {(setlist.status === 'not-published' || setlist.status === 'ready') && (
         <EmptyState
-          title="Nenhum repertório publicado"
-          message="O modo músico usa a revisão publicada pela coordenação."
+          title={t.musician.nothingPublishedTitle}
+          message={t.musician.nothingPublishedMessage}
         />
       )}
       {setlist.status === 'expired' && (
         <EmptyState
-          title="Cópia baixada vencida"
-          message={`A cópia baixada venceu em ${formatInstant(setlist.validUntil, LOCAL_TIMEZONE)}. Conecte-se para renovar o download.`}
+          title={t.musician.expiredCopy}
+          message={t.musician.expiredMessage(formatInstant(setlist.validUntil, LOCAL_TIMEZONE))}
           action={
             <Button variant="outline" size="sm" onClick={setlist.retry}>
-              Tentar de novo
+              {t.common.tryAgain}
             </Button>
           }
         />
@@ -90,9 +91,7 @@ export function MusicianScreen({
       {setlist.status === 'error' && (
         <>
           <ErrorState error={setlist.error} onRetry={setlist.retry} />
-          {downloadsConnected && (
-            <p>Baixe o repertório antes de ficar sem conexão para tocar offline.</p>
-          )}
+          {downloadsConnected && <p>{t.musician.downloadFirst}</p>}
         </>
       )}
       {fromOfflineCopies ? (
@@ -100,11 +99,11 @@ export function MusicianScreen({
           href="/offline"
           className={buttonVariants({ variant: 'outline', className: 'justify-self-start' })}
         >
-          Voltar às cópias
+          {t.musician.backToCopies}
         </a>
       ) : (
         <ButtonLink href={`/events/${eventId}`} variant="outline" className="justify-self-start">
-          Voltar ao evento
+          {t.events.back}
         </ButtonLink>
       )}
     </main>
@@ -115,40 +114,44 @@ type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
 
 /** Só a demonstração simula a falta de conexão. */
 function SimulatedOffline() {
+  const t = useMessages();
   const { offline } = useMockSettings();
   if (!offline) return null;
   return (
     <span className="badge badge-warning">
-      <CloudOff aria-hidden size={14} /> Sem conexão
+      <CloudOff aria-hidden size={14} /> {t.musician.offline}
     </span>
   );
 }
 
 function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlist }) {
+  const t = useMessages();
   const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
   const { manifest }: PlayableRevision = setlist.revision;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
       <span>{manifest.eventTitle}</span>
-      <span>· Revisão {manifest.revision}</span>
+      <span>· {t.musician.revision(manifest.revision)}</span>
       <span className={setlist.source === 'local' ? 'badge badge-success' : 'badge'}>
         {setlist.source === 'local'
-          ? 'Cópia baixada'
-          : `Lendo do servidor${demo ? ' (simulado)' : ''}`}
+          ? t.musician.localCopy
+          : demo
+            ? t.musician.readingSimulated
+            : t.musician.reading}
       </span>
       {demo && <SimulatedOffline />}
       {setlist.copyExpired && (
         <>
-          <span className="badge badge-warning">Cópia baixada vencida</span>
+          <span className="badge badge-warning">{t.musician.expiredCopy}</span>
           <Button variant="outline" size="sm" onClick={() => void downloads.download(eventId)}>
-            Renovar download
+            {t.downloads.renew}{' '}
           </Button>
         </>
       )}
       {setlist.updateAvailable && (
         <Button variant="outline" size="sm" onClick={() => void downloads.download(eventId)}>
-          Atualizar para a revisão nova
+          {t.musician.updateRevision}
         </Button>
       )}
     </div>
@@ -198,7 +201,7 @@ function Player({
             <a
               href="/offline"
               className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-              aria-label="Sair do modo músico"
+              aria-label={t.musician.exit}
             >
               <X aria-hidden strokeWidth={1.75} />
             </a>
@@ -207,7 +210,7 @@ function Player({
               href={`/events/${eventId}`}
               variant="ghost"
               size="icon"
-              aria-label="Sair do modo músico"
+              aria-label={t.musician.exit}
             >
               <X aria-hidden strokeWidth={1.75} />
             </ButtonLink>
@@ -215,7 +218,7 @@ function Player({
           {/* Posição e momento litúrgico ficam sempre visíveis (design). */}
           <div className="min-w-0 text-center" aria-live="polite">
             <p className="font-mono text-base font-bold">
-              {navigation.index + 1} de {manifest.items.length}
+              {t.musician.position(navigation.index + 1, manifest.items.length)}
             </p>
             {momentTitle(item, t.moments) && (
               <p className="rubric">{momentTitle(item, t.moments)}</p>
@@ -223,14 +226,14 @@ function Player({
           </div>
           {focused ? (
             <Button variant="outline" size="sm" onClick={() => setFocused(false)}>
-              Mostrar controles
+              {t.musician.showControls}
             </Button>
           ) : (
             <div className="flex items-center">
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={otherTheme === 'light' ? 'Usar tema claro' : 'Usar tema escuro'}
+                aria-label={otherTheme === 'light' ? t.musician.lightTheme : t.musician.darkTheme}
                 onClick={() => preferences.setStageTheme(otherTheme)}
               >
                 <ThemeIcon aria-hidden strokeWidth={1.75} />
@@ -239,7 +242,7 @@ function Player({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={fullscreen.active ? 'Sair da tela cheia' : 'Tela cheia'}
+                  aria-label={fullscreen.active ? t.musician.exitFullScreen : t.musician.fullScreen}
                   onClick={fullscreen.toggle}
                 >
                   {fullscreen.active ? (
@@ -273,7 +276,7 @@ function Player({
           <div className="mx-auto grid max-w-4xl gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <KeyStepper
-                label="Tom"
+                label={t.musician.key}
                 value={display.key}
                 originalKey={item.eventKey}
                 onChange={(key) =>
@@ -284,7 +287,7 @@ function Player({
                 <Button
                   variant="outline"
                   size="icon"
-                  aria-label="Diminuir fonte"
+                  aria-label={t.musician.smallerFont}
                   onClick={() => preferences.changeFontSize(-1)}
                 >
                   <AArrowDown aria-hidden strokeWidth={1.75} />
@@ -292,7 +295,7 @@ function Player({
                 <Button
                   variant="outline"
                   size="icon"
-                  aria-label="Aumentar fonte"
+                  aria-label={t.musician.largerFont}
                   onClick={() => preferences.changeFontSize(1)}
                 >
                   <AArrowUp aria-hidden strokeWidth={1.75} />
@@ -304,7 +307,7 @@ function Player({
                   checked={preferences.showChords}
                   onChange={(e) => preferences.setShowChords(e.currentTarget.checked)}
                 />
-                Mostrar acordes
+                {t.musician.showChords}
               </label>
               <label className="flex min-h-11 items-center gap-2">
                 <input
@@ -312,25 +315,25 @@ function Player({
                   checked={rehearsing}
                   onChange={(e) => onRehearsingChange(e.currentTarget.checked)}
                 />
-                Modo ensaio
+                {t.musician.rehearsalMode}{' '}
               </label>
               <Button variant="ghost" size="sm" onClick={() => setFocused(true)}>
-                Modo foco
+                {t.musician.focusMode}
               </Button>
             </div>
             {display.source === 'personal' && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="badge badge-warning">Tom pessoal (evento: {item.eventKey})</span>
+                <span className="badge badge-warning">{t.musician.personalKey(item.eventKey)}</span>
                 <Button
                   variant="link"
                   size="sm"
                   onClick={() => preferences.setPersonalKey(item.itemKey, null)}
                 >
-                  Voltar ao tom do evento
+                  {t.musician.backToEventKey}
                 </Button>
               </div>
             )}
-            <nav aria-label="Itens do repertório" className="grid grid-cols-2 gap-3">
+            <nav aria-label={t.musician.items} className="grid grid-cols-2 gap-3">
               <Button
                 variant="outline"
                 size="lg"
@@ -338,11 +341,10 @@ function Player({
                 onClick={navigation.previous}
               >
                 <ChevronLeft aria-hidden strokeWidth={1.75} />
-                Anterior
+                {t.musician.previous}{' '}
               </Button>
               <Button size="lg" disabled={navigation.isLast} onClick={navigation.next}>
-                Próxima
-                <ChevronRight aria-hidden strokeWidth={1.75} />
+                {t.musician.next} <ChevronRight aria-hidden strokeWidth={1.75} />
               </Button>
             </nav>
           </div>

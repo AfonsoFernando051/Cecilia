@@ -30,16 +30,16 @@ function EventsContent({ ministry, can }: MinistryContextValue) {
     <>
       <PageHeader
         eyebrow={ministry.ministry.name}
-        title="Eventos"
-        actions={can('manage_events') && <ButtonLink href="/events/new">Novo evento</ButtonLink>}
+        title={t.navigation.events}
+        actions={can('manage_events') && <ButtonLink href="/events/new">{t.events.new}</ButtonLink>}
       />
       <div className="mb-4 max-w-xs">
         <SelectField
-          label="Tipo"
+          label={t.events.typeFilter}
           value={type}
           onChange={(e) => setType(e.currentTarget.value as TypeFilter)}
         >
-          <option value="all">Todos</option>
+          <option value="all">{t.events.allTypes}</option>
           {EVENT_TYPES.map((option) => (
             <option key={option} value={option}>
               {t.eventTypes[option]}
@@ -51,18 +51,18 @@ function EventsContent({ ministry, can }: MinistryContextValue) {
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       <InProgressEvents events={shownNow} />
       {events.isSuccess && shown.length === 0 && shownNow.length === 0 && (
-        <EmptyState title="Nenhum evento agendado" message="Ajuste o filtro ou crie um evento." />
+        <EmptyState title={t.events.noneTitle} message={t.events.noneMessage} />
       )}
       {shown.length > 0 && (
         <section className="grid gap-3">
-          {shownNow.length > 0 && <h2>Próximos</h2>}
-          <EventList label="Próximos eventos" events={shown} />
+          {shownNow.length > 0 && <h2>{t.events.upcoming}</h2>}
+          <EventList label={t.events.upcomingList} events={shown} />
         </section>
       )}
       {shownPast.length > 0 && (
         <section className="mt-10 grid gap-3">
-          <h2>Anteriores</h2>
-          <EventList label="Eventos anteriores" events={shownPast} />
+          <h2>{t.events.past}</h2>
+          <EventList label={t.events.pastList} events={shownPast} />
         </section>
       )}
     </>

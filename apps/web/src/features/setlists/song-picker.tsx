@@ -53,10 +53,10 @@ function SongChoice({
       <Button
         variant="outline"
         size="sm"
-        aria-label={`Escolher ${song.title}`}
+        aria-label={t.songPicker.chooseSong(song.title)}
         onClick={() => onChoose(song.id)}
       >
-        Escolher
+        {t.songPicker.choose}
       </Button>
     </li>
   );
@@ -71,6 +71,7 @@ function Suggestions({
   moment: LiturgicalMoment;
   onChoose: (songId: string) => void;
 }) {
+  const t = useMessages();
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const suggestions = useQuery({
@@ -79,16 +80,14 @@ function Suggestions({
   });
 
   return (
-    <section className="grid w-full gap-1" aria-label="Sugestões">
+    <section className="grid w-full gap-1" aria-label={t.songPicker.suggestions}>
       <p className="flex items-center gap-2 text-lg font-semibold">
-        Sugestões {demo && <MockBadge />}
+        {t.songPicker.suggestions} {demo && <MockBadge />}
       </p>
-      {suggestions.isPending && <LoadingState label="Buscando sugestões" />}
+      {suggestions.isPending && <LoadingState label={t.songPicker.searchingSuggestions} />}
       {suggestions.isError && <ErrorState error={suggestions.error} />}
       {suggestions.data?.length === 0 && (
-        <p className="text-muted-foreground">
-          Sem sugestões para este momento. Use a busca abaixo.
-        </p>
+        <p className="text-muted-foreground">{t.songPicker.noSuggestions}</p>
       )}
       <ul className="divided">
         {suggestions.data?.map(({ song, reasons }) => (
@@ -107,6 +106,7 @@ function CatalogSearch({
   browseWithoutQuery: boolean;
   onChoose: (songId: string) => void;
 }) {
+  const t = useMessages();
   const api = useApi();
   const [query, setQuery] = useState('');
   const active = browseWithoutQuery || query.trim() !== '';
@@ -118,17 +118,17 @@ function CatalogSearch({
   });
 
   return (
-    <section className="grid w-full gap-2" aria-label="Busca no catálogo">
+    <section className="grid w-full gap-2" aria-label={t.songPicker.catalogSearch}>
       <TextField
-        label="Buscar no catálogo"
+        label={t.songPicker.searchCatalog}
         type="search"
         value={query}
         onChange={(e) => setQuery(e.currentTarget.value)}
       />
-      {active && results.isPending && <LoadingState label="Buscando" />}
+      {active && results.isPending && <LoadingState label={t.songPicker.searching} />}
       {results.isError && <ErrorState error={results.error} />}
       {results.data?.total === 0 && (
-        <p className="text-muted-foreground">Nenhuma música encontrada.</p>
+        <p className="text-muted-foreground">{t.songPicker.nothingFound}</p>
       )}
       <ul className="divided">
         {active &&
@@ -164,7 +164,7 @@ export function SongPicker({ date, moment, momentName, trigger, onPick }: SongPi
 
   const onChoose = (songId: string) => void choose(songId);
   const label = moment ? t.moments[moment] : momentName;
-  const title = label ? `Adicionar música: ${label}` : 'Adicionar música';
+  const title = label ? t.setlist.addSongTitle(label) : t.setlist.addSong;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -172,13 +172,13 @@ export function SongPicker({ date, moment, momentName, trigger, onPick }: SongPi
       <DialogContent className="dialog-content dialog-scroll">
         <DialogTitle className="text-xl">{title}</DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
-          Somente cifras publicadas aparecem aqui.
+          {t.songPicker.onlyPublished}
         </DialogDescription>
         {failure !== null && <ErrorState error={failure} />}
         {moment && <Suggestions date={date} moment={moment} onChoose={onChoose} />}
         <CatalogSearch browseWithoutQuery={!moment} onChoose={onChoose} />
         <DialogClose asChild>
-          <Button variant="outline">Cancelar</Button>
+          <Button variant="outline">{t.common.cancel}</Button>
         </DialogClose>
       </DialogContent>
     </Dialog>

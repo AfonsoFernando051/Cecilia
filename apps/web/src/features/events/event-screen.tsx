@@ -24,8 +24,9 @@ import { SetlistSection } from '../setlists/setlist-section';
 import { CancelEventDialog } from './cancel-event-dialog';
 
 export function EventScreen({ eventId }: { eventId: string }) {
+  const t = useMessages();
   const event = useEvent(eventId);
-  if (event.isPending) return <LoadingState label="Carregando evento" />;
+  if (event.isPending) return <LoadingState label={t.events.loading} />;
   if (event.isError) {
     return <ErrorState error={event.error} onRetry={() => void event.refetch()} />;
   }
@@ -76,11 +77,13 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
           }
           actions={
             <>
-              {published && <ButtonLink href={`/play/${eventId}`}>Abrir modo músico</ButtonLink>}
+              {published && (
+                <ButtonLink href={`/play/${eventId}`}>{t.events.openMusician}</ButtonLink>
+              )}
               {canManageEvents && isEventEditable(event) && (
                 <>
                   <ButtonLink variant="outline" href={`/events/${eventId}/edit`}>
-                    Editar evento
+                    {t.events.edit}
                   </ButtonLink>
                   <CancelEventDialog onConfirm={() => cancel.mutate()} />
                 </>

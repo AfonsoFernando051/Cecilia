@@ -14,8 +14,6 @@ export function useDescribeEvent() {
     `${formatDate(event.startsAt, event.timezone, event.endDate)}, ${formatEventHours(event.startsAt, event.timezone, event.endTime, t)}, ${t.eventTypes[event.type]}`;
 }
 
-const IN_PROGRESS = 'Em andamento';
-
 export function EventList({
   events,
   inProgress,
@@ -35,7 +33,7 @@ export function EventList({
           title={event.title}
           subtitle={describeEvent(event)}
           {...(event.status === 'cancelled' ? { status: t.eventStatuses.cancelled } : {})}
-          {...(inProgress ? { highlight: IN_PROGRESS } : {})}
+          {...(inProgress ? { highlight: t.events.inProgress } : {})}
           onPress={() => router.push(`/events/${event.id}`)}
         />
       ))}
@@ -45,11 +43,12 @@ export function EventList({
 
 /** O que está acontecendo agora, destacado com a cor da paleta escolhida (BR18). */
 export function InProgressEvents({ events }: { events: readonly MinistryEvent[] }) {
+  const t = useMessages();
   const { colors } = useTheme();
   if (events.length === 0) return null;
   return (
     <>
-      <Heading style={{ color: colors.primary }}>{IN_PROGRESS}</Heading>
+      <Heading style={{ color: colors.primary }}>{t.events.inProgress}</Heading>
       <EventList events={events} inProgress />
     </>
   );

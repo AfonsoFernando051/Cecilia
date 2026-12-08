@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../../components/ui/dialog';
-import { useApiMode, useCreateItemKey } from '@missa/app-core';
+import { useApiMode, useCreateItemKey, useMessages } from '@missa/app-core';
 
 interface PublishDialogProps {
   readonly nextRevision: number;
@@ -20,6 +20,7 @@ interface PublishDialogProps {
 }
 
 export function PublishDialog({ nextRevision, disabled, onConfirm }: PublishDialogProps) {
+  const t = useMessages();
   const createItemKey = useCreateItemKey();
   const demo = useApiMode() === 'demo';
   const [open, setOpen] = useState(false);
@@ -35,14 +36,13 @@ export function PublishDialog({ nextRevision, disabled, onConfirm }: PublishDial
       }}
     >
       <DialogTrigger asChild>
-        <Button disabled={disabled}>Publicar repertório</Button>
+        <Button disabled={disabled}>{t.setlist.publish}</Button>
       </DialogTrigger>
       <DialogContent>
-        {demo && <MockBadge label="Simulado" />}
-        <DialogTitle className="text-xl">Publicar repertório</DialogTitle>
+        {demo && <MockBadge label={t.common.simulated} />}
+        <DialogTitle className="text-xl">{t.setlist.publish}</DialogTitle>
         <DialogDescription>
-          Cria a revisão {nextRevision}, visível aos membros. A revisão anterior não muda.
-          {demo ? ' Nada é enviado a um servidor real.' : ''}
+          {t.setlist.revisionExplanation(nextRevision)} {demo ? ` ${t.setlist.nothingSent}` : ''}
         </DialogDescription>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -51,10 +51,10 @@ export function PublishDialog({ nextRevision, disabled, onConfirm }: PublishDial
               onConfirm(idempotencyKey);
             }}
           >
-            {demo ? 'Publicar (simulado)' : 'Publicar'}
+            {demo ? t.setlist.publishSimulatedConfirm : t.setlist.publishConfirm}
           </Button>
           <DialogClose asChild>
-            <Button variant="outline">Cancelar</Button>
+            <Button variant="outline">{t.common.cancel}</Button>
           </DialogClose>
         </div>
       </DialogContent>

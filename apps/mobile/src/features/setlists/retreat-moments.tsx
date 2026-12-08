@@ -1,3 +1,4 @@
+import { useMessages } from '@missa/app-core';
 import type { SetlistEditorController, SongLookup } from '@missa/app-core';
 import {
   groupByMoment,
@@ -25,6 +26,7 @@ interface RetreatMomentsProps {
 
 /** Momentos com nome livre, cada um com quantas músicas precisar (ADR-025). */
 export function RetreatMoments(props: RetreatMomentsProps) {
+  const t = useMessages();
   const { editor, onAddSong } = props;
   const { spacing } = useTheme();
   const groups = groupByMoment(editor.draft.items);
@@ -43,14 +45,14 @@ export function RetreatMoments(props: RetreatMomentsProps) {
         />
       ))}
       <TextField
-        label="Nome do novo momento"
-        placeholder="Ex.: Adoração"
+        label={t.setlist.newMomentName}
+        placeholder={t.setlist.newMomentExample}
         maxLength={MOMENT_NAME_MAX_LENGTH}
         value={name}
         onChangeText={setName}
       />
       <Button
-        label="Escolher a primeira música"
+        label={t.setlist.chooseFirstSong}
         variant="outline"
         disabled={!typed}
         onPress={() => {
@@ -69,10 +71,11 @@ interface MomentProps extends RetreatMomentsProps {
 }
 
 function Moment({ group, isFirst, isLast, editor, lookup, onAddSong }: MomentProps) {
+  const t = useMessages();
   const { momentName } = group;
   const { spacing } = useTheme();
   const [renaming, setRenaming] = useState(false);
-  const title = momentName ?? 'Sem momento';
+  const title = momentName ?? t.setlist.noMoment;
   const position = (item: SetlistItem) => editor.draft.items.indexOf(item) + 1;
 
   return (
@@ -84,14 +87,14 @@ function Moment({ group, isFirst, isLast, editor, lookup, onAddSong }: MomentPro
         {momentName !== null && (
           <>
             <Button
-              label={`Renomear o momento ${momentName}`}
+              label={t.setlist.renameMoment(momentName)}
               variant="outline"
               icon={Pencil}
               iconOnly
               onPress={() => setRenaming(true)}
             />
             <Button
-              label={`Subir o momento ${momentName}`}
+              label={t.setlist.moveMomentUp(momentName)}
               variant="outline"
               icon={ArrowUp}
               iconOnly
@@ -99,7 +102,7 @@ function Moment({ group, isFirst, isLast, editor, lookup, onAddSong }: MomentPro
               onPress={() => editor.dispatch({ type: 'move-moment', momentName, offset: -1 })}
             />
             <Button
-              label={`Descer o momento ${momentName}`}
+              label={t.setlist.moveMomentDown(momentName)}
               variant="outline"
               icon={ArrowDown}
               iconOnly
@@ -126,8 +129,8 @@ function Moment({ group, isFirst, isLast, editor, lookup, onAddSong }: MomentPro
       ))}
       {momentName !== null && (
         <Button
-          label="Adicionar música"
-          accessibilityLabel={`Adicionar música em ${momentName}`}
+          label={t.setlist.addSong}
+          accessibilityLabel={t.setlist.addSongTo(momentName)}
           variant="outline"
           onPress={() => onAddSong(momentName)}
         />
@@ -145,17 +148,18 @@ function RenameMoment({
   editor: SetlistEditorController;
   onClose: () => void;
 }) {
+  const t = useMessages();
   const { spacing } = useTheme();
   const [name, setName] = useState(momentName);
   const [error, setError] = useState<string | null>(null);
 
   const save = () => {
     const key = momentKey(normalizeMomentName(name));
-    if (!key) return setError('Informe o nome do momento.');
+    if (!key) return setError(t.setlist.missingMomentName);
     const taken =
       key !== momentKey(momentName) &&
       editor.draft.items.some((item) => momentKey(item.momentName) === key);
-    if (taken) return setError('Já existe um momento com esse nome.');
+    if (taken) return setError(t.setlist.momentNameTaken);
     editor.dispatch({ type: 'rename-moment', from: momentName, to: name });
     onClose();
   };
@@ -163,14 +167,14 @@ function RenameMoment({
   return (
     <View style={{ gap: spacing[2] }}>
       <TextField
-        label={`Novo nome de ${momentName}`}
+        label={t.setlist.newNameOf(momentName)}
         maxLength={MOMENT_NAME_MAX_LENGTH}
         value={name}
         error={error}
         onChangeText={setName}
       />
-      <Button label="Salvar nome" onPress={save} />
-      <Button label="Cancelar" variant="ghost" onPress={onClose} />
+      <Button label={t.setlist.saveName} onPress={save} />
+      <Button label={t.common.cancel} variant="ghost" onPress={onClose} />
     </View>
   );
 }

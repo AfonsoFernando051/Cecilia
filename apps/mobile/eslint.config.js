@@ -8,6 +8,10 @@ export default [
   uiTextsFromCatalog([
     'src/features/{auth,onboarding,profile}/**/*.tsx',
     'src/features/{chord-editor,pdf-import,songs}/**/*.tsx',
+    'src/features/{events,musician,setlists}/**/*.tsx',
+    'src/features/calendar/liturgical-day.tsx',
+    'src/features/downloads/download-control.tsx',
+    'src/ui/{date-field,time-field,themed-switch}.tsx',
     'src/ui/{badge,bottom-sheet,button,chord-sheet,confirm-dialog,field-button,key-stepper}.tsx',
     'src/ui/{listen-links,option-sheet,panel,screen,select-field,states,switch-row,text,text-field}.tsx',
   ]),

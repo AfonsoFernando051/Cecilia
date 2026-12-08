@@ -9,7 +9,7 @@ export function PublishedSetlist({ revision }: { revision: SetlistRevision }) {
   const t = useMessages();
   const lookup = useSongDetails(revision.items.map((item) => item.songId));
   return (
-    <ol aria-label="Repertório" className="panel divided px-4">
+    <ol aria-label={t.setlist.title} className="panel divided px-4">
       {revision.items.map((item, index) => (
         <li key={item.itemKey} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-3 py-4">
           <span className="text-xl text-rubric" aria-hidden>

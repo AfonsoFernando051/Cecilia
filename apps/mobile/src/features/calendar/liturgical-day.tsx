@@ -32,16 +32,19 @@ export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
   const t = useMessages();
   const { spacing } = useTheme();
   if (!day) {
-    return <Muted>Sem dados litúrgicos para esta data.</Muted>;
+    return <Muted>{t.liturgy.noData}</Muted>;
   }
   return (
     <View style={{ gap: spacing[1] }}>
       <Strong>{day.celebration}</Strong>
-      {day.source.isMock && <Badge label="Calendário fictício" tone="mock" />}
+      {day.source.isMock && <Badge label={t.liturgy.mockCalendar} tone="mock" />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
         <LiturgicalColorMark color={day.color} />
         <Muted>
-          {t.seasons[day.season]} · Cor litúrgica: {t.liturgicalColors[day.color].toLowerCase()}
+          {t.liturgy.seasonAndColor(
+            t.seasons[day.season],
+            t.liturgicalColors[day.color].toLowerCase(),
+          )}
         </Muted>
       </View>
       {day.notice && <Muted>{day.notice}</Muted>}

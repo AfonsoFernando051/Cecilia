@@ -1,5 +1,6 @@
 'use client';
 
+import type { Messages } from '@missa/i18n';
 import {
   LITURGICAL_MOMENTS,
   type LiturgicalMoment,
@@ -25,9 +26,11 @@ export function SongHeading({
   /** `h4` quando o momento do retiro já é o `h3`. */
   as?: 'h3' | 'h4';
 }) {
-  if (lookup.status === 'loading') return <Heading className="text-lg">Carregando…</Heading>;
+  const t = useMessages();
+  if (lookup.status === 'loading')
+    return <Heading className="text-lg">{t.setlist.loadingSong}</Heading>;
   if (lookup.status === 'unavailable') {
-    return <Heading className="text-lg text-destructive">Conteúdo retirado</Heading>;
+    return <Heading className="text-lg text-destructive">{t.setlist.withdrawn}</Heading>;
   }
   return (
     <Heading className="text-lg">
@@ -36,8 +39,8 @@ export function SongHeading({
   );
 }
 
-const titleOf = (lookup: SongLookup) =>
-  lookup.status === 'ready' ? lookup.detail.song.title : 'música';
+const titleOf = (lookup: SongLookup, t: Messages) =>
+  lookup.status === 'ready' ? lookup.detail.song.title : t.setlist.unnamedSong;
 
 /** Tom original da versão usada no repertório; sem ela, o próprio tom do evento. */
 const originalKeyOf = (lookup: SongLookup, item: SetlistItem) =>
@@ -59,7 +62,7 @@ interface SetlistItemRowProps {
 export function SetlistItemRow(props: SetlistItemRowProps) {
   const t = useMessages();
   const { item, position, isFirst, isLast, lookup, dispatch } = props;
-  const title = titleOf(lookup);
+  const title = titleOf(lookup, t);
   const { itemKey } = item;
   const createItemKey = useCreateItemKey();
 
@@ -77,10 +80,10 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
           {!props.inNamedMoment && (
             <div className="grid gap-1.5">
               <span className="text-sm font-semibold" aria-hidden>
-                Momento
+                {t.setlist.moment}{' '}
               </span>
               <select
-                aria-label={`Momento de ${title}`}
+                aria-label={t.setlist.momentOf(title)}
                 value={item.moment ?? NO_MOMENT}
                 onChange={(e) =>
                   dispatch({
@@ -90,7 +93,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
                   })
                 }
               >
-                <option value={NO_MOMENT}>Sem momento</option>
+                <option value={NO_MOMENT}>{t.setlist.noMoment}</option>
                 {LITURGICAL_MOMENTS.map((moment) => (
                   <option key={moment} value={moment}>
                     {t.moments[moment]}
@@ -101,10 +104,10 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
           )}
           <div className="grid gap-1.5">
             <span className="text-sm font-semibold" aria-hidden>
-              Tom
+              {t.setlist.key}{' '}
             </span>
             <KeyStepper
-              label={`Tom de ${title}`}
+              label={t.setlist.keyOf(title)}
               value={item.eventKey}
               originalKey={originalKeyOf(lookup, item)}
               size="compact"
@@ -117,7 +120,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Subir ${title}`}
+          aria-label={t.setlist.moveUp(title)}
           disabled={isFirst}
           onClick={() => dispatch({ type: 'move', itemKey, offset: -1 })}
         >
@@ -126,7 +129,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Descer ${title}`}
+          aria-label={t.setlist.moveDown(title)}
           disabled={isLast}
           onClick={() => dispatch({ type: 'move', itemKey, offset: 1 })}
         >
@@ -135,7 +138,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Repetir ${title}`}
+          aria-label={t.setlist.repeat(title)}
           onClick={() => dispatch({ type: 'repeat', itemKey, newItemKey: createItemKey() })}
         >
           <Copy aria-hidden size={18} />
@@ -143,7 +146,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Remover ${title}`}
+          aria-label={t.setlist.remove(title)}
           onClick={() => dispatch({ type: 'remove', itemKey })}
         >
           <Trash2 aria-hidden size={18} />

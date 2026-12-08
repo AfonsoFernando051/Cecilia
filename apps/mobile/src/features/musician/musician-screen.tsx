@@ -40,6 +40,7 @@ type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
 
 /** Execução sem navegação global, com tela acesa e controles grandes (design). */
 export function MusicianScreen({ eventId, initialItem = 1, onExit }: MusicianScreenProps) {
+  const t = useMessages();
   const setlist = usePlayableSetlist(eventId);
   const preferences = usePreferences();
   const downloadsConnected = useFeatures().downloads;
@@ -62,28 +63,26 @@ export function MusicianScreen({ eventId, initialItem = 1, onExit }: MusicianScr
     );
   }
   return (
-    <Screen title="Modo músico" back={!onExit}>
-      {onExit && <Button label="Voltar às cópias" variant="outline" onPress={onExit} />}
-      {setlist.status === 'loading' && <LoadingState label="Abrindo o repertório" />}
+    <Screen title={t.musician.title} back={!onExit}>
+      {onExit && <Button label={t.musician.backToCopies} variant="outline" onPress={onExit} />}
+      {setlist.status === 'loading' && <LoadingState label={t.musician.opening} />}
       {(setlist.status === 'not-published' || setlist.status === 'ready') && (
         <EmptyState
-          title="Nenhum repertório publicado"
-          message="O modo músico usa a revisão publicada pela coordenação."
+          title={t.musician.nothingPublishedTitle}
+          message={t.musician.nothingPublishedMessage}
         />
       )}
       {setlist.status === 'expired' && (
         <EmptyState
-          title="Cópia baixada vencida"
-          message={`A cópia baixada venceu em ${formatInstant(setlist.validUntil, LOCAL_TIMEZONE)}. Conecte-se para renovar o download.`}
-          action={<Button label="Tentar de novo" variant="outline" onPress={setlist.retry} />}
+          title={t.musician.expiredCopy}
+          message={t.musician.expiredMessage(formatInstant(setlist.validUntil, LOCAL_TIMEZONE))}
+          action={<Button label={t.common.tryAgain} variant="outline" onPress={setlist.retry} />}
         />
       )}
       {setlist.status === 'error' && (
         <>
           <ErrorState error={setlist.error} onRetry={setlist.retry} />
-          {downloadsConnected && (
-            <Body>Baixe o repertório antes de ficar sem conexão para tocar offline.</Body>
-          )}
+          {downloadsConnected && <Body>{t.musician.downloadFirst}</Body>}
         </>
       )}
     </Screen>
@@ -110,11 +109,13 @@ function LabelledSwitch(props: {
 
 /** Só a demonstração simula a falta de conexão. */
 function SimulatedOffline() {
+  const t = useMessages();
   const { offline } = useMockSettings();
-  return offline ? <Badge label="Sem conexão" tone="warning" /> : null;
+  return offline ? <Badge label={t.musician.offline} tone="warning" /> : null;
 }
 
 function SourceStatus({ eventId, setlist }: { eventId: string; setlist: ReadySetlist }) {
+  const t = useMessages();
   const { spacing } = useTheme();
   const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
@@ -122,22 +123,24 @@ function SourceStatus({ eventId, setlist }: { eventId: string; setlist: ReadySet
   return (
     <View style={{ gap: spacing[2] }}>
       <Muted>
-        {manifest.eventTitle} · Revisão {manifest.revision}
+        {manifest.eventTitle} · {t.musician.revision(manifest.revision)}
       </Muted>
       <Badge
         label={
           setlist.source === 'local'
-            ? 'Cópia baixada'
-            : `Lendo do servidor${demo ? ' (simulado)' : ''}`
+            ? t.musician.localCopy
+            : demo
+              ? t.musician.readingSimulated
+              : t.musician.reading
         }
         tone={setlist.source === 'local' ? 'success' : 'neutral'}
       />
       {demo && <SimulatedOffline />}
       {setlist.copyExpired && (
         <>
-          <Badge label="Cópia baixada vencida" tone="warning" />
+          <Badge label={t.musician.expiredCopy} tone="warning" />
           <Button
-            label="Renovar download"
+            label={t.downloads.renew}
             variant="outline"
             onPress={() => void downloads.download(eventId)}
           />
@@ -145,7 +148,7 @@ function SourceStatus({ eventId, setlist }: { eventId: string; setlist: ReadySet
       )}
       {setlist.updateAvailable && (
         <Button
-          label="Atualizar para a revisão nova"
+          label={t.musician.updateRevision}
           variant="outline"
           onPress={() => void downloads.download(eventId)}
         />
@@ -192,19 +195,23 @@ function Stage({
     <SafeAreaView testID="stage" style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar hidden={focused} barStyle={name === 'dark' ? 'light-content' : 'dark-content'} />
       <View style={[bar, { flexDirection: 'row', alignItems: 'center', gap: spacing[2] }]}>
-        <Button label="Sair do modo músico" variant="ghost" icon={X} iconOnly onPress={leave} />
+        <Button label={t.musician.exit} variant="ghost" icon={X} iconOnly onPress={leave} />
         {/* Posição e momento litúrgico ficam sempre visíveis (design). */}
         <View style={{ flex: 1, alignItems: 'center' }} accessibilityLiveRegion="polite">
           <Strong style={{ fontFamily: fonts.monoBold }}>
-            {`${navigation.index + 1} de ${manifest.items.length}`}
+            {t.musician.position(navigation.index + 1, manifest.items.length)}
           </Strong>
           {momentTitle(item, t.moments) && <Rubric>{momentTitle(item, t.moments)}</Rubric>}
         </View>
         {focused ? (
-          <Button label="Mostrar controles" variant="outline" onPress={() => setFocused(false)} />
+          <Button
+            label={t.musician.showControls}
+            variant="outline"
+            onPress={() => setFocused(false)}
+          />
         ) : (
           <Button
-            label={otherTheme === 'light' ? 'Usar tema claro' : 'Usar tema escuro'}
+            label={otherTheme === 'light' ? t.musician.lightTheme : t.musician.darkTheme}
             variant="ghost"
             icon={otherTheme === 'light' ? Sun : Moon}
             iconOnly
@@ -238,7 +245,7 @@ function Stage({
             }}
           >
             <KeyStepper
-              label="Tom"
+              label={t.musician.key}
               value={display.key}
               originalKey={item.eventKey}
               onChange={(key) =>
@@ -246,34 +253,38 @@ function Stage({
               }
             />
             <Button
-              label="Diminuir fonte"
+              label={t.musician.smallerFont}
               variant="outline"
               icon={AArrowDown}
               iconOnly
               onPress={() => preferences.changeFontSize(-1)}
             />
             <Button
-              label="Aumentar fonte"
+              label={t.musician.largerFont}
               variant="outline"
               icon={AArrowUp}
               iconOnly
               onPress={() => preferences.changeFontSize(1)}
             />
-            <Button label="Modo foco" variant="ghost" onPress={() => setFocused(true)} />
+            <Button label={t.musician.focusMode} variant="ghost" onPress={() => setFocused(true)} />
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4] }}>
             <LabelledSwitch
-              label="Mostrar acordes"
+              label={t.musician.showChords}
               value={preferences.showChords}
               onChange={preferences.setShowChords}
             />
-            <LabelledSwitch label="Modo ensaio" value={rehearsing} onChange={onRehearsingChange} />
+            <LabelledSwitch
+              label={t.musician.rehearsalMode}
+              value={rehearsing}
+              onChange={onRehearsingChange}
+            />
           </View>
           {display.source === 'personal' && (
             <View style={{ gap: spacing[1] }}>
-              <Badge label={`Tom pessoal (evento: ${item.eventKey})`} tone="warning" />
+              <Badge label={t.musician.personalKey(item.eventKey)} tone="warning" />
               <Button
-                label="Voltar ao tom do evento"
+                label={t.musician.backToEventKey}
                 variant="ghost"
                 onPress={() => preferences.setPersonalKey(item.itemKey, null)}
               />
@@ -281,13 +292,18 @@ function Stage({
           )}
           <View style={{ flexDirection: 'row', gap: spacing[3] }}>
             <Button
-              label="Anterior"
+              label={t.musician.previous}
               variant="outline"
               grow
               disabled={navigation.isFirst}
               onPress={navigation.previous}
             />
-            <Button label="Próxima" grow disabled={navigation.isLast} onPress={navigation.next} />
+            <Button
+              label={t.musician.next}
+              grow
+              disabled={navigation.isLast}
+              onPress={navigation.next}
+            />
           </View>
         </View>
       )}

@@ -18,7 +18,7 @@ export function PublishedSetlist({ revision }: { revision: SetlistRevision }) {
           {momentTitle(item, t.moments) && <Rubric>{momentTitle(item, t.moments)}</Rubric>}
           <SongTitle lookup={lookup(item.songId)} songId={item.songId} />
           <Strong style={{ color: colors.chord, fontFamily: fonts.monoBold }}>
-            Tom {item.eventKey}
+            {t.setlist.keyNamed(item.eventKey)}
           </Strong>
         </Panel>
       ))}

@@ -13,13 +13,18 @@ import { EventList, InProgressEvents } from './event-list';
 type TypeFilter = EventType | 'all';
 
 export function EventsScreen() {
-  return <MinistryScope title="Eventos">{(scope) => <EventsContent {...scope} />}</MinistryScope>;
+  const t = useMessages();
+  return (
+    <MinistryScope title={t.navigation.events}>
+      {(scope) => <EventsContent {...scope} />}
+    </MinistryScope>
+  );
 }
 
 function EventsContent({ ministry, can }: MinistryScopeValue) {
   const t = useMessages();
   const FILTERS: ReadonlyArray<{ value: TypeFilter; label: string }> = [
-    { value: 'all', label: 'Todos' },
+    { value: 'all', label: t.events.allTypes },
     ...EVENT_TYPES.map((value) => ({ value, label: t.eventTypes[value] })),
   ];
   const router = useRouter();
@@ -32,20 +37,20 @@ function EventsContent({ ministry, can }: MinistryScopeValue) {
   const past = phases.past.filter(matches);
 
   return (
-    <Screen title="Eventos" eyebrow={ministry.ministry.name}>
+    <Screen title={t.navigation.events} eyebrow={ministry.ministry.name}>
       {can('manage_events') && (
-        <Button label="Novo evento" onPress={() => router.push('/events/new')} />
+        <Button label={t.events.new} onPress={() => router.push('/events/new')} />
       )}
-      <SelectField label="Tipo" value={type} options={FILTERS} onChange={setType} />
+      <SelectField label={t.events.typeFilter} value={type} options={FILTERS} onChange={setType} />
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       <InProgressEvents events={shownNow} />
       {events.isSuccess && shown.length === 0 && shownNow.length === 0 && (
-        <EmptyState title="Nenhum evento agendado" message="Ajuste o filtro ou crie um evento." />
+        <EmptyState title={t.events.noneTitle} message={t.events.noneMessage} />
       )}
-      {shownNow.length > 0 && shown.length > 0 && <Heading>Próximos</Heading>}
+      {shownNow.length > 0 && shown.length > 0 && <Heading>{t.events.upcoming}</Heading>}
       <EventList events={shown} />
-      {past.length > 0 && <Heading>Anteriores</Heading>}
+      {past.length > 0 && <Heading>{t.events.past}</Heading>}
       <EventList events={past} />
     </Screen>
   );

@@ -1,3 +1,5 @@
+'use client';
+
 import { type MinistryEvent } from '@missa/domain';
 import Link from 'next/link';
 import { useFormatEventDate, formatEventHours, useMessages } from '@missa/app-core';
@@ -52,11 +54,12 @@ export function EventList({
 
 /** O que está acontecendo agora, destacado com a cor da paleta escolhida (BR18). */
 export function InProgressEvents({ events }: { events: readonly MinistryEvent[] }) {
+  const t = useMessages();
   if (events.length === 0) return null;
   return (
     <section className="mb-8 grid gap-3">
-      <h2 className="text-primary">Em andamento</h2>
-      <EventList label="Em andamento" events={events} highlighted />
+      <h2 className="text-primary">{t.events.inProgress}</h2>
+      <EventList label={t.events.inProgress} events={events} highlighted />
     </section>
   );
 }

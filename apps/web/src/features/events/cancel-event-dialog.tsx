@@ -1,6 +1,6 @@
 'use client';
 
-import { useApiMode } from '@missa/app-core';
+import { useApiMode, useMessages } from '@missa/app-core';
 import { useState } from 'react';
 import { Button } from '../../components/ui/button';
 import {
@@ -13,18 +13,18 @@ import {
 } from '../../components/ui/dialog';
 
 export function CancelEventDialog({ onConfirm }: { onConfirm: () => void }) {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   const demo = useApiMode() === 'demo';
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">Cancelar evento</Button>
+        <Button variant="outline">{t.events.cancel}</Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogTitle className="text-xl">Cancelar evento</DialogTitle>
+        <DialogTitle className="text-xl">{t.events.cancel}</DialogTitle>
         <DialogDescription>
-          O evento continua na lista como cancelado. Esta ação não pode ser desfeita
-          {demo ? ' no protótipo' : ''}.
+          {t.events.staysCancelled} {demo ? t.events.cannotUndoInPrototype : t.events.cannotUndo}
         </DialogDescription>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -34,10 +34,10 @@ export function CancelEventDialog({ onConfirm }: { onConfirm: () => void }) {
               onConfirm();
             }}
           >
-            Confirmar cancelamento
+            {t.events.confirmCancel}
           </Button>
           <DialogClose asChild>
-            <Button variant="outline">Voltar</Button>
+            <Button variant="outline">{t.common.back}</Button>
           </DialogClose>
         </div>
       </DialogContent>

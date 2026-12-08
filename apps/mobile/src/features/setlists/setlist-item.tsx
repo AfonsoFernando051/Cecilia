@@ -34,13 +34,13 @@ interface SetlistItemCardProps {
 export function SetlistItemCard(props: SetlistItemCardProps) {
   const t = useMessages();
   const MOMENT_OPTIONS: ReadonlyArray<{ value: MomentValue; label: string }> = [
-    { value: NO_MOMENT, label: 'Sem momento' },
+    { value: NO_MOMENT, label: t.setlist.noMoment },
     ...LITURGICAL_MOMENTS.map((moment) => ({ value: moment, label: t.moments[moment] })),
   ];
   const { item, position, isFirst, isLast, lookup, dispatch } = props;
   const { spacing } = useTheme();
   const createItemKey = useCreateItemKey();
-  const title = titleOf(lookup);
+  const title = titleOf(lookup, t);
   const { itemKey } = item;
   const originalKey =
     (lookup.status === 'ready'
@@ -56,7 +56,7 @@ export function SetlistItemCard(props: SetlistItemCardProps) {
       )}
       {!props.inNamedMoment && (
         <SelectField
-          label={`Momento de ${title}`}
+          label={t.setlist.momentOf(title)}
           value={item.moment ?? NO_MOMENT}
           options={MOMENT_OPTIONS}
           onChange={(value) =>
@@ -65,14 +65,14 @@ export function SetlistItemCard(props: SetlistItemCardProps) {
         />
       )}
       <KeyStepper
-        label={`Tom de ${title}`}
+        label={t.setlist.keyOf(title)}
         value={item.eventKey}
         originalKey={originalKey}
         onChange={(key) => dispatch({ type: 'set-key', itemKey, key })}
       />
       <View style={{ flexDirection: 'row', gap: spacing[2] }}>
         <Button
-          label={`Subir ${title}`}
+          label={t.setlist.moveUp(title)}
           variant="outline"
           icon={ArrowUp}
           iconOnly
@@ -80,7 +80,7 @@ export function SetlistItemCard(props: SetlistItemCardProps) {
           onPress={() => dispatch({ type: 'move', itemKey, offset: -1 })}
         />
         <Button
-          label={`Descer ${title}`}
+          label={t.setlist.moveDown(title)}
           variant="outline"
           icon={ArrowDown}
           iconOnly
@@ -88,14 +88,14 @@ export function SetlistItemCard(props: SetlistItemCardProps) {
           onPress={() => dispatch({ type: 'move', itemKey, offset: 1 })}
         />
         <Button
-          label={`Repetir ${title}`}
+          label={t.setlist.repeat(title)}
           variant="outline"
           icon={Copy}
           iconOnly
           onPress={() => dispatch({ type: 'repeat', itemKey, newItemKey: createItemKey() })}
         />
         <Button
-          label={`Remover ${title}`}
+          label={t.setlist.remove(title)}
           variant="outline"
           icon={Trash2}
           iconOnly

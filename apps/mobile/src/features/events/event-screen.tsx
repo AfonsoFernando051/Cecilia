@@ -23,14 +23,15 @@ import { SetlistSection } from '../setlists/setlist-section';
 import { useDescribeEvent } from './event-list';
 
 export function EventScreen({ eventId }: { eventId: string }) {
+  const t = useMessages();
   const event = useEvent(eventId);
   if (event.data) return <EventDetails event={event.data} />;
   return (
-    <Screen title="Evento" back>
+    <Screen title={t.events.one} back>
       {event.isError ? (
         <ErrorState error={event.error} onRetry={() => void event.refetch()} />
       ) : (
-        <LoadingState label="Carregando evento" />
+        <LoadingState label={t.events.loading} />
       )}
     </Screen>
   );
@@ -69,7 +70,7 @@ function EventDetails({ event }: { event: MinistryEvent }) {
       {day.isSuccess && <LiturgicalDaySummary day={day.data} />}
       {published && (
         <>
-          <Button label="Abrir modo músico" onPress={() => router.push(`/play/${event.id}`)} />
+          <Button label={t.events.openMusician} onPress={() => router.push(`/play/${event.id}`)} />
           {features.downloads && (
             <DownloadControl eventId={event.id} publishedRevision={published.number} />
           )}
@@ -82,16 +83,16 @@ function EventDetails({ event }: { event: MinistryEvent }) {
       {canManageEvents && isEventEditable(event) && (
         <>
           <Button
-            label="Editar evento"
+            label={t.events.edit}
             variant="outline"
             onPress={() => router.push(`/events/${event.id}/edit`)}
           />
           <ConfirmButton
-            label="Cancelar evento"
+            label={t.events.cancel}
             variant="ghost"
-            title="Cancelar evento"
-            message="O evento continua na lista como cancelado."
-            confirmLabel="Confirmar cancelamento"
+            title={t.events.cancel}
+            message={t.events.staysCancelled}
+            confirmLabel={t.events.confirmCancel}
             confirmVariant="destructive"
             onConfirm={() => cancel.mutate()}
           />

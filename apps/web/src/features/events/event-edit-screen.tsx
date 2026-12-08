@@ -1,6 +1,11 @@
 'use client';
 
-import { eventFormValuesOf, useEventEditing, type EventEditing } from '@missa/app-core';
+import {
+  eventFormValuesOf,
+  useEventEditing,
+  type EventEditing,
+  useMessages,
+} from '@missa/app-core';
 import { ApiError } from '@missa/api-client';
 import { useRouter } from 'next/navigation';
 import { PageHeader } from '../../components/page-header';
@@ -9,13 +14,14 @@ import { ButtonLink } from '../../components/ui/button';
 import { EventForm } from './event-form';
 
 export function EventEditScreen({ eventId }: { eventId: string }) {
+  const t = useMessages();
   const editing = useEventEditing(eventId);
-  if (editing.state === 'loading') return <LoadingState label="Carregando evento" />;
+  if (editing.state === 'loading') return <LoadingState label={t.events.loading} />;
   return (
     <>
       <PageHeader
         eyebrow={editing.state === 'ready' ? editing.ministryName : undefined}
-        title="Editar evento"
+        title={t.events.edit}
       />
       <EditContent eventId={eventId} editing={editing} />
     </>
@@ -25,6 +31,7 @@ export function EventEditScreen({ eventId }: { eventId: string }) {
 type Settled = Exclude<EventEditing, { state: 'loading' }>;
 
 function EditContent({ eventId, editing }: { eventId: string; editing: Settled }) {
+  const t = useMessages();
   const router = useRouter();
   const back = `/events/${eventId}`;
   switch (editing.state) {
@@ -35,9 +42,9 @@ function EditContent({ eventId, editing }: { eventId: string; editing: Settled }
     case 'cancelled':
       return (
         <EmptyState
-          title="Evento cancelado"
-          message="Eventos cancelados não podem ser editados."
-          action={<ButtonLink href={back}>Voltar ao evento</ButtonLink>}
+          title={t.events.cancelledTitle}
+          message={t.events.cancelledMessage}
+          action={<ButtonLink href={back}>{t.events.back}</ButtonLink>}
         />
       );
     case 'ready':
@@ -47,13 +54,13 @@ function EditContent({ eventId, editing }: { eventId: string; editing: Settled }
           key={editing.event.version}
           target={{ kind: 'existing', event: editing.event }}
           initial={eventFormValuesOf(editing.event)}
-          submitLabel="Salvar alterações"
-          pendingLabel="Salvando…"
+          submitLabel={t.events.saveChanges}
+          pendingLabel={t.common.saving}
           onSaved={() => router.replace(back)}
           onReload={editing.reload}
           secondaryAction={
             <ButtonLink variant="outline" href={back}>
-              Descartar alterações
+              {t.events.discardChanges}
             </ButtonLink>
           }
         />

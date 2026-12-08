@@ -433,7 +433,7 @@ Decisão de 2026-12-08, a pedido do usuário: os textos deixam de ficar escritos
 **Etapas.**
 1. Pacote, hook e rótulos dos valores do domínio. **Feita.**
 2. Textos de `app-core` (erros, validações e avisos). **Feita.**
-3. Telas da web e do app, por área. Feitas: acesso e conta (entrada, cadastro, senha, primeiros passos, perfil, exclusão de conta) e músicas (biblioteca, cifra, denúncia, editor e importação de PDF). Faltam as demais áreas, a navegação e os títulos das páginas da web.
+3. Telas da web e do app, por área. Feitas: acesso e conta (entrada, cadastro, senha, primeiros passos, perfil, exclusão de conta), músicas (biblioteca, cifra, denúncia, editor e importação de PDF) e eventos (lista, formulário, dia litúrgico, repertório, download no evento e modo músico). Faltam as demais áreas, a navegação e os títulos das páginas da web.
 
    Cada área migrada ganha um teste que renderiza as telas num pseudo-idioma e recusa texto fora do catálogo, e entra na lista da regra de lint `tooling/eslint-config/ui-texts.js`, que recusa texto escrito no componente.
 4. E-mail de redefinição de senha e textos que o servidor devolve ou grava ("Conta removida", papéis criados com o ministério).

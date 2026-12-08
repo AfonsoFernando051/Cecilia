@@ -1,3 +1,5 @@
+'use client';
+
 import { type LiturgicalColorName, type LiturgicalDay } from '@missa/domain';
 import { MockBadge } from '../../components/mock-badge';
 import { useMessages } from '@missa/app-core';
@@ -18,17 +20,20 @@ export function LiturgicalColorMark({ color }: { color: LiturgicalColorName }) {
 export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
   const t = useMessages();
   if (!day) {
-    return <p className="text-muted-foreground">Sem dados litúrgicos para esta data.</p>;
+    return <p className="text-muted-foreground">{t.liturgy.noData}</p>;
   }
   return (
     <div className="grid gap-1">
       <p className="flex flex-wrap items-center gap-2">
         <span className="text-lg">{day.celebration}</span>
-        {day.source.isMock && <MockBadge label="Calendário fictício" />}
+        {day.source.isMock && <MockBadge label={t.liturgy.mockCalendar} />}
       </p>
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <LiturgicalColorMark color={day.color} />
-        {t.seasons[day.season]} · Cor litúrgica: {t.liturgicalColors[day.color].toLowerCase()}
+        {t.liturgy.seasonAndColor(
+          t.seasons[day.season],
+          t.liturgicalColors[day.color].toLowerCase(),
+        )}
       </p>
       {day.notice && <p className="text-sm">{day.notice}</p>}
       {!day.source.isMock && !day.source.reviewed && (

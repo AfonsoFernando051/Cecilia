@@ -61,7 +61,7 @@ export function LocationField({ ministryId, value, onChange, error }: LocationFi
   return (
     <div className="grid gap-1.5">
       <TextField
-        label="Local"
+        label={t.events.location}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={expanded}
@@ -81,7 +81,12 @@ export function LocationField({ ministryId, value, onChange, error }: LocationFi
         onKeyDown={onKeyDown}
       />
       {expanded && (
-        <ul id={listId} role="listbox" aria-label="Locais já usados" className="panel divided">
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={t.events.usedLocations}
+          className="panel divided"
+        >
           {suggestions.map((location, index) => (
             // O foco fica no campo; o teclado percorre as opções por `aria-activedescendant`.
             <li

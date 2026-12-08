@@ -46,8 +46,8 @@ function Choice({
         )}
       </View>
       <Button
-        label="Escolher"
-        accessibilityLabel={`Escolher ${song.title}`}
+        label={t.songPicker.choose}
+        accessibilityLabel={t.songPicker.chooseSong(song.title)}
         variant="outline"
         onPress={() => onChoose(song.id)}
       />
@@ -64,6 +64,7 @@ function Suggestions({
   moment: LiturgicalMoment;
   onChoose: (songId: string) => void;
 }) {
+  const t = useMessages();
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const { spacing } = useTheme();
@@ -73,13 +74,11 @@ function Suggestions({
   });
   return (
     <View style={{ gap: spacing[3] }}>
-      <Heading>Sugestões</Heading>
-      {demo && <Badge label="Mock" tone="mock" />}
-      {suggestions.isPending && <LoadingState label="Buscando sugestões" />}
+      <Heading>{t.songPicker.suggestions}</Heading>
+      {demo && <Badge label={t.common.mock} tone="mock" />}
+      {suggestions.isPending && <LoadingState label={t.songPicker.searchingSuggestions} />}
       {suggestions.isError && <ErrorState error={suggestions.error} />}
-      {suggestions.data?.length === 0 && (
-        <Muted>Sem sugestões para este momento. Use a busca abaixo.</Muted>
-      )}
+      {suggestions.data?.length === 0 && <Muted>{t.songPicker.noSuggestions}</Muted>}
       {suggestions.data?.map(({ song, reasons }) => (
         <Choice key={song.id} song={song} reasons={reasons} onChoose={onChoose} />
       ))}
@@ -95,6 +94,7 @@ function CatalogSearch({
   browseWithoutQuery: boolean;
   onChoose: (songId: string) => void;
 }) {
+  const t = useMessages();
   const api = useApi();
   const { spacing } = useTheme();
   const [query, setQuery] = useState('');
@@ -107,10 +107,10 @@ function CatalogSearch({
   });
   return (
     <View style={{ gap: spacing[3] }}>
-      <TextField label="Buscar no catálogo" value={query} onChangeText={setQuery} />
-      {active && results.isPending && <LoadingState label="Buscando" />}
+      <TextField label={t.songPicker.searchCatalog} value={query} onChangeText={setQuery} />
+      {active && results.isPending && <LoadingState label={t.songPicker.searching} />}
       {results.isError && <ErrorState error={results.error} />}
-      {active && results.data?.total === 0 && <Muted>Nenhuma música encontrada.</Muted>}
+      {active && results.data?.total === 0 && <Muted>{t.songPicker.nothingFound}</Muted>}
       {active &&
         results.data?.items.map((song) => <Choice key={song.id} song={song} onChoose={onChoose} />)}
     </View>
@@ -148,12 +148,12 @@ export function SongPicker({ date, moment, momentName, onPick, onClose }: SongPi
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ gap: spacing[4], padding: spacing[4] }}
         >
-          <Title>{label ? `Adicionar música: ${label}` : 'Adicionar música'}</Title>
-          <Muted>Somente cifras publicadas aparecem aqui.</Muted>
+          <Title>{label ? t.setlist.addSongTitle(label) : t.setlist.addSong}</Title>
+          <Muted>{t.songPicker.onlyPublished}</Muted>
           {failure !== null && <ErrorState error={failure} />}
           {moment && <Suggestions date={date} moment={moment} onChoose={onChoose} />}
           <CatalogSearch browseWithoutQuery={!moment} onChoose={onChoose} />
-          <Button label="Cancelar" variant="outline" onPress={onClose} />
+          <Button label={t.common.cancel} variant="outline" onPress={onClose} />
         </ScrollView>
       </SafeAreaView>
     </Modal>

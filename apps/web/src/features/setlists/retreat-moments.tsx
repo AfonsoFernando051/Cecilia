@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 import {
   groupByMoment,
@@ -26,6 +27,7 @@ interface RetreatMomentsProps {
 
 /** Momentos com nome livre, cada um com quantas músicas precisar (ADR-025). */
 export function RetreatMoments(props: RetreatMomentsProps) {
+  const t = useMessages();
   const { editor, date, newItem } = props;
   const groups = groupByMoment(editor.draft.items);
   const [name, setName] = useState('');
@@ -49,10 +51,10 @@ export function RetreatMoments(props: RetreatMomentsProps) {
           onPick={add}
         />
       ))}
-      <section className="grid justify-items-start gap-2" aria-label="Novo momento">
+      <section className="grid justify-items-start gap-2" aria-label={t.setlist.newMoment}>
         <TextField
-          label="Nome do novo momento"
-          placeholder="Ex.: Adoração"
+          label={t.setlist.newMomentName}
+          placeholder={t.setlist.newMomentExample}
           maxLength={MOMENT_NAME_MAX_LENGTH}
           value={name}
           onChange={(e) => setName(e.currentTarget.value)}
@@ -68,7 +70,7 @@ export function RetreatMoments(props: RetreatMomentsProps) {
           trigger={
             <Button variant="outline" disabled={!typed}>
               <Plus aria-hidden size={18} />
-              Escolher a primeira música
+              {t.setlist.chooseFirstSong}
             </Button>
           }
         />
@@ -85,10 +87,11 @@ interface MomentProps extends RetreatMomentsProps {
 }
 
 function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: MomentProps) {
+  const t = useMessages();
   const { momentName } = group;
   const [renaming, setRenaming] = useState(false);
   const titleId = useId();
-  const title = momentName ?? 'Sem momento';
+  const title = momentName ?? t.setlist.noMoment;
   const position = (item: SetlistItem) => editor.draft.items.indexOf(item) + 1;
 
   return (
@@ -102,7 +105,7 @@ function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: Moment
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Renomear o momento ${momentName}`}
+              aria-label={t.setlist.renameMoment(momentName)}
               onClick={() => setRenaming(true)}
             >
               <Pencil aria-hidden size={18} />
@@ -110,7 +113,7 @@ function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: Moment
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Subir o momento ${momentName}`}
+              aria-label={t.setlist.moveMomentUp(momentName)}
               disabled={isFirst}
               onClick={() => editor.dispatch({ type: 'move-moment', momentName, offset: -1 })}
             >
@@ -119,7 +122,7 @@ function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: Moment
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Descer o momento ${momentName}`}
+              aria-label={t.setlist.moveMomentDown(momentName)}
               disabled={isLast}
               onClick={() => editor.dispatch({ type: 'move-moment', momentName, offset: 1 })}
             >
@@ -131,7 +134,7 @@ function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: Moment
       {renaming && momentName !== null && (
         <RenameMoment momentName={momentName} editor={editor} onClose={() => setRenaming(false)} />
       )}
-      <ol aria-label={`Músicas de ${title}`} className="divided">
+      <ol aria-label={t.setlist.songsOf(title)} className="divided">
         {group.items.map((item, index) => (
           <SetlistItemRow
             key={item.itemKey}
@@ -156,10 +159,10 @@ function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: Moment
               variant="outline"
               size="sm"
               className="justify-self-start"
-              aria-label={`Adicionar música em ${momentName}`}
+              aria-label={t.setlist.addSongTo(momentName)}
             >
               <Plus aria-hidden size={16} />
-              Adicionar música
+              {t.setlist.addSong}
             </Button>
           }
         />
@@ -177,17 +180,18 @@ function RenameMoment({
   editor: SetlistEditorController;
   onClose: () => void;
 }) {
+  const t = useMessages();
   const [name, setName] = useState(momentName);
   const [error, setError] = useState<string | null>(null);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const key = momentKey(normalizeMomentName(name));
-    if (!key) return setError('Informe o nome do momento.');
+    if (!key) return setError(t.setlist.missingMomentName);
     const taken =
       key !== momentKey(momentName) &&
       editor.draft.items.some((item) => momentKey(item.momentName) === key);
-    if (taken) return setError('Já existe um momento com esse nome.');
+    if (taken) return setError(t.setlist.momentNameTaken);
     editor.dispatch({ type: 'rename-moment', from: momentName, to: name });
     onClose();
   };
@@ -195,17 +199,17 @@ function RenameMoment({
   return (
     <form className="flex flex-wrap items-end gap-2" onSubmit={submit} noValidate>
       <TextField
-        label={`Novo nome de ${momentName}`}
+        label={t.setlist.newNameOf(momentName)}
         maxLength={MOMENT_NAME_MAX_LENGTH}
         value={name}
         error={error}
         onChange={(e) => setName(e.currentTarget.value)}
       />
       <Button type="submit" size="sm">
-        Salvar nome
+        {t.setlist.saveName}
       </Button>
       <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-        Cancelar
+        {t.common.cancel}
       </Button>
     </form>
   );

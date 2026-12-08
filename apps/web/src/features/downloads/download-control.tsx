@@ -43,44 +43,42 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
   return (
     <div className="grid justify-items-start gap-2" aria-live="polite">
       <p className="flex flex-wrap items-center gap-2 text-sm">
-        {demo && <MockBadge label="Download simulado" />}
-        {state.status === 'not_downloaded' && 'Ainda não baixado.'}
+        {demo && <MockBadge label={t.downloads.simulated} />}
+        {state.status === 'not_downloaded' && t.downloads.notYet}
         {state.status === 'ready' && !expired && (
           <span className="badge badge-success">
-            Baixado · revisão {state.current.revision} ·{' '}
-            {formatEventTime(state.current.downloadedAt, LOCAL_TIMEZONE)}
+            {t.downloads.downloaded(
+              state.current.revision,
+              formatEventTime(state.current.downloadedAt, LOCAL_TIMEZONE),
+            )}
           </span>
         )}
         {expired && current && (
           <span className="badge badge-warning">
-            Cópia vencida em {formatInstant(current.validUntil, LOCAL_TIMEZONE)}
+            {t.downloads.expiredAt(formatInstant(current.validUntil, LOCAL_TIMEZONE))}
           </span>
         )}
-        {updateAvailable && <span className="badge badge-warning">Nova revisão disponível</span>}
+        {updateAvailable && <span className="badge badge-warning">{t.downloads.newRevision}</span>}
         {state.status === 'failed' && (
           <span className="text-destructive">{describeDownloadFailure(state.reason, t)}</span>
         )}
       </p>
       {current && !expired && (
         <p className="text-sm text-muted-foreground">
-          Vale até {formatInstant(current.validUntil, LOCAL_TIMEZONE)}.
+          {t.downloads.validUntil(formatInstant(current.validUntil, LOCAL_TIMEZONE))}
         </p>
       )}
-      {expired && (
-        <p className="text-sm text-muted-foreground">
-          Conecte-se para renovar o download antes de tocar offline.
-        </p>
-      )}
+      {expired && <p className="text-sm text-muted-foreground">{t.downloads.connectToRenew}</p>}
       {state.status === 'failed' && current && !expired && (
         <p className="text-sm text-muted-foreground">
-          A cópia anterior (revisão {current.revision}) continua disponível.
+          {t.downloads.previousStays(current.revision)}
         </p>
       )}
       {state.status === 'downloading' && (
         <div
           className="progress w-64 max-w-full"
           role="progressbar"
-          aria-label="Baixando repertório"
+          aria-label={t.downloads.progress}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(state.progress * 100)}
@@ -91,27 +89,27 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
       <div className="flex flex-wrap gap-2">
         {state.status === 'not_downloaded' && (
           <Button variant="outline" size="sm" onClick={start}>
-            {demo ? 'Baixar repertório (simulado)' : 'Baixar repertório'}
+            {demo ? t.downloads.downloadSimulated : t.downloads.download}
           </Button>
         )}
         {updateAvailable && (
           <Button size="sm" onClick={start}>
-            Atualizar download
+            {t.downloads.update}
           </Button>
         )}
         {state.status === 'ready' && !updateAvailable && (
           <Button variant={expired ? 'default' : 'outline'} size="sm" onClick={start}>
-            {expired ? 'Renovar download' : 'Renovar validade'}
+            {expired ? t.downloads.renew : t.downloads.extend}
           </Button>
         )}
         {state.status === 'failed' && state.reason !== 'access_revoked' && (
           <Button variant="outline" size="sm" onClick={start}>
-            Tentar baixar de novo
+            {t.downloads.retry}
           </Button>
         )}
         {current && state.status !== 'downloading' && (
           <Button variant="ghost" size="sm" onClick={() => void downloads.remove(eventId)}>
-            Remover download
+            {t.downloads.remove}
           </Button>
         )}
       </div>

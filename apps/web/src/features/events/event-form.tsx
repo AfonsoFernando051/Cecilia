@@ -65,7 +65,7 @@ export function EventForm({
     <div className="grid gap-10 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
       <form className="grid gap-4" onSubmit={onSubmit} noValidate>
         {target.kind === 'new' ? (
-          <SelectField label="Tipo de evento" value={values.type} onChange={set('type')}>
+          <SelectField label={t.events.type} value={values.type} onChange={set('type')}>
             {EVENT_TYPES.map((type) => (
               <option key={type} value={type}>
                 {t.eventTypes[type]}
@@ -74,27 +74,27 @@ export function EventForm({
           </SelectField>
         ) : (
           <p>
-            <span className="font-semibold">Tipo: {t.eventTypes[values.type]}.</span>{' '}
-            <span className="text-muted-foreground">O tipo não muda depois de criado.</span>
+            <span className="font-semibold">{t.events.typeIs(t.eventTypes[values.type])}</span>{' '}
+            <span className="text-muted-foreground">{t.events.typeFixed}</span>
           </p>
         )}
         <TextField
-          label="Título"
+          label={t.events.title}
           value={values.title}
           onChange={set('title')}
           error={errors.title}
-          placeholder="Ex.: Missa das 10h"
+          placeholder={t.events.titleExample}
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
-            label={isRetreat ? 'Data de início' : 'Data'}
+            label={isRetreat ? t.events.startDate : t.events.date}
             type="date"
             value={values.date}
             onChange={set('date')}
             error={errors.date}
           />
           <TextField
-            label={isRetreat ? 'Horário de início' : 'Horário'}
+            label={isRetreat ? t.events.startTime : t.events.time}
             type="time"
             value={values.time}
             onChange={set('time')}
@@ -102,7 +102,7 @@ export function EventForm({
           />
           {isRetreat && (
             <TextField
-              label="Data de término"
+              label={t.events.endDate}
               type="date"
               min={values.date}
               value={values.endDate}
@@ -112,7 +112,7 @@ export function EventForm({
           )}
           {isRetreat && (
             <TextField
-              label="Horário de término"
+              label={t.events.endTime}
               type="time"
               value={values.endTime}
               onChange={set('endTime')}
@@ -120,7 +120,7 @@ export function EventForm({
             />
           )}
         </div>
-        <SelectField label="Fuso horário" value={values.timezone} onChange={set('timezone')}>
+        <SelectField label={t.events.timezone} value={values.timezone} onChange={set('timezone')}>
           {eventTimezoneOptions(initial.timezone, t).map((zone) => (
             <option key={zone.value} value={zone.value}>
               {zone.label}
@@ -137,11 +137,9 @@ export function EventForm({
         {conflict && onReload && (
           <div className="grid justify-items-start gap-1">
             <Button type="button" variant="outline" onClick={onReload}>
-              Recarregar dados
+              {t.events.reload}
             </Button>
-            <p className="text-sm text-muted-foreground">
-              O que você digitou será substituído pela versão atual.
-            </p>
+            <p className="text-sm text-muted-foreground">{t.events.reloadWarning}</p>
           </div>
         )}
         <div className="flex flex-wrap gap-2">
@@ -153,25 +151,21 @@ export function EventForm({
       </form>
       {features.liturgy && (
         <aside className="grid content-start gap-3" aria-labelledby="day-title">
-          <h2 id="day-title">Dia litúrgico</h2>
+          <h2 id="day-title">{t.liturgy.day}</h2>
           {!hasDate ? (
-            <p className="text-muted-foreground">Escolha a data para ver o dia no calendário.</p>
+            <p className="text-muted-foreground">{t.liturgy.chooseDate}</p>
           ) : day.isPending ? (
-            <LoadingState label="Consultando o calendário" />
+            <LoadingState label={t.liturgy.consulting} />
           ) : day.isError ? (
             <ErrorState error={day.error} />
           ) : (
             <LiturgicalDaySummary day={day.data ?? null} />
           )}
           {target.kind === 'new' && values.type === 'mass' && (
-            <p className="text-sm text-muted-foreground">
-              A missa começa com o modelo de momentos editável no próximo passo.
-            </p>
+            <p className="text-sm text-muted-foreground">{t.liturgy.massTemplate}</p>
           )}
           {target.kind === 'new' && isRetreat && (
-            <p className="text-sm text-muted-foreground">
-              No próximo passo você cria os momentos do retiro, cada um com quantas músicas quiser.
-            </p>
+            <p className="text-sm text-muted-foreground">{t.liturgy.retreatNextStep}</p>
           )}
         </aside>
       )}

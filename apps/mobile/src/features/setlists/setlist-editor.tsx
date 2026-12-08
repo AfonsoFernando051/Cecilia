@@ -24,13 +24,6 @@ import { RetreatMoments } from './retreat-moments';
 import { SetlistItemCard } from './setlist-item';
 import { SongPicker } from './song-picker';
 
-const NOTICES = {
-  saved: 'Rascunho salvo.',
-  published: 'Repertório publicado.',
-} as const;
-
-const DEMO_NOTICES = { ...NOTICES, published: 'Repertório publicado (simulado).' } as const;
-
 interface SetlistEditorProps {
   readonly editor: SetlistEditorController;
   readonly eventType: EventType;
@@ -49,45 +42,41 @@ const FREE_CHOICE = { moment: null, momentName: null } as const;
 const actionFor = ({ moment, momentName }: NonNullable<PickerTarget>) =>
   momentName ? 'add-to-named-moment' : moment ? 'insert-by-moment' : 'add';
 
-const EMPTY_MESSAGES: Readonly<Record<EventType, string>> = {
-  mass: 'Comece pelos momentos abaixo ou busque no catálogo.',
-  rehearsal: 'Monte a lista livre do ensaio.',
-  retreat: 'Crie o primeiro momento do retiro e escolha as músicas.',
-};
-
 function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
+  const t = useMessages();
   const { spacing } = useTheme();
   const published = editor.server?.published;
   return (
     <View style={{ gap: spacing[2] }}>
       <Badge
         tone={published ? 'success' : 'neutral'}
-        label={published ? `Publicado: revisão ${published.number}` : 'Ainda não publicado'}
+        label={published ? t.setlist.publishedRevision(published.number) : t.setlist.notPublished}
       />
       {editor.publicationOutdated && published && (
-        <Badge label="Alterações não publicadas" tone="warning" />
+        <Badge label={t.setlist.unpublishedChanges} tone="warning" />
       )}
-      {editor.isDirty && <Badge label="Rascunho não salvo" />}
+      {editor.isDirty && <Badge label={t.setlist.unsavedDraft} />}
     </View>
   );
 }
 
 function PublishAction({ editor }: { editor: SetlistEditorController }) {
+  const t = useMessages();
   const createItemKey = useCreateItemKey();
   const demo = useApiMode() === 'demo';
   const { server, pending, draft, publicationOutdated } = editor;
   if (!server?.canPublish) {
-    return <Muted>Seu papel permite editar, mas não pode publicar. Peça à coordenação.</Muted>;
+    return <Muted>{t.setlist.cannotPublish}</Muted>;
   }
   const next = (server.published?.number ?? 0) + 1;
   return (
     <ConfirmButton
-      label="Publicar repertório"
-      title="Publicar repertório"
-      message={`Cria a revisão ${next}, visível aos membros. A anterior não muda.${
-        demo ? ' Publicação simulada.' : ''
+      label={t.setlist.publish}
+      title={t.setlist.publish}
+      message={`${t.setlist.revisionConfirmation(next)}${
+        demo ? ` ${t.setlist.simulatedPublication}` : ''
       }`}
-      confirmLabel={demo ? 'Publicar (simulado)' : 'Publicar'}
+      confirmLabel={demo ? t.setlist.publishSimulatedConfirm : t.setlist.publishConfirm}
       disabled={pending || draft.items.length === 0 || !publicationOutdated}
       // Uma chave por confirmação: reenviar não cria outra revisão.
       onConfirm={() => void editor.publish(createItemKey())}
@@ -101,7 +90,11 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
   const createItemKey = useCreateItemKey();
   const [target, setTarget] = useState<PickerTarget>(null);
   const { draft, failure, notice, pending } = editor;
-  const notices = useApiMode() === 'demo' ? DEMO_NOTICES : NOTICES;
+  const demo = useApiMode() === 'demo';
+  const notices = {
+    saved: t.setlist.saved,
+    published: demo ? t.setlist.publishedSimulated : t.setlist.published,
+  };
   const lookup = useSongDetails(draft.items.map((item) => item.songId));
   const used = new Set(draft.items.map((item) => item.moment));
   const missing = eventType === 'mass' ? massMoments(day).filter((m) => !used.has(m)) : [];
@@ -123,7 +116,7 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
     <View style={{ gap: spacing[3] }}>
       <PublicationStatus editor={editor} />
       {draft.items.length === 0 && (
-        <EmptyState title="Nenhuma música no repertório" message={EMPTY_MESSAGES[eventType]} />
+        <EmptyState title={t.setlist.emptyTitle} message={t.setlist.empty[eventType]} />
       )}
       {eventType === 'retreat' ? (
         <RetreatMoments
@@ -145,19 +138,19 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
             />
           ))}
           <Button
-            label="Adicionar música"
+            label={t.setlist.addSong}
             variant="outline"
             onPress={() => setTarget(FREE_CHOICE)}
           />
         </>
       )}
-      {missing.length > 0 && <Heading>Momentos sem música</Heading>}
+      {missing.length > 0 && <Heading>{t.setlist.momentsWithoutSong}</Heading>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
         {missing.map((moment) => (
           <Button
             key={moment}
             label={t.moments[moment]}
-            accessibilityLabel={`Adicionar em ${t.moments[moment]}`}
+            accessibilityLabel={t.setlist.addIn(t.moments[moment])}
             variant="outline"
             onPress={() => setTarget({ moment, momentName: null })}
           />
@@ -167,14 +160,14 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
         <>
           <ErrorState error={failure} />
           <Button
-            label="Descartar e recarregar"
+            label={t.setlist.discardAndReload}
             variant="outline"
             onPress={() => void editor.discard()}
           />
         </>
       )}
       <Button
-        label="Salvar rascunho"
+        label={t.setlist.saveDraft}
         variant="outline"
         disabled={pending}
         onPress={() => void editor.save()}

@@ -17,6 +17,8 @@ interface RenderAppOptions {
   readonly offlineStore?: OfflineStore;
   /** Outro catálogo de textos, como o pseudo-idioma. */
   readonly messages?: Messages;
+  /** Servidor simulado já preparado, quando o teste precisa dele antes de renderizar. */
+  readonly mock?: MockApiClient;
 }
 
 /** Renderiza com os provedores reais e um servidor simulado sem latência. */
@@ -28,10 +30,11 @@ export async function renderApp(
     clock = () => new Date(TEST_NOW),
     offlineStore,
     messages,
+    mock: given,
   }: RenderAppOptions = {},
 ) {
-  const mock = createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
-  if (userId) await mock.controls.signInAs(userId);
+  const mock = given ?? createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
+  if (userId && !given) await mock.controls.signInAs(userId);
   if (setup) await setup(mock);
   const view = await render(
     <MobileProviders

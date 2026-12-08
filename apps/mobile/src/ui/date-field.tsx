@@ -5,6 +5,7 @@ import {
   monthLabel,
   shiftMonth,
   type YearMonth,
+  useMessages,
 } from '@missa/app-core';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
@@ -16,7 +17,7 @@ import { FieldButton } from './field-button';
 import { rowsOf } from './rows-of';
 import { Heading, Muted } from './text';
 
-const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const DAYS_IN_WEEK = 7;
 
 const monthOf = (date: string): YearMonth => ({
   year: Number(date.slice(0, 4)),
@@ -36,6 +37,7 @@ interface DateFieldProps {
 }
 
 export function DateField(props: DateFieldProps) {
+  const t = useMessages();
   const { label, value, minDate, today } = props;
   /** Mês à mostra; `null` com o calendário fechado. */
   const [month, setMonth] = useState<YearMonth | null>(null);
@@ -44,7 +46,7 @@ export function DateField(props: DateFieldProps) {
     <>
       <FieldButton
         label={label}
-        value={formatBrDate(value) || 'Escolher data'}
+        value={formatBrDate(value) || t.pickers.chooseDate}
         icon={CalendarDays}
         error={props.error}
         onPress={() => setMonth(monthOf(value || minDate || today))}
@@ -75,11 +77,12 @@ function MonthHeader({
   month: YearMonth;
   onChange: (month: YearMonth) => void;
 }) {
+  const t = useMessages();
   const { spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
       <Button
-        label="Mês anterior"
+        label={t.pickers.previousMonth}
         variant="outline"
         icon={ChevronLeft}
         iconOnly
@@ -87,7 +90,7 @@ function MonthHeader({
       />
       <Heading style={{ flex: 1, textAlign: 'center' }}>{monthLabel(month)}</Heading>
       <Button
-        label="Próximo mês"
+        label={t.pickers.nextMonth}
         variant="outline"
         icon={ChevronRight}
         iconOnly
@@ -104,17 +107,18 @@ function MonthDays(props: {
   minDate: string | undefined;
   onSelect: (date: string) => void;
 }) {
+  const t = useMessages();
   const { spacing } = useTheme();
   return (
     <View style={{ paddingTop: spacing[2] }}>
       <View style={{ flexDirection: 'row' }} importantForAccessibility="no-hide-descendants">
-        {WEEKDAYS.map((weekday, index) => (
+        {Object.values(t.pickers.weekdayInitials).map((weekday, index) => (
           <Muted key={index} style={{ flex: 1, textAlign: 'center' }}>
             {weekday}
           </Muted>
         ))}
       </View>
-      {rowsOf(monthGrid(props.month), WEEKDAYS.length).map((week, row) => (
+      {rowsOf(monthGrid(props.month), DAYS_IN_WEEK).map((week, row) => (
         // `collapsable={false}`: sem a linha na hierarquia nativa, o leitor de tela embaralha os dias.
         <View key={row} collapsable={false} style={{ flexDirection: 'row' }}>
           {week.map((date, index) =>
@@ -144,6 +148,7 @@ function Day(props: {
   disabled: boolean;
   onSelect: () => void;
 }) {
+  const t = useMessages();
   const { colors, radius, touchTarget, fontSize } = useTheme();
   const color = props.selected
     ? colors.primaryForeground
@@ -153,7 +158,10 @@ function Day(props: {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${formatDayAndMonth(props.date)} de ${props.date.slice(0, 4)}`}
+      accessibilityLabel={t.pickers.dayOfYear(
+        formatDayAndMonth(props.date),
+        props.date.slice(0, 4),
+      )}
       accessibilityState={{ selected: props.selected, disabled: props.disabled }}
       disabled={props.disabled}
       onPress={props.onSelect}

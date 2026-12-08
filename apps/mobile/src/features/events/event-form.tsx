@@ -59,32 +59,32 @@ export function EventForm(props: EventFormProps) {
     <>
       {target.kind === 'new' ? (
         <SelectField
-          label="Tipo de evento"
+          label={t.events.type}
           value={values.type}
           options={TYPES}
           onChange={set('type')}
         />
       ) : (
         <>
-          <Strong>Tipo: {t.eventTypes[values.type]}.</Strong>
-          <Muted>O tipo não muda depois de criado.</Muted>
+          <Strong>{t.events.typeIs(t.eventTypes[values.type])}</Strong>
+          <Muted>{t.events.typeFixed}</Muted>
         </>
       )}
       <TextField
-        label="Título"
+        label={t.events.title}
         value={values.title}
         onChangeText={set('title')}
         error={errors.title}
       />
       <DateField
-        label={isRetreat ? 'Data de início' : 'Data'}
+        label={isRetreat ? t.events.startDate : t.events.date}
         value={values.date}
         today={today}
         onChange={set('date')}
         error={errors.date}
       />
       <TimeField
-        label={isRetreat ? 'Horário de início' : 'Horário'}
+        label={isRetreat ? t.events.startTime : t.events.time}
         value={values.time}
         onChange={set('time')}
         error={errors.time}
@@ -92,7 +92,7 @@ export function EventForm(props: EventFormProps) {
       {isRetreat && (
         <>
           <DateField
-            label="Data de término"
+            label={t.events.endDate}
             value={values.endDate}
             today={today}
             minDate={values.date || undefined}
@@ -100,7 +100,7 @@ export function EventForm(props: EventFormProps) {
             error={errors.endDate}
           />
           <TimeField
-            label="Horário de término"
+            label={t.events.endTime}
             value={values.endTime}
             onChange={set('endTime')}
             error={errors.endTime}
@@ -108,7 +108,7 @@ export function EventForm(props: EventFormProps) {
         </>
       )}
       <SelectField
-        label="Fuso horário"
+        label={t.events.timezone}
         value={values.timezone}
         options={eventTimezoneOptions(initial.timezone, t)}
         onChange={set('timezone')}
@@ -121,11 +121,11 @@ export function EventForm(props: EventFormProps) {
       />
       {features.liturgy && (
         <>
-          <Heading>Dia litúrgico</Heading>
+          <Heading>{t.liturgy.day}</Heading>
           {date === null ? (
-            <Muted>Informe a data para ver o dia no calendário.</Muted>
+            <Muted>{t.liturgy.enterDate}</Muted>
           ) : day.isPending ? (
-            <LoadingState label="Consultando o calendário" />
+            <LoadingState label={t.liturgy.consulting} />
           ) : day.isError ? (
             <ErrorState error={day.error} />
           ) : (
@@ -136,8 +136,8 @@ export function EventForm(props: EventFormProps) {
       {failure !== null && <ErrorState error={failure} />}
       {conflict && onReload && (
         <>
-          <Button label="Recarregar dados" variant="outline" onPress={onReload} />
-          <Muted>O que você digitou será substituído pela versão atual.</Muted>
+          <Button label={t.events.reload} variant="outline" onPress={onReload} />
+          <Muted>{t.events.reloadWarning}</Muted>
         </>
       )}
       <Button

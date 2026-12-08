@@ -45,38 +45,41 @@ export function DownloadControl({
 
   return (
     <View style={{ gap: spacing[2] }} accessibilityLiveRegion="polite">
-      {demo && <Badge label="Download simulado" tone="mock" />}
-      {state.status === 'not_downloaded' && <Muted>Ainda não baixado.</Muted>}
+      {demo && <Badge label={t.downloads.simulated} tone="mock" />}
+      {state.status === 'not_downloaded' && <Muted>{t.downloads.notYet}</Muted>}
       {state.status === 'ready' && !expired && (
         <Badge
           tone="success"
-          label={`Baixado · revisão ${state.current.revision} · ${formatEventTime(state.current.downloadedAt, LOCAL_TIMEZONE)}`}
+          label={t.downloads.downloaded(
+            state.current.revision,
+            formatEventTime(state.current.downloadedAt, LOCAL_TIMEZONE),
+          )}
         />
       )}
       {expired && current && (
         <Badge
           tone="warning"
-          label={`Cópia vencida em ${formatInstant(current.validUntil, LOCAL_TIMEZONE)}`}
+          label={t.downloads.expiredAt(formatInstant(current.validUntil, LOCAL_TIMEZONE))}
         />
       )}
-      {updateAvailable && <Badge label="Nova revisão disponível" tone="warning" />}
+      {updateAvailable && <Badge label={t.downloads.newRevision} tone="warning" />}
       {state.status === 'failed' && (
         <Muted style={{ color: colors.destructive }}>
           {describeDownloadFailure(state.reason, t)}
         </Muted>
       )}
       {current && !expired && (
-        <Muted>Vale até {formatInstant(current.validUntil, LOCAL_TIMEZONE)}.</Muted>
+        <Muted>{t.downloads.validUntil(formatInstant(current.validUntil, LOCAL_TIMEZONE))}</Muted>
       )}
-      {expired && <Muted>Conecte-se para renovar o download antes de tocar offline.</Muted>}
+      {expired && <Muted>{t.downloads.connectToRenew}</Muted>}
       {state.status === 'failed' && current && !expired && (
-        <Muted>A cópia anterior (revisão {current.revision}) continua disponível.</Muted>
+        <Muted>{t.downloads.previousStays(current.revision)}</Muted>
       )}
       {state.status === 'downloading' && (
         <View
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel="Baixando repertório"
+          accessibilityLabel={t.downloads.progress}
           accessibilityValue={{ min: 0, max: 100, now: Math.round(state.progress * 100) }}
           style={{ height: 6, borderRadius: radius.full, backgroundColor: colors.muted }}
         >
@@ -92,25 +95,25 @@ export function DownloadControl({
       )}
       {state.status === 'not_downloaded' && (
         <Button
-          label={demo ? 'Baixar repertório (simulado)' : 'Baixar repertório'}
+          label={demo ? t.downloads.downloadSimulated : t.downloads.download}
           variant="outline"
           onPress={start}
         />
       )}
-      {updateAvailable && <Button label="Atualizar download" onPress={start} />}
+      {updateAvailable && <Button label={t.downloads.update} onPress={start} />}
       {state.status === 'ready' && !updateAvailable && (
         <Button
-          label={expired ? 'Renovar download' : 'Renovar validade'}
+          label={expired ? t.downloads.renew : t.downloads.extend}
           variant={expired ? 'primary' : 'outline'}
           onPress={start}
         />
       )}
       {state.status === 'failed' && state.reason !== 'access_revoked' && (
-        <Button label="Tentar baixar de novo" variant="outline" onPress={start} />
+        <Button label={t.downloads.retry} variant="outline" onPress={start} />
       )}
       {current && state.status !== 'downloading' && (
         <Button
-          label="Remover download"
+          label={t.downloads.remove}
           variant="ghost"
           onPress={() => void downloads.remove(eventId)}
         />

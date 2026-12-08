@@ -30,7 +30,7 @@ export function LocationField({ ministryId, value, onChange, error }: LocationFi
   return (
     <View style={{ gap: spacing[2] }}>
       <TextField
-        label="Local"
+        label={t.events.location}
         value={value}
         hint={t.events.locationHint}
         error={error}
@@ -49,7 +49,7 @@ export function LocationField({ ministryId, value, onChange, error }: LocationFi
           key={location.id}
           variant="outline"
           label={location.name}
-          accessibilityLabel={`Usar o local ${location.name}`}
+          accessibilityLabel={t.events.useLocation(location.name)}
           onPress={() => {
             onChange(location.name);
             setOpen(false);

@@ -1,3 +1,4 @@
+import { useMessages } from '@missa/app-core';
 import { Clock } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -31,12 +32,13 @@ interface TimeFieldProps {
 }
 
 export function TimeField({ label, value, onChange, error }: TimeFieldProps) {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   return (
     <>
       <FieldButton
         label={label}
-        value={value || 'Escolher'}
+        value={value || t.pickers.chooseTime}
         icon={Clock}
         error={error}
         onPress={() => setOpen(true)}
@@ -62,6 +64,7 @@ function TimeSheet(props: {
   onClose: () => void;
   onConfirm: (time: string) => void;
 }) {
+  const t = useMessages();
   const { spacing } = useTheme();
   const [current = '00', currentMinute = '00'] = (props.value || NOON).split(':');
   const [hour, setHour] = useState(current);
@@ -69,17 +72,22 @@ function TimeSheet(props: {
   return (
     <BottomSheet title={props.label} onClose={props.onClose}>
       <View style={{ gap: spacing[2] }}>
-        <Strong>Hora</Strong>
-        <Choices options={HOURS} selected={hour} unit="horas" onSelect={setHour} />
-        <Strong>Minutos</Strong>
+        <Strong>{t.pickers.hour}</Strong>
+        <Choices
+          options={HOURS}
+          selected={hour}
+          describe={t.pickers.hourOption}
+          onSelect={setHour}
+        />
+        <Strong>{t.pickers.minutes}</Strong>
         <Choices
           options={minutesFor(currentMinute)}
           selected={minute}
-          unit="minutos"
+          describe={t.pickers.minuteOption}
           onSelect={setMinute}
         />
         <Button
-          label={`Usar ${hour}:${minute}`}
+          label={t.pickers.useTime(`${hour}:${minute}`)}
           onPress={() => props.onConfirm(`${hour}:${minute}`)}
         />
       </View>
@@ -90,7 +98,8 @@ function TimeSheet(props: {
 function Choices(props: {
   options: readonly string[];
   selected: string;
-  unit: string;
+  /** Nome acessível de cada opção, como "10 horas". */
+  describe: (option: string) => string;
   onSelect: (option: string) => void;
 }) {
   const { colors, radius, touchTarget, fontSize } = useTheme();
@@ -106,7 +115,7 @@ function Choices(props: {
               <Pressable
                 key={option}
                 accessibilityRole="radio"
-                accessibilityLabel={`${option} ${props.unit}`}
+                accessibilityLabel={props.describe(option)}
                 accessibilityState={{ checked }}
                 onPress={() => props.onSelect(option)}
                 style={{
