@@ -9,17 +9,17 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { ModeratorOnly } from './moderator-only';
 
-const SUBMISSION_LABELS = { 'new-song': 'Cifra nova', 'new-version': 'Nova versão' } as const;
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 /** Fila de moderação: envios, denúncias e o registro das decisões (RF08, RF09, RF25). */
 export function ModerationScreen() {
+  const t = useMessages();
   const demo = useApiMode() === 'demo';
   return (
     <>
       <PageHeader
-        title="Moderação"
-        {...(demo ? { description: <MockBadge label="Moderação simulada" /> } : {})}
+        title={t.navigation.moderation}
+        {...(demo ? { description: <MockBadge label={t.moderation.simulated} /> } : {})}
       />
       <ModeratorOnly>
         <Queue />
@@ -29,8 +29,9 @@ export function ModerationScreen() {
 }
 
 function Queue() {
+  const t = useMessages();
   const queue = useModerationQueue();
-  if (queue.isPending) return <LoadingState label="Carregando a fila" />;
+  if (queue.isPending) return <LoadingState label={t.moderation.loadingQueue} />;
   if (queue.isError) {
     return <ErrorState error={queue.error} onRetry={() => void queue.refetch()} />;
   }
@@ -42,9 +43,9 @@ function QueueSections({ queue: { submissions, reports, history } }: { queue: Mo
   return (
     <div className="grid max-w-3xl gap-8">
       <section className="grid gap-3" aria-labelledby="waiting-title">
-        <h2 id="waiting-title">Aguardando análise</h2>
+        <h2 id="waiting-title">{t.moderation.waiting}</h2>
         {submissions.length === 0 ? (
-          <p className="text-muted-foreground">Nada aguardando análise.</p>
+          <p className="text-muted-foreground">{t.moderation.nothingWaiting}</p>
         ) : (
           <ul aria-labelledby="waiting-title" className="panel divided px-4">
             {submissions.map(({ song, version, kind, authorName }) => (
@@ -53,7 +54,7 @@ function QueueSections({ queue: { submissions, reports, history } }: { queue: Mo
                   {song.title}
                 </Link>
                 <span className="text-sm text-muted-foreground">
-                  {SUBMISSION_LABELS[kind]} · enviada por {authorName}
+                  {t.moderation.submittedBy(t.moderation.submissionKinds[kind], authorName)}
                 </span>
               </li>
             ))}
@@ -61,9 +62,9 @@ function QueueSections({ queue: { submissions, reports, history } }: { queue: Mo
         )}
       </section>
       <section className="grid gap-3" aria-labelledby="reports-title">
-        <h2 id="reports-title">Denúncias abertas</h2>
+        <h2 id="reports-title">{t.moderation.openReports}</h2>
         {reports.length === 0 ? (
-          <p className="text-muted-foreground">Nenhuma denúncia aberta.</p>
+          <p className="text-muted-foreground">{t.moderation.noReports}</p>
         ) : (
           <ul aria-labelledby="reports-title" className="panel divided px-4">
             {reports.map(({ report, song, reporterName }) => (
@@ -72,16 +73,18 @@ function QueueSections({ queue: { submissions, reports, history } }: { queue: Mo
                   {song.title}
                 </Link>
                 <span>{report.reason}</span>
-                <span className="text-sm text-muted-foreground">Denunciada por {reporterName}</span>
+                <span className="text-sm text-muted-foreground">
+                  {t.moderation.reportedBy(reporterName)}
+                </span>
               </li>
             ))}
           </ul>
         )}
       </section>
       <section className="grid gap-3" aria-labelledby="history-title">
-        <h2 id="history-title">Histórico</h2>
+        <h2 id="history-title">{t.moderation.history}</h2>
         {history.length === 0 ? (
-          <p className="text-muted-foreground">Nenhuma decisão registrada.</p>
+          <p className="text-muted-foreground">{t.moderation.noHistory}</p>
         ) : (
           <ul aria-labelledby="history-title" className="panel divided px-4">
             {history.map((entry) => (

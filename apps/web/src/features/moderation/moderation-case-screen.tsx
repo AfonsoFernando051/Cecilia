@@ -29,8 +29,9 @@ export function ModerationCaseScreen({ songId }: { songId: string }) {
 }
 
 function CaseLoader({ songId }: { songId: string }) {
+  const t = useMessages();
   const found = useModerationCase(songId);
-  if (found.isPending) return <LoadingState label="Carregando o caso" />;
+  if (found.isPending) return <LoadingState label={t.moderation.loadingCase} />;
   if (found.isError) {
     return <ErrorState error={found.error} onRetry={() => void found.refetch()} />;
   }
@@ -51,19 +52,19 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
         description={
           <p className="flex flex-wrap items-center gap-2">
             <span className="badge">{t.songStatuses[song.status]}</span>
-            {authorName && <span>Enviada por {authorName}</span>}
+            {authorName && <span>{t.moderation.sentBy(authorName)}</span>}
           </p>
         }
         actions={
           <ButtonLink variant="outline" href="/moderation">
-            Voltar à fila
+            {t.moderation.backToQueue}
           </ButtonLink>
         }
       />
       {done && <StatusMessage>{done}</StatusMessage>}
       <div className="grid gap-6 lg:grid-cols-2">
-        {published && <Sheet title="Versão publicada" version={published} />}
-        {pending && <Sheet title="Em análise" version={pending} />}
+        {published && <Sheet title={t.moderation.publishedVersion} version={published} />}
+        {pending && <Sheet title={t.moderation.underReview} version={pending} />}
       </div>
       <ListenLinks links={song.links} />
       {song.status !== 'removed' && (
@@ -73,12 +74,14 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       {pending && <Review songId={songId} versionId={pending.id} onDone={setDone} />}
       {reports.length > 0 && (
         <section className="grid gap-3" aria-labelledby="open-reports">
-          <h2 id="open-reports">Denúncias</h2>
+          <h2 id="open-reports">{t.moderation.reports}</h2>
           <ul className="panel divided px-4">
             {reports.map(({ report, reporterName }) => (
               <li key={report.id} className="grid gap-0.5 py-3">
                 <span>{report.reason}</span>
-                <span className="text-sm text-muted-foreground">Por {reporterName}</span>
+                <span className="text-sm text-muted-foreground">
+                  {t.moderation.by(reporterName)}
+                </span>
               </li>
             ))}
           </ul>
@@ -96,15 +99,15 @@ function RecordedAuthorization({ rights }: { rights: RecordedRights }) {
   const t = useMessages();
   const described = describeRights(rights, t);
   const rows = [
-    ['Quem autorizou', described.grantor],
-    ['Evidência', described.evidence],
-    ['Atribuição exigida', described.attribution],
-    ['Território', described.territory],
-    ['Validade', described.term],
+    [t.moderation.fields.grantor, described.grantor],
+    [t.moderation.fields.evidence, described.evidence],
+    [t.moderation.fields.attribution, described.attribution],
+    [t.moderation.fields.territory, described.territory],
+    [t.moderation.fields.term, described.term],
   ] as const;
   return (
     <section className="grid max-w-xl gap-2" aria-labelledby="rights-title">
-      <h2 id="rights-title">Autorização registrada</h2>
+      <h2 id="rights-title">{t.moderation.recorded}</h2>
       <dl className="panel grid gap-2 p-4">
         {rows.map(([label, value]) => (
           <div key={label} className="grid gap-0.5">
@@ -113,7 +116,7 @@ function RecordedAuthorization({ rights }: { rights: RecordedRights }) {
           </div>
         ))}
         <div className="grid gap-0.5">
-          <dt className="text-sm text-muted-foreground">Usos concedidos</dt>
+          <dt className="text-sm text-muted-foreground">{t.moderation.grantedUses}</dt>
           <dd>
             <ul>
               {described.uses.map((use) => (
@@ -128,11 +131,12 @@ function RecordedAuthorization({ rights }: { rights: RecordedRights }) {
 }
 
 function Sheet({ title, version }: { title: string; version: SongVersion }) {
+  const t = useMessages();
   return (
     <section className="grid content-start gap-2">
       <h2>{title}</h2>
       <p className="text-sm text-muted-foreground">
-        Versão {version.revision} · tom {version.originalKey}
+        {t.moderation.versionAndKey(version.revision, version.originalKey)}
       </p>
       <div className="panel p-4">
         <TransposedChordSheet
@@ -182,6 +186,7 @@ function UseCheckbox({
 }
 
 function Review({ songId, versionId, onDone }: DecisionProps & { versionId: string }) {
+  const t = useMessages();
   const actions = useModerationActions(songId);
   const [form, setForm] = useState(BLANK);
   const [reason, setReason] = useState('');
@@ -196,48 +201,48 @@ function Review({ songId, versionId, onDone }: DecisionProps & { versionId: stri
     setForm((current) => ({ ...current, uses: { ...current.uses, [use]: checked } }));
 
   const approve = async () => {
-    if (await actions.approve(versionId, form)) onDone('Cifra aprovada e publicada.');
+    if (await actions.approve(versionId, form)) onDone(t.moderation.approved);
   };
   const reject = async () => {
-    if (await actions.reject(versionId, reason)) onDone('Cifra recusada.');
+    if (await actions.reject(versionId, reason)) onDone(t.moderation.rejected);
   };
 
   return (
     <section className="grid max-w-xl gap-6" aria-labelledby="decision-title">
-      <h2 id="decision-title">Decisão</h2>
+      <h2 id="decision-title">{t.moderation.decision}</h2>
       <div className="grid gap-3">
         <TextField
-          label="Quem autorizou"
-          hint='Nome e condição, como "autor da obra".'
+          label={t.moderation.fields.grantor}
+          hint={t.moderation.grantorHint}
           value={form.grantor}
           onChange={text('grantor')}
           error={errors.grantor}
         />
         <TextAreaField
-          label="Evidência da autorização"
-          hint="Onde está registrada a autorização. Visível só para moderadores."
+          label={t.moderation.evidenceOfAuthorization}
+          hint={t.moderation.evidenceHint}
           rows={3}
           value={form.evidence}
           onChange={text('evidence')}
           error={errors.evidence}
         />
         <TextField
-          label="Atribuição exigida"
-          hint="Texto que o titular exige ao exibir a obra."
+          label={t.moderation.fields.attribution}
+          hint={t.moderation.attributionHint}
           value={form.attribution}
           onChange={text('attribution')}
           error={errors.attribution}
         />
         <TextField
-          label="Território"
-          hint='Códigos de país separados por vírgula, como BR, ou "mundo".'
+          label={t.moderation.fields.territory}
+          hint={t.moderation.territoryHint}
           value={form.territory}
           onChange={text('territory')}
           error={errors.territory}
         />
         <div className="grid gap-1">
           <TextField
-            label="Válida até"
+            label={t.moderation.validUntil}
             type="date"
             value={form.noTerm ? '' : form.expiresOn}
             disabled={form.noTerm}
@@ -245,31 +250,31 @@ function Review({ songId, versionId, onDone }: DecisionProps & { versionId: stri
             error={errors.expiresOn}
           />
           <UseCheckbox
-            label="Sem prazo definido"
+            label={t.moderation.rights.noTerm}
             checked={form.noTerm}
             onChange={(noTerm) => setForm((current) => ({ ...current, noTerm }))}
           />
         </div>
         <fieldset className="grid gap-1">
-          <legend className="font-semibold">Usos concedidos</legend>
+          <legend className="font-semibold">{t.moderation.grantedUses}</legend>
           <UseCheckbox
-            label="A autorização cobre a exibição da letra e da cifra."
+            label={t.moderation.grantSentence(t.moderation.grants.display)}
             checked={form.uses.display}
             onChange={allow('display')}
           />
           {errors.display && <p className="field-error">{errors.display}</p>}
           <UseCheckbox
-            label="Transposição: usar a música em outro tom."
+            label={t.moderation.grantSentence(t.moderation.grants.transposition)}
             checked={form.uses.transposition}
             onChange={allow('transposition')}
           />
           <UseCheckbox
-            label="Cópia offline no aparelho."
+            label={t.moderation.grantSentence(t.moderation.grants.offline)}
             checked={form.uses.offline}
             onChange={allow('offline')}
           />
           <UseCheckbox
-            label="Exportação em PDF."
+            label={t.moderation.grantSentence(t.moderation.grants.pdfExport)}
             checked={form.uses.pdfExport}
             onChange={allow('pdfExport')}
           />
@@ -279,13 +284,13 @@ function Review({ songId, versionId, onDone }: DecisionProps & { versionId: stri
           disabled={actions.pending}
           onClick={() => void approve()}
         >
-          Aprovar e publicar
+          {t.moderation.approve}
         </Button>
       </div>
       <div className="grid gap-3 border-t pt-4">
         <TextField
-          label="Motivo da recusa"
-          hint="O autor lê este texto."
+          label={t.moderation.rejectionReason}
+          hint={t.moderation.rejectionHint}
           value={reason}
           onChange={(e) => setReason(e.currentTarget.value)}
           error={actions.errors.reason}
@@ -296,7 +301,7 @@ function Review({ songId, versionId, onDone }: DecisionProps & { versionId: stri
           disabled={actions.pending}
           onClick={() => void reject()}
         >
-          Recusar
+          {t.moderation.reject}
         </Button>
       </div>
       {actions.failure !== null && <ErrorState error={actions.failure} />}
@@ -305,24 +310,25 @@ function Review({ songId, versionId, onDone }: DecisionProps & { versionId: stri
 }
 
 function Removal({ songId, hasReports, onDone }: DecisionProps & { hasReports: boolean }) {
+  const t = useMessages();
   const actions = useModerationActions(songId);
   const [reason, setReason] = useState('');
 
   const dismiss = async () => {
     if (await actions.dismissReports(reason)) {
       setReason('');
-      onDone('Denúncias arquivadas.');
+      onDone(t.moderation.dismissed);
     }
   };
   const takeDown = async () => {
-    if (await actions.takeDown(reason)) onDone('Música retirada do catálogo.');
+    if (await actions.takeDown(reason)) onDone(t.moderation.takenDown);
   };
 
   return (
     <section className="grid max-w-xl gap-3" aria-labelledby="removal-title">
-      <h2 id="removal-title">{hasReports ? 'Resolver denúncias' : 'Retirada'}</h2>
+      <h2 id="removal-title">{hasReports ? t.moderation.resolveReports : t.moderation.removal}</h2>
       <TextField
-        label="Justificativa"
+        label={t.moderation.justification}
         value={reason}
         onChange={(e) => setReason(e.currentTarget.value)}
         error={actions.errors.reason}
@@ -330,7 +336,7 @@ function Removal({ songId, hasReports, onDone }: DecisionProps & { hasReports: b
       <div className="flex flex-wrap gap-2">
         {hasReports && (
           <Button variant="outline" disabled={actions.pending} onClick={() => void dismiss()}>
-            Arquivar denúncias
+            {t.moderation.dismiss}{' '}
           </Button>
         )}
         <TakeDownDialog onConfirm={() => void takeDown()} />

@@ -1,5 +1,11 @@
 import type { MinistryDetail } from '@missa/api-client';
-import { useFormatEventDate, useApiMode, useClock, type MinistryActions } from '@missa/app-core';
+import {
+  useFormatEventDate,
+  useApiMode,
+  useClock,
+  type MinistryActions,
+  useMessages,
+} from '@missa/app-core';
 import { invitationStatus, type InvitationStatus } from '@missa/domain';
 import { useState } from 'react';
 import { Badge, type BadgeTone } from '../../ui/badge';
@@ -9,11 +15,11 @@ import { SelectField } from '../../ui/select-field';
 import { StatusMessage } from '../../ui/states';
 import { Heading, Muted, Strong } from '../../ui/text';
 
-const STATUS: Readonly<Record<InvitationStatus, { label: string; tone: BadgeTone }>> = {
-  valid: { label: 'Válido', tone: 'success' },
-  expired: { label: 'Expirado', tone: 'neutral' },
-  revoked: { label: 'Revogado', tone: 'danger' },
-  used: { label: 'Utilizado', tone: 'neutral' },
+const STATUS_TONE: Readonly<Record<InvitationStatus, BadgeTone>> = {
+  valid: 'success',
+  expired: 'neutral',
+  revoked: 'danger',
+  used: 'neutral',
 };
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -28,6 +34,7 @@ export function InvitationsSection({
   detail: MinistryDetail;
   run: MinistryActions;
 }) {
+  const t = useMessages();
   const formatDate = useFormatEventDate();
   const now = useClock()();
   const demo = useApiMode() === 'demo';
@@ -41,20 +48,18 @@ export function InvitationsSection({
 
   return (
     <>
-      <Heading>Convites</Heading>
-      {demo && <Badge label="Simulado" tone="mock" />}
+      <Heading>{t.ministries.invitations.title}</Heading>
+      {demo && <Badge label={t.common.simulated} tone="mock" />}
       <SelectField
-        label="Papel do convite"
+        label={t.ministries.invitations.role}
         value={roleId}
         options={detail.roles.map((role) => ({ value: role.id, label: role.name }))}
         onChange={setRoleId}
       />
-      <Button label="Gerar convite" onPress={() => void create()} />
+      <Button label={t.ministries.invitations.create} onPress={() => void create()} />
       {code && (
         <>
-          <StatusMessage>
-            Convite criado. Compartilhe o código agora: ele não será mostrado de novo.
-          </StatusMessage>
+          <StatusMessage>{t.ministries.invitations.created}</StatusMessage>
           <Strong selectable testID="invitation-code">
             {code}
           </Strong>
@@ -62,16 +67,16 @@ export function InvitationsSection({
       )}
       {detail.invitations.map((invitation) => {
         const status = invitationStatus(invitation, now);
-        const role = detail.roles.find((r) => r.id === invitation.roleId)?.name;
+        const role = detail.roles.find((r) => r.id === invitation.roleId)?.name ?? '';
         const expires = formatDate(invitation.expiresAt, LOCAL_TIMEZONE).toLowerCase();
         return (
           <Panel key={invitation.id}>
-            <Strong>Convite para {role}</Strong>
-            <Muted>vence {expires}</Muted>
-            <Badge label={STATUS[status].label} tone={STATUS[status].tone} />
+            <Strong>{t.ministries.invitations.to(role)}</Strong>
+            <Muted>{t.ministries.invitations.expires(expires)}</Muted>
+            <Badge label={t.ministries.invitations.status[status]} tone={STATUS_TONE[status]} />
             {status === 'valid' && (
               <Button
-                label={`Revogar convite para ${role}, vence ${expires}`}
+                label={t.ministries.invitations.revokeNamed(role, expires)}
                 variant="ghost"
                 onPress={() =>
                   void run((api) => api.ministries.revokeInvitation(ministryId, invitation.id))

@@ -1,3 +1,4 @@
+import { useMessages } from '@missa/app-core';
 import type { MinistryDetail } from '@missa/api-client';
 import type { MinistryActions } from '@missa/app-core';
 import { Panel } from '../../ui/panel';
@@ -13,10 +14,11 @@ interface MembersSectionProps {
 }
 
 export function MembersSection({ ministryId, detail, canManage, run }: MembersSectionProps) {
+  const t = useMessages();
   const roles = detail.roles.map((role) => ({ value: role.id, label: role.name }));
   return (
     <>
-      <Heading>Membros</Heading>
+      <Heading>{t.ministries.members}</Heading>
       {detail.members
         .filter((member) => member.status === 'active')
         .map((member) => (
@@ -25,7 +27,7 @@ export function MembersSection({ ministryId, detail, canManage, run }: MembersSe
             {canManage ? (
               <>
                 <SelectField
-                  label={`Papel de ${member.displayName}`}
+                  label={t.ministries.roleOf(member.displayName)}
                   value={member.roleId}
                   options={roles}
                   onChange={(roleId) =>
@@ -39,11 +41,11 @@ export function MembersSection({ ministryId, detail, canManage, run }: MembersSe
                   }
                 />
                 <ConfirmButton
-                  label={`Remover ${member.displayName}`}
+                  label={t.ministries.removeNamed(member.displayName)}
                   variant="ghost"
-                  title="Remover membro"
-                  message={`${member.displayName} perde o acesso aos eventos e repertórios deste ministério.`}
-                  confirmLabel="Remover membro"
+                  title={t.ministries.removeMember}
+                  message={t.ministries.losesAccess(member.displayName)}
+                  confirmLabel={t.ministries.removeMember}
                   confirmVariant="destructive"
                   onConfirm={() =>
                     void run((api) =>

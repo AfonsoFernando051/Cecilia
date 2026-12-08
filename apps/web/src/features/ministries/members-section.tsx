@@ -12,7 +12,7 @@ import {
   DialogTrigger,
 } from '../../components/ui/dialog';
 import type { Member } from '@missa/domain';
-import { type MinistryActions } from '@missa/app-core';
+import { type MinistryActions, useMessages } from '@missa/app-core';
 
 interface MembersSectionProps {
   readonly ministryId: string;
@@ -22,19 +22,18 @@ interface MembersSectionProps {
 }
 
 function RemoveMember({ member, onConfirm }: { member: Member; onConfirm: () => void }) {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={`Remover ${member.displayName}`}>
-          Remover
+        <Button variant="ghost" size="sm" aria-label={t.ministries.removeNamed(member.displayName)}>
+          {t.ministries.remove}
         </Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogTitle className="text-xl">Remover membro</DialogTitle>
-        <DialogDescription>
-          {member.displayName} perde o acesso aos eventos e repertórios deste ministério.
-        </DialogDescription>
+        <DialogTitle className="text-xl">{t.ministries.removeMember}</DialogTitle>
+        <DialogDescription>{t.ministries.losesAccess(member.displayName)}</DialogDescription>
         <div className="flex flex-wrap gap-2">
           <Button
             variant="destructive"
@@ -43,10 +42,10 @@ function RemoveMember({ member, onConfirm }: { member: Member; onConfirm: () => 
               onConfirm();
             }}
           >
-            Remover membro
+            {t.ministries.removeMember}
           </Button>
           <DialogClose asChild>
-            <Button variant="outline">Voltar</Button>
+            <Button variant="outline">{t.common.back}</Button>
           </DialogClose>
         </div>
       </DialogContent>
@@ -55,20 +54,21 @@ function RemoveMember({ member, onConfirm }: { member: Member; onConfirm: () => 
 }
 
 export function MembersSection({ ministryId, detail, canManage, run }: MembersSectionProps) {
+  const t = useMessages();
   const active = detail.members.filter((member) => member.status === 'active');
   const roleName = (roleId: string) => detail.roles.find((r) => r.id === roleId)?.name ?? '';
 
   return (
     <section className="grid gap-3" aria-labelledby="members-title">
-      <h2 id="members-title">Membros</h2>
-      <ul aria-label="Membros" className="panel divided px-4">
+      <h2 id="members-title">{t.ministries.members}</h2>
+      <ul aria-label={t.ministries.members} className="panel divided px-4">
         {active.map((member) => (
           <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <span className="font-semibold">{member.displayName}</span>
             {canManage ? (
               <div className="flex items-center gap-2">
                 <select
-                  aria-label={`Papel de ${member.displayName}`}
+                  aria-label={t.ministries.roleOf(member.displayName)}
                   value={member.roleId}
                   onChange={(e) => {
                     const roleId = e.currentTarget.value;

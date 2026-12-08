@@ -9,6 +9,7 @@ export default [
     'src/features/{catalog,chord-editor,pdf-import}/**/*.tsx',
     'src/features/{events,liturgy,musician-mode,setlists}/**/*.tsx',
     'src/features/downloads/download-control.tsx',
+    'src/features/{ministries,moderation}/**/*.tsx',
     'src/components/{chord-sheet,key-stepper,listen-links,mock-badge,page-header,states}.tsx',
     'src/components/ui/*.tsx',
   ]),

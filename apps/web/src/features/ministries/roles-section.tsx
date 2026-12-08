@@ -17,7 +17,7 @@ export function RolesSection({
   const t = useMessages();
   return (
     <section className="grid gap-3" aria-labelledby="roles-title">
-      <h2 id="roles-title">Papéis e permissões</h2>
+      <h2 id="roles-title">{t.ministries.rolesTitle}</h2>
       <div className="grid gap-3 md:grid-cols-2">
         {detail.roles.map((role) => (
           <fieldset key={role.id} className="panel grid content-start gap-1 p-4">

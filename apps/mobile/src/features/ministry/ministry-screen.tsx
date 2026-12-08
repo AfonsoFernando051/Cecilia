@@ -1,4 +1,4 @@
-import { useMinistryDetail } from '@missa/app-core';
+import { useMinistryDetail, useMessages } from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
@@ -12,12 +12,16 @@ import { RolesSection } from './roles-section';
 
 /** Aba do ministério selecionado; a troca de ministério fica no Início. */
 export function MinistryScreen() {
+  const t = useMessages();
   return (
-    <MinistryScope title="Ministério">{(scope) => <MinistryContent {...scope} />}</MinistryScope>
+    <MinistryScope title={t.ministries.one}>
+      {(scope) => <MinistryContent {...scope} />}
+    </MinistryScope>
   );
 }
 
 function MinistryContent({ ministry }: MinistryScopeValue) {
+  const t = useMessages();
   const router = useRouter();
   const { colors } = useTheme();
   const ministryId = ministry.ministry.id;
@@ -28,7 +32,7 @@ function MinistryContent({ ministry }: MinistryScopeValue) {
 
   return (
     <Screen title={ministry.ministry.name}>
-      {query.isPending && <LoadingState label="Carregando o ministério" />}
+      {query.isPending && <LoadingState label={t.ministries.loading} />}
       {query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
       {failure && (
         <Body accessibilityRole="alert" style={{ color: colors.destructive }}>
@@ -49,12 +53,12 @@ function MinistryContent({ ministry }: MinistryScopeValue) {
               />
             </>
           ) : (
-            <Muted>Somente a coordenação gerencia membros, permissões e convites.</Muted>
+            <Muted>{t.ministries.onlyCoordination}</Muted>
           )}
         </>
       )}
       <Button
-        label="Criar ou entrar em outro"
+        label={t.ministries.createOrJoin}
         variant="outline"
         onPress={() => router.push('/join')}
       />

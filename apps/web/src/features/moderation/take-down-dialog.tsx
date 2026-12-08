@@ -1,5 +1,6 @@
 'use client';
 
+import { useMessages } from '@missa/app-core';
 import { useState } from 'react';
 import { Button } from '../../components/ui/button';
 import {
@@ -12,17 +13,17 @@ import {
 } from '../../components/ui/dialog';
 
 export function TakeDownDialog({ onConfirm }: { onConfirm: () => void }) {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="destructive">Retirar do catálogo</Button>
+        <Button variant="destructive">{t.moderation.takeDown}</Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogTitle className="text-xl">Retirar do catálogo</DialogTitle>
+        <DialogTitle className="text-xl">{t.moderation.takeDown}</DialogTitle>
         <DialogDescription>
-          A música some das buscas e não pode mais ser baixada. Repertórios que a usam mostram o
-          item como indisponível.
+          {t.moderation.takeDownEffect} {t.moderation.takeDownSetlists}
         </DialogDescription>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -32,10 +33,10 @@ export function TakeDownDialog({ onConfirm }: { onConfirm: () => void }) {
               onConfirm();
             }}
           >
-            Confirmar retirada
+            {t.moderation.confirmTakeDown}
           </Button>
           <DialogClose asChild>
-            <Button variant="outline">Voltar</Button>
+            <Button variant="outline">{t.common.back}</Button>
           </DialogClose>
         </div>
       </DialogContent>

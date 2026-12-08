@@ -4,21 +4,22 @@ import Link from 'next/link';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
-import { useActiveMinistry } from '@missa/app-core';
+import { useActiveMinistry, useMessages } from '@missa/app-core';
 
 export function MinistriesScreen() {
+  const t = useMessages();
   const { ministries, loaded, error, retry } = useActiveMinistry();
 
   return (
     <>
       <PageHeader
-        title="Ministérios"
-        actions={<ButtonLink href="/onboarding">Criar ou entrar em outro</ButtonLink>}
+        title={t.navigation.ministries}
+        actions={<ButtonLink href="/onboarding">{t.ministries.createOrJoin}</ButtonLink>}
       />
       {!loaded && !error && <LoadingState />}
       {!loaded && error !== null && <ErrorState error={error} onRetry={retry} />}
       {ministries.length > 0 && (
-        <ul aria-label="Meus ministérios" className="panel divided px-4">
+        <ul aria-label={t.ministries.mine} className="panel divided px-4">
           {ministries.map((m) => (
             <li key={m.ministry.id}>
               <Link
@@ -27,7 +28,7 @@ export function MinistriesScreen() {
               >
                 <span className="font-semibold">{m.ministry.name}</span>
                 <span className="text-sm text-muted-foreground">
-                  {m.roleName} · {m.memberCount} membros
+                  {t.ministries.roleAndMembers(m.roleName, m.memberCount)}
                 </span>
               </Link>
             </li>

@@ -24,8 +24,9 @@ import { ListenLinks } from '../../ui/listen-links';
 import { SongLinksEditor } from './song-links-editor';
 
 export function ModerationCaseScreen({ songId }: { songId: string }) {
+  const t = useMessages();
   return (
-    <Screen title="Análise" back>
+    <Screen title={t.moderation.review} back>
       <ModeratorOnly>
         <CaseLoader songId={songId} />
       </ModeratorOnly>
@@ -34,12 +35,13 @@ export function ModerationCaseScreen({ songId }: { songId: string }) {
 }
 
 function CaseLoader({ songId }: { songId: string }) {
+  const t = useMessages();
   const found = useModerationCase(songId);
   if (found.data) return <CaseDetails songId={songId} found={found.data} />;
   return found.isError ? (
     <ErrorState error={found.error} onRetry={() => void found.refetch()} />
   ) : (
-    <LoadingState label="Carregando o caso" />
+    <LoadingState label={t.moderation.loadingCase} />
   );
 }
 
@@ -54,10 +56,10 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       <Heading>{song.title}</Heading>
       <Muted>{song.artist}</Muted>
       <Badge label={t.songStatuses[song.status]} />
-      {authorName && <Muted>Enviada por {authorName}</Muted>}
+      {authorName && <Muted>{t.moderation.sentBy(authorName)}</Muted>}
       {done && <StatusMessage>{done}</StatusMessage>}
-      {published && <Sheet title="Versão publicada" version={published} />}
-      {pending && <Sheet title="Em análise" version={pending} />}
+      {published && <Sheet title={t.moderation.publishedVersion} version={published} />}
+      {pending && <Sheet title={t.moderation.underReview} version={pending} />}
       <ListenLinks links={song.links} />
       {song.status !== 'removed' && (
         <SongLinksEditor key={song.id} songId={songId} links={song.links} />
@@ -66,11 +68,11 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       {pending && <Review songId={songId} versionId={pending.id} onDone={setDone} />}
       {reports.length > 0 && (
         <>
-          <Heading>Denúncias</Heading>
+          <Heading>{t.moderation.reports}</Heading>
           {reports.map(({ report, reporterName }) => (
             <Panel key={report.id}>
               <Body>{report.reason}</Body>
-              <Muted>Por {reporterName}</Muted>
+              <Muted>{t.moderation.by(reporterName)}</Muted>
             </Panel>
           ))}
         </>
@@ -87,15 +89,15 @@ function RecordedAuthorization({ rights }: { rights: RecordedRights }) {
   const t = useMessages();
   const described = describeRights(rights, t);
   const rows = [
-    ['Quem autorizou', described.grantor],
-    ['Evidência', described.evidence],
-    ['Atribuição exigida', described.attribution],
-    ['Território', described.territory],
-    ['Validade', described.term],
+    [t.moderation.fields.grantor, described.grantor],
+    [t.moderation.fields.evidence, described.evidence],
+    [t.moderation.fields.attribution, described.attribution],
+    [t.moderation.fields.territory, described.territory],
+    [t.moderation.fields.term, described.term],
   ] as const;
   return (
     <>
-      <Heading>Autorização registrada</Heading>
+      <Heading>{t.moderation.recorded}</Heading>
       <Panel>
         {rows.map(([label, value]) => (
           <View key={label}>
@@ -103,7 +105,7 @@ function RecordedAuthorization({ rights }: { rights: RecordedRights }) {
             <Body>{value}</Body>
           </View>
         ))}
-        <Muted>Usos concedidos</Muted>
+        <Muted>{t.moderation.grantedUses}</Muted>
         {described.uses.map((use) => (
           <Body key={use}>{use}</Body>
         ))}
@@ -113,12 +115,11 @@ function RecordedAuthorization({ rights }: { rights: RecordedRights }) {
 }
 
 function Sheet({ title, version }: { title: string; version: SongVersion }) {
+  const t = useMessages();
   return (
     <>
       <Heading>{title}</Heading>
-      <Muted>
-        Versão {version.revision} · tom {version.originalKey}
-      </Muted>
+      <Muted>{t.moderation.versionAndKey(version.revision, version.originalKey)}</Muted>
       <Panel>
         <ChordSheet
           source={version.chordPro}
@@ -146,6 +147,7 @@ const BLANK: ApprovalFields = {
 };
 
 function Review({ songId, versionId, onDone }: DecisionProps & { versionId: string }) {
+  const t = useMessages();
   const actions = useModerationActions(songId);
   const [form, setForm] = useState(BLANK);
   const [reason, setReason] = useState('');
@@ -158,46 +160,46 @@ function Review({ songId, versionId, onDone }: DecisionProps & { versionId: stri
     setForm((current) => ({ ...current, uses: { ...current.uses, [use]: checked } }));
 
   const approve = async () => {
-    if (await actions.approve(versionId, form)) onDone('Cifra aprovada e publicada.');
+    if (await actions.approve(versionId, form)) onDone(t.moderation.approved);
   };
   const reject = async () => {
-    if (await actions.reject(versionId, reason)) onDone('Cifra recusada.');
+    if (await actions.reject(versionId, reason)) onDone(t.moderation.rejected);
   };
 
   return (
     <>
-      <Heading>Decisão</Heading>
+      <Heading>{t.moderation.decision}</Heading>
       <TextField
-        label="Quem autorizou"
-        hint='Nome e condição, como "autor da obra".'
+        label={t.moderation.fields.grantor}
+        hint={t.moderation.grantorHint}
         value={form.grantor}
         onChangeText={text('grantor')}
         error={errors.grantor}
       />
       <TextField
-        label="Evidência da autorização"
-        hint="Onde está registrada a autorização. Visível só para moderadores."
+        label={t.moderation.evidenceOfAuthorization}
+        hint={t.moderation.evidenceHint}
         value={form.evidence}
         onChangeText={text('evidence')}
         error={errors.evidence}
       />
       <TextField
-        label="Atribuição exigida"
-        hint="Texto que o titular exige ao exibir a obra."
+        label={t.moderation.fields.attribution}
+        hint={t.moderation.attributionHint}
         value={form.attribution}
         onChangeText={text('attribution')}
         error={errors.attribution}
       />
       <TextField
-        label="Território"
-        hint='Códigos de país separados por vírgula, como BR, ou "mundo".'
+        label={t.moderation.fields.territory}
+        hint={t.moderation.territoryHint}
         value={form.territory}
         onChangeText={text('territory')}
         autoCapitalize="characters"
         error={errors.territory}
       />
       <TextField
-        label="Válida até (AAAA-MM-DD)"
+        label={t.moderation.validUntilTyped}
         value={form.noTerm ? '' : form.expiresOn}
         onChangeText={text('expiresOn')}
         editable={!form.noTerm}
@@ -205,50 +207,50 @@ function Review({ songId, versionId, onDone }: DecisionProps & { versionId: stri
         error={errors.expiresOn}
       />
       <SwitchRow
-        label="Sem prazo definido"
+        label={t.moderation.rights.noTerm}
         value={form.noTerm}
         onChange={(noTerm) => setForm((current) => ({ ...current, noTerm }))}
       />
-      <Heading>Usos concedidos</Heading>
+      <Heading>{t.moderation.grantedUses}</Heading>
       <SwitchRow
-        label="A autorização cobre a exibição da letra e da cifra."
-        accessibilityLabel="A autorização cobre a exibição da letra e da cifra"
+        label={t.moderation.grantSentence(t.moderation.grants.display)}
+        accessibilityLabel={t.moderation.grants.display}
         value={form.uses.display}
         onChange={allow('display')}
       />
       {errors.display && <Muted>{errors.display}</Muted>}
       <SwitchRow
-        label="Transposição: usar a música em outro tom."
-        accessibilityLabel="Transposição: usar a música em outro tom"
+        label={t.moderation.grantSentence(t.moderation.grants.transposition)}
+        accessibilityLabel={t.moderation.grants.transposition}
         value={form.uses.transposition}
         onChange={allow('transposition')}
       />
       <SwitchRow
-        label="Cópia offline no aparelho."
-        accessibilityLabel="Cópia offline no aparelho"
+        label={t.moderation.grantSentence(t.moderation.grants.offline)}
+        accessibilityLabel={t.moderation.grants.offline}
         value={form.uses.offline}
         onChange={allow('offline')}
       />
       <SwitchRow
-        label="Exportação em PDF."
-        accessibilityLabel="Exportação em PDF"
+        label={t.moderation.grantSentence(t.moderation.grants.pdfExport)}
+        accessibilityLabel={t.moderation.grants.pdfExport}
         value={form.uses.pdfExport}
         onChange={allow('pdfExport')}
       />
       <Button
-        label="Aprovar e publicar"
+        label={t.moderation.approve}
         disabled={actions.pending}
         onPress={() => void approve()}
       />
       <TextField
-        label="Motivo da recusa"
-        hint="O autor lê este texto."
+        label={t.moderation.rejectionReason}
+        hint={t.moderation.rejectionHint}
         value={reason}
         onChangeText={setReason}
         error={actions.errors.reason}
       />
       <Button
-        label="Recusar"
+        label={t.moderation.reject}
         variant="outline"
         disabled={actions.pending}
         onPress={() => void reject()}
@@ -259,42 +261,43 @@ function Review({ songId, versionId, onDone }: DecisionProps & { versionId: stri
 }
 
 function Removal({ songId, hasReports, onDone }: DecisionProps & { hasReports: boolean }) {
+  const t = useMessages();
   const actions = useModerationActions(songId);
   const [reason, setReason] = useState('');
 
   const dismiss = async () => {
     if (await actions.dismissReports(reason)) {
       setReason('');
-      onDone('Denúncias arquivadas.');
+      onDone(t.moderation.dismissed);
     }
   };
   const takeDown = async () => {
-    if (await actions.takeDown(reason)) onDone('Música retirada do catálogo.');
+    if (await actions.takeDown(reason)) onDone(t.moderation.takenDown);
   };
 
   return (
     <>
-      <Heading>{hasReports ? 'Resolver denúncias' : 'Retirada'}</Heading>
+      <Heading>{hasReports ? t.moderation.resolveReports : t.moderation.removal}</Heading>
       <TextField
-        label="Justificativa"
+        label={t.moderation.justification}
         value={reason}
         onChangeText={setReason}
         error={actions.errors.reason}
       />
       {hasReports && (
         <Button
-          label="Arquivar denúncias"
+          label={t.moderation.dismiss}
           variant="outline"
           disabled={actions.pending}
           onPress={() => void dismiss()}
         />
       )}
       <ConfirmButton
-        label="Retirar do catálogo"
+        label={t.moderation.takeDown}
         variant="destructive"
-        title="Retirar do catálogo"
-        message="A música some das buscas e não pode mais ser baixada."
-        confirmLabel="Confirmar retirada"
+        title={t.moderation.takeDown}
+        message={t.moderation.takeDownEffect}
+        confirmLabel={t.moderation.confirmTakeDown}
         confirmVariant="destructive"
         onConfirm={() => void takeDown()}
       />

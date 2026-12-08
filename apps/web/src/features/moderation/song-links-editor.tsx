@@ -1,6 +1,6 @@
 'use client';
 
-import { useSongLinksEditor } from '@missa/app-core';
+import { useSongLinksEditor, useMessages } from '@missa/app-core';
 import { MEDIA_REFERENCE_MAX_LENGTH, type SongLinks } from '@missa/domain';
 import { useEffect, useRef, type FormEvent } from 'react';
 import { ErrorState, StatusMessage } from '../../components/states';
@@ -9,6 +9,7 @@ import { TextField } from '../../components/ui/field';
 
 /** Só para moderadores: o link vale para todos os ministérios (BR19). */
 export function SongLinksEditor({ songId, links }: { songId: string; links: SongLinks }) {
+  const t = useMessages();
   const editor = useSongLinksEditor(songId, links);
   const confirmation = useRef<HTMLDivElement>(null);
   // Salvar faz surgir os botões de ouvir acima, o que empurraria o aviso para fora da tela.
@@ -23,10 +24,10 @@ export function SongLinksEditor({ songId, links }: { songId: string; links: Song
 
   return (
     <section className="grid max-w-xl gap-3" aria-labelledby="links-title">
-      <h2 id="links-title">Links para ouvir</h2>
+      <h2 id="links-title">{t.moderation.links.title}</h2>
       <form className="grid gap-3" onSubmit={submit} noValidate>
         <TextField
-          label="Link do YouTube"
+          label={t.moderation.links.youtube}
           type="url"
           maxLength={MEDIA_REFERENCE_MAX_LENGTH}
           value={editor.fields.youtube}
@@ -34,7 +35,7 @@ export function SongLinksEditor({ songId, links }: { songId: string; links: Song
           onChange={(e) => editor.change('youtube', e.currentTarget.value)}
         />
         <TextField
-          label="Link do Spotify"
+          label={t.moderation.links.spotify}
           type="url"
           maxLength={MEDIA_REFERENCE_MAX_LENGTH}
           value={editor.fields.spotify}
@@ -47,12 +48,12 @@ export function SongLinksEditor({ songId, links }: { songId: string; links: Song
           className="justify-self-start"
           disabled={editor.pending}
         >
-          Salvar links
+          {t.moderation.links.save}
         </Button>
       </form>
       {editor.saved && (
         <div ref={confirmation}>
-          <StatusMessage>Links salvos.</StatusMessage>
+          <StatusMessage>{t.moderation.links.saved}</StatusMessage>
         </div>
       )}
       {editor.failure !== null && <ErrorState error={editor.failure} />}

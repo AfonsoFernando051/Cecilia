@@ -1,4 +1,4 @@
-import { useSongLinksEditor } from '@missa/app-core';
+import { useSongLinksEditor, useMessages } from '@missa/app-core';
 import { MEDIA_REFERENCE_MAX_LENGTH, type MediaProvider, type SongLinks } from '@missa/domain';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
@@ -8,25 +8,23 @@ import { ErrorState } from '../../ui/states';
 import { Heading } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 
-const FIELDS: readonly [MediaProvider, string][] = [
-  ['youtube', 'Link do YouTube'],
-  ['spotify', 'Link do Spotify'],
-];
+const PROVIDERS: readonly MediaProvider[] = ['youtube', 'spotify'];
 
 /** Só para moderadores: o link vale para todos os ministérios (BR19). */
 export function SongLinksEditor({ songId, links }: { songId: string; links: SongLinks }) {
+  const t = useMessages();
   const { spacing } = useTheme();
   const editor = useSongLinksEditor(songId, links);
   // No rodapé: os botões de ouvir surgem acima e empurrariam um aviso junto ao formulário.
-  useScreenNotice(editor.saved ? 'Links salvos.' : null);
+  useScreenNotice(editor.saved ? t.moderation.links.saved : null);
 
   return (
     <View style={{ gap: spacing[2] }}>
-      <Heading>Links para ouvir</Heading>
-      {FIELDS.map(([provider, label]) => (
+      <Heading>{t.moderation.links.title}</Heading>
+      {PROVIDERS.map((provider) => (
         <TextField
           key={provider}
-          label={label}
+          label={t.moderation.links[provider]}
           keyboardType="url"
           autoCapitalize="none"
           autoCorrect={false}
@@ -37,7 +35,7 @@ export function SongLinksEditor({ songId, links }: { songId: string; links: Song
         />
       ))}
       <Button
-        label="Salvar links"
+        label={t.moderation.links.save}
         variant="outline"
         disabled={editor.pending}
         onPress={() => void editor.save()}

@@ -26,6 +26,14 @@ describe('MinistriesScreen', () => {
 });
 
 describe('ministry as the only unit of organization', () => {
+  it('counts a single member in the singular', async () => {
+    await renderApp(<MinistriesScreen />, {
+      setup: (mock) => mock.client.ministries.create({ name: 'Grupo Novo' }),
+    });
+
+    expect(await screen.findByText('Coordenação · 1 membro')).toBeTruthy();
+  });
+
   it('lists and details ministries without a community', async () => {
     await renderApp(<MinistriesScreen />);
     const list = await screen.findByRole('list', { name: 'Meus ministérios' });

@@ -6,12 +6,13 @@ import { ButtonLink } from '../../components/ui/button';
 import { InvitationsSection } from './invitations-section';
 import { MembersSection } from './members-section';
 import { RolesSection } from './roles-section';
-import { useMinistryDetail } from '@missa/app-core';
+import { useMinistryDetail, useMessages } from '@missa/app-core';
 
 export function MinistryScreen({ ministryId }: { ministryId: string }) {
+  const t = useMessages();
   const { query, failure, run } = useMinistryDetail(ministryId);
 
-  if (query.isPending) return <LoadingState label="Carregando o ministério" />;
+  if (query.isPending) return <LoadingState label={t.ministries.loading} />;
   if (query.isError) {
     return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   }
@@ -25,7 +26,7 @@ export function MinistryScreen({ ministryId }: { ministryId: string }) {
         title={detail.ministry.name}
         actions={
           <ButtonLink href="/ministries" variant="outline">
-            Meus ministérios
+            {t.ministries.mine}
           </ButtonLink>
         }
       />
@@ -41,9 +42,7 @@ export function MinistryScreen({ ministryId }: { ministryId: string }) {
           <InvitationsSection ministryId={ministryId} detail={detail} run={run} />
         </>
       ) : (
-        <p className="text-muted-foreground">
-          Somente a coordenação gerencia membros, permissões e convites.
-        </p>
+        <p className="text-muted-foreground">{t.ministries.onlyCoordination}</p>
       )}
     </div>
   );

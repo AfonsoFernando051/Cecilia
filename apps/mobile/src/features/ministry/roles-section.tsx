@@ -19,7 +19,7 @@ export function RolesSection({
   const t = useMessages();
   return (
     <>
-      <Heading>Papéis e permissões</Heading>
+      <Heading>{t.ministries.rolesTitle}</Heading>
       {detail.roles.map((role) => (
         <Panel key={role.id}>
           <Strong>{role.name}</Strong>
@@ -27,7 +27,10 @@ export function RolesSection({
             <SwitchRow
               key={capability}
               label={t.capabilities[capability]}
-              accessibilityLabel={`${role.name}: ${t.capabilities[capability]}`}
+              accessibilityLabel={t.ministries.roleCapability(
+                role.name,
+                t.capabilities[capability],
+              )}
               value={role.capabilities.includes(capability)}
               onChange={(granted) =>
                 void run((api) =>
