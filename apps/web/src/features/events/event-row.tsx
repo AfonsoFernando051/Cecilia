@@ -3,20 +3,22 @@ import Link from 'next/link';
 import { useFormatEventDate, formatEventTime } from '@missa/app-core';
 
 /** Evento como linha de lista (sem cartões), com estado de cancelamento visível. */
-export function EventRow({ event }: { event: MinistryEvent }) {
+export function EventRow({ event, highlighted }: { event: MinistryEvent; highlighted?: boolean }) {
   const formatDate = useFormatEventDate();
   const cancelled = event.status === 'cancelled';
+  // Sobre o tom da paleta, o texto secundário perderia contraste.
+  const detail = highlighted ? 'text-sm' : 'text-sm text-muted-foreground';
   return (
     <li>
       <Link
         href={`/events/${event.id}`}
         className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-4 no-underline"
       >
-        <span className="w-full text-sm text-muted-foreground sm:w-48">
+        <span className={`w-full sm:w-48 ${detail}`}>
           {formatDate(event.startsAt, event.timezone, event.endDate)}
         </span>
         <span className={`font-semibold ${cancelled ? 'line-through' : ''}`}>{event.title}</span>
-        <span className="text-sm text-muted-foreground">
+        <span className={detail}>
           {eventTypeLabels[event.type]} · {formatEventTime(event.startsAt, event.timezone)} ·{' '}
           {event.location}
         </span>
@@ -26,12 +28,34 @@ export function EventRow({ event }: { event: MinistryEvent }) {
   );
 }
 
-export function EventList({ label, events }: { label: string; events: readonly MinistryEvent[] }) {
+export function EventList({
+  label,
+  events,
+  highlighted,
+}: {
+  label: string;
+  events: readonly MinistryEvent[];
+  highlighted?: boolean;
+}) {
+  const surface = highlighted
+    ? 'rounded-2xl border-2 border-primary bg-secondary text-secondary-foreground'
+    : 'panel';
   return (
-    <ul aria-label={label} className="panel divided px-4">
+    <ul aria-label={label} className={`divided px-4 ${surface}`}>
       {events.map((event) => (
-        <EventRow key={event.id} event={event} />
+        <EventRow key={event.id} event={event} highlighted={highlighted} />
       ))}
     </ul>
+  );
+}
+
+/** O que está acontecendo agora, destacado com a cor da paleta escolhida (BR18). */
+export function InProgressEvents({ events }: { events: readonly MinistryEvent[] }) {
+  if (events.length === 0) return null;
+  return (
+    <section className="mb-8 grid gap-3">
+      <h2 className="text-primary">Em andamento</h2>
+      <EventList label="Em andamento" events={events} highlighted />
+    </section>
   );
 }

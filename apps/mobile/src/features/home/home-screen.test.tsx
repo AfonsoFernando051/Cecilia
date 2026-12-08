@@ -1,3 +1,4 @@
+import { themes } from '@missa/design-tokens';
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
@@ -43,5 +44,13 @@ describe('HomeScreen', () => {
 
     expect(await screen.findByLabelText(/^Missa jovem,/)).toBeTruthy();
     expect(screen.queryByLabelText(/^Ensaio geral,/)).toBeNull();
+  });
+  it('shows the event happening now, highlighted, before the upcoming ones', async () => {
+    await renderApp(<HomeScreen />, { clock: () => new Date('2026-12-06T13:30:00.000Z') });
+
+    const row = await screen.findByLabelText(/^Missa das 10h,.*6 de dezembro.*Em andamento$/);
+    expect(row).toHaveStyle({ borderColor: themes.orange.light.primary });
+    expect(screen.getByText('Em andamento')).toBeTruthy();
+    expect(screen.getByText('Próximos eventos')).toBeTruthy();
   });
 });

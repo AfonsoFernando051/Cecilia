@@ -52,4 +52,13 @@ describe('DashboardScreen', () => {
 
     expect(await screen.findByText('Nenhum evento agendado')).toBeTruthy();
   });
+  it('shows the event happening now above the upcoming ones', async () => {
+    await renderApp(<DashboardScreen />, { clock: () => new Date('2026-12-06T13:30:00.000Z') });
+
+    const now = await screen.findByRole('list', { name: 'Em andamento' });
+    expect(within(now).getByRole('link', { name: /6 de dezembro.*Missa das 10h/ })).toBeTruthy();
+    const upcoming = screen.getByRole('list', { name: 'Próximos eventos' });
+    expect(within(upcoming).queryByRole('link', { name: /6 de dezembro/ })).toBeNull();
+    expect(now.compareDocumentPosition(upcoming) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

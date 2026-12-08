@@ -52,7 +52,7 @@ export {
   useLocationSuggestions,
 } from './events/use-location-suggestions';
 export { useEventSubmission, type EventTarget } from './events/use-event-submission';
-export { useEvent, useLiturgicalDay, useMinistryEvents, useUpcomingEvents } from './events/queries';
+export { useEvent, useEventsByPhase, useLiturgicalDay, useMinistryEvents } from './events/queries';
 export {
   useIsModerator,
   useModerationActions,

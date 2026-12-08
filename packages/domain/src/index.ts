@@ -11,7 +11,7 @@ export { normalizeSearchText } from './catalog/search';
 export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
 export { isEventEditable } from './events/editing';
 export { locationKey } from './events/location-key';
-export { checkEventPeriod, eventCoversDate, isEventUpcoming } from './events/period';
+export { checkEventPeriod, eventCoversDate, eventPhase, type EventPhase } from './events/period';
 export { EVENT_TYPES, type EventStatus, type EventType, type MinistryEvent } from './events/types';
 export { ACCOUNT_DELETION_GRACE_DAYS } from './identity/account-deletion';
 export {

@@ -61,5 +61,8 @@ O usuário aprovou o canvas "Paletas Missa Música" e pediu que cada pessoa poss
 ## Retiro (07/12/2026)
 O usuário pediu o tipo de evento "Retiro", com vários momentos como a missa, mas com várias músicas em cada um. Decidiu que os nomes dos momentos são livres, sem lista pronta, e que o retiro tem data de término. Ver [ADR-025](../architecture/ARCHITECTURE.md).
 
+## Eventos em andamento (07/12/2026)
+O usuário pediu que o evento do momento não vá para os anteriores: durante duas horas a partir do início ele fica numa categoria "Em andamento", destacado com a cor escolhida nas preferências. Ver BR18 em [BUSINESS_RULES.md](BUSINESS_RULES.md). A extensão ao retiro (todo o período) e a exclusão dos cancelados são leituras da implementação.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

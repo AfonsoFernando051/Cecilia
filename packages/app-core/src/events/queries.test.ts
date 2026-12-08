@@ -1,39 +1,70 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderCoreHook } from '../test/render-core-hook';
-import { useEvent, useLiturgicalDay, useMinistryEvents, useUpcomingEvents } from './queries';
+import { useEvent, useLiturgicalDay, useMinistryEvents, useEventsByPhase } from './queries';
 
 const { events, ministries } = MOCK_IDS;
+
+/** O relógio do teste marca 30/11/2026 às 12h UTC. */
+const event = (id: string, startsAt: string, overrides: object = {}) =>
+  ({
+    id,
+    ministryId: ministries.parish,
+    type: 'mass',
+    title: id,
+    startsAt,
+    endDate: null,
+    timezone: 'America/Sao_Paulo',
+    location: 'Matriz',
+    status: 'scheduled',
+    version: 1,
+    ...overrides,
+  }) as const;
+
+afterEach(() => vi.useRealTimers());
 
 describe('event queries', () => {
   it('lists upcoming events of a ministry using the injected clock', async () => {
     const { result } = await renderCoreHook(() => {
       const list = useMinistryEvents(ministries.parish);
-      return useUpcomingEvents(list.data);
+      return useEventsByPhase(list.data);
     });
 
-    await waitFor(() => expect(result.current.length).toBe(4));
+    await waitFor(() => expect(result.current.upcoming.length).toBe(4));
   });
 
-  it('keeps a retreat in progress among the upcoming events', async () => {
-    // O relógio do teste marca 30/11/2026.
-    const retreat = {
-      id: 'retreat-1',
-      ministryId: ministries.parish,
+  it('separates what is happening now from what is to come and what is over', async () => {
+    const now = event('agora', '2026-11-30T11:00:00.000Z');
+    const retreat = event('retiro', '2026-11-28T22:00:00.000Z', {
       type: 'retreat',
-      title: 'Retiro',
-      startsAt: '2026-11-28T22:00:00.000Z',
       endDate: '2026-12-01',
-      timezone: 'America/Sao_Paulo',
-      location: 'Casa',
-      status: 'scheduled',
-      version: 1,
-    } as const;
+    });
+    const later = event('depois', '2026-11-30T13:00:00.000Z');
+    const over = event('antes', '2026-11-30T09:00:00.000Z');
 
-    const { result } = await renderCoreHook(() => useUpcomingEvents([retreat]));
+    const { result } = await renderCoreHook(() => useEventsByPhase([over, retreat, now, later]));
 
-    expect(result.current).toEqual([retreat]);
+    expect(result.current).toEqual({
+      inProgress: [retreat, now],
+      upcoming: [later],
+      past: [over],
+    });
+  });
+
+  it('moves an event to in progress while the screen stays open', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    let now = new Date('2026-11-30T12:00:00.000Z');
+    const soon = event('logo', '2026-11-30T12:00:30.000Z');
+    const { result } = await renderCoreHook(() => useEventsByPhase([soon]), {
+      services: { clock: () => now },
+    });
+    expect(result.current.upcoming).toEqual([soon]);
+
+    now = new Date('2026-11-30T12:01:00.000Z');
+    await act(async () => vi.advanceTimersByTime(30_000));
+
+    expect(result.current.inProgress).toEqual([soon]);
   });
 
   it('waits for a ministry and a date before querying', async () => {

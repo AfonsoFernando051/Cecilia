@@ -39,4 +39,23 @@ describe('EventsScreen', () => {
     expect(await screen.findByText('Sem conexão')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
   });
+  it('puts the event happening now in its own group, not among the past ones', async () => {
+    await renderApp(<EventsScreen />, { clock: () => new Date('2026-12-06T13:30:00.000Z') });
+
+    const now = await screen.findByRole('list', { name: 'Em andamento' });
+    expect(screen.getByRole('heading', { name: 'Em andamento' })).toBeTruthy();
+    expect(within(now).getByRole('link', { name: /6 de dezembro.*Missa das 10h/ })).toBeTruthy();
+    expect(within(now).getAllByRole('listitem')).toHaveLength(1);
+    for (const name of ['Próximos eventos', 'Eventos anteriores']) {
+      const list = screen.queryByRole('list', { name });
+      expect(list && within(list).queryByRole('link', { name: /6 de dezembro/ })).toBeNull();
+    }
+  });
+
+  it('has no group for events happening now when there are none', async () => {
+    await renderApp(<EventsScreen />);
+
+    await screen.findByRole('list', { name: 'Próximos eventos' });
+    expect(screen.queryByRole('heading', { name: 'Em andamento' })).toBeNull();
+  });
 });

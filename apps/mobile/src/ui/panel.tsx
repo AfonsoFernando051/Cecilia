@@ -27,16 +27,20 @@ interface ListRowProps {
   readonly title: string;
   readonly subtitle?: string;
   readonly status?: string;
+  /** Destaca a linha na cor da paleta; o texto diz o porquê ao leitor de tela. */
+  readonly highlight?: string;
   readonly onPress: () => void;
 }
 
 /** Linha tocável que o leitor de tela anuncia como um único botão. */
-export function ListRow({ title, subtitle, status, onPress }: ListRowProps) {
+export function ListRow({ title, subtitle, status, highlight, onPress }: ListRowProps) {
   const { colors, spacing, radius, touchTarget } = useTheme();
+  // Sobre o tom da paleta, o texto secundário perderia contraste.
+  const tint = highlight ? { color: colors.secondaryForeground } : undefined;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[title, subtitle, status].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, subtitle, status, highlight].filter(Boolean).join(', ')}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: 'row',
@@ -44,18 +48,23 @@ export function ListRow({ title, subtitle, status, onPress }: ListRowProps) {
         gap: spacing[3],
         minHeight: touchTarget + spacing[4],
         padding: spacing[3],
-        borderWidth: 1,
-        borderColor: colors.border,
+        borderWidth: highlight ? 2 : 1,
+        borderColor: highlight ? colors.primary : colors.border,
         borderRadius: radius.xl,
-        backgroundColor: pressed ? colors.accent : colors.card,
+        backgroundColor: highlight ? colors.secondary : pressed ? colors.accent : colors.card,
+        opacity: highlight && pressed ? 0.85 : 1,
       })}
     >
       <View style={{ flex: 1, gap: spacing[1] }}>
-        <Strong>{title}</Strong>
-        {subtitle && <Muted>{subtitle}</Muted>}
+        <Strong style={tint}>{title}</Strong>
+        {subtitle && <Muted style={tint}>{subtitle}</Muted>}
         {status && <Muted style={{ color: colors.destructive }}>{status}</Muted>}
       </View>
-      <ChevronRight size={20} strokeWidth={1.75} color={colors.mutedForeground} />
+      <ChevronRight
+        size={20}
+        strokeWidth={1.75}
+        color={highlight ? colors.secondaryForeground : colors.mutedForeground}
+      />
     </Pressable>
   );
 }

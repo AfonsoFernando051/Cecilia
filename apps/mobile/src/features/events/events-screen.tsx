@@ -1,4 +1,4 @@
-import { useMinistryEvents, useUpcomingEvents } from '@missa/app-core';
+import { useEventsByPhase, useMinistryEvents } from '@missa/app-core';
 import { EVENT_TYPES, eventTypeLabels, type EventType } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -8,7 +8,7 @@ import { SelectField } from '../../ui/select-field';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Heading } from '../../ui/text';
 import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-scope';
-import { EventList } from './event-list';
+import { EventList, InProgressEvents } from './event-list';
 
 type TypeFilter = EventType | 'all';
 
@@ -25,10 +25,11 @@ function EventsContent({ ministry, can }: MinistryScopeValue) {
   const router = useRouter();
   const events = useMinistryEvents(ministry.ministry.id);
   const [type, setType] = useState<TypeFilter>('all');
-  const upcoming = useUpcomingEvents(events.data);
+  const phases = useEventsByPhase(events.data);
   const matches = (event: { type: EventType }) => type === 'all' || event.type === type;
-  const shown = upcoming.filter(matches);
-  const past = (events.data ?? []).filter((e) => !upcoming.includes(e) && matches(e));
+  const shownNow = phases.inProgress.filter(matches);
+  const shown = phases.upcoming.filter(matches);
+  const past = phases.past.filter(matches);
 
   return (
     <Screen title="Eventos" eyebrow={ministry.ministry.name}>
@@ -38,9 +39,11 @@ function EventsContent({ ministry, can }: MinistryScopeValue) {
       <SelectField label="Tipo" value={type} options={FILTERS} onChange={setType} />
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
-      {events.isSuccess && shown.length === 0 && (
+      <InProgressEvents events={shownNow} />
+      {events.isSuccess && shown.length === 0 && shownNow.length === 0 && (
         <EmptyState title="Nenhum evento agendado" message="Ajuste o filtro ou crie um evento." />
       )}
+      {shownNow.length > 0 && shown.length > 0 && <Heading>Próximos</Heading>}
       <EventList events={shown} />
       {past.length > 0 && <Heading>Anteriores</Heading>}
       <EventList events={past} />

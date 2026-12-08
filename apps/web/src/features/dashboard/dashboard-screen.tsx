@@ -3,8 +3,8 @@
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { PageHeader } from '../../components/page-header';
 import { ButtonLink } from '../../components/ui/button';
-import { EventList } from '../events/event-row';
-import { useFeatures, useMinistryEvents, useSession, useUpcomingEvents } from '@missa/app-core';
+import { EventList, InProgressEvents } from '../events/event-row';
+import { useEventsByPhase, useFeatures, useMinistryEvents, useSession } from '@missa/app-core';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 
 const MAX_UPCOMING = 4;
@@ -16,7 +16,8 @@ export function DashboardScreen() {
 function DashboardContent({ ministry, can }: MinistryContextValue) {
   const { user } = useSession();
   const events = useMinistryEvents(ministry.ministry.id);
-  const upcoming = useUpcomingEvents(events.data)
+  const phases = useEventsByPhase(events.data);
+  const upcoming = phases.upcoming
     .filter((event) => event.status === 'scheduled')
     .slice(0, MAX_UPCOMING);
   const canCreate = can('manage_events');
@@ -49,6 +50,7 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
           )
         }
       />
+      <InProgressEvents events={phases.inProgress} />
       <section className="grid gap-3" aria-labelledby="upcoming-title">
         <h2 id="upcoming-title">Próximos eventos</h2>
         {events.isPending && <LoadingState />}

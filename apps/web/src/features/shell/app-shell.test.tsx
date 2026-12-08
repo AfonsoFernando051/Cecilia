@@ -47,6 +47,16 @@ describe('AppShell', () => {
     expect(await screen.findByText('conteúdo')).toBeTruthy();
   });
 
+  it('shows the event happening now in the sidebar', async () => {
+    await renderApp(<AppShell>conteúdo</AppShell>, {
+      clock: () => new Date('2026-12-06T13:30:00.000Z'),
+    });
+
+    const sidebar = await screen.findByRole('complementary', { name: 'Barra lateral' });
+    const now = await within(sidebar).findByRole('list', { name: 'Em andamento' });
+    expect(within(now).getByRole('link', { name: /Missa das 10h.*6 de dezembro/ })).toBeTruthy();
+  });
+
   it('shows the content and the sidebar with the active ministry and next events', async () => {
     setLocation('/events');
     await renderApp(<AppShell>conteúdo</AppShell>);

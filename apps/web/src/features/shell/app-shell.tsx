@@ -15,13 +15,14 @@ import {
   useMockSettings,
   useSession,
   useSignOut,
-  useUpcomingEvents,
+  useEventsByPhase,
   useAccess,
   type Access,
   useApiMode,
   useErrorDescription,
   useFeatures,
 } from '@missa/app-core';
+import type { MinistryEvent } from '@missa/domain';
 import { PrototypeTools } from '../prototype-tools/prototype-tools';
 import {
   availableItems,
@@ -72,22 +73,43 @@ function MinistrySwitcher() {
 
 function SidebarEvents({ ministryId }: { ministryId: string | undefined }) {
   const events = useMinistryEvents(ministryId);
-  const formatDate = useFormatEventDate();
-  const upcoming = useUpcomingEvents(events.data)
+  const phases = useEventsByPhase(events.data);
+  const upcoming = phases.upcoming
     .filter((event) => event.status === 'scheduled')
     .slice(0, SIDEBAR_EVENTS);
-  if (upcoming.length === 0) return null;
+  return (
+    <>
+      <SidebarEventGroup title="Em andamento" events={phases.inProgress} highlighted />
+      <SidebarEventGroup title="Próximos eventos" events={upcoming} />
+    </>
+  );
+}
+
+function SidebarEventGroup({
+  title,
+  events,
+  highlighted,
+}: {
+  title: string;
+  events: readonly MinistryEvent[];
+  highlighted?: boolean;
+}) {
+  const formatDate = useFormatEventDate();
+  if (events.length === 0) return null;
+  const surface = highlighted
+    ? 'border-2 border-primary bg-secondary text-secondary-foreground'
+    : '';
   return (
     <div className="grid gap-1">
-      <p className="eyebrow px-3">Próximos eventos</p>
-      <ul>
-        {upcoming.map((event) => (
+      <p className="eyebrow px-3">{title}</p>
+      <ul aria-label={highlighted ? title : undefined} className="grid gap-1">
+        {events.map((event) => (
           <li key={event.id}>
             <Link
               href={`/events/${event.id}`}
-              className="nav-link flex-col items-start justify-center gap-0 text-sm"
+              className={`nav-link flex-col items-start justify-center gap-0 text-sm ${surface}`}
             >
-              <span className="text-foreground">{event.title}</span>
+              <span className={highlighted ? '' : 'text-foreground'}>{event.title}</span>
               <span className="text-xs font-normal">
                 {formatDate(event.startsAt, event.timezone, event.endDate)}
               </span>

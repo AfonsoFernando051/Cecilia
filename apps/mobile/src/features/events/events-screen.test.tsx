@@ -1,3 +1,4 @@
+import { themes } from '@missa/design-tokens';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { renderApp } from '../../test/render-app';
 import { EventsScreen } from './events-screen';
@@ -31,5 +32,13 @@ describe('EventsScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }));
 
     expect(await screen.findByLabelText(/^Ensaio geral,/)).toBeTruthy();
+  });
+  it('puts the event happening now in its own highlighted group', async () => {
+    await renderApp(<EventsScreen />, { clock: () => new Date('2026-12-06T13:30:00.000Z') });
+
+    const row = await screen.findByLabelText(/^Missa das 10h,.*6 de dezembro.*Em andamento$/);
+    expect(screen.getByText('Em andamento')).toBeTruthy();
+    expect(row).toHaveStyle({ borderColor: themes.orange.light.primary });
+    expect(screen.getAllByLabelText(/6 de dezembro/)).toHaveLength(1);
   });
 });

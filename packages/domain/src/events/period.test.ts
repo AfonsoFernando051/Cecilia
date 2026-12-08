@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkEventPeriod, eventCoversDate, isEventUpcoming } from './period';
+import { checkEventPeriod, eventCoversDate, eventPhase } from './period';
 
 /** Sexta 11/12/2026 às 19h em São Paulo. */
 const retreat = {
@@ -53,14 +53,33 @@ describe('eventCoversDate', () => {
   });
 });
 
-describe('isEventUpcoming', () => {
-  it('keeps a retreat upcoming until its last local day is over', () => {
-    expect(isEventUpcoming(retreat, new Date('2026-12-14T02:59:00.000Z'))).toBe(true);
-    expect(isEventUpcoming(retreat, new Date('2026-12-14T03:00:00.000Z'))).toBe(false);
+describe('eventPhase', () => {
+  /** Missa de 11/12/2026 às 19h em São Paulo (22h UTC). */
+  const phaseAt = (instant: string, event: object = {}) =>
+    eventPhase({ ...mass, status: 'scheduled', ...event }, new Date(instant));
+
+  it('keeps an event upcoming until it starts', () => {
+    expect(phaseAt('2026-12-11T21:59:59.000Z')).toBe('upcoming');
   });
 
-  it('drops a mass once it has started', () => {
-    expect(isEventUpcoming(mass, new Date('2026-12-11T21:59:00.000Z'))).toBe(true);
-    expect(isEventUpcoming(mass, new Date('2026-12-11T22:01:00.000Z'))).toBe(false);
+  it('has an event in progress from its start until two hours later', () => {
+    expect(phaseAt('2026-12-11T22:00:00.000Z')).toBe('in-progress');
+    expect(phaseAt('2026-12-11T23:59:59.000Z')).toBe('in-progress');
+    expect(phaseAt('2026-12-12T00:00:00.000Z')).toBe('past');
+  });
+
+  it('has a retreat in progress until its last local day is over', () => {
+    expect(phaseAt('2026-12-11T21:00:00.000Z', retreat)).toBe('upcoming');
+    expect(phaseAt('2026-12-13T15:00:00.000Z', retreat)).toBe('in-progress');
+    expect(phaseAt('2026-12-14T02:59:00.000Z', retreat)).toBe('in-progress');
+    expect(phaseAt('2026-12-14T03:00:00.000Z', retreat)).toBe('past');
+  });
+
+  it('never has a cancelled event in progress', () => {
+    expect(phaseAt('2026-12-11T22:30:00.000Z', { status: 'cancelled' })).toBe('past');
+    // O retiro cancelado continua à vista entre os próximos até o fim do período.
+    expect(phaseAt('2026-12-12T15:00:00.000Z', { ...retreat, status: 'cancelled' })).toBe(
+      'upcoming',
+    );
   });
 });

@@ -3,7 +3,7 @@ import {
   useFeatures,
   useMinistryEvents,
   useSession,
-  useUpcomingEvents,
+  useEventsByPhase,
 } from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { Button } from '../../ui/button';
@@ -11,7 +11,7 @@ import { Screen } from '../../ui/screen';
 import { SelectField } from '../../ui/select-field';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Heading, Muted } from '../../ui/text';
-import { EventList } from '../events/event-list';
+import { EventList, InProgressEvents } from '../events/event-list';
 import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-scope';
 
 const MAX_UPCOMING = 4;
@@ -26,7 +26,8 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
   const { ministries, select } = useActiveMinistry();
   const features = useFeatures();
   const events = useMinistryEvents(ministry.ministry.id);
-  const upcoming = useUpcomingEvents(events.data)
+  const phases = useEventsByPhase(events.data);
+  const upcoming = phases.upcoming
     .filter((event) => event.status === 'scheduled')
     .slice(0, MAX_UPCOMING);
 
@@ -42,6 +43,7 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
       {can('manage_events') && (
         <Button label="Novo evento" onPress={() => router.push('/events/new')} />
       )}
+      <InProgressEvents events={phases.inProgress} />
       <Heading>Próximos eventos</Heading>
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}

@@ -30,8 +30,23 @@ export function eventCoversDate(event: EventPeriod, date: string): boolean {
   return date >= first && date <= (event.endDate ?? first);
 }
 
-/** Ainda por acontecer ou, no retiro, em andamento até o fim do último dia. */
-export function isEventUpcoming(event: EventPeriod, now: Date): boolean {
-  if (Date.parse(event.startsAt) >= now.getTime()) return true;
-  return event.endDate !== null && localDay(now, event.timezone) <= event.endDate;
+/** Eventos de um dia não têm horário de término: valem como em andamento por duas horas (BR18). */
+const IN_PROGRESS_MS = 2 * 60 * 60 * 1000;
+
+export type EventPhase = 'upcoming' | 'in-progress' | 'past';
+
+export function eventPhase(
+  event: EventPeriod & Pick<MinistryEvent, 'status'>,
+  now: Date,
+): EventPhase {
+  const start = Date.parse(event.startsAt);
+  if (now.getTime() < start) return 'upcoming';
+  const running =
+    event.endDate === null
+      ? now.getTime() < start + IN_PROGRESS_MS
+      : localDay(now, event.timezone) <= event.endDate;
+  if (!running) return 'past';
+  if (event.status === 'scheduled') return 'in-progress';
+  // Cancelado não está acontecendo; o retiro cancelado segue à vista até o fim do período.
+  return event.endDate === null ? 'past' : 'upcoming';
 }

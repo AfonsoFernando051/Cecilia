@@ -7,8 +7,8 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
-import { EventList } from './event-row';
-import { useMinistryEvents, useUpcomingEvents } from '@missa/app-core';
+import { EventList, InProgressEvents } from './event-row';
+import { useEventsByPhase, useMinistryEvents } from '@missa/app-core';
 
 type TypeFilter = EventType | 'all';
 
@@ -19,9 +19,9 @@ export function EventsScreen() {
 function EventsContent({ ministry, can }: MinistryContextValue) {
   const events = useMinistryEvents(ministry.ministry.id);
   const [type, setType] = useState<TypeFilter>('all');
-  const upcoming = useUpcomingEvents(events.data);
-  const past = (events.data ?? []).filter((event) => !upcoming.includes(event));
+  const { inProgress, upcoming, past } = useEventsByPhase(events.data);
   const matches = (event: { type: EventType }) => type === 'all' || event.type === type;
+  const shownNow = inProgress.filter(matches);
   const shown = upcoming.filter(matches);
   const shownPast = past.filter(matches);
 
@@ -48,10 +48,16 @@ function EventsContent({ ministry, can }: MinistryContextValue) {
       </div>
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
-      {events.isSuccess && shown.length === 0 && (
+      <InProgressEvents events={shownNow} />
+      {events.isSuccess && shown.length === 0 && shownNow.length === 0 && (
         <EmptyState title="Nenhum evento agendado" message="Ajuste o filtro ou crie um evento." />
       )}
-      {shown.length > 0 && <EventList label="Próximos eventos" events={shown} />}
+      {shown.length > 0 && (
+        <section className="grid gap-3">
+          {shownNow.length > 0 && <h2>Próximos</h2>}
+          <EventList label="Próximos eventos" events={shown} />
+        </section>
+      )}
       {shownPast.length > 0 && (
         <section className="mt-10 grid gap-3">
           <h2>Anteriores</h2>
