@@ -67,6 +67,7 @@ for (const { width, theme } of [
     await expect(page.getByLabel(`Tom de ${SONG}`)).toBeVisible();
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await expect(page.getByText('Rascunho salvo.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Publicar repertório' })).toBeEnabled();
     await check(page, 'setlist', width);
 
     await page.getByRole('button', { name: 'Publicar repertório' }).click();
