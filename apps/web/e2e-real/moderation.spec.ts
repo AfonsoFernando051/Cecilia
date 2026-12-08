@@ -104,13 +104,17 @@ for (const { width, theme } of [
     await check(judge, 'case-recorded', width);
 
     await judge.goto('/moderation');
-    await expect(judge.getByText(`Letra com erro ${unique}`)).toHaveCount(0);
+    const reports = judge.getByRole('list', { name: 'Denúncias abertas' });
+    await expect(reports.getByText(`Letra com erro ${unique}`)).toBeVisible();
     await judge.getByRole('link', { name: 'Comunhão de Teste' }).first().click();
     await expect(judge.getByText(`Letra com erro ${unique}`)).toBeVisible();
     await judge.getByLabel('Justificativa').fill('Conferido: sem erro');
     await judge.getByRole('button', { name: 'Arquivar denúncias' }).click();
     await expect(judge.getByText('Denúncias arquivadas.')).toBeVisible();
     await judge.goto('/moderation');
+    // Só vale conferir a ausência com a fila já carregada.
+    await expect(judge.getByRole('heading', { name: 'Denúncias abertas' })).toBeVisible();
+    await expect(judge.getByText(`Letra com erro ${unique}`)).toHaveCount(0);
     await check(judge, 'queue', width);
     await context.close();
 
