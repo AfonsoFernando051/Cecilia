@@ -8,9 +8,11 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
+import { songLinksSchema } from '../../catalog';
 import { CurrentUser, ModeratorsOnly } from '../../identity';
 import { Moderation } from '../application/moderation';
 
@@ -58,6 +60,16 @@ export class ModerationController {
     @Body({ schema: decisionSchema }) decision: z.infer<typeof decisionSchema>,
   ) {
     await this.moderation.review(user, versionId, decision);
+  }
+
+  @Put('songs/:songId/links')
+  @HttpCode(204)
+  async setLinks(
+    @CurrentUser() user: User,
+    @Param('songId', ParseUUIDPipe) songId: string,
+    @Body({ schema: songLinksSchema }) links: z.infer<typeof songLinksSchema>,
+  ) {
+    await this.moderation.setSongLinks(user, songId, links);
   }
 
   @Post('songs/:songId/take-down')

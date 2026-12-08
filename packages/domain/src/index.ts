@@ -7,6 +7,18 @@ export type {
   Viewer,
 } from './catalog/types';
 export { canViewSong } from './catalog/visibility';
+export {
+  availableLinks,
+  checkSongLinks,
+  MEDIA_REFERENCE_MAX_LENGTH,
+  mediaProviderLabels,
+  NO_LINKS,
+  parseMediaReference,
+  type MediaProvider,
+  type MediaReference,
+  type SongLinks,
+  type SongLinksError,
+} from './catalog/media-links';
 export { normalizeSearchText } from './catalog/search';
 export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
 export { isEventEditable } from './events/editing';
@@ -75,13 +87,6 @@ export type { Ministry, User } from './ministries/types';
 export type { Entitlement, Plan, PlanId } from './plans/types';
 export { checkDraftItems, type SetlistVersionReference } from './setlists/check-draft-items';
 export {
-  MEDIA_REFERENCE_MAX_LENGTH,
-  mediaProviderLabels,
-  parseMediaReference,
-  type MediaProvider,
-  type MediaReference,
-} from './setlists/media-reference';
-export {
   checkMomentNames,
   groupByMoment,
   MOMENT_NAME_MAX_LENGTH,
@@ -114,6 +119,7 @@ export {
   type ReviewError,
 } from './moderation/review';
 export type { AuditAction } from './moderation/audit';
+export { changeSongLinks, type SongLinksChange } from './moderation/song-links';
 export {
   checkRights,
   permissionsOf,

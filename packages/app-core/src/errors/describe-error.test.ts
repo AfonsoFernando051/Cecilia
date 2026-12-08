@@ -28,14 +28,6 @@ describe('describeError', () => {
     });
   });
 
-  it('explains a reference link from another service', () => {
-    expect(describeError(new ApiError('validation', 'invalid-reference'))).toEqual({
-      kind: 'error',
-      title: 'Link não aceito',
-      message: 'Use um link https de vídeo do YouTube ou de faixa do Spotify.',
-    });
-  });
-
   it('asks to wait when there were too many attempts', () => {
     expect(describeError(new ApiError('rate_limited'))).toMatchObject({
       title: 'Muitas tentativas',
@@ -64,5 +56,12 @@ describe('describeError for session, missing and server errors', () => {
     ['server', 'Algo deu errado'],
   ] as const)('names %s', (kind, title) => {
     expect(describeError(new ApiError(kind)).title).toBe(title);
+  });
+
+  it('says that a link was refused', () => {
+    const refused = describeError(new ApiError('validation', 'invalid-spotify-link'));
+
+    expect(refused.title).toBe('Link não aceito');
+    expect(refused.message).toBe('Use um link https de faixa do Spotify.');
   });
 });

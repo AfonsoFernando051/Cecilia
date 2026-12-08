@@ -115,7 +115,6 @@ export function SetlistEditor({ editor, eventType, date, day }: SetlistEditorPro
         moment: to.moment,
         momentName: to.momentName,
         eventKey: detail.latest.originalKey,
-        referenceUrl: null,
       },
     });
 

@@ -68,7 +68,14 @@ O usuário pediu que o evento do momento não vá para os anteriores: durante du
 O usuário pediu que o retiro tenha também horário de término e fique em andamento nesse período. Os formulários exigem o horário; a API o aceita ausente, para os retiros já gravados, que seguem valendo até o fim do último dia. Essa tolerância é leitura da implementação.
 
 ## Modo ensaio e referências de mídia (07/12/2026)
-O usuário pediu um link de referência por item do repertório (vídeo do YouTube ou faixa do Spotify), publicado junto com a revisão, e um Modo ensaio pessoal no modo músico, que começa desligado e mostra a ação de abrir o link oficial. Nesta primeira versão não há reprodução dentro do app. Ver BR19 e [ADR-026](../architecture/ARCHITECTURE.md).
+O usuário pediu um Modo ensaio pessoal no modo músico, que começa desligado, e a abertura de gravações no YouTube ou no Spotify pelo link oficial, sem reprodução dentro do app. A primeira forma ligava o link ao item do repertório. No mesmo dia o usuário mudou: o link é da música, não do evento, como no Cifra Club, e dá para ouvir sempre que a música é aberta ou posta num repertório. Escolhas dele:
+
+- Quem envia a cifra informa o link, conferido na aprovação; numa música já publicada, só a moderação altera.
+- A gravação abre fora do app.
+- Um vídeo do YouTube e uma faixa do Spotify por música.
+- No modo músico, a ação aparece só com o Modo ensaio ligado.
+
+Ver BR19 e [ADR-026](../architecture/ARCHITECTURE.md).
 
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

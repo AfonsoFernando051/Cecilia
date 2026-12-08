@@ -25,7 +25,7 @@ import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted, Rubric, Strong, Title } from '../../ui/text';
 import { ThemedSwitch } from '../../ui/themed-switch';
-import { RehearsalAction } from './rehearsal-action';
+import { ListenLinks } from '../../ui/listen-links';
 
 interface MusicianScreenProps {
   readonly eventId: string;
@@ -216,7 +216,7 @@ function Stage({
       >
         {!focused && <SourceStatus eventId={eventId} setlist={setlist} />}
         <Title>{item.songTitle}</Title>
-        {rehearsing && <RehearsalAction key={item.itemKey} referenceUrl={item.referenceUrl} />}
+        {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <ChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}

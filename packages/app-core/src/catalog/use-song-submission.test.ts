@@ -12,6 +12,8 @@ const draft: SongDraft = {
   originalKey: 'G',
   chordPro: '[G]Letra fictícia',
   moments: ['final'],
+  youtube: '',
+  spotify: '',
   authorized: true,
 };
 
@@ -33,6 +35,33 @@ describe('useSongSubmission for a new song', () => {
     expect(result.current.errors).toEqual({
       title: 'Informe o título.',
       authorized: 'Confirme a autorização para enviar.',
+    });
+  });
+
+  it('sends the links of the song, without the spaces around', async () => {
+    const { result, mock } = await renderCoreHook(() => useSongSubmission({ kind: 'new' }));
+    const youtube = 'https://youtu.be/abcDEF12_-3';
+
+    const id = await act(() => result.current.submit({ ...draft, youtube: ` ${youtube} ` }));
+
+    expect((await mock.client.songs.get(id ?? '')).song.links).toEqual({ youtube, spotify: null });
+  });
+
+  it('says what each link field accepts', async () => {
+    const { result } = await renderCoreHook(() => useSongSubmission({ kind: 'new' }));
+
+    const id = await act(() =>
+      result.current.submit({
+        ...draft,
+        youtube: 'https://example.test/video',
+        spotify: 'https://youtu.be/abcDEF12_-3',
+      }),
+    );
+
+    expect(id).toBeNull();
+    expect(result.current.errors).toEqual({
+      youtube: 'Use um link https de vídeo do YouTube.',
+      spotify: 'Use um link https de faixa do Spotify.',
     });
   });
 

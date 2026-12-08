@@ -9,7 +9,6 @@ const item: SetlistItem = {
   eventKey: 'D',
   moment: 'entrance',
   momentName: null,
-  referenceUrl: null,
 };
 
 const version: SetlistVersionReference = {
@@ -29,22 +28,6 @@ describe('checkDraftItems', () => {
         'unknown-version',
       );
     }
-  });
-
-  it('accepts an item with a reference link or without one', () => {
-    const granted = references({ permissions: { transposition: true } });
-    const linked = { ...item, referenceUrl: 'https://youtu.be/abcDEF12_-3' };
-
-    expect(checkDraftItems([linked], [], granted)).toBeNull();
-    expect(checkDraftItems([item], [linked], granted)).toBeNull();
-  });
-
-  it('refuses a link that is not a YouTube video or a Spotify track', () => {
-    const wrong = { ...item, referenceUrl: 'https://example.test/video' };
-
-    expect(checkDraftItems([wrong], [], references({ permissions: { transposition: true } }))).toBe(
-      'invalid-reference',
-    );
   });
 
   it('keeps a removed song in the same item and key', () => {

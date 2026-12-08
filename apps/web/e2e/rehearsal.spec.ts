@@ -1,4 +1,4 @@
-/** BR19: link de referência por item e Modo ensaio no modo músico. */
+/** BR19: ouvir a música pelo link dela, na Biblioteca e no Modo ensaio. */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
@@ -7,7 +7,7 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const VIDEO = 'https://youtu.be/abcDEF12_-3';
 
 for (const width of [390, 1440]) {
-  test(`rehearses with a reference link at ${width}px`, async ({ page, context }) => {
+  test(`listens to a song at ${width}px`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: 900 });
     // O teste não sai para a internet: o serviço é respondido aqui.
     await context.route('https://youtu.be/**', (route) =>
@@ -21,35 +21,22 @@ for (const width of [390, 1440]) {
       );
       await page.screenshot({ path: test.info().outputPath(`${name}-${width}.png`) });
     };
+    const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
 
     await useDemoClock(page);
     await page.goto('/sign-in');
-    await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
-    await page
-      .getByRole('main')
-      .getByRole('link', { name: /6 de dezembro/ })
-      .click();
+    await page.getByRole('button', { name: /Carla Souza/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
 
-    await page
-      .getByRole('button', { name: 'Adicionar link de referência de Luz da Manhã' })
-      .click();
-    await page.getByLabel('Link de referência de Luz da Manhã').fill(VIDEO);
-    await check('editor-field');
-    await page.getByRole('button', { name: 'Usar link' }).click();
-    await expect(page.getByText('Referência: YouTube')).toBeVisible();
-    await check('editor-linked');
-    await page.getByRole('button', { name: 'Publicar repertório' }).click();
-    await page.getByRole('button', { name: 'Publicar (simulado)' }).click();
-    await expect(page.getByText('Repertório publicado (simulado).')).toBeVisible();
-    await page.getByRole('link', { name: 'Abrir modo músico' }).click();
-
-    const stage = page.getByTestId('stage');
-    const open = stage.getByRole('button', { name: 'Abrir no YouTube' });
-    await expect(stage.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
-    await expect(open).toBeHidden();
-    await stage.getByRole('checkbox', { name: 'Modo ensaio' }).check();
+    // A moderação grava o link na música.
+    await section.getByRole('link', { name: 'Biblioteca' }).click();
+    await page.getByRole('link', { name: /Luz da Manhã/ }).click();
+    await page.getByLabel('Link do YouTube').fill(VIDEO);
+    await page.getByRole('button', { name: 'Salvar links' }).click();
+    await expect(page.getByText('Links salvos.')).toBeVisible();
+    const open = page.getByRole('button', { name: 'Abrir no YouTube' });
     await expect(open).toBeVisible();
-    await check('stage');
+    await check('song');
 
     const popup = page.waitForEvent('popup');
     await open.click();
@@ -58,8 +45,26 @@ for (const width of [390, 1440]) {
     expect(await tab.evaluate(() => window.opener)).toBeNull();
     await tab.close();
 
+    // No repertório que já usava a música, o link aparece no Modo ensaio.
+    // Em tela estreita a música não tem a barra de seções: volta-se à Biblioteca antes.
+    if (width < 1024) await page.getByRole('link', { name: 'Voltar para Biblioteca' }).click();
+    await section.getByRole('link', { name: 'Início' }).click();
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: /6 de dezembro/ })
+      .click();
+    await page.getByRole('link', { name: 'Abrir modo músico' }).click();
+
+    const stage = page.getByTestId('stage');
+    const rehearse = stage.getByRole('button', { name: 'Abrir no YouTube' });
+    await expect(stage.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
+    await expect(rehearse).toBeHidden();
+    await stage.getByRole('checkbox', { name: 'Modo ensaio' }).check();
+    await expect(rehearse).toBeVisible();
+    await check('stage');
+
     await context.setOffline(true);
-    await expect(open).toBeDisabled();
+    await expect(rehearse).toBeDisabled();
     await expect(stage.getByText('A mídia precisa de internet.')).toBeVisible();
     await check('stage-offline');
     await stage.getByRole('button', { name: 'Próxima' }).click();

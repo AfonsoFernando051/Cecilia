@@ -72,7 +72,8 @@ export { useSongReport } from './moderation/use-song-report';
 export { useActiveMinistry, type ActiveMinistry } from './ministries/active-ministry';
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';
 export { useItemIndex } from './musician/use-item-index';
-export { MEDIA_NEEDS_NETWORK, useRehearsalReference } from './musician/use-rehearsal-reference';
+export { MEDIA_NEEDS_NETWORK, useListenLinks } from './catalog/use-listen-links';
+export { useSongLinksEditor } from './moderation/use-song-links-editor';
 export {
   usePlayableSetlist,
   type PlayableRevision,
@@ -104,7 +105,6 @@ export {
 export { useImportUndo } from './sheet-import/use-import-undo';
 export { useSession, type Session, type SessionStatus } from './session/session';
 export { useCreateItemKey } from './setlists/use-create-item-key';
-export { useReferenceEditor } from './setlists/use-reference-editor';
 export {
   useSetlistEditor,
   type EditorNotice,

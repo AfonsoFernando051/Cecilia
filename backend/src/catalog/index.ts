@@ -3,3 +3,4 @@ export { CatalogModule } from './catalog.module';
 export { CatalogReferences } from './application/catalog-references';
 export { CatalogReview } from './application/catalog-review';
 export { PublishedCatalog } from './application/published-catalog';
+export { songLinksSchema } from './api/song-links.schema';

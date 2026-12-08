@@ -80,3 +80,37 @@ describe('ChordEditorScreen', () => {
     expect((await mock.client.songs.get(id)).song.status).toBe('pending');
   });
 });
+
+describe('links of a new song', () => {
+  const video = 'https://youtu.be/abcDEF12_-3';
+
+  it('sends them with the song', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await write('[D]Letra fictícia');
+    await fillRequired(user);
+
+    await user.click(screen.getByLabelText('Link do YouTube (opcional)'));
+    await user.paste(video);
+    await user.click(submit());
+
+    await screen.findByText(/Envio registrado/);
+    const href = screen.getByRole('link', { name: 'Ver envio' }).getAttribute('href') ?? '';
+    const sent = await mock.client.songs.get(href.replace('/songs/', ''));
+    expect(sent.song.links).toEqual({ youtube: video, spotify: null });
+  });
+
+  it('says what each field accepts', async () => {
+    const user = userEvent.setup();
+    await renderApp(<ChordEditorScreen />);
+    await write('[D]Letra fictícia');
+    await fillRequired(user);
+
+    await user.click(screen.getByLabelText('Link do Spotify (opcional)'));
+    await user.paste(video);
+    await user.click(submit());
+
+    expect(screen.getByText('Use um link https de faixa do Spotify.')).toBeTruthy();
+    expect(screen.queryByText(/Envio registrado/)).toBeNull();
+  });
+});

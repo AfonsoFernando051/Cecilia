@@ -2,6 +2,7 @@ import {
   canProposeVersion,
   canViewSong,
   canViewVersion,
+  checkSongLinks,
   fileReport,
   isSongAuthor,
   normalizeSearchText,
@@ -147,6 +148,8 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       await ctx.simulate();
       const user = ctx.requireUser();
       if (!input.title.trim() || !input.chordPro.trim()) throw new ApiError('validation');
+      const links = checkSongLinks(input.links);
+      if (!links.ok) throw new ApiError('validation', links.error);
       const id = ctx.createId('song');
       const song: CatalogSong = {
         id,
@@ -155,6 +158,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         status: 'pending',
         submittedBy: user.id,
         tags: { moments: [...input.moments], seasons: [], celebrations: [] },
+        links: links.value,
       };
       const version: SongVersion = {
         id: `${id}-v1`,

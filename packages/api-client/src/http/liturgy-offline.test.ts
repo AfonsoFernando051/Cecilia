@@ -10,6 +10,7 @@ const song = {
   artist: 'Autor fictício',
   status: 'published',
   tags: { moments: ['entrance'], seasons: [], celebrations: [] },
+  links: { youtube: null, spotify: null },
 };
 const manifest = {
   eventId: 'e1',
@@ -26,7 +27,7 @@ const manifest = {
       eventKey: 'A',
       moment: 'entrance',
       momentName: null,
-      referenceUrl: null,
+      links: { youtube: null, spotify: null },
     },
   ],
 };
@@ -113,28 +114,22 @@ describe('suggestions over HTTP', () => {
 });
 
 describe('the package of a published revision over HTTP', () => {
-  it('reads the reference link of an item, and its absence in old answers', async () => {
-    const [first] = manifest.items;
-    const answer = (item: object) => ({
-      manifest: { ...manifest, items: [item] },
-      payloads: { v1: '[G]Luz' },
-    });
-    const read = (item: object) =>
-      setup({ 'GET /events/e1/offline-manifest': { status: 200, body: answer(item) } })
-        .offline.manifest('e1')
-        .then((found) => found.manifest.items[0]?.referenceUrl);
-
-    await expect(
-      read({ ...first, referenceUrl: 'https://open.spotify.com/track/0123456789abcdefABCDEF' }),
-    ).resolves.toBe('https://open.spotify.com/track/0123456789abcdefABCDEF');
-    await expect(read({ ...first, referenceUrl: undefined })).resolves.toBeNull();
-  });
-
   it('reads the manifest with the sheets of each version', async () => {
     const body = { manifest, payloads: { v1: '[G]Luz' } };
     const { offline } = setup({ 'GET /events/e1/offline-manifest': { status: 200, body } });
 
     await expect(offline.manifest('e1')).resolves.toEqual(body);
+  });
+
+  it('reads no links in the items of answers from before them', async () => {
+    // `undefined` não vai no JSON: a resposta fica como a de um servidor anterior.
+    const old = { ...manifest.items[0], links: undefined };
+    const body = { manifest: { ...manifest, items: [old] }, payloads: { v1: '[G]Luz' } };
+    const { offline } = setup({ 'GET /events/e1/offline-manifest': { status: 200, body } });
+
+    await expect(offline.manifest('e1')).resolves.toMatchObject({
+      manifest: { items: [{ links: { youtube: null, spotify: null } }] },
+    });
   });
 
   it('asks only for what may be downloaded when the purpose is to download', async () => {

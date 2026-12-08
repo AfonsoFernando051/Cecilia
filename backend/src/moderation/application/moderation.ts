@@ -4,8 +4,15 @@ import type {
   ModerationQueue,
   ModerationReport,
 } from '@missa/api-client';
-import { reviewVersion, splitVersions, takeDownSong } from '@missa/domain';
-import type { CatalogEntry, CatalogSong, ReviewDecision, SongReport, User } from '@missa/domain';
+import { changeSongLinks, reviewVersion, splitVersions, takeDownSong } from '@missa/domain';
+import type {
+  CatalogEntry,
+  CatalogSong,
+  ReviewDecision,
+  SongLinks,
+  SongReport,
+  User,
+} from '@missa/domain';
 import { utcDateOf } from '../../kernel/application/clock';
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
@@ -146,6 +153,30 @@ export class Moderation {
         songId,
         versionId: null,
         note: reason,
+      });
+    });
+  }
+
+  /** Vale na hora para todos os ministérios (BR19). */
+  setSongLinks(moderator: User, songId: string, links: SongLinks): Promise<void> {
+    const { catalog, audit, transactions } = this.deps;
+    return transactions.run(async () => {
+      const { song } = await this.locked(songId);
+      const result = changeSongLinks(song, links);
+      if (!result.ok) {
+        throw new ApplicationError(
+          result.error === 'song-removed' ? 'conflict' : 'invalid',
+          result.error,
+        );
+      }
+      if (!result.value) return;
+      await catalog.saveSongLinks(songId, result.value.links);
+      await audit.record({
+        actorId: moderator.id,
+        action: 'links-changed',
+        songId,
+        versionId: null,
+        note: result.value.note,
       });
     });
   }

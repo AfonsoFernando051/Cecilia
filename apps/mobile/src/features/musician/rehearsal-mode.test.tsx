@@ -1,11 +1,9 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
 import type { EventType } from '@missa/domain';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { network } from '../../test/network-mock';
-import { publishWithReferences, SPOTIFY, YOUTUBE } from '../../test/rehearsal-setlist';
+import { setlistWithLinks, SPOTIFY, YOUTUBE } from '../../test/linked-songs';
 import { renderApp } from '../../test/render-app';
-import { SongScreen } from '../songs/song-screen';
 import { MusicianScreen } from './musician-screen';
 
 const toggle = () => screen.getByRole('switch', { name: 'Modo ensaio' });
@@ -21,7 +19,7 @@ async function open(type: EventType = 'mass') {
   }
   await renderApp(<Reading />, {
     setup: async (mock) => {
-      eventId = await publishWithReferences(mock, type);
+      eventId = await setlistWithLinks(mock, type);
     },
   });
   await screen.findByText('Luz da Manhã');
@@ -60,7 +58,7 @@ describe('rehearsal mode', () => {
     expect(screen.getByRole('button', { name: 'Abrir no Spotify' })).toBeTruthy();
 
     await turn(false);
-    expect(screen.getByText('3 de 3')).toBeTruthy();
+    expect(screen.getByText('3 de 8')).toBeTruthy();
   });
 
   it('opens the link of the song on screen', async () => {
@@ -104,15 +102,5 @@ describe('rehearsal mode', () => {
     expect(opened).not.toHaveBeenCalled();
     await press('Próxima');
     expect(screen.getByText('Perdão, Senhor (exemplo)')).toBeTruthy();
-  });
-
-  it('is not offered when reading the song in the library', async () => {
-    await renderApp(<SongScreen songId={MOCK_IDS.songs.morningLight} />, {
-      setup: (mock) => publishWithReferences(mock, 'mass'),
-    });
-
-    await screen.findByText('Luz da Manhã');
-    expect(action()).toBeNull();
-    expect(screen.queryByRole('switch', { name: 'Modo ensaio' })).toBeNull();
   });
 });

@@ -1,12 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import type { SetlistState } from '@missa/api-client';
 import { parseKey } from '@missa/chords';
-import {
-  LITURGICAL_MOMENTS,
-  MEDIA_REFERENCE_MAX_LENGTH,
-  MOMENT_NAME_MAX_LENGTH,
-  normalizeMomentName,
-} from '@missa/domain';
+import { LITURGICAL_MOMENTS, MOMENT_NAME_MAX_LENGTH, normalizeMomentName } from '@missa/domain';
 import type { User } from '@missa/domain';
 import {
   BadRequestException,
@@ -45,8 +40,6 @@ const itemSchema = z.strictObject({
     .string()
     .max(8)
     .refine((key) => parseKey(key) !== null, 'Unknown key'),
-  // O formato do link é regra do domínio; ausente em clientes anteriores a ele.
-  referenceUrl: z.string().trim().min(1).max(MEDIA_REFERENCE_MAX_LENGTH).nullable().default(null),
 });
 const draftSchema = z.strictObject({
   items: z

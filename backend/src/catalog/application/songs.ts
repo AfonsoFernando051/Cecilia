@@ -3,6 +3,7 @@ import {
   canProposeVersion,
   canViewSong,
   canViewVersion,
+  checkSongLinks,
   fileReport,
   isSongAuthor,
   splitVersions,
@@ -11,6 +12,7 @@ import type {
   CatalogSong,
   LiturgicalMoment,
   LiturgicalSeason,
+  SongLinks,
   SongVersion,
   Viewer,
 } from '@missa/domain';
@@ -38,13 +40,14 @@ export interface SubmissionInput extends SheetInput {
   readonly title: string;
   readonly artist: string;
   readonly moments: readonly LiturgicalMoment[];
+  readonly links?: Partial<SongLinks> | undefined;
 }
 
 /** Quem enviou aparece só para a própria pessoa e para moderadores. */
 function visibleTo(song: CatalogSong, viewer: Viewer): CatalogSong {
   if (viewer.isModerator || isSongAuthor(song, viewer)) return song;
-  const { id, title, artist, status, tags } = song;
-  return { id, title, artist, status, tags };
+  const { id, title, artist, status, tags, links } = song;
+  return { id, title, artist, status, tags, links };
 }
 
 /** Conteúdo invisível responde como inexistente, sem revelar que existe (BR04). */
@@ -112,8 +115,11 @@ export class Songs {
   /** Música nova e sua primeira versão, juntas e em moderação (RF08). */
   submit(viewer: Viewer, input: SubmissionInput): Promise<CatalogSong> {
     const { songs, transactions } = this.deps;
+    const links = checkSongLinks(input.links);
+    if (!links.ok) return Promise.reject(new ApplicationError('invalid', links.error));
     return transactions.run(async () => {
       const song = await songs.insertSong({
+        links: links.value,
         title: input.title,
         artist: input.artist,
         moments: input.moments,

@@ -31,7 +31,6 @@ async function songsIn(momentName: string) {
     itemKey: `r${index}`,
     moment: null,
     momentName,
-    referenceUrl: null,
   }));
 }
 

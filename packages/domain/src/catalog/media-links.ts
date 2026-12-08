@@ -1,4 +1,11 @@
+import { fail, ok, type Result } from '../shared/result';
+
 export type MediaProvider = 'youtube' | 'spotify';
+
+/** As gravações de uma música no catálogo: no máximo uma por serviço (BR19). */
+export type SongLinks = Readonly<Record<MediaProvider, string | null>>;
+
+export type SongLinksError = 'invalid-youtube-link' | 'invalid-spotify-link';
 
 export interface MediaReference {
   readonly provider: MediaProvider;
@@ -51,4 +58,28 @@ export function parseMediaReference(input: string): MediaReference | null {
   if (!host || !path) return null;
   const provider = providerOf({ host: host.toLowerCase(), path, query });
   return provider ? { provider, url } : null;
+}
+
+export const NO_LINKS: SongLinks = { youtube: null, spotify: null };
+
+const PROVIDERS: readonly MediaProvider[] = ['youtube', 'spotify'];
+
+/** Cada campo aceita só o link do próprio serviço; vazio vale como sem link. */
+export function checkSongLinks(input?: Partial<SongLinks>): Result<SongLinks, SongLinksError> {
+  const links: Record<MediaProvider, string | null> = { ...NO_LINKS };
+  for (const provider of PROVIDERS) {
+    const typed = input?.[provider]?.trim();
+    if (!typed) continue;
+    const reference = parseMediaReference(typed);
+    if (reference?.provider !== provider) return fail(`invalid-${provider}-link`);
+    links[provider] = reference.url;
+  }
+  return ok(links);
+}
+
+export function availableLinks(links: SongLinks | undefined): MediaReference[] {
+  return PROVIDERS.flatMap((provider) => {
+    const reference = parseMediaReference(links?.[provider] ?? '');
+    return reference?.provider === provider ? [reference] : [];
+  });
 }

@@ -16,6 +16,8 @@ import { Button, ButtonLink } from '../../components/ui/button';
 import { TextAreaField, TextField } from '../../components/ui/field';
 import { ModeratorOnly } from './moderator-only';
 import { TakeDownDialog } from './take-down-dialog';
+import { ListenLinks } from '../../components/listen-links';
+import { SongLinksEditor } from './song-links-editor';
 
 export function ModerationCaseScreen({ songId }: { songId: string }) {
   return (
@@ -61,6 +63,10 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
         {published && <Sheet title="Versão publicada" version={published} />}
         {pending && <Sheet title="Em análise" version={pending} />}
       </div>
+      <ListenLinks links={song.links} />
+      {song.status !== 'removed' && (
+        <SongLinksEditor key={song.id} songId={songId} links={song.links} />
+      )}
       {rights && <RecordedAuthorization rights={rights} />}
       {pending && <Review songId={songId} versionId={pending.id} onDone={setDone} />}
       {reports.length > 0 && (

@@ -171,7 +171,6 @@ describe('review', () => {
       songVersionId: proposed.id,
       moment: null,
       momentName: null,
-      referenceUrl: null,
       eventKey: 'G',
     };
 

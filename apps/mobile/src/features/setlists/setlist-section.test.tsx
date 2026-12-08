@@ -135,7 +135,6 @@ describe('SetlistSection for editors', () => {
                   songVersionId: latest.id,
                   moment: null,
                   momentName: null,
-                  referenceUrl: null,
                   eventKey: latest.originalKey,
                 },
               ],

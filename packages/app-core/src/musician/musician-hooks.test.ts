@@ -73,7 +73,6 @@ describe('usePlayableSetlist', () => {
             eventKey: 'G',
             moment: 'entrance',
             momentName: null,
-            referenceUrl: null,
           },
         ],
       };

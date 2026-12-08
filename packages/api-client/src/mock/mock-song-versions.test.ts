@@ -119,14 +119,7 @@ describe('catalog versions in setlist drafts', () => {
     { songId: songs.reported, songVersionId: `${songs.morningLight}-v1` },
   ])('refuses a version outside the given song: $songVersionId', async (reference) => {
     const state = await api.setlists.get(events.rehearsal);
-    const item = {
-      ...reference,
-      itemKey: 'new',
-      moment: null,
-      momentName: null,
-      eventKey: 'G',
-      referenceUrl: null,
-    };
+    const item = { ...reference, itemKey: 'new', moment: null, momentName: null, eventKey: 'G' };
 
     await expect(
       api.setlists.saveDraft(events.rehearsal, { items: [item] }, state.draftVersion),
@@ -144,7 +137,6 @@ describe('catalog versions in setlist drafts', () => {
       eventKey: version.originalKey,
       moment: null,
       momentName: null,
-      referenceUrl: null,
     };
     const saved = await api.setlists.saveDraft(
       events.rehearsal,
@@ -183,7 +175,6 @@ describe('catalog versions in setlist drafts', () => {
               songVersionId: created.id,
               moment: null,
               momentName: null,
-              referenceUrl: null,
               eventKey: 'A',
             },
           ],

@@ -120,3 +120,22 @@ describe('ModerationCaseScreen', () => {
     expect(await screen.findByText('Área restrita a moderadores')).toBeTruthy();
   });
 });
+
+describe('links under review', () => {
+  const video = 'https://youtu.be/abcDEF12_-3';
+
+  it('lets the moderator hear and correct them before approving', async () => {
+    const { mock } = await renderApp(<ModerationCaseScreen songId={songs.pending} />, {
+      userId: users.carla,
+      setup: (api) =>
+        api.client.moderation.setSongLinks(songs.pending, { youtube: video, spotify: null }),
+    });
+
+    expect(await screen.findByRole('button', { name: 'Abrir no YouTube' })).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Link do YouTube'), '');
+    await press('Salvar links');
+
+    expect(await screen.findByText('Links salvos.')).toBeTruthy();
+    expect((await mock.client.songs.get(songs.pending)).song.links.youtube).toBeNull();
+  });
+});

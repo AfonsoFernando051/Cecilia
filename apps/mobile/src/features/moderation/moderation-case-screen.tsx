@@ -19,6 +19,8 @@ import { SwitchRow } from '../../ui/switch-row';
 import { Body, Heading, Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { ModeratorOnly } from './moderator-only';
+import { ListenLinks } from '../../ui/listen-links';
+import { SongLinksEditor } from './song-links-editor';
 
 export function ModerationCaseScreen({ songId }: { songId: string }) {
   return (
@@ -54,6 +56,10 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       {done && <StatusMessage>{done}</StatusMessage>}
       {published && <Sheet title="Versão publicada" version={published} />}
       {pending && <Sheet title="Em análise" version={pending} />}
+      <ListenLinks links={song.links} />
+      {song.status !== 'removed' && (
+        <SongLinksEditor key={song.id} songId={songId} links={song.links} />
+      )}
       {rights && <RecordedAuthorization rights={rights} />}
       {pending && <Review songId={songId} versionId={pending.id} onDone={setDone} />}
       {reports.length > 0 && (

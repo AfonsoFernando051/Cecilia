@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { MEDIA_REFERENCE_MAX_LENGTH, parseMediaReference } from './media-reference';
+import {
+  availableLinks,
+  checkSongLinks,
+  MEDIA_REFERENCE_MAX_LENGTH,
+  NO_LINKS,
+  parseMediaReference,
+} from './media-links';
 
 /** Identificadores fictícios no formato de cada serviço. */
 const VIDEO = 'abcDEF12_-3';
@@ -68,5 +74,45 @@ describe('parseMediaReference', () => {
     const url = `https://youtu.be/${VIDEO}?si=${'a'.repeat(MEDIA_REFERENCE_MAX_LENGTH)}`;
 
     expect(parseMediaReference(url)).toBeNull();
+  });
+});
+
+const YOUTUBE = `https://youtu.be/${VIDEO}`;
+const SPOTIFY = `https://open.spotify.com/track/${TRACK}`;
+
+describe('checkSongLinks', () => {
+  it('keeps one link of each service, without the spaces around', () => {
+    expect(checkSongLinks({ youtube: ` ${YOUTUBE} `, spotify: SPOTIFY })).toEqual({
+      ok: true,
+      value: { youtube: YOUTUBE, spotify: SPOTIFY },
+    });
+  });
+
+  it.each([undefined, {}, { youtube: null, spotify: '  ' }])('reads %j as no link', (links) => {
+    expect(checkSongLinks(links)).toEqual({ ok: true, value: NO_LINKS });
+  });
+
+  it.each([
+    [{ youtube: SPOTIFY }, 'invalid-youtube-link'],
+    [{ youtube: 'https://example.test/video' }, 'invalid-youtube-link'],
+    [{ spotify: YOUTUBE }, 'invalid-spotify-link'],
+  ])('refuses %j in the field of the other service', (links, error) => {
+    expect(checkSongLinks(links)).toEqual({ ok: false, error });
+  });
+});
+
+describe('availableLinks', () => {
+  it('lists the services the song can be heard on, YouTube first', () => {
+    expect(availableLinks({ youtube: YOUTUBE, spotify: SPOTIFY })).toEqual([
+      { provider: 'youtube', url: YOUTUBE },
+      { provider: 'spotify', url: SPOTIFY },
+    ]);
+  });
+
+  it('ignores what is absent or no longer accepted', () => {
+    expect(availableLinks(undefined)).toEqual([]);
+    expect(availableLinks({ youtube: 'https://example.test', spotify: SPOTIFY })).toEqual([
+      { provider: 'spotify', url: SPOTIFY },
+    ]);
   });
 });

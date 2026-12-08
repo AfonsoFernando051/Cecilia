@@ -48,6 +48,7 @@ function toFixture(spec: SongSpec): SongFixture {
       artist: ARTIST,
       status: spec.status ?? 'published',
       ...(spec.submittedBy ? { submittedBy: spec.submittedBy } : {}),
+      links: { youtube: null, spotify: null },
       tags: {
         moments: spec.moments,
         seasons: spec.seasons ?? [],

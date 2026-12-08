@@ -1,7 +1,7 @@
 'use client';
 
 import { listKeys, formatKey, parseChordPro } from '@missa/chords';
-import { LITURGICAL_MOMENTS, momentLabels } from '@missa/domain';
+import { LITURGICAL_MOMENTS, MEDIA_REFERENCE_MAX_LENGTH, momentLabels } from '@missa/domain';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -28,6 +28,8 @@ export const EMPTY_DRAFT: SongDraft = {
   originalKey: 'G',
   chordPro: '',
   moments: [],
+  youtube: '',
+  spotify: '',
   authorized: false,
 };
 
@@ -154,6 +156,27 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
               ))}
             </div>
           </fieldset>
+        )}
+        {target.kind === 'new' && (
+          <>
+            <TextField
+              label="Link do YouTube (opcional)"
+              type="url"
+              hint="Onde ouvir a música. A moderação confere junto com a cifra."
+              maxLength={MEDIA_REFERENCE_MAX_LENGTH}
+              value={draft.youtube}
+              onChange={(e) => update({ youtube: e.currentTarget.value })}
+              error={errors.youtube}
+            />
+            <TextField
+              label="Link do Spotify (opcional)"
+              type="url"
+              maxLength={MEDIA_REFERENCE_MAX_LENGTH}
+              value={draft.spotify}
+              onChange={(e) => update({ spotify: e.currentTarget.value })}
+              error={errors.spotify}
+            />
+          </>
         )}
         <div className="grid gap-1">
           <label className="flex min-h-11 items-start gap-3 font-normal">

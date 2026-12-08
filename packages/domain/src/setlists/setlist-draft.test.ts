@@ -8,7 +8,6 @@ const item = (itemKey: string, overrides: Partial<SetlistItem> = {}): SetlistIte
   songVersionId: `version-${itemKey}`,
   moment: 'entrance',
   momentName: null,
-  referenceUrl: null,
   eventKey: 'G',
   ...overrides,
 });
@@ -39,25 +38,6 @@ describe('setlistDraftReducer', () => {
 
     expect(keys(next.items)).toEqual(['a', 'a2', 'b', 'c']);
     expect(next.items[1]).toEqual({ ...item('a'), itemKey: 'a2' });
-  });
-
-  it('sets and removes the reference link of one occurrence only', () => {
-    const url = 'https://youtu.be/abcDEF12_-3';
-    const twice = setlistDraftReducer(draft, { type: 'repeat', itemKey: 'a', newItemKey: 'a2' });
-
-    const linked = setlistDraftReducer(twice, {
-      type: 'set-reference',
-      itemKey: 'a2',
-      referenceUrl: url,
-    });
-
-    expect(linked.items.map((i) => i.referenceUrl)).toEqual([null, url, null, null]);
-    const removed = setlistDraftReducer(linked, {
-      type: 'set-reference',
-      itemKey: 'a2',
-      referenceUrl: null,
-    });
-    expect(removed.items[1]?.referenceUrl).toBeNull();
   });
 
   it('moves items up and down', () => {
@@ -222,26 +202,6 @@ describe('hasUnpublishedChanges', () => {
 
   it('is false when the draft matches the published revision', () => {
     expect(hasUnpublishedChanges({ items: [item('a'), item('b')] }, published)).toBe(false);
-  });
-
-  it('treats a changed reference link as an unpublished change', () => {
-    const referenceUrl = 'https://youtu.be/abcDEF12_-3';
-    const draft = { items: [item('a', { referenceUrl }), item('b')] };
-
-    expect(hasUnpublishedChanges(draft, published)).toBe(true);
-  });
-
-  it('keeps the link in the published revision', () => {
-    const referenceUrl = 'https://youtu.be/abcDEF12_-3';
-    const result = publishRevision({
-      draft: { items: [item('a', { referenceUrl })] },
-      previous: null,
-      id: 'r1',
-      publishedAt: '2026-12-07T12:00:00.000Z',
-      publishedBy: 'ana',
-    });
-
-    expect(result.ok && result.value.items[0]?.referenceUrl).toBe(referenceUrl);
   });
 
   it('detects order, key and song changes', () => {

@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { check } from './accessible';
 
 const PASSWORD = 'senha-do-teste-e2e';
+const VIDEO = 'https://youtu.be/abcDEF12_-3';
+const TRACK = 'https://open.spotify.com/track/0123456789abcdefABCDEF';
 /** Conta de moderação criada pelo servidor de teste (backend/scripts/e2e-server.ts). */
 const MODERATOR = { email: 'moderacao@example.test', password: 'senha-da-moderacao-e2e' };
 
@@ -36,6 +38,7 @@ for (const { width, theme } of [
     await page.getByLabel('Título', { exact: true }).fill(title);
     await page.getByLabel('Artista ou autor').fill('Autora E2E');
     await page.getByLabel('Cifra em ChordPro').fill('[G]Letra fictícia de [D]moderação');
+    await page.getByLabel('Link do YouTube (opcional)').fill(VIDEO);
     await page.getByRole('checkbox', { name: /Declaro que tenho autorização/ }).check();
     await page.getByRole('button', { name: 'Enviar para moderação' }).click();
     await expect(page.getByText(/aguarda moderação/)).toBeVisible();
@@ -68,7 +71,14 @@ for (const { width, theme } of [
     await expect(judge.getByText(/simulad/i)).toHaveCount(0);
     await judge.getByRole('link', { name: title }).click();
     await expect(judge.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await expect(judge.getByRole('button', { name: 'Abrir no YouTube' })).toBeVisible();
     await check(judge, 'case', width);
+
+    // A moderação acrescenta a faixa, e a troca vale na hora.
+    await judge.getByLabel('Link do Spotify').fill(TRACK);
+    await judge.getByRole('button', { name: 'Salvar links' }).click();
+    await expect(judge.getByText('Links salvos.')).toBeVisible();
+    await expect(judge.getByRole('button', { name: 'Abrir no Spotify' })).toBeVisible();
 
     // Sem a autorização completa, a aprovação não segue.
     await judge.getByRole('button', { name: 'Aprovar e publicar' }).click();
@@ -112,5 +122,9 @@ for (const { width, theme } of [
     await expect(page.getByText(`Letra de Autora E2E ${unique}, com autorização.`)).toBeVisible();
     await expect(page.getByText(`Arquivo ${unique}`)).toHaveCount(0);
     await expect(page.getByText('Autora E2E, titular da obra')).toHaveCount(0);
+    // Quem lê ouve a música, mas não troca os links.
+    await expect(page.getByRole('button', { name: 'Abrir no YouTube' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Abrir no Spotify' })).toBeVisible();
+    await expect(page.getByLabel('Link do YouTube')).toHaveCount(0);
   });
 }

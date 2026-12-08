@@ -88,7 +88,8 @@ function QueueSections({ queue: { submissions, reports, history } }: { queue: Mo
                 <span className="font-semibold">
                   {auditActionLabels[entry.action]} · {entry.songTitle}
                 </span>
-                <span>{entry.note}</span>
+                {/* A nota de troca de links traz endereços longos, sem onde quebrar. */}
+                <span className="[overflow-wrap:anywhere]">{entry.note}</span>
                 <span className="text-sm text-muted-foreground">
                   {entry.actorName} · {dateTime.format(new Date(entry.at))}
                 </span>

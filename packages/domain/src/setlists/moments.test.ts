@@ -9,7 +9,6 @@ const item = (itemKey: string, momentName: string | null): SetlistItem => ({
   songVersionId: `version-${itemKey}`,
   moment: null,
   momentName,
-  referenceUrl: null,
   eventKey: 'G',
 });
 

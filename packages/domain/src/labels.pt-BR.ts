@@ -68,6 +68,7 @@ export const auditActionLabels: Readonly<Record<AuditAction, string>> = {
   'version-rejected': 'Cifra recusada',
   'song-taken-down': 'Música retirada',
   'reports-dismissed': 'Denúncias arquivadas',
+  'links-changed': 'Links alterados',
 };
 
 export const suggestionReasonLabels: Readonly<Record<SuggestionReason, string>> = {

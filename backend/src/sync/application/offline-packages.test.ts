@@ -32,7 +32,6 @@ const itemOf = (n: number): SetlistItem => ({
   songVersionId: `version-${n}`,
   moment: null,
   momentName: null,
-  referenceUrl: null,
   eventKey: 'G',
 });
 
@@ -48,6 +47,7 @@ const content = (n: number, offline: boolean, grantExpiresOn: string | null = nu
   [
     `version-${n}`,
     {
+      links: { youtube: null, spotify: null },
       songTitle: `Canto ${n} (fictício)`,
       originalKey: 'G',
       chordPro: `[G]Texto fictício ${n}`,

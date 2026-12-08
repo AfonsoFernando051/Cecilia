@@ -1,11 +1,9 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
 import type { EventType } from '@missa/domain';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../test/render-app';
-import { publishWithReferences, SPOTIFY, YOUTUBE } from '../../test/rehearsal-setlist';
-import { SongScreen } from '../catalog/song-screen';
+import { setlistWithLinks, SPOTIFY, YOUTUBE } from '../../test/linked-songs';
 import { MusicianScreen } from './musician-screen';
 
 const OPEN_ANY = /^Abrir no /;
@@ -22,7 +20,7 @@ async function open(type: EventType = 'mass') {
   }
   await renderApp(<Reading />, {
     setup: async (mock) => {
-      eventId = await publishWithReferences(mock, type);
+      eventId = await setlistWithLinks(mock, type);
     },
   });
   await title('Luz da Manhã');
@@ -71,7 +69,7 @@ describe('rehearsal mode', () => {
     expect(screen.getByRole('button', { name: 'Abrir no Spotify' })).toBeTruthy();
 
     await user.click(toggle());
-    expect(screen.getByText('3 de 3')).toBeTruthy();
+    expect(screen.getByText('3 de 8')).toBeTruthy();
   });
 
   it('opens the link of the song on screen', async () => {
@@ -136,15 +134,5 @@ describe('rehearsal mode', () => {
     await user.click(screen.getByRole('button', { name: 'Modo foco' }));
 
     expect(screen.getByRole('button', { name: 'Abrir no YouTube' })).toBeTruthy();
-  });
-
-  it('is not offered when reading the song in the library', async () => {
-    await renderApp(<SongScreen songId={MOCK_IDS.songs.morningLight} />, {
-      setup: (mock) => publishWithReferences(mock, 'mass'),
-    });
-
-    await title('Luz da Manhã');
-    expect(action()).toBeNull();
-    expect(screen.queryByRole('checkbox', { name: 'Modo ensaio' })).toBeNull();
   });
 });

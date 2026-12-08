@@ -1,4 +1,4 @@
-import type { StoredPermissions } from '@missa/domain';
+import type { SongLinks, StoredPermissions } from '@missa/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
@@ -48,10 +48,12 @@ export class PostgresVersionReferences implements VersionReferenceRepository {
 
   async publishedContents(versionIds: readonly string[]): Promise<StoredContent[]> {
     const { rows } = await this.db.query<
-      GrantRow & { versionId: string; songTitle: string; originalKey: string; chordPro: string }
+      GrantRow &
+        SongLinks & { versionId: string; songTitle: string; originalKey: string; chordPro: string }
     >(
       `SELECT version.id AS "versionId", song.title AS "songTitle",
               version.original_key AS "originalKey", version.chordpro AS "chordPro",
+              song.youtube_url AS youtube, song.spotify_url AS spotify,
               ${GRANT_COLUMNS}
        FROM song_versions version JOIN songs song ON song.id = version.song_id
        ${GRANT_JOIN}
@@ -59,12 +61,15 @@ export class PostgresVersionReferences implements VersionReferenceRepository {
          AND version.status = 'published' AND song.status = 'published'`,
       [[...new Set(versionIds)]],
     );
-    return rows.map(({ versionId, songTitle, originalKey, chordPro, ...grant }) => ({
-      versionId,
-      songTitle,
-      originalKey,
-      chordPro,
-      grant: grantOf(grant),
-    }));
+    return rows.map(
+      ({ versionId, songTitle, originalKey, chordPro, youtube, spotify, ...grant }) => ({
+        versionId,
+        songTitle,
+        originalKey,
+        chordPro,
+        links: { youtube, spotify },
+        grant: grantOf(grant),
+      }),
+    );
   }
 }

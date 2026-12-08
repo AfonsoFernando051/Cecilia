@@ -29,10 +29,10 @@ import {
   formatInstant,
 } from '@missa/app-core';
 import { useState } from 'react';
-import { RehearsalAction } from './rehearsal-action';
 import { useFullscreen } from './use-fullscreen';
 import { useItemNavigation } from './use-item-navigation';
 import { useWakeLock } from './use-wake-lock';
+import { ListenLinks } from '../../components/listen-links';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -255,7 +255,7 @@ function Player({
       >
         {!focused && <StatusBar eventId={eventId} setlist={setlist} />}
         <h1>{item.songTitle}</h1>
-        {rehearsing && <RehearsalAction key={item.itemKey} referenceUrl={item.referenceUrl} />}
+        {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <TransposedChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}

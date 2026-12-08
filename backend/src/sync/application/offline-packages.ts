@@ -53,7 +53,7 @@ export class OfflinePackages {
           eventKey: item.eventKey,
           moment: item.moment,
           momentName: item.momentName,
-          referenceUrl: item.referenceUrl,
+          links: content.links,
         },
       ];
     });

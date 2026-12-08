@@ -2,6 +2,7 @@ import type {
   CatalogEntry,
   CatalogSong,
   RightsGrant,
+  SongLinks,
   SongReport,
   SongVersion,
   User,
@@ -31,6 +32,7 @@ const song: CatalogSong = {
   artist: 'Autoria fictícia',
   status: 'pending',
   submittedBy: 'author-1',
+  links: { youtube: null, spotify: null },
   tags: { moments: [], seasons: [], celebrations: [] },
 };
 
@@ -55,6 +57,7 @@ const grant: RightsGrant = {
 
 class InMemoryCatalog implements CatalogForReview {
   readonly reviewed: CatalogEntry[] = [];
+  readonly linked: SongLinks[] = [];
 
   constructor(private readonly entries: Map<string, CatalogEntry>) {}
 
@@ -96,6 +99,11 @@ class InMemoryCatalog implements CatalogForReview {
   }
 
   saveSongStatus(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  saveSongLinks(_songId: string, links: SongLinks): Promise<void> {
+    this.linked.push(links);
     return Promise.resolve();
   }
 }
@@ -212,5 +220,58 @@ describe('Moderation review', () => {
       kind: 'not-found',
       code: undefined,
     });
+  });
+});
+
+describe('Moderation of song links', () => {
+  const links = { youtube: 'https://youtu.be/abcDEF12_-3', spotify: null };
+  const setup = (change: Partial<CatalogSong> = {}) => {
+    const catalog = new InMemoryCatalog(
+      new Map([[song.id, { song: { ...song, ...change }, versions: [] }]]),
+    );
+    const audit = new RecordingAudit();
+    const transactions = new RecordingTransactions();
+    const useCase = new Moderation({
+      catalog,
+      accounts,
+      audit,
+      rights: new RecordingRights(),
+      transactions,
+      clock: new FixedClock(new Date('2026-12-07T12:00:00Z')),
+    });
+    return { catalog, audit, useCase };
+  };
+
+  it('saves the new links and records them', async () => {
+    const { catalog, audit, useCase } = setup();
+
+    await useCase.setSongLinks(moderator, song.id, links);
+
+    expect(catalog.linked).toEqual([links]);
+    expect(audit.recorded).toEqual([
+      expect.objectContaining({
+        actorId: moderator.id,
+        action: 'links-changed',
+        songId: song.id,
+        versionId: null,
+      }),
+    ]);
+  });
+
+  it('neither saves nor records links that stay the same', async () => {
+    const { catalog, audit, useCase } = setup({ links });
+
+    await useCase.setSongLinks(moderator, song.id, links);
+
+    expect(catalog.linked).toEqual([]);
+    expect(audit.recorded).toEqual([]);
+  });
+
+  it('refuses a wrong link and a song that was taken down', async () => {
+    const wrong = setup().useCase.setSongLinks(moderator, song.id, { youtube: 'x', spotify: null });
+    const removed = setup({ status: 'removed' }).useCase.setSongLinks(moderator, song.id, links);
+
+    expect(await refusalOf(wrong)).toEqual({ kind: 'invalid', code: 'invalid-youtube-link' });
+    expect(await refusalOf(removed)).toEqual({ kind: 'conflict', code: 'song-removed' });
   });
 });

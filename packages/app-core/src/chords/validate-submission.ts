@@ -1,9 +1,14 @@
 import { parseChordPro } from '@missa/chords';
+import { checkSongLinks, type MediaProvider } from '@missa/domain';
+import { linkFieldErrors } from '../catalog/link-messages';
 
 export interface SongSubmissionFields {
   readonly title: string;
   readonly artist: string;
   readonly chordPro: string;
+  /** Onde ouvir a música; em branco quando não há (BR19). */
+  readonly youtube?: string;
+  readonly spotify?: string;
   /** Declaração de autorização para compartilhar (RF08). */
   readonly authorized: boolean;
 }
@@ -27,9 +32,20 @@ export function validateVersionProposal(
   return errors;
 }
 
+/** Um campo de cada vez, para apontar os dois quando os dois estão errados. */
+function linkErrors(draft: SongSubmissionFields): SongSubmissionErrors {
+  const errors: SongSubmissionErrors = {};
+  for (const provider of ['youtube', 'spotify'] satisfies MediaProvider[]) {
+    if (!checkSongLinks({ [provider]: draft[provider] }).ok) {
+      errors[provider] = linkFieldErrors[provider];
+    }
+  }
+  return errors;
+}
+
 export function validateSongSubmission(draft: SongSubmissionFields): SongSubmissionErrors {
   const errors: SongSubmissionErrors = {};
   if (!draft.title.trim()) errors.title = 'Informe o título.';
   if (!draft.artist.trim()) errors.artist = 'Informe o artista ou autor.';
-  return { ...errors, ...validateVersionProposal(draft) };
+  return { ...errors, ...linkErrors(draft), ...validateVersionProposal(draft) };
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import type { LiturgicalMoment } from '@missa/domain';
+import { checkSongLinks, type LiturgicalMoment } from '@missa/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -21,6 +21,9 @@ export interface SongDraft {
   readonly originalKey: string;
   readonly chordPro: string;
   readonly moments: readonly LiturgicalMoment[];
+  /** Só na música nova; depois, quem troca é a moderação (BR19). */
+  readonly youtube: string;
+  readonly spotify: string;
   readonly authorized: boolean;
 }
 
@@ -43,7 +46,11 @@ export function useSongSubmission(target: SongTarget) {
     setFailure(null);
     try {
       if (target.kind === 'new') {
-        return (await api.songs.submit(draft)).id;
+        const links = checkSongLinks({ youtube: draft.youtube, spotify: draft.spotify });
+        if (!links.ok) return null;
+        const { title, artist, chordPro, originalKey, moments } = draft;
+        const song = { title, artist, chordPro, originalKey, moments, links: links.value };
+        return (await api.songs.submit(song)).id;
       }
       await api.songs.proposeVersion(target.songId, {
         chordPro: draft.chordPro,

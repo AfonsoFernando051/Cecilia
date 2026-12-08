@@ -18,6 +18,7 @@ import type {
   Role,
   SetlistDraft,
   SetlistRevision,
+  SongLinks,
   SongReport,
   SongVersion,
   SuggestionReason,
@@ -162,6 +163,8 @@ export interface SongSubmission {
   readonly chordPro: string;
   readonly originalKey: string;
   readonly moments: readonly LiturgicalMoment[];
+  /** Onde ouvir; conferido pela moderação junto com a cifra (BR19). */
+  readonly links?: SongLinks;
 }
 
 export interface SongsApi {
@@ -235,6 +238,8 @@ export interface ModerationApi {
   review(songId: string, versionId: string, decision: ReviewDecision): Promise<void>;
   takeDown(songId: string, reason: string): Promise<void>;
   dismissReports(songId: string, reason: string): Promise<void>;
+  /** Troca os links da música; a mudança vale na hora e fica registrada. */
+  setSongLinks(songId: string, links: SongLinks): Promise<void>;
 }
 
 export interface SongSuggestion {
@@ -280,7 +285,8 @@ export interface OfflineManifestDto {
     readonly moment: LiturgicalMoment | null;
     /** Nome livre do momento do retiro (ADR-025). */
     readonly momentName: string | null;
-    readonly referenceUrl: string | null;
+    /** Onde ouvir a música, como estava quando o pacote foi montado (BR19). */
+    readonly links: SongLinks;
   }[];
 }
 

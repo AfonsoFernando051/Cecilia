@@ -4,7 +4,14 @@ import { createSender } from './http';
 import { createHttpModerationApi } from './moderation';
 
 const tags = { moments: ['entrance'], seasons: [], celebrations: [] };
-const song = { id: 's1', title: 'Cifra nova', artist: 'Autor', status: 'pending', tags };
+const song = {
+  id: 's1',
+  title: 'Cifra nova',
+  artist: 'Autor',
+  status: 'pending',
+  tags,
+  links: { youtube: null, spotify: null },
+};
 const pending = {
   id: 'v1',
   songId: 's1',
@@ -72,6 +79,20 @@ function setup(routes: Parameters<typeof fakeServer>[0]) {
 }
 
 describe('moderation over HTTP', () => {
+  it('replaces the links of a song and reads that change in the record', async () => {
+    const links = { youtube: 'https://youtu.be/abcDEF12_-3', spotify: null };
+    const changed = { ...queue.history[1], action: 'links-changed' };
+    const { api, server } = setup({
+      'PUT /moderation/songs/s1/links': { status: 204 },
+      'GET /moderation/queue': { status: 200, body: { ...queue, history: [changed] } },
+    });
+
+    await api.setSongLinks('s1', links);
+
+    expect(server.calls[0]?.body).toEqual(links);
+    await expect(api.queue()).resolves.toMatchObject({ history: [{ action: 'links-changed' }] });
+  });
+
   it('reads the queue with submissions, reports and the record of decisions', async () => {
     const { api } = setup({ 'GET /moderation/queue': { status: 200, body: queue } });
 

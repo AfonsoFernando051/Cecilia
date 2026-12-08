@@ -1,4 +1,4 @@
-import type { LiturgicalMoment, Result } from '@missa/domain';
+import type { LiturgicalMoment, Result, SongLinks } from '@missa/domain';
 
 /** Item do repertório com o necessário para tocar sem rede (ADR-004). */
 export interface ManifestItem {
@@ -11,8 +11,8 @@ export interface ManifestItem {
   readonly moment: LiturgicalMoment | null;
   /** Nome livre do momento do retiro; ausente nas cópias gravadas antes dele (ADR-025). */
   readonly momentName?: string | null;
-  /** Gravação para ensaiar; ausente nas cópias gravadas antes dela (ADR-026). */
-  readonly referenceUrl?: string | null;
+  /** Onde ouvir a música; ausente nas cópias gravadas antes dos links (BR19). */
+  readonly links?: SongLinks;
 }
 
 /** Manifesto de uma revisão publicada para uso offline (ADR-004). */

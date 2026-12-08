@@ -7,12 +7,13 @@ export class PublishedCatalog {
 
   async songsForMoment(moment: LiturgicalMoment): Promise<CatalogSong[]> {
     const songs = await this.songs.publishedForMoment(moment);
-    return songs.map(({ id, title, artist, status, tags }) => ({
+    return songs.map(({ id, title, artist, status, tags, links }) => ({
       id,
       title,
       artist,
       status,
       tags,
+      links,
     }));
   }
 }

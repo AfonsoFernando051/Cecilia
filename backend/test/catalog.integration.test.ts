@@ -86,6 +86,7 @@ describe('submitting a song', () => {
       status: 'pending',
       submittedBy: author.userId,
       tags: { moments: ['entrance'], seasons: [], celebrations: [] },
+      links: { youtube: null, spotify: null },
     });
     const found = await detail(author.token, song.id);
     expect(found.latest).toMatchObject({ revision: 1, status: 'pending', chordPro: sheet });

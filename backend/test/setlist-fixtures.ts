@@ -17,7 +17,6 @@ export const item = (
   moment: 'entrance',
   momentName: null,
   eventKey,
-  referenceUrl: null,
 });
 
 /** Preparação de eventos, músicas publicadas e repertórios pela própria API. */

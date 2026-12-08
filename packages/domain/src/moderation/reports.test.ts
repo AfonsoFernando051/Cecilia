@@ -7,6 +7,7 @@ const song: CatalogSong = {
   title: 'Canção de exemplo',
   artist: 'Autor fictício',
   status: 'published',
+  links: { youtube: null, spotify: null },
   tags: { moments: [], seasons: [], celebrations: [] },
 };
 const input = {

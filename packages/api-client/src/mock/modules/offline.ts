@@ -19,7 +19,10 @@ export function createOfflineApi(ctx: MockContext): OfflineApi {
       const songs = db.songs.filter((s) => s.song.status !== 'removed');
       const versions = new Map(
         songs.flatMap(({ song, versions: list }) =>
-          list.map((version) => [version.id, { version, songTitle: song.title }] as const),
+          list.map(
+            (version) =>
+              [version.id, { version, songTitle: song.title, links: song.links }] as const,
+          ),
         ),
       );
       const payloads: Record<string, string> = {};
@@ -29,7 +32,7 @@ export function createOfflineApi(ctx: MockContext): OfflineApi {
       const items = revision.items.flatMap((item) => {
         const found = versions.get(item.songVersionId);
         if (!found) return [];
-        const { version, songTitle } = found;
+        const { version, songTitle, links } = found;
         // Guardar no aparelho exige a cópia offline concedida e em vigor (ADR-014).
         const storable = permissionsOfVersion(db, version.id, today).offline;
         if (purpose === 'download' && !storable) return [];
@@ -45,7 +48,7 @@ export function createOfflineApi(ctx: MockContext): OfflineApi {
             eventKey: item.eventKey,
             moment: item.moment,
             momentName: item.momentName,
-            referenceUrl: item.referenceUrl,
+            links,
           },
         ];
       });

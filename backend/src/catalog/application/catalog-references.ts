@@ -1,4 +1,4 @@
-import { permissionsOf } from '@missa/domain';
+import { permissionsOf, type SongLinks } from '@missa/domain';
 import type { SetlistVersionReference, VersionPermissions } from '@missa/domain';
 import { utcDateOf } from '../../kernel/application/clock';
 import type { Clock } from '../../kernel/application/clock';
@@ -6,6 +6,7 @@ import type { VersionReferenceRepository } from './ports';
 
 export interface VersionContent {
   readonly songTitle: string;
+  readonly links: SongLinks;
   readonly originalKey: string;
   readonly chordPro: string;
   readonly permissions: VersionPermissions;
@@ -36,12 +37,13 @@ export class CatalogReferences {
     const today = utcDateOf(this.clock.now());
     const found = await this.references.publishedContents(versionIds);
     return new Map(
-      found.map(({ versionId, songTitle, originalKey, chordPro, grant }) => [
+      found.map(({ versionId, songTitle, originalKey, chordPro, links, grant }) => [
         versionId,
         {
           songTitle,
           originalKey,
           chordPro,
+          links,
           permissions: permissionsOf(grant, today),
           grantExpiresOn: grant ? grant.expiresOn : null,
         },

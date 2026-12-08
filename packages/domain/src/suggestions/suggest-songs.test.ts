@@ -13,6 +13,7 @@ const song = (
   title,
   artist: 'Autor fictício',
   status,
+  links: { youtube: null, spotify: null },
   tags: { moments: [], seasons: [], celebrations: [], ...tags },
 });
 

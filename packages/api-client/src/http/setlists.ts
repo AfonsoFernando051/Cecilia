@@ -1,7 +1,7 @@
 import type { SetlistItem, SetlistRevision } from '@missa/domain';
 import type { SetlistState, SetlistsApi } from '../ports';
 import { requester, type Send } from './http';
-import { flag, integer, listOf, nullable, optional, record, text } from './responses';
+import { flag, integer, listOf, nullable, record, text } from './responses';
 import { parseMoment } from './songs';
 
 function parseItem(value: unknown): SetlistItem {
@@ -13,7 +13,6 @@ function parseItem(value: unknown): SetlistItem {
     moment: nullable(parseMoment)(item.moment),
     momentName: nullable(text)(item.momentName),
     eventKey: text(item.eventKey),
-    referenceUrl: optional(text)(item.referenceUrl),
   };
 }
 
@@ -48,7 +47,6 @@ const itemBody = (item: SetlistItem) => ({
   moment: item.moment,
   momentName: item.momentName,
   eventKey: item.eventKey,
-  referenceUrl: item.referenceUrl,
 });
 
 const setlistPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist`;

@@ -8,6 +8,7 @@ const base: CatalogSong = {
   artist: 'Autor fictício',
   status: 'published',
   submittedBy: 'author',
+  links: { youtube: null, spotify: null },
   tags: { moments: [], seasons: [], celebrations: [] },
 };
 

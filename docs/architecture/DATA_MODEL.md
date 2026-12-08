@@ -12,7 +12,7 @@
 | ministry_roles | id, ministry_id, name |
 | role_permissions | role_id, capability |
 | invitations | id, ministry_id, token_hash, expires_at, status |
-| songs | id, title, authors, artist, status |
+| songs | id, title, authors, artist, status, youtube_url, spotify_url (ADR-026) |
 | song_versions | id, song_id, chordpro, original_key, revision, status |
 | rights_records | id, version_id, grantor, evidence_ref, attribution, territory (lista: `world` ou países ISO), expires_on (vazio = sem prazo), offline_allowed, transposition_allowed, pdf_export_allowed, recorded_by, recorded_at (ADR-014) |
 | song_tags | song_id, moment, season, celebration |
@@ -21,7 +21,7 @@
 | events | id, ministry_id, type, title, starts_at, timezone, location, location_id (opcional), region, status, version, end_date e end_time (só retiro, ADR-025) |
 | setlists | id, event_id, published_revision_id |
 | setlist_revisions | id, setlist_id, revision, state, created_by |
-| setlist_items | id, revision_id, song_version_id, position, event_key, liturgical_moment, moment_name (retiro, ADR-025), reference_url (ADR-026) |
+| setlist_items | id, revision_id, song_version_id, position, event_key, liturgical_moment, moment_name (retiro, ADR-025) |
 | liturgical_days | id, date, region, celebration, season, color, source_version |
 | user_preferences | user_id, theme, font_size, show_chords |
 | personal_item_preferences | user_id, item_id, personal_key |

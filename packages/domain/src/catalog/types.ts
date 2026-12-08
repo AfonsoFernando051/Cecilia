@@ -1,4 +1,5 @@
 import type { LiturgicalMoment, LiturgicalSeason } from '../liturgy/types';
+import type { SongLinks } from './media-links';
 
 export type SongStatus = 'published' | 'pending' | 'rejected' | 'removed';
 
@@ -16,6 +17,8 @@ export interface CatalogSong {
   readonly status: SongStatus;
   readonly submittedBy?: string;
   readonly tags: SongTags;
+  /** Onde ouvir a música: vale para todas as versões dela (BR19). */
+  readonly links: SongLinks;
 }
 
 /** Pendente até a moderação aprovar; só então entra em repertórios e downloads. */

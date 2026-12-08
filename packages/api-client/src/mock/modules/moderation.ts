@@ -1,4 +1,5 @@
 import {
+  changeSongLinks,
   reviewVersion,
   splitVersions,
   takeDownSong,
@@ -167,6 +168,21 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
       if (openReports(songId).length === 0) throw new ApiError('conflict', 'no-open-report');
       closeReports(songId, 'dismissed');
       record(user, 'reports-dismissed', entry, reason);
+    },
+    async setSongLinks(songId, links) {
+      const user = await requireModerator();
+      const entry = findEntry(songId);
+      const result = changeSongLinks(entry.song, links);
+      if (!result.ok) {
+        throw new ApiError(
+          result.error === 'song-removed' ? 'conflict' : 'validation',
+          result.error,
+        );
+      }
+      if (!result.value) return;
+      const changed = { ...entry, song: { ...entry.song, links: result.value.links } };
+      save(changed);
+      record(user, 'links-changed', changed, result.value.note);
     },
   };
 }

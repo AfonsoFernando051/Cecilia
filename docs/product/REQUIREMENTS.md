@@ -29,7 +29,7 @@ Todos os RF abaixo são MVP, exceto onde indicado. Critérios são verificáveis
 | RF24 | Planos e direitos | API diferencia direitos free/premium sem confiar no cliente; cobrança real pendente |
 | RF25 | Administração de catálogo | Moderador revisa versões, evidências e denúncias com auditoria |
 | RF26 | Privacidade | Usuário solicita exclusão de conta; tratamento e retenção documentados |
-| RF27 | Referência de mídia e Modo ensaio | Quem edita o repertório define o link por item; após publicar, o músico liga o Modo ensaio e abre a gravação no YouTube ou no Spotify; sem rede, a cifra continua utilizável (BR19) |
+| RF27 | Links da música e Modo ensaio | Quem envia a música ou a moderação informa os links; a pessoa ouve no YouTube ou no Spotify pela Biblioteca, pelo editor de repertório e, com o Modo ensaio ligado, pelo modo músico; sem rede, a cifra continua utilizável (BR19) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |

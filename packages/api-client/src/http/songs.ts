@@ -1,14 +1,23 @@
 import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
+  NO_LINKS,
   type CatalogSong,
+  type SongLinks,
   type SongVersion,
 } from '@missa/domain';
 import type { Page, SongDetail, SongsApi } from '../ports';
 import { requester, type Send } from './http';
-import { flag, integer, listOf, nullable, oneOf, record, text } from './responses';
+import { flag, integer, listOf, nullable, oneOf, optional, record, text } from './responses';
 
 export const parseMoment = (value: unknown) => oneOf(LITURGICAL_MOMENTS, value);
+
+/** Respostas e cópias anteriores aos links não trazem o campo. */
+export function parseLinks(value: unknown): SongLinks {
+  if (value === undefined) return NO_LINKS;
+  const links = record(value);
+  return { youtube: optional(text)(links.youtube), spotify: optional(text)(links.spotify) };
+}
 
 export function parseSong(value: unknown): CatalogSong {
   const song = record(value);
@@ -25,6 +34,7 @@ export function parseSong(value: unknown): CatalogSong {
       seasons: listOf((season) => oneOf(LITURGICAL_SEASONS, season))(tags.seasons),
       celebrations: listOf(text)(tags.celebrations),
     },
+    links: parseLinks(song.links),
   };
 }
 
@@ -84,11 +94,11 @@ export function createHttpSongsApi(send: Send): SongsApi {
     get: (songId) => ask(songPath(songId), parseDetail),
     getVersion: (songId, versionId) =>
       ask(`${songPath(songId)}/versions/${segment(versionId)}`, parseVersion),
-    submit: ({ title, artist, chordPro, originalKey, moments }) =>
+    submit: ({ title, artist, chordPro, originalKey, moments, links = NO_LINKS }) =>
       ask(
         '/songs/submissions',
         parseSong,
-        { method: 'POST', body: { title, artist, chordPro, originalKey, moments } },
+        { method: 'POST', body: { title, artist, chordPro, originalKey, moments, links } },
         201,
       ),
     proposeVersion: (songId, { chordPro, originalKey }) =>

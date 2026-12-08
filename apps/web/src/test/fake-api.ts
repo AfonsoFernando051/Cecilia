@@ -39,6 +39,7 @@ export const realSong = {
   title: 'Caminho da API',
   artist: 'Autor da API',
   status: 'published',
+  links: { youtube: null, spotify: null },
   tags: { moments: ['entrance'], seasons: [], celebrations: [] },
 };
 
@@ -58,6 +59,7 @@ export const pendingSong = {
   title: 'Cifra enviada',
   artist: 'Autor da API',
   status: 'pending',
+  links: { youtube: null, spotify: null },
   tags: { moments: ['entrance'], seasons: [], celebrations: [] },
 };
 
@@ -77,7 +79,6 @@ const entry = {
   songVersionId: 'v1',
   moment: 'entrance',
   momentName: null,
-  referenceUrl: null,
   eventKey: 'G',
 };
 
@@ -135,7 +136,6 @@ export const offlinePackage = {
         eventKey: 'G',
         moment: 'entrance' as const,
         momentName: null,
-        referenceUrl: null,
       },
     ],
   },

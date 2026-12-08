@@ -1,5 +1,5 @@
 import type { SongDetail } from '@missa/api-client';
-import { useSong } from '@missa/app-core';
+import { useIsModerator, useSong } from '@missa/app-core';
 import { momentLabels, songStatusLabels } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -12,6 +12,8 @@ import { Screen } from '../../ui/screen';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Body, Heading, Muted } from '../../ui/text';
 import { ReportSong } from './report-song';
+import { ListenLinks } from '../../ui/listen-links';
+import { SongLinksEditor } from '../moderation/song-links-editor';
 
 export function SongScreen({ songId }: { songId: string }) {
   const song = useSong(songId);
@@ -31,6 +33,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
   const router = useRouter();
   const [readingKey, setReadingKey] = useState(latest.originalKey);
+  const moderator = useIsModerator();
 
   return (
     <Screen title={song.title} eyebrow={song.artist} back>
@@ -68,6 +71,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           </Panel>
         </>
       )}
+      <ListenLinks links={song.links} />
       <KeyStepper
         label="Tom para leitura"
         value={readingKey}
@@ -83,6 +87,9 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         />
       </Panel>
       {latest.attribution && <Muted>{latest.attribution}</Muted>}
+      {moderator && song.status !== 'removed' && (
+        <SongLinksEditor key={song.id} songId={song.id} links={song.links} />
+      )}
       {song.status === 'published' && <ReportSong songId={song.id} reported={reportedByMe} />}
     </Screen>
   );

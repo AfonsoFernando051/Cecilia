@@ -1,6 +1,6 @@
 'use client';
 
-import { useSong } from '@missa/app-core';
+import { useIsModerator, useSong } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 import { momentLabels, seasonLabels, songStatusLabels } from '@missa/domain';
 import { useState } from 'react';
@@ -10,6 +10,8 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { ReportSong } from './report-song';
+import { ListenLinks } from '../../components/listen-links';
+import { SongLinksEditor } from '../moderation/song-links-editor';
 
 export function SongScreen({ songId }: { songId: string }) {
   const song = useSong(songId);
@@ -21,6 +23,7 @@ export function SongScreen({ songId }: { songId: string }) {
 function SongDetails({ detail }: { detail: SongDetail }) {
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
   const [readingKey, setReadingKey] = useState(latest.originalKey);
+  const moderator = useIsModerator();
 
   return (
     <article className="grid gap-6">
@@ -79,6 +82,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           </div>
         </section>
       )}
+      <ListenLinks links={song.links} />
       <div className="grid justify-items-start gap-1">
         <span className="text-sm font-semibold" aria-hidden>
           Tom para leitura
@@ -101,6 +105,9 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         />
       </div>
       {latest.attribution && <p className="text-sm text-muted-foreground">{latest.attribution}</p>}
+      {moderator && song.status !== 'removed' && (
+        <SongLinksEditor key={song.id} songId={song.id} links={song.links} />
+      )}
       {song.status === 'published' && <ReportSong songId={song.id} reported={reportedByMe} />}
     </article>
   );

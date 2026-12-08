@@ -1,5 +1,4 @@
 import type { VersionPermissions } from '../moderation/rights';
-import { parseMediaReference } from './media-reference';
 import type { SetlistItem } from './types';
 
 export interface SetlistVersionReference {
@@ -9,8 +8,7 @@ export interface SetlistVersionReference {
   readonly permissions: Pick<VersionPermissions, 'transposition'>;
 }
 
-type DraftItemError =
-  'unknown-version' | 'unpublished-version' | 'transposition-not-allowed' | 'invalid-reference';
+type DraftItemError = 'unknown-version' | 'unpublished-version' | 'transposition-not-allowed';
 
 /** A retirada ou o fim da concessão preserva o uso já gravado no mesmo item (ADR-014). */
 export function checkDraftItems(
@@ -22,7 +20,6 @@ export function checkDraftItems(
   for (const item of items) {
     const version = versions.get(item.songVersionId);
     if (!version || version.songId !== item.songId) return 'unknown-version';
-    if (item.referenceUrl && !parseMediaReference(item.referenceUrl)) return 'invalid-reference';
 
     const previous = previousItems.get(item.itemKey);
     const sameVersion = previous?.songVersionId === item.songVersionId;

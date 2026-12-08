@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { KeyStepper } from '../../components/key-stepper';
 import { Button } from '../../components/ui/button';
 import { type SongLookup, useCreateItemKey } from '@missa/app-core';
-import { ReferenceField } from './reference-field';
+import { ListenLinks } from '../../components/listen-links';
 
 const NO_MOMENT = '';
 
@@ -70,6 +70,9 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
       </span>
       <div className="grid min-w-0 gap-2">
         <SongHeading lookup={lookup} songId={item.songId} as={props.inNamedMoment ? 'h4' : 'h3'} />
+        {lookup.status === 'ready' && (
+          <ListenLinks links={lookup.detail.song.links} songTitle={title} />
+        )}
         <div className="flex flex-wrap items-end gap-3">
           {!props.inNamedMoment && (
             <div className="grid gap-1.5">
@@ -109,7 +112,6 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
             />
           </div>
         </div>
-        <ReferenceField item={item} title={title} dispatch={dispatch} />
       </div>
       <div className="flex gap-1">
         <Button

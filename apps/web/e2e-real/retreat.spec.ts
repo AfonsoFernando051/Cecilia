@@ -7,7 +7,6 @@ import { check } from './accessible';
 import { signUp, SONG } from './journeys';
 
 const SECOND_SONG = 'Comunhão de Teste';
-const VIDEO = 'https://youtu.be/abcDEF12_-3';
 // A API real usa o relógio de verdade: um ano distante não vira "ano atual" nem passado.
 const PERIOD = 'Sexta-feira, 9 de janeiro de 2099 a domingo, 11 de janeiro de 2099';
 
@@ -49,18 +48,10 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'Renomear o momento Envio' }).click();
     await page.getByLabel('Novo nome de Envio').fill('Acolhida');
     await page.getByRole('button', { name: 'Salvar nome' }).click();
-    // O link fica no item da Acolhida, que agora é o primeiro.
-    await page
-      .getByRole('list', { name: 'Músicas de Acolhida' })
-      .getByRole('button', { name: `Adicionar link de referência de ${SONG}` })
-      .click();
-    await page.getByLabel(`Link de referência de ${SONG}`, { exact: true }).fill(VIDEO);
-    await page.getByRole('button', { name: 'Usar link' }).click();
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await expect(page.getByText('Rascunho salvo.')).toBeVisible();
 
     await page.reload();
-    await expect(main.getByText('Referência: YouTube')).toBeVisible();
     await expect(main.getByText(PERIOD)).toBeVisible();
     await expect(main.getByText('10:00, término às 16:00')).toBeVisible();
     await expect(main.getByRole('heading', { level: 3 })).toHaveText(['Acolhida', 'Adoração']);
@@ -80,13 +71,7 @@ for (const width of [390, 1440]) {
     const stage = page.getByTestId('stage');
     await expect(stage.getByText('1 de 3')).toBeVisible();
     await expect(stage.getByText('Acolhida')).toBeVisible();
-    const open = stage.getByRole('button', { name: 'Abrir no YouTube' });
-    await expect(open).toBeHidden();
-    await stage.getByRole('checkbox', { name: 'Modo ensaio' }).check();
-    await expect(open).toBeEnabled();
     await page.getByRole('button', { name: 'Próxima' }).click();
-    // A outra ocorrência da mesma música não tem link.
-    await expect(open).toBeHidden();
     await expect(stage.getByText('Adoração')).toBeVisible();
     await check(page, 'retreat-stage', width);
 

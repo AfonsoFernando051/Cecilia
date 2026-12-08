@@ -1,0 +1,66 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
+import { linkSong, SPOTIFY, YOUTUBE } from '../../test/linked-songs';
+import { renderApp } from '../../test/render-app';
+import { SongScreen } from './song-screen';
+
+const { songs, users } = MOCK_IDS;
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+const type = (label: string, text: string) =>
+  fireEvent.changeText(screen.getByLabelText(label), text);
+
+async function library(
+  userId: string = users.ana,
+  links: { youtube?: string; spotify?: string } = { youtube: YOUTUBE, spotify: SPOTIFY },
+) {
+  const view = await renderApp(<SongScreen songId={songs.morningLight} />, {
+    setup: async (mock) => {
+      await linkSong(mock, songs.morningLight, links);
+      await mock.controls.signInAs(userId);
+    },
+  });
+  await screen.findByText('Luz da Manhã');
+  return view;
+}
+
+describe('listening to a song from the library', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('offers each service the song has, with no rehearsal mode', async () => {
+    const opened = jest.spyOn(Linking, 'openURL').mockClear().mockResolvedValue(undefined);
+    await library(users.bruno);
+
+    await press('Abrir no Spotify');
+
+    expect(screen.getByRole('button', { name: 'Abrir no YouTube' })).toBeTruthy();
+    expect(opened).toHaveBeenCalledWith(SPOTIFY);
+    expect(screen.queryByRole('switch', { name: 'Modo ensaio' })).toBeNull();
+  });
+
+  it('shows nothing about listening when the song has no link', async () => {
+    await library(users.bruno, {});
+
+    expect(screen.queryByRole('button', { name: /^Abrir no / })).toBeNull();
+    expect(screen.queryByLabelText('Link do YouTube')).toBeNull();
+  });
+
+  it('lets a moderator change the links, saying what a field accepts', async () => {
+    const { mock } = await library(users.carla);
+
+    await type('Link do YouTube', SPOTIFY);
+    await press('Salvar links');
+    expect(screen.getByText('Use um link https de vídeo do YouTube.')).toBeTruthy();
+
+    await type('Link do YouTube', YOUTUBE);
+    expect(screen.queryByText('Use um link https de vídeo do YouTube.')).toBeNull();
+    await type('Link do Spotify', '');
+    await press('Salvar links');
+
+    expect(await screen.findByText('Links salvos.')).toBeTruthy();
+    expect((await mock.client.songs.get(songs.morningLight)).song.links).toEqual({
+      youtube: YOUTUBE,
+      spotify: null,
+    });
+  });
+});

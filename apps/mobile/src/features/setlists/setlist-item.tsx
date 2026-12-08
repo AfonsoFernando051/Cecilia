@@ -15,8 +15,8 @@ import { KeyStepper } from '../../ui/key-stepper';
 import { Panel } from '../../ui/panel';
 import { SelectField } from '../../ui/select-field';
 import { Muted } from '../../ui/text';
-import { ReferenceField } from './reference-field';
 import { SongTitle, titleOf } from './song-title';
+import { ListenLinks } from '../../ui/listen-links';
 
 const NO_MOMENT = 'none';
 type MomentValue = LiturgicalMoment | typeof NO_MOMENT;
@@ -52,6 +52,9 @@ export function SetlistItemCard(props: SetlistItemCardProps) {
     <Panel>
       <Muted>{position}.</Muted>
       <SongTitle lookup={lookup} songId={item.songId} />
+      {lookup.status === 'ready' && (
+        <ListenLinks links={lookup.detail.song.links} songTitle={title} />
+      )}
       {!props.inNamedMoment && (
         <SelectField
           label={`Momento de ${title}`}
@@ -68,7 +71,6 @@ export function SetlistItemCard(props: SetlistItemCardProps) {
         originalKey={originalKey}
         onChange={(key) => dispatch({ type: 'set-key', itemKey, key })}
       />
-      <ReferenceField item={item} title={title} dispatch={dispatch} />
       <View style={{ flexDirection: 'row', gap: spacing[2] }}>
         <Button
           label={`Subir ${title}`}

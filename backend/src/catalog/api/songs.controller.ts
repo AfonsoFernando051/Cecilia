@@ -1,5 +1,6 @@
 import { parseChordPro, parseKey } from '@missa/chords';
 import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS } from '@missa/domain';
+import { songLinksSchema } from './song-links.schema';
 import type { User, Viewer } from '@missa/domain';
 import {
   Body,
@@ -34,6 +35,7 @@ const submissionSchema = z.strictObject({
   title: name,
   artist: name,
   moments: z.array(z.enum(LITURGICAL_MOMENTS)).max(LITURGICAL_MOMENTS.length),
+  links: songLinksSchema.optional(),
   ...sheetFields,
 });
 const proposalSchema = z.strictObject(sheetFields);

@@ -1,12 +1,12 @@
 import { normalizeSearchText } from '@missa/domain';
-import type { CatalogSong, LiturgicalMoment, SongVersion } from '@missa/domain';
+import type { CatalogSong, LiturgicalMoment, SongLinks, SongVersion } from '@missa/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
 import type { NewSong, NewVersion, PublishedSearch, SongRepository } from '../application/ports';
 
 const SONG_COLUMNS = `id, title, artist, status, submitted_by AS "submittedBy",
-  moments, seasons, celebrations`;
+  moments, seasons, celebrations, youtube_url AS youtube, spotify_url AS spotify`;
 const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.revision,
   version.chordpro AS "chordPro", version.original_key AS "originalKey", version.status,
   version.rejection_reason AS "rejectionReason", version.created_at AS "createdAt",
@@ -14,8 +14,9 @@ const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.revisi
 /** Versões com a atribuição da autorização, quando há. */
 const VERSIONS = `song_versions version LEFT JOIN rights_records rights ON rights.version_id = version.id`;
 
-type SongRow = Omit<CatalogSong, 'submittedBy' | 'tags'> &
-  CatalogSong['tags'] & { readonly submittedBy: string | null };
+type SongRow = Omit<CatalogSong, 'submittedBy' | 'tags' | 'links'> &
+  CatalogSong['tags'] &
+  CatalogSong['links'] & { readonly submittedBy: string | null };
 
 type VersionRow = Omit<SongVersion, 'createdAt' | 'rejectionReason' | 'attribution'> & {
   readonly createdAt: Date;
@@ -23,11 +24,13 @@ type VersionRow = Omit<SongVersion, 'createdAt' | 'rejectionReason' | 'attributi
   readonly attribution: string | null;
 };
 
-function toSong({ submittedBy, moments, seasons, celebrations, ...song }: SongRow): CatalogSong {
+function toSong(row: SongRow): CatalogSong {
+  const { submittedBy, moments, seasons, celebrations, youtube, spotify, ...song } = row;
   return {
     ...song,
     ...(submittedBy ? { submittedBy } : {}),
     tags: { moments, seasons, celebrations },
+    links: { youtube, spotify },
   };
 }
 
@@ -102,8 +105,8 @@ export class PostgresSongs implements SongRepository {
 
   async insertSong(song: NewSong): Promise<CatalogSong> {
     const { rows } = await this.db.query<SongRow>(
-      `INSERT INTO songs (title, artist, moments, submitted_by, search_text)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO songs (title, artist, moments, submitted_by, search_text, youtube_url, spotify_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING ${SONG_COLUMNS}`,
       [
         song.title,
@@ -111,6 +114,8 @@ export class PostgresSongs implements SongRepository {
         [...new Set(song.moments)],
         song.submittedBy,
         normalizeSearchText(`${song.title} ${song.artist}`),
+        song.links.youtube,
+        song.links.spotify,
       ],
     );
     if (!rows[0]) throw new Error('Created song could not be loaded');
@@ -159,6 +164,14 @@ export class PostgresSongs implements SongRepository {
 
   async saveSongStatus({ id, status }: CatalogSong): Promise<void> {
     await this.db.query('UPDATE songs SET status = $2 WHERE id = $1', [id, status]);
+  }
+
+  async saveSongLinks(songId: string, { youtube, spotify }: SongLinks): Promise<void> {
+    await this.db.query('UPDATE songs SET youtube_url = $2, spotify_url = $3 WHERE id = $1', [
+      songId,
+      youtube,
+      spotify,
+    ]);
   }
 
   async saveVersionStatus(version: SongVersion): Promise<void> {

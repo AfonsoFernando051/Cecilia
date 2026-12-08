@@ -104,7 +104,6 @@ describe('retreats', () => {
       ...item(song, itemKey),
       moment: null,
       momentName: '  Adoração ',
-      referenceUrl: null,
     });
 
     const saved = await save(admin.token, event.id, 1, [adoration('a'), adoration('b')]);

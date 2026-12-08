@@ -6,7 +6,7 @@ import {
   type SongDraft,
   type SongTarget,
 } from '@missa/app-core';
-import { LITURGICAL_MOMENTS, momentLabels } from '@missa/domain';
+import { LITURGICAL_MOMENTS, momentLabels, MEDIA_REFERENCE_MAX_LENGTH } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
@@ -30,6 +30,8 @@ export const EMPTY_DRAFT: SongDraft = {
   originalKey: 'G',
   chordPro: '',
   moments: [],
+  youtube: '',
+  spotify: '',
   authorized: false,
 };
 
@@ -139,6 +141,31 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
               }
             />
           ))}
+        </>
+      )}
+      {target.kind === 'new' && (
+        <>
+          <TextField
+            label="Link do YouTube (opcional)"
+            hint="Onde ouvir a música. A moderação confere junto com a cifra."
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={MEDIA_REFERENCE_MAX_LENGTH}
+            value={draft.youtube}
+            onChangeText={(youtube) => update({ youtube })}
+            error={errors.youtube}
+          />
+          <TextField
+            label="Link do Spotify (opcional)"
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={MEDIA_REFERENCE_MAX_LENGTH}
+            value={draft.spotify}
+            onChangeText={(spotify) => update({ spotify })}
+            error={errors.spotify}
+          />
         </>
       )}
       <SwitchRow

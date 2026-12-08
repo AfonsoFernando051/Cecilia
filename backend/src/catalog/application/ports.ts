@@ -2,6 +2,7 @@ import type {
   CatalogSong,
   LiturgicalMoment,
   LiturgicalSeason,
+  SongLinks,
   SongReport,
   SongVersion,
   StoredPermissions,
@@ -11,6 +12,7 @@ export interface NewSong {
   readonly title: string;
   readonly artist: string;
   readonly moments: readonly LiturgicalMoment[];
+  readonly links: SongLinks;
   readonly submittedBy: string;
 }
 
@@ -45,6 +47,8 @@ export interface SongRepository {
   searchPublished(search: PublishedSearch): Promise<{ items: CatalogSong[]; total: number }>;
   publishedForMoment(moment: LiturgicalMoment): Promise<CatalogSong[]>;
   saveSongStatus(song: CatalogSong): Promise<void>;
+  /** Os links são da música, não de uma versão: podem mudar depois da publicação (BR19). */
+  saveSongLinks(songId: string, links: SongLinks): Promise<void>;
   /** Só a situação muda; o conteúdo de uma versão é imutável (BR06). */
   saveVersionStatus(version: SongVersion): Promise<void>;
 }
@@ -71,6 +75,7 @@ export interface StoredReference {
 export interface StoredContent {
   readonly versionId: string;
   readonly songTitle: string;
+  readonly links: SongLinks;
   readonly originalKey: string;
   readonly chordPro: string;
   readonly grant: StoredGrant;

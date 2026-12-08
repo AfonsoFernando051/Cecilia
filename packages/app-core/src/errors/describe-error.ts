@@ -1,5 +1,5 @@
+import { linkFieldErrors, providerOfLinkError } from '../catalog/link-messages';
 import { isApiError } from '@missa/api-client';
-import { UNSUPPORTED_REFERENCE } from '../setlists/reference-messages';
 
 export interface ErrorDescription {
   readonly kind: 'offline' | 'forbidden' | 'error';
@@ -50,8 +50,12 @@ export function describeError(error: unknown): ErrorDescription {
           'Outra pessoa alterou este conteúdo ou a regra não permite a mudança. Recarregue e tente de novo.',
       };
     case 'validation':
-      if (error.message === 'invalid-reference') {
-        return { kind: 'error', title: 'Link não aceito', message: UNSUPPORTED_REFERENCE };
+      if (error.message === 'invalid-youtube-link' || error.message === 'invalid-spotify-link') {
+        return {
+          kind: 'error',
+          title: 'Link não aceito',
+          message: linkFieldErrors[providerOfLinkError[error.message]],
+        };
       }
       if (error.message === 'transposition-not-allowed') {
         return {

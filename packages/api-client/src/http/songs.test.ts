@@ -10,6 +10,7 @@ const song = {
   artist: 'Autor fictício',
   status: 'published',
   tags,
+  links: { youtube: null, spotify: null },
 };
 const version = {
   id: 'v1',
@@ -130,6 +131,21 @@ describe('songs over HTTP', () => {
       chordPro: '[G]Luz',
       originalKey: 'G',
       moments: ['entrance'],
+      links: { youtube: null, spotify: null },
+    });
+  });
+
+  it('reads where the song can be heard, and nothing in answers from before', async () => {
+    const links = { youtube: 'https://youtu.be/abcDEF12_-3', spotify: null };
+    const old = { ...song, links: undefined };
+    const { api } = setup({
+      'GET /songs/s1': { status: 200, body: { ...detail, song: { ...song, links } } },
+      'GET /songs/s2': { status: 200, body: { ...detail, song: old } },
+    });
+
+    await expect(api.get('s1')).resolves.toMatchObject({ song: { links } });
+    await expect(api.get('s2')).resolves.toMatchObject({
+      song: { links: { youtube: null, spotify: null } },
     });
   });
 
