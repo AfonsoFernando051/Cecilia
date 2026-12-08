@@ -1,4 +1,4 @@
-import { describeGoogleSignInError, useSession } from '@missa/app-core';
+import { describeGoogleSignInError, useSession, useMessages } from '@missa/app-core';
 import { Button } from '../../ui/button';
 import { Muted } from '../../ui/text';
 import { useTheme } from '../../theme/theme';
@@ -9,9 +9,12 @@ import { useSubmit } from './use-submit';
  * então o mesmo botão serve à entrada e ao cadastro.
  */
 export function GoogleButton() {
+  const t = useMessages();
   const { signInWithGoogle } = useSession();
   const { colors } = useTheme();
-  const { pending, error, submit } = useSubmit(describeGoogleSignInError);
+  const { pending, error, submit } = useSubmit((caught: unknown) =>
+    describeGoogleSignInError(caught, t),
+  );
   if (!signInWithGoogle) return null;
 
   return (

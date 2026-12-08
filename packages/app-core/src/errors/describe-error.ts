@@ -1,4 +1,5 @@
-import { linkFieldErrors, providerOfLinkError } from '../catalog/link-messages';
+import type { Messages } from '@missa/i18n';
+import { providerOfLinkError } from '../catalog/link-messages';
 import { isApiError } from '@missa/api-client';
 
 export interface ErrorDescription {
@@ -7,81 +8,40 @@ export interface ErrorDescription {
   readonly message: string;
 }
 
-const GENERIC: ErrorDescription = {
-  kind: 'error',
-  title: 'Algo deu errado',
-  message: 'Não foi possível concluir agora. Tente de novo em instantes.',
-};
-
-/** Traduz erros da API em mensagens de interface (pt-BR). */
-export function describeError(error: unknown): ErrorDescription {
-  if (!isApiError(error)) return GENERIC;
+/** Traduz erros da API em mensagens de interface. */
+export function describeError(error: unknown, t: Messages): ErrorDescription {
+  const failed = (text: { title: string; message: string }): ErrorDescription => ({
+    kind: 'error',
+    ...text,
+  });
+  if (!isApiError(error)) return failed(t.errors.generic);
   switch (error.kind) {
     case 'network':
-      return {
-        kind: 'offline',
-        title: 'Sem conexão',
-        message:
-          'Verifique a internet e tente de novo. Repertórios baixados continuam disponíveis.',
-      };
+      return { kind: 'offline', ...t.errors.offline };
     case 'forbidden':
-      return {
-        kind: 'forbidden',
-        title: 'Sem permissão',
-        message: 'Seu papel neste ministério não permite esta ação. Fale com a coordenação.',
-      };
+      return { kind: 'forbidden', ...t.errors.forbidden };
     case 'unauthorized':
-      return {
-        kind: 'error',
-        title: 'Sessão encerrada',
-        message: 'Entre novamente para continuar.',
-      };
+      return failed(t.errors.unauthorized);
     case 'not_found':
-      return {
-        kind: 'error',
-        title: 'Não encontrado',
-        message: 'O conteúdo não existe ou foi retirado.',
-      };
+      return failed(t.errors.notFound);
     case 'conflict':
-      return {
-        kind: 'error',
-        title: 'Os dados mudaram',
-        message:
-          'Outra pessoa alterou este conteúdo ou a regra não permite a mudança. Recarregue e tente de novo.',
-      };
+      return failed(t.errors.conflict);
     case 'validation':
       if (error.message === 'invalid-youtube-link' || error.message === 'invalid-spotify-link') {
-        return {
-          kind: 'error',
-          title: 'Link não aceito',
-          message: linkFieldErrors[providerOfLinkError[error.message]],
-        };
+        return failed({
+          title: t.errors.linkRejectedTitle,
+          message: t.media.invalidLink[providerOfLinkError[error.message]],
+        });
       }
       if (error.message === 'transposition-not-allowed') {
-        return {
-          kind: 'error',
-          title: 'Tom não permitido',
-          message: 'A autorização desta música não permite mudar o tom.',
-        };
+        return failed(t.errors.transpositionNotAllowed);
       }
-      return {
-        kind: 'error',
-        title: 'Confira os dados',
-        message: 'Há campos obrigatórios vazios ou inválidos.',
-      };
+      return failed(t.errors.validation);
     case 'rate_limited':
-      return {
-        kind: 'error',
-        title: 'Muitas tentativas',
-        message: 'Aguarde alguns minutos antes de tentar de novo.',
-      };
+      return failed(t.errors.rateLimited);
     case 'unavailable':
-      return {
-        kind: 'error',
-        title: 'Ainda não disponível',
-        message: 'Este recurso ainda não está ligado à API.',
-      };
+      return failed(t.errors.unavailable);
     case 'server':
-      return GENERIC;
+      return failed(t.errors.generic);
   }
 }

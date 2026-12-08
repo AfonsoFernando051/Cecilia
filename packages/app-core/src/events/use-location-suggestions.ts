@@ -2,18 +2,7 @@
 
 import { queryKeys, type LocationSuggestion } from '@missa/api-client';
 import { useQuery } from '@tanstack/react-query';
-import { useApi } from '../platform/services';
-
-/** Textos do campo "Local", iguais na web e no mobile. */
-export const LOCATION_HINT =
-  'Escolha um local já usado ou digite um novo. Se dois tiverem o mesmo nome, acrescente o bairro, como "Salão paroquial — Santa Luzia".';
-export const LOCATIONS_UNAVAILABLE = 'Sugestões indisponíveis agora. Você pode digitar o local.';
-
-/** Aviso da quantidade, para quem não vê a lista aparecer. */
-function announce(count: number): string {
-  if (count === 0) return '';
-  return count === 1 ? '1 local sugerido' : `${count} locais sugeridos`;
-}
+import { useApi, useMessages } from '../platform/services';
 
 interface LocationFieldState {
   readonly ministryId: string;
@@ -24,6 +13,7 @@ interface LocationFieldState {
 
 /** Locais já usados pelo ministério que combinam com o que foi digitado (ADR-011). */
 export function useLocationSuggestions({ ministryId, text, enabled }: LocationFieldState) {
+  const t = useMessages();
   const api = useApi();
   const search = text.trim();
   const query = useQuery({
@@ -38,7 +28,8 @@ export function useLocationSuggestions({ ministryId, text, enabled }: LocationFi
   const suggestions = found.filter((location) => location.name !== search);
   return {
     suggestions,
-    announcement: announce(suggestions.length),
+    // Aviso da quantidade, para quem não vê a lista aparecer.
+    announcement: suggestions.length ? t.events.suggestedLocations(suggestions.length) : '',
     failed: enabled && query.isError,
   };
 }

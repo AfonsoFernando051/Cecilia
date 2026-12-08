@@ -1,6 +1,6 @@
 'use client';
 
-import { LOCATION_HINT, LOCATIONS_UNAVAILABLE, useLocationSuggestions } from '@missa/app-core';
+import { useLocationSuggestions, useMessages } from '@missa/app-core';
 import { useId, useState, type KeyboardEvent } from 'react';
 import { TextField } from '../../components/ui/field';
 import { cn } from '../../lib/utils';
@@ -17,6 +17,7 @@ interface LocationFieldProps {
  * combinação). O texto digitado vale mesmo sem escolher uma sugestão.
  */
 export function LocationField({ ministryId, value, onChange, error }: LocationFieldProps) {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const listId = useId();
@@ -68,7 +69,7 @@ export function LocationField({ ministryId, value, onChange, error }: LocationFi
         aria-activedescendant={expanded && active >= 0 ? optionId(active) : undefined}
         autoComplete="off"
         value={value}
-        hint={LOCATION_HINT}
+        hint={t.events.locationHint}
         error={error}
         onChange={(event) => {
           onChange(event.currentTarget.value);
@@ -104,7 +105,7 @@ export function LocationField({ ministryId, value, onChange, error }: LocationFi
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      {failed && <p className="field-hint">{LOCATIONS_UNAVAILABLE}</p>}
+      {failed && <p className="field-hint">{t.events.locationsUnavailable}</p>}
     </div>
   );
 }

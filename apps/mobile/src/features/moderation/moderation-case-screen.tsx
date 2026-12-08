@@ -84,7 +84,8 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
 
 /** A autorização da versão em uso, para a moderação conferir (BR05, DEM-004). */
 function RecordedAuthorization({ rights }: { rights: RecordedRights }) {
-  const described = describeRights(rights);
+  const t = useMessages();
+  const described = describeRights(rights, t);
   const rows = [
     ['Quem autorizou', described.grantor],
     ['Evidência', described.evidence],

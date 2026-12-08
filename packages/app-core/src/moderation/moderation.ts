@@ -1,9 +1,10 @@
 'use client';
 
+import type { Messages } from '@missa/i18n';
 import { queryKeys } from '@missa/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useApi, useClock } from '../platform/services';
+import { useApi, useClock, useMessages } from '../platform/services';
 import {
   approvalErrors,
   toRightsGrant,
@@ -13,8 +14,6 @@ import {
 import { useSession } from '../session/session';
 
 export type ModerationErrors = ApprovalErrors & { readonly reason?: string };
-
-const MISSING_REASON = 'Informe o motivo.';
 
 /** Apenas para UX: o servidor recusa quem não é moderador. */
 export function useIsModerator(): boolean {
@@ -40,11 +39,12 @@ export function useModerationCase(songId: string) {
   });
 }
 
-const reasonErrors = (reason: string): ModerationErrors =>
-  reason.trim() ? {} : { reason: MISSING_REASON };
+const reasonErrors = (reason: string, t: Messages): ModerationErrors =>
+  reason.trim() ? {} : { reason: t.moderation.missingReason };
 
 /** Decisões sobre uma música, com validação antes de chamar o servidor. */
 export function useModerationActions(songId: string) {
+  const t = useMessages();
   const api = useApi();
   const clock = useClock();
   const queryClient = useQueryClient();
@@ -79,19 +79,19 @@ export function useModerationActions(songId: string) {
     failure,
     pending,
     approve: (versionId: string, fields: ApprovalFields) =>
-      run(approvalErrors(fields, clock().toISOString().slice(0, 10)), () =>
+      run(approvalErrors(fields, clock().toISOString().slice(0, 10), t), () =>
         api.moderation.review(songId, versionId, {
           kind: 'approve',
           rights: toRightsGrant(fields),
         }),
       ),
     reject: (versionId: string, reason: string) =>
-      run(reasonErrors(reason), () =>
+      run(reasonErrors(reason, t), () =>
         api.moderation.review(songId, versionId, { kind: 'reject', reason }),
       ),
     takeDown: (reason: string) =>
-      run(reasonErrors(reason), () => api.moderation.takeDown(songId, reason)),
+      run(reasonErrors(reason, t), () => api.moderation.takeDown(songId, reason)),
     dismissReports: (reason: string) =>
-      run(reasonErrors(reason), () => api.moderation.dismissReports(songId, reason)),
+      run(reasonErrors(reason, t), () => api.moderation.dismissReports(songId, reason)),
   };
 }

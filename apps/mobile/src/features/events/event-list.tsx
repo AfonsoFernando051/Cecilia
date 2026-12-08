@@ -11,7 +11,7 @@ export function useDescribeEvent() {
   const t = useMessages();
   const formatDate = useFormatEventDate();
   return (event: MinistryEvent) =>
-    `${formatDate(event.startsAt, event.timezone, event.endDate)}, ${formatEventHours(event.startsAt, event.timezone, event.endTime)}, ${t.eventTypes[event.type]}`;
+    `${formatDate(event.startsAt, event.timezone, event.endDate)}, ${formatEventHours(event.startsAt, event.timezone, event.endTime, t)}, ${t.eventTypes[event.type]}`;
 }
 
 const IN_PROGRESS = 'Em andamento';

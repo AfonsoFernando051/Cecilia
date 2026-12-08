@@ -121,7 +121,7 @@ export function EventForm({
           )}
         </div>
         <SelectField label="Fuso horário" value={values.timezone} onChange={set('timezone')}>
-          {eventTimezoneOptions(initial.timezone).map((zone) => (
+          {eventTimezoneOptions(initial.timezone, t).map((zone) => (
             <option key={zone.value} value={zone.value}>
               {zone.label}
             </option>

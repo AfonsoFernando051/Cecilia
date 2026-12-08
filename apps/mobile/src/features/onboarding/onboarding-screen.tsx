@@ -6,6 +6,7 @@ import {
   useApi,
   useApiMode,
   useSession,
+  useMessages,
 } from '@missa/app-core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -23,6 +24,7 @@ type Form = 'create' | 'join';
  * com `additional`, para participar de mais um.
  */
 export function OnboardingScreen({ additional = false }: { additional?: boolean }) {
+  const t = useMessages();
   const api = useApi();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -45,7 +47,7 @@ export function OnboardingScreen({ additional = false }: { additional?: boolean 
       if (additional) router.back();
     } catch (caught) {
       const message =
-        form === 'join' ? describeInvitationError(caught) : describeError(caught).message;
+        form === 'join' ? describeInvitationError(caught, t) : describeError(caught, t).message;
       setError({ form, message });
     } finally {
       setPending(false);

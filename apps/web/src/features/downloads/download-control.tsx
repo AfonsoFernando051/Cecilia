@@ -10,6 +10,7 @@ import {
   useApiMode,
   useClock,
   useDownloads,
+  useMessages,
 } from '@missa/app-core';
 import { hasExpired } from '@missa/sync';
 
@@ -22,6 +23,7 @@ interface DownloadControlProps {
 
 /** Estado e ações do download simulado de um repertório (RF20, RF22). */
 export function DownloadControl({ eventId, publishedRevision }: DownloadControlProps) {
+  const t = useMessages();
   const downloads = useDownloads();
   const clock = useClock();
   const demo = useApiMode() === 'demo';
@@ -56,7 +58,7 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
         )}
         {updateAvailable && <span className="badge badge-warning">Nova revisão disponível</span>}
         {state.status === 'failed' && (
-          <span className="text-destructive">{describeDownloadFailure(state.reason)}</span>
+          <span className="text-destructive">{describeDownloadFailure(state.reason, t)}</span>
         )}
       </p>
       {current && !expired && (

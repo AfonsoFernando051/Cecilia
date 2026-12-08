@@ -426,13 +426,13 @@ Decisão de 2026-12-08, a pedido do usuário: os textos deixam de ficar escritos
 
 **Como as telas leem.** `useMessages()`, em `app-core`, entrega o catálogo da raiz de composição (`PlatformServices.messages`; sem ele, pt-BR). Função pura que produz texto recebe o catálogo como argumento. O domínio não contém texto de interface.
 
-**Fora do catálogo.** Letras, cifras, nomes de músicas e tudo o que as pessoas digitam.
+**Fora do catálogo.** Letras, cifras, nomes de músicas e tudo o que as pessoas digitam. Mensagens para quem programa ou configura o app. Os nomes das celebrações e os avisos do calendário são dados litúrgicos, produzidos pelo domínio; traduzi-los está a definir em [DECISIONS](../product/DECISIONS.md).
 
 **Alternativa descartada.** `i18next` ou `react-intl`: arquivos que tradutores editam e seleção de plural prontos, ao custo de dependências novas, chaves em texto sem checagem completa do compilador e, no Android, de `Intl.PluralRules`, que o motor do React Native não traz por inteiro. Reavaliar se a tradução passar a ser feita por quem não programa.
 
 **Etapas.**
 1. Pacote, hook e rótulos dos valores do domínio. **Feita.**
-2. Textos de `app-core` (erros, validações e avisos).
+2. Textos de `app-core` (erros, validações e avisos). **Feita.**
 3. Telas da web e do app.
 4. E-mail de redefinição de senha e textos que o servidor devolve ou grava ("Conta removida", papéis criados com o ministério).
 

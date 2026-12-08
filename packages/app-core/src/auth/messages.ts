@@ -1,67 +1,56 @@
+import type { Messages } from '@missa/i18n';
 import { isApiError } from '@missa/api-client';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, passwordProblem } from '@missa/domain';
 import { describeError } from '../errors/describe-error';
-import { OFFLINE_MESSAGE } from '../errors/use-error-description';
-import { IdentityProviderError, type IdentityProviderProblem } from './identity-provider';
-
-const DEMO_ACCOUNT_ROLES: Readonly<Record<string, string>> = {
-  'user-ana': 'coordenação',
-  'user-bruno': 'músico',
-  'user-carla': 'vocal e moderação',
-};
+import { IdentityProviderError } from './identity-provider';
 
 const hasKind = (error: unknown, ...kinds: string[]) =>
   isApiError(error) && kinds.includes(error.kind);
 
 /** Nas telas de acesso não há conteúdo baixado a oferecer. */
-const describeAccessError = (error: unknown): string =>
-  hasKind(error, 'network') ? OFFLINE_MESSAGE : describeError(error).message;
+const describeAccessError = (error: unknown, t: Messages): string =>
+  hasKind(error, 'network') ? t.errors.offlineWithoutDownloads : describeError(error, t).message;
 
 /** Papel exibido ao lado das contas de demonstração do protótipo. */
-export const demoAccountRole = (userId: string): string => DEMO_ACCOUNT_ROLES[userId] ?? '';
+export function demoAccountRole(userId: string, t: Messages): string {
+  const roles: Readonly<Record<string, string>> = t.auth.demoRoles;
+  return roles[userId] ?? '';
+}
 
-export const describeSignInError = (error: unknown): string =>
-  hasKind(error, 'unauthorized') ? 'E-mail ou senha inválidos.' : describeAccessError(error);
+export const describeSignInError = (error: unknown, t: Messages): string =>
+  hasKind(error, 'unauthorized') ? t.auth.invalidCredentials : describeAccessError(error, t);
 
-export const describeSignUpError = (error: unknown): string =>
-  hasKind(error, 'conflict') ? 'Já existe uma conta com este e-mail.' : describeAccessError(error);
+export const describeSignUpError = (error: unknown, t: Messages): string =>
+  hasKind(error, 'conflict') ? t.auth.emailTaken : describeAccessError(error, t);
 
-export function describePasswordProblem(password: string): string | null {
+export function describePasswordProblem(password: string, t: Messages): string | null {
   const problem = passwordProblem(password);
-  if (problem === 'too-short') return `Use pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`;
-  if (problem === 'too-long') return `Use no máximo ${PASSWORD_MAX_LENGTH} caracteres.`;
+  if (problem === 'too-short') return t.auth.passwordTooShort(PASSWORD_MIN_LENGTH);
+  if (problem === 'too-long') return t.auth.passwordTooLong(PASSWORD_MAX_LENGTH);
   return null;
 }
 
-const GOOGLE_FAILED = 'Não foi possível continuar com Google. Tente de novo ou use e-mail e senha.';
-
-const DEVICE_PROBLEMS: Readonly<Record<IdentityProviderProblem, string>> = {
-  play_services: 'Atualize ou ative o Google Play Services para continuar com Google.',
-  no_account: 'Adicione uma conta Google ao aparelho e tente de novo.',
-  failed: GOOGLE_FAILED,
-};
-
 /** Códigos com que a API recusa a entrada com Google (ADR-012). */
-const GOOGLE_REFUSALS: Readonly<Record<string, string>> = {
-  email_in_use:
-    'Já existe uma conta com este e-mail. Entre com e-mail e senha; se não lembrar a senha, use “Esqueci a senha”.',
-  invalid_google_credential: 'O Google não confirmou sua conta. Tente de novo.',
-  google_sign_in_unavailable: 'A entrada com Google está indisponível. Use e-mail e senha.',
-};
+const GOOGLE_REFUSALS = [
+  'email_in_use',
+  'invalid_google_credential',
+  'google_sign_in_unavailable',
+] as const;
 
 /** Desistir não é erro e não passa por aqui. */
-export function describeGoogleSignInError(error: unknown): string {
-  if (error instanceof IdentityProviderError) return DEVICE_PROBLEMS[error.problem];
-  if (!isApiError(error)) return GOOGLE_FAILED;
-  return GOOGLE_REFUSALS[error.message] ?? describeAccessError(error);
+export function describeGoogleSignInError(error: unknown, t: Messages): string {
+  if (error instanceof IdentityProviderError) return t.auth.google[error.problem];
+  if (!isApiError(error)) return t.auth.google.failed;
+  const refusal = GOOGLE_REFUSALS.find((code) => code === error.message);
+  return refusal ? t.auth.google[refusal] : describeAccessError(error, t);
 }
 
-export const describeResetError = (error: unknown): string =>
+export const describeResetError = (error: unknown, t: Messages): string =>
   isApiError(error) && error.message === 'invalid_reset_token'
-    ? 'Este link não é mais válido. Peça um novo em "Esqueci a senha".'
-    : describeAccessError(error);
+    ? t.auth.invalidResetLink
+    : describeAccessError(error, t);
 
-export const describeInvitationError = (error: unknown): string =>
+export const describeInvitationError = (error: unknown, t: Messages): string =>
   hasKind(error, 'conflict', 'not_found')
-    ? 'Este convite não é válido: ele expirou, foi revogado ou já foi usado. Peça um novo à coordenação.'
-    : describeError(error).message;
+    ? t.auth.invalidInvitation
+    : describeError(error, t).message;

@@ -1,20 +1,20 @@
 'use client';
 
+import type { Messages } from '@missa/i18n';
 import { isApiError, queryKeys, type ApiClient } from '@missa/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useApi } from '../platform/services';
+import { useApi, useMessages } from '../platform/services';
 import { describeError } from '../errors/describe-error';
 
-const LAST_ADMIN_MESSAGE = 'É preciso manter ao menos um administrador no ministério.';
-
-function messageFor(error: unknown): string {
-  if (isApiError(error) && error.message === 'last-admin') return LAST_ADMIN_MESSAGE;
-  return describeError(error).message;
+function messageFor(error: unknown, t: Messages): string {
+  if (isApiError(error) && error.message === 'last-admin') return t.ministries.lastAdmin;
+  return describeError(error, t).message;
 }
 
 /** Dados do ministério e ações de gestão; o servidor confere a permissão de cada uma. */
 export function useMinistryDetail(ministryId: string) {
+  const t = useMessages();
   const api = useApi();
   const queryClient = useQueryClient();
   const query = useQuery({
@@ -33,7 +33,7 @@ export function useMinistryDetail(ministryId: string) {
       ]);
       return result;
     } catch (caught) {
-      setFailure(messageFor(caught));
+      setFailure(messageFor(caught, t));
       return null;
     }
   };

@@ -21,7 +21,7 @@ export function EventRow({ event, highlighted }: { event: MinistryEvent; highlig
         <span className={`font-semibold ${cancelled ? 'line-through' : ''}`}>{event.title}</span>
         <span className={detail}>
           {t.eventTypes[event.type]} ·{' '}
-          {formatEventHours(event.startsAt, event.timezone, event.endTime)} · {event.location}
+          {formatEventHours(event.startsAt, event.timezone, event.endTime, t)} · {event.location}
         </span>
         {cancelled && <span className="badge badge-danger">{t.eventStatuses.cancelled}</span>}
       </Link>

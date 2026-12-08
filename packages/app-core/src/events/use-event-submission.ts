@@ -4,7 +4,7 @@ import { queryKeys } from '@missa/api-client';
 import type { MinistryEvent } from '@missa/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useApi } from '../platform/services';
+import { useApi, useMessages } from '../platform/services';
 import {
   isIsoDate,
   validateEventDraft,
@@ -20,6 +20,7 @@ export type EventTarget =
 
 /** Valida, converte o horário local e grava o evento, atualizando o que está em tela. */
 export function useEventSubmission(target: EventTarget) {
+  const t = useMessages();
   const api = useApi();
   const queryClient = useQueryClient();
   const [errors, setErrors] = useState<EventDraftErrors>({});
@@ -28,7 +29,7 @@ export function useEventSubmission(target: EventTarget) {
 
   const submit = async (values: EventFormValues): Promise<MinistryEvent | null> => {
     const { type, title, date, time, location, timezone } = values;
-    const found = validateEventDraft({
+    const draft = {
       type,
       title,
       endDate: values.endDate,
@@ -36,7 +37,8 @@ export function useEventSubmission(target: EventTarget) {
       date: isIsoDate(date) ? date : null,
       time,
       location,
-    });
+    };
+    const found = validateEventDraft(draft, t);
     setErrors(found);
     const startsAt = toUtcIso(date, time, timezone);
     if (Object.keys(found).length > 0 || !startsAt) return null;

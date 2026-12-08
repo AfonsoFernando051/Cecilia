@@ -18,6 +18,7 @@ import {
   useApi,
   useApiMode,
   useSession,
+  useMessages,
 } from '@missa/app-core';
 import { AuthFrame } from './auth-frame';
 
@@ -42,6 +43,7 @@ function useSubmit(action: () => Promise<void>, onError: (error: unknown) => str
 }
 
 export function SignInScreen() {
+  const t = useMessages();
   const router = useRouter();
   const session = useSession();
   const demo = useApiMode() === 'demo';
@@ -52,7 +54,10 @@ export function SignInScreen() {
     await session.signIn(address, secret);
     router.replace('/');
   };
-  const { pending, error, submit } = useSubmit(() => signIn(email, password), describeSignInError);
+  const { pending, error, submit } = useSubmit(
+    () => signIn(email, password),
+    (caught: unknown) => describeSignInError(caught, t),
+  );
 
   return (
     <AuthFrame title="Entrar">
@@ -94,7 +99,7 @@ export function SignInScreen() {
               >
                 <span>{demo.displayName}</span>
                 <span className="text-sm font-normal text-muted-foreground">
-                  {demoAccountRole(demo.id)}
+                  {demoAccountRole(demo.id, t)}
                 </span>
               </Button>
             ))}
@@ -110,21 +115,25 @@ export function SignInScreen() {
 }
 
 export function SignUpScreen() {
+  const t = useMessages();
   const router = useRouter();
   const session = useSession();
   const demo = useApiMode() === 'demo';
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  const { pending, error, submit } = useSubmit(async () => {
-    await session.signUp(form.name, form.email, form.password);
-    // No modo real os ministérios ainda não estão ligados: não há primeiros passos.
-    router.replace(demo ? '/onboarding' : '/');
-  }, describeSignUpError);
+  const { pending, error, submit } = useSubmit(
+    async () => {
+      await session.signUp(form.name, form.email, form.password);
+      // No modo real os ministérios ainda não estão ligados: não há primeiros passos.
+      router.replace(demo ? '/onboarding' : '/');
+    },
+    (caught: unknown) => describeSignUpError(caught, t),
+  );
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const problem = describePasswordProblem(form.password);
+    const problem = describePasswordProblem(form.password, t);
     setPasswordError(problem);
     if (!problem) void submit();
   };
@@ -175,6 +184,7 @@ export function SignUpScreen() {
 }
 
 export function RecoverScreen() {
+  const t = useMessages();
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const [email, setEmail] = useState('');
@@ -184,7 +194,7 @@ export function RecoverScreen() {
       await api.session.requestPasswordReset(email);
       setSent(true);
     },
-    (caught) => describeError(caught).message,
+    (caught) => describeError(caught, t).message,
   );
 
   return (
@@ -232,18 +242,22 @@ function useLinkToken() {
 }
 
 function NewPasswordForm({ token, onDone }: { token: string; onDone: () => void }) {
+  const t = useMessages();
   const api = useApi();
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [invalid, setInvalid] = useState<{ password?: string; confirmation?: string }>({});
-  const { pending, error, submit } = useSubmit(async () => {
-    await api.session.resetPassword(token, password);
-    onDone();
-  }, describeResetError);
+  const { pending, error, submit } = useSubmit(
+    async () => {
+      await api.session.resetPassword(token, password);
+      onDone();
+    },
+    (caught: unknown) => describeResetError(caught, t),
+  );
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const problem = describePasswordProblem(password);
+    const problem = describePasswordProblem(password, t);
     if (problem) return setInvalid({ password: problem });
     if (confirmation !== password) return setInvalid({ confirmation: 'As senhas não são iguais.' });
     setInvalid({});

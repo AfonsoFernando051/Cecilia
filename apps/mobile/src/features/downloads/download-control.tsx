@@ -5,6 +5,7 @@ import {
   useApiMode,
   useClock,
   useDownloads,
+  useMessages,
 } from '@missa/app-core';
 import { hasExpired } from '@missa/sync';
 import { useEffect } from 'react';
@@ -24,6 +25,7 @@ export function DownloadControl({
   eventId: string;
   publishedRevision: number;
 }) {
+  const t = useMessages();
   const { colors, spacing, radius } = useTheme();
   const downloads = useDownloads();
   const clock = useClock();
@@ -59,7 +61,9 @@ export function DownloadControl({
       )}
       {updateAvailable && <Badge label="Nova revisão disponível" tone="warning" />}
       {state.status === 'failed' && (
-        <Muted style={{ color: colors.destructive }}>{describeDownloadFailure(state.reason)}</Muted>
+        <Muted style={{ color: colors.destructive }}>
+          {describeDownloadFailure(state.reason, t)}
+        </Muted>
       )}
       {current && !expired && (
         <Muted>Vale até {formatInstant(current.validUntil, LOCAL_TIMEZONE)}.</Muted>

@@ -1,3 +1,4 @@
+import { ptBR } from '@missa/i18n';
 import type { RecordedRights } from '@missa/api-client';
 import { describe, expect, it } from 'vitest';
 import { describeRights } from './describe-rights';
@@ -21,7 +22,7 @@ const old: RecordedRights = {
 
 describe('describeRights', () => {
   it('says who authorized, the attribution, the territory, the term and the uses', () => {
-    expect(describeRights(complete)).toEqual({
+    expect(describeRights(complete, ptBR)).toEqual({
       grantor: 'Autora, titular da obra',
       evidence: 'Carta no arquivo 12',
       attribution: 'Letra de Autora fictícia.',
@@ -32,14 +33,16 @@ describe('describeRights', () => {
   });
 
   it('names the whole world and an authorization with no term', () => {
-    expect(describeRights({ ...complete, territory: ['world'], expiresOn: null })).toMatchObject({
+    expect(
+      describeRights({ ...complete, territory: ['world'], expiresOn: null }, ptBR),
+    ).toMatchObject({
       territory: 'Mundo todo',
       term: 'Sem prazo definido',
     });
   });
 
   it('does not invent what a record from before the complete model never had', () => {
-    expect(describeRights(old)).toEqual({
+    expect(describeRights(old, ptBR)).toEqual({
       grantor: 'Não registrado',
       evidence: 'Registro anterior',
       attribution: 'Não registrado',

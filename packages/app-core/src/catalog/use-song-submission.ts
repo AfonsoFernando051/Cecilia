@@ -9,7 +9,7 @@ import {
   validateVersionProposal,
   type SongSubmissionErrors,
 } from '../chords/validate-submission';
-import { useApi } from '../platform/services';
+import { useApi, useMessages } from '../platform/services';
 
 export type SongTarget =
   { readonly kind: 'new' } | { readonly kind: 'new-version'; readonly songId: string };
@@ -29,6 +29,7 @@ export interface SongDraft {
 
 /** Valida e envia uma cifra nova ou uma nova versão para moderação (RF07, RF08). */
 export function useSongSubmission(target: SongTarget) {
+  const t = useMessages();
   const api = useApi();
   const queryClient = useQueryClient();
   const [errors, setErrors] = useState<SongSubmissionErrors>({});
@@ -38,7 +39,7 @@ export function useSongSubmission(target: SongTarget) {
   /** Devolve o ID da música enviada, ou `null` se não foi enviada. */
   const submit = async (draft: SongDraft): Promise<string | null> => {
     const found =
-      target.kind === 'new' ? validateSongSubmission(draft) : validateVersionProposal(draft);
+      target.kind === 'new' ? validateSongSubmission(draft, t) : validateVersionProposal(draft, t);
     setErrors(found);
     if (Object.keys(found).length > 0) return null;
 

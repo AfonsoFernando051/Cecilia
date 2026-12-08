@@ -1,3 +1,4 @@
+import { ptBR } from '@missa/i18n';
 import { describe, expect, it } from 'vitest';
 import {
   EVENT_TIMEZONES,
@@ -19,12 +20,12 @@ const valid = {
 
 describe('validateEventDraft', () => {
   it('accepts a complete draft', () => {
-    expect(validateEventDraft(valid)).toEqual({});
+    expect(validateEventDraft(valid, ptBR)).toEqual({});
   });
 
   it('explains every missing field', () => {
     expect(
-      validateEventDraft({ ...valid, title: ' ', date: null, time: '', location: '' }),
+      validateEventDraft({ ...valid, title: ' ', date: null, time: '', location: '' }, ptBR),
     ).toEqual({
       title: 'Informe o título.',
       date: 'Informe a data.',
@@ -34,7 +35,7 @@ describe('validateEventDraft', () => {
   });
 
   it.each(['25:00', '10:60', '9:00'])('rejects the time %j', (time) => {
-    expect(validateEventDraft({ ...valid, time }).time).toBe('Informe o horário.');
+    expect(validateEventDraft({ ...valid, time }, ptBR).time).toBe('Informe o horário.');
   });
 
   it.each([
@@ -42,15 +43,19 @@ describe('validateEventDraft', () => {
     ['2026-12-05', 'O término não pode ser antes do início.'],
   ])('rejects a retreat ending on "%s"', (endDate, message) => {
     const draft = { ...valid, type: 'retreat', endDate, endTime: '16:00' } as const;
-    expect(validateEventDraft(draft).endDate).toBe(message);
+    expect(validateEventDraft(draft, ptBR).endDate).toBe(message);
   });
 
   it('accepts a retreat of one or more days, and ignores the end of a mass', () => {
     const retreat = { ...valid, type: 'retreat', endTime: '16:00' } as const;
 
-    expect(validateEventDraft({ ...retreat, endDate: '2026-12-06' })).toEqual({});
-    expect(validateEventDraft({ ...retreat, endDate: '2026-12-08', endTime: '08:00' })).toEqual({});
-    expect(validateEventDraft({ ...valid, endDate: '2026-12-01', endTime: '08:00' })).toEqual({});
+    expect(validateEventDraft({ ...retreat, endDate: '2026-12-06' }, ptBR)).toEqual({});
+    expect(
+      validateEventDraft({ ...retreat, endDate: '2026-12-08', endTime: '08:00' }, ptBR),
+    ).toEqual({});
+    expect(validateEventDraft({ ...valid, endDate: '2026-12-01', endTime: '08:00' }, ptBR)).toEqual(
+      {},
+    );
   });
 
   it.each([
@@ -61,11 +66,14 @@ describe('validateEventDraft', () => {
   ])('rejects a one-day retreat from 10:00 ending at "%s"', (endTime, message) => {
     const draft = { ...valid, type: 'retreat', endDate: valid.date, endTime } as const;
 
-    expect(validateEventDraft(draft)).toEqual({ endTime: message });
+    expect(validateEventDraft(draft, ptBR)).toEqual({ endTime: message });
   });
 
   it('offers Brazilian time zones starting with Brasília', () => {
-    expect(EVENT_TIMEZONES[0]).toEqual({ value: 'America/Sao_Paulo', label: 'Brasília (UTC−3)' });
+    expect(eventTimezoneOptions('America/Sao_Paulo', ptBR)[0]).toEqual({
+      value: 'America/Sao_Paulo',
+      label: 'Brasília (UTC−3)',
+    });
   });
 });
 
@@ -120,11 +128,13 @@ describe('eventFormValuesOf', () => {
 
 describe('eventTimezoneOptions', () => {
   it('offers the standard list for a known time zone', () => {
-    expect(eventTimezoneOptions('America/Manaus')).toEqual(EVENT_TIMEZONES);
+    expect(eventTimezoneOptions('America/Manaus', ptBR).map((zone) => zone.value)).toEqual(
+      EVENT_TIMEZONES,
+    );
   });
 
   it('keeps an unlisted time zone selectable so editing does not change it', () => {
-    expect(eventTimezoneOptions('Europe/Lisbon').at(-1)).toEqual({
+    expect(eventTimezoneOptions('Europe/Lisbon', ptBR).at(-1)).toEqual({
       value: 'Europe/Lisbon',
       label: 'Europe/Lisbon',
     });

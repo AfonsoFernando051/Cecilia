@@ -1,6 +1,6 @@
+import type { Messages } from '@missa/i18n';
 import { parseChordPro } from '@missa/chords';
 import { checkSongLinks, type MediaProvider } from '@missa/domain';
-import { linkFieldErrors } from '../catalog/link-messages';
 
 export interface SongSubmissionFields {
   readonly title: string;
@@ -15,37 +15,41 @@ export interface SongSubmissionFields {
 
 export type SongSubmissionErrors = Partial<Record<keyof SongSubmissionFields, string>>;
 
-function chordProError(source: string): string | null {
-  if (!source.trim()) return 'Escreva a cifra.';
+function chordProError(source: string, t: Messages): string | null {
+  if (!source.trim()) return t.submission.missingSheet;
   const broken = parseChordPro(source).diagnostics.some((d) => d.severity === 'error');
-  return broken ? 'Corrija os erros da cifra antes de enviar.' : null;
+  return broken ? t.submission.brokenSheet : null;
 }
 
 /** Cifra e declaração de direitos: o que toda submissão, nova ou não, precisa. */
 export function validateVersionProposal(
   draft: Pick<SongSubmissionFields, 'chordPro' | 'authorized'>,
+  t: Messages,
 ): SongSubmissionErrors {
   const errors: SongSubmissionErrors = {};
-  const sheet = chordProError(draft.chordPro);
+  const sheet = chordProError(draft.chordPro, t);
   if (sheet) errors.chordPro = sheet;
-  if (!draft.authorized) errors.authorized = 'Confirme a autorização para enviar.';
+  if (!draft.authorized) errors.authorized = t.submission.missingAuthorization;
   return errors;
 }
 
 /** Um campo de cada vez, para apontar os dois quando os dois estão errados. */
-function linkErrors(draft: SongSubmissionFields): SongSubmissionErrors {
+function linkErrors(draft: SongSubmissionFields, t: Messages): SongSubmissionErrors {
   const errors: SongSubmissionErrors = {};
   for (const provider of ['youtube', 'spotify'] satisfies MediaProvider[]) {
     if (!checkSongLinks({ [provider]: draft[provider] }).ok) {
-      errors[provider] = linkFieldErrors[provider];
+      errors[provider] = t.media.invalidLink[provider];
     }
   }
   return errors;
 }
 
-export function validateSongSubmission(draft: SongSubmissionFields): SongSubmissionErrors {
+export function validateSongSubmission(
+  draft: SongSubmissionFields,
+  t: Messages,
+): SongSubmissionErrors {
   const errors: SongSubmissionErrors = {};
-  if (!draft.title.trim()) errors.title = 'Informe o título.';
-  if (!draft.artist.trim()) errors.artist = 'Informe o artista ou autor.';
-  return { ...errors, ...linkErrors(draft), ...validateVersionProposal(draft) };
+  if (!draft.title.trim()) errors.title = t.submission.missingTitle;
+  if (!draft.artist.trim()) errors.artist = t.submission.missingArtist;
+  return { ...errors, ...linkErrors(draft, t), ...validateVersionProposal(draft, t) };
 }

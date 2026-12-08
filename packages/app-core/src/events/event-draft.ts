@@ -1,3 +1,4 @@
+import type { Messages } from '@missa/i18n';
 import { checkEventPeriod, type EventType, type MinistryEvent } from '@missa/domain';
 import { localDateOf, localTimeOf } from './event-time';
 
@@ -7,13 +8,13 @@ const DEFAULT_TIME = '10:00';
 
 /** Fusos oferecidos na criação de eventos; o primeiro é o padrão. */
 export const EVENT_TIMEZONES = [
-  { value: 'America/Sao_Paulo', label: 'Brasília (UTC−3)' },
-  { value: 'America/Manaus', label: 'Manaus (UTC−4)' },
-  { value: 'America/Rio_Branco', label: 'Rio Branco (UTC−5)' },
-  { value: 'America/Noronha', label: 'Fernando de Noronha (UTC−2)' },
+  'America/Sao_Paulo',
+  'America/Manaus',
+  'America/Rio_Branco',
+  'America/Noronha',
 ] as const;
 
-export type EventTimezone = (typeof EVENT_TIMEZONES)[number]['value'];
+export type EventTimezone = (typeof EVENT_TIMEZONES)[number];
 
 export interface EventDraftFields {
   readonly type: EventType;
@@ -30,14 +31,14 @@ export interface EventDraftFields {
 
 export type EventDraftErrors = Partial<Record<keyof EventDraftFields, string>>;
 
-export function validateEventDraft(draft: EventDraftFields) {
+export function validateEventDraft(draft: EventDraftFields, t: Messages) {
   const { type, title, date, time, location } = draft;
   const errors: EventDraftErrors = {};
-  if (!title.trim()) errors.title = 'Informe o título.';
-  if (!date) errors.date = 'Informe a data.';
-  if (!TIME.test(time)) errors.time = 'Informe o horário.';
-  if (!location.trim()) errors.location = 'Informe o local.';
-  return type === 'retreat' ? { ...errors, ...retreatEndErrors(draft) } : errors;
+  if (!title.trim()) errors.title = t.events.missingTitle;
+  if (!date) errors.date = t.events.missingDate;
+  if (!TIME.test(time)) errors.time = t.events.missingTime;
+  if (!location.trim()) errors.location = t.events.missingLocation;
+  return type === 'retreat' ? { ...errors, ...retreatEndErrors(draft, t) } : errors;
 }
 
 /** O formulário já trabalha no horário local do evento: lê-lo como UTC não muda o dia. */
@@ -46,16 +47,19 @@ function periodProblem(date: string, time: string, endDate: string, endTime: str
   return checkEventPeriod({ type: 'retreat', startsAt, timezone: 'UTC', endDate, endTime });
 }
 
-function retreatEndErrors({ date, time, endDate, endTime }: EventDraftFields): EventDraftErrors {
+function retreatEndErrors(
+  { date, time, endDate, endTime }: EventDraftFields,
+  t: Messages,
+): EventDraftErrors {
   const errors: EventDraftErrors = {};
-  if (!isIsoDate(endDate)) errors.endDate = 'Informe a data de término.';
+  if (!isIsoDate(endDate)) errors.endDate = t.events.missingEndDate;
   else if (date && periodProblem(date, time, endDate, null)) {
-    errors.endDate = 'O término não pode ser antes do início.';
+    errors.endDate = t.events.endDateBeforeStart;
   }
-  if (!TIME.test(endTime)) errors.endTime = 'Informe o horário de término.';
+  if (!TIME.test(endTime)) errors.endTime = t.events.missingEndTime;
   else if (!errors.endDate && date && TIME.test(time)) {
     if (periodProblem(date, time, endDate, endTime)) {
-      errors.endTime = 'O término deve ser depois do início.';
+      errors.endTime = t.events.endBeforeStart;
     }
   }
   return errors;
@@ -87,7 +91,7 @@ export function newEventValues(date = ''): EventFormValues {
     endTime: '',
     time: DEFAULT_TIME,
     location: '',
-    timezone: EVENT_TIMEZONES[0].value,
+    timezone: EVENT_TIMEZONES[0],
   };
 }
 
@@ -107,8 +111,10 @@ export function eventFormValuesOf(event: MinistryEvent): EventFormValues {
 /** Inclui o fuso atual do evento, mesmo fora da lista, para a edição não o trocar. */
 export function eventTimezoneOptions(
   current: string,
+  t: Messages,
 ): ReadonlyArray<{ readonly value: string; readonly label: string }> {
-  return EVENT_TIMEZONES.some((zone) => zone.value === current)
-    ? EVENT_TIMEZONES
-    : [...EVENT_TIMEZONES, { value: current, label: current }];
+  const offered = EVENT_TIMEZONES.map((value) => ({ value, label: t.events.timezones[value] }));
+  return offered.some((zone) => zone.value === current)
+    ? offered
+    : [...offered, { value: current, label: current }];
 }

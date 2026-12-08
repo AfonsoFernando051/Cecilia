@@ -12,6 +12,8 @@ import { EventsScreen } from '../features/events/events-screen';
 import { MinistryScreen } from '../features/ministries/ministry-screen';
 import { ModerationCaseScreen } from '../features/moderation/moderation-case-screen';
 import { PlansScreen } from '../features/plans/plans-screen';
+import { SignInScreen } from '../features/auth/auth-screens';
+import { EventFormScreen } from '../features/events/event-form-screen';
 import { renderApp } from './render-app';
 
 const { events, ministries, songs, users } = MOCK_IDS;
@@ -36,10 +38,12 @@ const SCREENS: ReadonlyArray<[string, ReactElement, string, string?]> = [
   ],
   ['plans', <PlansScreen key="plans" />, messages.entitlements.offline],
   ['calendar', <CalendarScreen key="calendar" />, messages.liturgicalColors.purple],
+  ['sign in', <SignInScreen key="sign-in" />, messages.auth.demoRoles['user-ana']],
+  ['new event', <EventFormScreen key="new-event" />, messages.events.locationHint],
 ];
 
 describe('the interface in another language', () => {
-  it.each(SCREENS)('takes the words of the domain from the catalog: %s', async (...row) => {
+  it.each(SCREENS)('takes shared texts from the catalog: %s', async (...row) => {
     const [, ui, expected, userId = users.ana] = row;
 
     await renderApp(ui, { messages, userId });

@@ -1,4 +1,4 @@
-import { MEDIA_NEEDS_NETWORK, useListenLinks } from '@missa/app-core';
+import { useListenLinks, useMessages } from '@missa/app-core';
 import type { SongLinks } from '@missa/domain';
 import { ExternalLink } from 'lucide-react-native';
 import { View } from 'react-native';
@@ -14,6 +14,7 @@ interface ListenLinksProps {
 
 /** Abre a gravação no serviço dela; nada aparece quando a música não tem link (BR19). */
 export function ListenLinks({ links, songTitle }: ListenLinksProps) {
+  const t = useMessages();
   const { colors, spacing } = useTheme();
   const listen = useListenLinks(links);
   if (!listen) return null;
@@ -35,7 +36,7 @@ export function ListenLinks({ links, songTitle }: ListenLinksProps) {
           />
         ))}
       </View>
-      {listen.offline && <Muted>{MEDIA_NEEDS_NETWORK}</Muted>}
+      {listen.offline && <Muted>{t.media.needsNetwork}</Muted>}
       {listen.failure && (
         <Muted accessibilityLiveRegion="polite" style={{ color: colors.destructive }}>
           {listen.failure}

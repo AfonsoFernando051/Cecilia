@@ -1,3 +1,4 @@
+import type { Messages } from '@missa/i18n';
 import { checkRights, WORLDWIDE, type RightsGrant, type RightsUses } from '@missa/domain';
 
 /** O que a moderação preenche ao aprovar (DEM-004). */
@@ -39,17 +40,6 @@ export const toRightsGrant = (fields: ApprovalFields): RightsGrant => ({
   uses: fields.uses,
 });
 
-const MESSAGES = {
-  grantor: 'Informe quem autorizou.',
-  evidence: 'Informe a evidência da autorização.',
-  attribution: 'Informe a atribuição exigida.',
-  territory: 'Informe o território: códigos de país, como BR, ou "mundo".',
-  noTerm: 'Informe a validade ou marque "Sem prazo definido".',
-  date: 'Use a data no formato AAAA-MM-DD.',
-  expired: 'A validade já passou.',
-  display: 'Confirme que a autorização cobre a exibição da letra e da cifra.',
-} as const;
-
 /** Uma autorização sem defeito, para conferir cada campo do formulário sozinho. */
 const SOUND: RightsGrant = {
   grantor: 'x',
@@ -61,19 +51,20 @@ const SOUND: RightsGrant = {
 };
 
 /** O que falta no formulário, por campo, antes de pedir a aprovação ao servidor. */
-export function approvalErrors(fields: ApprovalFields, today: string): ApprovalErrors {
+export function approvalErrors(fields: ApprovalFields, today: string, t: Messages): ApprovalErrors {
+  const text = t.moderation.approval;
   const grant = toRightsGrant(fields);
   const problem = (change: Partial<RightsGrant>) => checkRights({ ...SOUND, ...change }, today);
   const term = fields.noTerm ? null : grant.expiresOn;
   const termProblem = term === null || term === '' ? null : problem({ expiresOn: term });
   return {
-    ...(problem({ grantor: grant.grantor }) ? { grantor: MESSAGES.grantor } : {}),
-    ...(problem({ evidence: grant.evidence }) ? { evidence: MESSAGES.evidence } : {}),
-    ...(problem({ attribution: grant.attribution }) ? { attribution: MESSAGES.attribution } : {}),
-    ...(problem({ territory: grant.territory }) ? { territory: MESSAGES.territory } : {}),
-    ...(term === '' ? { expiresOn: MESSAGES.noTerm } : {}),
-    ...(termProblem === 'invalid-expiry' ? { expiresOn: MESSAGES.date } : {}),
-    ...(termProblem === 'expired' ? { expiresOn: MESSAGES.expired } : {}),
-    ...(problem({ uses: grant.uses }) ? { display: MESSAGES.display } : {}),
+    ...(problem({ grantor: grant.grantor }) ? { grantor: text.grantor } : {}),
+    ...(problem({ evidence: grant.evidence }) ? { evidence: text.evidence } : {}),
+    ...(problem({ attribution: grant.attribution }) ? { attribution: text.attribution } : {}),
+    ...(problem({ territory: grant.territory }) ? { territory: text.territory } : {}),
+    ...(term === '' ? { expiresOn: text.missingExpiry } : {}),
+    ...(termProblem === 'invalid-expiry' ? { expiresOn: text.invalidDate } : {}),
+    ...(termProblem === 'expired' ? { expiresOn: text.expired } : {}),
+    ...(problem({ uses: grant.uses }) ? { display: text.display } : {}),
   };
 }

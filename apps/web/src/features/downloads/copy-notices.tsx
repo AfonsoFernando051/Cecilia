@@ -1,6 +1,6 @@
 'use client';
 
-import { describeCopyNotice, useDownloads } from '@missa/app-core';
+import { describeCopyNotice, useDownloads, useMessages } from '@missa/app-core';
 import { TriangleAlert } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 
@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/button';
  * uma música saiu do repertório. Fica acima de qualquer tela, inclusive a das cópias sem rede.
  */
 export function CopyNotices() {
+  const t = useMessages();
   const { notices, dismissNotice } = useDownloads();
   if (notices.length === 0) return null;
   return (
@@ -17,7 +18,7 @@ export function CopyNotices() {
         <div key={notice.eventId} role="alert" className="notice notice-warning">
           <p className="flex items-start gap-2">
             <TriangleAlert aria-hidden size={18} className="mt-0.5 shrink-0" />
-            {describeCopyNotice(notice)}
+            {describeCopyNotice(notice, t)}
           </p>
           <Button
             variant="outline"

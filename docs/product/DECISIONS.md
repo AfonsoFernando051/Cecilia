@@ -77,5 +77,11 @@ O usuário pediu um Modo ensaio pessoal no modo músico, que começa desligado, 
 
 Ver BR19 e [ADR-026](../architecture/ARCHITECTURE.md).
 
+## Textos traduzíveis (08/12/2026)
+O usuário pediu que os textos deixem de ficar escritos no código, para o idioma poder ser trocado, e aprovou um pacote próprio, sem biblioteca. Nenhum idioma além do português foi pedido. Ver [ADR-027](../architecture/ARCHITECTURE.md).
+
+A definir:
+- Os nomes das celebrações e os avisos do calendário litúrgico. São dados litúrgicos: traduzi-los pede uma fonte aprovada para o outro idioma.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

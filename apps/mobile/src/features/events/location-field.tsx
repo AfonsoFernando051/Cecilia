@@ -1,4 +1,4 @@
-import { LOCATION_HINT, LOCATIONS_UNAVAILABLE, useLocationSuggestions } from '@missa/app-core';
+import { useLocationSuggestions, useMessages } from '@missa/app-core';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
@@ -18,6 +18,7 @@ interface LocationFieldProps {
  * sem escolher uma sugestão.
  */
 export function LocationField({ ministryId, value, onChange, error }: LocationFieldProps) {
+  const t = useMessages();
   const { spacing } = useTheme();
   const [open, setOpen] = useState(false);
   const { suggestions, announcement, failed } = useLocationSuggestions({
@@ -31,7 +32,7 @@ export function LocationField({ ministryId, value, onChange, error }: LocationFi
       <TextField
         label="Local"
         value={value}
-        hint={LOCATION_HINT}
+        hint={t.events.locationHint}
         error={error}
         autoCorrect={false}
         onChangeText={(text) => {
@@ -55,7 +56,7 @@ export function LocationField({ ministryId, value, onChange, error }: LocationFi
           }}
         />
       ))}
-      {failed && <Muted>{LOCATIONS_UNAVAILABLE}</Muted>}
+      {failed && <Muted>{t.events.locationsUnavailable}</Muted>}
     </View>
   );
 }

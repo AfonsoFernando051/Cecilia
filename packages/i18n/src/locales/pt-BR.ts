@@ -90,4 +90,186 @@ export const ptBR = {
   /** O que as telas dizem de um calendário que ninguém conferiu ainda (ADR-023). */
   unreviewedCalendarNote:
     'Calculado e ainda não revisado. Não inclui datas nem transferências próprias do Brasil ou da diocese: o domingo celebrado pode ser outro.',
+
+  /** Erros da API, ditos a quem usa. */
+  errors: {
+    generic: {
+      title: 'Algo deu errado',
+      message: 'Não foi possível concluir agora. Tente de novo em instantes.',
+    },
+    offline: {
+      title: 'Sem conexão',
+      message: 'Verifique a internet e tente de novo. Repertórios baixados continuam disponíveis.',
+    },
+    /** Sem prometer downloads: nas telas de acesso e no modo real não há o que oferecer. */
+    offlineWithoutDownloads: 'Verifique a internet e tente de novo.',
+    forbidden: {
+      title: 'Sem permissão',
+      message: 'Seu papel neste ministério não permite esta ação. Fale com a coordenação.',
+    },
+    unauthorized: { title: 'Sessão encerrada', message: 'Entre novamente para continuar.' },
+    notFound: { title: 'Não encontrado', message: 'O conteúdo não existe ou foi retirado.' },
+    conflict: {
+      title: 'Os dados mudaram',
+      message:
+        'Outra pessoa alterou este conteúdo ou a regra não permite a mudança. Recarregue e tente de novo.',
+    },
+    linkRejectedTitle: 'Link não aceito',
+    transpositionNotAllowed: {
+      title: 'Tom não permitido',
+      message: 'A autorização desta música não permite mudar o tom.',
+    },
+    validation: {
+      title: 'Confira os dados',
+      message: 'Há campos obrigatórios vazios ou inválidos.',
+    },
+    rateLimited: {
+      title: 'Muitas tentativas',
+      message: 'Aguarde alguns minutos antes de tentar de novo.',
+    },
+    unavailable: {
+      title: 'Ainda não disponível',
+      message: 'Este recurso ainda não está ligado à API.',
+    },
+  },
+  auth: {
+    /** Papel exibido ao lado das contas de demonstração do protótipo. */
+    demoRoles: {
+      'user-ana': 'coordenação',
+      'user-bruno': 'músico',
+      'user-carla': 'vocal e moderação',
+    },
+    invalidCredentials: 'E-mail ou senha inválidos.',
+    emailTaken: 'Já existe uma conta com este e-mail.',
+    passwordTooShort: (minimum: number) => `Use pelo menos ${minimum} caracteres.`,
+    passwordTooLong: (maximum: number) => `Use no máximo ${maximum} caracteres.`,
+    invalidResetLink: 'Este link não é mais válido. Peça um novo em "Esqueci a senha".',
+    invalidInvitation:
+      'Este convite não é válido: ele expirou, foi revogado ou já foi usado. Peça um novo à coordenação.',
+    google: {
+      failed: 'Não foi possível continuar com Google. Tente de novo ou use e-mail e senha.',
+      play_services: 'Atualize ou ative o Google Play Services para continuar com Google.',
+      no_account: 'Adicione uma conta Google ao aparelho e tente de novo.',
+      email_in_use:
+        'Já existe uma conta com este e-mail. Entre com e-mail e senha; se não lembrar a senha, use “Esqueci a senha”.',
+      invalid_google_credential: 'O Google não confirmou sua conta. Tente de novo.',
+      google_sign_in_unavailable: 'A entrada com Google está indisponível. Use e-mail e senha.',
+    },
+  },
+  account: {
+    wrongPassword: 'Senha incorreta.',
+    lastAdministrator:
+      'Você é a única pessoa que administra um ministério com outros membros, contando quem pediu exclusão e ainda pode voltar. Passe a administração a alguém antes de excluir a conta.',
+    tooManyAttempts: 'Muitas tentativas. Aguarde alguns minutos.',
+    deletionFailed: 'Não foi possível pedir a exclusão. Verifique a conexão e tente de novo.',
+    signOutFailed: 'Não foi possível sair. Verifique a conexão e tente de novo.',
+  },
+  ministries: {
+    lastAdmin: 'É preciso manter ao menos um administrador no ministério.',
+  },
+  /** Onde ouvir a música (BR19). */
+  media: {
+    needsNetwork: 'A mídia precisa de internet.',
+    openIn: (service: string) => `Abrir no ${service}`,
+    openFailed: (service: string) => `Não foi possível abrir o ${service}. Tente de novo.`,
+    invalidLink: {
+      youtube: 'Use um link https de vídeo do YouTube.',
+      spotify: 'Use um link https de faixa do Spotify.',
+    },
+  },
+  chords: {
+    diagnosticLine: (line: number, problem: string) => `Linha ${line}: ${problem}.`,
+    diagnostics: {
+      'unclosed-chord': 'colchete de acorde aberto sem fechamento',
+      'unrecognized-chord': 'acorde não reconhecido; ele será mostrado como anotação',
+      'malformed-directive': 'diretiva sem fechamento de chave',
+      'unknown-directive': 'diretiva desconhecida, ignorada',
+      'invalid-key': 'tom inválido em {key}',
+      'unexpected-section-end': 'fim de seção sem início correspondente',
+      'unclosed-section': 'seção aberta sem fechamento',
+    },
+  },
+  submission: {
+    missingTitle: 'Informe o título.',
+    missingArtist: 'Informe o artista ou autor.',
+    missingSheet: 'Escreva a cifra.',
+    brokenSheet: 'Corrija os erros da cifra antes de enviar.',
+    missingAuthorization: 'Confirme a autorização para enviar.',
+  },
+  sheetImport: {
+    tooLarge: 'O arquivo passa de 5 MB. Escolha um PDF menor.',
+    unreadable: (name: string) => `Não foi possível ler "${name}" como PDF.`,
+    protected: (name: string) =>
+      `"${name}" está protegido por senha. Remova a proteção e tente de novo.`,
+    failed: (name: string) => `Não foi possível importar "${name}". Tente de novo.`,
+    noText: (name: string) =>
+      `"${name}" não tem texto selecionável. PDFs digitalizados, feitos de imagens, não podem ser lidos.`,
+    noChords: (name: string) =>
+      `Nenhum acorde reconhecido em "${name}": o texto entrou como letra. Confira antes de enviar.`,
+    imported: (name: string) =>
+      `Cifra importada de "${name}". Confira acordes e letra na prévia antes de enviar.`,
+  },
+  downloads: {
+    failures: {
+      network: 'Sem conexão para baixar.',
+      integrity: 'O arquivo chegou incompleto e foi descartado.',
+      storage: 'Não foi possível gravar no aparelho (espaço ou permissão).',
+      access_revoked: 'Seu acesso a este repertório foi retirado.',
+      content_withdrawn:
+        'Uma música deste repertório foi retirada e a cópia foi apagada. Baixe de novo para ter a versão atual.',
+    },
+    accessRevokedNotice: (eventTitle: string) =>
+      `Seu acesso a "${eventTitle}" foi retirado. A cópia foi apagada deste aparelho.`,
+    contentWithdrawnNotice: (eventTitle: string) =>
+      `Uma música de "${eventTitle}" foi retirada. A cópia foi apagada deste aparelho; baixe de novo para ter o repertório sem ela.`,
+  },
+  events: {
+    timezones: {
+      'America/Sao_Paulo': 'Brasília (UTC−3)',
+      'America/Manaus': 'Manaus (UTC−4)',
+      'America/Rio_Branco': 'Rio Branco (UTC−5)',
+      'America/Noronha': 'Fernando de Noronha (UTC−2)',
+    },
+    missingTitle: 'Informe o título.',
+    missingDate: 'Informe a data.',
+    missingTime: 'Informe o horário.',
+    missingLocation: 'Informe o local.',
+    missingEndDate: 'Informe a data de término.',
+    endDateBeforeStart: 'O término não pode ser antes do início.',
+    missingEndTime: 'Informe o horário de término.',
+    endBeforeStart: 'O término deve ser depois do início.',
+    /** Período de um retiro, do primeiro ao último dia. */
+    period: (first: string, last: string) => `${first} a ${last}`,
+    hoursWithEnd: (start: string, end: string) => `${start}, término às ${end}`,
+    locationHint:
+      'Escolha um local já usado ou digite um novo. Se dois tiverem o mesmo nome, acrescente o bairro, como "Salão paroquial — Santa Luzia".',
+    locationsUnavailable: 'Sugestões indisponíveis agora. Você pode digitar o local.',
+    suggestedLocations: (count: number) =>
+      count === 1 ? '1 local sugerido' : `${count} locais sugeridos`,
+  },
+  moderation: {
+    missingReason: 'Informe o motivo.',
+    /** O registro da autorização, como a moderação o lê. */
+    rights: {
+      notRecorded: 'Não registrado',
+      worldwide: 'Mundo todo',
+      display: 'Exibição da letra e da cifra',
+      transposition: 'Transposição',
+      offline: 'Cópia offline',
+      pdfExport: 'Exportação em PDF',
+      noTerm: 'Sem prazo definido',
+      until: (date: string) => `Até ${date}`,
+    },
+    /** O que falta ao aprovar. */
+    approval: {
+      grantor: 'Informe quem autorizou.',
+      evidence: 'Informe a evidência da autorização.',
+      attribution: 'Informe a atribuição exigida.',
+      territory: 'Informe o território: códigos de país, como BR, ou "mundo".',
+      missingExpiry: 'Informe a validade ou marque "Sem prazo definido".',
+      invalidDate: 'Use a data no formato AAAA-MM-DD.',
+      expired: 'A validade já passou.',
+      display: 'Confirme que a autorização cobre a exibição da letra e da cifra.',
+    },
+  },
 };

@@ -52,11 +52,7 @@ export {
 export { formatBrDate } from './events/br-date';
 export { useEventEditing, type EventEditing } from './events/use-event-editing';
 export { useEventPermissions } from './events/use-event-permissions';
-export {
-  LOCATION_HINT,
-  LOCATIONS_UNAVAILABLE,
-  useLocationSuggestions,
-} from './events/use-location-suggestions';
+export { useLocationSuggestions } from './events/use-location-suggestions';
 export { useEventSubmission, type EventTarget } from './events/use-event-submission';
 export { useEvent, useEventsByPhase, useLiturgicalDay, useMinistryEvents } from './events/queries';
 export {
@@ -72,7 +68,7 @@ export { useSongReport } from './moderation/use-song-report';
 export { useActiveMinistry, type ActiveMinistry } from './ministries/active-ministry';
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';
 export { useItemIndex } from './musician/use-item-index';
-export { MEDIA_NEEDS_NETWORK, useListenLinks } from './catalog/use-listen-links';
+export { useListenLinks } from './catalog/use-listen-links';
 export { useSongLinksEditor } from './moderation/use-song-links-editor';
 export {
   usePlayableSetlist,

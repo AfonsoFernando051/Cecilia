@@ -112,7 +112,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         error={errors.chordPro}
       />
       {diagnostics.map((diagnostic, index) => (
-        <Muted key={index}>{describeDiagnostic(diagnostic)}</Muted>
+        <Muted key={index}>{describeDiagnostic(diagnostic, t)}</Muted>
       ))}
       <Heading>Prévia</Heading>
       <Panel>

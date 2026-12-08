@@ -1,3 +1,4 @@
+import { ptBR } from '@missa/i18n';
 import { describe, expect, it } from 'vitest';
 import { describeDownloadFailure } from './describe-failure';
 
@@ -12,6 +13,6 @@ describe('describeDownloadFailure', () => {
       'Uma música deste repertório foi retirada e a cópia foi apagada. Baixe de novo para ter a versão atual.',
     ],
   ] as const)('explains %s', (reason, message) => {
-    expect(describeDownloadFailure(reason)).toBe(message);
+    expect(describeDownloadFailure(reason, ptBR)).toBe(message);
   });
 });

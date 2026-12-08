@@ -1,8 +1,10 @@
 'use client';
 
+import { useMessages } from '../platform/services';
+import type { Messages } from '@missa/i18n';
 import { convertChordSheet, formatKey, layoutTextRuns, type TextRun } from '@missa/chords';
 import { useState } from 'react';
-import { PdfReadError, type PdfReadFailure } from './pdf-read-error';
+import { PdfReadError } from './pdf-read-error';
 
 /** Limite do arquivo: uma cifra tem poucas páginas, e a leitura acontece no aparelho. */
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
@@ -24,14 +26,9 @@ export type ChordSheetImportState =
   | { readonly status: 'imported'; readonly message: string; readonly warning: boolean }
   | { readonly status: 'failed'; readonly message: string };
 
-const READ_FAILURES: Readonly<Record<PdfReadFailure, (name: string) => string>> = {
-  unreadable: (name) => `Não foi possível ler "${name}" como PDF.`,
-  protected: (name) => `"${name}" está protegido por senha. Remova a proteção e tente de novo.`,
-};
-
-function describeReadFailure(caught: unknown, name: string): string {
-  if (caught instanceof PdfReadError) return READ_FAILURES[caught.reason](name);
-  return `Não foi possível importar "${name}". Tente de novo.`;
+function describeReadFailure(caught: unknown, name: string, t: Messages): string {
+  if (caught instanceof PdfReadError) return t.sheetImport[caught.reason](name);
+  return t.sheetImport.failed(name);
 }
 
 /**
@@ -40,6 +37,7 @@ function describeReadFailure(caught: unknown, name: string): string {
  * passando pela declaração de autorização e pela moderação (RF07, RF08).
  */
 export function useChordSheetImport() {
+  const t = useMessages();
   const [state, setState] = useState<ChordSheetImportState>({ status: 'idle' });
 
   const fail = (message: string) => {
@@ -52,21 +50,19 @@ export function useChordSheetImport() {
     file: PdfFile,
     readText: () => Promise<readonly TextRun[]>,
   ): Promise<ImportedChordSheet | null> => {
-    if (file.size > MAX_PDF_BYTES) return fail('O arquivo passa de 5 MB. Escolha um PDF menor.');
+    if (file.size > MAX_PDF_BYTES) return fail(t.sheetImport.tooLarge);
 
     setState({ status: 'reading' });
     let runs: readonly TextRun[];
     try {
       runs = await readText();
     } catch (caught) {
-      return fail(describeReadFailure(caught, file.name));
+      return fail(describeReadFailure(caught, file.name, t));
     }
 
     const text = layoutTextRuns(runs);
     if (text.trim() === '') {
-      return fail(
-        `"${file.name}" não tem texto selecionável. PDFs digitalizados, feitos de imagens, não podem ser lidos.`,
-      );
+      return fail(t.sheetImport.noText(file.name));
     }
 
     const { chordPro, key, chordCount } = convertChordSheet(text);
@@ -74,9 +70,7 @@ export function useChordSheetImport() {
     setState({
       status: 'imported',
       warning,
-      message: warning
-        ? `Nenhum acorde reconhecido em "${file.name}": o texto entrou como letra. Confira antes de enviar.`
-        : `Cifra importada de "${file.name}". Confira acordes e letra na prévia antes de enviar.`,
+      message: warning ? t.sheetImport.noChords(file.name) : t.sheetImport.imported(file.name),
     });
     return { chordPro, originalKey: key ? formatKey(key) : null };
   };

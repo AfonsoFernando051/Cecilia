@@ -16,6 +16,7 @@ import {
   useApiMode,
   useSession,
   useSignOut,
+  useMessages,
 } from '@missa/app-core';
 
 /** Quem ainda não participa de um ministério também precisa conseguir sair da conta. */
@@ -53,6 +54,7 @@ export function OnboardingScreen() {
 }
 
 function Onboarding() {
+  const t = useMessages();
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const router = useRouter();
@@ -73,7 +75,7 @@ function Onboarding() {
       router.replace('/');
     } catch (caught) {
       const message =
-        form === 'join' ? describeInvitationError(caught) : describeError(caught).message;
+        form === 'join' ? describeInvitationError(caught, t) : describeError(caught, t).message;
       setError({ form, message });
     } finally {
       setPending(false);

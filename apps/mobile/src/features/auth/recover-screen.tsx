@@ -1,4 +1,4 @@
-import { describeError, useApi, useApiMode } from '@missa/app-core';
+import { describeError, useApi, useApiMode, useMessages } from '@missa/app-core';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { StatusMessage } from '../../ui/states';
@@ -8,11 +8,12 @@ import { useSubmit } from './use-submit';
 
 /** Recuperação de senha (RF01); a resposta não revela se a conta existe. */
 export function RecoverScreen() {
+  const t = useMessages();
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
-  const { pending, error, submit } = useSubmit((caught) => describeError(caught).message);
+  const { pending, error, submit } = useSubmit((caught) => describeError(caught, t).message);
 
   const request = () =>
     void submit(async () => {

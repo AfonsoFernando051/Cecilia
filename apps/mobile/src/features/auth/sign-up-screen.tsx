@@ -1,4 +1,9 @@
-import { describePasswordProblem, describeSignUpError, useSession } from '@missa/app-core';
+import {
+  describePasswordProblem,
+  describeSignUpError,
+  useSession,
+  useMessages,
+} from '@missa/app-core';
 import { PASSWORD_MIN_LENGTH } from '@missa/domain';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
@@ -8,15 +13,16 @@ import { GoogleButton } from './google-button';
 import { useSubmit } from './use-submit';
 
 export function SignUpScreen() {
+  const t = useMessages();
   const session = useSession();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordError, setPasswordError] = useState<string | null>(null);
-  const { pending, error, submit } = useSubmit(describeSignUpError);
+  const { pending, error, submit } = useSubmit((caught: unknown) => describeSignUpError(caught, t));
 
   const onSubmit = () => {
-    const problem = describePasswordProblem(password);
+    const problem = describePasswordProblem(password, t);
     setPasswordError(problem);
     if (!problem) void submit(() => session.signUp(name, email, password));
   };

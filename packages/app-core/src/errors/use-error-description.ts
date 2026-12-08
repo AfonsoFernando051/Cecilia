@@ -1,15 +1,14 @@
 'use client';
 
-import { useApiMode } from '../platform/services';
+import { useApiMode, useMessages } from '../platform/services';
 import { describeError, type ErrorDescription } from './describe-error';
 
-/** Sem conexão e sem prometer nada: no modo real ainda não há downloads (DEM-021). */
-export const OFFLINE_MESSAGE = 'Verifique a internet e tente de novo.';
-
+/** No modo real ainda não há downloads: não prometer o que não existe (DEM-021). */
 export function useErrorDescription(error: unknown): ErrorDescription {
+  const t = useMessages();
   const real = useApiMode() === 'real';
-  const description = describeError(error);
+  const description = describeError(error, t);
   return real && description.kind === 'offline'
-    ? { ...description, message: OFFLINE_MESSAGE }
+    ? { ...description, message: t.errors.offlineWithoutDownloads }
     : description;
 }

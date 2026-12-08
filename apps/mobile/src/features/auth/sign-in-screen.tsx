@@ -1,5 +1,11 @@
 import { demoUsers } from '@missa/api-client/mock';
-import { demoAccountRole, describeSignInError, useApiMode, useSession } from '@missa/app-core';
+import {
+  demoAccountRole,
+  describeSignInError,
+  useApiMode,
+  useSession,
+  useMessages,
+} from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
@@ -13,12 +19,13 @@ const DEMO_PASSWORD = 'demonstracao';
 
 /** A navegação para as abas acontece pela guarda de rotas quando a sessão muda. */
 export function SignInScreen() {
+  const t = useMessages();
   const session = useSession();
   const demo = useApiMode() === 'demo';
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { pending, error, submit } = useSubmit(describeSignInError);
+  const { pending, error, submit } = useSubmit((caught: unknown) => describeSignInError(caught, t));
   const signIn = (address: string, secret: string) =>
     void submit(() => session.signIn(address, secret));
 
@@ -48,7 +55,7 @@ export function SignInScreen() {
           {demoUsers.map((user) => (
             <Button
               key={user.id}
-              label={`${user.displayName} · ${demoAccountRole(user.id)}`}
+              label={`${user.displayName} · ${demoAccountRole(user.id, t)}`}
               accessibilityLabel={`Entrar como ${user.displayName}`}
               variant="outline"
               disabled={pending}

@@ -1,19 +1,18 @@
 'use client';
 
+import type { Messages } from '@missa/i18n';
 import { isApiError, type ApiError } from '@missa/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useDownloads } from '../downloads/downloads';
-import { useApi } from '../platform/services';
+import { useApi, useMessages } from '../platform/services';
 import { switchAccount } from './switch-account';
 
-function describeRefusal(error: ApiError): string {
-  if (error.message === 'invalid_password') return 'Senha incorreta.';
-  if (error.message === 'last_administrator') {
-    return 'Você é a única pessoa que administra um ministério com outros membros, contando quem pediu exclusão e ainda pode voltar. Passe a administração a alguém antes de excluir a conta.';
-  }
-  if (error.kind === 'rate_limited') return 'Muitas tentativas. Aguarde alguns minutos.';
-  return 'Não foi possível pedir a exclusão. Verifique a conexão e tente de novo.';
+function describeRefusal(error: ApiError, t: Messages): string {
+  if (error.message === 'invalid_password') return t.account.wrongPassword;
+  if (error.message === 'last_administrator') return t.account.lastAdministrator;
+  if (error.kind === 'rate_limited') return t.account.tooManyAttempts;
+  return t.account.deletionFailed;
 }
 
 interface DeleteAccountOptions {
@@ -29,6 +28,7 @@ interface DeleteAccountOptions {
  * dela e a tira da tela; uma recusa não mexe em nada do aparelho.
  */
 export function useDeleteAccount({ leave }: DeleteAccountOptions = {}) {
+  const t = useMessages();
   const api = useApi();
   const queryClient = useQueryClient();
   const downloads = useDownloads();
@@ -50,7 +50,7 @@ export function useDeleteAccount({ leave }: DeleteAccountOptions = {}) {
     } catch (caught) {
       setPending(false);
       if (!isApiError(caught)) throw caught;
-      setError(describeRefusal(caught));
+      setError(describeRefusal(caught, t));
       return null;
     }
   };

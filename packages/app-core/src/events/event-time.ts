@@ -1,3 +1,4 @@
+import type { Messages } from '@missa/i18n';
 const LOCALE = 'pt-BR';
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -64,16 +65,15 @@ export function formatEventDate(
   startsAt: string,
   timezone: string,
   now: Date,
-  endDate: string | null = null,
+  endDate: string | null,
+  t: Messages,
 ): string {
   const currentYear = partsIn(now, timezone).year;
-  const first = dayText(new Date(startsAt), timezone, currentYear);
-  const lasts = endDate !== null && endDate !== localDateOf(startsAt, timezone);
+  const text = dayText(new Date(startsAt), timezone, currentYear);
+  const first = `${text.charAt(0).toLocaleUpperCase(LOCALE)}${text.slice(1)}`;
+  if (endDate === null || endDate === localDateOf(startsAt, timezone)) return first;
   // O último dia já é uma data local: meio-dia UTC, lido em UTC, não muda de dia.
-  const text = lasts
-    ? `${first} a ${dayText(new Date(`${endDate}T12:00:00Z`), 'UTC', currentYear)}`
-    : first;
-  return `${text.charAt(0).toLocaleUpperCase(LOCALE)}${text.slice(1)}`;
+  return t.events.period(first, dayText(new Date(`${endDate}T12:00:00Z`), 'UTC', currentYear));
 }
 
 export function formatEventTime(startsAt: string, timezone: string): string {
@@ -89,9 +89,10 @@ export function formatEventHours(
   startsAt: string,
   timezone: string,
   endTime: string | null,
+  t: Messages,
 ): string {
   const start = formatEventTime(startsAt, timezone);
-  return endTime ? `${start}, término às ${endTime}` : start;
+  return endTime ? t.events.hoursWithEnd(start, endTime) : start;
 }
 
 /** Data e hora locais de um instante, como "7 de dezembro às 09:00". */

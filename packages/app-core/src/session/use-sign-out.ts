@@ -1,17 +1,17 @@
 'use client';
 
+import { useMessages } from '../platform/services';
 import { isApiError } from '@missa/api-client';
 import { useState } from 'react';
 import { useDownloads } from '../downloads/downloads';
 import { useSession } from './session';
-
-const FAILED = 'Não foi possível sair. Verifique a conexão e tente de novo.';
 
 /**
  * Sair da conta: apaga os downloads dela e encerra a sessão. Na web, sair exige a API,
  * porque o cookie não pode ser apagado pela página; a falha é mostrada.
  */
 export function useSignOut() {
+  const t = useMessages();
   const session = useSession();
   const downloads = useDownloads();
   const [pending, setPending] = useState(false);
@@ -27,7 +27,7 @@ export function useSignOut() {
       return true;
     } catch (caught) {
       if (!isApiError(caught)) throw caught;
-      setError(FAILED);
+      setError(t.account.signOutFailed);
       return false;
     } finally {
       setPending(false);

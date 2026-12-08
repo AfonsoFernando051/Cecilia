@@ -132,7 +132,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         {diagnostics.length > 0 && (
           <ul aria-label="Problemas na cifra" className="notice notice-warning grid gap-1 text-sm">
             {diagnostics.map((diagnostic, index) => (
-              <li key={index}>{describeDiagnostic(diagnostic)}</li>
+              <li key={index}>{describeDiagnostic(diagnostic, t)}</li>
             ))}
           </ul>
         )}

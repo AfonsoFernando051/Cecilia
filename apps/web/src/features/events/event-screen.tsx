@@ -68,7 +68,7 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
           description={
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>{formatDate(event.startsAt, event.timezone, event.endDate)}</span>
-              <span>{formatEventHours(event.startsAt, event.timezone, event.endTime)}</span>
+              <span>{formatEventHours(event.startsAt, event.timezone, event.endTime, t)}</span>
               <span>{event.location}</span>
               <span>{t.eventTypes[event.type]}</span>
               {cancelled && <span className="badge badge-danger">{t.eventStatuses.cancelled}</span>}

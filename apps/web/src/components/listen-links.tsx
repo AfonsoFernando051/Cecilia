@@ -1,6 +1,6 @@
 'use client';
 
-import { MEDIA_NEEDS_NETWORK, useListenLinks } from '@missa/app-core';
+import { useListenLinks, useMessages } from '@missa/app-core';
 import type { SongLinks } from '@missa/domain';
 import { ExternalLink } from 'lucide-react';
 import { Button } from './ui/button';
@@ -13,6 +13,7 @@ interface ListenLinksProps {
 
 /** Abre a gravação no serviço dela; nada aparece quando a música não tem link (BR19). */
 export function ListenLinks({ links, songTitle }: ListenLinksProps) {
+  const t = useMessages();
   const listen = useListenLinks(links);
   if (!listen) return null;
   return (
@@ -31,7 +32,7 @@ export function ListenLinks({ links, songTitle }: ListenLinksProps) {
           </Button>
         ))}
       </div>
-      {listen.offline && <p className="text-sm text-muted-foreground">{MEDIA_NEEDS_NETWORK}</p>}
+      {listen.offline && <p className="text-sm text-muted-foreground">{t.media.needsNetwork}</p>}
       {listen.failure && (
         <p role="alert" className="field-error">
           {listen.failure}

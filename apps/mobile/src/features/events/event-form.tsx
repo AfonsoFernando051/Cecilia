@@ -110,7 +110,7 @@ export function EventForm(props: EventFormProps) {
       <SelectField
         label="Fuso horário"
         value={values.timezone}
-        options={eventTimezoneOptions(initial.timezone)}
+        options={eventTimezoneOptions(initial.timezone, t)}
         onChange={set('timezone')}
       />
       <LocationField
