@@ -1,7 +1,8 @@
 import baseConfig from '@missa/eslint-config/base';
 
 export default [
-  { ignores: ['.expo/**', 'dist/**', '**/*.cjs', 'coverage/**'] },
+  // android/ e ios/ são gerados pelo build local e ficam fora do git.
+  { ignores: ['.expo/**', 'android/**', 'ios/**', 'dist/**', '**/*.cjs', 'coverage/**'] },
   ...baseConfig,
   {
     // As fábricas de `jest.mock` só podem usar `require`.

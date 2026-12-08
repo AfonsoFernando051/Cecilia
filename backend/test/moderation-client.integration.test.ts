@@ -123,6 +123,30 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
     );
   });
 
+  it('carries a new version from the proposal to the reader and keeps the links', async () => {
+    const author = await somebody();
+    const judge = await moderator();
+    const links = { youtube: 'https://youtu.be/abcDEF12_-3', spotify: null };
+    const submitted = await author.client.songs.submit({ ...sheet(unique()), links });
+    const first = await judge.client.moderation.get(submitted.id);
+    await judge.client.moderation.review(submitted.id, first.pending?.id ?? '', approve());
+
+    const proposed = await author.client.songs.proposeVersion(submitted.id, {
+      chordPro: '[D]Segunda versão fictícia',
+      originalKey: 'D',
+    });
+    await judge.client.moderation.review(submitted.id, proposed.id, approve());
+    const spotify = 'https://open.spotify.com/track/0123456789abcdefABCDEF';
+    await judge.client.moderation.setSongLinks(submitted.id, { youtube: null, spotify });
+
+    const read = await author.client.songs.get(submitted.id);
+    expect(read.latest).toMatchObject({ id: proposed.id, originalKey: 'D' });
+    expect(read.song.links).toEqual({ youtube: null, spotify });
+    await expect(author.client.moderation.setSongLinks(submitted.id, links)).rejects.toMatchObject({
+      kind: 'forbidden',
+    });
+  });
+
   it('keeps everything from whoever is not a moderator', async () => {
     const author = await somebody();
     const submitted = await author.client.songs.submit(sheet(unique()));

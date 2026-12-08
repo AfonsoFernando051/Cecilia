@@ -154,7 +154,9 @@ describe('PDF import in the app', () => {
   });
 
   it('gives up when the reader does not answer', async () => {
-    jest.useFakeTimers();
+    // O React agenda o trabalho por setImmediate: se ele for falso, o que ficar pendente
+    // nunca roda e o teste seguinte trava.
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
     mockResult = null;
 
     await importPdf();

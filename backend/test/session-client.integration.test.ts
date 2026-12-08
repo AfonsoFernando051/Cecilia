@@ -126,3 +126,21 @@ describe('one identity for web and app', () => {
     ).resolves.toMatchObject({ email: input.email });
   });
 });
+
+describe('account deletion asked by web and app', () => {
+  it.each([
+    ['web (cookies)', () => browser().session],
+    ['app (token)', () => device().openApp()],
+  ])('ends the session that asked, %s', async (_, newSession) => {
+    const input = person();
+    const session = newSession();
+    await session.signUp(input);
+
+    await expect(session.requestAccountDeletion('senha-errada')).rejects.toBeTruthy();
+    await expect(session.me()).resolves.toMatchObject({ email: input.email });
+    const asked = await session.requestAccountDeletion(input.password);
+
+    expect(Date.parse(asked.purgeAfter)).toBeGreaterThan(Date.now());
+    await expect(session.me()).resolves.toBeNull();
+  });
+});
