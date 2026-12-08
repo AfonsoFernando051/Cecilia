@@ -14,6 +14,7 @@ import {
   useApiMode,
   useDownloads,
   useMinistryEvents,
+  useMessages,
 } from '@missa/app-core';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 import { DownloadControl } from './download-control';
@@ -24,6 +25,7 @@ export function DownloadsScreen() {
 }
 
 function DownloadsContent({ ministry }: MinistryContextValue) {
+  const t = useMessages();
   const api = useApi();
   const downloads = useDownloads();
   const formatDate = useFormatEventDate();
@@ -50,45 +52,40 @@ function DownloadsContent({ ministry }: MinistryContextValue) {
     <>
       <PageHeader
         eyebrow={ministry.ministry.name}
-        title="Downloads"
+        title={t.navigation.downloads}
         description={
           <p className="flex flex-wrap items-center gap-2">
             {demo ? (
               <>
-                <MockBadge label="Simulado" />
-                As cópias ficam na memória desta aba e somem ao recarregar. O offline real vem
-                depois.
+                <MockBadge label={t.common.simulated} />
+                {t.downloads.demoCopiesInTab}
               </>
             ) : (
-              'As cópias ficam neste aparelho e valem por até 7 dias. Renove com conexão antes da missa.'
+              t.downloads.keptInBrowser
             )}
           </p>
         }
         actions={
           hasCopies && (
             <Button variant="outline" onClick={() => void downloads.clearAll()}>
-              Remover todos os downloads
+              {t.downloads.removeAll}
             </Button>
           )
         }
       />
       {persistence === 'not_persistent' && (
         <p role="status" className="notice notice-warning mb-4 flex items-start gap-2">
-          <TriangleAlert aria-hidden size={18} className="mt-0.5 shrink-0" />O navegador pode apagar
-          estas cópias se faltar espaço no aparelho. Confira antes da missa se o repertório ainda
-          abre sem conexão.
+          <TriangleAlert aria-hidden size={18} className="mt-0.5 shrink-0" />
+          {t.downloads.mayBeErased}
         </p>
       )}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       {loading && !events.isError && <LoadingState />}
       {!loading && events.isSuccess && published.length === 0 && (
-        <EmptyState
-          title="Nada para baixar ainda"
-          message="Quando um repertório for publicado, ele aparece aqui."
-        />
+        <EmptyState title={t.downloads.nothingTitle} message={t.downloads.nothingMessage} />
       )}
       {published.length > 0 && (
-        <ul aria-label="Repertórios publicados" className="panel divided px-4">
+        <ul aria-label={t.downloads.publishedList} className="panel divided px-4">
           {published.map(({ event, revision }) => (
             <li key={event.id} className="grid gap-2 py-4">
               <p>

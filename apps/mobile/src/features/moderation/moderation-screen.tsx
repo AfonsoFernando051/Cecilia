@@ -1,5 +1,5 @@
 import type { ModerationQueue } from '@missa/api-client';
-import { useApiMode, useModerationQueue, useMessages } from '@missa/app-core';
+import { useApiMode, useModerationQueue, useMessages, formatShortDate } from '@missa/app-core';
 
 import { useRouter } from 'expo-router';
 import { Badge } from '../../ui/badge';
@@ -69,7 +69,7 @@ function QueueSections({ queue: { submissions, reports, history } }: { queue: Mo
           </Strong>
           <Body>{entry.note}</Body>
           <Muted>
-            {entry.actorName} · {new Date(entry.at).toLocaleDateString('pt-BR')}
+            {entry.actorName} · {formatShortDate(entry.at, t)}
           </Muted>
         </Panel>
       ))}

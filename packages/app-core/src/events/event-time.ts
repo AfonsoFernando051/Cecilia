@@ -1,5 +1,4 @@
 import type { Messages } from '@missa/i18n';
-const LOCALE = 'pt-BR';
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -47,8 +46,13 @@ export function localTimeOf(startsAt: string, timezone: string): string {
   return `${pad(p.hour)}:${pad(p.minute)}`;
 }
 
-function dayText(date: Date, timezone: string, currentYear: number | undefined): string {
-  return new Intl.DateTimeFormat(LOCALE, {
+function dayText(
+  date: Date,
+  timezone: string,
+  currentYear: number | undefined,
+  locale: string,
+): string {
+  return new Intl.DateTimeFormat(locale, {
     timeZone: timezone,
     weekday: 'long',
     day: 'numeric',
@@ -69,15 +73,16 @@ export function formatEventDate(
   t: Messages,
 ): string {
   const currentYear = partsIn(now, timezone).year;
-  const text = dayText(new Date(startsAt), timezone, currentYear);
-  const first = `${text.charAt(0).toLocaleUpperCase(LOCALE)}${text.slice(1)}`;
+  const text = dayText(new Date(startsAt), timezone, currentYear, t.locale);
+  const first = `${text.charAt(0).toLocaleUpperCase(t.locale)}${text.slice(1)}`;
   if (endDate === null || endDate === localDateOf(startsAt, timezone)) return first;
   // O último dia já é uma data local: meio-dia UTC, lido em UTC, não muda de dia.
-  return t.events.period(first, dayText(new Date(`${endDate}T12:00:00Z`), 'UTC', currentYear));
+  const last = dayText(new Date(`${endDate}T12:00:00Z`), 'UTC', currentYear, t.locale);
+  return t.events.period(first, last);
 }
 
-export function formatEventTime(startsAt: string, timezone: string): string {
-  return new Intl.DateTimeFormat(LOCALE, {
+export function formatEventTime(startsAt: string, timezone: string, t: Messages): string {
+  return new Intl.DateTimeFormat(t.locale, {
     timeZone: timezone,
     hour: '2-digit',
     minute: '2-digit',
@@ -91,19 +96,31 @@ export function formatEventHours(
   endTime: string | null,
   t: Messages,
 ): string {
-  const start = formatEventTime(startsAt, timezone);
+  const start = formatEventTime(startsAt, timezone, t);
   return endTime ? t.events.hoursWithEnd(start, endTime) : start;
 }
 
 /** Data e hora locais de um instante, como "7 de dezembro às 09:00". */
-export function formatInstant(instant: string, timezone: string): string {
-  return new Intl.DateTimeFormat(LOCALE, {
+export function formatInstant(instant: string, timezone: string, t: Messages): string {
+  return new Intl.DateTimeFormat(t.locale, {
     timeZone: timezone,
     day: 'numeric',
     month: 'long',
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date(instant));
+}
+
+/** Data de um instante no fuso do aparelho, só com números. */
+export function formatShortDate(instant: string, t: Messages): string {
+  return new Intl.DateTimeFormat(t.locale).format(new Date(instant));
+}
+
+/** Data e hora curtas de um instante no fuso do aparelho. */
+export function formatShortDateTime(instant: string, t: Messages): string {
+  return new Intl.DateTimeFormat(t.locale, { dateStyle: 'short', timeStyle: 'short' }).format(
+    new Date(instant),
+  );
 }
 
 /** Converte data e hora locais do fuso do evento para ISO UTC. */

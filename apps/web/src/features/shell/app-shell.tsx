@@ -21,6 +21,7 @@ import {
   useApiMode,
   useErrorDescription,
   useFeatures,
+  useMessages,
 } from '@missa/app-core';
 import type { MinistryEvent } from '@missa/domain';
 import { PrototypeTools } from '../prototype-tools/prototype-tools';
@@ -36,24 +37,26 @@ import {
 const SIDEBAR_EVENTS = 3;
 
 function Wordmark() {
+  const t = useMessages();
   return (
     <Link
       href="/"
       className="flex shrink-0 items-center gap-2 text-base font-bold whitespace-nowrap no-underline"
     >
       <LogoMark />
-      Missa Música
+      {t.common.appName}
     </Link>
   );
 }
 
 function MinistrySwitcher() {
+  const t = useMessages();
   const { ministries, active, select } = useActiveMinistry();
   const id = useId();
   return (
     <div className="grid min-w-0 gap-1">
       <label htmlFor={id} className="sr-only">
-        Ministério em uso
+        {t.navigation.currentMinistry}
       </label>
       <select
         id={id}
@@ -72,6 +75,7 @@ function MinistrySwitcher() {
 }
 
 function SidebarEvents({ ministryId }: { ministryId: string | undefined }) {
+  const t = useMessages();
   const events = useMinistryEvents(ministryId);
   const phases = useEventsByPhase(events.data);
   const upcoming = phases.upcoming
@@ -79,8 +83,8 @@ function SidebarEvents({ ministryId }: { ministryId: string | undefined }) {
     .slice(0, SIDEBAR_EVENTS);
   return (
     <>
-      <SidebarEventGroup title="Em andamento" events={phases.inProgress} highlighted />
-      <SidebarEventGroup title="Próximos eventos" events={upcoming} />
+      <SidebarEventGroup title={t.events.inProgress} events={phases.inProgress} highlighted />
+      <SidebarEventGroup title={t.events.upcomingList} events={upcoming} />
     </>
   );
 }
@@ -122,6 +126,7 @@ function SidebarEventGroup({
 }
 
 function Sidebar() {
+  const t = useMessages();
   const pathname = usePathname();
   const router = useRouter();
   const { active } = useActiveMinistry();
@@ -129,8 +134,8 @@ function Sidebar() {
   const { signOut, pending, error } = useSignOut();
   const isModerator = useIsModerator();
   const features = useFeatures();
-  const sections = sidebarItems(active?.ministry.id);
-  const items = availableItems(isModerator ? [...sections, moderationItem] : sections, features);
+  const sections = sidebarItems(active?.ministry.id, t);
+  const items = availableItems(isModerator ? [...sections, moderationItem(t)] : sections, features);
 
   const leave = async () => {
     if (await signOut()) router.replace('/sign-in');
@@ -138,14 +143,14 @@ function Sidebar() {
 
   return (
     <aside
-      aria-label="Barra lateral"
+      aria-label={t.navigation.sidebar}
       className="sticky top-0 hidden max-h-dvh content-start gap-6 overflow-y-auto border-e px-3 py-5 lg:grid"
     >
       <div className="grid gap-4 px-1">
         <Wordmark />
         <MinistrySwitcher />
       </div>
-      <nav aria-label="Principal">
+      <nav aria-label={t.navigation.main}>
         <ul className="grid gap-0.5">
           {items.map(({ href, label, icon: Icon }) => (
             <li key={href}>
@@ -165,7 +170,7 @@ function Sidebar() {
       <div className="grid gap-2 border-t px-1 pt-4 text-sm">
         <span className="text-muted-foreground">{user?.displayName}</span>
         <Button variant="outline" size="sm" disabled={pending} onClick={() => void leave()}>
-          Sair
+          {t.navigation.signOut}{' '}
         </Button>
         {error && (
           <p role="alert" className="notice notice-danger">
@@ -178,17 +183,18 @@ function Sidebar() {
 }
 
 function MobileHeader() {
+  const t = useMessages();
   const parent = detailParent(usePathname());
   return (
     <header className="flex items-center justify-between gap-3 border-b px-4 py-2 lg:hidden">
       {parent ? (
         <Link
           href={parent.href}
-          aria-label={`Voltar para ${parent.label}`}
+          aria-label={t.navigation.backTo(parent.label(t))}
           className="flex min-h-11 items-center gap-1 font-semibold text-primary no-underline"
         >
           <ChevronLeft aria-hidden size={20} strokeWidth={1.75} />
-          {parent.label}
+          {parent.label(t)}
         </Link>
       ) : (
         <>
@@ -201,14 +207,18 @@ function MobileHeader() {
 }
 
 function BottomBar() {
+  const t = useMessages();
   const pathname = usePathname();
   const { active } = useActiveMinistry();
   const features = useFeatures();
   if (detailParent(pathname)) return null;
   return (
-    <nav aria-label="Seções" className="fixed inset-x-0 bottom-0 z-20 border-t bg-card lg:hidden">
+    <nav
+      aria-label={t.navigation.sections}
+      className="fixed inset-x-0 bottom-0 z-20 border-t bg-card lg:hidden"
+    >
       <ul className="grid auto-cols-fr grid-flow-col">
-        {availableItems(bottomItems(active?.ministry.id), features).map(
+        {availableItems(bottomItems(active?.ministry.id, t), features).map(
           ({ href, label, icon: Icon }) => (
             <li key={href}>
               <Link
@@ -228,14 +238,16 @@ function BottomBar() {
 }
 
 function PrototypeBanner() {
+  const t = useMessages();
   const { offline } = useMockSettings();
   return (
     <div className="prototype-banner">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1">
         <p>
-          Protótipo com dados fictícios. Publicações e downloads são simulados e somem ao
-          recarregar.
-          {offline && <strong className="ms-2 text-warning">Sem conexão (simulado)</strong>}
+          {t.prototypeTools.banner}
+          {offline && (
+            <strong className="ms-2 text-warning">{t.prototypeTools.offlineSimulated}</strong>
+          )}
         </p>
         <PrototypeTools />
       </div>
@@ -266,6 +278,7 @@ function useAccessGuard(): Access {
  * aparelho não dependem dele: a pessoa chega a elas por uma tela própria (ADR-016).
  */
 function ShellError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const t = useMessages();
   const unreachable = useErrorDescription(error).kind === 'offline';
   const real = useApiMode() === 'real';
   const keepsCopies = useFeatures().downloads;
@@ -275,7 +288,7 @@ function ShellError({ error, onRetry }: { error: unknown; onRetry: () => void })
       {unreachable && real && keepsCopies && (
         <p className="pt-4">
           <Link href="/offline" className="font-semibold">
-            Abrir as cópias deste aparelho
+            {t.navigation.openLocalCopies}
           </Link>
         </p>
       )}
@@ -284,6 +297,7 @@ function ShellError({ error, onRetry }: { error: unknown; onRetry: () => void })
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const t = useMessages();
   const access = useAccessGuard();
   // Os avisos e as ferramentas do protótipo só existem sobre dados fictícios.
   const demo = useApiMode() === 'demo';
@@ -294,7 +308,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {access.state === 'error' ? (
           <ShellError error={access.error} onRetry={access.retry} />
         ) : (
-          <LoadingState label="Abrindo o Missa Música" />
+          <LoadingState label={t.navigation.openingApp} />
         )}
       </main>
     );

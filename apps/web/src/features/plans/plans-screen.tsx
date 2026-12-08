@@ -16,7 +16,7 @@ function PlanSection({ plan, current }: { plan: Plan; current: boolean }) {
   return (
     <section className="panel grid content-start gap-3 p-4" aria-labelledby={id}>
       <h2 id={id}>{plan.name}</h2>
-      {current && <span className="badge badge-success justify-self-start">Seu plano</span>}
+      {current && <span className="badge badge-success justify-self-start">{t.plans.yours}</span>}
       <ul className="grid gap-2">
         {plan.entitlements.map((entitlement) => (
           <li key={entitlement} className="flex items-start gap-2">
@@ -31,21 +31,14 @@ function PlanSection({ plan, current }: { plan: Plan; current: boolean }) {
 
 /** Planos modelados sem cobrança nem preços (RF24, PRD). */
 export function PlansScreen() {
+  const t = useMessages();
   const api = useApi();
   const plans = useQuery({ queryKey: queryKeys.plans, queryFn: () => api.plans.list() });
   const mine = useQuery({ queryKey: queryKeys.myPlan, queryFn: () => api.plans.mine() });
 
   return (
     <>
-      <PageHeader
-        title="Planos"
-        description={
-          <p>
-            Preços, limites e cobrança ainda não foram definidos. O acesso offline essencial é
-            gratuito.
-          </p>
-        }
-      />
+      <PageHeader title={t.navigation.plans} description={<p>{t.plans.undefinedYet}</p>} />
       {plans.isPending && <LoadingState />}
       {plans.isError && <ErrorState error={plans.error} onRetry={() => void plans.refetch()} />}
       <div className="grid gap-4 md:grid-cols-2">

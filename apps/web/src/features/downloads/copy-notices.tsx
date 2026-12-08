@@ -13,7 +13,7 @@ export function CopyNotices() {
   const { notices, dismissNotice } = useDownloads();
   if (notices.length === 0) return null;
   return (
-    <section aria-label="Avisos sobre cópias offline" className="frame grid gap-3 pt-4">
+    <section aria-label={t.downloads.noticesRegion} className="frame grid gap-3 pt-4">
       {notices.map((notice) => (
         <div key={notice.eventId} role="alert" className="notice notice-warning">
           <p className="flex items-start gap-2">
@@ -26,7 +26,7 @@ export function CopyNotices() {
             className="mt-3"
             onClick={() => dismissNotice(notice.eventId)}
           >
-            Entendi
+            {t.downloads.understood}
           </Button>
         </div>
       ))}

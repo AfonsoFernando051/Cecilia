@@ -46,9 +46,10 @@ function DayCell({
   const t = useMessages();
   const { colors, touchTarget } = useTheme();
   const label = [
-    formatDayAndMonth(date),
-    day && `${day.celebration}, cor ${t.liturgicalColors[day.color].toLowerCase()}`,
-    eventCount > 0 && `${eventCount} evento(s)`,
+    formatDayAndMonth(date, t),
+    day &&
+      t.calendar.celebrationAndColor(day.celebration, t.liturgicalColors[day.color].toLowerCase()),
+    eventCount > 0 && t.calendar.eventCount(eventCount),
   ]
     .filter(Boolean)
     .join(', ');
@@ -79,8 +80,9 @@ function DayCell({
 }
 
 export function CalendarScreen() {
+  const t = useMessages();
   return (
-    <MinistryScope title="Calendário litúrgico" back>
+    <MinistryScope title={t.calendar.title} back>
       {(scope) => <CalendarContent {...scope} />}
     </MinistryScope>
   );
@@ -111,23 +113,23 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
   };
 
   return (
-    <Screen title="Calendário litúrgico" eyebrow={ministry.ministry.name} back>
+    <Screen title={t.calendar.title} eyebrow={ministry.ministry.name} back>
       {demo ? (
-        <Badge label="Calendário fictício" tone="mock" />
+        <Badge label={t.liturgy.mockCalendar} tone="mock" />
       ) : (
         <Muted>{t.unreviewedCalendarNote}</Muted>
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
         <Button
-          label="Mês anterior"
+          label={t.pickers.previousMonth}
           variant="outline"
           icon={ChevronLeft}
           iconOnly
           onPress={() => move(-1)}
         />
-        <Heading style={{ flex: 1, textAlign: 'center' }}>{monthLabel(month)}</Heading>
+        <Heading style={{ flex: 1, textAlign: 'center' }}>{monthLabel(month, t)}</Heading>
         <Button
-          label="Próximo mês"
+          label={t.pickers.nextMonth}
           variant="outline"
           icon={ChevronRight}
           iconOnly
@@ -137,7 +139,7 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
       {liturgy.isError && (
         <ErrorState error={liturgy.error} onRetry={() => void liturgy.refetch()} />
       )}
-      {liturgy.isPending && <LoadingState label="Carregando o calendário" />}
+      {liturgy.isPending && <LoadingState label={t.calendar.loading} />}
       <View>
         {rowsOf(monthGrid(month), WEEK).map((week, weekIndex) => (
           // `collapsable={false}`: sem a linha na hierarquia nativa, o leitor de tela embaralha os dias.
@@ -164,18 +166,18 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
           </View>
         ))}
       </View>
-      <Muted>Semanas começam no domingo. O traço indica dia com evento.</Muted>
+      <Muted>{t.calendar.weeksLegend}</Muted>
       {selected && (
         <>
           <LiturgicalDaySummary day={dayOn(selected) ?? null} />
           {eventsOn(selected).length > 0 ? (
             <EventList events={eventsOn(selected)} />
           ) : (
-            <Muted>Nenhum evento nesta data.</Muted>
+            <Muted>{t.calendar.noEvents}</Muted>
           )}
           {can('manage_events') && (
             <Button
-              label="Criar evento nesta data"
+              label={t.calendar.createHere}
               onPress={() => router.push(`/events/new?date=${selected}`)}
             />
           )}

@@ -99,7 +99,7 @@ A dependência só aponta para dentro: detalhes dependem de políticas, nunca o 
 - `app-core` usa React e TanStack Query, mas nenhuma API de plataforma; o que muda entre web e mobile entra por `PlatformServices`.
 - `app-core` depende das portas de `@missa/api-client` (`src/ports.ts`); dos adaptadores `http` e `mock`, só tipos. Quem cria o adaptador (HTTP ou mock, armazenamento, segredos) é a raiz de composição do app: `apps/web/src/providers/app-providers.tsx` e `apps/mobile/src/providers/mobile-providers.tsx`. Telas recebem tudo pelos hooks de `app-core` ou pelo contexto.
 - API pública declarada em `exports` do `package.json`.
-- Texto de interface não fica no domínio nem, nas telas já migradas, escrito no componente: entra no catálogo de `@missa/i18n` e é lido por `useMessages()` (ADR-027).
+- Texto de interface não fica no domínio nem escrito no código dos apps: entra no catálogo de `@missa/i18n` e é lido por `useMessages()` (ADR-027).
 
 ### Backend (monólito modular, ADR-002 e ADR-018)
 - Módulos: identity, ministries, catalog, moderation, events, setlists, liturgy, sync, entitlements. `kernel` guarda o que é comum: `ApplicationError`, as portas `Clock`, `Ids`, `Transactions` e `ErrorLog` e seus adaptadores.

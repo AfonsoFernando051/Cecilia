@@ -1,5 +1,12 @@
 import { isApiError } from '@missa/api-client';
-import { useAccess, useApiMode, useFeatures, useSession, type Features } from '@missa/app-core';
+import {
+  useAccess,
+  useApiMode,
+  useFeatures,
+  useSession,
+  type Features,
+  useMessages,
+} from '@missa/app-core';
 import { Stack } from 'expo-router';
 import { View } from 'react-native';
 import { CopyNotices } from '../features/downloads/copy-notices';
@@ -36,6 +43,7 @@ export function RootNavigator() {
 }
 
 function AccessNavigator() {
+  const t = useMessages();
   const access = useAccess();
   const features = useFeatures();
   const { status } = useSession();
@@ -54,11 +62,11 @@ function AccessNavigator() {
 
   if (access.state === 'loading' || access.state === 'error') {
     return (
-      <Screen title="Missa Música">
+      <Screen title={t.common.appName}>
         {access.state === 'error' ? (
           <ErrorState error={access.error} onRetry={access.retry} />
         ) : (
-          <LoadingState label="Abrindo o Missa Música" />
+          <LoadingState label={t.navigation.openingApp} />
         )}
       </Screen>
     );

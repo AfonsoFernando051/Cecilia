@@ -14,7 +14,11 @@ export function CopyNotices() {
     <SafeAreaView edges={['top', 'left', 'right']}>
       <Panel>
         <AlertMessage>{describeCopyNotice(notice, t)}</AlertMessage>
-        <Button label="Entendi" variant="outline" onPress={() => dismissNotice(notice.eventId)} />
+        <Button
+          label={t.downloads.understood}
+          variant="outline"
+          onPress={() => dismissNotice(notice.eventId)}
+        />
       </Panel>
     </SafeAreaView>
   );

@@ -25,8 +25,6 @@ import { EventList } from '../events/event-row';
 import { LiturgicalColorMark, LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 
-const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
-
 const dayNumber = (date: string) => Number(date.slice(-2));
 
 function DayCell({
@@ -44,9 +42,10 @@ function DayCell({
 }) {
   const t = useMessages();
   const label = [
-    formatDayAndMonth(date),
-    day && `${day.celebration}, cor ${t.liturgicalColors[day.color].toLowerCase()}`,
-    eventCount > 0 && `${eventCount} evento(s)`,
+    formatDayAndMonth(date, t),
+    day &&
+      t.calendar.celebrationAndColor(day.celebration, t.liturgicalColors[day.color].toLowerCase()),
+    eventCount > 0 && t.calendar.eventCount(eventCount),
   ]
     .filter(Boolean)
     .join(', ');
@@ -96,12 +95,12 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
     <>
       <PageHeader
         eyebrow={ministry.ministry.name}
-        title="Calendário litúrgico"
+        title={t.calendar.title}
         description={
           demo ? (
             <p className="flex flex-wrap items-center gap-2">
-              <MockBadge label="Calendário fictício" />
-              Dados de demonstração; a fonte oficial ainda não foi definida.
+              <MockBadge label={t.liturgy.mockCalendar} />
+              {t.calendar.demoData}
             </p>
           ) : (
             <p>{t.unreviewedCalendarNote}</p>
@@ -109,20 +108,30 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
         }
       />
       <div className="mb-4 flex items-center justify-between gap-3">
-        <Button variant="outline" size="icon" aria-label="Mês anterior" onClick={() => move(-1)}>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={t.pickers.previousMonth}
+          onClick={() => move(-1)}
+        >
           <ChevronLeft aria-hidden strokeWidth={1.75} />
         </Button>
-        <h2 aria-live="polite">{monthLabel(month)}</h2>
-        <Button variant="outline" size="icon" aria-label="Próximo mês" onClick={() => move(1)}>
+        <h2 aria-live="polite">{monthLabel(month, t)}</h2>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={t.pickers.nextMonth}
+          onClick={() => move(1)}
+        >
           <ChevronRight aria-hidden strokeWidth={1.75} />
         </Button>
       </div>
       {liturgy.isError && (
         <ErrorState error={liturgy.error} onRetry={() => void liturgy.refetch()} />
       )}
-      {liturgy.isPending && <LoadingState label="Carregando o calendário" />}
+      {liturgy.isPending && <LoadingState label={t.calendar.loading} />}
       <div className="calendar-grid">
-        {WEEKDAYS.map((weekday) => (
+        {Object.values(t.calendar.weekdays).map((weekday) => (
           <span key={weekday} aria-hidden className="bg-card p-1.5 text-xs text-muted-foreground">
             {weekday}
           </span>
@@ -142,23 +151,21 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
           ),
         )}
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">
-        O círculo mostra a cor litúrgica e o traço indica dia com evento.
-      </p>
+      <p className="mt-2 text-sm text-muted-foreground">{t.calendar.legend}</p>
       {selected && (
         <section
           className="mt-6 grid gap-4"
-          aria-label={`Detalhes de ${formatDayAndMonth(selected)}`}
+          aria-label={t.calendar.detailsOf(formatDayAndMonth(selected, t))}
         >
           <LiturgicalDaySummary day={dayOn(selected) ?? null} />
           {eventsOn(selected).length > 0 ? (
-            <EventList label="Eventos do dia" events={eventsOn(selected)} />
+            <EventList label={t.calendar.eventsOfDay} events={eventsOn(selected)} />
           ) : (
-            <p className="text-muted-foreground">Nenhum evento nesta data.</p>
+            <p className="text-muted-foreground">{t.calendar.noEvents}</p>
           )}
           {can('manage_events') && (
             <ButtonLink href={`/events/new?date=${selected}`} className="justify-self-start">
-              Criar evento nesta data
+              {t.calendar.createHere}
             </ButtonLink>
           )}
         </section>

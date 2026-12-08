@@ -16,7 +16,8 @@ function mark(value: unknown): unknown {
  * aparecer sem marca foi escrito fora do catálogo.
  */
 export function pseudoMessages(messages: Messages): Messages {
-  return mark(messages) as Messages;
+  // O idioma de formatação vai para o `Intl`: marcado, deixaria de ser um código válido.
+  return { ...(mark(messages) as Messages), locale: messages.locale };
 }
 
 const MARKED = /⟦[^⟦⟧]*⟧/g;

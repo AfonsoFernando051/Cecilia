@@ -1,3 +1,4 @@
+import type { Messages } from '@missa/i18n';
 import type { SessionApi } from '@missa/api-client';
 import type { AuthorizedRequests } from '@missa/api-client/http';
 import type { User } from '@missa/domain';
@@ -37,6 +38,8 @@ export function renderRealApp(
   overrides: Partial<SessionApi & AuthorizedRequests> = {},
   device: {
     readonly openOfflineStore?: (accountId: string) => OfflineStore;
+    /** Outro catálogo de textos, como o pseudo-idioma. */
+    readonly messages?: Messages;
   } = {},
 ) {
   const session = fakeSession(overrides);
@@ -45,7 +48,12 @@ export function renderRealApp(
   return {
     session,
     ...render(
-      <AppProviders mode="real" session={session} openOfflineStore={openOfflineStore}>
+      <AppProviders
+        mode="real"
+        session={session}
+        openOfflineStore={openOfflineStore}
+        messages={device.messages}
+      >
         {ui}
       </AppProviders>,
     ),

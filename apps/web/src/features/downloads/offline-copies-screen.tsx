@@ -1,6 +1,6 @@
 'use client';
 
-import { formatInstant, useClock, useDownloads } from '@missa/app-core';
+import { formatInstant, useClock, useDownloads, useMessages } from '@missa/app-core';
 import { isValidAt, type InstalledRevision } from '@missa/sync';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, LoadingState } from '../../components/states';
@@ -14,24 +14,23 @@ interface OfflineCopy {
 }
 
 function CopyRow({ eventId, copy, now }: OfflineCopy & { readonly now: Date }) {
+  const t = useMessages();
   const valid = isValidAt(copy.validUntil, now);
   return (
     <li className="grid justify-items-start gap-2 py-4">
       <p className="font-semibold">{copy.eventTitle}</p>
       <p className="text-sm text-muted-foreground">
-        Revisão {copy.revision} ·{' '}
+        {t.musician.revision(copy.revision)} ·{' '}
         {valid
-          ? `Vale até ${formatInstant(copy.validUntil, LOCAL_TIMEZONE)}.`
-          : `Cópia vencida em ${formatInstant(copy.validUntil, LOCAL_TIMEZONE)}.`}
+          ? t.downloads.validUntil(formatInstant(copy.validUntil, LOCAL_TIMEZONE, t))
+          : t.downloads.expiredOn(formatInstant(copy.validUntil, LOCAL_TIMEZONE, t))}
       </p>
       {valid ? (
         <a className={buttonVariants()} href={`/offline?event=${encodeURIComponent(eventId)}`}>
-          Abrir modo músico
+          {t.events.openMusician}
         </a>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          Conecte-se para renovar o download antes de tocar offline.
-        </p>
+        <p className="text-sm text-muted-foreground">{t.downloads.connectToRenew}</p>
       )}
     </li>
   );
@@ -42,6 +41,7 @@ function CopyRow({ eventId, copy, now }: OfflineCopy & { readonly now: Date }) {
  * ministérios do servidor, e sem rede eles não chegam. Lê só o que ficou no aparelho (ADR-016).
  */
 export function OfflineCopiesScreen() {
+  const t = useMessages();
   const { states, ready } = useDownloads();
   const clock = useClock();
 
@@ -51,24 +51,24 @@ export function OfflineCopiesScreen() {
         ? []
         : [{ eventId, copy: state.current }],
     )
-    .sort((a, b) => a.copy.eventTitle.localeCompare(b.copy.eventTitle, 'pt-BR'));
+    .sort((a, b) => a.copy.eventTitle.localeCompare(b.copy.eventTitle, t.locale));
 
   return (
     <main id="content" className="frame py-10">
       <PageHeader
-        title="Cópias neste aparelho"
-        description="Repertórios baixados que abrem sem conexão, enquanto a cópia valer."
+        title={t.downloads.deviceCopies}
+        description={t.downloads.deviceCopiesDescription}
       />
       {!ready && <LoadingState />}
       {ready && copies.length === 0 && (
         <EmptyState
-          title="Nenhuma cópia neste aparelho"
-          message="Baixe um repertório com conexão para tocá-lo offline."
-          action={<ButtonLink href="/">Tentar de novo</ButtonLink>}
+          title={t.downloads.noCopiesTitle}
+          message={t.downloads.noCopiesMessage}
+          action={<ButtonLink href="/">{t.common.tryAgain}</ButtonLink>}
         />
       )}
       {ready && copies.length > 0 && (
-        <ul aria-label="Cópias do aparelho" className="panel divided px-4">
+        <ul aria-label={t.downloads.copiesList} className="panel divided px-4">
           {copies.map((entry) => (
             <CopyRow key={entry.eventId} {...entry} now={clock()} />
           ))}

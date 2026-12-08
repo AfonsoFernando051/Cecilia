@@ -17,6 +17,8 @@ import type {
  * não tiver todos os textos não compila.
  */
 export const ptBR = {
+  /** Idioma de datas, horas e ordenação; não é texto de tela. */
+  locale: 'pt-BR',
   moments: {
     entrance: 'Entrada',
     penitential: 'Ato penitencial',
@@ -289,6 +291,31 @@ export const ptBR = {
       `Cifra importada de "${name}". Confira acordes e letra na prévia antes de enviar.`,
   },
   downloads: {
+    understood: 'Entendi',
+    noticesRegion: 'Avisos sobre cópias offline',
+    demoCopiesInTab:
+      'As cópias ficam na memória desta aba e somem ao recarregar. O offline real vem depois.',
+    keptInBrowser:
+      'As cópias ficam neste aparelho e valem por até 7 dias. Renove com conexão antes da missa.',
+    demoCopiesInApp: 'As cópias ficam na memória e somem ao fechar o app.',
+    keptInApp:
+      'As cópias ficam neste aparelho e podem ser abertas sem conexão enquanto estiverem válidas.',
+    removeAll: 'Remover todos os downloads',
+    mayBeErased:
+      'O navegador pode apagar estas cópias se faltar espaço no aparelho. Confira antes da missa se o repertório ainda abre sem conexão.',
+    nothingTitle: 'Nada para baixar ainda',
+    nothingMessage: 'Quando um repertório for publicado, ele aparece aqui.',
+    publishedList: 'Repertórios publicados',
+    deviceCopies: 'Cópias neste aparelho',
+    deviceCopiesDescription: 'Repertórios baixados que abrem sem conexão, enquanto a cópia valer.',
+    noCopiesTitle: 'Nenhuma cópia neste aparelho',
+    noCopiesMessage: 'Baixe um repertório com conexão para tocá-lo offline.',
+    copiesList: 'Cópias do aparelho',
+    expiredOn: (when: string) => `Cópia vencida em ${when}.`,
+    connectToRenewCopy: 'Conecte-se para renovar o download.',
+    openMusicianOf: (event: string) => `Abrir modo músico: ${event}`,
+    reconnect: 'Tentar reconectar',
+    openingCopies: 'Abrindo as cópias',
     simulated: 'Download simulado',
     notYet: 'Ainda não baixado.',
     downloaded: (revision: number, time: string) => `Baixado · revisão ${revision} · ${time}`,
@@ -486,6 +513,8 @@ export const ptBR = {
 
   /** Palavras que se repetem pelas telas. */
   common: {
+    appDescription: 'Protótipo de preparação musical para celebrações.',
+    incompleteConfiguration: 'Configuração incompleta',
     simulated: 'Simulado',
     cancel: 'Cancelar',
     appName: 'Missa Música',
@@ -500,6 +529,18 @@ export const ptBR = {
     prototype: 'Protótipo',
   },
   navigation: {
+    home: 'Início',
+    ministry: 'Ministério',
+    profile: 'Perfil',
+    sidebar: 'Barra lateral',
+    main: 'Principal',
+    sections: 'Seções',
+    currentMinistry: 'Ministério em uso',
+    signOut: 'Sair',
+    backTo: (place: string) => `Voltar para ${place}`,
+    openingApp: 'Abrindo o Missa Música',
+    openLocalCopies: 'Abrir as cópias deste aparelho',
+    skipToContent: 'Pular para o conteúdo',
     events: 'Eventos',
     library: 'Biblioteca',
     calendar: 'Calendário',
@@ -542,6 +583,7 @@ export const ptBR = {
   },
   /** A página pública sobre a exclusão de conta (ADR-022). */
   deletionPage: {
+    pageTitle: 'Excluir conta',
     title: 'Excluir sua conta',
     requested: (days: number) =>
       `Pedido registrado. Seus dados serão apagados em ${days} dias. Se você entrar de novo antes disso, o pedido é cancelado.`,
@@ -562,6 +604,9 @@ export const ptBR = {
   },
   /** Painel só da demonstração. */
   prototypeTools: {
+    banner:
+      'Protótipo com dados fictícios. Publicações e downloads são simulados e somem ao recarregar.',
+    offlineSimulated: 'Sem conexão (simulado)',
     title: 'Ferramentas do protótipo',
     shortTitle: 'Ferramentas',
     explanation: 'Simulam situações do servidor para validar estados da interface.',
@@ -799,5 +844,41 @@ export const ptBR = {
     hourOption: (value: string) => `${value} horas`,
     minuteOption: (value: string) => `${value} minutos`,
     useTime: (time: string) => `Usar ${time}`,
+  },
+  home: {
+    greeting: (name: string) => `Olá, ${name}`,
+    hello: 'Olá',
+    ministryAndRole: (ministry: string, role: string) => `${ministry} · seu papel: ${role}`,
+    yourRole: (role: string) => `Seu papel: ${role}`,
+    createNext: 'Crie a próxima missa, ensaio ou retiro para preparar o repertório.',
+    shortcuts: 'Atalhos',
+    searchSongs: 'Buscar músicas',
+  },
+  calendar: {
+    title: 'Calendário litúrgico',
+    demoData: 'Dados de demonstração; a fonte oficial ainda não foi definida.',
+    loading: 'Carregando o calendário',
+    weekdays: {
+      sunday: 'Dom',
+      monday: 'Seg',
+      tuesday: 'Ter',
+      wednesday: 'Qua',
+      thursday: 'Qui',
+      friday: 'Sex',
+      saturday: 'Sáb',
+    },
+    celebrationAndColor: (celebration: string, color: string) => `${celebration}, cor ${color}`,
+    eventCount: (count: number) => `${count} evento(s)`,
+    legend: 'O círculo mostra a cor litúrgica e o traço indica dia com evento.',
+    weeksLegend: 'Semanas começam no domingo. O traço indica dia com evento.',
+    detailsOf: (day: string) => `Detalhes de ${day}`,
+    eventsOfDay: 'Eventos do dia',
+    noEvents: 'Nenhum evento nesta data.',
+    createHere: 'Criar evento nesta data',
+  },
+  plans: {
+    yours: 'Seu plano',
+    undefinedYet:
+      'Preços, limites e cobrança ainda não foram definidos. O acesso offline essencial é gratuito.',
   },
 };

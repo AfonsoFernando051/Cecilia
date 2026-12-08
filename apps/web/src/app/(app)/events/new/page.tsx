@@ -1,7 +1,8 @@
+import { interfaceMessages as t } from '@missa/i18n';
 import type { Metadata } from 'next';
 import { EventFormScreen } from '../../../../features/events/event-form-screen';
 
-export const metadata: Metadata = { title: 'Novo evento' };
+export const metadata: Metadata = { title: t.events.new };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const { date } = await searchParams;

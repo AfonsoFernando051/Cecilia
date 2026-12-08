@@ -1,3 +1,4 @@
+import { ptBR } from '@missa/i18n';
 import { describe, expect, it } from 'vitest';
 import { formatDayAndMonth, monthGrid, monthLabel, shiftMonth } from './month-grid';
 
@@ -25,12 +26,12 @@ describe('shiftMonth', () => {
 
 describe('monthLabel', () => {
   it('names the month in Portuguese', () => {
-    expect(monthLabel({ year: 2026, month: 12 })).toBe('Dezembro de 2026');
+    expect(monthLabel({ year: 2026, month: 12 }, ptBR)).toBe('Dezembro de 2026');
   });
 });
 
 describe('formatDayAndMonth', () => {
   it('speaks the day of a date', () => {
-    expect(formatDayAndMonth('2026-12-06')).toBe('6 de dezembro');
+    expect(formatDayAndMonth('2026-12-06', ptBR)).toBe('6 de dezembro');
   });
 });

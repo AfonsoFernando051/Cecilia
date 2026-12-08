@@ -52,14 +52,14 @@ export function DownloadControl({
           tone="success"
           label={t.downloads.downloaded(
             state.current.revision,
-            formatEventTime(state.current.downloadedAt, LOCAL_TIMEZONE),
+            formatEventTime(state.current.downloadedAt, LOCAL_TIMEZONE, t),
           )}
         />
       )}
       {expired && current && (
         <Badge
           tone="warning"
-          label={t.downloads.expiredAt(formatInstant(current.validUntil, LOCAL_TIMEZONE))}
+          label={t.downloads.expiredAt(formatInstant(current.validUntil, LOCAL_TIMEZONE, t))}
         />
       )}
       {updateAvailable && <Badge label={t.downloads.newRevision} tone="warning" />}
@@ -69,7 +69,9 @@ export function DownloadControl({
         </Muted>
       )}
       {current && !expired && (
-        <Muted>{t.downloads.validUntil(formatInstant(current.validUntil, LOCAL_TIMEZONE))}</Muted>
+        <Muted>
+          {t.downloads.validUntil(formatInstant(current.validUntil, LOCAL_TIMEZONE, t))}
+        </Muted>
       )}
       {expired && <Muted>{t.downloads.connectToRenew}</Muted>}
       {state.status === 'failed' && current && !expired && (

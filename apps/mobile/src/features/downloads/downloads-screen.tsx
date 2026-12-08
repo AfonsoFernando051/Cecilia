@@ -5,6 +5,7 @@ import {
   useApiMode,
   useDownloads,
   useMinistryEvents,
+  useMessages,
 } from '@missa/app-core';
 import { useQueries } from '@tanstack/react-query';
 import { Badge } from '../../ui/badge';
@@ -17,14 +18,16 @@ import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-sco
 import { DownloadControl } from './download-control';
 
 export function DownloadsScreen() {
+  const t = useMessages();
   return (
-    <MinistryScope title="Downloads" back>
+    <MinistryScope title={t.navigation.downloads} back>
       {(scope) => <DownloadsContent {...scope} />}
     </MinistryScope>
   );
 }
 
 function DownloadsContent({ ministry }: MinistryScopeValue) {
+  const t = useMessages();
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
@@ -47,16 +50,12 @@ function DownloadsContent({ ministry }: MinistryScopeValue) {
   );
 
   return (
-    <Screen title="Downloads" eyebrow={ministry.ministry.name} back>
-      {demo && <Badge label="Simulado" tone="mock" />}
-      <Muted>
-        {demo
-          ? 'As cópias ficam na memória e somem ao fechar o app.'
-          : 'As cópias ficam neste aparelho e podem ser abertas sem conexão enquanto estiverem válidas.'}
-      </Muted>
+    <Screen title={t.navigation.downloads} eyebrow={ministry.ministry.name} back>
+      {demo && <Badge label={t.common.simulated} tone="mock" />}
+      <Muted>{demo ? t.downloads.demoCopiesInApp : t.downloads.keptInApp}</Muted>
       {hasCopies && (
         <Button
-          label="Remover todos os downloads"
+          label={t.downloads.removeAll}
           variant="outline"
           onPress={() => void downloads.clearAll()}
         />
@@ -64,10 +63,7 @@ function DownloadsContent({ ministry }: MinistryScopeValue) {
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       {loading && !events.isError && <LoadingState />}
       {!loading && events.isSuccess && published.length === 0 && (
-        <EmptyState
-          title="Nada para baixar ainda"
-          message="Quando um repertório for publicado, ele aparece aqui."
-        />
+        <EmptyState title={t.downloads.nothingTitle} message={t.downloads.nothingMessage} />
       )}
       {published.map(({ event, revision }) => (
         <Panel key={event.id}>

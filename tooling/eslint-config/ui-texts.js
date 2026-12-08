@@ -1,6 +1,5 @@
 /**
- * Nas telas já migradas, texto de interface vem do catálogo de `@missa/i18n` (ADR-027), não do
- * componente. A lista de arquivos cresce até cobrir os dois apps.
+ * Texto de interface vem do catálogo de `@missa/i18n` (ADR-027), não do código dos apps.
  */
 const message = 'Texto de interface vai no catálogo de @missa/i18n e é lido por useMessages().';
 
@@ -29,10 +28,10 @@ const selectors = [
   'TemplateElement[value.raw=/[À-ÿ]/]',
 ];
 
-export function uiTextsFromCatalog(files) {
+export function uiTextsFromCatalog(files, except = []) {
   return {
     files,
-    ignores: ['**/*.test.tsx'],
+    ignores: ['**/*.test.{ts,tsx}', ...except],
     rules: {
       'no-restricted-syntax': ['error', ...selectors.map((selector) => ({ selector, message }))],
     },

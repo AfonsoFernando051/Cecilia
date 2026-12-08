@@ -5,7 +5,7 @@ import type { User } from '@missa/domain';
 import type { OfflineStore } from '@missa/sync';
 import { createContext, use, type ReactNode } from 'react';
 import type { ApiMode } from './api-mode';
-import { type Messages, ptBR } from '@missa/i18n';
+import { type Messages, interfaceMessages } from '@missa/i18n';
 
 /** O que o aparelho sabe da própria conexão. */
 export interface NetworkStatus {
@@ -81,5 +81,5 @@ export const useNetworkStatus = () => useServices().network;
 
 export function useMessages(): Messages {
   // Sem provedor, como num componente de apresentação mostrado sozinho, vale o português.
-  return use(ServicesContext)?.messages ?? ptBR;
+  return use(ServicesContext)?.messages ?? interfaceMessages;
 }

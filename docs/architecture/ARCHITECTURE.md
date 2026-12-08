@@ -424,7 +424,7 @@ Decisão de 2026-12-08, a pedido do usuário: os textos deixam de ficar escritos
 
 **Pacote próprio, `@missa/i18n`.** Um catálogo tipado por idioma (`src/locales/pt-BR.ts`). O tipo `Messages` vem do catálogo em português: outro idioma que não tiver todos os textos não compila. Texto com valores ou plural é uma função. Depende só de `domain` (para os tipos) e não conhece React.
 
-**Como as telas leem.** `useMessages()`, em `app-core`, entrega o catálogo da raiz de composição (`PlatformServices.messages`; sem ele, pt-BR). Função pura que produz texto recebe o catálogo como argumento. O domínio não contém texto de interface.
+**Como as telas leem.** `useMessages()`, em `app-core`, entrega o catálogo da raiz de composição (`PlatformServices.messages`; sem ele, o idioma da interface). Função pura que produz texto recebe o catálogo como argumento. O domínio não contém texto de interface.
 
 **Fora do catálogo.** Letras, cifras, nomes de músicas e tudo o que as pessoas digitam. Mensagens para quem programa ou configura o app. Os nomes das celebrações e os avisos do calendário são dados litúrgicos, produzidos pelo domínio; traduzi-los está a definir em [DECISIONS](../product/DECISIONS.md).
 
@@ -433,12 +433,12 @@ Decisão de 2026-12-08, a pedido do usuário: os textos deixam de ficar escritos
 **Etapas.**
 1. Pacote, hook e rótulos dos valores do domínio. **Feita.**
 2. Textos de `app-core` (erros, validações e avisos). **Feita.**
-3. Telas da web e do app, por área. Feitas: acesso e conta (entrada, cadastro, senha, primeiros passos, perfil, exclusão de conta), músicas (biblioteca, cifra, denúncia, editor e importação de PDF), eventos (lista, formulário, dia litúrgico, repertório, download no evento e modo músico) e ministério e moderação (membros, papéis, convites, fila, análise e links das músicas). Faltam as demais áreas, a navegação e os títulos das páginas da web.
+3. Telas da web e do app, navegação e títulos das páginas, e datas seguindo o idioma. **Feita.**
 
-   Cada área migrada ganha um teste que renderiza as telas num pseudo-idioma e recusa texto fora do catálogo, e entra na lista da regra de lint `tooling/eslint-config/ui-texts.js`, que recusa texto escrito no componente.
+   Cada área tem um teste que renderiza as telas num pseudo-idioma e recusa texto fora do catálogo. A regra de lint `tooling/eslint-config/ui-texts.js` recusa texto escrito no código dos dois apps; ficam de fora a prévia do sistema de design (`/design-system`) e os erros de configuração do build.
 4. E-mail de redefinição de senha e textos que o servidor devolve ou grava ("Conta removida", papéis criados com o ministério).
 
-Datas, números e ordenação ainda usam `pt-BR` fixo; passam a seguir o idioma na etapa 3.
+**Idioma da interface.** `interfaceMessages`, em `@missa/i18n`, é o catálogo em uso: telas, páginas de servidor e o `lang` do HTML leem dele, e trocar o idioma é trocar essa linha. `Messages.locale` define o formato de datas, horas e a ordenação feita nas telas. A ordenação de títulos de músicas no domínio e no servidor simulado continua em pt-BR, porque os títulos são conteúdo em português.
 
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.

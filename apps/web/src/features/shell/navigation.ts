@@ -1,3 +1,4 @@
+import type { Messages } from '@missa/i18n';
 import type { Features } from '@missa/app-core';
 import {
   CalendarDays,
@@ -22,18 +23,18 @@ const ministryHref = (ministryId: string | undefined) =>
   ministryId ? `/ministries/${ministryId}` : '/ministries';
 
 /** Barra inferior abaixo de 1024 px (design). */
-export function bottomItems(ministryId: string | undefined): readonly NavItem[] {
+export function bottomItems(ministryId: string | undefined, t: Messages): readonly NavItem[] {
   return [
-    { href: '/', label: 'Início', icon: House },
-    { href: '/events', label: 'Eventos', icon: ListMusic },
-    { href: '/songs', label: 'Biblioteca', icon: Music },
-    { href: ministryHref(ministryId), label: 'Ministério', icon: Church },
-    { href: '/profile', label: 'Perfil', icon: CircleUser },
+    { href: '/', label: t.navigation.home, icon: House },
+    { href: '/events', label: t.navigation.events, icon: ListMusic },
+    { href: '/songs', label: t.navigation.library, icon: Music },
+    { href: ministryHref(ministryId), label: t.navigation.ministry, icon: Church },
+    { href: '/profile', label: t.navigation.profile, icon: CircleUser },
   ];
 }
 
-export function sidebarItems(ministryId: string | undefined): readonly NavItem[] {
-  const [home, events, songs, ministry, profile] = bottomItems(ministryId) as [
+export function sidebarItems(ministryId: string | undefined, t: Messages): readonly NavItem[] {
+  const [home, events, songs, ministry, profile] = bottomItems(ministryId, t) as [
     NavItem,
     NavItem,
     NavItem,
@@ -43,12 +44,12 @@ export function sidebarItems(ministryId: string | undefined): readonly NavItem[]
   return [
     home,
     events,
-    { href: '/calendar', label: 'Calendário', icon: CalendarDays },
+    { href: '/calendar', label: t.navigation.calendar, icon: CalendarDays },
     songs,
     ministry,
-    { href: '/downloads', label: 'Downloads', icon: Download },
+    { href: '/downloads', label: t.navigation.downloads, icon: Download },
     profile,
-    { href: '/plans', label: 'Planos', icon: Gem },
+    { href: '/plans', label: t.navigation.plans, icon: Gem },
   ];
 }
 
@@ -70,20 +71,24 @@ export function availableItems(items: readonly NavItem[], features: Features): r
 }
 
 /** Acrescentado só para moderadores globais. */
-export const moderationItem: NavItem = {
+export const moderationItem = (t: Messages): NavItem => ({
   href: '/moderation',
-  label: 'Moderação',
+  label: t.navigation.moderation,
   icon: ShieldCheck,
-};
+});
 
 export const isCurrent = (pathname: string, href: string) =>
   href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 
-const DETAIL_ROUTES: ReadonlyArray<{ pattern: RegExp; href: string; label: string }> = [
-  { pattern: /^\/events\/.+/, href: '/events', label: 'Eventos' },
-  { pattern: /^\/songs\/.+/, href: '/songs', label: 'Biblioteca' },
-  { pattern: /^\/moderation\/.+/, href: '/moderation', label: 'Moderação' },
-  { pattern: /^\/ministries\/[^/]+\/.+/, href: '/ministries', label: 'Ministério' },
+const DETAIL_ROUTES: ReadonlyArray<{
+  pattern: RegExp;
+  href: string;
+  label: (t: Messages) => string;
+}> = [
+  { pattern: /^\/events\/.+/, href: '/events', label: (t) => t.navigation.events },
+  { pattern: /^\/songs\/.+/, href: '/songs', label: (t) => t.navigation.library },
+  { pattern: /^\/moderation\/.+/, href: '/moderation', label: (t) => t.navigation.moderation },
+  { pattern: /^\/ministries\/[^/]+\/.+/, href: '/ministries', label: (t) => t.navigation.ministry },
 ];
 
 /** Em telas de detalhe a barra inferior dá lugar a um caminho de volta (design). */

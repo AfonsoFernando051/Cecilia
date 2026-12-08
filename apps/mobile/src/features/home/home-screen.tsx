@@ -4,6 +4,7 @@ import {
   useMinistryEvents,
   useSession,
   useEventsByPhase,
+  useMessages,
 } from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { Button } from '../../ui/button';
@@ -17,10 +18,14 @@ import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-sco
 const MAX_UPCOMING = 4;
 
 export function HomeScreen() {
-  return <MinistryScope title="Início">{(scope) => <HomeContent {...scope} />}</MinistryScope>;
+  const t = useMessages();
+  return (
+    <MinistryScope title={t.navigation.home}>{(scope) => <HomeContent {...scope} />}</MinistryScope>
+  );
 }
 
 function HomeContent({ ministry, can }: MinistryScopeValue) {
+  const t = useMessages();
   const router = useRouter();
   const { user } = useSession();
   const { ministries, select } = useActiveMinistry();
@@ -32,32 +37,36 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
     .slice(0, MAX_UPCOMING);
 
   return (
-    <Screen title={user ? `Olá, ${user.displayName.split(' ')[0]}` : 'Olá'}>
+    <Screen title={user ? t.home.greeting(user.displayName.split(' ')[0] ?? '') : t.home.hello}>
       <SelectField
-        label="Ministério em uso"
+        label={t.navigation.currentMinistry}
         value={ministry.ministry.id}
         options={ministries.map((m) => ({ value: m.ministry.id, label: m.ministry.name }))}
         onChange={select}
       />
-      <Muted>Seu papel: {ministry.roleName}</Muted>
+      <Muted>{t.home.yourRole(ministry.roleName)}</Muted>
       {can('manage_events') && (
-        <Button label="Novo evento" onPress={() => router.push('/events/new')} />
+        <Button label={t.events.new} onPress={() => router.push('/events/new')} />
       )}
       <InProgressEvents events={phases.inProgress} />
-      <Heading>Próximos eventos</Heading>
+      <Heading>{t.events.upcomingList}</Heading>
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
-      {events.isSuccess && upcoming.length === 0 && <EmptyState title="Nenhum evento agendado" />}
+      {events.isSuccess && upcoming.length === 0 && <EmptyState title={t.events.noneTitle} />}
       <EventList events={upcoming} />
       {features.liturgy && (
         <Button
-          label="Calendário litúrgico"
+          label={t.calendar.title}
           variant="outline"
           onPress={() => router.push('/calendar')}
         />
       )}
       {features.downloads && (
-        <Button label="Downloads" variant="outline" onPress={() => router.push('/downloads')} />
+        <Button
+          label={t.navigation.downloads}
+          variant="outline"
+          onPress={() => router.push('/downloads')}
+        />
       )}
     </Screen>
   );

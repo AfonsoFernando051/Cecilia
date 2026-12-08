@@ -1,4 +1,4 @@
-import { formatInstant, useClock, useDownloads } from '@missa/app-core';
+import { formatInstant, useClock, useDownloads, useMessages } from '@missa/app-core';
 import { isValidAt } from '@missa/sync';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
@@ -11,6 +11,7 @@ import { MusicianScreen } from '../musician/musician-screen';
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
+  const t = useMessages();
   const downloads = useDownloads();
   const now = useClock()();
   const [selected, select] = useState<string | null>(null);
@@ -26,32 +27,31 @@ export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
   );
 
   return (
-    <Screen title="Cópias neste aparelho">
-      <Button label="Tentar reconectar" variant="outline" onPress={onRetry} />
-      {!downloads.ready && <LoadingState label="Abrindo as cópias" />}
+    <Screen title={t.downloads.deviceCopies}>
+      <Button label={t.downloads.reconnect} variant="outline" onPress={onRetry} />
+      {!downloads.ready && <LoadingState label={t.downloads.openingCopies} />}
       {downloads.ready && copies.length === 0 && (
-        <EmptyState
-          title="Nenhuma cópia neste aparelho"
-          message="Baixe um repertório com conexão para tocá-lo offline."
-        />
+        <EmptyState title={t.downloads.noCopiesTitle} message={t.downloads.noCopiesMessage} />
       )}
       {downloads.ready &&
         copies.map(({ eventId, copy }) => {
           const valid = isValidAt(copy.validUntil, now);
-          const expires = formatInstant(copy.validUntil, timezone);
+          const expires = formatInstant(copy.validUntil, timezone, t);
           return (
             <Panel key={eventId}>
               <Strong>{copy.eventTitle}</Strong>
-              <Muted>Revisão {copy.revision}</Muted>
-              <Muted>{valid ? `Vale até ${expires}.` : `Cópia vencida em ${expires}.`}</Muted>
+              <Muted>{t.musician.revision(copy.revision)}</Muted>
+              <Muted>
+                {valid ? t.downloads.validUntil(expires) : t.downloads.expiredOn(expires)}
+              </Muted>
               {valid ? (
                 <Button
-                  label="Abrir modo músico"
-                  accessibilityLabel={`Abrir modo músico: ${copy.eventTitle}`}
+                  label={t.events.openMusician}
+                  accessibilityLabel={t.downloads.openMusicianOf(copy.eventTitle)}
                   onPress={() => select(eventId)}
                 />
               ) : (
-                <Muted>Conecte-se para renovar o download.</Muted>
+                <Muted>{t.downloads.connectToRenewCopy}</Muted>
               )}
             </Panel>
           );

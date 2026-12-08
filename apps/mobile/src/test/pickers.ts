@@ -1,10 +1,11 @@
+import { ptBR } from '@missa/i18n';
 import { formatDayAndMonth } from '@missa/app-core';
 import { fireEvent, screen } from '@testing-library/react-native';
 
 const MONTHS_TO_SEARCH = 24;
 
 /** Nome que o leitor de tela dá a um dia do seletor de data. */
-export const dayName = (day: string) => `${formatDayAndMonth(day)} de ${day.slice(0, 4)}`;
+export const dayName = (day: string) => `${formatDayAndMonth(day, ptBR)} de ${day.slice(0, 4)}`;
 
 /** Abre o campo de data e escolhe o dia (AAAA-MM-DD), navegando pelos meses. */
 export async function pickDate(field: string, day: string) {

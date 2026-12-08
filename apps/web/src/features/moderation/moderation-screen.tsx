@@ -1,6 +1,6 @@
 'use client';
 
-import { useApiMode, useModerationQueue, useMessages } from '@missa/app-core';
+import { useApiMode, useModerationQueue, useMessages, formatShortDateTime } from '@missa/app-core';
 import type { ModerationQueue } from '@missa/api-client';
 
 import Link from 'next/link';
@@ -8,8 +8,6 @@ import { MockBadge } from '../../components/mock-badge';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { ModeratorOnly } from './moderator-only';
-
-const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 /** Fila de moderação: envios, denúncias e o registro das decisões (RF08, RF09, RF25). */
 export function ModerationScreen() {
@@ -95,7 +93,7 @@ function QueueSections({ queue: { submissions, reports, history } }: { queue: Mo
                 {/* A nota de troca de links traz endereços longos, sem onde quebrar. */}
                 <span className="[overflow-wrap:anywhere]">{entry.note}</span>
                 <span className="text-sm text-muted-foreground">
-                  {entry.actorName} · {dateTime.format(new Date(entry.at))}
+                  {entry.actorName} · {formatShortDateTime(entry.at, t)}
                 </span>
               </li>
             ))}

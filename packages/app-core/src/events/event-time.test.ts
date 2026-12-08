@@ -50,7 +50,7 @@ describe('formatEventDate', () => {
 
 describe('formatEventTime', () => {
   it('formats the local time', () => {
-    expect(formatEventTime('2026-12-06T13:00:00.000Z', 'America/Sao_Paulo')).toBe('10:00');
+    expect(formatEventTime('2026-12-06T13:00:00.000Z', 'America/Sao_Paulo', ptBR)).toBe('10:00');
   });
 });
 
@@ -70,13 +70,13 @@ describe('formatEventHours', () => {
 
 describe('formatInstant', () => {
   it('formats the date and the local time of an instant', () => {
-    expect(formatInstant('2026-12-07T12:00:00.000Z', 'America/Sao_Paulo')).toBe(
+    expect(formatInstant('2026-12-07T12:00:00.000Z', 'America/Sao_Paulo', ptBR)).toBe(
       '7 de dezembro às 09:00',
     );
   });
 
   it('follows the time zone of the reader, even across midnight', () => {
-    expect(formatInstant('2026-12-08T02:30:00.000Z', 'America/Sao_Paulo')).toBe(
+    expect(formatInstant('2026-12-08T02:30:00.000Z', 'America/Sao_Paulo', ptBR)).toBe(
       '7 de dezembro às 23:30',
     );
   });

@@ -16,16 +16,14 @@ export function PlansScreen() {
   const mine = useQuery({ queryKey: queryKeys.myPlan, queryFn: () => api.plans.mine() });
 
   return (
-    <Screen title="Planos" back>
-      <Muted>
-        Preços, limites e cobrança ainda não foram definidos. O acesso offline essencial é gratuito.
-      </Muted>
+    <Screen title={t.navigation.plans} back>
+      <Muted>{t.plans.undefinedYet}</Muted>
       {plans.isPending && <LoadingState />}
       {plans.isError && <ErrorState error={plans.error} onRetry={() => void plans.refetch()} />}
       {plans.data?.map((plan) => (
         <Panel key={plan.id}>
           <Heading>{plan.name}</Heading>
-          {mine.data?.planId === plan.id && <Badge label="Seu plano" tone="success" />}
+          {mine.data?.planId === plan.id && <Badge label={t.plans.yours} tone="success" />}
           {plan.entitlements.map((entitlement) => (
             <Body key={entitlement}>• {t.entitlements[entitlement]}</Body>
           ))}

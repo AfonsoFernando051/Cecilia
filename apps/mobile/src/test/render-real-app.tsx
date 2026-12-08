@@ -1,3 +1,4 @@
+import type { Messages } from '@missa/i18n';
 import type { GoogleSessionApi, SessionApi } from '@missa/api-client';
 import type { AuthorizedRequests } from '@missa/api-client/http';
 import type { User } from '@missa/domain';
@@ -42,7 +43,7 @@ export const googleClientIds = {
 export async function renderRealApp(
   ui: ReactElement,
   overrides: Partial<SessionApi & GoogleSessionApi & AuthorizedRequests> = {},
-  options: { googleClientIds?: Partial<typeof googleClientIds> } = {},
+  options: { googleClientIds?: Partial<typeof googleClientIds>; messages?: Messages } = {},
 ) {
   const session = fakeSession(overrides);
   const view = await render(

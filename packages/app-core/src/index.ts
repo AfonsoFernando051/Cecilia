@@ -25,6 +25,8 @@ export {
   formatEventHours,
   formatEventTime,
   formatInstant,
+  formatShortDate,
+  formatShortDateTime,
   localDateOf,
   toUtcIso,
 } from './events/event-time';
@@ -49,7 +51,7 @@ export {
   type EventFormValues,
   type EventTimezone,
 } from './events/event-draft';
-export { formatBrDate } from './events/br-date';
+export { formatNumericDate } from './events/numeric-date';
 export { useEventEditing, type EventEditing } from './events/use-event-editing';
 export { useEventPermissions } from './events/use-event-permissions';
 export { useLocationSuggestions } from './events/use-location-suggestions';

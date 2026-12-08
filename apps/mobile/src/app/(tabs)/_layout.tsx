@@ -1,9 +1,10 @@
-import { useFeatures } from '@missa/app-core';
+import { useFeatures, useMessages } from '@missa/app-core';
 import { Tabs } from 'expo-router';
 import { allTabs, visibleTabs } from '../../navigation/tabs';
 import { fonts, useTheme } from '../../theme/theme';
 
 export default function TabsLayout() {
+  const t = useMessages();
   const { colors } = useTheme();
   const shown = new Set(visibleTabs(useFeatures()).map((tab) => tab.name));
   return (
@@ -21,7 +22,7 @@ export default function TabsLayout() {
           key={name}
           name={name}
           options={{
-            title,
+            title: title(t),
             // `href: null` tira a aba da barra sem remover a rota.
             ...(shown.has(name) ? {} : { href: null }),
             tabBarIcon: ({ color }) => <Icon size={20} strokeWidth={1.75} color={String(color)} />,

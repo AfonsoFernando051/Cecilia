@@ -1,5 +1,5 @@
 import {
-  formatBrDate,
+  formatNumericDate,
   formatDayAndMonth,
   monthGrid,
   monthLabel,
@@ -46,7 +46,7 @@ export function DateField(props: DateFieldProps) {
     <>
       <FieldButton
         label={label}
-        value={formatBrDate(value) || t.pickers.chooseDate}
+        value={formatNumericDate(value, t) || t.pickers.chooseDate}
         icon={CalendarDays}
         error={props.error}
         onPress={() => setMonth(monthOf(value || minDate || today))}
@@ -88,7 +88,7 @@ function MonthHeader({
         iconOnly
         onPress={() => onChange(shiftMonth(month, -1))}
       />
-      <Heading style={{ flex: 1, textAlign: 'center' }}>{monthLabel(month)}</Heading>
+      <Heading style={{ flex: 1, textAlign: 'center' }}>{monthLabel(month, t)}</Heading>
       <Button
         label={t.pickers.nextMonth}
         variant="outline"
@@ -159,7 +159,7 @@ function Day(props: {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t.pickers.dayOfYear(
-        formatDayAndMonth(props.date),
+        formatDayAndMonth(props.date, t),
         props.date.slice(0, 4),
       )}
       accessibilityState={{ selected: props.selected, disabled: props.disabled }}

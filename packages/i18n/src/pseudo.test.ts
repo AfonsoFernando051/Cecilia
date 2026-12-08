@@ -47,3 +47,9 @@ describe('textsOutsideTheCatalog', () => {
     ]);
   });
 });
+
+describe('the locale of a catalog', () => {
+  it('is not a text, so the pseudo-language keeps it for the formatters', () => {
+    expect(pseudoMessages(ptBR).locale).toBe('pt-BR');
+  });
+});

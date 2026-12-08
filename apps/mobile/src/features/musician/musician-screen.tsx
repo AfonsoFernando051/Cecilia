@@ -75,7 +75,7 @@ export function MusicianScreen({ eventId, initialItem = 1, onExit }: MusicianScr
       {setlist.status === 'expired' && (
         <EmptyState
           title={t.musician.expiredCopy}
-          message={t.musician.expiredMessage(formatInstant(setlist.validUntil, LOCAL_TIMEZONE))}
+          message={t.musician.expiredMessage(formatInstant(setlist.validUntil, LOCAL_TIMEZONE, t))}
           action={<Button label={t.common.tryAgain} variant="outline" onPress={setlist.retry} />}
         />
       )}
