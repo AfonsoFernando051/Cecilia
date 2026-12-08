@@ -1,10 +1,11 @@
+import { interfaceMessages } from '@missa/i18n';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
 import type { AccountDeletionRepository, CancelOutcome } from '../application/ports';
 
 /** Nome que fica no registro vazio, no lugar do nome da pessoa. */
-const ERASED_NAME = 'Conta excluída';
+const ERASED_NAME = interfaceMessages.server.erasedAccount;
 
 /** O pedido de exclusão e os dados pessoais que este módulo guarda (ADR-022). */
 @Injectable()

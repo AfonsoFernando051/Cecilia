@@ -82,6 +82,7 @@ O usuário pediu que os textos deixem de ficar escritos no código, para o idiom
 
 A definir:
 - Os nomes das celebrações e os avisos do calendário litúrgico. São dados litúrgicos: traduzi-los pede uma fonte aprovada para o outro idioma.
+- Se um dia houver mais de um idioma ao mesmo tempo, como cada pessoa escolhe o seu. Hoje o idioma é um só para os apps, o e-mail e os nomes gravados.
 
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

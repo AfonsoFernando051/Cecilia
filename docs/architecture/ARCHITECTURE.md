@@ -422,7 +422,7 @@ Decisão de 2026-12-07, a pedido do usuário ([DECISIONS.md](../product/DECISION
 ## ADR-027 — Textos da interface e idiomas
 Decisão de 2026-12-08, a pedido do usuário: os textos deixam de ficar escritos nas telas, para o idioma poder ser trocado. A interface continua só em pt-BR até haver outro idioma pedido.
 
-**Pacote próprio, `@missa/i18n`.** Um catálogo tipado por idioma (`src/locales/pt-BR.ts`). O tipo `Messages` vem do catálogo em português: outro idioma que não tiver todos os textos não compila. Texto com valores ou plural é uma função. Depende só de `domain` (para os tipos) e não conhece React.
+**Pacote próprio, `@missa/i18n`.** Um catálogo tipado por idioma (`src/locales/pt-BR.ts`). O tipo `Messages` vem do catálogo em português: outro idioma que não tiver todos os textos não compila. Texto com valores ou plural é uma função. Depende só de `domain` (para os tipos) e não conhece React; é usado pelos apps e pelo backend.
 
 **Como as telas leem.** `useMessages()`, em `app-core`, entrega o catálogo da raiz de composição (`PlatformServices.messages`; sem ele, o idioma da interface). Função pura que produz texto recebe o catálogo como argumento. O domínio não contém texto de interface.
 
@@ -436,7 +436,11 @@ Decisão de 2026-12-08, a pedido do usuário: os textos deixam de ficar escritos
 3. Telas da web e do app, navegação e títulos das páginas, e datas seguindo o idioma. **Feita.**
 
    Cada área tem um teste que renderiza as telas num pseudo-idioma e recusa texto fora do catálogo. A regra de lint `tooling/eslint-config/ui-texts.js` recusa texto escrito no código dos dois apps; ficam de fora a prévia do sistema de design (`/design-system`) e os erros de configuração do build.
-4. E-mail de redefinição de senha e textos que o servidor devolve ou grava ("Conta removida", papéis criados com o ministério).
+4. E-mail de redefinição de senha e textos que o servidor devolve ou grava. **Feita.**
+
+**No backend.** Passa a depender de `@missa/i18n`, que o build embute no pacote de produção. Infraestrutura e composição leem `interfaceMessages`; a camada de aplicação, que não importa bibliotecas, recebe pela composição os nomes de que precisa. As recusas da API continuam sendo códigos estáveis, traduzidos pelos clientes, e o contrato HTTP não muda. Os nomes dos papéis iniciais ("Coordenação", "Músicos") e o de conta excluída são gravados no banco no idioma do momento: trocar o idioma não reescreve o que já existe.
+
+**Servidor simulado.** Na demonstração, `api-client` escreve os próprios dados fictícios em português, inclusive papéis e "Conta removida": são dados de exemplo, e o pacote só depende de `domain`.
 
 **Idioma da interface.** `interfaceMessages`, em `@missa/i18n`, é o catálogo em uso: telas, páginas de servidor e o `lang` do HTML leem dele, e trocar o idioma é trocar essa linha. `Messages.locale` define o formato de datas, horas e a ordenação feita nas telas. A ordenação de títulos de músicas no domínio e no servidor simulado continua em pt-BR, porque os títulos são conteúdo em português.
 

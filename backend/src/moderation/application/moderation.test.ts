@@ -150,7 +150,15 @@ describe('Moderation review', () => {
     rights = new RecordingRights();
     clock = new FixedClock(new Date('2026-12-06T12:00:00.000Z'));
     transactions = new RecordingTransactions();
-    useCase = new Moderation({ catalog, accounts, audit, rights, transactions, clock });
+    useCase = new Moderation({
+      catalog,
+      accounts,
+      audit,
+      rights,
+      transactions,
+      clock,
+      removedAccountName: 'Removed account',
+    });
   });
 
   it('publishes a new song with its version, records who authorized it and audits', async () => {
@@ -213,6 +221,12 @@ describe('Moderation review', () => {
     ).toEqual({ kind: 'invalid', code: 'expired' });
   });
 
+  it('names an account that no longer exists with the text it was given', async () => {
+    const found = await useCase.describeCase(moderator, song.id);
+
+    expect(found.authorName).toBe('Removed account');
+  });
+
   it('answers not found for a version it does not know', async () => {
     expect(
       await refusalOf(useCase.review(moderator, 'unknown', { kind: 'approve', rights: grant })),
@@ -238,6 +252,7 @@ describe('Moderation of song links', () => {
       rights: new RecordingRights(),
       transactions,
       clock: new FixedClock(new Date('2026-12-07T12:00:00Z')),
+      removedAccountName: 'Removed account',
     });
     return { catalog, audit, useCase };
   };

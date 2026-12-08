@@ -1,3 +1,4 @@
+import { interfaceMessages } from '@missa/i18n';
 import { Module } from '@nestjs/common';
 import { CatalogModule, CatalogReview } from '../catalog';
 import { Database, DatabaseModule } from '../database/database';
@@ -33,7 +34,16 @@ import { PostgresRightsRecords } from './infrastructure/postgres-rights-records'
         rights: PostgresRightsRecords,
         transactions: Database,
         clock: SystemClock,
-      ) => new Moderation({ catalog, accounts, audit, rights, transactions, clock }),
+      ) =>
+        new Moderation({
+          catalog,
+          accounts,
+          audit,
+          rights,
+          transactions,
+          clock,
+          removedAccountName: interfaceMessages.server.removedAccount,
+        }),
     },
   ],
 })

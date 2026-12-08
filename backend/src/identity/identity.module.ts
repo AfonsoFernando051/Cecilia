@@ -1,3 +1,4 @@
+import { interfaceMessages } from '@missa/i18n';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ACCOUNT_MEMBERSHIPS } from './account-memberships.token';
@@ -55,8 +56,8 @@ const MAILER = Symbol('Mailer');
       inject: [API_CONFIG],
       useFactory: ({ mail }: ApplicationConfig): Mailer =>
         mail.kind === 'smtp'
-          ? new SmtpMailer(mail.url, mail.from)
-          : new OutboxMailer(mail.directory),
+          ? new SmtpMailer(mail.url, mail.from, interfaceMessages)
+          : new OutboxMailer(mail.directory, interfaceMessages),
     },
     {
       provide: AccountDeletions,

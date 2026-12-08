@@ -1,7 +1,8 @@
 /**
- * Texto de interface vem do catálogo de `@missa/i18n` (ADR-027), não do código dos apps.
+ * Texto de interface vem do catálogo de `@missa/i18n` (ADR-027), não do código dos apps nem do
+ * backend. Fora de JSX, só reconhece o texto que tem acento; o resto, os testes em pseudo-idioma.
  */
-const message = 'Texto de interface vai no catálogo de @missa/i18n e é lido por useMessages().';
+const message = 'Texto de interface vai no catálogo de @missa/i18n (nas telas, via useMessages()).';
 
 const LETTERS = '/\\p{L}/u';
 /** Duas letras seguidas: num texto montado, uma só pode ser unidade ou separador. */

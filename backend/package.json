@@ -19,6 +19,7 @@
     "@missa/api-client": "workspace:*",
     "@missa/chords": "workspace:*",
     "@missa/domain": "workspace:*",
+    "@missa/i18n": "workspace:*",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-express": "12.6.3",

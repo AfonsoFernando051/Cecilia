@@ -1,3 +1,4 @@
+import type { Messages } from '@missa/i18n';
 import { createTransport } from 'nodemailer';
 import type { Mailer, PasswordResetMessage } from '../application/ports';
 import { passwordResetEmail } from './password-reset-email';
@@ -11,6 +12,7 @@ export class SmtpMailer implements Mailer {
   constructor(
     url: string,
     private readonly from: string,
+    private readonly messages: Messages,
   ) {
     // Fora da própria máquina, o link de redefinição nunca trafega sem TLS.
     const requireTLS = !LOCAL_HOSTS.includes(new URL(url).hostname);
@@ -28,7 +30,7 @@ export class SmtpMailer implements Mailer {
     await this.transport.sendMail({
       from: this.from,
       to: message.to,
-      ...passwordResetEmail(message),
+      ...passwordResetEmail(message, this.messages),
     });
   }
 }

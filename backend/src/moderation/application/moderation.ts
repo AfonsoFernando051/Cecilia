@@ -19,8 +19,6 @@ import { ApplicationError, requireFound } from '../../kernel/application/errors'
 import type { Transactions } from '../../kernel/application/ports';
 import type { AccountNames, AuditLog, CatalogForReview, RightsRecords } from './ports';
 
-const REMOVED_ACCOUNT = 'Conta removida';
-
 export interface ModerationDependencies {
   readonly catalog: CatalogForReview;
   readonly accounts: AccountNames;
@@ -28,6 +26,8 @@ export interface ModerationDependencies {
   readonly rights: RightsRecords;
   readonly transactions: Transactions;
   readonly clock: Clock;
+  /** O que aparece no lugar do nome de uma conta que não existe mais. */
+  readonly removedAccountName: string;
 }
 
 export class Moderation {
@@ -187,7 +187,8 @@ export class Moderation {
 
   private async namesOf(userIds: readonly string[]) {
     const names = await this.deps.accounts.displayNames(userIds);
-    return (userId: string | undefined) => (userId && names.get(userId)) || REMOVED_ACCOUNT;
+    return (userId: string | undefined) =>
+      (userId && names.get(userId)) || this.deps.removedAccountName;
   }
 }
 

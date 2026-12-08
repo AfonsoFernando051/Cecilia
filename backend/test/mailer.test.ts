@@ -1,3 +1,4 @@
+import { ptBR } from '@missa/i18n';
 import { createServer, type Server, type Socket } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -60,7 +61,11 @@ afterEach(() => server?.close());
 describe('SmtpMailer', () => {
   it('delivers the reset link to the address through the configured server', async () => {
     server = await startSmtpServer('127.0.0.1');
-    const mailer = new SmtpMailer(`smtp://127.0.0.1:${server.port}`, 'nao-responda@example.test');
+    const mailer = new SmtpMailer(
+      `smtp://127.0.0.1:${server.port}`,
+      'nao-responda@example.test',
+      ptBR,
+    );
 
     await mailer.sendPasswordReset(message);
 
@@ -73,7 +78,11 @@ describe('SmtpMailer', () => {
   it('refuses to send to another host over a connection without TLS', async () => {
     // 127.0.0.2 também é a própria máquina, mas não é tratada como local.
     server = await startSmtpServer('127.0.0.2');
-    const mailer = new SmtpMailer(`smtp://127.0.0.2:${server.port}`, 'nao-responda@example.test');
+    const mailer = new SmtpMailer(
+      `smtp://127.0.0.2:${server.port}`,
+      'nao-responda@example.test',
+      ptBR,
+    );
 
     await expect(mailer.sendPasswordReset(message)).rejects.toThrow(/TLS/i);
 

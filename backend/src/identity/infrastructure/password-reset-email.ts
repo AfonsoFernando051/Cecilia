@@ -1,13 +1,7 @@
+import type { Messages } from '@missa/i18n';
 import type { PasswordResetMessage } from '../application/ports';
 
-export const passwordResetEmail = ({ link, minutes }: PasswordResetMessage) => ({
-  subject: 'Redefinir sua senha no Missa Música',
-  text: [
-    'Recebemos um pedido para redefinir a senha da sua conta no Missa Música.',
-    '',
-    `Abra o link para escolher uma nova senha. Ele vale por ${minutes} minutos e só funciona uma vez:`,
-    link,
-    '',
-    'Se você não pediu, ignore este e-mail: a senha continua a mesma.',
-  ].join('\n'),
-});
+export const passwordResetEmail = ({ link, minutes }: PasswordResetMessage, t: Messages) => {
+  const { subject, requested, openLink, ignore } = t.server.passwordReset;
+  return { subject, text: [requested, '', openLink(minutes), link, '', ignore].join('\n') };
+};

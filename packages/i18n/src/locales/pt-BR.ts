@@ -881,4 +881,21 @@ export const ptBR = {
     undefinedYet:
       'Preços, limites e cobrança ainda não foram definidos. O acesso offline essencial é gratuito.',
   },
+  /** O que o backend escreve: o e-mail e os nomes que ele grava ou devolve. */
+  server: {
+    passwordReset: {
+      subject: 'Redefinir sua senha no Missa Música',
+      requested: 'Recebemos um pedido para redefinir a senha da sua conta no Missa Música.',
+      openLink: (minutes: number) =>
+        `Abra o link para escolher uma nova senha. Ele vale por ${minutes} minutos e só funciona uma vez:`,
+      ignore: 'Se você não pediu, ignore este e-mail: a senha continua a mesma.',
+    },
+    /** Papéis com que todo ministério começa; ficam gravados no banco. */
+    coordinatorRole: 'Coordenação',
+    musicianRole: 'Músicos',
+    /** No lugar do nome de uma conta que não existe mais. */
+    removedAccount: 'Conta removida',
+    /** Gravado no registro vazio que a exclusão de conta deixa (ADR-022). */
+    erasedAccount: 'Conta excluída',
+  },
 };

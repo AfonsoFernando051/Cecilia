@@ -1,3 +1,4 @@
+import { interfaceMessages } from '@missa/i18n';
 import { Module } from '@nestjs/common';
 import { Database, DatabaseModule } from '../database/database';
 import { InvitationsController, MinistriesController } from './api/ministries.controller';
@@ -24,7 +25,13 @@ import { RandomInvitationCodes } from './infrastructure/random-invitation-codes'
     {
       provide: Ministries,
       inject: [PostgresMinistries],
-      useFactory: (ministries: PostgresMinistries) => new Ministries(ministries),
+      useFactory: (ministries: PostgresMinistries) => {
+        const { coordinatorRole, musicianRole } = interfaceMessages.server;
+        return new Ministries(ministries, {
+          coordinator: coordinatorRole,
+          musician: musicianRole,
+        });
+      },
     },
     {
       provide: Memberships,
