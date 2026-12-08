@@ -4,7 +4,7 @@
     "slug": "missa-musica",
     "scheme": "missa-musica",
     "platforms": ["ios", "android"],
-    "plugins": ["expo-router", "expo-secure-store"],
+    "plugins": [["expo-router", { "sitemap": false }], "expo-secure-store"],
     "userInterfaceStyle": "automatic",
     "orientation": "default",
     "ios": {
