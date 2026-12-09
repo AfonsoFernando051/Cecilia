@@ -196,6 +196,7 @@ const defaults: Record<string, { status: number; body: unknown }> = {
       song: pendingSong,
       rights: null,
       authorName: 'Autora da API',
+      ownSubmission: false,
       published: null,
       pending: pendingVersion,
       reports: [],

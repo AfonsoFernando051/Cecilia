@@ -165,6 +165,20 @@ describe('deciding a submission', () => {
     });
   });
 
+  it('asks for a second person to approve what a moderator sent (BR22)', async () => {
+    const sender = await moderator();
+    const other = await moderator();
+    const song = await submitted(sender.token);
+    const { latest } = await detail(sender.token, song.id);
+    const caseSeenBy = async (token: string) =>
+      (await (await api.request(`/moderation/songs/${song.id}`, token)).json()) as ModerationCase;
+
+    expect((await decide(sender.token, latest.id, approval)).status).toBe(403);
+    expect((await caseSeenBy(sender.token)).ownSubmission).toBe(true);
+    expect((await caseSeenBy(other.token)).ownSubmission).toBe(false);
+    expect((await decide(other.token, latest.id, approval)).status).toBe(204);
+  });
+
   it('requires evidence and its coverage to approve, and a reason to reject', async () => {
     const { judge, first } = await songBy({ approved: false });
 

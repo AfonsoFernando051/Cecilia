@@ -220,3 +220,24 @@ describe('reports and take down', () => {
     await expectApiError(api.moderation.dismissReports(songs.morningLight, 'x'), 'conflict');
   });
 });
+
+describe('a song sent by a moderator (BR22)', () => {
+  it('cannot be approved by the same person, and the case says so', async () => {
+    const sent = await api.songs.submit({
+      title: 'Canção da moderação (fictícia)',
+      artist: 'Autor fictício',
+      chordPro: '[G]Letra fictícia',
+      originalKey: 'G',
+      moments: [],
+      seasons: [],
+      links: { youtube: null, spotify: null },
+    });
+
+    await expectApiError(api.moderation.review(sent.id, `${sent.id}-v1`, approve), 'forbidden');
+
+    await expect(api.moderation.get(sent.id)).resolves.toMatchObject({ ownSubmission: true });
+    await expect(api.moderation.get(songs.pending)).resolves.toMatchObject({
+      ownSubmission: false,
+    });
+  });
+});

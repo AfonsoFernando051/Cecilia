@@ -67,6 +67,7 @@ const found = {
   song,
   rights: null,
   authorName: 'Ana',
+  ownSubmission: false,
   published: null,
   pending,
   reports: [{ report, song, reporterName: 'Bruno' }],
@@ -130,6 +131,14 @@ describe('moderation over HTTP', () => {
 
     await expect(api.get('s1')).resolves.toMatchObject({ rights: recorded });
     await expect(api.get('s2')).resolves.toMatchObject({ rights: old });
+  });
+
+  it('reads whether the case was sent by who is looking at it', async () => {
+    const { api } = setup({
+      'GET /moderation/songs/s1': { status: 200, body: { ...found, ownSubmission: true } },
+    });
+
+    await expect(api.get('s1')).resolves.toMatchObject({ ownSubmission: true });
   });
 
   it('reads a case, with an author that may be gone', async () => {

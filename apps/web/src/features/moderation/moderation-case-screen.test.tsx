@@ -1,4 +1,4 @@
-import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
+import { createMockApiClient, MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -16,6 +16,22 @@ async function proposeAsAuthor(mock: MockApiClient) {
     originalKey: 'G',
   });
   await mock.controls.signInAs(users.carla);
+}
+
+/** Um servidor simulado com uma cifra enviada pela própria moderadora. */
+async function sentByTheModerator() {
+  const mock = createMockApiClient({ latencyMs: 0 });
+  await mock.controls.signInAs(users.carla);
+  const { id } = await mock.client.songs.submit({
+    title: 'Canção da moderação (fictícia)',
+    artist: 'Autor fictício',
+    chordPro: '[G]Letra fictícia',
+    originalKey: 'G',
+    moments: [],
+    seasons: [],
+    links: { youtube: null, spotify: null },
+  });
+  return { mock, id };
 }
 
 describe('ModerationCaseScreen', () => {
@@ -42,6 +58,15 @@ describe('ModerationCaseScreen', () => {
     expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
     expect((await mock.client.songs.get(songs.pending)).song.status).toBe('published');
     expect(screen.queryByRole('button', { name: 'Aprovar e publicar' })).toBeNull();
+  });
+
+  it('asks for another person to approve what the moderator sent (BR22)', async () => {
+    const { mock, id } = await sentByTheModerator();
+    await renderApp(<ModerationCaseScreen songId={id} />, { mock });
+
+    expect(await screen.findByText(/Outra pessoa da moderação precisa aprovar/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Aprovar e publicar' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Recusar' })).toBeTruthy();
   });
 
   it('shows the moments and seasons to check before approving', async () => {

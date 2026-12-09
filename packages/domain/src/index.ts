@@ -114,6 +114,7 @@ export {
   reviewVersion,
   takeDownSong,
   type CatalogEntry,
+  type Review,
   type ReviewDecision,
   type ReviewError,
 } from './moderation/review';

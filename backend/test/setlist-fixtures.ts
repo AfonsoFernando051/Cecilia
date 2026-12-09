@@ -47,18 +47,19 @@ export function setlistFixtures(harness: () => Harness) {
   const versionOf = async (token: string, songId: string) =>
     ((await (await harness().request(`/songs/${songId}`, token)).json()) as SongDetail).latest;
 
-  /** Música publicada pela API: envio e aprovação. */
+  /** Música publicada pela API: uma conta envia, a moderação aprova (BR22). */
   async function publishedSong(title?: string, change: Partial<RightsGrant> = {}) {
     const judge = await moderator();
-    const song = await submitSong(judge.token, title);
-    const version = await versionOf(judge.token, song.id);
+    const author = await account();
+    const song = await submitSong(author.token, title);
+    const version = await versionOf(author.token, song.id);
     const response = await harness().request(
       `/moderation/submissions/${version.id}/decision`,
       judge.token,
       { body: approve(change) },
     );
     expect(response.status).toBe(204);
-    return { judge, songId: song.id, versionId: version.id };
+    return { judge, author, songId: song.id, versionId: version.id };
   }
 
   const createEvent = async (token: string, ministryId: string) =>

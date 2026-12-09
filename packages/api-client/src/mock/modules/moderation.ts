@@ -124,6 +124,7 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
         song,
         rights,
         authorName: nameOf(song.submittedBy),
+        ownSubmission: song.submittedBy === user.id,
         published: inUse,
         pending: isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed,
         reports: openReports(songId).map(describeReport),
@@ -131,17 +132,14 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
     },
     async review(songId, versionId, decision) {
       const user = await requireModerator();
-      const result = reviewVersion(
-        findEntry(songId),
-        versionId,
-        decision,
-        ctx.now().toISOString().slice(0, 10),
-      );
+      const result = reviewVersion(findEntry(songId), versionId, decision, {
+        reviewerId: user.id,
+        today: ctx.now().toISOString().slice(0, 10),
+      });
       if (!result.ok) {
-        throw new ApiError(
-          result.error === 'not-pending' ? 'conflict' : 'validation',
-          result.error,
-        );
+        const kinds = { 'not-pending': 'conflict', 'own-submission': 'forbidden' } as const;
+        const kind = result.error in kinds ? kinds[result.error as keyof typeof kinds] : null;
+        throw new ApiError(kind ?? 'validation', result.error);
       }
       save(result.value);
       if (decision.kind === 'approve') ctx.db().rights.set(versionId, copy(decision.rights));

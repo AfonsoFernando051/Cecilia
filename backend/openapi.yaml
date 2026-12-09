@@ -1061,7 +1061,12 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/ModeratorsOnly'
+          description: >-
+            Só a moderação decide, e quem enviou a cifra não a aprova (own-submission, BR22)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /moderation/songs/{songId}/take-down:
     parameters:
       - $ref: '#/components/parameters/SongId'
@@ -2311,7 +2316,7 @@ components:
                 type: string
     ModerationCase:
       type: object
-      required: [song, rights, authorName, published, pending, reports]
+      required: [song, rights, authorName, ownSubmission, published, pending, reports]
       properties:
         song:
           $ref: '#/components/schemas/Song'
@@ -2324,6 +2329,9 @@ components:
           oneOf:
             - type: string
             - type: 'null'
+        ownSubmission:
+          type: boolean
+          description: Quem consulta enviou a cifra; a aprovação cabe a outra pessoa (BR22).
         published:
           oneOf:
             - $ref: '#/components/schemas/SongVersion'

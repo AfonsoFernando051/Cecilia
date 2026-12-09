@@ -49,7 +49,7 @@ function CaseLoader({ songId }: { songId: string }) {
 
 function CaseDetails({ songId, found }: { songId: string; found: ModerationCase }) {
   const t = useMessages();
-  const { song, authorName, published, pending, reports, rights } = found;
+  const { song, authorName, ownSubmission, published, pending, reports, rights } = found;
   // Fica no topo porque as seções somem quando não há mais o que decidir.
   const [done, setDone] = useState<string | null>(null);
   const tags = describeSongTags(song.tags, t);
@@ -73,7 +73,14 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
         <SongLinksEditor key={song.id} songId={songId} links={song.links} />
       )}
       {rights && <RecordedAuthorization rights={rights} />}
-      {pending && <Review songId={songId} versionId={pending.id} onDone={setDone} />}
+      {pending && (
+        <Review
+          songId={songId}
+          versionId={pending.id}
+          ownSubmission={ownSubmission}
+          onDone={setDone}
+        />
+      )}
       {reports.length > 0 && (
         <>
           <Heading>{t.moderation.reports}</Heading>
@@ -154,7 +161,13 @@ const BLANK: ApprovalFields = {
   uses: { display: false, transposition: false, offline: false, pdfExport: false },
 };
 
-function Review({ songId, versionId, onDone }: DecisionProps & { versionId: string }) {
+interface ReviewProps extends DecisionProps {
+  readonly versionId: string;
+  /** Quem enviou não aprova: no lugar da autorização, explica (BR22). */
+  readonly ownSubmission: boolean;
+}
+
+function Review({ songId, versionId, ownSubmission, onDone }: ReviewProps) {
   const t = useMessages();
   const actions = useModerationActions(songId);
   const [form, setForm] = useState(BLANK);
@@ -177,79 +190,85 @@ function Review({ songId, versionId, onDone }: DecisionProps & { versionId: stri
   return (
     <>
       <Heading>{t.moderation.decision}</Heading>
-      <TextField
-        label={t.moderation.fields.grantor}
-        hint={t.moderation.grantorHint}
-        value={form.grantor}
-        onChangeText={text('grantor')}
-        error={errors.grantor}
-      />
-      <TextField
-        label={t.moderation.evidenceOfAuthorization}
-        hint={t.moderation.evidenceHint}
-        value={form.evidence}
-        onChangeText={text('evidence')}
-        error={errors.evidence}
-      />
-      <TextField
-        label={t.moderation.fields.attribution}
-        hint={t.moderation.attributionHint}
-        value={form.attribution}
-        onChangeText={text('attribution')}
-        error={errors.attribution}
-      />
-      <TextField
-        label={t.moderation.fields.territory}
-        hint={t.moderation.territoryHint}
-        value={form.territory}
-        onChangeText={text('territory')}
-        autoCapitalize="characters"
-        error={errors.territory}
-      />
-      <TextField
-        label={t.moderation.validUntilTyped}
-        value={form.noTerm ? '' : form.expiresOn}
-        onChangeText={text('expiresOn')}
-        editable={!form.noTerm}
-        keyboardType="numbers-and-punctuation"
-        error={errors.expiresOn}
-      />
-      <SwitchRow
-        label={t.moderation.rights.noTerm}
-        value={form.noTerm}
-        onChange={(noTerm) => setForm((current) => ({ ...current, noTerm }))}
-      />
-      <Heading>{t.moderation.grantedUses}</Heading>
-      <SwitchRow
-        label={t.moderation.grantSentence(t.moderation.grants.display)}
-        accessibilityLabel={t.moderation.grants.display}
-        value={form.uses.display}
-        onChange={allow('display')}
-      />
-      {errors.display && <Muted>{errors.display}</Muted>}
-      <SwitchRow
-        label={t.moderation.grantSentence(t.moderation.grants.transposition)}
-        accessibilityLabel={t.moderation.grants.transposition}
-        value={form.uses.transposition}
-        onChange={allow('transposition')}
-      />
-      <SwitchRow
-        label={t.moderation.grantSentence(t.moderation.grants.offline)}
-        accessibilityLabel={t.moderation.grants.offline}
-        value={form.uses.offline}
-        onChange={allow('offline')}
-      />
-      <SwitchRow
-        label={t.moderation.grantSentence(t.moderation.grants.pdfExport)}
-        accessibilityLabel={t.moderation.grants.pdfExport}
-        value={form.uses.pdfExport}
-        onChange={allow('pdfExport')}
-      />
-      <Button
-        label={t.moderation.approve}
-        disabled={actions.pending}
-        onPress={() => void approve()}
-      />
+      {ownSubmission ? (
+        <Body>{t.moderation.ownSubmission}</Body>
+      ) : (
+        <>
+          <TextField
+            label={t.moderation.fields.grantor}
+            hint={t.moderation.grantorHint}
+            value={form.grantor}
+            onChangeText={text('grantor')}
+            error={errors.grantor}
+          />
+          <TextField
+            label={t.moderation.evidenceOfAuthorization}
+            hint={t.moderation.evidenceHint}
+            value={form.evidence}
+            onChangeText={text('evidence')}
+            error={errors.evidence}
+          />
+          <TextField
+            label={t.moderation.fields.attribution}
+            hint={t.moderation.attributionHint}
+            value={form.attribution}
+            onChangeText={text('attribution')}
+            error={errors.attribution}
+          />
+          <TextField
+            label={t.moderation.fields.territory}
+            hint={t.moderation.territoryHint}
+            value={form.territory}
+            onChangeText={text('territory')}
+            autoCapitalize="characters"
+            error={errors.territory}
+          />
+          <TextField
+            label={t.moderation.validUntilTyped}
+            value={form.noTerm ? '' : form.expiresOn}
+            onChangeText={text('expiresOn')}
+            editable={!form.noTerm}
+            keyboardType="numbers-and-punctuation"
+            error={errors.expiresOn}
+          />
+          <SwitchRow
+            label={t.moderation.rights.noTerm}
+            value={form.noTerm}
+            onChange={(noTerm) => setForm((current) => ({ ...current, noTerm }))}
+          />
+          <Heading>{t.moderation.grantedUses}</Heading>
+          <SwitchRow
+            label={t.moderation.grantSentence(t.moderation.grants.display)}
+            accessibilityLabel={t.moderation.grants.display}
+            value={form.uses.display}
+            onChange={allow('display')}
+          />
+          {errors.display && <Muted>{errors.display}</Muted>}
+          <SwitchRow
+            label={t.moderation.grantSentence(t.moderation.grants.transposition)}
+            accessibilityLabel={t.moderation.grants.transposition}
+            value={form.uses.transposition}
+            onChange={allow('transposition')}
+          />
+          <SwitchRow
+            label={t.moderation.grantSentence(t.moderation.grants.offline)}
+            accessibilityLabel={t.moderation.grants.offline}
+            value={form.uses.offline}
+            onChange={allow('offline')}
+          />
+          <SwitchRow
+            label={t.moderation.grantSentence(t.moderation.grants.pdfExport)}
+            accessibilityLabel={t.moderation.grants.pdfExport}
+            value={form.uses.pdfExport}
+            onChange={allow('pdfExport')}
+          />
+          <Button
+            label={t.moderation.approve}
+            disabled={actions.pending}
+            onPress={() => void approve()}
+          />
+        </>
+      )}
       <TextField
         label={t.moderation.rejectionReason}
         hint={t.moderation.rejectionHint}

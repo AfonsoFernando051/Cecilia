@@ -156,6 +156,7 @@ Decisão de 2026-12-06, sobre o modelo definido em 05/12/2026 ([decisões](../pr
 
 **O que o servidor faz com o registro.**
 - Recusa aprovar sem algum campo, sem confirmar a exibição, com território fora do formato ou com validade já vencida.
+- Recusa a aprovação por quem enviou a cifra (403 `own-submission`, BR22). O caso de moderação informa isso (`ownSubmission`), e as telas mostram o motivo no lugar do formulário de autorização.
 - A cópia offline é entregue só se foi concedida e não venceu: o pacote pedido para download (`?purpose=download`) deixa de fora as versões sem essa concessão. A leitura online do mesmo pacote só exige a exibição.
 - Gravar o rascunho de um repertório com tom diferente do original exige a concessão de transposição. Um item que já estava no rascunho com aquele tom continua, como já acontece com músicas retiradas.
 - A atribuição acompanha a versão e aparece na tela da música. A moderação vê o registro inteiro no caso.

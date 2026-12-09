@@ -104,6 +104,7 @@ function parseCase(value: unknown): ModerationCase {
     song: parseSong(found.song),
     rights: nullable(parseRights)(found.rights),
     authorName: nullable(text)(found.authorName),
+    ownSubmission: flag(found.ownSubmission),
     published: nullable(parseVersion)(found.published),
     pending: nullable(parseVersion)(found.pending),
     reports: listOf(parseModerationReport)(found.reports),

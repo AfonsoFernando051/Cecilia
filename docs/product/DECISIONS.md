@@ -96,5 +96,8 @@ O usuário decidiu que a moderação corrige os momentos e os tempos litúrgicos
 ## Espaço pessoal por padrão (08/12/2026)
 Testando o app no aparelho, o usuário pediu que o cadastro não pergunte entre criar ministério e usar sozinho: toda conta já tem o espaço individual, e criar um ministério ou entrar em um fica para quando a pessoa quiser. Ver BR20 e ADR-028.
 
+## Aprovação por outra pessoa (08/12/2026)
+O usuário decidiu que quem envia uma cifra não a aprova, ainda que seja da moderação. Recusar o próprio envio continua permitido, como forma de desistir dele. Ver BR22. Pendência operacional: antes de publicar conteúdo real, o ambiente precisa de ao menos duas contas de moderação.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

@@ -19,7 +19,8 @@ afterAll(async () => {
 /** Envia uma música para o momento e, quando pedido, aprova. Cada teste usa o seu momento. */
 async function song(title: string, moment: LiturgicalMoment, { approved = true } = {}) {
   const judge = await moderator();
-  const response = await api.request('/songs/submissions', judge.token, {
+  const author = await moderator();
+  const response = await api.request('/songs/submissions', author.token, {
     body: {
       title,
       artist: 'Autor fictício',
@@ -30,7 +31,7 @@ async function song(title: string, moment: LiturgicalMoment, { approved = true }
   });
   const created = (await response.json()) as CatalogSong;
   if (approved) {
-    const version: SongDetail['latest'] = await versionOf(judge.token, created.id);
+    const version: SongDetail['latest'] = await versionOf(author.token, created.id);
     await api.request(`/moderation/submissions/${version.id}/decision`, judge.token, {
       body: approve(),
     });

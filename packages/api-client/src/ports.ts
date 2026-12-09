@@ -231,6 +231,8 @@ export interface ModerationCase {
   /** Da versão em uso; `null` numa música ainda em moderação. */
   readonly rights: RecordedRights | null;
   readonly authorName: string | null;
+  /** Quem consulta enviou a cifra e, por isso, não a aprova (BR22). */
+  readonly ownSubmission: boolean;
   readonly published: SongVersion | null;
   readonly pending: SongVersion | null;
   readonly reports: readonly ModerationReport[];

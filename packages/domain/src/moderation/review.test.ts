@@ -32,6 +32,7 @@ const proposal: CatalogEntry = {
   versions: [version(1, 'published'), version(2, 'pending')],
 };
 const TODAY = '2026-12-06';
+const BY = { reviewerId: 'moderator', today: TODAY };
 const rights: RightsGrant = {
   grantor: 'Autor fictício, titular da obra',
   evidence: 'Autorização fictícia por escrito',
@@ -47,7 +48,7 @@ const reject = { kind: 'reject', reason: 'Sem autorização' } as const;
 
 describe('reviewVersion', () => {
   it('publishes a new song and its version when approved', () => {
-    const result = reviewVersion(newSong, 'v1', approve, TODAY);
+    const result = reviewVersion(newSong, 'v1', approve, BY);
 
     expect(result).toMatchObject({
       ok: true,
@@ -56,7 +57,7 @@ describe('reviewVersion', () => {
   });
 
   it('publishes a proposal without touching the previous version', () => {
-    const result = reviewVersion(proposal, 'v2', approve, TODAY);
+    const result = reviewVersion(proposal, 'v2', approve, BY);
 
     expect(result.ok && result.value.versions).toEqual([
       proposal.versions[0],
@@ -65,7 +66,7 @@ describe('reviewVersion', () => {
   });
 
   it('rejects a new song keeping the reason for its author', () => {
-    const result = reviewVersion(newSong, 'v1', reject, TODAY);
+    const result = reviewVersion(newSong, 'v1', reject, BY);
 
     expect(result).toMatchObject({
       ok: true,
@@ -77,14 +78,14 @@ describe('reviewVersion', () => {
   });
 
   it('rejects a proposal while the song stays published', () => {
-    const result = reviewVersion(proposal, 'v2', reject, TODAY);
+    const result = reviewVersion(proposal, 'v2', reject, BY);
 
     expect(result.ok && result.value.song.status).toBe('published');
     expect(result.ok && result.value.versions[1]?.status).toBe('rejected');
   });
 
   it('requires evidence of authorization to approve (BR05)', () => {
-    expect(reviewVersion(newSong, 'v1', approveWith({ evidence: '  ' }), TODAY)).toEqual({
+    expect(reviewVersion(newSong, 'v1', approveWith({ evidence: '  ' }), BY)).toEqual({
       ok: false,
       error: 'missing-evidence',
     });
@@ -93,7 +94,7 @@ describe('reviewVersion', () => {
   it('requires confirming that the authorization covers the display of lyrics and chords', () => {
     const decision = approveWith({ uses: { ...rights.uses, display: false } });
 
-    expect(reviewVersion(newSong, 'v1', decision, TODAY)).toEqual({
+    expect(reviewVersion(newSong, 'v1', decision, BY)).toEqual({
       ok: false,
       error: 'missing-coverage',
     });
@@ -106,15 +107,15 @@ describe('reviewVersion', () => {
     ['a term that exists', { expiresOn: '2027-02-30' }, 'invalid-expiry'],
     ['a term that has not ended', { expiresOn: '2026-12-05' }, 'expired'],
   ] as const)('requires %s to approve (DEM-004)', (_what, change, error) => {
-    expect(reviewVersion(newSong, 'v1', approveWith(change), TODAY)).toEqual({ ok: false, error });
+    expect(reviewVersion(newSong, 'v1', approveWith(change), BY)).toEqual({ ok: false, error });
   });
 
   it('approves with a term that ends today', () => {
-    expect(reviewVersion(newSong, 'v1', approveWith({ expiresOn: TODAY }), TODAY).ok).toBe(true);
+    expect(reviewVersion(newSong, 'v1', approveWith({ expiresOn: TODAY }), BY).ok).toBe(true);
   });
 
   it('requires a reason to reject', () => {
-    expect(reviewVersion(newSong, 'v1', { kind: 'reject', reason: '' }, TODAY)).toEqual({
+    expect(reviewVersion(newSong, 'v1', { kind: 'reject', reason: '' }, BY)).toEqual({
       ok: false,
       error: 'missing-reason',
     });
@@ -125,7 +126,7 @@ describe('reviewVersion', () => {
     ['a version already published', proposal, 'v1'],
     ['a removed song', { ...proposal, song: { ...song, status: 'removed' } }, 'v2'],
   ] as const)('refuses to review %s', (_case, entry, versionId) => {
-    expect(reviewVersion(entry, versionId, approve, TODAY)).toEqual({
+    expect(reviewVersion(entry, versionId, approve, BY)).toEqual({
       ok: false,
       error: 'not-pending',
     });
@@ -141,5 +142,25 @@ describe('takeDownSong', () => {
 
   it('refuses songs that are not published', () => {
     expect(takeDownSong(newSong)).toEqual({ ok: false, error: 'not-published' });
+  });
+});
+
+describe('who may approve (BR22)', () => {
+  const sender = { reviewerId: 'author', today: TODAY };
+  const sent = { ...newSong, song: { ...newSong.song, submittedBy: 'author' } };
+
+  it('refuses the approval by whoever sent it', () => {
+    expect(reviewVersion(sent, 'v1', approve, sender)).toEqual({
+      ok: false,
+      error: 'own-submission',
+    });
+  });
+
+  it('lets the sender turn the submission down', () => {
+    expect(reviewVersion(sent, 'v1', reject, sender).ok).toBe(true);
+  });
+
+  it('lets any other moderator approve it', () => {
+    expect(reviewVersion(sent, 'v1', approve, BY).ok).toBe(true);
   });
 });
