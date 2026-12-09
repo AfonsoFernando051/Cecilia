@@ -4,13 +4,21 @@ import type {
   ModerationQueue,
   ModerationReport,
 } from '@missa/api-client';
-import { changeSongLinks, reviewVersion, splitVersions, takeDownSong } from '@missa/domain';
+import {
+  changeSongLinks,
+  changeSongTags,
+  reviewVersion,
+  splitVersions,
+  takeDownSong,
+} from '@missa/domain';
 import type {
   CatalogEntry,
   CatalogSong,
   ReviewDecision,
   SongLinks,
   SongReport,
+  SongTagging,
+  SongTags,
   User,
 } from '@missa/domain';
 import { utcDateOf } from '../../kernel/application/clock';
@@ -28,6 +36,8 @@ export interface ModerationDependencies {
   readonly clock: Clock;
   /** O que aparece no lugar do nome de uma conta que não existe mais. */
   readonly removedAccountName: string;
+  /** Como os momentos e tempos aparecem no registro, no idioma do servidor. */
+  readonly describeTags: (tags: SongTags) => string;
 }
 
 export class Moderation {
@@ -177,6 +187,25 @@ export class Moderation {
         songId,
         versionId: null,
         note: result.value.note,
+      });
+    });
+  }
+
+  /** Alimenta busca e sugestões na hora (BR09, BR21). */
+  setSongTags(moderator: User, songId: string, tagging: SongTagging): Promise<void> {
+    const { catalog, audit, transactions, describeTags } = this.deps;
+    return transactions.run(async () => {
+      const { song } = await this.locked(songId);
+      const result = changeSongTags(song, tagging);
+      if (!result.ok) throw new ApplicationError('conflict', result.error);
+      if (!result.value) return;
+      await catalog.saveSongTags(songId, result.value);
+      await audit.record({
+        actorId: moderator.id,
+        action: 'tags-changed',
+        songId,
+        versionId: null,
+        note: describeTags(result.value),
       });
     });
   }

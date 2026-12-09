@@ -4,6 +4,7 @@ import type {
   RightsGrant,
   SongLinks,
   SongReport,
+  SongTags,
   SongVersion,
   User,
 } from '@missa/domain';
@@ -58,6 +59,7 @@ const grant: RightsGrant = {
 class InMemoryCatalog implements CatalogForReview {
   readonly reviewed: CatalogEntry[] = [];
   readonly linked: SongLinks[] = [];
+  readonly tagged: SongTags[] = [];
 
   constructor(private readonly entries: Map<string, CatalogEntry>) {}
 
@@ -104,6 +106,11 @@ class InMemoryCatalog implements CatalogForReview {
 
   saveSongLinks(_songId: string, links: SongLinks): Promise<void> {
     this.linked.push(links);
+    return Promise.resolve();
+  }
+
+  saveSongTags(_songId: string, tags: SongTags): Promise<void> {
+    this.tagged.push(tags);
     return Promise.resolve();
   }
 }
@@ -158,6 +165,7 @@ describe('Moderation review', () => {
       transactions,
       clock,
       removedAccountName: 'Removed account',
+      describeTags: () => 'tags',
     });
   });
 
@@ -253,6 +261,7 @@ describe('Moderation of song links', () => {
       transactions,
       clock: new FixedClock(new Date('2026-12-07T12:00:00Z')),
       removedAccountName: 'Removed account',
+      describeTags: () => 'tags',
     });
     return { catalog, audit, useCase };
   };
@@ -287,6 +296,59 @@ describe('Moderation of song links', () => {
     const removed = setup({ status: 'removed' }).useCase.setSongLinks(moderator, song.id, links);
 
     expect(await refusalOf(wrong)).toEqual({ kind: 'invalid', code: 'invalid-youtube-link' });
+    expect(await refusalOf(removed)).toEqual({ kind: 'conflict', code: 'song-removed' });
+  });
+});
+
+describe('Moderation of moments and seasons', () => {
+  const setup = (change: Partial<CatalogSong> = {}) => {
+    const catalog = new InMemoryCatalog(
+      new Map([[song.id, { song: { ...song, ...change }, versions: [] }]]),
+    );
+    const audit = new RecordingAudit();
+    const useCase = new Moderation({
+      catalog,
+      accounts,
+      audit,
+      rights: new RecordingRights(),
+      transactions: new RecordingTransactions(),
+      clock: new FixedClock(new Date('2026-12-08T12:00:00Z')),
+      removedAccountName: 'Removed account',
+      describeTags: ({ moments, seasons }) => `${moments.join()}|${seasons.join()}`,
+    });
+    return { catalog, audit, useCase };
+  };
+  const tags = { moments: ['communion'], seasons: ['lent'] } as const;
+
+  it('saves them and records what the song is now marked for', async () => {
+    const { catalog, audit, useCase } = setup();
+
+    await useCase.setSongTags(moderator, song.id, tags);
+
+    expect(catalog.tagged).toEqual([expect.objectContaining(tags)]);
+    expect(audit.recorded).toEqual([
+      {
+        actorId: moderator.id,
+        action: 'tags-changed',
+        songId: song.id,
+        versionId: null,
+        note: 'communion|lent',
+      },
+    ]);
+  });
+
+  it('neither saves nor records what stays the same', async () => {
+    const { catalog, audit, useCase } = setup({ tags: { ...tags, celebrations: [] } });
+
+    await useCase.setSongTags(moderator, song.id, tags);
+
+    expect(catalog.tagged).toEqual([]);
+    expect(audit.recorded).toEqual([]);
+  });
+
+  it('refuses a song that was taken down', async () => {
+    const removed = setup({ status: 'removed' }).useCase.setSongTags(moderator, song.id, tags);
+
     expect(await refusalOf(removed)).toEqual({ kind: 'conflict', code: 'song-removed' });
   });
 });

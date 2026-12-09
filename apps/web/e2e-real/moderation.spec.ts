@@ -80,6 +80,12 @@ for (const { width, theme } of [
     await expect(judge.getByText('Tempos litúrgicos indicados: Advento')).toBeVisible();
     await check(judge, 'case', width);
 
+    // A moderação corrige os momentos antes de aprovar, e a tela passa a mostrá-los.
+    await judge.getByRole('checkbox', { name: 'Comunhão' }).check();
+    await judge.getByRole('button', { name: 'Salvar momentos e tempos' }).click();
+    await expect(judge.getByText('Momentos e tempos salvos.')).toBeVisible();
+    await expect(judge.getByText('Momentos indicados: Entrada, Comunhão')).toBeVisible();
+
     // A moderação acrescenta a faixa, e a troca vale na hora.
     await judge.getByLabel('Link do Spotify').fill(TRACK);
     await judge.getByRole('button', { name: 'Salvar links' }).click();
@@ -121,6 +127,7 @@ for (const { width, theme } of [
     // Só vale conferir a ausência com a fila já carregada.
     await expect(judge.getByRole('heading', { name: 'Denúncias abertas' })).toBeVisible();
     await expect(judge.getByText(`Letra com erro ${unique}`)).toHaveCount(0);
+    await expect(judge.getByText('Momentos e tempos alterados').first()).toBeVisible();
     await check(judge, 'queue', width);
     await context.close();
 

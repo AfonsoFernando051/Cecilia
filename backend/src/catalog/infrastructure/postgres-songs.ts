@@ -1,5 +1,11 @@
 import { normalizeSearchText } from '@missa/domain';
-import type { CatalogSong, LiturgicalMoment, SongLinks, SongVersion } from '@missa/domain';
+import type {
+  CatalogSong,
+  LiturgicalMoment,
+  SongLinks,
+  SongTags,
+  SongVersion,
+} from '@missa/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
@@ -166,6 +172,14 @@ export class PostgresSongs implements SongRepository {
 
   async saveSongStatus({ id, status }: CatalogSong): Promise<void> {
     await this.db.query('UPDATE songs SET status = $2 WHERE id = $1', [id, status]);
+  }
+
+  async saveSongTags(songId: string, { moments, seasons }: SongTags): Promise<void> {
+    await this.db.query('UPDATE songs SET moments = $2, seasons = $3 WHERE id = $1', [
+      songId,
+      moments,
+      seasons,
+    ]);
   }
 
   async saveSongLinks(songId: string, { youtube, spotify }: SongLinks): Promise<void> {

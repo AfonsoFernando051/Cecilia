@@ -93,6 +93,20 @@ describe('moderation over HTTP', () => {
     await expect(api.queue()).resolves.toMatchObject({ history: [{ action: 'links-changed' }] });
   });
 
+  it('replaces the moments and seasons of a song and reads that change in the record', async () => {
+    const tags = { moments: ['communion'], seasons: ['lent'] } as const;
+    const changed = { ...queue.history[1], action: 'tags-changed' };
+    const { api, server } = setup({
+      'PUT /moderation/songs/s1/tags': { status: 204 },
+      'GET /moderation/queue': { status: 200, body: { ...queue, history: [changed] } },
+    });
+
+    await api.setSongTags('s1', tags);
+
+    expect(server.calls[0]?.body).toEqual(tags);
+    await expect(api.queue()).resolves.toMatchObject({ history: [{ action: 'tags-changed' }] });
+  });
+
   it('reads the queue with submissions, reports and the record of decisions', async () => {
     const { api } = setup({ 'GET /moderation/queue': { status: 200, body: queue } });
 

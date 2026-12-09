@@ -1,4 +1,4 @@
-import type { Capability, User } from '@missa/domain';
+import type { Capability, SongTags, User } from '@missa/domain';
 import { memberCan } from '@missa/domain';
 import { ApiError, type ApiErrorKind } from '../errors';
 import type { MockDatabase, StoredMembership } from './database';
@@ -17,6 +17,8 @@ export interface MockContext {
   db(): MockDatabase;
   settings(): MockSettings;
   now(): Date;
+  /** Como os momentos e tempos aparecem no registro da moderação. */
+  describeTags(tags: SongTags): string;
   createId(prefix: string): string;
   /** Latência e falhas configuradas; chamado no início de toda operação. */
   simulate(): Promise<void>;
@@ -31,6 +33,7 @@ interface ContextOptions {
   readonly getSettings: () => MockSettings;
   readonly consumeFailure: () => ApiErrorKind | null;
   readonly now: () => Date;
+  readonly describeTags: (tags: SongTags) => string;
 }
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -56,6 +59,7 @@ export function createContext(options: ContextOptions): MockContext {
     db: options.getDb,
     settings: options.getSettings,
     now: options.now,
+    describeTags: options.describeTags,
     createId: (prefix) => {
       sequence += 1;
       return `${prefix}-${options.now().getTime().toString(36)}-${sequence}`;

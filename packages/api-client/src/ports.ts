@@ -19,6 +19,7 @@ import type {
   SetlistDraft,
   SetlistRevision,
   SongLinks,
+  SongTagging,
   SongReport,
   SongVersion,
   SuggestionReason,
@@ -244,6 +245,8 @@ export interface ModerationApi {
   dismissReports(songId: string, reason: string): Promise<void>;
   /** Troca os links da música; a mudança vale na hora e fica registrada. */
   setSongLinks(songId: string, links: SongLinks): Promise<void>;
+  /** Troca os momentos e tempos; também vale na hora e fica registrada. */
+  setSongTags(songId: string, tagging: SongTagging): Promise<void>;
 }
 
 export interface SongSuggestion {

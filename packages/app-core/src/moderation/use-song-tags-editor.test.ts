@@ -1,0 +1,40 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
+import { act, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { renderCoreHook } from '../test/render-core-hook';
+import { useSongTagsEditor } from './use-song-tags-editor';
+
+const { songs, users } = MOCK_IDS;
+const current = { moments: ['entrance'], seasons: [], celebrations: [] } as const;
+
+const editor = (userId: string = users.carla) =>
+  renderCoreHook(() => useSongTagsEditor(songs.morningLight, current), { userId });
+
+describe('useSongTagsEditor', () => {
+  it('starts from what the song is marked for', async () => {
+    const { result } = await editor();
+
+    expect(result.current.tags).toEqual({ moments: ['entrance'], seasons: [] });
+  });
+
+  it('saves the marks and says so, until something changes again', async () => {
+    const { result, mock } = await editor();
+
+    act(() => result.current.change({ seasons: ['lent'] }));
+    await act(() => result.current.save());
+
+    expect(result.current.saved).toBe(true);
+    expect((await mock.client.songs.get(songs.morningLight)).song.tags.seasons).toEqual(['lent']);
+    act(() => result.current.change({ moments: [] }));
+    expect(result.current.saved).toBe(false);
+  });
+
+  it('keeps what the server refused so the screen can show it', async () => {
+    const { result } = await editor(users.ana);
+
+    await act(() => result.current.save());
+
+    await waitFor(() => expect(result.current.failure).toMatchObject({ kind: 'forbidden' }));
+    expect(result.current.saved).toBe(false);
+  });
+});

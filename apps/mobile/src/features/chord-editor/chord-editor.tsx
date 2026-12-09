@@ -16,6 +16,7 @@ import { Panel } from '../../ui/panel';
 import { SelectField } from '../../ui/select-field';
 import { ErrorState, StatusMessage } from '../../ui/states';
 import { SwitchRow } from '../../ui/switch-row';
+import { TagSwitches } from '../../ui/tag-switches';
 import { Heading, Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { PdfImport } from '../pdf-import/pdf-import';
@@ -36,27 +37,6 @@ export const EMPTY_DRAFT: SongDraft = {
   spotify: '',
   authorized: false,
 };
-
-interface TagSwitchesProps<Tag extends string> {
-  readonly options: readonly Tag[];
-  readonly labels: Readonly<Record<Tag, string>>;
-  readonly selected: readonly Tag[];
-  readonly onChange: (selected: Tag[]) => void;
-}
-
-function TagSwitches<Tag extends string>(props: TagSwitchesProps<Tag>) {
-  const { options, labels, selected, onChange } = props;
-  return options.map((option) => (
-    <SwitchRow
-      key={option}
-      label={labels[option]}
-      value={selected.includes(option)}
-      onChange={(on) =>
-        onChange(on ? [...selected, option] : selected.filter((other) => other !== option))
-      }
-    />
-  ));
-}
 
 interface ChordEditorProps {
   readonly target: SongTarget;

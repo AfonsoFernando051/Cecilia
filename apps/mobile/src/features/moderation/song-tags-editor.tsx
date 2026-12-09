@@ -1,0 +1,43 @@
+import { useMessages, useSongTagsEditor } from '@missa/app-core';
+import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, type SongTags } from '@missa/domain';
+import { View } from 'react-native';
+import { useTheme } from '../../theme/theme';
+import { Button } from '../../ui/button';
+import { ErrorState, StatusMessage } from '../../ui/states';
+import { TagSwitches } from '../../ui/tag-switches';
+import { Heading, Muted } from '../../ui/text';
+
+/** Só para moderadores: as marcas valem para a busca e as sugestões de todos (BR21). */
+export function SongTagsEditor({ songId, tags }: { songId: string; tags: SongTags }) {
+  const t = useMessages();
+  const { spacing } = useTheme();
+  const editor = useSongTagsEditor(songId, tags);
+
+  return (
+    <View style={{ gap: spacing[2] }}>
+      <Heading>{t.editor.moments}</Heading>
+      <TagSwitches
+        options={LITURGICAL_MOMENTS}
+        labels={t.moments}
+        selected={editor.tags.moments}
+        onChange={(moments) => editor.change({ moments })}
+      />
+      <Heading>{t.editor.seasons}</Heading>
+      <Muted>{t.editor.seasonsHint}</Muted>
+      <TagSwitches
+        options={LITURGICAL_SEASONS}
+        labels={t.seasons}
+        selected={editor.tags.seasons}
+        onChange={(seasons) => editor.change({ seasons })}
+      />
+      <Button
+        label={t.moderation.tags.save}
+        variant="outline"
+        disabled={editor.pending}
+        onPress={() => void editor.save()}
+      />
+      {editor.saved && <StatusMessage>{t.moderation.tags.saved}</StatusMessage>}
+      {editor.failure !== null && <ErrorState error={editor.failure} />}
+    </View>
+  );
+}

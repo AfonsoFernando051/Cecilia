@@ -1,3 +1,4 @@
+import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS } from '@missa/domain';
 import type { User } from '@missa/domain';
 import {
   Body,
@@ -36,6 +37,10 @@ const decisionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('reject'), reason: note }),
 ]);
 const reasonSchema = z.strictObject({ reason: note });
+const tagsSchema = z.strictObject({
+  moments: z.array(z.enum(LITURGICAL_MOMENTS)).max(LITURGICAL_MOMENTS.length),
+  seasons: z.array(z.enum(LITURGICAL_SEASONS)).max(LITURGICAL_SEASONS.length),
+});
 
 @Controller('moderation')
 @UseGuards(ModeratorsOnly)
@@ -70,6 +75,16 @@ export class ModerationController {
     @Body({ schema: songLinksSchema }) links: z.infer<typeof songLinksSchema>,
   ) {
     await this.moderation.setSongLinks(user, songId, links);
+  }
+
+  @Put('songs/:songId/tags')
+  @HttpCode(204)
+  async setTags(
+    @CurrentUser() user: User,
+    @Param('songId', ParseUUIDPipe) songId: string,
+    @Body({ schema: tagsSchema }) tags: z.infer<typeof tagsSchema>,
+  ) {
+    await this.moderation.setSongTags(user, songId, tags);
   }
 
   @Post('songs/:songId/take-down')

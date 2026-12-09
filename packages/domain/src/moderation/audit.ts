@@ -4,4 +4,5 @@ export type AuditAction =
   | 'version-rejected'
   | 'song-taken-down'
   | 'reports-dismissed'
-  | 'links-changed';
+  | 'links-changed'
+  | 'tags-changed';

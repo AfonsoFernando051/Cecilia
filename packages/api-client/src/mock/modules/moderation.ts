@@ -1,5 +1,6 @@
 import {
   changeSongLinks,
+  changeSongTags,
   reviewVersion,
   splitVersions,
   takeDownSong,
@@ -183,6 +184,16 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
       const changed = { ...entry, song: { ...entry.song, links: result.value.links } };
       save(changed);
       record(user, 'links-changed', changed, result.value.note);
+    },
+    async setSongTags(songId, tagging) {
+      const user = await requireModerator();
+      const entry = findEntry(songId);
+      const result = changeSongTags(entry.song, tagging);
+      if (!result.ok) throw new ApiError('conflict', result.error);
+      if (!result.value) return;
+      const changed = { ...entry, song: { ...entry.song, tags: result.value } };
+      save(changed);
+      record(user, 'tags-changed', changed, ctx.describeTags(result.value));
     },
   };
 }

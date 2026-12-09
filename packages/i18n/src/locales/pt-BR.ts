@@ -74,6 +74,7 @@ export const ptBR = {
     'song-taken-down': 'Música retirada',
     'reports-dismissed': 'Denúncias arquivadas',
     'links-changed': 'Links alterados',
+    'tags-changed': 'Momentos e tempos alterados',
   } satisfies Record<AuditAction, string>,
   suggestionReasons: {
     moment: 'Indicada para o momento',
@@ -495,6 +496,11 @@ export const ptBR = {
       spotify: 'Link do Spotify',
       save: 'Salvar links',
       saved: 'Links salvos.',
+    },
+    tags: {
+      title: 'Momentos e tempos',
+      save: 'Salvar momentos e tempos',
+      saved: 'Momentos e tempos salvos.',
     },
     missingReason: 'Informe o motivo.',
     /** O registro da autorização, como a moderação o lê. */

@@ -23,7 +23,7 @@ import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-off
 import { createLocalIdentityStore } from '../features/session/local-identity-store';
 import { readCsrfToken, runExclusive } from '../features/session/web-session';
 import { browserNetwork, openInNewTab } from './browser-media';
-import type { Messages } from '@missa/i18n';
+import { interfaceMessages, songTagsNote, type Messages } from '@missa/i18n';
 
 interface AppProvidersProps {
   readonly children: ReactNode;
@@ -75,6 +75,10 @@ function realSession(
   });
 }
 
+/** O servidor da demonstração registra a moderação com os textos do app. */
+const createDemoServer = () =>
+  createMockApiClient({ describeTags: (tags) => songTagsNote(tags, interfaceMessages) });
+
 /** Raiz de composição da web: único ponto que conhece os adaptadores de dados. */
 export function AppProviders({
   children,
@@ -86,7 +90,7 @@ export function AppProviders({
   openOfflineStore,
 }: AppProvidersProps) {
   const [composition] = useState(() => {
-    const server = mode === 'demo' ? (mock ?? createMockApiClient()) : null;
+    const server = mode === 'demo' ? (mock ?? createDemoServer()) : null;
     const openCopies = openOfflineStore ?? openInBrowser;
     const keepsCopies = mode === 'real' ? openCopies : openOfflineStore;
     const api: ApiClient = server

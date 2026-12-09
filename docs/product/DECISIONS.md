@@ -90,5 +90,8 @@ O usuário observou que muita gente se cadastra sem ter ou querer um ministério
 ## Nome do produto (08/12/2026)
 O usuário decidiu que o aplicativo e a web se chamam **Cecília**, no lugar de “Missa Música”. Mudou o que a pessoa vê: telas, e-mail de redefinição de senha, nome do app no aparelho e remetente de exemplo. Os identificadores técnicos continuam os antigos (pacotes `@missa/*`, `br.com.missamusica`, esquema e slug `missa-musica`, nomes no Fly.io, bancos locais). Trocá-los é uma decisão separada, que fica mais cara depois da primeira publicação nas lojas ou do primeiro deploy. A disponibilidade do nome (marca, lojas, domínio) não foi verificada. O nome interno dos documentos de design (“canvas Missa Música”) é histórico.
 
+## Correção de momentos e tempos (08/12/2026)
+O usuário decidiu que a moderação corrige os momentos e os tempos litúrgicos de uma música, na análise e depois de publicada, com registro em auditoria, como já acontece com os links. Ver BR21.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

@@ -4,6 +4,7 @@ import type {
   LiturgicalSeason,
   SongLinks,
   SongReport,
+  SongTags,
   SongVersion,
   StoredPermissions,
 } from '@missa/domain';
@@ -48,6 +49,8 @@ export interface SongRepository {
   searchPublished(search: PublishedSearch): Promise<{ items: CatalogSong[]; total: number }>;
   publishedForMoment(moment: LiturgicalMoment): Promise<CatalogSong[]>;
   saveSongStatus(song: CatalogSong): Promise<void>;
+  /** Momentos e tempos também são da música: a moderação os corrige (BR21). */
+  saveSongTags(songId: string, tags: SongTags): Promise<void>;
   /** Os links são da música, não de uma versão: podem mudar depois da publicação (BR19). */
   saveSongLinks(songId: string, links: SongLinks): Promise<void>;
   /** Só a situação muda; o conteúdo de uma versão é imutável (BR06). */
