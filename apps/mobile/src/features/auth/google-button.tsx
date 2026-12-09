@@ -1,7 +1,7 @@
 import { describeGoogleSignInError, useSession, useMessages } from '@missa/app-core';
-import { Button } from '../../ui/button';
 import { Muted } from '../../ui/text';
 import { useTheme } from '../../theme/theme';
+import { GoogleBrandButton } from './google-brand-button';
 import { useSubmit } from './use-submit';
 
 /**
@@ -19,9 +19,8 @@ export function GoogleButton() {
 
   return (
     <>
-      <Button
+      <GoogleBrandButton
         label={t.auth.continueWithGoogle}
-        variant="outline"
         disabled={pending}
         onPress={() => void submit(signInWithGoogle)}
       />

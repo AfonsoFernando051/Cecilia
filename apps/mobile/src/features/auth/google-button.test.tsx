@@ -36,6 +36,12 @@ describe('Continuar com Google', () => {
     expect(await screen.findByRole('button', { name: 'Continuar com Google' })).toBeTruthy();
   });
 
+  it('carries the Google logo, which the brand rules require next to the text', async () => {
+    await renderRealApp(<SignInScreen />, signedOut, { googleClientIds });
+
+    expect(await screen.findByTestId('google-logo')).toBeTruthy();
+  });
+
   it('is not offered without the client IDs', async () => {
     await renderRealApp(<SignInScreen />, signedOut);
 

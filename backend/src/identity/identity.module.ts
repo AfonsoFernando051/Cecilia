@@ -16,6 +16,7 @@ import { AccountDeletions } from './application/account-deletions';
 import { AccountDirectory } from './application/account-directory';
 import { AttemptLimiter, DEFAULT_ATTEMPT_LIMITS } from './application/attempt-limiter';
 import { Authentication } from './application/authentication';
+import { GoogleLinking } from './application/google-linking';
 import { PasswordResets } from './application/password-resets';
 import type { AccountMemberships, SpaceContent, Mailer } from './application/ports';
 import { Sessions } from './application/sessions';
@@ -153,6 +154,25 @@ const MAILER = Symbol('Mailer');
           secrets,
           transactions,
         }),
+    },
+    {
+      provide: GoogleLinking,
+      inject: [
+        PostgresAccounts,
+        PostgresAccountDeletions,
+        Argon2Passwords,
+        AttemptLimiter,
+        JoseGoogleIdentities,
+        Database,
+      ],
+      useFactory: (
+        accounts: PostgresAccounts,
+        deletions: PostgresAccountDeletions,
+        passwords: Argon2Passwords,
+        attempts: AttemptLimiter,
+        google: JoseGoogleIdentities,
+        transactions: Database,
+      ) => new GoogleLinking({ accounts, deletions, passwords, attempts, google, transactions }),
     },
     {
       provide: PasswordResets,

@@ -1,7 +1,7 @@
 import type { User } from '@missa/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../errors';
-import type { GoogleSessionApi, SessionApi } from '../ports';
+import type { SessionApi } from '../ports';
 import { rememberIdentity, type IdentityStore } from './remembered-identity';
 
 const ana: User = {
@@ -38,13 +38,18 @@ function setup(me: SessionApi['me'], initial: User | null = null) {
     requestAccountDeletion: vi.fn<SessionApi['requestAccountDeletion']>(async () => ({
       purgeAfter: '2026-12-22T12:00:00.000Z',
     })),
-    signInWithGoogle: vi.fn<GoogleSessionApi['signInWithGoogle']>(async () => bia),
+    signInWithGoogle: vi.fn<SessionApi['signInWithGoogle']>(async () => bia),
+    signInMethods: vi.fn<SessionApi['signInMethods']>(async () => ({
+      password: true,
+      google: false,
+    })),
+    linkGoogle: vi.fn<SessionApi['linkGoogle']>(async () => undefined),
     send: vi.fn(async () => ({ status: 200, body: undefined })),
     onEnded: (listener: () => void) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-  } satisfies SessionApi & GoogleSessionApi & { send: unknown };
+  } satisfies SessionApi & { send: unknown };
   const memory = memoryStore(initial);
   return {
     inner,

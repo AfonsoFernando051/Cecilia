@@ -18,8 +18,8 @@ import { ApplicationError } from '../../kernel/application/errors';
 import { Sessions } from '../application/sessions';
 import type { OpenedSession } from '../application/sessions';
 import { Public } from './auth-guard';
-import { loginSchema, signUpSchema } from './auth-schemas';
-import type { LoginBody, SignUpBody } from './auth-schemas';
+import { googleSchema, loginSchema, signUpSchema } from './auth-schemas';
+import type { GoogleBody, LoginBody, SignUpBody } from './auth-schemas';
 import { readCookie, REFRESH_COOKIE, SessionCookies } from './session-cookies';
 import type { CookieResponse } from './session-cookies';
 
@@ -68,6 +68,21 @@ export class CookieAuthController {
     return this.start(
       response,
       await this.sessions.signIn(input, { transport: 'cookie', address }),
+    );
+  }
+
+  /** A mesma entrada do app (ADR-012), com a sessão em cookies (ADR-029). */
+  @Post('google')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async google(
+    @Body({ schema: googleSchema }) { idToken }: GoogleBody,
+    @Ip() address: string,
+    @Res({ passthrough: true }) response: CookieResponse,
+  ) {
+    return this.start(
+      response,
+      await this.sessions.signInWithGoogle(idToken, { transport: 'cookie', address }),
     );
   }
 

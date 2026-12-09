@@ -408,3 +408,46 @@ describe('token session and account deletion (ADR-022)', () => {
     expect(announced).toBe(0);
   });
 });
+
+describe('token session linking Google (ADR-029)', () => {
+  it('reads how the account signs in, on behalf of the account', async () => {
+    const { api, server } = setup(
+      {
+        'POST /auth/token/refresh': renewal,
+        'GET /me/sign-in-methods': { status: 200, body: { password: false, google: true } },
+      },
+      'refresh-1',
+    );
+
+    await expect(api.signInMethods()).resolves.toEqual({ password: false, google: true });
+    expect(server.calls.at(-1)?.headers.authorization).toMatch(/^Bearer /);
+  });
+
+  it('links Google with the password, on behalf of the account', async () => {
+    const { api, server } = setup(
+      { 'POST /auth/token/refresh': renewal, 'POST /me/google': { status: 204 } },
+      'refresh-1',
+    );
+
+    await api.linkGoogle({ idToken: 'token-do-google', password: 'senha-longa' });
+
+    const call = server.calls.find((entry) => entry.route === 'POST /me/google');
+    expect(call?.body).toEqual({ idToken: 'token-do-google', password: 'senha-longa' });
+    expect(call?.headers.authorization).toMatch(/^Bearer /);
+  });
+
+  it('keeps the code of a refusal to link', async () => {
+    const { api } = setup(
+      {
+        'POST /auth/token/refresh': renewal,
+        'POST /me/google': { status: 409, body: { message: 'google_already_linked' } },
+      },
+      'refresh-1',
+    );
+
+    await expect(api.linkGoogle({ idToken: 'x', password: 'y' })).rejects.toMatchObject({
+      kind: 'conflict',
+      message: 'google_already_linked',
+    });
+  });
+});

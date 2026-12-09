@@ -6,6 +6,8 @@ COPY . .
 RUN pnpm install --frozen-lockfile --filter '@missa/web...'
 # O endereço da API é fixado no build, como o modo (ver next.config.mjs).
 ARG API_PROXY_TARGET
+# Opcional: client ID Web do Google; não é segredo (ADR-012) e vira parte do bundle.
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
 ENV NEXT_PUBLIC_API_MODE=real NEXT_OUTPUT=standalone
 RUN pnpm --filter @missa/web build
 

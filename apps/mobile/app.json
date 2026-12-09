@@ -8,7 +8,11 @@
     "userInterfaceStyle": "automatic",
     "orientation": "default",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "br.com.missamusica"
+    },
+    "android": {
+      "package": "br.com.missamusica"
     }
   }
 }

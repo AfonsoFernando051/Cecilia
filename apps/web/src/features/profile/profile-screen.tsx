@@ -19,6 +19,7 @@ import {
 } from '@missa/app-core';
 import { PaletteChoice } from '../appearance/palette-choice';
 import { DeleteAccountDialog } from './delete-account-dialog';
+import { GoogleLinkSection } from './google-link-section';
 
 const SECTIONS = [
   { href: '/calendar', name: 'calendar', area: 'liturgy' },
@@ -103,6 +104,7 @@ export function ProfileScreen() {
             </label>
           )}
         </section>
+        <GoogleLinkSection />
         {sections.length > 0 && (
           <nav aria-label={t.profile.moreSections} className="flex flex-wrap gap-2">
             {sections.map((section) => (

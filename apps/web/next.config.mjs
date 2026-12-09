@@ -23,6 +23,21 @@ function apiRewrites() {
   return [{ source: '/api/v1/:path*', destination: `${new URL(target).origin}/api/v1/:path*` }];
 }
 
+/**
+ * Client ID Web do Google (ADR-029): sem ele, a web não oferece o Google. Um valor que não é
+ * um client ID provavelmente é um segredo colado no lugar errado, e o build o recusa sem
+ * repeti-lo.
+ */
+function checkGoogleClientId() {
+  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  if (clientId && !clientId.endsWith('.apps.googleusercontent.com')) {
+    throw new Error(
+      'NEXT_PUBLIC_GOOGLE_CLIENT_ID inválido: use o client ID Web do Google (termina em .apps.googleusercontent.com).',
+    );
+  }
+}
+checkGoogleClientId();
+
 const rewrites = apiRewrites();
 
 /**

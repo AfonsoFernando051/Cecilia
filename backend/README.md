@@ -8,9 +8,11 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | GET | `/api/v1/health/ready` | Prontidão: o banco responde; senão, 503 |
 | POST | `/api/v1/auth/cookie/signup`, `/login`, `/refresh`, `/logout` | Sessão da web, em cookies |
 | POST | `/api/v1/auth/token/signup`, `/login`, `/refresh`, `/logout` | Sessão do aplicativo, com os segredos no corpo |
-| POST | `/api/v1/auth/token/google` | Entrada do aplicativo com Google; cria a conta no primeiro acesso |
+| POST | `/api/v1/auth/token/google` e `/auth/cookie/google` | Entrada com Google, no app e na web; cria a conta no primeiro acesso |
 | POST | `/api/v1/auth/password-reset` e `/password-reset/confirm` | Pede o link por e-mail e troca a senha |
 | GET | `/api/v1/me` | A conta da sessão |
+| GET | `/api/v1/me/sign-in-methods` | Com o que a conta entra (senha, Google) |
+| POST | `/api/v1/me/google` | Vincula uma conta Google à conta, com a senha e o token do Google |
 | GET | `/api/v1/ministries` | Lista os ministérios com associação ativa da conta |
 | PUT | `/api/v1/me/personal-space` | Cria o espaço pessoal da conta ou devolve o que já existe |
 | POST | `/api/v1/ministries` | Cria o ministério e concede a Coordenação ao criador |
@@ -57,7 +59,7 @@ Cada requisição recebe um ID, devolvido em `X-Request-Id`, e gera uma linha JS
 
 A API mantém as próprias contas ([ADR-009](../docs/architecture/ARCHITECTURE.md)). Senhas em Argon2id; token de acesso ES256 de 15 minutos; segredo de renovação de uso único, válido por 30 dias sem uso; link de redefinição de uso único, válido por 30 minutos. Logout encerra a sessão; trocar a senha encerra todas. Rotas privadas aceitam `Authorization: Bearer <token>` ou o cookie `mm_access`; escrever com cookie exige `Origin` permitida e `X-CSRF-Token`.
 
-O aplicativo também entra com Google ([ADR-012](../docs/architecture/ARCHITECTURE.md)): a API confere o token de identidade e abre a mesma sessão. A conta criada assim não tem senha até a pessoa definir uma pela recuperação. Um e-mail de outra conta nunca é vinculado.
+O app e a web também entram com Google ([ADR-012](../docs/architecture/ARCHITECTURE.md), [ADR-029](../docs/architecture/ARCHITECTURE.md)): a API confere o token de identidade e abre a mesma sessão. A conta criada assim não tem senha até a pessoa definir uma pela recuperação. Um e-mail de outra conta nunca é vinculado na entrada: quem já tem conta entra pela senha e vincula o Google em `POST /me/google`, que pede a senha e o token e recusa um Google já usado por outra conta. Os vínculos ficam em `user_google_links` e saem com a eliminação da conta.
 
 Limites por janela, guardados no banco, com resposta 429 e `Retry-After`:
 

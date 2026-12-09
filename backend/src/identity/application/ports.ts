@@ -15,6 +15,14 @@ export interface ExternalIdentity {
   readonly subject: string;
 }
 
+export type GoogleLinkOutcome = 'linked' | 'subject-taken' | 'account-linked';
+
+/** Os meios com que a conta consegue entrar. */
+export interface SignInMethods {
+  readonly password: boolean;
+  readonly google: boolean;
+}
+
 export interface Credential {
   readonly user: User;
   /** `null` numa conta vinculada que ainda não definiu senha. */
@@ -29,9 +37,16 @@ export interface AccountRepository {
    * `passwordHash` é `null` numa conta que não entra por senha.
    */
   insertCredential(userId: string, email: string, passwordHash: string | null): Promise<boolean>;
-  findOfIdentity(identity: ExternalIdentity): Promise<User | null>;
+  /** A conta a que a conta Google (pelo `sub`) está vinculada, seja qual for a origem dela. */
+  findOfGoogleSubject(subject: string): Promise<User | null>;
   /** `null` quando a identidade já tem conta, inclusive por um acesso simultâneo. */
   insertOfIdentity(identity: ExternalIdentity, account: NewAccount): Promise<User | null>;
+  /**
+   * Vincula a conta Google à conta, sem trocar um vínculo que já exista. Uma conta tem uma
+   * conta Google, e uma conta Google serve a uma conta.
+   */
+  linkGoogle(userId: string, subject: string): Promise<GoogleLinkOutcome>;
+  signInMethodsOf(userId: string): Promise<SignInMethods>;
   /** Inclui contas antigas sem credencial, que guardam o e-mail como foi recebido. */
   isEmailOfAnotherAccount(email: string, userId: string): Promise<boolean>;
   findCredential(email: string): Promise<Credential | null>;

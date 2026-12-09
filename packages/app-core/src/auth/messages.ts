@@ -71,3 +71,21 @@ export const describeInvitationError = (error: unknown, t: Messages): string =>
   hasKind(error, 'conflict', 'not_found')
     ? t.auth.invalidInvitation
     : describeError(error, t).message;
+
+/** Códigos com que a API recusa o vínculo com o Google (ADR-029) além dos da entrada. */
+const LINK_REFUSALS = [
+  'google_already_linked',
+  'google_already_in_account',
+  'invalid_google_credential',
+  'google_sign_in_unavailable',
+] as const;
+
+/** Desistir não é erro e não passa por aqui. */
+export function describeGoogleLinkError(error: unknown, t: Messages): string {
+  if (error instanceof IdentityProviderError) return t.auth.google[error.problem];
+  if (!isApiError(error)) return t.auth.google.failed;
+  if (error.message === 'invalid_password') return t.account.wrongPassword;
+  if (error.kind === 'rate_limited') return t.account.tooManyAttempts;
+  const refusal = LINK_REFUSALS.find((code) => code === error.message);
+  return refusal ? t.auth.google[refusal] : describeAccessError(error, t);
+}

@@ -41,6 +41,7 @@ export {
   describeSignInError,
   describeSignUpError,
   describeGoogleSignInError,
+  describeGoogleLinkError,
 } from './auth/messages';
 export { IdentityProviderError, type IdentityProviderProblem } from './auth/identity-provider';
 export {
@@ -107,6 +108,7 @@ export {
 } from './sheet-import/use-chord-sheet-import';
 export { useImportUndo } from './sheet-import/use-import-undo';
 export { useSession, type Session, type SessionStatus } from './session/session';
+export { useGoogleLink } from './session/use-google-link';
 export { useCreateItemKey } from './setlists/use-create-item-key';
 export {
   useSetlistEditor,

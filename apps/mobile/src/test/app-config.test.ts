@@ -33,3 +33,14 @@ describe('app.config', () => {
     });
   });
 });
+
+describe('app.json identifiers', () => {
+  const { expo } = require('../../app.json') as {
+    expo: { android?: { package?: string }; ios?: { bundleIdentifier?: string } };
+  };
+
+  it('names the Android package and the iOS bundle, which Google checks (ADR-029)', () => {
+    expect(expo.android?.package).toBe('br.com.missamusica');
+    expect(expo.ios?.bundleIdentifier).toBe('br.com.missamusica');
+  });
+});

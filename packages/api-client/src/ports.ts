@@ -42,9 +42,28 @@ export interface AccountDeletion {
   readonly purgeAfter: string;
 }
 
+/** Com o que a conta entra (ADR-029). */
+export interface SignInMethods {
+  readonly password: boolean;
+  /** Há uma conta Google vinculada. */
+  readonly google: boolean;
+}
+
 export interface SessionApi {
   signIn(input: { email: string; password: string }): Promise<User>;
   signUp(input: { displayName: string; email: string; password: string }): Promise<User>;
+  /**
+   * Troca o token de identidade do Google por uma sessão de Cecília; cria a conta no
+   * primeiro acesso (ADR-012, ADR-029). Quem a oferece é a plataforma, que obtém o token.
+   */
+  signInWithGoogle(idToken: string): Promise<User>;
+  /** Com o que a conta entra, para a pessoa saber o que ainda pode vincular. */
+  signInMethods(): Promise<SignInMethods>;
+  /**
+   * Vincula uma conta Google à conta da sessão. A senha prova que a conta é de quem pede; o
+   * token, que a conta Google também (ADR-029).
+   */
+  linkGoogle(input: { idToken: string; password: string }): Promise<void>;
   requestPasswordReset(email: string): Promise<void>;
   /** Troca a senha com o token do link recebido por e-mail; encerra todas as sessões. */
   resetPassword(token: string, password: string): Promise<void>;
@@ -59,12 +78,6 @@ export interface SessionApi {
   me(): Promise<User | null>;
   /** Avisa quando o servidor encerra a sessão em uso. O mock não tem o que avisar. */
   readonly onEnded?: ((listener: () => void) => () => void) | undefined;
-}
-
-/** Entrada por um provedor externo, que só o aplicativo oferece (ADR-012). */
-export interface GoogleSessionApi {
-  /** Troca o token de identidade do Google por uma sessão de Cecília. */
-  signInWithGoogle(idToken: string): Promise<User>;
 }
 
 export interface MinistrySummary {

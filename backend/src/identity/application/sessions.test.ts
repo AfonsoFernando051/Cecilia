@@ -5,6 +5,8 @@ import { ApplicationError } from '../../kernel/application/errors';
 import { RecordingTransactions, refusalOf } from '../../kernel/application/fakes';
 import { AttemptLimiter, DEFAULT_ATTEMPT_LIMITS } from './attempt-limiter';
 import type {
+  GoogleLinkOutcome,
+  SignInMethods,
   AccessTokens,
   AccountRepository,
   ActiveSession,
@@ -43,8 +45,16 @@ class InMemoryAccounts implements AccountRepository {
     return Promise.resolve(true);
   }
 
-  findOfIdentity(): Promise<User | null> {
+  findOfGoogleSubject(): Promise<User | null> {
     return Promise.resolve(null);
+  }
+
+  linkGoogle(): Promise<GoogleLinkOutcome> {
+    return Promise.resolve('linked');
+  }
+
+  signInMethodsOf(): Promise<SignInMethods> {
+    return Promise.resolve({ password: true, google: false });
   }
 
   insertOfIdentity(): Promise<User | null> {

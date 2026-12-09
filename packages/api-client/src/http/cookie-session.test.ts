@@ -284,3 +284,61 @@ describe('cookie session and account deletion (ADR-022)', () => {
     expect(announced).toBe(1);
   });
 });
+
+describe('cookie session with Google (ADR-029)', () => {
+  it('exchanges the Google token for cookies of the same origin', async () => {
+    const { api, server } = setup({ 'POST /auth/cookie/google': { status: 200, body: { user } } });
+
+    await expect(api.signInWithGoogle('token-do-google')).resolves.toEqual(user);
+
+    expect(server.calls[0]?.body).toEqual({ idToken: 'token-do-google' });
+    expect(server.calls[0]?.credentials).toBe('same-origin');
+  });
+
+  it.each([
+    [401, 'invalid_google_credential', 'unauthorized'],
+    [409, 'email_in_use', 'conflict'],
+    [503, 'google_sign_in_unavailable', 'server'],
+  ])('keeps the code of a %i refusal', async (status, code, kind) => {
+    const { api } = setup({ 'POST /auth/cookie/google': { status, body: { message: code } } });
+
+    await expect(api.signInWithGoogle('x')).rejects.toMatchObject({ kind, message: code });
+  });
+
+  it('reads how the account signs in', async () => {
+    const { api } = setup({
+      'GET /me/sign-in-methods': { status: 200, body: { password: true, google: false } },
+    });
+
+    await expect(api.signInMethods()).resolves.toEqual({ password: true, google: false });
+  });
+
+  it('refuses an answer that does not say how the account signs in', async () => {
+    const { api } = setup({ 'GET /me/sign-in-methods': { status: 200, body: { password: true } } });
+
+    await expect(api.signInMethods()).rejects.toMatchObject({ kind: 'server' });
+  });
+
+  it('links Google with the password and the CSRF token', async () => {
+    const { api, server } = setup({ 'POST /me/google': { status: 204 } });
+
+    await api.linkGoogle({ idToken: 'token-do-google', password: 'senha-longa' });
+
+    expect(server.calls[0]?.body).toEqual({ idToken: 'token-do-google', password: 'senha-longa' });
+    expect(server.calls[0]?.headers['x-csrf-token']).toBe('csrf-1');
+  });
+
+  it.each([
+    [403, 'invalid_password', 'forbidden'],
+    [403, 'invalid_google_credential', 'forbidden'],
+    [409, 'google_already_linked', 'conflict'],
+    [409, 'google_already_in_account', 'conflict'],
+  ])('keeps the code of a %i refusal to link (%s)', async (status, code, kind) => {
+    const { api } = setup({ 'POST /me/google': { status, body: { message: code } } });
+
+    await expect(api.linkGoogle({ idToken: 'x', password: 'y' })).rejects.toMatchObject({
+      kind,
+      message: code,
+    });
+  });
+});

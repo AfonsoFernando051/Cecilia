@@ -131,8 +131,7 @@ Decisão de 2026-12-05, pedida pelo usuário. Acrescenta ao ADR-009 um segundo m
 **Limitações e pendências.**
 - Um ID token interceptado pode ser reapresentado até vencer (cerca de 1 hora): o servidor não emite nonce.
 - Revogar o acesso ou excluir a conta no Google não encerra sessões já abertas em Cecília.
-- Não há como vincular o Google a uma conta que já existe; isso pede tela e decisão próprias.
-- O botão usa o estilo do app, sem o logotipo do Google; as regras de marca precisam ser conferidas antes da publicação.
+- Não havia como vincular o Google a uma conta que já existe, nem entrar com ele na web, e o botão não levava o logotipo. **Resolvido no [ADR-029](#adr-029--google-na-web-vínculo-com-conta-existente-e-marca-dem-030).**
 
 ## ADR-013 — Modo real: ministérios e eventos pela API (DEM-010)
 Decisão de 2026-12-06, ao seguir a DEM-010. Substitui o trecho do ADR-009 em que o modo real mostrava só a conta.
@@ -489,7 +488,49 @@ Decisão de 2026-12-08, a pedido do usuário: os textos deixam de ficar escritos
 
 Fica de fora: se o espaço pessoal conta em limites de planos depende da decisão comercial (DEM-022).
 
+## ADR-029 — Google na web, vínculo com conta existente e marca (DEM-030)
+**Aceita e implementada** em 2026-12-09, a pedido do usuário, que quis resolver as três limitações do [ADR-012](#adr-012--entrada-com-google-no-app-dem-030): entrar com Google também na web, poder vincular o Google a uma conta que já existe e ter o logotipo no botão.
+
+**Web.** A web usa o botão do próprio Google Identity Services (GIS), que o Google desenha sempre com a marca vigente e que entrega o mesmo token de identidade do app, para o mesmo client ID Web. Nenhuma biblioteca entra no `package.json`: o script oficial (`https://accounts.google.com/gsi/client`) é carregado por um adaptador em `apps/web/src/providers`, atrás de uma porta (`GoogleWeb`) que as telas leem por contexto. `POST /auth/cookie/google` faz o que `/auth/token/google` faz, com a sessão em cookies HttpOnly e o token anti-CSRF, e exige origem permitida como as demais rotas de cookie. O botão aparece nas telas de entrada e de cadastro e no Perfil, só no modo real e com `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (conferido no build; um valor que não termina em `.apps.googleusercontent.com` o interrompe sem repeti-lo).
+
+**Vínculo.** Quem entra com e-mail e senha vincula uma conta Google no Perfil, em web e app: digita a senha e escolhe a conta Google. `POST /me/google` recebe `{ idToken, password }`.
+- A **senha** prova que a sessão é do dono da conta: sem ela, uma sessão roubada deixaria um meio de entrada permanente. Vale o mesmo limite de tentativas do login, e uma recusa é 403 `invalid_password`.
+- O **token** prova a posse da conta Google. Um token que não confere é 403 `invalid_google_credential` (403, e não 401, porque o app trata 401 como sessão encerrada).
+- Cada conta tem no máximo uma conta Google (409 `google_already_in_account`), e cada conta Google serve a uma só conta (409 `google_already_linked`), inclusive a das contas criadas pelo Google.
+- O e-mail e o nome da conta não mudam, e o e-mail do Google pode ser outro. O vínculo é pelo `sub`.
+- A trava da conta é a mesma da eliminação, então nenhum vínculo nasce numa conta que está sendo apagada.
+- `GET /me/sign-in-methods` diz com o que a conta entra (`password`, `google`), para a tela oferecer só o que falta.
+
+**O que continua igual.** Na entrada, um e-mail que já é de outra conta nunca é vinculado automaticamente: o e-mail de uma conta com senha não foi confirmado por quem a criou, e vincular por ele deixaria quem se cadastra primeiro com o e-mail alheio tomar a conta. A resposta segue 409 `email_in_use`, e a mensagem agora diz para entrar com a senha e vincular o Google no Perfil.
+
+**Banco.** A migration `1796500800000` cria `user_google_links (subject PK, user_id UNIQUE, linked_at)` e copia para ela o `sub` das contas que já nasceram pelo Google, para que continuem entrando na mesma conta. `users.auth_issuer` e `auth_subject` seguem como estavam (e protegem o primeiro acesso simultâneo), mas quem manda na entrada é a tabela. A eliminação da conta apaga o vínculo; entrar de novo com aquele Google cria uma conta nova. Desfazer a migration apaga a tabela, e as contas criadas pelo Google continuam entrando, porque guardam o `sub` em `users`; as vinculadas a contas com senha perdem o Google.
+
+**Cliente.** `SessionApi` ganhou `signInWithGoogle`, `signInMethods` e `linkGoogle` (a web e o app implementam; a demonstração não fala com o Google). A porta de plataforma `googleSignIn` virou `googleIdentity`, que só entrega o token e que o app implementa; a web não a tem, porque o botão do Google entrega o token por conta própria. `app-core` compõe os dois (`useSession`, `useGoogleLink`) e traduz as recusas.
+
+**Marca.** Seguimos as [diretrizes do Google](https://developers.google.com/identity/branding-guidelines).
+- Web: o botão é o do Google, em tema claro, tamanho grande, formato retangular e texto "Continuar com Google" em português (`locale=pt-BR`).
+- App: botão próprio, no tema claro das diretrizes (fundo `#FFFFFF`, contorno `#747775` de 1 px, texto `#1F1F1F`), com o "G" colorido oficial sobre fundo branco, em qualquer tema do app. O "G" foi recortado do pacote de ativos aprovados que o Google publica (`signin-assets.zip`) e guardado em `apps/mobile/assets/google-g.png`, sem alteração de cor nem proporção. O texto é "Continuar com Google", entre os aceitos. O botão tem a altura mínima de toque do app e pesa como os demais.
+- Diferença conhecida: as diretrizes pedem Google Sans Medium no botão personalizado; o app usa a fonte dele (Inter). Conferir com o Google na verificação do app, antes de publicar.
+
+**Identificadores do app.** `android.package` e `ios.bundleIdentifier` passam a ser `br.com.missamusica`, o que a decisão de 2026-12-07 (nome Cecília) já tinha mantido para os identificadores técnicos. Trocá-los depois da primeira publicação nas lojas não é possível. O build de depuração que estava no aparelho usava `br.com.missamusica.dev`, que um novo `prebuild` substitui.
+
+**Privacidade e funcionamento.** O script do Google é carregado quando abre uma tela com o botão (entrada, cadastro e Perfil), mesmo que a pessoa não o use, e o Google recebe o endereço de quem abre a página. Sem rede o botão não aparece, e a tela diz que não foi possível carregar o Google; senha e o restante seguem. O script não roda no modo demonstração nem sem client ID.
+
+**Impacto.** A CSP da web (DEM-040) precisa liberar `accounts.google.com/gsi/` em `script-src`, `frame-src`, `connect-src` e `style-src`. O ADR-012 segue valendo para a validação do token, o app e o limite de tentativas.
+
+**Limitações e pendências.**
+- Um token interceptado pode ser reapresentado até vencer (cerca de 1 hora): sem nonce, como no ADR-012.
+- Não há como desvincular o Google. Revogar o acesso ou excluir a conta no Google não encerra sessões já abertas.
+- O vínculo exige senha: contas só do Google não vinculam outra conta Google e, hoje, não têm tela para definir senha (a recuperação de senha resolve).
+- Carregar o script do Google só quando a pessoa tocar na opção evitaria o acesso à toa, mas esconderia a marca. Decisão adiada (DEM-042).
+
+**Alternativas descartadas.**
+- Vincular sozinho pelo e-mail na entrada: abre a tomada de conta descrita acima.
+- Vincular sem pedir a senha: uma sessão roubada ganharia entrada permanente.
+- Fluxo de código de autorização na web: exige client secret no servidor e mais uma rota, sem ganho para quem usa; o ID token já serve ao app.
+- Desenhar o botão da web à mão: o GIS mantém a marca vigente sem manutenção nossa.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 
-POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/token/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/days/{data}; GET /liturgy/months/{AAAA-MM}; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
+POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,token}/google; GET /me/sign-in-methods; POST /me/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/days/{data}; GET /liturgy/months/{AAAA-MM}; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.

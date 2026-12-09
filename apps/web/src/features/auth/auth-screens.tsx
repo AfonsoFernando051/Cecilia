@@ -23,6 +23,7 @@ import {
   useMessages,
 } from '@missa/app-core';
 import { AuthFrame } from './auth-frame';
+import { GoogleSignInOption } from './google-sign-in-option';
 
 const DEMO_PASSWORD = 'demonstracao';
 function useSubmit(action: () => Promise<void>, onError: (error: unknown) => string) {
@@ -83,6 +84,7 @@ export function SignInScreen() {
           {pending ? t.auth.entering : t.auth.enterTitle}
         </Button>
       </form>
+      <GoogleSignInOption />
       {demo && (
         <section className="grid gap-3" aria-labelledby="demo-title">
           <h2 id="demo-title" className="text-lg">
@@ -181,6 +183,7 @@ export function SignUpScreen() {
           {pending ? t.auth.creatingAccount : t.auth.createAccount}
         </Button>
       </form>
+      <GoogleSignInOption />
       <p className="text-sm">
         {t.auth.haveAccount} <Link href="/sign-in">{t.auth.enterTitle}</Link>
       </p>

@@ -9,9 +9,10 @@ info:
 
     A API mantém as próprias contas e sessões (ADR-009). A web usa as rotas
     `/auth/cookie/*`, com cookies HttpOnly; o aplicativo, as rotas `/auth/token/*`, com os
-    segredos no corpo e o token de acesso no cabeçalho `Authorization`. O aplicativo
-    também entra com Google em `/auth/token/google` (ADR-012).
-  version: 0.18.0
+    segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
+    entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
+    e uma conta existente vincula o Google em `/me/google`.
+  version: 0.19.0
 servers:
   - url: /api/v1
 security:
@@ -96,6 +97,53 @@ paths:
           $ref: '#/components/responses/OriginNotAllowed'
         '429':
           $ref: '#/components/responses/TooManyAttempts'
+  /auth/cookie/google:
+    post:
+      operationId: signInWithGoogleCookie
+      summary: Troca o token de identidade do Google por uma sessão por cookie (web).
+      description: >-
+        Igual a `/auth/token/google`, com a sessão em cookies HttpOnly e o token anti-CSRF.
+        Exige `Origin` permitida. O token vem do botão do Google Identity Services, emitido
+        para o client ID Web da API.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [idToken]
+              properties:
+                idToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 8192
+      responses:
+        '200':
+          $ref: '#/components/responses/CookieSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Token do Google recusado (invalid_google_credential)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
+        '409':
+          $ref: '#/components/responses/EmailInUse'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+        '503':
+          description: >-
+            Entrada com Google não configurada ou chaves do Google inacessíveis
+            (google_sign_in_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /auth/cookie/refresh:
     post:
       operationId: renewCookieSession
@@ -161,8 +209,9 @@ paths:
       description: >-
         A API confere assinatura (RS256, chaves do Google), emissor, audiência igual a
         GOOGLE_CLIENT_ID, validade, `sub` e e-mail verificado. A conta é identificada
-        pelo `sub`. Um e-mail que já é de outra conta nunca é vinculado. A conta criada
-        não tem senha. Depois da entrada, a sessão é igual à das outras rotas
+        pelo `sub`, que pode ser o de uma conta criada pelo Google ou vinculado a uma conta
+        existente (`/me/google`). Um e-mail que já é de outra conta nunca é vinculado por
+        aqui. A conta criada não tem senha. Depois da entrada, a sessão é igual à das outras rotas
         `/auth/token/*`.
       security: []
       requestBody:
@@ -306,6 +355,83 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /me/sign-in-methods:
+    get:
+      operationId: getSignInMethods
+      summary: Com o que a conta entra (ADR-029).
+      responses:
+        '200':
+          description: Meios de entrada da conta
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [password, google]
+                properties:
+                  password:
+                    type: boolean
+                    description: A conta tem senha.
+                  google:
+                    type: boolean
+                    description: Há uma conta Google vinculada.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/google:
+    post:
+      operationId: linkGoogle
+      summary: Vincula uma conta Google à conta da sessão (ADR-029).
+      description: >-
+        A senha prova que quem tem a sessão é dono da conta; o token de identidade prova a
+        posse da conta Google. Depois, a conta entra também com o Google, e o e-mail e o
+        nome dela não mudam. Cada conta tem uma conta Google, e cada conta Google serve a
+        uma conta. Vale o mesmo limite de tentativas do login.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [idToken, password]
+              properties:
+                idToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 8192
+                password:
+                  type: string
+                  minLength: 1
+      responses:
+        '204':
+          description: Conta Google vinculada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: >-
+            Senha errada (invalid_password), token do Google recusado
+            (invalid_google_credential) ou falta do token anti-CSRF.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: >-
+            Essa conta Google já está vinculada a outra conta (google_already_linked) ou a
+            conta já tem uma conta Google (google_already_in_account).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+        '503':
+          description: Google não configurado (google_sign_in_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /me/personal-space:
     put:
       operationId: openPersonalSpace

@@ -51,7 +51,7 @@ Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/abo
 
    Esses comandos ficam no histórico do terminal, com os segredos: apague as linhas depois.
 
-   A API não sobe sem SMTP. Para a entrada com Google, acrescente `GOOGLE_CLIENT_ID` ([roteiro](GOOGLE_SIGN_IN.md)).
+   A API não sobe sem SMTP. Para a entrada com Google, acrescente `GOOGLE_CLIENT_ID` ([roteiro](GOOGLE_SIGN_IN.md)); para a web, passe o mesmo valor ao build como `--build-arg NEXT_PUBLIC_GOOGLE_CLIENT_ID=...`.
 
 ## Publicar
 

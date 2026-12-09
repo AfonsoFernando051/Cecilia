@@ -278,3 +278,29 @@ describe('mock infrastructure', () => {
     expect(new Date(invitation.expiresAt).getTime()).toBeGreaterThan(Date.now());
   });
 });
+
+describe('Google in the demonstration (ADR-029)', () => {
+  it('has no Google to enter with, and says how the account signs in', async () => {
+    await expectApiError(api.session.signInWithGoogle('qualquer'), 'server');
+    await expect(api.session.signInMethods()).resolves.toEqual({ password: true, google: false });
+  });
+
+  it('links Google only with the password, once', async () => {
+    await expectApiError(api.session.linkGoogle({ idToken: 'x', password: '' }), 'forbidden');
+
+    await api.session.linkGoogle({ idToken: 'x', password: 'qualquer' });
+
+    await expect(api.session.signInMethods()).resolves.toEqual({ password: true, google: true });
+    await expectApiError(
+      api.session.linkGoogle({ idToken: 'y', password: 'qualquer' }),
+      'conflict',
+    );
+  });
+
+  it('needs a session', async () => {
+    await api.session.signOut();
+
+    await expectApiError(api.session.signInMethods(), 'unauthorized');
+    await expectApiError(api.session.linkGoogle({ idToken: 'x', password: 'y' }), 'unauthorized');
+  });
+});

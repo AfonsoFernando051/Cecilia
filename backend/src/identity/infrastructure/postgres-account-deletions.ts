@@ -73,6 +73,7 @@ export class PostgresAccountDeletions implements AccountDeletionRepository {
     // Links antes da credencial, na mesma ordem da troca de senha.
     await this.db.query('DELETE FROM password_reset_tokens WHERE user_id = $1', [userId]);
     await this.db.query('DELETE FROM user_credentials WHERE user_id = $1', [userId]);
+    await this.db.query('DELETE FROM user_google_links WHERE user_id = $1', [userId]);
     await this.db.query(
       `UPDATE users SET display_name = $2, email = '', auth_issuer = 'deleted',
                         auth_subject = id::text, is_moderator = false

@@ -33,7 +33,7 @@ Abra `http://localhost:3000` na web e entre com uma conta de demonstração. Par
 | Modo | Identidade, ministérios e eventos | Catálogo, repertórios, moderação, calendário, downloads e planos |
 |---|---|---|
 | `demo` (padrão) | Simulados: contas de demonstração, qualquer senha; somem ao recarregar | Fictícios, em memória |
-| `real` | Backend: cadastro, login, sessão, recuperação de senha, ministérios (membros, papéis e convites) e eventos com locais; no app, também a entrada com Google, se configurada | Biblioteca, cifras, repertórios, sugestões por momento e modo músico (lendo do servidor) vêm da API. Moderação, para contas de moderação, também. Downloads valem na web (cópias no IndexedDB) e, no mobile, com `EXPO_PUBLIC_OFFLINE_DOWNLOADS`. O calendário litúrgico vem da API, calculado e ainda não revisado, e as telas dizem isso. Os planos ainda não: somem da navegação (DEM-010, [ADR-013](docs/architecture/ARCHITECTURE.md)) |
+| `real` | Backend: cadastro, login, sessão, recuperação de senha, ministérios (membros, papéis e convites) e eventos com locais; também a entrada com Google na web e no app, e o vínculo a uma conta existente, se configurada | Biblioteca, cifras, repertórios, sugestões por momento e modo músico (lendo do servidor) vêm da API. Moderação, para contas de moderação, também. Downloads valem na web (cópias no IndexedDB) e, no mobile, com `EXPO_PUBLIC_OFFLINE_DOWNLOADS`. O calendário litúrgico vem da API, calculado e ainda não revisado, e as telas dizem isso. Os planos ainda não: somem da navegação (DEM-010, [ADR-013](docs/architecture/ARCHITECTURE.md)) |
 
 Uma sessão real nunca vê dados fictícios, e o modo real não recorre à demonstração quando falta configuração.
 
@@ -42,7 +42,7 @@ Uma sessão real nunca vê dados fictícios, e o modo real não recorre à demon
 1. Configure e suba o backend ([backend/README.md](backend/README.md)), com `WEB_ORIGINS=http://localhost:3000` e `PASSWORD_RESET_URL=http://localhost:3000/reset-password`.
 2. **Web:** copie `apps/web/.env.example` para `apps/web/.env.local` e rode `pnpm dev:web`. As duas variáveis valem no build: `NEXT_PUBLIC_API_MODE=real` e `API_PROXY_TARGET` (endereço do backend). Sem o segundo, o build falha.
 3. **Mobile:** copie `apps/mobile/.env.example` para `apps/mobile/.env` e rode `pnpm dev:mobile`. `EXPO_PUBLIC_API_URL` é o endereço da API visto pelo aparelho, como `http://192.168.0.10:3001/api/v1` (o backend precisa de `HOST=0.0.0.0` para aceitar a rede local). Sem a variável, o app mostra "Configuração incompleta". O build de publicação é recusado sem `EXPO_PUBLIC_API_MODE=real`, para a demonstração não ser publicada por engano, e nele a API precisa ser HTTPS. Para homologar downloads no Android e iOS, defina `EXPO_PUBLIC_OFFLINE_DOWNLOADS=true` no bundle real. Baixe um repertório com conexão antes de testar a reabertura sem rede.
-4. **Entrar com Google no app (opcional):** pede credenciais OAuth e um development build; ver [GOOGLE_SIGN_IN.md](docs/development/GOOGLE_SIGN_IN.md).
+4. **Entrar com Google na web e no app (opcional):** pede credenciais OAuth (e, no app, um development build); ver [GOOGLE_SIGN_IN.md](docs/development/GOOGLE_SIGN_IN.md).
 
 O link de recuperação abre a página web, também quando o pedido foi feito no app. Com `localhost` no link, ele só abre no próprio computador.
 

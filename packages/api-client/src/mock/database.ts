@@ -41,6 +41,8 @@ export interface StoredSetlist {
 /** Estado do "servidor" simulado. Mutável apenas dentro do mock. */
 export interface MockDatabase {
   currentUserId: string | null;
+  /** Contas que vincularam o Google (ADR-029). */
+  googleLinked: Set<string>;
   users: User[];
   ministries: Ministry[];
   memberships: Map<string, StoredMembership>;
@@ -96,6 +98,7 @@ export function createDatabase(now: Date): MockDatabase {
   const shifted = demoShift(now);
   return {
     currentUserId: null,
+    googleLinked: new Set(),
     users: copy([...userFixtures]),
     ministries: copy([...ministryFixtures]),
     memberships: new Map(

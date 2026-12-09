@@ -68,23 +68,30 @@ const fromGoogle = {
 };
 
 describe('useSession with Google', () => {
-  const open = async (googleSignIn?: () => Promise<typeof fromGoogle | null>) => {
+  const open = async (googleIdentity?: () => Promise<string | null>) => {
     const view = await renderCoreHook(useSession, {
       userId: null,
-      services: googleSignIn ? { googleSignIn } : {},
+      services: googleIdentity ? { googleIdentity } : {},
+      // A demonstração não fala com o Google: o servidor de teste faz o papel dele.
+      setup: (mock) => {
+        Object.assign(mock.client.session, {
+          signInWithGoogle: async (idToken: string) =>
+            idToken === 'token-do-google' ? fromGoogle : Promise.reject(new Error('recusado')),
+        });
+      },
     });
     await waitFor(() => expect(view.result.current.status).toBe('signed-out'));
     return view;
   };
 
-  it('is not offered where the platform has no Google sign-in', async () => {
+  it('is not offered where the platform has no way to ask Google for a credential', async () => {
     const { result } = await open();
 
     expect(result.current.signInWithGoogle).toBeNull();
   });
 
-  it('switches to the account that came from Google', async () => {
-    const { result } = await open(async () => fromGoogle);
+  it('asks the platform for the credential and switches to the account that came back', async () => {
+    const { result } = await open(async () => 'token-do-google');
 
     await act(async () => {
       await expect(result.current.signInWithGoogle?.()).resolves.toEqual(fromGoogle);
@@ -102,5 +109,17 @@ describe('useSession with Google', () => {
     });
 
     expect(result.current.status).toBe('signed-out');
+  });
+
+  it('also takes a credential the platform already has, as the web button delivers', async () => {
+    const { result } = await open();
+
+    await act(async () => {
+      await expect(result.current.signInWithGoogleCredential('token-do-google')).resolves.toEqual(
+        fromGoogle,
+      );
+    });
+
+    await waitFor(() => expect(result.current.user).toEqual(fromGoogle));
   });
 });

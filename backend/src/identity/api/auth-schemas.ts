@@ -31,6 +31,15 @@ export const loginSchema = z.strictObject({
 /** Um token do Google tem cerca de 1,5 mil caracteres. */
 export const googleSchema = z.strictObject({ idToken: z.string().min(1).max(8192) });
 
+/** Vincular exige a senha da conta e a credencial do Google (ADR-029). */
+export const linkGoogleSchema = z.strictObject({
+  idToken: z.string().min(1).max(8192),
+  password: z
+    .string()
+    .min(1)
+    .max(PASSWORD_MAX_LENGTH * 2),
+});
+
 export const refreshSchema = z.strictObject({ refreshToken: z.string().min(1).max(200) });
 
 export const resetRequestSchema = z.strictObject({ email: email.refine(isValidEmail) });
@@ -53,5 +62,6 @@ export type ResetRequestBody = z.infer<typeof resetRequestSchema>;
 export type ConfirmResetBody = z.infer<typeof confirmResetSchema>;
 export type RefreshBody = z.infer<typeof refreshSchema>;
 export type GoogleBody = z.infer<typeof googleSchema>;
+export type LinkGoogleBody = z.infer<typeof linkGoogleSchema>;
 export type SignUpBody = z.infer<typeof signUpSchema>;
 export type LoginBody = z.infer<typeof loginSchema>;

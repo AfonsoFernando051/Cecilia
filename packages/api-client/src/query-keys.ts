@@ -3,6 +3,8 @@ import type { SongSearchInput } from './ports';
 /** Chaves de cache compartilhadas pelos apps (React Query). */
 export const queryKeys = {
   me: ['me'] as const,
+  /** Com o que a conta entra (ADR-029). */
+  signInMethods: ['sign-in-methods'] as const,
   ministries: ['ministries'] as const,
   ministry: (ministryId: string) => ['ministries', ministryId] as const,
   events: (ministryId: string) => ['events', ministryId] as const,

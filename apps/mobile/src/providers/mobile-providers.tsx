@@ -1,4 +1,4 @@
-import type { GoogleSessionApi, SessionApi } from '@missa/api-client';
+import type { SessionApi } from '@missa/api-client';
 import {
   createRealApiClient,
   createTokenSessionApi,
@@ -48,7 +48,7 @@ interface MobileProvidersProps {
   readonly openOfflineStore?: ((accountId: string) => OfflineStore) | undefined;
 }
 
-type RemoteSession = SessionApi & GoogleSessionApi & AuthorizedRequests;
+type RemoteSession = SessionApi & AuthorizedRequests;
 
 const systemClock = () => new Date();
 
@@ -66,14 +66,9 @@ function httpSession(apiUrl: string | undefined): RemoteSession {
 }
 
 /** `undefined` sem os client IDs: as telas não oferecem o Google (ADR-012). */
-function googleSignIn(session: RemoteSession, values: MobileProvidersProps['googleClientIds']) {
+function googleIdentity(values: MobileProvidersProps['googleClientIds']) {
   const ids = readGoogleClientIds(values ?? {}, Platform.OS);
-  if (!ids) return undefined;
-  const requestIdToken = createGoogleIdentity(ids);
-  return async () => {
-    const idToken = await requestIdToken();
-    return idToken === null ? null : session.signInWithGoogle(idToken);
-  };
+  return ids ? createGoogleIdentity(ids) : undefined;
 }
 
 /** Lança com a explicação quando falta configuração: nunca recorre ao mock. */
@@ -122,7 +117,7 @@ function compose({
     api: createRealApiClient(remote),
     openOfflineStore: localStore,
     ...(offlineDownloads && localStore ? { syncTriggers: onMobileCopySync } : {}),
-    googleSignIn: googleSignIn(remote, googleClientIds),
+    googleIdentity: googleIdentity(googleClientIds),
   };
   return { services, controls: undefined };
 }

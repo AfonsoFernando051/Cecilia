@@ -1,7 +1,6 @@
 'use client';
 
 import type { ApiClient } from '@missa/api-client';
-import type { User } from '@missa/domain';
 import type { OfflineStore } from '@missa/sync';
 import { createContext, use, type ReactNode } from 'react';
 import type { ApiMode } from './api-mode';
@@ -42,10 +41,11 @@ export interface PlatformServices {
   /** Sem esta porta, o app não tem como saber que está sem rede. */
   readonly network?: NetworkStatus | undefined;
   /**
-   * Entrada com Google, só onde a plataforma a oferece (ADR-012). `null` quando a pessoa
-   * desiste.
+   * Pede ao Google o token de identidade, onde a plataforma o faz sob demanda (o aparelho,
+   * ADR-012). `null` quando a pessoa desiste. Na web o botão do Google entrega o token por
+   * conta própria, e esta porta não existe.
    */
-  readonly googleSignIn?: (() => Promise<User | null>) | undefined;
+  readonly googleIdentity?: (() => Promise<string | null>) | undefined;
   /** Textos da interface no idioma escolhido pelo app (ADR-027). Sem eles, pt-BR. */
   readonly messages?: Messages | undefined;
 }
@@ -75,7 +75,7 @@ export const useCreateId = () => useServices().createId;
 export const useContentHash = () => useServices().hashContent;
 export const useOpenOfflineStore = () => useServices().openOfflineStore;
 export const useSyncTriggers = () => useServices().syncTriggers;
-export const useGoogleSignIn = () => useServices().googleSignIn;
+export const useGoogleIdentity = () => useServices().googleIdentity;
 export const useOpenLink = () => useServices().openLink;
 export const useNetworkStatus = () => useServices().network;
 

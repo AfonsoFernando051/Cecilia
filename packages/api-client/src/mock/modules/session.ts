@@ -40,6 +40,24 @@ export function createSessionApi(ctx: MockContext): SessionApi {
       db.currentUserId = user.id;
       return copy(user);
     },
+    async signInWithGoogle() {
+      // A demonstração não fala com o Google: ninguém chega aqui por uma tela.
+      await ctx.simulate();
+      throw new ApiError('server', 'google_sign_in_unavailable');
+    },
+    async signInMethods() {
+      await ctx.simulate();
+      const user = ctx.requireUser();
+      return { password: true, google: ctx.db().googleLinked.has(user.id) };
+    },
+    async linkGoogle({ password }) {
+      await ctx.simulate();
+      const user = ctx.requireUser();
+      const { googleLinked } = ctx.db();
+      if (password.length === 0) throw new ApiError('forbidden', 'invalid_password');
+      if (googleLinked.has(user.id)) throw new ApiError('conflict', 'google_already_in_account');
+      googleLinked.add(user.id);
+    },
     async requestPasswordReset(email) {
       await ctx.simulate();
       if (!normalizeEmail(email).includes('@')) throw new ApiError('validation');

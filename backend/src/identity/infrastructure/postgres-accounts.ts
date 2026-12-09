@@ -6,7 +6,9 @@ import type {
   AccountRepository,
   Credential,
   ExternalIdentity,
+  GoogleLinkOutcome,
   NewAccount,
+  SignInMethods,
 } from '../application/ports';
 
 const USER_COLUMNS = 'id, display_name AS "displayName", email, is_moderator AS "isModerator"';
@@ -40,12 +42,40 @@ export class PostgresAccounts implements AccountRepository {
     return rowCount === 1;
   }
 
-  async findOfIdentity({ issuer, subject }: ExternalIdentity): Promise<User | null> {
+  async findOfGoogleSubject(subject: string): Promise<User | null> {
     const { rows } = await this.db.query<User>(
-      `SELECT ${USER_COLUMNS} FROM users WHERE auth_issuer = $1 AND auth_subject = $2`,
-      [issuer, subject],
+      `SELECT ${USER_COLUMNS} FROM users
+       WHERE id = (SELECT user_id FROM user_google_links WHERE subject = $1)`,
+      [subject],
     );
     return rows[0] ?? null;
+  }
+
+  async linkGoogle(userId: string, subject: string): Promise<GoogleLinkOutcome> {
+    const { rowCount } = await this.db.query(
+      `INSERT INTO user_google_links (subject, user_id) VALUES ($1, $2)
+       ON CONFLICT DO NOTHING`,
+      [subject, userId],
+    );
+    if (rowCount === 1) return 'linked';
+    // Dois limites únicos podem ter recusado: diz qual, para a pessoa saber o que fazer.
+    const { rows } = await this.db.query<{ user_id: string }>(
+      'SELECT user_id FROM user_google_links WHERE subject = $1',
+      [subject],
+    );
+    const owner = rows[0]?.user_id;
+    // Sem dono para este `sub`, quem recusou foi o limite de uma conta Google por conta.
+    return owner === undefined || owner === userId ? 'account-linked' : 'subject-taken';
+  }
+
+  async signInMethodsOf(userId: string): Promise<SignInMethods> {
+    const { rows } = await this.db.query<SignInMethods>(
+      `SELECT EXISTS (SELECT 1 FROM user_credentials
+                      WHERE user_id = $1 AND password_hash IS NOT NULL) AS password,
+              EXISTS (SELECT 1 FROM user_google_links WHERE user_id = $1) AS google`,
+      [userId],
+    );
+    return rows[0] ?? { password: false, google: false };
   }
 
   async insertOfIdentity(

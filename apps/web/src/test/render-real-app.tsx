@@ -6,6 +6,7 @@ import { createInMemoryOfflineStore, type OfflineStore } from '@missa/sync';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
+import type { GoogleWeb } from '../features/auth/google-web';
 import { AppProviders } from '../providers/app-providers';
 import { fakeApi } from './fake-api';
 
@@ -23,6 +24,9 @@ export function fakeSession(overrides: Partial<SessionApi & AuthorizedRequests> 
     signIn: vi.fn(async () => account),
     signUp: vi.fn(async () => account),
     signOut: vi.fn(async () => undefined),
+    signInWithGoogle: vi.fn(async () => account),
+    signInMethods: vi.fn(async () => ({ password: true, google: false })),
+    linkGoogle: vi.fn(async () => undefined),
     requestPasswordReset: vi.fn(async () => undefined),
     resetPassword: vi.fn(async () => undefined),
     requestAccountDeletion: vi.fn(async () => ({ purgeAfter: '2026-12-22T12:00:00.000Z' })),
@@ -40,6 +44,8 @@ export function renderRealApp(
     readonly openOfflineStore?: (accountId: string) => OfflineStore;
     /** Outro catálogo de textos, como o pseudo-idioma. */
     readonly messages?: Messages;
+    /** O botão do Google, onde o ambiente tem o client ID (ADR-029). */
+    readonly google?: GoogleWeb;
   } = {},
 ) {
   const session = fakeSession(overrides);
@@ -53,6 +59,7 @@ export function renderRealApp(
         session={session}
         openOfflineStore={openOfflineStore}
         messages={device.messages}
+        google={device.google}
       >
         {ui}
       </AppProviders>,

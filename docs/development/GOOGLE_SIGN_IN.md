@@ -1,19 +1,19 @@
 # Entrada com Google: configuração para homologação
 
-"Continuar com Google" existe no app Android e iOS, no modo real ([ADR-012](../architecture/ARCHITECTURE.md)). É opcional: sem a configuração abaixo, o botão não aparece e o restante funciona. Nenhum passo usa client secret, e nada aqui deve entrar no repositório além de nomes de variáveis.
+"Continuar com Google" existe na web, no app Android e no iOS, no modo real ([ADR-012](../architecture/ARCHITECTURE.md) e [ADR-029](../architecture/ARCHITECTURE.md)), e quem já tem conta pode vincular o Google no Perfil. É opcional: sem a configuração abaixo, o botão não aparece e o restante funciona. Nenhum passo usa client secret, e nada aqui deve entrar no repositório além de nomes de variáveis.
 
 ## 1. Identificadores do app
 
-`apps/mobile/app.json` ainda não define `expo.android.package` nem `expo.ios.bundleIdentifier`. Escolha-os antes de criar as credenciais: o Google os confere.
+`apps/mobile/app.json` define `expo.android.package` e `expo.ios.bundleIdentifier` como `br.com.missamusica`. Use exatamente esse valor nas credenciais: o Google o confere, e trocá-lo depois da publicação nas lojas não é possível. Um build de depuração antigo (`br.com.missamusica.dev`) deve ser desinstalado, pois um novo `prebuild` o substitui.
 
 ## 2. Google Cloud Console
 
 1. Crie ou escolha um projeto e configure a tela de consentimento OAuth. Em teste, inclua as contas de quem vai homologar. Os dados usados são os básicos (`openid`, e-mail e perfil).
-2. Crie três clientes OAuth:
+2. Crie três clientes OAuth (a web usa o do tipo Aplicativo da Web):
 
 | Tipo | Informe | Onde o client ID é usado |
 |---|---|---|
-| Aplicativo da Web | nada além do nome | `GOOGLE_CLIENT_ID` no backend e `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` no app |
+| Aplicativo da Web | **Origens JavaScript autorizadas**: `http://localhost:3000` (desenvolvimento), o endereço da web de homologação e o de produção, sem barra final nem caminho | `GOOGLE_CLIENT_ID` no backend, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` na web e `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` no app |
 | Android | package e SHA-1 de cada chave que assina o app | em nenhum arquivo; basta existir |
 | iOS | bundle identifier | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` no app |
 
@@ -28,6 +28,15 @@ GOOGLE_CLIENT_ID=<client ID Web>
 ```
 
 O servidor precisa alcançar `https://www.googleapis.com` para obter as chaves de assinatura.
+
+Web (`apps/web/.env.local`, fixado no build; no Docker, `--build-arg NEXT_PUBLIC_GOOGLE_CLIENT_ID=...`):
+
+```
+NEXT_PUBLIC_API_MODE=real
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=<client ID Web>
+```
+
+Sem a variável, a web não oferece o Google. Um valor que não termina em `.apps.googleusercontent.com` interrompe o build. O navegador precisa alcançar `accounts.google.com`.
 
 App (`apps/mobile/.env`):
 
@@ -44,10 +53,12 @@ No Android, só o client ID Web é obrigatório. No iOS, os dois. Os valores sã
 
 Expo Go não serve: a biblioteca tem código nativo. Use um development build, com `npx expo run:android` ou `npx expo run:ios` (este em macOS) em `apps/mobile`, ou o EAS.
 
-## 5. O que validar em cada aparelho (Android e iOS)
+## 5. O que validar
 
 - O build nativo compila com a biblioteca (não confirmado com o React Native 0.88).
-- O botão aparece nas telas de entrada e de cadastro.
+- O botão aparece nas telas de entrada e de cadastro, com o logotipo do Google, e o Perfil traz "Entrar com Google" para quem entra por senha.
+- Vincular: com a senha certa e uma conta Google livre, o Perfil passa a dizer "Conta Google vinculada" e, depois de sair, "Continuar com Google" entra na mesma conta (mesmo que o e-mail do Google seja outro). Senha errada, Google já usado por outra conta e conta que já tem Google mostram a mensagem própria.
+- **Web** (Chrome, Firefox e Safari): o botão do Google aparece em português, o pop-up abre na origem autorizada, entrar e vincular funcionam, e sem rede a tela avisa que não foi possível carregar o Google.
 - Primeiro acesso cria a conta; sair e entrar de novo volta à mesma conta.
 - Fechar a lista de contas não mostra erro.
 - Um e-mail já cadastrado por senha mostra a orientação, e a senha continua funcionando.
@@ -64,3 +75,6 @@ Expo Go não serve: a biblioteca tem código nativo. Use um development build, c
 | "A entrada com Google está indisponível" | `GOOGLE_CLIENT_ID` ausente, ou o servidor não alcança as chaves do Google |
 | "O Google não confirmou sua conta" | `GOOGLE_CLIENT_ID` diferente de `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` |
 | "Configuração incompleta" ao abrir o app | falta um dos client IDs; a tela diz qual |
+| Na web, o botão não aparece | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` não estava definido no build, ou o navegador bloqueia `accounts.google.com` |
+| Na web, o botão aparece mas o Google mostra "origin_mismatch" ou erro 400 | o endereço da web não está nas origens JavaScript autorizadas do client ID Web |
+| "Esta conta Google já está vinculada a outra conta" | cada conta Google serve a uma só conta; entre na outra conta ou use outra conta Google |

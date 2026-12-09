@@ -4,6 +4,7 @@ import { demoUsers } from '@missa/api-client/mock';
 import { describe, expect, it } from 'vitest';
 import {
   demoAccountRole,
+  describeGoogleLinkError,
   describeGoogleSignInError,
   describeInvitationError,
   describePasswordProblem,
@@ -96,7 +97,7 @@ describe('Google sign-in', () => {
   it.each([
     [
       new ApiError('conflict', 'email_in_use'),
-      'Já existe uma conta com este e-mail. Entre com e-mail e senha; se não lembrar a senha, use “Esqueci a senha”.',
+      'Já existe uma conta com este e-mail. Entre com e-mail e senha e, no Perfil, vincule o Google para entrar também por ele. Se não lembrar a senha, use “Esqueci a senha”.',
     ],
     [
       new ApiError('unauthorized', 'invalid_google_credential'),
@@ -125,5 +126,39 @@ describe('Google sign-in', () => {
     expect(describeGoogleSignInError(new ApiError('rate_limited'), ptBR)).toBe(
       describeSignInError(new ApiError('rate_limited'), ptBR),
     );
+  });
+});
+
+describe('linking Google', () => {
+  it.each([
+    [new ApiError('forbidden', 'invalid_password'), 'Senha incorreta.'],
+    [
+      new ApiError('conflict', 'google_already_linked'),
+      'Esta conta Google já está vinculada a outra conta de Cecília. Use outra conta Google.',
+    ],
+    [
+      new ApiError('conflict', 'google_already_in_account'),
+      'Sua conta já tem uma conta Google vinculada.',
+    ],
+    [
+      new ApiError('forbidden', 'invalid_google_credential'),
+      'O Google não confirmou sua conta. Tente de novo.',
+    ],
+    [
+      new ApiError('server', 'google_sign_in_unavailable'),
+      'A entrada com Google está indisponível. Use e-mail e senha.',
+    ],
+    [new ApiError('rate_limited'), 'Muitas tentativas. Aguarde alguns minutos.'],
+    [new ApiError('network'), 'Verifique a internet e tente de novo.'],
+    [
+      new IdentityProviderError('no_account'),
+      'Adicione uma conta Google ao aparelho e tente de novo.',
+    ],
+    [
+      new Error('algo inesperado'),
+      'Não foi possível continuar com Google. Tente de novo ou use e-mail e senha.',
+    ],
+  ])('explains %s in Portuguese', (error, message) => {
+    expect(describeGoogleLinkError(error, ptBR)).toBe(message);
   });
 });

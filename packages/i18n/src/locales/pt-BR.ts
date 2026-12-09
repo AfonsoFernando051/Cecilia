@@ -166,6 +166,7 @@ export const ptBR = {
     simulatedInBrowser: 'Login simulado: nenhuma conta real é criada e nada sai deste navegador.',
     simulatedOnDevice: 'Login simulado: nenhuma conta real é criada e nada sai deste aparelho.',
     continueWithGoogle: 'Continuar com Google',
+    or: 'ou',
     /** Papel exibido ao lado das contas de demonstração do protótipo. */
     demoRoles: {
       'user-ana': 'coordenação',
@@ -184,7 +185,10 @@ export const ptBR = {
       play_services: 'Atualize ou ative o Google Play Services para continuar com Google.',
       no_account: 'Adicione uma conta Google ao aparelho e tente de novo.',
       email_in_use:
-        'Já existe uma conta com este e-mail. Entre com e-mail e senha; se não lembrar a senha, use “Esqueci a senha”.',
+        'Já existe uma conta com este e-mail. Entre com e-mail e senha e, no Perfil, vincule o Google para entrar também por ele. Se não lembrar a senha, use “Esqueci a senha”.',
+      google_already_linked:
+        'Esta conta Google já está vinculada a outra conta de Cecília. Use outra conta Google.',
+      google_already_in_account: 'Sua conta já tem uma conta Google vinculada.',
       invalid_google_credential: 'O Google não confirmou sua conta. Tente de novo.',
       google_sign_in_unavailable: 'A entrada com Google está indisponível. Use e-mail e senha.',
     },
@@ -196,6 +200,19 @@ export const ptBR = {
       `Sua conta sai dos ministérios agora e os dados pessoais são apagados depois de ${days} dias. Se você entrar de novo antes disso, o pedido é cancelado. Repertórios e eventos continuam no ministério, sem o seu nome. O que está no seu espaço pessoal é apagado junto.`,
     yourPassword: 'Sua senha',
     googleOnlyHint: 'Se você entra só com o Google, deixe em branco.',
+    googleTitle: 'Entrar com Google',
+    googleExplanation:
+      'Vincule uma conta Google para entrar também com ela. Seu e-mail, seus ministérios e o resto continuam os mesmos.',
+    googlePasswordFirst:
+      'Digite sua senha e escolha a conta Google. A senha confirma que a conta é sua.',
+    googlePasswordRequired: 'Digite sua senha para vincular o Google.',
+    googleLinkedNote: 'Conta Google vinculada. Você pode entrar com ela ou com e-mail e senha.',
+    googleOnlyNote:
+      'Você entra com o Google. Para também entrar com e-mail e senha, use “Esqueci a senha” na tela de entrada.',
+    googleChecking: 'Conferindo como você entra',
+    googleUnknown:
+      'Não foi possível conferir como você entra. Verifique a conexão e tente de novo.',
+    googleLinkedDone: 'Conta Google vinculada.',
     confirmDeletion: 'Confirmar exclusão',
     deletionSimulated: 'Na demonstração, a exclusão é simulada: nada é apagado.',
     deletionRequested: 'Pedido de exclusão registrado',

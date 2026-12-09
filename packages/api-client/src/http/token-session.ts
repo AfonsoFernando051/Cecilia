@@ -1,8 +1,9 @@
 import type { User } from '@missa/domain';
 import { isApiError } from '../errors';
 import { askAccountDeletion, saysAccountDeleted } from './account-deletion';
-import type { GoogleSessionApi, SessionApi } from '../ports';
+import type { SessionApi } from '../ports';
 import { signInBody, signUpBody } from './credentials';
+import { googleLinkRequests } from './google-link';
 import {
   createSender,
   expectStatus,
@@ -35,7 +36,7 @@ export interface TokenSessionOptions extends HttpOptions {
  */
 export function createTokenSessionApi(
   options: TokenSessionOptions,
-): SessionApi & GoogleSessionApi & AuthorizedRequests {
+): SessionApi & AuthorizedRequests {
   const request = createSender(options, 'omit');
   const ending = sessionEnd();
   const deletion = sessionEnd();
@@ -129,6 +130,7 @@ export function createTokenSessionApi(
     signIn: (input) => start('/auth/token/login', signInBody(input), 200),
     signUp: (input) => start('/auth/token/signup', signUpBody(input), 201),
     signInWithGoogle: (idToken) => start('/auth/token/google', { idToken }, 200),
+    ...googleLinkRequests(sendForAccount),
     async me() {
       // Sem aviso de fim: a própria resposta já diz que ninguém está conectado.
       const reply = await authorized('/me');

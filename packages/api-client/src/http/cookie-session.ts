@@ -2,6 +2,7 @@ import type { User } from '@missa/domain';
 import type { SessionApi } from '../ports';
 import { askAccountDeletion, saysAccountDeleted } from './account-deletion';
 import { signInBody, signUpBody } from './credentials';
+import { googleLinkRequests } from './google-link';
 import {
   createSender,
   errorFrom,
@@ -90,6 +91,8 @@ export function createCookieSessionApi(
     requestAccountDeletion: (password) => askAccountDeletion(authorized, password),
     signIn: (input) => start('/auth/cookie/login', signInBody(input), 200),
     signUp: (input) => start('/auth/cookie/signup', signUpBody(input), 201),
+    signInWithGoogle: (idToken) => start('/auth/cookie/google', { idToken }, 200),
+    ...googleLinkRequests(sendForAccount),
     async me() {
       // Sem aviso de fim: a própria resposta já diz que ninguém está conectado.
       const reply = await authorized('/me');

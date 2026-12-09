@@ -19,6 +19,7 @@ import { AlertMessage, LoadingState } from '../../ui/states';
 import { SwitchRow } from '../../ui/switch-row';
 import { Heading, Muted, Strong } from '../../ui/text';
 import { DeleteAccount } from './delete-account';
+import { GoogleLinkSection } from './google-link-section';
 import { PrototypeTools } from './prototype-tools';
 
 const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark'];
@@ -101,6 +102,7 @@ export function ProfileScreen() {
         />
       )}
       {demo && <PrototypeTools />}
+      <GoogleLinkSection />
       <Button
         label={t.account.signOut}
         variant="outline"

@@ -18,11 +18,13 @@ import {
 import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { ThemeProvider } from 'next-themes';
 import { useState, type ReactNode } from 'react';
+import { GoogleWebProvider, type GoogleWeb } from '../features/auth/google-web';
 import { OfflineShell } from '../features/downloads/offline-shell';
 import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-offline-store';
 import { createLocalIdentityStore } from '../features/session/local-identity-store';
 import { readCsrfToken, runExclusive } from '../features/session/web-session';
 import { browserNetwork, openInNewTab } from './browser-media';
+import { createGoogleIdentityServices } from './google-identity-services';
 import { interfaceMessages, songTagsNote, type Messages } from '@missa/i18n';
 
 interface AppProvidersProps {
@@ -35,6 +37,11 @@ interface AppProvidersProps {
   readonly mock?: MockApiClient;
   /** Substitui a sessão HTTP do modo real, em testes. */
   readonly session?: SessionApi & AuthorizedRequests;
+  /**
+   * O botão do Google (ADR-029). Por padrão, o de `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, que só vale
+   * no modo real; sem client ID, nenhuma tela oferece o Google.
+   */
+  readonly google?: GoogleWeb | null | undefined;
   /** Substitui o IndexedDB, onde o modo real guarda as cópias (ADR-016), em testes. */
   readonly openOfflineStore?: (accountId: string) => OfflineStore;
 }
@@ -75,6 +82,12 @@ function realSession(
   });
 }
 
+/** Client IDs não são segredos (ADR-012); o valor é conferido no build (`next.config.mjs`). */
+function googleOf(mode: ApiMode): GoogleWeb | null {
+  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  return mode === 'real' && clientId ? createGoogleIdentityServices(clientId) : null;
+}
+
 /** O servidor da demonstração registra a moderação com os textos do app. */
 const createDemoServer = () =>
   createMockApiClient({ describeTags: (tags) => songTagsNote(tags, interfaceMessages) });
@@ -87,6 +100,7 @@ export function AppProviders({
   mode = readApiMode(process.env.NEXT_PUBLIC_API_MODE),
   mock,
   session,
+  google,
   openOfflineStore,
 }: AppProvidersProps) {
   const [composition] = useState(() => {
@@ -108,11 +122,17 @@ export function AppProviders({
       openLink: openInNewTab,
       network: browserNetwork,
     };
-    return { services, controls: server?.controls };
+    return {
+      services,
+      controls: server?.controls,
+      google: google === undefined ? googleOf(mode) : google,
+    };
   });
 
   const app = (
-    <AppCoreProvider services={{ ...composition.services, messages }}>{children}</AppCoreProvider>
+    <AppCoreProvider services={{ ...composition.services, messages }}>
+      <GoogleWebProvider google={composition.google}>{children}</GoogleWebProvider>
+    </AppCoreProvider>
   );
 
   return (

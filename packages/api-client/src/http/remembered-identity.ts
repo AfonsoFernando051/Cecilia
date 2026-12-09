@@ -1,6 +1,6 @@
 import type { User } from '@missa/domain';
 import { isApiError } from '../errors';
-import type { GoogleSessionApi, SessionApi } from '../ports';
+import type { SessionApi } from '../ports';
 
 /** Onde o aparelho guarda quem é a conta, para reconhecê-la quando o servidor não responde. */
 export interface IdentityStore {
@@ -43,7 +43,6 @@ export function rememberIdentity<Session extends SessionApi>(
     return user;
   };
   const forget = () => tolerating(() => store.clear(), undefined);
-  const google = (session as Partial<GoogleSessionApi>).signInWithGoogle;
 
   let erasing: Promise<void> = Promise.resolve();
   session.onAccountDeleted?.(() => {
@@ -58,9 +57,7 @@ export function rememberIdentity<Session extends SessionApi>(
     ...session,
     signIn: async (input) => remember(await session.signIn(input)),
     signUp: async (input) => remember(await session.signUp(input)),
-    ...(google
-      ? { signInWithGoogle: async (idToken: string) => remember(await google(idToken)) }
-      : {}),
+    signInWithGoogle: async (idToken) => remember(await session.signInWithGoogle(idToken)),
     async signOut() {
       await session.signOut();
       await forget();

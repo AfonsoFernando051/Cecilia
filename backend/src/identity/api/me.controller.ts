@@ -1,9 +1,10 @@
 import type { User } from '@missa/domain';
 import { Body, Controller, Get, Header, HttpCode, Inject, Ip, Post, Res } from '@nestjs/common';
 import { AccountDeletions } from '../application/account-deletions';
+import { GoogleLinking } from '../application/google-linking';
 import { CurrentUser } from './auth-guard';
-import { deletionSchema } from './auth-schemas';
-import type { DeletionBody } from './auth-schemas';
+import { deletionSchema, linkGoogleSchema } from './auth-schemas';
+import type { DeletionBody, LinkGoogleBody } from './auth-schemas';
 import { SessionCookies } from './session-cookies';
 import type { CookieResponse } from './session-cookies';
 
@@ -11,12 +12,32 @@ import type { CookieResponse } from './session-cookies';
 export class MeController {
   constructor(
     @Inject(AccountDeletions) private readonly deletions: AccountDeletions,
+    @Inject(GoogleLinking) private readonly googleLinking: GoogleLinking,
     @Inject(SessionCookies) private readonly cookies: SessionCookies,
   ) {}
 
   @Get()
   me(@CurrentUser() user: User): User {
     return user;
+  }
+
+  /** Com o que a conta entra: dá à pessoa o que vincular e o que já está vinculado. */
+  @Get('sign-in-methods')
+  @Header('Cache-Control', 'no-store')
+  signInMethods(@CurrentUser() user: User) {
+    return this.googleLinking.signInMethodsOf(user.id);
+  }
+
+  /** Vincula uma conta Google a esta conta (ADR-029). */
+  @Post('google')
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  link(
+    @CurrentUser() user: User,
+    @Body({ schema: linkGoogleSchema }) { idToken, password }: LinkGoogleBody,
+    @Ip() address: string,
+  ) {
+    return this.googleLinking.link(user, { idToken, password, address });
   }
 
   /** Pede a exclusão da conta; o prazo para desfazer vai na resposta (ADR-022). */
