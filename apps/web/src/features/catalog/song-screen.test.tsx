@@ -18,6 +18,14 @@ describe('SongScreen', () => {
     expect(screen.getByText('2 versões')).toBeTruthy();
   });
 
+  it('links the artist name to the page of the artist', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+
+    const link = await screen.findByRole('link', { name: /Grupo Exemplo \(fictício\)/ });
+
+    expect(link.getAttribute('href')).toBe('/artists/Grupo%20Exemplo%20(fict%C3%ADcio)');
+  });
+
   it('shows the attribution that the owner of the work requires', async () => {
     await renderApp(<SongScreen songId={songs.morningLight} />);
 

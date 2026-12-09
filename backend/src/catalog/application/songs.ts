@@ -5,11 +5,13 @@ import {
   canViewVersion,
   checkSongLinks,
   fileReport,
+  findArtists,
   isSongAuthor,
   SONG_THEMES,
   splitVersions,
 } from '@missa/domain';
 import type {
+  ArtistSummary,
   CatalogSong,
   LiturgicalMoment,
   LiturgicalSeason,
@@ -27,9 +29,16 @@ const MAX_PAGE_SIZE = 100;
 
 export interface SearchInput {
   readonly query: string;
+  readonly artist?: string | undefined;
   readonly moment?: LiturgicalMoment | undefined;
   readonly season?: LiturgicalSeason | undefined;
   readonly theme?: SongTheme | undefined;
+  readonly page: number;
+  readonly pageSize: number;
+}
+
+export interface ArtistSearchInput {
+  readonly query: string;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -77,6 +86,7 @@ export class Songs {
     const pageSize = Math.min(Math.max(1, input.pageSize), MAX_PAGE_SIZE);
     const found = await this.deps.songs.searchPublished({
       query: input.query,
+      artist: input.artist,
       moment: input.moment,
       season: input.season,
       theme: input.theme,
@@ -86,6 +96,19 @@ export class Songs {
     return {
       items: found.items.map((song) => visibleTo(song, viewer)),
       total: found.total,
+      page,
+      pageSize,
+    };
+  }
+
+  /** Os artistas com música publicada, achados pelo nome e em ordem de nome (RF06). */
+  async artists(input: ArtistSearchInput): Promise<Page<ArtistSummary>> {
+    const page = Math.max(1, input.page);
+    const pageSize = Math.min(Math.max(1, input.pageSize), MAX_PAGE_SIZE);
+    const found = findArtists(await this.deps.songs.publishedArtists(), input.query);
+    return {
+      items: found.slice((page - 1) * pageSize, page * pageSize),
+      total: found.length,
       page,
       pageSize,
     };

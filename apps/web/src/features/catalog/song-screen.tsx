@@ -3,6 +3,7 @@
 import { useIsModerator, useSong, useMessages } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { KeyStepper } from '../../components/key-stepper';
@@ -30,7 +31,14 @@ function SongDetails({ detail }: { detail: SongDetail }) {
   return (
     <article className="grid gap-6">
       <PageHeader
-        eyebrow={song.artist}
+        eyebrow={
+          <Link
+            href={`/artists/${encodeURIComponent(song.artist)}`}
+            aria-label={t.artist.open(song.artist)}
+          >
+            {song.artist}
+          </Link>
+        }
         title={song.title}
         actions={
           canPropose && (

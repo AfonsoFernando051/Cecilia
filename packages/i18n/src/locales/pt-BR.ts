@@ -694,6 +694,18 @@ export const ptBR = {
     previousPage: 'Página anterior',
     nextPage: 'Próxima página',
     pageOf: (page: number, total: number) => `Página ${page} de ${total}`,
+    artists: 'Artistas',
+  },
+  /** A página de um artista: as músicas publicadas com aquele nome. */
+  artist: {
+    title: 'Artista',
+    loading: 'Carregando o artista',
+    songCount: (count: number) => (count === 1 ? '1 música' : `${count} músicas`),
+    backToLibrary: 'Voltar para a biblioteca',
+    songs: 'Músicas do artista',
+    notFoundTitle: 'Artista não encontrado',
+    notFoundMessage: 'Não há músicas publicadas com esse nome de artista.',
+    open: (name: string) => `Ver músicas de ${name}`,
   },
   song: {
     title: 'Música',

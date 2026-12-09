@@ -1,5 +1,5 @@
 import type { Page, SongDetail } from '@missa/api-client';
-import type { CatalogSong, SongVersion } from '@missa/domain';
+import type { ArtistSummary, CatalogSong, SongVersion } from '@missa/domain';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type Harness } from './harness';
@@ -231,6 +231,25 @@ describe('searching the public catalog', () => {
     expect((await search(token, { query: marker })).total).toBe(2);
   });
 
+  it('filters the songs by the exact artist', async () => {
+    const { token } = await account();
+    const marker = `Artista${randomUUID().slice(0, 8)}`;
+    const first = await published(token, `Primeira ${marker}`);
+    const second = await published(token, `Segunda ${marker}`);
+    await api.database.query('UPDATE songs SET artist = $2 WHERE id = $1', [first.id, marker]);
+    await api.database.query('UPDATE songs SET artist = $2 WHERE id = $1', [
+      second.id,
+      `${marker} II`,
+    ]);
+
+    const found = await search(token, { artist: marker });
+
+    expect(found.items.map((song) => song.id)).toEqual([first.id]);
+    expect((await search(token, { artist: `${marker} II` })).total).toBe(1);
+    expect((await search(token, { artist: marker.toLowerCase() })).total).toBe(0);
+    expect((await api.request('/songs?artist=', token)).status).toBe(400);
+  });
+
   it('treats the query as plain text and limits the page size', async () => {
     const { token } = await account();
     await published(token);
@@ -370,5 +389,48 @@ describe('reporting a song', () => {
 
     expect((await report(reader.token, pending.id)).status).toBe(404);
     expect((await report(author.token, pending.id)).status).toBe(409);
+  });
+});
+
+describe('listing the artists of the public catalog', () => {
+  const listArtists = async (token: string, parameters: Record<string, string>) => {
+    const query = new URLSearchParams(parameters).toString();
+    const response = await api.request(`/artists?${query}`, token);
+    expect(response.status).toBe(200);
+    return (await response.json()) as Page<ArtistSummary>;
+  };
+
+  it('counts only published songs, finds by part of the name and pages', async () => {
+    const { token } = await account();
+    const marker = `Coral${randomUUID().slice(0, 8)}`;
+    const first = await published(token, `A ${marker}`);
+    const second = await published(token, `B ${marker}`);
+    const hidden = await submitted(token, `C ${marker}`);
+    for (const id of [first.id, second.id]) {
+      await api.database.query('UPDATE songs SET artist = $2 WHERE id = $1', [
+        id,
+        `Ágape ${marker}`,
+      ]);
+    }
+    await api.database.query('UPDATE songs SET artist = $2 WHERE id = $1', [
+      hidden.id,
+      `Só pendente ${marker}`,
+    ]);
+
+    const found = await listArtists(token, { query: `agape ${marker.toUpperCase()}` });
+
+    expect(found.items).toEqual([{ name: `Ágape ${marker}`, songCount: 2 }]);
+    expect(found).toMatchObject({ total: 1, page: 1, pageSize: 20 });
+    expect((await listArtists(token, { query: `pendente ${marker}` })).total).toBe(0);
+    expect(await listArtists(token, { query: marker, page: '2', pageSize: '1' })).toMatchObject({
+      items: [],
+      total: 1,
+      page: 2,
+      pageSize: 1,
+    });
+  });
+
+  it('answers 401 without a session', async () => {
+    expect((await api.request('/artists', undefined)).status).toBe(401);
   });
 });

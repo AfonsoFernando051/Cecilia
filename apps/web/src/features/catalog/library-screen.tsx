@@ -19,6 +19,7 @@ import { SelectField, TextField } from '../../components/ui/field';
 import { useApi, useApiMode, useMessages } from '@missa/app-core';
 
 const PAGE_SIZE = 10;
+const ARTIST_LIMIT = 5;
 
 interface Filters {
   query: string;
@@ -54,6 +55,15 @@ export function LibraryScreen() {
     placeholderData: keepPreviousData,
   });
   const totalPages = Math.max(1, Math.ceil((results.data?.total ?? 0) / PAGE_SIZE));
+  // Quem busca por um nome acha também o artista, com a lista das suas músicas.
+  const artistSearch = { query: filters.query.trim(), page: 1, pageSize: ARTIST_LIMIT };
+  const artists = useQuery({
+    queryKey: queryKeys.artists(artistSearch),
+    queryFn: () => api.songs.artists(artistSearch),
+    enabled: artistSearch.query !== '',
+    placeholderData: keepPreviousData,
+  });
+  const foundArtists = artistSearch.query === '' ? [] : (artists.data?.items ?? []);
 
   const change = (next: Partial<Filters>) => {
     setFilters((current) => ({ ...current, ...next }));
@@ -125,7 +135,24 @@ export function LibraryScreen() {
       {results.isError && (
         <ErrorState error={results.error} onRetry={() => void results.refetch()} />
       )}
-      {results.data?.total === 0 && (
+      {foundArtists.length > 0 && (
+        <ul aria-label={t.library.artists} className="panel divided mb-4 px-4">
+          {foundArtists.map((artist) => (
+            <li key={artist.name}>
+              <Link
+                href={`/artists/${encodeURIComponent(artist.name)}`}
+                className="flex flex-wrap items-baseline justify-between gap-2 py-3 no-underline"
+              >
+                <span className="font-semibold">{artist.name}</span>
+                <span className="text-sm text-muted-foreground">
+                  {t.artist.songCount(artist.songCount)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {results.data?.total === 0 && foundArtists.length === 0 && (
         <EmptyState title={t.library.noneTitle} message={t.library.noneMessage} />
       )}
       {results.data && results.data.total > 0 && (

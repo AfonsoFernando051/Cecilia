@@ -124,6 +124,37 @@ describe('LibraryScreen', () => {
     expect(item?.textContent).toContain('Espírito Santo');
   });
 
+  it('shows no artists until something is searched', async () => {
+    await renderApp(<LibraryScreen />);
+    await list();
+
+    expect(screen.queryByRole('list', { name: 'Artistas' })).toBeNull();
+  });
+
+  it('lists the artists that match the search, each linking to its page', async () => {
+    const user = userEvent.setup();
+    await renderApp(<LibraryScreen />);
+    await list();
+
+    await user.type(screen.getByLabelText('Buscar por título ou artista'), 'CORO');
+
+    const artists = await screen.findByRole('list', { name: 'Artistas' });
+    const link = within(artists).getByRole('link', { name: /Coro Exemplo \(fictício\)/ });
+    expect(link.getAttribute('href')).toBe('/artists/Coro%20Exemplo%20(fict%C3%ADcio)');
+    expect(within(artists).getByText('3 músicas')).toBeTruthy();
+  });
+
+  it('shows no artists when none matches the search', async () => {
+    const user = userEvent.setup();
+    await renderApp(<LibraryScreen />);
+    await list();
+
+    await user.type(screen.getByLabelText('Buscar por título ou artista'), 'comunhao');
+
+    await screen.findByRole('link', { name: /Comunhão Serena/ });
+    expect(screen.queryByRole('list', { name: 'Artistas' })).toBeNull();
+  });
+
   it('moves between pages', async () => {
     const user = userEvent.setup();
     await renderApp(<LibraryScreen />);

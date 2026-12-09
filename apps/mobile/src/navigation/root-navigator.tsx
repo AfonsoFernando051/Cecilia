@@ -23,6 +23,7 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'songs/new', area: 'catalog' },
   { name: 'songs/[id]', area: 'catalog' },
   { name: 'songs/[id]/new-version', area: 'catalog' },
+  { name: 'artists/[name]', area: 'catalog' },
   { name: 'play/[eventId]', area: 'setlists' },
   { name: 'downloads', area: 'downloads' },
   { name: 'calendar', area: 'liturgy' },

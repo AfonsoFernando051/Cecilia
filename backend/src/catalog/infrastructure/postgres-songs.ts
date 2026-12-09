@@ -1,5 +1,6 @@
 import { normalizeSearchText } from '@missa/domain';
 import type {
+  ArtistSummary,
   CatalogSong,
   LiturgicalMoment,
   SongLinks,
@@ -151,18 +152,34 @@ export class PostgresSongs implements SongRepository {
       AND search_text LIKE '%' || $1 || '%'
       AND ($2::text IS NULL OR $2 = ANY (moments))
       AND ($3::text IS NULL OR $3 = ANY (seasons))
-      AND ($4::text IS NULL OR $4 = ANY (themes))`;
-    const filters = [term, search.moment ?? null, search.season ?? null, search.theme ?? null];
+      AND ($4::text IS NULL OR $4 = ANY (themes))
+      AND ($5::text IS NULL OR artist = $5)`;
+    const filters = [
+      term,
+      search.moment ?? null,
+      search.season ?? null,
+      search.theme ?? null,
+      search.artist ?? null,
+    ];
     const counted = await this.db.query<{ total: number }>(
       `SELECT count(*)::integer AS total FROM songs WHERE ${where}`,
       filters,
     );
     const { rows } = await this.db.query<SongRow>(
       `SELECT ${SONG_COLUMNS} FROM songs WHERE ${where}
-       ORDER BY search_text, id LIMIT $5 OFFSET $6`,
+       ORDER BY search_text, id LIMIT $6 OFFSET $7`,
       [...filters, search.limit, search.offset],
     );
     return { items: rows.map(toSong), total: counted.rows[0]?.total ?? 0 };
+  }
+
+  async publishedArtists(): Promise<ArtistSummary[]> {
+    const { rows } = await this.db.query<ArtistSummary>(
+      `SELECT artist AS name, count(*)::integer AS "songCount"
+       FROM songs WHERE status = 'published' GROUP BY artist`,
+      [],
+    );
+    return rows;
   }
 
   async publishedForMoment(moment: LiturgicalMoment): Promise<CatalogSong[]> {

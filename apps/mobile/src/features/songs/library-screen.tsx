@@ -16,10 +16,11 @@ import { ListRow } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { SelectField } from '../../ui/select-field';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
-import { Muted } from '../../ui/text';
+import { Heading, Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 
 const PAGE_SIZE = 10;
+const ARTIST_LIMIT = 5;
 const ALL = 'all';
 type MomentFilter = LiturgicalMoment | typeof ALL;
 type SeasonFilter = LiturgicalSeason | typeof ALL;
@@ -62,6 +63,15 @@ export function LibraryScreen() {
     placeholderData: keepPreviousData,
   });
   const totalPages = Math.max(1, Math.ceil((results.data?.total ?? 0) / PAGE_SIZE));
+  // Quem busca por um nome acha também o artista, com a lista das suas músicas.
+  const artistSearch = { query: query.trim(), page: 1, pageSize: ARTIST_LIMIT };
+  const artists = useQuery({
+    queryKey: queryKeys.artists(artistSearch),
+    queryFn: () => api.songs.artists(artistSearch),
+    enabled: artistSearch.query !== '',
+    placeholderData: keepPreviousData,
+  });
+  const foundArtists = artistSearch.query === '' ? [] : (artists.data?.items ?? []);
   /** Todo filtro novo volta à primeira página. */
   const filter =
     <T,>(set: (value: T) => void) =>
@@ -105,7 +115,16 @@ export function LibraryScreen() {
       {results.isError && (
         <ErrorState error={results.error} onRetry={() => void results.refetch()} />
       )}
-      {results.data?.total === 0 && (
+      {foundArtists.length > 0 && <Heading>{t.library.artists}</Heading>}
+      {foundArtists.map((artist) => (
+        <ListRow
+          key={artist.name}
+          title={artist.name}
+          subtitle={t.artist.songCount(artist.songCount)}
+          onPress={() => router.push(`/artists/${encodeURIComponent(artist.name)}`)}
+        />
+      ))}
+      {results.data?.total === 0 && foundArtists.length === 0 && (
         <EmptyState title={t.library.noneTitle} message={t.library.noneMessage} />
       )}
       {results.data?.items.map((song) => (

@@ -22,6 +22,8 @@ const CREATED_AT = '2026-10-01T12:00:00.000Z';
 interface SongSpec {
   readonly id: string;
   readonly title: string;
+  /** Sem ele, o artista padrão do catálogo fictício. */
+  readonly artist?: string;
   readonly key: string;
   readonly moments: readonly LiturgicalMoment[];
   readonly seasons?: readonly LiturgicalSeason[];
@@ -34,11 +36,12 @@ interface SongSpec {
 }
 
 const ARTIST = 'Grupo Exemplo (fictício)';
+const CHOIR = 'Coro Exemplo (fictício)';
 
 function chordPro(spec: SongSpec, body: readonly string[]): string {
   return [
     `{title: ${spec.title}}`,
-    `{artist: ${ARTIST}}`,
+    `{artist: ${spec.artist ?? ARTIST}}`,
     `{key: ${spec.key}}`,
     NOTICE,
     '',
@@ -52,7 +55,7 @@ function toFixture(spec: SongSpec): SongFixture {
     song: {
       id: spec.id,
       title: spec.title,
-      artist: ARTIST,
+      artist: spec.artist ?? ARTIST,
       status: spec.status ?? 'published',
       ...(spec.submittedBy ? { submittedBy: spec.submittedBy } : {}),
       links: { youtube: null, spotify: null },
@@ -149,6 +152,7 @@ const specs: readonly SongSpec[] = [
   {
     id: 'song-gloria',
     title: 'Glória de Exemplo',
+    artist: CHOIR,
     key: 'F',
     moments: ['gloria'],
     seasons: ['christmas', 'ordinary', 'easter'],
@@ -195,6 +199,7 @@ const specs: readonly SongSpec[] = [
   {
     id: 'song-holy',
     title: 'Santo de Exemplo',
+    artist: CHOIR,
     key: 'C',
     moments: ['holy'],
     body: [
@@ -206,6 +211,7 @@ const specs: readonly SongSpec[] = [
   {
     id: 'song-lamb',
     title: 'Cordeiro de Exemplo',
+    artist: CHOIR,
     key: 'Am',
     moments: ['lamb_of_god'],
     body: [

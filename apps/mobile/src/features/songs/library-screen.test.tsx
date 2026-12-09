@@ -24,6 +24,23 @@ describe('LibraryScreen', () => {
     expect(screen.getByLabelText(/^Comunhão Serena,/)).toBeTruthy();
   });
 
+  it('shows no artists until something is searched', async () => {
+    await renderApp(<LibraryScreen />);
+    await screen.findByLabelText(/^Caminho de Vigília,/);
+
+    expect(screen.queryByText('Artistas')).toBeNull();
+  });
+
+  it('lists the artists that match the search and opens the page of one', async () => {
+    await renderApp(<LibraryScreen />);
+    await screen.findByLabelText(/^Caminho de Vigília,/);
+
+    await fireEvent.changeText(screen.getByLabelText('Buscar por título ou artista'), 'CORO');
+
+    await fireEvent.press(await screen.findByLabelText(/^Coro Exemplo \(fictício\), 3 músicas/));
+    expect(router.push).toHaveBeenCalledWith('/artists/Coro%20Exemplo%20(fict%C3%ADcio)');
+  });
+
   it('offers the moment and the season only for the Mass category', async () => {
     await renderApp(<LibraryScreen />);
     await screen.findByLabelText(/^Caminho de Vigília,/);

@@ -44,6 +44,7 @@ const proposalSchema = z.strictObject(sheetFields);
 const reportSchema = z.strictObject({ reason: z.string().trim().min(1).max(500) });
 const searchSchema = z.strictObject({
   query: z.string().max(100).default(''),
+  artist: z.string().trim().min(1).max(200).optional(),
   moment: z.enum(LITURGICAL_MOMENTS).optional(),
   season: z.enum(LITURGICAL_SEASONS).optional(),
   theme: z.enum(SONG_THEMES).optional(),
@@ -52,6 +53,22 @@ const searchSchema = z.strictObject({
 });
 
 const viewerOf = (user: User): Viewer => ({ userId: user.id, isModerator: user.isModerator });
+
+const artistSearchSchema = z.strictObject({
+  query: z.string().max(100).default(''),
+  page: z.coerce.number().int().default(1),
+  pageSize: z.coerce.number().int().default(20),
+});
+
+@Controller('artists')
+export class ArtistsController {
+  constructor(@Inject(Songs) private readonly songs: Songs) {}
+
+  @Get()
+  search(@Query({ schema: artistSearchSchema }) input: z.infer<typeof artistSearchSchema>) {
+    return this.songs.artists(input);
+  }
+}
 
 @Controller('songs')
 export class SongsController {

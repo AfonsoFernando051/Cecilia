@@ -1,4 +1,5 @@
 import type {
+  ArtistSummary,
   AuditAction,
   Capability,
   CatalogSong,
@@ -150,6 +151,8 @@ export interface EventsApi {
 
 export interface SongSearchInput {
   readonly query: string;
+  /** Nome exato do artista, como o devolve `SongsApi.artists`; a página do artista o usa. */
+  readonly artist?: string;
   readonly moment?: LiturgicalMoment;
   readonly season?: LiturgicalSeason;
   readonly theme?: SongTheme;
@@ -189,8 +192,16 @@ export interface SongSubmission {
   readonly links?: SongLinks;
 }
 
+export interface ArtistSearchInput {
+  readonly query: string;
+  readonly page: number;
+  readonly pageSize: number;
+}
+
 export interface SongsApi {
   search(input: SongSearchInput): Promise<Page<CatalogSong>>;
+  /** Artistas com música publicada, achados pelo nome e em ordem de nome (RF06). */
+  artists(input: ArtistSearchInput): Promise<Page<ArtistSummary>>;
   get(songId: string): Promise<SongDetail>;
   getVersion(songId: string, versionId: string): Promise<SongVersion>;
   submit(input: SongSubmission): Promise<CatalogSong>;

@@ -1,4 +1,5 @@
 import type {
+  ArtistSummary,
   CatalogSong,
   LiturgicalMoment,
   LiturgicalSeason,
@@ -30,6 +31,8 @@ export interface NewVersion {
 
 export interface PublishedSearch {
   readonly query: string;
+  /** Nome exato do artista, como a página do artista o pede. */
+  readonly artist?: string | undefined;
   readonly moment?: LiturgicalMoment | undefined;
   readonly season?: LiturgicalSeason | undefined;
   readonly theme?: SongTheme | undefined;
@@ -51,6 +54,8 @@ export interface SongRepository {
   /** Só músicas publicadas (BR04); o texto digitado é literal, sem curingas. */
   searchPublished(search: PublishedSearch): Promise<{ items: CatalogSong[]; total: number }>;
   publishedForMoment(moment: LiturgicalMoment): Promise<CatalogSong[]>;
+  /** Cada artista com ao menos uma música publicada, e quantas tem (BR04). */
+  publishedArtists(): Promise<ArtistSummary[]>;
   saveSongStatus(song: CatalogSong): Promise<void>;
   /** Momentos, tempos e categorias também são da música: a moderação os corrige (BR21). */
   saveSongTags(songId: string, tags: SongTags): Promise<void>;

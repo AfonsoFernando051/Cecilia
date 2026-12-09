@@ -919,6 +919,41 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /artists:
+    get:
+      operationId: searchArtists
+      summary: Artistas com música publicada, achados pelo nome e em ordem de nome.
+      parameters:
+        - name: query
+          in: query
+          description: Trecho do nome, sem diferenciar maiúsculas e acentos.
+          schema:
+            type: string
+            maxLength: 100
+            default: ''
+        - name: page
+          in: query
+          description: Valores menores que 1 viram 1.
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          description: Limitado entre 1 e 100.
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Página de artistas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtistPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /songs:
     get:
       operationId: searchSongs
@@ -939,6 +974,13 @@ paths:
           in: query
           schema:
             $ref: '#/components/schemas/LiturgicalSeason'
+        - name: artist
+          in: query
+          description: Nome exato do artista, como o devolve `/artists`.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
         - name: page
           in: query
           description: Valores menores que 1 viram 1.
@@ -2273,6 +2315,27 @@ components:
           type: boolean
         reportedByMe:
           type: boolean
+    ArtistPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [name, songCount]
+            properties:
+              name:
+                type: string
+              songCount:
+                type: integer
+                description: Músicas publicadas do artista.
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
     SongPage:
       type: object
       required: [items, page, pageSize, total]

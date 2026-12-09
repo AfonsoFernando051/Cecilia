@@ -76,6 +76,52 @@ describe('songs over HTTP', () => {
     expect(server.routes()).toEqual(['GET /songs?query=&page=1&pageSize=20']);
   });
 
+  it('searches the songs of one artist by the exact name, encoded', async () => {
+    const page = { items: [song], page: 1, pageSize: 20, total: 1 };
+    const { api, server } = setup({
+      'GET /songs?query=&artist=Grupo%20Exemplo%20%2F%20Coro%20%C3%81gape&page=1&pageSize=20': {
+        status: 200,
+        body: page,
+      },
+    });
+
+    await expect(
+      api.search({ query: '', artist: 'Grupo Exemplo / Coro Ágape', page: 1, pageSize: 20 }),
+    ).resolves.toEqual(page);
+    expect(server.calls).toHaveLength(1);
+  });
+
+  it('lists the artists that match a name, with their number of songs', async () => {
+    const page = {
+      items: [{ name: 'Ágape Fictício', songCount: 3 }],
+      page: 1,
+      pageSize: 20,
+      total: 1,
+    };
+    const { api, server } = setup({
+      'GET /artists?query=%C3%A1gape%20%26&page=1&pageSize=20': { status: 200, body: page },
+    });
+
+    await expect(api.artists({ query: 'ágape &', page: 1, pageSize: 20 })).resolves.toEqual(page);
+    expect(server.calls).toHaveLength(1);
+  });
+
+  it.each([
+    ['a name that is not text', { name: 7, songCount: 1 }],
+    ['a count that is not a number', { name: 'Coro', songCount: 'muitas' }],
+  ])('refuses an artist with %s', async (_, item) => {
+    const { api } = setup({
+      'GET /artists?query=&page=1&pageSize=20': {
+        status: 200,
+        body: { items: [item], page: 1, pageSize: 20, total: 1 },
+      },
+    });
+
+    await expect(api.artists({ query: '', page: 1, pageSize: 20 })).rejects.toMatchObject({
+      message: 'unexpected_response',
+    });
+  });
+
   it('reads a song with its versions and a version by itself', async () => {
     const { api } = setup({
       'GET /songs/s1': { status: 200, body: detail },

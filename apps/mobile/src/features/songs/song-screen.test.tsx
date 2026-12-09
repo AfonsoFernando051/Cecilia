@@ -18,6 +18,14 @@ describe('SongScreen', () => {
     expect((await mock.client.songs.get(songs.morningLight)).latest.originalKey).toBe('G');
   });
 
+  it('opens the page of the artist', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+
+    await fireEvent.press(await screen.findByLabelText('Ver músicas de Grupo Exemplo (fictício)'));
+
+    expect(router.push).toHaveBeenCalledWith('/artists/Grupo%20Exemplo%20(fict%C3%ADcio)');
+  });
+
   it('shows the attribution that the owner of the work requires', async () => {
     await renderApp(<SongScreen songId={songs.morningLight} />);
 

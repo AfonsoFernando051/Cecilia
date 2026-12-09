@@ -5,6 +5,7 @@ import {
   checkSongLinks,
   fileReport,
   isSongAuthor,
+  findArtists,
   normalizeSearchText,
   SONG_THEMES,
   splitVersions,
@@ -30,7 +31,8 @@ function matches(song: CatalogSong, input: SongSearchInput): boolean {
     (query === '' || text.includes(query)) &&
     (input.moment === undefined || song.tags.moments.includes(input.moment)) &&
     (input.season === undefined || song.tags.seasons.includes(input.season)) &&
-    (input.theme === undefined || song.tags.themes.includes(input.theme))
+    (input.theme === undefined || song.tags.themes.includes(input.theme)) &&
+    (input.artist === undefined || song.artist === input.artist)
   );
 }
 
@@ -60,6 +62,27 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         total: found.length,
       };
       return copy(result);
+    },
+    async artists(input) {
+      await ctx.simulate();
+      ctx.requireUser();
+      const pageSize = Math.min(Math.max(1, input.pageSize), MAX_PAGE_SIZE);
+      const page = Math.max(1, input.page);
+      const counts = new Map<string, number>();
+      for (const { song } of publishedSongs()) {
+        if (song.status === 'published')
+          counts.set(song.artist, (counts.get(song.artist) ?? 0) + 1);
+      }
+      const found = findArtists(
+        [...counts].map(([name, songCount]) => ({ name, songCount })),
+        input.query,
+      );
+      return copy({
+        items: found.slice((page - 1) * pageSize, page * pageSize),
+        page,
+        pageSize,
+        total: found.length,
+      });
     },
     async get(songId) {
       await ctx.simulate();

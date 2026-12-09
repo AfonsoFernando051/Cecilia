@@ -32,7 +32,8 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | GET | `/api/v1/events/{eventId}/offline-manifest` | Revisão publicada com conteúdo e hashes SHA-256; `?purpose=download` deixa de fora as versões sem cópia offline concedida |
 | GET | `/api/v1/liturgy/days/{data}` e `/liturgy/months/{AAAA-MM}` | Calendário Romano Geral calculado, não revisado |
 | GET | `/api/v1/liturgy/suggestions?date=&moment=` | Sugestões por momento e tempo litúrgico da data |
-| GET | `/api/v1/songs` | Busca no catálogo publicado por trecho, momento e tempo litúrgico |
+| GET | `/api/v1/songs` | Busca no catálogo publicado por trecho, artista exato, momento, tempo litúrgico e categoria |
+| GET | `/api/v1/artists` | Artistas com música publicada, achados pelo nome, com a contagem de músicas |
 | POST | `/api/v1/songs/submissions` | Envia uma música nova para moderação |
 | GET | `/api/v1/songs/{songId}` | Música e versão em uso |
 | GET, POST | `/api/v1/songs/{songId}/versions/{versionId}` e `/versions` | Lê uma versão; propõe outra |

@@ -3,6 +3,7 @@ import {
   LITURGICAL_SEASONS,
   NO_LINKS,
   SONG_THEMES,
+  type ArtistSummary,
   type CatalogSong,
   type SongLinks,
   type SongVersion,
@@ -82,19 +83,38 @@ function parsePage(value: unknown): Page<CatalogSong> {
   };
 }
 
+function parseArtist(value: unknown): ArtistSummary {
+  const artist = record(value);
+  return { name: text(artist.name), songCount: integer(artist.songCount) };
+}
+
+function parseArtistPage(value: unknown): Page<ArtistSummary> {
+  const page = record(value);
+  return {
+    items: listOf(parseArtist)(page.items),
+    page: integer(page.page),
+    pageSize: integer(page.pageSize),
+    total: integer(page.total),
+  };
+}
+
 const segment = encodeURIComponent;
 const songPath = (songId: string) => `/songs/${segment(songId)}`;
 
 export function createHttpSongsApi(send: Send): SongsApi {
   const ask = requester(send);
   return {
-    search: ({ query, moment, season, theme, page, pageSize }) =>
+    search: ({ query, artist, moment, season, theme, page, pageSize }) =>
       ask(
         `/songs?query=${segment(query)}${moment ? `&moment=${moment}` : ''}${
           season ? `&season=${season}` : ''
-        }${theme ? `&theme=${theme}` : ''}&page=${page}&pageSize=${pageSize}`,
+        }${theme ? `&theme=${theme}` : ''}${
+          artist ? `&artist=${segment(artist)}` : ''
+        }&page=${page}&pageSize=${pageSize}`,
         parsePage,
       ),
+    artists: ({ query, page, pageSize }) =>
+      ask(`/artists?query=${segment(query)}&page=${page}&pageSize=${pageSize}`, parseArtistPage),
     get: (songId) => ask(songPath(songId), parseDetail),
     getVersion: (songId, versionId) =>
       ask(`${songPath(songId)}/versions/${segment(versionId)}`, parseVersion),

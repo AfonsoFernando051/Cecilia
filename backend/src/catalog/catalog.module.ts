@@ -3,7 +3,7 @@ import { Database, DatabaseModule } from '../database/database';
 import { RandomIds } from '../kernel/infrastructure/random-ids';
 import { SystemClock } from '../kernel/infrastructure/system-clock';
 import { KernelModule } from '../kernel/kernel.module';
-import { SongsController } from './api/songs.controller';
+import { ArtistsController, SongsController } from './api/songs.controller';
 import { CatalogReferences } from './application/catalog-references';
 import { CatalogReview } from './application/catalog-review';
 import { PublishedCatalog } from './application/published-catalog';
@@ -15,7 +15,7 @@ import { PostgresVersionReferences } from './infrastructure/postgres-version-ref
 /** Composição do módulo: liga as portas da aplicação aos adaptadores (ADR-018). */
 @Module({
   imports: [DatabaseModule, KernelModule],
-  controllers: [SongsController],
+  controllers: [SongsController, ArtistsController],
   providers: [
     PostgresSongs,
     PostgresReports,

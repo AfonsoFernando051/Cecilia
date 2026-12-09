@@ -1,4 +1,4 @@
-import type { SongSearchInput } from './ports';
+import type { ArtistSearchInput, SongSearchInput } from './ports';
 
 /** Chaves de cache compartilhadas pelos apps (React Query). */
 export const queryKeys = {
@@ -13,6 +13,7 @@ export const queryKeys = {
   locations: (ministryId: string, search: string) => ['locations', ministryId, search] as const,
   event: (eventId: string) => ['event', eventId] as const,
   songs: (input: SongSearchInput) => ['songs', input] as const,
+  artists: (input: ArtistSearchInput) => ['artists', input] as const,
   song: (songId: string) => ['song', songId] as const,
   songVersion: (versionId: string) => ['song-version', versionId] as const,
   liturgyDay: (date: string) => ['liturgy', 'day', date] as const,
