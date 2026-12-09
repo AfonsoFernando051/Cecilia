@@ -2,7 +2,25 @@ import type { BrowserContext } from '@playwright/test';
 
 export const SWITCH_CONTROL_PORT = 3203;
 
-const server = (state: 'up' | 'down') => fetch(`http://127.0.0.1:${SWITCH_CONTROL_PORT}/${state}`);
+type Fault = 'up' | 'down' | 'tamper-manifest';
+
+const ask = (path: Fault | 'tampered') => fetch(`http://127.0.0.1:${SWITCH_CONTROL_PORT}/${path}`);
+
+/** O repasse é um só para a suíte inteira: cada teste que provoca uma falha a desfaz. */
+export const serverBackToNormal = () => ask('up');
+
+const API_CUT = 'e2e_api_cut';
+
+/** Neste navegador a web abre, mas a API não responde. */
+export const cutApi = (context: BrowserContext) =>
+  context.addCookies([{ name: API_CUT, value: '1', domain: 'localhost', path: '/' }]);
+
+export const restoreApi = (context: BrowserContext) => context.clearCookies({ name: API_CUT });
+
+/** O próximo download de repertório chega com o conteúdo alterado. */
+export const tamperDownloads = () => ask('tamper-manifest');
+
+export const tamperedDownloads = async () => Number(await (await ask('tampered')).text());
 
 /**
  * Sem rede para a página e para o service worker. O `setOffline` entra só no Chromium, onde
@@ -10,10 +28,10 @@ const server = (state: 'up' | 'down') => fetch(`http://127.0.0.1:${SWITCH_CONTRO
  */
 export async function cutNetwork(context: BrowserContext, browserName: string) {
   if (browserName === 'chromium') await context.setOffline(true);
-  await server('down');
+  await ask('down');
 }
 
 export async function restoreNetwork(context: BrowserContext) {
-  await server('up');
+  await serverBackToNormal();
   await context.setOffline(false);
 }

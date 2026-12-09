@@ -15,10 +15,18 @@ import {
   signUp,
   SONG,
 } from './journeys';
-import { cutNetwork, restoreNetwork } from './network';
+import {
+  cutNetwork,
+  restoreNetwork,
+  serverBackToNormal,
+  tamperDownloads,
+  tamperedDownloads,
+} from './network';
 
 const EVENT = 'Missa do aceite';
 const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000;
+
+test.afterEach(serverBackToNormal);
 
 test('a downloaded setlist opens after restarting the browser with no network (DEM-021)', async ({
   page: coordinator,
@@ -86,18 +94,9 @@ test('a downloaded setlist opens after restarting the browser with no network (D
     device = await launch();
     await restoreNetwork(device);
     const reconnected = await device.newPage();
-    let tamperedAnswers = 0;
-    await reconnected.route('**/offline-manifest?purpose=download', async (route) => {
-      // O corte de rede mais adiante pode pegar uma nova tentativa no meio.
-      const response = await route.fetch().catch(() => null);
-      if (!response) return route.abort();
-      const body = (await response.json()) as { payloads: Record<string, string> };
-      for (const versionId of Object.keys(body.payloads)) body.payloads[versionId] += '\n{c: x}';
-      tamperedAnswers += 1;
-      await route.fulfill({ response, json: body });
-    });
+    await tamperDownloads();
     await reconnected.goto('/downloads');
-    await expect.poll(() => tamperedAnswers).toBeGreaterThan(0);
+    await expect.poll(tamperedDownloads).toBeGreaterThan(0);
     await expect(
       reconnected.getByText(/A cópia anterior \(revisão 1\) continua disponível/),
     ).toBeVisible();

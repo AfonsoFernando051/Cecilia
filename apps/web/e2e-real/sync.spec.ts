@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { check } from './accessible';
 import { copiesOnDevice, joinMinistry, publishSetlistAndInvite, signUp } from './journeys';
+import { cutApi, restoreApi } from './network';
 
 test('reconnecting erases the copy of a member who was removed meanwhile (DEM-021, BR12)', async ({
   page,
@@ -28,7 +29,7 @@ test('reconnecting erases the copy of a member who was removed meanwhile (DEM-02
   expect(await copiesOnDevice(musician)).toBe(1);
 
   // Sem conexão com a API, a cópia do aparelho continua aberta e nenhum aviso aparece.
-  await musician.route('**/api/v1/**', (route) => route.abort());
+  await cutApi(musician.context());
   await musician.goto('/');
   await musician.getByRole('link', { name: 'Abrir as cópias deste aparelho' }).click();
   await expect(musician.getByText('Missa conferida')).toBeVisible();
@@ -42,7 +43,7 @@ test('reconnecting erases the copy of a member who was removed meanwhile (DEM-02
   await expect(page.getByRole('button', { name: 'Remover Músico E2E' })).toHaveCount(0);
 
   // A conexão volta: o app confere, apaga a cópia e avisa a pessoa.
-  await musician.unroute('**/api/v1/**');
+  await restoreApi(musician.context());
   await musician.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect(notices).toContainText(
     'Seu acesso a "Missa conferida" foi retirado. A cópia foi apagada deste aparelho.',

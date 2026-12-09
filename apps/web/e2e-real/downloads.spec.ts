@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './accessible';
 import { offlineShellReady } from './journeys';
-import { cutNetwork, restoreNetwork } from './network';
+import { cutApi, cutNetwork, restoreApi, restoreNetwork, serverBackToNormal } from './network';
 
 const PASSWORD = 'senha-do-teste-e2e';
 const SONG = 'Caminho de Teste';
@@ -78,6 +78,8 @@ async function leave(page: Page) {
   await page.getByRole('button', { name: 'Sair da conta' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
 }
+
+test.afterEach(serverBackToNormal);
 
 for (const { width, theme } of [
   { width: 390, theme: 'dark' },
@@ -189,7 +191,7 @@ for (const { width, theme } of [
 
     // Com a API inacessível, a mensagem do painel leva às cópias do aparelho (ADR-017).
     expect(await rememberedIdentity(page)).toContain('Coordenadora E2E');
-    await page.route('**/api/v1/**', (route) => route.abort());
+    await cutApi(page.context());
     await page.goto('/');
     await expect(page.getByText('Sem conexão')).toBeVisible();
     await page.getByRole('link', { name: 'Abrir as cópias deste aparelho' }).click();
@@ -201,7 +203,7 @@ for (const { width, theme } of [
     await page.getByRole('link', { name: 'Abrir modo músico' }).click();
     await expect(page.getByRole('heading', { level: 1, name: SONG })).toBeVisible();
     await expect(page.getByText('Cópia baixada')).toBeVisible();
-    await page.unroute('**/api/v1/**');
+    await restoreApi(page.context());
 
     // A sessão termina sem sair da conta: quem entra depois não vê a cópia da outra pessoa.
     await page.context().clearCookies();

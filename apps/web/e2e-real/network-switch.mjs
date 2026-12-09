@@ -1,34 +1,74 @@
 /**
- * Repasse entre o navegador e o servidor web que o teste pode cortar. O `setOffline` do
- * Playwright não alcança o service worker fora do Chromium: sem servidor, não há engano.
- * `GET /down` no controle derruba as conexões e recusa novas; `GET /up` volta.
+ * Repasse entre o navegador e o servidor web, onde o teste provoca as falhas. Fazê-las aqui
+ * vale para qualquer navegador e para o service worker: o `setOffline` e o `page.route` do
+ * Playwright não o alcançam fora do Chromium.
+ *
+ * No controle: `/down` derruba tudo; `/tamper-manifest` adultera o pacote baixado, e
+ * `/tampered` conta quantos saíram assim; `/up` volta ao normal. Só a API cai para o
+ * navegador que levar o cookie `e2e_api_cut`, sem atingir os outros.
  */
-import { createServer as createControl } from 'node:http';
-import { connect, createServer } from 'node:net';
+import { Buffer } from 'node:buffer';
+import { createServer, request as forward } from 'node:http';
 import process from 'node:process';
 
 const [listenPort, targetPort, controlPort] = process.argv.slice(2).map(Number);
+const MANIFEST = '/offline-manifest?purpose=download';
+
 const open = new Set();
-let down = false;
+let fault = 'up';
+let tampered = 0;
 
-createServer((client) => {
-  if (down) return client.destroy();
-  const server = connect(targetPort, 'localhost');
-  for (const socket of [client, server]) {
+/** Acrescenta uma linha a cada música, o que desfaz o SHA-256 prometido no manifesto. */
+function tamper(body) {
+  const bundle = JSON.parse(body);
+  for (const versionId of Object.keys(bundle.payloads)) bundle.payloads[versionId] += '\n{c: x}';
+  tampered += 1;
+  return JSON.stringify(bundle);
+}
+
+function relay(incoming, outgoing) {
+  const { method, url, headers, socket } = incoming;
+  const apiCut = url.startsWith('/api/') && headers.cookie?.includes('e2e_api_cut=1');
+  if (fault === 'down' || apiCut) return socket.destroy();
+  const altering = fault === 'tamper-manifest' && url.endsWith(MANIFEST);
+  // Sem compressão, para o corpo adulterado poder ser lido.
+  const sent = altering ? { ...headers, 'accept-encoding': 'identity' } : headers;
+  const upstream = forward(
+    { host: 'localhost', port: targetPort, method, path: url, headers: sent },
+    (answer) => {
+      if (!altering || answer.statusCode !== 200) {
+        outgoing.writeHead(answer.statusCode, answer.headers);
+        return answer.pipe(outgoing);
+      }
+      const chunks = [];
+      answer.on('data', (chunk) => chunks.push(chunk));
+      answer.on('end', () => {
+        const body = tamper(Buffer.concat(chunks).toString());
+        const received = { ...answer.headers };
+        delete received['transfer-encoding'];
+        outgoing.writeHead(200, { ...received, 'content-length': Buffer.byteLength(body) });
+        outgoing.end(body);
+      });
+    },
+  );
+  upstream.on('error', () => socket.destroy());
+  incoming.pipe(upstream);
+}
+
+createServer(relay)
+  .on('connection', (socket) => {
+    if (fault === 'down') return socket.destroy();
     open.add(socket);
-    // A queda de um lado encerra o outro; o erro em si não interessa.
-    socket.on('error', () => {});
-    socket.on('close', () => {
-      open.delete(socket);
-      client.destroy();
-      server.destroy();
-    });
-  }
-  client.pipe(server).pipe(client);
-}).listen(listenPort);
+    socket.on('close', () => open.delete(socket));
+  })
+  .listen(listenPort);
 
-createControl((request, response) => {
-  down = request.url === '/down';
-  if (down) for (const socket of open) socket.destroy();
+createServer((request, response) => {
+  const asked = request.url.slice(1);
+  if (asked === 'tampered') return response.end(String(tampered));
+  fault = asked;
+  tampered = 0;
+  // Conexões já abertas também caem, ou o navegador as reaproveitaria.
+  if (fault === 'down') for (const socket of open) socket.destroy();
   response.end('ok');
 }).listen(controlPort, '127.0.0.1');
