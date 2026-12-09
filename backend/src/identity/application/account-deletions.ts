@@ -5,11 +5,12 @@ import {
 } from '@missa/domain';
 import type { User } from '@missa/domain';
 import { ApplicationError } from '../../kernel/application/errors';
-import type { Transactions } from '../../kernel/application/ports';
+import type { ErrorLog, Transactions } from '../../kernel/application/ports';
 import type { AttemptLimiter } from './attempt-limiter';
 import type {
   AccountDeletionRepository,
   AccountMemberships,
+  Mailer,
   PasswordHasher,
   PasswordResetRepository,
   SessionRepository,
@@ -25,6 +26,8 @@ export interface AccountDeletionsDependencies {
   readonly resets: Pick<PasswordResetRepository, 'discardTokens'>;
   readonly passwords: PasswordHasher;
   readonly attempts: AttemptLimiter;
+  readonly mailer: Pick<Mailer, 'sendAccountDeletionNotice'>;
+  readonly errors: ErrorLog;
   readonly transactions: Transactions;
 }
 
@@ -42,7 +45,7 @@ export class AccountDeletions {
   async request(user: User, { password, address }: DeletionRequest): Promise<Date> {
     await this.confirm(user, password, address);
     const { deletions, sessions, resets, transactions } = this.deps;
-    return transactions.run(async () => {
+    const purgeAfter = await transactions.run(async () => {
       await deletions.lockAccount(user.id);
       await this.leaveMinistries(user.id);
       const purgeAfter = await deletions.schedule(user.id, ACCOUNT_DELETION_GRACE_DAYS);
@@ -51,6 +54,17 @@ export class AccountDeletions {
       await sessions.revokeAllOf(user.id, 'account-deletion');
       return purgeAfter;
     });
+    // O pedido já vale: o aviso não segura a resposta. O erro pode conter o endereço.
+    void this.notify(user.email).catch(() =>
+      this.deps.errors.error('Account deletion notice failed'),
+    );
+    return purgeAfter;
+  }
+
+  private async notify(email: string): Promise<void> {
+    const { attempts, mailer } = this.deps;
+    if (!(await attempts.allowsDeletionNotice(email))) return;
+    await mailer.sendAccountDeletionNotice({ to: email, graceDays: ACCOUNT_DELETION_GRACE_DAYS });
   }
 
   /**

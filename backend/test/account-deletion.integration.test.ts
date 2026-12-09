@@ -7,6 +7,7 @@ import { postJson, signUp, type TokenSession } from './auth-fixtures';
 import { enterWithGoogle, googleEmail, startGoogle } from './google-fixtures';
 import { randomUUID } from 'node:crypto';
 import { startHarness, type Harness } from './harness';
+import { waitForMail } from './mailbox';
 import { errorMessage, roleNamed, type IssuedInvitation } from './ministry-fixtures';
 
 let api: Harness;
@@ -114,6 +115,16 @@ describe('asking to delete the account', () => {
     expect(days).toBeLessThan(ACCOUNT_DELETION_GRACE_DAYS + 0.1);
     expect(await meStatus(account.session.accessToken)).toBe(401);
     expect(await meStatus(otherDevice.accessToken)).toBe(401);
+  });
+
+  it('writes to the account about the request and how to undo it', async () => {
+    const account = await signUp(api);
+
+    await askDeletion(account.session.accessToken, account.password);
+
+    const [mail] = await waitForMail(api, account.email);
+    expect(mail?.subject).toBe('Pedido de exclusão da sua conta Cecília');
+    expect(mail?.text).toContain(`${ACCOUNT_DELETION_GRACE_DAYS} dias`);
   });
 
   it('tells each device that held a session that the account was deleted', async () => {

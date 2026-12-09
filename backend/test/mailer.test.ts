@@ -75,6 +75,21 @@ describe('SmtpMailer', () => {
     expect(decodeQuotedPrintable(raw)).toContain(message.link);
   });
 
+  it('delivers the notice of an account deletion request', async () => {
+    server = await startSmtpServer('127.0.0.1');
+    const mailer = new SmtpMailer(
+      `smtp://127.0.0.1:${server.port}`,
+      'nao-responda@example.test',
+      ptBR,
+    );
+
+    await mailer.sendAccountDeletionNotice({ to: 'ana@example.test', graceDays: 15 });
+
+    const [raw = ''] = server.received;
+    expect(raw).toContain('To: ana@example.test');
+    expect(decodeQuotedPrintable(raw)).toContain('15 dias');
+  });
+
   it('refuses to send to another host over a connection without TLS', async () => {
     // 127.0.0.2 também é a própria máquina, mas não é tratada como local.
     server = await startSmtpServer('127.0.0.2');

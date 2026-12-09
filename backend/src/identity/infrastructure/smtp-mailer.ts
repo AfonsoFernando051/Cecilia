@@ -1,6 +1,7 @@
 import type { Messages } from '@missa/i18n';
 import { createTransport } from 'nodemailer';
-import type { Mailer, PasswordResetMessage } from '../application/ports';
+import type { AccountDeletionNotice, Mailer, PasswordResetMessage } from '../application/ports';
+import { accountDeletionEmail } from './account-deletion-email';
 import { passwordResetEmail } from './password-reset-email';
 
 const TIMEOUT_MS = 10_000;
@@ -27,10 +28,14 @@ export class SmtpMailer implements Mailer {
   }
 
   async sendPasswordReset(message: PasswordResetMessage): Promise<void> {
-    await this.transport.sendMail({
-      from: this.from,
-      to: message.to,
-      ...passwordResetEmail(message, this.messages),
-    });
+    await this.send(message.to, passwordResetEmail(message, this.messages));
+  }
+
+  async sendAccountDeletionNotice(notice: AccountDeletionNotice): Promise<void> {
+    await this.send(notice.to, accountDeletionEmail(notice, this.messages));
+  }
+
+  private async send(to: string, email: { subject: string; text: string }): Promise<void> {
+    await this.transport.sendMail({ from: this.from, to, ...email });
   }
 }

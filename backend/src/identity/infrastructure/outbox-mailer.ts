@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Messages } from '@missa/i18n';
-import type { Mailer, PasswordResetMessage } from '../application/ports';
+import type { AccountDeletionNotice, Mailer, PasswordResetMessage } from '../application/ports';
+import { accountDeletionEmail } from './account-deletion-email';
 import { passwordResetEmail } from './password-reset-email';
 
 /**
@@ -16,9 +17,17 @@ export class OutboxMailer implements Mailer {
   ) {}
 
   async sendPasswordReset(message: PasswordResetMessage): Promise<void> {
+    await this.write(message.to, passwordResetEmail(message, this.messages));
+  }
+
+  async sendAccountDeletionNotice(notice: AccountDeletionNotice): Promise<void> {
+    await this.write(notice.to, accountDeletionEmail(notice, this.messages));
+  }
+
+  private async write(to: string, email: { subject: string; text: string }): Promise<void> {
     await mkdir(this.directory, { recursive: true, mode: 0o700 });
     const file = join(this.directory, `${Date.now()}-${randomUUID()}.json`);
-    const content = { to: message.to, ...passwordResetEmail(message, this.messages) };
+    const content = { to, ...email };
     await writeFile(file, JSON.stringify(content, null, 2), { mode: 0o600 });
   }
 }

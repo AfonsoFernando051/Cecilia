@@ -69,6 +69,7 @@ const MAILER = Symbol('Mailer');
         PostgresPasswordResets,
         Argon2Passwords,
         AttemptLimiter,
+        MAILER,
         Database,
       ],
       useFactory: (
@@ -79,6 +80,7 @@ const MAILER = Symbol('Mailer');
         resets: PostgresPasswordResets,
         passwords: Argon2Passwords,
         attempts: AttemptLimiter,
+        mailer: Mailer,
         transactions: Database,
       ) =>
         new AccountDeletions({
@@ -89,6 +91,8 @@ const MAILER = Symbol('Mailer');
           resets,
           passwords,
           attempts,
+          mailer,
+          errors: new NestErrorLog(AccountDeletions.name),
           transactions,
         }),
     },

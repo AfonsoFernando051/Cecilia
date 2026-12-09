@@ -1,6 +1,6 @@
 import { ACCOUNT_DELETION_GRACE_DAYS } from '@missa/domain';
 import type { Member, Role, User } from '@missa/domain';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecordingTransactions, refusalOf } from '../../kernel/application/fakes';
 import { AccountDeletions } from './account-deletions';
 import { AttemptLimiter, DEFAULT_ATTEMPT_LIMITS } from './attempt-limiter';
@@ -37,6 +37,9 @@ describe('AccountDeletions', () => {
   let failing: string | null;
   let personalSpace: string | null;
   let transactions: RecordingTransactions;
+  let notices: { to: string; graceDays: number; committed: number }[];
+  let mailFailure: Error | null;
+  let logged: string[];
   let useCase: AccountDeletions;
 
   const note = (what: string) => {
@@ -53,6 +56,9 @@ describe('AccountDeletions', () => {
     failing = null;
     personalSpace = null;
     transactions = new RecordingTransactions();
+    notices = [];
+    mailFailure = null;
+    logged = [];
     const deletions: AccountDeletionRepository = {
       passwordHashOf: () => Promise.resolve(storedHash),
       lockAccount: (userId) => note(`lock ${userId}`),
@@ -107,8 +113,17 @@ describe('AccountDeletions', () => {
         {
           ...DEFAULT_ATTEMPT_LIMITS,
           signInByAccountAndAddress: { attempts: 2, windowSeconds: 60 },
+          deletionNoticeByEmail: { attempts: 1, windowSeconds: 60 },
         },
       ),
+      mailer: {
+        sendAccountDeletionNotice: (message) => {
+          if (mailFailure) return Promise.reject(mailFailure);
+          notices.push({ ...message, committed: transactions.committed });
+          return Promise.resolve();
+        },
+      },
+      errors: { error: (message) => logged.push(message) },
       transactions,
     });
   });
@@ -183,6 +198,46 @@ describe('AccountDeletions', () => {
       expect(done.filter((each) => each.startsWith('revoke invitations'))).toEqual([
         'revoke invitations solo',
       ]);
+    });
+  });
+
+  describe('notice by e-mail', () => {
+    /** O envio não segura a resposta: dá a ele a chance de terminar. */
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+    it('tells the account how long it has, once the request is recorded', async () => {
+      await ask();
+
+      await vi.waitFor(() =>
+        expect(notices).toEqual([
+          { to: 'ana@x.test', graceDays: ACCOUNT_DELETION_GRACE_DAYS, committed: 1 },
+        ]),
+      );
+    });
+
+    it('is not sent when the request is refused', async () => {
+      await refusalOf(ask('outra'));
+      await settle();
+
+      expect(notices).toEqual([]);
+    });
+
+    it('keeps the request when the delivery fails, logging only the fact', async () => {
+      mailFailure = new Error('550 ana@x.test refused');
+
+      await expect(ask()).resolves.toBe(PURGE_AFTER);
+
+      await vi.waitFor(() => expect(logged).toEqual(['Account deletion notice failed']));
+    });
+
+    it('stops repeating to the same address, without refusing the request', async () => {
+      await ask();
+      await settle();
+
+      await expect(ask()).resolves.toBe(PURGE_AFTER);
+      await settle();
+
+      expect(notices).toHaveLength(1);
     });
   });
 
