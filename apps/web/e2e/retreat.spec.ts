@@ -1,8 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
-
-const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+import { axeViolations } from './axe';
 
 async function choose(page: Page, moment: string, song: string) {
   const dialog = page.getByRole('dialog', { name: `Adicionar música: ${moment}` });
@@ -15,7 +13,7 @@ for (const width of [390, 1440]) {
   test(`prepares and plays a retreat at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const check = async (name: string) => {
-      const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+      const violations = await axeViolations(page);
       expect(violations, name).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,

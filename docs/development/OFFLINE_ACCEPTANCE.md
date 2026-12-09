@@ -1,6 +1,6 @@
 # Aceite offline em aparelho (DEM-021, DEM-024)
 
-Roteiro **manual** para Android e iOS reais (ou emulador/simulador) e para os navegadores além do Chromium. O aceite automatizado da web (Chromium, API real) está em [`offline-acceptance.spec.ts`](../../apps/web/e2e-real/offline-acceptance.spec.ts). Em 06/12/2026, **este roteiro ainda não foi executado**: nenhum aparelho ou emulador estava disponível (`adb devices` vazio). Não declare o offline mobile pronto antes de preencher a tabela do fim.
+Roteiro **manual** para Android e iOS reais (ou emulador/simulador) e para os navegadores além dos cobertos pelo aceite automatizado. O aceite automatizado da web (Chromium e, desde 08/12/2026, Firefox; API real) está em [`offline-acceptance.spec.ts`](../../apps/web/e2e-real/offline-acceptance.spec.ts). Em 06/12/2026, **este roteiro ainda não foi executado**: nenhum aparelho ou emulador estava disponível (`adb devices` vazio). Não declare o offline mobile pronto antes de preencher a tabela do fim.
 
 ## Preparação
 
@@ -28,7 +28,7 @@ Anote o resultado de cada passo (passou, falhou, observação).
 
 ## Navegadores (web)
 
-Repita os passos 1 a 6 e 9 em Firefox e Safari (e em Chrome Android e Safari iOS), com `pnpm --filter @missa/web build` em modo real e HTTPS ou `localhost`. O passo 2 é fechar o navegador inteiro; o 3, desligar a rede do sistema. Em *Downloads*, confira o aviso de armazenamento quando o navegador negar o pedido de armazenamento persistente.
+Repita os passos 1 a 6 e 9 em Safari e Edge (e em Chrome Android e Safari iOS), com `pnpm --filter @missa/web build` em modo real e HTTPS ou `localhost`. O passo 2 é fechar o navegador inteiro; o 3, desligar a rede do sistema. Em *Downloads*, confira o aviso de armazenamento quando o navegador negar o pedido de armazenamento persistente.
 
 ## Registro
 

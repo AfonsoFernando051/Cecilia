@@ -1,9 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { buildTextPdf } from '../src/test/text-pdf';
 import { useDemoClock } from './demo-clock';
-
-const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+import { axeViolations } from './axe';
 const SIDEBAR_WIDTH = 1024;
 
 /** Cifra fictícia no formato comum dos PDFs: acordes na linha de cima da letra. */
@@ -81,7 +79,7 @@ for (const { width, theme } of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
-    const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    const violations = await axeViolations(page);
     expect(violations).toEqual([]);
     await page.screenshot({
       path: test.info().outputPath(`pdf-import-${theme}-${width}.png`),

@@ -1,9 +1,7 @@
 /** BR19: ouvir a música pelo link dela, na Biblioteca e no Modo ensaio. */
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
-
-const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+import { axeViolations } from './axe';
 const VIDEO = 'https://youtu.be/abcDEF12_-3';
 
 for (const width of [390, 1440]) {
@@ -14,7 +12,7 @@ for (const width of [390, 1440]) {
       route.fulfill({ contentType: 'text/html', body: '<title>video</title>' }),
     );
     const check = async (name: string) => {
-      const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+      const violations = await axeViolations(page);
       expect(violations, name).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,

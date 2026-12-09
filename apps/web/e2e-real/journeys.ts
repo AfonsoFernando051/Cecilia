@@ -80,3 +80,18 @@ export async function copiesOnDevice(page: Page): Promise<number> {
     return total;
   });
 }
+
+/**
+ * Pronto para abrir sem rede: worker ativo e a entrada guardada. Não se confere
+ * `controller`, que no Firefox fica vazio numa página que o worker não intercepta.
+ */
+export async function offlineShellReady(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        return !!registration?.active && !!(await caches.match('/offline'));
+      }),
+    )
+    .toBe(true);
+}

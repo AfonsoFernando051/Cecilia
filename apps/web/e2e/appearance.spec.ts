@@ -1,14 +1,12 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
+import { axeViolations } from './axe';
 
 const signIn = async (page: Page) => {
   await useDemoClock(page);
   await page.goto('/sign-in');
   await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
 };
-
-const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const PALETTES = [
   { label: 'Verde vivo', name: 'green', light: '#157347', dark: '#4ACB8B' },
   { label: 'Azul-petróleo', name: 'teal', light: '#0B6E8A', dark: '#4FC3E0' },
@@ -38,7 +36,7 @@ for (const { width, theme } of [
       await page.getByRole('radio', { name: palette.label }).check();
       await expect(page.locator('html')).toHaveAttribute('data-palette', palette.name);
       expect(await primary()).toBe(palette[theme]);
-      const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+      const violations = await axeViolations(page);
       expect(violations, palette.name).toEqual([]);
       await page.screenshot({
         path: test.info().outputPath(`profile-${palette.name}-${theme}-${width}.png`),
@@ -100,7 +98,12 @@ for (const { app, stage, appBackground, stageBackground, toggle } of [
   });
 }
 
-test('keeps a long dialog inside the screen while the browser bar is showing', async ({ page }) => {
+test('keeps a long dialog inside the screen while the browser bar is showing', async ({
+  page,
+  browserName,
+}) => {
+  // A barra do navegador só pode ser emulada pelo protocolo de depuração do Chromium.
+  test.skip(browserName !== 'chromium', 'emulação disponível só no Chromium');
   const visibleHeight = 500;
   const browserBarHeight = 100;
   await page.setViewportSize({ width: 390, height: visibleHeight });
@@ -139,7 +142,7 @@ async function expectReadableHover(page: Page, button: Locator) {
     const resting = await background();
     await button.hover();
     expect(await background(), `${name}: o hover precisa aparecer`).not.toBe(resting);
-    const { violations } = await new AxeBuilder({ page }).withRules('color-contrast').analyze();
+    const violations = await axeViolations(page, 'color-contrast');
     expect(violations, name).toEqual([]);
   }
 }
