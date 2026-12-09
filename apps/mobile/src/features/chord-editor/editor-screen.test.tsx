@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
+import { scrollingContent } from '../../test/scrolling-content';
 import { ChordEditorScreen } from './editor-screen';
 
 const write = (source: string) =>
@@ -46,6 +47,45 @@ describe('ChordEditorScreen', () => {
     const [path] = router.push.mock.calls.at(-1) as [string];
     const id = path.split('/').pop() ?? '';
     expect((await mock.client.songs.get(id)).song.status).toBe('pending');
+  });
+});
+
+describe('after sending a new song', () => {
+  const send = async () => {
+    const app = await renderApp(<ChordEditorScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Canção Nova');
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
+    await write('[G]Letra fictícia');
+    await fireEvent(
+      screen.getByLabelText('Declaro que tenho autorização para compartilhar'),
+      'valueChange',
+      true,
+    );
+    await submit();
+    await screen.findByText(/aguarda moderação/);
+    return app;
+  };
+  const sendButton = () => screen.getByRole('button', { name: 'Enviar para moderação' });
+
+  it('confirms where it stays in sight, outside the scrolling content', async () => {
+    await send();
+
+    expect(scrollingContent()).not.toContain('Envio registrado: aguarda moderação.');
+  });
+
+  it('does not send the same song twice', async () => {
+    await send();
+
+    expect(sendButton().props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('can send again once something changes', async () => {
+    await send();
+
+    await write('[G]Outra letra fictícia');
+
+    expect(sendButton().props.accessibilityState).toMatchObject({ disabled: false });
+    expect(screen.queryByText(/aguarda moderação/)).toBeNull();
   });
 });
 

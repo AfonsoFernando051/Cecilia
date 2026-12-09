@@ -84,6 +84,26 @@ describe('PDF import in the chord editor', () => {
     expect(screen.queryByText(/Cifra importada/)).toBeNull();
   });
 
+  it('lets the song be sent again when the import is undone after sending', async () => {
+    const user = userEvent.setup();
+    await renderApp(<ChordEditorScreen />);
+    await user.type(screen.getByLabelText('Título'), 'Canção Nova');
+    await user.type(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
+    await user.click(screen.getByRole('checkbox', { name: /Declaro que tenho autorização/ }));
+    await user.upload(pdfInput(), pdfFile(CHORD_SHEET));
+    await screen.findByText(/Cifra importada/);
+    await user.click(screen.getByRole('button', { name: 'Enviar para moderação' }));
+    await screen.findByText(/Envio registrado/);
+
+    await user.click(screen.getByRole('button', { name: 'Desfazer importação' }));
+
+    expect(screen.getByRole('button', { name: 'Enviar para moderação' })).toHaveProperty(
+      'disabled',
+      false,
+    );
+    expect(screen.queryByText(/Envio registrado/)).toBeNull();
+  });
+
   it('stops offering the undo once the imported text is edited', async () => {
     const user = userEvent.setup();
     await renderApp(<ChordEditorScreen />);

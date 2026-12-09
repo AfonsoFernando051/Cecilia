@@ -81,6 +81,32 @@ describe('ChordEditorScreen', () => {
   });
 });
 
+describe('after sending a new song', () => {
+  const send = async () => {
+    const user = userEvent.setup();
+    await renderApp(<ChordEditorScreen />);
+    await write('[D]Letra fictícia');
+    await fillRequired(user);
+    await user.click(submit());
+    await screen.findByText(/Envio registrado/);
+  };
+
+  it('does not send the same song twice', async () => {
+    await send();
+
+    expect(submit()).toHaveProperty('disabled', true);
+  });
+
+  it('can send again once something changes', async () => {
+    await send();
+
+    await write('[D]Outra letra fictícia');
+
+    expect(submit()).toHaveProperty('disabled', false);
+    expect(screen.queryByText(/Envio registrado/)).toBeNull();
+  });
+});
+
 describe('liturgical seasons of a new song', () => {
   it('sends the marked ones with the song', async () => {
     const user = userEvent.setup();

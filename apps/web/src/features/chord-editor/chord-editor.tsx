@@ -72,6 +72,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
   const undoImport =
     undo &&
     (() => {
+      setSubmittedId(null);
       setPreviewKey(null);
       undo();
     });
@@ -189,7 +190,12 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
           {errors.authorized && <p className="field-error">{errors.authorized}</p>}
         </div>
         {failure !== null && <ErrorState error={failure} />}
-        <Button type="submit" disabled={pending} className="justify-self-start">
+        {/* Enviada, a cifra só volta a ser enviável se algo mudar, para não duplicar. */}
+        <Button
+          type="submit"
+          disabled={pending || submittedId !== null}
+          className="justify-self-start"
+        >
           {t.editor.submit}
         </Button>
         {submittedId && (

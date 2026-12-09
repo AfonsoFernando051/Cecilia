@@ -14,7 +14,8 @@ import { Button } from '../../ui/button';
 import { ChordSheet } from '../../ui/chord-sheet';
 import { Panel } from '../../ui/panel';
 import { SelectField } from '../../ui/select-field';
-import { ErrorState, StatusMessage } from '../../ui/states';
+import { useScreenNotice } from '../../ui/screen';
+import { ErrorState } from '../../ui/states';
 import { SwitchRow } from '../../ui/switch-row';
 import { TagSwitches } from '../../ui/tag-switches';
 import { Heading, Muted } from '../../ui/text';
@@ -54,6 +55,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const imported = useImportUndo(draft, setDraft);
   const { errors, failure, pending, submit } = useSongSubmission(target);
+  useScreenNotice(submittedId ? t.editor.submitted : null);
   const diagnostics = [...parseChordPro(draft.chordPro).diagnostics].sort(
     (a, b) => a.line - b.line,
   );
@@ -68,6 +70,14 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
     setSubmittedId(null);
     imported.apply(sheet);
   };
+
+  const undo = imported.undo;
+  const undoImport =
+    undo &&
+    (() => {
+      setSubmittedId(null);
+      undo();
+    });
 
   const send = async () => {
     const id = await submit(draft);
@@ -102,7 +112,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         options={KEYS}
         onChange={(originalKey) => update({ originalKey })}
       />
-      <PdfImport onImport={applyImport} onUndo={imported.undo} />
+      <PdfImport onImport={applyImport} onUndo={undoImport} />
       <TextField
         label={t.editor.chordPro}
         value={draft.chordPro}
@@ -180,16 +190,18 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
       />
       {errors.authorized && <Muted>{errors.authorized}</Muted>}
       {failure !== null && <ErrorState error={failure} />}
-      <Button label={t.editor.submit} disabled={pending} onPress={() => void send()} />
+      {/* Enviada, a cifra só volta a ser enviável se algo mudar, para não duplicar. */}
+      <Button
+        label={t.editor.submit}
+        disabled={pending || submittedId !== null}
+        onPress={() => void send()}
+      />
       {submittedId && (
-        <>
-          <StatusMessage>{t.editor.submitted}</StatusMessage>
-          <Button
-            label={t.editor.viewSubmission}
-            variant="outline"
-            onPress={() => router.push(`/songs/${submittedId}`)}
-          />
-        </>
+        <Button
+          label={t.editor.viewSubmission}
+          variant="outline"
+          onPress={() => router.push(`/songs/${submittedId}`)}
+        />
       )}
     </>
   );
