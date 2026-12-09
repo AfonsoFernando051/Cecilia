@@ -503,7 +503,7 @@ export const ptBR = {
     grantSentence: (grant: string) => `${grant}.`,
     approve: 'Aprovar e publicar',
     ownSubmission:
-      'Você enviou esta cifra. Outra pessoa da moderação precisa aprovar; você ainda pode recusá-la.',
+      'Você enviou esta cifra. Ao aprovar, registre a autorização como em qualquer outra.',
     approved: 'Cifra aprovada e publicada.',
     rejectionReason: 'Motivo da recusa',
     rejectionHint: 'O autor lê este texto.',

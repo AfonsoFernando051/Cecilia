@@ -47,7 +47,7 @@ Não há rota para promover alguém a moderador. A promoção é feita no banco 
 UPDATE users SET is_moderator = true WHERE email = 'pessoa@exemplo.invalid';
 ```
 
-Quem envia uma cifra não a aprova (BR22). Se a moderação também envia, promova ao menos duas contas.
+Quem envia uma cifra pode aprová-la, com a autorização registrada como em qualquer outra (BR22).
 
 As mudanças de membros e convites exigem a capacidade `manage_members` e entram em fila por ministério, para que duas ações simultâneas não deixem o ministério sem administrador nem usem um código duas vezes.
 

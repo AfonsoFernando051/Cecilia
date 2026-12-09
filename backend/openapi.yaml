@@ -1187,12 +1187,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: >-
-            Só a moderação decide, e quem enviou a cifra não a aprova (own-submission, BR22)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/ModeratorsOnly'
   /moderation/songs/{songId}/take-down:
     parameters:
       - $ref: '#/components/parameters/SongId'
@@ -2457,7 +2452,7 @@ components:
             - type: 'null'
         ownSubmission:
           type: boolean
-          description: Quem consulta enviou a cifra; a aprovação cabe a outra pessoa (BR22).
+          description: Quem consulta enviou a cifra. Pode aprová-la, com a autorização registrada como em qualquer outra (BR22).
         published:
           oneOf:
             - $ref: '#/components/schemas/SongVersion'

@@ -32,7 +32,7 @@ const proposal: CatalogEntry = {
   versions: [version(1, 'published'), version(2, 'pending')],
 };
 const TODAY = '2026-12-06';
-const BY = { reviewerId: 'moderator', today: TODAY };
+const BY = { today: TODAY };
 const rights: RightsGrant = {
   grantor: 'Autor fictício, titular da obra',
   evidence: 'Autorização fictícia por escrito',
@@ -145,22 +145,23 @@ describe('takeDownSong', () => {
   });
 });
 
-describe('who may approve (BR22)', () => {
-  const sender = { reviewerId: 'author', today: TODAY };
+describe('a moderator reviewing what they sent', () => {
+  const sender = BY;
   const sent = { ...newSong, song: { ...newSong.song, submittedBy: 'author' } };
 
-  it('refuses the approval by whoever sent it', () => {
-    expect(reviewVersion(sent, 'v1', approve, sender)).toEqual({
+  it('may approve it, with the authorization recorded like for any other song', () => {
+    expect(reviewVersion(sent, 'v1', approve, sender).ok).toBe(true);
+    expect(reviewVersion(sent, 'v1', approveWith({ grantor: '' }), sender)).toEqual({
       ok: false,
-      error: 'own-submission',
+      error: 'missing-grantor',
     });
   });
 
-  it('lets the sender turn the submission down', () => {
+  it('may turn the submission down', () => {
     expect(reviewVersion(sent, 'v1', reject, sender).ok).toBe(true);
   });
 
-  it('lets any other moderator approve it', () => {
+  it('can still be approved by any other moderator', () => {
     expect(reviewVersion(sent, 'v1', approve, BY).ok).toBe(true);
   });
 });

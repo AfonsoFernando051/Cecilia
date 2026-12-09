@@ -49,13 +49,14 @@ describe('ModerationCaseScreen', () => {
     expect((await mock.client.songs.get(songs.pending)).song.status).toBe('published');
   });
 
-  it('asks for another person to approve what the moderator sent (BR22)', async () => {
+  it('tells the moderator the song is theirs, and still asks for the authorization', async () => {
     const { mock, id } = await sentByTheModerator();
     await renderApp(<ModerationCaseScreen songId={id} />, { mock });
 
-    expect(await screen.findByText(/Outra pessoa da moderação precisa aprovar/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Aprovar e publicar' })).toBeNull();
+    expect(await screen.findByText(/Você enviou esta cifra/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Aprovar e publicar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Recusar' })).toBeTruthy();
+    expect(screen.getByLabelText(/Quem autorizou/)).toBeTruthy();
   });
 
   it('shows the moments and seasons to check before approving', async () => {

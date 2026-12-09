@@ -9,7 +9,6 @@ import {
   changeSongTags,
   isSongAuthor,
   reviewVersion,
-  type ReviewError,
   splitVersions,
   takeDownSong,
 } from '@missa/domain';
@@ -41,12 +40,6 @@ export interface ModerationDependencies {
   /** Como os momentos e tempos aparecem no registro, no idioma do servidor. */
   readonly describeTags: (tags: SongTags) => string;
 }
-
-/** Os demais erros da revisão são dados inválidos na decisão. */
-const REFUSALS: Partial<Record<ReviewError, 'conflict' | 'forbidden'>> = {
-  'not-pending': 'conflict',
-  'own-submission': 'forbidden',
-};
 
 export class Moderation {
   constructor(private readonly deps: ModerationDependencies) {}
@@ -121,11 +114,14 @@ export class Moderation {
     return transactions.run(async () => {
       const songId = requireFound(await catalog.songIdOfVersion(versionId));
       const entry = await this.locked(songId);
-      const result = reviewVersion(entry, versionId, decision, {
-        reviewerId: moderator.id,
-        today: utcDateOf(clock.now()),
-      });
-      if (!result.ok) throw new ApplicationError(REFUSALS[result.error] ?? 'invalid', result.error);
+      const result = reviewVersion(entry, versionId, decision, { today: utcDateOf(clock.now()) });
+      if (!result.ok) {
+        // Os demais erros da revisão são dados inválidos na decisão.
+        throw new ApplicationError(
+          result.error === 'not-pending' ? 'conflict' : 'invalid',
+          result.error,
+        );
+      }
       await catalog.saveReview(result.value, versionId);
       const approved = decision.kind === 'approve';
       if (approved) {

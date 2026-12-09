@@ -205,7 +205,7 @@ function UseCheckbox({
 
 interface ReviewProps extends DecisionProps {
   readonly versionId: string;
-  /** Quem enviou não aprova: no lugar da autorização, explica (BR22). */
+  /** Quem consulta enviou a cifra: um aviso; a autorização é registrada como em qualquer outra. */
   readonly ownSubmission: boolean;
 }
 
@@ -234,87 +234,84 @@ function Review({ songId, versionId, ownSubmission, onDone }: ReviewProps) {
   return (
     <section className="grid max-w-xl gap-6" aria-labelledby="decision-title">
       <h2 id="decision-title">{t.moderation.decision}</h2>
-      {ownSubmission ? (
-        <p className="notice">{t.moderation.ownSubmission}</p>
-      ) : (
-        <div className="grid gap-3">
+      {ownSubmission && <p className="notice">{t.moderation.ownSubmission}</p>}
+      <div className="grid gap-3">
+        <TextField
+          label={t.moderation.fields.grantor}
+          hint={t.moderation.grantorHint}
+          value={form.grantor}
+          onChange={text('grantor')}
+          error={errors.grantor}
+        />
+        <TextAreaField
+          label={t.moderation.evidenceOfAuthorization}
+          hint={t.moderation.evidenceHint}
+          rows={3}
+          value={form.evidence}
+          onChange={text('evidence')}
+          error={errors.evidence}
+        />
+        <TextField
+          label={t.moderation.fields.attribution}
+          hint={t.moderation.attributionHint}
+          value={form.attribution}
+          onChange={text('attribution')}
+          error={errors.attribution}
+        />
+        <TextField
+          label={t.moderation.fields.territory}
+          hint={t.moderation.territoryHint}
+          value={form.territory}
+          onChange={text('territory')}
+          error={errors.territory}
+        />
+        <div className="grid gap-1">
           <TextField
-            label={t.moderation.fields.grantor}
-            hint={t.moderation.grantorHint}
-            value={form.grantor}
-            onChange={text('grantor')}
-            error={errors.grantor}
+            label={t.moderation.validUntil}
+            type="date"
+            value={form.noTerm ? '' : form.expiresOn}
+            disabled={form.noTerm}
+            onChange={text('expiresOn')}
+            error={errors.expiresOn}
           />
-          <TextAreaField
-            label={t.moderation.evidenceOfAuthorization}
-            hint={t.moderation.evidenceHint}
-            rows={3}
-            value={form.evidence}
-            onChange={text('evidence')}
-            error={errors.evidence}
+          <UseCheckbox
+            label={t.moderation.rights.noTerm}
+            checked={form.noTerm}
+            onChange={(noTerm) => setForm((current) => ({ ...current, noTerm }))}
           />
-          <TextField
-            label={t.moderation.fields.attribution}
-            hint={t.moderation.attributionHint}
-            value={form.attribution}
-            onChange={text('attribution')}
-            error={errors.attribution}
-          />
-          <TextField
-            label={t.moderation.fields.territory}
-            hint={t.moderation.territoryHint}
-            value={form.territory}
-            onChange={text('territory')}
-            error={errors.territory}
-          />
-          <div className="grid gap-1">
-            <TextField
-              label={t.moderation.validUntil}
-              type="date"
-              value={form.noTerm ? '' : form.expiresOn}
-              disabled={form.noTerm}
-              onChange={text('expiresOn')}
-              error={errors.expiresOn}
-            />
-            <UseCheckbox
-              label={t.moderation.rights.noTerm}
-              checked={form.noTerm}
-              onChange={(noTerm) => setForm((current) => ({ ...current, noTerm }))}
-            />
-          </div>
-          <fieldset className="grid gap-1">
-            <legend className="font-semibold">{t.moderation.grantedUses}</legend>
-            <UseCheckbox
-              label={t.moderation.grantSentence(t.moderation.grants.display)}
-              checked={form.uses.display}
-              onChange={allow('display')}
-            />
-            {errors.display && <p className="field-error">{errors.display}</p>}
-            <UseCheckbox
-              label={t.moderation.grantSentence(t.moderation.grants.transposition)}
-              checked={form.uses.transposition}
-              onChange={allow('transposition')}
-            />
-            <UseCheckbox
-              label={t.moderation.grantSentence(t.moderation.grants.offline)}
-              checked={form.uses.offline}
-              onChange={allow('offline')}
-            />
-            <UseCheckbox
-              label={t.moderation.grantSentence(t.moderation.grants.pdfExport)}
-              checked={form.uses.pdfExport}
-              onChange={allow('pdfExport')}
-            />
-          </fieldset>
-          <Button
-            className="justify-self-start"
-            disabled={actions.pending}
-            onClick={() => void approve()}
-          >
-            {t.moderation.approve}
-          </Button>
         </div>
-      )}
+        <fieldset className="grid gap-1">
+          <legend className="font-semibold">{t.moderation.grantedUses}</legend>
+          <UseCheckbox
+            label={t.moderation.grantSentence(t.moderation.grants.display)}
+            checked={form.uses.display}
+            onChange={allow('display')}
+          />
+          {errors.display && <p className="field-error">{errors.display}</p>}
+          <UseCheckbox
+            label={t.moderation.grantSentence(t.moderation.grants.transposition)}
+            checked={form.uses.transposition}
+            onChange={allow('transposition')}
+          />
+          <UseCheckbox
+            label={t.moderation.grantSentence(t.moderation.grants.offline)}
+            checked={form.uses.offline}
+            onChange={allow('offline')}
+          />
+          <UseCheckbox
+            label={t.moderation.grantSentence(t.moderation.grants.pdfExport)}
+            checked={form.uses.pdfExport}
+            onChange={allow('pdfExport')}
+          />
+        </fieldset>
+        <Button
+          className="justify-self-start"
+          disabled={actions.pending}
+          onClick={() => void approve()}
+        >
+          {t.moderation.approve}
+        </Button>
+      </div>
       <div className="grid gap-3 border-t pt-4">
         <TextField
           label={t.moderation.rejectionReason}

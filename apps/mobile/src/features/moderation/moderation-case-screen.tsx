@@ -191,85 +191,82 @@ function Review({ songId, versionId, ownSubmission, onDone }: ReviewProps) {
   return (
     <>
       <Heading>{t.moderation.decision}</Heading>
-      {ownSubmission ? (
-        <Body>{t.moderation.ownSubmission}</Body>
-      ) : (
-        <>
-          <TextField
-            label={t.moderation.fields.grantor}
-            hint={t.moderation.grantorHint}
-            value={form.grantor}
-            onChangeText={text('grantor')}
-            error={errors.grantor}
-          />
-          <TextField
-            label={t.moderation.evidenceOfAuthorization}
-            hint={t.moderation.evidenceHint}
-            value={form.evidence}
-            onChangeText={text('evidence')}
-            error={errors.evidence}
-          />
-          <TextField
-            label={t.moderation.fields.attribution}
-            hint={t.moderation.attributionHint}
-            value={form.attribution}
-            onChangeText={text('attribution')}
-            error={errors.attribution}
-          />
-          <TextField
-            label={t.moderation.fields.territory}
-            hint={t.moderation.territoryHint}
-            value={form.territory}
-            onChangeText={text('territory')}
-            autoCapitalize="characters"
-            error={errors.territory}
-          />
-          <TextField
-            label={t.moderation.validUntilTyped}
-            value={form.noTerm ? '' : form.expiresOn}
-            onChangeText={text('expiresOn')}
-            editable={!form.noTerm}
-            keyboardType="numbers-and-punctuation"
-            error={errors.expiresOn}
-          />
-          <SwitchRow
-            label={t.moderation.rights.noTerm}
-            value={form.noTerm}
-            onChange={(noTerm) => setForm((current) => ({ ...current, noTerm }))}
-          />
-          <Heading>{t.moderation.grantedUses}</Heading>
-          <SwitchRow
-            label={t.moderation.grantSentence(t.moderation.grants.display)}
-            accessibilityLabel={t.moderation.grants.display}
-            value={form.uses.display}
-            onChange={allow('display')}
-          />
-          {errors.display && <Muted>{errors.display}</Muted>}
-          <SwitchRow
-            label={t.moderation.grantSentence(t.moderation.grants.transposition)}
-            accessibilityLabel={t.moderation.grants.transposition}
-            value={form.uses.transposition}
-            onChange={allow('transposition')}
-          />
-          <SwitchRow
-            label={t.moderation.grantSentence(t.moderation.grants.offline)}
-            accessibilityLabel={t.moderation.grants.offline}
-            value={form.uses.offline}
-            onChange={allow('offline')}
-          />
-          <SwitchRow
-            label={t.moderation.grantSentence(t.moderation.grants.pdfExport)}
-            accessibilityLabel={t.moderation.grants.pdfExport}
-            value={form.uses.pdfExport}
-            onChange={allow('pdfExport')}
-          />
-          <Button
-            label={t.moderation.approve}
-            disabled={actions.pending}
-            onPress={() => void approve()}
-          />
-        </>
-      )}
+      {ownSubmission && <Body>{t.moderation.ownSubmission}</Body>}
+      <>
+        <TextField
+          label={t.moderation.fields.grantor}
+          hint={t.moderation.grantorHint}
+          value={form.grantor}
+          onChangeText={text('grantor')}
+          error={errors.grantor}
+        />
+        <TextField
+          label={t.moderation.evidenceOfAuthorization}
+          hint={t.moderation.evidenceHint}
+          value={form.evidence}
+          onChangeText={text('evidence')}
+          error={errors.evidence}
+        />
+        <TextField
+          label={t.moderation.fields.attribution}
+          hint={t.moderation.attributionHint}
+          value={form.attribution}
+          onChangeText={text('attribution')}
+          error={errors.attribution}
+        />
+        <TextField
+          label={t.moderation.fields.territory}
+          hint={t.moderation.territoryHint}
+          value={form.territory}
+          onChangeText={text('territory')}
+          autoCapitalize="characters"
+          error={errors.territory}
+        />
+        <TextField
+          label={t.moderation.validUntilTyped}
+          value={form.noTerm ? '' : form.expiresOn}
+          onChangeText={text('expiresOn')}
+          editable={!form.noTerm}
+          keyboardType="numbers-and-punctuation"
+          error={errors.expiresOn}
+        />
+        <SwitchRow
+          label={t.moderation.rights.noTerm}
+          value={form.noTerm}
+          onChange={(noTerm) => setForm((current) => ({ ...current, noTerm }))}
+        />
+        <Heading>{t.moderation.grantedUses}</Heading>
+        <SwitchRow
+          label={t.moderation.grantSentence(t.moderation.grants.display)}
+          accessibilityLabel={t.moderation.grants.display}
+          value={form.uses.display}
+          onChange={allow('display')}
+        />
+        {errors.display && <Muted>{errors.display}</Muted>}
+        <SwitchRow
+          label={t.moderation.grantSentence(t.moderation.grants.transposition)}
+          accessibilityLabel={t.moderation.grants.transposition}
+          value={form.uses.transposition}
+          onChange={allow('transposition')}
+        />
+        <SwitchRow
+          label={t.moderation.grantSentence(t.moderation.grants.offline)}
+          accessibilityLabel={t.moderation.grants.offline}
+          value={form.uses.offline}
+          onChange={allow('offline')}
+        />
+        <SwitchRow
+          label={t.moderation.grantSentence(t.moderation.grants.pdfExport)}
+          accessibilityLabel={t.moderation.grants.pdfExport}
+          value={form.uses.pdfExport}
+          onChange={allow('pdfExport')}
+        />
+        <Button
+          label={t.moderation.approve}
+          disabled={actions.pending}
+          onPress={() => void approve()}
+        />
+      </>
       <TextField
         label={t.moderation.rejectionReason}
         hint={t.moderation.rejectionHint}

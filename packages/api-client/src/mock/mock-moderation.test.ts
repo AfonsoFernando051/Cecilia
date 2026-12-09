@@ -221,8 +221,8 @@ describe('reports and take down', () => {
   });
 });
 
-describe('a song sent by a moderator (BR22)', () => {
-  it('cannot be approved by the same person, and the case says so', async () => {
+describe('a song sent by a moderator', () => {
+  it('can be approved by the same person, and the case says it is theirs', async () => {
     const sent = await api.songs.submit({
       title: 'Canção da moderação (fictícia)',
       artist: 'Autor fictício',
@@ -233,9 +233,9 @@ describe('a song sent by a moderator (BR22)', () => {
       links: { youtube: null, spotify: null },
     });
 
-    await expectApiError(api.moderation.review(sent.id, `${sent.id}-v1`, approve), 'forbidden');
-
     await expect(api.moderation.get(sent.id)).resolves.toMatchObject({ ownSubmission: true });
+    await api.moderation.review(sent.id, `${sent.id}-v1`, approve);
+    await expect(api.songs.get(sent.id)).resolves.toMatchObject({ song: { status: 'published' } });
     await expect(api.moderation.get(songs.pending)).resolves.toMatchObject({
       ownSubmission: false,
     });

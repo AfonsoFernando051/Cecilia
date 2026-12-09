@@ -235,13 +235,22 @@ describe('Moderation review', () => {
     expect(found.authorName).toBe('Removed account');
   });
 
-  it('refuses the approval by whoever sent the song and changes nothing (BR22)', async () => {
+  it('lets whoever sent the song approve it, with the authorization recorded', async () => {
     const sender = { ...moderator, id: 'author-1' };
 
     expect(
-      await refusalOf(useCase.review(sender, proposed.id, { kind: 'approve', rights: grant })),
-    ).toEqual({ kind: 'forbidden', code: 'own-submission' });
+      await refusalOf(
+        useCase.review(sender, proposed.id, {
+          kind: 'approve',
+          rights: { ...grant, grantor: '' },
+        }),
+      ),
+    ).toEqual({ kind: 'invalid', code: 'missing-grantor' });
     expect(catalog.reviewed).toEqual([]);
+
+    await useCase.review(sender, proposed.id, { kind: 'approve', rights: grant });
+
+    expect(catalog.reviewed).toHaveLength(1);
   });
 
   it('tells whether the case was sent by the moderator looking at it', async () => {
