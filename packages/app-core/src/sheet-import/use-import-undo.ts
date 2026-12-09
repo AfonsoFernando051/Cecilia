@@ -6,6 +6,14 @@ import type { ImportedChordSheet } from './use-chord-sheet-import';
 interface SheetFields {
   readonly chordPro: string;
   readonly originalKey: string;
+  /** Só os rascunhos de música nova têm título e autor. */
+  readonly title?: string;
+  readonly artist?: string;
+}
+
+/** O campo do rascunho que a importação pode preencher: existe e ainda está vazio. */
+function fillIfBlank(current: string | undefined, imported: string | null): string | undefined {
+  return current !== undefined && current.trim() === '' && imported ? imported : current;
 }
 
 /**
@@ -23,10 +31,16 @@ export function useImportUndo<Draft extends SheetFields>(
   }, [draft]);
   const [before, setBefore] = useState<SheetFields | null>(null);
 
-  const apply = ({ chordPro, originalKey }: ImportedChordSheet) => {
+  const apply = ({ chordPro, originalKey, title, artist }: ImportedChordSheet) => {
     const { current } = latest;
-    setBefore({ chordPro: current.chordPro, originalKey: current.originalKey });
-    setDraft((now) => ({ ...now, chordPro, originalKey: originalKey ?? now.originalKey }));
+    setBefore(current);
+    setDraft((now) => ({
+      ...now,
+      chordPro,
+      originalKey: originalKey ?? now.originalKey,
+      ...('title' in now ? { title: fillIfBlank(now.title, title) } : {}),
+      ...('artist' in now ? { artist: fillIfBlank(now.artist, artist) } : {}),
+    }));
   };
 
   const undo =

@@ -14,10 +14,12 @@ export interface PdfFile {
   readonly size: number;
 }
 
-/** O que entra no editor: a cifra e, se o PDF indicar, o tom original. */
+/** O que entra no editor: a cifra e, se o PDF indicar, o tom, o título e o autor. */
 export interface ImportedChordSheet {
   readonly chordPro: string;
   readonly originalKey: string | null;
+  readonly title: string | null;
+  readonly artist: string | null;
 }
 
 export type ChordSheetImportState =
@@ -65,14 +67,14 @@ export function useChordSheetImport() {
       return fail(t.sheetImport.noText(file.name));
     }
 
-    const { chordPro, key, chordCount } = convertChordSheet(text);
+    const { chordPro, key, title, artist, chordCount } = convertChordSheet(text);
     const warning = chordCount === 0;
     setState({
       status: 'imported',
       warning,
       message: warning ? t.sheetImport.noChords(file.name) : t.sheetImport.imported(file.name),
     });
-    return { chordPro, originalKey: key ? formatKey(key) : null };
+    return { chordPro, originalKey: key ? formatKey(key) : null, title, artist };
   };
 
   const dismiss = () => setState({ status: 'idle' });

@@ -24,7 +24,12 @@ describe('useChordSheetImport', () => {
       result.current.importPdf(file, sheet('Tom: A#', 'A#      F', 'Luz do dia')),
     );
 
-    expect(imported).toEqual({ chordPro: '[A#]Luz do d[F]ia', originalKey: 'Bb' });
+    expect(imported).toEqual({
+      chordPro: '[A#]Luz do d[F]ia',
+      originalKey: 'Bb',
+      title: null,
+      artist: null,
+    });
     expect(result.current.state).toEqual({
       status: 'imported',
       warning: false,

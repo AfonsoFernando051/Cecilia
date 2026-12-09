@@ -8,6 +8,10 @@ export interface ChordSheetConversion {
   readonly chordPro: string;
   /** Tom indicado numa linha "Tom: G" da cifra, se reconhecido. */
   readonly key: MusicalKey | null;
+  /** Título do cabeçalho de uma cifra salva de um site de cifras; `null` sem cabeçalho. */
+  readonly title: string | null;
+  /** Autor creditado no cabeçalho ou, sem crédito, a linha abaixo do título. */
+  readonly artist: string | null;
   /** Acordes colocados no ChordPro; zero indica um texto sem cifra reconhecível. */
   readonly chordCount: number;
 }
@@ -25,8 +29,20 @@ interface Mark extends Token {
 
 const TOKEN_PATTERN = /\S+/g;
 const REPEAT_MARK = /^\(?(?:\d+x|x\d+)\)?$/i;
-const BAR_MARK = /^\|+$/;
+/** Barras e parênteses soltos: separam os acordes e não entram na letra. */
+const BAR_MARK = /^(?:\|+|[()])$/;
 const KEY_LINE = /^\s*tom\s*:\s*(\S+)/i;
+const TUNING_LINE = /^\s*(?:afina[cç][aã]o|capotraste|capo)\s*:/i;
+const CREDIT_LINE =
+  /^\s*(?:(?:composi[cç][aã]o|letra e m[uú]sica|m[uú]sica|letra)\s+de|autor|autoria)\s*:\s*(\S.*)$/i;
+/** Linha da pauta de uma tablatura, como `E|--0--3--|`. */
+const TAB_STAFF_LINE = /^\s*[A-Ga-g][#b]?\s*\|[-\d\s|hpbrx/\\~().*^<>]*$/;
+/** Só números, como a contagem de tempos sob uma linha de acordes. */
+const NUMBERS_LINE = /^\s*\d+(?:\s+\d+)*\s*$/;
+/** Sílaba esticada com sublinhados, como `ca____minhar`. */
+const STRETCH_RUN = /_{2,}/g;
+/** Marca os sublinhados esticados sem mudar as colunas dos acordes. */
+const STRETCH = '\u0001';
 
 function tokenize(line: string): Token[] {
   return [...line.matchAll(TOKEN_PATTERN)].map((match) => ({
@@ -61,7 +77,7 @@ const chordsOf = (marks: readonly Mark[]) => marks.filter((mark) => mark.kind ==
  * extraído de PDF os produz ao reconstruir as colunas.
  */
 function tidyLyric(lyric: string): string {
-  return lyric.trim().replace(/ {2,}/g, ' ');
+  return lyric.replaceAll(STRETCH, '').trim().replace(/ {2,}/g, ' ');
 }
 
 /**
@@ -124,6 +140,8 @@ function escapeMarkup(lyric: string): string {
 type SheetLine =
   | { readonly kind: 'chords'; readonly marks: readonly Mark[] }
   | { readonly kind: 'key'; readonly key: MusicalKey }
+  | { readonly kind: 'meta'; readonly credit: string | null }
+  | { readonly kind: 'noise' }
   | { readonly kind: 'label'; readonly label: SectionLabel; readonly marks: readonly Mark[] }
   | { readonly kind: 'lyrics'; readonly text: string; readonly chordCount: number }
   | { readonly kind: 'empty' };
@@ -135,19 +153,69 @@ function parseKeyLine(line: string): MusicalKey | null {
 
 function classify(line: string): SheetLine {
   if (line.trim() === '') return { kind: 'empty' };
+  if (TAB_STAFF_LINE.test(line) || NUMBERS_LINE.test(line)) return { kind: 'noise' };
   const marks = parseChordLine(line);
   if (marks) return { kind: 'chords', marks };
   const key = parseKeyLine(line);
   if (key) return { kind: 'key', key };
+  if (TUNING_LINE.test(line)) return { kind: 'meta', credit: null };
+  const credit = CREDIT_LINE.exec(line);
+  if (credit) return { kind: 'meta', credit: (credit[1] ?? '').trim() };
   const label = parseSectionLabel(line, isChordText);
   if (label) return { kind: 'label', label, marks: parseChordLine(label.rest) ?? [] };
-  const text = escapeMarkup(line.trimEnd());
+  const text = escapeMarkup(line.trimEnd()).replace(STRETCH_RUN, (run) =>
+    STRETCH.repeat(run.length),
+  );
   return { kind: 'lyrics', text, chordCount: inlineChords(text).length };
 }
 
 function chordsIn(line: SheetLine): number {
   if (line.kind === 'chords' || line.kind === 'label') return chordsOf(line.marks).length;
   return line.kind === 'lyrics' ? line.chordCount : 0;
+}
+
+interface SheetHeader {
+  readonly title: string | null;
+  readonly artist: string | null;
+  /** As linhas depois do cabeçalho. */
+  readonly body: readonly SheetLine[];
+}
+
+/**
+ * O cabeçalho de uma cifra salva de um site vai do começo até a última linha de tom, crédito
+ * ou afinação antes do primeiro acorde ou rótulo de seção. Sem uma dessas linhas não há
+ * como saber se a primeira linha é um título ou a letra, e nada é tirado.
+ */
+function takeHeader(lines: readonly SheetLine[]): SheetHeader {
+  const firstContent = lines.findIndex((line) => line.kind === 'chords' || line.kind === 'label');
+  const prefix = firstContent === -1 ? lines : lines.slice(0, firstContent);
+  const last = prefix.reduce(
+    (found, line, index) => (line.kind === 'key' || line.kind === 'meta' ? index : found),
+    -1,
+  );
+  if (last === -1) return { title: null, artist: null, body: lines };
+
+  const header = lines.slice(0, last + 1);
+  const texts = header.flatMap((line) => (line.kind === 'lyrics' ? [tidyLyric(line.text)] : []));
+  const credit = header.find((line) => line.kind === 'meta' && line.credit !== null);
+  return {
+    title: texts[0] ?? null,
+    artist: (credit?.kind === 'meta' ? credit.credit : null) ?? texts[1] ?? null,
+    body: lines.slice(last + 1),
+  };
+}
+
+const isTabLabel = ({ text }: SectionLabel) => /^tab\b/i.test(text.trim());
+
+/** Sem tablaturas (a seção "Tab" inteira e as linhas da pauta) nem linhas de ruído. */
+function withoutTablature(lines: readonly SheetLine[]): SheetLine[] {
+  const kept: SheetLine[] = [];
+  let inTab = false;
+  for (const line of lines) {
+    if (line.kind === 'label') inTab = isTabLabel(line.label);
+    if (!inTab && line.kind !== 'noise' && line.kind !== 'meta') kept.push(line);
+  }
+  return kept;
 }
 
 /** Acumula as linhas ChordPro e fecha o refrão aberto quando a seção termina. */
@@ -202,9 +270,11 @@ class ChordProWriter {
  * Nunca lança exceção: o que não é acorde, rótulo nem tom é mantido como letra.
  */
 export function convertChordSheet(text: string): ChordSheetConversion {
-  const lines = text.split(/\r?\n/).map(classify);
+  const all = text.split(/\r?\n/).map(classify);
+  const { title, artist, body } = takeHeader(all);
+  const lines = withoutTablature(body);
   const writer = new ChordProWriter();
-  let key: MusicalKey | null = null;
+  const key = all.find((line) => line.kind === 'key')?.key ?? null;
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
@@ -214,8 +284,6 @@ export function convertChordSheet(text: string): ChordSheetConversion {
       index++;
     } else if (line?.kind === 'chords') {
       writer.line(marksOnly(line.marks));
-    } else if (line?.kind === 'key') {
-      key ??= line.key;
     } else if (line?.kind === 'label') {
       writer.label(line.label);
       if (line.marks.length > 0) writer.line(marksOnly(line.marks));
@@ -227,5 +295,5 @@ export function convertChordSheet(text: string): ChordSheetConversion {
   }
 
   const chordCount = lines.reduce((sum, line) => sum + chordsIn(line), 0);
-  return { chordPro: writer.build(), key, chordCount };
+  return { chordPro: writer.build(), key, title, artist, chordCount };
 }

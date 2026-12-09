@@ -306,4 +306,127 @@ describe('convertChordSheet', () => {
     expect(song.sections.map((section) => section.type)).toEqual(['none', 'chorus']);
     expect(result.chordCount).toBe(12);
   });
+
+  describe('the header of a sheet saved from a chord site', () => {
+    const header = (...extra: string[]) =>
+      sheet(
+        'Canção de Exemplo',
+        '',
+        'Grupo Exemplo',
+        '',
+        'Composição de: Autora Fictícia',
+        'Tom: G',
+        'Afinação: E A D G B E',
+        '',
+        ...extra,
+      );
+
+    it('takes the title, the author and the key out of the lyrics', () => {
+      const result = convertChordSheet(header('[Intro] G  D', '', 'G', 'Luz do dia'));
+
+      expect(result).toMatchObject({
+        title: 'Canção de Exemplo',
+        artist: 'Autora Fictícia',
+        key: parseKey('G'),
+      });
+      expect(result.chordPro).toBe(sheet('{comment: Intro}', '[G] [D]', '', '[G]Luz do dia'));
+    });
+
+    it('falls back to the second line as the artist when no author is credited', () => {
+      const result = convertChordSheet(
+        sheet('Canção de Exemplo', 'Grupo Exemplo', 'Tom: C', '', 'C', 'Luz do dia'),
+      );
+
+      expect(result).toMatchObject({ title: 'Canção de Exemplo', artist: 'Grupo Exemplo' });
+      expect(result.chordPro).toBe('[C]Luz do dia');
+    });
+
+    it('does not guess a title when the sheet has no header lines', () => {
+      const result = convertChordSheet(sheet('G', 'Luz do dia', 'Paz na terra'));
+
+      expect(result).toMatchObject({ title: null, artist: null });
+      expect(result.chordPro).toBe(sheet('[G]Luz do dia', 'Paz na terra'));
+    });
+
+    it('drops the tuning and the capo lines wherever they appear', () => {
+      const result = convertChordSheet(sheet('Capotraste: 2', 'G', 'Luz do dia'));
+
+      expect(result.chordPro).toBe('[G]Luz do dia');
+    });
+  });
+
+  describe('tablature', () => {
+    it('drops a whole tab section and keeps what follows the next label', () => {
+      const result = convertChordSheet(
+        sheet(
+          '[Tab - Intro]',
+          '',
+          'Parte 1 de 1',
+          '   G      D',
+          'E|----0------|',
+          'B|----3--3---|',
+          'G|----0------|',
+          'D|-----------|',
+          'A|-----------|',
+          'E|--3--------|',
+          '',
+          '[Primeira Parte]',
+          '',
+          'G',
+          'Luz do dia',
+        ),
+      );
+
+      expect(result.chordPro).toBe(sheet('{comment: Primeira Parte}', '[G]Luz do dia'));
+      expect(result.chordCount).toBe(1);
+    });
+
+    it('drops tab staff lines that come without a label', () => {
+      const result = convertChordSheet(sheet('G', 'Luz do dia', 'e|--0--3--|', 'B|--1--0--|'));
+
+      expect(result.chordPro).toBe('[G]Luz do dia');
+    });
+  });
+
+  describe('leftovers of the site layout', () => {
+    it('keeps the chords of a line that has parentheses around some of them', () => {
+      const result = convertChordSheet(
+        sheet(
+          'G    ( D  A )', //
+          'Luz do dia sempre',
+        ),
+      );
+
+      expect(result.chordPro).toBe('[G]Luz do [D]dia [A]sempre');
+    });
+
+    it('keeps a line of chords inside parentheses as chords', () => {
+      const result = convertChordSheet(sheet('( Fm7  Bbm7  Eb7 )'));
+
+      expect(result.chordPro).toBe('( [Fm7] [Bbm7] [Eb7] )');
+    });
+
+    it('drops a line made only of numbers, like the beat counts under a chord line', () => {
+      const result = convertChordSheet(
+        sheet(
+          'G      D', //
+          '4      4',
+          'Luz do dia',
+        ),
+      );
+
+      expect(result.chordPro).toBe('[G]Luz do [D]dia');
+    });
+
+    it('joins a syllable stretched with underscores', () => {
+      const result = convertChordSheet(
+        sheet(
+          'G       D', //
+          'Vem ca____mi____nhar',
+        ),
+      );
+
+      expect(result.chordPro).toBe('[G]Vem ca[D]minhar');
+    });
+  });
 });
