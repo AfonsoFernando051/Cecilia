@@ -95,6 +95,8 @@ const config = readEnvironment({
   WEB_ORIGINS: webOrigin,
   PASSWORD_RESET_URL: `${webOrigin}/reset-password`,
   MAIL_OUTBOX_DIR: outbox,
+  // Opcional: só para experimentar "Continuar com o Google" na mão; os testes não o definem.
+  ...(process.env.GOOGLE_CLIENT_ID ? { GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID } : {}),
 });
 
 // A suíte inteira cria suas contas de um só endereço e passaria do limite de cadastros. Os
