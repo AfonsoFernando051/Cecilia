@@ -911,6 +911,15 @@ export const ptBR = {
         `Abra o link para escolher uma nova senha. Ele vale por ${minutes} minutos e só funciona uma vez:`,
       ignore: 'Se você não pediu, ignore este e-mail: a senha continua a mesma.',
     },
+    accountDeletion: {
+      subject: 'Pedido de exclusão da sua conta Cecília',
+      requested:
+        'Recebemos um pedido para excluir a sua conta Cecília, e as sessões abertas foram encerradas.',
+      undo: (days: number) =>
+        `Você tem ${days} dias para desistir: basta entrar de novo na conta. Passado o prazo, nome, e-mail e senha são apagados e a conta não pode ser recuperada.`,
+      notYou:
+        'Se não foi você quem pediu, entre na conta para cancelar o pedido e troque a senha em “Esqueci a senha”.',
+    },
     /** Nome gravado no espaço pessoal; as telas o mostram a partir de `ministries`. */
     personalSpaceName: 'Meu espaço',
     /** Papéis com que todo ministério começa; ficam gravados no banco. */

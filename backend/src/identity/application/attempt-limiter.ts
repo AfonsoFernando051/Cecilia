@@ -15,6 +15,7 @@ export interface AttemptLimits {
   readonly resetByAddress: AttemptRule;
   readonly resetByEmail: AttemptRule;
   readonly confirmResetByAddress: AttemptRule;
+  readonly deletionNoticeByEmail: AttemptRule;
 }
 
 const MINUTES = 60;
@@ -31,6 +32,8 @@ export const DEFAULT_ATTEMPT_LIMITS: AttemptLimits = {
   resetByAddress: { attempts: 20, windowSeconds: hour },
   resetByEmail: { attempts: 3, windowSeconds: hour },
   confirmResetByAddress: { attempts: 20, windowSeconds: quarterHour },
+  // O cadastro não confirma o endereço: sem limite, pedir e desistir encheria a caixa alheia.
+  deletionNoticeByEmail: { attempts: 3, windowSeconds: hour },
 };
 
 /** Quantas tentativas cada rota de autenticação aceita por janela (ADR-009). */
@@ -67,6 +70,17 @@ export class AttemptLimiter {
 
   confirmPasswordReset(address: string): Promise<void> {
     return this.consume('confirmResetByAddress', address);
+  }
+
+  /** `false` quando o endereço já recebeu avisos demais; o pedido em si continua valendo. */
+  async allowsDeletionNotice(email: string): Promise<boolean> {
+    try {
+      await this.consume('deletionNoticeByEmail', email);
+      return true;
+    } catch (failure) {
+      if (failure instanceof TooManyAttempts) return false;
+      throw failure;
+    }
   }
 
   /** As chaves derivam de e-mails e endereços: passada a maior janela, não há por que ficarem. */

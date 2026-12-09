@@ -204,6 +204,13 @@ export interface PasswordResetMessage {
   readonly minutes: number;
 }
 
+export interface AccountDeletionNotice {
+  readonly to: string;
+  /** Prazo, em dias, para desistir do pedido. */
+  readonly graceDays: number;
+}
+
 export interface Mailer {
   sendPasswordReset(message: PasswordResetMessage): Promise<void>;
+  sendAccountDeletionNotice(notice: AccountDeletionNotice): Promise<void>;
 }

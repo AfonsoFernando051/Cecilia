@@ -23,6 +23,7 @@ const generousLimits: ApplicationConfig['attemptLimits'] = {
   resetByAddress: unlimited,
   resetByEmail: unlimited,
   confirmResetByAddress: unlimited,
+  deletionNoticeByEmail: unlimited,
 };
 
 export interface TokenOptions {

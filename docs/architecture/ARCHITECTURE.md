@@ -344,12 +344,14 @@ Decisão de 2026-12-07, sobre a ADR-009, a ADR-013, a ADR-017 e a política apro
 
 **Eliminação.** Vencido o prazo, o backend apaga a credencial e os links de redefinição e deixa o registro da conta sem dados pessoais (`Conta excluída`, sem e-mail nem identificador externo). Autoria em repertórios, eventos, músicas, autorizações e moderação continua apontando para esse registro vazio. Roda ao iniciar o backend e a cada hora, uma conta por transação; a falha numa não segura as outras. A mesma rotina apaga os contadores de tentativas antigos, cujas chaves derivam de e-mails e endereços.
 
+**Aviso por e-mail (08/12/2026).** Aceito o pedido, a conta recebe uma mensagem com o prazo, como desistir e o que fazer se não foi ela. O envio acontece depois da resposta: uma falha não desfaz o pedido e é registrada sem o endereço. Como o cadastro não confirma o e-mail, o aviso é limitado a 3 por hora para cada endereço; acima disso o pedido vale, sem mensagem.
+
 **Nos aparelhos.** A renovação de uma sessão revogada pela exclusão responde `401 account_deleted`. O app então apaga as cópias offline e a identidade lembrada daquela conta. Quem pede a exclusão apaga na hora, como ao sair. Aceito o pedido, o backend também retira os cookies de sessão, e a web abre a página pública como documento novo: uma navegação interna seria atravessada pela guarda de rotas, que leva à entrada.
 
 **Fronteira entre módulos.** O caso de uso fica em `identity`, que não pode depender de `ministries` (que já depende dele). `identity` declara a porta `AccountMemberships`, `ministries` a implementa com o SQL das próprias tabelas, e `account-memberships.module.ts` liga as duas na composição da API. A regra do administrador é a do domínio (`leavesOthersWithoutAdmin`).
 
 **Limites.**
-- Não há e-mail avisando do pedido.
+- O aviso do pedido não é reenviado se a entrega falhar, e não há aviso quando os dados são eliminados.
 - A eliminação acontece na primeira rodada depois do prazo: até uma hora depois dos 15 dias, ou mais se o backend estiver parado. A hospedagem precisa manter ao menos uma instância ligada (DEM-012).
 - Durante o prazo, o membro suspenso não aparece na lista de membros; para removê-lo pela tela é preciso esperar ele voltar.
 - Num aparelho cuja sessão já venceu, o app não recebe o aviso e as cópias antigas ficam guardadas, sem conta que as abra. O mesmo vale se apagar falhar no aparelho que pediu.
