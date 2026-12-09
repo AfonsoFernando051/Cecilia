@@ -82,11 +82,21 @@ function tidyLyric(lyric: string): string {
 
 /**
  * Posição da letra que recebe o acorde: o caractere sob ele ou, se ali houver espaço, o
- * início da palavra seguinte. Sem palavra seguinte, o fim da letra.
+ * início da palavra seguinte. Sem palavra seguinte, o fim da letra. Um acorde uma letra
+ * depois do início da palavra vai para o início dela: nos PDFs, as fontes proporcionais
+ * deslocam as colunas dessa diferença, e a pessoa quase nunca quer o acorde ali.
  */
 function anchorOf(column: number, lyric: string): number {
   const offset = lyric.slice(column).search(/\S/);
-  return offset === -1 ? lyric.length : column + offset;
+  if (offset === -1) return lyric.length;
+  const under = column + offset;
+  return under - wordStart(lyric, under) === 1 ? under - 1 : under;
+}
+
+function wordStart(lyric: string, index: number): number {
+  let start = index;
+  while (start > 0 && lyric[start - 1] !== ' ') start--;
+  return start;
 }
 
 /** Acordes entram na letra; a repetição vai para o fim da linha e as barras saem. */

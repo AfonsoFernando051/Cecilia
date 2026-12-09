@@ -25,7 +25,7 @@ describe('useChordSheetImport', () => {
     );
 
     expect(imported).toEqual({
-      chordPro: '[A#]Luz do d[F]ia',
+      chordPro: '[A#]Luz do [F]dia',
       originalKey: 'Bb',
       title: null,
       artist: null,

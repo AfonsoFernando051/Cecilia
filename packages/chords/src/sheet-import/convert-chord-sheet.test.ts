@@ -29,6 +29,28 @@ describe('convertChordSheet', () => {
     expect(result.chordPro).toBe('O cami[Em]nho');
   });
 
+  it('puts a chord that sits one letter into a word at the start of the word', () => {
+    const result = convertChordSheet(
+      sheet(
+        ' G   D', //
+        'Luz do dia',
+      ),
+    );
+
+    expect(result.chordPro).toBe('[G]Luz [D]do dia');
+  });
+
+  it('keeps a chord two or more letters into a word where it is', () => {
+    const result = convertChordSheet(
+      sheet(
+        '  G', //
+        'Luz do dia',
+      ),
+    );
+
+    expect(result.chordPro).toBe('Lu[G]z do dia');
+  });
+
   it('moves a chord placed over a space to the start of the next word', () => {
     const result = convertChordSheet(
       sheet(
