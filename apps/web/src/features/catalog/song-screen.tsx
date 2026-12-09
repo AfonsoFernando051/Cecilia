@@ -31,14 +31,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
   return (
     <article className="grid gap-6">
       <PageHeader
-        eyebrow={
-          <Link
-            href={`/artists/${encodeURIComponent(song.artist)}`}
-            aria-label={t.artist.open(song.artist)}
-          >
-            {song.artist}
-          </Link>
-        }
+        eyebrow={<ArtistLinks song={song} />}
         title={song.title}
         actions={
           canPropose && (
@@ -118,5 +111,26 @@ function SongDetails({ detail }: { detail: SongDetail }) {
       )}
       {song.status === 'published' && <ReportSong songId={song.id} reported={reportedByMe} />}
     </article>
+  );
+}
+
+/** Cada artista do crédito abre a própria página; sem artistas ligados, só o texto do crédito. */
+function ArtistLinks({ song }: { song: SongDetail['song'] }) {
+  const t = useMessages();
+  if (song.artists.length === 0) return <>{song.artist}</>;
+  return (
+    <>
+      {song.artists.map((artist, position) => (
+        <span key={artist.id}>
+          {position > 0 && ' / '}
+          <Link
+            href={`/artists/${encodeURIComponent(artist.id)}`}
+            aria-label={t.artist.open(artist.name)}
+          >
+            {artist.name}
+          </Link>
+        </span>
+      ))}
+    </>
   );
 }

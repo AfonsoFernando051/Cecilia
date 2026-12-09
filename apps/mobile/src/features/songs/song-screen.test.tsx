@@ -23,7 +23,7 @@ describe('SongScreen', () => {
 
     await fireEvent.press(await screen.findByLabelText('Ver músicas de Grupo Exemplo (fictício)'));
 
-    expect(router.push).toHaveBeenCalledWith('/artists/Grupo%20Exemplo%20(fict%C3%ADcio)');
+    expect(router.push).toHaveBeenCalledWith('/artists/artist-group-example');
   });
 
   it('shows the attribution that the owner of the work requires', async () => {

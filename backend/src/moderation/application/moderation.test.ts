@@ -31,6 +31,7 @@ const song: CatalogSong = {
   id: 'song-1',
   title: 'Canto de entrada (fictício)',
   artist: 'Autoria fictícia',
+  artists: [],
   status: 'pending',
   submittedBy: 'author-1',
   links: { youtube: null, spotify: null },

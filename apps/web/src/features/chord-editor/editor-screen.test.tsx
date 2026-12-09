@@ -1,4 +1,5 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { MOCK_IDS } from '@missa/api-client/mock';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
@@ -16,6 +17,71 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('ChordEditorScreen', () => {
+  describe('artists', () => {
+    it('starts with one artist field and adds and removes others', async () => {
+      const user = userEvent.setup();
+      await renderApp(<ChordEditorScreen />);
+      expect(screen.queryByRole('button', { name: 'Remover artista 1' })).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: 'Adicionar artista' }));
+      await user.type(screen.getByLabelText('Artista ou autor 2'), 'Coro de Teste');
+      expect(screen.getByRole('button', { name: 'Remover artista 1' })).toBeTruthy();
+
+      await user.click(screen.getByRole('button', { name: 'Remover artista 1' }));
+
+      expect(screen.queryByLabelText('Artista ou autor 2')).toBeNull();
+      expect((screen.getByLabelText('Artista ou autor') as HTMLInputElement).value).toBe(
+        'Coro de Teste',
+      );
+    });
+
+    it('allows no more than five artists', async () => {
+      const user = userEvent.setup();
+      await renderApp(<ChordEditorScreen />);
+
+      for (let added = 1; added < 5; added += 1) {
+        await user.click(screen.getByRole('button', { name: 'Adicionar artista' }));
+      }
+
+      expect(screen.getByLabelText('Artista ou autor 5')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Adicionar artista' })).toBeNull();
+    });
+
+    it('suggests the artists already registered while typing', async () => {
+      const user = userEvent.setup();
+      await renderApp(<ChordEditorScreen />);
+
+      await user.type(screen.getByLabelText('Artista ou autor'), 'coro');
+
+      await waitFor(() => {
+        const options = [...document.querySelectorAll('datalist option')];
+        expect(options.map((option) => option.getAttribute('value'))).toEqual([
+          'Coro Exemplo (fictício)',
+        ]);
+      });
+    });
+
+    it('sends every artist filled in and asks for at least one', async () => {
+      const user = userEvent.setup();
+      const { mock } = await renderApp(<ChordEditorScreen />);
+      await user.type(screen.getByLabelText('Título'), 'Canção Nova');
+      await user.click(screen.getByRole('checkbox', { name: /Declaro que tenho autorização/ }));
+      await write('[G]Letra fictícia');
+      await user.click(submit());
+      expect(await screen.findByText('Informe o artista ou autor.')).toBeTruthy();
+
+      await user.type(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
+      await user.click(screen.getByRole('button', { name: 'Adicionar artista' }));
+      await user.type(screen.getByLabelText('Artista ou autor 2'), 'Coro Exemplo (fictício)');
+      await user.click(submit());
+
+      await screen.findByText(/Envio registrado/);
+      await mock.controls.signInAs(MOCK_IDS.users.carla);
+      const queue = await mock.client.moderation.queue();
+      expect(JSON.stringify(queue)).toContain('Autor fictício / Coro Exemplo (fictício)');
+    });
+  });
+
   it('previews the chord sheet while typing', async () => {
     await renderApp(<ChordEditorScreen />);
 

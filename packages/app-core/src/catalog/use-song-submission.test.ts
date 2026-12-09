@@ -8,7 +8,7 @@ import { useSongSubmission, type SongDraft } from './use-song-submission';
 const { songs } = MOCK_IDS;
 const draft: SongDraft = {
   title: 'Canção Nova',
-  artist: 'Autor fictício',
+  artists: ['Autor fictício'],
   originalKey: 'G',
   chordPro: '[G]Letra fictícia',
   moments: ['final'],
@@ -20,6 +20,21 @@ const draft: SongDraft = {
 };
 
 describe('useSongSubmission for a new song', () => {
+  it('sends the artists that were filled in, linked to the ones already known', async () => {
+    const { result, mock } = await renderCoreHook(() => useSongSubmission({ kind: 'new' }));
+
+    const id = await act(() =>
+      result.current.submit({
+        ...draft,
+        artists: ['coro exemplo (fictício)', '  ', 'Dupla Nova'],
+      }),
+    );
+
+    const { song } = await mock.client.songs.get(id ?? '');
+    expect(song.artist).toBe('Coro Exemplo (fictício) / Dupla Nova');
+    expect(song.artists[0]?.id).toBe(MOCK_IDS.artists.choir);
+  });
+
   it('sends the song to moderation and returns its id', async () => {
     const { result, mock } = await renderCoreHook(() => useSongSubmission({ kind: 'new' }));
 
@@ -113,7 +128,7 @@ describe('useSongSubmission for a new version', () => {
     await waitFor(() => expect(result.current.song.data?.canPropose).toBe(true));
 
     const id = await act(() =>
-      result.current.form.submit({ ...draft, title: '', artist: '', originalKey: 'A' }),
+      result.current.form.submit({ ...draft, title: '', artists: [], originalKey: 'A' }),
     );
 
     expect(id).toBe(songs.morningLight);

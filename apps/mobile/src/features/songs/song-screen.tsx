@@ -45,11 +45,14 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         <Muted>{song.tags.themes.map((theme) => t.themes[theme]).join(' · ')}</Muted>
       )}
       <Muted>{t.song.versionCount(versions.length)}</Muted>
-      <Button
-        label={t.artist.open(song.artist)}
-        variant="outline"
-        onPress={() => router.push(`/artists/${encodeURIComponent(song.artist)}`)}
-      />
+      {song.artists.map((artist) => (
+        <Button
+          key={artist.id}
+          label={t.artist.open(artist.name)}
+          variant="outline"
+          onPress={() => router.push(`/artists/${encodeURIComponent(artist.id)}`)}
+        />
+      ))}
       {canPropose && (
         <Button
           label={t.song.proposeVersion}

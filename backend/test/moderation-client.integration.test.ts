@@ -36,7 +36,7 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
 
   const sheet = (title: string) => ({
     title,
-    artist: 'Autor fictício',
+    artists: ['Autor fictício'],
     chordPro: `{title: ${title}}\n[G]Letra fictícia`,
     originalKey: 'G',
     moments: ['entrance' as const],

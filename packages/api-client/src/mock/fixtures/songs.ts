@@ -37,6 +37,8 @@ interface SongSpec {
 
 const ARTIST = 'Grupo Exemplo (fictício)';
 const CHOIR = 'Coro Exemplo (fictício)';
+const GROUP_REF = { id: MOCK_IDS.artists.group, name: ARTIST };
+const CHOIR_REF = { id: MOCK_IDS.artists.choir, name: CHOIR };
 
 function chordPro(spec: SongSpec, body: readonly string[]): string {
   return [
@@ -56,6 +58,7 @@ function toFixture(spec: SongSpec): SongFixture {
       id: spec.id,
       title: spec.title,
       artist: spec.artist ?? ARTIST,
+      artists: [spec.artist === CHOIR ? CHOIR_REF : GROUP_REF],
       status: spec.status ?? 'published',
       ...(spec.submittedBy ? { submittedBy: spec.submittedBy } : {}),
       links: { youtube: null, spotify: null },

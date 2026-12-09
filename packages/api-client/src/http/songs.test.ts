@@ -13,6 +13,7 @@ const song = {
   id: 's1',
   title: 'Caminho de Vigília',
   artist: 'Autor fictício',
+  artists: [{ id: 'a1', name: 'Autor fictício' }],
   status: 'published',
   tags,
   links: { youtube: null, spotify: null },
@@ -76,24 +77,47 @@ describe('songs over HTTP', () => {
     expect(server.routes()).toEqual(['GET /songs?query=&page=1&pageSize=20']);
   });
 
-  it('searches the songs of one artist by the exact name, encoded', async () => {
+  it('searches the songs of one artist by its id', async () => {
     const page = { items: [song], page: 1, pageSize: 20, total: 1 };
     const { api, server } = setup({
-      'GET /songs?query=&artist=Grupo%20Exemplo%20%2F%20Coro%20%C3%81gape&page=1&pageSize=20': {
-        status: 200,
-        body: page,
-      },
+      'GET /songs?query=&artistId=a%2F1&page=1&pageSize=20': { status: 200, body: page },
     });
 
     await expect(
-      api.search({ query: '', artist: 'Grupo Exemplo / Coro Ágape', page: 1, pageSize: 20 }),
+      api.search({ query: '', artistId: 'a/1', page: 1, pageSize: 20 }),
     ).resolves.toEqual(page);
     expect(server.calls).toHaveLength(1);
   });
 
+  it('reads the artists of a song, and none in answers and copies from before', async () => {
+    const { api } = setup({
+      'GET /songs?query=&page=1&pageSize=20': {
+        status: 200,
+        body: {
+          items: [song, { ...song, id: 's2', artists: undefined }],
+          page: 1,
+          pageSize: 20,
+          total: 2,
+        },
+      },
+    });
+
+    const { items } = await api.search({ query: '', page: 1, pageSize: 20 });
+
+    expect(items[0]?.artists).toEqual([{ id: 'a1', name: 'Autor fictício' }]);
+    expect(items[1]?.artists).toEqual([]);
+  });
+
+  it('reads one artist by id', async () => {
+    const artist = { id: 'a/1', name: 'Ágape', songCount: 3 };
+    const { api } = setup({ 'GET /artists/a%2F1': { status: 200, body: artist } });
+
+    await expect(api.artist('a/1')).resolves.toEqual(artist);
+  });
+
   it('lists the artists that match a name, with their number of songs', async () => {
     const page = {
-      items: [{ name: 'Ágape Fictício', songCount: 3 }],
+      items: [{ id: 'a1', name: 'Ágape Fictício', songCount: 3 }],
       page: 1,
       pageSize: 20,
       total: 1,
@@ -107,8 +131,9 @@ describe('songs over HTTP', () => {
   });
 
   it.each([
-    ['a name that is not text', { name: 7, songCount: 1 }],
-    ['a count that is not a number', { name: 'Coro', songCount: 'muitas' }],
+    ['a name that is not text', { id: 'a1', name: 7, songCount: 1 }],
+    ['no id', { name: 'Coro', songCount: 1 }],
+    ['a count that is not a number', { id: 'a1', name: 'Coro', songCount: 'muitas' }],
   ])('refuses an artist with %s', async (_, item) => {
     const { api } = setup({
       'GET /artists?query=&page=1&pageSize=20': {
@@ -168,7 +193,7 @@ describe('songs over HTTP', () => {
     });
     const input = {
       title: 'Nova',
-      artist: 'Autor',
+      artists: ['Autor', 'Coro'],
       chordPro: '[G]Luz',
       originalKey: 'G',
       moments: ['entrance'] as const,
@@ -181,7 +206,7 @@ describe('songs over HTTP', () => {
 
     expect(server.calls[0]?.body).toEqual({
       title: 'Nova',
-      artist: 'Autor',
+      artists: ['Autor', 'Coro'],
       chordPro: '[G]Luz',
       originalKey: 'G',
       moments: ['entrance'],
@@ -198,7 +223,7 @@ describe('songs over HTTP', () => {
 
     await api.submit({
       title: 'Nova',
-      artist: 'Autor',
+      artists: ['Autor'],
       chordPro: '[G]Luz',
       originalKey: 'G',
       moments: [],

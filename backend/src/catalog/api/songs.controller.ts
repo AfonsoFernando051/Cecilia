@@ -1,5 +1,10 @@
 import { parseChordPro, parseKey } from '@missa/chords';
-import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, SONG_THEMES } from '@missa/domain';
+import {
+  LITURGICAL_MOMENTS,
+  LITURGICAL_SEASONS,
+  MAX_SONG_ARTISTS,
+  SONG_THEMES,
+} from '@missa/domain';
 import { songLinksSchema } from './song-links.schema';
 import type { User, Viewer } from '@missa/domain';
 import {
@@ -33,7 +38,7 @@ const sheetFields = {
 const name = z.string().trim().min(1).max(200);
 const submissionSchema = z.strictObject({
   title: name,
-  artist: name,
+  artists: z.array(name).min(1).max(MAX_SONG_ARTISTS),
   moments: z.array(z.enum(LITURGICAL_MOMENTS)).max(LITURGICAL_MOMENTS.length),
   seasons: z.array(z.enum(LITURGICAL_SEASONS)).max(LITURGICAL_SEASONS.length).optional(),
   themes: z.array(z.enum(SONG_THEMES)).max(SONG_THEMES.length).optional(),
@@ -44,7 +49,7 @@ const proposalSchema = z.strictObject(sheetFields);
 const reportSchema = z.strictObject({ reason: z.string().trim().min(1).max(500) });
 const searchSchema = z.strictObject({
   query: z.string().max(100).default(''),
-  artist: z.string().trim().min(1).max(200).optional(),
+  artistId: z.uuid().optional(),
   moment: z.enum(LITURGICAL_MOMENTS).optional(),
   season: z.enum(LITURGICAL_SEASONS).optional(),
   theme: z.enum(SONG_THEMES).optional(),
@@ -67,6 +72,11 @@ export class ArtistsController {
   @Get()
   search(@Query({ schema: artistSearchSchema }) input: z.infer<typeof artistSearchSchema>) {
     return this.songs.artists(input);
+  }
+
+  @Get(':artistId')
+  artist(@Param('artistId', ParseUUIDPipe) artistId: string) {
+    return this.songs.artist(artistId);
   }
 }
 

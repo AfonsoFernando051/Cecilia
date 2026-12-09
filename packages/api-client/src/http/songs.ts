@@ -3,6 +3,7 @@ import {
   LITURGICAL_SEASONS,
   NO_LINKS,
   SONG_THEMES,
+  type ArtistRef,
   type ArtistSummary,
   type CatalogSong,
   type SongLinks,
@@ -29,6 +30,8 @@ export function parseSong(value: unknown): CatalogSong {
     id: text(song.id),
     title: text(song.title),
     artist: text(song.artist),
+    // Respostas e cópias anteriores à tabela de artistas não trazem o campo.
+    artists: song.artists === undefined ? [] : listOf(parseArtistRef)(song.artists),
     status: oneOf(['published', 'pending', 'rejected', 'removed'], song.status),
     // Só quem enviou a música e os moderadores recebem este campo.
     ...(song.submittedBy === undefined ? {} : { submittedBy: text(song.submittedBy) }),
@@ -83,9 +86,14 @@ function parsePage(value: unknown): Page<CatalogSong> {
   };
 }
 
+function parseArtistRef(value: unknown): ArtistRef {
+  const artist = record(value);
+  return { id: text(artist.id), name: text(artist.name) };
+}
+
 function parseArtist(value: unknown): ArtistSummary {
   const artist = record(value);
-  return { name: text(artist.name), songCount: integer(artist.songCount) };
+  return { ...parseArtistRef(artist), songCount: integer(artist.songCount) };
 }
 
 function parseArtistPage(value: unknown): Page<ArtistSummary> {
@@ -104,23 +112,24 @@ const songPath = (songId: string) => `/songs/${segment(songId)}`;
 export function createHttpSongsApi(send: Send): SongsApi {
   const ask = requester(send);
   return {
-    search: ({ query, artist, moment, season, theme, page, pageSize }) =>
+    search: ({ query, artistId, moment, season, theme, page, pageSize }) =>
       ask(
         `/songs?query=${segment(query)}${moment ? `&moment=${moment}` : ''}${
           season ? `&season=${season}` : ''
         }${theme ? `&theme=${theme}` : ''}${
-          artist ? `&artist=${segment(artist)}` : ''
+          artistId ? `&artistId=${segment(artistId)}` : ''
         }&page=${page}&pageSize=${pageSize}`,
         parsePage,
       ),
     artists: ({ query, page, pageSize }) =>
       ask(`/artists?query=${segment(query)}&page=${page}&pageSize=${pageSize}`, parseArtistPage),
+    artist: (artistId) => ask(`/artists/${segment(artistId)}`, parseArtist),
     get: (songId) => ask(songPath(songId), parseDetail),
     getVersion: (songId, versionId) =>
       ask(`${songPath(songId)}/versions/${segment(versionId)}`, parseVersion),
     submit: ({
       title,
-      artist,
+      artists,
       chordPro,
       originalKey,
       moments,
@@ -133,7 +142,7 @@ export function createHttpSongsApi(send: Send): SongsApi {
         parseSong,
         {
           method: 'POST',
-          body: { title, artist, chordPro, originalKey, moments, seasons, themes, links },
+          body: { title, artists, chordPro, originalKey, moments, seasons, themes, links },
         },
         201,
       ),

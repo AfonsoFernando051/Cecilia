@@ -7,7 +7,7 @@ import { Songs, type SubmissionInput } from './songs';
 const viewer = { userId: 'author', isModerator: false };
 const submission: SubmissionInput = {
   title: 'Canção fictícia',
-  artist: 'Autor fictício',
+  artists: ['Autor fictício'],
   chordPro: '[G]Letra fictícia',
   originalKey: 'G',
   moments: ['entrance'],
@@ -34,6 +34,27 @@ async function submit(input: SubmissionInput) {
 }
 
 describe('submitting a song', () => {
+  it('stores the credit and the clean names of the artists, in order', async () => {
+    const inserted = await submit({
+      ...submission,
+      artists: ['  Coro   de Teste ', 'grupo exemplo', 'GRUPO  EXEMPLO', ' '],
+    });
+
+    expect(inserted).toMatchObject({
+      artist: 'Coro de Teste / grupo exemplo',
+      artists: ['Coro de Teste', 'grupo exemplo'],
+    });
+  });
+
+  it.each([
+    ['none', []],
+    ['only blanks', ['  ', '']],
+    ['too many', ['A', 'B', 'C', 'D', 'E', 'F']],
+    ['a credit longer than a song can hold', ['A'.repeat(100), 'B'.repeat(100), 'C']],
+  ])('refuses a song with %s artist', async (_, artists) => {
+    await expect(submit({ ...submission, artists })).rejects.toMatchObject({ kind: 'invalid' });
+  });
+
   it('keeps the liturgical seasons it is marked for', async () => {
     expect((await submit({ ...submission, seasons: ['advent'] }))?.seasons).toEqual(['advent']);
   });
@@ -64,24 +85,24 @@ describe('searching by artist', () => {
       },
     });
 
-    await catalog.search(viewer, { query: '', artist: 'Grupo Exemplo', page: 2, pageSize: 5 });
+    await catalog.search(viewer, { query: '', artistId: 'artist-1', page: 2, pageSize: 5 });
 
-    expect(asked).toMatchObject({ artist: 'Grupo Exemplo', limit: 5, offset: 5 });
+    expect(asked).toMatchObject({ artistId: 'artist-1', limit: 5, offset: 5 });
   });
 });
 
 describe('listing artists', () => {
   const artists: ArtistSummary[] = [
-    { name: 'Grupo Exemplo', songCount: 4 },
-    { name: 'Ágape Fictício', songCount: 1 },
-    { name: 'Coro de Teste', songCount: 2 },
-    { name: 'Grupo Exemplo II', songCount: 3 },
+    { id: 'a1', name: 'Grupo Exemplo', songCount: 4 },
+    { id: 'a2', name: 'Ágape Fictício', songCount: 1 },
+    { id: 'a3', name: 'Coro de Teste', songCount: 2 },
+    { id: 'a4', name: 'Grupo Exemplo II', songCount: 3 },
   ];
   const catalog = catalogWith({ publishedArtists: async () => artists });
 
   it('finds artists by part of the name, ignoring accents and case', async () => {
     expect(await catalog.artists({ query: 'AGAPE', page: 1, pageSize: 20 })).toEqual({
-      items: [{ name: 'Ágape Fictício', songCount: 1 }],
+      items: [{ id: 'a2', name: 'Ágape Fictício', songCount: 1 }],
       total: 1,
       page: 1,
       pageSize: 20,
@@ -103,5 +124,20 @@ describe('listing artists', () => {
 
     expect(found.page).toBe(1);
     expect(found.pageSize).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('reading one artist', () => {
+  it('answers with the artist when it has published songs', async () => {
+    const artist = { id: 'a1', name: 'Grupo Exemplo', songCount: 4 };
+    const catalog = catalogWith({ publishedArtist: async () => artist });
+
+    expect(await catalog.artist('a1')).toEqual(artist);
+  });
+
+  it('answers as missing when it has none, without telling it exists', async () => {
+    const catalog = catalogWith({ publishedArtist: async () => null });
+
+    await expect(catalog.artist('a1')).rejects.toMatchObject({ kind: 'not-found' });
   });
 });

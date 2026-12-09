@@ -158,7 +158,7 @@ describe('shared texts in another language', () => {
     await act(async () => {
       await result.current.song.submit({
         title: '',
-        artist: '',
+        artists: [''],
         originalKey: 'G',
         chordPro: '',
         moments: [],

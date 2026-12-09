@@ -88,7 +88,7 @@ describe('request logs', () => {
     await api.request('/songs/submissions', author.token, {
       body: {
         title: `Título ${marker}`,
-        artist: 'Autor fictício',
+        artists: ['Autor fictício'],
         chordPro: `[G]Letra ${marker}`,
         originalKey: 'G',
         moments: [],

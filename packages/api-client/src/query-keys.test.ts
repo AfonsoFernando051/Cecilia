@@ -10,6 +10,7 @@ describe('queryKeys', () => {
       queryKeys.event('a'),
       queryKeys.songs({ query: 'x', page: 1, pageSize: 10 }),
       queryKeys.artists({ query: 'x', page: 1, pageSize: 10 }),
+      queryKeys.artist('a'),
       queryKeys.song('a'),
       queryKeys.songVersion('a'),
       queryKeys.liturgyDay('2026-12-06'),

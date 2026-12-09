@@ -245,9 +245,7 @@ function DemoBanner() {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1">
         <p>
           {t.demoTools.banner}
-          {offline && (
-            <strong className="ms-2 text-warning">{t.demoTools.offlineSimulated}</strong>
-          )}
+          {offline && <strong className="ms-2 text-warning">{t.demoTools.offlineSimulated}</strong>}
         </p>
         <DemoTools />
       </div>

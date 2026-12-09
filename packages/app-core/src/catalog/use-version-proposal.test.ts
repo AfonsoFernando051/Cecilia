@@ -8,7 +8,7 @@ import { useVersionProposal } from './use-version-proposal';
 const { songs, users } = MOCK_IDS;
 const proposal = {
   title: '',
-  artist: '',
+  artists: [],
   originalKey: 'G',
   chordPro: '[G]Nova letra fictícia',
   moments: [],

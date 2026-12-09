@@ -296,18 +296,14 @@ describe('songs', () => {
     expect(page.items.every((s) => s.status === 'published')).toBe(true);
   });
 
-  it('filters by the exact artist', async () => {
-    const page = await api.songs.search({
-      query: '',
-      artist: 'Coro Exemplo (fictício)',
-      page: 1,
-      pageSize: 50,
-    });
+  it('filters by the artist', async () => {
+    const { choir } = MOCK_IDS.artists;
+    const page = await api.songs.search({ query: '', artistId: choir, page: 1, pageSize: 50 });
 
     expect(page.total).toBeGreaterThan(0);
-    expect(page.items.every((song) => song.artist === 'Coro Exemplo (fictício)')).toBe(true);
+    expect(page.items.every((song) => song.artists.some(({ id }) => id === choir))).toBe(true);
     expect(
-      (await api.songs.search({ query: '', artist: 'coro exemplo', page: 1, pageSize: 50 })).total,
+      (await api.songs.search({ query: '', artistId: 'nobody', page: 1, pageSize: 50 })).total,
     ).toBe(0);
   });
 
@@ -316,15 +312,15 @@ describe('songs', () => {
     const names = all.items.map((artist) => artist.name);
 
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'pt-BR')));
-    expect(names).toEqual(
-      expect.arrayContaining(['Coro Exemplo (fictício)', 'Grupo Exemplo (fictício)']),
+    expect(all.items.map((artist) => artist.id)).toEqual(
+      expect.arrayContaining([MOCK_IDS.artists.choir, MOCK_IDS.artists.group]),
     );
-    const coro = all.items.find((artist) => artist.name === 'Coro Exemplo (fictício)');
-    expect(coro?.songCount).toBe(
+    const choir = all.items.find((artist) => artist.id === MOCK_IDS.artists.choir);
+    expect(choir?.songCount).toBe(
       (
         await api.songs.search({
           query: '',
-          artist: 'Coro Exemplo (fictício)',
+          artistId: MOCK_IDS.artists.choir,
           page: 1,
           pageSize: 50,
         })
@@ -334,6 +330,13 @@ describe('songs', () => {
     expect(found.items.map((artist) => artist.name)).toEqual(['Coro Exemplo (fictício)']);
   });
 
+  it('reads one artist, and answers as missing for one without published songs', async () => {
+    expect(await api.songs.artist(MOCK_IDS.artists.choir)).toMatchObject({
+      name: 'Coro Exemplo (fictício)',
+    });
+    await expectApiError(api.songs.artist('nobody'), 'not_found');
+  });
+
   it('counts only published songs and pages the artists', async () => {
     const second = await api.songs.artists({ query: '', page: 2, pageSize: 1 });
 
@@ -341,6 +344,40 @@ describe('songs', () => {
     expect(second).toMatchObject({ page: 2, pageSize: 1 });
     expect(second.total).toBeGreaterThanOrEqual(2);
   });
+
+  it('links a new song to existing artists by name and creates the others', async () => {
+    const submitted = await api.songs.submit({
+      title: 'Dueto',
+      artists: ['  coro exemplo (FICTÍCIO) ', 'Dupla Nova'],
+      chordPro: '[G]Letra fictícia',
+      originalKey: 'G',
+      moments: ['final'],
+    });
+
+    expect(submitted.artist).toBe('Coro Exemplo (fictício) / Dupla Nova');
+    expect(submitted.artists[0]).toEqual({
+      id: MOCK_IDS.artists.choir,
+      name: 'Coro Exemplo (fictício)',
+    });
+    expect(submitted.artists[1]?.name).toBe('Dupla Nova');
+    expect(submitted.artists[1]?.id).not.toBe(MOCK_IDS.artists.choir);
+  });
+
+  it.each([[[]], [['A', 'B', 'C', 'D', 'E', 'F']]])(
+    'refuses a song with artists %j',
+    async (artists) => {
+      await expectApiError(
+        api.songs.submit({
+          title: 'Dueto',
+          artists,
+          chordPro: '[G]Letra',
+          originalKey: 'G',
+          moments: [],
+        }),
+        'validation',
+      );
+    },
+  );
 
   it('filters by liturgical moment and paginates', async () => {
     const first = await api.songs.search({ query: '', moment: 'entrance', page: 1, pageSize: 2 });
@@ -402,7 +439,7 @@ describe('songs', () => {
   it('keeps submissions pending and visible only to their author', async () => {
     const submitted = await api.songs.submit({
       title: 'Nova Canção',
-      artist: 'Autor fictício',
+      artists: ['Autor fictício'],
       chordPro: '{title: Nova Canção}\n[G]Letra fictícia',
       originalKey: 'G',
       moments: ['final'],

@@ -8,6 +8,7 @@ const song = (id: string, moment: LiturgicalMoment, seasons: CatalogSong['tags']
     id,
     title: `Música fictícia ${id}`,
     artist: 'Autor fictício',
+    artists: [],
     status: 'published',
     links: { youtube: null, spotify: null },
     tags: { moments: [moment], seasons, themes: [], celebrations: [] },

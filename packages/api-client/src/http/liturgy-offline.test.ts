@@ -8,6 +8,7 @@ const song = {
   id: 's1',
   title: 'Caminho de Vigília',
   artist: 'Autor fictício',
+  artists: [],
   status: 'published',
   tags: { moments: ['entrance'], seasons: [], themes: [], celebrations: [] },
   links: { youtube: null, spotify: null },

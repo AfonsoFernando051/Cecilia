@@ -954,6 +954,39 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /artists/{artistId}:
+    get:
+      operationId: getArtist
+      summary: Um artista com música publicada; sem ela, 404 como se não existisse.
+      parameters:
+        - name: artistId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: O artista e quantas músicas publicadas tem
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, songCount]
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  songCount:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /songs:
     get:
       operationId: searchSongs
@@ -974,13 +1007,12 @@ paths:
           in: query
           schema:
             $ref: '#/components/schemas/LiturgicalSeason'
-        - name: artist
+        - name: artistId
           in: query
-          description: Nome exato do artista, como o devolve `/artists`.
+          description: Só as músicas desse artista, como o devolve `/artists`.
           schema:
             type: string
-            minLength: 1
-            maxLength: 200
+            format: uuid
         - name: page
           in: query
           description: Valores menores que 1 viram 1.
@@ -2131,7 +2163,7 @@ components:
       enum: [advent, christmas, ordinary, lent, triduum, easter]
     Song:
       type: object
-      required: [id, title, artist, status, tags, links]
+      required: [id, title, artist, artists, status, tags, links]
       properties:
         id:
           type: string
@@ -2140,6 +2172,12 @@ components:
           type: string
         artist:
           type: string
+          description: O crédito, com os nomes dos artistas unidos por " / ".
+        artists:
+          type: array
+          description: Os artistas da música, na ordem do crédito (ADR-030).
+          items:
+            $ref: '#/components/schemas/ArtistRef'
         status:
           type: string
           enum: [published, pending, rejected, removed]
@@ -2315,6 +2353,15 @@ components:
           type: boolean
         reportedByMe:
           type: boolean
+    ArtistRef:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
     ArtistPage:
       type: object
       required: [items, page, pageSize, total]
@@ -2323,8 +2370,11 @@ components:
           type: array
           items:
             type: object
-            required: [name, songCount]
+            required: [id, name, songCount]
             properties:
+              id:
+                type: string
+                format: uuid
               name:
                 type: string
               songCount:
@@ -2365,16 +2415,24 @@ components:
     SongSubmission:
       type: object
       additionalProperties: false
-      required: [title, artist, moments, chordPro, originalKey]
+      required: [title, artists, moments, chordPro, originalKey]
       properties:
         title:
           type: string
           minLength: 1
           maxLength: 200
-        artist:
-          type: string
-          minLength: 1
-          maxLength: 200
+        artists:
+          type: array
+          description: >-
+            De 1 a 5 artistas, na ordem do crédito. Cada nome acha o artista já cadastrado
+            (sem diferenciar caixa, acentos e espaços) ou cria um novo; nomes repetidos valem
+            um só. Os nomes unidos por " / " não passam de 200 caracteres.
+          minItems: 1
+          maxItems: 5
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
         moments:
           type: array
           items:

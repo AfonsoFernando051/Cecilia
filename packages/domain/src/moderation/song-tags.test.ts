@@ -6,6 +6,7 @@ const song: CatalogSong = {
   id: 's1',
   title: 'Canção fictícia',
   artist: 'Autor fictício',
+  artists: [],
   status: 'published',
   tags: {
     moments: ['entrance', 'final'],

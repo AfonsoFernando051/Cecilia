@@ -138,9 +138,9 @@ export function LibraryScreen() {
       {foundArtists.length > 0 && (
         <ul aria-label={t.library.artists} className="panel divided mb-4 px-4">
           {foundArtists.map((artist) => (
-            <li key={artist.name}>
+            <li key={artist.id}>
               <Link
-                href={`/artists/${encodeURIComponent(artist.name)}`}
+                href={`/artists/${encodeURIComponent(artist.id)}`}
                 className="flex flex-wrap items-baseline justify-between gap-2 py-3 no-underline"
               >
                 <span className="font-semibold">{artist.name}</span>

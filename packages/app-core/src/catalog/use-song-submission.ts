@@ -3,6 +3,7 @@
 import { queryKeys } from '@missa/api-client';
 import {
   checkSongLinks,
+  cleanArtistNames,
   type LiturgicalMoment,
   type LiturgicalSeason,
   type SongTheme,
@@ -22,7 +23,8 @@ export type SongTarget =
 /** O que a pessoa preenche; numa nova versão só cifra, tom e declaração contam. */
 export interface SongDraft {
   readonly title: string;
-  readonly artist: string;
+  /** Um campo por artista, de 1 a 5; os em branco ficam de fora ao enviar. */
+  readonly artists: readonly string[];
   readonly originalKey: string;
   readonly chordPro: string;
   readonly moments: readonly LiturgicalMoment[];
@@ -58,10 +60,10 @@ export function useSongSubmission(target: SongTarget) {
       if (target.kind === 'new') {
         const links = checkSongLinks({ youtube: draft.youtube, spotify: draft.spotify });
         if (!links.ok) return null;
-        const { title, artist, chordPro, originalKey, moments, seasons, themes } = draft;
+        const { title, artists, chordPro, originalKey, moments, seasons, themes } = draft;
         const song = {
           title,
-          artist,
+          artists: cleanArtistNames(artists),
           chordPro,
           originalKey,
           moments,

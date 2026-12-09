@@ -23,6 +23,7 @@ export const MOCK_IDS = {
     cancelledMass: 'event-cancelled-mass',
     youthMass: 'event-youth-mass',
   },
+  artists: { group: 'artist-group-example', choir: 'artist-choir-example' },
   songs: {
     morningLight: 'song-morning-light',
     pending: 'song-pending',

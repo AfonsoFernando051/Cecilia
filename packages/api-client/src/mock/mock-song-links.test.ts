@@ -10,7 +10,7 @@ const links = {
 };
 const submission = {
   title: 'Cifra com gravação',
-  artist: 'Autor fictício',
+  artists: ['Autor fictício'],
   chordPro: '[G]Letra fictícia',
   originalKey: 'G',
   moments: [],

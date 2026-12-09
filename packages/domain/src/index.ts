@@ -21,7 +21,17 @@ export {
   type SongLinksError,
 } from './catalog/media-links';
 export { normalizeSearchText } from './catalog/search';
-export { findArtists, type ArtistSummary } from './catalog/artists';
+export {
+  artistCredit,
+  artistKey,
+  cleanArtistNames,
+  findArtists,
+  MAX_ARTIST_CREDIT_LENGTH,
+  MAX_SONG_ARTISTS,
+  splitArtistCredit,
+  type ArtistRef,
+  type ArtistSummary,
+} from './catalog/artists';
 export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
 export { isEventEditable } from './events/editing';
 export { locationKey } from './events/location-key';

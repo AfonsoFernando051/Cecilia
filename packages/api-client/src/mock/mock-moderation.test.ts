@@ -225,7 +225,7 @@ describe('a song sent by a moderator', () => {
   it('can be approved by the same person, and the case says it is theirs', async () => {
     const sent = await api.songs.submit({
       title: 'Canção da moderação (fictícia)',
-      artist: 'Autor fictício',
+      artists: ['Autor fictício'],
       chordPro: '[G]Letra fictícia',
       originalKey: 'G',
       moments: [],

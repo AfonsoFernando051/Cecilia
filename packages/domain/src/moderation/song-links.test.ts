@@ -8,6 +8,7 @@ const song: CatalogSong = {
   id: 's1',
   title: 'Cifra fictícia',
   artist: 'Autor fictício',
+  artists: [],
   status: 'published',
   links: { youtube: YOUTUBE, spotify: null },
   tags: { moments: [], seasons: [], themes: [], celebrations: [] },

@@ -8,6 +8,63 @@ const write = (source: string) =>
   fireEvent.changeText(screen.getByLabelText('Cifra em ChordPro'), source);
 const submit = () => fireEvent.press(screen.getByRole('button', { name: 'Enviar para moderação' }));
 
+describe('ChordEditorScreen artists', () => {
+  it('starts with one artist field and adds and removes others', async () => {
+    await renderApp(<ChordEditorScreen />);
+    expect(screen.queryByLabelText('Remover artista 1')).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('Adicionar artista'));
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor 2'), 'Coro de Teste');
+    await fireEvent.press(screen.getByLabelText('Remover artista 1'));
+
+    expect(screen.queryByLabelText('Artista ou autor 2')).toBeNull();
+    expect(screen.getByLabelText('Artista ou autor').props.value).toBe('Coro de Teste');
+  });
+
+  it('allows no more than five artists', async () => {
+    await renderApp(<ChordEditorScreen />);
+
+    for (let added = 1; added < 5; added += 1) {
+      await fireEvent.press(screen.getByLabelText('Adicionar artista'));
+    }
+
+    expect(screen.getByLabelText('Artista ou autor 5')).toBeTruthy();
+    expect(screen.queryByLabelText('Adicionar artista')).toBeNull();
+  });
+
+  it('suggests the registered artists and fills the field with the chosen one', async () => {
+    await renderApp(<ChordEditorScreen />);
+
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor'), 'coro');
+    await fireEvent.press(await screen.findByLabelText('Usar artista Coro Exemplo (fictício)'));
+
+    expect(screen.getByLabelText('Artista ou autor').props.value).toBe('Coro Exemplo (fictício)');
+    expect(screen.queryByLabelText(/^Usar artista/)).toBeNull();
+  });
+
+  it('sends every artist filled in', async () => {
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Canção Nova');
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
+    await fireEvent.press(screen.getByLabelText('Adicionar artista'));
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor 2'), 'Dupla Nova');
+    await write('[G]Letra fictícia');
+    await fireEvent(
+      screen.getByLabelText('Declaro que tenho autorização para compartilhar'),
+      'valueChange',
+      true,
+    );
+
+    await submit();
+
+    expect(await screen.findByText(/Envio registrado/)).toBeTruthy();
+    await mock.controls.signInAs('user-carla');
+    expect(JSON.stringify(await mock.client.moderation.queue())).toContain(
+      'Autor fictício / Dupla Nova',
+    );
+  });
+});
+
 describe('ChordEditorScreen', () => {
   it('previews the sheet and lists problems by line', async () => {
     await renderApp(<ChordEditorScreen />);

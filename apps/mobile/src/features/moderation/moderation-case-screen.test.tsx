@@ -15,7 +15,7 @@ async function sentByTheModerator() {
   await mock.controls.signInAs(users.carla);
   const { id } = await mock.client.songs.submit({
     title: 'Canção da moderação (fictícia)',
-    artist: 'Autor fictício',
+    artists: ['Autor fictício'],
     chordPro: '[G]Letra fictícia',
     originalKey: 'G',
     moments: [],

@@ -83,7 +83,7 @@ describe.each(transports)('catalog and setlists, %s', (_, newSession) => {
 
     const submitted = await author.client.songs.submit({
       title,
-      artist: 'Autor fictício',
+      artists: ['Autor fictício'],
       chordPro: `{title: ${title}}\n[G]Letra fictícia`,
       originalKey: 'G',
       moments: ['entrance'],

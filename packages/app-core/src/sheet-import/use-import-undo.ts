@@ -1,5 +1,6 @@
 'use client';
 
+import { splitArtistCredit } from '@missa/domain';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { ImportedChordSheet } from './use-chord-sheet-import';
 
@@ -8,7 +9,19 @@ interface SheetFields {
   readonly originalKey: string;
   /** Só os rascunhos de música nova têm título e autor. */
   readonly title?: string;
-  readonly artist?: string;
+  readonly artists?: readonly string[];
+}
+
+/** Os artistas do arquivo entram só se nenhum campo de artista foi preenchido. */
+function fillArtistsIfBlank(
+  current: readonly string[] | undefined,
+  imported: string | null,
+): readonly string[] | undefined {
+  if (current === undefined || current.some((name) => name.trim() !== '') || !imported) {
+    return current;
+  }
+  const names = splitArtistCredit(imported);
+  return names.length > 0 ? names : current;
 }
 
 /** O campo do rascunho que a importação pode preencher: existe e ainda está vazio. */
@@ -39,7 +52,7 @@ export function useImportUndo<Draft extends SheetFields>(
       chordPro,
       originalKey: originalKey ?? now.originalKey,
       ...('title' in now ? { title: fillIfBlank(now.title, title) } : {}),
-      ...('artist' in now ? { artist: fillIfBlank(now.artist, artist) } : {}),
+      ...('artists' in now ? { artists: fillArtistsIfBlank(now.artists, artist) } : {}),
     }));
   };
 

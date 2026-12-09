@@ -1,4 +1,4 @@
-import { normalizeSearchText } from '@missa/domain';
+import { artistKey, normalizeSearchText } from '@missa/domain';
 import type {
   ArtistSummary,
   CatalogSong,
@@ -13,13 +13,24 @@ import type { Queryable } from '../../database/database';
 import type { NewSong, NewVersion, PublishedSearch, SongRepository } from '../application/ports';
 
 const SONG_COLUMNS = `id, title, artist, status, submitted_by AS "submittedBy",
-  moments, seasons, themes, celebrations, youtube_url AS youtube, spotify_url AS spotify`;
+  moments, seasons, themes, celebrations, youtube_url AS youtube, spotify_url AS spotify,
+  COALESCE((SELECT json_agg(json_build_object('id', artist.id, 'name', artist.name)
+                            ORDER BY credit.position)
+            FROM song_artists credit JOIN artists artist ON artist.id = credit.artist_id
+            WHERE credit.song_id = songs.id), '[]'::json) AS artists`;
 const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.revision,
   version.chordpro AS "chordPro", version.original_key AS "originalKey", version.status,
   version.rejection_reason AS "rejectionReason", version.created_at AS "createdAt",
   rights.attribution`;
 /** Versões com a atribuição da autorização, quando há. */
 const VERSIONS = `song_versions version LEFT JOIN rights_records rights ON rights.version_id = version.id`;
+
+/** Artistas com ao menos uma música publicada e quantas têm (BR04); quem usa filtra e ordena. */
+const PUBLISHED_ARTISTS = `SELECT artist.id, artist.name, count(*)::integer AS "songCount"
+  FROM artists artist
+  JOIN song_artists credit ON credit.artist_id = artist.id
+  JOIN songs song ON song.id = credit.song_id AND song.status = 'published'
+  GROUP BY artist.id`;
 
 type SongRow = Omit<CatalogSong, 'submittedBy' | 'tags' | 'links'> &
   CatalogSong['tags'] &
@@ -111,12 +122,44 @@ export class PostgresSongs implements SongRepository {
   }
 
   async insertSong(song: NewSong): Promise<CatalogSong> {
+    const created = await this.insertSongRow(song);
+    const artistIds = await this.artistIds(song.artists);
+    await this.db.query(
+      `INSERT INTO song_artists (song_id, artist_id, position)
+       SELECT $1::uuid, id, position - 1 FROM unnest($2::uuid[]) WITH ORDINALITY AS credit(id, position)`,
+      [created.id, artistIds],
+    );
     const { rows } = await this.db.query<SongRow>(
+      `SELECT ${SONG_COLUMNS} FROM songs WHERE id = $1`,
+      [created.id],
+    );
+    if (!rows[0]) throw new Error('Created song could not be loaded');
+    return toSong(rows[0]);
+  }
+
+  /** Acha o artista pela chave do nome ou o cria; devolve os ids na ordem dos nomes. */
+  private async artistIds(names: readonly string[]): Promise<string[]> {
+    const ids: string[] = [];
+    for (const name of names) {
+      const { rows } = await this.db.query<{ id: string }>(
+        `INSERT INTO artists (name, search_key) VALUES ($1, $2)
+         ON CONFLICT (search_key) DO UPDATE SET search_key = EXCLUDED.search_key
+         RETURNING id`,
+        [name, artistKey(name)],
+      );
+      if (!rows[0]) throw new Error('Artist could not be saved');
+      ids.push(rows[0].id);
+    }
+    return ids;
+  }
+
+  private async insertSongRow(song: NewSong): Promise<{ id: string }> {
+    const { rows } = await this.db.query<{ id: string }>(
       `INSERT INTO songs
          (title, artist, moments, seasons, themes, submitted_by, search_text, youtube_url,
           spotify_url)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING ${SONG_COLUMNS}`,
+       RETURNING id`,
       [
         song.title,
         song.artist,
@@ -130,7 +173,7 @@ export class PostgresSongs implements SongRepository {
       ],
     );
     if (!rows[0]) throw new Error('Created song could not be loaded');
-    return toSong(rows[0]);
+    return rows[0];
   }
 
   async insertVersion(version: NewVersion): Promise<SongVersion> {
@@ -153,13 +196,14 @@ export class PostgresSongs implements SongRepository {
       AND ($2::text IS NULL OR $2 = ANY (moments))
       AND ($3::text IS NULL OR $3 = ANY (seasons))
       AND ($4::text IS NULL OR $4 = ANY (themes))
-      AND ($5::text IS NULL OR artist = $5)`;
+      AND ($5::uuid IS NULL OR EXISTS (
+        SELECT 1 FROM song_artists credit WHERE credit.song_id = songs.id AND credit.artist_id = $5))`;
     const filters = [
       term,
       search.moment ?? null,
       search.season ?? null,
       search.theme ?? null,
-      search.artist ?? null,
+      search.artistId ?? null,
     ];
     const counted = await this.db.query<{ total: number }>(
       `SELECT count(*)::integer AS total FROM songs WHERE ${where}`,
@@ -174,12 +218,16 @@ export class PostgresSongs implements SongRepository {
   }
 
   async publishedArtists(): Promise<ArtistSummary[]> {
-    const { rows } = await this.db.query<ArtistSummary>(
-      `SELECT artist AS name, count(*)::integer AS "songCount"
-       FROM songs WHERE status = 'published' GROUP BY artist`,
-      [],
-    );
+    const { rows } = await this.db.query<ArtistSummary>(PUBLISHED_ARTISTS, []);
     return rows;
+  }
+
+  async publishedArtist(artistId: string): Promise<ArtistSummary | null> {
+    const { rows } = await this.db.query<ArtistSummary>(
+      `${PUBLISHED_ARTISTS} HAVING artist.id = $1`,
+      [artistId],
+    );
+    return rows[0] ?? null;
   }
 
   async publishedForMoment(moment: LiturgicalMoment): Promise<CatalogSong[]> {

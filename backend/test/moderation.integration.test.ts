@@ -30,7 +30,7 @@ async function submitted(token: string, title = `Canção ${randomUUID()}`) {
   const response = await api.request('/songs/submissions', token, {
     body: {
       title,
-      artist: 'Autor fictício',
+      artists: ['Autor fictício'],
       chordPro: '[G]Letra fictícia',
       originalKey: 'G',
       moments: ['entrance'],

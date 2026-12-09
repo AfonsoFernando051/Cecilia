@@ -140,7 +140,7 @@ describe('LibraryScreen', () => {
 
     const artists = await screen.findByRole('list', { name: 'Artistas' });
     const link = within(artists).getByRole('link', { name: /Coro Exemplo \(fictício\)/ });
-    expect(link.getAttribute('href')).toBe('/artists/Coro%20Exemplo%20(fict%C3%ADcio)');
+    expect(link.getAttribute('href')).toBe('/artists/artist-choir-example');
     expect(within(artists).getByText('3 músicas')).toBeTruthy();
   });
 

@@ -148,7 +148,7 @@ describe('events, songs and liturgy edge cases', () => {
 
   it('validates song submissions', async () => {
     await expectApiError(
-      api.songs.submit({ title: ' ', artist: '', chordPro: '', originalKey: 'G', moments: [] }),
+      api.songs.submit({ title: ' ', artists: [''], chordPro: '', originalKey: 'G', moments: [] }),
       'validation',
     );
   });
@@ -156,7 +156,7 @@ describe('events, songs and liturgy edge cases', () => {
   it('keeps the seasons a submitted song is marked for', async () => {
     const song = await api.songs.submit({
       title: 'Canção do Advento',
-      artist: 'Autor fictício',
+      artists: ['Autor fictício'],
       chordPro: '[G]Letra fictícia',
       originalKey: 'G',
       moments: ['entrance'],
@@ -169,13 +169,13 @@ describe('events, songs and liturgy edge cases', () => {
   it('keeps the categories a submitted song is marked for, once each', async () => {
     const submitted = {
       title: 'Sem categoria',
-      artist: 'Autor fictício',
+      artists: ['Autor fictício'],
       chordPro: '[G]Letra fictícia',
       originalKey: 'G',
     };
     const song = await api.songs.submit({
       title: 'Canção de adoração',
-      artist: 'Autor fictício',
+      artists: ['Autor fictício'],
       chordPro: '[G]Letra fictícia',
       originalKey: 'G',
       moments: [],

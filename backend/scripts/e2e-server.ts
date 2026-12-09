@@ -65,6 +65,14 @@ async function seedCatalog() {
          VALUES ($1, 'Autor fictício', 'published', $2, ARRAY[$3], $4) RETURNING id`,
         [title, moderatorId, moment, normalizeSearchText(`${title} Autor fictício`)],
       );
+      const artist = await database.query<{ id: string }>(
+        `INSERT INTO artists (name, search_key) VALUES ('Autor fictício', 'autor ficticio')
+         ON CONFLICT (search_key) DO UPDATE SET search_key = EXCLUDED.search_key RETURNING id`,
+      );
+      await database.query(
+        'INSERT INTO song_artists (song_id, artist_id, position) VALUES ($1, $2, 0)',
+        [song.rows[0]?.id, artist.rows[0]?.id],
+      );
       const version = await database.query<{ id: string }>(
         `INSERT INTO song_versions (song_id, revision, chordpro, original_key, status, created_by)
          VALUES ($1, 1, $2, 'G', 'published', $3) RETURNING id`,

@@ -1,6 +1,6 @@
 'use client';
 
-import { queryKeys, type SongSearchInput } from '@missa/api-client';
+import { isApiError, queryKeys, type SongSearchInput } from '@missa/api-client';
 import { useApi, useMessages } from '@missa/app-core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -12,41 +12,50 @@ import { Button, ButtonLink } from '../../components/ui/button';
 const PAGE_SIZE = 10;
 
 /** As músicas publicadas de um artista (RF06). */
-export function ArtistScreen({ name }: { name: string }) {
+export function ArtistScreen({ artistId }: { artistId: string }) {
   const t = useMessages();
   const api = useApi();
   const [page, setPage] = useState(1);
-  const input: SongSearchInput = { query: '', artist: name, page, pageSize: PAGE_SIZE };
+  const artist = useQuery({
+    queryKey: queryKeys.artist(artistId),
+    queryFn: () => api.songs.artist(artistId),
+  });
+  const input: SongSearchInput = { query: '', artistId, page, pageSize: PAGE_SIZE };
   const results = useQuery({
     queryKey: queryKeys.songs(input),
     queryFn: () => api.songs.search(input),
     placeholderData: keepPreviousData,
+    enabled: artist.isSuccess,
   });
   const total = results.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  if (artist.isPending) return <LoadingState label={t.artist.loading} />;
+  if (artist.isError) {
+    if (isApiError(artist.error) && artist.error.kind === 'not_found') {
+      return (
+        <>
+          <PageHeader title={t.artist.title} />
+          <EmptyState title={t.artist.notFoundTitle} message={t.artist.notFoundMessage} />
+          <ButtonLink variant="outline" href="/songs">
+            {t.artist.backToLibrary}
+          </ButtonLink>
+        </>
+      );
+    }
+    return <ErrorState error={artist.error} onRetry={() => void artist.refetch()} />;
+  }
   if (results.isPending) return <LoadingState label={t.artist.loading} />;
   if (results.isError) {
     return <ErrorState error={results.error} onRetry={() => void results.refetch()} />;
-  }
-  if (total === 0) {
-    return (
-      <>
-        <PageHeader eyebrow={t.artist.title} title={name} />
-        <EmptyState title={t.artist.notFoundTitle} message={t.artist.notFoundMessage} />
-        <ButtonLink variant="outline" href="/songs">
-          {t.artist.backToLibrary}
-        </ButtonLink>
-      </>
-    );
   }
 
   return (
     <>
       <PageHeader
         eyebrow={t.artist.title}
-        title={name}
-        description={<p>{t.artist.songCount(total)}</p>}
+        title={artist.data.name}
+        description={<p>{t.artist.songCount(artist.data.songCount)}</p>}
         actions={
           <ButtonLink variant="outline" href="/songs">
             {t.artist.backToLibrary}

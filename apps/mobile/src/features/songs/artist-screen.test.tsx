@@ -1,13 +1,15 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { ArtistScreen } from './artist-screen';
 
+const { artists } = MOCK_IDS;
 const CHOIR = 'Coro Exemplo (fictício)';
 
 describe('ArtistScreen', () => {
   it('names the artist, counts the songs and opens one', async () => {
-    await renderApp(<ArtistScreen name={CHOIR} />);
+    await renderApp(<ArtistScreen artistId={artists.choir} />);
 
     expect(await screen.findByText(CHOIR)).toBeTruthy();
     expect(screen.getByText('3 músicas')).toBeTruthy();
@@ -19,13 +21,13 @@ describe('ArtistScreen', () => {
   });
 
   it('says so when no published song has that artist', async () => {
-    await renderApp(<ArtistScreen name="Ninguém" />);
+    await renderApp(<ArtistScreen artistId="ninguem" />);
 
     expect(await screen.findByText('Artista não encontrado')).toBeTruthy();
   });
 
   it('pages the songs of an artist with many', async () => {
-    await renderApp(<ArtistScreen name="Grupo Exemplo (fictício)" />);
+    await renderApp(<ArtistScreen artistId={artists.group} />);
     await screen.findByText('Grupo Exemplo (fictício)');
 
     await fireEvent.press(screen.getByLabelText('Próxima página'));

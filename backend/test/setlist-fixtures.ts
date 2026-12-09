@@ -35,7 +35,7 @@ export function setlistFixtures(harness: () => Harness) {
     const response = await harness().request('/songs/submissions', token, {
       body: {
         title,
-        artist: 'Autor fictício',
+        artists: ['Autor fictício'],
         chordPro: `{title: ${title}}\n[G]Letra fictícia`,
         originalKey: 'G',
         moments: ['entrance'],

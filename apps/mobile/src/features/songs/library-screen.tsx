@@ -118,10 +118,10 @@ export function LibraryScreen() {
       {foundArtists.length > 0 && <Heading>{t.library.artists}</Heading>}
       {foundArtists.map((artist) => (
         <ListRow
-          key={artist.name}
+          key={artist.id}
           title={artist.name}
           subtitle={t.artist.songCount(artist.songCount)}
-          onPress={() => router.push(`/artists/${encodeURIComponent(artist.name)}`)}
+          onPress={() => router.push(`/artists/${encodeURIComponent(artist.id)}`)}
         />
       ))}
       {results.data?.total === 0 && foundArtists.length === 0 && (

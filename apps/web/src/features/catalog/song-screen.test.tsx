@@ -1,4 +1,4 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
+import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -23,7 +23,26 @@ describe('SongScreen', () => {
 
     const link = await screen.findByRole('link', { name: /Grupo Exemplo \(fictício\)/ });
 
-    expect(link.getAttribute('href')).toBe('/artists/Grupo%20Exemplo%20(fict%C3%ADcio)');
+    expect(link.getAttribute('href')).toBe('/artists/artist-group-example');
+  });
+
+  it('links each artist of the credit to its own page', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(users.ana);
+    const submitted = await mock.client.songs.submit({
+      title: 'Dueto',
+      artists: ['Coro Exemplo (fictício)', 'Dupla Nova'],
+      chordPro: '[G]Letra fictícia',
+      originalKey: 'G',
+      moments: [],
+    });
+
+    await renderApp(<SongScreen songId={submitted.id} />, { mock });
+
+    const [choir, duo] = await screen.findAllByRole('link', { name: /Ver músicas de/ });
+    expect(choir?.getAttribute('href')).toBe('/artists/artist-choir-example');
+    expect(duo?.textContent).toBe('Dupla Nova');
+    expect(duo?.getAttribute('href')).toMatch(/^\/artists\/artist-/);
   });
 
   it('shows the attribution that the owner of the work requires', async () => {

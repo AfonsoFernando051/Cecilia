@@ -14,6 +14,7 @@ export const queryKeys = {
   event: (eventId: string) => ['event', eventId] as const,
   songs: (input: SongSearchInput) => ['songs', input] as const,
   artists: (input: ArtistSearchInput) => ['artists', input] as const,
+  artist: (artistId: string) => ['artist', artistId] as const,
   song: (songId: string) => ['song', songId] as const,
   songVersion: (versionId: string) => ['song-version', versionId] as const,
   liturgyDay: (date: string) => ['liturgy', 'day', date] as const,

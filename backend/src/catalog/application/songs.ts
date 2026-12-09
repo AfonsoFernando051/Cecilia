@@ -1,12 +1,15 @@
 import type { Page, SongDetail } from '@missa/api-client';
 import {
+  artistCredit,
   canProposeVersion,
   canViewSong,
   canViewVersion,
   checkSongLinks,
+  cleanArtistNames,
   fileReport,
   findArtists,
   isSongAuthor,
+  MAX_SONG_ARTISTS,
   SONG_THEMES,
   splitVersions,
 } from '@missa/domain';
@@ -26,10 +29,12 @@ import type { Ids, Transactions } from '../../kernel/application/ports';
 import type { ReportRepository, SongRepository } from './ports';
 
 const MAX_PAGE_SIZE = 100;
+/** O que a coluna `songs.artist` comporta. */
+const MAX_CREDIT_LENGTH = 200;
 
 export interface SearchInput {
   readonly query: string;
-  readonly artist?: string | undefined;
+  readonly artistId?: string | undefined;
   readonly moment?: LiturgicalMoment | undefined;
   readonly season?: LiturgicalSeason | undefined;
   readonly theme?: SongTheme | undefined;
@@ -50,7 +55,8 @@ export interface SheetInput {
 
 export interface SubmissionInput extends SheetInput {
   readonly title: string;
-  readonly artist: string;
+  /** Os artistas, na ordem do crédito; de 1 a `MAX_SONG_ARTISTS`. */
+  readonly artists: readonly string[];
   readonly moments: readonly LiturgicalMoment[];
   readonly seasons?: readonly LiturgicalSeason[] | undefined;
   readonly themes?: readonly SongTheme[] | undefined;
@@ -60,8 +66,8 @@ export interface SubmissionInput extends SheetInput {
 /** Quem enviou aparece só para a própria pessoa e para moderadores. */
 function visibleTo(song: CatalogSong, viewer: Viewer): CatalogSong {
   if (viewer.isModerator || isSongAuthor(song, viewer)) return song;
-  const { id, title, artist, status, tags, links } = song;
-  return { id, title, artist, status, tags, links };
+  const { id, title, artist, artists, status, tags, links } = song;
+  return { id, title, artist, artists, status, tags, links };
 }
 
 /** Conteúdo invisível responde como inexistente, sem revelar que existe (BR04). */
@@ -86,7 +92,7 @@ export class Songs {
     const pageSize = Math.min(Math.max(1, input.pageSize), MAX_PAGE_SIZE);
     const found = await this.deps.songs.searchPublished({
       query: input.query,
-      artist: input.artist,
+      artistId: input.artistId,
       moment: input.moment,
       season: input.season,
       theme: input.theme,
@@ -112,6 +118,13 @@ export class Songs {
       page,
       pageSize,
     };
+  }
+
+  /** Um artista com música publicada; sem ela, responde como inexistente (BR04). */
+  async artist(artistId: string): Promise<ArtistSummary> {
+    const artist = await this.deps.songs.publishedArtist(artistId);
+    if (!artist) throw new ApplicationError('not-found');
+    return artist;
   }
 
   async detail(viewer: Viewer, songId: string): Promise<SongDetail> {
@@ -146,11 +159,21 @@ export class Songs {
     const { songs, transactions } = this.deps;
     const links = checkSongLinks(input.links);
     if (!links.ok) return Promise.reject(new ApplicationError('invalid', links.error));
+    const artists = cleanArtistNames(input.artists);
+    const credit = artistCredit(artists);
+    if (
+      artists.length < 1 ||
+      artists.length > MAX_SONG_ARTISTS ||
+      credit.length > MAX_CREDIT_LENGTH
+    ) {
+      return Promise.reject(new ApplicationError('invalid', 'invalid-artists'));
+    }
     return transactions.run(async () => {
       const song = await songs.insertSong({
         links: links.value,
         title: input.title,
-        artist: input.artist,
+        artist: credit,
+        artists,
         moments: input.moments,
         seasons: input.seasons ?? [],
         // Uma vez cada, na ordem em que os apps mostram as categorias.

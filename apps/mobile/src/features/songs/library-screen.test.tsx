@@ -38,7 +38,7 @@ describe('LibraryScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Buscar por título ou artista'), 'CORO');
 
     await fireEvent.press(await screen.findByLabelText(/^Coro Exemplo \(fictício\), 3 músicas/));
-    expect(router.push).toHaveBeenCalledWith('/artists/Coro%20Exemplo%20(fict%C3%ADcio)');
+    expect(router.push).toHaveBeenCalledWith('/artists/artist-choir-example');
   });
 
   it('offers the moment and the season only for the Mass category', async () => {

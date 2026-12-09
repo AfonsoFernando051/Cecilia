@@ -1,14 +1,20 @@
 import {
+  artistCredit,
+  artistKey,
   canProposeVersion,
   canViewSong,
   canViewVersion,
   checkSongLinks,
+  cleanArtistNames,
   fileReport,
-  isSongAuthor,
   findArtists,
+  isSongAuthor,
+  MAX_SONG_ARTISTS,
   normalizeSearchText,
   SONG_THEMES,
   splitVersions,
+  type ArtistRef,
+  type ArtistSummary,
   type CatalogSong,
   type SongVersion,
   type User,
@@ -32,7 +38,7 @@ function matches(song: CatalogSong, input: SongSearchInput): boolean {
     (input.moment === undefined || song.tags.moments.includes(input.moment)) &&
     (input.season === undefined || song.tags.seasons.includes(input.season)) &&
     (input.theme === undefined || song.tags.themes.includes(input.theme)) &&
-    (input.artist === undefined || song.artist === input.artist)
+    (input.artistId === undefined || song.artists.some(({ id }) => id === input.artistId))
   );
 }
 
@@ -43,6 +49,28 @@ export function createSongsApi(ctx: MockContext): SongsApi {
   const attributed = (version: SongVersion): SongVersion => {
     const attribution = ctx.db().rights.get(version.id)?.attribution;
     return version.status === 'published' && attribution ? { ...version, attribution } : version;
+  };
+
+  /** Artistas com ao menos uma música publicada, com quantas têm. */
+  const publishedArtists = (): ArtistSummary[] => {
+    const found = new Map<string, ArtistSummary>();
+    for (const { song } of publishedSongs()) {
+      if (song.status !== 'published') continue;
+      for (const artist of song.artists) {
+        const known = found.get(artist.id);
+        found.set(artist.id, { ...artist, songCount: (known?.songCount ?? 0) + 1 });
+      }
+    }
+    return [...found.values()];
+  };
+  /** O artista já cadastrado com esse nome, ou um novo (ADR-030). */
+  const artistNamed = (name: string): ArtistRef => {
+    const key = artistKey(name);
+    for (const { song } of ctx.db().songs) {
+      const known = song.artists.find((artist) => artistKey(artist.name) === key);
+      if (known) return known;
+    }
+    return { id: ctx.createId('artist'), name };
   };
 
   return {
@@ -68,21 +96,20 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       ctx.requireUser();
       const pageSize = Math.min(Math.max(1, input.pageSize), MAX_PAGE_SIZE);
       const page = Math.max(1, input.page);
-      const counts = new Map<string, number>();
-      for (const { song } of publishedSongs()) {
-        if (song.status === 'published')
-          counts.set(song.artist, (counts.get(song.artist) ?? 0) + 1);
-      }
-      const found = findArtists(
-        [...counts].map(([name, songCount]) => ({ name, songCount })),
-        input.query,
-      );
+      const found = findArtists(publishedArtists(), input.query);
       return copy({
         items: found.slice((page - 1) * pageSize, page * pageSize),
         page,
         pageSize,
         total: found.length,
       });
+    },
+    async artist(artistId) {
+      await ctx.simulate();
+      ctx.requireUser();
+      const artist = publishedArtists().find(({ id }) => id === artistId);
+      if (!artist) throw new ApiError('not_found');
+      return copy(artist);
     },
     async get(songId) {
       await ctx.simulate();
@@ -175,11 +202,18 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       if (!input.title.trim() || !input.chordPro.trim()) throw new ApiError('validation');
       const links = checkSongLinks(input.links);
       if (!links.ok) throw new ApiError('validation', links.error);
+      const names = cleanArtistNames(input.artists);
+      const credit = artistCredit(names);
+      if (names.length < 1 || names.length > MAX_SONG_ARTISTS || credit.length > 200) {
+        throw new ApiError('validation');
+      }
+      const artists = names.map(artistNamed);
       const id = ctx.createId('song');
       const song: CatalogSong = {
         id,
         title: input.title.trim(),
-        artist: input.artist.trim(),
+        artist: artistCredit(artists.map(({ name }) => name)),
+        artists,
         status: 'pending',
         submittedBy: user.id,
         tags: {

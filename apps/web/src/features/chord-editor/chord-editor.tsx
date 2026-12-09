@@ -25,12 +25,13 @@ import {
   useMessages,
 } from '@missa/app-core';
 import { PdfImport } from '../pdf-import/pdf-import';
+import { ArtistFields } from './artist-fields';
 
 const KEYS = [...listKeys('major'), ...listKeys('minor')].map(formatKey);
 
 export const EMPTY_DRAFT: SongDraft = {
   title: '',
-  artist: '',
+  artists: [''],
   originalKey: 'G',
   chordPro: '',
   moments: [],
@@ -103,11 +104,10 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
               onChange={(e) => update({ title: e.currentTarget.value })}
               error={errors.title}
             />
-            <TextField
-              label={t.editor.artist}
-              value={draft.artist}
-              onChange={(e) => update({ artist: e.currentTarget.value })}
-              error={errors.artist}
+            <ArtistFields
+              value={draft.artists}
+              onChange={(artists) => update({ artists })}
+              error={errors.artists}
             />
           </>
         )}

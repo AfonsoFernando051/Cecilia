@@ -1,14 +1,16 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
 import { ArtistScreen } from './artist-screen';
 
+const { artists } = MOCK_IDS;
 const CHOIR = 'Coro Exemplo (fictício)';
 
 describe('ArtistScreen', () => {
   it('names the artist, counts the songs and links to each one', async () => {
-    await renderApp(<ArtistScreen name={CHOIR} />);
+    await renderApp(<ArtistScreen artistId={artists.choir} />);
 
     expect(await screen.findByRole('heading', { level: 1, name: CHOIR })).toBeTruthy();
     expect(screen.getByText('3 músicas')).toBeTruthy();
@@ -22,14 +24,14 @@ describe('ArtistScreen', () => {
   });
 
   it('shows only the songs of that artist', async () => {
-    await renderApp(<ArtistScreen name={CHOIR} />);
+    await renderApp(<ArtistScreen artistId={artists.choir} />);
     await screen.findByRole('heading', { level: 1, name: CHOIR });
 
     expect(screen.queryByText('Luz da Manhã')).toBeNull();
   });
 
   it('goes back to the library', async () => {
-    await renderApp(<ArtistScreen name={CHOIR} />);
+    await renderApp(<ArtistScreen artistId={artists.choir} />);
 
     expect(
       (await screen.findByRole('link', { name: 'Voltar para a biblioteca' })).getAttribute('href'),
@@ -37,7 +39,7 @@ describe('ArtistScreen', () => {
   });
 
   it('says so when no published song has that artist', async () => {
-    await renderApp(<ArtistScreen name="Ninguém" />);
+    await renderApp(<ArtistScreen artistId="ninguem" />);
 
     expect(await screen.findByText('Artista não encontrado')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Músicas do artista' })).toBeNull();
@@ -45,7 +47,7 @@ describe('ArtistScreen', () => {
 
   it('pages the songs of an artist with many', async () => {
     const user = userEvent.setup();
-    await renderApp(<ArtistScreen name="Grupo Exemplo (fictício)" />);
+    await renderApp(<ArtistScreen artistId={artists.group} />);
     await screen.findByRole('heading', { level: 1, name: 'Grupo Exemplo (fictício)' });
 
     await user.click(screen.getByRole('button', { name: 'Próxima página' }));

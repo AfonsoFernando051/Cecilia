@@ -301,6 +301,7 @@ export const ptBR = {
   submission: {
     missingTitle: 'Informe o título.',
     missingArtist: 'Informe o artista ou autor.',
+    artistsTooLong: 'Os nomes dos artistas juntos passam de 200 letras.',
     missingSheet: 'Escreva a cifra.',
     brokenSheet: 'Corrija os erros da cifra antes de enviar.',
     missingAuthorization: 'Confirme a autorização para enviar.',
@@ -734,6 +735,12 @@ export const ptBR = {
     onlyAuthorized: 'Envie somente conteúdo que você tem autorização para compartilhar.',
     title: 'Título',
     artist: 'Artista ou autor',
+    /** Do segundo artista em diante; o primeiro campo mantém o rótulo simples. */
+    artistN: (position: number) => `Artista ou autor ${position}`,
+    addArtist: 'Adicionar artista',
+    removeArtist: (position: number) => `Remover artista ${position}`,
+    /** Botão da sugestão de artista já cadastrado, no app. */
+    useArtist: (name: string) => `Usar artista ${name}`,
     originalKey: 'Tom original',
     chordPro: 'Cifra em ChordPro',
     chordProHint: 'Acordes entre colchetes antes da sílaba, ex.: [G]palavra.',

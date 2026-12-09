@@ -1,10 +1,17 @@
 import type { Messages } from '@missa/i18n';
 import { parseChordPro } from '@missa/chords';
-import { checkSongLinks, type MediaProvider } from '@missa/domain';
+import {
+  artistCredit,
+  checkSongLinks,
+  cleanArtistNames,
+  MAX_ARTIST_CREDIT_LENGTH,
+  type MediaProvider,
+} from '@missa/domain';
 
 export interface SongSubmissionFields {
   readonly title: string;
-  readonly artist: string;
+  /** Um campo por artista; os em branco não contam. */
+  readonly artists: readonly string[];
   readonly chordPro: string;
   /** Onde ouvir a música; em branco quando não há (BR19). */
   readonly youtube?: string;
@@ -50,6 +57,10 @@ export function validateSongSubmission(
 ): SongSubmissionErrors {
   const errors: SongSubmissionErrors = {};
   if (!draft.title.trim()) errors.title = t.submission.missingTitle;
-  if (!draft.artist.trim()) errors.artist = t.submission.missingArtist;
+  const names = cleanArtistNames(draft.artists);
+  if (names.length === 0) errors.artists = t.submission.missingArtist;
+  else if (artistCredit(names).length > MAX_ARTIST_CREDIT_LENGTH) {
+    errors.artists = t.submission.artistsTooLong;
+  }
   return { ...errors, ...linkErrors(draft, t), ...validateVersionProposal(draft, t) };
 }

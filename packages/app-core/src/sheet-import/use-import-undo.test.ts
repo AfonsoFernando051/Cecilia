@@ -48,14 +48,18 @@ describe('useImportUndo', () => {
   });
 
   describe('title and artist read from the file', () => {
-    const named = { ...sheet, title: 'Canção de Exemplo', artist: 'Autora Fictícia' };
+    const named = {
+      ...sheet,
+      title: 'Canção de Exemplo',
+      artist: 'Autora Fictícia / Coro de Teste',
+    };
     const blankEditor = () =>
       renderHook(() => {
         const [draft, setDraft] = useState({
           chordPro: '',
           originalKey: 'G',
           title: '',
-          artist: '',
+          artists: [''],
         });
         return { draft, setDraft, ...useImportUndo(draft, setDraft) };
       });
@@ -66,11 +70,11 @@ describe('useImportUndo', () => {
       act(() => result.current.apply(named));
       expect(result.current.draft).toMatchObject({
         title: 'Canção de Exemplo',
-        artist: 'Autora Fictícia',
+        artists: ['Autora Fictícia', 'Coro de Teste'],
       });
 
       act(() => result.current.undo?.());
-      expect(result.current.draft).toMatchObject({ title: '', artist: '' });
+      expect(result.current.draft).toMatchObject({ title: '', artists: [''] });
     });
 
     it('keeps what the person already typed', () => {
@@ -81,8 +85,17 @@ describe('useImportUndo', () => {
 
       expect(result.current.draft).toMatchObject({
         title: 'Meu título',
-        artist: 'Autora Fictícia',
+        artists: ['Autora Fictícia', 'Coro de Teste'],
       });
+    });
+
+    it('keeps the artists the person already typed', () => {
+      const { result } = blankEditor();
+      act(() => result.current.setDraft((draft) => ({ ...draft, artists: ['Digitado', ''] })));
+
+      act(() => result.current.apply(named));
+
+      expect(result.current.draft).toMatchObject({ artists: ['Digitado', ''] });
     });
 
     it('leaves a draft without those fields alone, as in a new version of a song', () => {

@@ -13,7 +13,10 @@ import type {
 
 export interface NewSong {
   readonly title: string;
+  /** O crédito, já com os nomes unidos. */
   readonly artist: string;
+  /** Nomes limpos e sem repetição; o repositório acha ou cria cada artista. */
+  readonly artists: readonly string[];
   readonly moments: readonly LiturgicalMoment[];
   readonly seasons: readonly LiturgicalSeason[];
   readonly themes: readonly SongTheme[];
@@ -31,8 +34,8 @@ export interface NewVersion {
 
 export interface PublishedSearch {
   readonly query: string;
-  /** Nome exato do artista, como a página do artista o pede. */
-  readonly artist?: string | undefined;
+  /** Só as músicas desse artista, como a página do artista pede. */
+  readonly artistId?: string | undefined;
   readonly moment?: LiturgicalMoment | undefined;
   readonly season?: LiturgicalSeason | undefined;
   readonly theme?: SongTheme | undefined;
@@ -56,6 +59,8 @@ export interface SongRepository {
   publishedForMoment(moment: LiturgicalMoment): Promise<CatalogSong[]>;
   /** Cada artista com ao menos uma música publicada, e quantas tem (BR04). */
   publishedArtists(): Promise<ArtistSummary[]>;
+  /** O artista, se tem música publicada; senão `null`, como se não existisse (BR04). */
+  publishedArtist(artistId: string): Promise<ArtistSummary | null>;
   saveSongStatus(song: CatalogSong): Promise<void>;
   /** Momentos, tempos e categorias também são da música: a moderação os corrige (BR21). */
   saveSongTags(songId: string, tags: SongTags): Promise<void>;

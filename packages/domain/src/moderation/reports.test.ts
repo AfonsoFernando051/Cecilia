@@ -6,6 +6,7 @@ const song: CatalogSong = {
   id: 'song-1',
   title: 'Canção de exemplo',
   artist: 'Autor fictício',
+  artists: [],
   status: 'published',
   links: { youtube: null, spotify: null },
   tags: { moments: [], seasons: [], themes: [], celebrations: [] },

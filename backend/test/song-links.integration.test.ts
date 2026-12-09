@@ -27,7 +27,7 @@ const submit = (token: string, extra: object) =>
   api.request('/songs/submissions', token, {
     body: {
       title: 'Canção com gravação',
-      artist: 'Autor fictício',
+      artists: ['Autor fictício'],
       chordPro: '[G]Letra fictícia',
       originalKey: 'G',
       moments: [],

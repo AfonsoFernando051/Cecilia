@@ -23,7 +23,7 @@ async function song(title: string, moment: LiturgicalMoment, { approved = true }
   const response = await api.request('/songs/submissions', author.token, {
     body: {
       title,
-      artist: 'Autor fictício',
+      artists: ['Autor fictício'],
       chordPro: '[G]Letra fictícia',
       originalKey: 'G',
       moments: [moment],

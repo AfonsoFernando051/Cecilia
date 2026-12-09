@@ -26,6 +26,7 @@ import { TagSwitches } from '../../ui/tag-switches';
 import { Heading, Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { PdfImport } from '../pdf-import/pdf-import';
+import { ArtistFields } from './artist-fields';
 
 const KEYS = [...listKeys('major'), ...listKeys('minor')].map((key) => {
   const name = formatKey(key);
@@ -34,7 +35,7 @@ const KEYS = [...listKeys('major'), ...listKeys('minor')].map((key) => {
 
 export const EMPTY_DRAFT: SongDraft = {
   title: '',
-  artist: '',
+  artists: [''],
   originalKey: 'G',
   chordPro: '',
   moments: [],
@@ -104,11 +105,10 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
             onChangeText={(title) => update({ title })}
             error={errors.title}
           />
-          <TextField
-            label={t.editor.artist}
-            value={draft.artist}
-            onChangeText={(artist) => update({ artist })}
-            error={errors.artist}
+          <ArtistFields
+            value={draft.artists}
+            onChange={(artists) => update({ artists })}
+            error={errors.artists}
           />
         </>
       )}

@@ -151,8 +151,8 @@ export interface EventsApi {
 
 export interface SongSearchInput {
   readonly query: string;
-  /** Nome exato do artista, como o devolve `SongsApi.artists`; a página do artista o usa. */
-  readonly artist?: string;
+  /** Só as músicas desse artista, como o devolve `SongsApi.artists`; a página do artista o usa. */
+  readonly artistId?: string;
   readonly moment?: LiturgicalMoment;
   readonly season?: LiturgicalSeason;
   readonly theme?: SongTheme;
@@ -180,7 +180,8 @@ export interface VersionProposal {
 
 export interface SongSubmission {
   readonly title: string;
-  readonly artist: string;
+  /** De 1 a 5 artistas, na ordem do crédito; os já cadastrados são reaproveitados pelo nome. */
+  readonly artists: readonly string[];
   readonly chordPro: string;
   readonly originalKey: string;
   readonly moments: readonly LiturgicalMoment[];
@@ -202,6 +203,8 @@ export interface SongsApi {
   search(input: SongSearchInput): Promise<Page<CatalogSong>>;
   /** Artistas com música publicada, achados pelo nome e em ordem de nome (RF06). */
   artists(input: ArtistSearchInput): Promise<Page<ArtistSummary>>;
+  /** Um artista com música publicada; sem ela, `not_found`. */
+  artist(artistId: string): Promise<ArtistSummary>;
   get(songId: string): Promise<SongDetail>;
   getVersion(songId: string, versionId: string): Promise<SongVersion>;
   submit(input: SongSubmission): Promise<CatalogSong>;

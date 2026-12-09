@@ -14,6 +14,7 @@ export {
 } from './chords/validate-submission';
 export { describeSongTags } from '@missa/i18n';
 export { useSong } from './catalog/use-song';
+export { useArtistSuggestions } from './catalog/use-artist-suggestions';
 export { useSongSubmission, type SongDraft, type SongTarget } from './catalog/use-song-submission';
 export { useVersionProposal, type VersionProposalAccess } from './catalog/use-version-proposal';
 export { describeCopyNotice, type CopyNotice } from './downloads/copy-notice';

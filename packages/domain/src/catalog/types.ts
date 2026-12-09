@@ -1,6 +1,7 @@
 import type { LiturgicalMoment, LiturgicalSeason } from '../liturgy/types';
 import type { SongLinks } from './media-links';
 import type { SongTheme } from './themes';
+import type { ArtistRef } from './artists';
 
 export type SongStatus = 'published' | 'pending' | 'rejected' | 'removed';
 
@@ -16,7 +17,9 @@ export interface SongTags {
 export interface CatalogSong {
   readonly id: string;
   readonly title: string;
+  /** O crédito como foi enviado; os artistas ligados à música estão em `artists`. */
   readonly artist: string;
+  readonly artists: readonly ArtistRef[];
   readonly status: SongStatus;
   readonly submittedBy?: string;
   readonly tags: SongTags;

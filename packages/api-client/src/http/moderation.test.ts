@@ -8,6 +8,7 @@ const song = {
   id: 's1',
   title: 'Cifra nova',
   artist: 'Autor',
+  artists: [],
   status: 'pending',
   tags,
   links: { youtube: null, spotify: null },
