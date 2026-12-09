@@ -5,6 +5,7 @@
     "scheme": "missa-musica",
     "platforms": ["ios", "android"],
     "plugins": [["expo-router", { "sitemap": false }], "expo-secure-store"],
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "orientation": "default",
     "ios": {
@@ -12,7 +13,11 @@
       "bundleIdentifier": "br.com.missamusica"
     },
     "android": {
-      "package": "br.com.missamusica"
+      "package": "br.com.missamusica",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#13213e"
+      }
     }
   }
 }
