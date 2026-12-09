@@ -119,7 +119,8 @@ describe('MusicianScreen', () => {
     await open();
     await title('Luz da Manhã');
 
-    await user.click(screen.getByRole('button', { name: 'Tela cheia' }));
+    // O botão só aparece depois que o navegador é consultado, num efeito após o título.
+    await user.click(await screen.findByRole('button', { name: 'Tela cheia' }));
 
     expect(requestFullscreen).toHaveBeenCalled();
     delete (document.documentElement as { requestFullscreen?: unknown }).requestFullscreen;
