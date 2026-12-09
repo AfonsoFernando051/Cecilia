@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type Harness } from './harness';
+import { groups } from './groups';
 
 const MIGRATION = '1796461200000_ministry-without-community';
 const REMOVAL = '1796475600000_drop-ministry-community';
@@ -103,7 +104,7 @@ describe('ministries recorded before the community was removed', () => {
   it('are listed and detailed without it, with the same role and permissions', async () => {
     const ministry = { id: ids.ministry, name: 'Coro antigo', kind: 'group' };
 
-    expect(await read('/ministries')).toEqual([
+    expect(groups(await read('/ministries'))).toEqual([
       { ministry, roleName: 'Coordenação', memberCount: 1, capabilities: ALL },
     ]);
     expect(await read(`/ministries/${ids.ministry}`)).toMatchObject({
@@ -131,7 +132,7 @@ describe('ministries recorded before the community was removed', () => {
       name: 'Coro antigo',
       kind: 'group',
     });
-    expect(await read('/ministries', guest)).toMatchObject([{ memberCount: 2 }]);
+    expect(groups(await read('/ministries', guest))).toMatchObject([{ memberCount: 2 }]);
   });
 
   it('had their stored value until it was exported, before the column was removed', async () => {

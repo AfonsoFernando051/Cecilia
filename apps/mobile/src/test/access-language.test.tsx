@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { RecoverScreen } from '../features/auth/recover-screen';
 import { SignInScreen } from '../features/auth/sign-in-screen';
 import { SignUpScreen } from '../features/auth/sign-up-screen';
-import { OnboardingScreen } from '../features/onboarding/onboarding-screen';
+import { JoinMinistryScreen } from '../features/ministry/join-ministry-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
 import { renderApp } from './render-app';
 import { screenTexts } from './screen-texts';
@@ -53,8 +53,8 @@ describe('access and account screens in another language', () => {
     await expectEverythingFromTheCatalog(() => screen.getByText(/Se houver uma conta/));
   });
 
-  it.each([false, true])('first steps (another ministry: %s)', async (additional) => {
-    await renderApp(<OnboardingScreen additional={additional} />, { messages, userId: signedIn });
+  it('creating or joining a ministry', async () => {
+    await renderApp(<JoinMinistryScreen />, { messages, userId: signedIn });
     await press(/Criar ministério/);
 
     await expectEverythingFromTheCatalog(alerted);

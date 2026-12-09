@@ -11,7 +11,7 @@ async function signUp(page: Page, name: string, email: string) {
   await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Confirme a senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Criar conta' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /Bem-vindo/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
 }
 
 async function newPerson(browser: Browser, width: number, name: string, email: string) {
@@ -35,6 +35,7 @@ for (const { width, theme } of [
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: theme });
     await signUp(page, 'Coordenadora E2E', `catalogo-${unique}@example.test`);
+    await page.goto('/ministries/join');
     await page.getByLabel('Nome do ministério').fill('Coro do catálogo');
     await page.getByRole('button', { name: 'Criar ministério' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
@@ -91,6 +92,7 @@ for (const { width, theme } of [
     await page.getByRole('button', { name: 'Gerar convite' }).click();
     const code = (await page.locator('code').first().innerText()).trim();
     const guest = await newPerson(browser, width, 'Músico E2E', `musico-${unique}@example.test`);
+    await guest.page.goto('/ministries/join');
     await guest.page.getByLabel('Código do convite').fill(code);
     await guest.page.getByRole('button', { name: 'Entrar no ministério' }).click();
     await expect(guest.page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();

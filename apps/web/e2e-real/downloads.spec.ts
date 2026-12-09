@@ -14,7 +14,7 @@ async function signUp(page: Page, name: string, email: string) {
   await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Confirme a senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Criar conta' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /Bem-vindo/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
 }
 
 async function signIn(page: Page, email: string) {
@@ -95,6 +95,7 @@ for (const { width, theme } of [
 
     // Um repertório publicado pela coordenação.
     await signUp(page, 'Coordenadora E2E', coordinator);
+    await page.goto('/ministries/join');
     await page.getByLabel('Nome do ministério').fill('Coro das cópias');
     await page.getByRole('button', { name: 'Criar ministério' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
@@ -205,6 +206,7 @@ for (const { width, theme } of [
     // A sessão termina sem sair da conta: quem entra depois não vê a cópia da outra pessoa.
     await page.context().clearCookies();
     await signUp(page, 'Músico E2E', musician);
+    await page.goto('/ministries/join');
     await page.getByLabel('Código do convite').fill(code);
     await page.getByRole('button', { name: 'Entrar no ministério' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();

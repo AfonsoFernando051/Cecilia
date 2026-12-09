@@ -56,7 +56,7 @@ function PersonalSpace({ name }: { name: string }) {
     <div className="grid justify-items-start gap-4">
       <PageHeader title={name} />
       <p className="text-muted-foreground">{t.ministries.personalExplanation}</p>
-      <ButtonLink href="/onboarding" variant="outline">
+      <ButtonLink href="/ministries/join" variant="outline">
         {t.ministries.createOrJoinMinistry}
       </ButtonLink>
     </div>

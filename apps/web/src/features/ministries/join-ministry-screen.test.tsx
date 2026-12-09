@@ -1,4 +1,3 @@
-import { ApiError } from '@missa/api-client';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -6,11 +5,11 @@ import { fakeApi } from '../../test/fake-api';
 import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { renderRealApp } from '../../test/render-real-app';
-import { OnboardingScreen } from './onboarding-screen';
+import { JoinMinistryScreen } from './join-ministry-screen';
 
-/** Uma conta recém-criada, sem ministério, já conectada quando a tela abre. */
+/** Uma conta recém-criada, só com o espaço pessoal, já conectada quando a tela abre. */
 async function newUser() {
-  const app = await renderApp(<OnboardingScreen />, {
+  const app = await renderApp(<JoinMinistryScreen />, {
     userId: null,
     setup: (mock) =>
       mock.client.session.signUp({
@@ -19,11 +18,11 @@ async function newUser() {
         password: '12345678',
       }),
   });
-  await screen.findByRole('heading', { level: 1, name: 'Bem-vindo a Cecília' });
+  await screen.findByRole('heading', { level: 1, name: 'Criar ou entrar em um ministério' });
   return app;
 }
 
-describe('OnboardingScreen', () => {
+describe('JoinMinistryScreen', () => {
   it('creates a ministry without asking for a community', async () => {
     const user = userEvent.setup();
     const { mock } = await newUser();
@@ -36,6 +35,7 @@ describe('OnboardingScreen', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
     expect((await mock.client.ministries.listMine()).map((m) => m.ministry.name)).toEqual([
       'Ministério da Manhã',
+      'Meu espaço',
     ]);
   });
 
@@ -60,26 +60,10 @@ describe('OnboardingScreen', () => {
   });
 });
 
-describe('OnboardingScreen without a session', () => {
-  it('sends a visitor to sign in, in the demonstration', async () => {
-    await renderApp(<OnboardingScreen />, { userId: null });
-
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sign-in'));
-    expect(screen.queryByLabelText('Nome do ministério')).toBeNull();
-  });
-
-  it('sends a visitor to sign in, in real mode, as when the server ended the session', async () => {
-    renderRealApp(<OnboardingScreen />, { me: async () => null });
-
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sign-in'));
-    expect(screen.queryByLabelText('Nome do ministério')).toBeNull();
-  });
-});
-
-describe('OnboardingScreen in real mode', () => {
+describe('JoinMinistryScreen in real mode', () => {
   it('creates a ministry through the API', async () => {
     const user = userEvent.setup();
-    const { session } = renderRealApp(<OnboardingScreen />, {
+    const { session } = renderRealApp(<JoinMinistryScreen />, {
       send: fakeApi({ 'GET /ministries': { status: 200, body: [] } }),
     });
 
@@ -94,34 +78,9 @@ describe('OnboardingScreen in real mode', () => {
   });
 
   it('does not suggest the invitation code of the demonstration', async () => {
-    renderRealApp(<OnboardingScreen />);
+    renderRealApp(<JoinMinistryScreen />);
 
     expect(await screen.findByLabelText('Código do convite')).toBeTruthy();
     expect(screen.queryByText('invitation-pending')).toBeNull();
-  });
-
-  it('says which account is in use and lets the person leave it', async () => {
-    const user = userEvent.setup();
-    const { session } = renderRealApp(<OnboardingScreen />);
-    expect(await screen.findByText(/real@exemplo.invalid/)).toBeTruthy();
-
-    await user.click(await screen.findByRole('button', { name: 'Sair da conta' }));
-
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sign-in'));
-    expect(session.signOut).toHaveBeenCalled();
-  });
-
-  it('explains a sign out that failed and stays', async () => {
-    const user = userEvent.setup();
-    renderRealApp(<OnboardingScreen />, {
-      signOut: async () => {
-        throw new ApiError('network');
-      },
-    });
-
-    await user.click(await screen.findByRole('button', { name: 'Sair da conta' }));
-
-    expect((await screen.findByRole('alert')).textContent).toContain('Não foi possível sair.');
-    expect(router.replace).not.toHaveBeenCalledWith('/sign-in');
   });
 });

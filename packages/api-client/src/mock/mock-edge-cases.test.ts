@@ -32,7 +32,7 @@ describe('session edge cases', () => {
     );
   });
 
-  it('signs up a new user without ministries', async () => {
+  it('signs up a new user with only the personal space', async () => {
     const user = await api.session.signUp({
       displayName: ' Nova Pessoa ',
       email: 'Nova@Exemplo.invalid',
@@ -40,7 +40,7 @@ describe('session edge cases', () => {
     });
 
     expect(user).toMatchObject({ displayName: 'Nova Pessoa', email: 'nova@exemplo.invalid' });
-    expect(await api.ministries.listMine()).toEqual([]);
+    expect(await api.ministries.listMine()).toMatchObject([{ ministry: { kind: 'personal' } }]);
   });
 
   it('validates sign up data and refuses duplicated e-mails', async () => {

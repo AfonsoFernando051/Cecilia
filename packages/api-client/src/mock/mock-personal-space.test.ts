@@ -13,6 +13,20 @@ beforeEach(async () => {
 const ministries = () => mock.client.ministries;
 
 describe('personal space in the demonstration', () => {
+  it('is already there for any account that lists its ministries (BR20)', async () => {
+    const kinds = async () =>
+      (await ministries().listMine()).map((summary) => summary.ministry.kind);
+
+    expect((await kinds()).at(-1)).toBe('personal');
+    await mock.client.session.signUp({
+      displayName: 'Pessoa nova',
+      email: 'nova@exemplo.invalid',
+      password: 'senha-de-teste',
+    });
+
+    await expect(kinds()).resolves.toEqual(['personal']);
+  });
+
   it('opens one per person, holding every capability, listed after the ministries', async () => {
     const space = await ministries().openPersonalSpace();
 

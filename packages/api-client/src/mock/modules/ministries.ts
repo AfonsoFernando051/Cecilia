@@ -68,10 +68,24 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
     });
   };
 
+  /** O espaço pessoal de quem está na sessão, criado se ainda não existir. */
+  const personalSpace = () => {
+    const { id } = ctx.requireUser();
+    const db = ctx.db();
+    const mine = db.ministries.find(
+      (ministry) =>
+        ministry.kind === 'personal' &&
+        db.memberships.get(ministry.id)?.members.some((member) => member.userId === id),
+    );
+    return mine ? copy(mine) : start('Meu espaço', 'personal', []);
+  };
+
   return {
     async listMine() {
       await ctx.simulate();
       const user = ctx.requireUser();
+      // Como no servidor, toda conta tem o espaço pessoal sem pedir (BR20).
+      personalSpace();
       const db = ctx.db();
       const ordered = [...db.ministries].sort(
         (a, b) => Number(a.kind === 'personal') - Number(b.kind === 'personal'),
@@ -105,14 +119,7 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
     },
     async openPersonalSpace() {
       await ctx.simulate();
-      const { id } = ctx.requireUser();
-      const db = ctx.db();
-      const mine = db.ministries.find(
-        (ministry) =>
-          ministry.kind === 'personal' &&
-          db.memberships.get(ministry.id)?.members.some((member) => member.userId === id),
-      );
-      return mine ? copy(mine) : start('Meu espaço', 'personal', []);
+      return personalSpace();
     },
     async applyChange(ministryId, change) {
       await ctx.simulate();

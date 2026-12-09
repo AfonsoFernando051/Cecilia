@@ -259,12 +259,7 @@ function PrototypeBanner() {
 function useAccessGuard(): Access {
   const router = useRouter();
   const access = useAccess();
-  const target =
-    access.state === 'signed-out'
-      ? '/sign-in'
-      : access.state === 'onboarding'
-        ? '/onboarding'
-        : null;
+  const target = access.state === 'signed-out' ? '/sign-in' : null;
 
   useEffect(() => {
     if (target) router.replace(target);

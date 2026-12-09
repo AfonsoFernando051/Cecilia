@@ -19,9 +19,8 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByRole('button', { name: 'Entrar' }).click();
 }
 
-/** Uma conta sem ministério começa pela criação ou pelo convite. */
-const accountHeading = (page: Page) =>
-  page.getByRole('heading', { level: 1, name: 'Bem-vindo a Cecília' });
+/** Com a conta aberta, o app começa no início, já no espaço pessoal (BR20). */
+const accountHeading = (page: Page) => page.getByRole('heading', { level: 1, name: /^Olá/ });
 const signInHeading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Entrar' });
 
 for (const { width, theme } of [
@@ -43,8 +42,8 @@ for (const { width, theme } of [
     await page.getByLabel('Confirme a senha', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await expect(accountHeading(page)).toBeVisible();
-    await expect(page.getByText(email)).toBeVisible();
-    await check(page, 'onboarding', width);
+    await expect(page.getByRole('main').getByText('Meu espaço', { exact: true })).toBeVisible();
+    await check(page, 'new-account', width);
 
     // Os segredos ficam fora do alcance da página.
     const cookies = await page.context().cookies();
@@ -63,6 +62,7 @@ for (const { width, theme } of [
     await page.reload();
     await expect(accountHeading(page)).toBeVisible();
 
+    await page.goto('/profile');
     await page.getByRole('button', { name: 'Sair da conta' }).click();
     await expect(signInHeading(page)).toBeVisible();
     await page.goto('/');

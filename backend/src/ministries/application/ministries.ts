@@ -35,7 +35,14 @@ export class Ministries {
     });
   }
 
-  listFor(userId: string): Promise<MinistrySummary[]> {
+  /**
+   * Toda conta tem o espaço pessoal sem precisar pedir (BR20): ele nasce na primeira listagem,
+   * o que cobre qualquer forma de cadastro e as contas anteriores.
+   */
+  async listFor(userId: string): Promise<MinistrySummary[]> {
+    const mine = await this.ministries.summariesOf(userId);
+    if (mine.some(({ ministry }) => ministry.kind === 'personal')) return mine;
+    await this.openPersonalSpace(userId);
     return this.ministries.summariesOf(userId);
   }
 }

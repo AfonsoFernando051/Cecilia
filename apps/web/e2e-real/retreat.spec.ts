@@ -21,6 +21,7 @@ for (const width of [390, 1440]) {
   test(`a retreat is prepared, kept and played at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await signUp(page, 'Pessoa do retiro', `retiro-${width}-${Date.now()}@example.test`);
+    await page.goto('/ministries/join');
     await page.getByLabel('Nome do ministério').fill('Coro do retiro');
     await page.getByRole('button', { name: 'Criar ministério' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();

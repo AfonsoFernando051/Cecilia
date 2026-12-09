@@ -18,7 +18,7 @@ describe('AppShell', () => {
     expect(screen.queryByText('conteúdo')).toBeNull();
   });
 
-  it('redirects to onboarding when the user has no ministry', async () => {
+  it('opens the app right after sign up, with no first steps to fill in', async () => {
     await renderApp(<AppShell>conteúdo</AppShell>, {
       userId: null,
       setup: (mock) =>
@@ -29,7 +29,8 @@ describe('AppShell', () => {
         }),
     });
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/onboarding'));
+    expect(await screen.findByText('conteúdo')).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it('offers a retry instead of redirecting when the server is unreachable', async () => {
@@ -184,14 +185,6 @@ describe('AppShell in real mode', () => {
 
     await screen.findByText('conteúdo');
     expect(screen.queryByRole('link', { name: 'Moderação' })).toBeNull();
-  });
-
-  it('sends an account without a ministry to onboarding', async () => {
-    renderRealApp(<AppShell>conteúdo</AppShell>, {
-      send: fakeApi({ 'GET /ministries': { status: 200, body: [] } }),
-    });
-
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/onboarding'));
   });
 
   describe('with the server unreachable', () => {

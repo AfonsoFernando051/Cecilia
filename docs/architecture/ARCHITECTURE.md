@@ -474,6 +474,11 @@ Decisão de 2026-12-08, a pedido do usuário: os textos deixam de ficar escritos
 - Eventos pertencentes direto à pessoa (`ministry_id` opcional): muda autorização, banco, contrato e offline, e cria dois caminhos em cada consulta, sem ganho para quem usa.
 - Liberar só a biblioteca a quem não tem ministério: atende o RF05, mas não permite montar repertório.
 
+**Mudança de 08/12/2026, a pedido do usuário: o espaço pessoal vem pronto.** Toda conta tem o espaço pessoal sem escolher nada, e criar um ministério ou entrar por convite fica para quando a pessoa quiser, na área “Ministério”. Substitui, nos clientes, os primeiros passos descritos acima, que deixam de existir.
+- O servidor cria o espaço quando a conta lista os ministérios (`GET /ministries`) e ele ainda não existe. Isso cobre cadastro, Google e contas anteriores sem migration nem ligação entre `identity` e `ministries`. O custo é uma leitura que, na primeira vez, grava; o índice único mantém um só espaço.
+- `PUT /me/personal-space` continua e é idempotente, mas os apps não o chamam mais.
+- Os grupos seguem listados antes do espaço pessoal, então quem participa de um ministério continua abrindo nele.
+
 **Etapas.** (1) Domínio e backend: migration, rota, recusas e eliminação. (2) Contrato, servidor simulado e `app-core`. (3) Telas da web e do app. Junto com a implementação, atualizar RF02, RF05, uma regra nova em BUSINESS_RULES, a jornada e o público do PRD, o DATA_MODEL e o OpenAPI.
 
 **Pontos confirmados.**

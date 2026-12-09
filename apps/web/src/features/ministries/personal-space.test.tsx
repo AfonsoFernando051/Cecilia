@@ -1,14 +1,13 @@
 /** O espaço de quem toca sozinho nas telas da web (DEM-038, ADR-028). */
 import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { DashboardScreen } from '../dashboard/dashboard-screen';
 import { EventScreen } from '../events/event-screen';
-import { OnboardingScreen } from '../onboarding/onboarding-screen';
+import { JoinMinistryScreen } from './join-ministry-screen';
 import { ProfileScreen } from '../profile/profile-screen';
 import { MinistriesScreen } from './ministries-screen';
 import { MinistryScreen } from './ministry-screen';
@@ -63,31 +62,21 @@ async function readyToPublish(mock: MockApiClient, ministryId: string): Promise<
   return event.id;
 }
 
-const useAlone = () => screen.queryByRole('button', { name: 'Usar sozinho' });
+describe('the first access', () => {
+  it('asks for no choice: a new account is already in its own space', async () => {
+    await renderApp(<DashboardScreen />, { userId: null, setup: newAccount });
 
-describe('choosing to play alone', () => {
-  it('opens the personal space on the first access and goes home', async () => {
-    const user = userEvent.setup();
-    const { mock } = await renderApp(<OnboardingScreen />, { userId: null, setup: newAccount });
-
-    await user.click(await screen.findByRole('button', { name: 'Usar sozinho' }));
-
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
-    expect((await mock.client.ministries.listMine()).map((m) => m.ministry.kind)).toEqual([
-      'personal',
-    ]);
+    expect(await screen.findByText('Meu espaço')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Usar sozinho' })).toBeNull();
   });
 
-  it('is offered to a member of a ministry only until the space exists', async () => {
-    await renderApp(<OnboardingScreen />, { userId: MOCK_IDS.users.ana });
-    expect(await screen.findByRole('button', { name: 'Usar sozinho' })).toBeTruthy();
-  });
+  it('leaves creating or joining a ministry for whenever the person wants', async () => {
+    await alone(<JoinMinistryScreen />);
 
-  it('is not offered to whoever already has the space', async () => {
-    await alone(<OnboardingScreen />);
-
-    await screen.findByRole('heading', { name: 'Entrar com convite' });
-    await waitFor(() => expect(useAlone()).toBeNull());
+    expect(await screen.findByLabelText('Nome do ministério')).toBeTruthy();
+    expect(screen.getByLabelText('Código do convite')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Usar sozinho' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sair da conta' })).toBeNull();
   });
 });
 
@@ -118,7 +107,7 @@ describe('screens of the personal space', () => {
     });
 
     const link = await screen.findByRole('link', { name: 'Criar ou entrar em um ministério' });
-    expect(link.getAttribute('href')).toBe('/onboarding');
+    expect(link.getAttribute('href')).toBe('/ministries/join');
     expect(screen.getByText('Só você vê os eventos e repertórios deste espaço.')).toBeTruthy();
     for (const section of ['Membros', 'Papéis e permissões', 'Convites']) {
       expect(screen.queryByRole('heading', { name: section })).toBeNull();

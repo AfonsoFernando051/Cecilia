@@ -28,14 +28,14 @@ describe('PrototypeTools account switch', () => {
       </>,
     );
     await waitFor(() =>
-      expect(screen.getByTestId('probe').textContent).toBe('Ana Ribeiro · 2 ministérios'),
+      expect(screen.getByTestId('probe').textContent).toBe('Ana Ribeiro · 3 ministérios'),
     );
 
     await user.click(screen.getByRole('button', { name: 'Ferramentas do protótipo' }));
     await user.selectOptions(screen.getByLabelText('Conta em uso'), MOCK_IDS.users.bruno);
 
     await waitFor(() =>
-      expect(screen.getByTestId('probe').textContent).toBe('Bruno Lima · 1 ministérios'),
+      expect(screen.getByTestId('probe').textContent).toBe('Bruno Lima · 2 ministérios'),
     );
     expect(screen.queryByRole('dialog')).toBeNull();
   });

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { clientFixtures, peopleOf } from './client-fixtures';
 import { startHarness, type Harness } from './harness';
 import { resetTokenIn, waitForMail } from './mailbox';
+import { groups } from './groups';
 
 let api: Harness;
 const { browser, device } = clientFixtures(() => api);
@@ -41,7 +42,7 @@ describe.each(transports)('ministries and events, %s', (_, newSession) => {
     const admin = await coordinator();
     const guest = await somebody();
     const { ministries } = admin.client;
-    expect(await ministries.listMine()).toMatchObject([
+    expect(groups(await ministries.listMine())).toMatchObject([
       { ministry: admin.ministry, roleName: 'Coordenação', memberCount: 1 },
     ]);
 
@@ -59,7 +60,7 @@ describe.each(transports)('ministries and events, %s', (_, newSession) => {
       capabilities: ['manage_events'],
     });
     const member = joined.members.find((candidate) => candidate.userId === guest.user.id);
-    expect(await guest.client.ministries.listMine()).toMatchObject([
+    expect(groups(await guest.client.ministries.listMine())).toMatchObject([
       { capabilities: ['manage_events'], memberCount: 2 },
     ]);
 
@@ -68,7 +69,7 @@ describe.each(transports)('ministries and events, %s', (_, newSession) => {
       memberId: member?.id ?? '',
     });
 
-    expect(await guest.client.ministries.listMine()).toEqual([]);
+    expect(groups(await guest.client.ministries.listMine())).toEqual([]);
     await expect(guest.client.ministries.get(admin.ministry.id)).rejects.toMatchObject({
       kind: 'forbidden',
     });
@@ -123,7 +124,7 @@ describe.each(transports)('ministries and events, %s', (_, newSession) => {
     const stranger = await somebody();
     const forbidden = { kind: 'forbidden' };
 
-    await expect(stranger.client.ministries.listMine()).resolves.toEqual([]);
+    expect(groups(await stranger.client.ministries.listMine())).toEqual([]);
     for (const attempt of [
       () => stranger.client.ministries.get(admin.ministry.id),
       () => stranger.client.events.list(admin.ministry.id),

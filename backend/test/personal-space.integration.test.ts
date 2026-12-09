@@ -47,6 +47,32 @@ async function createEvent(token: string, ministryId: string): Promise<MinistryE
 const rows = async (sql: string, value: string) =>
   Number((await api.database.query<{ total: string }>(sql, [value])).rows[0]?.total);
 
+describe('a new account', () => {
+  it('already has its personal space, without asking for it (BR20)', async () => {
+    const person = await account();
+
+    const listed = await mine(person.token);
+
+    expect(listed).toEqual([
+      {
+        ministry: { id: expect.any(String), name: 'Meu espaço', kind: 'personal' },
+        roleName: 'Coordenação',
+        capabilities: [...CAPABILITIES],
+        memberCount: 1,
+      },
+    ]);
+    expect(await spaceOf(person.token)).toEqual(listed[0]?.ministry);
+  });
+
+  it('gets only one, even when it is listed many times at once', async () => {
+    const person = await account();
+
+    const lists = await Promise.all(Array.from({ length: 5 }, () => mine(person.token)));
+
+    expect(new Set(lists.flat().map((summary) => summary.ministry.id)).size).toBe(1);
+  });
+});
+
 describe('opening the personal space', () => {
   it('needs a signed-in account', async () => {
     expect((await openSpace('')).status).toBe(401);

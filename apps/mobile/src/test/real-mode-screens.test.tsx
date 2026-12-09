@@ -9,7 +9,7 @@ import { MinistryScreen } from '../features/ministry/ministry-screen';
 import { ModerationCaseScreen } from '../features/moderation/moderation-case-screen';
 import { ModerationScreen } from '../features/moderation/moderation-screen';
 import { MusicianScreen } from '../features/musician/musician-screen';
-import { OnboardingScreen } from '../features/onboarding/onboarding-screen';
+import { JoinMinistryScreen } from '../features/ministry/join-ministry-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
 import { SetlistSection } from '../features/setlists/setlist-section';
 import { LibraryScreen } from '../features/songs/library-screen';
@@ -85,7 +85,7 @@ describe('ministry in real mode', () => {
   });
 
   it('does not suggest the invitation code of the demonstration', async () => {
-    await renderRealApp(<OnboardingScreen />);
+    await renderRealApp(<JoinMinistryScreen />);
 
     expect(await screen.findByLabelText('Código do convite')).toBeTruthy();
     expect(screen.queryByText(/invitation-pending/)).toBeNull();

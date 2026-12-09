@@ -1,3 +1,4 @@
+import type { MinistrySummary } from '@missa/api-client';
 import { CAPABILITIES } from '@missa/domain';
 import { describe, expect, it } from 'vitest';
 import { Ministries } from './ministries';
@@ -53,6 +54,46 @@ describe('Ministries', () => {
         coordinatorCapabilities: CAPABILITIES,
         musicianRole: 'Players',
       },
+    ]);
+  });
+
+  const listed = (kind: 'group' | 'personal', id: string): MinistrySummary => ({
+    ministry: { id, name: id, kind },
+    roleName: 'Leaders',
+    capabilities: CAPABILITIES,
+    memberCount: 1,
+  });
+
+  /** Repositório que passa a listar o espaço depois de criado. */
+  const storeWith = (mine: MinistrySummary[]) => {
+    let opened = 0;
+    const repository: MinistryRepository = {
+      create: () => Promise.reject(new Error('Não é um ministério.')),
+      findOrCreatePersonalSpace: () => {
+        opened += 1;
+        mine.push(listed('personal', 'space-1'));
+        return Promise.resolve({ id: 'space-1', name: 'My space', kind: 'personal' });
+      },
+      summariesOf: () => Promise.resolve([...mine]),
+    };
+    return { useCase: new Ministries(repository, ROLES, 'My space'), opened: () => opened };
+  };
+
+  it('gives an account its personal space the first time it lists its ministries (BR20)', async () => {
+    const { useCase, opened } = storeWith([]);
+
+    await expect(useCase.listFor('user-1')).resolves.toEqual([listed('personal', 'space-1')]);
+    await useCase.listFor('user-1');
+
+    expect(opened()).toBe(1);
+  });
+
+  it('also gives it to someone who already belongs to a ministry', async () => {
+    const { useCase } = storeWith([listed('group', 'choir')]);
+
+    await expect(useCase.listFor('user-1')).resolves.toEqual([
+      listed('group', 'choir'),
+      listed('personal', 'space-1'),
     ]);
   });
 });

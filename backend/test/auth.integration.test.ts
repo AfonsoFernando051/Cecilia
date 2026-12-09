@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { newCredentials, postJson, signUp, type TokenSession } from './auth-fixtures';
 import { startHarness, type Harness } from './harness';
+import { groups } from './groups';
 
 let api: Harness;
 
@@ -154,6 +155,6 @@ describe('ministry isolation', () => {
     const mine = await api.request('/ministries', outsider.session.accessToken);
 
     expect([read.status, events.status]).toEqual([403, 403]);
-    expect(await mine.json()).toEqual([]);
+    expect(groups(await mine.json())).toEqual([]);
   });
 });

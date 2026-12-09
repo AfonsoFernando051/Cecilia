@@ -36,18 +36,9 @@ describe('RootNavigator in real mode', () => {
     ]) {
       expect(await screen.findByText(route)).toBeTruthy();
     }
-    for (const route of [...NOT_CONNECTED, 'account', 'onboarding', 'sign-in']) {
+    for (const route of [...NOT_CONNECTED, 'account', 'sign-in']) {
       expect(screen.queryByText(route)).toBeNull();
     }
-  });
-
-  it('offers only onboarding to an account without a ministry', async () => {
-    await renderRealApp(<RootNavigator />, {
-      send: fakeApi({ 'GET /ministries': { status: 200, body: [] } }),
-    });
-
-    expect(await screen.findByText('onboarding')).toBeTruthy();
-    expect(screen.queryByText('(tabs)')).toBeNull();
   });
 
   it('offers the access screens without a session', async () => {

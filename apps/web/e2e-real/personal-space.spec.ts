@@ -6,8 +6,8 @@ test('someone who plays alone prepares an event without a ministry', async ({ pa
   await page.setViewportSize({ width: 390, height: 900 });
   await signUp(page, 'Solo E2E', `solo-${Date.now()}@example.test`);
 
-  await page.getByRole('button', { name: 'Usar sozinho' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+  // Nenhuma escolha depois do cadastro: o espaço pessoal já está aberto.
+  await expect(page.getByRole('button', { name: 'Usar sozinho' })).toHaveCount(0);
   await expect(page.getByRole('main').getByText('Meu espaço', { exact: true })).toBeVisible();
 
   await page.goto('/events/new');

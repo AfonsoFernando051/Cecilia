@@ -58,7 +58,7 @@ describe('SignInScreen', () => {
 });
 
 describe('SignUpScreen', () => {
-  it('creates a simulated account and goes to onboarding', async () => {
+  it('creates a simulated account and goes home', async () => {
     const user = userEvent.setup();
     await renderApp(<SignUpScreen />, { userId: null });
 
@@ -68,7 +68,7 @@ describe('SignUpScreen', () => {
     await user.type(screen.getByLabelText('Confirme a senha'), '12345678');
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/onboarding'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
   });
 
   it('refuses a confirmation that differs from the password', async () => {
@@ -146,7 +146,7 @@ describe('access screens in real mode', () => {
     expect(await screen.findByText(/Aguarde alguns minutos/)).toBeTruthy();
   });
 
-  it('goes home, not to onboarding, after creating a real account', async () => {
+  it('goes home after creating a real account', async () => {
     const user = userEvent.setup();
     renderRealApp(<SignUpScreen />, { me: async () => null });
 

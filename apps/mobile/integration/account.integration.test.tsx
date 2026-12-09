@@ -15,6 +15,7 @@ import {
   signUp,
   signUpWithMinistry,
   type,
+  createMinistry,
 } from './device';
 
 declare const nodeFetch: typeof fetch;
@@ -41,8 +42,9 @@ it('creates an account and a ministry, and is still signed in after reopening th
   const first = await openApp();
 
   await signUp(ana);
-  await type(t.onboarding.ministryName, 'Coral do celular');
-  await press(t.onboarding.createMinistry);
+  // O cadastro cai direto no app, no espaço pessoal, sem escolha a fazer (BR20).
+  expect(await screen.findByText(/Meu espaço/)).toBeTruthy();
+  await createMinistry('Coral do celular');
 
   expect(await screen.findByText(/Coral do celular/)).toBeTruthy();
   await first.unmount();

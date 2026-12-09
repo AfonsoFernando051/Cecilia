@@ -11,7 +11,7 @@ import {
   SignInScreen,
   SignUpScreen,
 } from '../features/auth/auth-screens';
-import { OnboardingScreen } from '../features/onboarding/onboarding-screen';
+import { JoinMinistryScreen } from '../features/ministries/join-ministry-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
 import { PrototypeTools } from '../features/prototype-tools/prototype-tools';
 import { renderApp } from './render-app';
@@ -97,8 +97,8 @@ describe('access and account screens in another language', () => {
     );
   });
 
-  it('first steps, with a ministry without a name', async () => {
-    await shown(<OnboardingScreen />, signedIn);
+  it('creating a ministry without a name', async () => {
+    await shown(<JoinMinistryScreen />, signedIn);
     await waitFor(heading);
     submitForm();
 

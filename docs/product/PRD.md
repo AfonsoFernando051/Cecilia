@@ -15,7 +15,7 @@ Centralizar a preparação e execução musical católica: encontrar cifras auto
 Web, Android e iOS no lançamento; catálogo público para todos os usuários; freemium; offline obrigatório no MVP; permissões configuráveis por ministério; ministério como única unidade de organização (05/12/2026, sem o conceito de comunidade); identidade verde e dourado (design de 30/11/2026, que substitui azul-marinho e dourado); estrutura litúrgica, calendário e sugestões; interface pt-BR.
 
 ## Jornada principal
-Cadastrar → criar/entrar em ministério ou usar sozinho (espaço pessoal) → criar missa → consultar calendário e sugestões → escolher cifras → ordenar e definir tons → publicar repertório → baixar/sincronizar → executar offline.
+Cadastrar (a conta já abre no espaço pessoal; criar ou entrar em ministério é opcional) → criar missa → consultar calendário e sugestões → escolher cifras → ordenar e definir tons → publicar repertório → baixar/sincronizar → executar offline.
 
 ## Escopo do MVP
 Autenticação, ministérios e convites, permissões, catálogo público pesquisável com conteúdo autorizado e moderação, eventos, repertórios, editor ChordPro, transposição, modo músico, calendário litúrgico brasileiro, sugestões explicáveis por momento e tempo litúrgico, download offline, sincronização e estrutura de planos. Web e apps móveis devem atender à jornada principal.

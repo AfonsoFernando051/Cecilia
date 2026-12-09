@@ -9,6 +9,7 @@ test('the computed calendar is shown for a chosen day, saying it was not reviewe
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date('2026-12-07T12:00:00Z'));
   await signUp(page, 'Pessoa do calendário', `calendario-${Date.now()}@example.test`);
+  await page.goto('/ministries/join');
   await page.getByLabel('Nome do ministério').fill('Coro do calendário');
   await page.getByRole('button', { name: 'Criar ministério' }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();

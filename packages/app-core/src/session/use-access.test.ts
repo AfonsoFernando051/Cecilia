@@ -21,9 +21,9 @@ describe('useAccess', () => {
     await waitFor(() => expect(result.current.state).toBe('signed-out'));
   });
 
-  it('asks for onboarding when the account has no ministry', async () => {
+  it('is ready for an account that just signed up, in its personal space', async () => {
     const { result } = await renderCoreHook(
-      () => ({ access: useAccess(), session: useSession() }),
+      () => ({ access: useAccess(), session: useSession(), ministry: useActiveMinistry() }),
       { userId: null },
     );
     await waitFor(() => expect(result.current.access.state).toBe('signed-out'));
@@ -34,7 +34,10 @@ describe('useAccess', () => {
         .then(() => undefined),
     );
 
-    await waitFor(() => expect(result.current.access.state).toBe('onboarding'));
+    await waitFor(() => expect(result.current.access.state).toBe('ready'));
+    await waitFor(() =>
+      expect(result.current.ministry.active?.ministry).toMatchObject({ kind: 'personal' }),
+    );
   });
 
   it('offers a retry when the server is unreachable', async () => {
@@ -68,12 +71,6 @@ describe('useAccess in real mode', () => {
     await waitFor(() => expect(state(view)).toBe('ready'));
     expect(view.result.current.ministry.active?.ministry.name).toBe('Coro real');
     expect(view.asked).toHaveBeenCalledWith('/ministries', undefined);
-  });
-
-  it('asks for onboarding when the account has no ministry yet', async () => {
-    const view = await open({ send: async () => ({ status: 200, body: [] }) });
-
-    await waitFor(() => expect(state(view)).toBe('onboarding'));
   });
 
   it('is signed out without a session', async () => {

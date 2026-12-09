@@ -96,10 +96,29 @@ export async function otherDevice({ email, password }: { email: string; password
   return createRealApiClient(session);
 }
 
+/** De uma conta só com o espaço pessoal à tela de criar ou entrar em um ministério. */
+async function openJoinMinistry() {
+  await openTab(t.navigation.ministry);
+  await press(t.ministries.createOrJoinMinistry);
+}
+
+export async function createMinistry(name: string) {
+  await openJoinMinistry();
+  await type(t.joining.ministryName, name);
+  await press(t.joining.createMinistry);
+  await openTab(t.navigation.home);
+}
+
+export async function joinMinistry(code: string) {
+  await openJoinMinistry();
+  await type(t.joining.invitationCode, code);
+  await press(t.joining.joinMinistry);
+  await openTab(t.navigation.home);
+}
+
 export async function signUpWithMinistry(person: Person, ministry: string) {
   await signUp(person);
-  await type(t.onboarding.ministryName, ministry);
-  await press(t.onboarding.createMinistry);
+  await createMinistry(ministry);
   await screen.findByRole('button', { name: t.events.new });
 }
 

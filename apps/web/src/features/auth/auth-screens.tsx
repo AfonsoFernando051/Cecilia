@@ -118,15 +118,13 @@ export function SignUpScreen() {
   const t = useMessages();
   const router = useRouter();
   const session = useSession();
-  const demo = useApiMode() === 'demo';
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmation: '' });
   const [invalid, setInvalid] = useState<InvalidPassword>({});
 
   const { pending, error, submit } = useSubmit(
     async () => {
       await session.signUp(form.name, form.email, form.password);
-      // No modo real os ministérios ainda não estão ligados: não há primeiros passos.
-      router.replace(demo ? '/onboarding' : '/');
+      router.replace('/');
     },
     (caught: unknown) => describeSignUpError(caught, t),
   );

@@ -12,6 +12,7 @@ test('asking to delete the account ends the session, and signing in again undoes
   const email = `exclusao-${Date.now()}@example.test`;
   await page.setViewportSize({ width: 390, height: 844 });
   await signUp(page, 'Pessoa que sai', email);
+  await page.goto('/ministries/join');
   await page.getByLabel('Nome do ministério').fill('Coro da exclusão');
   await page.getByRole('button', { name: 'Criar ministério' }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();

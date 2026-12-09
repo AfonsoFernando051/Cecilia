@@ -32,7 +32,8 @@ describe('useSession', () => {
       session: useSession(),
       ministry: useActiveMinistry(),
     }));
-    await waitFor(() => expect(result.current.ministry.ministries).toHaveLength(2));
+    // Dois ministérios e o espaço pessoal.
+    await waitFor(() => expect(result.current.ministry.ministries).toHaveLength(3));
 
     await act(() => result.current.session.signOut());
     await waitFor(() => expect(result.current.ministry.ministries).toEqual([]));
@@ -40,7 +41,7 @@ describe('useSession', () => {
       result.current.session.signIn('bruno@exemplo.invalid', 'x').then(() => undefined),
     );
 
-    await waitFor(() => expect(result.current.ministry.ministries).toHaveLength(1));
+    await waitFor(() => expect(result.current.ministry.ministries).toHaveLength(2));
     expect(result.current.session.user?.displayName).toBe('Bruno Lima');
   });
 

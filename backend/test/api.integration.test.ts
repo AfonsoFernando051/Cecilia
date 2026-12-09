@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPair } from 'jose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type Harness } from './harness';
+import { groups } from './groups';
 
 const firstAccount = 'account-one';
 const secondAccount = 'account-two';
@@ -87,7 +88,7 @@ describe('API v1', () => {
     expect(ministry).toEqual({ id: expect.any(String), name: 'Coro Novo', kind: 'group' });
     const ownMinistries = await request('/ministries', firstToken);
     expect(ownMinistries.status).toBe(200);
-    expect(await ownMinistries.json()).toEqual([
+    expect(groups(await ownMinistries.json())).toEqual([
       {
         ministry,
         roleName: 'Coordenação',
@@ -98,7 +99,7 @@ describe('API v1', () => {
 
     const otherMinistries = await request('/ministries', secondToken);
     expect(otherMinistries.status).toBe(200);
-    expect(await otherMinistries.json()).toEqual([]);
+    expect(groups(await otherMinistries.json())).toEqual([]);
   });
 
   it('omits ministries where the account membership has been revoked', async () => {
@@ -114,7 +115,7 @@ describe('API v1', () => {
 
     const result = await request('/ministries', token);
     expect(result.status).toBe(200);
-    expect(await result.json()).toEqual([]);
+    expect(groups(await result.json())).toEqual([]);
   });
 
   it('rolls back ministry creation if the initial membership cannot be stored', async () => {

@@ -12,6 +12,7 @@ import {
   signUpWithMinistry,
   turnOn,
   type,
+  createMinistry,
 } from './device';
 
 /** Conta de moderação criada pelo servidor de teste (backend/scripts/e2e-server.ts). */
@@ -55,8 +56,7 @@ it('a submitted song is published by moderation, reported and taken down', async
 
   // A moderação aprova, registrando a autorização.
   await signIn(MODERATOR);
-  await type(t.onboarding.ministryName, 'Coral da moderação');
-  await press(t.onboarding.createMinistry);
+  await createMinistry('Coral da moderação');
   await screen.findByRole('button', { name: t.events.new });
   await openModeration();
   await fireEvent.press(await screen.findByRole('button', { name: new RegExp(TITLE) }));

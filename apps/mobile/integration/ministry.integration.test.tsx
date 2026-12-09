@@ -13,6 +13,8 @@ import {
   signOut,
   signUp,
   type,
+  createMinistry,
+  joinMinistry,
 } from './device';
 
 const inAWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -27,8 +29,7 @@ it('a published setlist reaches a musician, plays offline and leaves with the ac
 
   // A coordenação cria o ministério e o evento.
   await signUp(coordinator);
-  await type(t.onboarding.ministryName, 'Ministério da integração');
-  await press(t.onboarding.createMinistry);
+  await createMinistry('Ministério da integração');
   await press(t.events.new);
   await type(t.events.title, 'Missa da integração');
   await pickDate(t.events.date, inAWeek);
@@ -55,8 +56,7 @@ it('a published setlist reaches a musician, plays offline and leaves with the ac
 
   // O músico entra pelo convite, vê a publicação sem poder editar e baixa.
   await signUp(musician);
-  await type(t.onboarding.invitationCode, code);
-  await press(t.onboarding.joinMinistry);
+  await joinMinistry(code);
   await fireEvent.press(await screen.findByLabelText(/^Missa da integração,/));
   expect(await screen.findByText(SONG)).toBeTruthy();
   expect(screen.queryByRole('button', { name: t.events.edit })).toBeNull();

@@ -118,13 +118,10 @@ describe('the real router', () => {
     expect(await screen.findByText('tela (tabs)/index')).toBeTruthy();
   });
 
-  it('takes an account without a ministry to onboarding', async () => {
-    await openApp(
-      '/',
-      fakeSession({ send: fakeApi({ 'GET /ministries': { status: 200, body: [] } }) }),
-    );
+  it('has no first steps screen left to be sent to', async () => {
+    await openApp('/onboarding', fakeSession());
 
-    expect(await screen.findByText('tela onboarding')).toBeTruthy();
+    expect(await screen.findByText('Tela não encontrada')).toBeTruthy();
   });
 
   it('keeps an area that is switched off out of reach for a member', async () => {

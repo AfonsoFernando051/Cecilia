@@ -10,7 +10,7 @@ async function newAccount(page: Page, name: string, email: string) {
   await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Confirme a senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Criar conta' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /Bem-vindo/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
 }
 
 async function otherPerson(browser: Browser, width: number, name: string, email: string) {
@@ -32,6 +32,7 @@ for (const { width, theme } of [
     await page.emulateMedia({ colorScheme: theme });
     await newAccount(page, 'Coordenadora E2E', `coord-${unique}@example.test`);
 
+    await page.goto('/ministries/join');
     await page.getByLabel('Nome do ministério').fill('Coro E2E');
     await page.getByRole('button', { name: 'Criar ministério' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
@@ -93,6 +94,7 @@ for (const { width, theme } of [
       'Pessoa de fora',
       `fora-${unique}@example.test`,
     );
+    await stranger.page.goto('/ministries/join');
     await stranger.page.getByLabel('Nome do ministério').fill('Outro coro');
     await stranger.page.getByRole('button', { name: 'Criar ministério' }).click();
     await expect(stranger.page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
@@ -103,6 +105,7 @@ for (const { width, theme } of [
 
     // Quem recebe o convite entra e vê o mesmo evento, sem poder editá-lo.
     const guest = await otherPerson(browser, width, 'Músico E2E', `musico-${unique}@example.test`);
+    await guest.page.goto('/ministries/join');
     await guest.page.getByLabel('Código do convite').fill(code);
     await guest.page.getByRole('button', { name: 'Entrar no ministério' }).click();
     await expect(guest.page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();

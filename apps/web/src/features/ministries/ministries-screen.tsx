@@ -14,7 +14,7 @@ export function MinistriesScreen() {
     <>
       <PageHeader
         title={t.navigation.ministries}
-        actions={<ButtonLink href="/onboarding">{t.ministries.createOrJoin}</ButtonLink>}
+        actions={<ButtonLink href="/ministries/join">{t.ministries.createOrJoin}</ButtonLink>}
       />
       {!loaded && !error && <LoadingState />}
       {!loaded && error !== null && <ErrorState error={error} onRetry={retry} />}

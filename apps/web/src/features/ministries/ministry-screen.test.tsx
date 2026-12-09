@@ -17,11 +17,13 @@ describe('MinistriesScreen', () => {
     await renderApp(<MinistriesScreen />);
 
     const list = await screen.findByRole('list', { name: 'Meus ministérios' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    // Os dois ministérios e o espaço pessoal.
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(list).getByText('Meu espaço')).toBeTruthy();
     expect(within(list).getByText(/Músicos/)).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Criar ou entrar em outro' }).getAttribute('href'),
-    ).toBe('/onboarding');
+    ).toBe('/ministries/join');
   });
 });
 

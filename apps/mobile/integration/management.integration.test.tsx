@@ -15,6 +15,7 @@ import {
   signUpWithMinistry,
   turnOn,
   type,
+  joinMinistry,
 } from './device';
 
 const dayFromNow = (days: number) =>
@@ -97,8 +98,7 @@ it('a permission given to a role reaches who has it, and the calendar is compute
   await signOut();
 
   await signUp(musician);
-  await type(t.onboarding.invitationCode, code);
-  await press(t.onboarding.joinMinistry);
+  await joinMinistry(code);
   expect(await screen.findByRole('button', { name: t.events.new })).toBeTruthy();
 
   await press(t.calendar.title);

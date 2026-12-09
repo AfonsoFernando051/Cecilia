@@ -1,10 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '../../test/render-app';
 import { router } from '../../test/router-mock';
-import { OnboardingScreen } from './onboarding-screen';
+import { JoinMinistryScreen } from './join-ministry-screen';
 
 const newUser = () =>
-  renderApp(<OnboardingScreen />, {
+  renderApp(<JoinMinistryScreen />, {
     userId: null,
     setup: ({ client }) =>
       client.session.signUp({
@@ -14,7 +14,7 @@ const newUser = () =>
       }),
   });
 
-describe('OnboardingScreen', () => {
+describe('JoinMinistryScreen', () => {
   it('creates a ministry without asking for a community', async () => {
     const { mock } = await newUser();
     expect(screen.queryByLabelText('Comunidade')).toBeNull();
@@ -25,6 +25,7 @@ describe('OnboardingScreen', () => {
     await waitFor(async () =>
       expect((await mock.client.ministries.listMine()).map((m) => m.ministry.name)).toEqual([
         'Ministério Novo',
+        'Meu espaço',
       ]),
     );
   });
@@ -35,7 +36,11 @@ describe('OnboardingScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Código do convite'), 'invitation-pending');
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar no ministério' }));
 
-    await waitFor(async () => expect(await mock.client.ministries.listMine()).toHaveLength(1));
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect((await mock.client.ministries.listMine()).map((m) => m.ministry.kind)).toEqual([
+      'group',
+      'personal',
+    ]);
   });
 
   it('explains an expired invitation', async () => {
@@ -48,15 +53,16 @@ describe('OnboardingScreen', () => {
   });
 });
 
-describe('OnboardingScreen for an existing member', () => {
+describe('JoinMinistryScreen for an existing member', () => {
   it('adds another ministry and goes back', async () => {
-    const { mock } = await renderApp(<OnboardingScreen additional />);
+    const { mock } = await renderApp(<JoinMinistryScreen />);
 
     await fireEvent.changeText(screen.getByLabelText('Nome do ministério'), 'Terceiro');
     await fireEvent.press(screen.getByRole('button', { name: 'Criar ministério' }));
 
     await waitFor(() => expect(router.back).toHaveBeenCalled());
-    expect(await mock.client.ministries.listMine()).toHaveLength(3);
+    // Os dois que já tinha, o novo e o espaço pessoal.
+    expect(await mock.client.ministries.listMine()).toHaveLength(4);
     expect(screen.queryByRole('button', { name: 'Sair da conta' })).toBeNull();
   });
 });

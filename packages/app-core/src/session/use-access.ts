@@ -4,12 +4,13 @@ import { useActiveMinistry } from '../ministries/active-ministry';
 import { useSession } from './session';
 
 export type Access =
-  | { readonly state: 'loading' | 'ready' | 'signed-out' | 'onboarding' }
+  | { readonly state: 'loading' | 'ready' | 'signed-out' }
   | { readonly state: 'error'; readonly error: unknown; readonly retry: () => void };
 
 /**
  * Em que ponto do acesso a pessoa está. Cada app traduz o estado em navegação.
- * Falha de rede nunca é tratada como "sem sessão" ou "sem ministério".
+ * Falha de rede nunca é tratada como "sem sessão". Toda conta tem ao menos o espaço pessoal
+ * (BR20), então a lista carregada basta para abrir o app.
  */
 export function useAccess(): Access {
   const session = useSession();
@@ -30,6 +31,5 @@ export function useAccess(): Access {
     return { state: 'error', error: failure, retry };
   }
   if (session.status === 'loading') return { state: 'loading' };
-  if (!ministries.loaded) return { state: 'loading' };
-  return { state: ministries.ministries.length === 0 ? 'onboarding' : 'ready' };
+  return { state: ministries.loaded ? 'ready' : 'loading' };
 }

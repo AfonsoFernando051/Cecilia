@@ -39,7 +39,9 @@ describe('ministries', () => {
 
     const ministries = await api.ministries.listMine();
 
-    expect(ministries.map((m) => m.ministry.id)).toEqual([MOCK_IDS.ministries.parish]);
+    // O ministério de que participa e, depois dele, o espaço pessoal (BR20).
+    expect(ministries.map((m) => m.ministry.kind)).toEqual(['group', 'personal']);
+    expect(ministries[0]?.ministry.id).toBe(MOCK_IDS.ministries.parish);
     expect(ministries[0]?.capabilities).toEqual([]);
   });
 

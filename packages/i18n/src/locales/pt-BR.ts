@@ -191,7 +191,6 @@ export const ptBR = {
   },
   account: {
     signOut: 'Sair da conta',
-    signedInAs: (email: string) => `Você entrou como ${email}.`,
     deleteMine: 'Excluir minha conta',
     deletionWarning: (days: number) =>
       `Sua conta sai dos ministérios agora e os dados pessoais são apagados depois de ${days} dias. Se você entrar de novo antes disso, o pedido é cancelado. Repertórios e eventos continuam no ministério, sem o seu nome. O que está no seu espaço pessoal é apagado junto.`,
@@ -568,12 +567,7 @@ export const ptBR = {
     moderation: 'Moderação',
     ministries: 'Ministérios',
   },
-  onboarding: {
-    firstSteps: 'Primeiros passos',
-    welcome: 'Bem-vindo a Cecília',
-    introduction:
-      'Para preparar repertórios, crie um ministério, entre em um com o código de convite ou use sozinho.',
-    otherMinistry: 'Outro ministério',
+  joining: {
     createMinistry: 'Criar ministério',
     creatorRole: 'Você será a coordenação, com todas as permissões.',
     ministryName: 'Nome do ministério',
@@ -583,10 +577,6 @@ export const ptBR = {
     tryTheCode: 'Para testar, use o código',
     invitationCode: 'Código do convite',
     joinMinistry: 'Entrar no ministério',
-    aloneTitle: 'Tocar sozinho',
-    aloneDescription:
-      'Um espaço só seu para montar repertórios. Dá para criar ou entrar em um ministério depois.',
-    useAlone: 'Usar sozinho',
   },
   profile: {
     title: 'Perfil',

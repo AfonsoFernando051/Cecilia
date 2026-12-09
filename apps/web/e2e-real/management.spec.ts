@@ -13,6 +13,7 @@ test('a role change and a cancelled event reach another account (DEM-026)', asyn
   const unique = `${Date.now()}`;
   await page.setViewportSize({ width: 1440, height: 900 });
   await signUp(page, 'Coordenadora E2E', `gestao-coord-${unique}@example.test`);
+  await page.goto('/ministries/join');
   await page.getByLabel('Nome do ministério').fill('Coro da gestão');
   await page.getByRole('button', { name: 'Criar ministério' }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();

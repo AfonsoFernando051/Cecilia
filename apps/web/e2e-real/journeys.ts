@@ -10,7 +10,7 @@ export async function signUp(page: Page, name: string, email: string) {
   await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Confirme a senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Criar conta' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /Bem-vindo/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
 }
 
 /** A coordenação cria ministério e evento, publica o repertório e devolve o código do convite. */
@@ -18,6 +18,7 @@ export async function publishSetlistAndInvite(
   coordinator: Page,
   options: { ministry: string; eventTitle: string; date: string },
 ): Promise<string> {
+  await coordinator.goto('/ministries/join');
   await coordinator.getByLabel('Nome do ministério').fill(options.ministry);
   await coordinator.getByRole('button', { name: 'Criar ministério' }).click();
   await expect(coordinator.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
@@ -52,6 +53,7 @@ export async function publishSetlistAndInvite(
 }
 
 export async function joinMinistry(musician: Page, code: string) {
+  await musician.goto('/ministries/join');
   await musician.getByLabel('Código do convite').fill(code);
   await musician.getByRole('button', { name: 'Entrar no ministério' }).click();
   await expect(musician.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();

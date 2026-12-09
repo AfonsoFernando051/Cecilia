@@ -82,9 +82,6 @@ function AccessNavigator() {
         <Stack.Screen name="sign-up" />
         <Stack.Screen name="recover" />
       </Stack.Protected>
-      <Stack.Protected guard={access.state === 'onboarding'} redirectTo={toSignIn}>
-        <Stack.Screen name="onboarding" />
-      </Stack.Protected>
       <Stack.Protected guard={access.state === 'ready'} redirectTo={toSignIn}>
         {/* Área desligada fica declarada atrás de uma guarda fechada: rota que não se declara, o
             Expo Router inclui sem guarda nenhuma. */}
