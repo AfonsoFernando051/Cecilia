@@ -167,3 +167,5 @@ A jornada de conta no navegador, com backend e web no modo real, também usa ess
 ```sh
 TEST_DATABASE_URL='postgresql://missa:missa@127.0.0.1:5432/missa_test' pnpm test:e2e:real
 ```
+
+O servidor descartável dos testes repassa `GOOGLE_CLIENT_ID` à API quando a variável está definida no ambiente.

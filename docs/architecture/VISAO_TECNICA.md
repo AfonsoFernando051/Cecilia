@@ -1,4 +1,4 @@
-# Música Missa — visão técnica
+# Cecília — visão técnica
 
 No modo real, a coordenação prepara e publica o repertório de um evento. Os músicos do ministério consultam a revisão publicada e podem baixar as cifras autorizadas. Web e mobile compartilham essas regras, mas cada cliente controla sua navegação, sua sessão e o armazenamento no aparelho. No modo de demonstração, os provedores usam um cliente em memória com dados fictícios.
 
@@ -21,7 +21,7 @@ flowchart LR
         H["api-client · portas e adaptador HTTP"]
         S["sync · instalação e conferência de cópias"]
         D["domain · regras de negócio"]
-        C["chords · ChordPro e transposição"]
+        C["chords · ChordPro, transposição e conversão de cifras de PDF"]
         T["design-tokens · paletas e medidas"]
         A --> H
         A --> S
@@ -48,7 +48,7 @@ flowchart LR
 
 Os provedores da web e do mobile escolhem os adaptadores. A web usa cookies HttpOnly na mesma origem e envia o token CSRF nas escritas autenticadas. O service worker guarda a entrada offline e os arquivos estáticos. O mobile usa token de acesso em memória e guarda o segredo de renovação no SecureStore. No Android e iOS, a persistência de repertórios em SQLite depende de `EXPO_PUBLIC_OFFLINE_DOWNLOADS=true`. [Provedor web](../../apps/web/src/providers/app-providers.tsx) · [Provedor mobile](../../apps/mobile/src/providers/mobile-providers.tsx) · [Service worker](../../apps/web/public/offline-worker.js)
 
-O backend autentica a sessão e verifica as permissões por recurso. Cada módulo liga os controllers de `api` aos casos de uso em `application` e às implementações de portas em `infrastructure`. O PostgreSQL persiste contas, associações, permissões, eventos, versões de cifras e revisões publicadas. As transações protegem alterações que precisam ocorrer juntas. [Composição da API](../../backend/src/app.ts) · [Composição de repertórios](../../backend/src/setlists/setlists.module.ts) · [Contrato REST](../../backend/openapi.yaml) · [Testes dos dois transportes](../../backend/test/domain-client.integration.test.ts) · [ADRs 002, 006, 007, 009 e 018](ARCHITECTURE.md)
+O backend autentica a sessão e verifica as permissões por recurso. Cada módulo liga os controllers de `api` aos casos de uso em `application` e às implementações de portas em `infrastructure`. O PostgreSQL persiste contas, associações, permissões, eventos, músicas, vínculos com artistas, versões de cifras e revisões publicadas. As transações protegem alterações que precisam ocorrer juntas. [Composição da API](../../backend/src/app.ts) · [Composição de repertórios](../../backend/src/setlists/setlists.module.ts) · [Contrato REST](../../backend/openapi.yaml) · [Testes dos dois transportes](../../backend/test/domain-client.integration.test.ts) · [ADRs 002, 006, 007, 009 e 018](ARCHITECTURE.md)
 
 ## 1. Publicar o repertório de um evento
 
@@ -138,6 +138,12 @@ Falha de rede ou de integridade preserva a cópia anterior. Ao reabrir sem rede,
 
 **Evidência do fluxo.** [Testes HTTP de publicação e revogação](../../backend/test/offline.integration.test.ts) · [Testes de integridade e troca atômica](../../packages/sync/src/install-revision.test.ts) · [Teste de reinício do Chromium com rede desativada](../../apps/web/e2e-real/offline-acceptance.spec.ts) · [Testes de inicialização mobile com rede simulada](../../apps/mobile/src/navigation/root-offline.test.tsx) · [ADRs 004, 014–017 e 019–021](ARCHITECTURE.md)
 
+## 3. Enviar e encontrar uma cifra no catálogo
+
+No editor de música nova, cada artista tem um campo com sugestões do catálogo. Web e mobile também podem ler um PDF com texto no próprio dispositivo e converter a cifra para ChordPro. Se houver um cabeçalho reconhecido, a importação pode preencher título e artistas quando os respectivos campos estiverem vazios. O envio grava a música, os vínculos ordenados com artistas e a primeira versão pendente em uma transação. [ADR-008](ARCHITECTURE.md#adr-008--importação-de-cifra-em-pdf) · [ADR-030](ARCHITECTURE.md#adr-030--tabela-de-artistas)
+
+A moderação pode aprovar o próprio envio (BR22). A tela indica quando a cifra é de quem está revisando e a aprovação exige o registro de autorização (BR05). A busca exibe artistas com ao menos uma música publicada. O resultado da busca e os artistas na tela da música levam a `/artists/{id}`, que lista as músicas publicadas daquele artista. [Regras de negócio](../product/BUSINESS_RULES.md) · [Contrato REST](../../backend/openapi.yaml)
+
 ## Cobertura do lançamento e divergências
 
 | Tema | Situação no repositório |
@@ -145,5 +151,5 @@ Falha de rede ou de integridade preserva a cópia anterior. Ao reabrir sem rede,
 | Repertório e offline | Publicação e instalação têm implementação e testes nas duas plataformas. A DEM-021 registra reabertura automatizada do Chromium com rede desativada. O aceite após encerrar o app e reiniciar em modo avião continua pendente em Android e iOS. Também falta o aceite nos demais navegadores de referência. [Backlog](../BACKLOG.md) · [Roteiro e registro de aceite](../development/OFFLINE_ACCEPTANCE.md) |
 | Calendário brasileiro | O PRD aprova o calendário brasileiro. A API calcula o Calendário Romano Geral e as telas o apresentam como calculado e sem revisão editorial. A DEM-010 ainda descreve o calendário real como desconectado. A DEM-017, o controller e o teste de jornada web documentam o estágio posterior. Faltam dados próprios do Brasil e da diocese piloto, com revisão pelo Diretório. [PRD](../product/PRD.md) · [Backlog](../BACKLOG.md) · [Controller](../../backend/src/liturgy/api/liturgy.controller.ts) · [Jornada web](../../apps/web/e2e-real/calendar.spec.ts) · [ADR-023](ARCHITECTURE.md) |
 | Planos | A estrutura freemium e os direitos aplicados no servidor são requisitos aprovados. A arquitetura inicial lista a rota futura de direitos. A composição atual da API ainda carece desse módulo e o cliente real devolve indisponibilidade para planos. Lançar sem cobrança foi aprovado. Preços, limites e benefícios premium específicos seguem como propostas. [RF24](../product/REQUIREMENTS.md) · [Decisões](../product/DECISIONS.md) · [API inicial](ARCHITECTURE.md) · [Módulos registrados](../../backend/src/app.ts) · [Cliente real](../../packages/api-client/src/http/real-client.ts) |
-| Identidade visual | O PRD ainda registra verde e dourado. A decisão posterior de 07/12/2026 aprovou quatro paletas. A implementação usa Laranja quente como padrão e oferece a identidade anterior como Clássico. [PRD](../product/PRD.md) · [Decisões](../product/DECISIONS.md) · [Design system](../design/DESIGN_SYSTEM.md) · [Tokens](../../packages/design-tokens/src/index.ts) |
+| Identidade visual | O PRD ainda registra verde e dourado. A decisão posterior de 07/12/2026 aprovou quatro paletas. A implementação usa Laranja quente como padrão e oferece a identidade anterior como Clássico. Web e mobile usam o ícone Cecília nos arquivos de cada plataforma. [PRD](../product/PRD.md) · [Decisões](../product/DECISIONS.md) · [Design system](../design/DESIGN_SYSTEM.md) · [Tokens](../../packages/design-tokens/src/index.ts) |
 | Catálogo inicial e piloto | O registro técnico de direitos existe. Obter autorizações escritas dos primeiros autores, confirmar a reutilização dos dados da fonte litúrgica e definir o ministério e a diocese piloto são pendências de produto. [Decisões DEM-004, 005 e 007](../product/DECISIONS.md) · [Critérios de lançamento](../product/PRD.md) |

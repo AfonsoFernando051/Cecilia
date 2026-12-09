@@ -40,7 +40,7 @@ Na web, o navegador lê o arquivo com `pdfjs-dist`. O build `legacy` atende Safa
 
 Dependência: `pdfjs-dist` (Mozilla, Apache-2.0) é o leitor de PDF de referência dos navegadores. Ele informa a posição de cada trecho, necessária para alinhar os acordes. Alternativas como `pdf-parse` rodam só em Node e perdem a posição. O pacote traz `@napi-rs/canvas` como dependência opcional, usada apenas em Node.
 
-Limites: PDFs digitalizados não têm texto e são recusados, sem OCR. Com fontes proporcionais, o alinhamento é aproximado. Título, artista e cabeçalhos de página entram como letra, para a pessoa revisar.
+Limites: PDFs digitalizados não têm texto e são recusados, sem OCR. Com fontes proporcionais, o alinhamento é aproximado. Antes da primeira linha de acordes ou do primeiro rótulo de seção, uma linha de tom, crédito ou afinação delimita o cabeçalho. Quando o identifica, o conversor extrai título e crédito e retira o cabeçalho da letra. Também descarta tablaturas identificadas e linhas de ruído reconhecidas. Um acorde deslocado para a segunda letra de uma palavra volta ao início dela. Em envios de músicas novas, web e mobile preenchem o título se estiver vazio e separam o crédito importado em até cinco artistas se todos os campos de artista estiverem vazios (ADR-030).
 
 **Mobile (opção a, aprovada em 2026-12-07).** O arquivo é escolhido com `expo-document-picker`, lido em base64 com `expo-file-system` e entregue a um componente DOM do Expo (`'use dom'`), invisível, que roda o pdf.js numa WebView, na mesma thread. O texto posicionado volta ao app; a cópia que o seletor deixa no cache é apagada em seguida. Se a WebView não responder em 30 segundos, a importação falha. O laço de leitura das páginas e a conversão de coordenadas saíram da web para `packages/chords` (`readPdfRuns`), que recebe o pdf.js como porta e não depende dele.
 
@@ -531,24 +531,24 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 - Desenhar o botão da web à mão: o GIS mantém a marca vigente sem manutenção nossa.
 
 ## ADR-030 — Tabela de artistas
-**Aceita** em 2026-12-09, a pedido do usuário, depois da página do artista (RF06), que hoje trata o texto `songs.artist` como identidade: "Coro X" e "Coro X II" são artistas diferentes, e um crédito como "Fulano / Beltrano" vira um artista só. **Decisões do usuário:** aprovada como escrita; o formulário de envio tem um campo por artista, com sugestão dos já cadastrados.
+**Aceita** em 2026-12-09, a pedido do usuário, depois da página do artista (RF06), que antes tratava o texto `songs.artist` como identidade: "Coro X" e "Coro X II" são artistas diferentes, e um crédito como "Fulano / Beltrano" vira um artista só. **Decisões do usuário:** aprovada como escrita; o formulário de envio tem um campo por artista, com sugestão dos já cadastrados.
 
 **Modelo.**
-- `artists (id UUID, name, search_key UNIQUE)`: um artista por nome, com `search_key` = `normalizeSearchText(name)` (sem caixa nem acentos), como a busca de músicas.
-- `song_artists (song_id, artist_id, position)`: uma música tem um ou mais artistas, em ordem. Chave primária `(song_id, artist_id)`.
+- `artists (id UUID, name, search_key UNIQUE)`: um artista por nome, com `search_key` calculada por `artistKey(name)`, sem distinção de caixa, acentos ou espaços repetidos.
+- `song_artists (song_id, artist_id, position)`: uma música tem um ou mais artistas, em ordem. A chave primária é `(song_id, artist_id)` e cada posição de 0 a 4 é única por música.
 - `songs.artist` continua como o crédito exibido e gravado no ChordPro (BR de atribuição não muda); a tabela é o que liga a música aos artistas para a navegação e a busca.
 
 **Regras.**
-- O envio de música recebe a lista de artistas (`artists: string[]`, 1 a 5, cada um de 1 a 200 caracteres). Cada nome acha o artista pela `search_key` ou o cria, na mesma transação do envio; `songs.artist` passa a ser os nomes unidos por " / ".
+- O envio de música recebe a lista de artistas (`artists: string[]`, 1 a 5, cada um de 1 a 200 caracteres, com até 200 caracteres no crédito completo). Cada nome acha o artista pela `search_key` ou o cria, na mesma transação do envio; `songs.artist` passa a ser os nomes unidos por " / ".
 - Um artista só aparece na API (busca e página) se tiver ao menos uma música publicada (BR04). Artista de música pendente ou retirada não vaza.
 - A página do artista passa a `/artists/{artistId}`; a busca de músicas troca o filtro `artist` (texto) por `artistId`. A busca por texto continua achando pelo nome do crédito.
 - Músicas retiradas deixam de contar; o artista não é apagado (o histórico da moderação o referencia pela música).
 
-**Migração.** Cria as tabelas e povoa a partir de `songs.artist`, separando o crédito por " / " e por ";" (cada parte apurada de espaços); nomes iguais sem caixa e acentos viram o mesmo artista. A migration é reversível: desfazer apaga só as tabelas novas, e `songs.artist` segue com o crédito completo.
+**Migração.** Cria as tabelas e povoa a partir de `songs.artist`, separando o crédito por "/" e ";". Para cada música, a migração mantém os cinco primeiros nomes distintos na ordem original do crédito e preserva `songs.artist`. A migration é reversível: desfazer apaga só as tabelas novas, e `songs.artist` segue com o crédito completo.
 
 **Cliente.** `CatalogSong` ganha `artists: { id, name }[]`; `ArtistSummary` ganha `id`. O formulário de envio mostra um campo por artista, com sugestão dos já cadastrados. Web e app implementam; o modo demonstração segue o mesmo contrato.
 
-**Implementação** (2026-12-09). `GET /artists` devolve `{ id, name, songCount }` e serve também às sugestões do formulário; `GET /artists/{id}` lê um artista (404 sem música publicada). `GET /songs?artistId=` filtra pelo artista, em qualquer posição do crédito. O formulário tem até cinco campos, um por artista, e os em branco ficam de fora. O nome gravado é o da primeira vez que o artista foi digitado; as outras grafias só ligam a música a ele. A chave do nome da migration cobre as letras acentuadas do português; o domínio normaliza qualquer acento, então um nome com outro diacrítico escrito antes da migration pode gerar um artista a mais. A importação de PDF divide o crédito lido por "/" e ";" nos campos de artista.
+**Implementação** (2026-12-09). `GET /artists` devolve `{ id, name, songCount }` e serve também às sugestões do formulário; `GET /artists/{id}` lê um artista (404 sem música publicada). `GET /songs?artistId=` filtra pelo artista, em qualquer posição do crédito. O formulário tem até cinco campos, um por artista, e os em branco ficam de fora. Novos cadastros preservam a primeira grafia gravada no registro do artista. Variações posteriores a reutilizam para o vínculo e o crédito da música mantém a grafia do envio. A chave do nome da migration cobre as letras acentuadas do português; o domínio normaliza qualquer acento, então um nome com outro diacrítico escrito antes da migration pode gerar um artista a mais. A importação de PDF divide o crédito lido por "/" e ";" nos campos de artista.
 
 **Fora do escopo.** Mesclar ou renomear artistas pela moderação, foto e biografia, e separar créditos que usam " e " ou " & " (ambíguos: "Pedro e Paulo" pode ser uma dupla). Ficam como pendência (DEM a registrar) até haver duplicatas reais.
 

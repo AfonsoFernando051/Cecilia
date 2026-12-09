@@ -21,6 +21,10 @@ As três primeiras usam os mesmos neutros e mudam só o destaque. Os pares de te
 - Alvos de toque de 44 px ou mais; ícones Lucide com traço 1,75.
 - Momento litúrgico em estilo de rubrica (`rubric`). Tom alterado no evento destacado com `keyChanged`.
 
+## Ícone do aplicativo
+
+O [original do ícone Cecília](cecilia-icon-original.png) é a referência visual. Na web, o Next.js usa [favicon.ico](../../apps/web/src/app/favicon.ico), [icon.png](../../apps/web/src/app/icon.png) e [apple-icon.png](../../apps/web/src/app/apple-icon.png). No mobile, o Expo usa [icon.png](../../apps/mobile/assets/icon.png) e configura o [ícone adaptativo do Android](../../apps/mobile/assets/adaptive-icon.png) com fundo `#13213e`. [Configuração do Expo](../../apps/mobile/app.json)
+
 ## Navegação
 Web: barra lateral a partir de 1024 px, com seletor de ministério, seções, próximos eventos e perfil. Abaixo disso, barra inferior com Início, Eventos, Biblioteca, Ministério e Perfil; telas de detalhe trocam a barra por um caminho de volta. Mobile: tabs equivalentes.
 
@@ -37,6 +41,6 @@ Componentes: Button, Input, Select, Dialog, EventCard, SongRow, KeySelector, Cho
 
 Todo campo de senha começa escondido e tem um botão "Mostrar"/"Ocultar" próprio; à mostra, o teclado não capitaliza nem corrige. Criar conta e redefinir senha pedem a senha duas vezes, e a diferença é apontada no segundo campo antes de chamar a API.
 
-Telas: login/cadastro/recuperação; criar ou entrar em ministério; dashboard; ministérios/membros/convites/permissões; eventos/lista/detalhe/editor; calendário; catálogo/busca/detalhe/contribuição; editor ChordPro; repertório e sugestões; modo músico; downloads; perfil/planos; moderação web. Não usar letras protegidas em mocks.
+Telas: login/cadastro/recuperação; criar ou entrar em ministério; dashboard; ministérios/membros/convites/permissões; eventos/lista/detalhe/editor; calendário; catálogo/busca/página do artista/detalhe da música/contribuição; editor ChordPro; repertório e sugestões; modo músico; downloads; perfil/planos; moderação web e mobile. Não usar letras protegidas em mocks.
 
 Fluxo principal: login → ministério → evento → calendário/modelo → sugestões/busca → repertório → tom → publicar → baixar → modo músico offline. Fluxos alternativos: convite expirado, sem permissão, catálogo vazio, download interrompido, revisão nova, conteúdo retirado.

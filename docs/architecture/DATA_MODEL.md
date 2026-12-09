@@ -14,7 +14,7 @@
 | invitations | id, ministry_id, token_hash, expires_at, status |
 | songs | id, title, authors, artist, status, youtube_url, spotify_url (ADR-026) |
 | artists | id, name, search_key (único) (ADR-030) |
-| song_artists | song_id, artist_id, position (ADR-030) |
+| song_artists | song_id e artist_id (chave primária composta), position (0 a 4, única por música) (ADR-030) |
 | song_versions | id, song_id, chordpro, original_key, revision, status |
 | rights_records | id, version_id, grantor, evidence_ref, attribution, territory (lista: `world` ou países ISO), expires_on (vazio = sem prazo), offline_allowed, transposition_allowed, pdf_export_allowed, recorded_by, recorded_at (ADR-014) |
 | song_tags | song_id, moment, season, celebration |
@@ -31,4 +31,28 @@
 | subscriptions | id, owner_user_id, plan_id, status, provider_ref (titular provisório) |
 | audit_events | id, actor_id, action, resource_id, occurred_at |
 
-Relações: users N:N ministries via members; ministry 1:N events; ministry 1:N locations; location 1:N events; event 1:1 setlist; setlist 1:N revisions; revision 1:N items; song 1:N versions; version 1:N rights records. IDs UUID; timestamps UTC; unicidade de associação e posição por revisão; validação de escopo de ministério. Modelo conceitual, não migration executável. Revisar titular da assinatura antes de implementar cobrança.
+Relações: users N:N ministries via members; ministry 1:N events; ministry 1:N locations; location 1:N events; event 1:1 setlist; setlist 1:N revisions; revision 1:N items; song N:N artists via song_artists; song 1:N versions; version 1:N rights records. IDs UUID; timestamps UTC; unicidade de associação e posição por revisão; validação de escopo de ministério. Modelo conceitual, não migration executável. Revisar titular da assinatura antes de implementar cobrança.
+
+## Artistas do catálogo
+
+```mermaid
+erDiagram
+    SONGS ||--o{ SONG_ARTISTS : "tem vínculos ordenados"
+    ARTISTS ||--o{ SONG_ARTISTS : "é associado a músicas"
+    SONGS {
+        uuid id PK
+        text artist "crédito exibido"
+    }
+    ARTISTS {
+        uuid id PK
+        text name
+        text search_key UK
+    }
+    SONG_ARTISTS {
+        uuid song_id PK, FK
+        uuid artist_id PK, FK
+        smallint position "única por música"
+    }
+```
+
+O banco admite registros sem vínculos. Para um novo envio, a aplicação exige de um a cinco artistas distintos e grava os vínculos com a música e a primeira versão na mesma transação. [ADR-030](ARCHITECTURE.md#adr-030--tabela-de-artistas) · [Migração](../../backend/migrations/1796511600000_artists.sql)
