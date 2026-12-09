@@ -13,6 +13,8 @@
 | role_permissions | role_id, capability |
 | invitations | id, ministry_id, token_hash, expires_at, status |
 | songs | id, title, authors, artist, status, youtube_url, spotify_url (ADR-026) |
+| artists | id, name, search_key (único) (ADR-030) |
+| song_artists | song_id, artist_id, position (ADR-030) |
 | song_versions | id, song_id, chordpro, original_key, revision, status |
 | rights_records | id, version_id, grantor, evidence_ref, attribution, territory (lista: `world` ou países ISO), expires_on (vazio = sem prazo), offline_allowed, transposition_allowed, pdf_export_allowed, recorded_by, recorded_at (ADR-014) |
 | song_tags | song_id, moment, season, celebration |

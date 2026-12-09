@@ -530,6 +530,31 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 - Fluxo de código de autorização na web: exige client secret no servidor e mais uma rota, sem ganho para quem usa; o ID token já serve ao app.
 - Desenhar o botão da web à mão: o GIS mantém a marca vigente sem manutenção nossa.
 
+## ADR-030 — Tabela de artistas
+**Aceita** em 2026-12-09, a pedido do usuário, depois da página do artista (RF06), que hoje trata o texto `songs.artist` como identidade: "Coro X" e "Coro X II" são artistas diferentes, e um crédito como "Fulano / Beltrano" vira um artista só. **Decisões do usuário:** aprovada como escrita; o formulário de envio tem um campo por artista, com sugestão dos já cadastrados.
+
+**Modelo.**
+- `artists (id UUID, name, search_key UNIQUE)`: um artista por nome, com `search_key` = `normalizeSearchText(name)` (sem caixa nem acentos), como a busca de músicas.
+- `song_artists (song_id, artist_id, position)`: uma música tem um ou mais artistas, em ordem. Chave primária `(song_id, artist_id)`.
+- `songs.artist` continua como o crédito exibido e gravado no ChordPro (BR de atribuição não muda); a tabela é o que liga a música aos artistas para a navegação e a busca.
+
+**Regras.**
+- O envio de música recebe a lista de artistas (`artists: string[]`, 1 a 5, cada um de 1 a 200 caracteres). Cada nome acha o artista pela `search_key` ou o cria, na mesma transação do envio; `songs.artist` passa a ser os nomes unidos por " / ".
+- Um artista só aparece na API (busca e página) se tiver ao menos uma música publicada (BR04). Artista de música pendente ou retirada não vaza.
+- A página do artista passa a `/artists/{artistId}`; a busca de músicas troca o filtro `artist` (texto) por `artistId`. A busca por texto continua achando pelo nome do crédito.
+- Músicas retiradas deixam de contar; o artista não é apagado (o histórico da moderação o referencia pela música).
+
+**Migração.** Cria as tabelas e povoa a partir de `songs.artist`, separando o crédito por " / " e por ";" (cada parte apurada de espaços); nomes iguais sem caixa e acentos viram o mesmo artista. A migration é reversível: desfazer apaga só as tabelas novas, e `songs.artist` segue com o crédito completo.
+
+**Cliente.** `CatalogSong` ganha `artists: { id, name }[]`; `ArtistSummary` ganha `id`. O formulário de envio mostra um campo por artista, com sugestão dos já cadastrados. Web e app implementam; o modo demonstração segue o mesmo contrato.
+
+**Fora do escopo.** Mesclar ou renomear artistas pela moderação, foto e biografia, e separar créditos que usam " e " ou " & " (ambíguos: "Pedro e Paulo" pode ser uma dupla). Ficam como pendência (DEM a registrar) até haver duplicatas reais.
+
+**Alternativas descartadas.**
+- Manter o texto como identidade: não separa créditos nem corrige variações de grafia.
+- Coluna `artist_id` única na música: não representa créditos de mais de um artista.
+- Separar por " e " na migração: erraria duplas e nomes como "Pedro e Paulo".
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 
