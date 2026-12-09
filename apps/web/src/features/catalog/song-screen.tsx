@@ -54,6 +54,11 @@ function SongDetails({ detail }: { detail: SongDetail }) {
                 {t.seasons[season]}
               </span>
             ))}
+            {song.tags.themes.map((theme) => (
+              <span key={theme} className="badge">
+                {t.themes[theme]}
+              </span>
+            ))}
             <span className="text-sm">{t.song.versionCount(versions.length)}</span>
           </div>
         }

@@ -1,4 +1,4 @@
-/** Momentos e tempos de uma música corrigidos pela moderação (BR21). */
+/** Momentos, tempos e categorias de uma música corrigidos pela moderação (BR21). */
 import type { ModerationQueue, Page, SongDetail } from '@missa/api-client';
 import type { CatalogSong } from '@missa/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -18,7 +18,7 @@ afterAll(async () => {
   await api?.stop();
 });
 
-const tags = { moments: ['communion'], seasons: ['lent'] };
+const tags = { moments: ['communion'], seasons: ['lent'], themes: ['adoration', 'our_lady'] };
 
 const setTags = (token: string, songId: string, body: Record<string, unknown> = tags) =>
   api.request(`/moderation/songs/${songId}/tags`, token, { method: 'PUT', body });
@@ -31,7 +31,7 @@ const history = async (token: string, songId: string) => {
   return queue.history.filter((entry) => entry.songId === songId);
 };
 
-describe('moments and seasons of a song', () => {
+describe('moments, seasons and categories of a song', () => {
   it('changes a published song for everyone and records who did it', async () => {
     const song = await publishedSong();
     const reader = await account();
@@ -44,7 +44,41 @@ describe('moments and seasons of a song', () => {
     expect(page.items.map((each) => each.id)).toContain(song.songId);
     expect((await history(song.judge.token, song.songId))[0]).toMatchObject({
       action: 'tags-changed',
-      note: 'Momentos indicados: Comunhão · Tempos litúrgicos indicados: Quaresma',
+      note: 'Momentos indicados: Comunhão · Tempos litúrgicos indicados: Quaresma · Categorias indicadas: Adoração, Nossa Senhora',
+    });
+  });
+
+  it('finds the song by its category, and no longer by one that was taken away', async () => {
+    const song = await publishedSong();
+    const reader = await account();
+    await setTags(song.judge.token, song.songId);
+
+    const found = async (theme: string) =>
+      (
+        (await (
+          await api.request(`/songs?theme=${theme}`, reader.token)
+        ).json()) as Page<CatalogSong>
+      ).items;
+
+    expect((await found('adoration')).map((each) => each.id)).toContain(song.songId);
+    expect((await found('our_lady'))[0]?.tags.themes).toEqual(['adoration', 'our_lady']);
+    await setTags(song.judge.token, song.songId, { ...tags, themes: ['animation'] });
+    expect((await found('adoration')).map((each) => each.id)).not.toContain(song.songId);
+    expect((await found('animation')).map((each) => each.id)).toContain(song.songId);
+  });
+
+  it('can empty the categories without touching the rest', async () => {
+    const song = await publishedSong();
+    await setTags(song.judge.token, song.songId);
+
+    expect((await setTags(song.judge.token, song.songId, { ...tags, themes: [] })).status).toBe(
+      204,
+    );
+
+    expect(await tagsOf(song.judge.token, song.songId)).toMatchObject({
+      moments: ['communion'],
+      seasons: ['lent'],
+      themes: [],
     });
   });
 
@@ -57,8 +91,10 @@ describe('moments and seasons of a song', () => {
   });
 
   it.each([
-    { moments: ['intervalo'], seasons: [] },
-    { moments: [], seasons: ['summer'] },
+    { moments: ['intervalo'], seasons: [], themes: [] },
+    { moments: [], seasons: ['summer'], themes: [] },
+    { moments: [], seasons: [], themes: ['sertanejo'] },
+    { moments: [], seasons: [] },
     { moments: [] },
     { ...tags, celebrations: ['Inventada'] },
   ])('refuses %o', async (wrong) => {

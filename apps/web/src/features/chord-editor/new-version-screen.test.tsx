@@ -18,6 +18,7 @@ describe('NewVersionScreen', () => {
     expect(screen.getByText('Luz da Manhã')).toBeTruthy();
     expect(screen.queryByLabelText('Título')).toBeNull();
     expect(screen.queryByRole('group', { name: 'Momentos indicados' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Categorias' })).toBeNull();
   });
 
   it('requires the rights declaration', async () => {

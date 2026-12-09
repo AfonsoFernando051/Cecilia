@@ -4,8 +4,10 @@ import { queryKeys, type SongSearchInput } from '@missa/api-client';
 import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
+  SONG_THEMES,
   type LiturgicalMoment,
   type LiturgicalSeason,
+  type SongTheme,
 } from '@missa/domain';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -22,17 +24,19 @@ interface Filters {
   query: string;
   moment: LiturgicalMoment | '';
   season: LiturgicalSeason | '';
+  theme: SongTheme | '';
 }
 
-const EMPTY_FILTERS: Filters = { query: '', moment: '', season: '' };
+const EMPTY_FILTERS: Filters = { query: '', moment: '', season: '', theme: '' };
 
-function toSearch({ query, moment, season }: Filters, page: number): SongSearchInput {
+function toSearch({ query, moment, season, theme }: Filters, page: number): SongSearchInput {
   return {
     query,
     page,
     pageSize: PAGE_SIZE,
     ...(moment ? { moment } : {}),
     ...(season ? { season } : {}),
+    ...(theme ? { theme } : {}),
   };
 }
 
@@ -63,7 +67,7 @@ export function LibraryScreen() {
         description={<p>{demo ? t.library.demoDescription : t.library.description}</p>}
         actions={<ButtonLink href="/songs/new">{t.library.contribute}</ButtonLink>}
       />
-      <div className="mb-4 grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
+      <div className="mb-4 grid gap-3 md:grid-cols-[2fr_1fr_1fr_1fr]">
         <TextField
           label={t.library.search}
           type="search"
@@ -94,6 +98,18 @@ export function LibraryScreen() {
             </option>
           ))}
         </SelectField>
+        <SelectField
+          label={t.library.theme}
+          value={filters.theme}
+          onChange={(e) => change({ theme: e.currentTarget.value as Filters['theme'] })}
+        >
+          <option value="">{t.library.allThemes}</option>
+          {SONG_THEMES.map((theme) => (
+            <option key={theme} value={theme}>
+              {t.themes[theme]}
+            </option>
+          ))}
+        </SelectField>
       </div>
       {results.isPending && <LoadingState label={t.library.searching} />}
       {results.isError && (
@@ -110,9 +126,12 @@ export function LibraryScreen() {
                 <Link href={`/songs/${song.id}`} className="grid gap-0.5 py-3 no-underline">
                   <span className="font-semibold">{song.title}</span>
                   <span className="text-sm text-muted-foreground">{song.artist}</span>
-                  {song.tags.moments.length > 0 && (
+                  {(song.tags.moments.length > 0 || song.tags.themes.length > 0) && (
                     <span className="rubric">
-                      {song.tags.moments.map((moment) => t.moments[moment]).join(' · ')}
+                      {[
+                        ...song.tags.moments.map((moment) => t.moments[moment]),
+                        ...song.tags.themes.map((theme) => t.themes[theme]),
+                      ].join(' · ')}
                     </span>
                   )}
                 </Link>

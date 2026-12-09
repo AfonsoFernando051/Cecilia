@@ -1,4 +1,4 @@
-import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS } from '@missa/domain';
+import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, SONG_THEMES } from '@missa/domain';
 import type { User } from '@missa/domain';
 import {
   Body,
@@ -40,6 +40,7 @@ const reasonSchema = z.strictObject({ reason: note });
 const tagsSchema = z.strictObject({
   moments: z.array(z.enum(LITURGICAL_MOMENTS)).max(LITURGICAL_MOMENTS.length),
   seasons: z.array(z.enum(LITURGICAL_SEASONS)).max(LITURGICAL_SEASONS.length),
+  themes: z.array(z.enum(SONG_THEMES)).max(SONG_THEMES.length),
 });
 
 @Controller('moderation')

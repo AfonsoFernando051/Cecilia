@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
@@ -104,6 +104,28 @@ describe('after sending a new song', () => {
 
     expect(submit()).toHaveProperty('disabled', false);
     expect(screen.queryByText(/Envio registrado/)).toBeNull();
+  });
+});
+
+describe('categories of a new song', () => {
+  it('offers them as optional, and sends the marked ones with the song', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await write('[D]Letra fictícia');
+    await fillRequired(user);
+
+    const group = screen.getByRole('group', { name: 'Categorias' });
+    expect(group.textContent).toContain('É opcional');
+    await user.click(within(group).getByRole('checkbox', { name: 'Adoração' }));
+    await user.click(within(group).getByRole('checkbox', { name: 'Espírito Santo' }));
+    await user.click(submit());
+
+    await screen.findByText(/Envio registrado/);
+    const href = screen.getByRole('link', { name: 'Ver envio' }).getAttribute('href') ?? '';
+    expect((await mock.client.songs.get(href.replace('/songs/', ''))).song.tags.themes).toEqual([
+      'adoration',
+      'holy_spirit',
+    ]);
   });
 });
 

@@ -89,6 +89,31 @@ describe('after sending a new song', () => {
   });
 });
 
+describe('categories of a new song', () => {
+  it('offers them as optional, and sends the marked ones with the song', async () => {
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Canção Nova');
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
+    await write('[G]Letra fictícia');
+    await fireEvent(
+      screen.getByLabelText('Declaro que tenho autorização para compartilhar'),
+      'valueChange',
+      true,
+    );
+    expect(screen.getByText(/É opcional/)).toBeTruthy();
+
+    await fireEvent(screen.getByLabelText('Adoração'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Espírito Santo'), 'valueChange', true);
+    await submit();
+
+    await screen.findByText(/aguarda moderação/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver envio' }));
+    const [path] = router.push.mock.calls.at(-1) as [string];
+    const sent = await mock.client.songs.get(path.split('/').pop() ?? '');
+    expect(sent.song.tags.themes).toEqual(['adoration', 'holy_spirit']);
+  });
+});
+
 describe('liturgical seasons of a new song', () => {
   it('sends the marked ones with the song and says what marking none means', async () => {
     const { mock } = await renderApp(<ChordEditorScreen />);

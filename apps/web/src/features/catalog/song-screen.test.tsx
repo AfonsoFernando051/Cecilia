@@ -13,6 +13,7 @@ describe('SongScreen', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeTruthy();
     expect(screen.getByText('Entrada')).toBeTruthy();
+    expect(screen.getByText('Animação')).toBeTruthy();
     expect(screen.getByText('D/F#')).toBeTruthy();
     expect(screen.getByText('2 versões')).toBeTruthy();
   });

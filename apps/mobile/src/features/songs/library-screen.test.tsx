@@ -37,6 +37,26 @@ describe('LibraryScreen', () => {
     expect(await screen.findByText('Nenhuma música encontrada')).toBeTruthy();
   });
 
+  it('filters by category, which the songs of a retreat are marked with', async () => {
+    await renderApp(<LibraryScreen />);
+    await screen.findByLabelText(/^Caminho de Vigília,/);
+
+    await fireEvent.press(screen.getByLabelText('Categoria: Todas'));
+    for (const name of ['Animação', 'Adoração', 'Momentos', 'Espírito Santo', 'Nossa Senhora']) {
+      expect(screen.getByRole('radio', { name })).toBeTruthy();
+    }
+    await fireEvent.press(screen.getByRole('radio', { name: 'Nossa Senhora' }));
+
+    expect(await screen.findByLabelText(/^Estrela de Exemplo,/)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByLabelText(/^Caminho de Vigília,/)).toBeNull());
+  });
+
+  it('names the categories of each song in the list', async () => {
+    await renderApp(<LibraryScreen />);
+
+    expect(await screen.findByLabelText(/^Caminho de Vigília,.*Espírito Santo/)).toBeTruthy();
+  });
+
   it('offers to contribute', async () => {
     await renderApp(<LibraryScreen />);
 

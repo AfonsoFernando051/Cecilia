@@ -3,8 +3,10 @@ import { useApi, useApiMode, useMessages } from '@missa/app-core';
 import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
+  SONG_THEMES,
   type LiturgicalMoment,
   type LiturgicalSeason,
+  type SongTheme,
 } from '@missa/domain';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -21,6 +23,7 @@ const PAGE_SIZE = 10;
 const ALL = 'all';
 type MomentFilter = LiturgicalMoment | typeof ALL;
 type SeasonFilter = LiturgicalSeason | typeof ALL;
+type ThemeFilter = SongTheme | typeof ALL;
 
 /** Biblioteca pública de cifras publicadas (RF05, RF06). */
 export function LibraryScreen() {
@@ -33,12 +36,17 @@ export function LibraryScreen() {
     { value: ALL, label: t.library.all },
     ...LITURGICAL_SEASONS.map((value) => ({ value, label: t.seasons[value] })),
   ];
+  const THEMES: ReadonlyArray<{ value: ThemeFilter; label: string }> = [
+    { value: ALL, label: t.library.allThemes },
+    ...SONG_THEMES.map((value) => ({ value, label: t.themes[value] })),
+  ];
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [moment, setMoment] = useState<MomentFilter>(ALL);
   const [season, setSeason] = useState<SeasonFilter>(ALL);
+  const [theme, setTheme] = useState<ThemeFilter>(ALL);
   const [page, setPage] = useState(1);
   const input: SongSearchInput = {
     query,
@@ -46,6 +54,7 @@ export function LibraryScreen() {
     pageSize: PAGE_SIZE,
     ...(moment === ALL ? {} : { moment }),
     ...(season === ALL ? {} : { season }),
+    ...(theme === ALL ? {} : { theme }),
   };
   const results = useQuery({
     queryKey: queryKeys.songs(input),
@@ -78,6 +87,12 @@ export function LibraryScreen() {
         options={SEASONS}
         onChange={filter(setSeason)}
       />
+      <SelectField
+        label={t.library.theme}
+        value={theme}
+        options={THEMES}
+        onChange={filter(setTheme)}
+      />
       {results.isPending && <LoadingState label={t.library.searching} />}
       {results.isError && (
         <ErrorState error={results.error} onRetry={() => void results.refetch()} />
@@ -89,7 +104,15 @@ export function LibraryScreen() {
         <ListRow
           key={song.id}
           title={song.title}
-          subtitle={`${song.artist} · ${song.tags.moments.map((m) => t.moments[m]).join(', ')}`}
+          subtitle={[
+            song.artist,
+            [
+              ...song.tags.moments.map((moment) => t.moments[moment]),
+              ...song.tags.themes.map((each) => t.themes[each]),
+            ].join(', '),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           onPress={() => router.push(`/songs/${song.id}`)}
         />
       ))}

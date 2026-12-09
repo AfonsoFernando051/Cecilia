@@ -1,5 +1,6 @@
 import type { LiturgicalMoment, LiturgicalSeason } from '../liturgy/types';
 import type { SongLinks } from './media-links';
+import type { SongTheme } from './themes';
 
 export type SongStatus = 'published' | 'pending' | 'rejected' | 'removed';
 
@@ -7,6 +8,8 @@ export interface SongTags {
   readonly moments: readonly LiturgicalMoment[];
   /** Vazio significa adequada a qualquer tempo. */
   readonly seasons: readonly LiturgicalSeason[];
+  /** Categorias para além da missa, como Animação e Adoração; vazio quando não há. */
+  readonly themes: readonly SongTheme[];
   readonly celebrations: readonly string[];
 }
 

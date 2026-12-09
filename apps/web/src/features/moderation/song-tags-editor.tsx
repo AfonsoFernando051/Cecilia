@@ -1,7 +1,7 @@
 'use client';
 
 import { useMessages, useSongTagsEditor } from '@missa/app-core';
-import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, type SongTags } from '@missa/domain';
+import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, SONG_THEMES, type SongTags } from '@missa/domain';
 import type { FormEvent } from 'react';
 import { ErrorState, StatusMessage } from '../../components/states';
 import { TagCheckboxes } from '../../components/tag-checkboxes';
@@ -34,6 +34,14 @@ export function SongTagsEditor({ songId, tags }: { songId: string; tags: SongTag
           labels={t.seasons}
           selected={editor.tags.seasons}
           onChange={(seasons) => editor.change({ seasons })}
+        />
+        <TagCheckboxes
+          legend={t.editor.themes}
+          hint={t.editor.themesHint}
+          options={SONG_THEMES}
+          labels={t.themes}
+          selected={editor.tags.themes}
+          onChange={(themes) => editor.change({ themes })}
         />
         <Button
           type="submit"

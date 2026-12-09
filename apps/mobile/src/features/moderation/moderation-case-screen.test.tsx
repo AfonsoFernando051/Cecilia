@@ -63,23 +63,27 @@ describe('ModerationCaseScreen', () => {
 
     expect(await screen.findByText('Momentos indicados: Entrada')).toBeTruthy();
     expect(screen.getByText('Tempos litúrgicos indicados: qualquer tempo')).toBeTruthy();
+    expect(screen.getByText('Categorias indicadas: nenhuma')).toBeTruthy();
   });
 
-  it('lets the moderator correct the moments and seasons', async () => {
+  it('lets the moderator correct the moments, seasons and categories', async () => {
     const { mock } = await open(songs.pending);
-    await screen.findByRole('button', { name: 'Salvar momentos e tempos' });
+    await screen.findByRole('button', { name: 'Salvar marcações' });
 
     await fireEvent(screen.getByLabelText('Comunhão'), 'valueChange', true);
     await fireEvent(screen.getByLabelText('Quaresma'), 'valueChange', true);
-    await press('Salvar momentos e tempos');
+    await fireEvent(screen.getByLabelText('Nossa Senhora'), 'valueChange', true);
+    await press('Salvar marcações');
 
-    expect(await screen.findByText('Momentos e tempos salvos.')).toBeTruthy();
+    expect(await screen.findByText('Marcações salvas.')).toBeTruthy();
     // Um só editor: chaves repetidas entre vizinhos já o duplicaram na tela.
-    expect(screen.getAllByRole('button', { name: 'Salvar momentos e tempos' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Salvar marcações' })).toHaveLength(1);
     expect(await screen.findByText('Tempos litúrgicos indicados: Quaresma')).toBeTruthy();
+    expect(screen.getByText('Categorias indicadas: Nossa Senhora')).toBeTruthy();
     expect((await mock.client.songs.get(songs.pending)).song.tags).toMatchObject({
       moments: ['entrance', 'communion'],
       seasons: ['lent'],
+      themes: ['our_lady'],
     });
   });
 

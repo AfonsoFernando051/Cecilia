@@ -3,7 +3,12 @@ import { BASE_URL, fakeServer } from './fake-server';
 import { createSender } from './http';
 import { createHttpSongsApi } from './songs';
 
-const tags = { moments: ['entrance'], seasons: ['advent'], celebrations: [] };
+const tags = {
+  moments: ['entrance'],
+  seasons: ['advent'],
+  themes: ['adoration'],
+  celebrations: [],
+};
 const song = {
   id: 's1',
   title: 'Caminho de Vigília',
@@ -41,7 +46,7 @@ describe('songs over HTTP', () => {
   it('searches with every filter, encoded', async () => {
     const page = { items: [song], page: 2, pageSize: 5, total: 7 };
     const { api, server } = setup({
-      'GET /songs?query=ora%C3%A7%C3%A3o%20%26%20luz&moment=entrance&season=advent&page=2&pageSize=5':
+      'GET /songs?query=ora%C3%A7%C3%A3o%20%26%20luz&moment=entrance&season=advent&theme=our_lady&page=2&pageSize=5':
         { status: 200, body: page },
     });
 
@@ -50,6 +55,7 @@ describe('songs over HTTP', () => {
         query: 'oração & luz',
         moment: 'entrance',
         season: 'advent',
+        theme: 'our_lady',
         page: 2,
         pageSize: 5,
       }),
@@ -121,6 +127,7 @@ describe('songs over HTTP', () => {
       originalKey: 'G',
       moments: ['entrance'] as const,
       seasons: ['advent'] as const,
+      themes: ['animation'] as const,
       extra: 'sobra',
     };
 
@@ -133,8 +140,41 @@ describe('songs over HTTP', () => {
       originalKey: 'G',
       moments: ['entrance'],
       seasons: ['advent'],
+      themes: ['animation'],
       links: { youtube: null, spotify: null },
     });
+  });
+
+  it('submits no category when none was chosen', async () => {
+    const { api, server } = setup({
+      'POST /songs/submissions': { status: 201, body: { ...song, status: 'pending' } },
+    });
+
+    await api.submit({
+      title: 'Nova',
+      artist: 'Autor',
+      chordPro: '[G]Luz',
+      originalKey: 'G',
+      moments: [],
+    });
+
+    expect(server.calls[0]?.body).toMatchObject({ themes: [] });
+  });
+
+  it('reads the categories of a song, and none in answers and copies from before', async () => {
+    const { api } = setup({
+      'GET /songs/s1': { status: 200, body: detail },
+      'GET /songs/s2': {
+        status: 200,
+        body: {
+          ...detail,
+          song: { ...song, tags: { moments: [], seasons: [], celebrations: [] } },
+        },
+      },
+    });
+
+    expect((await api.get('s1')).song.tags.themes).toEqual(['adoration']);
+    expect((await api.get('s2')).song.tags.themes).toEqual([]);
   });
 
   it('reads where the song can be heard, and nothing in answers from before', async () => {
@@ -185,6 +225,7 @@ describe('songs over HTTP', () => {
       { ...song, tags: { moments: 'entrance', seasons: [], celebrations: [] } },
     ],
     ['an unknown moment', { ...song, tags: { ...tags, moments: ['dance'] } }],
+    ['an unknown category', { ...song, tags: { ...tags, themes: ['sertanejo'] } }],
   ])('refuses a song with %s', async (_, body) => {
     const { api } = setup({
       'GET /songs?query=&page=1&pageSize=20': {

@@ -65,6 +65,7 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       {pending && <Sheet title={t.moderation.underReview} version={pending} />}
       <Body>{tags.moments}</Body>
       <Body>{tags.seasons}</Body>
+      <Body>{tags.themes}</Body>
       {song.status !== 'removed' && (
         <SongTagsEditor key={`tags-${song.id}`} songId={songId} tags={song.tags} />
       )}

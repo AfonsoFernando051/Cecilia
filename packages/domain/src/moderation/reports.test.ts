@@ -8,7 +8,7 @@ const song: CatalogSong = {
   artist: 'Autor fictício',
   status: 'published',
   links: { youtube: null, spotify: null },
-  tags: { moments: [], seasons: [], celebrations: [] },
+  tags: { moments: [], seasons: [], themes: [], celebrations: [] },
 };
 const input = {
   id: 'report-1',

@@ -2,6 +2,7 @@ import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
   NO_LINKS,
+  SONG_THEMES,
   type CatalogSong,
   type SongLinks,
   type SongVersion,
@@ -11,6 +12,7 @@ import { requester, type Send } from './http';
 import { flag, integer, listOf, nullable, oneOf, optional, record, text } from './responses';
 
 export const parseMoment = (value: unknown) => oneOf(LITURGICAL_MOMENTS, value);
+const parseTheme = (value: unknown) => oneOf(SONG_THEMES, value);
 
 /** Respostas e cópias anteriores aos links não trazem o campo. */
 export function parseLinks(value: unknown): SongLinks {
@@ -32,6 +34,8 @@ export function parseSong(value: unknown): CatalogSong {
     tags: {
       moments: listOf(parseMoment)(tags.moments),
       seasons: listOf((season) => oneOf(LITURGICAL_SEASONS, season))(tags.seasons),
+      // Respostas e cópias anteriores às categorias não trazem o campo.
+      themes: tags.themes === undefined ? [] : listOf(parseTheme)(tags.themes),
       celebrations: listOf(text)(tags.celebrations),
     },
     links: parseLinks(song.links),
@@ -84,21 +88,33 @@ const songPath = (songId: string) => `/songs/${segment(songId)}`;
 export function createHttpSongsApi(send: Send): SongsApi {
   const ask = requester(send);
   return {
-    search: ({ query, moment, season, page, pageSize }) =>
+    search: ({ query, moment, season, theme, page, pageSize }) =>
       ask(
         `/songs?query=${segment(query)}${moment ? `&moment=${moment}` : ''}${
           season ? `&season=${season}` : ''
-        }&page=${page}&pageSize=${pageSize}`,
+        }${theme ? `&theme=${theme}` : ''}&page=${page}&pageSize=${pageSize}`,
         parsePage,
       ),
     get: (songId) => ask(songPath(songId), parseDetail),
     getVersion: (songId, versionId) =>
       ask(`${songPath(songId)}/versions/${segment(versionId)}`, parseVersion),
-    submit: ({ title, artist, chordPro, originalKey, moments, seasons = [], links = NO_LINKS }) =>
+    submit: ({
+      title,
+      artist,
+      chordPro,
+      originalKey,
+      moments,
+      seasons = [],
+      themes = [],
+      links = NO_LINKS,
+    }) =>
       ask(
         '/songs/submissions',
         parseSong,
-        { method: 'POST', body: { title, artist, chordPro, originalKey, moments, seasons, links } },
+        {
+          method: 'POST',
+          body: { title, artist, chordPro, originalKey, moments, seasons, themes, links },
+        },
         201,
       ),
     proposeVersion: (songId, { chordPro, originalKey }) =>

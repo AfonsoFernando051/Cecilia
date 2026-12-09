@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ApiError } from '../errors';
 import type { ApiClient } from '../ports';
 import { createMockApiClient, type MockApiClient } from './create-mock-api-client';
+import { SONG_THEMES } from '@missa/domain';
 import { MOCK_IDS } from './fixtures/ids';
 
 const now = () => new Date('2026-11-30T12:00:00.000Z');
@@ -305,6 +306,36 @@ describe('songs', () => {
     expect(
       [...first.items, ...second.items].every((s) => s.tags.moments.includes('entrance')),
     ).toBe(true);
+  });
+
+  it('filters by category, alone or together with the moment', async () => {
+    const adoration = await api.songs.search({
+      query: '',
+      theme: 'adoration',
+      page: 1,
+      pageSize: 50,
+    });
+    const lady = await api.songs.search({ query: '', theme: 'our_lady', page: 1, pageSize: 50 });
+    const both = await api.songs.search({
+      query: '',
+      theme: 'adoration',
+      moment: 'final',
+      page: 1,
+      pageSize: 50,
+    });
+
+    expect(adoration.total).toBeGreaterThan(0);
+    expect(adoration.items.every((s) => s.tags.themes.includes('adoration'))).toBe(true);
+    expect(lady.items.every((s) => s.tags.themes.includes('our_lady'))).toBe(true);
+    expect(lady.items.map((s) => s.id)).not.toEqual(adoration.items.map((s) => s.id));
+    expect(both.items.every((s) => s.tags.moments.includes('final'))).toBe(true);
+  });
+
+  it('has a song for every category, so the filters show something in the demonstration', async () => {
+    for (const theme of SONG_THEMES) {
+      const found = await api.songs.search({ query: '', theme, page: 1, pageSize: 50 });
+      expect(found.total, theme).toBeGreaterThan(0);
+    }
   });
 
   it('never returns pending or removed songs in the public search', async () => {

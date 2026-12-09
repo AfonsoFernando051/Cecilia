@@ -1,5 +1,5 @@
 import { parseChordPro, parseKey } from '@missa/chords';
-import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS } from '@missa/domain';
+import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, SONG_THEMES } from '@missa/domain';
 import { songLinksSchema } from './song-links.schema';
 import type { User, Viewer } from '@missa/domain';
 import {
@@ -36,6 +36,7 @@ const submissionSchema = z.strictObject({
   artist: name,
   moments: z.array(z.enum(LITURGICAL_MOMENTS)).max(LITURGICAL_MOMENTS.length),
   seasons: z.array(z.enum(LITURGICAL_SEASONS)).max(LITURGICAL_SEASONS.length).optional(),
+  themes: z.array(z.enum(SONG_THEMES)).max(SONG_THEMES.length).optional(),
   links: songLinksSchema.optional(),
   ...sheetFields,
 });
@@ -45,6 +46,7 @@ const searchSchema = z.strictObject({
   query: z.string().max(100).default(''),
   moment: z.enum(LITURGICAL_MOMENTS).optional(),
   season: z.enum(LITURGICAL_SEASONS).optional(),
+  theme: z.enum(SONG_THEMES).optional(),
   page: z.coerce.number().int().default(1),
   pageSize: z.coerce.number().int().default(20),
 });

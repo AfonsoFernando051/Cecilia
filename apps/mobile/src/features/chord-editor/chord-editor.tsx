@@ -7,7 +7,12 @@ import {
   type SongTarget,
   useMessages,
 } from '@missa/app-core';
-import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, MEDIA_REFERENCE_MAX_LENGTH } from '@missa/domain';
+import {
+  LITURGICAL_MOMENTS,
+  LITURGICAL_SEASONS,
+  MEDIA_REFERENCE_MAX_LENGTH,
+  SONG_THEMES,
+} from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
@@ -34,6 +39,7 @@ export const EMPTY_DRAFT: SongDraft = {
   chordPro: '',
   moments: [],
   seasons: [],
+  themes: [],
   youtube: '',
   spotify: '',
   authorized: false,
@@ -154,6 +160,14 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
             labels={t.seasons}
             selected={draft.seasons}
             onChange={(seasons) => update({ seasons })}
+          />
+          <Heading>{t.editor.themes}</Heading>
+          <Muted>{t.editor.themesHint}</Muted>
+          <TagSwitches
+            options={SONG_THEMES}
+            labels={t.themes}
+            selected={draft.themes}
+            onChange={(themes) => update({ themes })}
           />
         </>
       )}

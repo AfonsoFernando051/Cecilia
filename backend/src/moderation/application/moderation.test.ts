@@ -34,7 +34,7 @@ const song: CatalogSong = {
   status: 'pending',
   submittedBy: 'author-1',
   links: { youtube: null, spotify: null },
-  tags: { moments: [], seasons: [], celebrations: [] },
+  tags: { moments: [], seasons: [], themes: [], celebrations: [] },
 };
 
 const proposed: SongVersion = {
@@ -330,11 +330,12 @@ describe('Moderation of moments and seasons', () => {
       transactions: new RecordingTransactions(),
       clock: new FixedClock(new Date('2026-12-08T12:00:00Z')),
       removedAccountName: 'Removed account',
-      describeTags: ({ moments, seasons }) => `${moments.join()}|${seasons.join()}`,
+      describeTags: ({ moments, seasons, themes }) =>
+        `${moments.join()}|${seasons.join()}|${themes.join()}`,
     });
     return { catalog, audit, useCase };
   };
-  const tags = { moments: ['communion'], seasons: ['lent'] } as const;
+  const tags = { moments: ['communion'], seasons: ['lent'], themes: ['adoration'] } as const;
 
   it('saves them and records what the song is now marked for', async () => {
     const { catalog, audit, useCase } = setup();
@@ -348,7 +349,7 @@ describe('Moderation of moments and seasons', () => {
         action: 'tags-changed',
         songId: song.id,
         versionId: null,
-        note: 'communion|lent',
+        note: 'communion|lent|adoration',
       },
     ]);
   });

@@ -1,4 +1,10 @@
-import type { CatalogSong, LiturgicalMoment, LiturgicalSeason, SongVersion } from '@missa/domain';
+import type {
+  CatalogSong,
+  LiturgicalMoment,
+  LiturgicalSeason,
+  SongTheme,
+  SongVersion,
+} from '@missa/domain';
 import { MOCK_IDS } from './ids';
 
 /**
@@ -19,6 +25,7 @@ interface SongSpec {
   readonly key: string;
   readonly moments: readonly LiturgicalMoment[];
   readonly seasons?: readonly LiturgicalSeason[];
+  readonly themes?: readonly SongTheme[];
   readonly celebrations?: readonly string[];
   readonly status?: CatalogSong['status'];
   readonly submittedBy?: string;
@@ -52,6 +59,7 @@ function toFixture(spec: SongSpec): SongFixture {
       tags: {
         moments: spec.moments,
         seasons: spec.seasons ?? [],
+        themes: spec.themes ?? [],
         celebrations: spec.celebrations ?? [],
       },
     },
@@ -73,6 +81,7 @@ const specs: readonly SongSpec[] = [
     title: 'Luz da Manhã',
     key: 'G',
     moments: ['entrance'],
+    themes: ['animation'],
     // Quem enviou pode propor novas versões (demonstra a edição de cifra).
     submittedBy: MOCK_IDS.users.ana,
     previousBody: ['[G]Luz da manhã, vem [C]clarear', '[D]nossos passos no [G]lugar'],
@@ -94,6 +103,7 @@ const specs: readonly SongSpec[] = [
     title: 'Caminho de Vigília',
     key: 'D',
     moments: ['entrance', 'final'],
+    themes: ['holy_spirit'],
     seasons: ['advent'],
     celebrations: ['Domingo de exemplo do Advento II'],
     body: [
@@ -226,6 +236,7 @@ const specs: readonly SongSpec[] = [
     title: 'Presença',
     key: 'Eb',
     moments: ['communion'],
+    themes: ['adoration'],
     body: [
       '[Eb]Como a [Bb/D]chuva [Cm7]mansa',
       '[Ab7M]tua pre[Bb4]sença [Eb]vem',
@@ -238,6 +249,7 @@ const specs: readonly SongSpec[] = [
     title: 'Gratidão',
     key: 'G',
     moments: ['thanksgiving'],
+    themes: ['moments', 'adoration'],
     body: [
       '[G7M]Obrigado pelo [C7M]dia',
       '[Am7]pela mesa, [D4(9)]pela [G7M]luz',
@@ -275,6 +287,7 @@ const specs: readonly SongSpec[] = [
     title: 'Estrela de Exemplo',
     key: 'C',
     moments: ['entrance', 'final'],
+    themes: ['our_lady'],
     seasons: ['christmas'],
     body: [
       '[C]Brilha a es[C/E]trela no ca[F]minho',

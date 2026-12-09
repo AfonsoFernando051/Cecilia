@@ -9,7 +9,7 @@ const song = {
   title: 'Caminho de Vigília',
   artist: 'Autor fictício',
   status: 'published',
-  tags: { moments: ['entrance'], seasons: [], celebrations: [] },
+  tags: { moments: ['entrance'], seasons: [], themes: [], celebrations: [] },
   links: { youtube: null, spotify: null },
 };
 const manifest = {

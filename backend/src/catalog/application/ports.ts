@@ -5,6 +5,7 @@ import type {
   SongLinks,
   SongReport,
   SongTags,
+  SongTheme,
   SongVersion,
   StoredPermissions,
 } from '@missa/domain';
@@ -14,6 +15,7 @@ export interface NewSong {
   readonly artist: string;
   readonly moments: readonly LiturgicalMoment[];
   readonly seasons: readonly LiturgicalSeason[];
+  readonly themes: readonly SongTheme[];
   readonly links: SongLinks;
   readonly submittedBy: string;
 }
@@ -30,6 +32,7 @@ export interface PublishedSearch {
   readonly query: string;
   readonly moment?: LiturgicalMoment | undefined;
   readonly season?: LiturgicalSeason | undefined;
+  readonly theme?: SongTheme | undefined;
   readonly limit: number;
   readonly offset: number;
 }
@@ -49,7 +52,7 @@ export interface SongRepository {
   searchPublished(search: PublishedSearch): Promise<{ items: CatalogSong[]; total: number }>;
   publishedForMoment(moment: LiturgicalMoment): Promise<CatalogSong[]>;
   saveSongStatus(song: CatalogSong): Promise<void>;
-  /** Momentos e tempos também são da música: a moderação os corrige (BR21). */
+  /** Momentos, tempos e categorias também são da música: a moderação os corrige (BR21). */
   saveSongTags(songId: string, tags: SongTags): Promise<void>;
   /** Os links são da música, não de uma versão: podem mudar depois da publicação (BR19). */
   saveSongLinks(songId: string, links: SongLinks): Promise<void>;

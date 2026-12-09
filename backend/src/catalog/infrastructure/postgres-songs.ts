@@ -12,7 +12,7 @@ import type { Queryable } from '../../database/database';
 import type { NewSong, NewVersion, PublishedSearch, SongRepository } from '../application/ports';
 
 const SONG_COLUMNS = `id, title, artist, status, submitted_by AS "submittedBy",
-  moments, seasons, celebrations, youtube_url AS youtube, spotify_url AS spotify`;
+  moments, seasons, themes, celebrations, youtube_url AS youtube, spotify_url AS spotify`;
 const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.revision,
   version.chordpro AS "chordPro", version.original_key AS "originalKey", version.status,
   version.rejection_reason AS "rejectionReason", version.created_at AS "createdAt",
@@ -31,11 +31,11 @@ type VersionRow = Omit<SongVersion, 'createdAt' | 'rejectionReason' | 'attributi
 };
 
 function toSong(row: SongRow): CatalogSong {
-  const { submittedBy, moments, seasons, celebrations, youtube, spotify, ...song } = row;
+  const { submittedBy, moments, seasons, themes, celebrations, youtube, spotify, ...song } = row;
   return {
     ...song,
     ...(submittedBy ? { submittedBy } : {}),
-    tags: { moments, seasons, celebrations },
+    tags: { moments, seasons, themes, celebrations },
     links: { youtube, spotify },
   };
 }
@@ -112,14 +112,16 @@ export class PostgresSongs implements SongRepository {
   async insertSong(song: NewSong): Promise<CatalogSong> {
     const { rows } = await this.db.query<SongRow>(
       `INSERT INTO songs
-         (title, artist, moments, seasons, submitted_by, search_text, youtube_url, spotify_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         (title, artist, moments, seasons, themes, submitted_by, search_text, youtube_url,
+          spotify_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING ${SONG_COLUMNS}`,
       [
         song.title,
         song.artist,
         [...new Set(song.moments)],
         [...new Set(song.seasons)],
+        [...new Set(song.themes)],
         song.submittedBy,
         normalizeSearchText(`${song.title} ${song.artist}`),
         song.links.youtube,
@@ -148,15 +150,16 @@ export class PostgresSongs implements SongRepository {
     const where = `status = 'published'
       AND search_text LIKE '%' || $1 || '%'
       AND ($2::text IS NULL OR $2 = ANY (moments))
-      AND ($3::text IS NULL OR $3 = ANY (seasons))`;
-    const filters = [term, search.moment ?? null, search.season ?? null];
+      AND ($3::text IS NULL OR $3 = ANY (seasons))
+      AND ($4::text IS NULL OR $4 = ANY (themes))`;
+    const filters = [term, search.moment ?? null, search.season ?? null, search.theme ?? null];
     const counted = await this.db.query<{ total: number }>(
       `SELECT count(*)::integer AS total FROM songs WHERE ${where}`,
       filters,
     );
     const { rows } = await this.db.query<SongRow>(
       `SELECT ${SONG_COLUMNS} FROM songs WHERE ${where}
-       ORDER BY search_text, id LIMIT $4 OFFSET $5`,
+       ORDER BY search_text, id LIMIT $5 OFFSET $6`,
       [...filters, search.limit, search.offset],
     );
     return { items: rows.map(toSong), total: counted.rows[0]?.total ?? 0 };
@@ -174,11 +177,12 @@ export class PostgresSongs implements SongRepository {
     await this.db.query('UPDATE songs SET status = $2 WHERE id = $1', [id, status]);
   }
 
-  async saveSongTags(songId: string, { moments, seasons }: SongTags): Promise<void> {
-    await this.db.query('UPDATE songs SET moments = $2, seasons = $3 WHERE id = $1', [
+  async saveSongTags(songId: string, { moments, seasons, themes }: SongTags): Promise<void> {
+    await this.db.query('UPDATE songs SET moments = $2, seasons = $3, themes = $4 WHERE id = $1', [
       songId,
       moments,
       seasons,
+      themes,
     ]);
   }
 

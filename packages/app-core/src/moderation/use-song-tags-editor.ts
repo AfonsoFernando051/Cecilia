@@ -6,13 +6,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApi } from '../platform/services';
 
-/** Momentos e tempos de uma música, corrigidos pela moderação (BR21). */
+/** Momentos, tempos e categorias de uma música, corrigidos pela moderação (BR21). */
 export function useSongTagsEditor(songId: string, current: SongTagging) {
   const api = useApi();
   const queryClient = useQueryClient();
   const [tags, setTags] = useState<SongTagging>({
     moments: current.moments,
     seasons: current.seasons,
+    themes: current.themes,
   });
   const [failure, setFailure] = useState<unknown>(null);
   const [pending, setPending] = useState(false);

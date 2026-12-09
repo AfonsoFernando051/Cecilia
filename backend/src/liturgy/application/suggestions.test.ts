@@ -10,7 +10,7 @@ const song = (id: string, moment: LiturgicalMoment, seasons: CatalogSong['tags']
     artist: 'Autor fictício',
     status: 'published',
     links: { youtube: null, spotify: null },
-    tags: { moments: [moment], seasons, celebrations: [] },
+    tags: { moments: [moment], seasons, themes: [], celebrations: [] },
   }) satisfies CatalogSong;
 
 const suggestionsFrom = (...songs: CatalogSong[]) => {

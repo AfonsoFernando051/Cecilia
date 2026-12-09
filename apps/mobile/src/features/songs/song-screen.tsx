@@ -41,6 +41,9 @@ function SongDetails({ detail }: { detail: SongDetail }) {
     <Screen title={song.title} eyebrow={song.artist} back>
       {song.status !== 'published' && <Badge label={t.songStatuses[song.status]} tone="warning" />}
       <Muted>{song.tags.moments.map((moment) => t.moments[moment]).join(' · ')}</Muted>
+      {song.tags.themes.length > 0 && (
+        <Muted>{song.tags.themes.map((theme) => t.themes[theme]).join(' · ')}</Muted>
+      )}
       <Muted>{t.song.versionCount(versions.length)}</Muted>
       {canPropose && (
         <Button

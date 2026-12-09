@@ -10,7 +10,7 @@ const song: CatalogSong = {
   artist: 'Autor fictício',
   status: 'published',
   links: { youtube: YOUTUBE, spotify: null },
-  tags: { moments: [], seasons: [], celebrations: [] },
+  tags: { moments: [], seasons: [], themes: [], celebrations: [] },
 };
 
 describe('changeSongLinks', () => {

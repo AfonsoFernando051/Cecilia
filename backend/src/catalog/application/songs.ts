@@ -13,6 +13,7 @@ import type {
   LiturgicalMoment,
   LiturgicalSeason,
   SongLinks,
+  SongTheme,
   SongVersion,
   Viewer,
 } from '@missa/domain';
@@ -27,6 +28,7 @@ export interface SearchInput {
   readonly query: string;
   readonly moment?: LiturgicalMoment | undefined;
   readonly season?: LiturgicalSeason | undefined;
+  readonly theme?: SongTheme | undefined;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -41,6 +43,7 @@ export interface SubmissionInput extends SheetInput {
   readonly artist: string;
   readonly moments: readonly LiturgicalMoment[];
   readonly seasons?: readonly LiturgicalSeason[] | undefined;
+  readonly themes?: readonly SongTheme[] | undefined;
   readonly links?: Partial<SongLinks> | undefined;
 }
 
@@ -75,6 +78,7 @@ export class Songs {
       query: input.query,
       moment: input.moment,
       season: input.season,
+      theme: input.theme,
       limit: pageSize,
       offset: (page - 1) * pageSize,
     });
@@ -125,6 +129,7 @@ export class Songs {
         artist: input.artist,
         moments: input.moments,
         seasons: input.seasons ?? [],
+        themes: input.themes ?? [],
         submittedBy: viewer.userId,
       });
       await songs.insertVersion({

@@ -50,6 +50,41 @@ describe('LibraryScreen', () => {
     expect(await screen.findByText('Nenhuma música encontrada')).toBeTruthy();
   });
 
+  it('filters by category, which the songs of a retreat are marked with', async () => {
+    const user = userEvent.setup();
+    await renderApp(<LibraryScreen />);
+    await list();
+
+    const category = screen.getByLabelText('Categoria');
+    expect(
+      within(category)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Todas', 'Animação', 'Adoração', 'Momentos', 'Espírito Santo', 'Nossa Senhora']);
+    await user.selectOptions(category, 'our_lady');
+
+    expect(await screen.findByRole('link', { name: /Estrela de Exemplo/ })).toBeTruthy();
+    expect(within(await list()).getAllByRole('listitem')).toHaveLength(1);
+    await user.selectOptions(category, 'adoration');
+    expect(await screen.findByRole('link', { name: /Presença/ })).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText('Momento'), 'offertory');
+    expect(await screen.findByText('Nenhuma música encontrada')).toBeTruthy();
+    await user.selectOptions(category, '');
+    await user.selectOptions(screen.getByLabelText('Momento'), '');
+    expect(await screen.findByText(/Página 1 de 2/)).toBeTruthy();
+  });
+
+  it('names the categories of each song in the list', async () => {
+    const user = userEvent.setup();
+    await renderApp(<LibraryScreen />);
+    await list();
+
+    await user.selectOptions(screen.getByLabelText('Categoria'), 'holy_spirit');
+
+    const item = (await screen.findByRole('link', { name: /Caminho de Vigília/ })).closest('li');
+    expect(item?.textContent).toContain('Espírito Santo');
+  });
+
   it('moves between pages', async () => {
     const user = userEvent.setup();
     await renderApp(<LibraryScreen />);

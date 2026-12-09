@@ -8,6 +8,7 @@ import type {
   LiturgicalMoment,
   LiturgicalSeason,
   SongStatus,
+  SongTheme,
   SuggestionReason,
   InvitationStatus,
 } from '@missa/domain';
@@ -40,6 +41,14 @@ export const ptBR = {
     triduum: 'Tríduo Pascal',
     easter: 'Tempo Pascal',
   } satisfies Record<LiturgicalSeason, string>,
+  /** Categorias de uma música para além da missa, como as dos retiros. */
+  themes: {
+    animation: 'Animação',
+    adoration: 'Adoração',
+    moments: 'Momentos',
+    holy_spirit: 'Espírito Santo',
+    our_lady: 'Nossa Senhora',
+  } satisfies Record<SongTheme, string>,
   liturgicalColors: {
     green: 'Verde',
     purple: 'Roxo',
@@ -74,7 +83,7 @@ export const ptBR = {
     'song-taken-down': 'Música retirada',
     'reports-dismissed': 'Denúncias arquivadas',
     'links-changed': 'Links alterados',
-    'tags-changed': 'Momentos e tempos alterados',
+    'tags-changed': 'Momentos, tempos e categorias alterados',
   } satisfies Record<AuditAction, string>,
   suggestionReasons: {
     moment: 'Indicada para o momento',
@@ -439,7 +448,9 @@ export const ptBR = {
   moderation: {
     indicatedMoments: (moments: string) => `Momentos indicados: ${moments}`,
     indicatedSeasons: (seasons: string) => `Tempos litúrgicos indicados: ${seasons}`,
+    indicatedThemes: (themes: string) => `Categorias indicadas: ${themes}`,
     noMoment: 'nenhum',
+    noTheme: 'nenhuma',
     anySeason: 'qualquer tempo',
     simulated: 'Moderação simulada',
     loadingQueue: 'Carregando a fila',
@@ -516,9 +527,9 @@ export const ptBR = {
       saved: 'Links salvos.',
     },
     tags: {
-      title: 'Momentos e tempos',
-      save: 'Salvar momentos e tempos',
-      saved: 'Momentos e tempos salvos.',
+      title: 'Momentos, tempos e categorias',
+      save: 'Salvar marcações',
+      saved: 'Marcações salvas.',
     },
     missingReason: 'Informe o motivo.',
     /** O registro da autorização, como a moderação o lê. */
@@ -671,7 +682,9 @@ export const ptBR = {
     search: 'Buscar por título ou artista',
     moment: 'Momento',
     season: 'Tempo litúrgico',
+    theme: 'Categoria',
     all: 'Todos',
+    allThemes: 'Todas',
     searching: 'Buscando músicas',
     noneTitle: 'Nenhuma música encontrada',
     noneMessage: 'Ajuste a busca ou os filtros, ou contribua com uma cifra autorizada.',
@@ -720,6 +733,8 @@ export const ptBR = {
     moments: 'Momentos indicados',
     seasons: 'Tempos litúrgicos indicados',
     seasonsHint: 'Sem marcar nenhum, a música vale para qualquer tempo.',
+    themes: 'Categorias',
+    themesHint: 'Para retiros e outros momentos fora da missa. É opcional.',
     youtube: 'Link do YouTube (opcional)',
     spotify: 'Link do Spotify (opcional)',
     linksHint: 'Onde ouvir a música. A moderação confere junto com a cifra.',

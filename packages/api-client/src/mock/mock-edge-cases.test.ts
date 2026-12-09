@@ -166,6 +166,26 @@ describe('events, songs and liturgy edge cases', () => {
     expect(song.tags.seasons).toEqual(['advent']);
   });
 
+  it('keeps the categories a submitted song is marked for, once each', async () => {
+    const submitted = {
+      title: 'Sem categoria',
+      artist: 'Autor fictício',
+      chordPro: '[G]Letra fictícia',
+      originalKey: 'G',
+    };
+    const song = await api.songs.submit({
+      title: 'Canção de adoração',
+      artist: 'Autor fictício',
+      chordPro: '[G]Letra fictícia',
+      originalKey: 'G',
+      moments: [],
+      themes: ['adoration', 'our_lady', 'adoration'],
+    });
+
+    expect(song.tags.themes).toEqual(['adoration', 'our_lady']);
+    expect((await api.songs.submit({ ...submitted, moments: [] })).tags.themes).toEqual([]);
+  });
+
   it('lets moderators read pending songs', async () => {
     await mock.controls.signInAs(MOCK_IDS.users.carla);
 

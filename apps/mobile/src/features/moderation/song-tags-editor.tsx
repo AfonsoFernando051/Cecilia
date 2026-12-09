@@ -1,5 +1,5 @@
 import { useMessages, useSongTagsEditor } from '@missa/app-core';
-import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, type SongTags } from '@missa/domain';
+import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, SONG_THEMES, type SongTags } from '@missa/domain';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
@@ -29,6 +29,14 @@ export function SongTagsEditor({ songId, tags }: { songId: string; tags: SongTag
         labels={t.seasons}
         selected={editor.tags.seasons}
         onChange={(seasons) => editor.change({ seasons })}
+      />
+      <Heading>{t.editor.themes}</Heading>
+      <Muted>{t.editor.themesHint}</Muted>
+      <TagSwitches
+        options={SONG_THEMES}
+        labels={t.themes}
+        selected={editor.tags.themes}
+        onChange={(themes) => editor.change({ themes })}
       />
       <Button
         label={t.moderation.tags.save}

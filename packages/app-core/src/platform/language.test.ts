@@ -163,6 +163,7 @@ describe('shared texts in another language', () => {
         chordPro: '',
         moments: [],
         seasons: [],
+        themes: [],
         youtube: 'x',
         spotify: 'x',
         authorized: false,

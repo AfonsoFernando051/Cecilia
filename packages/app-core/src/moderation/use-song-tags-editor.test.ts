@@ -5,7 +5,7 @@ import { renderCoreHook } from '../test/render-core-hook';
 import { useSongTagsEditor } from './use-song-tags-editor';
 
 const { songs, users } = MOCK_IDS;
-const current = { moments: ['entrance'], seasons: [], celebrations: [] } as const;
+const current = { moments: ['entrance'], seasons: [], themes: [], celebrations: [] } as const;
 
 const editor = (userId: string = users.carla) =>
   renderCoreHook(() => useSongTagsEditor(songs.morningLight, current), { userId });
@@ -14,7 +14,7 @@ describe('useSongTagsEditor', () => {
   it('starts from what the song is marked for', async () => {
     const { result } = await editor();
 
-    expect(result.current.tags).toEqual({ moments: ['entrance'], seasons: [] });
+    expect(result.current.tags).toEqual({ moments: ['entrance'], seasons: [], themes: [] });
   });
 
   it('saves the marks and says so, until something changes again', async () => {
@@ -27,6 +27,18 @@ describe('useSongTagsEditor', () => {
     expect((await mock.client.songs.get(songs.morningLight)).song.tags.seasons).toEqual(['lent']);
     act(() => result.current.change({ moments: [] }));
     expect(result.current.saved).toBe(false);
+  });
+
+  it('saves the categories chosen', async () => {
+    const { result, mock } = await editor();
+
+    act(() => result.current.change({ themes: ['adoration', 'our_lady'] }));
+    await act(() => result.current.save());
+
+    expect((await mock.client.songs.get(songs.morningLight)).song.tags.themes).toEqual([
+      'adoration',
+      'our_lady',
+    ]);
   });
 
   it('keeps what the server refused so the screen can show it', async () => {

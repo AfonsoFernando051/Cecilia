@@ -22,6 +22,7 @@ describe('NewVersionScreen', () => {
     expect(screen.getByText('Luz da Manhã')).toBeTruthy();
     expect(screen.queryByLabelText('Título')).toBeNull();
     expect(screen.queryByText('Momentos indicados')).toBeNull();
+    expect(screen.queryByText('Categorias')).toBeNull();
   });
 
   it('requires the rights declaration', async () => {

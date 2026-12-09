@@ -104,7 +104,7 @@ describe('submitting a song', () => {
       artist: 'Autor fictício',
       status: 'pending',
       submittedBy: author.userId,
-      tags: { moments: ['entrance'], seasons: [], celebrations: [] },
+      tags: { moments: ['entrance'], seasons: [], themes: [], celebrations: [] },
       links: { youtube: null, spotify: null },
     });
     const found = await detail(author.token, song.id);
@@ -112,6 +112,19 @@ describe('submitting a song', () => {
     expect(found.canPropose).toBe(false);
     expect((await api.request(`/songs/${song.id}`, other.token)).status).toBe(404);
     expect((await search(other.token, { query: 'Canção de Entrada' })).total).toBe(0);
+  });
+
+  it('keeps the categories the author chose, once each, and none when not given', async () => {
+    const { token } = await account();
+
+    const themed = await submit(token, {
+      ...submission(),
+      themes: ['our_lady', 'adoration', 'our_lady'],
+    });
+
+    expect(themed.status).toBe(201);
+    expect(((await themed.json()) as CatalogSong).tags.themes).toEqual(['adoration', 'our_lady']);
+    expect((await submitted(token)).tags.themes).toEqual([]);
   });
 
   it('refuses broken sheets, unknown keys and fields the client cannot set', async () => {
@@ -124,6 +137,19 @@ describe('submitting a song', () => {
       { ...submission(), title: ' ' },
       { ...submission(), artist: '' },
       { ...submission(), moments: ['recreio'] },
+      { ...submission(), themes: ['sertanejo'] },
+      {
+        ...submission(),
+        themes: [
+          'adoration',
+          'adoration',
+          'animation',
+          'moments',
+          'holy_spirit',
+          'our_lady',
+          'animation',
+        ],
+      },
       { ...submission(), status: 'published' },
       { ...submission(), submittedBy: randomUUID() },
     ];
@@ -156,6 +182,34 @@ describe('searching the public catalog', () => {
     const page = await search(token, { query: marker, page: '2', pageSize: '1' });
     expect(page.items.map((song) => song.id)).toEqual([first.id]);
     expect(page.total).toBe(2);
+  });
+
+  it('filters by category, alone or with the other filters', async () => {
+    const { token } = await account();
+    const marker = `marcador${randomUUID().slice(0, 8)}`;
+    const adoration = await published(token, `Adoração ${marker}`);
+    const lady = await published(token, `Maria ${marker}`);
+    await api.database.query("UPDATE songs SET themes = ARRAY['adoration'] WHERE id = $1", [
+      adoration.id,
+    ]);
+    await api.database.query(
+      "UPDATE songs SET themes = ARRAY['our_lady', 'animation'] WHERE id = $1",
+      [lady.id],
+    );
+
+    expect((await search(token, { query: marker, theme: 'adoration' })).items).toMatchObject([
+      { id: adoration.id, tags: { themes: ['adoration'] } },
+    ]);
+    expect((await search(token, { query: marker, theme: 'animation' })).total).toBe(1);
+    expect((await search(token, { query: marker, theme: 'holy_spirit' })).total).toBe(0);
+    expect(
+      (await search(token, { query: marker, theme: 'our_lady', moment: 'entrance' })).total,
+    ).toBe(1);
+    expect((await search(token, { query: marker, theme: 'our_lady', moment: 'final' })).total).toBe(
+      0,
+    );
+    expect((await search(token, { query: marker })).total).toBe(2);
+    expect((await api.request('/songs?theme=sertanejo', token)).status).toBe(400);
   });
 
   it('treats the query as plain text and limits the page size', async () => {

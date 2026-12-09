@@ -2,15 +2,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createMockApiClient, MOCK_IDS, type MockApiClient } from './index';
 
 const { songs, users } = MOCK_IDS;
-const tags = { moments: ['communion'], seasons: ['lent'] } as const;
+const tags = { moments: ['communion'], seasons: ['lent'], themes: ['our_lady'] } as const;
 
-describe('moments and seasons in the demonstration', () => {
+describe('moments, seasons and categories in the demonstration', () => {
   let mock: MockApiClient;
 
   beforeEach(async () => {
     mock = createMockApiClient({
       latencyMs: 0,
-      describeTags: ({ moments, seasons }) => `${moments.join()}|${seasons.join()}`,
+      describeTags: ({ moments, seasons, themes }) =>
+        `${moments.join()}|${seasons.join()}|${themes.join()}`,
     });
     await mock.controls.signInAs(users.carla);
   });
@@ -21,7 +22,7 @@ describe('moments and seasons in the demonstration', () => {
     expect((await mock.client.songs.get(songs.morningLight)).song.tags).toMatchObject(tags);
     expect((await mock.client.moderation.queue()).history[0]).toMatchObject({
       action: 'tags-changed',
-      note: 'communion|lent',
+      note: 'communion|lent|our_lady',
     });
   });
 
@@ -29,6 +30,7 @@ describe('moments and seasons in the demonstration', () => {
     await mock.client.moderation.setSongTags(songs.morningLight, {
       moments: ['entrance'],
       seasons: [],
+      themes: ['animation'],
     });
 
     expect((await mock.client.moderation.queue()).history).toEqual([]);

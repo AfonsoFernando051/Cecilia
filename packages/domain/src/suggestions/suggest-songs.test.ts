@@ -14,7 +14,7 @@ const song = (
   artist: 'Autor fictício',
   status,
   links: { youtube: null, spotify: null },
-  tags: { moments: [], seasons: [], celebrations: [], ...tags },
+  tags: { moments: [], seasons: [], themes: [], celebrations: [], ...tags },
 });
 
 const advent: LiturgicalDay = {

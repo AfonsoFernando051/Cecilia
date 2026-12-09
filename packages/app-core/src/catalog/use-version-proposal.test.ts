@@ -13,6 +13,7 @@ const proposal = {
   chordPro: '[G]Nova letra fictícia',
   moments: [],
   seasons: [],
+  themes: [],
   youtube: '',
   spotify: '',
   authorized: true,

@@ -9,7 +9,7 @@ const song: CatalogSong = {
   status: 'published',
   submittedBy: 'author',
   links: { youtube: null, spotify: null },
-  tags: { moments: ['entrance'], seasons: [], celebrations: [] },
+  tags: { moments: ['entrance'], seasons: [], themes: [], celebrations: [] },
 };
 
 const version = (revision: number, status: SongVersion['status']): SongVersion => ({

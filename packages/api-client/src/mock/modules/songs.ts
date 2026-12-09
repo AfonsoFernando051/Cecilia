@@ -6,6 +6,7 @@ import {
   fileReport,
   isSongAuthor,
   normalizeSearchText,
+  SONG_THEMES,
   splitVersions,
   type CatalogSong,
   type SongVersion,
@@ -28,7 +29,8 @@ function matches(song: CatalogSong, input: SongSearchInput): boolean {
     song.status === 'published' &&
     (query === '' || text.includes(query)) &&
     (input.moment === undefined || song.tags.moments.includes(input.moment)) &&
-    (input.season === undefined || song.tags.seasons.includes(input.season))
+    (input.season === undefined || song.tags.seasons.includes(input.season)) &&
+    (input.theme === undefined || song.tags.themes.includes(input.theme))
   );
 }
 
@@ -160,6 +162,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         tags: {
           moments: [...input.moments],
           seasons: [...(input.seasons ?? [])],
+          themes: SONG_THEMES.filter((theme) => input.themes?.includes(theme)),
           celebrations: [],
         },
         links: links.value,

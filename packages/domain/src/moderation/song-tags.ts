@@ -1,14 +1,15 @@
 import type { CatalogSong, SongTags } from '../catalog/types';
+import { SONG_THEMES } from '../catalog/themes';
 import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS } from '../liturgy/types';
 import { fail, ok, type Result } from '../shared/result';
 
 /** O que se marca numa música. Celebrações ficam de fora: não há fonte aprovada (DEM-005). */
-export type SongTagging = Pick<SongTags, 'moments' | 'seasons'>;
+export type SongTagging = Pick<SongTags, 'moments' | 'seasons' | 'themes'>;
 
 const same = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((value) => b.includes(value));
 
-/** Correção pela moderação (BR21), na ordem da liturgia. `null` quando não há o que gravar. */
+/** Correção pela moderação (BR21), na ordem da liturgia e do catálogo de categorias. `null` quando não há o que gravar. */
 export function changeSongTags(
   song: CatalogSong,
   input: SongTagging,
@@ -16,6 +17,13 @@ export function changeSongTags(
   if (song.status === 'removed') return fail('song-removed');
   const moments = LITURGICAL_MOMENTS.filter((moment) => input.moments.includes(moment));
   const seasons = LITURGICAL_SEASONS.filter((season) => input.seasons.includes(season));
-  if (same(moments, song.tags.moments) && same(seasons, song.tags.seasons)) return ok(null);
-  return ok({ moments, seasons, celebrations: song.tags.celebrations });
+  const themes = SONG_THEMES.filter((theme) => input.themes.includes(theme));
+  if (
+    same(moments, song.tags.moments) &&
+    same(seasons, song.tags.seasons) &&
+    same(themes, song.tags.themes)
+  ) {
+    return ok(null);
+  }
+  return ok({ moments, seasons, themes, celebrations: song.tags.celebrations });
 }

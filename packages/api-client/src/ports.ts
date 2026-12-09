@@ -20,6 +20,7 @@ import type {
   SetlistRevision,
   SongLinks,
   SongTagging,
+  SongTheme,
   SongReport,
   SongVersion,
   SuggestionReason,
@@ -151,6 +152,7 @@ export interface SongSearchInput {
   readonly query: string;
   readonly moment?: LiturgicalMoment;
   readonly season?: LiturgicalSeason;
+  readonly theme?: SongTheme;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -181,6 +183,8 @@ export interface SongSubmission {
   readonly moments: readonly LiturgicalMoment[];
   /** Vazio ou ausente significa adequada a qualquer tempo. */
   readonly seasons?: readonly LiturgicalSeason[];
+  /** Categorias para além da missa; vazio ou ausente significa nenhuma. */
+  readonly themes?: readonly SongTheme[];
   /** Onde ouvir; conferido pela moderação junto com a cifra (BR19). */
   readonly links?: SongLinks;
 }
@@ -260,7 +264,7 @@ export interface ModerationApi {
   dismissReports(songId: string, reason: string): Promise<void>;
   /** Troca os links da música; a mudança vale na hora e fica registrada. */
   setSongLinks(songId: string, links: SongLinks): Promise<void>;
-  /** Troca os momentos e tempos; também vale na hora e fica registrada. */
+  /** Troca os momentos, tempos e categorias; também vale na hora e fica registrada. */
   setSongTags(songId: string, tagging: SongTagging): Promise<void>;
 }
 

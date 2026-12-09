@@ -72,6 +72,7 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       <div className="grid gap-1">
         <p>{tags.moments}</p>
         <p>{tags.seasons}</p>
+        <p>{tags.themes}</p>
       </div>
       {song.status !== 'removed' && (
         <SongTagsEditor key={`tags-${song.id}`} songId={songId} tags={song.tags} />

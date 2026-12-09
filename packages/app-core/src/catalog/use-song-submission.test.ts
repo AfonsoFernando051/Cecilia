@@ -13,6 +13,7 @@ const draft: SongDraft = {
   chordPro: '[G]Letra fictícia',
   moments: ['final'],
   seasons: [],
+  themes: [],
   youtube: '',
   spotify: '',
   authorized: true,
@@ -25,6 +26,19 @@ describe('useSongSubmission for a new song', () => {
     const id = await act(() => result.current.submit(draft));
 
     expect((await mock.client.songs.get(id ?? '')).song.status).toBe('pending');
+  });
+
+  it('sends the categories the song is marked for', async () => {
+    const { result, mock } = await renderCoreHook(() => useSongSubmission({ kind: 'new' }));
+
+    const id = await act(() =>
+      result.current.submit({ ...draft, themes: ['animation', 'holy_spirit'] }),
+    );
+
+    expect((await mock.client.songs.get(id ?? '')).song.tags.themes).toEqual([
+      'animation',
+      'holy_spirit',
+    ]);
   });
 
   it('sends the liturgical seasons the song is marked for', async () => {

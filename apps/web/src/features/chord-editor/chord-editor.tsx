@@ -1,7 +1,12 @@
 'use client';
 
 import { listKeys, formatKey, parseChordPro } from '@missa/chords';
-import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, MEDIA_REFERENCE_MAX_LENGTH } from '@missa/domain';
+import {
+  LITURGICAL_MOMENTS,
+  LITURGICAL_SEASONS,
+  MEDIA_REFERENCE_MAX_LENGTH,
+  SONG_THEMES,
+} from '@missa/domain';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -30,6 +35,7 @@ export const EMPTY_DRAFT: SongDraft = {
   chordPro: '',
   moments: [],
   seasons: [],
+  themes: [],
   youtube: '',
   spotify: '',
   authorized: false,
@@ -154,6 +160,14 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
               labels={t.seasons}
               selected={draft.seasons}
               onChange={(seasons) => update({ seasons })}
+            />
+            <TagCheckboxes
+              legend={t.editor.themes}
+              hint={t.editor.themesHint}
+              options={SONG_THEMES}
+              labels={t.themes}
+              selected={draft.themes}
+              onChange={(themes) => update({ themes })}
             />
           </>
         )}
