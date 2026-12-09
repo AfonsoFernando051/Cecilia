@@ -20,7 +20,7 @@ export function AuthFrame({ title, children }: { title: string; children: ReactN
           <h1 className="text-3xl">{title}</h1>
           {demo && (
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <MockBadge label={t.common.prototype} />
+              <MockBadge label={t.common.demo} />
               {t.auth.simulatedInBrowser}
             </p>
           )}

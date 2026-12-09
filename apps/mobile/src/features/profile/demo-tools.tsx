@@ -14,8 +14,8 @@ import { SelectField } from '../../ui/select-field';
 import { SwitchRow } from '../../ui/switch-row';
 import { Heading, Muted } from '../../ui/text';
 
-/** Painel para demonstrar estados do protótipo. Não existe no produto final. */
-export function PrototypeTools() {
+/** Painel para demonstrar estados da demonstração. Não existe no produto final. */
+export function DemoTools() {
   const t = useMessages();
   const controls = useMockControls();
   const settings = useMockSettings();
@@ -43,26 +43,26 @@ export function PrototypeTools() {
 
   return (
     <Panel>
-      <Heading>{t.prototypeTools.title}</Heading>
+      <Heading>{t.demoTools.title}</Heading>
       <Badge label={t.common.mock} tone="mock" />
-      <Muted>{t.prototypeTools.explanation}</Muted>
+      <Muted>{t.demoTools.explanation}</Muted>
       <SelectField
-        label={t.prototypeTools.accountInUse}
+        label={t.demoTools.accountInUse}
         value={user?.id ?? ''}
         options={demoUsers.map((demo) => ({ value: demo.id, label: demo.displayName }))}
         onChange={(userId) => void switchUser(userId)}
       />
       <SwitchRow
-        label={t.prototypeTools.simulateOffline}
+        label={t.demoTools.simulateOffline}
         value={settings.offline}
         onChange={(offline) => toggle({ offline })}
       />
       <SwitchRow
-        label={t.prototypeTools.emptyCatalog}
+        label={t.demoTools.emptyCatalog}
         value={settings.emptyCatalog}
         onChange={(emptyCatalog) => toggle({ emptyCatalog })}
       />
-      <Button label={t.prototypeTools.restore} variant="outline" onPress={() => void reset()} />
+      <Button label={t.demoTools.restore} variant="outline" onPress={() => void reset()} />
     </Panel>
   );
 }

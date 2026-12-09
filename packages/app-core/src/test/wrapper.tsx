@@ -2,7 +2,7 @@ import { mockHash, type MockApiClient } from '@missa/api-client/mock';
 import type { ReactNode } from 'react';
 import { AppCoreProvider } from '../platform/app-core-provider';
 import type { PlatformServices } from '../platform/services';
-import { MockControlsProvider } from '../prototype/mock-controls';
+import { MockControlsProvider } from '../demo/mock-controls';
 
 export const TEST_NOW = '2026-11-30T12:00:00.000Z';
 

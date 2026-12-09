@@ -12,18 +12,18 @@ Centralizar a preparação e execução musical católica: encontrar cifras auto
 - Moderador da plataforma: verificar conteúdo, direitos e denúncias.
 
 ## Decisões aprovadas
-Web, Android e iOS no lançamento; catálogo público para todos os usuários; freemium; offline obrigatório no MVP; permissões configuráveis por ministério; ministério como única unidade de organização (05/12/2026, sem o conceito de comunidade); identidade verde e dourado (design de 30/11/2026, que substitui azul-marinho e dourado); estrutura litúrgica, calendário e sugestões; interface pt-BR.
+Web, Android e iOS no lançamento; catálogo público para todos os usuários; freemium; offline obrigatório; permissões configuráveis por ministério; ministério como única unidade de organização (05/12/2026, sem o conceito de comunidade); identidade verde e dourado (design de 30/11/2026, que substitui azul-marinho e dourado); estrutura litúrgica, calendário e sugestões; interface pt-BR; o app é tratado como produto, não como MVP nem protótipo (09/12/2026).
 
 ## Jornada principal
 Cadastrar (a conta já abre no espaço pessoal; criar ou entrar em ministério é opcional) → criar missa → consultar calendário e sugestões → escolher cifras → ordenar e definir tons → publicar repertório → baixar/sincronizar → executar offline.
 
-## Escopo do MVP
+## Escopo do lançamento
 Autenticação, ministérios e convites, permissões, catálogo público pesquisável com conteúdo autorizado e moderação, eventos, repertórios, editor ChordPro, transposição, modo músico, calendário litúrgico brasileiro, sugestões explicáveis por momento e tempo litúrgico, download offline, sincronização e estrutura de planos. Web e apps móveis devem atender à jornada principal.
 
 ## Freemium (proposta)
-Gratuito: jornada principal, catálogo autorizado, colaboração básica, liturgia e offline. Premium: recursos avançados como exportação, organização em escala, rolagem automática e personalização. Limites, preços, titular da assinatura e cobrança efetiva pendentes; não bloquear offline essencial. MVP pode lançar sem cobrança ativa, mas com direitos de acesso modelados. Se cobrança no lançamento for exigida, incluir validação de pagamentos e regras das lojas.
+Gratuito: jornada principal, catálogo autorizado, colaboração básica, liturgia e offline. Premium: recursos avançados como exportação, organização em escala, rolagem automática e personalização. Limites, preços, titular da assinatura e cobrança efetiva pendentes; não bloquear offline essencial. O lançamento pode ocorrer sem cobrança ativa, mas com direitos de acesso modelados. Se cobrança no lançamento for exigida, incluir validação de pagamentos e regras das lojas.
 
-## Fora do MVP
+## Fora do lançamento
 IA generativa de repertórios, sincronização ao vivo entre músicos, pedais Bluetooth, partituras, streaming, scraping de sites, edição colaborativa simultânea e edição offline de conteúdo compartilhado.
 
 ## Métricas propostas

@@ -24,7 +24,7 @@ import {
   useMessages,
 } from '@missa/app-core';
 import type { MinistryEvent } from '@missa/domain';
-import { PrototypeTools } from '../prototype-tools/prototype-tools';
+import { DemoTools } from '../demo-tools/demo-tools';
 import {
   availableItems,
   bottomItems,
@@ -237,19 +237,19 @@ function BottomBar() {
   );
 }
 
-function PrototypeBanner() {
+function DemoBanner() {
   const t = useMessages();
   const { offline } = useMockSettings();
   return (
-    <div className="prototype-banner">
+    <div className="demo-banner">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1">
         <p>
-          {t.prototypeTools.banner}
+          {t.demoTools.banner}
           {offline && (
-            <strong className="ms-2 text-warning">{t.prototypeTools.offlineSimulated}</strong>
+            <strong className="ms-2 text-warning">{t.demoTools.offlineSimulated}</strong>
           )}
         </p>
-        <PrototypeTools />
+        <DemoTools />
       </div>
     </div>
   );
@@ -294,7 +294,7 @@ function ShellError({ error, onRetry }: { error: unknown; onRetry: () => void })
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useMessages();
   const access = useAccessGuard();
-  // Os avisos e as ferramentas do protótipo só existem sobre dados fictícios.
+  // Os avisos e as ferramentas da demonstração só existem sobre dados fictícios.
   const demo = useApiMode() === 'demo';
 
   if (access.state !== 'ready') {
@@ -311,7 +311,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh">
-      {demo && <PrototypeBanner />}
+      {demo && <DemoBanner />}
       <div className="mx-auto grid max-w-7xl lg:grid-cols-[17rem_minmax(0,1fr)]">
         <Sidebar />
         <div className="min-w-0">

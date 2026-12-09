@@ -1,5 +1,6 @@
 # Instruções permanentes para Claude Code
 Leia docs/product/PRD.md, REQUIREMENTS.md, BUSINESS_RULES.md, docs/architecture/*, docs/design/DESIGN_SYSTEM.md e docs/development/ROADMAP.md antes de implementar. Decisões aprovadas no PRD prevalecem; propostas e pendências não são autorização para inventar requisitos.
+- O app é um produto, não um MVP nem um protótipo (09/12/2026): não justifique atalhos ou lacunas com isso; o modo `demo` é só ferramenta de desenvolvimento e teste.
 - UI pt-BR; código em inglês; TypeScript strict nos clientes e no backend (NestJS, Node.js e PostgreSQL).
 - Web e mobile são entregas de primeira classe. Compartilhe domínio, parser, contratos e tokens, não force componentes idênticos.
 - Não faça scraping, não inclua letras protegidas, não invente dados litúrgicos reais.

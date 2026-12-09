@@ -2,7 +2,7 @@ const FNV_OFFSET = 0x811c9dc5;
 const FNV_PRIME = 0x01000193;
 
 /**
- * Hash FNV-1a de 32 bits. Suficiente para o protótipo verificar integridade
+ * Hash FNV-1a de 32 bits. Suficiente para a demonstração verificar integridade
  * do download simulado; o adaptador real usará SHA-256.
  */
 export function mockHash(content: string): string {

@@ -115,7 +115,7 @@ export function AppProviders({
       apiMode: mode,
       clock,
       createId: () => crypto.randomUUID(),
-      // O servidor confere o conteúdo com SHA-256; a demonstração, com o hash do protótipo.
+      // O servidor confere o conteúdo com SHA-256; a demonstração, com o hash da demonstração.
       hashContent: mode === 'real' ? sha256Hex : mockHash,
       openOfflineStore: keepsCopies,
       syncTriggers: onBrowserReconnect,

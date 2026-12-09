@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
-import { PrototypeTools } from './prototype-tools';
+import { DemoTools } from './demo-tools';
 
 /** Parte da tela que continua montada enquanto a conta muda. */
 function Probe() {
@@ -18,20 +18,20 @@ function Probe() {
   );
 }
 
-describe('PrototypeTools account switch', () => {
+describe('DemoTools account switch', () => {
   it('leaves nothing of the previous account on screen and closes the panel', async () => {
     const user = userEvent.setup();
     await renderApp(
       <>
         <Probe />
-        <PrototypeTools />
+        <DemoTools />
       </>,
     );
     await waitFor(() =>
       expect(screen.getByTestId('probe').textContent).toBe('Ana Ribeiro · 3 ministérios'),
     );
 
-    await user.click(screen.getByRole('button', { name: 'Ferramentas do protótipo' }));
+    await user.click(screen.getByRole('button', { name: 'Ferramentas da demonstração' }));
     await user.selectOptions(screen.getByLabelText('Conta em uso'), MOCK_IDS.users.bruno);
 
     await waitFor(() =>
@@ -45,12 +45,12 @@ describe('PrototypeTools account switch', () => {
     await renderApp(
       <>
         <Probe />
-        <PrototypeTools />
+        <DemoTools />
       </>,
     );
     await waitFor(() => expect(screen.getByTestId('probe').textContent).toContain('Ana Ribeiro'));
 
-    await user.click(screen.getByRole('button', { name: 'Ferramentas do protótipo' }));
+    await user.click(screen.getByRole('button', { name: 'Ferramentas da demonstração' }));
     await user.click(screen.getByRole('button', { name: 'Restaurar dados fictícios' }));
 
     await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe(' · 0 ministérios'));

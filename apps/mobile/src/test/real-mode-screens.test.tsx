@@ -103,7 +103,7 @@ describe('profile in real mode', () => {
     }
     expect(button('Moderação')).toBeTruthy();
     expect(screen.queryByText(/protótipo/i)).toBeNull();
-    expect(screen.queryByText('Ferramentas do protótipo')).toBeNull();
+    expect(screen.queryByText('Ferramentas da demonstração')).toBeNull();
     expect(screen.getByText('Mostrar acordes no modo músico')).toBeTruthy();
     expect(button('Excluir minha conta')).toBeTruthy();
   });

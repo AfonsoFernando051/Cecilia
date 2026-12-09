@@ -2,14 +2,14 @@
 - BR01: usuário pode integrar vários ministérios; cada associação tem estado e permissões próprias. O ministério é a única unidade de organização: não há comunidade nem outro agrupamento acima dele.
 - BR02: administrador configura capacidades de membros (gerenciar membros, eventos, repertórios, publicar); preservar ao menos um administrador. Moderação global é separada.
 - BR03: eventos pertencem a um ministério; apenas membros autorizados acessam seus dados.
-- BR04: catálogo publicado é visível a todos os usuários autenticados; contribuições pendentes são restritas ao autor e moderadores. Não há biblioteca privada de cifras no MVP.
+- BR04: catálogo publicado é visível a todos os usuários autenticados; contribuições pendentes são restritas ao autor e moderadores. Não há biblioteca privada de cifras nesta versão.
 - BR05: publicar exige o registro da autorização: quem autorizou, a evidência, a atribuição exigida, o território, o prazo e os usos concedidos. A exibição de letra e cifra é a base; transposição, cópia offline e exportação em PDF são concedidas à parte e o servidor só libera o que foi concedido e não venceu. A atribuição é pública; quem autorizou, a evidência e o prazo só chegam à moderação (ADR-014).
 - BR06: música possui versões imutáveis; repertório publicado referencia versão específica. Atualização de cifra não altera silenciosamente eventos existentes.
 - BR07: cada item guarda posição, momento litúrgico opcional e tom do evento. Preferência pessoal tem precedência apenas na leitura individual.
 - BR08: missas usam modelo editável com momentos condicionais; não sugerir Glória ou outros elementos quando incompatíveis com a celebração. Calendário não substitui orientação litúrgica local.
-- BR09: sugestões são determinísticas por momento, tempo, celebração e tags revisadas; sem IA no MVP. Se não houver opções, informar ausência e permitir busca manual.
+- BR09: sugestões são determinísticas por momento, tempo, celebração e tags revisadas; sem IA nesta versão. Se não houver opções, informar ausência e permitir busca manual.
 - BR10: publicação cria revisão imutável; edição posterior é rascunho até republicação. Cancelamento é explícito.
-- BR11: offline é leitura de repertório previamente baixado e preferências locais; mudanças compartilhadas exigem rede no MVP.
+- BR11: offline é leitura de repertório previamente baixado e preferências locais; mudanças compartilhadas exigem rede nesta versão.
 - BR12: retirada de conteúdo e revogação de membro bloqueiam acesso online imediatamente e invalidam cache na reconexão. Revogação instantânea sem rede é impossível; validade offline deve respeitar licença e política aprovada.
 - BR13: convites têm token aleatório armazenado como hash, prazo e uso único; permissões são atribuídas pelo administrador.
 - BR14: funcionalidades essenciais gratuitas; limites e benefícios premium dependem de decisão comercial.

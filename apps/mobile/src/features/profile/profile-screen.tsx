@@ -20,7 +20,7 @@ import { SwitchRow } from '../../ui/switch-row';
 import { Heading, Muted, Strong } from '../../ui/text';
 import { DeleteAccount } from './delete-account';
 import { GoogleLinkSection } from './google-link-section';
-import { PrototypeTools } from './prototype-tools';
+import { DemoTools } from './demo-tools';
 
 const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark'];
 
@@ -101,7 +101,7 @@ export function ProfileScreen() {
           onPress={() => router.push('/moderation')}
         />
       )}
-      {demo && <PrototypeTools />}
+      {demo && <DemoTools />}
       <GoogleLinkSection />
       <Button
         label={t.account.signOut}

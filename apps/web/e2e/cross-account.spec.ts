@@ -7,7 +7,7 @@ const section = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name }).click();
 
 async function switchAccount(page: Page, name: string, firstName: string) {
-  await page.getByRole('button', { name: 'Ferramentas do protótipo' }).click();
+  await page.getByRole('button', { name: 'Ferramentas da demonstração' }).click();
   await page.getByLabel('Conta em uso').selectOption({ label: name });
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1, name: `Olá, ${firstName}` })).toBeVisible();

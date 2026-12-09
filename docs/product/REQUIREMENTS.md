@@ -1,5 +1,5 @@
 # Requisitos de software — v1.0
-Todos os RF abaixo são MVP, exceto onde indicado. Critérios são verificáveis; metas de desempenho são propostas.
+Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são verificáveis; metas de desempenho são propostas.
 
 | ID | Requisito funcional | Critério de aceite |
 |---|---|---|

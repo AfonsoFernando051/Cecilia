@@ -111,7 +111,7 @@ describe('AppShell', () => {
     );
   });
 
-  it('marks the prototype as using fictitious data', async () => {
+  it('marks the demonstration as using fictitious data', async () => {
     await renderApp(<AppShell>conteúdo</AppShell>);
 
     expect(await screen.findByText(/dados fictícios/)).toBeTruthy();
@@ -122,7 +122,7 @@ describe('AppShell', () => {
     await renderApp(<AppShell>conteúdo</AppShell>);
     await screen.findByText('conteúdo');
 
-    await user.click(screen.getByRole('button', { name: 'Ferramentas do protótipo' }));
+    await user.click(screen.getByRole('button', { name: 'Ferramentas da demonstração' }));
     await user.click(screen.getByLabelText('Simular sem conexão'));
 
     expect(await screen.findByText(/Sem conexão \(simulado\)/)).toBeTruthy();
@@ -133,7 +133,7 @@ describe('AppShell', () => {
     const { mock } = await renderApp(<AppShell>conteúdo</AppShell>);
     await screen.findByText('conteúdo');
 
-    await user.click(screen.getByRole('button', { name: 'Ferramentas do protótipo' }));
+    await user.click(screen.getByRole('button', { name: 'Ferramentas da demonstração' }));
     await user.selectOptions(screen.getByLabelText('Conta em uso'), MOCK_IDS.users.bruno);
 
     await waitFor(async () =>
@@ -158,7 +158,7 @@ describe('AppShell in real mode', () => {
       .getAllByRole('link')
       .map((link) => link.textContent);
 
-  it('opens the app with the connected areas only, without prototype notices', async () => {
+  it('opens the app with the connected areas only, without demonstration notices', async () => {
     renderRealApp(<AppShell>conteúdo</AppShell>, {
       me: async () => ({ ...account, isModerator: true }),
     });
@@ -176,8 +176,8 @@ describe('AppShell in real mode', () => {
     const sidebar = screen.getByRole('complementary', { name: 'Barra lateral' });
     expect(within(sidebar).getByRole('option', { name: 'Coro real' })).toBeTruthy();
     expect(await within(sidebar).findByRole('link', { name: /Missa da API/ })).toBeTruthy();
-    expect(screen.queryByText(/Protótipo|dados fictícios/)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Ferramentas do protótipo' })).toBeNull();
+    expect(screen.queryByText(/Protótipo|Modo demonstração|dados fictícios/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ferramentas da demonstração' })).toBeNull();
   });
 
   it('does not offer moderation to who is not a moderator', async () => {

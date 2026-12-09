@@ -5,7 +5,7 @@ Atualizado em 09/12/2026. Use este arquivo para acompanhar as demandas. O [roadm
 ## Como manter
 
 - Use um ID global `DEM-n` por demanda. Escolha uma área responsável entre Produto, Web, Mobile, Backend e Transversal.
-- Priorize por **P0** para fundação e bloqueios de lançamento, **P1** para jornadas do MVP, **P2** para qualidade e **P3** para expansão.
+- Priorize por **P0** para fundação e bloqueios de lançamento, **P1** para as jornadas principais do lançamento, **P2** para qualidade e **P3** para expansão.
 - Mova cada demanda entre **Aberta**, **Em andamento**, **Bloqueada** e **Feita**. Ao fechar, registre a evidência e a validação na tabela de feitas. Para bugs, inclua ambiente, passos, resultado observado e esperado. Classifique a severidade de S0, perda de dados ou acesso indevido, a S3, impacto visual ou secundário.
 - Registre o alcance da evidência. Uma regra de domínio, um mock, uma API persistente e uma jornada validada em aparelho são entregas diferentes.
 

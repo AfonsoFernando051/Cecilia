@@ -19,7 +19,7 @@ export function AuthFrame({
     <Screen title={title} eyebrow={t.common.appName} back={back}>
       {demo && (
         <>
-          <Badge label={t.common.prototype} tone="mock" />
+          <Badge label={t.common.demo} tone="mock" />
           <Muted>{t.auth.simulatedOnDevice}</Muted>
         </>
       )}

@@ -18,7 +18,7 @@ export type { MockSettings } from './context';
 export interface MockControls {
   set(settings: Partial<MockSettings>): void;
   get(): MockSettings;
-  /** Troca o usuário da sessão simulada (ferramentas do protótipo). */
+  /** Troca o usuário da sessão simulada (ferramentas da demonstração). */
   signInAs(userId: string): Promise<void>;
   /** Volta todos os dados às fixtures e encerra a sessão. */
   reset(): void;

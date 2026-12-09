@@ -138,7 +138,7 @@ Falha de rede ou de integridade preserva a cópia anterior. Ao reabrir sem rede,
 
 **Evidência do fluxo.** [Testes HTTP de publicação e revogação](../../backend/test/offline.integration.test.ts) · [Testes de integridade e troca atômica](../../packages/sync/src/install-revision.test.ts) · [Teste de reinício do Chromium com rede desativada](../../apps/web/e2e-real/offline-acceptance.spec.ts) · [Testes de inicialização mobile com rede simulada](../../apps/mobile/src/navigation/root-offline.test.tsx) · [ADRs 004, 014–017 e 019–021](ARCHITECTURE.md)
 
-## Cobertura do MVP e divergências
+## Cobertura do lançamento e divergências
 
 | Tema | Situação no repositório |
 | --- | --- |

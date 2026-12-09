@@ -5,7 +5,7 @@ import { createContext, use, useSyncExternalStore, type ReactNode } from 'react'
 
 const MockControlsContext = createContext<MockControls | null>(null);
 
-/** Controles do servidor simulado, usados apenas pelas ferramentas do protótipo. */
+/** Controles do servidor simulado, usados apenas pelas ferramentas da demonstração. */
 export function MockControlsProvider({
   controls,
   children,
@@ -25,7 +25,7 @@ export function useMockControls(): MockControls {
 const unchanging = () => () => {};
 const connected = () => false;
 
-/** A simulação de falta de rede do protótipo; no modo real não há servidor simulado. */
+/** A simulação de falta de rede da demonstração; no modo real não há servidor simulado. */
 export function useSimulatedOffline(): boolean {
   const controls = use(MockControlsContext);
   const read = controls ? () => controls.get().offline : connected;

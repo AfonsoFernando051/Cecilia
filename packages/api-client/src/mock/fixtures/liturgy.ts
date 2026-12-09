@@ -5,7 +5,7 @@ import type { LiturgicalDay } from '@missa/domain';
  * a fonte autorizada ainda não foi escolhida (ADR-005).
  */
 const source = {
-  name: 'Dados fictícios do protótipo',
+  name: 'Dados fictícios da demonstração',
   version: 'mock-2026.1',
   isMock: true,
   reviewed: false,

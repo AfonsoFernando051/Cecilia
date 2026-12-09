@@ -8,7 +8,7 @@ import type {
 import { MOCK_IDS } from './ids';
 
 /**
- * Catálogo fictício. Títulos, letras e cifras foram criados para o protótipo;
+ * Catálogo fictício. Títulos, letras e cifras foram criados para a demonstração;
  * não reproduzem obras existentes.
  */
 export interface SongFixture {
@@ -16,7 +16,7 @@ export interface SongFixture {
   readonly versions: readonly SongVersion[];
 }
 
-const NOTICE = '{c: Letra e cifra fictícias, criadas para o protótipo}';
+const NOTICE = '{c: Letra e cifra fictícias, criadas para a demonstração}';
 const CREATED_AT = '2026-10-01T12:00:00.000Z';
 
 interface SongSpec {

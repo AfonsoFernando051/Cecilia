@@ -95,7 +95,7 @@ export {
   useMessages,
 } from './platform/services';
 export { usePreferences, type ReadingPreferences } from './preferences/preferences';
-export { MockControlsProvider, useMockControls, useMockSettings } from './prototype/mock-controls';
+export { MockControlsProvider, useMockControls, useMockSettings } from './demo/mock-controls';
 export { useAccess, type Access } from './session/use-access';
 export { useSignOut } from './session/use-sign-out';
 export { useDeleteAccount } from './session/use-delete-account';

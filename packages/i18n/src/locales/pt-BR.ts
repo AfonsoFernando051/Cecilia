@@ -163,7 +163,7 @@ export const ptBR = {
     recoverTitle: 'Recuperar senha',
     sendInstructions: 'Enviar instruções',
     instructionsSent: 'Se houver uma conta com este e-mail, ela receberá as instruções.',
-    sendingSimulated: 'Envio simulado: nenhum e-mail é enviado no protótipo.',
+    sendingSimulated: 'Envio simulado: nenhum e-mail é enviado na demonstração.',
     backToSignIn: 'Voltar para o login',
     resetTitle: 'Redefinir senha',
     newPassword: 'Nova senha',
@@ -177,7 +177,7 @@ export const ptBR = {
     simulatedOnDevice: 'Login simulado: nenhuma conta real é criada e nada sai deste aparelho.',
     continueWithGoogle: 'Continuar com Google',
     or: 'ou',
-    /** Papel exibido ao lado das contas de demonstração do protótipo. */
+    /** Papel exibido ao lado das contas de demonstração. */
     demoRoles: {
       'user-ana': 'coordenação',
       'user-bruno': 'músico',
@@ -398,7 +398,7 @@ export const ptBR = {
     confirmCancel: 'Confirmar cancelamento',
     staysCancelled: 'O evento continua na lista como cancelado.',
     cannotUndo: 'Esta ação não pode ser desfeita.',
-    cannotUndoInPrototype: 'Esta ação não pode ser desfeita no protótipo.',
+    cannotUndoInDemo: 'Esta ação não pode ser desfeita na demonstração.',
     cancelledTitle: 'Evento cancelado',
     cancelledMessage: 'Eventos cancelados não podem ser editados.',
     back: 'Voltar ao evento',
@@ -559,7 +559,7 @@ export const ptBR = {
 
   /** Palavras que se repetem pelas telas. */
   common: {
-    appDescription: 'Protótipo de preparação musical para celebrações.',
+    appDescription: 'Preparação musical para celebrações.',
     incompleteConfiguration: 'Configuração incompleta',
     simulated: 'Simulado',
     cancel: 'Cancelar',
@@ -572,7 +572,7 @@ export const ptBR = {
     tryAgain: 'Tentar de novo',
     loading: 'Carregando',
     mock: 'Mock',
-    prototype: 'Protótipo',
+    demo: 'Demonstração',
   },
   navigation: {
     home: 'Início',
@@ -648,11 +648,11 @@ export const ptBR = {
     signInToRequest: 'Entrar para pedir a exclusão',
   },
   /** Painel só da demonstração. */
-  prototypeTools: {
+  demoTools: {
     banner:
-      'Protótipo com dados fictícios. Publicações e downloads são simulados e somem ao recarregar.',
+      'Modo demonstração, com dados fictícios. Publicações e downloads são simulados e somem ao recarregar.',
     offlineSimulated: 'Sem conexão (simulado)',
-    title: 'Ferramentas do protótipo',
+    title: 'Ferramentas da demonstração',
     shortTitle: 'Ferramentas',
     explanation: 'Simulam situações do servidor para validar estados da interface.',
     accountInUse: 'Conta em uso',

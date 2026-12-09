@@ -11,7 +11,7 @@ const hasKind = (error: unknown, ...kinds: string[]) =>
 const describeAccessError = (error: unknown, t: Messages): string =>
   hasKind(error, 'network') ? t.errors.offlineWithoutDownloads : describeError(error, t).message;
 
-/** Papel exibido ao lado das contas de demonstração do protótipo. */
+/** Papel exibido ao lado das contas de demonstração. */
 export function demoAccountRole(userId: string, t: Messages): string {
   const roles: Readonly<Record<string, string>> = t.auth.demoRoles;
   return roles[userId] ?? '';

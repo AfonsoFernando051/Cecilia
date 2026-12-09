@@ -2,6 +2,9 @@
 
 Registro das definições dadas pelo usuário em 05/12/2026. Os textos citam a lei como referência; a leitura jurídica não foi validada aqui. O estado de cada demanda está no [backlog](../BACKLOG.md).
 
+## Posicionamento — produto, não MVP
+Decidido em 09/12/2026, a pedido do usuário: o app é tratado como produto. O que antes era justificado como "MVP" ou "protótipo" deixa de ser desculpa para atalho, lacuna ou dado fictício; o escopo de lançamento continua o do [PRD](PRD.md). O modo `demo` segue como ferramenta de desenvolvimento e teste, apresentado ao usuário como "demonstração". O histórico das etapas já concluídas (E1, DEM-008) mantém a linguagem da época.
+
 ## DEM-011 — Identidade
 Autenticação própria no backend NestJS, com sessões no PostgreSQL. Ver [ADR-009](../architecture/ARCHITECTURE.md).
 

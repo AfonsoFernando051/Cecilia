@@ -274,7 +274,7 @@ Decisão de 2026-12-06, sobre a ADR-002, a ADR-006 e a ADR-007. Não muda rotas,
 **Limites conhecidos.**
 - Os casos de uso usam os tipos de `@missa/api-client` (como `SongDetail`) como forma de saída. É uma concessão: o contrato HTTP é compartilhado e versionado, e copiá-lo criaria tipos paralelos.
 - Alguns repositórios devolvem o relógio do banco (por exemplo, nas sessões e nos convites), porque os instantes comparados foram gravados por ele. Nesses casos, a porta `Clock` não é usada de propósito.
-- Nos apps, a regra de composição (só `providers/` cria o adaptador de `api-client`) é de revisão, não automática. As telas de entrada e as ferramentas do protótipo importam `demoUsers` do mock: são dados de demonstração do modo protótipo e não escolhem adaptador.
+- Nos apps, a regra de composição (só `providers/` cria o adaptador de `api-client`) é de revisão, não automática. As telas de entrada e as ferramentas da demonstração importam `demoUsers` do mock: são dados do modo demonstração e não escolhem adaptador.
 - Têm teste unitário os casos de uso com mais caminhos: eventos, sessões, limite de tentativas, convites, membros, revisão da moderação, repertórios e pacote offline. Os demais (catálogo, redefinição de senha, autenticação, sugestões litúrgicas, criação de ministério e o restante da moderação) só mudaram de lugar e seguem cobertos pelos testes HTTP; o teste unitário deles está pendente.
 - `config.ts` importa o tipo `AttemptLimits` direto de `identity/application/attempt-limiter`, e não do `index.ts` do módulo: o módulo importa a configuração, e passar pelo `index.ts` criaria um ciclo. A dependência aponta para dentro, e a regra de API pública dos módulos não cobre os arquivos soltos em `src/`.
 

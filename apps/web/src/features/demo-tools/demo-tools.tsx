@@ -33,8 +33,8 @@ const FAILURES = [
   { value: 'conflict', name: 'conflict' },
 ] as const;
 
-/** Painel para demonstrar estados do protótipo. Não existe no produto final. */
-export function PrototypeTools() {
+/** Painel para demonstrar estados da demonstração. Não existe no produto final. */
+export function DemoTools() {
   const t = useMessages();
   const controls = useMockControls();
   const settings = useMockSettings();
@@ -74,20 +74,20 @@ export function PrototypeTools() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={t.prototypeTools.title}>
+        <Button variant="ghost" size="sm" aria-label={t.demoTools.title}>
           <Wrench aria-hidden size={16} />
-          <span className="hidden sm:inline">{t.prototypeTools.shortTitle}</span>
+          <span className="hidden sm:inline">{t.demoTools.shortTitle}</span>
         </Button>
       </DialogTrigger>
       <DialogContent>
         <MockBadge />
-        <DialogTitle className="text-xl">{t.prototypeTools.title}</DialogTitle>
+        <DialogTitle className="text-xl">{t.demoTools.title}</DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
-          {t.prototypeTools.explanation}
+          {t.demoTools.explanation}
         </DialogDescription>
         <div className="grid w-full gap-4">
           <SelectField
-            label={t.prototypeTools.accountInUse}
+            label={t.demoTools.accountInUse}
             value={user?.id ?? ''}
             onChange={(e) => void switchUser(e.currentTarget.value)}
           >
@@ -106,7 +106,7 @@ export function PrototypeTools() {
                 refresh();
               }}
             />
-            {t.prototypeTools.simulateOffline}
+            {t.demoTools.simulateOffline}
           </label>
           <label className="flex items-center gap-3">
             <input
@@ -117,10 +117,10 @@ export function PrototypeTools() {
                 refresh();
               }}
             />
-            {t.prototypeTools.emptyCatalog}
+            {t.demoTools.emptyCatalog}
           </label>
           <SelectField
-            label={t.prototypeTools.failNextCall}
+            label={t.demoTools.failNextCall}
             value={settings.failNext ?? ''}
             onChange={(e) => {
               const value = e.currentTarget.value as ApiErrorKind | '';
@@ -129,12 +129,12 @@ export function PrototypeTools() {
           >
             {FAILURES.map((failure) => (
               <option key={failure.value} value={failure.value}>
-                {t.prototypeTools.failures[failure.name]}
+                {t.demoTools.failures[failure.name]}
               </option>
             ))}
           </SelectField>
           <Button variant="outline" onClick={() => void resetData()}>
-            {t.prototypeTools.restore}
+            {t.demoTools.restore}
           </Button>
         </div>
         <DialogClose asChild>

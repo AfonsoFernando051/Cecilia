@@ -13,7 +13,7 @@ import {
 } from '../features/auth/auth-screens';
 import { JoinMinistryScreen } from '../features/ministries/join-ministry-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
-import { PrototypeTools } from '../features/prototype-tools/prototype-tools';
+import { DemoTools } from '../features/demo-tools/demo-tools';
 import { renderApp } from './render-app';
 import { screenTexts } from './screen-texts';
 
@@ -123,8 +123,8 @@ describe('access and account screens in another language', () => {
 
   it('prototype tools', async () => {
     const user = userEvent.setup();
-    await shown(<PrototypeTools />, signedIn);
-    await user.click(screen.getByRole('button', { name: /Ferramentas do protótipo/ }));
+    await shown(<DemoTools />, signedIn);
+    await user.click(screen.getByRole('button', { name: /Ferramentas da demonstração/ }));
 
     await expectEverythingFromTheCatalog(() => screen.getByRole('dialog'));
   });

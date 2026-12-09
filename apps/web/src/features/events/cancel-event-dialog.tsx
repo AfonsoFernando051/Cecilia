@@ -24,7 +24,7 @@ export function CancelEventDialog({ onConfirm }: { onConfirm: () => void }) {
       <DialogContent>
         <DialogTitle className="text-xl">{t.events.cancel}</DialogTitle>
         <DialogDescription>
-          {t.events.staysCancelled} {demo ? t.events.cannotUndoInPrototype : t.events.cannotUndo}
+          {t.events.staysCancelled} {demo ? t.events.cannotUndoInDemo : t.events.cannotUndo}
         </DialogDescription>
         <div className="flex flex-wrap gap-2">
           <Button

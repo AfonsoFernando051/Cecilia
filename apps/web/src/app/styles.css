@@ -349,7 +349,7 @@
     padding-inline: 0.5rem;
     width: 2.25rem;
   }
-  .prototype-banner {
+  .demo-banner {
     border-bottom: 1px solid var(--mm-border);
     background: var(--mm-muted);
     font-size: 0.8125rem;

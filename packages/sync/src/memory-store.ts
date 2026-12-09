@@ -12,7 +12,7 @@ export interface InMemoryOfflineStore extends OfflineStore {
 const stagingKey = (eventId: string, revision: number) => `${eventId}@${revision}`;
 
 /**
- * Adaptador em memória: usado em testes e no protótipo. Não persiste após reiniciar.
+ * Adaptador em memória: usado em testes e na demonstração. Não persiste após reiniciar.
  */
 export function createInMemoryOfflineStore(options: MemoryStoreOptions = {}): InMemoryOfflineStore {
   const staging = new Map<string, StoredRevision>();
