@@ -25,6 +25,17 @@ function apiRewrites() {
 
 const rewrites = apiRewrites();
 
+/**
+ * Para toda página: sem moldura de outro site (cliques disfarçados), sem adivinhar o tipo
+ * do arquivo e sem mandar a rota completa a outros sites. A política de conteúdo (CSP) fica
+ * à parte: depende do script inline da paleta e do worker offline.
+ */
+const protectiveHeaders = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+];
+
 /** @type {import('next').NextConfig} */
 export default {
   env: { OFFLINE_SHELL_RELEASE: randomUUID() },
@@ -43,5 +54,7 @@ export default {
     : {}),
   // Permite um build do modo real ao lado do build de demonstração.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  poweredByHeader: false,
+  headers: async () => [{ source: '/:path*', headers: protectiveHeaders }],
   rewrites: async () => rewrites,
 };

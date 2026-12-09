@@ -11,6 +11,7 @@ import { EventsModule } from './events';
 import { HealthController } from './health';
 import { clientAddressFrom, IdentityModule } from './identity';
 import { ApplicationErrorFilter } from './kernel/api/application-error-filter';
+import { protectiveHeaders } from './kernel/api/response-headers';
 import { LiturgyModule } from './liturgy';
 import { MinistriesModule } from './ministries';
 import { ModerationModule } from './moderation';
@@ -44,12 +45,14 @@ export async function createApp(
 
   const app = await NestFactory.create(AppModule, options);
   app.setGlobalPrefix('api/v1');
+  app.getHttpAdapter().getInstance().disable('x-powered-by');
   if (config.trustedProxies) {
     app.getHttpAdapter().getInstance().set('trust proxy', config.trustedProxies);
   }
   if (config.clientIpHeader) app.use(clientAddressFrom(config.clientIpHeader));
   // Antes das rotas: também registra recusas de autenticação e caminhos inexistentes.
   app.use(requestLogging(requestLog));
+  app.use(protectiveHeaders);
   app.useGlobalPipes(new StandardSchemaValidationPipe({ maxErrorMessagesLength: 512 }));
   // Recusas dos casos de uso viram respostas HTTP só aqui, na borda (ADR-018).
   app.useGlobalFilters(new ApplicationErrorFilter(app.getHttpAdapter()));
