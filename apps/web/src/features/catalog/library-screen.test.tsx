@@ -37,10 +37,28 @@ describe('LibraryScreen', () => {
     expect(screen.getByRole('link', { name: /Comunhão Serena/ })).toBeTruthy();
   });
 
-  it('filters by moment and by season', async () => {
+  it('offers the moment and the season only for the Mass category', async () => {
     const user = userEvent.setup();
     await renderApp(<LibraryScreen />);
     await list();
+
+    expect(screen.queryByLabelText('Momento')).toBeNull();
+    expect(screen.queryByLabelText('Tempo litúrgico')).toBeNull();
+
+    await user.selectOptions(screen.getByLabelText('Categoria'), 'mass');
+    expect(screen.getByLabelText('Momento')).toBeTruthy();
+    expect(screen.getByLabelText('Tempo litúrgico')).toBeTruthy();
+
+    await user.selectOptions(screen.getByLabelText('Categoria'), 'adoration');
+    expect(screen.queryByLabelText('Momento')).toBeNull();
+    expect(screen.queryByLabelText('Tempo litúrgico')).toBeNull();
+  });
+
+  it('filters the Mass songs by moment and by season', async () => {
+    const user = userEvent.setup();
+    await renderApp(<LibraryScreen />);
+    await list();
+    await user.selectOptions(screen.getByLabelText('Categoria'), 'mass');
 
     await user.selectOptions(screen.getByLabelText('Momento'), 'offertory');
     expect(await screen.findByRole('link', { name: /Pão e Vinho/ })).toBeTruthy();
@@ -60,17 +78,38 @@ describe('LibraryScreen', () => {
       within(category)
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['Todas', 'Animação', 'Adoração', 'Momentos', 'Espírito Santo', 'Nossa Senhora']);
+    ).toEqual([
+      'Todas',
+      'Missa',
+      'Animação',
+      'Adoração',
+      'Momentos',
+      'Espírito Santo',
+      'Nossa Senhora',
+    ]);
     await user.selectOptions(category, 'our_lady');
 
     expect(await screen.findByRole('link', { name: /Estrela de Exemplo/ })).toBeTruthy();
     expect(within(await list()).getAllByRole('listitem')).toHaveLength(1);
     await user.selectOptions(category, 'adoration');
     expect(await screen.findByRole('link', { name: /Presença/ })).toBeTruthy();
-    await user.selectOptions(screen.getByLabelText('Momento'), 'offertory');
-    expect(await screen.findByText('Nenhuma música encontrada')).toBeTruthy();
     await user.selectOptions(category, '');
-    await user.selectOptions(screen.getByLabelText('Momento'), '');
+    expect(await screen.findByText(/Página 1 de 2/)).toBeTruthy();
+  });
+
+  it('clears the moment and the season when the category leaves Mass', async () => {
+    const user = userEvent.setup();
+    await renderApp(<LibraryScreen />);
+    await list();
+    await user.selectOptions(screen.getByLabelText('Categoria'), 'mass');
+    await user.selectOptions(screen.getByLabelText('Momento'), 'offertory');
+    expect(within(await list()).getAllByRole('listitem')).toHaveLength(2);
+
+    await user.selectOptions(screen.getByLabelText('Categoria'), 'adoration');
+    expect(await screen.findByRole('link', { name: /Presença/ })).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText('Categoria'), 'mass');
+
+    expect((screen.getByLabelText('Momento') as HTMLSelectElement).value).toBe('');
     expect(await screen.findByText(/Página 1 de 2/)).toBeTruthy();
   });
 

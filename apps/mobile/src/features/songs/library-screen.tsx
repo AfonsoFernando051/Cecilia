@@ -69,30 +69,38 @@ export function LibraryScreen() {
       set(value);
       setPage(1);
     };
+  // Momento e tempo litúrgico só existem na missa: ao sair dela, deixam de filtrar.
+  const changeTheme = (next: ThemeFilter) => {
+    setTheme(next);
+    if (next !== 'mass') {
+      setMoment(ALL);
+      setSeason(ALL);
+    }
+    setPage(1);
+  };
 
   return (
     <Screen title={t.navigation.library}>
       <Muted>{demo ? t.library.demoDescription : t.library.description}</Muted>
       <Button label={t.library.contribute} onPress={() => router.push('/songs/new')} />
       <TextField label={t.library.search} value={query} onChangeText={filter(setQuery)} />
-      <SelectField
-        label={t.library.moment}
-        value={moment}
-        options={MOMENTS}
-        onChange={filter(setMoment)}
-      />
-      <SelectField
-        label={t.library.season}
-        value={season}
-        options={SEASONS}
-        onChange={filter(setSeason)}
-      />
-      <SelectField
-        label={t.library.theme}
-        value={theme}
-        options={THEMES}
-        onChange={filter(setTheme)}
-      />
+      <SelectField label={t.library.theme} value={theme} options={THEMES} onChange={changeTheme} />
+      {theme === 'mass' && (
+        <>
+          <SelectField
+            label={t.library.moment}
+            value={moment}
+            options={MOMENTS}
+            onChange={filter(setMoment)}
+          />
+          <SelectField
+            label={t.library.season}
+            value={season}
+            options={SEASONS}
+            onChange={filter(setSeason)}
+          />
+        </>
+      )}
       {results.isPending && <LoadingState label={t.library.searching} />}
       {results.isError && (
         <ErrorState error={results.error} onRetry={() => void results.refetch()} />

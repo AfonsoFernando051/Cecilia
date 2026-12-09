@@ -59,6 +59,10 @@ export function LibraryScreen() {
     setFilters((current) => ({ ...current, ...next }));
     setPage(1);
   };
+  // Momento e tempo litúrgico só existem na missa: ao sair dela, deixam de filtrar.
+  const isMass = filters.theme === 'mass';
+  const changeTheme = (theme: Filters['theme']) =>
+    change({ theme, ...(theme === 'mass' ? {} : { moment: '', season: '' }) });
 
   return (
     <>
@@ -67,7 +71,9 @@ export function LibraryScreen() {
         description={<p>{demo ? t.library.demoDescription : t.library.description}</p>}
         actions={<ButtonLink href="/songs/new">{t.library.contribute}</ButtonLink>}
       />
-      <div className="mb-4 grid gap-3 md:grid-cols-[2fr_1fr_1fr_1fr]">
+      <div
+        className={`mb-4 grid gap-3 ${isMass ? 'md:grid-cols-[2fr_1fr_1fr_1fr]' : 'md:grid-cols-[2fr_1fr]'}`}
+      >
         <TextField
           label={t.library.search}
           type="search"
@@ -75,33 +81,9 @@ export function LibraryScreen() {
           onChange={(e) => change({ query: e.currentTarget.value })}
         />
         <SelectField
-          label={t.library.moment}
-          value={filters.moment}
-          onChange={(e) => change({ moment: e.currentTarget.value as Filters['moment'] })}
-        >
-          <option value="">{t.library.all}</option>
-          {LITURGICAL_MOMENTS.map((moment) => (
-            <option key={moment} value={moment}>
-              {t.moments[moment]}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label={t.library.season}
-          value={filters.season}
-          onChange={(e) => change({ season: e.currentTarget.value as Filters['season'] })}
-        >
-          <option value="">{t.library.all}</option>
-          {LITURGICAL_SEASONS.map((season) => (
-            <option key={season} value={season}>
-              {t.seasons[season]}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
           label={t.library.theme}
           value={filters.theme}
-          onChange={(e) => change({ theme: e.currentTarget.value as Filters['theme'] })}
+          onChange={(e) => changeTheme(e.currentTarget.value as Filters['theme'])}
         >
           <option value="">{t.library.allThemes}</option>
           {SONG_THEMES.map((theme) => (
@@ -110,6 +92,34 @@ export function LibraryScreen() {
             </option>
           ))}
         </SelectField>
+        {isMass && (
+          <>
+            <SelectField
+              label={t.library.moment}
+              value={filters.moment}
+              onChange={(e) => change({ moment: e.currentTarget.value as Filters['moment'] })}
+            >
+              <option value="">{t.library.all}</option>
+              {LITURGICAL_MOMENTS.map((moment) => (
+                <option key={moment} value={moment}>
+                  {t.moments[moment]}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField
+              label={t.library.season}
+              value={filters.season}
+              onChange={(e) => change({ season: e.currentTarget.value as Filters['season'] })}
+            >
+              <option value="">{t.library.all}</option>
+              {LITURGICAL_SEASONS.map((season) => (
+                <option key={season} value={season}>
+                  {t.seasons[season]}
+                </option>
+              ))}
+            </SelectField>
+          </>
+        )}
       </div>
       {results.isPending && <LoadingState label={t.library.searching} />}
       {results.isError && (

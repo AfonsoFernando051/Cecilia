@@ -212,6 +212,25 @@ describe('searching the public catalog', () => {
     expect((await api.request('/songs?theme=sertanejo', token)).status).toBe(400);
   });
 
+  it('filters the songs of the Mass by the Mass category', async () => {
+    const { token } = await account();
+    const marker = `marcador${randomUUID().slice(0, 8)}`;
+    const mass = await published(token, `Missa ${marker}`);
+    const retreat = await published(token, `Retiro ${marker}`);
+    await api.database.query("UPDATE songs SET themes = ARRAY['mass'] WHERE id = $1", [mass.id]);
+    await api.database.query("UPDATE songs SET themes = ARRAY['animation'] WHERE id = $1", [
+      retreat.id,
+    ]);
+
+    expect((await search(token, { query: marker, theme: 'mass' })).items).toMatchObject([
+      { id: mass.id, tags: { themes: ['mass'] } },
+    ]);
+    expect((await search(token, { query: marker, theme: 'mass', moment: 'entrance' })).total).toBe(
+      1,
+    );
+    expect((await search(token, { query: marker })).total).toBe(2);
+  });
+
   it('treats the query as plain text and limits the page size', async () => {
     const { token } = await account();
     await published(token);

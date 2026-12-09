@@ -24,11 +24,31 @@ describe('LibraryScreen', () => {
     expect(screen.getByLabelText(/^Comunhão Serena,/)).toBeTruthy();
   });
 
-  it('filters by moment and shows the empty state', async () => {
+  it('offers the moment and the season only for the Mass category', async () => {
     await renderApp(<LibraryScreen />);
     await screen.findByLabelText(/^Caminho de Vigília,/);
 
-    await fireEvent.press(screen.getByLabelText('Momento: Todos'));
+    expect(screen.queryByLabelText('Momento: Todos')).toBeNull();
+    expect(screen.queryByLabelText('Tempo litúrgico: Todos')).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('Categoria: Todas'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Missa' }));
+    expect(await screen.findByLabelText('Momento: Todos')).toBeTruthy();
+    expect(screen.getByLabelText('Tempo litúrgico: Todos')).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Categoria: Missa'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Adoração' }));
+    await waitFor(() => expect(screen.queryByLabelText('Momento: Todos')).toBeNull());
+    expect(screen.queryByLabelText('Tempo litúrgico: Todos')).toBeNull();
+  });
+
+  it('filters the Mass songs by moment and shows the empty state', async () => {
+    await renderApp(<LibraryScreen />);
+    await screen.findByLabelText(/^Caminho de Vigília,/);
+    await fireEvent.press(screen.getByLabelText('Categoria: Todas'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Missa' }));
+
+    await fireEvent.press(await screen.findByLabelText('Momento: Todos'));
     await fireEvent.press(screen.getByRole('radio', { name: 'Ofertório' }));
     expect(await screen.findByLabelText(/^Pão e Vinho,/)).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Tempo litúrgico: Todos'));
@@ -37,12 +57,38 @@ describe('LibraryScreen', () => {
     expect(await screen.findByText('Nenhuma música encontrada')).toBeTruthy();
   });
 
+  it('clears the moment and the season when the category leaves Mass', async () => {
+    await renderApp(<LibraryScreen />);
+    await screen.findByLabelText(/^Caminho de Vigília,/);
+    await fireEvent.press(screen.getByLabelText('Categoria: Todas'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Missa' }));
+    await fireEvent.press(await screen.findByLabelText('Momento: Todos'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Ofertório' }));
+    expect(await screen.findByLabelText(/^Pão e Vinho,/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Categoria: Missa'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Adoração' }));
+    expect(await screen.findByLabelText(/^Presença,/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Categoria: Adoração'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Missa' }));
+
+    expect(await screen.findByLabelText('Momento: Todos')).toBeTruthy();
+    expect(await screen.findByText('Página 1 de 2')).toBeTruthy();
+  });
+
   it('filters by category, which the songs of a retreat are marked with', async () => {
     await renderApp(<LibraryScreen />);
     await screen.findByLabelText(/^Caminho de Vigília,/);
 
     await fireEvent.press(screen.getByLabelText('Categoria: Todas'));
-    for (const name of ['Animação', 'Adoração', 'Momentos', 'Espírito Santo', 'Nossa Senhora']) {
+    for (const name of [
+      'Missa',
+      'Animação',
+      'Adoração',
+      'Momentos',
+      'Espírito Santo',
+      'Nossa Senhora',
+    ]) {
       expect(screen.getByRole('radio', { name })).toBeTruthy();
     }
     await fireEvent.press(screen.getByRole('radio', { name: 'Nossa Senhora' }));

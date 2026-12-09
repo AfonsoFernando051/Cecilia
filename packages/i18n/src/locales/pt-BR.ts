@@ -41,8 +41,9 @@ export const ptBR = {
     triduum: 'Tríduo Pascal',
     easter: 'Tempo Pascal',
   } satisfies Record<LiturgicalSeason, string>,
-  /** Categorias de uma música para além da missa, como as dos retiros. */
+  /** Categorias de uma música: a missa e as dos retiros. */
   themes: {
+    mass: 'Missa',
     animation: 'Animação',
     adoration: 'Adoração',
     moments: 'Momentos',

@@ -63,7 +63,7 @@ describe('ModerationCaseScreen', () => {
 
     expect(await screen.findByText('Momentos indicados: Entrada')).toBeTruthy();
     expect(screen.getByText('Tempos litúrgicos indicados: qualquer tempo')).toBeTruthy();
-    expect(screen.getByText('Categorias indicadas: nenhuma')).toBeTruthy();
+    expect(screen.getByText('Categorias indicadas: Missa')).toBeTruthy();
   });
 
   it('lets the moderator correct the moments, seasons and categories', async () => {
@@ -79,11 +79,11 @@ describe('ModerationCaseScreen', () => {
     // Um só editor: chaves repetidas entre vizinhos já o duplicaram na tela.
     expect(screen.getAllByRole('button', { name: 'Salvar marcações' })).toHaveLength(1);
     expect(await screen.findByText('Tempos litúrgicos indicados: Quaresma')).toBeTruthy();
-    expect(screen.getByText('Categorias indicadas: Nossa Senhora')).toBeTruthy();
+    expect(screen.getByText('Categorias indicadas: Missa, Nossa Senhora')).toBeTruthy();
     expect((await mock.client.songs.get(songs.pending)).song.tags).toMatchObject({
       moments: ['entrance', 'communion'],
       seasons: ['lent'],
-      themes: ['our_lady'],
+      themes: ['mass', 'our_lady'],
     });
   });
 

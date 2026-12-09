@@ -59,7 +59,8 @@ function toFixture(spec: SongSpec): SongFixture {
       tags: {
         moments: spec.moments,
         seasons: spec.seasons ?? [],
-        themes: spec.themes ?? [],
+        // A música com momento da liturgia é da missa.
+        themes: [...(spec.moments.length > 0 ? ['mass' as const] : []), ...(spec.themes ?? [])],
         celebrations: spec.celebrations ?? [],
       },
     },

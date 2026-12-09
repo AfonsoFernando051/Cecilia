@@ -32,6 +32,7 @@ describe('describeSongTags', () => {
 describe('the names of the categories', () => {
   it('are the ones the retreats use, in the order of the catalog', () => {
     expect(Object.values(ptBR.themes)).toEqual([
+      'Missa',
       'Animação',
       'Adoração',
       'Momentos',

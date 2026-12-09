@@ -6,6 +6,7 @@ import {
   checkSongLinks,
   fileReport,
   isSongAuthor,
+  SONG_THEMES,
   splitVersions,
 } from '@missa/domain';
 import type {
@@ -129,7 +130,8 @@ export class Songs {
         artist: input.artist,
         moments: input.moments,
         seasons: input.seasons ?? [],
-        themes: input.themes ?? [],
+        // Uma vez cada, na ordem em que os apps mostram as categorias.
+        themes: SONG_THEMES.filter((theme) => input.themes?.includes(theme)),
         submittedBy: viewer.userId,
       });
       await songs.insertVersion({

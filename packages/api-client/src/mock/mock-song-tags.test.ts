@@ -30,7 +30,7 @@ describe('moments, seasons and categories in the demonstration', () => {
     await mock.client.moderation.setSongTags(songs.morningLight, {
       moments: ['entrance'],
       seasons: [],
-      themes: ['animation'],
+      themes: ['mass', 'animation'],
     });
 
     expect((await mock.client.moderation.queue()).history).toEqual([]);
