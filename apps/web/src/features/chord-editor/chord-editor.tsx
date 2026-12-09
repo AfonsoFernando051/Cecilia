@@ -4,9 +4,10 @@ import { listKeys, formatKey, parseChordPro } from '@missa/chords';
 import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, MEDIA_REFERENCE_MAX_LENGTH } from '@missa/domain';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useId, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { KeyStepper } from '../../components/key-stepper';
+import { TagCheckboxes } from '../../components/tag-checkboxes';
 import { ErrorState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/field';
@@ -33,48 +34,6 @@ export const EMPTY_DRAFT: SongDraft = {
   spotify: '',
   authorized: false,
 };
-
-interface TagCheckboxesProps<Tag extends string> {
-  readonly legend: string;
-  readonly hint?: string;
-  readonly options: readonly Tag[];
-  readonly labels: Readonly<Record<Tag, string>>;
-  readonly selected: readonly Tag[];
-  readonly onChange: (selected: Tag[]) => void;
-}
-
-function TagCheckboxes<Tag extends string>(props: TagCheckboxesProps<Tag>) {
-  const { legend, hint, options, labels, selected, onChange } = props;
-  const hintId = useId();
-  return (
-    <fieldset className="grid gap-2" aria-describedby={hint ? hintId : undefined}>
-      <legend className="text-sm font-semibold">{legend}</legend>
-      {hint && (
-        <p id={hintId} className="text-sm text-muted-foreground">
-          {hint}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-x-4 gap-y-1">
-        {options.map((option) => (
-          <label key={option} className="flex min-h-11 items-center gap-2 font-normal">
-            <input
-              type="checkbox"
-              checked={selected.includes(option)}
-              onChange={(e) =>
-                onChange(
-                  e.currentTarget.checked
-                    ? [...selected, option]
-                    : selected.filter((other) => other !== option),
-                )
-              }
-            />
-            {labels[option]}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 interface ChordEditorProps {
   readonly target: SongTarget;

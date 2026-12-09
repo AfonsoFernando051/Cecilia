@@ -28,7 +28,7 @@ import { createSqliteOfflineStore } from './sqlite-offline-store';
 import { createSecureAppearanceStore } from './secure-appearance-store';
 import { createSecureIdentityStore } from './secure-identity-store';
 import { createSecureSecretStore } from './secure-secret-store';
-import type { Messages } from '@missa/i18n';
+import { interfaceMessages, songTagsNote, type Messages } from '@missa/i18n';
 
 interface MobileProvidersProps {
   readonly children: ReactNode;
@@ -101,7 +101,9 @@ function compose({
     network: createExpoNetworkStatus(),
   };
   if (mode === 'demo') {
-    const server = mock ?? createMockApiClient();
+    const server =
+      mock ??
+      createMockApiClient({ describeTags: (tags) => songTagsNote(tags, interfaceMessages) });
     const services: PlatformServices = { ...shared, api: server.client };
     return { services, controls: server.controls };
   }

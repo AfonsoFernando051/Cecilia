@@ -1,7 +1,7 @@
 import type { SongTags } from '@missa/domain';
-import type { Messages } from '@missa/i18n';
+import type { Messages } from './messages';
 
-/** Para a moderação conferir antes de aprovar (BR09). Sem tempo marcado, vale para todos. */
+/** Para a moderação conferir e para o registro dela. Sem tempo marcado, vale para todos. */
 export function describeSongTags({ moments, seasons }: SongTags, t: Messages) {
   return {
     moments: t.moderation.indicatedMoments(
@@ -12,3 +12,7 @@ export function describeSongTags({ moments, seasons }: SongTags, t: Messages) {
     ),
   };
 }
+
+/** Uma linha só, para o registro da moderação. */
+export const songTagsNote = (tags: SongTags, t: Messages) =>
+  Object.values(describeSongTags(tags, t)).join(' · ');

@@ -1,4 +1,4 @@
-import { interfaceMessages } from '@missa/i18n';
+import { interfaceMessages, songTagsNote } from '@missa/i18n';
 import { Module } from '@nestjs/common';
 import { CatalogModule, CatalogReview } from '../catalog';
 import { Database, DatabaseModule } from '../database/database';
@@ -43,6 +43,7 @@ import { PostgresRightsRecords } from './infrastructure/postgres-rights-records'
           transactions,
           clock,
           removedAccountName: interfaceMessages.server.removedAccount,
+          describeTags: (tags) => songTagsNote(tags, interfaceMessages),
         }),
     },
   ],

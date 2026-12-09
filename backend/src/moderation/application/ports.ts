@@ -6,6 +6,7 @@ import type {
   RightsGrant,
   SongLinks,
   SongReport,
+  SongTags,
   SongVersion,
 } from '@missa/domain';
 
@@ -25,6 +26,7 @@ export interface CatalogForReview {
   saveReview(entry: CatalogEntry, versionId: string): Promise<void>;
   saveSongStatus(song: CatalogSong): Promise<void>;
   saveSongLinks(songId: string, links: SongLinks): Promise<void>;
+  saveSongTags(songId: string, tags: SongTags): Promise<void>;
 }
 
 /** O que este módulo precisa das contas: os nomes de exibição. */

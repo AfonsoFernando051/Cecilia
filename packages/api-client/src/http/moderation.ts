@@ -18,6 +18,7 @@ const ACTIONS: readonly AuditAction[] = [
   'song-taken-down',
   'reports-dismissed',
   'links-changed',
+  'tags-changed',
 ];
 
 function parseReport(value: unknown): SongReport {
@@ -154,5 +155,7 @@ export function createHttpModerationApi(send: Send): ModerationApi {
       ask(`${songPath(songId)}/dismiss-reports`, done, { method: 'POST', body: { reason } }, 204),
     setSongLinks: (songId, { youtube, spotify }) =>
       ask(`${songPath(songId)}/links`, done, { method: 'PUT', body: { youtube, spotify } }, 204),
+    setSongTags: (songId, { moments, seasons }) =>
+      ask(`${songPath(songId)}/tags`, done, { method: 'PUT', body: { moments, seasons } }, 204),
   };
 }

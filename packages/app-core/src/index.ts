@@ -12,7 +12,7 @@ export {
   type SongSubmissionErrors,
   type SongSubmissionFields,
 } from './chords/validate-submission';
-export { describeSongTags } from './catalog/describe-song-tags';
+export { describeSongTags } from '@missa/i18n';
 export { useSong } from './catalog/use-song';
 export { useSongSubmission, type SongDraft, type SongTarget } from './catalog/use-song-submission';
 export { useVersionProposal, type VersionProposalAccess } from './catalog/use-version-proposal';
@@ -75,6 +75,7 @@ export { useMinistryDetail, type MinistryActions } from './ministries/use-minist
 export { useItemIndex } from './musician/use-item-index';
 export { useListenLinks } from './catalog/use-listen-links';
 export { useSongLinksEditor } from './moderation/use-song-links-editor';
+export { useSongTagsEditor } from './moderation/use-song-tags-editor';
 export {
   usePlayableSetlist,
   type PlayableRevision,

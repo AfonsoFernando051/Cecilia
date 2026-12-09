@@ -23,6 +23,7 @@ import { TextField } from '../../ui/text-field';
 import { ModeratorOnly } from './moderator-only';
 import { ListenLinks } from '../../ui/listen-links';
 import { SongLinksEditor } from './song-links-editor';
+import { SongTagsEditor } from './song-tags-editor';
 
 export function ModerationCaseScreen({ songId }: { songId: string }) {
   const t = useMessages();
@@ -64,6 +65,9 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       {pending && <Sheet title={t.moderation.underReview} version={pending} />}
       <Body>{tags.moments}</Body>
       <Body>{tags.seasons}</Body>
+      {song.status !== 'removed' && (
+        <SongTagsEditor key={`tags-${song.id}`} songId={songId} tags={song.tags} />
+      )}
       <ListenLinks links={song.links} />
       {song.status !== 'removed' && (
         <SongLinksEditor key={song.id} songId={songId} links={song.links} />

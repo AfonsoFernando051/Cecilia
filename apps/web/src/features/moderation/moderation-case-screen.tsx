@@ -20,6 +20,7 @@ import { ModeratorOnly } from './moderator-only';
 import { TakeDownDialog } from './take-down-dialog';
 import { ListenLinks } from '../../components/listen-links';
 import { SongLinksEditor } from './song-links-editor';
+import { SongTagsEditor } from './song-tags-editor';
 
 export function ModerationCaseScreen({ songId }: { songId: string }) {
   return (
@@ -72,6 +73,9 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
         <p>{tags.moments}</p>
         <p>{tags.seasons}</p>
       </div>
+      {song.status !== 'removed' && (
+        <SongTagsEditor key={`tags-${song.id}`} songId={songId} tags={song.tags} />
+      )}
       <ListenLinks links={song.links} />
       {song.status !== 'removed' && (
         <SongLinksEditor key={song.id} songId={songId} links={song.links} />

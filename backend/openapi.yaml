@@ -1153,6 +1153,51 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/ModeratorsOnly'
+  /moderation/songs/{songId}/tags:
+    parameters:
+      - $ref: '#/components/parameters/SongId'
+    put:
+      operationId: setSongTags
+      summary: Troca os momentos e tempos da música, na hora e para todos; fica registrado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [moments, seasons]
+              properties:
+                moments:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/LiturgicalMoment'
+                seasons:
+                  type: array
+                  description: Vazio vale para qualquer tempo.
+                  items:
+                    $ref: '#/components/schemas/LiturgicalSeason'
+      responses:
+        '204':
+          description: Gravados, ou iguais aos que já havia
+        '400':
+          description: Momento ou tempo desconhecido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Música retirada (song-removed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ModeratorsOnly'
   /events/{eventId}/setlist:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -2253,6 +2298,7 @@ components:
                   - song-taken-down
                   - reports-dismissed
                   - links-changed
+                  - tags-changed
               songId:
                 type: string
                 format: uuid

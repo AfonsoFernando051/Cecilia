@@ -1,3 +1,4 @@
+import type { SongTags } from '@missa/domain';
 import type { ApiErrorKind } from '../errors';
 import type { ApiClient } from '../ports';
 import { createContext, type MockSettings } from './context';
@@ -32,6 +33,8 @@ export interface MockApiClient {
 export interface MockOptions {
   readonly latencyMs?: number;
   readonly now?: () => Date;
+  /** Os textos são do app, que os passa na composição; sem isso, o registro leva os códigos. */
+  readonly describeTags?: (tags: SongTags) => string;
 }
 
 const DEFAULT_LATENCY_MS = 250;
@@ -60,6 +63,8 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     getSettings: () => settings,
     consumeFailure,
     now,
+    describeTags:
+      options.describeTags ?? (({ moments, seasons }) => [...moments, ...seasons].join(', ')),
   });
 
   const client: ApiClient = {

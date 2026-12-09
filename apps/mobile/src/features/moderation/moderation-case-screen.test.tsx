@@ -40,6 +40,24 @@ describe('ModerationCaseScreen', () => {
     expect(screen.getByText('Tempos litúrgicos indicados: qualquer tempo')).toBeTruthy();
   });
 
+  it('lets the moderator correct the moments and seasons', async () => {
+    const { mock } = await open(songs.pending);
+    await screen.findByRole('button', { name: 'Salvar momentos e tempos' });
+
+    await fireEvent(screen.getByLabelText('Comunhão'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Quaresma'), 'valueChange', true);
+    await press('Salvar momentos e tempos');
+
+    expect(await screen.findByText('Momentos e tempos salvos.')).toBeTruthy();
+    // Um só editor: chaves repetidas entre vizinhos já o duplicaram na tela.
+    expect(screen.getAllByRole('button', { name: 'Salvar momentos e tempos' })).toHaveLength(1);
+    expect(await screen.findByText('Tempos litúrgicos indicados: Quaresma')).toBeTruthy();
+    expect((await mock.client.songs.get(songs.pending)).song.tags).toMatchObject({
+      moments: ['entrance', 'communion'],
+      seasons: ['lent'],
+    });
+  });
+
   it('records the territory, the term and the uses that were chosen', async () => {
     const { mock } = await open(songs.pending);
     await screen.findByRole('button', { name: 'Aprovar e publicar' });

@@ -1,4 +1,11 @@
-import type { CatalogEntry, CatalogSong, SongLinks, SongReport, SongVersion } from '@missa/domain';
+import type {
+  CatalogEntry,
+  CatalogSong,
+  SongLinks,
+  SongReport,
+  SongTags,
+  SongVersion,
+} from '@missa/domain';
 import type { ReportRepository, SongRepository } from './ports';
 
 /**
@@ -52,6 +59,10 @@ export class CatalogReview {
 
   saveSongStatus(song: CatalogSong): Promise<void> {
     return this.songRepository.saveSongStatus(song);
+  }
+
+  saveSongTags(songId: string, tags: SongTags): Promise<void> {
+    return this.songRepository.saveSongTags(songId, tags);
   }
 
   saveSongLinks(songId: string, links: SongLinks): Promise<void> {

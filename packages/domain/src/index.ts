@@ -119,6 +119,7 @@ export {
 } from './moderation/review';
 export type { AuditAction } from './moderation/audit';
 export { changeSongLinks, type SongLinksChange } from './moderation/song-links';
+export { changeSongTags, type SongTagging } from './moderation/song-tags';
 export {
   checkRights,
   permissionsOf,
