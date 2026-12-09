@@ -62,6 +62,46 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql://missa:missa@127.0.0.1:${{ job.services.postgres.ports[5432] }}/missa_test
 
+  # Firefox e WebKit (RNF06). A varredura do axe fica nos jobs do Chromium.
+  other-browsers:
+    # Versão fixa: o WebKit do Playwright depende de bibliotecas da versão do Ubuntu.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: missa
+          POSTGRES_PASSWORD: missa
+          POSTGRES_DB: missa_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U missa -d missa_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @missa/web exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm turbo run build --filter=@missa/web
+      # O relator `github` anota cada falha no resumo da execução.
+      - name: Demonstração
+        run: pnpm --filter @missa/web test:e2e --browser=${{ matrix.browser }} --reporter=list,github
+      - name: Modo real
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @missa/web test:e2e:real --browser=${{ matrix.browser }} --reporter=list,github
+        env:
+          TEST_DATABASE_URL: postgresql://missa:missa@127.0.0.1:${{ job.services.postgres.ports[5432] }}/missa_test
+
   # As imagens da homologação (ADR-024) só são construídas; nada é publicado.
   images:
     runs-on: ubuntu-latest
