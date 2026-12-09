@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { axeViolations } from './axe';
 
 for (const width of [360, 390, 768, 1024, 1440]) {
   for (const theme of ['light', 'dark'] as const) {
@@ -14,9 +14,7 @@ for (const width of [360, 390, 768, 1024, 1440]) {
       await page.getByLabel('Tom da prévia').selectOption('D');
       await expect(page.getByText('D/A', { exact: true })).toBeVisible();
 
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze();
+      const violations = await axeViolations(page);
       expect(violations).toEqual([]);
 
       if (width === 390 || width === 1440) {

@@ -6,8 +6,16 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, expect, test, type BrowserContext } from '@playwright/test';
-import { copiesOnDevice, joinMinistry, publishSetlistAndInvite, signUp, SONG } from './journeys';
+import { expect, test, type BrowserContext } from '@playwright/test';
+import {
+  copiesOnDevice,
+  joinMinistry,
+  offlineShellReady,
+  publishSetlistAndInvite,
+  signUp,
+  SONG,
+} from './journeys';
+import { cutNetwork, restoreNetwork } from './network';
 
 const EVENT = 'Missa do aceite';
 const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000;
@@ -15,11 +23,16 @@ const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000;
 test('a downloaded setlist opens after restarting the browser with no network (DEM-021)', async ({
   page: coordinator,
   baseURL,
+  browserName,
+  playwright,
 }) => {
   const unique = `${Date.now()}`;
   const profile = mkdtempSync(join(tmpdir(), 'missa-profile-'));
   const launch = () =>
-    chromium.launchPersistentContext(profile, { baseURL, viewport: { width: 390, height: 844 } });
+    playwright[browserName].launchPersistentContext(profile, {
+      baseURL,
+      viewport: { width: 390, height: 844 },
+    });
   let device: BrowserContext | undefined;
 
   try {
@@ -38,12 +51,12 @@ test('a downloaded setlist opens after restarting the browser with no network (D
     await online.goto('/downloads');
     await online.getByRole('button', { name: 'Baixar repertório' }).click();
     await expect(online.getByText(/Baixado · revisão 1/)).toBeVisible();
-    await expect.poll(() => online.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await offlineShellReady(online);
     await device.close();
 
     // 2. Reabre sem rede: a cópia válida abre, navega e transpõe.
     device = await launch();
-    await device.setOffline(true);
+    await cutNetwork(device, browserName);
     const offline = await device.newPage();
     await offline.goto('/');
     await expect(offline).toHaveURL(/\/offline$/);
@@ -71,10 +84,13 @@ test('a downloaded setlist opens after restarting the browser with no network (D
 
     // 4. Com rede, mas com uma atualização adulterada, a cópia anterior continua válida.
     device = await launch();
+    await restoreNetwork(device);
     const reconnected = await device.newPage();
     let tamperedAnswers = 0;
     await reconnected.route('**/offline-manifest?purpose=download', async (route) => {
-      const response = await route.fetch();
+      // O corte de rede mais adiante pode pegar uma nova tentativa no meio.
+      const response = await route.fetch().catch(() => null);
+      if (!response) return route.abort();
       const body = (await response.json()) as { payloads: Record<string, string> };
       for (const versionId of Object.keys(body.payloads)) body.payloads[versionId] += '\n{c: x}';
       tamperedAnswers += 1;
@@ -86,12 +102,14 @@ test('a downloaded setlist opens after restarting the browser with no network (D
       reconnected.getByText(/A cópia anterior \(revisão 1\) continua disponível/),
     ).toBeVisible();
     expect(await copiesOnDevice(reconnected)).toBe(1);
-    await device.setOffline(true);
+    await cutNetwork(device, browserName);
     await reconnected.goto('/offline');
     await reconnected.getByRole('link', { name: 'Abrir modo músico' }).click();
     await expect(reconnected.getByRole('heading', { level: 1, name: SONG })).toBeVisible();
     await expect(reconnected.getByText('Cópia baixada')).toBeVisible();
   } finally {
+    // O repasse é um só para a suíte inteira: não deixar cortado para o próximo teste.
+    if (device) await restoreNetwork(device).catch(() => undefined);
     await device?.close().catch(() => undefined);
     rmSync(profile, { recursive: true, force: true });
   }

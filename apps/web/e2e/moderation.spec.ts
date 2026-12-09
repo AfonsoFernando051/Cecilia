@@ -1,8 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
-
-const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+import { axeViolations } from './axe';
 const SIDEBAR_WIDTH = 1024;
 
 for (const { width, theme } of [
@@ -20,7 +18,7 @@ for (const { width, theme } of [
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );
-      const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+      const violations = await axeViolations(page);
       expect(violations, name).toEqual([]);
       await page.screenshot({
         path: test.info().outputPath(`${name}-${theme}-${width}.png`),

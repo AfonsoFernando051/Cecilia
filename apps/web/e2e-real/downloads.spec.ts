@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './accessible';
+import { offlineShellReady } from './journeys';
+import { cutNetwork, restoreNetwork } from './network';
 
 const PASSWORD = 'senha-do-teste-e2e';
 const SONG = 'Caminho de Teste';
@@ -83,6 +85,7 @@ for (const { width, theme } of [
 ] as const) {
   test(`copies stay on the device, per account, at ${width}px in ${theme} mode`, async ({
     page,
+    browserName,
   }) => {
     const unique = `${width}-${Date.now()}`;
     const coordinator = `copias-${unique}@example.test`;
@@ -151,12 +154,12 @@ for (const { width, theme } of [
     if (width === 390) {
       const context = page.context();
       const homeUrl = new URL('/', eventUrl).href;
-      await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+      await offlineShellReady(page);
       const cachedPaths = await shellCachePaths(page);
       expect(cachedPaths).toContain('/offline');
       expectOnlyPublicShell(cachedPaths);
       await page.close();
-      await context.setOffline(true);
+      await cutNetwork(context, browserName);
       const reopened = await context.newPage();
       await reopened.setViewportSize({ width, height: 900 });
       await reopened.emulateMedia({ colorScheme: theme });
@@ -172,7 +175,7 @@ for (const { width, theme } of [
       await expect(reopened.getByText(/Tom pessoal/)).toBeVisible();
       await reopened.getByRole('link', { name: 'Sair do modo músico' }).click();
       await expect(reopened.getByText('Missa das cópias')).toBeVisible();
-      await context.setOffline(false);
+      await restoreNetwork(context);
       page = reopened;
     }
 

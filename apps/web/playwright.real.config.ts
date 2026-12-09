@@ -6,9 +6,12 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
+import { SWITCH_CONTROL_PORT } from './e2e-real/network';
 
 const WEB_PORT = 3200;
 const API_PORT = 3201;
+// O navegador fala com o repasse, que o teste pode cortar; o Next fica atrás dele.
+const NEXT_PORT = 3202;
 const web = `http://localhost:${WEB_PORT}`;
 const api = `http://127.0.0.1:${API_PORT}`;
 
@@ -33,14 +36,18 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: `pnpm exec next build && pnpm exec next start --port ${WEB_PORT}`,
-      url: `${web}/sign-in`,
+      command: `pnpm exec next build && pnpm exec next start --port ${NEXT_PORT}`,
+      url: `http://localhost:${NEXT_PORT}/sign-in`,
       env: {
         NEXT_PUBLIC_API_MODE: 'real',
         API_PROXY_TARGET: api,
         NEXT_DIST_DIR: '.next-real',
       },
       timeout: 240_000,
+    },
+    {
+      command: `node e2e-real/network-switch.mjs ${WEB_PORT} ${NEXT_PORT} ${SWITCH_CONTROL_PORT}`,
+      url: `http://127.0.0.1:${SWITCH_CONTROL_PORT}/up`,
     },
   ],
 });

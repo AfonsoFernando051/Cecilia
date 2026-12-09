@@ -1,7 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-
-const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+import { axeViolations } from '../e2e/axe';
 
 /** Sem violações no axe, sem rolagem lateral, e com uma imagem para conferência. */
 export async function check(page: Page, name: string, width: number) {
@@ -18,7 +16,6 @@ export async function check(page: Page, name: string, width: number) {
         .map((transition) => transition.finished),
     ),
   );
-  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(violations, name).toEqual([]);
+  expect(await axeViolations(page), name).toEqual([]);
   await page.screenshot({ path: test.info().outputPath(`${name}-${width}.png`), fullPage: true });
 }

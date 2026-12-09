@@ -46,7 +46,7 @@ Uma sessão real nunca vê dados fictícios, e o modo real não recorre à demon
 
 O link de recuperação abre a página web, também quando o pedido foi feito no app. Com `localhost` no link, ele só abre no próprio computador.
 
-`pnpm verify` verifica a formatação, os limites entre pacotes, lint, tipos, testes e builds. Após o build web, instale o Chromium com `pnpm --filter @missa/web exec playwright install chromium` e rode `pnpm test:e2e` para testar a prévia no navegador.
+`pnpm verify` verifica a formatação, os limites entre pacotes, lint, tipos, testes e builds. Após o build web, instale o Chromium com `pnpm --filter @missa/web exec playwright install chromium` e rode `pnpm test:e2e` para testar a prévia no navegador. Para repetir em outro navegador, instale-o (`playwright install firefox`) e rode em `apps/web` `pnpm exec playwright test --browser=firefox`, somando `-c playwright.real.config.ts` para o modo real.
 
 Os testes de integração precisam de um PostgreSQL de teste em `TEST_DATABASE_URL` e não entram no `pnpm verify`: `pnpm --filter @missa/backend test:integration` (API e banco), `pnpm test:e2e:real` (web no navegador contra a API) e `pnpm test:integration:mobile` (app mobile contra a API, sem aparelho nem emulador). Este último não substitui o teste no aparelho: SQLite, cofre de senhas, rede e Google são simulados.
 
