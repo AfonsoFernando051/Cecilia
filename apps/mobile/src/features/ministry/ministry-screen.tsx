@@ -2,7 +2,7 @@ import { useMinistryDetail, useMessages } from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
-import { Screen } from '../../ui/screen';
+import { Screen, useScreenNotice } from '../../ui/screen';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted } from '../../ui/text';
 import { InvitationsSection } from './invitations-section';
@@ -19,7 +19,7 @@ export function MinistryScreen() {
         scope.ministry.ministry.kind === 'personal' ? (
           <PersonalSpace name={scope.ministry.ministry.name} />
         ) : (
-          <MinistryContent {...scope} />
+          <MinistryContent key={scope.ministry.ministry.id} {...scope} />
         )
       }
     </MinistryScope>
@@ -47,13 +47,14 @@ function MinistryContent({ ministry }: MinistryScopeValue) {
   const router = useRouter();
   const { colors } = useTheme();
   const ministryId = ministry.ministry.id;
-  const { query, failure, run } = useMinistryDetail(ministryId);
+  const { query, failure, notice, run } = useMinistryDetail(ministryId);
   const detail = query.data;
   // Apenas para UX: o servidor decide o acesso em cada operação.
   const canManage = detail?.myCapabilities.includes('manage_members') ?? false;
 
   return (
     <Screen title={ministry.ministry.name}>
+      <MinistryNotice notice={notice} />
       {query.isPending && <LoadingState label={t.ministries.loading} />}
       {query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
       {failure && (
@@ -86,4 +87,9 @@ function MinistryContent({ ministry }: MinistryScopeValue) {
       />
     </Screen>
   );
+}
+
+function MinistryNotice({ notice }: { notice: string | null }) {
+  useScreenNotice(notice);
+  return null;
 }

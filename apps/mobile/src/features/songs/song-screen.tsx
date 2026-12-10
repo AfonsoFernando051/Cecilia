@@ -9,7 +9,7 @@ import { ChordSheet } from '../../ui/chord-sheet';
 import { KeyStepper } from '../../ui/key-stepper';
 import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
-import { ErrorState, LoadingState } from '../../ui/states';
+import { ErrorState, LoadingState, StatusMessage } from '../../ui/states';
 import { Body, Heading, Muted } from '../../ui/text';
 import { ReportSong } from './report-song';
 import { ListenLinks } from '../../ui/listen-links';
@@ -41,6 +41,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
   return (
     <Screen title={song.title} eyebrow={song.artist} back>
       {song.status !== 'published' && <Badge label={t.songStatuses[song.status]} tone="warning" />}
+      {song.status === 'pending' && <StatusMessage>{t.editor.submitted}</StatusMessage>}
       <Muted>{song.tags.moments.map((moment) => t.moments[moment]).join(' · ')}</Muted>
       {song.tags.themes.length > 0 && (
         <Muted>{song.tags.themes.map((theme) => t.themes[theme]).join(' · ')}</Muted>

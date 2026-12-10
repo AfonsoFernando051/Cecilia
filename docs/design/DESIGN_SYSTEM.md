@@ -44,3 +44,8 @@ Todo campo de senha começa escondido e tem um botão "Mostrar"/"Ocultar" própr
 Telas: login/cadastro/recuperação; criar ou entrar em ministério; dashboard; ministérios/membros/convites/permissões; eventos/lista/detalhe/editor; calendário; catálogo/busca/página do artista/detalhe da música/contribuição; editor ChordPro; repertório e sugestões; modo músico; downloads; perfil/planos; moderação web e mobile. Não usar letras protegidas em mocks.
 
 Fluxo principal: login → ministério → evento → calendário/modelo → sugestões/busca → repertório → tom → publicar → baixar → modo músico offline. Fluxos alternativos: convite expirado, sem permissão, catálogo vazio, download interrompido, revisão nova, conteúdo retirado.
+
+Ao enviar uma música nova, a Cecília abre sua ficha e indica que o envio aguarda moderação.
+Na gestão do ministério, gerar convite mostra o andamento e bloqueia novas tentativas até o
+fim da solicitação. O link fica na própria tela para compartilhar. Mudanças de papel e
+permissões, remoção de membro e revogação de convite recebem uma confirmação visível.

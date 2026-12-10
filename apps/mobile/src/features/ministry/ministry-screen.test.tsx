@@ -14,6 +14,7 @@ describe('MinistryScreen', () => {
 
     await fireEvent.press(screen.getByLabelText('Papel de Bruno Lima: Músicos'));
     await fireEvent.press(screen.getByRole('radio', { name: 'Vocal' }));
+    expect(await screen.findByText('Papel atualizado.')).toBeTruthy();
 
     await waitFor(async () => {
       const detail = await mock.client.ministries.get(ministries.parish);
@@ -47,6 +48,7 @@ describe('MinistryScreen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Remover Bruno Lima' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Remover membro' }));
+    expect(await screen.findByText('Membro removido.')).toBeTruthy();
 
     await waitFor(() => expect(screen.queryByText('Bruno Lima')).toBeNull());
   });
@@ -56,6 +58,7 @@ describe('MinistryScreen', () => {
     await ready();
 
     await fireEvent(screen.getByLabelText('Músicos: Editar repertórios'), 'valueChange', true);
+    expect(await screen.findByText('Permissões atualizadas.')).toBeTruthy();
 
     await waitFor(async () => {
       const detail = await mock.client.ministries.get(ministries.parish);
@@ -74,6 +77,7 @@ describe('MinistryScreen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: /^Revogar convite para Músicos/ }));
     await waitFor(() => expect(screen.queryByText('Válido')).toBeNull());
+    expect(await screen.findByText('Convite revogado.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Gerar convite' }));
 
     expect(await screen.findByText(/Convite criado.*não será mostrado de novo/)).toBeTruthy();
