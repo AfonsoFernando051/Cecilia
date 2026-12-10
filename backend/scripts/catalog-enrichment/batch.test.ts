@@ -144,7 +144,11 @@ it('spends the scarce YouTube budget first on songs that Spotify confirmed to ex
 it('uses an already listed official channel instead of spending a search on the song', async () => {
   const root = mkdtempSync(join(tmpdir(), 'catalog-batch-'));
   folders.push(root);
-  await prepare(root, 'canal', async () => [song]);
+  await prepare(root, 'canal', async () => [
+    song,
+    { ...song, id: '00000000-0000-4000-8000-000000000002', title: 'Dois' },
+    { ...song, id: '00000000-0000-4000-8000-000000000003', title: 'Três' },
+  ]);
   const api = new RecordingSearch({ YOUTUBE_API_KEY: 'fake' });
   const search = vi.spyOn(api, 'youtube').mockResolvedValue([]);
   const journal = new SearchJournal(':memory:');
@@ -154,8 +158,40 @@ it('uses an already listed official channel instead of spending a search on the 
   await journal.lookup('youtube-uploads', { title: 'UC1', artist: '' }, async () => [
     { id: { videoId: 'abcDEF12_-3' }, snippet: { title: 'Teste', channelTitle: 'Azul' } },
   ]);
+  await journal.lookup('youtube-profile', { title: 'UC1', artist: '' }, async () => [
+    { subscribers: 5000, music: true },
+  ]);
   const summary = await propose(join(root, 'canal'), api, journal);
   expect(summary.youtube.found).toBe(1);
-  expect(search).not.toHaveBeenCalled();
+  expect(search.mock.calls.map(([searched]) => searched.title)).not.toContain('Teste');
+  journal.close();
+});
+it('asks Spotify first about recordings already confirmed on the official channel', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'catalog-batch-'));
+  folders.push(root);
+  const titled = (n: number, title: string) => ({
+    ...song,
+    id: '00000000-0000-4000-8000-00000000000' + n,
+    title,
+  });
+  await prepare(root, 'spotify', async () => [
+    titled(1, 'Um'),
+    titled(2, 'Dois'),
+    titled(3, 'Três'),
+  ]);
+  const journal = new SearchJournal(':memory:');
+  await journal.lookup('youtube-channel', { title: '', artist: 'azul' }, async () => [
+    { id: 'UC1', title: 'Azul' },
+  ]);
+  await journal.lookup('youtube-uploads', { title: 'UC1', artist: '' }, async () => [
+    { id: { videoId: 'abcDEF12_-3' }, snippet: { title: 'Três', channelTitle: 'Azul' } },
+  ]);
+  await journal.lookup('youtube-profile', { title: 'UC1', artist: '' }, async () => [
+    { subscribers: 5000, music: true },
+  ]);
+  const api = new RecordingSearch({ SPOTIFY_CLIENT_ID: 'fake', SPOTIFY_CLIENT_SECRET: 'fake' });
+  const spotify = vi.spyOn(api, 'spotify').mockResolvedValue([]);
+  await propose(join(root, 'spotify'), api, journal);
+  expect(spotify.mock.calls.map(([searched]) => searched.title)).toEqual(['Três', 'Um', 'Dois']);
   journal.close();
 });

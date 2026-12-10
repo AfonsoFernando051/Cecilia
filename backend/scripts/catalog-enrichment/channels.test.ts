@@ -10,8 +10,18 @@ const upload = (videoId: string, title: string, channelTitle: string) => ({
 const song = { title: 'Canção', artist: 'Coral Azul' };
 const priest = { title: 'Outra', artist: 'Pe. Exemplo' };
 const duet = { title: 'Parceria', artist: 'Coral Azul / Coral Verde' };
-const catalog = [song, priest, { title: 'Mais Uma', artist: 'Padre Exemplo' }, duet];
-function fakeApi() {
+const lonely = { title: 'Sozinha', artist: 'Coral Raro' };
+const also = (artist: string, ...titles: string[]) => titles.map((title) => ({ title, artist }));
+const catalog = [
+  song,
+  ...also('Coral Azul', 'Segunda', 'Terceira'),
+  priest,
+  ...also('Padre Exemplo', 'Mais Uma', 'E Outra', 'Ainda'),
+  duet,
+  lonely,
+];
+const official = { subscribers: 5000, music: true };
+function fakeApi(profiles: Record<string, { subscribers: number; music: boolean }> = {}) {
   const api = new RecordingSearch({ YOUTUBE_API_KEY: 'fake' });
   const channels = vi.spyOn(api, 'channels').mockImplementation(async (name) =>
     name === 'coral azul'
@@ -29,16 +39,23 @@ function fakeApi() {
       id === 'azul'
         ? [
             upload('aaaaaaaaaaa', 'Canção', 'Coral Azul Oficial'),
-            upload('bbbbbbbbbbb', 'Nada', 'x'),
+            upload('bbbbbbbbbbb', 'Segunda', 'Coral Azul Oficial'),
+            upload('ddddddddddd', 'Terceira', 'Coral Azul Oficial'),
           ]
         : [upload('ccccccccccc', 'Padre Exemplo - Outra', 'Paulinas-COMEP')],
     );
+  vi.spyOn(api, 'profile').mockImplementation(async (id) => profiles[id] ?? official);
   return { api, channels, uploads };
 }
+const idsFor = async (profile: { subscribers: number; music: boolean }, songs = catalog) => {
+  const { api } = fakeApi({ azul: profile });
+  const found = await collectUploads(songs, new SearchJournal(':memory:'), api);
+  return found.videosFor(song).map((v) => v.id.videoId);
+};
 afterEach(() => vi.unstubAllGlobals());
 
 describe('official channel uploads', () => {
-  it('looks up publishers first, then performers by number of songs, and lists matching channels', async () => {
+  it('looks up publishers, then performers with three songs or more, by number of songs', async () => {
     const { api, channels, uploads } = fakeApi();
     const found = await collectUploads(catalog, new SearchJournal(':memory:'), api);
     expect(channels.mock.calls.map(([name]) => name)).toEqual([
@@ -53,6 +70,16 @@ describe('official channel uploads', () => {
     expect(found.videosFor(duet)).toEqual([]);
     expect(found.hasChannel(song)).toBe(true);
     expect(found.hasChannel(priest)).toBe(false);
+  });
+  it('ignores homonym and fan channels: a small audience, or no sign of this music', async () => {
+    expect(await idsFor({ subscribers: 999, music: true })).toEqual([]);
+    expect(
+      await idsFor({ subscribers: 5000, music: false }, [song, duet, ...catalog.slice(3)]),
+    ).toEqual([]);
+    expect(await idsFor({ subscribers: 5000, music: true })).toEqual(['aaaaaaaaaaa']);
+  });
+  it('trusts a large channel without a music label when it holds three of the songs', async () => {
+    expect(await idsFor({ subscribers: 5000, music: false })).toEqual(['aaaaaaaaaaa']);
   });
   it('reads what it has already listed without any API', async () => {
     const { api } = fakeApi();
@@ -70,6 +97,23 @@ describe('official channel uploads', () => {
 });
 
 describe('YouTube channel API', () => {
+  it('reads the audience and whether YouTube labels the channel as music', async () => {
+    const fetcher = vi.fn(async () =>
+      Response.json({
+        items: [
+          {
+            statistics: { subscriberCount: '1200' },
+            topicDetails: { topicCategories: ['https://en.wikipedia.org/wiki/Christian_music'] },
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal('fetch', fetcher);
+    expect(await new RecordingSearch({ YOUTUBE_API_KEY: 'fake' }).profile('UC1')).toEqual({
+      subscribers: 1200,
+      music: true,
+    });
+  });
   it('searches channels and keeps their ids and titles', async () => {
     const fetcher = vi.fn(async () =>
       Response.json({ items: [{ id: { channelId: 'UC1' }, snippet: { title: 'Coral' } }] }),

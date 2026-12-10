@@ -151,7 +151,15 @@ export async function propose(dir: string, api: RecordingSearch, journal: Search
     }
   };
   // A cota do YouTube é curta: primeiro o que o Spotify confirmou e não tem canal listado.
-  await resolve('spotify', entries);
+  // A do Spotify também: primeiro as gravações já confirmadas no canal do artista.
+  const confirmed = (entry: (typeof entries)[number]) => {
+    const videos = uploads.videosFor(entry.original);
+    return Number(videos.length > 0 && Boolean(choose('youtube', entry.original, videos)));
+  };
+  await resolve(
+    'spotify',
+    [...entries].sort((a, b) => confirmed(b) - confirmed(a)),
+  );
   const priority = (entry: (typeof entries)[number]) =>
     (entry.found.spotify.url ? 2 : 0) + (uploads.hasChannel(entry.original) ? 0 : 1);
   await resolve(

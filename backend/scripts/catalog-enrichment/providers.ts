@@ -210,6 +210,22 @@ export class RecordingSearch {
       .parse(body)
       .items.map(({ id, snippet }) => ({ id: id.channelId, title: snippet.title }));
   }
+  /** Público e rótulo de música do canal, para separar o artista de homônimos e fãs. */
+  async profile(channelId: string) {
+    const body = await this.youtubeGet('channels', {
+      part: 'statistics,topicDetails',
+      id: channelId,
+    });
+    const channel = z.object({
+      statistics: z.object({ subscriberCount: z.coerce.number().default(0) }),
+      topicDetails: z.object({ topicCategories: z.array(z.string()) }).optional(),
+    });
+    const [found] = z.object({ items: z.array(channel).default([]) }).parse(body ?? {}).items;
+    return {
+      subscribers: found?.statistics.subscriberCount ?? 0,
+      music: Boolean(found?.topicDetails?.topicCategories.some((topic) => /music/i.test(topic))),
+    };
+  }
   /** Até 10 mil vídeos por canal, a 1 unidade de cota por página de 50. */
   async uploads(channelId: string): Promise<Video[]> {
     const owner = await this.youtubeGet('channels', { part: 'contentDetails', id: channelId });
