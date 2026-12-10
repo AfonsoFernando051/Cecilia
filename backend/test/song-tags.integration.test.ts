@@ -18,7 +18,11 @@ afterAll(async () => {
   await api?.stop();
 });
 
-const tags = { moments: ['communion'], seasons: ['lent'], themes: ['adoration', 'our_lady'] };
+const tags = {
+  moments: ['communion'],
+  seasons: ['lent'],
+  themes: ['mass', 'adoration', 'our_lady'],
+};
 
 const setTags = (token: string, songId: string, body: Record<string, unknown> = tags) =>
   api.request(`/moderation/songs/${songId}/tags`, token, { method: 'PUT', body });
@@ -44,7 +48,7 @@ describe('moments, seasons and categories of a song', () => {
     expect(page.items.map((each) => each.id)).toContain(song.songId);
     expect((await history(song.judge.token, song.songId))[0]).toMatchObject({
       action: 'tags-changed',
-      note: 'Momentos indicados: Comunhão · Tempos litúrgicos indicados: Quaresma · Categorias indicadas: Adoração, Nossa Senhora',
+      note: 'Momentos indicados: Comunhão · Tempos litúrgicos indicados: Quaresma · Categorias indicadas: Missa, Adoração, Nossa Senhora',
     });
   });
 
@@ -61,13 +65,13 @@ describe('moments, seasons and categories of a song', () => {
       ).items;
 
     expect((await found('adoration')).map((each) => each.id)).toContain(song.songId);
-    expect((await found('our_lady'))[0]?.tags.themes).toEqual(['adoration', 'our_lady']);
+    expect((await found('our_lady'))[0]?.tags.themes).toEqual(['mass', 'adoration', 'our_lady']);
     await setTags(song.judge.token, song.songId, { ...tags, themes: ['animation'] });
     expect((await found('adoration')).map((each) => each.id)).not.toContain(song.songId);
     expect((await found('animation')).map((each) => each.id)).toContain(song.songId);
   });
 
-  it('can empty the categories without touching the rest', async () => {
+  it('drops moments and seasons together with the Mass category', async () => {
     const song = await publishedSong();
     await setTags(song.judge.token, song.songId);
 
@@ -76,8 +80,8 @@ describe('moments, seasons and categories of a song', () => {
     );
 
     expect(await tagsOf(song.judge.token, song.songId)).toMatchObject({
-      moments: ['communion'],
-      seasons: ['lent'],
+      moments: [],
+      seasons: [],
       themes: [],
     });
   });

@@ -11,6 +11,7 @@ import {
   isSongAuthor,
   MAX_SONG_ARTISTS,
   normalizeSearchText,
+  keepMassOnlyTags,
   SONG_THEMES,
   splitVersions,
   type ArtistRef,
@@ -207,6 +208,11 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       if (names.length < 1 || names.length > MAX_SONG_ARTISTS || credit.length > 200) {
         throw new ApiError('validation');
       }
+      const tags = keepMassOnlyTags({
+        moments: [...input.moments],
+        seasons: [...(input.seasons ?? [])],
+        themes: SONG_THEMES.filter((theme) => input.themes?.includes(theme)),
+      });
       const artists = names.map(artistNamed);
       const id = ctx.createId('song');
       const song: CatalogSong = {
@@ -216,12 +222,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         artists,
         status: 'pending',
         submittedBy: user.id,
-        tags: {
-          moments: [...input.moments],
-          seasons: [...(input.seasons ?? [])],
-          themes: SONG_THEMES.filter((theme) => input.themes?.includes(theme)),
-          celebrations: [],
-        },
+        tags: { ...tags, celebrations: [] },
         links: links.value,
       };
       const version: SongVersion = {

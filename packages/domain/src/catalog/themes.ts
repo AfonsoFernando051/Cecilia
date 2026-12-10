@@ -14,3 +14,17 @@ export const SONG_THEMES = [
 ] as const;
 
 export type SongTheme = (typeof SONG_THEMES)[number];
+
+/**
+ * Momento e tempo litúrgico só existem na música da missa: sem a categoria `mass`, saem das
+ * marcas. As demais categorias ficam como estão.
+ */
+export function keepMassOnlyTags<
+  Tags extends {
+    readonly moments: readonly unknown[];
+    readonly seasons: readonly unknown[];
+    readonly themes: readonly SongTheme[];
+  },
+>(tags: Tags): Tags {
+  return tags.themes.includes('mass') ? tags : { ...tags, moments: [], seasons: [] };
+}

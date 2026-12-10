@@ -15,21 +15,6 @@ export function SongTagsEditor({ songId, tags }: { songId: string; tags: SongTag
 
   return (
     <View style={{ gap: spacing[2] }}>
-      <Heading>{t.editor.moments}</Heading>
-      <TagSwitches
-        options={LITURGICAL_MOMENTS}
-        labels={t.moments}
-        selected={editor.tags.moments}
-        onChange={(moments) => editor.change({ moments })}
-      />
-      <Heading>{t.editor.seasons}</Heading>
-      <Muted>{t.editor.seasonsHint}</Muted>
-      <TagSwitches
-        options={LITURGICAL_SEASONS}
-        labels={t.seasons}
-        selected={editor.tags.seasons}
-        onChange={(seasons) => editor.change({ seasons })}
-      />
       <Heading>{t.editor.themes}</Heading>
       <Muted>{t.editor.themesHint}</Muted>
       <TagSwitches
@@ -38,6 +23,26 @@ export function SongTagsEditor({ songId, tags }: { songId: string; tags: SongTag
         selected={editor.tags.themes}
         onChange={(themes) => editor.change({ themes })}
       />
+      {/* Momento e tempo litúrgico só existem na música da missa. */}
+      {editor.tags.themes.includes('mass') && (
+        <>
+          <Heading>{t.editor.moments}</Heading>
+          <TagSwitches
+            options={LITURGICAL_MOMENTS}
+            labels={t.moments}
+            selected={editor.tags.moments}
+            onChange={(moments) => editor.change({ moments })}
+          />
+          <Heading>{t.editor.seasons}</Heading>
+          <Muted>{t.editor.seasonsHint}</Muted>
+          <TagSwitches
+            options={LITURGICAL_SEASONS}
+            labels={t.seasons}
+            selected={editor.tags.seasons}
+            onChange={(seasons) => editor.change({ seasons })}
+          />
+        </>
+      )}
       <Button
         label={t.moderation.tags.save}
         variant="outline"

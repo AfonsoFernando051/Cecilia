@@ -14,6 +14,7 @@ import { Body, Heading, Muted } from '../../ui/text';
 import { ReportSong } from './report-song';
 import { ListenLinks } from '../../ui/listen-links';
 import { SongLinksEditor } from '../moderation/song-links-editor';
+import { SongTagsEditor } from '../moderation/song-tags-editor';
 
 export function SongScreen({ songId }: { songId: string }) {
   const t = useMessages();
@@ -96,7 +97,10 @@ function SongDetails({ detail }: { detail: SongDetail }) {
       </Panel>
       {latest.attribution && <Muted>{latest.attribution}</Muted>}
       {moderator && song.status !== 'removed' && (
-        <SongLinksEditor key={song.id} songId={song.id} links={song.links} />
+        <>
+          <SongTagsEditor key={`tags-${song.id}`} songId={song.id} tags={song.tags} />
+          <SongLinksEditor key={song.id} songId={song.id} links={song.links} />
+        </>
       )}
       {song.status === 'published' && <ReportSong songId={song.id} reported={reportedByMe} />}
     </Screen>

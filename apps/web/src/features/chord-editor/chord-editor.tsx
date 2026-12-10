@@ -2,6 +2,7 @@
 
 import { listKeys, formatKey, parseChordPro } from '@missa/chords';
 import {
+  keepMassOnlyTags,
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
   MEDIA_REFERENCE_MAX_LENGTH,
@@ -66,7 +67,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
   const update = (next: Partial<SongDraft>) => {
     setSubmittedId(null);
     imported.forget();
-    setDraft((current) => ({ ...current, ...next }));
+    setDraft((current) => keepMassOnlyTags({ ...current, ...next }));
   };
 
   const applyImport: typeof imported.apply = (sheet) => {
@@ -147,21 +148,6 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         {target.kind === 'new' && (
           <>
             <TagCheckboxes
-              legend={t.editor.moments}
-              options={LITURGICAL_MOMENTS}
-              labels={t.moments}
-              selected={draft.moments}
-              onChange={(moments) => update({ moments })}
-            />
-            <TagCheckboxes
-              legend={t.editor.seasons}
-              hint={t.editor.seasonsHint}
-              options={LITURGICAL_SEASONS}
-              labels={t.seasons}
-              selected={draft.seasons}
-              onChange={(seasons) => update({ seasons })}
-            />
-            <TagCheckboxes
               legend={t.editor.themes}
               hint={t.editor.themesHint}
               options={SONG_THEMES}
@@ -169,6 +155,26 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
               selected={draft.themes}
               onChange={(themes) => update({ themes })}
             />
+            {/* Momento e tempo litúrgico só existem na música da missa. */}
+            {draft.themes.includes('mass') && (
+              <>
+                <TagCheckboxes
+                  legend={t.editor.moments}
+                  options={LITURGICAL_MOMENTS}
+                  labels={t.moments}
+                  selected={draft.moments}
+                  onChange={(moments) => update({ moments })}
+                />
+                <TagCheckboxes
+                  legend={t.editor.seasons}
+                  hint={t.editor.seasonsHint}
+                  options={LITURGICAL_SEASONS}
+                  labels={t.seasons}
+                  selected={draft.seasons}
+                  onChange={(seasons) => update({ seasons })}
+                />
+              </>
+            )}
           </>
         )}
         {target.kind === 'new' && (

@@ -27,6 +27,7 @@ async function song(title: string, moment: LiturgicalMoment, { approved = true }
       chordPro: '[G]Letra fictícia',
       originalKey: 'G',
       moments: [moment],
+      themes: ['mass'],
     },
   });
   const created = (await response.json()) as CatalogSong;

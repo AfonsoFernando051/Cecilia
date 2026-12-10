@@ -8,6 +8,7 @@ import {
   useMessages,
 } from '@missa/app-core';
 import {
+  keepMassOnlyTags,
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
   MEDIA_REFERENCE_MAX_LENGTH,
@@ -70,7 +71,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
   const update = (next: Partial<SongDraft>) => {
     setSubmittedId(null);
     imported.forget();
-    setDraft((current) => ({ ...current, ...next }));
+    setDraft((current) => keepMassOnlyTags({ ...current, ...next }));
   };
 
   const applyImport: typeof imported.apply = (sheet) => {
@@ -146,21 +147,6 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
       </Panel>
       {target.kind === 'new' && (
         <>
-          <Heading>{t.editor.moments}</Heading>
-          <TagSwitches
-            options={LITURGICAL_MOMENTS}
-            labels={t.moments}
-            selected={draft.moments}
-            onChange={(moments) => update({ moments })}
-          />
-          <Heading>{t.editor.seasons}</Heading>
-          <Muted>{t.editor.seasonsHint}</Muted>
-          <TagSwitches
-            options={LITURGICAL_SEASONS}
-            labels={t.seasons}
-            selected={draft.seasons}
-            onChange={(seasons) => update({ seasons })}
-          />
           <Heading>{t.editor.themes}</Heading>
           <Muted>{t.editor.themesHint}</Muted>
           <TagSwitches
@@ -169,6 +155,26 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
             selected={draft.themes}
             onChange={(themes) => update({ themes })}
           />
+          {/* Momento e tempo litúrgico só existem na música da missa. */}
+          {draft.themes.includes('mass') && (
+            <>
+              <Heading>{t.editor.moments}</Heading>
+              <TagSwitches
+                options={LITURGICAL_MOMENTS}
+                labels={t.moments}
+                selected={draft.moments}
+                onChange={(moments) => update({ moments })}
+              />
+              <Heading>{t.editor.seasons}</Heading>
+              <Muted>{t.editor.seasonsHint}</Muted>
+              <TagSwitches
+                options={LITURGICAL_SEASONS}
+                labels={t.seasons}
+                selected={draft.seasons}
+                onChange={(seasons) => update({ seasons })}
+              />
+            </>
+          )}
         </>
       )}
       {target.kind === 'new' && (

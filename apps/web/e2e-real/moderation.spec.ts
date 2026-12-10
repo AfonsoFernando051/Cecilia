@@ -41,6 +41,7 @@ for (const { width, theme } of [
     await page.getByLabel('Título', { exact: true }).fill(title);
     await page.getByLabel('Artista ou autor').fill('Autora E2E');
     await page.getByLabel('Cifra em ChordPro').fill('[G]Letra fictícia de [D]moderação');
+    await page.getByRole('checkbox', { name: 'Missa' }).check();
     await page.getByRole('checkbox', { name: 'Entrada' }).check();
     await page.getByRole('checkbox', { name: 'Advento' }).check();
     await page.getByLabel('Link do YouTube (opcional)').fill(VIDEO);
@@ -131,6 +132,7 @@ for (const { width, theme } of [
     await page.goto('/songs');
     await page.getByLabel('Buscar por título ou artista').fill(title.toLowerCase());
     // O tempo marcado no envio já serve de filtro (RF06).
+    await page.getByLabel('Categoria').selectOption({ label: 'Missa' });
     await page.getByLabel('Tempo litúrgico').selectOption({ label: 'Advento' });
     await page.getByRole('link', { name: new RegExp(title) }).click();
     // Quem lê vê a atribuição que o titular exige, e não a evidência nem quem autorizou.

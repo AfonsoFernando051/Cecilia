@@ -171,7 +171,35 @@ describe('categories of a new song', () => {
   });
 });
 
-describe('liturgical seasons of a new song', () => {
+describe('moments and seasons of a new song', () => {
+  it('only appear once the Mass category is marked, and are dropped when it is unmarked', async () => {
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    expect(screen.queryByLabelText('Quaresma')).toBeNull();
+    expect(screen.queryByLabelText('Entrada')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Canção Nova');
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
+    await write('[G]Letra fictícia');
+    await fireEvent(
+      screen.getByLabelText('Declaro que tenho autorização para compartilhar'),
+      'valueChange',
+      true,
+    );
+
+    await fireEvent(screen.getByLabelText('Missa'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Quaresma'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Entrada'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Missa'), 'valueChange', false);
+    expect(screen.queryByLabelText('Quaresma')).toBeNull();
+    await fireEvent(screen.getByLabelText('Adoração'), 'valueChange', true);
+    await submit();
+
+    await screen.findByText(/aguarda moderação/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver envio' }));
+    const [path] = router.push.mock.calls.at(-1) as [string];
+    const sent = await mock.client.songs.get(path.split('/').pop() ?? '');
+    expect(sent.song.tags).toMatchObject({ moments: [], seasons: [], themes: ['adoration'] });
+  });
+
   it('sends the marked ones with the song and says what marking none means', async () => {
     const { mock } = await renderApp(<ChordEditorScreen />);
     await fireEvent.changeText(screen.getByLabelText('Título'), 'Canção Nova');
@@ -182,6 +210,7 @@ describe('liturgical seasons of a new song', () => {
       'valueChange',
       true,
     );
+    await fireEvent(screen.getByLabelText('Missa'), 'valueChange', true);
     expect(screen.getByText(/vale para qualquer tempo/)).toBeTruthy();
 
     await fireEvent(screen.getByLabelText('Quaresma'), 'valueChange', true);

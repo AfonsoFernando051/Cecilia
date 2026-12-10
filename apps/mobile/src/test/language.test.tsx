@@ -21,7 +21,7 @@ const messages = pseudoMessages(ptBR);
 const SCREENS: ReadonlyArray<[string, ReactElement, string, string?]> = [
   ['library', <LibraryScreen key="library" />, messages.moments.entrance],
   ['song', <SongScreen key="song" songId={songs.morningLight} />, messages.moments.entrance],
-  ['new song', <ChordEditorScreen key="editor" />, messages.moments.communion],
+  ['new song', <ChordEditorScreen key="editor" />, messages.themes.holy_spirit],
   ['events', <EventsScreen key="events" />, messages.eventTypes.rehearsal],
   ['event', <EventScreen key="event" eventId={events.sundayMass} />, messages.moments.entrance],
   ['ministry', <MinistryScreen key="ministry" />, messages.capabilities.manage_events],

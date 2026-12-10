@@ -754,7 +754,8 @@ export const ptBR = {
     seasons: 'Tempos litúrgicos indicados',
     seasonsHint: 'Sem marcar nenhum, a música vale para qualquer tempo.',
     themes: 'Categorias',
-    themesHint: 'Para retiros e outros momentos fora da missa. É opcional.',
+    themesHint:
+      'Marque Missa para indicar o momento e o tempo litúrgico; as outras servem a retiros e a outros momentos. É opcional.',
     youtube: 'Link do YouTube (opcional)',
     spotify: 'Link do Spotify (opcional)',
     linksHint: 'Onde ouvir a música. A moderação confere junto com a cifra.',

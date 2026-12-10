@@ -40,6 +40,7 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
     chordPro: `{title: ${title}}\n[G]Letra fictícia`,
     originalKey: 'G',
     moments: ['entrance' as const],
+    themes: ['mass' as const],
   });
 
   const unique = () => `Cifra ${randomUUID().slice(0, 8)}`;

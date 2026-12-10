@@ -55,8 +55,17 @@ describe('submitting a song', () => {
     await expect(submit({ ...submission, artists })).rejects.toMatchObject({ kind: 'invalid' });
   });
 
-  it('keeps the liturgical seasons it is marked for', async () => {
-    expect((await submit({ ...submission, seasons: ['advent'] }))?.seasons).toEqual(['advent']);
+  it('keeps the moments and liturgical seasons of a Mass song', async () => {
+    expect(await submit({ ...submission, seasons: ['advent'], themes: ['mass'] })).toMatchObject({
+      moments: ['entrance'],
+      seasons: ['advent'],
+    });
+  });
+
+  it('drops moments and seasons from a song that is not marked as Mass', async () => {
+    expect(
+      await submit({ ...submission, seasons: ['advent'], themes: ['adoration'] }),
+    ).toMatchObject({ moments: [], seasons: [], themes: ['adoration'] });
   });
 
   it('marks no season when none is sent, which means any of them', async () => {

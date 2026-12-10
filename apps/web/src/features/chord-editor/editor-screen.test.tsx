@@ -195,12 +195,55 @@ describe('categories of a new song', () => {
   });
 });
 
-describe('liturgical seasons of a new song', () => {
-  it('sends the marked ones with the song', async () => {
+describe('moments and seasons of a new song', () => {
+  const markMass = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(
+      within(screen.getByRole('group', { name: 'Categorias' })).getByRole('checkbox', {
+        name: 'Missa',
+      }),
+    );
+
+  it('only appear once the Mass category is marked', async () => {
+    const user = userEvent.setup();
+    await renderApp(<ChordEditorScreen />);
+    expect(screen.queryByRole('group', { name: 'Momentos indicados' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Tempos litúrgicos indicados' })).toBeNull();
+
+    await markMass(user);
+
+    expect(screen.getByRole('group', { name: 'Momentos indicados' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Tempos litúrgicos indicados' })).toBeTruthy();
+  });
+
+  it('are dropped, not sent, when Mass is unmarked again', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<ChordEditorScreen />);
     await write('[D]Letra fictícia');
     await fillRequired(user);
+    await markMass(user);
+    await user.click(screen.getByRole('checkbox', { name: 'Entrada' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Advento' }));
+    await markMass(user);
+    await user.click(
+      within(screen.getByRole('group', { name: 'Categorias' })).getByRole('checkbox', {
+        name: 'Adoração',
+      }),
+    );
+
+    await user.click(submit());
+
+    await screen.findByText(/Envio registrado/);
+    const href = screen.getByRole('link', { name: 'Ver envio' }).getAttribute('href') ?? '';
+    const sent = await mock.client.songs.get(href.replace('/songs/', ''));
+    expect(sent.song.tags).toMatchObject({ moments: [], seasons: [], themes: ['adoration'] });
+  });
+
+  it('sends the marked seasons with the song', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await write('[D]Letra fictícia');
+    await fillRequired(user);
+    await markMass(user);
 
     await user.click(screen.getByRole('checkbox', { name: 'Advento' }));
     await user.click(screen.getByRole('checkbox', { name: 'Quaresma' }));
@@ -214,7 +257,9 @@ describe('liturgical seasons of a new song', () => {
   });
 
   it('says that marking none means any season', async () => {
+    const user = userEvent.setup();
     await renderApp(<ChordEditorScreen />);
+    await markMass(user);
 
     expect(screen.getByRole('group', { name: 'Tempos litúrgicos indicados' })).toHaveProperty(
       'textContent',

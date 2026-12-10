@@ -345,7 +345,11 @@ describe('Moderation of moments and seasons', () => {
     });
     return { catalog, audit, useCase };
   };
-  const tags = { moments: ['communion'], seasons: ['lent'], themes: ['adoration'] } as const;
+  const tags = {
+    moments: ['communion'],
+    seasons: ['lent'],
+    themes: ['mass', 'adoration'],
+  } as const;
 
   it('saves them and records what the song is now marked for', async () => {
     const { catalog, audit, useCase } = setup();
@@ -359,7 +363,7 @@ describe('Moderation of moments and seasons', () => {
         action: 'tags-changed',
         songId: song.id,
         versionId: null,
-        note: 'communion|lent|adoration',
+        note: 'communion|lent|mass,adoration',
       },
     ]);
   });

@@ -33,6 +33,7 @@ async function pendingSong() {
       chordPro: '[G]Letra fictícia',
       originalKey: 'G',
       moments: ['entrance'],
+      themes: ['mass'],
     },
   });
   const song = (await response.json()) as CatalogSong;

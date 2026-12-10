@@ -102,5 +102,8 @@ Testando o app no aparelho, o usuário pediu que o cadastro não pergunte entre 
 ## Aprovação por outra pessoa (08/12/2026), substituída em 09/12/2026
 O usuário decidiu que quem envia uma cifra não a aprova, ainda que seja da moderação. Em 09/12/2026 ele pediu o contrário: a moderação pode aprovar as próprias cifras. A aprovação continua exigindo o registro de autorização (BR05), e a tela avisa que a cifra é de quem a consulta. Ver BR22. Consequência: a revisão por uma segunda pessoa deixa de ser garantida pelo sistema; conferir os direitos de cada obra passa a depender de quem modera.
 
+## Momento e tempo litúrgico só na música da missa (09/12/2026)
+O usuário decidiu que esses campos só existem na música marcada com a categoria Missa, e que a moderação pode alterar categorias, momentos e tempos de uma música já inserida. Ver BR21 e BR23.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

@@ -59,8 +59,6 @@ for (const { width, theme } of [
     await expect(page.getByText(/Cifra importada de "canto-da-luz.pdf"/)).toBeVisible();
     await expect(page.getByLabel('Cifra em ChordPro')).toHaveValue(
       [
-        'Canto da Luz (letra fictícia)',
-        '',
         '{comment: Intro}',
         '[D] [A]',
         '',
@@ -71,6 +69,8 @@ for (const { width, theme } of [
         '{end_of_chorus}',
       ].join('\n'),
     );
+    // A primeira linha da folha é o título: vai para o campo, e não para a cifra.
+    await expect(page.getByLabel('Título')).toHaveValue('Canto da Luz (letra fictícia)');
     await expect(page.getByLabel('Tom original')).toHaveValue('D');
     await expect(
       page.getByRole('group', { name: 'D, Luz que brilha, A/C#, no caminho' }),

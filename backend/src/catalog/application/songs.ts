@@ -10,6 +10,7 @@ import {
   findArtists,
   isSongAuthor,
   MAX_SONG_ARTISTS,
+  keepMassOnlyTags,
   SONG_THEMES,
   splitVersions,
 } from '@missa/domain';
@@ -168,16 +169,20 @@ export class Songs {
     ) {
       return Promise.reject(new ApplicationError('invalid', 'invalid-artists'));
     }
+    // Quem decide o que vale é o servidor: fora da missa não há momento nem tempo (BR23).
+    const tags = keepMassOnlyTags({
+      moments: input.moments,
+      seasons: input.seasons ?? [],
+      // Uma vez cada, na ordem em que os apps mostram as categorias.
+      themes: SONG_THEMES.filter((theme) => input.themes?.includes(theme)),
+    });
     return transactions.run(async () => {
       const song = await songs.insertSong({
         links: links.value,
         title: input.title,
         artist: credit,
         artists,
-        moments: input.moments,
-        seasons: input.seasons ?? [],
-        // Uma vez cada, na ordem em que os apps mostram as categorias.
-        themes: SONG_THEMES.filter((theme) => input.themes?.includes(theme)),
+        ...tags,
         submittedBy: viewer.userId,
       });
       await songs.insertVersion({

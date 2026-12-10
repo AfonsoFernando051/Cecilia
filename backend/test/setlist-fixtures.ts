@@ -39,6 +39,7 @@ export function setlistFixtures(harness: () => Harness) {
         chordPro: `{title: ${title}}\n[G]Letra fictícia`,
         originalKey: 'G',
         moments: ['entrance'],
+        themes: ['mass'],
       },
     });
     return (await response.json()) as CatalogSong;

@@ -5,7 +5,12 @@ import { renderCoreHook } from '../test/render-core-hook';
 import { useSongTagsEditor } from './use-song-tags-editor';
 
 const { songs, users } = MOCK_IDS;
-const current = { moments: ['entrance'], seasons: [], themes: [], celebrations: [] } as const;
+const current = {
+  moments: ['entrance'],
+  seasons: [],
+  themes: ['mass'],
+  celebrations: [],
+} as const;
 
 const editor = (userId: string = users.carla) =>
   renderCoreHook(() => useSongTagsEditor(songs.morningLight, current), { userId });
@@ -14,7 +19,7 @@ describe('useSongTagsEditor', () => {
   it('starts from what the song is marked for', async () => {
     const { result } = await editor();
 
-    expect(result.current.tags).toEqual({ moments: ['entrance'], seasons: [], themes: [] });
+    expect(result.current.tags).toEqual({ moments: ['entrance'], seasons: [], themes: ['mass'] });
   });
 
   it('saves the marks and says so, until something changes again', async () => {
@@ -32,13 +37,31 @@ describe('useSongTagsEditor', () => {
   it('saves the categories chosen', async () => {
     const { result, mock } = await editor();
 
-    act(() => result.current.change({ themes: ['adoration', 'our_lady'] }));
+    act(() => result.current.change({ themes: ['mass', 'adoration', 'our_lady'] }));
     await act(() => result.current.save());
 
     expect((await mock.client.songs.get(songs.morningLight)).song.tags.themes).toEqual([
+      'mass',
       'adoration',
       'our_lady',
     ]);
+  });
+
+  it('drops the moments and seasons when Mass is unmarked, and does not bring them back', async () => {
+    const { result, mock } = await editor();
+    act(() => result.current.change({ seasons: ['lent'] }));
+
+    act(() => result.current.change({ themes: ['adoration'] }));
+    expect(result.current.tags).toEqual({ moments: [], seasons: [], themes: ['adoration'] });
+    await act(() => result.current.save());
+
+    expect((await mock.client.songs.get(songs.morningLight)).song.tags).toMatchObject({
+      moments: [],
+      seasons: [],
+      themes: ['adoration'],
+    });
+    act(() => result.current.change({ themes: ['mass', 'adoration'] }));
+    expect(result.current.tags).toMatchObject({ moments: [], seasons: [] });
   });
 
   it('keeps what the server refused so the screen can show it', async () => {

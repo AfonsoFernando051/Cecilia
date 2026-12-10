@@ -13,6 +13,7 @@ import { ButtonLink } from '../../components/ui/button';
 import { ReportSong } from './report-song';
 import { ListenLinks } from '../../components/listen-links';
 import { SongLinksEditor } from '../moderation/song-links-editor';
+import { SongTagsEditor } from '../moderation/song-tags-editor';
 
 export function SongScreen({ songId }: { songId: string }) {
   const t = useMessages();
@@ -107,7 +108,10 @@ function SongDetails({ detail }: { detail: SongDetail }) {
       </div>
       {latest.attribution && <p className="text-sm text-muted-foreground">{latest.attribution}</p>}
       {moderator && song.status !== 'removed' && (
-        <SongLinksEditor key={song.id} songId={song.id} links={song.links} />
+        <>
+          <SongTagsEditor key={`tags-${song.id}`} songId={song.id} tags={song.tags} />
+          <SongLinksEditor key={song.id} songId={song.id} links={song.links} />
+        </>
       )}
       {song.status === 'published' && <ReportSong songId={song.id} reported={reportedByMe} />}
     </article>

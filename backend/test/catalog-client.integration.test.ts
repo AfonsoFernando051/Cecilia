@@ -87,6 +87,7 @@ describe.each(transports)('catalog and setlists, %s', (_, newSession) => {
       chordPro: `{title: ${title}}\n[G]Letra fictícia`,
       originalKey: 'G',
       moments: ['entrance'],
+      themes: ['mass'],
     });
 
     expect(submitted).toMatchObject({ title, status: 'pending', submittedBy: author.user.id });

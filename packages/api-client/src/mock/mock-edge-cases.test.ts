@@ -161,6 +161,7 @@ describe('events, songs and liturgy edge cases', () => {
       originalKey: 'G',
       moments: ['entrance'],
       seasons: ['advent'],
+      themes: ['mass'],
     });
 
     expect(song.tags.seasons).toEqual(['advent']);

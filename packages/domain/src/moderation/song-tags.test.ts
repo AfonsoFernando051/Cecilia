@@ -11,7 +11,7 @@ const song: CatalogSong = {
   tags: {
     moments: ['entrance', 'final'],
     seasons: [],
-    themes: [],
+    themes: ['mass'],
     celebrations: ['Festa fictícia'],
   },
   links: { youtube: null, spotify: null },
@@ -22,7 +22,7 @@ describe('changeSongTags', () => {
     const input = {
       moments: ['communion', 'entrance', 'communion'],
       seasons: ['lent', 'advent'],
-      themes: [],
+      themes: ['mass'],
     };
 
     expect(changeSongTags(song, input as never)).toEqual({
@@ -30,7 +30,7 @@ describe('changeSongTags', () => {
       value: {
         moments: ['entrance', 'communion'],
         seasons: ['advent', 'lent'],
-        themes: [],
+        themes: ['mass'],
         celebrations: ['Festa fictícia'],
       },
     });
@@ -38,7 +38,7 @@ describe('changeSongTags', () => {
 
   it('has nothing to save when the same ones come in another order', () => {
     expect(
-      changeSongTags(song, { moments: ['final', 'entrance'], seasons: [], themes: [] }),
+      changeSongTags(song, { moments: ['final', 'entrance'], seasons: [], themes: ['mass'] }),
     ).toEqual({
       ok: true,
       value: null,
@@ -49,7 +49,7 @@ describe('changeSongTags', () => {
     const input = {
       moments: ['entrance', 'final'],
       seasons: [],
-      themes: ['our_lady', 'adoration', 'our_lady'],
+      themes: ['our_lady', 'mass', 'adoration', 'our_lady'],
     };
 
     expect(changeSongTags(song, input as never)).toEqual({
@@ -57,20 +57,23 @@ describe('changeSongTags', () => {
       value: {
         moments: ['entrance', 'final'],
         seasons: [],
-        themes: ['adoration', 'our_lady'],
+        themes: ['mass', 'adoration', 'our_lady'],
         celebrations: ['Festa fictícia'],
       },
     });
   });
 
   it('removes the themes a song had', () => {
-    const themed = { ...song, tags: { ...song.tags, themes: ['animation' as const] } };
+    const themed = {
+      ...song,
+      tags: { ...song.tags, themes: ['mass' as const, 'animation' as const] },
+    };
 
     expect(
-      changeSongTags(themed, { moments: ['entrance', 'final'], seasons: [], themes: [] }),
+      changeSongTags(themed, { moments: ['entrance', 'final'], seasons: [], themes: ['mass'] }),
     ).toEqual({
       ok: true,
-      value: { ...song.tags, themes: [] },
+      value: { ...song.tags, themes: ['mass'] },
     });
   });
 
@@ -78,10 +81,24 @@ describe('changeSongTags', () => {
     const result = changeSongTags(song, {
       moments: ['entrance', 'final'],
       seasons: [],
-      themes: ['holy_spirit'],
+      themes: ['mass', 'holy_spirit'],
     });
 
-    expect(result.ok && result.value?.themes).toEqual(['holy_spirit']);
+    expect(result.ok && result.value?.themes).toEqual(['mass', 'holy_spirit']);
+  });
+
+  it('drops moments and seasons from a song that is not marked as Mass', () => {
+    const result = changeSongTags(song, {
+      moments: ['entrance'],
+      seasons: ['lent'],
+      themes: ['adoration'],
+    });
+
+    expect(result.ok && result.value).toMatchObject({
+      moments: [],
+      seasons: [],
+      themes: ['adoration'],
+    });
   });
 
   it('refuses a song that was taken down', () => {

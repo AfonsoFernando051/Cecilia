@@ -61,8 +61,8 @@ async function seedCatalog() {
       ['Comunhão de Teste', 'communion'],
     ] as const) {
       const song = await database.query<{ id: string }>(
-        `INSERT INTO songs (title, artist, status, submitted_by, moments, search_text)
-         VALUES ($1, 'Autor fictício', 'published', $2, ARRAY[$3], $4) RETURNING id`,
+        `INSERT INTO songs (title, artist, status, submitted_by, moments, themes, search_text)
+         VALUES ($1, 'Autor fictício', 'published', $2, ARRAY[$3], ARRAY['mass'], $4) RETURNING id`,
         [title, moderatorId, moment, normalizeSearchText(`${title} Autor fictício`)],
       );
       const artist = await database.query<{ id: string }>(

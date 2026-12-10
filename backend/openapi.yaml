@@ -1358,7 +1358,8 @@ paths:
       - $ref: '#/components/parameters/SongId'
     put:
       operationId: setSongTags
-      summary: Troca os momentos e tempos da música, na hora e para todos; fica registrado.
+      summary: Troca os momentos, tempos e categorias da música, na hora e para todos; fica registrado.
+      description: Sem a categoria `mass`, os momentos e tempos enviados são descartados (BR23).
       requestBody:
         required: true
         content:

@@ -6,6 +6,38 @@ import { SongScreen } from './song-screen';
 
 const { songs, users } = MOCK_IDS;
 
+describe('categories of a song already in the library', () => {
+  async function open(userId: string) {
+    const view = await renderApp(<SongScreen songId={songs.morningLight} />, {
+      setup: (mock) => mock.controls.signInAs(userId),
+    });
+    await screen.findByText('Luz da Manhã');
+    return view;
+  }
+
+  it('can be changed on its page by a moderator, moments and seasons only with Mass', async () => {
+    const { mock } = await open(users.carla);
+
+    await fireEvent(screen.getByLabelText('Missa'), 'valueChange', false);
+    expect(screen.queryByLabelText('Entrada')).toBeNull();
+    await fireEvent(screen.getByLabelText('Adoração'), 'valueChange', true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar marcações' }));
+
+    expect(await screen.findByText('Marcações salvas.')).toBeTruthy();
+    expect((await mock.client.songs.get(songs.morningLight)).song.tags).toMatchObject({
+      moments: [],
+      seasons: [],
+      themes: ['animation', 'adoration'],
+    });
+  });
+
+  it('are not offered for editing to who is not a moderator', async () => {
+    await open(users.bruno);
+
+    expect(screen.queryByRole('button', { name: 'Salvar marcações' })).toBeNull();
+  });
+});
+
 describe('SongScreen', () => {
   it('shows the latest sheet and transposes only the reading', async () => {
     const { mock } = await renderApp(<SongScreen songId={songs.morningLight} />);

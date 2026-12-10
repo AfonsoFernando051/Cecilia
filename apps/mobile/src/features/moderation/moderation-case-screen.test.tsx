@@ -88,6 +88,25 @@ describe('ModerationCaseScreen', () => {
     });
   });
 
+  it('shows the moments and seasons only while the category Mass is marked', async () => {
+    const { mock } = await open(songs.pending);
+    await screen.findByRole('button', { name: 'Salvar marcações' });
+    expect(screen.getByLabelText('Comunhão')).toBeTruthy();
+
+    await fireEvent(screen.getByLabelText('Missa'), 'valueChange', false);
+    await fireEvent(screen.getByLabelText('Adoração'), 'valueChange', true);
+
+    expect(screen.queryByLabelText('Comunhão')).toBeNull();
+    expect(screen.queryByLabelText('Quaresma')).toBeNull();
+    await press('Salvar marcações');
+    expect(await screen.findByText('Marcações salvas.')).toBeTruthy();
+    expect((await mock.client.songs.get(songs.pending)).song.tags).toMatchObject({
+      moments: [],
+      seasons: [],
+      themes: ['adoration'],
+    });
+  });
+
   it('records the territory, the term and the uses that were chosen', async () => {
     const { mock } = await open(songs.pending);
     await screen.findByRole('button', { name: 'Aprovar e publicar' });

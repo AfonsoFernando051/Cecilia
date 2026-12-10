@@ -24,6 +24,7 @@ const submission = (title = `Canção ${randomUUID()}`) => ({
   chordPro: sheet,
   originalKey: 'G',
   moments: ['entrance'],
+  themes: ['mass'],
 });
 
 const submit = (token: string, body: Record<string, unknown> = submission()) =>
@@ -109,7 +110,7 @@ describe('submitting a song', () => {
       artists: [{ id: expect.any(String), name: 'Autor fictício' }],
       status: 'pending',
       submittedBy: author.userId,
-      tags: { moments: ['entrance'], seasons: [], themes: [], celebrations: [] },
+      tags: { moments: ['entrance'], seasons: [], themes: ['mass'], celebrations: [] },
       links: { youtube: null, spotify: null },
     });
     const found = await detail(author.token, song.id);
@@ -124,12 +125,17 @@ describe('submitting a song', () => {
 
     const themed = await submit(token, {
       ...submission(),
-      themes: ['our_lady', 'adoration', 'our_lady'],
+      themes: ['our_lady', 'mass', 'adoration', 'our_lady'],
     });
 
     expect(themed.status).toBe(201);
-    expect(((await themed.json()) as CatalogSong).tags.themes).toEqual(['adoration', 'our_lady']);
-    expect((await submitted(token)).tags.themes).toEqual([]);
+    expect(((await themed.json()) as CatalogSong).tags.themes).toEqual([
+      'mass',
+      'adoration',
+      'our_lady',
+    ]);
+    const plain = await submit(token, { ...submission(), themes: undefined });
+    expect(((await plain.json()) as CatalogSong).tags).toMatchObject({ moments: [], themes: [] });
   });
 
   it('refuses broken sheets, unknown keys and fields the client cannot set', async () => {

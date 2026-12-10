@@ -21,21 +21,6 @@ export function SongTagsEditor({ songId, tags }: { songId: string; tags: SongTag
       <h2 id="tags-title">{t.moderation.tags.title}</h2>
       <form className="grid gap-3" onSubmit={submit}>
         <TagCheckboxes
-          legend={t.editor.moments}
-          options={LITURGICAL_MOMENTS}
-          labels={t.moments}
-          selected={editor.tags.moments}
-          onChange={(moments) => editor.change({ moments })}
-        />
-        <TagCheckboxes
-          legend={t.editor.seasons}
-          hint={t.editor.seasonsHint}
-          options={LITURGICAL_SEASONS}
-          labels={t.seasons}
-          selected={editor.tags.seasons}
-          onChange={(seasons) => editor.change({ seasons })}
-        />
-        <TagCheckboxes
           legend={t.editor.themes}
           hint={t.editor.themesHint}
           options={SONG_THEMES}
@@ -43,6 +28,26 @@ export function SongTagsEditor({ songId, tags }: { songId: string; tags: SongTag
           selected={editor.tags.themes}
           onChange={(themes) => editor.change({ themes })}
         />
+        {/* Momento e tempo litúrgico só existem na música da missa. */}
+        {editor.tags.themes.includes('mass') && (
+          <>
+            <TagCheckboxes
+              legend={t.editor.moments}
+              options={LITURGICAL_MOMENTS}
+              labels={t.moments}
+              selected={editor.tags.moments}
+              onChange={(moments) => editor.change({ moments })}
+            />
+            <TagCheckboxes
+              legend={t.editor.seasons}
+              hint={t.editor.seasonsHint}
+              options={LITURGICAL_SEASONS}
+              labels={t.seasons}
+              selected={editor.tags.seasons}
+              onChange={(seasons) => editor.change({ seasons })}
+            />
+          </>
+        )}
         <Button
           type="submit"
           variant="outline"

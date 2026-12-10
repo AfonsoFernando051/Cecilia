@@ -34,6 +34,7 @@ async function submitted(token: string, title = `Canção ${randomUUID()}`) {
       chordPro: '[G]Letra fictícia',
       originalKey: 'G',
       moments: ['entrance'],
+      themes: ['mass'],
     },
   });
   expect(response.status).toBe(201);

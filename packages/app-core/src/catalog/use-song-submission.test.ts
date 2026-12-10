@@ -59,7 +59,9 @@ describe('useSongSubmission for a new song', () => {
   it('sends the liturgical seasons the song is marked for', async () => {
     const { result, mock } = await renderCoreHook(() => useSongSubmission({ kind: 'new' }));
 
-    const id = await act(() => result.current.submit({ ...draft, seasons: ['advent', 'lent'] }));
+    const id = await act(() =>
+      result.current.submit({ ...draft, themes: ['mass'], seasons: ['advent', 'lent'] }),
+    );
 
     expect((await mock.client.songs.get(id ?? '')).song.tags.seasons).toEqual(['advent', 'lent']);
   });

@@ -100,6 +100,26 @@ describe('ModerationCaseScreen', () => {
     });
   });
 
+  it('shows the moments and seasons only while the category Mass is marked', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);
+    await screen.findByRole('button', { name: 'Salvar marcações' });
+    expect(screen.getByRole('checkbox', { name: 'Comunhão' })).toBeTruthy();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Missa' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Adoração' }));
+
+    expect(screen.queryByRole('checkbox', { name: 'Comunhão' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Quaresma' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Salvar marcações' }));
+    expect(await screen.findByText('Marcações salvas.')).toBeTruthy();
+    expect((await mock.client.songs.get(songs.pending)).song.tags).toMatchObject({
+      moments: [],
+      seasons: [],
+      themes: ['adoration'],
+    });
+  });
+
   it('records the territory, the term and the uses that were chosen', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);

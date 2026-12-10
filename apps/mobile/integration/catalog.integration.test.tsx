@@ -41,6 +41,7 @@ it('a submitted song is published by moderation, reported and taken down', async
   await type(t.editor.title, TITLE);
   await type(t.editor.artist, 'Autoria fictícia');
   await type(t.editor.chordPro, '[G]Letra fictícia de [D]moderação');
+  await turnOn(t.themes.mass);
   await turnOn(t.moments.offertory);
   await type(t.editor.youtube, 'https://youtu.be/abcDEF12_-3');
   await turnOn(t.editor.shortDeclaration);
