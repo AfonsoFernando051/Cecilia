@@ -599,3 +599,11 @@ seleção autorizada para web, Android e iOS. A resposta autenticada é binária
 cache. O navegador baixa o arquivo. O app usa Expo Sharing para entregar um arquivo temporário
 ao sistema, o que requer um build nativo com o módulo instalado. A exportação depende do servidor
 e está disponível no modo real.
+
+## Links de convite de ministério
+
+A jornada de convite usa o mesmo aceite autenticado de uso único (RF03, BR13). O link
+compartilhado aponta para `/invite#code=…`. O fragmento mantém o código fora do pedido
+HTTP da página. A tela preserva o convite enquanto a pessoa entra ou cria uma conta e
+só tenta o aceite com uma sessão autenticada. Em aparelhos com associação de domínio
+verificada, o mesmo endereço pode abrir a tela nativa. Nos demais, a web atende o convite.

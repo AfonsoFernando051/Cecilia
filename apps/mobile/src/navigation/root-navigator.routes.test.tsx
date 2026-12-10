@@ -1,11 +1,12 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 import { MobileProviders } from '../providers/mobile-providers';
-import { fakeApi } from '../test/fake-api';
+import InvitationRoute from '../app/invite';
+import { fakeApi, realMinistry } from '../test/fake-api';
 import { fakeSession } from '../test/render-real-app';
 import { RootNavigator } from './root-navigator';
 import NotFound from '../app/+not-found';
@@ -33,7 +34,11 @@ function routeNames(directory = APP_DIR, prefix = ''): string[] {
   });
 }
 
-async function openApp(url: string, session: ReturnType<typeof fakeSession>) {
+async function openApp(
+  url: string,
+  session: ReturnType<typeof fakeSession>,
+  inviteScreen?: typeof InvitationRoute,
+) {
   function Root() {
     return (
       <MobileProviders mode="real" session={session}>
@@ -44,8 +49,18 @@ async function openApp(url: string, session: ReturnType<typeof fakeSession>) {
   const routes = Object.fromEntries(
     screenNames().map((name) => [name, () => <Text>{`tela ${name}`}</Text>]),
   );
+  function InvitationParams() {
+    const params = useLocalSearchParams<{ '#'?: string }>();
+    return <Text>{params['#'] ?? 'tela invite'}</Text>;
+  }
   await renderRouter(
-    { ...routes, '+not-found': NotFound, _layout: Root, '(tabs)/_layout': () => <Stack /> },
+    {
+      ...routes,
+      invite: inviteScreen ?? InvitationParams,
+      '+not-found': NotFound,
+      _layout: Root,
+      '(tabs)/_layout': () => <Stack />,
+    },
     { initialUrl: url },
   );
 }
@@ -62,7 +77,7 @@ const urlOf = (name: string) =>
     .replace(/\[\w+\]/g, '1')}`;
 
 /** As únicas telas que quem não tem sessão pode abrir. */
-const ACCESS_SCREENS = ['sign-in', 'sign-up', 'recover'];
+const ACCESS_SCREENS = ['sign-in', 'sign-up', 'recover', 'invite'];
 
 const guardedRoutes = screenNames()
   .filter((name) => !ACCESS_SCREENS.includes(name))
@@ -92,6 +107,27 @@ describe('the real router', () => {
     await openApp(`/${name}`, signedOut());
 
     expect(await screen.findByText(`tela ${name}`)).toBeTruthy();
+  });
+
+  it('preserves the fragment of an invitation while signed out', async () => {
+    await openApp('/invite#code=test-code', signedOut());
+    expect(await screen.findByText('code=test-code')).toBeTruthy();
+  });
+
+  it('accepts the incoming link after signing in from the invite screen', async () => {
+    const send = fakeApi({ 'POST /invitations/accept': { status: 200, body: realMinistry } });
+    const session = fakeSession({ me: async () => null, send });
+    await openApp('/invite#code=mobile-invite', session, InvitationRoute);
+    expect(await screen.findByText('Entre ou crie uma conta para aceitar o convite.')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('E-mail'), 'musicista@example.test');
+    await fireEvent.changeText(screen.getByLabelText('Senha'), 'senha-de-teste');
+    await fireEvent.press(screen.getByRole('button', { name: /^Entrar$/ }));
+
+    expect(await screen.findByText('tela (tabs)/index')).toBeTruthy();
+    expect(send.mock.calls.filter(([path]) => path === '/invitations/accept')).toEqual([
+      ['/invitations/accept', { method: 'POST', body: { code: 'mobile-invite' } }],
+    ]);
   });
 
   it('goes back to sign-in when the session ends', async () => {

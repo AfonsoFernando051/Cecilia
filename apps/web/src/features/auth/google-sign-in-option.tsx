@@ -10,7 +10,7 @@ import { GoogleWebButton } from './google-web-button';
  * "Continuar com Google" nas telas de entrada e de cadastro (ADR-029). O primeiro acesso
  * cria a conta, então o mesmo botão serve às duas. Não aparece sem o client ID.
  */
-export function GoogleSignInOption() {
+export function GoogleSignInOption({ stayOnPage = false }: { stayOnPage?: boolean } = {}) {
   const t = useMessages();
   const router = useRouter();
   const session = useSession();
@@ -21,7 +21,7 @@ export function GoogleSignInOption() {
     setError(null);
     try {
       await session.signInWithGoogleCredential(idToken);
-      router.replace('/');
+      if (!stayOnPage) router.replace('/');
     } catch (caught) {
       setError(describeGoogleSignInError(caught, t));
     }

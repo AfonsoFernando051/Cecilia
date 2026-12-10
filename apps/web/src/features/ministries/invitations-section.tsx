@@ -15,6 +15,8 @@ import {
   useMessages,
 } from '@missa/app-core';
 
+import { InvitationShare } from './invitation-share';
+
 const STATUS_BADGE: Readonly<Record<InvitationStatus, string>> = {
   valid: 'badge badge-success',
   expired: 'badge',
@@ -73,6 +75,7 @@ export function InvitationsSection({
           {t.ministries.invitations.createdAfterCode}
         </StatusMessage>
       )}
+      {code && <InvitationShare key={code} code={code} />}
       <ul aria-label={t.ministries.invitations.title} className="panel divided px-4">
         {detail.invitations.map((invitation) => {
           const status = invitationStatus(invitation, now);

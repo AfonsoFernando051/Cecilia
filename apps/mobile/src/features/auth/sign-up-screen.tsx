@@ -9,12 +9,13 @@ import { PASSWORD_MIN_LENGTH } from '@missa/domain';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { PasswordField } from '../../ui/password-field';
+import { Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { AuthFrame } from './auth-frame';
 import { GoogleButton } from './google-button';
 import { useSubmit } from './use-submit';
 
-export function SignUpScreen() {
+export function SignUpScreen({ onSignIn }: { onSignIn?: () => void } = {}) {
   const t = useMessages();
   const session = useSession();
   const [name, setName] = useState('');
@@ -33,7 +34,8 @@ export function SignUpScreen() {
   };
 
   return (
-    <AuthFrame title={t.auth.createAccount} back>
+    <AuthFrame title={t.auth.createAccount} back={!onSignIn}>
+      {onSignIn && <Muted>{t.joining.signInForLink}</Muted>}
       <TextField label={t.auth.name} value={name} onChangeText={setName} autoComplete="name" />
       <TextField
         label={t.common.email}
@@ -61,6 +63,7 @@ export function SignUpScreen() {
       />
       <Button label={t.auth.createAccount} disabled={pending} onPress={onSubmit} />
       <GoogleButton />
+      {onSignIn && <Button label={t.auth.enterTitle} variant="ghost" onPress={onSignIn} />}
     </AuthFrame>
   );
 }

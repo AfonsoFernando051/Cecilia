@@ -15,6 +15,8 @@ import { SelectField } from '../../ui/select-field';
 import { StatusMessage } from '../../ui/states';
 import { Heading, Muted, Strong } from '../../ui/text';
 
+import { InvitationShare } from './invitation-share';
+
 const STATUS_TONE: Readonly<Record<InvitationStatus, BadgeTone>> = {
   valid: 'success',
   expired: 'neutral',
@@ -63,6 +65,7 @@ export function InvitationsSection({
           <Strong selectable testID="invitation-code">
             {code}
           </Strong>
+          <InvitationShare key={code} code={code} />
         </>
       )}
       {detail.invitations.map((invitation) => {
