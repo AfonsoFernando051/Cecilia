@@ -588,7 +588,8 @@ POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,toke
 `GET /events/{eventId}/setlist/pdf/{draft|published}` gera um arquivo A4 com o template da
 Cecília. O servidor lê o rascunho persistido, restrito a quem pode editá-lo, ou a última revisão
 publicada, disponível aos membros com acesso ao evento. A exportação usa a sequência e as
-versões gravadas no repertório. Cifras sem autorização vigente para PDF ou retiradas do catálogo
+versões gravadas no repertório. Cada música começa em uma página própria. Quando uma cifra
+ocupa mais de uma página, as páginas seguintes indicam a continuação. Cifras sem autorização vigente para PDF ou retiradas do catálogo
 aparecem como indisponíveis na posição original. Quando a transposição não é permitida, uma
 cifra exportável aparece no tom original. O território segue a decisão pendente do ADR-014.
 

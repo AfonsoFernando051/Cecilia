@@ -43,7 +43,10 @@ export function renderSetlistPdf(setlist: SetlistPdfDocument): Promise<Buffer> {
     pdf.on('pageAdded', () => drawPage(pdf, ++page));
     pdf.addPage();
     drawEvent(pdf, setlist);
-    setlist.items.forEach((item, index) => drawItem(pdf, item, index + 1));
+    setlist.items.forEach((item, index) => {
+      if (index > 0) pdf.addPage();
+      drawItem(pdf, item, index + 1);
+    });
     pdf.end();
   });
 }
