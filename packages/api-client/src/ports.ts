@@ -304,7 +304,11 @@ export interface SetlistState {
   readonly canPublish: boolean;
 }
 
+export type SetlistPdfSource = 'draft' | 'published';
+
 export interface SetlistsApi {
+  /** Disponível quando a fonte de dados oferece exportação. */
+  exportPdf?(eventId: string, source: SetlistPdfSource): Promise<ArrayBuffer>;
   get(eventId: string): Promise<SetlistState>;
   saveDraft(eventId: string, draft: SetlistDraft, expectedVersion: number): Promise<SetlistState>;
   publish(eventId: string, idempotencyKey: string): Promise<SetlistState>;

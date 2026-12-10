@@ -1,5 +1,6 @@
 import type { SetlistItem, SetlistRevision } from '@missa/domain';
-import type { SetlistState, SetlistsApi } from '../ports';
+import type { SetlistPdfSource, SetlistState, SetlistsApi } from '../ports';
+import { ApiError } from '../errors';
 import { requester, type Send } from './http';
 import { flag, integer, listOf, nullable, record, text } from './responses';
 import { parseMoment } from './songs';
@@ -51,9 +52,16 @@ const itemBody = (item: SetlistItem) => ({
 
 const setlistPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist`;
 
-export function createHttpSetlistsApi(send: Send): SetlistsApi {
+function parsePdf(body: unknown): ArrayBuffer {
+  if (!(body instanceof ArrayBuffer)) throw new ApiError('server');
+  return body;
+}
+
+export function createHttpSetlistsApi(send: Send) {
   const ask = requester(send);
   return {
+    exportPdf: (eventId: string, source: SetlistPdfSource) =>
+      ask(`${setlistPath(eventId)}/pdf/${source}`, parsePdf, { responseType: 'pdf' }),
     get: (eventId) => ask(setlistPath(eventId), parseState),
     saveDraft: (eventId, draft, expectedVersion) =>
       ask(`${setlistPath(eventId)}/draft`, parseState, {
@@ -66,5 +74,5 @@ export function createHttpSetlistsApi(send: Send): SetlistsApi {
         method: 'POST',
         headers: { 'idempotency-key': idempotencyKey },
       }),
-  };
+  } satisfies SetlistsApi;
 }

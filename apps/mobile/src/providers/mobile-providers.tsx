@@ -27,6 +27,7 @@ import { onMobileCopySync } from './mobile-copy-sync';
 import { createSqliteOfflineStore } from './sqlite-offline-store';
 import { createSecureAppearanceStore } from './secure-appearance-store';
 import { createSecureIdentityStore } from './secure-identity-store';
+import { sharePdf } from './share-pdf';
 import { createSecureSecretStore } from './secure-secret-store';
 import { interfaceMessages, songTagsNote, type Messages } from '@missa/i18n';
 
@@ -115,6 +116,7 @@ function compose({
   const services: PlatformServices = {
     ...shared,
     api: createRealApiClient(remote),
+    ...(native ? { savePdf: sharePdf } : {}),
     openOfflineStore: localStore,
     ...(offlineDownloads && localStore ? { syncTriggers: onMobileCopySync } : {}),
     googleIdentity: googleIdentity(googleClientIds),

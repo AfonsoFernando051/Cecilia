@@ -90,6 +90,7 @@ export interface StoredReference {
 }
 
 export interface StoredContent {
+  readonly attribution: string | null;
   readonly versionId: string;
   readonly songTitle: string;
   readonly links: SongLinks;

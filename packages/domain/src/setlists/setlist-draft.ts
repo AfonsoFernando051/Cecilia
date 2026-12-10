@@ -3,6 +3,11 @@ import { fail, ok, type Result } from '../shared/result';
 import { groupByMoment, momentKey, normalizeMomentName } from './moments';
 import type { SetlistDraft, SetlistItem, SetlistRevision } from './types';
 
+/** A versão inicial é sintética até a primeira gravação, salvo se já houver itens. */
+export function hasSavedSetlistDraft(draft: SetlistDraft, version: number): boolean {
+  return version > 1 || draft.items.length > 0;
+}
+
 export type SetlistDraftAction =
   | { readonly type: 'add'; readonly item: SetlistItem }
   | { readonly type: 'insert-by-moment'; readonly item: SetlistItem }

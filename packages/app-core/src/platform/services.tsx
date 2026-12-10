@@ -38,6 +38,8 @@ export interface PlatformServices {
   readonly syncTriggers?: ((listener: () => void) => () => void) | undefined;
   /** Abre um endereço fora do app (navegador ou app do serviço); falha se não conseguir. */
   readonly openLink: (url: string) => Promise<void>;
+  /** Entrega um PDF ao fluxo de download ou compartilhamento da plataforma. */
+  readonly savePdf?: (file: ArrayBuffer, filename: string) => Promise<void>;
   /** Sem esta porta, o app não tem como saber que está sem rede. */
   readonly network?: NetworkStatus | undefined;
   /**
@@ -77,6 +79,7 @@ export const useOpenOfflineStore = () => useServices().openOfflineStore;
 export const useSyncTriggers = () => useServices().syncTriggers;
 export const useGoogleIdentity = () => useServices().googleIdentity;
 export const useOpenLink = () => useServices().openLink;
+export const useSavePdf = () => useServices().savePdf;
 export const useNetworkStatus = () => useServices().network;
 
 export function useMessages(): Messages {

@@ -1,10 +1,17 @@
-import { useFeatures, useLiturgicalDay, useSetlistEditor, useMessages } from '@missa/app-core';
+import {
+  useFeatures,
+  useLiturgicalDay,
+  useSetlistEditor,
+  useMessages,
+  useSetlistPdfExport,
+} from '@missa/app-core';
 import type { EventType } from '@missa/domain';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
+import { Button } from '../../ui/button';
 import { Badge } from '../../ui/badge';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
-import { Heading } from '../../ui/text';
+import { Heading, Muted } from '../../ui/text';
 import { PublishedSetlist } from './published-setlist';
 import { SetlistEditor } from './setlist-editor';
 
@@ -24,10 +31,26 @@ export function SetlistSection({ eventId, eventType, date, alone = false }: Setl
   const editor = useSetlistEditor(eventId);
   const day = useLiturgicalDay(useFeatures().liturgy ? date : null);
   const { query, server } = editor;
+  const pdf = useSetlistPdfExport(server);
 
   return (
     <View style={{ gap: spacing[3] }}>
       <Heading>{t.setlist.title}</Heading>
+      {pdf && (
+        <View style={{ gap: spacing[2] }}>
+          {pdf.actions.map(({ source, label }) => (
+            <Button
+              key={source}
+              variant="outline"
+              label={pdf.pending === source ? t.setlist.exportingPdf : label}
+              disabled={pdf.offline || pdf.pending !== null || editor.pending}
+              onPress={() => void pdf.run(source)}
+            />
+          ))}
+          {pdf.offline && <Muted>{t.setlist.exportPdfOffline}</Muted>}
+          {pdf.error && <Muted accessibilityRole="alert">{pdf.error}</Muted>}
+        </View>
+      )}
       {query.isPending && <LoadingState label={t.setlist.loading} />}
       {!server && query.isError && (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />

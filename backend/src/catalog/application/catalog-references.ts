@@ -5,6 +5,7 @@ import type { Clock } from '../../kernel/application/clock';
 import type { VersionReferenceRepository } from './ports';
 
 export interface VersionContent {
+  readonly attribution: string | null;
   readonly songTitle: string;
   readonly links: SongLinks;
   readonly originalKey: string;
@@ -37,10 +38,11 @@ export class CatalogReferences {
     const today = utcDateOf(this.clock.now());
     const found = await this.references.publishedContents(versionIds);
     return new Map(
-      found.map(({ versionId, songTitle, originalKey, chordPro, links, grant }) => [
+      found.map(({ versionId, songTitle, originalKey, chordPro, links, attribution, grant }) => [
         versionId,
         {
           songTitle,
+          attribution,
           originalKey,
           chordPro,
           links,

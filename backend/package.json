@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=cjs --external:@nestjs/* --external:pg --external:jose --external:reflect-metadata --external:@node-rs/argon2 --external:nodemailer --outfile=dist/main.cjs",
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=cjs --define:import.meta.url=__filename --external:@nestjs/* --external:pg --external:jose --external:reflect-metadata --external:@node-rs/argon2 --external:nodemailer --external:pdfkit --outfile=dist/main.cjs",
     "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
     "start": "node --env-file-if-exists=.env dist/main.cjs",
     "auth:keygen": "tsx scripts/generate-signing-key.ts",
@@ -18,6 +18,8 @@
     "test:restore": "bash scripts/verify-restore.test.sh"
   },
   "dependencies": {
+    "@expo-google-fonts/inter": "0.4.2",
+    "@expo-google-fonts/jetbrains-mono": "0.4.1",
     "@missa/api-client": "workspace:*",
     "@missa/chords": "workspace:*",
     "@missa/domain": "workspace:*",
@@ -29,6 +31,7 @@
     "jose": "6.2.18",
     "node-pg-migrate": "9.0.1",
     "nodemailer": "10.6.3",
+    "pdfkit": "0.21.0",
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
@@ -38,6 +41,7 @@
     "@missa/eslint-config": "workspace:*",
     "@missa/tsconfig": "workspace:*",
     "@types/node": "catalog:",
+    "@types/pdfkit": "0.17.7",
     "@types/pg": "8.23.1",
     "esbuild": "0.28.2",
     "eslint": "catalog:",

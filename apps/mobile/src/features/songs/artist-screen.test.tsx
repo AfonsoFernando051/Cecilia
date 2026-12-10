@@ -30,7 +30,7 @@ describe('ArtistScreen', () => {
     await renderApp(<ArtistScreen artistId={artists.group} />);
     await screen.findByText('Grupo Exemplo (fictício)');
 
-    await fireEvent.press(screen.getByLabelText('Próxima página'));
+    await fireEvent.press(await screen.findByLabelText('Próxima página'));
 
     expect(await screen.findByText('Página 2 de 2')).toBeTruthy();
   });

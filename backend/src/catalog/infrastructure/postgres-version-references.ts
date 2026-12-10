@@ -49,9 +49,15 @@ export class PostgresVersionReferences implements VersionReferenceRepository {
   async publishedContents(versionIds: readonly string[]): Promise<StoredContent[]> {
     const { rows } = await this.db.query<
       GrantRow &
-        SongLinks & { versionId: string; songTitle: string; originalKey: string; chordPro: string }
+        SongLinks & {
+          versionId: string;
+          songTitle: string;
+          attribution: string | null;
+          originalKey: string;
+          chordPro: string;
+        }
     >(
-      `SELECT version.id AS "versionId", song.title AS "songTitle",
+      `SELECT version.id AS "versionId", song.title AS "songTitle", rights.attribution,
               version.original_key AS "originalKey", version.chordpro AS "chordPro",
               song.youtube_url AS youtube, song.spotify_url AS spotify,
               ${GRANT_COLUMNS}
@@ -62,9 +68,19 @@ export class PostgresVersionReferences implements VersionReferenceRepository {
       [[...new Set(versionIds)]],
     );
     return rows.map(
-      ({ versionId, songTitle, originalKey, chordPro, youtube, spotify, ...grant }) => ({
+      ({
         versionId,
         songTitle,
+        attribution,
+        originalKey,
+        chordPro,
+        youtube,
+        spotify,
+        ...grant
+      }) => ({
+        versionId,
+        songTitle,
+        attribution,
         originalKey,
         chordPro,
         links: { youtube, spotify },

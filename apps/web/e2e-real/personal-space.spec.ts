@@ -1,6 +1,34 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { check } from './accessible';
 import { SONG, signUp } from './journeys';
+
+async function expectPdf(page: Page, action: string, filename: RegExp) {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: action }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(filename);
+  const bytes = await readFile(await download.path());
+  expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
+
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loading = getDocument({ data: new Uint8Array(bytes) });
+  try {
+    const pdf = await loading.promise;
+    expect(pdf.numPages).toBe(2);
+    const titles = [SONG, 'Comunhão de Teste'];
+    for (const [index, title] of titles.entries()) {
+      const { items } = await (await pdf.getPage(index + 1)).getTextContent();
+      const text = items.map((item) => ('str' in item ? item.str : '')).join(' ');
+      expect(text).toContain(title);
+      expect(text).toContain('Letra fictícia de teste');
+      expect(text).not.toContain(titles[1 - index]);
+    }
+  } finally {
+    await loading.destroy();
+  }
+}
 
 test('someone who plays alone prepares an event without a ministry', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
@@ -22,14 +50,22 @@ test('someone who plays alone prepares an event without a ministry', async ({ pa
     .getByRole('dialog', { name: 'Adicionar música: Entrada' })
     .getByRole('button', { name: `Escolher ${SONG}` })
     .click();
+  await page.getByRole('button', { name: 'Adicionar em Comunhão', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Adicionar música: Comunhão' })
+    .getByRole('button', { name: 'Escolher Comunhão de Teste' })
+    .click();
+  await expect(page.getByRole('button', { name: /Exportar .* em PDF/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await expect(page.getByText('Rascunho salvo.')).toBeVisible();
+  await expectPdf(page, 'Exportar rascunho salvo em PDF', /-rascunho\.pdf$/);
   await page.getByRole('button', { name: 'Publicar repertório' }).click();
   await page
     .getByRole('dialog', { name: 'Publicar repertório' })
     .getByRole('button', { name: 'Publicar', exact: true })
     .click();
   await expect(page.getByText('Repertório publicado.')).toBeVisible();
+  await expectPdf(page, 'Exportar revisão publicada em PDF', /-publicado\.pdf$/);
   await page.goto('/downloads');
   await page.getByRole('button', { name: 'Baixar repertório' }).click();
   await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();

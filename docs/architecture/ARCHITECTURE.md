@@ -158,11 +158,11 @@ Decisão de 2026-12-06, sobre o modelo definido em 05/12/2026 ([decisões](../pr
 - Aceita a aprovação por quem enviou a cifra, com o mesmo registro de autorização (BR22). O caso de moderação informa que a cifra é de quem a consulta (`ownSubmission`), e as telas mostram um aviso junto ao formulário.
 - A cópia offline é entregue só se foi concedida e não venceu: o pacote pedido para download (`?purpose=download`) deixa de fora as versões sem essa concessão. A leitura online do mesmo pacote só exige a exibição.
 - Gravar o rascunho de um repertório com tom diferente do original exige a concessão de transposição. Um item que já estava no rascunho com aquele tom continua, como já acontece com músicas retiradas.
+- A exportação em PDF usa as autorizações vigentes por versão e inclui a atribuição pública. Veja a seção sobre exportação de repertório.
 - A atribuição acompanha a versão e aparece na tela da música. A moderação vê o registro inteiro no caso.
 
 **O que só é registrado, por falta de decisão ou de funcionalidade.**
 - Território: o servidor não sabe em que país a pessoa está.
-- Exportação em PDF: ainda não existe.
 - O que acontece com uma cifra quando a autorização vence, fora da cópia offline.
 - O prazo de validade do download pelo menor prazo das músicas (DEM-006), que pede o armazenamento no aparelho (DEM-021).
 
@@ -581,3 +581,21 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 
 POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,token}/google; GET /me/sign-in-methods; POST /me/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; POST /admin/users/search; PUT /admin/users/{userId}/roles/{role}; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; GET /artists; GET /artists/{id}; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/days/{data}; GET /liturgy/months/{AAAA-MM}; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
+
+
+## Exportação de repertório em PDF
+
+`GET /events/{eventId}/setlist/pdf/{draft|published}` gera um arquivo A4 com o template da
+Cecília. O servidor lê o rascunho persistido, restrito a quem pode editá-lo, ou a última revisão
+publicada, disponível aos membros com acesso ao evento. A exportação usa a sequência e as
+versões gravadas no repertório. Cada música começa em uma página própria. Quando uma cifra
+ocupa mais de uma página, as páginas seguintes indicam a continuação. Cifras sem autorização vigente para PDF ou retiradas do catálogo
+aparecem como indisponíveis na posição original. Quando a transposição não é permitida, uma
+cifra exportável aparece no tom original. O território segue a decisão pendente do ADR-014.
+
+O PDFKit fica no adaptador de infraestrutura do módulo de repertórios e incorpora as fontes
+Inter e JetBrains Mono usadas pelo app. A geração usa a mesma
+seleção autorizada para web, Android e iOS. A resposta autenticada é binária e não é armazenada em
+cache. O navegador baixa o arquivo. O app usa Expo Sharing para entregar um arquivo temporário
+ao sistema, o que requer um build nativo com o módulo instalado. A exportação depende do servidor
+e está disponível no modo real.
