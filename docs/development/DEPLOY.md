@@ -61,7 +61,7 @@ Publique a partir da `develop`, para validar antes da release ([GIT_FLOW.md](GIT
 bash scripts/deploy-homolog.sh
 ```
 
-Publica a API primeiro. As migrações rodam antes de a versão nova entrar; se falharem, o deploy para. Se a primeira migração falhar ao criar a extensão `pg_trgm`, habilite-a no painel do banco e publique de novo.
+Depois do primeiro deploy de um ambiente, crie a sua conta e marque-a como administradora no banco ([backend](../../backend/README.md)); os demais papéis são concedidos pela aba Usuários. Publica a API primeiro. As migrações rodam antes de a versão nova entrar; se falharem, o deploy para. Se a primeira migração falhar ao criar a extensão `pg_trgm`, habilite-a no painel do banco e publique de novo.
 
 ## Conferir depois do primeiro deploy
 

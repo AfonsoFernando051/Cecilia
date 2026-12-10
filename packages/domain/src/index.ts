@@ -49,6 +49,12 @@ export {
   type PasswordProblem,
 } from './identity/credentials';
 export {
+  leavesPlatformWithoutAdmin,
+  PLATFORM_ROLES,
+  type PlatformRole,
+  type PlatformRoleChange,
+} from './identity/platform-roles';
+export {
   decideRefresh,
   REFRESH_REUSE_GRACE_MS,
   type RefreshDecision,

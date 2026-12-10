@@ -1,4 +1,4 @@
-import type { MembershipState, RefreshState, User } from '@missa/domain';
+import type { MembershipState, PlatformRole, RefreshState, User } from '@missa/domain';
 
 export interface AccountNameRepository {
   displayNames(userIds: readonly string[]): Promise<Map<string, string>>;
@@ -228,4 +228,28 @@ export interface AccountDeletionNotice {
 export interface Mailer {
   sendPasswordReset(message: PasswordResetMessage): Promise<void>;
   sendAccountDeletionNotice(notice: AccountDeletionNotice): Promise<void>;
+}
+
+export interface PlatformRoleRecord {
+  readonly actorId: string;
+  readonly targetId: string;
+  readonly role: PlatformRole;
+  readonly granted: boolean;
+}
+
+/**
+ * Os papéis globais das contas (BR24). Contas excluídas ou aguardando exclusão não aparecem
+ * nem contam como administradoras.
+ */
+export interface PlatformRoleRepository {
+  /** Quem administra, travado até o fim da transação. */
+  lockAdminIds(): Promise<string[]>;
+  findManageable(userId: string): Promise<User | null>;
+  setRole(userId: string, role: PlatformRole, granted: boolean): Promise<User>;
+  record(change: PlatformRoleRecord): Promise<void>;
+  /**
+   * `sought` vem sem caixa nem acentos. Quem tem algum papel vem primeiro; dentro de cada
+   * grupo, em ordem de nome.
+   */
+  search(sought: string, limit: number, offset: number): Promise<{ items: User[]; total: number }>;
 }

@@ -20,6 +20,7 @@ export const user = {
   displayName: 'Pessoa Teste',
   email: 'pessoa@exemplo.invalid',
   isModerator: false,
+  isAdmin: false,
 };
 
 export const tokens = (suffix: string) => ({

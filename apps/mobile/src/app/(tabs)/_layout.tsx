@@ -1,4 +1,4 @@
-import { useFeatures, useMessages } from '@missa/app-core';
+import { useFeatures, useIsAdmin, useMessages } from '@missa/app-core';
 import { Tabs } from 'expo-router';
 import { allTabs, visibleTabs } from '../../navigation/tabs';
 import { fonts, useTheme } from '../../theme/theme';
@@ -6,7 +6,7 @@ import { fonts, useTheme } from '../../theme/theme';
 export default function TabsLayout() {
   const t = useMessages();
   const { colors } = useTheme();
-  const shown = new Set(visibleTabs(useFeatures()).map((tab) => tab.name));
+  const shown = new Set(visibleTabs(useFeatures(), useIsAdmin()).map((tab) => tab.name));
   return (
     <Tabs
       screenOptions={{

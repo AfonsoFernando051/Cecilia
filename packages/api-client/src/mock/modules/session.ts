@@ -1,6 +1,7 @@
 import {
   ACCOUNT_DELETION_GRACE_DAYS,
   leavesOthersWithoutAdmin,
+  leavesPlatformWithoutAdmin,
   passwordProblem,
   type User,
 } from '@missa/domain';
@@ -35,6 +36,7 @@ export function createSessionApi(ctx: MockContext): SessionApi {
         displayName: displayName.trim(),
         email: normalized,
         isModerator: false,
+        isAdmin: false,
       };
       db.users.push(user);
       db.currentUserId = user.id;
@@ -74,6 +76,11 @@ export function createSessionApi(ctx: MockContext): SessionApi {
       await ctx.simulate();
       const user = ctx.requireUser();
       const db = ctx.db();
+      const adminIds = db.users.filter((each) => each.isAdmin).map((each) => each.id);
+      const leaving = { userId: user.id, role: 'admin', granted: false } as const;
+      if (user.isAdmin && leavesPlatformWithoutAdmin(adminIds, leaving)) {
+        throw new ApiError('conflict', 'last_platform_administrator');
+      }
       const memberships = [...db.memberships.values()];
       if (memberships.some((membership) => leavesOthersWithoutAdmin(membership, user.id))) {
         throw new ApiError('conflict', 'last_administrator');

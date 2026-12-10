@@ -25,6 +25,7 @@ const moderator: User = {
   displayName: 'Moderação',
   email: 'm@x.test',
   isModerator: true,
+  isAdmin: false,
 };
 
 const song: CatalogSong = {

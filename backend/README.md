@@ -41,11 +41,13 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | GET | `/api/v1/moderation/queue` e `/moderation/songs/{songId}` | Fila e caso de moderação |
 | POST | `/api/v1/moderation/submissions/{versionId}/decision` | Aprova com a autorização registrada, ou recusa |
 | POST | `/api/v1/moderation/songs/{songId}/take-down` e `/dismiss-reports` | Retira a música ou arquiva denúncias |
+| POST | `/api/v1/admin/users/search` | Busca contas por nome ou e-mail (só administradores da plataforma) |
+| PUT | `/api/v1/admin/users/{userId}/roles/{role}` | Concede ou retira `admin` ou `moderator` |
 
-Não há rota para promover alguém a moderador. A promoção é feita no banco por quem administra o ambiente:
+Administradores da plataforma concedem e retiram os dois papéis pelo app (BR24, ADR-031). O **primeiro** administrador de um ambiente não tem quem o conceda e é marcado no banco por quem opera o servidor, depois de a pessoa criar a conta:
 
 ```sql
-UPDATE users SET is_moderator = true WHERE email = 'pessoa@exemplo.invalid';
+UPDATE users SET is_admin = true WHERE email = 'pessoa@exemplo.invalid';
 ```
 
 Quem envia uma cifra pode aprová-la, com a autorização registrada como em qualquer outra (BR22).

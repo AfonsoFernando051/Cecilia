@@ -10,6 +10,7 @@ import {
   ListMusic,
   Music,
   ShieldCheck,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -75,6 +76,13 @@ export const moderationItem = (t: Messages): NavItem => ({
   href: '/moderation',
   label: t.navigation.moderation,
   icon: ShieldCheck,
+});
+
+/** Acrescentado só para administradores da plataforma, na barra lateral e na inferior. */
+export const usersItem = (t: Messages): NavItem => ({
+  href: '/admin',
+  label: t.navigation.users,
+  icon: Users,
 });
 
 export const isCurrent = (pathname: string, href: string) =>

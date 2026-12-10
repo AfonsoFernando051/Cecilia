@@ -1,4 +1,4 @@
-import type { ArtistSearchInput, SongSearchInput } from './ports';
+import type { ArtistSearchInput, SongSearchInput, UserSearchInput } from './ports';
 
 /** Chaves de cache compartilhadas pelos apps (React Query). */
 export const queryKeys = {
@@ -24,6 +24,9 @@ export const queryKeys = {
   offlineManifest: (eventId: string) => ['offline-manifest', eventId] as const,
   moderation: ['moderation'] as const,
   moderationCase: (songId: string) => ['moderation', songId] as const,
+  /** Prefixo de todas as buscas de contas. */
+  allAdminUsers: ['admin-users'] as const,
+  adminUsers: (input: UserSearchInput) => ['admin-users', input] as const,
   plans: ['plans'] as const,
   myPlan: ['plans', 'mine'] as const,
 };

@@ -11,7 +11,13 @@ import type {
   MinistryOfAccount,
 } from './ports';
 
-const ana: User = { id: 'ana', displayName: 'Ana', email: 'ana@x.test', isModerator: false };
+const ana: User = {
+  id: 'ana',
+  displayName: 'Ana',
+  email: 'ana@x.test',
+  isModerator: false,
+  isAdmin: false,
+};
 const ADDRESS = '203.0.113.7';
 const PURGE_AFTER = new Date('2026-12-22T12:00:00.000Z');
 
@@ -32,6 +38,7 @@ describe('AccountDeletions', () => {
   let done: string[];
   let storedHash: string | null;
   let ministries: MinistryOfAccount[];
+  let adminIds: string[];
   let due: string[];
   let cancelOutcome: CancelOutcome;
   let failing: string | null;
@@ -51,6 +58,7 @@ describe('AccountDeletions', () => {
     done = [];
     storedHash = 'hash(segredo)';
     ministries = [];
+    adminIds = [];
     due = [];
     cancelOutcome = 'cancelled';
     failing = null;
@@ -90,6 +98,7 @@ describe('AccountDeletions', () => {
     useCase = new AccountDeletions({
       deletions,
       memberships,
+      platformRoles: { lockAdminIds: () => Promise.resolve(adminIds) },
       spaceContents: [
         { erase: (spaceId) => note(`erase setlists of ${spaceId}`) },
         { erase: (spaceId) => note(`erase events of ${spaceId}`) },
@@ -180,6 +189,23 @@ describe('AccountDeletions', () => {
       expect(await refusalOf(ask())).toEqual({ kind: 'conflict', code: 'last_administrator' });
       expect(done).toEqual(['lock ana']);
       expect(transactions.rolledBack).toBe(1);
+    });
+
+    it('refuses the only platform administrator (BR24)', async () => {
+      adminIds = ['ana'];
+
+      expect(await refusalOf(ask())).toEqual({
+        kind: 'conflict',
+        code: 'last_platform_administrator',
+      });
+      expect(done).toEqual([]);
+      expect(transactions.rolledBack).toBe(1);
+    });
+
+    it('lets an administrator leave while another one stays', async () => {
+      adminIds = ['ana', 'bia'];
+
+      await expect(ask()).resolves.toBe(PURGE_AFTER);
     });
 
     it('revokes the invitations of a ministry that will have nobody', async () => {

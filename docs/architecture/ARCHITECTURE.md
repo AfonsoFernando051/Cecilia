@@ -557,7 +557,27 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 - Coluna `artist_id` única na música: não representa créditos de mais de um artista.
 - Separar por " e " na migração: erraria duplas e nomes como "Pedro e Paulo".
 
+## ADR-031 — Papéis globais e administração da plataforma (DEM-042)
+**Aceita** em 2026-12-10, a pedido do usuário: um perfil de administrador que, numa aba própria, pesquisa contas e concede ou retira os papéis de moderador e de administrador. Antes, a moderação só era concedida direto no banco.
+
+**Modelo.** Os papéis globais são campos da conta (`users.is_admin` e `users.is_moderator`), independentes entre si e dos papéis de ministério (BR02). `platform_role_changes` registra quem mudou o papel de quem, e quando.
+
+**Regras (BR24).**
+- Só quem administra a plataforma busca contas e muda papéis; o servidor decide pelo banco, a cada pedido, e as telas apenas escondem a área.
+- A plataforma não fica sem administrador: o servidor recusa retirar o papel do último e recusa o pedido de exclusão dessa conta (`last_platform_administrator`). As duas operações travam primeiro as linhas dos administradores, na mesma ordem, e só então contam, para pedidos simultâneos não se anularem.
+- Contas excluídas ou aguardando exclusão não aparecem na busca, não recebem papéis e não contam como administradoras. A eliminação apaga os dois papéis.
+
+**API.** `POST /api/v1/admin/users/search` (paginada; é `POST` para o nome ou o e-mail procurado não ir no endereço, que proxies registram) e `PUT /api/v1/admin/users/{userId}/roles/{role}`. A sessão e `GET /me` passam a informar `isAdmin`.
+
+**Clientes.** A aba “Usuários” aparece na web e no app só para administradores. A concessão ou retirada do papel de administrador pede confirmação. O modo demonstração segue o mesmo contrato.
+
+**Primeiro administrador.** Marcado no banco por quem opera o servidor, depois de a pessoa criar a conta ([backend](../../backend/README.md)). Não há rota nem variável de ambiente que promova alguém sozinho.
+
+**Alternativas descartadas.**
+- Tabela de papéis ou permissões configuráveis: há só dois papéis globais.
+- Lista de administradores em variável de ambiente: mudaria papéis só com novo deploy e sem auditoria.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 
-POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,token}/google; GET /me/sign-in-methods; POST /me/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; GET /artists; GET /artists/{id}; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/days/{data}; GET /liturgy/months/{AAAA-MM}; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
+POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,token}/google; GET /me/sign-in-methods; POST /me/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; POST /admin/users/search; PUT /admin/users/{userId}/roles/{role}; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; GET /artists; GET /artists/{id}; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/days/{data}; GET /liturgy/months/{AAAA-MM}; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.

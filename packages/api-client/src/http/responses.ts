@@ -55,9 +55,14 @@ export const listOf =
   };
 
 export function parseUser(value: unknown): User {
-  const { id, displayName, email, isModerator } = record(value);
-  if (typeof isModerator !== 'boolean') throw unexpected();
-  return { id: text(id), displayName: text(displayName), email: text(email), isModerator };
+  const { id, displayName, email, isModerator, isAdmin } = record(value);
+  return {
+    id: text(id),
+    displayName: text(displayName),
+    email: text(email),
+    isModerator: flag(isModerator),
+    isAdmin: flag(isAdmin),
+  };
 }
 
 export const parseUserEnvelope = (value: unknown): User => parseUser(record(value).user);

@@ -9,6 +9,7 @@ const ana: User = {
   displayName: 'Ana',
   email: 'ana@exemplo.invalid',
   isModerator: false,
+  isAdmin: false,
 };
 const bia: User = { ...ana, id: 'u2', displayName: 'Bia' };
 

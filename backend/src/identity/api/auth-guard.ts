@@ -77,3 +77,12 @@ export class ModeratorsOnly implements CanActivate {
     return true;
   }
 }
+
+/** Só quem administra a plataforma gere os papéis globais (BR24). Recusa antes de ler a entrada. */
+@Injectable()
+export class AdminsOnly implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    if (!authenticatedUserOf(context).isAdmin) throw new ForbiddenException();
+    return true;
+  }
+}

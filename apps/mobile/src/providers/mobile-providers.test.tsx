@@ -11,6 +11,7 @@ const account = {
   displayName: 'Pessoa da API',
   email: 'api@exemplo.invalid',
   isModerator: false,
+  isAdmin: false,
 };
 
 /** API de mentira: aceita o login e troca o segredo a cada renovação. */

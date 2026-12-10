@@ -230,6 +230,8 @@ export const ptBR = {
     wrongPassword: 'Senha incorreta.',
     lastAdministrator:
       'Você é a única pessoa que administra um ministério com outros membros, contando quem pediu exclusão e ainda pode voltar. Passe a administração a alguém antes de excluir a conta.',
+    lastPlatformAdministrator:
+      'Você é a única pessoa que administra a plataforma. Torne outra pessoa administradora antes de excluir a conta.',
     tooManyAttempts: 'Muitas tentativas. Aguarde alguns minutos.',
     deletionFailed: 'Não foi possível pedir a exclusão. Verifique a conexão e tente de novo.',
     signOutFailed: 'Não foi possível sair. Verifique a conexão e tente de novo.',
@@ -558,6 +560,32 @@ export const ptBR = {
     },
   },
 
+  /** Papéis globais das contas, só para quem administra a plataforma (BR24). */
+  administration: {
+    description: 'Papéis na plataforma, separados dos papéis nos ministérios.',
+    searchLabel: 'Buscar por nome ou e-mail',
+    search: 'Buscar',
+    loading: 'Carregando as contas',
+    results: 'Contas',
+    noneTitle: 'Nenhuma conta encontrada',
+    noneMessage: 'Confira o nome ou o e-mail e busque de novo.',
+    roles: { admin: 'Administrador', moderator: 'Moderador' },
+    noRole: 'Sem papel na plataforma',
+    you: 'Você',
+    grant: { admin: 'Tornar administrador', moderator: 'Tornar moderador' },
+    remove: { admin: 'Remover administrador', moderator: 'Remover moderador' },
+    actionFor: (action: string, name: string) => `${action}: ${name}`,
+    grantAdminMessage: (name: string) =>
+      `${name} poderá conceder e retirar papéis de qualquer conta, inclusive a sua.`,
+    removeAdminMessage: (name: string) => `${name} deixará de administrar os papéis das contas.`,
+    removeOwnAdminMessage:
+      'Você deixará de ver esta área. Só outra pessoa administradora pode devolver o papel.',
+    lastAdministrator: 'Torne outra pessoa administradora antes de remover este papel.',
+    updated: (name: string) => `Papéis de ${name} atualizados.`,
+    restrictedTitle: 'Área restrita a administradores',
+    restrictedMessage: 'Só quem administra a plataforma altera os papéis das contas.',
+  },
+
   /** Palavras que se repetem pelas telas. */
   common: {
     appDescription: 'Preparação musical para celebrações.',
@@ -597,6 +625,7 @@ export const ptBR = {
     downloads: 'Downloads',
     plans: 'Planos',
     moderation: 'Moderação',
+    users: 'Usuários',
     ministries: 'Ministérios',
   },
   joining: {

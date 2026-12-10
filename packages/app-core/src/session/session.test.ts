@@ -65,6 +65,7 @@ const fromGoogle = {
   displayName: 'Pessoa Google',
   email: 'google@exemplo.invalid',
   isModerator: false,
+  isAdmin: false,
 };
 
 describe('useSession with Google', () => {

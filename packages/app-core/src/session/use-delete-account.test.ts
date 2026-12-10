@@ -88,6 +88,10 @@ describe('useDeleteAccount (DEM-020)', () => {
       new ApiError('conflict', 'last_administrator'),
       'Você é a única pessoa que administra um ministério com outros membros, contando quem pediu exclusão e ainda pode voltar. Passe a administração a alguém antes de excluir a conta.',
     ],
+    [
+      new ApiError('conflict', 'last_platform_administrator'),
+      'Você é a única pessoa que administra a plataforma. Torne outra pessoa administradora antes de excluir a conta.',
+    ],
     [new ApiError('rate_limited'), 'Muitas tentativas. Aguarde alguns minutos.'],
     [
       new ApiError('network'),

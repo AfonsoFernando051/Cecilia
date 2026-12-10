@@ -105,5 +105,8 @@ O usuário decidiu que quem envia uma cifra não a aprova, ainda que seja da mod
 ## Momento e tempo litúrgico só na música da missa (09/12/2026)
 O usuário decidiu que esses campos só existem na música marcada com a categoria Missa, e que a moderação pode alterar categorias, momentos e tempos de uma música já inserida. Ver BR21 e BR23.
 
+## Administrador da plataforma (10/12/2026)
+O usuário pediu um perfil de administrador, com uma aba própria para pesquisar usuários e atribuir ou retirar os papéis de moderador e de administrador. Ver BR24 e ADR-031.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

@@ -11,6 +11,7 @@ import { switchAccount } from './switch-account';
 function describeRefusal(error: ApiError, t: Messages): string {
   if (error.message === 'invalid_password') return t.account.wrongPassword;
   if (error.message === 'last_administrator') return t.account.lastAdministrator;
+  if (error.message === 'last_platform_administrator') return t.account.lastPlatformAdministrator;
   if (error.kind === 'rate_limited') return t.account.tooManyAttempts;
   return t.account.deletionFailed;
 }

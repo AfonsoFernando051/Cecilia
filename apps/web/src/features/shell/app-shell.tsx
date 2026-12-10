@@ -10,6 +10,7 @@ import { Button } from '../../components/ui/button';
 import {
   useFormatEventDate,
   useActiveMinistry,
+  useIsAdmin,
   useIsModerator,
   useMinistryEvents,
   useMockSettings,
@@ -31,6 +32,7 @@ import {
   detailParent,
   isCurrent,
   moderationItem,
+  usersItem,
   sidebarItems,
 } from './navigation';
 
@@ -135,7 +137,11 @@ function Sidebar() {
   const isModerator = useIsModerator();
   const features = useFeatures();
   const sections = sidebarItems(active?.ministry.id, t);
-  const items = availableItems(isModerator ? [...sections, moderationItem(t)] : sections, features);
+  const isAdmin = useIsAdmin();
+  const items = availableItems(
+    [...sections, ...(isModerator ? [moderationItem(t)] : []), ...(isAdmin ? [usersItem(t)] : [])],
+    features,
+  );
 
   const leave = async () => {
     if (await signOut()) router.replace('/sign-in');
@@ -211,27 +217,28 @@ function BottomBar() {
   const pathname = usePathname();
   const { active } = useActiveMinistry();
   const features = useFeatures();
+  const isAdmin = useIsAdmin();
   if (detailParent(pathname)) return null;
+  const bottom = bottomItems(active?.ministry.id, t);
+  const items = availableItems(isAdmin ? [...bottom, usersItem(t)] : bottom, features);
   return (
     <nav
       aria-label={t.navigation.sections}
       className="fixed inset-x-0 bottom-0 z-20 border-t bg-card lg:hidden"
     >
       <ul className="grid auto-cols-fr grid-flow-col">
-        {availableItems(bottomItems(active?.ministry.id, t), features).map(
-          ({ href, label, icon: Icon }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                className="bottom-link"
-                aria-current={isCurrent(pathname, href) ? 'page' : undefined}
-              >
-                <Icon aria-hidden size={20} strokeWidth={1.75} />
-                {label}
-              </Link>
-            </li>
-          ),
-        )}
+        {items.map(({ href, label, icon: Icon }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              className="bottom-link"
+              aria-current={isCurrent(pathname, href) ? 'page' : undefined}
+            >
+              <Icon aria-hidden size={20} strokeWidth={1.75} />
+              {label}
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );

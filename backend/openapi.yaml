@@ -488,7 +488,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           description: >-
-            Única administração de um ministério em que há outras pessoas (last_administrator).
+            Única administração de um ministério em que há outras pessoas (last_administrator),
+            ou única pessoa administradora da plataforma (last_platform_administrator).
           content:
             application/json:
               schema:
@@ -1167,6 +1168,93 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /admin/users/search:
+    post:
+      operationId: searchUsers
+      summary: Busca contas pelo nome ou e-mail, sem diferenciar caixa e acentos.
+      description: >-
+        Só para administradores da plataforma. A busca vai no corpo para o nome e o e-mail não
+        ficarem no endereço. Quem tem algum papel vem primeiro; contas excluídas ou aguardando
+        exclusão não aparecem.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [query, page, pageSize]
+              properties:
+                query:
+                  type: string
+                  maxLength: 200
+                  description: Vazio lista todas as contas.
+                page:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000
+                pageSize:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+      responses:
+        '200':
+          description: Uma página de contas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+        '400':
+          description: Busca fora dos limites
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
+  /admin/users/{userId}/roles/{role}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: role
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [admin, moderator]
+    put:
+      operationId: setUserRole
+      summary: Concede ou retira um papel global; a mudança vale na requisição seguinte.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [granted]
+              properties:
+                granted:
+                  type: boolean
+      responses:
+        '200':
+          description: A conta como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Papel, identificador ou corpo inválido
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
+        '404':
+          description: Conta inexistente, excluída ou aguardando exclusão
+        '409':
+          description: '`last_platform_administrator`: a plataforma não pode ficar sem administrador'
   /moderation/queue:
     get:
       operationId: getModerationQueue
@@ -1868,7 +1956,7 @@ components:
           description: Validade do token de acesso, em segundos.
     User:
       type: object
-      required: [id, displayName, email, isModerator]
+      required: [id, displayName, email, isModerator, isAdmin]
       properties:
         id:
           type: string
@@ -1880,6 +1968,23 @@ components:
           format: email
         isModerator:
           type: boolean
+        isAdmin:
+          type: boolean
+          description: Administra os papéis globais da plataforma.
+    UserPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
     Ministry:
       type: object
       required: [id, name, kind]

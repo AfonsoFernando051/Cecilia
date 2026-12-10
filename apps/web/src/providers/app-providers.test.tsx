@@ -19,6 +19,7 @@ describe('AppProviders in real mode', () => {
       displayName: 'Pessoa da API',
       email: 'api@exemplo.invalid',
       isModerator: false,
+      isAdmin: false,
     };
     const fetch = vi.fn(async () => new Response(JSON.stringify(account), { status: 200 }));
     vi.stubGlobal('fetch', fetch);
@@ -58,6 +59,7 @@ describe('AppProviders remembering who signed in on this device', () => {
     displayName: 'Pessoa da API',
     email: 'api@exemplo.invalid',
     isModerator: false,
+    isAdmin: false,
   };
   const reachable = () =>
     vi.stubGlobal(
@@ -147,6 +149,7 @@ describe('AppProviders and an account deleted on another device (ADR-022)', () =
     displayName: 'Pessoa da API',
     email: 'api@exemplo.invalid',
     isModerator: false,
+    isAdmin: false,
   };
 
   afterEach(() => {

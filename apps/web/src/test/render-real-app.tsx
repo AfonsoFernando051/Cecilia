@@ -15,6 +15,7 @@ export const account: User = {
   displayName: 'Pessoa Real',
   email: 'real@exemplo.invalid',
   isModerator: false,
+  isAdmin: false,
 };
 
 /** Sessão de mentira da API real; sobrescreva o que o teste precisa observar. */

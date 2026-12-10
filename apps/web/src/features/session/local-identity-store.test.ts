@@ -2,7 +2,13 @@ import type { User } from '@missa/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createLocalIdentityStore } from './local-identity-store';
 
-const ana: User = { id: 'u1', displayName: 'Ana', email: 'ana@exemplo.invalid', isModerator: true };
+const ana: User = {
+  id: 'u1',
+  displayName: 'Ana',
+  email: 'ana@exemplo.invalid',
+  isModerator: true,
+  isAdmin: false,
+};
 
 describe('createLocalIdentityStore', () => {
   beforeEach(() => localStorage.clear());
@@ -27,6 +33,12 @@ describe('createLocalIdentityStore', () => {
     expect(localStorage.length).toBe(0);
   });
 
+  it('still knows an account remembered before there were administrators', async () => {
+    localStorage.setItem('missa-identity', JSON.stringify({ ...ana, isAdmin: undefined }));
+
+    expect(await createLocalIdentityStore().read()).toEqual({ ...ana, isAdmin: false });
+  });
+
   it.each([
     ['text that is not JSON', 'not json'],
     ['something that is not an account', JSON.stringify(['u1'])],
@@ -35,6 +47,10 @@ describe('createLocalIdentityStore', () => {
     [
       'an account whose moderator flag is not a boolean',
       JSON.stringify({ ...ana, isModerator: 'sim' }),
+    ],
+    [
+      'an account whose administrator flag is not a boolean',
+      JSON.stringify({ ...ana, isAdmin: 'sim' }),
     ],
   ])('ignores %s', async (_, stored) => {
     localStorage.setItem('missa-identity', stored);

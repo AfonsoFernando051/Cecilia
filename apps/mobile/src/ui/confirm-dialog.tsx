@@ -14,6 +14,8 @@ interface ConfirmButtonProps {
   readonly variant?: ButtonVariant;
   readonly confirmVariant?: ButtonVariant;
   readonly disabled?: boolean;
+  /** Substitui, para o leitor de tela, o rótulo do botão que abre a confirmação. */
+  readonly accessibilityLabel?: string;
 }
 
 /** Botão que pede confirmação antes de uma ação que muda dados compartilhados. */
@@ -27,6 +29,7 @@ export function ConfirmButton(props: ConfirmButtonProps) {
         label={props.label}
         variant={props.variant}
         disabled={props.disabled}
+        {...(props.accessibilityLabel ? { accessibilityLabel: props.accessibilityLabel } : {})}
         onPress={() => setOpen(true)}
       />
       {open && (

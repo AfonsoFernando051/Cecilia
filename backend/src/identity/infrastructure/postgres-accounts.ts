@@ -11,7 +11,8 @@ import type {
   SignInMethods,
 } from '../application/ports';
 
-const USER_COLUMNS = 'id, display_name AS "displayName", email, is_moderator AS "isModerator"';
+const USER_COLUMNS = `id, display_name AS "displayName", email,
+  is_moderator AS "isModerator", is_admin AS "isAdmin"`;
 
 @Injectable()
 export class PostgresAccounts implements AccountRepository {
@@ -103,7 +104,8 @@ export class PostgresAccounts implements AccountRepository {
   async findCredential(email: string): Promise<Credential | null> {
     const { rows } = await this.db.query<User & { passwordHash: string | null }>(
       `SELECT users.id, users.display_name AS "displayName", users.email,
-              users.is_moderator AS "isModerator", credential.password_hash AS "passwordHash"
+              users.is_moderator AS "isModerator", users.is_admin AS "isAdmin",
+              credential.password_hash AS "passwordHash"
        FROM user_credentials credential
        JOIN users ON users.id = credential.user_id
        WHERE credential.email = $1`,
