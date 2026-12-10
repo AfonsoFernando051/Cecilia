@@ -133,20 +133,38 @@ export function readApproved(dir: string, file: string) {
 const counts = () => ({ found: 0, missing: 0, pending: 0, existing: 0 });
 export async function propose(dir: string, api: RecordingSearch, journal: SearchJournal) {
   const summary = { processadas: 0, revisar: 0, youtube: counts(), spotify: counts() };
-  const rows: Proposal[] = [];
-  const classified = readApproved(dir, join(dir, 'classificacao.csv'));
-  for (const { row, original } of classified) {
-    const notes = [row.motivo];
-    for (const provider of ['youtube', 'spotify'] as const) {
-      const result = await resolveRecording(provider, original, api, journal);
+  const entries = readApproved(dir, join(dir, 'classificacao.csv')).map((entry) => ({
+    ...entry,
+    found: {} as Record<Provider, Recording>,
+  }));
+  const resolve = async (provider: Provider, list: typeof entries) => {
+    for (const entry of list) {
+      const result = await resolveRecording(provider, entry.original, api, journal);
       summary[provider][result.state]++;
-      row[provider] = result.url ?? '';
-      notes.push((provider === 'youtube' ? 'YouTube' : 'Spotify') + ' — ' + result.note + '.');
+      entry.found[provider] = result;
     }
+  };
+  // A cota do YouTube é curta: primeiro as músicas cuja gravação o Spotify confirmou.
+  await resolve('spotify', entries);
+  const recorded = (entry: (typeof entries)[number]) => Number(Boolean(entry.found.spotify.url));
+  await resolve(
+    'youtube',
+    [...entries].sort((a, b) => recorded(b) - recorded(a)),
+  );
+  const rows: Proposal[] = entries.map(({ row, found }) => {
     if (row.confiança === 'baixa') summary.revisar++;
-    rows.push({ ...row, motivo: notes.join(' ') });
     summary.processadas++;
-  }
+    return {
+      ...row,
+      youtube: found.youtube.url ?? '',
+      spotify: found.spotify.url ?? '',
+      motivo: [
+        row.motivo,
+        'YouTube — ' + found.youtube.note + '.',
+        'Spotify — ' + found.spotify.note + '.',
+      ].join(' '),
+    };
+  });
   atomicWrite(join(dir, 'propostas.csv'), encodeCsv(rows));
   return summary;
 }

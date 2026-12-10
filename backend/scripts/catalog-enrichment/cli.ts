@@ -4,8 +4,7 @@ import { createHash } from 'node:crypto';
 import { Pool } from 'pg';
 import { createApp } from '../../src/app';
 import { readEnvironment } from '../../src/config';
-import { Authentication } from '../../src/identity/application/authentication';
-import { applyRow } from './apply';
+import { applyRow, byOperator, bySession } from './apply';
 import { atomicWrite, localTarget, prepare, propose, readApproved, selectBatch } from './batch';
 import { backup } from './backup';
 import { SearchJournal } from './journal';
@@ -52,23 +51,23 @@ async function main() {
     }
   } else if (action === 'apply' && argument) {
     const rows = readApproved(dir, resolve(argument));
-    const token = process.env.CATALOG_MODERATOR_TOKEN;
-    if (!token)
+    const { CATALOG_MODERATOR_TOKEN: token, CATALOG_MODERATOR_EMAIL: email } = process.env;
+    if (!token && !email)
       throw new BatchError(
-        'Defina CATALOG_MODERATOR_TOKEN com um token de acesso vigente da moderação.',
+        'Defina CATALOG_MODERATOR_EMAIL (conta de moderação) ou CATALOG_MODERATOR_TOKEN.',
       );
     const app = await createApp(readEnvironment(process.env), {
       logger: false,
       abortOnError: false,
     });
     try {
-      if (!(await app.get(Authentication).authenticate(token))?.user.isModerator)
-        throw new BatchError('É necessária uma sessão ativa da moderação.');
+      const authorize = token ? bySession(app, token) : byOperator(app, email ?? '');
+      await authorize();
       mkdirSync(dir, { recursive: true, mode: 0o700 });
       print('Backup conferido: ' + backup(dir, url));
       const report = [];
       for (const { row, original } of rows) {
-        report.push({ id: row.id, resultado: await applyRow(app, token, row, original) });
+        report.push({ id: row.id, resultado: await applyRow(app, authorize, row, original) });
       }
       atomicWrite(join(dir, 'aplicacao.json'), JSON.stringify(report, null, 2));
       print(

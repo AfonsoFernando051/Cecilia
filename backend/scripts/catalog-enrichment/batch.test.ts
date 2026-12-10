@@ -108,3 +108,36 @@ it('spends no search on a credit that the matching rules could never accept', as
   expect(summary).toMatchObject({ youtube: { missing: 2 }, spotify: { missing: 2 } });
   journal.close();
 });
+it('spends the scarce YouTube budget first on songs that Spotify confirmed to exist', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'catalog-batch-'));
+  folders.push(root);
+  await prepare(root, 'ordem', async () => [
+    { ...song, title: 'Sem gravação' },
+    { ...song, id: '00000000-0000-4000-8000-000000000002', title: 'Gravada' },
+  ]);
+  const api = new RecordingSearch({
+    YOUTUBE_API_KEY: 'fake',
+    SPOTIFY_CLIENT_ID: 'fake',
+    SPOTIFY_CLIENT_SECRET: 'fake',
+  });
+  const youtube = vi.spyOn(api, 'youtube').mockResolvedValue([]);
+  vi.spyOn(api, 'spotify').mockImplementation(async ({ title }) =>
+    title === 'Gravada'
+      ? [
+          {
+            name: 'Gravada',
+            artists: [{ name: 'Azul' }],
+            external_urls: {
+              spotify: 'https://open.spotify.com/track/1234567890123456789012',
+            },
+          },
+        ]
+      : [],
+  );
+  const journal = new SearchJournal(':memory:', Date.now, 1);
+  await propose(join(root, 'ordem'), api, journal);
+  expect(youtube.mock.calls.map(([searched]) => searched.title)).toEqual(['Gravada']);
+  const rows = decodeCsv(readFileSync(join(root, 'ordem', 'propostas.csv'), 'utf8'));
+  expect(rows.map((r) => r.título)).toEqual(['Sem gravação', 'Gravada']);
+  journal.close();
+});

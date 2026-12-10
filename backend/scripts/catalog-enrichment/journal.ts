@@ -24,8 +24,8 @@ export class SearchJournal {
     private readonly limit = 100,
   ) {
     this.db = new DatabaseSync(file);
-    this.db
-      .exec(`CREATE TABLE IF NOT EXISTS searches (key TEXT PRIMARY KEY, candidates TEXT, done INTEGER NOT NULL);
+    this.db.exec(`PRAGMA busy_timeout = 20000;
+      CREATE TABLE IF NOT EXISTS searches (key TEXT PRIMARY KEY, candidates TEXT, done INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS daily (day TEXT PRIMARY KEY, used INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS cooldown (provider TEXT PRIMARY KEY, until INTEGER NOT NULL)`);
   }

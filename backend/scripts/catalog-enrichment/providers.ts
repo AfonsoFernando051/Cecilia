@@ -199,7 +199,8 @@ export class RecordingSearch {
       type: 'track',
       market: 'BR',
       limit: '10',
-      q: song.title + ' ' + song.artist,
+      // Com todos os compositores a busca volta vazia; o Spotify recusa mais de 250 caracteres.
+      q: (song.title + ' ' + (song.artist.split(/[/;]/)[0] ?? '').trim()).slice(0, 250),
     }).toString();
     const res = await request(url, {
       headers: { Authorization: 'Bearer ' + (await this.accessToken()) },

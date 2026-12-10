@@ -59,7 +59,15 @@ describe('reviewed CSV', () => {
     expect(
       fillEmpty({ ...song, tags: { ...tags, moments: ['entrance'], themes: ['mass'] } }, row),
     ).toMatchObject({ changed: false });
-    expect(fillEmpty(song, { ...row, confiança: 'baixa' })).toBeNull();
+  });
+  it('writes the links of a song still awaiting classification, but none of its tags', () => {
+    const unclassified = { ...row, confiança: 'baixa', youtube: 'https://youtu.be/abcDEF12_-3' };
+    expect(fillEmpty(song, unclassified)).toEqual({
+      links: { youtube: unclassified.youtube, spotify: null },
+      tags: song.tags,
+      changed: true,
+    });
+    expect(fillEmpty(song, { ...unclassified, youtube: '' })).toMatchObject({ changed: false });
   });
 });
 const credit = { title: 'Canção', artist: 'Coral Azul' };
