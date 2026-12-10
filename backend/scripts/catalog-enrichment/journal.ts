@@ -4,7 +4,12 @@ import { normalizeSearchText } from '@missa/domain';
 import { SearchPaused, type Credit, type Provider } from './providers';
 
 export type SearchKind =
-  Provider | 'youtube-channel' | 'youtube-uploads' | 'youtube-profile' | 'youtube-video';
+  | Provider
+  | 'youtube-channel'
+  | 'youtube-uploads'
+  | 'youtube-profile'
+  | 'youtube-video'
+  | 'youtube-handle';
 /** O que gasta uma das buscas diárias do YouTube; listar vídeos não gasta. */
 const budgeted: readonly SearchKind[] = ['youtube', 'youtube-channel'];
 import { BatchError } from './proposals';

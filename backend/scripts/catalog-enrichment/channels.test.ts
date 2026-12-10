@@ -45,6 +45,7 @@ function fakeApi(profiles: Record<string, { subscribers: number; music: boolean 
         : [upload('ccccccccccc', 'Padre Exemplo - Outra', 'Paulinas-COMEP')],
     );
   vi.spyOn(api, 'profile').mockImplementation(async (id) => profiles[id] ?? official);
+  vi.spyOn(api, 'channelByHandle').mockResolvedValue([]);
   return { api, channels, uploads };
 }
 const idsFor = async (profile: { subscribers: number; music: boolean }, songs = catalog) => {
@@ -80,6 +81,40 @@ describe('official channel uploads', () => {
   });
   it('trusts a large channel without a music label when it holds three of the songs', async () => {
     expect(await idsFor({ subscribers: 5000, music: false })).toEqual(['aaaaaaaaaaa']);
+  });
+  it('tries the handle first and searches only when it does not lead to the artist', async () => {
+    const { api, channels } = fakeApi();
+    const handles = vi
+      .spyOn(api, 'channelByHandle')
+      .mockImplementation(async (handle) =>
+        handle === 'coralazuloficial'
+          ? [{ id: 'azul', title: 'Coral Azul Oficial' }]
+          : handle === 'padreexemplo'
+            ? [{ id: 'outro', title: 'Outra Pessoa' }]
+            : [],
+      );
+    const found = await collectUploads(catalog, new SearchJournal(':memory:'), api);
+    expect(handles.mock.calls.map(([handle]) => handle)).toEqual([
+      'padreexemplo',
+      'padreexemplooficial',
+      'coralazul',
+      'coralazuloficial',
+    ]);
+    expect(channels.mock.calls.map(([name]) => name)).not.toContain('coral azul');
+    expect(channels.mock.calls.map(([name]) => name)).toContain('padre exemplo');
+    expect(found.videosFor(song)).toHaveLength(1);
+  });
+  it('keeps the channels an earlier search found when the handle leads elsewhere', async () => {
+    const { api } = fakeApi();
+    vi.spyOn(api, 'channelByHandle').mockImplementation(async (handle) =>
+      handle === 'coralazul' ? [{ id: 'segundo', title: 'Coral Azul' }] : [],
+    );
+    const journal = new SearchJournal(':memory:');
+    await journal.lookup('youtube-channel', { title: '', artist: 'coral azul' }, async () => [
+      { id: 'azul', title: 'Coral Azul Oficial' },
+    ]);
+    const found = await collectUploads(catalog, journal, api);
+    expect(found.videosFor(song).map((v) => v.id.videoId)).toContain('aaaaaaaaaaa');
   });
   it('reads what it has already listed without any API', async () => {
     const { api } = fakeApi();

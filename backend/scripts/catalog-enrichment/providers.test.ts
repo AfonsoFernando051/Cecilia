@@ -61,3 +61,18 @@ it('reads how long a video lasts and whether it plays in Brazil', async () => {
   expect(await api.video('d')).toEqual({ seconds: 180, available: false });
   expect(await api.video('e')).toEqual({ seconds: 0, available: false });
 });
+it('finds a channel by its handle at the cost of a plain read', async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ items: [{ id: 'UC1', snippet: { title: 'Coral' } }] }))
+    .mockResolvedValueOnce(Response.json({}));
+  vi.stubGlobal('fetch', fetcher);
+  const api = new RecordingSearch({ YOUTUBE_API_KEY: 'fake' });
+  expect(await api.channelByHandle('coral')).toEqual([{ id: 'UC1', title: 'Coral' }]);
+  expect(await api.channelByHandle('ninguem')).toEqual([]);
+  const [url] = fetcher.mock.calls[0] as [URL];
+  expect([url.pathname, url.searchParams.get('forHandle')]).toEqual([
+    '/youtube/v3/channels',
+    '@coral',
+  ]);
+});

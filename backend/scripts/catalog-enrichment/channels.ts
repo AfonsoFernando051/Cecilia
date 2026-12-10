@@ -92,33 +92,53 @@ export async function collectUploads(
     return new Set(held.map((song) => titleKey(song.title))).size >= MIN_SONGS;
   }
 
-  for (const { query, performer } of lookupOrder(songs)) {
-    const found = await journal.lookup(
-      'youtube-channel',
-      { title: '', artist: query },
-      api && (() => api.channels(query)),
-    );
-    if (found.state === 'pending') {
-      pending++;
-      continue;
-    }
+  /** Lista e confere os canais de nome igual; devolve se algum ficou valendo. */
+  async function accept(candidates: unknown, name: string, performer: string | null) {
     const matching = channelList
-      .parse(found.candidates)
-      .filter((channel) => isChannelOf(performer ?? query, channel.title));
+      .parse(candidates)
+      .filter((channel) => isChannelOf(name, channel.title));
+    let accepted = false;
     for (const { id } of matching) {
       if (!(await list(id))) {
         pending++;
         continue;
       }
       // Os publicadores são nomeados um a um: não há homônimo a descartar.
-      if (!performer) {
-        publishers.push(id);
-        continue;
-      }
-      const official = await isOfficial(id, performer);
+      const official = performer ? await isOfficial(id, performer) : true;
       if (official === null) pending++;
-      else if (official) channelsOf.set(performer, [...(channelsOf.get(performer) ?? []), id]);
+      if (!official) continue;
+      accepted = true;
+      if (!performer) publishers.push(id);
+      else channelsOf.set(performer, [...new Set([...(channelsOf.get(performer) ?? []), id])]);
     }
+    return accepted;
+  }
+
+  /** O `@nome` e o `@nomeoficial` dispensam a busca quando levam ao canal do artista. */
+  async function foundByHandle(performer: string) {
+    const name = performer.replaceAll(' ', '');
+    for (const handle of [name, name + 'oficial']) {
+      const found = await journal.lookup(
+        'youtube-handle',
+        { title: handle, artist: '' },
+        api && (() => api.channelByHandle(handle)),
+      );
+      if (found.state === 'searched' && (await accept(found.candidates, performer, performer)))
+        return true;
+    }
+    return false;
+  }
+
+  for (const { query, performer } of lookupOrder(songs)) {
+    const handled = performer !== null && (await foundByHandle(performer));
+    // O que uma busca anterior já achou continua valendo; só a busca nova é dispensada.
+    const found = await journal.lookup(
+      'youtube-channel',
+      { title: '', artist: query },
+      api && !handled ? () => api.channels(query) : undefined,
+    );
+    if (found.state === 'searched') await accept(found.candidates, performer ?? query, performer);
+    else if (!handled) pending++;
   }
 
   const listed = (song: Credit) => channelsOf.get(performerOf(song) ?? '') ?? [];

@@ -226,6 +226,15 @@ export class RecordingSearch {
       music: Boolean(found?.topicDetails?.topicCategories.some((topic) => /music/i.test(topic))),
     };
   }
+  /** Não é busca: custa 1 unidade e só responde quando o @nome existe. */
+  async channelByHandle(handle: string) {
+    const body = await this.youtubeGet('channels', { part: 'snippet', forHandle: '@' + handle });
+    const channel = z.object({ id: z.string(), snippet: z.object({ title: z.string() }) });
+    return z
+      .object({ items: z.array(channel).default([]) })
+      .parse(body ?? {})
+      .items.map(({ id, snippet }) => ({ id, title: snippet.title }));
+  }
   /** Duração e se o vídeo é público e toca no Brasil; inexistente conta como indisponível. */
   async video(videoId: string) {
     const body = await this.youtubeGet('videos', { part: 'contentDetails,status', id: videoId });
