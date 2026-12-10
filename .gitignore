@@ -23,3 +23,6 @@ apps/web/AGENTS.md
 .DS_Store
 *.log
 .mail-outbox/
+
+# Propostas locais, controle de cota e backups da Biblioteca.
+backend/.catalog-enrichment/
