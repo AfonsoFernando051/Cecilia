@@ -34,13 +34,18 @@ class InMemoryAccounts implements AccountRepository {
   onPasswordLock: () => void = () => {};
 
   insert(account: NewAccount): Promise<User> {
-    const user = { id: `user-${this.credentials.size + 1}`, ...account, isModerator: false };
+    const user = {
+      id: `user-${this.credentials.size + 1}`,
+      ...account,
+      isModerator: false,
+      isAdmin: false,
+    };
     return Promise.resolve(user);
   }
 
   insertCredential(userId: string, email: string, passwordHash: string | null) {
     if (this.credentials.has(email)) return Promise.resolve(false);
-    const user = { id: userId, displayName: 'Pessoa', email, isModerator: false };
+    const user = { id: userId, displayName: 'Pessoa', email, isModerator: false, isAdmin: false };
     this.credentials.set(email, { user, passwordHash });
     return Promise.resolve(true);
   }

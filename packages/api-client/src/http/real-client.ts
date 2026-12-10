@@ -1,5 +1,6 @@
 import { ApiError } from '../errors';
 import type { ApiClient, SessionApi } from '../ports';
+import { createHttpAdminApi } from './admin';
 import { createHttpEventsApi } from './events';
 import type { AuthorizedRequests } from './http';
 import { createHttpLiturgyApi } from './liturgy';
@@ -28,5 +29,6 @@ export function createRealApiClient(session: SessionApi & AuthorizedRequests): A
     offline: createHttpOfflineApi(session.send),
     plans: { list: unavailable, mine: unavailable },
     moderation: createHttpModerationApi(session.send),
+    admin: createHttpAdminApi(session.send),
   };
 }

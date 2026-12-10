@@ -14,6 +14,7 @@ import type {
   MinistryEvent,
   Plan,
   PlanId,
+  PlatformRole,
   ReviewDecision,
   RightsUses,
   Role,
@@ -348,6 +349,21 @@ export interface PlansApi {
   mine(): Promise<{ planId: PlanId }>;
 }
 
+export interface UserSearchInput {
+  /** Parte do nome ou do e-mail; vazio lista todas as contas. */
+  readonly query: string;
+  readonly page: number;
+  readonly pageSize: number;
+}
+
+/** Exclusivo de administradores da plataforma (BR24); o servidor recusa os demais. */
+export interface AdminApi {
+  /** Quem tem algum papel vem primeiro; dentro de cada grupo, em ordem de nome. */
+  searchUsers(input: UserSearchInput): Promise<Page<User>>;
+  /** Concede ou retira um papel e devolve a conta como ficou. */
+  setRole(userId: string, role: PlatformRole, granted: boolean): Promise<User>;
+}
+
 export interface ApiClient {
   readonly session: SessionApi;
   readonly ministries: MinistriesApi;
@@ -358,4 +374,5 @@ export interface ApiClient {
   readonly offline: OfflineApi;
   readonly plans: PlansApi;
   readonly moderation: ModerationApi;
+  readonly admin: AdminApi;
 }

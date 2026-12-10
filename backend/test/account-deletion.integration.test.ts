@@ -215,6 +215,39 @@ describe('signing in again within the grace period', () => {
   });
 });
 
+describe('platform administrators (BR24)', () => {
+  const administrators = async () => {
+    await api.database.query('UPDATE users SET is_admin = false');
+    const accounts = [await signUp(api), await signUp(api)] as const;
+    await api.database.query('UPDATE users SET is_admin = true WHERE id = ANY($1)', [
+      accounts.map((account) => account.session.user.id),
+    ]);
+    return accounts;
+  };
+  const ask = (account: Account) => askDeletion(account.session.accessToken, account.password);
+
+  it('keeps the last one', async () => {
+    const [first, second] = await administrators();
+
+    expect((await ask(first)).status).toBe(202);
+    const refused = await ask(second);
+
+    expect(refused.status).toBe(409);
+    expect(await errorMessage(refused)).toBe('last_platform_administrator');
+    expect(await meStatus(second.session.accessToken)).toBe(200);
+  });
+
+  it('keeps one when both ask at the same time', async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const accounts = await administrators();
+
+      const responses = await Promise.all(accounts.map(ask));
+
+      expect(responses.map((response) => response.status).sort()).toEqual([202, 409]);
+    }
+  });
+});
+
 describe('after the grace period', () => {
   it('does nothing before the date', async () => {
     const account = await signUp(api);
@@ -227,6 +260,9 @@ describe('after the grace period', () => {
 
   it('erases the personal data and keeps what belongs to the ministry without a name', async () => {
     const { admin, guest, ministryId } = await ministryOfTwo('Músicos');
+    await api.database.query('UPDATE users SET is_admin = true WHERE id = $1', [
+      guest.session.user.id,
+    ]);
     await askDeletion(guest.session.accessToken, guest.password);
     await expireGrace(guest.session.user.id);
 
@@ -236,7 +272,7 @@ describe('after the grace period', () => {
     const refused = await login(guest.email, guest.password);
     expect(refused.status).toBe(401);
     const { rows } = await api.database.query(
-      'SELECT display_name, email, auth_subject, is_moderator FROM users WHERE id = $1',
+      'SELECT display_name, email, auth_subject, is_moderator, is_admin FROM users WHERE id = $1',
       [guest.session.user.id],
     );
     expect(rows).toEqual([
@@ -245,6 +281,7 @@ describe('after the grace period', () => {
         email: '',
         auth_subject: guest.session.user.id,
         is_moderator: false,
+        is_admin: false,
       },
     ]);
     const credentials = await api.database.query(

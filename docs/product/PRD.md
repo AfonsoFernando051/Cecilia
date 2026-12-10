@@ -10,6 +10,7 @@ Centralizar a preparação e execução musical católica: encontrar cifras auto
 - Músico que toca sozinho: preparar o próprio repertório sem ter um ministério (08/12/2026).
 - Colaborador do catálogo: contribuir com cifras autorizadas e corrigir versões.
 - Moderador da plataforma: verificar conteúdo, direitos e denúncias.
+- Administrador da plataforma: conceder e retirar os papéis de moderador e de administrador (10/12/2026).
 
 ## Decisões aprovadas
 Web, Android e iOS no lançamento; catálogo público para todos os usuários; freemium; offline obrigatório; permissões configuráveis por ministério; ministério como única unidade de organização (05/12/2026, sem o conceito de comunidade); identidade verde e dourado (design de 30/11/2026, que substitui azul-marinho e dourado); estrutura litúrgica, calendário e sugestões; interface pt-BR; o app é tratado como produto, não como MVP nem protótipo (09/12/2026).

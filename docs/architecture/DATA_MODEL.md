@@ -1,7 +1,8 @@
 # Modelo de dados conceitual
 | Entidade | Campos essenciais |
 |---|---|
-| users | id, auth_subject, display_name, status |
+| users | id, auth_subject, display_name, status, is_moderator, is_admin |
+| platform_role_changes | actor_id, target_id, role, granted, changed_at |
 | user_credentials | user_id, email (único), password_hash (Argon2id; nulo até definir) |
 | auth_sessions | id, user_id, csrf_hash (web), expires_at, revoked_at, revoked_reason |
 | auth_refresh_tokens | token_hash, session_id, used_at |

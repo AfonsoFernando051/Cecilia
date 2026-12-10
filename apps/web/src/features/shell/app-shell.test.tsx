@@ -180,6 +180,26 @@ describe('AppShell in real mode', () => {
     expect(screen.queryByRole('button', { name: 'Ferramentas da demonstração' })).toBeNull();
   });
 
+  it('adds the users tab to the sidebar and to the bottom bar of administrators', async () => {
+    renderRealApp(<AppShell>conteúdo</AppShell>, {
+      me: async () => ({ ...account, isAdmin: true }),
+    });
+
+    await screen.findByText('conteúdo');
+    for (const name of ['Principal', 'Seções']) {
+      const navigation = screen.getByRole('navigation', { name });
+      const link = within(navigation).getByRole('link', { name: 'Usuários' });
+      expect(link.getAttribute('href')).toBe('/admin');
+    }
+  });
+
+  it('does not offer the users tab to who is not an administrator', async () => {
+    renderRealApp(<AppShell>conteúdo</AppShell>);
+
+    await screen.findByText('conteúdo');
+    expect(screen.queryByRole('link', { name: 'Usuários' })).toBeNull();
+  });
+
   it('does not offer moderation to who is not a moderator', async () => {
     renderRealApp(<AppShell>conteúdo</AppShell>);
 

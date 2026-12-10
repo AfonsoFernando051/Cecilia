@@ -4,18 +4,26 @@ import { MOCK_IDS } from './ids';
 const { users, ministries, roles, members } = MOCK_IDS;
 
 export const userFixtures: readonly User[] = [
-  { id: users.ana, displayName: 'Ana Ribeiro', email: 'ana@exemplo.invalid', isModerator: false },
+  {
+    id: users.ana,
+    displayName: 'Ana Ribeiro',
+    email: 'ana@exemplo.invalid',
+    isModerator: false,
+    isAdmin: false,
+  },
   {
     id: users.bruno,
     displayName: 'Bruno Lima',
     email: 'bruno@exemplo.invalid',
     isModerator: false,
+    isAdmin: false,
   },
   {
     id: users.carla,
     displayName: 'Carla Souza',
     email: 'carla@exemplo.invalid',
     isModerator: true,
+    isAdmin: true,
   },
 ];
 

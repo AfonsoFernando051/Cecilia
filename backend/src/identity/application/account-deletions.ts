@@ -1,6 +1,7 @@
 import {
   ACCOUNT_DELETION_GRACE_DAYS,
   leavesOthersWithoutAdmin,
+  leavesPlatformWithoutAdmin,
   nobodyElseStays,
 } from '@missa/domain';
 import type { User } from '@missa/domain';
@@ -13,6 +14,7 @@ import type {
   Mailer,
   PasswordHasher,
   PasswordResetRepository,
+  PlatformRoleRepository,
   SessionRepository,
   SpaceContent,
 } from './ports';
@@ -20,6 +22,7 @@ import type {
 export interface AccountDeletionsDependencies {
   readonly deletions: AccountDeletionRepository;
   readonly memberships: AccountMemberships;
+  readonly platformRoles: Pick<PlatformRoleRepository, 'lockAdminIds'>;
   /** Na ordem em que podem ser apagados. */
   readonly spaceContents: readonly SpaceContent[];
   readonly sessions: Pick<SessionRepository, 'revokeAllOf'>;
@@ -46,6 +49,8 @@ export class AccountDeletions {
     await this.confirm(user, password, address);
     const { deletions, sessions, resets, transactions } = this.deps;
     const purgeAfter = await transactions.run(async () => {
+      // Antes da própria conta, na mesma ordem em que a troca de papéis trava: sem impasse.
+      await this.keepPlatformAdmin(user.id);
       await deletions.lockAccount(user.id);
       await this.leaveMinistries(user.id);
       const purgeAfter = await deletions.schedule(user.id, ACCOUNT_DELETION_GRACE_DAYS);
@@ -109,6 +114,15 @@ export class AccountDeletions {
     if (!spaceId) return;
     for (const content of spaceContents) await content.erase(spaceId);
     await memberships.dissolve(spaceId);
+  }
+
+  private async keepPlatformAdmin(userId: string): Promise<void> {
+    const adminIds = await this.deps.platformRoles.lockAdminIds();
+    // Sem administrador nenhum, `every` diria que esta conta é a última.
+    const leaving = { userId, role: 'admin', granted: false } as const;
+    if (adminIds.includes(userId) && leavesPlatformWithoutAdmin(adminIds, leaving)) {
+      throw new ApplicationError('conflict', 'last_platform_administrator');
+    }
   }
 
   private async leaveMinistries(userId: string): Promise<void> {

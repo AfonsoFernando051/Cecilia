@@ -35,6 +35,7 @@ describe('sign up', () => {
         displayName: 'Nova Pessoa',
         email: 'nova.pessoa@example.test',
         isModerator: false,
+        isAdmin: false,
       },
       accessToken: expect.any(String),
       refreshToken: expect.any(String),
@@ -85,6 +86,7 @@ describe('sign up', () => {
     ['a password over 128 characters', { password: 'a'.repeat(129) }],
     ['a blank name', { displayName: '   ' }],
     ['an attempt to choose permissions', { isModerator: true }],
+    ['an attempt to become administrator', { isAdmin: true }],
   ])('rejects %s', async (_case, change) => {
     const response = await postJson(harness(), '/auth/token/signup', {
       ...newCredentials(),

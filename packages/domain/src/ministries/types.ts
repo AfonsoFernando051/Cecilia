@@ -3,6 +3,8 @@ export interface User {
   readonly displayName: string;
   readonly email: string;
   readonly isModerator: boolean;
+  /** Administrador da plataforma: concede e retira os papéis globais (BR24). */
+  readonly isAdmin: boolean;
 }
 
 export const MINISTRY_KINDS = ['group', 'personal'] as const;

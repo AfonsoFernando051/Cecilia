@@ -36,7 +36,8 @@ export class PostgresSessions implements SessionRepository {
   async findActive({ userId, sessionId }: SessionClaims): Promise<ActiveSession | null> {
     const { rows } = await this.db.query<User & { csrfHash: string | null }>(
       `SELECT users.id, users.display_name AS "displayName", users.email,
-              users.is_moderator AS "isModerator", session.csrf_hash AS "csrfHash"
+              users.is_moderator AS "isModerator", users.is_admin AS "isAdmin",
+              session.csrf_hash AS "csrfHash"
        FROM auth_sessions session
        JOIN users ON users.id = session.user_id
        WHERE session.id = $1 AND users.id = $2
