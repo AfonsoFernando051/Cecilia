@@ -2,7 +2,14 @@
 
 import type { EventType } from '@missa/domain';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
-import { useFeatures, useLiturgicalDay, useSetlistEditor, useMessages } from '@missa/app-core';
+import {
+  useFeatures,
+  useLiturgicalDay,
+  useSetlistEditor,
+  useMessages,
+  useSetlistPdfExport,
+} from '@missa/app-core';
+import { Button } from '../../components/ui/button';
 import { PublishedSetlist } from './published-setlist';
 import { SetlistEditor } from './setlist-editor';
 
@@ -21,10 +28,29 @@ export function SetlistSection({ eventId, eventType, date, alone = false }: Setl
   const editor = useSetlistEditor(eventId);
   const day = useLiturgicalDay(useFeatures().liturgy ? date : null);
   const { query, server } = editor;
+  const pdf = useSetlistPdfExport(server);
 
   return (
     <section className="grid gap-4" aria-labelledby="setlist-title">
       <h2 id="setlist-title">{t.setlist.title}</h2>
+      {pdf && (
+        <div className="grid gap-2">
+          <div className="flex flex-wrap gap-2">
+            {pdf.actions.map(({ source, label }) => (
+              <Button
+                key={source}
+                variant="outline"
+                disabled={pdf.offline || pdf.pending !== null || editor.pending}
+                onClick={() => void pdf.run(source)}
+              >
+                {pdf.pending === source ? t.setlist.exportingPdf : label}
+              </Button>
+            ))}
+          </div>
+          {pdf.offline && <p>{t.setlist.exportPdfOffline}</p>}
+          {pdf.error && <p role="alert">{pdf.error}</p>}
+        </div>
+      )}
       {query.isPending && <LoadingState label={t.setlist.loading} />}
       {!server && query.isError && (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />

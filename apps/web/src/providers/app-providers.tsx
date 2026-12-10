@@ -24,6 +24,7 @@ import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-off
 import { createLocalIdentityStore } from '../features/session/local-identity-store';
 import { readCsrfToken, runExclusive } from '../features/session/web-session';
 import { browserNetwork, openInNewTab } from './browser-media';
+import { downloadPdf } from './download-pdf';
 import { createGoogleIdentityServices } from './google-identity-services';
 import { interfaceMessages, songTagsNote, type Messages } from '@missa/i18n';
 
@@ -120,6 +121,7 @@ export function AppProviders({
       openOfflineStore: keepsCopies,
       syncTriggers: onBrowserReconnect,
       openLink: openInNewTab,
+      savePdf: downloadPdf,
       network: browserNetwork,
     };
     return {

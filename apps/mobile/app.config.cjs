@@ -11,6 +11,7 @@ module.exports = ({ config }) => ({
   ...config,
   plugins: [
     ...(config.plugins ?? []),
+    'expo-sharing',
     // Aplicado mesmo sem a entrada com Google: o plugin também ajusta o Podfile, que a
     // biblioteca nativa precisa no build iOS (ADR-012). O esquema só é usado pelo Google.
     [

@@ -122,3 +122,5 @@ export {
   type SetlistEditorController,
 } from './setlists/use-setlist-editor';
 export { useSongDetails, type SongLookup } from './setlists/use-song-details';
+
+export { useSetlistPdfExport } from './setlists/use-setlist-pdf-export';

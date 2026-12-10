@@ -114,6 +114,7 @@ export {
 } from './setlists/moments';
 export { resolveDisplayKey, type DisplayKey, type DisplayKeyInput } from './setlists/display-key';
 export {
+  hasSavedSetlistDraft,
   hasUnpublishedChanges,
   publishRevision,
   setlistDraftReducer,

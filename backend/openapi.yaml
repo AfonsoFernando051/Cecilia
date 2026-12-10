@@ -12,7 +12,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.19.0
+  version: 0.20.0
 servers:
   - url: /api/v1
 security:
@@ -1498,6 +1498,44 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/TaggedSetlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events/{eventId}/setlist/pdf/{source}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - in: path
+        name: source
+        required: true
+        schema:
+          type: string
+          enum: [draft, published]
+    get:
+      operationId: exportSetlistPdf
+      summary: Exporta o rascunho salvo ou a última revisão publicada.
+      description: >-
+        Exige acesso ao evento e, para o rascunho, manage_setlists. Só inclui cifras com
+        autorização vigente para PDF. Músicas sem cifra exportável mantêm sua posição.
+      responses:
+        '200':
+          description: PDF do repertório
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
