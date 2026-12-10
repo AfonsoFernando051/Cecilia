@@ -58,3 +58,33 @@ Os testes de integração precisam de um PostgreSQL de teste em `TEST_DATABASE_U
 
 ## Pendências para validação
 Licenciamento do catálogo público e offline; fonte litúrgica e região inicial; validade de cache offline; preços, limites, titular e momento de ativação da cobrança; identidade visual detalhada; versões de dependências e hospedagem. Decisões operacionais nestes documentos são propostas, não aprovações do usuário.
+
+## Enriquecer a Biblioteca publicada
+
+Rode os comandos a partir da raiz, em Linux com Node 22, pnpm e `flock`. Em `backend/.env`, configure a conexão do **banco local de desenvolvimento**, `YOUTUBE_API_KEY`, `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET`. O script lê os segredos do ambiente. Aplique em produção somente mediante autorização específica. A rotina fornecida aceita uma conexão de desenvolvimento em loopback.
+
+1. **Selecionar a amostra.** O comando abaixo seleciona até 20 músicas publicadas com versão publicada e imprime o caminho de `classificacao.csv`. O nome identifica o lote. Reutilizá-lo recupera a mesma seleção. Um nome novo exclui as músicas dos lotes anteriores no mesmo banco.
+
+   ```sh
+   pnpm --filter @missa/backend catalog:enrich prepare piloto 20
+   ```
+
+2. **Classificar e propor.** O assistente de código faz a classificação em lotes, consultando título, crédito e letra da versão publicada. Preencha no CSV as categorias e os momentos com os rótulos da interface, separando valores múltiplos com `|`. Use `alta`, `média` ou `baixa` e descreva o motivo com suas palavras. A categoria Missa exige evidência de uso litúrgico e ao menos um momento. Reserve os casos inconclusivos para revisão com confiança baixa. O CSV contém apenas metadados.
+
+   ```sh
+   pnpm --filter @missa/backend catalog:enrich propose piloto
+   ```
+
+   Revise `propostas.csv` no caminho impresso. O resumo discrimina por serviço os links encontrados (`found`), buscas sem correspondência segura (`missing`), pendências (`pending`) e campos já preenchidos (`existing`). Na coluna motivo constam a decisão editorial e a situação de cada busca. Para revisar em uma planilha, importe como CSV UTF-8, delimitador vírgula e colunas de texto.
+
+3. **Retomar buscas.** Repita `propose piloto` quando as credenciais estiverem disponíveis, a cota diária liberar ou vencer o `Retry-After`. O diário SQLite privado em `backend/.catalog-enrichment/` guarda as respostas dos dois serviços, inclusive as vazias, e cada `propose` escolhe os links a partir delas: uma mudança na regra de correspondência não gasta busca nova. Não são buscadas as músicas cujo crédito nunca poderia ser aceito: autor desconhecido ou tradicional e, no YouTube, mais de um nome. O link só é aceito quando título e intérprete conferem, ignorando acentos, caixa, “ao vivo” e “feat.”; “Pe.” vale como “Padre” e “scj” é ignorado. No YouTube valem o canal do próprio artista, inclusive no formato “Música | álbum | artista”, e os canais Paulinas-COMEP e Música Canção Nova quando o título traz artista e música. Mantenha essa pasta durante toda a operação. A rotina reserva até 100 buscas do YouTube por dia no fuso do Pacífico e respeita a recusa de cota do provedor. Uma consulta interrompida após o envio fica sinalizada para conferência manual. Uma nova proposta incorpora os resultados disponíveis e substitui `propostas.csv`; guarde a revisão aprovada em outro arquivo.
+
+4. **Aplicar após aprovação.** Salve as linhas aprovadas em `aprovado.csv` com o mesmo cabeçalho. Configure `CATALOG_MODERATOR_TOKEN` no ambiente local com um token de acesso vigente da moderação e instale `pg_dump` e `pg_restore` compatíveis com o servidor. Passe o caminho absoluto da cópia aprovada.
+
+   ```sh
+   pnpm --filter @missa/backend catalog:enrich apply piloto /caminho/do/aprovado.csv
+   ```
+
+   Antes da primeira gravação de cada execução, o comando gera um backup completo no diretório privado do lote e verifica sua leitura com `pg_restore`. Cada música é atualizada em uma transação com a auditoria da moderação. Uma versão alterada, conflito com a edição atual ou classificação de confiança baixa fica para revisão. O relatório por ID é salvo em `aplicacao.json`. Se o processo cair ou a sessão vencer, repita o comando com a mesma cópia aprovada e uma sessão válida. Linhas já aplicadas dispensam nova gravação.
+
+Após o aceite do piloto, use um novo nome em `prepare`, por exemplo `lote-002 100`, e repita o fluxo. Os arquivos de trabalho e os backups ficam fora do Git.
