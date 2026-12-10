@@ -8,7 +8,10 @@ lote=${1:-geral}
 cd "$(dirname "$0")/../.."
 
 pnpm -s catalog:enrich channels "$lote"
-propostas=$(pnpm -s catalog:enrich propose "$lote" | tee /dev/stderr | tail -n 1)
+# Não use `tee /dev/stderr`: ele reabre o log, apaga o que já foi escrito e falha no systemd.
+saida=$(pnpm -s catalog:enrich propose "$lote")
+printf '%s\n' "$saida" >&2
+propostas=$(tail -n 1 <<<"$saida")
 aprovado="$(dirname "$propostas")/aprovado.csv"
 cp "$propostas" "$aprovado"
 pnpm -s catalog:enrich apply "$lote" "$aprovado"
