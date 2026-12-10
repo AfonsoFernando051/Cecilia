@@ -9,6 +9,7 @@
     "auth:keygen": "tsx scripts/generate-signing-key.ts",
     "e2e:server": "tsx scripts/e2e-server.ts",
     "catalog:enrich": "flock --nonblock scripts/catalog-enrichment node --import tsx --experimental-sqlite --env-file-if-exists=.env scripts/catalog-enrichment/cli.ts",
+    "catalog:daily": "bash scripts/catalog-enrichment/daily.sh",
     "db:migrate": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js up",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

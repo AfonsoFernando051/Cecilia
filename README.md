@@ -89,4 +89,12 @@ Rode os comandos a partir da raiz, em Linux com Node 22, pnpm e `flock`. Em `bac
 
    Antes da primeira gravação de cada execução, o comando gera um backup completo no diretório privado do lote e verifica sua leitura com `pg_restore`. Cada música é atualizada em uma transação com a auditoria da moderação. Uma versão alterada ou conflito com a edição atual fica para revisão. Linha de confiança baixa grava só os links, nunca categoria ou momento. O relatório por ID é salvo em `aplicacao.json`. Se o processo cair ou o token vencer, repita o comando com a mesma cópia aprovada. Linhas já aplicadas dispensam nova gravação.
 
+5. **Retomar por vários dias.** As cotas obrigam a repetir o processo. Um comando faz canais, propostas e gravação de um lote até onde o dia permite:
+
+   ```sh
+   CATALOG_MODERATOR_EMAIL=moderacao@exemplo.com pnpm --filter @missa/backend catalog:daily geral
+   ```
+
+   Ele grava sem pausa para revisão: os links aceitos pela regra e, das linhas de `classificacao.csv`, as de confiança alta ou média. A cota de buscas do YouTube volta à meia-noite do Pacífico; o Spotify informa quando volta.
+
 Após o aceite do piloto, use um novo nome em `prepare`, por exemplo `lote-002 100`, e repita o fluxo. Os arquivos de trabalho e os backups ficam fora do Git.
