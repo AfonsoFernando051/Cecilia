@@ -81,10 +81,10 @@ async function seedCatalog() {
       await database.query(
         `INSERT INTO rights_records
            (version_id, evidence_ref, grantor, attribution, territory, offline_allowed,
-            transposition_allowed, recorded_by)
+            transposition_allowed, pdf_export_allowed, recorded_by)
          VALUES ($1, 'Autorização fictícia do teste', 'Autor fictício, titular da obra',
                  'Letra e música de Autor fictício, usadas com autorização.', ARRAY['BR'],
-                 true, true, $2)`,
+                 true, true, true, $2)`,
         [version.rows[0]?.id, moderatorId],
       );
     }
