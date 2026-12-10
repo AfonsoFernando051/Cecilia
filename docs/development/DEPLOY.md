@@ -1,6 +1,6 @@
 # Homologação na Fly.io (DEM-012)
 
-Roteiro para quem tem a conta da Fly.io. A configuração foi escrita e ensaiada sem conta: **nada foi publicado**, e as imagens não foram construídas com Docker nesta máquina (a CI as constrói). Decisão e motivos na [ADR-024](../architecture/ARCHITECTURE.md).
+Roteiro para quem tem a conta da Fly.io. **A homologação está no ar desde 10/12/2026**, em `cecilia-homolog.fly.dev`; as imagens são construídas pela Fly.io no deploy e pela CI. Decisão e motivos na [ADR-024](../architecture/ARCHITECTURE.md).
 
 ## O que sobe
 
@@ -51,7 +51,7 @@ Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/abo
 
    Esses comandos ficam no histórico do terminal, com os segredos: apague as linhas depois.
 
-   A API não sobe sem SMTP. Para a entrada com Google, acrescente `GOOGLE_CLIENT_ID` ([roteiro](GOOGLE_SIGN_IN.md)); para a web, passe o mesmo valor ao build como `--build-arg NEXT_PUBLIC_GOOGLE_CLIENT_ID=...`.
+   A API não sobe sem SMTP. Para a entrada com Google, acrescente `GOOGLE_CLIENT_ID` ([roteiro](GOOGLE_SIGN_IN.md)); a web recebe o mesmo valor no build, por `NEXT_PUBLIC_GOOGLE_CLIENT_ID` em [apps/web/fly.toml](../../apps/web/fly.toml). O endereço da web precisa estar nas origens JavaScript autorizadas do client ID.
 
 ## Publicar
 
