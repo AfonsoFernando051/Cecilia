@@ -1,10 +1,10 @@
 # Web de homologação (ADR-024, docs/development/DEPLOY.md). Único ponto público: repassa
 # /api/v1 à API pela rede privada, e o aplicativo usa o mesmo endereço.
-app = "missa-musica-homolog"
+app = "cecilia-homolog"
 primary_region = "gru"
 
 [build.args]
-  API_PROXY_TARGET = "http://missa-musica-api-homolog.internal:3001"
+  API_PROXY_TARGET = "http://cecilia-api-homolog.internal:3001"
 
 [http_service]
   internal_port = 3000

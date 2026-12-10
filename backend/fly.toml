@@ -1,6 +1,6 @@
 # API de homologação (ADR-024, docs/development/DEPLOY.md). Sem serviço público: só a web a
 # alcança, pela rede privada. Não acrescente [http_service] sem rever CLIENT_IP_HEADER.
-app = "missa-musica-api-homolog"
+app = "cecilia-api-homolog"
 primary_region = "gru"
 
 [deploy]
@@ -12,10 +12,10 @@ primary_region = "gru"
   # A web repassa o cabeçalho que a Fly.io escreve com o IP de quem chamou.
   CLIENT_IP_HEADER = "fly-client-ip"
   # Endereço público da web: ajuste os três se mudar o nome do app da web.
-  AUTH_ISSUER = "https://missa-musica-homolog.fly.dev"
+  AUTH_ISSUER = "https://cecilia-homolog.fly.dev"
   AUTH_AUDIENCE = "missa-apps"
-  WEB_ORIGINS = "https://missa-musica-homolog.fly.dev"
-  PASSWORD_RESET_URL = "https://missa-musica-homolog.fly.dev/reset-password"
+  WEB_ORIGINS = "https://cecilia-homolog.fly.dev"
+  PASSWORD_RESET_URL = "https://cecilia-homolog.fly.dev/reset-password"
 
 [checks.ready]
   type = "http"

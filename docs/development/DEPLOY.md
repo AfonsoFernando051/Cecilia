@@ -6,11 +6,11 @@ Roteiro para quem tem a conta da Fly.io. A configuração foi escrita e ensaiada
 
 | Peça | Onde | Acesso |
 |---|---|---|
-| Web (`missa-musica-homolog`) | [apps/web/fly.toml](../../apps/web/fly.toml) | Pública. Repassa `/api/v1` à API |
-| API (`missa-musica-api-homolog`) | [backend/fly.toml](../../backend/fly.toml) | Só pela rede privada |
+| Web (`cecilia-homolog`) | [apps/web/fly.toml](../../apps/web/fly.toml) | Pública. Repassa `/api/v1` à API |
+| API (`cecilia-api-homolog`) | [backend/fly.toml](../../backend/fly.toml) | Só pela rede privada |
 | Banco | Managed Postgres 18 em `gru` | Só a API |
 
-O aplicativo usa o mesmo endereço: `EXPO_PUBLIC_API_URL=https://missa-musica-homolog.fly.dev/api/v1`.
+O aplicativo usa o mesmo endereço: `EXPO_PUBLIC_API_URL=https://cecilia-homolog.fly.dev/api/v1`.
 
 ## Custo, para aprovar antes
 
@@ -26,16 +26,16 @@ Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/abo
 2. Crie os apps com os nomes dos `fly.toml`. Os nomes são globais: se algum estiver em uso, troque-o nos dois arquivos, inclusive nas URLs.
 
    ```sh
-   fly apps create missa-musica-api-homolog
-   fly apps create missa-musica-homolog
+   fly apps create cecilia-api-homolog
+   fly apps create cecilia-homolog
    ```
 
 3. Crie o banco e ligue-o à API. O `attach` grava o segredo `DATABASE_URL`.
 
    ```sh
-   fly mpg create --name missa-homolog --region gru --plan dev-256 --pg-major-version 18
+   fly mpg create --name cecilia-homolog --region gru --plan dev-256 --pg-major-version 18
    fly mpg list
-   fly mpg attach <ID do cluster> -a missa-musica-api-homolog
+   fly mpg attach <ID do cluster> -a cecilia-api-homolog
    ```
 
    Num plano com pooler, grave também `DIRECT_DATABASE_URL` com a conexão direta; as migrações a usam.
@@ -43,7 +43,7 @@ Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/abo
 4. Grave os segredos da API. A chave vem de `pnpm --filter @missa/backend auth:keygen`; não a guarde no repositório.
 
    ```sh
-   fly secrets set --stage -a missa-musica-api-homolog \
+   fly secrets set --stage -a cecilia-api-homolog \
      AUTH_SIGNING_KEY='<chave gerada>' \
      SMTP_URL='smtps://usuario:senha@host:465' \
      MAIL_FROM='Cecília <nao-responda@seu-dominio>'
@@ -65,10 +65,10 @@ Publica a API primeiro. As migrações rodam antes de a versão nova entrar; se 
 
 ## Conferir depois do primeiro deploy
 
-1. `fly checks list -a missa-musica-api-homolog` mostra `ready` aprovado.
-2. `curl https://missa-musica-homolog.fly.dev/api/v1/health/ready` responde `{"status":"ok"}`.
-3. `fly ips list -a missa-musica-api-homolog` não lista nenhum IP. Se listar, remova com `fly ips release`.
-4. `fly status -a missa-musica-api-homolog` mostra uma máquina ligada. Ela precisa ficar ligada: é ela que elimina, de hora em hora, as contas com exclusão vencida (ADR-022).
+1. `fly checks list -a cecilia-api-homolog` mostra `ready` aprovado.
+2. `curl https://cecilia-homolog.fly.dev/api/v1/health/ready` responde `{"status":"ok"}`.
+3. `fly ips list -a cecilia-api-homolog` não lista nenhum IP. Se listar, remova com `fly ips release`.
+4. `fly status -a cecilia-api-homolog` mostra uma máquina ligada. Ela precisa ficar ligada: é ela que elimina, de hora em hora, as contas com exclusão vencida (ADR-022).
 5. **Obrigatório: confira o IP de quem chama.** A API confia no cabeçalho `Fly-Client-IP`, e são duas conferências. Primeiro, que ninguém escolhe o próprio IP; este comando tenta forjá-lo:
 
    ```sh
@@ -76,7 +76,7 @@ Publica a API primeiro. As migrações rodam antes de a versão nova entrar; se 
      curl -s -o /dev/null -w '%{http_code}\n' \
        -H 'content-type: application/json' -H "fly-client-ip: 203.0.113.$i" \
        -d '{"email":"conferencia@example.invalid","password":"senha-errada-123"}' \
-       https://missa-musica-homolog.fly.dev/api/v1/auth/token/login
+       https://cecilia-homolog.fly.dev/api/v1/auth/token/login
    done
    ```
 
@@ -87,7 +87,7 @@ Publica a API primeiro. As migrações rodam antes de a versão nova entrar; se 
    ```sh
    curl -s -o /dev/null -w '%{http_code}\n' -H 'content-type: application/json' \
      -d '{"email":"conferencia@example.invalid","password":"senha-errada-123"}' \
-     https://missa-musica-homolog.fly.dev/api/v1/auth/token/login
+     https://cecilia-homolog.fly.dev/api/v1/auth/token/login
    ```
 
    O esperado é `401`. Um `429` significa que a API vê o mesmo endereço para todos, e o limite de uma pessoa bloqueia as outras.
