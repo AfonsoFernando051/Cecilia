@@ -124,3 +124,21 @@ Isso prova que os dados saem e voltam. A restauração dos backups automáticos 
 - Antes da produção, agrupar endereços IPv6 por bloco /64 nos limites de tentativas: hoje quem tem um bloco troca de endereço e contorna os limites de cadastro e de recuperação.
 - Entrega real de e-mail, ainda não validada ([backend/README.md](../../backend/README.md)).
 - Deploy automático a partir da CI: hoje é o script, rodado à mão.
+
+## Links de convite no app instalado
+
+Os convites usam `https://<host>/invite#code=…`. Se a abertura nativa não estiver associada,
+a mesma página funciona na web, incluindo cadastro e entrada com Google quando configurado.
+
+- No build do app, defina `EXPO_PUBLIC_INVITATION_ORIGIN` com a origem HTTPS da web.
+  Quando o app e a API usam o mesmo host da web, vale a origem de `EXPO_PUBLIC_API_URL`.
+- No runtime do Next, defina `INVITATION_IOS_TEAM_ID` com o Team ID da Apple e
+  `INVITATION_ANDROID_SHA256` com os fingerprints SHA-256 dos certificados que assinam
+  os apps instalados, separados por vírgulas. Com distribuição pelo Google Play, use
+  a chave de assinatura do app indicada pela loja.
+- As rotas `/.well-known/apple-app-site-association` e `/.well-known/assetlinks.json`
+  devem responder no mesmo host, por HTTPS e sem redirecionamento. Gere um novo build
+  nativo e teste o toque no link com o app instalado e desinstalado.
+
+O Instagram recebe o link por colagem no Direct. WhatsApp e Telegram abrem a seleção de
+conversas com o convite preenchido para a pessoa escolher onde enviar.

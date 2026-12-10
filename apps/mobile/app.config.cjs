@@ -7,16 +7,44 @@ function iosUrlScheme(clientId) {
   return `com.googleusercontent.apps.${clientId.slice(0, -SUFFIX.length)}`;
 }
 
-module.exports = ({ config }) => ({
-  ...config,
-  plugins: [
-    ...(config.plugins ?? []),
-    'expo-sharing',
-    // Aplicado mesmo sem a entrada com Google: o plugin também ajusta o Podfile, que a
-    // biblioteca nativa precisa no build iOS (ADR-012). O esquema só é usado pelo Google.
-    [
-      'react-native-nitro-google-signin',
-      { iosUrlScheme: iosUrlScheme(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID) },
+function invitationDomain() {
+  const origin = process.env.EXPO_PUBLIC_INVITATION_ORIGIN ?? process.env.EXPO_PUBLIC_API_URL;
+  if (!origin) return null;
+  const url = new URL(origin);
+  return url.protocol === 'https:' && !url.port ? url.hostname : null;
+}
+
+module.exports = ({ config }) => {
+  const host = invitationDomain();
+  return {
+    ...config,
+    ...(host && {
+      ios: {
+        ...config.ios,
+        associatedDomains: [...(config.ios?.associatedDomains ?? []), `applinks:${host}`],
+      },
+      android: {
+        ...config.android,
+        intentFilters: [
+          ...(config.android?.intentFilters ?? []),
+          {
+            action: 'VIEW',
+            autoVerify: true,
+            data: [{ scheme: 'https', host, path: '/invite' }],
+            category: ['BROWSABLE', 'DEFAULT'],
+          },
+        ],
+      },
+    }),
+    plugins: [
+      ...(config.plugins ?? []),
+      'expo-sharing',
+      // Aplicado mesmo sem a entrada com Google: o plugin também ajusta o Podfile, que a
+      // biblioteca nativa precisa no build iOS (ADR-012). O esquema só é usado pelo Google.
+      [
+        'react-native-nitro-google-signin',
+        { iosUrlScheme: iosUrlScheme(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID) },
+      ],
     ],
-  ],
-});
+  };
+};

@@ -9,7 +9,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
-import { Heading } from '../../ui/text';
+import { Heading, Muted } from '../../ui/text';
 import { PasswordField } from '../../ui/password-field';
 import { TextField } from '../../ui/text-field';
 import { AuthFrame } from './auth-frame';
@@ -19,7 +19,7 @@ import { useSubmit } from './use-submit';
 const DEMO_PASSWORD = 'demonstracao';
 
 /** A navegação para as abas acontece pela guarda de rotas quando a sessão muda. */
-export function SignInScreen() {
+export function SignInScreen({ onCreateAccount }: { onCreateAccount?: () => void } = {}) {
   const t = useMessages();
   const session = useSession();
   const demo = useApiMode() === 'demo';
@@ -32,6 +32,7 @@ export function SignInScreen() {
 
   return (
     <AuthFrame title={t.auth.enterTitle}>
+      {onCreateAccount && <Muted>{t.joining.signInForLink}</Muted>}
       <TextField
         label={t.common.email}
         value={email}
@@ -71,13 +72,15 @@ export function SignInScreen() {
       <Button
         label={t.auth.createAccount}
         variant="ghost"
-        onPress={() => router.push('/sign-up')}
+        onPress={onCreateAccount ?? (() => router.push('/sign-up'))}
       />
-      <Button
-        label={t.auth.forgotPassword}
-        variant="ghost"
-        onPress={() => router.push('/recover')}
-      />
+      {!onCreateAccount && (
+        <Button
+          label={t.auth.forgotPassword}
+          variant="ghost"
+          onPress={() => router.push('/recover')}
+        />
+      )}
     </AuthFrame>
   );
 }

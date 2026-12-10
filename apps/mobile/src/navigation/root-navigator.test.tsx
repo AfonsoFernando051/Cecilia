@@ -11,7 +11,11 @@ jest.mock('expo-router', () => {
   Stack.Screen = ({ name }: { name: string }) => createElement(Text, null, name);
   Stack.Protected = ({ guard, children }: { guard: boolean; children: unknown }) =>
     guard ? createElement(Fragment, null, children) : null;
-  return { Stack, useRouter: () => jest.requireActual('../test/router-mock').router };
+  return {
+    Stack,
+    usePathname: () => '/',
+    useRouter: () => jest.requireActual('../test/router-mock').router,
+  };
 });
 
 const NOT_CONNECTED = ['downloads', 'plans'];

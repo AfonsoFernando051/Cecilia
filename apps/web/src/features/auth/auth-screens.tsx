@@ -44,7 +44,7 @@ function useSubmit(action: () => Promise<void>, onError: (error: unknown) => str
   return { pending, error, submit };
 }
 
-export function SignInScreen() {
+export function SignInScreen({ onCreateAccount }: { onCreateAccount?: () => void } = {}) {
   const t = useMessages();
   const router = useRouter();
   const session = useSession();
@@ -54,7 +54,7 @@ export function SignInScreen() {
 
   const signIn = async (address: string, secret: string) => {
     await session.signIn(address, secret);
-    router.replace('/');
+    if (!onCreateAccount) router.replace('/');
   };
   const { pending, error, submit } = useSubmit(
     () => signIn(email, password),
@@ -63,6 +63,7 @@ export function SignInScreen() {
 
   return (
     <AuthFrame title={t.auth.enterTitle}>
+      {onCreateAccount && <p>{t.joining.signInForLink}</p>}
       <form className="grid gap-4" onSubmit={submit} noValidate>
         <TextField
           label={t.common.email}
@@ -84,7 +85,7 @@ export function SignInScreen() {
           {pending ? t.auth.entering : t.auth.enterTitle}
         </Button>
       </form>
-      <GoogleSignInOption />
+      <GoogleSignInOption stayOnPage={Boolean(onCreateAccount)} />
       {demo && (
         <section className="grid gap-3" aria-labelledby="demo-title">
           <h2 id="demo-title" className="text-lg">
@@ -109,14 +110,20 @@ export function SignInScreen() {
         </section>
       )}
       <p className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        <Link href="/sign-up">{t.auth.createAccount}</Link>
-        <Link href="/recover">{t.auth.forgotPassword}</Link>
+        {onCreateAccount ? (
+          <Button variant="ghost" onClick={onCreateAccount}>
+            {t.auth.createAccount}
+          </Button>
+        ) : (
+          <Link href="/sign-up">{t.auth.createAccount}</Link>
+        )}
+        {!onCreateAccount && <Link href="/recover">{t.auth.forgotPassword}</Link>}
       </p>
     </AuthFrame>
   );
 }
 
-export function SignUpScreen() {
+export function SignUpScreen({ onSignIn }: { onSignIn?: () => void } = {}) {
   const t = useMessages();
   const router = useRouter();
   const session = useSession();
@@ -126,7 +133,7 @@ export function SignUpScreen() {
   const { pending, error, submit } = useSubmit(
     async () => {
       await session.signUp(form.name, form.email, form.password);
-      router.replace('/');
+      if (!onSignIn) router.replace('/');
     },
     (caught: unknown) => describeSignUpError(caught, t),
   );
@@ -145,6 +152,7 @@ export function SignUpScreen() {
 
   return (
     <AuthFrame title={t.auth.createAccount}>
+      {onSignIn && <p>{t.joining.signInForLink}</p>}
       <form className="grid gap-4" onSubmit={onSubmit} noValidate>
         <TextField
           label={t.auth.name}
@@ -183,9 +191,16 @@ export function SignUpScreen() {
           {pending ? t.auth.creatingAccount : t.auth.createAccount}
         </Button>
       </form>
-      <GoogleSignInOption />
+      <GoogleSignInOption stayOnPage={Boolean(onSignIn)} />
       <p className="text-sm">
-        {t.auth.haveAccount} <Link href="/sign-in">{t.auth.enterTitle}</Link>
+        {t.auth.haveAccount}{' '}
+        {onSignIn ? (
+          <Button variant="ghost" onClick={onSignIn}>
+            {t.auth.enterTitle}
+          </Button>
+        ) : (
+          <Link href="/sign-in">{t.auth.enterTitle}</Link>
+        )}
       </p>
     </AuthFrame>
   );

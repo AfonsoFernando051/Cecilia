@@ -7,7 +7,7 @@ import {
   type Features,
   useMessages,
 } from '@missa/app-core';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { View } from 'react-native';
 import { CopyNotices } from '../features/downloads/copy-notices';
 import { OfflineLibrary } from '../features/downloads/offline-library';
@@ -49,8 +49,10 @@ function AccessNavigator() {
   const features = useFeatures();
   const { status } = useSession();
   const real = useApiMode() === 'real';
+  const onInvitation = usePathname() === '/invite';
 
   if (
+    !onInvitation &&
     access.state === 'error' &&
     real &&
     features.downloads &&
@@ -61,7 +63,7 @@ function AccessNavigator() {
     return <OfflineLibrary onRetry={access.retry} />;
   }
 
-  if (access.state === 'loading' || access.state === 'error') {
+  if (!onInvitation && (access.state === 'loading' || access.state === 'error')) {
     return (
       <Screen title={t.common.appName}>
         {access.state === 'error' ? (
@@ -92,6 +94,7 @@ function AccessNavigator() {
           </Stack.Protected>
         ))}
       </Stack.Protected>
+      <Stack.Screen name="invite" />
     </Stack>
   );
 }
