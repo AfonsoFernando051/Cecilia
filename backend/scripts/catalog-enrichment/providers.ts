@@ -11,7 +11,8 @@ const artistNames = (s: Credit) =>
   cleanArtistNames(s.artist.split(/[/;]/))
     .map(normalizePerformer)
     .filter((n) => n && !/^(autor desconhecido|desconhecido|tradicional|dominio publico)$/.test(n));
-function normalizeName(s: string) {
+/** Chave de comparação de títulos e nomes de canal. */
+export function titleKey(s: string) {
   return normalizeSearchText(s)
     .replace(/\b(?:feat\.?|featuring|part\.)\s+[^)\]]*/g, ' ')
     .replace(/\bao vivo\b/g, ' ')
@@ -20,13 +21,14 @@ function normalizeName(s: string) {
 }
 // Em nome de intérprete, "Pe." é "Padre" e a sigla da congregação não distingue a pessoa.
 const normalizePerformer = (s: string) =>
-  normalizeName(s)
+  titleKey(s)
     .replace(/\bpe\b/g, 'padre')
     .replace(/\bscj\b/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 /** Canais de gravadora ou editora aceitos quando o vídeo nomeia intérprete e música. */
-const publishers = ['Paulinas-COMEP', 'Música Canção Nova'].map(normalizeName);
+export const publisherChannels = ['Paulinas-COMEP', 'Música Canção Nova'];
+const publishers = publisherChannels.map(titleKey);
 const unwanted = (s: string) =>
   /\b(?:video\s?aula|aula|karaoke|play\s?back|tutorial|instrumental|cover)\b/.test(
     normalizeSearchText(s),
@@ -40,6 +42,7 @@ const video = z.object({
   id: z.object({ videoId: z.string() }),
   snippet: z.object({ title: z.string(), channelTitle: z.string() }),
 });
+export type Video = z.infer<typeof video>;
 // O YouTube devolve título e canal com entidades HTML.
 const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const decodeEntities = (s: string) =>
@@ -64,7 +67,7 @@ export function chooseSpotify(song: Credit, tracks: z.infer<typeof track>[]) {
       url &&
       parseMediaReference(url)?.provider === 'spotify' &&
       !unwanted(candidate.name) &&
-      normalizeName(song.title) === normalizeName(candidate.name) &&
+      titleKey(song.title) === titleKey(candidate.name) &&
       names.includes(normalizePerformer(candidate.artists[0]?.name ?? '')) &&
       names.every((name) =>
         candidate.artists.some((artist) => normalizePerformer(artist.name) === name),
@@ -76,14 +79,24 @@ export function chooseSpotify(song: Credit, tracks: z.infer<typeof track>[]) {
 }
 
 const officialSuffix = /\s+(?:official(?: channel)?|oficial|topic|vevo)$/;
+/** O canal é do intérprete (ou do publicador) quando o nome, sem o selo de oficial, é o dele. */
+export function isChannelOf(name: string, channelTitle: string) {
+  const channel = titleKey(decodeEntities(channelTitle)).replace(officialSuffix, '');
+  return normalizePerformer(channel) === normalizePerformer(name);
+}
+/** O intérprete único do crédito, ou `null` quando o YouTube não teria como confirmá-lo. */
+export function performerOf(song: Credit) {
+  const [performer, ...others] = artistNames(song);
+  return performer && !others.length ? performer : null;
+}
 const officialTag = /\s*[([](?:official (?:music )?video|video oficial|clipe oficial)[)\]]/gi;
 /** Quanto maior, mais preferido; `null` quando o canal e o título não identificam a gravação. */
 function rankVideo(song: Credit & { performer: string }, videoTitle: string, channelTitle: string) {
-  const channel = normalizeName(channelTitle);
+  const channel = titleKey(channelTitle);
   const cleaned = videoTitle.replace(officialTag, '');
-  const title = normalizeName(song.title);
-  const whole = normalizeName(cleaned);
-  const isSong = (part = '') => normalizeName(part) === title;
+  const title = titleKey(song.title);
+  const whole = titleKey(cleaned);
+  const isSong = (part = '') => titleKey(part) === title;
   const isPerformer = (part = '') => normalizePerformer(part) === song.performer;
   const parts = cleaned.split(/\s*\|\s*|\s+[-–—]\s+/);
   const namesBoth =
@@ -148,17 +161,14 @@ export class RecordingSearch {
         : this.env.SPOTIFY_CLIENT_ID && this.env.SPOTIFY_CLIENT_SECRET,
     );
   }
-  async youtube(song: Credit) {
-    const url = new URL('https://www.googleapis.com/youtube/v3/search');
-    url.search = new URLSearchParams({
-      part: 'snippet',
-      type: 'video',
-      maxResults: '10',
-      q: song.title + ' ' + song.artist,
-    }).toString();
+  /** `null` é 404: o recurso não existe ou o canal não deixa listar. */
+  private async youtubeGet(resource: string, params: Record<string, string>) {
+    const url = new URL('https://www.googleapis.com/youtube/v3/' + resource);
+    url.search = new URLSearchParams(params).toString();
     const res = await request(url, {
       headers: { 'X-Goog-Api-Key': this.env.YOUTUBE_API_KEY ?? '' },
     });
+    if (res.status === 404) return null;
     const body: unknown = await res.json();
     if (res.status === 403) {
       const error = z
@@ -173,7 +183,83 @@ export class RecordingSearch {
         throw new SearchPaused('quota');
     }
     if (!res.ok) throw new BatchError('YouTube respondeu HTTP ' + res.status);
+    return body;
+  }
+  async youtube(song: Credit) {
+    const body = await this.youtubeGet('search', {
+      part: 'snippet',
+      type: 'video',
+      maxResults: '10',
+      q: song.title + ' ' + song.artist,
+    });
     return z.object({ items: z.array(video) }).parse(body).items;
+  }
+  async channels(name: string) {
+    const body = await this.youtubeGet('search', {
+      part: 'snippet',
+      type: 'channel',
+      maxResults: '10',
+      q: name,
+    });
+    const found = z.object({
+      id: z.object({ channelId: z.string() }),
+      snippet: z.object({ title: z.string() }),
+    });
+    return z
+      .object({ items: z.array(found) })
+      .parse(body)
+      .items.map(({ id, snippet }) => ({ id: id.channelId, title: snippet.title }));
+  }
+  /** Até 10 mil vídeos por canal, a 1 unidade de cota por página de 50. */
+  async uploads(channelId: string): Promise<Video[]> {
+    const owner = await this.youtubeGet('channels', { part: 'contentDetails', id: channelId });
+    if (!owner) return [];
+    const playlist = z
+      .object({
+        items: z
+          .array(
+            z.object({
+              contentDetails: z.object({
+                relatedPlaylists: z.object({ uploads: z.string().optional() }),
+              }),
+            }),
+          )
+          .default([]),
+      })
+      .parse(owner).items[0]?.contentDetails.relatedPlaylists.uploads;
+    if (!playlist) return [];
+    const page = z.object({
+      nextPageToken: z.string().optional(),
+      items: z.array(
+        z.object({
+          snippet: z.object({
+            title: z.string(),
+            channelTitle: z.string(),
+            resourceId: z.object({ videoId: z.string() }),
+          }),
+        }),
+      ),
+    });
+    const videos: Video[] = [];
+    let pageToken: string | undefined;
+    for (let pages = 0; pages < 200; pages++) {
+      const body = await this.youtubeGet('playlistItems', {
+        part: 'snippet',
+        playlistId: playlist,
+        maxResults: '50',
+        ...(pageToken && { pageToken }),
+      });
+      if (!body) break;
+      const { items, nextPageToken } = page.parse(body);
+      for (const { snippet } of items)
+        videos.push({
+          id: { videoId: snippet.resourceId.videoId },
+          snippet: { title: snippet.title, channelTitle: snippet.channelTitle },
+        });
+      pageToken = nextPageToken;
+      if (!pageToken) break;
+    }
+    return videos;
   }
   private async accessToken() {
     if (Date.now() < this.expires) return this.token;

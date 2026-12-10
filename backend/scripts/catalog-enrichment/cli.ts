@@ -5,8 +5,17 @@ import { Pool } from 'pg';
 import { createApp } from '../../src/app';
 import { readEnvironment } from '../../src/config';
 import { applyRow, byOperator, bySession } from './apply';
-import { atomicWrite, localTarget, prepare, propose, readApproved, selectBatch } from './batch';
+import {
+  atomicWrite,
+  localTarget,
+  manifest,
+  prepare,
+  propose,
+  readApproved,
+  selectBatch,
+} from './batch';
 import { backup } from './backup';
+import { collectUploads } from './channels';
 import { SearchJournal } from './journal';
 import { RecordingSearch } from './providers';
 import { BatchError } from './proposals';
@@ -18,7 +27,7 @@ async function main() {
   const [action, name, argument, ...extra] = process.argv.slice(2);
   if (!name || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(name) || extra.length)
     throw new BatchError(
-      'Uso: prepare LOTE [tamanho], propose LOTE ou apply LOTE CAMINHO_DO_CSV_APROVADO.',
+      'Uso: prepare LOTE [tamanho], channels LOTE, propose LOTE ou apply LOTE CSV_APROVADO.',
     );
   const url = localTarget(process.env);
   const target = createHash('sha256')
@@ -46,6 +55,16 @@ async function main() {
     try {
       print(JSON.stringify(await propose(dir, new RecordingSearch(process.env), journal)));
       print(join(dir, 'propostas.csv'));
+    } finally {
+      journal.close();
+    }
+  } else if (action === 'channels' && !argument) {
+    const journal = new SearchJournal(join(root, 'buscas.sqlite'));
+    try {
+      const songs = manifest(dir).filter((song) => !song.youtube);
+      const found = await collectUploads(songs, journal, new RecordingSearch(process.env));
+      const { channels, videos, pending } = found;
+      print(JSON.stringify({ canais: channels, videos, pendentes: pending }));
     } finally {
       journal.close();
     }

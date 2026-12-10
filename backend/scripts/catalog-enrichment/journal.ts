@@ -2,6 +2,10 @@ import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { normalizeSearchText } from '@missa/domain';
 import { SearchPaused, type Credit, type Provider } from './providers';
+
+export type SearchKind = Provider | 'youtube-channel' | 'youtube-uploads';
+/** O que gasta uma das buscas diárias do YouTube; listar vídeos não gasta. */
+const budgeted: readonly SearchKind[] = ['youtube', 'youtube-channel'];
 import { BatchError } from './proposals';
 
 const pacific = new Intl.DateTimeFormat('en-CA', {
@@ -17,7 +21,7 @@ export function pending(note: string): Lookup {
 }
 export class SearchJournal {
   private readonly db: DatabaseSync;
-  private readonly failures = new Map<Provider, string>();
+  private readonly failures = new Map<SearchKind, string>();
   constructor(
     file: string,
     private readonly now = Date.now,
@@ -34,7 +38,7 @@ export class SearchJournal {
   }
   /** Guarda as respostas, não a escolha: a regra de correspondência pode mudar sem nova busca. */
   async lookup(
-    provider: Provider,
+    provider: SearchKind,
     song: Credit,
     search?: () => Promise<unknown[]>,
   ): Promise<Lookup> {
@@ -61,7 +65,7 @@ export class SearchJournal {
       return pending('limite temporário até ' + new Date(Number(pause.until)).toISOString());
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      if (provider === 'youtube') {
+      if (budgeted.includes(provider)) {
         const count = this.db.prepare('SELECT used FROM daily WHERE day=?').get(day);
         if (Number(count?.used ?? 0) >= this.limit) {
           this.db.exec('ROLLBACK');

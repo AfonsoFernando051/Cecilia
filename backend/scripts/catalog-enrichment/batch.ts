@@ -14,6 +14,7 @@ import { ptBR } from '@missa/i18n';
 import { z } from 'zod';
 import { BatchError, decodeCsv, encodeCsv, validate, type Proposal } from './proposals';
 import type { SearchJournal } from './journal';
+import { collectUploads } from './channels';
 import { canMatch, choose, type RecordingSearch, type Provider } from './providers';
 
 const snapshot = z.object({
@@ -82,7 +83,7 @@ export async function selectBatch(pool: Pool, exclude: string[], limit: number) 
   );
   return rows;
 }
-function manifest(dir: string) {
+export function manifest(dir: string) {
   return z.array(snapshot).parse(JSON.parse(readFileSync(join(dir, 'amostra.json'), 'utf8')));
 }
 export async function prepare(
@@ -137,19 +138,25 @@ export async function propose(dir: string, api: RecordingSearch, journal: Search
     ...entry,
     found: {} as Record<Provider, Recording>,
   }));
+  const uploads = await collectUploads(
+    entries.map((entry) => entry.original),
+    journal,
+  );
   const resolve = async (provider: Provider, list: typeof entries) => {
     for (const entry of list) {
-      const result = await resolveRecording(provider, entry.original, api, journal);
+      const listed = provider === 'youtube' ? uploads.videosFor(entry.original) : [];
+      const result = await resolveRecording(provider, entry.original, api, journal, listed);
       summary[provider][result.state]++;
       entry.found[provider] = result;
     }
   };
-  // A cota do YouTube é curta: primeiro as músicas cuja gravação o Spotify confirmou.
+  // A cota do YouTube é curta: primeiro o que o Spotify confirmou e não tem canal listado.
   await resolve('spotify', entries);
-  const recorded = (entry: (typeof entries)[number]) => Number(Boolean(entry.found.spotify.url));
+  const priority = (entry: (typeof entries)[number]) =>
+    (entry.found.spotify.url ? 2 : 0) + (uploads.hasChannel(entry.original) ? 0 : 1);
   await resolve(
     'youtube',
-    [...entries].sort((a, b) => recorded(b) - recorded(a)),
+    [...entries].sort((a, b) => priority(b) - priority(a)),
   );
   const rows: Proposal[] = entries.map(({ row, found }) => {
     if (row.confiança === 'baixa') summary.revisar++;
@@ -178,6 +185,7 @@ async function resolveRecording(
   song: Snapshot,
   api: RecordingSearch,
   journal: SearchJournal,
+  listed: unknown[],
 ): Promise<Recording> {
   if (song[p]) return { state: 'existing', url: song[p], note: 'já preenchido' };
   if (!canMatch(p, song))
@@ -186,6 +194,8 @@ async function resolveRecording(
       url: null,
       note: 'não buscado: crédito sem intérprete identificável',
     };
+  const official = listed.length ? choose(p, song, listed) : null;
+  if (official) return { state: 'found', url: official, note: 'título e artista correspondentes' };
   const found = await journal.lookup(p, song, api.available(p) ? () => api[p](song) : undefined);
   if (found.state === 'pending') return { ...found, url: null };
   const url = choose(p, song, found.candidates);

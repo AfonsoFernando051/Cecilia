@@ -69,6 +69,8 @@ Rode os comandos a partir da raiz, em Linux com Node 22, pnpm e `flock`. Em `bac
    pnpm --filter @missa/backend catalog:enrich prepare piloto 20
    ```
 
+   Para o catálogo inteiro, liste antes os canais oficiais com `catalog:enrich channels LOTE`: uma busca por intérprete no lugar de uma por música, e cada página de 50 vídeos custa 1 unidade de cota. O `propose` passa a usar esses vídeos e só gasta busca por música no que sobrar.
+
 2. **Classificar e propor.** O assistente de código faz a classificação em lotes, consultando título, crédito e letra da versão publicada. Preencha no CSV as categorias e os momentos com os rótulos da interface, separando valores múltiplos com `|`. Use `alta`, `média` ou `baixa` e descreva o motivo com suas palavras. A categoria Missa exige evidência de uso litúrgico e ao menos um momento. Reserve os casos inconclusivos para revisão com confiança baixa. O CSV contém apenas metadados.
 
    ```sh

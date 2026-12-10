@@ -141,3 +141,21 @@ it('spends the scarce YouTube budget first on songs that Spotify confirmed to ex
   expect(rows.map((r) => r.título)).toEqual(['Sem gravação', 'Gravada']);
   journal.close();
 });
+it('uses an already listed official channel instead of spending a search on the song', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'catalog-batch-'));
+  folders.push(root);
+  await prepare(root, 'canal', async () => [song]);
+  const api = new RecordingSearch({ YOUTUBE_API_KEY: 'fake' });
+  const search = vi.spyOn(api, 'youtube').mockResolvedValue([]);
+  const journal = new SearchJournal(':memory:');
+  await journal.lookup('youtube-channel', { title: '', artist: 'azul' }, async () => [
+    { id: 'UC1', title: 'Azul' },
+  ]);
+  await journal.lookup('youtube-uploads', { title: 'UC1', artist: '' }, async () => [
+    { id: { videoId: 'abcDEF12_-3' }, snippet: { title: 'Teste', channelTitle: 'Azul' } },
+  ]);
+  const summary = await propose(join(root, 'canal'), api, journal);
+  expect(summary.youtube.found).toBe(1);
+  expect(search).not.toHaveBeenCalled();
+  journal.close();
+});
