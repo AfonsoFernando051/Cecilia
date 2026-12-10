@@ -89,9 +89,8 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
     event.preventDefault();
     const id = await submit(draft);
     if (!id) return;
-    // Uma nova versão volta à música, onde a proposta aparece em moderação.
     if (target.kind === 'new') setSubmittedId(id);
-    else router.replace(`/songs/${id}`);
+    router.replace(`/songs/${id}`);
   };
 
   return (

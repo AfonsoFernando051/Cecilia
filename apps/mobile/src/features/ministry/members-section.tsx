@@ -31,12 +31,14 @@ export function MembersSection({ ministryId, detail, canManage, run }: MembersSe
                   value={member.roleId}
                   options={roles}
                   onChange={(roleId) =>
-                    void run((api) =>
-                      api.ministries.applyChange(ministryId, {
-                        kind: 'assign-role',
-                        memberId: member.id,
-                        roleId,
-                      }),
+                    void run(
+                      (api) =>
+                        api.ministries.applyChange(ministryId, {
+                          kind: 'assign-role',
+                          memberId: member.id,
+                          roleId,
+                        }),
+                      t.ministries.roleUpdated,
                     )
                   }
                 />
@@ -48,11 +50,13 @@ export function MembersSection({ ministryId, detail, canManage, run }: MembersSe
                   confirmLabel={t.ministries.removeMember}
                   confirmVariant="destructive"
                   onConfirm={() =>
-                    void run((api) =>
-                      api.ministries.applyChange(ministryId, {
-                        kind: 'revoke-member',
-                        memberId: member.id,
-                      }),
+                    void run(
+                      (api) =>
+                        api.ministries.applyChange(ministryId, {
+                          kind: 'revoke-member',
+                          memberId: member.id,
+                        }),
+                      t.ministries.memberRemoved,
                     )
                   }
                 />

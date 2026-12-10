@@ -108,6 +108,7 @@ for (const { width, theme } of [
     await page.getByLabel('Cifra em ChordPro').fill('[G]Letra fictícia');
     await page.getByRole('checkbox', { name: /Declaro que tenho autorização/ }).check();
     await page.getByRole('button', { name: 'Enviar para moderação' }).click();
+    await expect(page.getByRole('heading', { name: 'Cifra enviada', exact: true })).toBeVisible();
     await expect(page.getByText(/aguarda moderação/)).toBeVisible();
   });
 }

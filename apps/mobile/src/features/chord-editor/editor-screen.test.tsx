@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { scrollingContent } from '../../test/scrolling-content';
@@ -100,8 +100,10 @@ describe('ChordEditorScreen', () => {
     await submit();
 
     expect(await screen.findByText(/aguarda moderação/)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Ver envio' }));
-    const [path] = router.push.mock.calls.at(-1) as [string];
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/^\/songs\//)),
+    );
+    const [path] = router.replace.mock.calls.at(-1) as [string];
     const id = path.split('/').pop() ?? '';
     expect((await mock.client.songs.get(id)).song.status).toBe('pending');
   });

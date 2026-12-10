@@ -1,6 +1,7 @@
 import type { MinistryDetail } from '@missa/api-client';
 import {
   useFormatEventDate,
+  useIssueMinistryInvitation,
   useApiMode,
   useClock,
   type MinistryActions,
@@ -42,11 +43,7 @@ export function InvitationsSection({
   const demo = useApiMode() === 'demo';
   const [roleId, setRoleId] = useState(detail.roles.at(-1)?.id ?? '');
   // Só existe nesta tela e agora: o servidor não consegue mostrar o código de novo (BR13).
-  const [code, setCode] = useState<string | null>(null);
-  const create = async () => {
-    const issued = await run((api) => api.ministries.createInvitation(ministryId, roleId));
-    if (issued) setCode(issued.code);
-  };
+  const { code, pending, create } = useIssueMinistryInvitation(ministryId, run);
 
   return (
     <>
@@ -58,8 +55,12 @@ export function InvitationsSection({
         options={detail.roles.map((role) => ({ value: role.id, label: role.name }))}
         onChange={setRoleId}
       />
-      <Button label={t.ministries.invitations.create} onPress={() => void create()} />
-      {code && (
+      <Button
+        label={pending ? t.ministries.invitations.creating : t.ministries.invitations.create}
+        disabled={pending}
+        onPress={() => void create(roleId)}
+      />
+      {!pending && code && (
         <>
           <StatusMessage>{t.ministries.invitations.created}</StatusMessage>
           <Strong selectable testID="invitation-code">
@@ -82,7 +83,10 @@ export function InvitationsSection({
                 label={t.ministries.invitations.revokeNamed(role, expires)}
                 variant="ghost"
                 onPress={() =>
-                  void run((api) => api.ministries.revokeInvitation(ministryId, invitation.id))
+                  void run(
+                    (api) => api.ministries.revokeInvitation(ministryId, invitation.id),
+                    t.ministries.invitations.revoked,
+                  )
                 }
               />
             )}

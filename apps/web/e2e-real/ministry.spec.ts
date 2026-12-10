@@ -83,6 +83,16 @@ for (const { width, theme } of [
     await page.goto('/');
     await menu().getByRole('link', { name: 'Ministério' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Coro E2E' })).toBeVisible();
+    const repertoirePermission = page
+      .getByRole('group', { name: 'Músicos', exact: true })
+      .getByRole('checkbox', { name: 'Editar repertórios' });
+    await repertoirePermission.click();
+    await expect(repertoirePermission).toBeChecked();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Permissões atualizadas.' }),
+    ).toBeInViewport();
+    await repertoirePermission.click();
+    await expect(repertoirePermission).not.toBeChecked();
     await page.getByRole('button', { name: 'Gerar convite' }).click();
     const code = (await page.locator('code').first().innerText()).trim();
     await check(page, 'ministry', width);

@@ -249,6 +249,9 @@ export const ptBR = {
     onlyCoordination: 'Somente a coordenação gerencia membros, permissões e convites.',
     members: 'Membros',
     roleOf: (member: string) => `Papel de ${member}`,
+    roleUpdated: 'Papel atualizado.',
+    capabilitiesUpdated: 'Permissões atualizadas.',
+    memberRemoved: 'Membro removido.',
     remove: 'Remover',
     removeNamed: (member: string) => `Remover ${member}`,
     removeMember: 'Remover membro',
@@ -271,6 +274,8 @@ export const ptBR = {
       shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
       role: 'Papel do convite',
       create: 'Gerar convite',
+      creating: 'Gerando convite…',
+      revoked: 'Convite revogado.',
       created: 'Convite criado. Compartilhe o código agora: ele não será mostrado de novo.',
       /** A mesma frase com o código no meio, como a web a mostra. */
       createdBeforeCode: 'Convite criado. Compartilhe o código',

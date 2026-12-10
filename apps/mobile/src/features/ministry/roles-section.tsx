@@ -33,14 +33,16 @@ export function RolesSection({
               )}
               value={role.capabilities.includes(capability)}
               onChange={(granted) =>
-                void run((api) =>
-                  api.ministries.applyChange(ministryId, {
-                    kind: 'set-role-capabilities',
-                    roleId: role.id,
-                    capabilities: granted
-                      ? [...role.capabilities, capability]
-                      : role.capabilities.filter((c) => c !== capability),
-                  }),
+                void run(
+                  (api) =>
+                    api.ministries.applyChange(ministryId, {
+                      kind: 'set-role-capabilities',
+                      roleId: role.id,
+                      capabilities: granted
+                        ? [...role.capabilities, capability]
+                        : role.capabilities.filter((c) => c !== capability),
+                    }),
+                  t.ministries.capabilitiesUpdated,
                 )
               }
             />

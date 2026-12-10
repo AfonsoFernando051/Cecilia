@@ -2,6 +2,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { ChordEditorScreen } from './editor-screen';
 
@@ -132,7 +133,7 @@ describe('ChordEditorScreen', () => {
     expect(screen.getByText('Confirme a autorização para enviar.')).toBeTruthy();
   });
 
-  it('submits for moderation and links to the pending song', async () => {
+  it('submits for moderation and opens the pending song', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<ChordEditorScreen />);
     await fillRequired(user);
@@ -142,7 +143,9 @@ describe('ChordEditorScreen', () => {
 
     expect(await screen.findByText(/aguarda moderação/)).toBeTruthy();
     const link = screen.getByRole('link', { name: 'Ver envio' });
-    const id = link.getAttribute('href')?.split('/').pop() ?? '';
+    const href = link.getAttribute('href') ?? '';
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(href));
+    const id = href.split('/').pop() ?? '';
     expect((await mock.client.songs.get(id)).song.status).toBe('pending');
   });
 });

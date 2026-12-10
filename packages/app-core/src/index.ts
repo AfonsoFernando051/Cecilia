@@ -131,3 +131,5 @@ export {
   invitationShareLinks,
 } from './ministries/invitation-link';
 export { useAcceptInvitationLink } from './ministries/use-accept-invitation-link';
+
+export { useIssueMinistryInvitation } from './ministries/use-issue-ministry-invitation';

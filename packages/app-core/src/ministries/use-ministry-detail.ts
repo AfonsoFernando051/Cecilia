@@ -24,15 +24,21 @@ export function useMinistryDetail(ministryId: string) {
     select: (detail) => ({ ...detail, ministry: withShownName(detail.ministry, t) }),
   });
   const [failure, setFailure] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const run = async <T>(action: (client: ApiClient) => Promise<T>): Promise<T | null> => {
+  const run = async <T>(
+    action: (client: ApiClient) => Promise<T>,
+    success?: string,
+  ): Promise<T | null> => {
     setFailure(null);
+    setNotice(null);
     try {
       const result = await action(api);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.ministry(ministryId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.ministries }),
       ]);
+      if (success) setNotice(success);
       return result;
     } catch (caught) {
       setFailure(messageFor(caught, t));
@@ -40,7 +46,7 @@ export function useMinistryDetail(ministryId: string) {
     }
   };
 
-  return { query, failure, run };
+  return { query, failure, notice, run };
 }
 
 export type MinistryActions = ReturnType<typeof useMinistryDetail>['run'];

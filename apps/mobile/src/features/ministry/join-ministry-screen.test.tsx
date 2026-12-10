@@ -43,6 +43,17 @@ describe('JoinMinistryScreen', () => {
     ]);
   });
 
+  it('opens the ministry tab when the join screen has no previous route', async () => {
+    router.canGoBack.mockReturnValueOnce(false);
+    await newUser();
+
+    await fireEvent.changeText(screen.getByLabelText('Código do convite'), 'invitation-pending');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar no ministério' }));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/ministry'));
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
   it('explains an expired invitation', async () => {
     await newUser();
 

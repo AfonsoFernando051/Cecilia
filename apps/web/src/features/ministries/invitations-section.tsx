@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
 import {
   useFormatEventDate,
+  useIssueMinistryInvitation,
   type MinistryActions,
   useApiMode,
   useClock,
@@ -42,12 +43,7 @@ export function InvitationsSection({
   const demo = useApiMode() === 'demo';
   const [roleId, setRoleId] = useState(detail.roles.at(-1)?.id ?? '');
   // Só existe nesta tela e agora: o servidor não consegue mostrar o código de novo (BR13).
-  const [code, setCode] = useState<string | null>(null);
-
-  const create = async () => {
-    const issued = await run((api) => api.ministries.createInvitation(ministryId, roleId));
-    if (issued) setCode(issued.code);
-  };
+  const { code, pending, create } = useIssueMinistryInvitation(ministryId, run);
 
   return (
     <section className="grid gap-3" aria-labelledby="invitations-title">
@@ -58,6 +54,7 @@ export function InvitationsSection({
         <SelectField
           label={t.ministries.invitations.role}
           value={roleId}
+          disabled={pending}
           onChange={(e) => setRoleId(e.currentTarget.value)}
         >
           {detail.roles.map((role) => (
@@ -66,16 +63,18 @@ export function InvitationsSection({
             </option>
           ))}
         </SelectField>
-        <Button onClick={() => void create()}>{t.ministries.invitations.create}</Button>
+        <Button disabled={pending} onClick={() => void create(roleId)}>
+          {pending ? t.ministries.invitations.creating : t.ministries.invitations.create}
+        </Button>
       </div>
-      {code && (
+      {!pending && code && (
         <StatusMessage>
           {t.ministries.invitations.createdBeforeCode}{' '}
           <code className="font-mono break-all">{code}</code>{' '}
           {t.ministries.invitations.createdAfterCode}
         </StatusMessage>
       )}
-      {code && <InvitationShare key={code} code={code} />}
+      {!pending && code && <InvitationShare key={code} code={code} />}
       <ul aria-label={t.ministries.invitations.title} className="panel divided px-4">
         {detail.invitations.map((invitation) => {
           const status = invitationStatus(invitation, now);
@@ -102,7 +101,10 @@ export function InvitationsSection({
                     size="sm"
                     aria-label={t.ministries.invitations.revokeNamed(role, expires)}
                     onClick={() =>
-                      void run((api) => api.ministries.revokeInvitation(ministryId, invitation.id))
+                      void run(
+                        (api) => api.ministries.revokeInvitation(ministryId, invitation.id),
+                        t.ministries.invitations.revoked,
+                      )
                     }
                   >
                     {t.ministries.invitations.revoke}{' '}

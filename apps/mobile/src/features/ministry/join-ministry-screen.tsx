@@ -40,7 +40,8 @@ export function JoinMinistryScreen() {
       const joined = await action();
       select(joined.id);
       await queryClient.invalidateQueries({ queryKey: queryKeys.ministries });
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace('/ministry');
     } catch (caught) {
       const message =
         form === 'join' ? describeInvitationError(caught, t) : describeError(caught, t).message;

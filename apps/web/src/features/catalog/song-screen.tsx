@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { KeyStepper } from '../../components/key-stepper';
 import { PageHeader } from '../../components/page-header';
-import { ErrorState, LoadingState } from '../../components/states';
+import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { ReportSong } from './report-song';
 import { ListenLinks } from '../../components/listen-links';
@@ -65,6 +65,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           </div>
         }
       />
+      {song.status === 'pending' && <StatusMessage>{t.editor.submitted}</StatusMessage>}
       {rejected && (
         <div className="notice notice-danger">
           <p className="font-semibold">{t.song.rejected}</p>
