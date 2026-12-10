@@ -15,7 +15,8 @@ import { z } from 'zod';
 import { BatchError, decodeCsv, encodeCsv, validate, type Proposal } from './proposals';
 import type { SearchJournal } from './journal';
 import { collectUploads } from './channels';
-import { canMatch, choose, type RecordingSearch, type Provider } from './providers';
+import { playableVideos } from './videos';
+import { canMatch, choose, type RecordingSearch, type Provider, type Video } from './providers';
 
 const snapshot = z.object({
   id: z.uuid(),
@@ -202,12 +203,26 @@ async function resolveRecording(
       url: null,
       note: 'não buscado: crédito sem intérprete identificável',
     };
-  const official = listed.length ? choose(p, song, listed) : null;
-  if (official) return { state: 'found', url: official, note: 'título e artista correspondentes' };
-  const found = await journal.lookup(p, song, api.available(p) ? () => api[p](song) : undefined);
-  if (found.state === 'pending') return { ...found, url: null };
-  const url = choose(p, song, found.candidates);
-  return url
-    ? { state: 'found', url, note: 'título e artista correspondentes' }
+  // No YouTube, o título não basta: o vídeo também precisa tocar e ter duração de música.
+  let unchecked = false;
+  const accept = async (candidates: unknown) => {
+    if (p !== 'youtube') return choose(p, song, candidates);
+    const checked = await playableVideos(song, candidates as Video[], journal, api);
+    unchecked ||= checked.unchecked;
+    return choose(p, song, checked.playable);
+  };
+  const found = (url: string): Recording => ({
+    state: 'found',
+    url,
+    note: 'título e artista correspondentes',
+  });
+  const official = listed.length ? await accept(listed) : null;
+  if (official) return found(official);
+  const searched = await journal.lookup(p, song, api.available(p) ? () => api[p](song) : undefined);
+  if (searched.state === 'pending') return { ...searched, url: null };
+  const url = await accept(searched.candidates);
+  if (url) return found(url);
+  return unchecked
+    ? { state: 'pending', url: null, note: 'vídeo ainda não conferido' }
     : { state: 'missing', url: null, note: 'sem correspondência segura de título e intérprete' };
 }

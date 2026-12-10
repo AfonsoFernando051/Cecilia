@@ -40,3 +40,24 @@ it('searches Spotify by title and first credited name, within the query limit', 
   expect(queries[0]).toBe('Teste Autor A');
   expect(queries[1]).toHaveLength(250);
 });
+it('reads how long a video lasts and whether it plays in Brazil', async () => {
+  const answer = (items: unknown[]) => Response.json({ items });
+  const item = (duration: string, extra: object = {}, privacyStatus = 'public') => ({
+    contentDetails: { duration, ...extra },
+    status: { privacyStatus },
+  });
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(answer([item('PT1H2M3S')]))
+    .mockResolvedValueOnce(answer([item('PT38S', { regionRestriction: { blocked: ['BR'] } })]))
+    .mockResolvedValueOnce(answer([item('PT3M', { regionRestriction: { allowed: ['PT'] } })]))
+    .mockResolvedValueOnce(answer([item('PT3M', {}, 'private')]))
+    .mockResolvedValueOnce(answer([]));
+  vi.stubGlobal('fetch', fetcher);
+  const api = new RecordingSearch({ YOUTUBE_API_KEY: 'fake' });
+  expect(await api.video('a')).toEqual({ seconds: 3723, available: true });
+  expect(await api.video('b')).toEqual({ seconds: 38, available: false });
+  expect(await api.video('c')).toEqual({ seconds: 180, available: false });
+  expect(await api.video('d')).toEqual({ seconds: 180, available: false });
+  expect(await api.video('e')).toEqual({ seconds: 0, available: false });
+});

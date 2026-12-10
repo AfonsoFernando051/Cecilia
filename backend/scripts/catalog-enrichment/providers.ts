@@ -226,6 +226,38 @@ export class RecordingSearch {
       music: Boolean(found?.topicDetails?.topicCategories.some((topic) => /music/i.test(topic))),
     };
   }
+  /** Duração e se o vídeo é público e toca no Brasil; inexistente conta como indisponível. */
+  async video(videoId: string) {
+    const body = await this.youtubeGet('videos', { part: 'contentDetails,status', id: videoId });
+    const item = z.object({
+      contentDetails: z.object({
+        duration: z.string(),
+        regionRestriction: z
+          .object({
+            allowed: z.array(z.string()).optional(),
+            blocked: z.array(z.string()).optional(),
+          })
+          .optional(),
+      }),
+      status: z.object({ privacyStatus: z.string() }),
+    });
+    const [found] = z.object({ items: z.array(item).default([]) }).parse(body ?? {}).items;
+    if (!found) return { seconds: 0, available: false };
+    const { duration, regionRestriction: region } = found.contentDetails;
+    const [, days, hours, minutes, seconds] =
+      /P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?/.exec(duration) ?? [];
+    return {
+      seconds:
+        Number(days ?? 0) * 86400 +
+        Number(hours ?? 0) * 3600 +
+        Number(minutes ?? 0) * 60 +
+        Number(seconds ?? 0),
+      available:
+        found.status.privacyStatus === 'public' &&
+        !region?.blocked?.includes('BR') &&
+        (region?.allowed?.includes('BR') ?? true),
+    };
+  }
   /** Até 10 mil vídeos por canal, a 1 unidade de cota por página de 50. */
   async uploads(channelId: string): Promise<Video[]> {
     const owner = await this.youtubeGet('channels', { part: 'contentDetails', id: channelId });

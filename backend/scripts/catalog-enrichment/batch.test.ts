@@ -151,6 +151,7 @@ it('uses an already listed official channel instead of spending a search on the 
   ]);
   const api = new RecordingSearch({ YOUTUBE_API_KEY: 'fake' });
   const search = vi.spyOn(api, 'youtube').mockResolvedValue([]);
+  vi.spyOn(api, 'video').mockResolvedValue({ seconds: 200, available: true });
   const journal = new SearchJournal(':memory:');
   await journal.lookup('youtube-channel', { title: '', artist: 'azul' }, async () => [
     { id: 'UC1', title: 'Azul' },
@@ -193,5 +194,29 @@ it('asks Spotify first about recordings already confirmed on the official channe
   const spotify = vi.spyOn(api, 'spotify').mockResolvedValue([]);
   await propose(join(root, 'spotify'), api, journal);
   expect(spotify.mock.calls.map(([searched]) => searched.title)).toEqual(['Três', 'Um', 'Dois']);
+  journal.close();
+});
+it('skips teasers, whole albums and blocked videos in favour of the next candidate', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'catalog-batch-'));
+  folders.push(root);
+  await prepare(root, 'duracao', async () => [song]);
+  const upload = (videoId: string) => ({
+    id: { videoId },
+    snippet: { title: 'Teste', channelTitle: 'Azul' },
+  });
+  const api = new RecordingSearch({ YOUTUBE_API_KEY: 'fake' });
+  vi.spyOn(api, 'youtube').mockResolvedValue(
+    ['shortshort1', 'albumalbum1', 'blockedbr11', 'fullsong111'].map(upload),
+  );
+  const details = vi.spyOn(api, 'video').mockImplementation(async (id) => ({
+    seconds: id === 'shortshort1' ? 38 : id === 'albumalbum1' ? 1642 : 200,
+    available: id !== 'blockedbr11',
+  }));
+  const journal = new SearchJournal(':memory:');
+  await propose(join(root, 'duracao'), api, journal);
+  await propose(join(root, 'duracao'), api, journal);
+  const [row] = decodeCsv(readFileSync(join(root, 'duracao', 'propostas.csv'), 'utf8'));
+  expect(row?.youtube).toBe('https://www.youtube.com/watch?v=fullsong111');
+  expect(details).toHaveBeenCalledTimes(4);
   journal.close();
 });
