@@ -55,6 +55,8 @@ Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/abo
 
 ## Publicar
 
+Publique a partir da `develop`, para validar antes da release ([GIT_FLOW.md](GIT_FLOW.md)).
+
 ```sh
 bash scripts/deploy-homolog.sh
 ```

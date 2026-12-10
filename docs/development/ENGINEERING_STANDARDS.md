@@ -148,6 +148,7 @@ backend/src/<módulo>/
 
 ## 8. Entrega
 - Mudanças pequenas; separe refatoração de mudança de comportamento. Conventional Commits.
+- Branches e releases seguem o [GIT_FLOW.md](GIT_FLOW.md): pull request para a `develop`; a `main` só recebe release ou hotfix.
 - Dependência nova exige justificativa; decisão arquitetural exige ADR em `docs/architecture/`.
 - Requisito ambíguo ou pendente: pare e pergunte; não invente.
 

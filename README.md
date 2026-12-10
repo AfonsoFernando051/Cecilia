@@ -13,6 +13,7 @@ Monorepo com os apps web e mobile e o backend em NestJS e PostgreSQL. Os apps t�
 - [Roadmap](docs/development/ROADMAP.md)
 - [Backlog de demandas](docs/BACKLOG.md)
 - [Padrões de engenharia](docs/development/ENGINEERING_STANDARDS.md)
+- [Branches e releases](docs/development/GIT_FLOW.md): trabalhe a partir da `develop`; a `main` guarda o que foi lançado
 - [Plano da etapa E1](docs/development/E1_PLAN.md)
 - [Instruções Claude Code](CLAUDE.md)
 - [Prompt inicial](docs/development/CLAUDE_KICKOFF.md)
