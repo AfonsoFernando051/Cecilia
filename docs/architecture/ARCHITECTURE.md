@@ -607,11 +607,11 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 - Os resultados dependem de os serviços manterem as APIs e os termos; o app só guarda o endereço e abre no serviço de origem (ADR-026).
 
 ## ADR-033 — Afinador de instrumentos na web e no app (DEM-044)
-**Proposta** de 2026-12-11, a pedido do usuário: um afinador na web e no app, inspirado no comportamento público do afinador do Cifra Club ([estudo](../design/TUNER_STUDY.md)). Nada foi implementado e nenhuma dependência foi instalada. Requisitos: RF31, BR26 e BR27. As decisões que dependem do usuário estão no fim.
+**Aprovada** em 2026-12-11, a pedido do usuário: um afinador na web e no app, inspirado no comportamento público do afinador do Cifra Club ([estudo](../design/TUNER_STUDY.md)). O usuário delegou a Claude as respostas das decisões do fim do ADR e pediu que o baixo entre além do violão. Requisitos: RF31, BR26 e BR27.
 
 **Escopo proposto.**
-- Modo cromático: reconhece qualquer nota de Mi 1 (E1, 41,2 Hz, a corda mais grave do baixo de quatro cordas) a Dó 7 (C7, 2.093 Hz).
-- Modo por instrumento: começa pela afinação padrão do violão e da guitarra, Mi Lá Ré Sol Si Mi (E2 82,4 Hz, A2 110 Hz, D3 146,8 Hz, G3 196 Hz, B3 246,9 Hz, E4 329,6 Hz). A corda-alvo é a mais próxima da nota tocada, e a pessoa pode fixar uma corda tocando nela na tela. Outras afinações dependem do usuário. A proposta é baixo de quatro cordas (E1 A1 D2 G2), cavaquinho (D4 G4 B4 D5), ukulele (G4 C4 E4 A4) e violino (G3 D4 A4 E5).
+- Modo cromático: reconhece qualquer nota de Si 0 (B0, 30,9 Hz, a corda mais grave do baixo de cinco cordas) a Dó 7 (C7, 2.093 Hz).
+- Modo por instrumento: começa pela afinação padrão do violão e da guitarra, Mi Lá Ré Sol Si Mi (E2 82,4 Hz, A2 110 Hz, D3 146,8 Hz, G3 196 Hz, B3 246,9 Hz, E4 329,6 Hz). A corda-alvo é a mais próxima da nota tocada, e a pessoa pode fixar uma corda tocando nela na tela. Os demais instrumentos, aprovados: **baixo** de quatro cordas (E1 41,2 Hz, A1 55 Hz, D2 73,4 Hz, G2 98 Hz) e de cinco cordas (as quatro mais B0 30,9 Hz), cavaquinho (D4 G4 B4 D5), ukulele (G4 C4 E4 A4) e violino (G3 D4 A4 E5). O baixo é o caso mais difícil: o microfone de um celular atenua muito abaixo de ~100 Hz, e a corda solta de um baixo entrega o harmônico mais forte que a fundamental, o que pede cuidado com o erro de oitava e teste com fundamental fraca ou ausente.
 - Lá de referência em 440 Hz. O núcleo recebe a referência como parâmetro. Permitir o ajuste, por exemplo de 430 a 450 Hz, pediria só tela e preferência local.
 - Uma nota por vez. Ficam fora o acorde tocado de uma vez, o piano e os instrumentos de inarmonicidade forte.
 
@@ -632,9 +632,9 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 
 **Parâmetros propostos**, a calibrar nos testes e no aceite:
 - Taxa de amostragem: a que a plataforma entregar (44,1 ou 48 kHz), informada em cada bloco; o núcleo não supõe valor. No app, pedir 48 kHz, mono, `float32`.
-- Janela: a potência de 2 que cobre ao menos três períodos da nota mais grave da faixa. A 48 kHz, são 2.048 amostras (43 ms) no violão, cuja corda mais grave tem período de 12 ms. No cromático e no baixo, cuja corda mais grave tem 24 ms, são 4.096 (85 ms).
+- Janela: a potência de 2 que cobre ao menos três períodos da nota mais grave da faixa. A 48 kHz, são 2.048 amostras (43 ms) no violão, cuja corda mais grave tem período de 12 ms. No cromático e no baixo, cuja corda mais grave tem 24 ms (32 ms no B0 do baixo de cinco cordas), são 4.096 (85 ms, 3,5 e 2,6 períodos).
 - Salto: uma análise a cada ~20 ms (1.024 amostras a 48 kHz), com janelas sobrepostas. A tela redesenha no máximo uma vez por quadro.
-- Faixa: no modo por instrumento, de seis semitons abaixo da corda mais grave a seis acima da mais aguda; no cromático, de E1 a C7. A estimativa fora da faixa é descartada.
+- Faixa: no modo por instrumento, de seis semitons abaixo da corda mais grave a seis acima da mais aguda; no cromático, de B0 a C7. A estimativa fora da faixa é descartada.
 - Portão: a estimativa só vale com nível acima de um mínimo (proposta inicial de −50 dBFS) e claridade de ao menos 0,9 (k inicial também 0,9).
 - Ataque: descartar ~60 ms depois de uma subida brusca de energia, quando a corda beliscada soa mais aguda.
 - Suavização: mediana das últimas cinco estimativas, que elimina um salto isolado de oitava, seguida de média exponencial em cents (α ≈ 0,3). Reinicia na troca de nota e depois de silêncio.
@@ -753,7 +753,7 @@ Uso previsto:
 
 *Testes*, escritos antes do código:
 - Núcleo (Vitest), com sinais sintéticos gerados no próprio teste:
-  - senoides nas cordas do violão, em E1 e em C7, a 44,1 e 48 kHz, com erro de até 1 cent;
+  - senoides nas cordas do violão e do baixo (de quatro e de cinco cordas), em B0 e em C7, a 44,1 e 48 kHz, com erro de até 1 cent;
   - notas desafinadas em ±7, ±23 e ±49 cents;
   - harmônicos com o segundo mais forte que a fundamental, e a fundamental ausente, sem erro de oitava;
   - uma corda beliscada sintética (Karplus-Strong), que decai;
@@ -802,15 +802,15 @@ Uso previsto:
 - O Safari pode aplicar tratamento de voz mesmo com as restrições desligadas (não verificado).
 - O desempenho no Hermes e o tamanho do bloco do `AudioStream` só serão conhecidos no aparelho.
 
-**Decisões pendentes do usuário.**
-1. Se o afinador entra no lançamento, que o PRD não prevê, e com que prioridade.
-2. Quais instrumentos e afinações além do violão padrão.
-3. Se o Lá de referência pode ser ajustado, e em que faixa.
-4. A tolerância de afinado (proposta de ±5 cents) e se haverá um modo mais exigente.
+**Decisões do usuário (2026-12-11).** O usuário pediu que Claude respondesse, com o baixo incluído além do violão. Valem os padrões propostos.
+1. Entra no lançamento, com prioridade P3 provisória (o PRD não prevê o afinador; a ordem entre as demandas continua do usuário).
+2. Instrumentos: violão e guitarra, baixo (quatro e cinco cordas), cavaquinho, ukulele e violino, além do modo cromático.
+3. O Lá de referência é ajustável de 430 a 450 Hz, com 440 Hz de início, guardado como preferência local.
+4. Tolerância de ±5 cents, sem modo mais exigente.
 5. Onde fica a entrada. Na web, a proposta é a página pública `/tuner`, sem conta, para abrir sem rede como `/offline`, com atalhos no Início, no modo músico e na tela das cópias. No app, uma tela fora das abas, aberta pelo Início, pelo modo músico e pela tela das cópias sem rede.
-6. Se o afinador é gratuito, fora de qualquer plano (BR14).
-7. Se a tela fica acesa durante a afinação: `expo-keep-awake`, que já é dependência, no app, e a Screen Wake Lock API na web.
-8. Aprovar o `expo-audio` e escolher entre seguir no SDK 58 com os contornos ou atualizar antes para o SDK 59.
+6. O afinador é gratuito, fora de qualquer plano (BR14).
+7. A tela fica acesa durante a afinação: `expo-keep-awake`, que já é dependência, no app, e a Screen Wake Lock API na web.
+8. Aprovado o `expo-audio`, no SDK 58 e com os contornos no adaptador. Atualizar para o SDK 59 fica para outra demanda.
 
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.

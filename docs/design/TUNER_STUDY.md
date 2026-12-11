@@ -37,7 +37,7 @@ Só foi considerado o que qualquer visitante vê: páginas públicas e lojas de 
 ## O que a Cecília leva, em requisitos próprios
 
 - Dois modos: um cromático, para qualquer nota, e um por instrumento, em que a corda-alvo é reconhecida pela nota tocada.
-- A afinação padrão do violão é a primeira, e a lista de outros instrumentos fica para o usuário decidir.
+- A afinação padrão do violão é a primeira. O usuário aprovou também o baixo (quatro e cinco cordas), o cavaquinho, o ukulele e o violino ([ADR-033](../architecture/ARCHITECTURE.md)).
 - O indicador junta ponteiro, desvio em cents, texto da ação ("Aperte a corda", "Afrouxe a corda", "Afinado") e forma. A cor só reforça, e a leitura de tela anuncia o mesmo.
 - O microfone é pedido só no afinador. O som é tratado no aparelho e nunca é gravado nem enviado (BR26). O afinador funciona sem rede (BR27).
 - Diferenças deliberadas: sem anúncios nem rastreamento, e acessibilidade prevista desde o início. A proposta é não pôr precisão nem afinações atrás de pagamento, o que depende da decisão de planos (BR14).
