@@ -9,6 +9,7 @@ import type {
   LiturgicalMoment,
   LiturgicalSeason,
   Member,
+  MediaProvider,
   MembershipChange,
   Ministry,
   MinistryEvent,
@@ -366,12 +367,48 @@ export interface UserSearchInput {
   readonly pageSize: number;
 }
 
+/** Um pedido de preenchimento dos links do YouTube e do Spotify (ADR-032, BR25). */
+export interface LinkFillRequest {
+  readonly id: string;
+  readonly requestedAt: string;
+  readonly state: 'open' | 'completed';
+  /** Links gravados por este pedido. */
+  readonly filled: Readonly<Record<MediaProvider, number>>;
+  /** Buscas que falharam; cada rodada tenta de novo. */
+  readonly failed: number;
+  /** Até quando o serviço pediu para esperar (cota do dia ou limite de ritmo). */
+  readonly pausedUntil: Readonly<Record<MediaProvider, string | null>>;
+  readonly completedAt: string | null;
+}
+
+export interface LinkFillRemaining {
+  /** Músicas publicadas sem o link do serviço. */
+  readonly withoutLink: number;
+  /** Entre elas, as que ainda não foram buscadas. */
+  readonly unsearched: number;
+}
+
+export interface LinkFillStatus {
+  /** Quais serviços têm chave configurada no servidor. */
+  readonly available: Readonly<Record<MediaProvider, boolean>>;
+  /** O último pedido; `null` se nunca houve um. */
+  readonly request: LinkFillRequest | null;
+  readonly remaining: Readonly<Record<MediaProvider, LinkFillRemaining>>;
+}
+
 /** Exclusivo de administradores da plataforma (BR24); o servidor recusa os demais. */
 export interface AdminApi {
   /** Quem tem algum papel vem primeiro; dentro de cada grupo, em ordem de nome. */
   searchUsers(input: UserSearchInput): Promise<Page<User>>;
   /** Concede ou retira um papel e devolve a conta como ficou. */
   setRole(userId: string, role: PlatformRole, granted: boolean): Promise<User>;
+  /** Andamento do preenchimento de links da Biblioteca. */
+  linkFillStatus(): Promise<LinkFillStatus>;
+  /**
+   * Pede o preenchimento e devolve o andamento. Havendo um pedido aberto, devolve o mesmo.
+   * Recusa com `conflict` e `link-fill-unavailable` quando o servidor não tem chave de nenhum serviço.
+   */
+  requestLinkFill(): Promise<LinkFillStatus>;
 }
 
 export interface ApiClient {

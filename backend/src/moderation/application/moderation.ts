@@ -195,6 +195,35 @@ export class Moderation {
     });
   }
 
+  /**
+   * Preenchimento pedido pela administração (ADR-032): grava o link só se o campo ainda estiver
+   * vazio, com a pessoa que pediu na auditoria. `false`: já havia link, ou a música foi retirada.
+   */
+  fillMissingSongLinks(
+    actorId: string,
+    songId: string,
+    provider: 'youtube' | 'spotify',
+    url: string,
+  ): Promise<boolean> {
+    const { catalog, audit, transactions } = this.deps;
+    return transactions.run(async () => {
+      const { song } = await this.locked(songId);
+      if (song.status === 'removed' || song.links[provider]) return false;
+      const result = changeSongLinks(song, { ...song.links, [provider]: url });
+      if (!result.ok) throw new ApplicationError('invalid', result.error);
+      if (!result.value) return false;
+      await catalog.saveSongLinks(songId, result.value.links);
+      await audit.record({
+        actorId,
+        action: 'links-changed',
+        songId,
+        versionId: null,
+        note: result.value.note,
+      });
+      return true;
+    });
+  }
+
   /** Alimenta busca e sugestões na hora (BR09, BR21). */
   setSongTags(moderator: User, songId: string, tagging: SongTagging): Promise<void> {
     const { catalog, audit, transactions, describeTags } = this.deps;

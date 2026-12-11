@@ -3,6 +3,7 @@ import type {
   ArtistSummary,
   CatalogSong,
   LiturgicalMoment,
+  MediaProvider,
   SongLinks,
   SongTags,
   SongVersion,
@@ -10,7 +11,13 @@ import type {
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
-import type { NewSong, NewVersion, PublishedSearch, SongRepository } from '../application/ports';
+import type {
+  LinkGapRepository,
+  NewSong,
+  NewVersion,
+  PublishedSearch,
+  SongRepository,
+} from '../application/ports';
 
 const SONG_COLUMNS = `id, title, artist, status, submitted_by AS "submittedBy",
   moments, seasons, themes, celebrations, youtube_url AS youtube, spotify_url AS spotify,
@@ -31,6 +38,11 @@ const PUBLISHED_ARTISTS = `SELECT artist.id, artist.name, count(*)::integer AS "
   JOIN song_artists credit ON credit.artist_id = artist.id
   JOIN songs song ON song.id = credit.song_id AND song.status = 'published'
   GROUP BY artist.id`;
+
+const LINK_COLUMN: Readonly<Record<MediaProvider, string>> = {
+  youtube: 'youtube_url',
+  spotify: 'spotify_url',
+};
 
 type SongRow = Omit<CatalogSong, 'submittedBy' | 'tags' | 'links'> &
   CatalogSong['tags'] &
@@ -67,7 +79,7 @@ function toVersion({
 }
 
 @Injectable()
-export class PostgresSongs implements SongRepository {
+export class PostgresSongs implements SongRepository, LinkGapRepository {
   constructor(@Inject(Database) private readonly db: Queryable) {}
 
   async find(songId: string): Promise<CatalogSong | null> {
@@ -257,6 +269,25 @@ export class PostgresSongs implements SongRepository {
       youtube,
       spotify,
     ]);
+  }
+
+  async missingLink(provider: MediaProvider, afterId: string | null, limit: number) {
+    const { rows } = await this.db.query<{ id: string; title: string; artist: string }>(
+      `SELECT id, title, artist FROM songs
+       WHERE status = 'published' AND ${LINK_COLUMN[provider]} IS NULL
+         AND ($1::uuid IS NULL OR id > $1::uuid)
+       ORDER BY id LIMIT $2`,
+      [afterId, limit],
+    );
+    return rows;
+  }
+
+  async missingLinkIds(provider: MediaProvider): Promise<string[]> {
+    const { rows } = await this.db.query<{ id: string }>(
+      `SELECT id FROM songs WHERE status = 'published' AND ${LINK_COLUMN[provider]} IS NULL`,
+      [],
+    );
+    return rows.map(({ id }) => id);
   }
 
   async saveVersionStatus(version: SongVersion): Promise<void> {

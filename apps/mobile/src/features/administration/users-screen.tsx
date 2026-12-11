@@ -9,6 +9,7 @@ import { AlertMessage, EmptyState, ErrorState, LoadingState, StatusMessage } fro
 import { Body, Muted, Strong } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { AdminOnly } from './admin-only';
+import { LinkFillPanel } from './link-fill-panel';
 import { RoleButton } from './role-button';
 
 /** Busca de contas e papéis globais, só para quem administra a plataforma (BR24). */
@@ -18,6 +19,7 @@ export function UsersScreen() {
     <Screen title={t.navigation.users}>
       <Muted>{t.administration.description}</Muted>
       <AdminOnly>
+        <LinkFillPanel />
         <Accounts />
       </AdminOnly>
     </Screen>

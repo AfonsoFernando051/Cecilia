@@ -577,6 +577,35 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 - Tabela de papéis ou permissões configuráveis: há só dois papéis globais.
 - Lista de administradores em variável de ambiente: mudaria papéis só com novo deploy e sem auditoria.
 
+## ADR-032 — Preenchimento de links pela plataforma (DEM-043)
+**Aceita** em 2026-12-11, a pedido do usuário: o administrador da plataforma pede, no app e na web, que a Biblioteca receba os links do YouTube e do Spotify das músicas que ainda não os têm. Antes, isso era um script de linha de comando (`catalog:enrich`) sobre o banco local, com diário em SQLite e `flock`. Escolhas do usuário: os links aceitos são gravados direto, sem fila de aprovação, e as chaves dos dois serviços ficam em variáveis do servidor.
+
+**Pedido (BR25).** Só quem administra a plataforma pede e acompanha; o servidor decide pelo banco a cada chamada, como na ADR-031. `POST /api/v1/admin/catalog/link-fill` abre um pedido e `GET /api/v1/admin/catalog/link-fill` informa o andamento do último. Há no máximo um pedido aberto: um segundo pedido enquanto há um aberto devolve o mesmo, sem duplicar buscas. O pedido guarda quem o fez, quando, e os totais (músicas sem link, links gravados, sem correspondência segura, pendentes por cota, falhas). Não guarda título, letra nem link nenhum além do que já está em `songs`.
+
+**Execução.** Módulo novo `catalog-links` (ADR-018). Na `application`, as regras de correspondência hoje em `scripts/catalog-enrichment/providers.ts` (título e intérprete conferem sem acento, caixa, “ao vivo” e “feat.”; “Pe.” vale “Padre”; só um intérprete no YouTube; vídeo público, que toca no Brasil e dura de 1 a 15 minutos; canais aceitos) viram funções puras com os mesmos testes, sem `zod` nem `node:*`. As portas são: fonte de músicas sem link, busca no YouTube, busca no Spotify, diário de buscas, relógio e o preenchimento da música. A `infrastructure` tem os clientes HTTP das duas APIs oficiais, o diário em PostgreSQL e a rotina. Nenhum scraping.
+
+**Diário em PostgreSQL.** Substitui o SQLite: guarda a resposta de cada busca, inclusive a vazia, por serviço e música, para uma mudança de regra não gastar cota nem repetir pedido. Migração nova: `catalog_link_requests` (com um índice único que admite só um pedido aberto) e `catalog_link_searches`. A chave é o serviço e a música, e vale para todos os pedidos: a música sem resposta guardada é a única que gasta busca. O conteúdo é a lista de candidatos devolvida pelo serviço (título, canal e endereço públicos), na forma já normalizada, e é apagada junto com a música.
+
+**Rotina.** A mesma ideia da ADR-022: roda ao iniciar o backend e a cada hora, uma rodada por vez, e uma falha não segura a próxima. Cada rodada retoma o pedido aberto até onde a cota do dia deixa: até 100 buscas do YouTube por dia no fuso do Pacífico, e a recusa de cota do Spotify (`Retry-After`) interrompe só aquele serviço até a hora indicada. O pedido termina quando não restam músicas sem resposta; o que ficou pendente por cota continua aberto até lá. A API precisa ficar com uma máquina ligada (ADR-024).
+
+**Gravação.** Pelo caso de uso da moderação, numa operação nova, `fillMissingSongLinks`: na transação da música, com a linha travada, só preenche o campo vazio (se alguém pôs o link no meio-tempo, ele vale) e registra `links-changed` na auditoria, assinada por quem pediu. O módulo `catalog-links` declara a porta e o `*.module.ts` a liga à classe pública de `moderation`. Ser administrador não torna a pessoa moderadora (BR24); a gravação por este caminho é a única exceção, e só por pedido do administrador.
+
+**Segredos.** `YOUTUBE_API_KEY`, `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET` ficam no ambiente do servidor. Sem elas, o `GET` informa o serviço como indisponível (`available`) e o `POST` responde `409 link-fill-unavailable`; o Spotify exige o par completo, e meia configuração impede o servidor de subir. Nenhuma chave nem resposta bruta vai a logs. O registro de erro leva só o serviço e o tipo da falha.
+
+**Clientes.** Seção “Preencher links” no alto da área de administração (a aba “Usuários”, BR24), só para administradores, na web e no app: botão, andamento por serviço (sem link, ainda não buscadas, gravadas, espera) e falhas. Não é uma aba nova: já há uma “Biblioteca” (as músicas), e uma sétima aba apertaria a barra inferior. O modo demonstração segue o mesmo contrato, com o preenchimento simulado.
+
+**Alternativas descartadas.**
+- Manter o script e o administrador só consultar: não resolve o pedido de a pessoa iniciar pelo app.
+- Fila de aprovação por link: o usuário preferiu gravar direto, com a regra de correspondência e a auditoria.
+- Rodar a busca no cliente: exporia as chaves e a cota.
+
+**Impacto.** Migração nova; OpenAPI 0.22.0 com as duas rotas; três variáveis de ambiente opcionais; nenhuma biblioteca nova (`fetch` do Node). O script atual continua para uso local até a regra migrar por inteiro.
+
+**Limites.**
+- A cota faz o preenchimento levar vários dias para a Biblioteca inteira.
+- Uma correspondência errada que passe pela regra grava um link errado; a moderação o troca em `PUT /moderation/songs/{songId}/links`, e a auditoria mostra quem pediu.
+- Os resultados dependem de os serviços manterem as APIs e os termos; o app só guarda o endereço e abre no serviço de origem (ADR-026).
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

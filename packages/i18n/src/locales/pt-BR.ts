@@ -610,6 +610,31 @@ export const ptBR = {
     restrictedMessage: 'Só quem administra a plataforma altera os papéis das contas.',
   },
 
+  /** Preenchimento dos links do YouTube e do Spotify pela administração (ADR-032, BR25). */
+  linkFill: {
+    title: 'Preencher links',
+    description:
+      'Busca nas APIs oficiais do YouTube e do Spotify os links das músicas publicadas que ainda não os têm. Só entra o link que confere com o título e o intérprete, e só em campo vazio. A moderação continua podendo trocar qualquer link.',
+    request: 'Preencher links',
+    requesting: 'Pedindo…',
+    requested: 'Pedido registrado. O preenchimento segue em segundo plano.',
+    loading: 'Carregando o andamento',
+    running:
+      'Preenchimento em andamento. Pode levar vários dias: os serviços limitam as buscas por dia.',
+    completed: 'O último pedido terminou. Peça de novo para buscar as músicas que sobraram.',
+    neverRequested: 'Nenhum pedido foi feito ainda.',
+    unavailableTitle: 'Sem chaves no servidor',
+    unavailable:
+      'O servidor não tem as chaves do YouTube nem do Spotify. Peça a quem opera o servidor que as configure.',
+    serviceUnavailable: 'Sem chave no servidor',
+    withoutLink: 'Sem link',
+    unsearched: 'Ainda não buscadas',
+    filled: 'Gravados neste pedido',
+    failed: 'Buscas com falha',
+    pausedUntil: (time: string) => `Em espera até ${time}`,
+    restrictedMessage: 'Só quem administra a plataforma pede o preenchimento de links.',
+  },
+
   /** Palavras que se repetem pelas telas. */
   common: {
     appDescription: 'Preparação musical para celebrações.',

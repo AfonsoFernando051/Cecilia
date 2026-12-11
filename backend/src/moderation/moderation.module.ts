@@ -47,5 +47,6 @@ import { PostgresRightsRecords } from './infrastructure/postgres-rights-records'
         }),
     },
   ],
+  exports: [Moderation],
 })
 export class ModerationModule {}

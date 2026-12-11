@@ -14,7 +14,7 @@ import type {
   VersionPermissions,
 } from '@missa/domain';
 import { permissionsOf } from '@missa/domain';
-import type { AuditEntry } from '../ports';
+import type { AuditEntry, LinkFillRequest } from '../ports';
 import { demoShift } from './demo-dates';
 import { eventFixtures, setlistFixtures } from './fixtures/events';
 import { reportFixtures } from './fixtures/reports';
@@ -60,6 +60,8 @@ export interface MockDatabase {
   invitationCodes: Map<string, string>;
   /** ID da versão → autorização registrada ao aprovar (ADR-014). */
   rights: Map<string, RightsGrant>;
+  /** O último pedido de preenchimento de links (ADR-032). */
+  linkFill: LinkFillRequest | null;
 }
 
 /** A autorização das cifras fictícias de demonstração, que representam obras já autorizadas. */
@@ -142,6 +144,7 @@ export function createDatabase(now: Date): MockDatabase {
     plans: planFixtures,
     reports: copy([...reportFixtures]),
     audit: [],
+    linkFill: null,
     // Nas fixtures o código é o próprio ID, para a demonstração poder ser digitada.
     invitationCodes: new Map(
       membershipFixtures.flatMap((m) => m.invitations.map(({ id }) => [id, id] as const)),

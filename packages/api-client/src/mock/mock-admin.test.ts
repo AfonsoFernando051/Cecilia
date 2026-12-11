@@ -103,4 +103,58 @@ describe('account deletion of platform administrators (BR24)', () => {
 
     await expect(client.session.requestAccountDeletion('qualquer')).resolves.toBeDefined();
   });
+
+  describe('link fill (ADR-032)', () => {
+    it('is refused to anyone who does not administer the platform', async () => {
+      const { client } = await signedIn(users.ana);
+
+      await expect(client.admin.linkFillStatus()).rejects.toMatchObject({ kind: 'forbidden' });
+      await expect(client.admin.requestLinkFill()).rejects.toMatchObject({ kind: 'forbidden' });
+    });
+
+    it('starts without a request and counts the songs that have no link', async () => {
+      const { client } = await signedIn(users.carla);
+      const catalog = await client.songs.search({ query: '', page: 1, pageSize: 100 });
+
+      const status = await client.admin.linkFillStatus();
+
+      expect(status).toMatchObject({
+        available: { youtube: true, spotify: true },
+        request: null,
+        remaining: {
+          youtube: { unsearched: catalog.total },
+          spotify: { unsearched: catalog.total },
+        },
+      });
+    });
+
+    it('opens one request, keeps it however many times it is asked, and writes nothing', async () => {
+      const { client } = await signedIn(users.carla);
+
+      const first = await client.admin.requestLinkFill();
+      const again = await client.admin.requestLinkFill();
+
+      expect(first.request).toMatchObject({ state: 'open', filled: { youtube: 0, spotify: 0 } });
+      expect(again.request?.id).toBe(first.request?.id);
+      const before = (await client.admin.linkFillStatus()).remaining;
+      expect(before.youtube.withoutLink).toBeGreaterThan(0);
+    });
+
+    it('finishes the simulated request on the next reading, without inventing links', async () => {
+      const { client } = await signedIn(users.carla);
+      const asked = await client.admin.requestLinkFill();
+      const withoutLink = asked.remaining;
+
+      const done = await client.admin.linkFillStatus();
+
+      expect(done.request).toMatchObject({
+        id: asked.request?.id,
+        state: 'completed',
+        filled: { youtube: 0, spotify: 0 },
+      });
+      expect(done.request?.completedAt).not.toBeNull();
+      expect(done.remaining).toEqual(withoutLink);
+      expect((await client.admin.requestLinkFill()).request?.id).not.toBe(asked.request?.id);
+    });
+  });
 });

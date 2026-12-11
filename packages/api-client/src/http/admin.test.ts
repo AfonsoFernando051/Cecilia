@@ -46,4 +46,69 @@ describe('http admin api', () => {
       message: 'unexpected_response',
     });
   });
+
+  describe('link fill (ADR-032)', () => {
+    const status = {
+      available: { youtube: true, spotify: false },
+      request: {
+        id: '3f7b1c1e-0000-4000-8000-000000000001',
+        requestedAt: '2026-12-11T12:00:00.000Z',
+        state: 'open',
+        filled: { youtube: 3, spotify: 0 },
+        failed: 1,
+        pausedUntil: { youtube: null, spotify: '2026-12-11T13:00:00.000Z' },
+        completedAt: null,
+      },
+      remaining: {
+        youtube: { withoutLink: 10, unsearched: 7 },
+        spotify: { withoutLink: 12, unsearched: 12 },
+      },
+    };
+
+    it('reads the progress', async () => {
+      const server = fakeServer({ 'GET /admin/catalog/link-fill': { status: 200, body: status } });
+
+      expect(await adminOf(server).linkFillStatus()).toEqual(status);
+    });
+
+    it('reads the status of a library that never had a request', async () => {
+      const server = fakeServer({
+        'GET /admin/catalog/link-fill': { status: 200, body: { ...status, request: null } },
+      });
+
+      expect((await adminOf(server).linkFillStatus()).request).toBeNull();
+    });
+
+    it('asks for the fill with a POST and no body', async () => {
+      const server = fakeServer({ 'POST /admin/catalog/link-fill': { status: 202, body: status } });
+
+      expect(await adminOf(server).requestLinkFill()).toEqual(status);
+      expect(server.calls[0]?.body).toBeUndefined();
+    });
+
+    it('keeps the code of a refusal', async () => {
+      const server = fakeServer({
+        'POST /admin/catalog/link-fill': {
+          status: 409,
+          body: { statusCode: 409, message: 'link-fill-unavailable', error: 'Conflict' },
+        },
+      });
+
+      await expect(adminOf(server).requestLinkFill()).rejects.toMatchObject({
+        kind: 'conflict',
+        message: 'link-fill-unavailable',
+      });
+    });
+
+    it('refuses an answer with an unknown state or a missing service', async () => {
+      const unknown = { ...status, request: { ...status.request, state: 'running' } };
+      const missing = { ...status, remaining: { youtube: status.remaining.youtube } };
+      for (const body of [unknown, missing]) {
+        const server = fakeServer({ 'GET /admin/catalog/link-fill': { status: 200, body } });
+        await expect(adminOf(server).linkFillStatus()).rejects.toMatchObject({
+          message: 'unexpected_response',
+        });
+      }
+    });
+  });
 });

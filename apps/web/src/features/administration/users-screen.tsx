@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingState, StatusMessage } from '../../compo
 import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
 import { AdminOnly } from './admin-only';
+import { LinkFillPanel } from './link-fill-panel';
 import { RoleButton } from './role-button';
 
 /** Busca de contas e papéis globais, só para quem administra a plataforma (BR24). */
@@ -18,7 +19,10 @@ export function UsersScreen() {
     <>
       <PageHeader title={t.navigation.users} description={t.administration.description} />
       <AdminOnly>
-        <Accounts />
+        <div className="grid max-w-3xl gap-8">
+          <LinkFillPanel />
+          <Accounts />
+        </div>
       </AdminOnly>
     </>
   );
@@ -35,7 +39,7 @@ function Accounts() {
   };
 
   return (
-    <div className="grid max-w-3xl gap-4">
+    <div className="grid gap-4">
       <form role="search" className="flex flex-wrap items-end gap-2" onSubmit={submit}>
         <div className="grid min-w-60 flex-1">
           <TextField

@@ -325,6 +325,63 @@ describe('Moderation of song links', () => {
     expect(await refusalOf(wrong)).toEqual({ kind: 'invalid', code: 'invalid-youtube-link' });
     expect(await refusalOf(removed)).toEqual({ kind: 'conflict', code: 'song-removed' });
   });
+
+  describe('filling only what is missing (ADR-032)', () => {
+    const spotify = 'https://open.spotify.com/track/1234567890123456789012';
+
+    it('fills the empty field, keeps the other one and records who asked', async () => {
+      const { catalog, audit, useCase } = setup({
+        links: { youtube: links.youtube, spotify: null },
+      });
+
+      const filled = await useCase.fillMissingSongLinks('admin-1', song.id, 'spotify', spotify);
+
+      expect(filled).toBe(true);
+      expect(catalog.linked).toEqual([{ youtube: links.youtube, spotify }]);
+      expect(audit.recorded).toEqual([
+        expect.objectContaining({
+          actorId: 'admin-1',
+          action: 'links-changed',
+          songId: song.id,
+          versionId: null,
+        }),
+      ]);
+    });
+
+    it('never overwrites a link someone already set', async () => {
+      const { catalog, audit, useCase } = setup({ links });
+
+      const filled = await useCase.fillMissingSongLinks(
+        'admin-1',
+        song.id,
+        'youtube',
+        'https://youtu.be/zzzzzzzzzzz',
+      );
+
+      expect(filled).toBe(false);
+      expect(catalog.linked).toEqual([]);
+      expect(audit.recorded).toEqual([]);
+    });
+
+    it('does nothing for a song that was taken down and refuses an unknown one', async () => {
+      const removed = setup({ status: 'removed' });
+      const url = 'https://youtu.be/abcDEF12_-3';
+
+      expect(await removed.useCase.fillMissingSongLinks('admin-1', song.id, 'youtube', url)).toBe(
+        false,
+      );
+      expect(removed.catalog.linked).toEqual([]);
+      expect(
+        await refusalOf(setup().useCase.fillMissingSongLinks('admin-1', 'unknown', 'youtube', url)),
+      ).toEqual({ kind: 'not-found', code: undefined });
+    });
+
+    it('refuses an address that is not of that service', async () => {
+      const wrong = setup().useCase.fillMissingSongLinks('admin-1', song.id, 'youtube', spotify);
+
+      expect(await refusalOf(wrong)).toEqual({ kind: 'invalid', code: 'invalid-youtube-link' });
+    });
+  });
 });
 
 describe('Moderation of moments and seasons', () => {

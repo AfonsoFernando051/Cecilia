@@ -1,6 +1,11 @@
-import { leavesPlatformWithoutAdmin, normalizeSearchText, type User } from '@missa/domain';
+import {
+  leavesPlatformWithoutAdmin,
+  normalizeSearchText,
+  type MediaProvider,
+  type User,
+} from '@missa/domain';
 import { ApiError } from '../../errors';
-import type { AdminApi } from '../../ports';
+import type { AdminApi, LinkFillStatus } from '../../ports';
 import type { MockContext } from '../context';
 import { copy } from '../database';
 
@@ -13,6 +18,21 @@ export function createAdminApi(ctx: MockContext): AdminApi {
   const requireAdmin = async () => {
     await ctx.simulate();
     if (!ctx.requireUser().isAdmin) throw new ApiError('forbidden');
+  };
+
+  const snapshot = (): LinkFillStatus => {
+    const db = ctx.db();
+    const remaining = (provider: MediaProvider) => {
+      const withoutLink = db.songs.filter(
+        ({ song }) => song.status === 'published' && !song.links[provider],
+      ).length;
+      return { withoutLink, unsearched: withoutLink };
+    };
+    return copy({
+      available: { youtube: true, spotify: true },
+      request: db.linkFill,
+      remaining: { youtube: remaining('youtube'), spotify: remaining('spotify') },
+    });
   };
 
   return {
@@ -44,6 +64,34 @@ export function createAdminApi(ctx: MockContext): AdminApi {
       };
       db.users[index] = changed;
       return copy(changed);
+    },
+    /**
+     * Demonstração: nenhuma busca roda e nenhum link é inventado. A leitura seguinte ao pedido o
+     * conclui sem gravar nada, só para as telas passarem pelos dois estados.
+     */
+    async linkFillStatus() {
+      await requireAdmin();
+      const db = ctx.db();
+      if (db.linkFill?.state === 'open') {
+        db.linkFill = { ...db.linkFill, state: 'completed', completedAt: ctx.now().toISOString() };
+      }
+      return snapshot();
+    },
+    async requestLinkFill() {
+      await requireAdmin();
+      const db = ctx.db();
+      if (db.linkFill?.state !== 'open') {
+        db.linkFill = {
+          id: ctx.createId('link-fill'),
+          requestedAt: ctx.now().toISOString(),
+          state: 'open',
+          filled: { youtube: 0, spotify: 0 },
+          failed: 0,
+          pausedUntil: { youtube: null, spotify: null },
+          completedAt: null,
+        };
+      }
+      return snapshot();
     },
   };
 }
