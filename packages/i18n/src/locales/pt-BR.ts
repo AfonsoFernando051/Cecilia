@@ -612,7 +612,6 @@ export const ptBR = {
 
   /** Preenchimento dos links do YouTube e do Spotify pela administração (ADR-032, BR25). */
   linkFill: {
-    tab: 'Biblioteca',
     title: 'Preencher links',
     description:
       'Busca nas APIs oficiais do YouTube e do Spotify os links das músicas publicadas que ainda não os têm. Só entra o link que confere com o título e o intérprete, e só em campo vazio. A moderação continua podendo trocar qualquer link.',

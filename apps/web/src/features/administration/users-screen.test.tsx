@@ -107,4 +107,19 @@ describe('UsersScreen', () => {
     expect(await screen.findByText('Área restrita a administradores')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Contas' })).toBeNull();
   });
+
+  it('offers the link fill above the accounts', async () => {
+    await renderApp(<UsersScreen />, asAdmin);
+
+    expect(await screen.findByRole('region', { name: 'Preencher links' })).toBeTruthy();
+    expect(await accounts()).toBeTruthy();
+  });
+
+  it('shows neither the accounts nor the link fill to who does not administer', async () => {
+    await renderApp(<UsersScreen />, { userId: users.ana });
+
+    expect(await screen.findByText('Área restrita a administradores')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Preencher links' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Contas' })).toBeNull();
+  });
 });

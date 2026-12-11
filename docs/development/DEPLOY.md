@@ -53,7 +53,7 @@ Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/abo
 
    A API não sobe sem SMTP. Para a entrada com Google, acrescente `GOOGLE_CLIENT_ID` ([roteiro](GOOGLE_SIGN_IN.md)); a web recebe o mesmo valor no build, por `NEXT_PUBLIC_GOOGLE_CLIENT_ID` em [apps/web/fly.toml](../../apps/web/fly.toml). O endereço da web precisa estar nas origens JavaScript autorizadas do client ID.
 
-   Para o preenchimento de links pela administração ([ADR-032](../architecture/ARCHITECTURE.md)), configure `YOUTUBE_API_KEY` e, juntas, `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET`. São opcionais: sem elas, a aba “Biblioteca” informa que o serviço está indisponível. Mudar um segredo reinicia a API.
+   Para o preenchimento de links pela administração ([ADR-032](../architecture/ARCHITECTURE.md)), configure `YOUTUBE_API_KEY` e, juntas, `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET`. São opcionais: sem elas, a seção “Preencher links” da área de administração informa que o serviço está indisponível. Mudar um segredo reinicia a API.
 
 ## Publicar
 

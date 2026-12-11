@@ -592,7 +592,7 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 
 **Segredos.** `YOUTUBE_API_KEY`, `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET` ficam no ambiente do servidor. Sem elas, o `GET` informa o serviço como indisponível (`available`) e o `POST` responde `409 link-fill-unavailable`; o Spotify exige o par completo, e meia configuração impede o servidor de subir. Nenhuma chave nem resposta bruta vai a logs. O registro de erro leva só o serviço e o tipo da falha.
 
-**Clientes.** Aba “Biblioteca”, só para administradores, na web e no app: botão “Preencher links”, andamento e totais. O modo demonstração segue o mesmo contrato, com o preenchimento simulado.
+**Clientes.** Seção “Preencher links” no alto da área de administração (a aba “Usuários”, BR24), só para administradores, na web e no app: botão, andamento por serviço (sem link, ainda não buscadas, gravadas, espera) e falhas. Não é uma aba nova: já há uma “Biblioteca” (as músicas), e uma sétima aba apertaria a barra inferior. O modo demonstração segue o mesmo contrato, com o preenchimento simulado.
 
 **Alternativas descartadas.**
 - Manter o script e o administrador só consultar: não resolve o pedido de a pessoa iniciar pelo app.

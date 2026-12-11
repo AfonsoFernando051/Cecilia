@@ -83,4 +83,20 @@ describe('UsersScreen', () => {
 
     expect(await screen.findByText('Área restrita a administradores')).toBeTruthy();
   });
+
+  it('offers the link fill above the accounts', async () => {
+    await renderApp(<UsersScreen />, asAdmin);
+
+    expect(await screen.findAllByText(/Sem link: \d+/)).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Preencher links' })).toBeTruthy();
+    expect(await screen.findByText('Bruno Lima')).toBeTruthy();
+  });
+
+  it('shows neither the accounts nor the link fill to who does not administer', async () => {
+    await renderApp(<UsersScreen />, { userId: users.ana });
+
+    expect(await screen.findByText('Área restrita a administradores')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Preencher links' })).toBeNull();
+    expect(screen.queryByText('Bruno Lima')).toBeNull();
+  });
 });
