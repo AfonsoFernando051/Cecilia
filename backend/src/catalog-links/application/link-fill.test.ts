@@ -8,6 +8,7 @@ import type {
   LinkFillRequests,
   LinkSearch,
   QueueItem,
+  RoundScheduler,
   SearchJournal,
   SongLinkFiller,
 } from './ports';
@@ -125,6 +126,13 @@ class FakeFiller implements SongLinkFiller {
   }
 }
 
+class FakeRounds implements RoundScheduler {
+  requested = 0;
+  soon() {
+    this.requested += 1;
+  }
+}
+
 function setup() {
   const queue = new FakeQueue();
   const search = new FakeSearch();
@@ -132,6 +140,7 @@ function setup() {
   const requests = new FakeRequests();
   const journal = new FakeJournal(queue);
   const clock = new FixedClock(NOON);
+  const rounds = new FakeRounds();
   const dependencies: LinkFillDependencies = {
     queue,
     journal,
@@ -140,8 +149,18 @@ function setup() {
     requests,
     clock,
     ids: new SequentialIds('req'),
+    rounds,
   };
-  return { fill: new LinkFill(dependencies), queue, search, filler, requests, journal, clock };
+  return {
+    fill: new LinkFill(dependencies),
+    queue,
+    search,
+    filler,
+    requests,
+    journal,
+    clock,
+    rounds,
+  };
 }
 
 describe('asking for the fill', () => {
@@ -161,6 +180,21 @@ describe('asking for the fill', () => {
     expect(requests.all).toHaveLength(1);
     expect(first.request).toMatchObject({ requestedBy: ADMIN, state: 'open' });
     expect(again.request?.id).toBe(first.request?.id);
+  });
+
+  it('asks for a round right away when it opens a request, but not when one was open', async () => {
+    const { fill, rounds } = setup();
+    await fill.request(ADMIN);
+    expect(rounds.requested).toBe(1);
+    await fill.request('admin-2');
+    expect(rounds.requested).toBe(1);
+  });
+
+  it('does not ask for a round when it refuses the request', async () => {
+    const { fill, rounds, search } = setup();
+    search.keys = { youtube: false, spotify: false };
+    await refusalOf(fill.request(ADMIN));
+    expect(rounds.requested).toBe(0);
   });
 
   it('reports what is left and which services are available', async () => {

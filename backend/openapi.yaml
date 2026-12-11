@@ -12,7 +12,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.21.0
+  version: 0.22.0
 servers:
   - url: /api/v1
 security:
@@ -1297,6 +1297,45 @@ paths:
           description: Conta inexistente, excluída ou aguardando exclusão
         '409':
           description: '`last_platform_administrator`: a plataforma não pode ficar sem administrador'
+  /admin/catalog/link-fill:
+    get:
+      operationId: getLinkFill
+      summary: Andamento do preenchimento dos links do YouTube e do Spotify da Biblioteca.
+      description: >-
+        Só para administradores da plataforma (BR25, ADR-032). Informa o último pedido, quais
+        serviços têm chave no servidor e quantas músicas publicadas ainda estão sem o link de
+        cada um.
+      responses:
+        '200':
+          description: O andamento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkFillStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
+    post:
+      operationId: requestLinkFill
+      summary: Pede o preenchimento dos links das músicas que ainda não os têm.
+      description: >-
+        A busca roda em rodadas no servidor, pelas APIs oficiais, respeitando a cota de cada
+        serviço, e grava só em campo vazio, com auditoria assinada por quem pediu. Havendo um
+        pedido aberto, devolve o mesmo, sem duplicar buscas.
+      responses:
+        '202':
+          description: O pedido aberto, que segue em segundo plano
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkFillStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
+        '409':
+          description: '`link-fill-unavailable`: o servidor não tem chave de nenhum dos serviços'
   /moderation/queue:
     get:
       operationId: getModerationQueue
@@ -2059,6 +2098,81 @@ components:
         isAdmin:
           type: boolean
           description: Administra os papéis globais da plataforma.
+    LinkFillStatus:
+      type: object
+      required: [available, request, remaining]
+      properties:
+        available:
+          type: object
+          description: Quais serviços têm chave configurada no servidor.
+          required: [youtube, spotify]
+          properties:
+            youtube:
+              type: boolean
+            spotify:
+              type: boolean
+        request:
+          description: O último pedido; nulo se nunca houve um.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/LinkFillRequest'
+        remaining:
+          type: object
+          required: [youtube, spotify]
+          properties:
+            youtube:
+              $ref: '#/components/schemas/LinkFillRemaining'
+            spotify:
+              $ref: '#/components/schemas/LinkFillRemaining'
+    LinkFillRequest:
+      type: object
+      required: [id, requestedAt, state, filled, failed, pausedUntil, completedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        requestedAt:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum: [open, completed]
+        filled:
+          type: object
+          description: Links gravados por este pedido, por serviço.
+          required: [youtube, spotify]
+          properties:
+            youtube:
+              type: integer
+            spotify:
+              type: integer
+        failed:
+          type: integer
+          description: Buscas que falharam; cada rodada tenta de novo.
+        pausedUntil:
+          type: object
+          description: Até quando o serviço pediu para esperar (cota ou limite de ritmo).
+          required: [youtube, spotify]
+          properties:
+            youtube:
+              type: [string, 'null']
+              format: date-time
+            spotify:
+              type: [string, 'null']
+              format: date-time
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+    LinkFillRemaining:
+      type: object
+      required: [withoutLink, unsearched]
+      properties:
+        withoutLink:
+          type: integer
+          description: Músicas publicadas sem o link do serviço.
+        unsearched:
+          type: integer
+          description: Entre elas, as que ainda não foram buscadas.
     UserPage:
       type: object
       required: [items, page, pageSize, total]

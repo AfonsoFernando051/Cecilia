@@ -9,6 +9,7 @@ import {
   type LinkFillRequests,
   type LinkSearch,
   type QueueItem,
+  type RoundScheduler,
   type SearchJournal,
   type SongLinkFiller,
 } from './ports';
@@ -29,6 +30,7 @@ export interface LinkFillDependencies {
   readonly requests: LinkFillRequests;
   readonly clock: Clock;
   readonly ids: Ids;
+  readonly rounds: RoundScheduler;
 }
 
 const PROVIDERS: readonly LinkProvider[] = ['youtube', 'spotify'];
@@ -65,7 +67,7 @@ export class LinkFill {
 
   /** Abre o pedido, ou devolve o que já está aberto, sem duplicar buscas. */
   async request(adminId: string) {
-    const { requests, search, clock, ids } = this.deps;
+    const { requests, search, clock, ids, rounds } = this.deps;
     if (!PROVIDERS.some((provider) => search.available(provider))) {
       throw new ApplicationError('conflict', 'link-fill-unavailable');
     }
@@ -80,6 +82,7 @@ export class LinkFill {
         pausedUntil: { youtube: null, spotify: null },
         completedAt: null,
       });
+      rounds.soon();
     }
     return this.status();
   }

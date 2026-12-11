@@ -590,7 +590,7 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 
 **Gravação.** Pelo caso de uso da moderação, numa operação nova, `fillMissingSongLinks`: na transação da música, com a linha travada, só preenche o campo vazio (se alguém pôs o link no meio-tempo, ele vale) e registra `links-changed` na auditoria, assinada por quem pediu. O módulo `catalog-links` declara a porta e o `*.module.ts` a liga à classe pública de `moderation`. Ser administrador não torna a pessoa moderadora (BR24); a gravação por este caminho é a única exceção, e só por pedido do administrador.
 
-**Segredos.** `YOUTUBE_API_KEY`, `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET` ficam no ambiente do servidor. Sem elas, o `GET` informa `unavailable` e o `POST` responde `409 link-fill-unavailable`. Nenhuma chave nem resposta bruta vai a logs. O registro de erro leva só o serviço e o tipo da falha.
+**Segredos.** `YOUTUBE_API_KEY`, `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET` ficam no ambiente do servidor. Sem elas, o `GET` informa o serviço como indisponível (`available`) e o `POST` responde `409 link-fill-unavailable`; o Spotify exige o par completo, e meia configuração impede o servidor de subir. Nenhuma chave nem resposta bruta vai a logs. O registro de erro leva só o serviço e o tipo da falha.
 
 **Clientes.** Aba “Biblioteca”, só para administradores, na web e no app: botão “Preencher links”, andamento e totais. O modo demonstração segue o mesmo contrato, com o preenchimento simulado.
 
@@ -599,7 +599,7 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 - Fila de aprovação por link: o usuário preferiu gravar direto, com a regra de correspondência e a auditoria.
 - Rodar a busca no cliente: exporia as chaves e a cota.
 
-**Impacto.** Migração nova; OpenAPI 0.18.0 com as duas rotas; três variáveis de ambiente opcionais; nenhuma biblioteca nova (`fetch` do Node). O script atual continua para uso local até a regra migrar por inteiro.
+**Impacto.** Migração nova; OpenAPI 0.22.0 com as duas rotas; três variáveis de ambiente opcionais; nenhuma biblioteca nova (`fetch` do Node). O script atual continua para uso local até a regra migrar por inteiro.
 
 **Limites.**
 - A cota faz o preenchimento levar vários dias para a Biblioteca inteira.

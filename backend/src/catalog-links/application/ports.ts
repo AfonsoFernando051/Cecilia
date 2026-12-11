@@ -86,3 +86,8 @@ export interface LinkFillRequests {
   create(request: LinkFillRequest): Promise<void>;
   save(request: LinkFillRequest): Promise<void>;
 }
+
+/** Pede que uma rodada rode logo, sem esperar a próxima hora. Não espera o fim da rodada. */
+export interface RoundScheduler {
+  soon(): void;
+}

@@ -65,6 +65,10 @@ const environmentSchema = z.object({
     .optional(),
   // Client ID do tipo "Web" do Google; não é segredo. Um client secret colado aqui é recusado.
   GOOGLE_CLIENT_ID: z.string().trim().endsWith('.apps.googleusercontent.com').optional(),
+  // Chaves das APIs do YouTube e do Spotify para o preenchimento de links (ADR-032).
+  YOUTUBE_API_KEY: z.string().trim().min(1).optional(),
+  SPOTIFY_CLIENT_ID: z.string().trim().min(1).optional(),
+  SPOTIFY_CLIENT_SECRET: z.string().trim().min(1).optional(),
   NODE_ENV: z.string().optional(),
   HOST: z.string().trim().min(1).default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
@@ -81,6 +85,12 @@ export interface GoogleSignInSettings {
   readonly jwksUrl?: string;
 }
 
+/** Chaves das APIs de busca; um serviço sem chave fica indisponível (ADR-032). */
+export interface LinkSearchSettings {
+  readonly youtubeApiKey?: string;
+  readonly spotify?: { readonly clientId: string; readonly clientSecret: string };
+}
+
 export interface ApplicationConfig {
   readonly databaseUrl: string;
   readonly authIssuer: string;
@@ -95,6 +105,8 @@ export interface ApplicationConfig {
   readonly trustedProxies?: string;
   /** Cabeçalho da plataforma com o IP do cliente (ADR-024); prevalece sobre o da conexão. */
   readonly clientIpHeader?: string;
+  /** Sem chaves, o preenchimento de links responde indisponível. */
+  readonly linkSearch?: LinkSearchSettings;
   /** Ausente: a entrada com Google responde indisponível. */
   readonly google?: GoogleSignInSettings;
   /** Limites das rotas de autenticação. Só os testes sobrescrevem; não há variável de ambiente. */
@@ -106,6 +118,17 @@ const invalid = (names: readonly string[]) =>
   new Error(`Invalid backend configuration: ${[...new Set(names)].join(', ')}`);
 
 type Environment = z.infer<typeof environmentSchema>;
+
+function linkSearchSettings(env: Environment): LinkSearchSettings {
+  const { SPOTIFY_CLIENT_ID: clientId, SPOTIFY_CLIENT_SECRET: clientSecret } = env;
+  // Sem o par completo o Spotify não autentica: melhor recusar a subir do que ficar mudo.
+  if (clientId && !clientSecret) throw invalid(['SPOTIFY_CLIENT_SECRET']);
+  if (clientSecret && !clientId) throw invalid(['SPOTIFY_CLIENT_ID']);
+  return {
+    ...(env.YOUTUBE_API_KEY ? { youtubeApiKey: env.YOUTUBE_API_KEY } : {}),
+    ...(clientId && clientSecret ? { spotify: { clientId, clientSecret } } : {}),
+  };
+}
 
 function mailSettings(env: Environment, production: boolean): MailSettings {
   if (env.SMTP_URL) {
@@ -143,6 +166,7 @@ export function readEnvironment(environment: NodeJS.ProcessEnv) {
     secureCookies,
     passwordResetUrl: env.PASSWORD_RESET_URL,
     mail: mailSettings(env, production),
+    linkSearch: linkSearchSettings(env),
     ...(env.GOOGLE_CLIENT_ID ? { google: { clientId: env.GOOGLE_CLIENT_ID } } : {}),
     ...(env.TRUSTED_PROXIES ? { trustedProxies: env.TRUSTED_PROXIES } : {}),
     ...(env.CLIENT_IP_HEADER ? { clientIpHeader: env.CLIENT_IP_HEADER } : {}),

@@ -102,4 +102,28 @@ describe('readEnvironment', () => {
   it('refuses an origin with a path', () => {
     expect(problemWith({ WEB_ORIGINS: 'https://app.example.test/app' })).toThrow(/WEB_ORIGINS/);
   });
+
+  describe('link search keys (ADR-032)', () => {
+    it('leaves the search unavailable when no key is configured', () => {
+      expect(problemWith({})().linkSearch).toEqual({});
+      expect(problemWith({ YOUTUBE_API_KEY: '' })().linkSearch).toEqual({});
+    });
+
+    it('reads the YouTube key and the Spotify pair independently', () => {
+      expect(problemWith({ YOUTUBE_API_KEY: 'yt-key' })().linkSearch).toEqual({
+        youtubeApiKey: 'yt-key',
+      });
+      expect(
+        problemWith({ SPOTIFY_CLIENT_ID: 'id', SPOTIFY_CLIENT_SECRET: 'secret' })().linkSearch,
+      ).toEqual({ spotify: { clientId: 'id', clientSecret: 'secret' } });
+    });
+
+    it('refuses half of the Spotify pair, naming only the variable', () => {
+      expect(problemWith({ SPOTIFY_CLIENT_ID: 'id' })).toThrow(/SPOTIFY_CLIENT_SECRET/);
+      expect(problemWith({ SPOTIFY_CLIENT_SECRET: 'secret' })).toThrow(/SPOTIFY_CLIENT_ID/);
+      expect(problemWith({ SPOTIFY_CLIENT_ID: 'distinctive-id-value' })).not.toThrow(
+        /distinctive-id-value/,
+      );
+    });
+  });
 });

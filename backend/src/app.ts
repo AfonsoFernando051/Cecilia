@@ -4,6 +4,7 @@ import type { INestApplication, NestApplicationOptions } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AccountMembershipsModule } from './account-memberships.module';
 import { CatalogModule } from './catalog';
+import { CatalogLinksModule } from './catalog-links';
 import { RuntimeConfigModule } from './config';
 import type { ApplicationConfig } from './config';
 import { DatabaseModule } from './database/database';
@@ -35,6 +36,7 @@ export async function createApp(
       EventsModule,
       CatalogModule,
       ModerationModule,
+      CatalogLinksModule,
       SetlistsModule,
       SyncModule,
       LiturgyModule,
