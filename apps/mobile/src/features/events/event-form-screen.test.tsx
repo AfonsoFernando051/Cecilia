@@ -6,6 +6,12 @@ import { renderApp } from '../../test/render-app';
 import { EventFormScreen } from './event-form-screen';
 
 describe('EventFormScreen', () => {
+  it('offers praise and adoration as an event type', async () => {
+    await renderApp(<EventFormScreen />);
+    await fireEvent.press(await screen.findByLabelText(/^Tipo de evento/));
+    expect(screen.getByRole('radio', { name: 'Louvor/adoração' })).toBeTruthy();
+  });
+
   it('creates a mass in the local time zone and opens it', async () => {
     const { mock } = await renderApp(<EventFormScreen />);
     await fireEvent.changeText(await screen.findByLabelText('Título'), 'Missa de teste');

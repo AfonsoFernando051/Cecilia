@@ -1,4 +1,4 @@
-export const EVENT_TYPES = ['mass', 'rehearsal', 'retreat'] as const;
+export const EVENT_TYPES = ['mass', 'rehearsal', 'retreat', 'praise-adoration'] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
 
