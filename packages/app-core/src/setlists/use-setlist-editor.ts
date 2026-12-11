@@ -1,6 +1,6 @@
 'use client';
 
-import { queryKeys, type SetlistState } from '@missa/api-client';
+import { ApiError, queryKeys, type SetlistState } from '@missa/api-client';
 import {
   hasUnpublishedChanges,
   setlistDraftReducer,
@@ -10,13 +10,14 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApi } from '../platform/services';
+import { useCreateItemKey } from './use-create-item-key';
 
 interface LocalEdit {
   readonly draft: SetlistDraft;
   readonly baseVersion: number;
 }
 
-export type EditorNotice = 'saved' | 'published' | null;
+export type EditorNotice = 'saved' | 'published' | 'reused' | null;
 
 /**
  * Rascunho local sobre o estado do servidor. O reducer do domínio aplica as edições;
@@ -24,6 +25,7 @@ export type EditorNotice = 'saved' | 'published' | null;
  */
 export function useSetlistEditor(eventId: string) {
   const api = useApi();
+  const createItemKey = useCreateItemKey();
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: queryKeys.setlist(eventId),
@@ -36,6 +38,7 @@ export function useSetlistEditor(eventId: string) {
 
   const server = query.data;
   const draft = local?.draft ?? server?.draft ?? { items: [] };
+  const canReuse = !!server?.canEdit && !server.published && !local && draft.items.length === 0;
   const publicationOutdated = server ? hasUnpublishedChanges(draft, server.published) : false;
 
   const store = (state: SetlistState) =>
@@ -69,6 +72,24 @@ export function useSetlistEditor(eventId: string) {
     draft,
     isDirty: local !== null,
     publicationOutdated,
+    canReuse,
+    reuseFrom: (sourceId: string) =>
+      run(async () => {
+        if (!server || !canReuse || pending || sourceId === eventId) return null;
+        const source = await api.setlists.get(sourceId);
+        const items = source.published?.items ?? source.draft.items;
+        if (items.length === 0) throw new ApiError('validation', 'empty-source-setlist');
+
+        const copy = items.map((item) => ({ ...item, itemKey: createItemKey() }));
+        setLocal(
+          (current) =>
+            current ?? {
+              draft: { items: copy },
+              baseVersion: server.draftVersion,
+            },
+        );
+        return 'reused';
+      }),
     failure,
     notice,
     pending,

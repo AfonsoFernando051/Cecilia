@@ -115,6 +115,7 @@ export {
 export { useImportUndo } from './sheet-import/use-import-undo';
 export { useSession, type Session, type SessionStatus } from './session/session';
 export { useGoogleLink } from './session/use-google-link';
+export { useSetlistReuseOptions } from './setlists/use-setlist-reuse-options';
 export { useCreateItemKey } from './setlists/use-create-item-key';
 export {
   useSetlistEditor,

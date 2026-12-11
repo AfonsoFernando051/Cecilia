@@ -82,6 +82,7 @@ function EventDetails({ event }: { event: MinistryEvent }) {
           key={event.ministryId}
           eventId={event.id}
           eventType={event.type}
+          reuseMinistryId={isEventEditable(event) ? event.ministryId : undefined}
           date={date}
           alone={isPersonalSpace}
         />

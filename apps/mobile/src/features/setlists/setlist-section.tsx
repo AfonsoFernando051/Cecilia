@@ -14,10 +14,12 @@ import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Heading, Muted } from '../../ui/text';
 import { PublishedSetlist } from './published-setlist';
 import { SetlistEditor } from './setlist-editor';
+import { SetlistReuse } from './setlist-reuse';
 
 interface SetlistSectionProps {
   readonly eventId: string;
   readonly eventType: EventType;
+  readonly reuseMinistryId?: string;
   /** Data local do evento (AAAA-MM-DD). */
   readonly date: string;
   /** O evento é de um espaço pessoal (ADR-028). */
@@ -25,7 +27,13 @@ interface SetlistSectionProps {
 }
 
 /** Repertório do evento: edição para quem tem permissão, publicação para os demais. */
-export function SetlistSection({ eventId, eventType, date, alone = false }: SetlistSectionProps) {
+export function SetlistSection({
+  eventId,
+  eventType,
+  date,
+  reuseMinistryId,
+  alone = false,
+}: SetlistSectionProps) {
   const t = useMessages();
   const { spacing } = useTheme();
   const editor = useSetlistEditor(eventId);
@@ -66,6 +74,14 @@ export function SetlistSection({ eventId, eventType, date, alone = false }: Setl
       {query.isPending && <LoadingState label={t.setlist.loading} />}
       {!server && query.isError && (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      )}
+      {reuseMinistryId && editor.canReuse && (
+        <SetlistReuse
+          ministryId={reuseMinistryId}
+          eventId={eventId}
+          eventType={eventType}
+          editor={editor}
+        />
       )}
       {server?.canEdit && (
         <SetlistEditor

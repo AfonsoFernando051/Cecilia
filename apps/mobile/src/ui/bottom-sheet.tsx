@@ -9,6 +9,7 @@ import { Heading } from './text';
 interface BottomSheetProps {
   readonly title: string;
   readonly onClose: () => void;
+  readonly closeDisabled?: boolean;
   readonly children: ReactNode;
   readonly maxHeight?: DimensionValue;
   readonly testID?: string;
@@ -19,8 +20,11 @@ export function BottomSheet(props: BottomSheetProps) {
   const t = useMessages();
   const { colors, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
+  const requestClose = () => {
+    if (!props.closeDisabled) props.onClose();
+  };
   return (
-    <Modal transparent animationType="slide" onRequestClose={props.onClose}>
+    <Modal transparent animationType="slide" onRequestClose={requestClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}>
         <View
           testID={props.testID}
@@ -38,7 +42,12 @@ export function BottomSheet(props: BottomSheetProps) {
         >
           <Heading>{props.title}</Heading>
           <ScrollView>{props.children}</ScrollView>
-          <Button label={t.common.close} variant="outline" onPress={props.onClose} />
+          <Button
+            label={t.common.close}
+            variant="outline"
+            disabled={props.closeDisabled}
+            onPress={requestClose}
+          />
         </View>
       </View>
     </Modal>

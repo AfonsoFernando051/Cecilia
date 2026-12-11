@@ -25,6 +25,33 @@ const button = (name: string) => screen.getByRole('button', { name });
 const ready = () => screen.findByText('Luz da Manhã');
 
 describe('SetlistSection for editors', () => {
+  it('reuses the repertoire of another event in the same ministry', async () => {
+    await renderApp(
+      <SetlistSection
+        eventId={events.nextSundayMass}
+        eventType="mass"
+        date="2026-12-13"
+        reuseMinistryId={MOCK_IDS.ministries.parish}
+      />,
+      {
+        setup: async ({ client }) => {
+          const target = await client.setlists.get(events.nextSundayMass);
+          await client.setlists.saveDraft(
+            events.nextSundayMass,
+            { items: [] },
+            target.draftVersion,
+          );
+        },
+      },
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reaproveitar repertório' }));
+    const source = await screen.findByRole('button', { name: /Missa das 10h/ });
+    expect(screen.queryByText(/Ensaio geral|Missa jovem/)).toBeNull();
+    await fireEvent.press(source);
+    expect(await ready()).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Salvar rascunho' })).toBeEnabled();
+  });
+
   it('shows the draft in order and flags unpublished changes', async () => {
     await sunday();
     await ready();

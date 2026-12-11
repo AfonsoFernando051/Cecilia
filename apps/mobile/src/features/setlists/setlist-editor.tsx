@@ -96,6 +96,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
   const demo = useApiMode() === 'demo';
   const notices = {
     saved: t.setlist.saved,
+    reused: t.setlist.reused,
     published: demo ? t.setlist.publishedSimulated : t.setlist.published,
   };
   // Salvar e publicar são botões no fim de uma tela longa: a confirmação não pode rolar.
