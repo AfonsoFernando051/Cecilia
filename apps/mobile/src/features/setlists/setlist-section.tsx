@@ -6,7 +6,7 @@ import {
   useSetlistPdfExport,
 } from '@missa/app-core';
 import type { EventType } from '@missa/domain';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { Badge } from '../../ui/badge';
@@ -44,7 +44,19 @@ export function SetlistSection({ eventId, eventType, date, alone = false }: Setl
               variant="outline"
               label={pdf.pending === source ? t.setlist.exportingPdf : label}
               disabled={pdf.offline || pdf.pending !== null || editor.pending}
-              onPress={() => void pdf.run(source)}
+              onPress={() =>
+                Alert.alert(t.setlist.exportPdfFormat, undefined, [
+                  { text: t.common.cancel, style: 'cancel' },
+                  {
+                    text: t.setlist.exportPdfLyricsOnly,
+                    onPress: () => void pdf.run(source, 'lyrics'),
+                  },
+                  {
+                    text: t.setlist.exportPdfWithChords,
+                    onPress: () => void pdf.run(source, 'chords'),
+                  },
+                ])
+              }
             />
           ))}
           {pdf.offline && <Muted>{t.setlist.exportPdfOffline}</Muted>}

@@ -1,5 +1,5 @@
-import type { SetlistPdfSource } from '@missa/api-client';
-import { parseChordPro, parseKey, transposeSong, type Song } from '@missa/chords';
+import type { SetlistPdfFormat, SetlistPdfSource } from '@missa/api-client';
+import { parseChordPro, parseKey, transposeSong, type Line, type Song } from '@missa/chords';
 import {
   hasSavedSetlistDraft,
   type MinistryEvent,
@@ -52,6 +52,7 @@ export class SetlistPdf {
     userId: string,
     eventId: string,
     source: SetlistPdfSource,
+    format: SetlistPdfFormat = 'chords',
   ): Promise<SetlistPdfDocument> {
     const { event, snapshot } = await this.deps.transactions.run(async () => {
       const event = await this.deps.events.get(userId, eventId, 'read');
@@ -64,7 +65,9 @@ export class SetlistPdf {
     return {
       event,
       revision: snapshot.revision,
-      items: snapshot.items.map((item) => prepareItem(item, versions.get(item.songVersionId))),
+      items: snapshot.items.map((item) =>
+        prepareItem(item, versions.get(item.songVersionId), format),
+      ),
     };
   }
 
@@ -80,17 +83,24 @@ export class SetlistPdf {
   }
 }
 
-function prepareItem(item: SetlistItem, content: PdfVersion | undefined): SetlistPdfItem {
+function prepareItem(
+  item: SetlistItem,
+  content: PdfVersion | undefined,
+  format: SetlistPdfFormat,
+): SetlistPdfItem {
   const title = content?.songTitle ?? null;
   const attribution = content?.attribution ?? null;
   if (!content?.permissions.pdfExport) {
     return { item, title, attribution, key: null, usesOriginalKey: false, song: null };
   }
+  const song = parseChordPro(content.chordPro);
+  if (format === 'lyrics') {
+    return { item, title, attribution, key: null, usesOriginalKey: false, song: lyricsOnly(song) };
+  }
   const from = parseKey(content.originalKey);
   const to = parseKey(item.eventKey);
   const canUseEventKey = content.permissions.transposition && from && to;
   const key = canUseEventKey ? item.eventKey : content.originalKey;
-  const song = parseChordPro(content.chordPro);
   return {
     item,
     title,
@@ -99,4 +109,19 @@ function prepareItem(item: SetlistItem, content: PdfVersion | undefined): Setlis
     usesOriginalKey: key !== item.eventKey,
     song: canUseEventKey ? transposeSong(song, { from, to }) : song,
   };
+}
+
+function lyricsOnly(song: Song): Song {
+  const sections = song.sections.flatMap(({ lines }) => {
+    const lyrics = lines.flatMap((line): Line[] => {
+      if (line.kind === 'empty') return [line];
+      if (line.kind !== 'lyrics') return [];
+      const lyric = line.segments.map((segment) => segment.lyric).join('');
+      return lyric.trim() ? [{ kind: 'lyrics', segments: [{ lyric, chord: null }] }] : [];
+    });
+    return lyrics.some((line) => line.kind === 'lyrics')
+      ? [{ type: 'none' as const, lines: lyrics }]
+      : [];
+  });
+  return { ...song, sections };
 }

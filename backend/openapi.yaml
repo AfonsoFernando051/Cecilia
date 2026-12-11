@@ -1558,6 +1558,14 @@ paths:
           type: string
           enum: [draft, published]
     get:
+      parameters:
+        - in: query
+          name: format
+          description: Com cifra ou somente letra. Ambos exigem autorização para PDF.
+          schema:
+            type: string
+            enum: [chords, lyrics]
+            default: chords
       operationId: exportSetlistPdf
       summary: Exporta o rascunho salvo ou a última revisão publicada.
       description: >-
@@ -2453,7 +2461,7 @@ components:
           description: Guardar a cópia no aparelho.
         pdfExport:
           type: boolean
-          description: Exportação em PDF; ainda não existe, só é registrada.
+          description: Exportação em PDF com cifra ou somente letra.
     RightsGrant:
       type: object
       additionalProperties: false

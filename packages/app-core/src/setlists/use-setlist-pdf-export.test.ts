@@ -48,9 +48,9 @@ describe('useSetlistPdfExport', () => {
     const { result, exportPdf, savePdf, bytes } = await setup();
     expect(result.current?.actions.map(({ source }) => source)).toEqual(['draft', 'published']);
 
-    await act(() => result.current?.run('draft'));
-    expect(exportPdf).toHaveBeenCalledWith(eventId, 'draft');
-    expect(savePdf).toHaveBeenCalledWith(bytes, expect.stringMatching(/-rascunho\.pdf$/));
+    await act(() => result.current?.run('draft', 'lyrics'));
+    expect(exportPdf).toHaveBeenCalledWith(eventId, 'draft', 'lyrics');
+    expect(savePdf).toHaveBeenCalledWith(bytes, expect.stringMatching(/-rascunho-letra\.pdf$/));
   });
 
   it('offers only the publication to members who cannot edit', async () => {
@@ -76,18 +76,18 @@ describe('useSetlistPdfExport', () => {
   it('does not request an export while offline', async () => {
     const { result, exportPdf } = await setup(saved, true);
     expect(result.current?.offline).toBe(true);
-    await act(() => result.current?.run('draft'));
+    await act(() => result.current?.run('draft', 'lyrics'));
     expect(exportPdf).not.toHaveBeenCalled();
   });
 
   it('reports a failed export and allows retry', async () => {
     const { result, exportPdf, savePdf } = await setup();
     exportPdf.mockRejectedValueOnce(new Error('network'));
-    await act(() => result.current?.run('published'));
+    await act(() => result.current?.run('published', 'chords'));
     expect(savePdf).not.toHaveBeenCalled();
     expect(result.current?.error).toMatch(/exportar o PDF/);
 
-    await act(() => result.current?.run('published'));
+    await act(() => result.current?.run('published', 'chords'));
     expect(savePdf).toHaveBeenCalledOnce();
     expect(result.current?.error).toBe(false);
   });

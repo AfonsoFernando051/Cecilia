@@ -106,11 +106,11 @@ describe('setlists over HTTP', () => {
 
 it('downloads a binary PDF and preserves JSON errors', async () => {
   const fetcher = async (input: RequestInfo | URL) =>
-    String(input).endsWith('/draft')
+    String(input).endsWith('/draft?format=lyrics')
       ? new Response('%PDF-1.3', { headers: { 'content-type': 'application/pdf' } })
       : Response.json({ message: 'setlist-pdf-empty' }, { status: 404 });
   const api = createHttpSetlistsApi(createSender({ baseUrl: BASE_URL, fetch: fetcher }, 'omit'));
-  const pdf = await api.exportPdf('e1', 'draft');
+  const pdf = await api.exportPdf('e1', 'draft', 'lyrics');
   expect(new TextDecoder().decode(pdf)).toBe('%PDF-1.3');
   await expect(api.exportPdf('e1', 'published')).rejects.toMatchObject({
     kind: 'not_found',

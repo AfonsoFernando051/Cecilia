@@ -585,6 +585,11 @@ POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,toke
 
 ## Exportação de repertório em PDF
 
+Web e mobile perguntam se o arquivo deve sair com cifra ou somente letra. A opção
+`format=lyrics` mantém títulos e atribuições, com a letra sem acordes, tom e anotações
+da cifra. Os dois formatos usam a mesma autorização para PDF. Sem o parâmetro, a API
+continua gerando o PDF com cifra.
+
 `GET /events/{eventId}/setlist/pdf/{draft|published}` gera um arquivo A4 com o template da
 Cecília. O servidor lê o rascunho persistido, restrito a quem pode editá-lo, ou a última revisão
 publicada, disponível aos membros com acesso ao evento. A exportação usa a sequência e as

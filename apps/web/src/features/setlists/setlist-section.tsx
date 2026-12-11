@@ -10,6 +10,13 @@ import {
   useSetlistPdfExport,
 } from '@missa/app-core';
 import { Button } from '../../components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from '../../components/ui/dialog';
 import { PublishedSetlist } from './published-setlist';
 import { SetlistEditor } from './setlist-editor';
 
@@ -37,14 +44,34 @@ export function SetlistSection({ eventId, eventType, date, alone = false }: Setl
         <div className="grid gap-2">
           <div className="flex flex-wrap gap-2">
             {pdf.actions.map(({ source, label }) => (
-              <Button
-                key={source}
-                variant="outline"
-                disabled={pdf.offline || pdf.pending !== null || editor.pending}
-                onClick={() => void pdf.run(source)}
-              >
-                {pdf.pending === source ? t.setlist.exportingPdf : label}
-              </Button>
+              <Dialog key={source}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    disabled={pdf.offline || pdf.pending !== null || editor.pending}
+                  >
+                    {pdf.pending === source ? t.setlist.exportingPdf : label}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent aria-describedby={undefined}>
+                  <DialogTitle className="text-xl">{t.setlist.exportPdfFormat}</DialogTitle>
+                  <div className="flex flex-wrap gap-2">
+                    <DialogClose asChild>
+                      <Button onClick={() => void pdf.run(source, 'chords')}>
+                        {t.setlist.exportPdfWithChords}
+                      </Button>
+                    </DialogClose>
+                    <DialogClose asChild>
+                      <Button variant="outline" onClick={() => void pdf.run(source, 'lyrics')}>
+                        {t.setlist.exportPdfLyricsOnly}
+                      </Button>
+                    </DialogClose>
+                    <DialogClose asChild>
+                      <Button variant="outline">{t.common.cancel}</Button>
+                    </DialogClose>
+                  </div>
+                </DialogContent>
+              </Dialog>
             ))}
           </div>
           {pdf.offline && <p>{t.setlist.exportPdfOffline}</p>}

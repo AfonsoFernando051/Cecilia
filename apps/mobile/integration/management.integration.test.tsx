@@ -1,5 +1,7 @@
 import { ptBR as t } from '@missa/i18n';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { sharePdf } from '../src/providers/share-pdf';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { pickDate, pickTime } from '../src/test/pickers';
 import {
   choose,
@@ -17,6 +19,10 @@ import {
   type,
   joinMinistry,
 } from './device';
+
+jest.mock('../src/providers/share-pdf', () => ({
+  sharePdf: jest.fn(async () => {}),
+}));
 
 const dayFromNow = (days: number) =>
   new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -55,6 +61,25 @@ it('prepares a retreat with its own moments, plays it, edits it and cancels it',
   await press(t.setlist.publish);
   await press(t.setlist.publishConfirm);
   expect(await screen.findByText(t.setlist.published)).toBeTruthy();
+
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  try {
+    await press(t.setlist.exportPublishedPdf);
+    expect(alert).toHaveBeenCalledWith(t.setlist.exportPdfFormat, undefined, expect.any(Array));
+    expect(sharePdf).not.toHaveBeenCalled();
+    const options = alert.mock.lastCall?.[2];
+    const lyrics = options?.find((option) => option.text === t.setlist.exportPdfLyricsOnly);
+    expect(lyrics?.onPress).toBeDefined();
+    await act(() => lyrics?.onPress?.());
+    await waitFor(() =>
+      expect(sharePdf).toHaveBeenCalledWith(
+        expect.any(ArrayBuffer),
+        expect.stringMatching(/-publicado-letra\.pdf$/),
+      ),
+    );
+  } finally {
+    alert.mockRestore();
+  }
 
   // Reaberto, o que veio do servidor toca na ordem montada.
   app = await reopen(app);

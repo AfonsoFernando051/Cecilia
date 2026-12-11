@@ -305,11 +305,16 @@ export interface SetlistState {
   readonly canPublish: boolean;
 }
 
+export type SetlistPdfFormat = 'chords' | 'lyrics';
 export type SetlistPdfSource = 'draft' | 'published';
 
 export interface SetlistsApi {
   /** Disponível quando a fonte de dados oferece exportação. */
-  exportPdf?(eventId: string, source: SetlistPdfSource): Promise<ArrayBuffer>;
+  exportPdf?(
+    eventId: string,
+    source: SetlistPdfSource,
+    format?: SetlistPdfFormat,
+  ): Promise<ArrayBuffer>;
   get(eventId: string): Promise<SetlistState>;
   saveDraft(eventId: string, draft: SetlistDraft, expectedVersion: number): Promise<SetlistState>;
   publish(eventId: string, idempotencyKey: string): Promise<SetlistState>;
