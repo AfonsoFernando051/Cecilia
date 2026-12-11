@@ -55,6 +55,54 @@ describe('YouTube', () => {
     });
   });
 
+  describe('a 429 that says the daily quota is gone', () => {
+    const quota429 = (message: string, headers?: Record<string, string>) =>
+      json(
+        { error: { code: 429, message, errors: [{ message, reason: 'rateLimitExceeded' }] } },
+        { status: 429, ...(headers ? { headers } : {}) },
+      );
+    const paused = (response: Response) =>
+      new HttpLinkSearch(
+        settings,
+        vi.fn(async () => response),
+      );
+
+    it('waits for the next day, as the quota refills then, not for a minute', async () => {
+      const message =
+        "Quota exceeded for quota metric 'Search Queries' and limit 'Search Queries per day' of service 'youtube.googleapis.com'";
+
+      await expect(paused(quota429(message)).youtube(credit)).rejects.toMatchObject({
+        name: 'SearchPaused',
+        reason: 'quota',
+      });
+    });
+
+    it('does the same when asking for the details of a video', async () => {
+      const message = "Quota exceeded for quota metric 'Queries' and limit 'Queries per day'";
+
+      await expect(paused(quota429(message)).videoInfo('abcDEF12_-3')).rejects.toMatchObject({
+        reason: 'quota',
+      });
+    });
+
+    it('keeps a short wait when the limit is not a daily one, and honours Retry-After', async () => {
+      const message = "Quota exceeded for limit 'Queries per minute per user'";
+
+      await expect(
+        paused(quota429(message, { 'Retry-After': '45' })).youtube(credit),
+      ).rejects.toMatchObject({ reason: 'rate', seconds: 45 });
+    });
+
+    it('keeps a short wait when the body is not the usual error', async () => {
+      await expect(
+        paused(json({ ok: false }, { status: 429 })).youtube(credit),
+      ).rejects.toMatchObject({
+        reason: 'rate',
+        seconds: 60,
+      });
+    });
+  });
+
   it('asks to wait for the time of Retry-After on 429, at least a second', async () => {
     const wait = (header: string) =>
       new HttpLinkSearch(
