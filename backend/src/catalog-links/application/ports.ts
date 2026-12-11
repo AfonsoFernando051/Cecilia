@@ -3,10 +3,21 @@ import type { Credit, LinkProvider, SpotifyCandidate, YoutubeCandidate } from '.
 /** O que um serviço devolveu para uma busca, já normalizado: a regra pode mudar sem nova busca. */
 export type LinkCandidates = readonly YoutubeCandidate[] | readonly SpotifyCandidate[];
 
-/** Uma música sem o link do serviço, com o que a busca anterior devolveu (`null`: nunca buscada). */
-export interface QueueItem extends Credit {
+/** Título e crédito de uma música da Biblioteca, com o ID. */
+export interface SongCredit extends Credit {
   readonly id: string;
+}
+
+/** Uma música sem o link do serviço, com o que a busca anterior devolveu (`null`: nunca buscada). */
+export interface QueueItem extends SongCredit {
   candidates: LinkCandidates | null;
+}
+
+/** O que este módulo precisa do catálogo: as músicas publicadas sem o link de um serviço. */
+export interface MissingLinkSongs {
+  /** Em ordem de ID, depois de `afterId`. */
+  page(provider: LinkProvider, afterId: string | null, limit: number): Promise<SongCredit[]>;
+  ids(provider: LinkProvider): Promise<string[]>;
 }
 
 export interface LinkFillQueue {
@@ -24,6 +35,8 @@ export interface SearchJournal {
     at: Date,
   ): Promise<void>;
   searchesSince(provider: LinkProvider, since: Date): Promise<number>;
+  /** As respostas guardadas para estas músicas; quem nunca foi buscada não aparece. */
+  answers(provider: LinkProvider, songIds: readonly string[]): Promise<Map<string, LinkCandidates>>;
 }
 
 /** O serviço pediu para esperar: a cota do dia acabou ou o limite de ritmo foi atingido. */

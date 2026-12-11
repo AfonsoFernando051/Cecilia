@@ -62,6 +62,9 @@ class FakeJournal implements SearchJournal {
     this.entries.push({ provider, songId, at });
     this.queue.remember(provider, songId, candidates);
   }
+  async answers() {
+    return new Map<string, LinkCandidates>();
+  }
   async searchesSince(provider: LinkProvider, since: Date) {
     return this.entries.filter((it) => it.provider === provider && it.at >= since).length;
   }

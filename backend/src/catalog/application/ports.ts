@@ -3,6 +3,7 @@ import type {
   CatalogSong,
   LiturgicalMoment,
   LiturgicalSeason,
+  MediaProvider,
   SongLinks,
   SongReport,
   SongTags,
@@ -68,6 +69,17 @@ export interface SongRepository {
   saveSongLinks(songId: string, links: SongLinks): Promise<void>;
   /** Só a situação muda; o conteúdo de uma versão é imutável (BR06). */
   saveVersionStatus(version: SongVersion): Promise<void>;
+}
+
+/** As músicas publicadas a que falta o link de um serviço (ADR-032). */
+export interface LinkGapRepository {
+  /** Em ordem de ID, depois de `afterId`. */
+  missingLink(
+    provider: MediaProvider,
+    afterId: string | null,
+    limit: number,
+  ): Promise<{ id: string; title: string; artist: string }[]>;
+  missingLinkIds(provider: MediaProvider): Promise<string[]>;
 }
 
 export interface ReportRepository {
