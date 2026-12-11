@@ -67,6 +67,7 @@ export const ptBR = {
     mass: 'Missa',
     rehearsal: 'Ensaio',
     retreat: 'Retiro',
+    'praise-adoration': 'Louvor/adoração',
   } satisfies Record<EventType, string>,
   eventStatuses: {
     scheduled: 'Agendado',
@@ -876,6 +877,7 @@ export const ptBR = {
       mass: 'Comece pelos momentos abaixo ou busque no catálogo.',
       rehearsal: 'Monte a lista livre do ensaio.',
       retreat: 'Crie o primeiro momento do retiro e escolha as músicas.',
+      'praise-adoration': 'Monte a lista livre de louvor e adoração.',
     } satisfies Record<EventType, string>,
     momentsWithoutSong: 'Momentos sem música',
     addIn: (moment: string) => `Adicionar em ${moment}`,

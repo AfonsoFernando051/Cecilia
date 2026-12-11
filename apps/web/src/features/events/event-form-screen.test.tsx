@@ -10,6 +10,13 @@ const setDate = (value: string) =>
   fireEvent.change(screen.getByLabelText('Data'), { target: { value } });
 
 describe('EventFormScreen', () => {
+  it('offers praise and adoration as an event type', async () => {
+    await renderApp(<EventFormScreen />);
+    await userEvent
+      .setup()
+      .selectOptions(await screen.findByLabelText('Tipo de evento'), 'Louvor/adoração');
+  });
+
   it('creates a mass in the local time zone and opens it', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<EventFormScreen />);

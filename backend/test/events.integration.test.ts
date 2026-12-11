@@ -88,6 +88,24 @@ describe('creating and reading events', () => {
     expect(await found.json()).toEqual(created);
   });
 
+  it('persists a praise and adoration event without an end date or time', async () => {
+    const { admin, ministry } = await ministryWith('Músicos');
+    const response = await create(admin.token, ministry.id, {
+      ...mass,
+      type: 'praise-adoration',
+      title: 'Louvor de teste',
+    });
+
+    expect(response.status).toBe(201);
+    const created = (await response.json()) as MinistryEvent;
+    expect(await read(admin.token, created.id)).toMatchObject({
+      type: 'praise-adoration',
+      title: 'Louvor de teste',
+      endDate: null,
+      endTime: null,
+    });
+  });
+
   it('lists the events of a ministry ordered by start, for any member', async () => {
     const { admin, guest, ministry } = await ministryWith('Músicos');
     await create(admin.token, ministry.id, { ...mass, startsAt: '2027-02-01T13:00:00Z' });
