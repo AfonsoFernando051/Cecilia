@@ -606,6 +606,212 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 - Uma correspondência errada que passe pela regra grava um link errado; a moderação o troca em `PUT /moderation/songs/{songId}/links`, e a auditoria mostra quem pediu.
 - Os resultados dependem de os serviços manterem as APIs e os termos; o app só guarda o endereço e abre no serviço de origem (ADR-026).
 
+## ADR-033 — Afinador de instrumentos na web e no app (DEM-044)
+**Proposta** de 2026-12-11, a pedido do usuário: um afinador na web e no app, inspirado no comportamento público do afinador do Cifra Club ([estudo](../design/TUNER_STUDY.md)). Nada foi implementado e nenhuma dependência foi instalada. Requisitos: RF31, BR26 e BR27. As decisões que dependem do usuário estão no fim.
+
+**Escopo proposto.**
+- Modo cromático: reconhece qualquer nota de Mi 1 (E1, 41,2 Hz, a corda mais grave do baixo de quatro cordas) a Dó 7 (C7, 2.093 Hz).
+- Modo por instrumento: começa pela afinação padrão do violão e da guitarra, Mi Lá Ré Sol Si Mi (E2 82,4 Hz, A2 110 Hz, D3 146,8 Hz, G3 196 Hz, B3 246,9 Hz, E4 329,6 Hz). A corda-alvo é a mais próxima da nota tocada, e a pessoa pode fixar uma corda tocando nela na tela. Outras afinações dependem do usuário. A proposta é baixo de quatro cordas (E1 A1 D2 G2), cavaquinho (D4 G4 B4 D5), ukulele (G4 C4 E4 A4) e violino (G3 D4 A4 E5).
+- Lá de referência em 440 Hz. O núcleo recebe a referência como parâmetro. Permitir o ajuste, por exemplo de 430 a 450 Hz, pediria só tela e preferência local.
+- Uma nota por vez. Ficam fora o acorde tocado de uma vez, o piano e os instrumentos de inarmonicidade forte.
+
+**(i) Detecção de altura.**
+
+| Método | Como funciona | A favor | Contra |
+|---|---|---|---|
+| Autocorrelação | Procura o atraso τ que maximiza a soma de x(t)·x(t+τ) | Simples; calculável por FFT | Erra a oitava com facilidade: o pico em 2τ (oitava abaixo) ou o de um harmônico forte disputa com o do período. Sem medida natural de confiança, depende de heurísticas |
+| YIN (de Cheveigné e Kawahara, 2002) | Função diferença normalizada pela média acumulada. Escolhe o primeiro mínimo abaixo de um limiar absoluto (0,1 no artigo) e o refina por interpolação parabólica | Poucos erros grosseiros em voz e música; o mínimo normalizado mede a aperiodicidade | A janela cobre o atraso máximo mais a integração, o que a alonga e aumenta a latência nas notas graves; limiar a calibrar |
+| McLeod, MPM (McLeod e Wyvill, 2005) | Função de diferença quadrática normalizada (NSDF), entre −1 e 1. Escolhe o primeiro máximo "chave" acima de k vezes o maior e o refina por interpolação parabólica | Feito para instrumentos musicais e funciona com cerca de dois períodos na janela. O valor do pico ("claridade", de 0 a 1) é a confiança da estimativa, e a normalização tolera a queda de volume da corda dentro da janela | A constante k precisa ser calibrada: baixa demais, erra para a oitava acima; alta demais, para a de baixo |
+
+**Recomendação: MPM.**
+- A claridade decide se há nota, sem uma segunda métrica, e alimenta o portão de silêncio.
+- Pede menos períodos na janela que o YIN, o que reduz a latência no baixo e nas cordas graves.
+- Com a autocorrelação calculada por FFT, cada janela custa O(N log N). A NSDF só acrescenta uma soma acumulada de quadrados.
+- O código será próprio, em TypeScript puro, com uma FFT radix-2 nossa, como o `sha256Hex` do `sync`. A regra `pure-packages-no-io` não deixa o núcleo importar biblioteca, e o algoritmo cabe em pouco código.
+- Os testes verificam o comportamento (frequência e nota certas, sem erro de oitava), não o algoritmo. Se o aceite pedir YIN, a troca não muda os testes.
+
+**Parâmetros propostos**, a calibrar nos testes e no aceite:
+- Taxa de amostragem: a que a plataforma entregar (44,1 ou 48 kHz), informada em cada bloco; o núcleo não supõe valor. No app, pedir 48 kHz, mono, `float32`.
+- Janela: a potência de 2 que cobre ao menos três períodos da nota mais grave da faixa. A 48 kHz, são 2.048 amostras (43 ms) no violão, cuja corda mais grave tem período de 12 ms. No cromático e no baixo, cuja corda mais grave tem 24 ms, são 4.096 (85 ms).
+- Salto: uma análise a cada ~20 ms (1.024 amostras a 48 kHz), com janelas sobrepostas. A tela redesenha no máximo uma vez por quadro.
+- Faixa: no modo por instrumento, de seis semitons abaixo da corda mais grave a seis acima da mais aguda; no cromático, de E1 a C7. A estimativa fora da faixa é descartada.
+- Portão: a estimativa só vale com nível acima de um mínimo (proposta inicial de −50 dBFS) e claridade de ao menos 0,9 (k inicial também 0,9).
+- Ataque: descartar ~60 ms depois de uma subida brusca de energia, quando a corda beliscada soa mais aguda.
+- Suavização: mediana das últimas cinco estimativas, que elimina um salto isolado de oitava, seguida de média exponencial em cents (α ≈ 0,3). Reinicia na troca de nota e depois de silêncio.
+- Desvio: a nota é o arredondamento de 12·log2(f/440) + 69 (número MIDI). O desvio em cents é 1200·log2(f/f_alvo), sendo f_alvo a frequência da nota ou da corda-alvo.
+- Histerese de nota: no cromático, a nota só troca quando o desvio passa de 60 cents, embora a fronteira seja 50. No modo por instrumento, a corda-alvo só troca quando outra corda está ao menos 50 cents mais perto.
+- Afinado: entra com |desvio| ≤ 5 cents e só sai com |desvio| > 8 cents, para não piscar. O valor em cents fica sempre à vista. Uma precisão mais exigente depende de decisão.
+- Silêncio: sem estimativa válida, a última leitura fica marcada como sem som. Depois de 1,5 s, a tela volta a pedir "Toque uma corda" ou "Toque uma nota".
+
+**(ii) Onde fica o código.**
+
+| Parte | Onde | Por quê |
+|---|---|---|
+| Detecção (MPM e FFT), nota e cents, afinações, janela deslizante e leitura com suavização e histerese | `packages/chords/src/tuner/`, exportado por `@missa/chords` | `chords` já guarda a teoria musical sem dependências (classes de altura, `spellNote`). Não há aresta nova na tabela de dependências, e as regras `pure-packages-no-io` e `pure-packages-no-ui-frameworks` já valem |
+| Caso de uso `useTuner`: permissão ao abrir, captura, estados e parada ao sair ou em segundo plano | `packages/app-core/src/tuner/` | Orquestra portas, como os demais hooks (ADR-007) |
+| Portas `MicrophoneSource` e `AppVisibility` | `PlatformServices` (`microphone`, `appVisibility`) | São recursos do aparelho, como `network`, `openLink` e `savePdf`. Ficam fora do `api-client` porque o afinador não fala com o servidor |
+| Textos | `@missa/i18n` | ADR-027 |
+| Adaptadores | `apps/web/src/providers/browser-microphone.ts` e `apps/mobile/src/providers/expo-microphone.ts`, criados só nas raízes de composição | ADR-018 |
+| Telas | `apps/web/src/features/tuner/` e `apps/mobile/src/features/tuner/` | Cada plataforma desenha a sua |
+
+Formas propostas, só os tipos; os nomes serão confirmados nos testes:
+
+```ts
+// @missa/chords: puro
+interface PitchEstimate {
+  readonly frequency: number;
+  readonly clarity: number;
+}
+function createPitchDetector(settings: DetectorSettings): (window: Float32Array) => PitchEstimate | null;
+function describePitch(frequency: number, referenceA4: number): { midi: number; cents: number };
+function nextTunerReading(state: TunerState, input: TunerInput, settings: TunerSettings): TunerState;
+
+// @missa/app-core: portas
+/** Mono, com amostras de −1 a 1. */
+interface PcmBlock {
+  readonly samples: Float32Array;
+  readonly sampleRate: number;
+}
+type MicrophoneFailure = 'denied' | 'blocked' | 'no-microphone' | 'busy' | 'unsupported';
+interface MicrophoneSource {
+  /** Pede a permissão, se preciso, e passa a entregar blocos contínuos. Nunca grava. */
+  start(
+    onBlock: (block: PcmBlock) => void,
+  ): Promise<{ ok: true; stop: () => void } | { ok: false; failure: MicrophoneFailure }>;
+  /** Só no app: abre as configurações do aparelho quando a permissão foi bloqueada. */
+  openSettings?: () => Promise<void>;
+}
+```
+
+Alternativas descartadas:
+- `packages/domain`, que guarda as regras da Igreja e dos ministérios e passaria a carregar processamento de sinal.
+- Um pacote novo, `packages/tuner`, que pede aresta nova na tabela, no dependency-cruiser e no workspace sem ganho agora. Reavaliar se `chords` crescer demais ou se a análise for para uma thread própria.
+
+Verificação extra proposta para o `deps:check`: a regra `tuner-no-network` proíbe `packages/app-core/src/tuner/` e `apps/*/src/features/tuner/` de importar `@missa/api-client`. Assim, a ferramenta também confere a BR26.
+
+**(iii) Captura do microfone.**
+
+*Web.*
+- Pedido: `navigator.mediaDevices.getUserMedia` com `{ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }`. O tratamento de voz do navegador abafa a nota sustentada e muda o volume. A API só existe em contexto seguro (HTTPS ou localhost); sem ele, o estado é `unsupported`.
+- Captura: o som segue para um `AudioWorkletNode`. O processador é um arquivo estático em `apps/web/public/`, escrito à mão como o service worker. Ele junta os quadros de 128 amostras em blocos de 1.024 e os passa à página por `port.postMessage`, transferindo o buffer. Se algum navegador só processar nós ligados ao destino, o nó vai ao destino por um ganho zero; conferir nos três motores.
+- A análise roda na thread principal. Se a medição mostrar travamento, ela vai para um Web Worker, sem mudar a porta.
+- O `AudioContext` pode nascer suspenso sem um toque da pessoa, como no Safari. Nesse caso a tela mostra "Começar a afinar", e o toque retoma o contexto.
+- Parar é chamar `stop()` em cada trilha, o que apaga o indicador de microfone do navegador, e fechar o contexto.
+- Recusas: `NotAllowedError` vira `denied`, porque o navegador não diz se o bloqueio é permanente. `NotFoundError` vira `no-microphone`, e `NotReadableError`, `busy`. A falta de `mediaDevices` e o `SecurityError` viram `unsupported`.
+- Cabeçalho `Permissions-Policy: microphone=(self)`, para que nenhum iframe de terceiro, como o do Google (ADR-029), peça o microfone. A CSP da DEM-040 precisa aceitar o worklet da própria origem.
+- Sem rede: a página pública `/tuner`, sem dados de conta, é guardada pelo service worker junto com `/offline` e com o arquivo do worklet. A ADR-021 muda só na lista do que é guardado, e continua sem guardar nada de uma conta.
+
+Alternativas descartadas na web:
+- O `AnalyserNode` lido a cada quadro entrega a janela mais recente, não um fluxo contínuo, e exigiria um contrato de porta só para a web.
+- O `ScriptProcessorNode` está obsoleto.
+- O `MediaStreamTrackProcessor` só existe nos navegadores Chromium.
+
+*App (Expo SDK 58, React Native 0.88).* Opções pesquisadas em 11/12/2026:
+
+| Opção | O que entrega | Licença e manutenção | Build | Peso | Riscos |
+|---|---|---|---|---|---|
+| **`expo-audio`, `AudioStream`** (recomendada) | PCM `float32` ou `int16` em `ArrayBuffer`, mono, na taxa pedida (padrão de 48 kHz), com a taxa real em cada bloco | MIT, mantida pela Expo; a versão acompanha o SDK (`~58.0.12`). O `AudioStream` existe desde a 56.0.0, de maio de 2026 | O módulo nativo ainda não está no app: exige novo build de desenvolvimento. O Expo Go já o traz | Pacote de 1,35 MB. No Android, traz o Media3 (ExoPlayer) para reprodução, que não usamos; o aumento do APK não foi medido | Recurso recente. Algumas correções do `AudioStream` só saíram na 59.0.0 (09/12/2026, SDK 59, ainda `next`). No Android, blocos chegavam depois de reiniciar e a captura vazava quando a parada falhava. No iOS, a captura ficava presa após falha ao iniciar, a permissão voltava negada logo depois de concedida e o carimbo de tempo atrasava. O tamanho do bloco não é documentado |
+| `react-native-audio-api` (Software Mansion) | `AudioRecorder.onAudioReady` com `float` e tamanho de bloco configurável; implementa a Web Audio API | MIT, mantida por empresa; versão 1.0.2 | Build nativo | Pacote de 9,2 MB, com motor C++ e FFmpeg embutido por padrão (pode ser desligado) | Compatibilidade com o RN 0.88 não verificada. Traz muito mais do que o necessário (reprodução, efeitos), fora do ciclo do SDK |
+| `@siteed/audio-studio` (antes `@siteed/expo-audio-studio`) | PCM em tempo real, com análise e gravação | MIT, com um só mantenedor; o nome antigo foi marcado como obsoleto | Build nativo | Não medido | Depende de uma pessoa e traz gravação, que a BR26 dispensa |
+| Módulo Expo próprio (`AudioRecord` em Kotlin, tap do `AVAudioEngine` em Swift) | O que escrevermos | Nossa | Build nativo | Mínimo | Código nativo sem teste no CI, a manter a cada SDK, com sessão de áudio e interrupções que o Expo já trata |
+| Detecção nativa (como `react-native-pitchy`) | Só a frequência | Variável | Build nativo | Pequeno | Descartada: app e web leriam por algoritmos diferentes, e o núcleo compartilhado ficaria sem uso |
+
+O antigo `expo-av` foi substituído pelo `expo-audio` e não entrou na comparação.
+
+**Recomendação: `expo-audio`.** É o módulo oficial do SDK em uso, e o `npx expo install` instala a versão que combina com ele. Tem a mesma licença e o mesmo ciclo do `expo-sqlite`, do `expo-network` e do `expo-secure-store`, já usados. O plugin escreve o texto da permissão e não liga captura em segundo plano. A dependência nova se justifica porque o app não tem hoje nenhum acesso ao microfone.
+
+Enquanto o projeto estiver no SDK 58, o adaptador contorna os defeitos conhecidos:
+- Cada captura tem um número, e blocos de uma captura encerrada são descartados.
+- Depois de pedir a permissão, o adaptador a relê com `getRecordingPermissionsAsync` antes de tratá-la como recusada.
+- O carimbo de tempo do bloco não é usado.
+
+A atualização para o SDK 59 traz as correções e entra na DEM-041. Se a medição no aparelho mostrar blocos grandes demais (latência) ou falhas sem contorno, a alternativa é a `react-native-audio-api`, com o FFmpeg desligado, atrás da mesma porta.
+
+Uso previsto:
+- Ao abrir o afinador, `getRecordingPermissionsAsync` e, se a pessoa ainda não respondeu, `requestRecordingPermissionsAsync`.
+- No iOS, `setAudioModeAsync({ allowsRecording: true })` antes de começar e `false` ao parar.
+- `AudioStream` com `{ sampleRate: 48000, channels: 1, encoding: 'float32' }`. O adaptador entrega à porta `new Float32Array(buffer.data)`, com `buffer.sampleRate`.
+- `startFileRecordingAsync` nunca é chamado (BR26), e um teste confere isso.
+
+**(iv) Permissões e privacidade.**
+- Android: `RECORD_AUDIO`, pedida em execução e declarada pelo plugin (`recordAudioAndroid: true`). O Android não mostra texto nosso no pedido, então a tela do afinador explica o uso ao lado. Sem serviço em primeiro plano: `enableBackgroundRecording: false`. Depois do `prebuild`, conferir no manifesto que nenhuma outra permissão entrou; se entrar, bloqueá-la em `android.blockedPermissions`.
+- iOS: `NSMicrophoneUsageDescription`, escrita pelo plugin (`microphonePermission`), com o texto "A Cecília usa o microfone só no afinador, para reconhecer a nota do seu instrumento. O som é analisado no aparelho e nunca é gravado nem enviado." Sem o modo de áudio em segundo plano.
+- Web: o navegador faz o pedido, e a tela dá a mesma explicação.
+- Momento do pedido: só ao abrir o afinador (BR26). Se a pessoa recusou e ainda é possível perguntar, a tela oferece "Permitir microfone". Se o sistema bloqueou (`canAskAgain` falso), o app oferece "Abrir configurações", e a web explica como liberar o site no navegador. Sem microfone, com o microfone ocupado ou sem suporte, a tela diz o que houve, e o restante do app segue.
+- Segundo plano: a captura para quando a pessoa sai da tela, quando o app vai para segundo plano (`AppState`) e quando a aba fica oculta (`visibilitychange`). Ela volta sozinha quando a tela reaparece, sem novo pedido, e o indicador de microfone do sistema se apaga enquanto isso. Nenhuma plataforma captura em segundo plano.
+- LGPD: o som captado pode conter voz e conversas, que são dados pessoais. O tratamento é só local, transitório e em memória, limitado a reconhecer a nota (art. 6º, I e III). Nada sai do aparelho, e os erros registram só o tipo da falha.
+- Transparência (art. 6º, VI): os textos de permissão dizem o uso. A política de privacidade, ainda não escrita e exigida para o lançamento (PRD), precisa dizer o mesmo.
+- Lojas: entendemos que som tratado só no aparelho não é dado coletado, nem na App Store nem na "Segurança dos dados" do Google Play. Conferir os formulários ao publicar. Como nas demais decisões, a leitura jurídica não foi validada.
+
+**(v) Portas, testes, desempenho e acessibilidade.**
+
+*Portas e adaptadores.*
+- `MicrophoneSource` entrega blocos contínuos nas duas plataformas. Por isso a janela deslizante fica no núcleo e é testada uma vez.
+- `AppVisibility` (`isVisible()` e `subscribe()`) diz quando parar: `document.visibilityState` na web e `AppState` no app.
+- Os adaptadores são criados só em `apps/*/src/providers`.
+- No modo demonstração vale o microfone de verdade, porque o afinador não tem dado fictício.
+
+*Testes*, escritos antes do código:
+- Núcleo (Vitest), com sinais sintéticos gerados no próprio teste:
+  - senoides nas cordas do violão, em E1 e em C7, a 44,1 e 48 kHz, com erro de até 1 cent;
+  - notas desafinadas em ±7, ±23 e ±49 cents;
+  - harmônicos com o segundo mais forte que a fundamental, e a fundamental ausente, sem erro de oitava;
+  - uma corda beliscada sintética (Karplus-Strong), que decai;
+  - ruído branco de semente fixa, com relação sinal-ruído de 20 dB e erro de até 3 cents;
+  - silêncio, ruído puro, deslocamento DC e sinal saturado, que não podem gerar leitura;
+  - Lá de referência diferente de 440 Hz.
+- Leitura (Vitest):
+  - um salto isolado de oitava não aparece;
+  - a nota respeita a histerese, e a corda-alvo só troca com folga;
+  - o afinado entra e sai nos limiares;
+  - o silêncio volta a "Toque uma corda" no tempo certo, com relógio injetado.
+- `useTuner` (Vitest), com fonte falsa:
+  - a permissão só é pedida com a tela aberta, e cada recusa leva ao seu estado;
+  - a captura para ao desmontar e em segundo plano, e volta ao reaparecer;
+  - blocos tardios são ignorados;
+  - montado o app inteiro sem abrir o afinador, o microfone não é pedido.
+- Web:
+  - adaptador com `getUserMedia` e Web Audio falsos: restrições, parada das trilhas e tradução das recusas;
+  - telas com axe;
+  - Playwright no Chromium com o microfone falso alimentado por um WAV gerado no teste (`--use-fake-device-for-media-stream` e `--use-file-for-fake-audio-capture`). 110 Hz mostra A afinado, e 108 Hz manda apertar a corda. O mesmo cenário confere que nenhuma requisição sai durante a afinação e que `/tuner` reabre com a rede cortada.
+- App (Jest), com `expo-audio` simulado: opções da captura, pedido e releitura da permissão, `startFileRecordingAsync` nunca chamado, parada em segundo plano e telas com o leitor de tela simulado.
+- Aceite com microfone real: ver a DEM-044.
+
+*Desempenho.*
+- Um detector é criado para a taxa e o tamanho da janela, com a janela e os buffers de trabalho alocados uma vez. Nada é alocado a cada bloco.
+- Metas propostas: analisar uma janela em até 5 ms no Galaxy A34, com o Hermes (não medido); mostrar a leitura em até 250 ms depois de tocar a corda; ao menos 10 atualizações por segundo.
+- Se o Hermes não der conta, filtrar e reduzir a taxa por 2 ou 4 antes da análise, o que ainda cobre C7.
+
+*Acessibilidade.*
+- O estado nunca depende só da cor. A tela mostra o ponteiro, o desvio com sinal ("−12 cents"), o texto da ação ("Aperte a corda", "Afrouxe a corda", "Afinado") e uma forma (seta para cima, seta para baixo ou marca de afinado). No cromático, a ação é "Abaixo da nota" ou "Acima da nota", porque nem todo instrumento tem corda.
+- Leitor de tela: a nota é lida por extenso em português ("Mi 2, 12 cents abaixo. Aperte a corda."). O anúncio só acontece quando muda a nota, a ação ou o afinado, no máximo a cada 1,5 s. Na web, por região viva (`aria-live="polite"`); no app, por `AccessibilityInfo.announceForAccessibility`.
+- Alvos de toque de 44 px ou mais nos seletores de modo, de afinação e de corda.
+- Contraste pelos tokens do design system. O ponteiro não se anima quando o sistema pede movimento reduzido, e os textos crescem com o tamanho de fonte do sistema.
+
+**Impacto.**
+- Dependência nova só no app: `expo-audio` (`~58.0.12`), com o plugin no `app.json` e um novo build de desenvolvimento.
+- Web e pacotes: nenhuma biblioteca nova.
+- `PlatformServices` ganha `microphone` e `appVisibility`, opcionais: sem eles, o afinador não aparece.
+- O catálogo de textos ganha a seção do afinador.
+- O service worker guarda mais um documento público e o arquivo do worklet (ADR-021).
+- Backend, banco e OpenAPI não mudam.
+
+**Limites conhecidos.**
+- A precisão depende do microfone e do ruído do lugar. Além do portão, não há filtro de ruído.
+- Com fone Bluetooth, a entrada pode passar para o microfone do fone, de qualidade menor.
+- O Safari pode aplicar tratamento de voz mesmo com as restrições desligadas (não verificado).
+- O desempenho no Hermes e o tamanho do bloco do `AudioStream` só serão conhecidos no aparelho.
+
+**Decisões pendentes do usuário.**
+1. Se o afinador entra no lançamento, que o PRD não prevê, e com que prioridade.
+2. Quais instrumentos e afinações além do violão padrão.
+3. Se o Lá de referência pode ser ajustado, e em que faixa.
+4. A tolerância de afinado (proposta de ±5 cents) e se haverá um modo mais exigente.
+5. Onde fica a entrada. Na web, a proposta é a página pública `/tuner`, sem conta, para abrir sem rede como `/offline`, com atalhos no Início, no modo músico e na tela das cópias. No app, uma tela fora das abas, aberta pelo Início, pelo modo músico e pela tela das cópias sem rede.
+6. Se o afinador é gratuito, fora de qualquer plano (BR14).
+7. Se a tela fica acesa durante a afinação: `expo-keep-awake`, que já é dependência, no app, e a Screen Wake Lock API na web.
+8. Aprovar o `expo-audio` e escolher entre seguir no SDK 58 com os contornos ou atualizar antes para o SDK 59.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

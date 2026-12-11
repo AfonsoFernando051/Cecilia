@@ -33,6 +33,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF28 | Administração de papéis | Administrador da plataforma busca contas e concede ou retira moderação e administração; os demais recebem 403; o último administrador não pode ser removido (BR24) |
 | RF30 | Preenchimento de links | Administrador da plataforma pede, na área de administração, o preenchimento dos links do YouTube e do Spotify das músicas sem link e acompanha o andamento; o servidor grava só em campo vazio, com auditoria; os demais recebem 403 (BR25) |
 | RF29 | Reaproveitar repertório | No repertório vazio de um evento editável, a coordenação pode copiar a revisão publicada ou, na ausência dela, o rascunho salvo de outro evento do mesmo tipo e espaço. A cópia preserva ordem, repetições, momentos, tons e versões das cifras, e começa como uma edição local do rascunho. |
+| RF31 | Afinador de instrumentos na web e no app. Proposto em 11/12/2026; a entrada no lançamento depende do usuário | A pessoa abre o afinador e, com o microfone permitido, toca uma nota. A tela mostra a nota, o desvio em cents e se a afinação deve subir ou descer, no modo cromático e na afinação padrão do violão (Mi Lá Ré Sol Si Mi). A permissão só é pedida ao abrir o afinador, nada é gravado nem enviado, e o afinador funciona sem rede (BR26, BR27, [ADR-033](../architecture/ARCHITECTURE.md)) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |
