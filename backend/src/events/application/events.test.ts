@@ -90,6 +90,14 @@ class InMemoryEvents implements EventRepository {
     return Promise.resolve(updated);
   }
 
+  async moveScheduled(eventId: string, version: number, ministryId: string) {
+    const current = await this.find(eventId);
+    if (!current || current.version !== version || current.status !== 'scheduled') return null;
+    const moved = { ...current, ministryId, version: version + 1 };
+    this.stored.set(eventId, moved);
+    return moved;
+  }
+
   cancelScheduled(eventId: string) {
     const current = this.stored.get(eventId);
     if (!current || current.status !== 'scheduled') return Promise.resolve(null);
@@ -251,6 +259,40 @@ describe('Events', () => {
 
       expect(await refusalOf(update)).toEqual({ kind: 'invalid', code: 'end-date-not-allowed' });
       expect(events.updates).toEqual([]);
+    });
+  });
+});
+
+describe('event transfer', () => {
+  it('requires the creator and permission in both ministries and keeps the event ID', async () => {
+    const event = { ...scheduled, createdBy: MANAGER };
+    const events = new InMemoryEvents(new Map([[event.id, event]]));
+    const useCase = new Events({
+      events,
+      locations: new InMemoryLocations(),
+      transactions: new RecordingTransactions(),
+      access: {
+        requireMember: async () => {},
+        requireCapability: async (_userId, ministryId) => {
+          if (ministryId === 'denied') throw new ApplicationError('forbidden');
+        },
+      },
+    });
+    await expect(
+      useCase.transfer('another-manager', event.id, '"1"', 'target'),
+    ).rejects.toMatchObject({
+      kind: 'forbidden',
+    });
+    await expect(useCase.transfer(MANAGER, event.id, '"1"', 'denied')).rejects.toMatchObject({
+      kind: 'forbidden',
+    });
+    await expect(useCase.transfer(MANAGER, event.id, '"2"', 'target')).rejects.toMatchObject({
+      code: 'stale-event',
+    });
+    await expect(useCase.transfer(MANAGER, event.id, '"1"', 'target')).resolves.toEqual({
+      ...event,
+      ministryId: 'target',
+      version: 2,
     });
   });
 });

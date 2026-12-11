@@ -42,8 +42,8 @@ export class Events {
     return this.deps.events.list(ministryId);
   }
 
-  async get(userId: string, eventId: string): Promise<MinistryEvent> {
-    const event = requireFound(await this.deps.events.find(eventId));
+  async get(userId: string, eventId: string, lock?: 'read' | 'write'): Promise<MinistryEvent> {
+    const event = requireFound(await this.deps.events.find(eventId, lock));
     await this.deps.access.requireMember(userId, event.ministryId);
     return event;
   }
@@ -91,14 +91,50 @@ export class Events {
     });
   }
 
-  /** Repetir o cancelamento não muda nada. */
-  async cancel(userId: string, eventId: string): Promise<MinistryEvent> {
-    await this.manageable(userId, eventId);
-    return (await this.deps.events.cancelScheduled(eventId)) ?? this.get(userId, eventId);
+  transfer(
+    userId: string,
+    eventId: string,
+    ifMatch: string | undefined,
+    destinationId: string,
+  ): Promise<MinistryEvent> {
+    return this.deps.transactions.run(async () => {
+      const event = await this.manageable(userId, eventId, 'write');
+      if (event.createdBy !== userId)
+        throw new ApplicationError('forbidden', 'event-transfer-creator');
+      if (ifMatch === undefined) {
+        throw new ApplicationError('precondition-required', 'precondition-required');
+      }
+      if (!isEventEditable(event) || ifMatch !== etagOf(event)) throw refusal(event);
+      if (event.ministryId === destinationId) {
+        throw new ApplicationError('invalid', 'event-transfer-same-ministry');
+      }
+      await this.deps.access.requireCapability(userId, destinationId, 'manage_events');
+      const location = await this.deps.locations.findOrCreate(destinationId, event.location);
+      const moved = await this.deps.events.moveScheduled(
+        event.id,
+        event.version,
+        destinationId,
+        location.id,
+      );
+      if (!moved) throw refusal(event);
+      return moved;
+    });
   }
 
-  private async manageable(userId: string, eventId: string): Promise<MinistryEvent> {
-    const event = await this.get(userId, eventId);
+  /** Repetir o cancelamento não muda nada. */
+  async cancel(userId: string, eventId: string): Promise<MinistryEvent> {
+    return this.deps.transactions.run(async () => {
+      const event = await this.manageable(userId, eventId, 'write');
+      return (await this.deps.events.cancelScheduled(eventId)) ?? event;
+    });
+  }
+
+  private async manageable(
+    userId: string,
+    eventId: string,
+    lock?: 'read' | 'write',
+  ): Promise<MinistryEvent> {
+    const event = await this.get(userId, eventId, lock);
     await this.deps.access.requireCapability(userId, event.ministryId, 'manage_events');
     return event;
   }

@@ -21,6 +21,7 @@ import { LiturgicalDaySummary } from '../calendar/liturgical-day';
 import { DownloadControl } from '../downloads/download-control';
 import { SetlistSection } from '../setlists/setlist-section';
 import { useDescribeEvent } from './event-list';
+import { TransferEvent } from './transfer-event';
 
 export function EventScreen({ eventId }: { eventId: string }) {
   const t = useMessages();
@@ -78,12 +79,14 @@ function EventDetails({ event }: { event: MinistryEvent }) {
       )}
       {features.setlists && (
         <SetlistSection
+          key={event.ministryId}
           eventId={event.id}
           eventType={event.type}
           date={date}
           alone={isPersonalSpace}
         />
       )}
+      <TransferEvent event={event} />
       {cancel.isError && <ErrorState error={cancel.error} />}
       {canManageEvents && isEventEditable(event) && (
         <>

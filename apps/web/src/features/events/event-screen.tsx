@@ -22,6 +22,7 @@ import { DownloadControl } from '../downloads/download-control';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { SetlistSection } from '../setlists/setlist-section';
 import { CancelEventDialog } from './cancel-event-dialog';
+import { TransferEvent } from './transfer-event';
 
 export function EventScreen({ eventId }: { eventId: string }) {
   const t = useMessages();
@@ -80,6 +81,7 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
               {published && (
                 <ButtonLink href={`/play/${eventId}`}>{t.events.openMusician}</ButtonLink>
               )}
+              <TransferEvent event={event} />
               {canManageEvents && isEventEditable(event) && (
                 <>
                   <ButtonLink variant="outline" href={`/events/${eventId}/edit`}>
@@ -99,6 +101,7 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
       )}
       {features.setlists && (
         <SetlistSection
+          key={event.ministryId}
           eventId={eventId}
           eventType={event.type}
           date={date}

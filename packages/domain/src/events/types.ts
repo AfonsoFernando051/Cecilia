@@ -7,6 +7,8 @@ export type EventStatus = 'scheduled' | 'cancelled';
 export interface MinistryEvent {
   readonly id: string;
   readonly ministryId: string;
+  /** Autor original. Ausente em respostas de servidores anteriores à transferência. */
+  readonly createdBy?: string;
   readonly type: EventType;
   readonly title: string;
   /** Instante em ISO 8601 (UTC). */

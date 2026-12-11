@@ -25,13 +25,14 @@ import { PostgresSetlists } from './infrastructure/postgres-setlists';
     { provide: RENDER_SETLIST_PDF, useValue: renderSetlistPdf },
     {
       provide: SetlistPdf,
-      inject: [PostgresSetlists, Events, MinistryAccess, CatalogReferences],
+      inject: [PostgresSetlists, Events, MinistryAccess, CatalogReferences, Database],
       useFactory: (
         setlists: PostgresSetlists,
         events: Events,
         access: MinistryAccess,
         catalog: CatalogReferences,
-      ) => new SetlistPdf({ setlists, events, access, catalog }),
+        transactions: Database,
+      ) => new SetlistPdf({ setlists, events, access, catalog, transactions }),
     },
     {
       provide: SetlistsOfSpace,

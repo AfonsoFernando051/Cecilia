@@ -88,6 +88,7 @@ export function createEventsApi(ctx: MockContext): EventsApi {
         ...fields,
         location: placeEvent(id, input.ministryId, fields.location),
         ministryId: input.ministryId,
+        createdBy: ctx.requireUser().id,
         type: input.type,
         id,
         status: 'scheduled',
@@ -117,6 +118,20 @@ export function createEventsApi(ctx: MockContext): EventsApi {
           ? event.location
           : placeEvent(eventId, event.ministryId, fields.location);
       return replace({ ...event, ...fields, location, version: event.version + 1 });
+    },
+    async transfer(eventId, ministryId, expectedVersion) {
+      await ctx.simulate();
+      const event = findEvent(eventId);
+      ctx.requireCapability(event.ministryId, 'manage_events');
+      if (event.createdBy !== ctx.requireUser().id)
+        throw new ApiError('forbidden', 'event-transfer-creator');
+      if (!isEventEditable(event)) throw new ApiError('conflict', 'event-cancelled');
+      if (event.version !== expectedVersion) throw new ApiError('conflict', 'stale-event');
+      if (event.ministryId === ministryId)
+        throw new ApiError('validation', 'event-transfer-same-ministry');
+      ctx.requireCapability(ministryId, 'manage_events');
+      placeEvent(eventId, ministryId, event.location);
+      return replace({ ...event, ministryId, version: event.version + 1 });
     },
     async cancel(eventId) {
       await ctx.simulate();

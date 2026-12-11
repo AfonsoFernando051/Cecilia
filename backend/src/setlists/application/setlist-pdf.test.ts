@@ -1,3 +1,4 @@
+import { RecordingTransactions } from '../../kernel/application/fakes';
 import type { MinistryEvent, SetlistItem } from '@missa/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { ApplicationError } from '../../kernel/application/errors';
@@ -57,7 +58,13 @@ function setup({ pdfExport = true, transposition = true } = {}) {
     ),
   };
   return {
-    useCase: new SetlistPdf({ setlists: drafts, events, access, catalog }),
+    useCase: new SetlistPdf({
+      setlists: drafts,
+      events,
+      access,
+      catalog,
+      transactions: new RecordingTransactions(),
+    }),
     drafts,
     events,
     access,

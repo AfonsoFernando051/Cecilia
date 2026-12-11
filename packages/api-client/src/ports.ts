@@ -141,6 +141,7 @@ export interface LocationSuggestion {
 }
 
 export interface EventsApi {
+  transfer(eventId: string, ministryId: string, expectedVersion: number): Promise<MinistryEvent>;
   /** Locais em uso no ministério, sem diferenciar caixa e acentos. */
   suggestLocations(ministryId: string, search: string): Promise<LocationSuggestion[]>;
   list(ministryId: string): Promise<MinistryEvent[]>;

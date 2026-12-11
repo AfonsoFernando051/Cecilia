@@ -43,6 +43,7 @@ const eventFields = {
 const createEventSchema = z.strictObject({ type: z.enum(EVENT_TYPES), ...eventFields });
 /** O tipo não muda: ele define a estrutura do repertório. */
 const updateEventSchema = z.strictObject(eventFields);
+const transferSchema = z.strictObject({ ministryId: z.uuid() });
 const locationSearchSchema = z.strictObject({ search: z.string().max(200).default('') });
 
 @Controller()
@@ -91,6 +92,21 @@ export class EventsController {
     @Res({ passthrough: true }) response: ServerResponse,
   ) {
     return tagged(response, await this.events.update(user.id, eventId, ifMatch, input));
+  }
+
+  @Post('events/:eventId/transfer')
+  @HttpCode(200)
+  async transfer(
+    @CurrentUser() user: User,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Body({ schema: transferSchema }) input: z.infer<typeof transferSchema>,
+    @Res({ passthrough: true }) response: ServerResponse,
+  ) {
+    return tagged(
+      response,
+      await this.events.transfer(user.id, eventId, ifMatch, input.ministryId),
+    );
   }
 
   @Post('events/:eventId/cancel')

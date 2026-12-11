@@ -1,7 +1,7 @@
 # Regras de negócio
 - BR01: usuário pode integrar vários ministérios; cada associação tem estado e permissões próprias. O ministério é a única unidade de organização: não há comunidade nem outro agrupamento acima dele.
 - BR02: administrador configura capacidades de membros (gerenciar membros, eventos, repertórios, publicar); preservar ao menos um administrador. Moderação global é separada.
-- BR03: eventos pertencem a um ministério; apenas membros autorizados acessam seus dados.
+- BR03: eventos pertencem a um ministério; apenas membros autorizados acessam seus dados. O criador pode transferir um evento agendado para outro ministério onde pode gerenciar eventos, desde que ainda possa gerenciá-lo no ministério de origem. O repertório acompanha o evento.
 - BR04: catálogo publicado é visível a todos os usuários autenticados; contribuições pendentes são restritas ao autor e moderadores. Não há biblioteca privada de cifras nesta versão.
 - BR05: publicar exige o registro da autorização: quem autorizou, a evidência, a atribuição exigida, o território, o prazo e os usos concedidos. A exibição de letra e cifra é a base; transposição, cópia offline e exportação em PDF são concedidas à parte e o servidor só libera o que foi concedido e não venceu. A atribuição é pública; quem autorizou, a evidência e o prazo só chegam à moderação (ADR-014).
 - BR06: música possui versões imutáveis; repertório publicado referencia versão específica. Atualização de cifra não altera silenciosamente eventos existentes.

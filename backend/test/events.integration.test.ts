@@ -1,3 +1,5 @@
+import type { SetlistState } from '@missa/api-client';
+import { item, setlistFixtures } from './setlist-fixtures';
 import type { MinistryEvent } from '@missa/domain';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -5,7 +7,7 @@ import { startHarness, type Harness } from './harness';
 import { errorMessage, ministryFixtures } from './ministry-fixtures';
 
 let api: Harness;
-const { account, ministryWith } = ministryFixtures(() => api);
+const { account, ministryWith, createMinistry } = ministryFixtures(() => api);
 
 beforeAll(async () => {
   api = await startHarness();
@@ -70,6 +72,7 @@ describe('creating and reading events', () => {
     expect(created).toEqual({
       id: expect.any(String),
       ministryId: ministry.id,
+      createdBy: admin.userId,
       type: 'mass',
       title: 'Missa das 10h',
       startsAt: '2027-01-10T13:00:00.000Z',
@@ -236,5 +239,58 @@ describe('changing events', () => {
     const edit = await update(admin.token, event.id, 2);
     expect(edit.status).toBe(409);
     expect(await errorMessage(edit)).toBe('event-cancelled');
+  });
+});
+
+describe('transferring an event', () => {
+  const transfer = (token: string, event: MinistryEvent, ministryId: string) =>
+    api.request(`/events/${event.id}/transfer`, token, {
+      method: 'POST',
+      body: { ministryId },
+      headers: { 'if-match': `"${event.version}"` },
+    });
+
+  it('moves the original event, location binding, saved draft and published revision', async () => {
+    const { admin, guest, event, ministry } = await ministryWithEvent();
+    const destination = await createMinistry(admin.token);
+    const { publishedSong, save, publish } = setlistFixtures(() => api);
+    const song = await publishedSong();
+    const path = `/events/${event.id}/setlist`;
+    const state = async () => (await (await api.request(path, admin.token)).json()) as SetlistState;
+    expect((await save(admin.token, event.id, 1, [item(song, 'published')])).status).toBe(200);
+    expect((await publish(admin.token, event.id)).status).toBe(200);
+    expect((await save(admin.token, event.id, 2, [item(song, 'saved-draft')])).status).toBe(200);
+    const before = await state();
+
+    const response = await transfer(admin.token, event, destination.id);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('etag')).toBe('"2"');
+    const moved = { ...event, ministryId: destination.id, version: 2 };
+    expect(await response.json()).toEqual(moved);
+    expect(await state()).toEqual(before);
+    expect(
+      await (await api.request(`/ministries/${ministry.id}/events`, admin.token)).json(),
+    ).toEqual([]);
+    expect(
+      await (await api.request(`/ministries/${destination.id}/events`, admin.token)).json(),
+    ).toEqual([moved]);
+    const locations = await api.request(`/ministries/${destination.id}/locations`, admin.token);
+    expect(await locations.json()).toEqual([{ id: expect.any(String), name: event.location }]);
+    expect((await api.request(path, guest.token)).status).toBe(403);
+    expect((await api.request(`${path}/pdf/published`, guest.token)).status).toBe(403);
+    expect((await transfer(admin.token, event, ministry.id)).status).toBe(412);
+  });
+
+  it('moves from a personal space but refuses an unauthorized destination', async () => {
+    const { admin, ministry } = await ministryWith('Músicos');
+    const outsider = await account();
+    const another = await createMinistry(outsider.token);
+    const response = await api.request('/me/personal-space', admin.token, { method: 'PUT' });
+    const personal = (await response.json()) as { id: string };
+    const event = (await (await create(admin.token, personal.id)).json()) as MinistryEvent;
+
+    expect((await transfer(admin.token, event, another.id)).status).toBe(403);
+    expect((await transfer(admin.token, event, personal.id)).status).toBe(400);
+    expect((await transfer(admin.token, event, ministry.id)).status).toBe(200);
   });
 });
