@@ -1,5 +1,5 @@
 import type { SetlistItem, SetlistRevision } from '@missa/domain';
-import type { SetlistPdfSource, SetlistState, SetlistsApi } from '../ports';
+import type { SetlistPdfFormat, SetlistPdfSource, SetlistState, SetlistsApi } from '../ports';
 import { ApiError } from '../errors';
 import { requester, type Send } from './http';
 import { flag, integer, listOf, nullable, record, text } from './responses';
@@ -60,8 +60,12 @@ function parsePdf(body: unknown): ArrayBuffer {
 export function createHttpSetlistsApi(send: Send) {
   const ask = requester(send);
   return {
-    exportPdf: (eventId: string, source: SetlistPdfSource) =>
-      ask(`${setlistPath(eventId)}/pdf/${source}`, parsePdf, { responseType: 'pdf' }),
+    exportPdf: (eventId: string, source: SetlistPdfSource, format?: SetlistPdfFormat) => {
+      const query = format ? `?format=${format}` : '';
+      return ask(`${setlistPath(eventId)}/pdf/${source}${query}`, parsePdf, {
+        responseType: 'pdf',
+      });
+    },
     get: (eventId) => ask(setlistPath(eventId), parseState),
     saveDraft: (eventId, draft, expectedVersion) =>
       ask(`${setlistPath(eventId)}/draft`, parseState, {

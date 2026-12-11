@@ -33,6 +33,9 @@ describe('setlist PDF endpoint', () => {
     expect((await api.request(draft)).status).toBe(401);
     expect((await api.request(draft, (await account()).token)).status).toBe(403);
 
+    expect((await api.request(`${draft}?format=invalid`, admin.token)).status).toBe(400);
+    expect((await api.request(`${draft}?format=lyrics`, guest.token)).status).toBe(403);
+
     const saved = await api.request(draft, admin.token);
     expect(saved.status).toBe(200);
     expect(saved.headers.get('cache-control')).toContain('no-store');
@@ -44,7 +47,7 @@ describe('setlist PDF endpoint', () => {
     expect((await publish(admin.token, event.id)).status).toBe(200);
     expect((await save(admin.token, event.id, 2, [])).status).toBe(200);
     expect((await api.request(draft, admin.token)).status).toBe(200);
-    const released = await api.request(published, guest.token);
+    const released = await api.request(`${published}?format=lyrics`, guest.token);
     expect(released.status).toBe(200);
     const publishedPdf = Buffer.from(await released.arrayBuffer());
     expect(publishedPdf.subarray(0, 5).toString()).toBe('%PDF-');

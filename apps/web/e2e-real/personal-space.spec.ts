@@ -3,10 +3,17 @@ import { readFile } from 'node:fs/promises';
 import { check } from './accessible';
 import { SONG, signUp } from './journeys';
 
-async function expectPdf(page: Page, action: string, filename: RegExp) {
+async function expectPdf(
+  page: Page,
+  action: string,
+  filename: RegExp,
+  format: 'Com cifra' | 'Somente letra',
+) {
+  await page.getByRole('button', { name: action }).click();
+  const dialog = page.getByRole('dialog', { name: 'Formato do PDF' });
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: action }).click(),
+    dialog.getByRole('button', { name: format, exact: true }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(filename);
   const bytes = await readFile(await download.path());
@@ -24,6 +31,14 @@ async function expectPdf(page: Page, action: string, filename: RegExp) {
       expect(text).toContain(title);
       expect(text).toContain('Letra fictícia de teste');
       expect(text).not.toContain(titles[1 - index]);
+      const chords = /\bG\s+D\b/;
+      if (format === 'Com cifra') {
+        expect(text).toContain('Tom ·');
+        expect(text).toMatch(chords);
+      } else {
+        expect(text).not.toContain('Tom ·');
+        expect(text).not.toMatch(chords);
+      }
     }
   } finally {
     await loading.destroy();
@@ -58,14 +73,19 @@ test('someone who plays alone prepares an event without a ministry', async ({ pa
   await expect(page.getByRole('button', { name: /Exportar .* em PDF/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await expect(page.getByText('Rascunho salvo.')).toBeVisible();
-  await expectPdf(page, 'Exportar rascunho salvo em PDF', /-rascunho\.pdf$/);
+  await expectPdf(page, 'Exportar rascunho salvo em PDF', /-rascunho\.pdf$/, 'Com cifra');
   await page.getByRole('button', { name: 'Publicar repertório' }).click();
   await page
     .getByRole('dialog', { name: 'Publicar repertório' })
     .getByRole('button', { name: 'Publicar', exact: true })
     .click();
   await expect(page.getByText('Repertório publicado.')).toBeVisible();
-  await expectPdf(page, 'Exportar revisão publicada em PDF', /-publicado\.pdf$/);
+  await expectPdf(
+    page,
+    'Exportar revisão publicada em PDF',
+    /-publicado-letra\.pdf$/,
+    'Somente letra',
+  );
   await page.goto('/downloads');
   await page.getByRole('button', { name: 'Baixar repertório' }).click();
   await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();

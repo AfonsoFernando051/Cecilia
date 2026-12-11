@@ -1,6 +1,6 @@
 'use client';
 
-import type { SetlistPdfSource, SetlistState } from '@missa/api-client';
+import type { SetlistPdfFormat, SetlistPdfSource, SetlistState } from '@missa/api-client';
 import { hasSavedSetlistDraft } from '@missa/domain';
 import { useRef, useState } from 'react';
 import { useApi, useMessages, useSavePdf } from '../platform/services';
@@ -31,15 +31,16 @@ export function useSetlistPdfExport(server: SetlistState | undefined) {
     pending,
     offline: !online,
     error: failed && t.setlist.exportPdfError,
-    async run(source: SetlistPdfSource) {
+    async run(source: SetlistPdfSource, format: SetlistPdfFormat) {
       if (!online || lock.current || !setlists.exportPdf) return;
       lock.current = true;
       setPending(source);
       setFailed(false);
       try {
-        const file = await setlists.exportPdf(eventId, source);
+        const file = await setlists.exportPdf(eventId, source, format);
         const version = source === 'draft' ? 'rascunho' : 'publicado';
-        await savePdf(file, `cecilia-repertorio-${eventId}-${version}.pdf`);
+        const suffix = format === 'lyrics' ? '-letra' : '';
+        await savePdf(file, `cecilia-repertorio-${eventId}-${version}${suffix}.pdf`);
       } catch {
         setFailed(true);
       } finally {

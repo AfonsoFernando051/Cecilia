@@ -27,7 +27,7 @@ const draftItem: SetlistItem = {
 };
 const publishedItem = { ...draftItem, itemKey: 'published', eventKey: 'C' };
 
-function setup({ pdfExport = true, transposition = true } = {}) {
+function setup({ pdfExport = true, transposition = true, chordPro = '[C/G]Trecho fictício' } = {}) {
   const drafts = {
     readDraft: vi.fn(async () => ({ draft: { items: [draftItem] }, draftVersion: 2 })),
     latestRevision: vi.fn(async () => ({
@@ -49,7 +49,7 @@ function setup({ pdfExport = true, transposition = true } = {}) {
             {
               songTitle: 'Cifra de teste',
               originalKey: 'C',
-              chordPro: '[C/G]Trecho fictício',
+              chordPro,
               attribution: 'Crédito de teste',
               permissions: { pdfExport, transposition },
             },
@@ -103,6 +103,34 @@ describe('setlist PDF', () => {
     expect(access.requireCapability).not.toHaveBeenCalled();
     expect(drafts.readDraft).not.toHaveBeenCalled();
     expect(pdf).toMatchObject({ revision: 1, items: [{ key: 'C' }] });
+  });
+
+  it.each(['draft', 'published'] as const)(
+    'keeps only the lyrics and attribution in a %s PDF',
+    async (source) => {
+      const { useCase } = setup({
+        chordPro: '{comment: Solo}\n[C/G]\n{soc: Refrão}\n[C]Tre[D]cho fictício\n{eoc}',
+      });
+      const pdf = await useCase.prepare('owner', event.id, source, 'lyrics');
+      expect(pdf.items[0]).toMatchObject({
+        key: null,
+        attribution: 'Crédito de teste',
+        song: {
+          sections: [
+            {
+              type: 'none',
+              lines: [{ kind: 'lyrics', segments: [{ chord: null, lyric: 'Trecho fictício' }] }],
+            },
+          ],
+        },
+      });
+    },
+  );
+
+  it('also requires PDF permission for lyrics', async () => {
+    const { useCase } = setup({ pdfExport: false });
+    const pdf = await useCase.prepare('owner', event.id, 'published', 'lyrics');
+    expect(pdf.items[0]?.song).toBeNull();
   });
 
   it('checks event membership and draft permissions before reading content', async () => {
