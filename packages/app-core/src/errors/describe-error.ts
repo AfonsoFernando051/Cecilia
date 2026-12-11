@@ -33,6 +33,9 @@ export function describeError(error: unknown, t: Messages): ErrorDescription {
           message: t.media.invalidLink[providerOfLinkError[error.message]],
         });
       }
+      if (error.message === 'empty-source-setlist') {
+        return failed({ title: t.setlist.reuse, message: t.setlist.reuseEmptySource });
+      }
       if (error.message === 'transposition-not-allowed') {
         return failed(t.errors.transpositionNotAllowed);
       }

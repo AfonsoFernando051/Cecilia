@@ -27,6 +27,54 @@ describe('useSetlistEditor', () => {
     return { result, api, eventId, remote, localDraft };
   }
 
+  it.each(['draft', 'published'] as const)(
+    'copies a %s setlist into a new editable draft with independent item keys',
+    async (sourceKind) => {
+      const mock = createMockApiClient({ latencyMs: 0 });
+      await mock.controls.signInAs(MOCK_IDS.users.ana);
+      const api = mock.client;
+      const sourceId =
+        sourceKind === 'draft' ? MOCK_IDS.events.nextSundayMass : MOCK_IDS.events.sundayMass;
+      const source = await api.setlists.get(sourceId);
+      const { ministryId, type, timezone, location } = await api.events.get(sourceId);
+      const target = await api.events.create({
+        ministryId,
+        type,
+        timezone,
+        location,
+        title: 'Missa de teste',
+        startsAt: '2027-01-10T14:00:00.000Z',
+        endDate: null,
+        endTime: null,
+      });
+      const { result } = renderHook(() => useSetlistEditor(target.id), {
+        wrapper: renderWrapper(mock),
+      });
+      await waitFor(() => expect(result.current.server?.canEdit).toBe(true));
+
+      await act(() => result.current.reuseFrom(sourceId));
+
+      const original = source.published?.items ?? source.draft.items;
+      expect(original.length).toBeGreaterThan(0);
+      const copied = result.current.draft.items;
+      const arrangement = ({ itemKey: _itemKey, ...item }: (typeof copied)[number]) => item;
+      expect(copied.map(arrangement)).toEqual(original.map(arrangement));
+      expect(copied.map((item) => item.itemKey)).not.toEqual(original.map((item) => item.itemKey));
+      expect(result.current.isDirty).toBe(true);
+      expect((await api.setlists.get(target.id)).draft.items).toEqual([]);
+      await act(() => result.current.save());
+      expect(await api.setlists.get(target.id)).toMatchObject({
+        draft: { items: copied },
+        published: null,
+      });
+      expect(await api.setlists.get(sourceId)).toEqual(source);
+
+      await act(() => result.current.reuseFrom(sourceId));
+      expect(result.current.draft.items).toEqual(copied);
+      expect(result.current.isDirty).toBe(false);
+    },
+  );
+
   it.each(['save', 'publish'] as const)(
     'keeps a conflicting edit on %s after refresh',
     async (action) => {

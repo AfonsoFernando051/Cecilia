@@ -101,6 +101,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
   const demo = useApiMode() === 'demo';
   const notices = {
     saved: t.setlist.saved,
+    reused: t.setlist.reused,
     published: demo ? t.setlist.publishedSimulated : t.setlist.published,
   };
   const lookup = useSongDetails(draft.items.map((item) => item.songId));

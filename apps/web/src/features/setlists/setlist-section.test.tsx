@@ -18,6 +18,39 @@ const titles = (element: HTMLElement) =>
     .map((h) => h.textContent);
 
 describe('SetlistSection for editors', () => {
+  it('reuses the repertoire of another event in the same ministry', async () => {
+    await renderApp(
+      <SetlistSection
+        eventId={events.nextSundayMass}
+        eventType="mass"
+        date="2026-12-13"
+        reuseMinistryId={MOCK_IDS.ministries.parish}
+      />,
+      {
+        setup: async ({ client }) => {
+          const target = await client.setlists.get(events.nextSundayMass);
+          await client.setlists.saveDraft(
+            events.nextSundayMass,
+            { items: [] },
+            target.draftVersion,
+          );
+        },
+      },
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Reaproveitar repertório' }));
+    const dialog = screen.getByRole('dialog', { name: 'Reaproveitar repertório' });
+    const source = await within(dialog).findByRole('button', { name: /Missa das 10h/ });
+    expect(within(dialog).queryByRole('button', { name: /Ensaio geral|Missa jovem/ })).toBeNull();
+    await user.click(source);
+    expect(await screen.findByText('Repertório copiado para o rascunho.')).toBeTruthy();
+    await waitFor(async () => expect(titles(await list())[0]).toBe('Luz da Manhã'));
+    expect(screen.getByRole('button', { name: 'Salvar rascunho' })).toHaveProperty(
+      'disabled',
+      false,
+    );
+  });
+
   it('shows the draft in order and flags unpublished changes', async () => {
     await renderSunday();
 
