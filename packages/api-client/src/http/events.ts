@@ -8,6 +8,9 @@ function parseEvent(value: unknown): MinistryEvent {
   return {
     id: text(event.id),
     ministryId: text(event.ministryId),
+    ...(event.createdBy === undefined || event.createdBy === null
+      ? {}
+      : { createdBy: text(event.createdBy) }),
     type: oneOf(EVENT_TYPES, event.type),
     title: text(event.title),
     startsAt: text(event.startsAt),
@@ -59,6 +62,12 @@ export function createHttpEventsApi(send: Send): EventsApi {
       ask(eventPath(eventId), parseEvent, {
         method: 'PATCH',
         body: editable(input),
+        headers: { 'if-match': `"${expectedVersion}"` },
+      }),
+    transfer: (eventId, ministryId, expectedVersion) =>
+      ask(`${eventPath(eventId)}/transfer`, parseEvent, {
+        method: 'POST',
+        body: { ministryId },
         headers: { 'if-match': `"${expectedVersion}"` },
       }),
     cancel: (eventId) => ask(`${eventPath(eventId)}/cancel`, parseEvent, { method: 'POST' }),

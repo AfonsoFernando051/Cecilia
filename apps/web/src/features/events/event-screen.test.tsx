@@ -1,4 +1,4 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
+import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -105,5 +105,44 @@ describe('EventScreen', () => {
     await renderApp(<EventScreen eventId={events.cancelledMass} />);
     await screen.findByText('Cancelado');
     expect(screen.queryByRole('link', { name: 'Editar evento' })).toBeNull();
+  });
+});
+
+describe('event transfer', () => {
+  it('moves a personal event to a destination the creator can manage', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(users.ana);
+    const spaces = await mock.client.ministries.listMine();
+    const personal = spaces.find(({ ministry }) => ministry.kind === 'personal');
+    if (!personal) throw new Error('Missing personal space');
+    const destination = await mock.client.ministries.create({ name: 'Coro de destino' });
+    const event = await mock.client.events.create({
+      ministryId: personal.ministry.id,
+      type: 'rehearsal',
+      title: 'Ensaio transferível',
+      startsAt: '2026-12-13T13:00:00Z',
+      endDate: null,
+      endTime: null,
+      timezone: 'America/Sao_Paulo',
+      location: 'Salão de teste',
+    });
+    await renderApp(<EventScreen eventId={event.id} />, { mock });
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Transferir evento' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Transferir evento' });
+    const options = within(dialog).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).not.toContain('Meu espaço');
+    await user.selectOptions(within(dialog).getByLabelText('Destino do evento'), destination.id);
+    await user.click(within(dialog).getByRole('button', { name: 'Transferir evento' }));
+
+    expect(await screen.findByText('Evento transferido.')).toBeTruthy();
+    expect(await screen.findByText('Coro de destino')).toBeTruthy();
+    expect(await mock.client.events.get(event.id)).toMatchObject({
+      id: event.id,
+      ministryId: destination.id,
+      version: 2,
+    });
+    expect(await mock.client.events.list(personal.ministry.id)).toEqual([]);
   });
 });

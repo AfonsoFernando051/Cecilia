@@ -399,6 +399,13 @@ export const ptBR = {
       `Uma música de "${eventTitle}" foi retirada. A cópia foi apagada deste aparelho; baixe de novo para ter o repertório sem ela.`,
   },
   events: {
+    transfer: 'Transferir evento',
+    transferDestination: 'Destino do evento',
+    transferDescription:
+      'O evento e o repertório serão movidos. O evento sairá do espaço atual e ficará disponível no destino.',
+    transferring: 'Transferindo…',
+    transferred: 'Evento transferido.',
+
     one: 'Evento',
     new: 'Novo evento',
     edit: 'Editar evento',

@@ -5,9 +5,11 @@ import type { Queryable } from '../../database/database';
 import type { EventFields, EventRepository, Linked, NewEvent } from '../application/ports';
 
 // Data e hora vão como texto: o driver converteria `date` em instante no fuso do servidor.
-const COLUMNS = `id, ministry_id AS "ministryId", type, title, starts_at AS "startsAt",
+const COLUMNS = `id, ministry_id AS "ministryId", created_by AS "createdBy", type, title, starts_at AS "startsAt",
   to_char(end_date, 'YYYY-MM-DD') AS "endDate", to_char(end_time, 'HH24:MI') AS "endTime",
   timezone, location, status, version`;
+
+const EVENT_LOCK = { read: 'FOR SHARE', write: 'FOR UPDATE' } as const;
 
 interface EventRow extends Omit<MinistryEvent, 'startsAt'> {
   readonly startsAt: Date;
@@ -34,8 +36,12 @@ export class PostgresEvents implements EventRepository {
     );
   }
 
-  async find(eventId: string): Promise<MinistryEvent | null> {
-    const [event] = await select(this.db, `SELECT ${COLUMNS} FROM events WHERE id = $1`, [eventId]);
+  async find(eventId: string, lock?: 'read' | 'write'): Promise<MinistryEvent | null> {
+    const [event] = await select(
+      this.db,
+      `SELECT ${COLUMNS} FROM events WHERE id = $1 ${lock ? EVENT_LOCK[lock] : ''}`,
+      [eventId],
+    );
     return event ?? null;
   }
 
@@ -90,6 +96,17 @@ export class PostgresEvents implements EventRepository {
       ],
     );
     return updated ?? null;
+  }
+
+  async moveScheduled(eventId: string, version: number, ministryId: string, locationId: string) {
+    const [moved] = await select(
+      this.db,
+      `UPDATE events SET ministry_id = $3, location_id = $4, version = version + 1
+       WHERE id = $1 AND version = $2 AND status = 'scheduled'
+       RETURNING ${COLUMNS}`,
+      [eventId, version, ministryId, locationId],
+    );
+    return moved ?? null;
   }
 
   async cancelScheduled(eventId: string): Promise<MinistryEvent | null> {

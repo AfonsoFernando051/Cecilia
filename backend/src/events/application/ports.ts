@@ -24,7 +24,7 @@ export interface EventLocation {
 
 export interface EventRepository {
   list(ministryId: string): Promise<MinistryEvent[]>;
-  find(eventId: string): Promise<MinistryEvent | null>;
+  find(eventId: string, lock?: 'read' | 'write'): Promise<MinistryEvent | null>;
   insert(event: Linked<NewEvent>, createdBy: string): Promise<MinistryEvent>;
   /**
    * Só grava se o evento continuar agendado e na versão esperada; senão, `null`. Sem
@@ -34,6 +34,12 @@ export interface EventRepository {
     eventId: string,
     version: number,
     fields: Linked<EventFields>,
+  ): Promise<MinistryEvent | null>;
+  moveScheduled(
+    eventId: string,
+    version: number,
+    ministryId: string,
+    locationId: string,
   ): Promise<MinistryEvent | null>;
   /** `null` quando já estava cancelado: o cancelamento é definitivo e acontece uma vez. */
   cancelScheduled(eventId: string): Promise<MinistryEvent | null>;

@@ -607,3 +607,13 @@ compartilhado aponta para `/invite#code=…`. O fragmento mantém o código fora
 HTTP da página. A tela preserva o convite enquanto a pessoa entra ou cria uma conta e
 só tenta o aceite com uma sessão autenticada. Em aparelhos com associação de domínio
 verificada, o mesmo endereço pode abrir a tela nativa. Nos demais, a web atende o convite.
+
+## Transferência de eventos entre ministérios
+
+A transferência mantém o ID do evento e as referências ao rascunho e às revisões publicadas.
+O criador precisa continuar autorizado a gerenciar eventos na origem e no destino. O servidor
+valida a versão do evento e vincula o local ao cadastro do destino na mesma transação.
+Transferência, cancelamento e gravação do repertório usam a trava da linha do evento para
+ordenar as operações que dependem de quem pode gerenciá-lo. A URL do evento permanece
+válida para quem tem acesso ao destino. Cópias offline de quem perdeu acesso são invalidadas
+quando o cliente voltar a consultar o servidor, conforme BR12.

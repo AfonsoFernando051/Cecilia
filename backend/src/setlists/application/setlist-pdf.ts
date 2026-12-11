@@ -6,6 +6,7 @@ import {
   type SetlistItem,
   type VersionPermissions,
 } from '@missa/domain';
+import type { Transactions } from '../../kernel/application/ports';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { EventLookup, MinistryAuthorization, SetlistRepository } from './ports';
 
@@ -41,6 +42,7 @@ interface SetlistPdfDependencies {
   readonly events: EventLookup;
   readonly access: Pick<MinistryAuthorization, 'requireCapability'>;
   readonly catalog: PdfCatalog;
+  readonly transactions: Transactions;
 }
 
 export class SetlistPdf {
@@ -51,8 +53,10 @@ export class SetlistPdf {
     eventId: string,
     source: SetlistPdfSource,
   ): Promise<SetlistPdfDocument> {
-    const event = await this.deps.events.get(userId, eventId);
-    const snapshot = await this.snapshot(userId, event, source);
+    const { event, snapshot } = await this.deps.transactions.run(async () => {
+      const event = await this.deps.events.get(userId, eventId, 'read');
+      return { event, snapshot: await this.snapshot(userId, event, source) };
+    });
     if (!snapshot) throw new ApplicationError('not-found', 'setlist-pdf-empty');
     const versions = await this.deps.catalog.contents(
       snapshot.items.map((item) => item.songVersionId),

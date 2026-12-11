@@ -27,7 +27,7 @@ export interface SetlistRepository {
 
 /** O que este módulo precisa dos eventos: o evento, para quem participa do ministério dele. */
 export interface EventLookup {
-  get(userId: string, eventId: string): Promise<MinistryEvent>;
+  get(userId: string, eventId: string, lock?: 'read' | 'write'): Promise<MinistryEvent>;
 }
 
 /** O que este módulo precisa dos ministérios (RNF01, BR03). */

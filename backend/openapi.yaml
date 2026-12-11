@@ -12,7 +12,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.20.0
+  version: 0.21.0
 servers:
   - url: /api/v1
 security:
@@ -903,6 +903,48 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /events/{eventId}/transfer:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: transferEvent
+      summary: Move um evento agendado e seu repertório para outro ministério.
+      description: Exige que a pessoa seja a criadora do evento e tenha manage_events na origem e no destino.
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ministryId]
+              additionalProperties: false
+              properties:
+                ministryId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Evento cancelado.
+        '412':
+          description: Versão do evento desatualizada.
+        '428':
+          description: Cabeçalho If-Match ausente.
   /events/{eventId}/cancel:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -2210,6 +2252,10 @@ components:
         ministryId:
           type: string
           format: uuid
+        createdBy:
+          type: string
+          format: uuid
+          description: Identificador de quem criou o evento.
         type:
           $ref: '#/components/schemas/EventType'
         title:

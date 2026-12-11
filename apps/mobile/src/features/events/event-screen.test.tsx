@@ -1,4 +1,4 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
+import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
@@ -108,5 +108,41 @@ describe('EventScreen', () => {
     await screen.findByText('Cancelado');
 
     expect(screen.queryByRole('button', { name: 'Editar evento' })).toBeNull();
+  });
+});
+
+describe('event transfer', () => {
+  it('moves a personal event to a destination the creator can manage', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(users.ana);
+    const spaces = await mock.client.ministries.listMine();
+    const personal = spaces.find(({ ministry }) => ministry.kind === 'personal');
+    if (!personal) throw new Error('Missing personal space');
+    const destination = await mock.client.ministries.create({ name: 'Coro de destino' });
+    const event = await mock.client.events.create({
+      ministryId: personal.ministry.id,
+      type: 'rehearsal',
+      title: 'Ensaio transferível',
+      startsAt: '2026-12-13T13:00:00Z',
+      endDate: null,
+      endTime: null,
+      timezone: 'America/Sao_Paulo',
+      location: 'Salão de teste',
+    });
+    await renderApp(<EventScreen eventId={event.id} />, { mock });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Transferir evento' }));
+    await fireEvent.press(screen.getByLabelText('Destino do evento: —'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Coro de destino' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Transferir evento' }));
+
+    expect(await screen.findByText('Evento transferido.')).toBeTruthy();
+    expect(await screen.findByText('Coro de destino')).toBeTruthy();
+    expect(await mock.client.events.get(event.id)).toMatchObject({
+      id: event.id,
+      ministryId: destination.id,
+      version: 2,
+    });
+    expect(await mock.client.events.list(personal.ministry.id)).toEqual([]);
   });
 });
