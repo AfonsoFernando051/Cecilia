@@ -13,4 +13,10 @@ describe('the wording of the app', () => {
 
     expect(offenders).toEqual([]);
   });
+
+  it('does not borrow the name of the tuner studied as a reference (ADR-033)', () => {
+    const offenders = messagesOf(ptBR).filter(([, text]) => /cifra\s*club/i.test(text));
+
+    expect(offenders).toEqual([]);
+  });
 });

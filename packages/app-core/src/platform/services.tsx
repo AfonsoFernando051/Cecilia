@@ -1,6 +1,7 @@
 'use client';
 
 import type { ApiClient } from '@missa/api-client';
+import type { PcmBlock } from '@missa/chords';
 import type { OfflineStore } from '@missa/sync';
 import { createContext, use, type ReactNode } from 'react';
 import type { ApiMode } from './api-mode';
@@ -9,6 +10,42 @@ import { type Messages, interfaceMessages } from '@missa/i18n';
 /** O que o aparelho sabe da própria conexão. */
 export interface NetworkStatus {
   isOnline(): boolean;
+  /** Avisa a cada mudança; devolve o cancelamento. */
+  subscribe(listener: () => void): () => void;
+}
+
+/** Por que o microfone não abriu (ADR-033). */
+export type MicrophoneFailure =
+  /** A pessoa recusou; ainda dá para pedir de novo. Na web, toda recusa chega assim. */
+  | 'denied'
+  /** O sistema não pergunta mais: só as configurações do aparelho liberam. */
+  | 'blocked'
+  | 'no-microphone'
+  /** Outro app usa o microfone. */
+  | 'busy'
+  /** Sem a API ou fora de contexto seguro (HTTPS). */
+  | 'unsupported'
+  /** O navegador só libera o som depois de um toque da pessoa, como no Safari. */
+  | 'needs-gesture';
+
+export type MicrophoneStart =
+  | { readonly ok: true; readonly stop: () => void }
+  | { readonly ok: false; readonly failure: MicrophoneFailure };
+
+/** O microfone do aparelho, só para o afinador (BR26). */
+export interface MicrophoneSource {
+  /**
+   * Pede a permissão, se preciso, e passa a entregar blocos contínuos, mono, de −1 a 1. Nunca
+   * grava nem guarda o som. `stop` apaga o indicador de microfone do sistema.
+   */
+  start(onBlock: (block: PcmBlock) => void): Promise<MicrophoneStart>;
+  /** Só no app: abre as configurações do aparelho quando a permissão foi bloqueada. */
+  readonly openSettings?: (() => Promise<void>) | undefined;
+}
+
+/** Se o app ou a aba está à vista: em segundo plano, a captura para (BR26). */
+export interface AppVisibility {
+  isVisible(): boolean;
   /** Avisa a cada mudança; devolve o cancelamento. */
   subscribe(listener: () => void): () => void;
 }
@@ -50,6 +87,9 @@ export interface PlatformServices {
   readonly googleIdentity?: (() => Promise<string | null>) | undefined;
   /** Textos da interface no idioma escolhido pelo app (ADR-027). Sem eles, pt-BR. */
   readonly messages?: Messages | undefined;
+  /** Microfone do afinador. Sem ele, ou sem `appVisibility`, o afinador não aparece. */
+  readonly microphone?: MicrophoneSource | undefined;
+  readonly appVisibility?: AppVisibility | undefined;
 }
 
 const ServicesContext = createContext<PlatformServices | null>(null);
@@ -81,6 +121,8 @@ export const useGoogleIdentity = () => useServices().googleIdentity;
 export const useOpenLink = () => useServices().openLink;
 export const useSavePdf = () => useServices().savePdf;
 export const useNetworkStatus = () => useServices().network;
+export const useMicrophone = () => useServices().microphone;
+export const useAppVisibility = () => useServices().appVisibility;
 
 export function useMessages(): Messages {
   // Sem provedor, como num componente de apresentação mostrado sozinho, vale o português.
