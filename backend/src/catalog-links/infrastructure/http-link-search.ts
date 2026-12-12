@@ -25,7 +25,10 @@ const youtubeSearch = z.object({
   ),
 });
 const youtubeError = z.object({
-  error: z.object({ errors: z.array(z.object({ reason: z.string() })) }),
+  error: z.object({
+    message: z.string().optional(),
+    errors: z.array(z.object({ reason: z.string() })).default([]),
+  }),
 });
 const youtubeVideos = z.object({
   items: z
@@ -147,19 +150,16 @@ export class HttpLinkSearch implements LinkSearch {
   private async youtubeGet(resource: string, params: Record<string, string>) {
     const url = new URL(YOUTUBE + resource);
     url.search = new URLSearchParams(params).toString();
-    const response = await this.request(url, {
-      headers: { 'X-Goog-Api-Key': this.settings.youtubeApiKey ?? '' },
-    });
+    const response = await this.request(
+      url,
+      { headers: { 'X-Goog-Api-Key': this.settings.youtubeApiKey ?? '' } },
+      { keepRateLimit: true },
+    );
     if (response.status === 404) return null;
     const body: unknown = await response.json().catch(() => null);
-    if (response.status === 403) {
-      const error = youtubeError.safeParse(body);
-      if (
-        error.success &&
-        error.data.error.errors.some((it) => QUOTA_REASONS.includes(it.reason))
-      ) {
-        throw new SearchPaused('quota');
-      }
+    if (response.status === 403 || response.status === 429) {
+      if (isYoutubeDailyQuota(body)) throw new SearchPaused('quota');
+      if (response.status === 429) throw new SearchPaused('rate', retryAfterSeconds(response));
     }
     if (!response.ok) throw new Error(`YouTube request failed: HTTP ${response.status}`);
     return body;
@@ -181,15 +181,33 @@ export class HttpLinkSearch implements LinkSearch {
     return this.token;
   }
 
-  private async request(url: URL | string, init: RequestInit = {}): Promise<Response> {
+  /**
+   * `keepRateLimit` deixa o 429 para quem chama decidir: o YouTube usa o mesmo código para a
+   * cota do dia e para um limite curto, e só o corpo diz qual é.
+   */
+  private async request(
+    url: URL | string,
+    init: RequestInit = {},
+    { keepRateLimit = false } = {},
+  ): Promise<Response> {
     const response = await this.fetcher(url, {
       ...init,
       redirect: 'error',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (response.status === 429) throw new SearchPaused('rate', retryAfterSeconds(response));
+    if (response.status === 429 && !keepRateLimit) {
+      throw new SearchPaused('rate', retryAfterSeconds(response));
+    }
     return response;
   }
+}
+
+/** A cota diária esgotada chega como 403 `quotaExceeded` ou como 429 `... per day`. */
+function isYoutubeDailyQuota(body: unknown): boolean {
+  const parsed = youtubeError.safeParse(body);
+  if (!parsed.success) return false;
+  const { message, errors } = parsed.data.error;
+  return errors.some((it) => QUOTA_REASONS.includes(it.reason)) || /per day/i.test(message ?? '');
 }
 
 function retryAfterSeconds(response: Response): number {

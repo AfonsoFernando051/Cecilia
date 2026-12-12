@@ -343,6 +343,70 @@ describe('a round', () => {
     expect(requests.all[0]?.state).toBe('completed');
   });
 
+  describe('when the round says it should run again', () => {
+    it('gives the moment the paused service can be tried again', async () => {
+      const { fill, queue, search } = ctx;
+      queue.songs.spotify = [song('a')];
+      search.failures.set('spotify:Canção a', new SearchPaused('rate', 90));
+
+      expect(await fill.runRound()).toEqual(new Date(NOON.getTime() + 90_000));
+    });
+
+    it('gives the earliest one when both services are paused', async () => {
+      const { fill, queue, search } = ctx;
+      queue.songs.youtube = [song('y')];
+      queue.songs.spotify = [song('s')];
+      search.failures.set('youtube:Canção y', new SearchPaused('rate', 600));
+      search.failures.set('spotify:Canção s', new SearchPaused('rate', 60));
+
+      expect(await fill.runRound()).toEqual(new Date(NOON.getTime() + 60_000));
+    });
+
+    it('still gives the wait of a service that was skipped because it is paused', async () => {
+      const { fill, queue, search, clock } = ctx;
+      queue.songs.spotify = [song('a')];
+      search.failures.set('spotify:Canção a', new SearchPaused('rate', 3600));
+      await fill.runRound();
+
+      clock.instant = new Date(NOON.getTime() + 1800_000);
+      expect(await fill.runRound()).toEqual(new Date(NOON.getTime() + 3600_000));
+    });
+
+    it('gives nothing when no service is waiting', async () => {
+      const { fill, queue } = ctx;
+      queue.songs.youtube = [song('a', { candidates: [] })];
+
+      expect(await fill.runRound()).toBeNull();
+    });
+
+    it('gives nothing once the request is completed, even if a wait is on record', async () => {
+      const { fill, queue, search, clock } = ctx;
+      queue.songs.spotify = [song('a')];
+      search.failures.set('spotify:Canção a', new SearchPaused('rate', 3600));
+      await fill.runRound();
+      search.failures.clear();
+      clock.instant = new Date(NOON.getTime() + 3601_000);
+
+      expect(await fill.runRound()).toBeNull();
+    });
+
+    it('gives nothing for a request that completes, whatever wait an unusable service still carries', async () => {
+      const { fill, queue, search, clock } = ctx;
+      queue.songs.spotify = [song('a')];
+      search.failures.set('spotify:Canção a', new SearchPaused('rate', 3600));
+      await fill.runRound();
+      search.keys.spotify = false;
+      clock.instant = new Date(NOON.getTime() + 60_000);
+
+      expect(await fill.runRound()).toBeNull();
+      expect(ctx.requests.all[0]?.state).toBe('completed');
+    });
+
+    it('gives nothing when there is no open request', async () => {
+      expect(await ctx.fill.runRound()).toBeNull();
+    });
+  });
+
   it('ignores a service without keys and still completes', async () => {
     const { fill, queue, search, requests } = ctx;
     search.keys.spotify = false;

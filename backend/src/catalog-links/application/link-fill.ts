@@ -100,9 +100,13 @@ export class LinkFill {
     };
   }
 
-  async runRound(): Promise<void> {
+  /**
+   * Uma rodada sobre o pedido aberto. Devolve quando o primeiro serviço em espera pode ser
+   * tentado de novo, para quem agenda acordar nessa hora; `null` se nada espera.
+   */
+  async runRound(): Promise<Date | null> {
     const request = await this.deps.requests.open();
-    if (!request) return;
+    if (!request) return null;
     const outcomes: Outcome[] = [];
     for (const provider of PROVIDERS) {
       if (!this.deps.search.available(provider)) continue;
@@ -119,7 +123,9 @@ export class LinkFill {
       request.state = 'completed';
       request.completedAt = this.deps.clock.now();
       await this.deps.requests.save(request);
+      return null;
     }
+    return earliest(PROVIDERS.map((provider) => request.pausedUntil[provider]));
   }
 
   private async fillProvider(provider: LinkProvider, request: LinkFillRequest): Promise<Outcome> {
@@ -187,4 +193,9 @@ export class LinkFill {
       ? new Date(startOfPacificDay(now).getTime() + DAY_MS)
       : new Date(now.getTime() + seconds * 1000);
   }
+}
+
+function earliest(moments: readonly (Date | null)[]): Date | null {
+  const times = moments.flatMap((moment) => (moment ? [moment.getTime()] : []));
+  return times.length === 0 ? null : new Date(Math.min(...times));
 }
