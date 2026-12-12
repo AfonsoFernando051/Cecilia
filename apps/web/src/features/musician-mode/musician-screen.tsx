@@ -32,7 +32,7 @@ import {
 import { useState } from 'react';
 import { useFullscreen } from './use-fullscreen';
 import { useItemNavigation } from './use-item-navigation';
-import { useWakeLock } from './use-wake-lock';
+import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
