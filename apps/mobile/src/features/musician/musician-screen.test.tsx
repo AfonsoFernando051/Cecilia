@@ -116,6 +116,38 @@ describe('MusicianScreen', () => {
     expect(router.back).toHaveBeenCalled();
   });
 
+  it('opens the tuner over the song, which stays underneath to come back to', async () => {
+    await open();
+    await first();
+
+    await press('Abrir o afinador');
+
+    // Empilhar, e não trocar: voltar do afinador devolve esta tela, na mesma música.
+    expect(router.push).toHaveBeenCalledWith('/tuner');
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('tells which song was on the stage when the tuner opens elsewhere', async () => {
+    const onOpenTuner = jest.fn();
+    await renderApp(<MusicianScreen eventId={events.sundayMass} onOpenTuner={onOpenTuner} />);
+    await first();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Próxima' }));
+    await press('Abrir o afinador');
+
+    expect(onOpenTuner).toHaveBeenCalledWith(2);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('leaves the tuner out of focus mode, with the other controls', async () => {
+    await open();
+    await first();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Modo foco' }));
+
+    expect(screen.queryByLabelText('Abrir o afinador')).toBeNull();
+  });
+
   it('reads the downloaded copy', async () => {
     const { mock } = await renderApp(
       <View>

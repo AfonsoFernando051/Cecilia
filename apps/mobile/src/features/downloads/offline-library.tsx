@@ -1,5 +1,6 @@
 import { formatInstant, useClock, useDownloads, useMessages } from '@missa/app-core';
 import { isValidAt } from '@missa/sync';
+import { AudioLines } from 'lucide-react-native';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { Panel } from '../../ui/panel';
@@ -7,17 +8,50 @@ import { Screen } from '../../ui/screen';
 import { EmptyState, LoadingState } from '../../ui/states';
 import { Muted, Strong } from '../../ui/text';
 import { MusicianScreen } from '../musician/musician-screen';
+import { TunerScreen } from '../tuner/tuner-screen';
 
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** A música aberta no modo músico, a partir do item 1. */
+interface Playing {
+  readonly eventId: string;
+  readonly item: number;
+}
+
+/**
+ * Sem rede, a pilha do roteador não existe (o app precisa do servidor para montá-la): esta tela
+ * troca entre as cópias, o modo músico e o afinador, e lembra a música para voltar a ela.
+ */
+type Showing =
+  | { readonly kind: 'copies' }
+  | { readonly kind: 'playing'; readonly playing: Playing }
+  | { readonly kind: 'tuner'; readonly returnTo: Playing | null };
 
 export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
   const t = useMessages();
   const downloads = useDownloads();
   const now = useClock()();
-  const [selected, select] = useState<string | null>(null);
+  const [showing, show] = useState<Showing>({ kind: 'copies' });
+  const showCopies = () => show({ kind: 'copies' });
 
-  if (selected) {
-    return <MusicianScreen eventId={selected} onExit={() => select(null)} />;
+  if (showing.kind === 'tuner') {
+    const { returnTo } = showing;
+    return (
+      <TunerScreen
+        onBack={() => show(returnTo ? { kind: 'playing', playing: returnTo } : { kind: 'copies' })}
+      />
+    );
+  }
+  if (showing.kind === 'playing') {
+    const { eventId, item } = showing.playing;
+    return (
+      <MusicianScreen
+        eventId={eventId}
+        initialItem={item}
+        onExit={showCopies}
+        onOpenTuner={(current) => show({ kind: 'tuner', returnTo: { eventId, item: current } })}
+      />
+    );
   }
 
   const copies = Object.entries(downloads.states).flatMap(([eventId, state]) =>
@@ -29,6 +63,12 @@ export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
   return (
     <Screen title={t.downloads.deviceCopies}>
       <Button label={t.downloads.reconnect} variant="outline" onPress={onRetry} />
+      <Button
+        label={t.tuner.open}
+        variant="outline"
+        icon={AudioLines}
+        onPress={() => show({ kind: 'tuner', returnTo: null })}
+      />
       {!downloads.ready && <LoadingState label={t.downloads.openingCopies} />}
       {downloads.ready && copies.length === 0 && (
         <EmptyState title={t.downloads.noCopiesTitle} message={t.downloads.noCopiesMessage} />
@@ -48,7 +88,7 @@ export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
                 <Button
                   label={t.events.openMusician}
                   accessibilityLabel={t.downloads.openMusicianOf(copy.eventTitle)}
-                  onPress={() => select(eventId)}
+                  onPress={() => show({ kind: 'playing', playing: { eventId, item: 1 } })}
                 />
               ) : (
                 <Muted>{t.downloads.connectToRenewCopy}</Muted>

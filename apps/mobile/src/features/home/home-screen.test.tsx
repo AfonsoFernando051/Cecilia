@@ -45,6 +45,14 @@ describe('HomeScreen', () => {
     expect(await screen.findByLabelText(/^Missa jovem,/)).toBeTruthy();
     expect(screen.queryByLabelText(/^Ensaio geral,/)).toBeNull();
   });
+  it('opens the tuner for anyone in the ministry (ADR-033)', async () => {
+    await renderApp(<HomeScreen />, { userId: MOCK_IDS.users.bruno });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Afinador' }));
+
+    expect(router.push).toHaveBeenCalledWith('/tuner');
+  });
+
   it('shows the event happening now, highlighted, before the upcoming ones', async () => {
     await renderApp(<HomeScreen />, { clock: () => new Date('2026-12-06T13:30:00.000Z') });
 

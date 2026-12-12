@@ -13,7 +13,7 @@ import {
 import { momentTitle, resolveDisplayKey } from '@missa/domain';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
-import { AArrowDown, AArrowUp, Moon, Sun, X } from 'lucide-react-native';
+import { AArrowDown, AArrowUp, AudioLines, Moon, Sun, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StatusBar, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -32,6 +32,11 @@ interface MusicianScreenProps {
   readonly eventId: string;
   readonly initialItem?: number;
   readonly onExit?: (() => void) | undefined;
+  /**
+   * Abre o afinador fora da pilha do roteador, com o item em tela (a partir de 1) para voltar a
+   * ele; sem isto, o afinador é empilhado sobre esta tela.
+   */
+  readonly onOpenTuner?: ((item: number) => void) | undefined;
 }
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -39,7 +44,12 @@ const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
 
 /** Execução sem navegação global, com tela acesa e controles grandes (design). */
-export function MusicianScreen({ eventId, initialItem = 1, onExit }: MusicianScreenProps) {
+export function MusicianScreen({
+  eventId,
+  initialItem = 1,
+  onExit,
+  onOpenTuner,
+}: MusicianScreenProps) {
   const t = useMessages();
   const setlist = usePlayableSetlist(eventId);
   const preferences = usePreferences();
@@ -56,6 +66,7 @@ export function MusicianScreen({ eventId, initialItem = 1, onExit }: MusicianScr
           initialItem={initialItem}
           setlist={setlist}
           onExit={onExit}
+          onOpenTuner={onOpenTuner}
           rehearsing={rehearsing}
           onRehearsingChange={setRehearsing}
         />
@@ -162,6 +173,7 @@ function Stage({
   initialItem,
   setlist,
   onExit,
+  onOpenTuner,
   rehearsing,
   onRehearsingChange,
 }: {
@@ -169,6 +181,7 @@ function Stage({
   initialItem: number;
   setlist: ReadySetlist;
   onExit?: (() => void) | undefined;
+  onOpenTuner?: ((item: number) => void) | undefined;
   rehearsing: boolean;
   onRehearsingChange: (rehearsing: boolean) => void;
 }) {
@@ -189,6 +202,7 @@ function Stage({
   const otherTheme = name === 'dark' ? 'light' : 'dark';
   const leave =
     onExit ?? (() => (router.canGoBack() ? router.back() : router.replace(`/events/${eventId}`)));
+  const openTuner = onOpenTuner ?? (() => router.push('/tuner'));
   const bar = { paddingHorizontal: spacing[4], paddingVertical: spacing[2] } as const;
 
   return (
@@ -210,13 +224,22 @@ function Stage({
             onPress={() => setFocused(false)}
           />
         ) : (
-          <Button
-            label={otherTheme === 'light' ? t.musician.lightTheme : t.musician.darkTheme}
-            variant="ghost"
-            icon={otherTheme === 'light' ? Sun : Moon}
-            iconOnly
-            onPress={() => preferences.setStageTheme(otherTheme)}
-          />
+          <>
+            <Button
+              label={t.tuner.open}
+              variant="ghost"
+              icon={AudioLines}
+              iconOnly
+              onPress={() => openTuner(navigation.index + 1)}
+            />
+            <Button
+              label={otherTheme === 'light' ? t.musician.lightTheme : t.musician.darkTheme}
+              variant="ghost"
+              icon={otherTheme === 'light' ? Sun : Moon}
+              iconOnly
+              onPress={() => preferences.setStageTheme(otherTheme)}
+            />
+          </>
         )}
       </View>
       <ScrollView

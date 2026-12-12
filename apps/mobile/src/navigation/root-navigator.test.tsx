@@ -37,6 +37,8 @@ describe('RootNavigator in real mode', () => {
       'moderation/[id]',
       'join',
       'calendar',
+      // O afinador não depende de área do servidor (BR27).
+      'tuner',
     ]) {
       expect(await screen.findByText(route)).toBeTruthy();
     }
