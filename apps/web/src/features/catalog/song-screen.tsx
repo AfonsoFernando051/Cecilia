@@ -11,6 +11,7 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { ReportSong } from './report-song';
+import { SongShare } from './song-share';
 import { ListenLinks } from '../../components/listen-links';
 import { SongLinksEditor } from '../moderation/song-links-editor';
 import { SongTagsEditor } from '../moderation/song-tags-editor';
@@ -108,6 +109,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         />
       </div>
       {latest.attribution && <p className="text-sm text-muted-foreground">{latest.attribution}</p>}
+      {song.status === 'published' && <SongShare songId={song.id} title={song.title} />}
       {moderator && song.status !== 'removed' && (
         <>
           <SongTagsEditor key={`tags-${song.id}`} songId={song.id} tags={song.tags} />

@@ -1,3 +1,5 @@
+import { messageShareLinks } from '../sharing/share-links';
+
 const CODE = /^[A-Za-z0-9_-]{1,200}$/;
 
 export function invitationCodeFromFragment(fragment: string): string | null {
@@ -17,9 +19,4 @@ export function invitationLink(origin: string, code: string): string | null {
   }
 }
 
-export function invitationShareLinks(link: string, message: string) {
-  return {
-    whatsApp: `https://wa.me/?text=${encodeURIComponent(`${message}\n${link}`)}`,
-    telegram: `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(message)}`,
-  };
-}
+export const invitationShareLinks = messageShareLinks;

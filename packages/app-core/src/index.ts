@@ -83,6 +83,8 @@ export { useActiveMinistry, type ActiveMinistry } from './ministries/active-mini
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';
 export { useItemIndex } from './musician/use-item-index';
 export { useListenLinks } from './catalog/use-listen-links';
+export { songLink } from './catalog/song-link';
+export { messageShareLinks } from './sharing/share-links';
 export { useSongLinksEditor } from './moderation/use-song-links-editor';
 export { useSongTagsEditor } from './moderation/use-song-tags-editor';
 export {
