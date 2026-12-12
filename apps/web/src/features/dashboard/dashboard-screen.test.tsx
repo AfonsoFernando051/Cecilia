@@ -15,6 +15,14 @@ describe('DashboardScreen', () => {
     expect(within(list).queryByText('Missa jovem')).toBeNull();
   });
 
+  it('offers a shortcut to the tuner', async () => {
+    await renderApp(<DashboardScreen />);
+
+    const tuner = await screen.findByRole('link', { name: 'Afinador' });
+
+    expect(tuner.getAttribute('href')).toBe('/tuner');
+  });
+
   it('offers to create a mass to coordinators', async () => {
     await renderApp(<DashboardScreen />);
 

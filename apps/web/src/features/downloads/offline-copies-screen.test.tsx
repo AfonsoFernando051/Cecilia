@@ -53,6 +53,14 @@ describe('OfflineCopiesScreen', () => {
     expect(screen.queryByRole('link', { name: /Abrir modo músico/ })).toBeNull();
   });
 
+  it('offers the tuner, which needs no server, with a way back to the copies', async () => {
+    renderRealApp(<OfflineCopiesScreen />, { send: unreachable }, await deviceWith(null));
+
+    const tuner = await screen.findByRole('link', { name: 'Abrir o afinador' });
+
+    expect(tuner.getAttribute('href')).toBe('/tuner?back=%2Foffline');
+  });
+
   it('says so when the device has no copy', async () => {
     renderRealApp(<OfflineCopiesScreen />, { send: unreachable }, await deviceWith(null));
 

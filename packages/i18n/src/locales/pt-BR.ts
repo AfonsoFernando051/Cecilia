@@ -692,6 +692,7 @@ export const ptBR = {
     moderation: 'Moderação',
     users: 'Usuários',
     ministries: 'Ministérios',
+    tuner: 'Afinador',
   },
   joining: {
     createMinistry: 'Criar ministério',

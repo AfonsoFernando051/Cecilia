@@ -17,3 +17,8 @@ export function backPathOf(back: string | null): string {
   }
   return url.origin === THIS_APP ? `${url.pathname}${url.search}` : HOME;
 }
+
+/** O afinador aberto de um lugar do app, para onde o "Voltar" dele leva. */
+export function tunerPath(back: string): string {
+  return `/tuner?back=${encodeURIComponent(back)}`;
+}

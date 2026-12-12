@@ -141,6 +141,30 @@ describe('MusicianScreen', () => {
     expect(screen.getByRole('button', { name: 'Aumentar fonte' })).toBeTruthy();
   });
 
+  it('opens the tuner with a way back to the same song', async () => {
+    const user = userEvent.setup();
+    await open();
+    await title('Luz da Manhã');
+    const tuner = () => screen.getByRole('link', { name: 'Abrir o afinador' });
+    const backTo = (item: number) =>
+      `/tuner?back=${encodeURIComponent(`/play/${events.sundayMass}?item=${item}`)}`;
+    expect(tuner().getAttribute('href')).toBe(backTo(1));
+
+    await user.click(screen.getByRole('button', { name: 'Próxima' }));
+    await title('Perdão, Senhor (exemplo)');
+
+    expect(tuner().getAttribute('href')).toBe(backTo(2));
+  });
+
+  it('opens the tuner from the copies of the device with a way back to them', async () => {
+    await renderApp(<MusicianScreen eventId={events.sundayMass} fromOfflineCopies />);
+    await title('Luz da Manhã');
+
+    expect(screen.getByRole('link', { name: 'Abrir o afinador' }).getAttribute('href')).toBe(
+      `/tuner?back=${encodeURIComponent(`/offline?event=${events.sundayMass}&item=1`)}`,
+    );
+  });
+
   it('links back to the event', async () => {
     await open();
     await title('Luz da Manhã');

@@ -33,6 +33,7 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
     { href: '/calendar', label: t.calendar.title, available: features.liturgy },
     { href: '/songs', label: t.home.searchSongs, available: features.catalog },
     { href: '/downloads', label: t.navigation.downloads, available: features.downloads },
+    { href: '/tuner', label: t.navigation.tuner, available: true },
   ].filter((shortcut) => shortcut.available);
 
   return (
@@ -77,18 +78,16 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
         )}
         {upcoming.length > 0 && <EventList label={t.events.upcomingList} events={upcoming} />}
       </section>
-      {shortcuts.length > 0 && (
-        <section className="mt-10 grid gap-2 border-t border-border pt-6 text-sm">
-          <p className="text-muted-foreground">{t.home.shortcuts}</p>
-          <div className="flex flex-wrap gap-2">
-            {shortcuts.map((shortcut) => (
-              <ButtonLink key={shortcut.href} href={shortcut.href} variant="outline" size="sm">
-                {shortcut.label}
-              </ButtonLink>
-            ))}
-          </div>
-        </section>
-      )}
+      <section className="mt-10 grid gap-2 border-t border-border pt-6 text-sm">
+        <p className="text-muted-foreground">{t.home.shortcuts}</p>
+        <div className="flex flex-wrap gap-2">
+          {shortcuts.map((shortcut) => (
+            <ButtonLink key={shortcut.href} href={shortcut.href} variant="outline" size="sm">
+              {shortcut.label}
+            </ButtonLink>
+          ))}
+        </div>
+      </section>
     </>
   );
 }

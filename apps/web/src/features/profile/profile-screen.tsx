@@ -62,9 +62,13 @@ export function ProfileScreen() {
   const isModerator = useIsModerator();
   const features = useFeatures();
   const demo = useApiMode() === 'demo';
-  const sections = [...SECTIONS, ...(isModerator ? [MODERATION_SECTION] : [])].filter(
-    (section) => features[section.area],
-  );
+  const sections = [
+    ...[...SECTIONS, ...(isModerator ? [MODERATION_SECTION] : [])]
+      .filter((section) => features[section.area])
+      .map(({ href, name }) => ({ href, label: t.navigation[name] })),
+    // O afinador não depende do servidor: está sempre entre as seções (ADR-033).
+    { href: '/tuner', label: t.navigation.tuner },
+  ];
 
   if (!user) return <LoadingState />;
 
@@ -105,15 +109,13 @@ export function ProfileScreen() {
           )}
         </section>
         <GoogleLinkSection />
-        {sections.length > 0 && (
-          <nav aria-label={t.profile.moreSections} className="flex flex-wrap gap-2">
-            {sections.map((section) => (
-              <ButtonLink key={section.href} href={section.href} variant="outline">
-                {t.navigation[section.name]}
-              </ButtonLink>
-            ))}
-          </nav>
-        )}
+        <nav aria-label={t.profile.moreSections} className="flex flex-wrap gap-2">
+          {sections.map((section) => (
+            <ButtonLink key={section.href} href={section.href} variant="outline">
+              {section.label}
+            </ButtonLink>
+          ))}
+        </nav>
         <section className="grid justify-items-start gap-3 border-t pt-4">
           <Button variant="outline" disabled={pending} onClick={() => void leave()}>
             {t.account.signOut}
