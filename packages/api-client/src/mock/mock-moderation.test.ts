@@ -241,3 +241,36 @@ describe('a song sent by a moderator', () => {
     });
   });
 });
+
+describe('links proposed with a new version (BR19)', () => {
+  const links = { youtube: 'https://youtu.be/abcDEF12_-3', spotify: null };
+
+  async function proposeWithLinks() {
+    await signInAs(users.ana);
+    const created = await api.songs.proposeVersion(songs.morningLight, { ...proposal, links });
+    await signInAs(users.carla);
+    return created;
+  }
+
+  it('applies them to the song and audits it only when the moderator approves', async () => {
+    const created = await proposeWithLinks();
+    expect((await api.songs.get(songs.morningLight)).song.links.youtube).not.toBe(links.youtube);
+
+    await api.moderation.review(songs.morningLight, created.id, approve);
+
+    expect((await api.songs.get(songs.morningLight)).song.links).toEqual(links);
+    const actions = (await api.moderation.queue()).history
+      .filter((entry) => entry.songId === songs.morningLight)
+      .map((entry) => entry.action);
+    expect(actions).toEqual(expect.arrayContaining(['version-approved', 'links-changed']));
+  });
+
+  it('drops them when the moderator rejects the version', async () => {
+    const created = await proposeWithLinks();
+    const before = (await api.songs.get(songs.morningLight)).song.links;
+
+    await api.moderation.review(songs.morningLight, created.id, reject);
+
+    expect((await api.songs.get(songs.morningLight)).song.links).toEqual(before);
+  });
+});

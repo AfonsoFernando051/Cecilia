@@ -163,6 +163,13 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
           displayKey={version.originalKey}
         />
       </div>
+      {version.proposedLinks && (
+        <div className="grid justify-items-start gap-1">
+          <h3>{t.moderation.proposedLinks}</h3>
+          <p className="text-sm text-muted-foreground">{t.moderation.proposedLinksHint}</p>
+          <ListenLinks links={version.proposedLinks} />
+        </div>
+      )}
     </section>
   );
 }

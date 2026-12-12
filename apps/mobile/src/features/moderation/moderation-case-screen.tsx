@@ -143,6 +143,13 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
           displayKey={version.originalKey}
         />
       </Panel>
+      {version.proposedLinks && (
+        <>
+          <Heading>{t.moderation.proposedLinks}</Heading>
+          <Muted>{t.moderation.proposedLinksHint}</Muted>
+          <ListenLinks links={version.proposedLinks} />
+        </>
+      )}
     </>
   );
 }

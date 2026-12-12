@@ -12,7 +12,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.22.0
+  version: 0.23.0
 servers:
   - url: /api/v1
 security:
@@ -2560,6 +2560,11 @@ components:
           description: >-
             Atribuição que o titular exige ao exibir a obra. Só em versões publicadas, e não
             nos registros anteriores ao modelo completo.
+        proposedLinks:
+          description: >-
+            Links propostos com a versão (BR19, ADR-034); ausente quando ela não propôs nenhum.
+            Só valem na música depois que a moderação aprova a versão.
+          $ref: '#/components/schemas/SongLinks'
     RightsUses:
       type: object
       additionalProperties: false
@@ -2725,6 +2730,12 @@ components:
         originalKey:
           type: string
           description: Tom reconhecido, por exemplo G ou F#m.
+        links:
+          description: >-
+            Links propostos com a versão (BR19, ADR-034). Ficam na versão e só passam para a
+            música quando a moderação a aprova; recusada, são descartados. Um serviço vazio ou
+            ausente não muda o link que a música já tem. 400 se um link não for do serviço.
+          $ref: '#/components/schemas/SongLinks'
     SongSubmission:
       type: object
       additionalProperties: false

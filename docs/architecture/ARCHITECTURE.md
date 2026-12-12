@@ -883,6 +883,28 @@ Uso previsto:
   - o microfone desconectado durante a afinação não vira falha, como na web;
   - depois de "Abrir configurações", a volta ao app não religa sozinha: a pessoa toca em "Tentar de novo", porque depois de uma recusa só o toque pede de novo (etapa 1).
 
+## ADR-034 — Links propostos com a nova versão (DEM-045)
+**Aceita** em 2026-12-12, a pedido do usuário: quem propõe uma nova versão pode propor também o link do YouTube e o do Spotify, e o link só vale na música quando a moderação aprova a versão. Escolhas do usuário: a moderação mantém a troca direta (`PUT /moderation/songs/{songId}/links`) e o preenchimento do administrador (ADR-032) segue gravando em campo vazio.
+
+**Onde o link fica.** Na própria versão, que é imutável (BR06): duas colunas novas em `song_versions` (`proposed_youtube_url`, `proposed_spotify_url`, mesmos limites de `songs`). O link da música continua em `songs` e vale para todas as versões (ADR-026). A versão é só o pedido de troca.
+
+**Regra.** No domínio, `reviewVersion` aplica os links propostos à música apenas quando a decisão é aprovar: serviço a serviço, e um serviço sem link na proposta não muda o que a música já tem. Recusar descarta os links com a versão. A aprovação já exige o registro de autorização (BR05) e vale a BR22 para quem da moderação enviou a versão. O caso de uso `Moderation.review` grava o link na mesma transação e registra `links-changed` na auditoria, com a versão e os endereços na anotação; sem mudança real (o link proposto já é o da música), nada é gravado nem registrado.
+
+**Contrato.** `POST /songs/{songId}/versions` aceita `links` (o mesmo `SongLinks` do envio de música nova); um link que não é do serviço responde 400. `SongVersion` ganha `proposedLinks`, ausente quando a versão não propôs nenhum. Visibilidade é a da versão: a pessoa que a enviou e a moderação, até a decisão. OpenAPI 0.23.0.
+
+**Clientes.** O editor de nova versão passa a mostrar os dois campos, em branco (em branco, o link atual não muda), com a mesma validação da música nova. Na análise, a moderação vê os links propostos como botões que abrem o serviço, com o aviso de que só valem se ela aprovar. Web, app e modo demonstração seguem o mesmo contrato.
+
+**Alternativas descartadas.**
+- Tirar a troca direta da moderação: o usuário preferiu mantê-la.
+- Gravar o link na música ao propor e reverter na recusa: o link apareceria para todos antes da aprovação.
+- Uma fila de aprovação de links separada das versões: duplicaria a análise; a versão já é o que a moderação revisa.
+
+**Impacto.** Migração nova (duas colunas, sem backfill); OpenAPI 0.23.0; nenhuma biblioteca nova.
+
+**Limites.**
+- Não há como propor a retirada de um link por versão; quem retira é a moderação, pela troca direta.
+- Propor só o link, sem mudar a cifra, ainda exige uma versão com cifra e a declaração de autorização.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

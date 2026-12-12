@@ -54,6 +54,11 @@ export interface SheetInput {
   readonly originalKey: string;
 }
 
+/** Nova versão de uma música: pode trazer links, que só valem quando a moderação aprova (BR19). */
+export interface ProposalInput extends SheetInput {
+  readonly links?: Partial<SongLinks> | undefined;
+}
+
 export interface SubmissionInput extends SheetInput {
   readonly title: string;
   /** Os artistas, na ordem do crédito; de 1 a `MAX_SONG_ARTISTS`. */
@@ -196,8 +201,10 @@ export class Songs {
     });
   }
 
-  propose(viewer: Viewer, songId: string, sheet: SheetInput): Promise<SongVersion> {
+  propose(viewer: Viewer, songId: string, sheet: ProposalInput): Promise<SongVersion> {
     const { songs, transactions } = this.deps;
+    const links = checkSongLinks(sheet.links);
+    if (!links.ok) return Promise.reject(new ApplicationError('invalid', links.error));
     return transactions.run(async () => {
       const song = requireVisible(await songs.lock(songId), viewer);
       if (!isSongAuthor(song, viewer)) throw new ApplicationError('forbidden');
@@ -211,6 +218,7 @@ export class Songs {
         chordPro: sheet.chordPro,
         originalKey: sheet.originalKey,
         createdBy: viewer.userId,
+        links: links.value,
       });
     });
   }

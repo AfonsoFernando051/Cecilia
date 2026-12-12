@@ -49,6 +49,38 @@ describe('NewVersionScreen', () => {
     expect(detail.latest.revision).toBe(2);
   });
 
+  it('sends the links typed with the version, which only apply once it is approved', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    await sheet();
+    const link = 'https://youtu.be/abcDEF12_-3';
+    expect(screen.getByText(/Em branco, o link atual não muda/)).toBeTruthy();
+    await user.type(screen.getByLabelText('Link do YouTube (opcional)'), link);
+    await user.click(screen.getByRole('checkbox', { name: /Declaro que tenho autorização/ }));
+
+    await user.click(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(`/songs/${songs.morningLight}`),
+    );
+    const detail = await mock.client.songs.get(songs.morningLight);
+    expect(detail.proposed?.proposedLinks).toEqual({ youtube: link, spotify: null });
+    expect(detail.song.links.youtube).not.toBe(link);
+  });
+
+  it('points at a link that is not of its service and sends nothing', async () => {
+    const user = userEvent.setup();
+    await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    await sheet();
+    await user.type(screen.getByLabelText('Link do Spotify (opcional)'), 'https://example.com/x');
+    await user.click(screen.getByRole('checkbox', { name: /Declaro que tenho autorização/ }));
+
+    await user.click(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+    expect(await screen.findByText('Use um link https de faixa do Spotify.')).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
   it('explains that only who submitted the song can propose', async () => {
     await renderApp(<NewVersionScreen songId={songs.morningLight} />, { userId: users.bruno });
 

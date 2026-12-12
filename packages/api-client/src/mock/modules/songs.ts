@@ -159,6 +159,8 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         throw new ApiError('conflict', 'version-not-allowed');
       }
       if (!input.chordPro.trim() || !input.originalKey.trim()) throw new ApiError('validation');
+      const links = checkSongLinks(input.links);
+      if (!links.ok) throw new ApiError('validation', links.error);
       const revision = (entry.versions[entry.versions.length - 1]?.revision ?? 0) + 1;
       const version: SongVersion = {
         id: `${songId}-v${revision}`,
@@ -168,6 +170,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         originalKey: input.originalKey,
         createdAt: ctx.now().toISOString(),
         status: 'pending',
+        ...(links.value.youtube || links.value.spotify ? { proposedLinks: links.value } : {}),
       };
       const db = ctx.db();
       db.songs = db.songs.map((e) =>

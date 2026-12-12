@@ -49,6 +49,37 @@ describe('ModerationCaseScreen', () => {
     expect((await mock.client.songs.get(songs.pending)).song.status).toBe('published');
   });
 
+  it('shows the links proposed with a version and tells they only apply once approved', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(users.ana);
+    await mock.client.songs.proposeVersion(songs.morningLight, {
+      chordPro: '[G]Proposta fictícia',
+      originalKey: 'G',
+      links: { youtube: 'https://youtu.be/abcDEF12_-3' },
+    });
+    await mock.controls.signInAs(users.carla);
+
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, { mock });
+
+    expect(await screen.findByText('Links propostos')).toBeTruthy();
+    expect(screen.getByText(/só valem na música se você aprovar/)).toBeTruthy();
+  });
+
+  it('shows no proposed links when the version brings none', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(users.ana);
+    await mock.client.songs.proposeVersion(songs.morningLight, {
+      chordPro: '[G]Proposta fictícia',
+      originalKey: 'G',
+    });
+    await mock.controls.signInAs(users.carla);
+
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, { mock });
+
+    await screen.findByText('Em análise');
+    expect(screen.queryByText('Links propostos')).toBeNull();
+  });
+
   it('tells the moderator the song is theirs, and still asks for the authorization', async () => {
     const { mock, id } = await sentByTheModerator();
     await renderApp(<ModerationCaseScreen songId={id} />, { mock });

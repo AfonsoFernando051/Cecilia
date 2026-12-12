@@ -517,6 +517,8 @@ export const ptBR = {
     backToQueue: 'Voltar à fila',
     publishedVersion: 'Versão publicada',
     underReview: 'Em análise',
+    proposedLinks: 'Links propostos',
+    proposedLinksHint: 'Vieram com esta versão e só valem na música se você aprovar.',
     versionAndKey: (revision: number, key: string) => `Versão ${revision} · tom ${key}`,
     reports: 'Denúncias',
     by: (name: string) => `Por ${name}`,
@@ -876,6 +878,8 @@ export const ptBR = {
     youtube: 'Link do YouTube (opcional)',
     spotify: 'Link do Spotify (opcional)',
     linksHint: 'Onde ouvir a música. A moderação confere junto com a cifra.',
+    versionLinksHint:
+      'Em branco, o link atual não muda. O novo link só vale na música quando a moderação aprovar esta versão.',
     declaration: 'Declaro que tenho autorização para compartilhar esta letra e cifra.',
     shortDeclaration: 'Declaro que tenho autorização para compartilhar',
     submit: 'Enviar para moderação',

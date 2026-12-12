@@ -28,7 +28,8 @@ const SONG_COLUMNS = `id, title, artist, status, submitted_by AS "submittedBy",
 const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.revision,
   version.chordpro AS "chordPro", version.original_key AS "originalKey", version.status,
   version.rejection_reason AS "rejectionReason", version.created_at AS "createdAt",
-  rights.attribution`;
+  rights.attribution, version.proposed_youtube_url AS "proposedYoutube",
+  version.proposed_spotify_url AS "proposedSpotify"`;
 /** Versões com a atribuição da autorização, quando há. */
 const VERSIONS = `song_versions version LEFT JOIN rights_records rights ON rights.version_id = version.id`;
 
@@ -48,10 +49,15 @@ type SongRow = Omit<CatalogSong, 'submittedBy' | 'tags' | 'links'> &
   CatalogSong['tags'] &
   CatalogSong['links'] & { readonly submittedBy: string | null };
 
-type VersionRow = Omit<SongVersion, 'createdAt' | 'rejectionReason' | 'attribution'> & {
+type VersionRow = Omit<
+  SongVersion,
+  'createdAt' | 'rejectionReason' | 'attribution' | 'proposedLinks'
+> & {
   readonly createdAt: Date;
   readonly rejectionReason: string | null;
   readonly attribution: string | null;
+  readonly proposedYoutube: string | null;
+  readonly proposedSpotify: string | null;
 };
 
 function toSong(row: SongRow): CatalogSong {
@@ -68,6 +74,8 @@ function toVersion({
   createdAt,
   rejectionReason,
   attribution,
+  proposedYoutube,
+  proposedSpotify,
   ...version
 }: VersionRow): SongVersion {
   return {
@@ -75,6 +83,9 @@ function toVersion({
     createdAt: createdAt.toISOString(),
     ...(rejectionReason ? { rejectionReason } : {}),
     ...(attribution ? { attribution } : {}),
+    ...(proposedYoutube || proposedSpotify
+      ? { proposedLinks: { youtube: proposedYoutube, spotify: proposedSpotify } }
+      : {}),
   };
 }
 
@@ -190,12 +201,22 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
 
   async insertVersion(version: NewVersion): Promise<SongVersion> {
     const { rows } = await this.db.query<VersionRow>(
-      `INSERT INTO song_versions (song_id, revision, chordpro, original_key, created_by)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO song_versions (song_id, revision, chordpro, original_key, created_by,
+         proposed_youtube_url, proposed_spotify_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id, song_id AS "songId", revision, chordpro AS "chordPro",
          original_key AS "originalKey", status, rejection_reason AS "rejectionReason",
-         created_at AS "createdAt", NULL::text AS attribution`,
-      [version.songId, version.revision, version.chordPro, version.originalKey, version.createdBy],
+         created_at AS "createdAt", NULL::text AS attribution,
+         proposed_youtube_url AS "proposedYoutube", proposed_spotify_url AS "proposedSpotify"`,
+      [
+        version.songId,
+        version.revision,
+        version.chordPro,
+        version.originalKey,
+        version.createdBy,
+        version.links?.youtube ?? null,
+        version.links?.spotify ?? null,
+      ],
     );
     if (!rows[0]) throw new Error('Created version could not be loaded');
     return toVersion(rows[0]);

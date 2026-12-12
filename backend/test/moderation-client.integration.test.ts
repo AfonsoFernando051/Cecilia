@@ -148,6 +148,76 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
     });
   });
 
+  it('holds the links proposed with a version until the moderator approves it (BR19)', async () => {
+    const author = await somebody();
+    const judge = await moderator();
+    const submitted = await author.client.songs.submit(sheet(unique()));
+    const first = await judge.client.moderation.get(submitted.id);
+    await judge.client.moderation.review(submitted.id, first.pending?.id ?? '', approve());
+    const youtube = 'https://youtu.be/abcDEF12_-3';
+    const spotify = 'https://open.spotify.com/track/0123456789abcdefABCDEF';
+
+    const proposed = await author.client.songs.proposeVersion(submitted.id, {
+      chordPro: '[D]Segunda versão fictícia',
+      originalKey: 'D',
+      links: { youtube, spotify },
+    });
+
+    expect(proposed.proposedLinks).toEqual({ youtube, spotify });
+    expect((await author.client.songs.get(submitted.id)).song.links).toEqual({
+      youtube: null,
+      spotify: null,
+    });
+    const pending = await judge.client.moderation.get(submitted.id);
+    expect(pending.pending?.proposedLinks).toEqual({ youtube, spotify });
+
+    await judge.client.moderation.review(submitted.id, proposed.id, approve());
+
+    expect((await author.client.songs.get(submitted.id)).song.links).toEqual({ youtube, spotify });
+    const history = (await judge.client.moderation.queue()).history.filter(
+      (entry) => entry.songId === submitted.id,
+    );
+    expect(history.map((entry) => entry.action)).toEqual(
+      expect.arrayContaining(['version-approved', 'links-changed']),
+    );
+  });
+
+  it('drops the links proposed with a version the moderator rejects', async () => {
+    const author = await somebody();
+    const judge = await moderator();
+    const submitted = await author.client.songs.submit(sheet(unique()));
+    const first = await judge.client.moderation.get(submitted.id);
+    await judge.client.moderation.review(submitted.id, first.pending?.id ?? '', approve());
+    const proposed = await author.client.songs.proposeVersion(submitted.id, {
+      chordPro: '[D]Segunda versão fictícia',
+      originalKey: 'D',
+      links: { youtube: 'https://youtu.be/abcDEF12_-3' },
+    });
+
+    await judge.client.moderation.review(submitted.id, proposed.id, {
+      kind: 'reject',
+      reason: 'Link errado',
+    });
+
+    expect((await author.client.songs.get(submitted.id)).song.links.youtube).toBeNull();
+  });
+
+  it('refuses a proposed link that is not of its service', async () => {
+    const author = await somebody();
+    const judge = await moderator();
+    const submitted = await author.client.songs.submit(sheet(unique()));
+    const first = await judge.client.moderation.get(submitted.id);
+    await judge.client.moderation.review(submitted.id, first.pending?.id ?? '', approve());
+
+    await expect(
+      author.client.songs.proposeVersion(submitted.id, {
+        chordPro: '[D]Segunda versão fictícia',
+        originalKey: 'D',
+        links: { spotify: 'https://youtu.be/abcDEF12_-3' },
+      }),
+    ).rejects.toMatchObject({ kind: 'validation' });
+  });
+
   it('keeps everything from whoever is not a moderator', async () => {
     const author = await somebody();
     const submitted = await author.client.songs.submit(sheet(unique()));

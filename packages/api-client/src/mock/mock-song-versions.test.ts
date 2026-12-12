@@ -52,6 +52,26 @@ describe('proposeVersion', () => {
     expect(detail.canPropose).toBe(false);
   });
 
+  it('keeps the proposed links on the version and leaves the song as it was', async () => {
+    const before = (await api.songs.get(songs.morningLight)).song.links;
+    const links = { youtube: 'https://youtu.be/abcDEF12_-3', spotify: null };
+
+    const created = await api.songs.proposeVersion(songs.morningLight, { ...proposal, links });
+
+    expect(created.proposedLinks).toEqual(links);
+    expect((await api.songs.get(songs.morningLight)).song.links).toEqual(before);
+  });
+
+  it('refuses a proposed link that is not of its service', async () => {
+    await expectApiError(
+      api.songs.proposeVersion(songs.morningLight, {
+        ...proposal,
+        links: { youtube: 'https://example.com/video' },
+      }),
+      'validation',
+    );
+  });
+
   it('hides the proposal from other users and from the catalog search', async () => {
     const created = await api.songs.proposeVersion(songs.morningLight, proposal);
 

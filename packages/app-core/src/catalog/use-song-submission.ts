@@ -20,7 +20,7 @@ import { useApi, useMessages } from '../platform/services';
 export type SongTarget =
   { readonly kind: 'new' } | { readonly kind: 'new-version'; readonly songId: string };
 
-/** O que a pessoa preenche; numa nova versão só cifra, tom e declaração contam. */
+/** O que a pessoa preenche; numa nova versão só cifra, tom, links e declaração contam. */
 export interface SongDraft {
   readonly title: string;
   /** Um campo por artista, de 1 a 5; os em branco ficam de fora ao enviar. */
@@ -32,7 +32,10 @@ export interface SongDraft {
   readonly seasons: readonly LiturgicalSeason[];
   /** Categorias para além da missa, como Animação e Adoração; vazio significa nenhuma. */
   readonly themes: readonly SongTheme[];
-  /** Só na música nova; depois, quem troca é a moderação (BR19). */
+  /**
+   * Na música nova, valem ao publicar; numa nova versão, só quando a moderação a aprova (BR19).
+   * Em branco, o link da música não muda.
+   */
   readonly youtube: string;
   readonly spotify: string;
   readonly authorized: boolean;
@@ -73,9 +76,12 @@ export function useSongSubmission(target: SongTarget) {
         };
         return (await api.songs.submit(song)).id;
       }
+      const links = checkSongLinks({ youtube: draft.youtube, spotify: draft.spotify });
+      if (!links.ok) return null;
       await api.songs.proposeVersion(target.songId, {
         chordPro: draft.chordPro,
         originalKey: draft.originalKey,
+        links: links.value,
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.song(target.songId) });
       return target.songId;

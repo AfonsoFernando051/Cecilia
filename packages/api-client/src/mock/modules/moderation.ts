@@ -132,7 +132,8 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
     },
     async review(songId, versionId, decision) {
       const user = await requireModerator();
-      const result = reviewVersion(findEntry(songId), versionId, decision, {
+      const entry = findEntry(songId);
+      const result = reviewVersion(entry, versionId, decision, {
         today: ctx.now().toISOString().slice(0, 10),
       });
       if (!result.ok) {
@@ -150,6 +151,11 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
         decision.kind === 'approve' ? decision.rights.evidence : decision.reason,
         versionId,
       );
+      // Os links que vieram com a versão só valem na música depois de aprovados (BR19).
+      const linked = changeSongLinks(entry.song, result.value.song.links);
+      if (decision.kind === 'approve' && linked.ok && linked.value) {
+        record(user, 'links-changed', result.value, linked.value.note, versionId);
+      }
     },
     async takeDown(songId, reason) {
       const user = await requireModerator();

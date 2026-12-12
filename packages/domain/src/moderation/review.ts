@@ -1,3 +1,4 @@
+import type { SongLinks } from '../catalog/media-links';
 import type { CatalogSong, SongVersion } from '../catalog/types';
 import { fail, ok, type Result } from '../shared/result';
 import { checkRights, type RightsError, type RightsGrant } from './rights';
@@ -25,6 +26,26 @@ function decided(version: SongVersion, decision: ReviewDecision): SongVersion {
     : { ...version, status: 'rejected', rejectionReason: decision.reason.trim() };
 }
 
+/** Aprovada a versão, os links que ela propôs substituem os da música, serviço a serviço (BR19). */
+function approvedLinks(current: SongLinks, proposed: SongLinks | undefined): SongLinks {
+  return {
+    youtube: proposed?.youtube ?? current.youtube,
+    spotify: proposed?.spotify ?? current.spotify,
+  };
+}
+
+function songAfterReview(
+  song: CatalogSong,
+  version: SongVersion,
+  decision: ReviewDecision,
+): CatalogSong {
+  if (song.status === 'pending') {
+    return { ...song, status: decision.kind === 'approve' ? 'published' : 'rejected' };
+  }
+  if (decision.kind === 'reject') return song;
+  return { ...song, links: approvedLinks(song.links, version.proposedLinks) };
+}
+
 /** Aprova ou recusa uma versão pendente; numa música nova, a decisão vale para a música. */
 export function reviewVersion(
   { song, versions }: CatalogEntry,
@@ -40,9 +61,8 @@ export function reviewVersion(
   }
   if (decision.kind === 'reject' && !decision.reason.trim()) return fail('missing-reason');
 
-  const outcome = decision.kind === 'approve' ? 'published' : 'rejected';
   return ok({
-    song: song.status === 'pending' ? { ...song, status: outcome } : song,
+    song: songAfterReview(song, version, decision),
     versions: versions.map((other) => (other === version ? decided(other, decision) : other)),
   });
 }

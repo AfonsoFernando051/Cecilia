@@ -52,6 +52,15 @@ describe('validateVersionProposal', () => {
     });
   });
 
+  it('points at a link that is not of its service, and accepts empty ones', () => {
+    const draft = { chordPro: '[G]a', authorized: true };
+
+    expect(validateVersionProposal({ ...draft, youtube: '', spotify: ' ' }, ptBR)).toEqual({});
+    expect(
+      validateVersionProposal({ ...draft, youtube: 'https://example.com/x' }, ptBR),
+    ).toHaveProperty('youtube');
+  });
+
   it('blocks sheets with errors', () => {
     expect(
       validateVersionProposal({ chordPro: '[C aberto', authorized: true }, ptBR).chordPro,

@@ -194,6 +194,86 @@ describe('Moderation review', () => {
     ]);
   });
 
+  describe('links proposed with a new version (BR19)', () => {
+    const YOUTUBE = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+    const published: CatalogSong = { ...song, status: 'published' };
+    const first: SongVersion = { ...proposed, id: 'version-0', revision: 1, status: 'published' };
+    const proposal: SongVersion = {
+      ...proposed,
+      id: 'version-2',
+      revision: 2,
+      proposedLinks: { youtube: YOUTUBE, spotify: null },
+    };
+
+    beforeEach(() => {
+      catalog = new InMemoryCatalog(
+        new Map([[song.id, { song: published, versions: [first, proposal] }]]),
+      );
+      useCase = new Moderation({
+        catalog,
+        accounts,
+        audit,
+        rights,
+        transactions,
+        clock,
+        removedAccountName: 'Removed account',
+        describeTags: () => 'tags',
+      });
+    });
+
+    it('saves the proposed links and audits them when the version is approved', async () => {
+      await useCase.review(moderator, proposal.id, { kind: 'approve', rights: grant });
+
+      expect(catalog.linked).toEqual([{ youtube: YOUTUBE, spotify: null }]);
+      expect(audit.recorded.map(({ action }) => action)).toEqual([
+        'version-approved',
+        'links-changed',
+      ]);
+      expect(audit.recorded[1]).toMatchObject({
+        actorId: moderator.id,
+        songId: song.id,
+        versionId: proposal.id,
+        note: expect.stringContaining(YOUTUBE),
+      });
+    });
+
+    it('saves no link when the version is rejected', async () => {
+      await useCase.review(moderator, proposal.id, { kind: 'reject', reason: 'Link errado' });
+
+      expect(catalog.linked).toEqual([]);
+      expect(audit.recorded.map(({ action }) => action)).toEqual(['version-rejected']);
+    });
+
+    it('saves no link when the proposed one is already the song link', async () => {
+      catalog = new InMemoryCatalog(
+        new Map([
+          [
+            song.id,
+            {
+              song: { ...published, links: { youtube: YOUTUBE, spotify: null } },
+              versions: [first, proposal],
+            },
+          ],
+        ]),
+      );
+      useCase = new Moderation({
+        catalog,
+        accounts,
+        audit,
+        rights,
+        transactions,
+        clock,
+        removedAccountName: 'Removed account',
+        describeTags: () => 'tags',
+      });
+
+      await useCase.review(moderator, proposal.id, { kind: 'approve', rights: grant });
+
+      expect(catalog.linked).toEqual([]);
+      expect(audit.recorded.map(({ action }) => action)).toEqual(['version-approved']);
+    });
+  });
+
   it('rejects with the reason, records no authorization and audits the reason', async () => {
     await useCase.review(moderator, proposed.id, { kind: 'reject', reason: 'Letra incompleta' });
 
