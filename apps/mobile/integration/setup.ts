@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
+jest.mock('expo-audio', () => require('../src/test/expo-audio-mock'));
 jest.mock('expo-secure-store', () => require('../src/test/secure-store-mock'));
 jest.mock('expo-sqlite', () => require('../src/test/sqlite-mock'));
 jest.mock('expo-network', () => require('../src/test/network-mock'));

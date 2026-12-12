@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // Os testes de sinal analisam segundos de áudio sintético; runners de 2 núcleos com cobertura passam de 5 s.
+    testTimeout: 60_000,
     include: ['src/**/*.test.ts'],
     coverage: {
       provider: 'v8',
