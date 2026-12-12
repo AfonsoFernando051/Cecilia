@@ -317,9 +317,9 @@ Implementação da ADR-004, com a opção de build da ADR-016. Um service worker
 ## ADR-021 — O que o service worker guarda e a proteção do armazenamento (DEM-021)
 Decisão de 2026-12-06, sobre a ADR-016 e a ADR-020. Registra as regras que o service worker já cumpre e as testa, e acrescenta o pedido de armazenamento persistente.
 
-**O que entra no Cache Storage.** Só o documento público de `/offline` e os arquivos `/_next/static/` que ele referencia, buscados sem credenciais. **Nunca** `/api/v1`, a sessão, as cifras ou qualquer coisa de uma conta: o service worker ignora tudo que não seja essa entrada e esses arquivos. As cifras ficam só no IndexedDB, por conta, sob a validade da cópia (ADR-016).
+**O que entra no Cache Storage.** Só os documentos públicos de `/offline` e de `/tuner` (o afinador, desde a ADR-033), os arquivos `/_next/static/` que eles referenciam e o processador do afinador, `/tuner-worklet.js`, buscados sem credenciais. Tudo entra junto ou nada entra. **Nunca** `/api/v1`, a sessão, as cifras ou qualquer coisa de uma conta: o service worker ignora tudo que não seja essa entrada e esses arquivos. As cifras ficam só no IndexedDB, por conta, sob a validade da cópia (ADR-016). O comportamento do worker é testado num escopo de worker simulado ([offline-worker.test](../../apps/web/src/features/downloads/offline-worker.test.ts)).
 
-**Sair da conta.** Como o Cache Storage não guarda nada pessoal, sair não precisa limpá-lo. O e2e [downloads.spec](../../apps/web/e2e-real/downloads.spec.ts) confere, antes e depois de sair, que o cache só tem `/offline` e `/_next/static/`. Se um dia o service worker passar a guardar algo por conta, a limpeza no logout entra na mesma mudança.
+**Sair da conta.** Como o Cache Storage não guarda nada pessoal, sair não precisa limpá-lo. O e2e [downloads.spec](../../apps/web/e2e-real/downloads.spec.ts) confere, antes e depois de sair, que o cache só tem `/offline`, `/tuner`, `/tuner-worklet.js` e `/_next/static/`. Se um dia o service worker passar a guardar algo por conta, a limpeza no logout entra na mesma mudança.
 
 **Modo músico sem rede.** A rota `/offline` é um documento estático que lê o evento na URL (`/offline?event=…`) e abre a cópia do IndexedDB. Não há uma página por repertório para guardar, e o `/play/[eventId]` online não é usado offline.
 
@@ -697,7 +697,7 @@ Verificação extra proposta para o `deps:check`: a regra `tuner-no-network` pro
 - A análise roda na thread principal. Se a medição mostrar travamento, ela vai para um Web Worker, sem mudar a porta.
 - O `AudioContext` pode nascer suspenso sem um toque da pessoa, como no Safari. Nesse caso a tela mostra "Começar a afinar", e o toque retoma o contexto.
 - Parar é chamar `stop()` em cada trilha, o que apaga o indicador de microfone do navegador, e fechar o contexto.
-- Recusas: `NotAllowedError` vira `denied`, porque o navegador não diz se o bloqueio é permanente. `NotFoundError` vira `no-microphone`, e `NotReadableError`, `busy`. A falta de `mediaDevices` e o `SecurityError` viram `unsupported`.
+- Recusas: `NotAllowedError` vira `denied`, porque o navegador não diz se o bloqueio é permanente. `NotFoundError` vira `no-microphone`, e `NotReadableError`, `busy`. A falta de `mediaDevices` e o `SecurityError` viram `unsupported`. Na etapa 2 entraram `AbortError` (`busy`) e `NotSupportedError` (`unsupported`), que é como o Chromium sem interface de permissão recusa.
 - Cabeçalho `Permissions-Policy: microphone=(self)`, para que nenhum iframe de terceiro, como o do Google (ADR-029), peça o microfone. A CSP da DEM-040 precisa aceitar o worklet da própria origem.
 - Sem rede: a página pública `/tuner`, sem dados de conta, é guardada pelo service worker junto com `/offline` e com o arquivo do worklet. A ADR-021 muda só na lista do que é guardado, e continua sem guardar nada de uma conta.
 
@@ -826,6 +826,27 @@ Uso previsto:
 - Resultados medidos: senoides de B0 a C7 com até 0,26 cent de erro; seis formas de harmônicos (segundo harmônico mais forte, fundamental 10 dB abaixo do segundo, fundamental fraca como no baixo, fundamental ausente, só harmônicos ímpares) com até 0,13 cent, sem erro de oitava; ruído branco a 20 dB, até 1,1 cent por janela; ruído puro com claridade de no máximo 0,09. Uma janela de 4.096 amostras levou cerca de 1,4 ms no Node (V8) do computador de desenvolvimento; no Hermes ainda não foi medido.
 - Nomes confirmados. `@missa/chords`: `createTuner` (recebe `PcmBlock` e devolve `TunerReading`), `TunerMode`, `TunerSettings`, `createPitchDetector`, `describePitch`, `noteName`, `TUNINGS` e `isReferenceA4`. A leitura ficou dentro de `createTuner`, que junta janela, detector, nível e leitura, em vez de `nextTunerReading` público. `@missa/app-core`: `useTuner`, `useTunerAvailable`, `describeTunerReading` e `describeMicrophoneFailure`, com as portas `MicrophoneSource` e `AppVisibility` em `PlatformServices`. *Acrescentado*: a falha `needs-gesture`, para o navegador que só libera o som depois de um toque; a tela oferece "Começar a afinar", e `retry` precisa ser chamado dentro desse toque.
 - `deps:check`: a regra `tuner-no-network` cobre `packages/app-core/src/tuner/` e `apps/*/src/features/tuner/`, inclusive importações só de tipos.
+
+**Etapa 2, web (2026-12-11).** Feita com testes antes do código; o que a proposta não fixava ou mudou:
+- Adaptador em `apps/web/src/providers/browser-microphone.ts`. O `AudioContext` nasce dentro do toque, antes de pedir o microfone, e o `resume()` tem 2 s; sem resposta, a falha é `needs-gesture`. Erro desconhecido do navegador não é traduzido: o contexto fecha e o erro segue para o caso de uso. O nó vai sempre ao destino por um ganho zero; conferido no Chromium e no Firefox, falta o Safari (etapa 4).
+- Processador em `apps/web/public/tuner-worklet.js` (`tuner-capture`): junta quadros de qualquer tamanho em blocos de 1.024 e transfere o buffer.
+- `AppVisibility` pela Page Visibility API (`browserVisibility`, em `browser-media.ts`). O microfone de verdade vale também no modo demonstração.
+- Anúncios: `useTunerAnnouncement`, em `app-core`, entrega o texto da região viva, só para nota com som, no máximo a cada 1,5 s, com o último valor guardado para o fim do intervalo. O silêncio limpa o texto.
+- `MIN_REFERENCE_A4` e `MAX_REFERENCE_A4` saíram de `@missa/chords`, para a tela listar o Lá de referência sem repetir os limites.
+- Instrumento e Lá de referência: o Lá é lembrado no aparelho (`localStorage`, chave `missa-tuner-reference-a4`); o instrumento começa em violão e guitarra a cada visita, porque a decisão 3 só pede o Lá.
+- O `useWakeLock` saiu do modo músico para `features/wake-lock` e passou a aceitar `active`: a tela fica acesa só enquanto o afinador escuta.
+- O modo músico abre o afinador com `?back=` para a mesma música (`/play/<evento>?item=N`, ou `/offline?event=<id>&item=N` nas cópias, que agora aceita `item`). O "Voltar" só aceita caminho da própria origem.
+- Service worker: ver ADR-021. A navegação para `/tuner`, com qualquer `back`, vai à rede e, sem ela, entrega a página guardada; o worklet vem do aparelho.
+- `Permissions-Policy: microphone=(self)` em todas as páginas.
+- Testes com axe: o projeto já roda o axe pelo `@axe-core/playwright`, nas jornadas e na página `/design-system`. Para não acrescentar `jest-axe` ou `vitest-axe`, as telas do afinador passam pelo axe no Playwright, nas cinco larguras e nos dois modos, e os estados da leitura estão em `/design-system`. Nenhuma dependência nova.
+- Playwright no Chromium (`e2e/tuner.spec.ts`, modo demonstração): 110 Hz no violão é A2 afinado; 108 Hz pede "Aperte a corda" com −32 cents; 41,2 Hz no baixo de quatro cordas é E1 afinado; o microfone recusado mostra o aviso; nenhuma requisição sai durante a afinação, nem ao trocar o instrumento e o Lá. O Chromium sem interface recusa o microfone com `NotSupportedError`; os testes ligam `--use-fake-ui-for-media-stream` (`=deny` para a recusa).
+- Sem rede, no modo real com o backend de verdade (`e2e-real/tuner.spec.ts`), no Chromium e no Firefox: uma visita com rede instala a entrada; com o navegador reiniciado e sem rede, o `/tuner` abre e escuta (no Firefox, o tom falso do navegador, no cromático). O modo músico sem rede abre o afinador e volta à mesma música (`e2e-real/downloads.spec.ts`). Com o service worker anterior, o cenário falha onde a página deveria estar guardada. O service worker só é registrado no modo real; o modo demonstração não abre sem rede.
+- Medido no modo real: ao carregar `/tuner`, o provedor de sessão do layout raiz faz um `GET /api/v1/me`, com ou sem conta, como em qualquer página. O afinador em si não consulta nada, e nada sai durante a afinação. Ver "Pendências da etapa 2".
+- Não feito na etapa 2: o microfone desconectado durante a afinação (trilha encerrada) não vira falha, e o aceite com microfone real fica para a etapa 4.
+
+**Pendências da etapa 2, para o usuário.**
+- A BR27 diz que o afinador funciona "sem consultar o servidor nem dados da conta". A tela cumpre isso, mas o layout raiz da web consulta a sessão (`/api/v1/me`) em toda página, `/tuner` inclusive. Para zerar, o `/tuner` precisaria de um layout raiz próprio, sem os provedores de conta, o que muda a composição da web (ADR-018). Decidir se a consulta da sessão ao abrir a página é aceitável.
+- Abrir sem rede no modo demonstração exigiria registrar o service worker também nesse modo, que hoje só existe no modo real.
 
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
