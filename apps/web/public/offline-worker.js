@@ -4,7 +4,9 @@ const offlinePath = '/offline';
 // O afinador não depende de conta nem de servidor: abre sem rede como a entrada (ADR-033).
 const tunerPath = '/tuner';
 const tunerWorkletPath = '/tuner-worklet.js';
-const documentPaths = [offlinePath, tunerPath];
+// A web pode ser construída sem o afinador (`tuner=off`): aí o /tuner não existe e não é guardado.
+const tunerOn = new URL(self.location.href).searchParams.get('tuner') !== 'off';
+const documentPaths = tunerOn ? [offlinePath, tunerPath] : [offlinePath];
 const staticPrefix = '/_next/static/';
 const cachePrefix = 'missa-offline-shell-';
 const release = new URL(self.location.href).searchParams.get('release');
@@ -31,7 +33,8 @@ async function fetchDocument(path) {
 
 async function installShell() {
   const pages = await Promise.all(documentPaths.map(fetchDocument));
-  const files = new Set([...pages.flatMap((page) => page.assets), tunerWorkletPath]);
+  const files = new Set(pages.flatMap((page) => page.assets));
+  if (tunerOn) files.add(tunerWorkletPath);
 
   const cache = await caches.open(cacheName);
   await cache.addAll([...files].map((file) => new Request(file, { credentials: 'omit' })));

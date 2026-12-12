@@ -6,6 +6,8 @@ primary_region = "gru"
 [build.args]
   API_PROXY_TARGET = "http://cecilia-api-homolog.internal:3001"
   # Client ID Web do Google: público (ADR-012), o mesmo do segredo GOOGLE_CLIENT_ID da API.
+  # Afinador desativado na web por decisão de 12/12/2026; para ligar, apague a linha e publique.
+  NEXT_PUBLIC_TUNER = "off"
   NEXT_PUBLIC_GOOGLE_CLIENT_ID = "286219584263-dvpd5fufdngl3nhojg6u5slo8l4jsk16.apps.googleusercontent.com"
 
 [http_service]

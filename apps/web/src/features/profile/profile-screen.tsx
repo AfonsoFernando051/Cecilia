@@ -19,6 +19,7 @@ import {
 } from '@missa/app-core';
 import { PaletteChoice } from '../appearance/palette-choice';
 import { DeleteAccountDialog } from './delete-account-dialog';
+import { tunerEnabled } from '../tuner/tuner-enabled';
 import { GoogleLinkSection } from './google-link-section';
 
 const SECTIONS = [
@@ -67,7 +68,7 @@ export function ProfileScreen() {
       .filter((section) => features[section.area])
       .map(({ href, name }) => ({ href, label: t.navigation[name] })),
     // O afinador não depende do servidor: está sempre entre as seções (ADR-033).
-    { href: '/tuner', label: t.navigation.tuner },
+    ...(tunerEnabled() ? [{ href: '/tuner', label: t.navigation.tuner }] : []),
   ];
 
   if (!user) return <LoadingState />;

@@ -796,6 +796,8 @@ Uso previsto:
 - O service worker guarda mais um documento público e o arquivo do worklet (ADR-021).
 - Backend, banco e OpenAPI não mudam.
 
+**Chave de build da web (12/12/2026).** `NEXT_PUBLIC_TUNER=off` desliga o afinador só na web: `/tuner` responde 404, as entradas somem e o service worker (`?tuner=off`) deixa de guardar a página e o worklet. A homologação usa `off` no `fly.toml`. Não é recurso por usuário nem por servidor: muda com um novo build.
+
 **Limites conhecidos.**
 - A precisão depende do microfone e do ruído do lugar. Além do portão, não há filtro de ruído.
 - Com fone Bluetooth, a entrada pode passar para o microfone do fone, de qualidade menor.

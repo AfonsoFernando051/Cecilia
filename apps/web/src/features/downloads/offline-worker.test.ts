@@ -59,7 +59,7 @@ interface WorkerRequest {
 }
 
 /** Carrega o worker com um Cache Storage em memória e uma rede que o teste pode cortar. */
-function installableWorker(site: Site = publishedSite()) {
+function installableWorker(site: Site = publishedSite(), query = `release=${RELEASE}`) {
   const network = { up: true };
   const fetch = vi.fn(async (input: Input) => {
     if (!network.up) throw new TypeError('Failed to fetch');
@@ -91,7 +91,7 @@ function installableWorker(site: Site = publishedSite()) {
   };
   const handlers = new Map<string, (event: ExtendableEvent | FetchEvent) => void>();
   const self = {
-    location: new URL(`/offline-worker.js?release=${RELEASE}`, ORIGIN),
+    location: new URL(`/offline-worker.js?${query}`, ORIGIN),
     clients: { claim: async () => undefined },
     addEventListener: (type: string, handler: (event: ExtendableEvent | FetchEvent) => void) =>
       handlers.set(type, handler),
@@ -144,6 +144,21 @@ const navigate = (worker: ReturnType<typeof installableWorker>, path: string) =>
   worker.request(path, { mode: 'navigate' });
 
 describe('offline worker', () => {
+  it('keeps only the offline entry when the build has no tuner, even if /tuner is missing', async () => {
+    const site = publishedSite();
+    delete site['/tuner'];
+    delete site['/tuner-worklet.js'];
+    const worker = installableWorker(site, `release=${RELEASE}&tuner=off`);
+
+    await worker.install();
+
+    expect(worker.kept()).toEqual([
+      '/_next/static/chunks/offline.js',
+      '/_next/static/css/app.css',
+      '/offline',
+    ]);
+  });
+
   it('keeps the offline entry and the tuner with their files, and nothing else', async () => {
     const worker = installableWorker();
 
