@@ -43,6 +43,7 @@ Página pública `/tuner` (ADR-033), sem a navegação do app e com "Voltar" par
 - Falha do microfone em aviso (`role="alert"`): o texto da falha; na recusa, como liberar o microfone no navegador; e o botão quando há saída ("Permitir microfone", "Tentar de novo", "Começar a afinar").
 - A tela fica acesa só enquanto escuta (Screen Wake Lock, quando o navegador tem). O ponteiro segue a preferência de movimento reduzido.
 - Os estados da leitura estão na página `/design-system`, que passa pelo axe nas cinco larguras e nos dois modos.
+- No app: uma tela fora das abas, com "Voltar" no topo. Ela abre pelo Início; pelo modo músico, com o ícone de ondas sonoras na barra de cima, fora do modo foco; e pelas cópias sem rede. O instrumento e o Lá de referência abrem numa folha inferior. Cada corda é um botão de alternância de pelo menos 44 × 66 pt: a que o afinador mede fica selecionada, com borda grossa `primary`; a fixada fica marcada, com fundo `secondary` e alfinete, como os botões selecionados do app. O leitor de tela lê a leitura num só elemento e fala cada anúncio por `AccessibilityInfo`. O papel de alerta fica no texto da falha. Com o microfone bloqueado, aparece também "Abrir configurações". A nota cresce com a fonte do sistema até 1,5 vez.
 
 ## Ainda não recebido
 Os artboards de referência (`design/reference/`) não estão no repositório; telas, textos e medidas que dependem deles foram definidos a partir do kit e deste documento.

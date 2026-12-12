@@ -849,6 +849,38 @@ Uso previsto:
 - O service worker continua só no modo real. Abrir sem rede no modo demonstração não é um caso de uso; o demo é ferramenta de desenvolvimento.
 - Os testes de ruído do núcleo (centenas de análises cada) ganharam prazo explícito de 30 s, porque a verificação em paralelo estourava os 5 s do padrão do Vitest. Nenhuma asserção mudou.
 
+**Etapa 3, app (2026-12-11).** Feita com testes antes do código, só com Jest e `expo-audio` simulado; nada foi conferido em aparelho. O que a proposta não fixava ou mudou:
+- Dependência: `expo-audio` 58.0.12 (`npx expo install`). API usada, lida no pacote instalado: `new AudioModule.AudioStream({ sampleRate: 48000, channels: 1, encoding: 'float32' })`, `addListener('audioStreamBuffer', …)`, `start()`, `stop()` e `release()`, `getRecordingPermissionsAsync` e `requestRecordingPermissionsAsync`. O bloco chega como `{ data: ArrayBuffer, sampleRate, channels, timestamp }`. No Android, o código nativo lê blocos de 100 ms (4.800 amostras a 48 kHz); no iOS, o tap do `AVAudioEngine` pede 0,1 s. Medir na etapa 4.
+- Plugin: `microphonePermission` com o texto aprovado, `recordAudioAndroid: true`, `enableBackgroundRecording: false` e `enableBackgroundPlayback: false`. *Acrescentado*: o padrão do plugin é `enableBackgroundPlayback: true`, que poria o modo de áudio em segundo plano no iOS e o serviço de reprodução em primeiro plano no Android. Além disso, o plugin e o manifesto da biblioteca declaram `MODIFY_AUDIO_SETTINGS`, que só serve à reprodução, por isso ela entrou em `android.blockedPermissions`. Um `prebuild` numa cópia descartada (as pastas `android/` e `ios/` não são versionadas) mostrou só estas diferenças: `RECORD_AUDIO`, a remoção de `MODIFY_AUDIO_SETTINGS` (`tools:node="remove"`) e `NSMicrophoneUsageDescription` com o texto aprovado, sem `UIBackgroundModes` e sem serviço. O manifesto final, depois da fusão do Gradle, não foi conferido, porque não houve build nativo.
+- *Mudou*: não se chama `setAudioModeAsync`. O `AudioStream` do iOS já põe a sessão em `.record` com o modo `.measurement`, que desliga o tratamento de voz. Além disso, no SDK 58, um modo parcial volta `playsInSilentMode` a falso e trocaria a categoria por uma que não grava.
+- Adaptador `createExpoMicrophone`, em `apps/mobile/src/providers/expo-microphone.ts`. Ele lê a permissão e, se ainda dá para perguntar, faz o pedido; o sistema fechado (`canAskAgain` falso) vira `blocked`. Contornos do SDK 58, todos testados:
+  - depois do diálogo, a permissão é relida e vale a releitura;
+  - cada captura tem um `AudioStream` e um ouvinte próprios, removidos ao parar, e por isso blocos de uma captura encerrada nunca chegam à seguinte (*mudou*: no lugar do número por captura);
+  - a captura que falha ao iniciar é parada e liberada;
+  - `release()` roda mesmo quando `stop()` lança, o que contorna em parte o vazamento do Android, porque o gravador nativo fica para o coletor;
+  - o carimbo de tempo não é usado.
+- Falhas ao iniciar, pelo código do módulo nativo: `ERR_AUDIO_PERMISSIONS` vira `denied`; `ERR_AUDIO_STREAM_INITIALIZATION` (Android) e `ERR_UNEXPECTED` (erro nativo genérico do iOS) viram `busy`; `ERR_AUDIO_STREAM` (iOS sem entrada) vira `no-microphone`; `ERR_AUDIO_STREAM_UNSUPPORTED_CONFIG` e `ERR_MICROPHONE_USAGE_DESCRIPTION` viram `unsupported`. Outro erro segue para o caso de uso. Tratar `ERR_UNEXPECTED` como ocupado é uma suposição, a confirmar no iPhone. "Abrir configurações" chama `Linking.openSettings()`.
+- `AppVisibility` pelo `AppState` (`app-state-visibility.ts`). Só `background` esconde o app, porque no iOS `inactive` (central de controle, alertas) ainda é o app na tela. *Acrescentado*: no Android, o diálogo de permissão é outra Activity, e o `AppState` passa a `background` enquanto a pessoa responde. Sem cuidado, o caso de uso cancelava o próprio pedido e perguntava de novo. Por isso a visibilidade fica de pé enquanto o sistema pergunta e até o app voltar.
+- O microfone e a visibilidade são criados em `mobile-providers.tsx`, nos modos demonstração e real. O Lá de referência é guardado no `expo-secure-store`, já usado pela aparência, com a chave `missa.tuner.referenceA4`. Não é segredo, mas assim o app não ganha outro armazenamento. É uma preferência do aparelho e continua depois de sair da conta, como na web.
+- Tela em `apps/mobile/src/features/tuner` e rota `/tuner` fora das abas. É uma rota de membro sem área, porque no app toda a pilha pede sessão. As entradas são três:
+  - no Início, para todos os papéis;
+  - no modo músico, por um ícone na barra de cima, fora do modo foco. Ele empilha o afinador, e "Voltar" devolve a mesma música;
+  - nas cópias sem rede. Sem rede, a pilha do roteador não existe, então a própria tela das cópias alterna entre a lista, o modo músico e o afinador, e volta à mesma cópia e ao mesmo item.
+- Acessibilidade no app:
+  - a leitura é um só elemento para o leitor de tela;
+  - `AccessibilityInfo.announceForAccessibility` fala cada texto novo de `useTunerAnnouncement` e cada falha;
+  - o papel `alert` fica no texto da falha, porque na caixa inteira os botões deixariam de ser tocáveis;
+  - as cordas são botões de alternância de 44 × 66 pt. A medida fica selecionada, com borda grossa; a fixada fica marcada, com fundo e alfinete;
+  - a nota cresce com a fonte do sistema até 1,5 vez;
+  - o ponteiro não se anima.
+- A tela fica acesa só enquanto escuta (`useKeepAwake` num componente montado só nesse estado).
+- Testes: adaptador (21), visibilidade (8), composição (4), Lá de referência (15), leitura (13), tela (29) e entradas (Início, modo músico, cópias sem rede e rota). Depois de cada teste do adaptador, confere-se que `startFileRecordingAsync` não foi chamado. Mutações manuais: 41 no adaptador e na visibilidade (as 4 sobreviventes eram código morto ou caso sem teste, ambos corrigidos), 3 na composição, 9 no Lá, 8 na leitura (1 sobrevivente, o ícone trocado, levou o teste a conferir a forma desenhada), 18 na tela e 11 nas entradas, todas pegas no fim.
+- Bundles exportados com `expo export`: Android (Hermes, 3.997 módulos) e iOS (4.002 módulos), os dois com o adaptador e a tela.
+- Não feito na etapa 3:
+  - build de desenvolvimento, aceite no Galaxy A34 e no iPhone e afinar depois de reiniciar em modo avião (etapa 4);
+  - o microfone desconectado durante a afinação não vira falha, como na web;
+  - depois de "Abrir configurações", a volta ao app não religa sozinha: a pessoa toca em "Tentar de novo", porque depois de uma recusa só o toque pede de novo (etapa 1).
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 
