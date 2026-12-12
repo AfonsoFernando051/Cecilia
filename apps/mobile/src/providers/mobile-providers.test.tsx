@@ -1,6 +1,13 @@
-import { useSession } from '@missa/app-core';
+import { useSession, useTuner, useTunerAvailable } from '@missa/app-core';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Pressable, Text } from 'react-native';
+import { appStateOf } from '../test/app-state';
+import {
+  audioDevice,
+  getRecordingPermissionsAsync,
+  PERMISSIONS,
+  requestRecordingPermissionsAsync,
+} from '../test/expo-audio-mock';
 import { googleClientIds } from '../test/render-real-app';
 import { items } from '../test/secure-store-mock';
 import { MobileProviders } from './mobile-providers';
@@ -130,5 +137,80 @@ describe('MobileProviders in real mode', () => {
     expect(screen.getByText('Configuração incompleta')).toBeTruthy();
     expect(screen.getByText(/EXPO_PUBLIC_API_URL/)).toBeTruthy();
     expect(screen.queryByText('entrar')).toBeNull();
+  });
+});
+
+describe('MobileProviders and the tuner (ADR-033)', () => {
+  function TunerEntry() {
+    return <Text>{useTunerAvailable() ? 'tuner available' : 'no tuner'}</Text>;
+  }
+
+  function Tuner() {
+    const { status } = useTuner({ mode: { kind: 'chromatic' }, referenceA4: 440 });
+    return <Text>{status.kind}</Text>;
+  }
+
+  it.each([
+    ['demo', undefined],
+    ['real', API],
+  ] as const)(
+    'offers the tuner in %s mode, without asking for the microphone',
+    async (mode, url) => {
+      await render(
+        <MobileProviders mode={mode} apiUrl={url}>
+          <TunerEntry />
+        </MobileProviders>,
+      );
+
+      expect(screen.getByText('tuner available')).toBeTruthy();
+      // BR26: abrir o app não pede nem lê o microfone; só a tela do afinador o faz.
+      expect(getRecordingPermissionsAsync).not.toHaveBeenCalled();
+      expect(audioDevice.streams).toEqual([]);
+    },
+  );
+
+  it('listens through the device microphone and stops it in the background (BR26)', async () => {
+    const phone = appStateOf('active');
+    const view = await render(
+      <MobileProviders mode="demo">
+        <Tuner />
+      </MobileProviders>,
+    );
+    expect(await screen.findByText('listening')).toBeTruthy();
+    const [first] = audioDevice.streams;
+
+    await phone.moveTo('background');
+
+    expect(screen.getByText('paused')).toBeTruthy();
+    expect(first?.release).toHaveBeenCalledTimes(1);
+    await phone.moveTo('active');
+    expect(await screen.findByText('listening')).toBeTruthy();
+    expect(audioDevice.streams).toHaveLength(2);
+    expect(requestRecordingPermissionsAsync).not.toHaveBeenCalled();
+    await view.unmount();
+    expect(audioDevice.streams[1]?.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not cancel its own question while Android shows the permission dialog', async () => {
+    const phone = appStateOf('active');
+    audioDevice.permission = PERMISSIONS.unanswered;
+    requestRecordingPermissionsAsync.mockImplementationOnce(async () => {
+      // O diálogo é outra Activity: o AppState passa a segundo plano enquanto a pessoa responde.
+      phone.goTo('background');
+      audioDevice.permission = PERMISSIONS.granted;
+      return PERMISSIONS.granted;
+    });
+    await render(
+      <MobileProviders mode="demo">
+        <Tuner />
+      </MobileProviders>,
+    );
+
+    expect(await screen.findByText('listening')).toBeTruthy();
+    await phone.moveTo('active');
+
+    expect(screen.getByText('listening')).toBeTruthy();
+    expect(requestRecordingPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(audioDevice.streams).toHaveLength(1);
   });
 });
