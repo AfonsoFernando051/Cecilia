@@ -145,6 +145,32 @@ describe('ModerationCaseScreen', () => {
     });
   });
 
+  it('shows the links proposed with a version and tells they only apply once approved', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(users.ana);
+    await mock.client.songs.proposeVersion(songs.morningLight, {
+      chordPro: '[G]Proposta fictícia',
+      originalKey: 'G',
+      links: { youtube: 'https://youtu.be/abcDEF12_-3' },
+    });
+    await mock.controls.signInAs(users.carla);
+
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, { mock });
+
+    expect(await screen.findByRole('heading', { name: 'Links propostos' })).toBeTruthy();
+    expect(screen.getByText(/só valem na música se você aprovar/)).toBeTruthy();
+  });
+
+  it('shows no proposed links when the version brings none', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await proposeAsAuthor(mock);
+
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, { mock });
+
+    await screen.findByRole('heading', { name: 'Em análise' });
+    expect(screen.queryByRole('heading', { name: 'Links propostos' })).toBeNull();
+  });
+
   it('shows the recorded authorization of a song that is already published', async () => {
     await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, asModerator);
 

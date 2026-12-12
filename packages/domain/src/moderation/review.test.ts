@@ -66,6 +66,54 @@ describe('reviewVersion', () => {
     ]);
   });
 
+  describe('links proposed with a new version (BR19)', () => {
+    const YOUTUBE = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+    const SPOTIFY = 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC';
+    const withLinks = (links: SongVersion['proposedLinks']): CatalogEntry => ({
+      song: { ...song, links: { youtube: 'https://youtu.be/aaaaaaaaaaa', spotify: null } },
+      versions: [version(1, 'published'), { ...version(2, 'pending'), proposedLinks: links }],
+    });
+
+    it('applies the proposed links to the song only when approved', () => {
+      const result = reviewVersion(
+        withLinks({ youtube: YOUTUBE, spotify: SPOTIFY }),
+        'v2',
+        approve,
+        BY,
+      );
+
+      expect(result.ok && result.value.song.links).toEqual({ youtube: YOUTUBE, spotify: SPOTIFY });
+    });
+
+    it('keeps the current link of a service the proposal left empty', () => {
+      const result = reviewVersion(
+        withLinks({ youtube: null, spotify: SPOTIFY }),
+        'v2',
+        approve,
+        BY,
+      );
+
+      expect(result.ok && result.value.song.links).toEqual({
+        youtube: 'https://youtu.be/aaaaaaaaaaa',
+        spotify: SPOTIFY,
+      });
+    });
+
+    it('leaves the song links alone when the proposal is rejected', () => {
+      const entry = withLinks({ youtube: YOUTUBE, spotify: SPOTIFY });
+      const result = reviewVersion(entry, 'v2', reject, BY);
+
+      expect(result.ok && result.value.song.links).toEqual(entry.song.links);
+    });
+
+    it('changes nothing for a proposal without links', () => {
+      const entry = withLinks(undefined);
+      const result = reviewVersion(entry, 'v2', approve, BY);
+
+      expect(result.ok && result.value.song).toEqual(entry.song);
+    });
+  });
+
   it('rejects a new song keeping the reason for its author', () => {
     const result = reviewVersion(newSong, 'v1', reject, BY);
 

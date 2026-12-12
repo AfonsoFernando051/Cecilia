@@ -179,6 +179,8 @@ export interface SongDetail {
 export interface VersionProposal {
   readonly chordPro: string;
   readonly originalKey: string;
+  /** Só valem na música quando a moderação aprova a versão; um serviço vazio não a altera (BR19). */
+  readonly links?: Partial<SongLinks>;
 }
 
 export interface SongSubmission {

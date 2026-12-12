@@ -45,7 +45,7 @@ const submissionSchema = z.strictObject({
   links: songLinksSchema.optional(),
   ...sheetFields,
 });
-const proposalSchema = z.strictObject(sheetFields);
+const proposalSchema = z.strictObject({ links: songLinksSchema.optional(), ...sheetFields });
 const reportSchema = z.strictObject({ reason: z.string().trim().min(1).max(500) });
 const searchSchema = z.strictObject({
   query: z.string().max(100).default(''),

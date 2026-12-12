@@ -279,6 +279,24 @@ describe('songs over HTTP', () => {
     ]);
   });
 
+  it('sends the links proposed with a version and reads them back', async () => {
+    const links = { youtube: 'https://youtu.be/abcDEF12_-3', spotify: null };
+    const { api, server } = setup({
+      'POST /songs/s1/versions': {
+        status: 201,
+        body: { ...version, status: 'pending', proposedLinks: links },
+      },
+    });
+
+    await expect(
+      api.proposeVersion('s1', { chordPro: '[A]Luz', originalKey: 'A', links }),
+    ).resolves.toMatchObject({ proposedLinks: links });
+
+    expect(server.calls.map((call) => call.body)).toEqual([
+      { chordPro: '[A]Luz', originalKey: 'A', links },
+    ]);
+  });
+
   it.each([
     [404, 'not_found', 'Not Found'],
     [403, 'forbidden', 'Forbidden'],

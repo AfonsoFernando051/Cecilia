@@ -134,6 +134,18 @@ export class Moderation {
         versionId,
         note: approved ? decision.rights.evidence : decision.reason,
       });
+      // Os links que vieram com a versão só valem na música depois de aprovados (BR19).
+      const linked = changeSongLinks(entry.song, result.value.song.links);
+      if (approved && linked.ok && linked.value) {
+        await catalog.saveSongLinks(songId, linked.value.links);
+        await audit.record({
+          actorId: moderator.id,
+          action: 'links-changed',
+          songId,
+          versionId,
+          note: linked.value.note,
+        });
+      }
     });
   }
 

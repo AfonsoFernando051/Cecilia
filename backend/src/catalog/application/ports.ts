@@ -31,6 +31,8 @@ export interface NewVersion {
   readonly chordPro: string;
   readonly originalKey: string;
   readonly createdBy: string;
+  /** Links propostos com a versão (BR19); um serviço vazio não muda o link da música. */
+  readonly links?: SongLinks;
 }
 
 export interface PublishedSearch {

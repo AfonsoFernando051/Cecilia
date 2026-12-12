@@ -176,31 +176,27 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
           )}
         </>
       )}
-      {target.kind === 'new' && (
-        <>
-          <TextField
-            label={t.editor.youtube}
-            hint={t.editor.linksHint}
-            keyboardType="url"
-            autoCapitalize="none"
-            autoCorrect={false}
-            maxLength={MEDIA_REFERENCE_MAX_LENGTH}
-            value={draft.youtube}
-            onChangeText={(youtube) => update({ youtube })}
-            error={errors.youtube}
-          />
-          <TextField
-            label={t.editor.spotify}
-            keyboardType="url"
-            autoCapitalize="none"
-            autoCorrect={false}
-            maxLength={MEDIA_REFERENCE_MAX_LENGTH}
-            value={draft.spotify}
-            onChangeText={(spotify) => update({ spotify })}
-            error={errors.spotify}
-          />
-        </>
-      )}
+      <TextField
+        label={t.editor.youtube}
+        hint={target.kind === 'new' ? t.editor.linksHint : t.editor.versionLinksHint}
+        keyboardType="url"
+        autoCapitalize="none"
+        autoCorrect={false}
+        maxLength={MEDIA_REFERENCE_MAX_LENGTH}
+        value={draft.youtube}
+        onChangeText={(youtube) => update({ youtube })}
+        error={errors.youtube}
+      />
+      <TextField
+        label={t.editor.spotify}
+        keyboardType="url"
+        autoCapitalize="none"
+        autoCorrect={false}
+        maxLength={MEDIA_REFERENCE_MAX_LENGTH}
+        value={draft.spotify}
+        onChangeText={(spotify) => update({ spotify })}
+        error={errors.spotify}
+      />
       <SwitchRow
         label={t.editor.declaration}
         accessibilityLabel={t.editor.shortDeclaration}

@@ -176,27 +176,23 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
             )}
           </>
         )}
-        {target.kind === 'new' && (
-          <>
-            <TextField
-              label={t.editor.youtube}
-              type="url"
-              hint={t.editor.linksHint}
-              maxLength={MEDIA_REFERENCE_MAX_LENGTH}
-              value={draft.youtube}
-              onChange={(e) => update({ youtube: e.currentTarget.value })}
-              error={errors.youtube}
-            />
-            <TextField
-              label={t.editor.spotify}
-              type="url"
-              maxLength={MEDIA_REFERENCE_MAX_LENGTH}
-              value={draft.spotify}
-              onChange={(e) => update({ spotify: e.currentTarget.value })}
-              error={errors.spotify}
-            />
-          </>
-        )}
+        <TextField
+          label={t.editor.youtube}
+          type="url"
+          hint={target.kind === 'new' ? t.editor.linksHint : t.editor.versionLinksHint}
+          maxLength={MEDIA_REFERENCE_MAX_LENGTH}
+          value={draft.youtube}
+          onChange={(e) => update({ youtube: e.currentTarget.value })}
+          error={errors.youtube}
+        />
+        <TextField
+          label={t.editor.spotify}
+          type="url"
+          maxLength={MEDIA_REFERENCE_MAX_LENGTH}
+          value={draft.spotify}
+          onChange={(e) => update({ spotify: e.currentTarget.value })}
+          error={errors.spotify}
+        />
         <div className="grid gap-1">
           <label className="flex min-h-11 items-start gap-3 font-normal">
             <input
