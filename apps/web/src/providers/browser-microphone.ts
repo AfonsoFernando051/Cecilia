@@ -29,6 +29,7 @@ const FAILURES: Readonly<Record<string, MicrophoneFailure>> = {
   NotReadableError: 'busy',
   AbortError: 'busy',
   SecurityError: 'unsupported',
+  NotSupportedError: 'unsupported',
 };
 
 const refused = (failure: MicrophoneFailure): MicrophoneStart => ({ ok: false, failure });

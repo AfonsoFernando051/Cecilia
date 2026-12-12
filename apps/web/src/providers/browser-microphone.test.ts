@@ -245,6 +245,8 @@ describe('browserMicrophone refusals', () => {
     ['NotReadableError', 'busy'],
     ['AbortError', 'busy'],
     ['SecurityError', 'unsupported'],
+    // O Chromium sem interface de permissão (headless) recusa assim.
+    ['NotSupportedError', 'unsupported'],
   ] as const)('turns %s into %s and closes the context', async (name, failure) => {
     audio.refuseWith(name);
 
