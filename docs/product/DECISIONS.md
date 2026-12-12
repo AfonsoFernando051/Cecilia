@@ -108,5 +108,8 @@ O usuário decidiu que esses campos só existem na música marcada com a categor
 ## Administrador da plataforma (10/12/2026)
 O usuário pediu um perfil de administrador, com uma aba própria para pesquisar usuários e atribuir ou retirar os papéis de moderador e de administrador. Ver BR24 e ADR-031.
 
+## Momento do Amém na missa (12/12/2026)
+O usuário pediu o momento do Amém nos eventos de missa. Ele entra no modelo da missa e nas categorias de momento das músicas, entre o Santo e o Cordeiro de Deus, a posição da oração eucarística. Eventos e músicas existentes não mudam. Ver BR08.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

@@ -70,6 +70,16 @@ describe('song suggestions', () => {
     expect(found[0]?.song).not.toHaveProperty('submittedBy');
   });
 
+  it('suggests a song marked for the Amen, which sits between the Holy and the Lamb of God', async () => {
+    const { judge } = await song('Amém da oração eucarística', 'amen');
+
+    const found = await suggestions(judge.token, 'amen');
+
+    expect(found.map((suggestion) => suggestion.song.title)).toEqual([
+      'Amém da oração eucarística',
+    ]);
+  });
+
   it('returns nothing when no published song fits, keeping manual search (BR09)', async () => {
     const { judge } = await song('Cordeiro pendente', 'lamb_of_god', { approved: false });
 
