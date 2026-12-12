@@ -18,6 +18,7 @@ import {
 import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { useState, type ReactNode } from 'react';
 import { Linking, Platform } from 'react-native';
+import { ReferenceA4StoreProvider } from '../features/tuner/reference-a4';
 import { ThemeProvider } from '../theme/theme';
 import { readApiUrl } from './api-url';
 import { createAppStateVisibility } from './app-state-visibility';
@@ -30,6 +31,7 @@ import { createGoogleIdentity } from './google-identity';
 import { onMobileCopySync } from './mobile-copy-sync';
 import { createSqliteOfflineStore } from './sqlite-offline-store';
 import { createSecureAppearanceStore } from './secure-appearance-store';
+import { createSecureReferenceA4Store } from './secure-reference-a4-store';
 import { createSecureIdentityStore } from './secure-identity-store';
 import { sharePdf } from './share-pdf';
 import { createSecureSecretStore } from './secure-secret-store';
@@ -151,6 +153,7 @@ type Composition = ReturnType<typeof compose> | { readonly problem: string };
 /** Raiz de composição do app: único ponto que conhece os adaptadores de dados. */
 export function MobileProviders({ children, ...options }: MobileProvidersProps) {
   const [appearanceStore] = useState(createSecureAppearanceStore);
+  const [referenceA4Store] = useState(createSecureReferenceA4Store);
   const [composition] = useState<Composition>(() => {
     try {
       return compose(options);
@@ -170,7 +173,7 @@ export function MobileProviders({ children, ...options }: MobileProvidersProps) 
 
   const app = (
     <AppCoreProvider services={{ ...composition.services, messages: options.messages }}>
-      {children}
+      <ReferenceA4StoreProvider store={referenceA4Store}>{children}</ReferenceA4StoreProvider>
     </AppCoreProvider>
   );
   return (
