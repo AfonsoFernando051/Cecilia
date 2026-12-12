@@ -1,3 +1,10 @@
+/*
+ * Laço numérico quente: os buffers têm o tamanho conferido na criação e todo índice fica dentro
+ * dele. Por isso as leituras usam `as number`, que só desfaz o `| undefined` de
+ * `noUncheckedIndexedAccess`, sem custo na execução. Um índice errado daria NaN, que os testes
+ * pegam, em vez de um zero silencioso.
+ */
+
 function isPowerOfTwo(value: number): boolean {
   return Number.isInteger(value) && value > 1 && (value & (value - 1)) === 0;
 }
@@ -15,8 +22,8 @@ function bitReversal(size: number): Uint32Array {
 }
 
 function swap(values: Float64Array, first: number, second: number): void {
-  const kept = values[first] ?? 0;
-  values[first] = values[second] ?? 0;
+  const kept = values[first] as number;
+  values[first] = values[second] as number;
   values[second] = kept;
 }
 
@@ -31,13 +38,12 @@ function createFft(size: number): (real: Float64Array, imaginary: Float64Array) 
   );
 
   return (real, imaginary) => {
-    for (let index = 0; index < size; index += 1) {
-      const target = reversal[index] ?? 0;
+    reversal.forEach((target, index) => {
       if (index < target) {
         swap(real, index, target);
         swap(imaginary, index, target);
       }
-    }
+    });
     for (let length = 2; length <= size; length <<= 1) {
       const half = length / 2;
       const step = size / length;
@@ -45,14 +51,18 @@ function createFft(size: number): (real: Float64Array, imaginary: Float64Array) 
         for (let k = 0; k < half; k += 1) {
           const even = start + k;
           const odd = even + half;
-          const cos = cosines[k * step] ?? 0;
-          const sin = sines[k * step] ?? 0;
-          const oddReal = (real[odd] ?? 0) * cos - (imaginary[odd] ?? 0) * sin;
-          const oddImaginary = (real[odd] ?? 0) * sin + (imaginary[odd] ?? 0) * cos;
-          real[odd] = (real[even] ?? 0) - oddReal;
-          imaginary[odd] = (imaginary[even] ?? 0) - oddImaginary;
-          real[even] = (real[even] ?? 0) + oddReal;
-          imaginary[even] = (imaginary[even] ?? 0) + oddImaginary;
+          const cos = cosines[k * step] as number;
+          const sin = sines[k * step] as number;
+          const evenReal = real[even] as number;
+          const evenImaginary = imaginary[even] as number;
+          const oddReal = real[odd] as number;
+          const oddImaginary = imaginary[odd] as number;
+          const turnedReal = oddReal * cos - oddImaginary * sin;
+          const turnedImaginary = oddReal * sin + oddImaginary * cos;
+          real[odd] = evenReal - turnedReal;
+          imaginary[odd] = evenImaginary - turnedImaginary;
+          real[even] = evenReal + turnedReal;
+          imaginary[even] = evenImaginary + turnedImaginary;
         }
       }
     }
@@ -79,12 +89,12 @@ export function createAutocorrelation(size: number): (signal: Float64Array) => F
     real.set(signal);
     fft(real, imaginary);
     for (let index = 0; index < padded; index += 1) {
-      real[index] = (real[index] ?? 0) ** 2 + (imaginary[index] ?? 0) ** 2;
+      real[index] = (real[index] as number) ** 2 + (imaginary[index] as number) ** 2;
       imaginary[index] = 0;
     }
     // O espectro de potência é real e par: a transformada direta dá a inversa vezes o tamanho.
     fft(real, imaginary);
-    for (let lag = 0; lag < size; lag += 1) output[lag] = (real[lag] ?? 0) / padded;
+    for (let lag = 0; lag < size; lag += 1) output[lag] = (real[lag] as number) / padded;
     return output;
   };
 }

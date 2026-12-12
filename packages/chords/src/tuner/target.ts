@@ -37,15 +37,15 @@ function chromaticTarget(
   return { note: describePitch(frequency, referenceA4).midi, string: null };
 }
 
-function nearestString(frequency: number, strings: readonly number[], referenceA4: number): number {
-  return strings.reduce(
-    (nearest, note, index) =>
-      distance(frequency, note, referenceA4) <
-      distance(frequency, strings[nearest] ?? note, referenceA4)
-        ? index
-        : nearest,
-    0,
-  );
+/** A corda mais perto da frequência; no empate, a primeira. */
+function nearestString(
+  frequency: number,
+  strings: readonly number[],
+  referenceA4: number,
+): { readonly note: number; readonly string: number } {
+  return strings
+    .map((note, string) => ({ note, string, distance: distance(frequency, note, referenceA4) }))
+    .reduce((nearest, item) => (item.distance < nearest.distance ? item : nearest));
 }
 
 function stringTarget(
@@ -59,7 +59,7 @@ function stringTarget(
   if (locked !== undefined) return { note: locked, string: mode.lockedString };
 
   const nearest = nearestString(frequency, strings, referenceA4);
-  const candidate = { note: strings[nearest] ?? 0, string: nearest };
+  const candidate = { note: nearest.note, string: nearest.string };
   const keptString = previous?.string ?? null;
   const kept = keptString === null ? undefined : strings[keptString];
   if (kept === undefined) return candidate;

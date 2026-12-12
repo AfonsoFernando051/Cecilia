@@ -260,6 +260,13 @@ describe('createPitchDetector: range', () => {
 
     expect(detect(settings, window)).toBeNull();
   });
+
+  it('finds nothing when not even one period fits in the window, whatever the range', () => {
+    // Período de 3.200 amostras; o atraso mais longo da janela de 4.096 é 2.048.
+    const settings = { sampleRate: 48_000, windowSize: 4096, minFrequency: 1, maxFrequency: 5000 };
+
+    expect(detect(settings, tone({ frequency: 15, sampleRate: 48_000, length: 4096 }))).toBeNull();
+  });
 });
 
 describe('createPitchDetector: settings', () => {

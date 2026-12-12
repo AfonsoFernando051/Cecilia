@@ -30,9 +30,7 @@ function newestLevel(window: Float32Array, hop: number): number {
   for (const sample of window) sum += sample;
   const mean = sum / window.length;
   let power = 0;
-  for (let index = window.length - hop; index < window.length; index += 1) {
-    power += ((window[index] ?? 0) - mean) ** 2;
-  }
+  for (const sample of window.subarray(window.length - hop)) power += (sample - mean) ** 2;
   return DECIBELS_PER_AMPLITUDE_DECADE * Math.log10(Math.sqrt(power / hop));
 }
 

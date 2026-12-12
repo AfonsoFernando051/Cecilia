@@ -83,7 +83,8 @@ function isValid(input: TunerInput): input is TunerInput & { pitch: PitchEstimat
 function medianOf(recent: readonly number[]): number {
   const odd = recent.length % 2 === 0 ? recent.slice(1) : recent;
   const sorted = [...odd].sort((first, second) => first - second);
-  return sorted[(sorted.length - 1) / 2] ?? 0;
+  // Só é chamada com três estimativas ou mais: o meio sempre existe.
+  return sorted[(sorted.length - 1) / 2] as number;
 }
 
 function isInTune(cents: number, wasInTune: boolean): boolean {
