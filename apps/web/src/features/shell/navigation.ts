@@ -1,4 +1,5 @@
 import type { Messages } from '@missa/i18n';
+import { tunerEnabled } from '../tuner/tuner-enabled';
 import type { Features } from '@missa/app-core';
 import {
   AudioLines,
@@ -51,7 +52,7 @@ export function sidebarItems(ministryId: string | undefined, t: Messages): reado
     ministry,
     { href: '/downloads', label: t.navigation.downloads, icon: Download },
     // Sem conta e sem servidor: aparece em qualquer modo (ADR-033).
-    { href: '/tuner', label: t.navigation.tuner, icon: AudioLines },
+    ...(tunerEnabled() ? [{ href: '/tuner', label: t.navigation.tuner, icon: AudioLines }] : []),
     profile,
     { href: '/plans', label: t.navigation.plans, icon: Gem },
   ];

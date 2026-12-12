@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/page-header';
 import { EmptyState, LoadingState } from '../../components/states';
 import { ButtonLink, buttonVariants } from '../../components/ui/button';
 import { tunerPath } from '../tuner/back-path';
+import { tunerEnabled } from '../tuner/tuner-enabled';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -61,9 +62,11 @@ export function OfflineCopiesScreen() {
         description={t.downloads.deviceCopiesDescription}
         actions={
           // Documento inteiro, não navegação do Next: sem rede, quem responde é o service worker.
-          <a href={tunerPath('/offline')} className={buttonVariants({ variant: 'outline' })}>
-            {t.tuner.open}
-          </a>
+          tunerEnabled() && (
+            <a href={tunerPath('/offline')} className={buttonVariants({ variant: 'outline' })}>
+              {t.tuner.open}
+            </a>
+          )
         }
       />
       {!ready && <LoadingState />}

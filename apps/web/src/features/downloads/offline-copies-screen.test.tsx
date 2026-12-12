@@ -2,7 +2,7 @@ import { ApiError } from '@missa/api-client';
 import { copyOf } from '@missa/sync/testing';
 import { screen } from '@testing-library/react';
 import { IDBFactory } from 'fake-indexeddb';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { account, renderRealApp } from '../../test/render-real-app';
 import { createIndexedDbOfflineStore } from './indexeddb-offline-store';
 import { OfflineCopiesScreen } from './offline-copies-screen';
@@ -23,6 +23,8 @@ async function deviceWith(validUntil: string | null) {
   }
   return { openOfflineStore };
 }
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe('OfflineCopiesScreen', () => {
   it('lists what the device kept and opens the musician mode, with the server unreachable', async () => {
@@ -59,6 +61,15 @@ describe('OfflineCopiesScreen', () => {
     const tuner = await screen.findByRole('link', { name: 'Abrir o afinador' });
 
     expect(tuner.getAttribute('href')).toBe('/tuner?back=%2Foffline');
+  });
+
+  it('does not offer the tuner with the build switch off', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TUNER', 'off');
+    renderRealApp(<OfflineCopiesScreen />, { send: unreachable }, await deviceWith(null));
+
+    await screen.findByText('Nenhuma cópia neste aparelho');
+
+    expect(screen.queryByRole('link', { name: 'Abrir o afinador' })).toBeNull();
   });
 
   it('says so when the device has no copy', async () => {

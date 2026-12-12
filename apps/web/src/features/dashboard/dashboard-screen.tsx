@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { PageHeader } from '../../components/page-header';
 import { ButtonLink } from '../../components/ui/button';
 import { EventList, InProgressEvents } from '../events/event-row';
+import { tunerEnabled } from '../tuner/tuner-enabled';
 import {
   useEventsByPhase,
   useFeatures,
@@ -33,7 +34,7 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
     { href: '/calendar', label: t.calendar.title, available: features.liturgy },
     { href: '/songs', label: t.home.searchSongs, available: features.catalog },
     { href: '/downloads', label: t.navigation.downloads, available: features.downloads },
-    { href: '/tuner', label: t.navigation.tuner, available: true },
+    { href: '/tuner', label: t.navigation.tuner, available: tunerEnabled() },
   ].filter((shortcut) => shortcut.available);
 
   return (

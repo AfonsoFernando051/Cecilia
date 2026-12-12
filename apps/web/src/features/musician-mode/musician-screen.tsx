@@ -36,6 +36,7 @@ import { useItemNavigation } from './use-item-navigation';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
 import { tunerPath } from '../tuner/back-path';
+import { tunerEnabled } from '../tuner/tuner-enabled';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -238,13 +239,15 @@ function Player({
           ) : (
             <div className="flex items-center">
               {/* Documento inteiro: sem rede, o service worker entrega o afinador guardado. */}
-              <a
-                href={tunerPath(here)}
-                className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-                aria-label={t.tuner.open}
-              >
-                <AudioLines aria-hidden strokeWidth={1.75} />
-              </a>
+              {tunerEnabled() && (
+                <a
+                  href={tunerPath(here)}
+                  className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+                  aria-label={t.tuner.open}
+                >
+                  <AudioLines aria-hidden strokeWidth={1.75} />
+                </a>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
