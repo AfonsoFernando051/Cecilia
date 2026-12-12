@@ -12,6 +12,8 @@ interface Capture {
   readonly stop: ReturnType<typeof vi.fn>;
   readonly allow: () => void;
   readonly refuse: (failure: MicrophoneFailure) => void;
+  /** A captura nem começa: a promessa é rejeitada. */
+  readonly fail: () => void;
 }
 
 /**
@@ -22,13 +24,14 @@ export function fakeMicrophone({ withSettings = true }: { withSettings?: boolean
   const captures: Capture[] = [];
   const start = vi.fn(
     (onBlock: (block: PcmBlock) => void) =>
-      new Promise<MicrophoneStart>((resolve) => {
+      new Promise<MicrophoneStart>((resolve, reject) => {
         const stop = vi.fn();
         captures.push({
           deliver: onBlock,
           stop,
           allow: () => resolve({ ok: true, stop }),
           refuse: (failure) => resolve({ ok: false, failure }),
+          fail: () => reject(new Error('no audio')),
         });
       }),
   );

@@ -296,4 +296,20 @@ describe('useTuner: stopping', () => {
 
     expect(result.current.status).toEqual({ kind: 'listening', reading: { kind: 'waiting' } });
   });
+
+  it.each([
+    ['a refusal', (capture: { refuse: (failure: 'denied') => void }) => capture.refuse('denied')],
+    ['a failure', (capture: { fail: () => void }) => capture.fail()],
+  ] as const)('ignores %s from a capture that ended before answering', async (_answer, answer) => {
+    const { microphone, visibility, result } = setup();
+    const ended = microphone.last();
+    act(() => visibility.hide());
+    act(() => visibility.show());
+
+    await act(async () => answer(ended as never));
+
+    expect(result.current.status).toEqual({ kind: 'starting' });
+    await allow(microphone);
+    expect(result.current.status).toEqual({ kind: 'listening', reading: { kind: 'waiting' } });
+  });
 });
