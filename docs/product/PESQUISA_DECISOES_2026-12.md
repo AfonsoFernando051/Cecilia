@@ -47,7 +47,7 @@ Isso muda a regra atual de manter o calendário fictício enquanto a reutilizaç
 | CCLI | A licença é para a igreja reproduzir letras, não para um aplicativo distribuir catálogo, pelo que pude ver. Repertório majoritariamente não católico. Confirmar com eles. |
 | OneLicense | Cobre editoras católicas de língua inglesa. Não achei cobertura para o Brasil. |
 | APIs de letras (Musixmatch, LyricFind) | Preço sob consulta, sem cifras nos produtos descritos, cobertura católica desconhecida. Não recomendo. |
-| Usuário envia e declara ter o direito | Há aplicativo concorrente que faz assim, inclusive importando páginas de outros sites. Não recomendo: o sistema continuaria armazenando e distribuindo, e o projeto proíbe scraping. Manter a moderação. |
+| Usuário envia e declara ter o direito | Há aplicativo concorrente que faz assim, inclusive importando páginas de outros sites. Não recomendo: o sistema continuaria armazenando e distribuindo. Manter a moderação. |
 
 **O que cada autorização precisa dizer.** O sistema já registra a maior parte (ADR-014); peça também o que está em negrito.
 - Quem autoriza e **declaração de que é o titular e não cedeu os direitos a uma editora**.

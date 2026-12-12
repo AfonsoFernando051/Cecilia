@@ -25,7 +25,7 @@ Autenticação, ministérios e convites, permissões, catálogo público pesquis
 Gratuito: jornada principal, catálogo autorizado, colaboração básica, liturgia e offline. Premium: recursos avançados como exportação, organização em escala, rolagem automática e personalização. Limites, preços, titular da assinatura e cobrança efetiva pendentes; não bloquear offline essencial. O lançamento pode ocorrer sem cobrança ativa, mas com direitos de acesso modelados. Se cobrança no lançamento for exigida, incluir validação de pagamentos e regras das lojas.
 
 ## Fora do lançamento
-IA generativa de repertórios, sincronização ao vivo entre músicos, pedais Bluetooth, partituras, streaming, scraping de sites, edição colaborativa simultânea e edição offline de conteúdo compartilhado.
+IA generativa de repertórios, sincronização ao vivo entre músicos, pedais Bluetooth, partituras, streaming, edição colaborativa simultânea e edição offline de conteúdo compartilhado.
 
 ## Métricas propostas
 Medir tempo mediano para preparar repertório (meta piloto: redução de 50% frente ao processo manual); ativação (primeiro repertório publicado em 7 dias, meta 60% dos coordenadores cadastrados); sucesso de abertura offline (meta 99% em sessões testadas com download válido); retenção semanal de ministérios e denúncias de conteúdo. Metas são hipóteses, não resultados.
