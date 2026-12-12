@@ -4,7 +4,6 @@
  * outros navegadores estes cenários não se aplicam.
  */
 import { writeFileSync } from 'node:fs';
-import { Buffer } from 'node:buffer';
 import {
   expect,
   test,
@@ -14,35 +13,7 @@ import {
   type Request,
 } from '@playwright/test';
 import { axeViolations } from './axe';
-
-const SAMPLE_RATE = 48_000;
-/** Duração com um número inteiro de ciclos nas três notas: a repetição não tem emenda. */
-const SECONDS = 5;
-
-/** WAV mono de 16 bits com uma senoide a meia escala. */
-function sineWav(frequency: number): Buffer {
-  const samples = SAMPLE_RATE * SECONDS;
-  const data = Buffer.alloc(samples * 2);
-  for (let index = 0; index < samples; index += 1) {
-    const value = 0.5 * Math.sin((2 * Math.PI * frequency * index) / SAMPLE_RATE);
-    data.writeInt16LE(Math.round(value * 32_767), index * 2);
-  }
-  const header = Buffer.alloc(44);
-  header.write('RIFF', 0);
-  header.writeUInt32LE(36 + data.length, 4);
-  header.write('WAVE', 8);
-  header.write('fmt ', 12);
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20); // PCM
-  header.writeUInt16LE(1, 22); // mono
-  header.writeUInt32LE(SAMPLE_RATE, 24);
-  header.writeUInt32LE(SAMPLE_RATE * 2, 28);
-  header.writeUInt16LE(2, 32);
-  header.writeUInt16LE(16, 34);
-  header.write('data', 36);
-  header.writeUInt32LE(data.length, 40);
-  return Buffer.concat([header, data]);
-}
+import { chromiumMicrophoneArgs, sineWav } from './fake-microphone';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'microfone falso só no Chromium');
 
@@ -56,12 +27,7 @@ async function microphonePlaying(
   const wav = test.info().outputPath(`${frequency}hz.wav`);
   writeFileSync(wav, sineWav(frequency));
   const browser = await chromium.launch({
-    args: [
-      '--use-fake-device-for-media-stream',
-      `--use-file-for-fake-audio-capture=${wav}`,
-      // Sem a interface falsa, o Chromium headless recusa o microfone com NotSupportedError.
-      `--use-fake-ui-for-media-stream${allowed ? '' : '=deny'}`,
-    ],
+    args: chromiumMicrophoneArgs(wav, { allowed }),
   });
   const context = await browser.newContext({ baseURL });
   return { context, page: await context.newPage(), close: () => browser.close() };
