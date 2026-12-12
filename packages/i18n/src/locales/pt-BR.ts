@@ -44,6 +44,7 @@ export const ptBR = {
     gospel_acclamation: 'Aclamação ao Evangelho',
     offertory: 'Ofertório',
     holy: 'Santo',
+    amen: 'Amém',
     lamb_of_god: 'Cordeiro de Deus',
     communion: 'Comunhão',
     thanksgiving: 'Ação de graças',
