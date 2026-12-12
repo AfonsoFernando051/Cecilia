@@ -13,6 +13,8 @@ import {
   MockControlsProvider,
   readApiMode,
   type ApiMode,
+  type AppVisibility,
+  type MicrophoneSource,
   type PlatformServices,
 } from '@missa/app-core';
 import { sha256Hex, type OfflineStore } from '@missa/sync';
@@ -23,7 +25,8 @@ import { OfflineShell } from '../features/downloads/offline-shell';
 import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-offline-store';
 import { createLocalIdentityStore } from '../features/session/local-identity-store';
 import { readCsrfToken, runExclusive } from '../features/session/web-session';
-import { browserNetwork, openInNewTab } from './browser-media';
+import { browserNetwork, browserVisibility, openInNewTab } from './browser-media';
+import { browserMicrophone } from './browser-microphone';
 import { downloadPdf } from './download-pdf';
 import { createGoogleIdentityServices } from './google-identity-services';
 import { interfaceMessages, songTagsNote, type Messages } from '@missa/i18n';
@@ -45,6 +48,9 @@ interface AppProvidersProps {
   readonly google?: GoogleWeb | null | undefined;
   /** Substitui o IndexedDB, onde o modo real guarda as cópias (ADR-016), em testes. */
   readonly openOfflineStore?: (accountId: string) => OfflineStore;
+  /** Substituem o microfone e a visibilidade da aba, usados pelo afinador (ADR-033), em testes. */
+  readonly microphone?: MicrophoneSource;
+  readonly appVisibility?: AppVisibility;
 }
 
 /** Mesma origem da web: a reescrita do Next ou o proxy encaminham para o backend. */
@@ -103,6 +109,8 @@ export function AppProviders({
   session,
   google,
   openOfflineStore,
+  microphone = browserMicrophone,
+  appVisibility = browserVisibility,
 }: AppProvidersProps) {
   const [composition] = useState(() => {
     const server = mode === 'demo' ? (mock ?? createDemoServer()) : null;
@@ -123,6 +131,9 @@ export function AppProviders({
       openLink: openInNewTab,
       savePdf: downloadPdf,
       network: browserNetwork,
+      // O afinador usa o microfone de verdade também na demonstração: não há som fictício.
+      microphone,
+      appVisibility,
     };
     return {
       services,
