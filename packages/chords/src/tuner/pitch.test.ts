@@ -5,6 +5,7 @@ import {
   describePitch,
   frequencyOfNote,
   isReferenceA4,
+  noteName,
   noteOfMidi,
 } from './pitch';
 
@@ -70,6 +71,18 @@ describe('noteOfMidi', () => {
     [96, 0, 7],
   ])('splits MIDI %s into pitch class %s and octave %s', (midi, pitchClass, octave) => {
     expect(noteOfMidi(midi)).toEqual({ midi, pitchClass, octave });
+  });
+});
+
+describe('noteName', () => {
+  it.each([
+    [23, 'B0'],
+    [40, 'E2'],
+    [61, 'C#4'],
+    [70, 'A#4'],
+    [96, 'C7'],
+  ])('writes MIDI %s as %s, with sharps', (midi, name) => {
+    expect(noteName(midi)).toBe(name);
   });
 });
 

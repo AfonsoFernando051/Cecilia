@@ -40,6 +40,7 @@ export {
   describePitch,
   frequencyOfNote,
   isReferenceA4,
+  noteName,
   noteOfMidi,
   type TunerNote,
 } from './tuner/pitch';

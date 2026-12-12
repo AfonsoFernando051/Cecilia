@@ -1,4 +1,4 @@
-import { normalizePitchClass } from '../note';
+import { normalizePitchClass, spellNote } from '../note';
 import type { PitchClass } from '../types';
 
 /** Número MIDI do Lá 4, a nota de referência. */
@@ -50,4 +50,10 @@ export function noteOfMidi(midi: number): TunerNote {
     pitchClass: normalizePitchClass(midi),
     octave: Math.floor(midi / SEMITONES_PER_OCTAVE) - MIDI_OCTAVE_OFFSET,
   };
+}
+
+/** Nome em letras, com sustenidos e a oitava, como o afinador mostra: E2, C#4. */
+export function noteName(midi: number): string {
+  const { pitchClass, octave } = noteOfMidi(midi);
+  return `${spellNote(pitchClass, 'sharps')}${octave}`;
 }
