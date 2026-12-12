@@ -12,6 +12,7 @@ import { Screen } from '../../ui/screen';
 import { ErrorState, LoadingState, StatusMessage } from '../../ui/states';
 import { Body, Heading, Muted } from '../../ui/text';
 import { ReportSong } from './report-song';
+import { SongShare } from './song-share';
 import { ListenLinks } from '../../ui/listen-links';
 import { SongLinksEditor } from '../moderation/song-links-editor';
 import { SongTagsEditor } from '../moderation/song-tags-editor';
@@ -97,6 +98,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         />
       </Panel>
       {latest.attribution && <Muted>{latest.attribution}</Muted>}
+      {song.status === 'published' && <SongShare songId={song.id} title={song.title} />}
       {moderator && song.status !== 'removed' && (
         <>
           <SongTagsEditor key={`tags-${song.id}`} songId={song.id} tags={song.tags} />
