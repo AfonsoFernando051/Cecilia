@@ -154,3 +154,4 @@ export {
   type TunerOptions,
   type TunerStatus,
 } from './tuner/use-tuner';
+export { useTunerAnnouncement } from './tuner/use-tuner-announcement';
