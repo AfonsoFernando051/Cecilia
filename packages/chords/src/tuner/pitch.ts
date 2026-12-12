@@ -11,8 +11,8 @@ const MIDI_OCTAVE_OFFSET = 1;
 
 /** Lá de referência ajustável pela pessoa (ADR-033, decisão 3). */
 export const DEFAULT_REFERENCE_A4 = 440;
-const MIN_REFERENCE_A4 = 430;
-const MAX_REFERENCE_A4 = 450;
+export const MIN_REFERENCE_A4 = 430;
+export const MAX_REFERENCE_A4 = 450;
 
 /** Nota identificada pelo número MIDI (Dó 4 = 60, Lá 4 = 69). */
 export interface TunerNote {

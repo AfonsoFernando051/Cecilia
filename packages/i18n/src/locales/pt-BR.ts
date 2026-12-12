@@ -1068,6 +1068,17 @@ export const ptBR = {
     announcement: (note: string, deviation: string, action: string) =>
       `${note}, ${deviation}. ${action}.`,
     referenceA4: 'Lá de referência',
+    /** Opção do Lá de referência: "440 Hz". */
+    hertz: (hertz: number) => `${hertz} Hz`,
+    instrument: 'Instrumento',
+    reading: 'Leitura do afinador',
+    strings: 'Cordas',
+    stringsHint:
+      'Toque numa corda para afinar só por ela. Toque de novo para o afinador reconhecer a corda sozinho.',
+    /** Botão da corda: a nota em letras, como na tela, e por extenso. */
+    stringName: (note: string, spokenNote: string) => `${note}, ${spokenNote}`,
+    /** Atalho do modo músico e das cópias para o afinador. */
+    open: 'Abrir o afinador',
     starting: 'Abrindo o microfone…',
     privacy:
       'O microfone é usado só no afinador, para reconhecer a nota do seu instrumento. O som é analisado no aparelho e nunca é gravado nem enviado.',
@@ -1080,6 +1091,9 @@ export const ptBR = {
       unsupported: 'Este aparelho ou navegador não permite usar o microfone aqui.',
       'needs-gesture': 'O navegador espera um toque para ligar o microfone.',
     },
+    /** Na web toda recusa chega como `denied`: o navegador pode não perguntar de novo. */
+    browserPermissionHelp:
+      'Se o navegador não perguntar de novo, libere o microfone para este site nas permissões do navegador, no ícone ao lado do endereço.',
     allowMicrophone: 'Permitir microfone',
     tryAgain: 'Tentar de novo',
     start: 'Começar a afinar',

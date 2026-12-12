@@ -40,6 +40,8 @@ export {
   describePitch,
   frequencyOfNote,
   isReferenceA4,
+  MAX_REFERENCE_A4,
+  MIN_REFERENCE_A4,
   noteName,
   noteOfMidi,
   type TunerNote,
