@@ -16,7 +16,7 @@ afterAll(async () => {
   await api?.stop();
 });
 
-/** Conteúdo fictício; nunca letras protegidas. */
+/** Conteúdo fictício. */
 const sheet = '{title: Canção de teste}\n[G]Letra fictícia para [D]teste';
 const submission = (title = `Canção ${randomUUID()}`) => ({
   title,

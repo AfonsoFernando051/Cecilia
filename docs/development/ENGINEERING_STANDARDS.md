@@ -22,7 +22,7 @@ Regras:
 - Rápidos, independentes, repetíveis: sem rede real, relógio real, aleatoriedade ou ordem entre testes. Injete relógio, IDs e fontes externas.
 - Dublês apenas nas fronteiras (rede, armazenamento, tempo, autenticação). Prefira fakes em memória; não faça mock do que está sob teste.
 - Pirâmide: muitos unitários (domínio, cifras, sync), integração nas fronteiras (API, banco, armazenamento), poucos E2E nas jornadas principais.
-- Fixtures usam músicas e dados fictícios; nunca letras protegidas nem dados litúrgicos apresentados como reais.
+- Fixtures usam músicas e dados fictícios; nunca dados litúrgicos apresentados como reais.
 
 ### Casos obrigatórios por área
 | Área | Casos mínimos | Origem |
@@ -133,7 +133,7 @@ backend/src/<módulo>/
 - Autorização no servidor, por recurso, negando por padrão; toda consulta de dados de ministério é escopada.
 - Consultas parametrizadas; segredos fora do código; tokens fora de cache de conteúdo.
 - Logs estruturados com request ID, sem tokens, segredos, letras ou cifras.
-- Sem scraping, letras protegidas ou dados litúrgicos inventados como reais.
+- Sem dados litúrgicos inventados como reais.
 
 ## 6. Contratos, dados e robustez
 - OpenAPI é o contrato; mudança incompatível exige ADR.

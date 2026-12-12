@@ -52,7 +52,7 @@ Componentes: Button, Input, Select, Dialog, EventCard, SongRow, KeySelector, Cho
 
 Todo campo de senha começa escondido e tem um botão "Mostrar"/"Ocultar" próprio; à mostra, o teclado não capitaliza nem corrige. Criar conta e redefinir senha pedem a senha duas vezes, e a diferença é apontada no segundo campo antes de chamar a API.
 
-Telas: login/cadastro/recuperação; criar ou entrar em ministério; dashboard; ministérios/membros/convites/permissões; eventos/lista/detalhe/editor; calendário; catálogo/busca/página do artista/detalhe da música/contribuição; editor ChordPro; repertório e sugestões; modo músico; downloads; perfil/planos; moderação web e mobile. Não usar letras protegidas em mocks.
+Telas: login/cadastro/recuperação; criar ou entrar em ministério; dashboard; ministérios/membros/convites/permissões; eventos/lista/detalhe/editor; calendário; catálogo/busca/página do artista/detalhe da música/contribuição; editor ChordPro; repertório e sugestões; modo músico; downloads; perfil/planos; moderação web e mobile.
 
 Fluxo principal: login → ministério → evento → calendário/modelo → sugestões/busca → repertório → tom → publicar → baixar → modo músico offline. Fluxos alternativos: convite expirado, sem permissão, catálogo vazio, download interrompido, revisão nova, conteúdo retirado.
 

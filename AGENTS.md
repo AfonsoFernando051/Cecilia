@@ -2,7 +2,7 @@
 Leia docs/product/PRD.md, REQUIREMENTS.md, BUSINESS_RULES.md, docs/architecture/*, docs/design/DESIGN_SYSTEM.md e docs/development/ROADMAP.md antes de implementar. Decisões aprovadas no PRD prevalecem; propostas e pendências não são autorização para inventar requisitos.
 - UI pt-BR; código em inglês; TypeScript strict nos clientes e no backend (NestJS, Node.js e PostgreSQL).
 - Web e mobile são entregas de primeira classe. Compartilhe domínio, parser, contratos e tokens, não force componentes idênticos.
-- Não faça scraping, não inclua letras protegidas, não invente dados litúrgicos reais.
+- Não invente dados litúrgicos reais.
 - Não implemente cobrança real, licenças ou fonte litúrgica sem decisão explícita.
 - Nunca confie em permissões do cliente; valide no servidor. Não registre segredos ou conteúdo musical em logs.
 - Antes de alterar arquitetura, proponha ADR e registre impacto. Não adicione dependências sem justificar.
