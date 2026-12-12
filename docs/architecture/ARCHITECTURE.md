@@ -630,7 +630,7 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 - O código será próprio, em TypeScript puro, com uma FFT radix-2 nossa, como o `sha256Hex` do `sync`. A regra `pure-packages-no-io` não deixa o núcleo importar biblioteca, e o algoritmo cabe em pouco código.
 - Os testes verificam o comportamento (frequência e nota certas, sem erro de oitava), não o algoritmo. Se o aceite pedir YIN, a troca não muda os testes.
 
-**Parâmetros propostos**, a calibrar nos testes e no aceite:
+**Parâmetros propostos**, a calibrar nos testes e no aceite (os valores da etapa 1 estão em "Calibração da etapa 1", no fim do ADR):
 - Taxa de amostragem: a que a plataforma entregar (44,1 ou 48 kHz), informada em cada bloco; o núcleo não supõe valor. No app, pedir 48 kHz, mono, `float32`.
 - Janela: a potência de 2 que cobre ao menos três períodos da nota mais grave da faixa. A 48 kHz, são 2.048 amostras (43 ms) no violão, cuja corda mais grave tem período de 12 ms. No cromático e no baixo, cuja corda mais grave tem 24 ms (32 ms no B0 do baixo de cinco cordas), são 4.096 (85 ms, 3,5 e 2,6 períodos).
 - Salto: uma análise a cada ~20 ms (1.024 amostras a 48 kHz), com janelas sobrepostas. A tela redesenha no máximo uma vez por quadro.
@@ -811,6 +811,21 @@ Uso previsto:
 6. O afinador é gratuito, fora de qualquer plano (BR14).
 7. A tela fica acesa durante a afinação: `expo-keep-awake`, que já é dependência, no app, e a Screen Wake Lock API na web.
 8. Aprovado o `expo-audio`, no SDK 58 e com os contornos no adaptador. Atualizar para o SDK 59 fica para outra demanda.
+
+**Calibração da etapa 1 (2026-12-11).** Valores fixados pelos testes do núcleo, com sinais sintéticos (`packages/chords/src/tuner/`). Os que mudaram em relação à proposta estão marcados.
+- Janela: a potência de 2 que cobre 2,5 períodos da nota mais grave do modo (a corda mais grave; B0 no cromático), com mínimo de 1.024 amostras. *Mudou*: a proposta dizia três períodos, mas os seus próprios números (4.096 para o B0) já davam 2,6. Ficam 2.048 no violão, 4.096 no baixo e no cromático e 1.024 no cavaquinho, no ukulele e no violino, a 44,1 e a 48 kHz.
+- Salto: 20 ms exatos (960 amostras a 48 kHz, 882 a 44,1 kHz), nunca maior que a janela. *Mudou*: a proposta citava 1.024 amostras.
+- Faixa: no cromático, de meio semitom abaixo de B0 a meio acima de C7, ou seja, as notas de B0 a C7 com qualquer desvio. *Mudou*: a proposta não dizia a folga. No modo por instrumento, seis semitons além das cordas extremas, como proposto. O período mais longo lido é metade da janela: no baixo de cinco cordas a 48 kHz, a leitura vai até cerca de 23 Hz, e a folga abaixo do B0 fica em quatro semitons e meio.
+- Detecção: MPM com k = 0,9, como proposto. *Acrescentado*: o vértice do pico é ajustado por mínimos quadrados sobre o 1% mais alto do pico, porque, com três pontos, o ruído de 20 dB deslocava em até 6,5 cents os picos largos das notas graves; e o período é medido de novo no maior múltiplo que cabe na janela, o que divide o erro das notas agudas. O deslocamento DC é retirado antes da análise.
+- Portão: nível RMS das amostras mais novas (o último salto), sem o DC, de ao menos −50 dBFS, e claridade de ao menos 0,9, como proposto.
+- Ataque: a subida de 6 dB ou mais entre duas análises descarta 60 ms. *Acrescentado*: a proposta não dava o limiar.
+- Suavização: mediana das últimas cinco estimativas e média exponencial dos cents com α = 0,3, como proposto. *Acrescentado*: nada aparece antes de três estimativas, e a mediana usa sempre uma quantidade ímpar (três ou cinco), para que uma estimativa errada no início também não apareça.
+- Histerese da nota (60 cents), da corda (50 cents) e do afinado (±5 e ±8 cents), como proposto. Uma corda fixada que não existe na afinação é ignorada.
+- Silêncio: a leitura fica marcada como sem som na primeira análise sem estimativa válida e volta a pedir uma nota 1,5 s depois do último som, como proposto. O som seguinte recomeça a mediana, a média e as histereses.
+- Tempo: contado pelas amostras recebidas. O núcleo não precisa de relógio.
+- Resultados medidos: senoides de B0 a C7 com até 0,26 cent de erro; seis formas de harmônicos (segundo harmônico mais forte, fundamental 10 dB abaixo do segundo, fundamental fraca como no baixo, fundamental ausente, só harmônicos ímpares) com até 0,13 cent, sem erro de oitava; ruído branco a 20 dB, até 1,1 cent por janela; ruído puro com claridade de no máximo 0,09. Uma janela de 4.096 amostras levou cerca de 1,4 ms no Node (V8) do computador de desenvolvimento; no Hermes ainda não foi medido.
+- Nomes confirmados. `@missa/chords`: `createTuner` (recebe `PcmBlock` e devolve `TunerReading`), `TunerMode`, `TunerSettings`, `createPitchDetector`, `describePitch`, `noteName`, `TUNINGS` e `isReferenceA4`. A leitura ficou dentro de `createTuner`, que junta janela, detector, nível e leitura, em vez de `nextTunerReading` público. `@missa/app-core`: `useTuner`, `useTunerAvailable`, `describeTunerReading` e `describeMicrophoneFailure`, com as portas `MicrophoneSource` e `AppVisibility` em `PlatformServices`. *Acrescentado*: a falha `needs-gesture`, para o navegador que só libera o som depois de um toque; a tela oferece "Começar a afinar", e `retry` precisa ser chamado dentro desse toque.
+- `deps:check`: a regra `tuner-no-network` cobre `packages/app-core/src/tuner/` e `apps/*/src/features/tuner/`, inclusive importações só de tipos.
 
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
