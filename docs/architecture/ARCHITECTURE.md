@@ -844,9 +844,10 @@ Uso previsto:
 - Medido no modo real: ao carregar `/tuner`, o provedor de sessão do layout raiz faz um `GET /api/v1/me`, com ou sem conta, como em qualquer página. O afinador em si não consulta nada, e nada sai durante a afinação. Ver "Pendências da etapa 2".
 - Não feito na etapa 2: o microfone desconectado durante a afinação (trilha encerrada) não vira falha, e o aceite com microfone real fica para a etapa 4.
 
-**Pendências da etapa 2, para o usuário.**
-- A BR27 diz que o afinador funciona "sem consultar o servidor nem dados da conta". A tela cumpre isso, mas o layout raiz da web consulta a sessão (`/api/v1/me`) em toda página, `/tuner` inclusive. Para zerar, o `/tuner` precisaria de um layout raiz próprio, sem os provedores de conta, o que muda a composição da web (ADR-018). Decidir se a consulta da sessão ao abrir a página é aceitável.
-- Abrir sem rede no modo demonstração exigiria registrar o service worker também nesse modo, que hoje só existe no modo real.
+**Decisões da etapa 2 (2026-12-11, por delegação do usuário).**
+- A consulta da sessão (`/api/v1/me`) ao abrir `/tuner` é aceita. Ela não leva som nem dados do afinador, não é necessária para afinar e, sem rede, falha sem impedir a afinação (a jornada sem rede passa). A BR27 foi reescrita para dizer isso. Um layout raiz próprio para `/tuner` mudaria a composição da web (ADR-018) por um ganho que a regra não exige; se o usuário quiser a consulta zerada, é uma demanda à parte.
+- O service worker continua só no modo real. Abrir sem rede no modo demonstração não é um caso de uso; o demo é ferramenta de desenvolvimento.
+- Os testes de ruído do núcleo (centenas de análises cada) ganharam prazo explícito de 30 s, porque a verificação em paralelo estourava os 5 s do padrão do Vitest. Nenhuma asserção mudou.
 
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.

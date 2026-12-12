@@ -158,6 +158,9 @@ describe('createPitchDetector: octave errors', () => {
   });
 });
 
+/** Centenas de análises por teste: com a máquina carregada passam dos 5 s do padrão. */
+const HEAVY_TEST_MS = 30_000;
+
 describe('createPitchDetector: noise', () => {
   it.each(SAMPLE_RATES)(
     'stays within 3 cents with white noise 20 dB below the note at %s Hz',
@@ -178,6 +181,7 @@ describe('createPitchDetector: noise', () => {
         }
       }
     },
+    HEAVY_TEST_MS,
   );
 
   it.each([1024, 2048, 4096])(
@@ -195,6 +199,7 @@ describe('createPitchDetector: noise', () => {
         }
       }
     },
+    HEAVY_TEST_MS,
   );
 });
 
