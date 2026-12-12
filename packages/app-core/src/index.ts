@@ -98,6 +98,10 @@ export {
   useApiMode,
   useClock,
   useCreateId,
+  type AppVisibility,
+  type MicrophoneFailure,
+  type MicrophoneSource,
+  type MicrophoneStart,
   type NetworkStatus,
   type PlatformServices,
   useMessages,
@@ -137,3 +141,17 @@ export { useAcceptInvitationLink } from './ministries/use-accept-invitation-link
 
 export { useIssueMinistryInvitation } from './ministries/use-issue-ministry-invitation';
 export { useEventTransfer } from './events/use-event-transfer';
+export {
+  describeMicrophoneFailure,
+  describeTunerReading,
+  type TunerAction,
+  type TunerDescription,
+} from './tuner/describe-tuner';
+export {
+  useTuner,
+  useTunerAvailable,
+  type TunerController,
+  type TunerOptions,
+  type TunerStatus,
+} from './tuner/use-tuner';
+export { useTunerAnnouncement } from './tuner/use-tuner-announcement';

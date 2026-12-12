@@ -5,6 +5,7 @@ import { isValidAt, type InstalledRevision } from '@missa/sync';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, LoadingState } from '../../components/states';
 import { ButtonLink, buttonVariants } from '../../components/ui/button';
+import { tunerPath } from '../tuner/back-path';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -58,6 +59,12 @@ export function OfflineCopiesScreen() {
       <PageHeader
         title={t.downloads.deviceCopies}
         description={t.downloads.deviceCopiesDescription}
+        actions={
+          // Documento inteiro, não navegação do Next: sem rede, quem responde é o service worker.
+          <a href={tunerPath('/offline')} className={buttonVariants({ variant: 'outline' })}>
+            {t.tuner.open}
+          </a>
+        }
       />
       {!ready && <LoadingState />}
       {ready && copies.length === 0 && (

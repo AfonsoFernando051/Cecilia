@@ -1,30 +1,41 @@
 /* global self, caches, fetch, Request, Response, URL */
 
 const offlinePath = '/offline';
+// O afinador não depende de conta nem de servidor: abre sem rede como a entrada (ADR-033).
+const tunerPath = '/tuner';
+const tunerWorkletPath = '/tuner-worklet.js';
+const documentPaths = [offlinePath, tunerPath];
 const staticPrefix = '/_next/static/';
 const cachePrefix = 'missa-offline-shell-';
 const release = new URL(self.location.href).searchParams.get('release');
 const cacheName = cachePrefix + release;
 
-async function installShell() {
-  const document = await fetch(offlinePath, {
+async function fetchDocument(path) {
+  const document = await fetch(path, {
     cache: 'reload',
     credentials: 'omit',
     redirect: 'error',
   });
   if (!document.ok || !document.headers.get('content-type')?.startsWith('text/html')) {
-    throw new Error('Offline page unavailable');
+    throw new Error(`Shell page unavailable: ${path}`);
   }
 
   const html = await document.clone().text();
-  const assets = new Set(
-    Array.from(html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g), (match) => match[1]),
+  const assets = Array.from(
+    html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g),
+    (match) => match[1],
   );
-  if (assets.size === 0) throw new Error('Offline page assets unavailable');
+  if (assets.length === 0) throw new Error(`Shell page assets unavailable: ${path}`);
+  return { path, document, assets };
+}
+
+async function installShell() {
+  const pages = await Promise.all(documentPaths.map(fetchDocument));
+  const files = new Set([...pages.flatMap((page) => page.assets), tunerWorkletPath]);
 
   const cache = await caches.open(cacheName);
-  await cache.addAll([...assets].map((asset) => new Request(asset, { credentials: 'omit' })));
-  await cache.put(offlinePath, document);
+  await cache.addAll([...files].map((file) => new Request(file, { credentials: 'omit' })));
+  await Promise.all(pages.map((page) => cache.put(page.path, page.document)));
 }
 
 self.addEventListener('install', (event) => {
@@ -55,10 +66,12 @@ async function navigate(request, pathname) {
     return await fetch(request);
   } catch (error) {
     const cache = await caches.open(cacheName);
-    const document = await cache.match(offlinePath);
+    // O afinador abre a página dele, com qualquer caminho de volta; o início vai à entrada.
+    const kept = documentPaths.includes(pathname) ? pathname : offlinePath;
+    const document = await cache.match(kept);
     if (!document) throw error;
 
-    return pathname === offlinePath
+    return kept === pathname
       ? document
       : Response.redirect(new URL(offlinePath, self.location.origin));
   }
@@ -74,9 +87,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === offlinePath)) {
+  if (
+    request.mode === 'navigate' &&
+    (url.pathname === '/' || documentPaths.includes(url.pathname))
+  ) {
     event.respondWith(navigate(request, url.pathname));
-  } else if (url.pathname.startsWith(staticPrefix)) {
+  } else if (url.pathname.startsWith(staticPrefix) || url.pathname === tunerWorkletPath) {
     event.respondWith(loadStatic(request));
   }
 });

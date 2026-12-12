@@ -44,3 +44,26 @@ describe('app.json identifiers', () => {
     expect(expo.ios?.bundleIdentifier).toBe('br.com.missamusica');
   });
 });
+
+describe('app.json and the microphone of the tuner (ADR-033, BR26)', () => {
+  const { expo } = require('../../app.json') as {
+    expo: { plugins: unknown[]; android?: { blockedPermissions?: string[] } };
+  };
+  const audio = expo.plugins.find(
+    (plugin): plugin is [string, unknown] => Array.isArray(plugin) && plugin[0] === 'expo-audio',
+  );
+
+  it('asks for the microphone in Portuguese, saying what for, and never in the background', () => {
+    expect(audio?.[1]).toEqual({
+      microphonePermission:
+        'A Cecília usa o microfone só no afinador, para reconhecer a nota do seu instrumento. O som é analisado no aparelho e nunca é gravado nem enviado.',
+      recordAudioAndroid: true,
+      enableBackgroundRecording: false,
+      enableBackgroundPlayback: false,
+    });
+  });
+
+  it('leaves out of Android the audio settings permission that the library declares', () => {
+    expect(expo.android?.blockedPermissions).toEqual(['android.permission.MODIFY_AUDIO_SETTINGS']);
+  });
+});

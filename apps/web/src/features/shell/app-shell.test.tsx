@@ -71,6 +71,15 @@ describe('AppShell', () => {
     expect(await within(sidebar).findByRole('link', { name: /Ensaio geral/ })).toBeTruthy();
   });
 
+  it('offers the tuner in the main navigation', async () => {
+    await renderApp(<AppShell>conteúdo</AppShell>);
+    await screen.findByText('conteúdo');
+
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+
+    expect(within(nav).getByRole('link', { name: 'Afinador' }).getAttribute('href')).toBe('/tuner');
+  });
+
   it('adds the moderation section only for moderators', async () => {
     const { unmount } = await renderApp(<AppShell>conteúdo</AppShell>, {
       userId: MOCK_IDS.users.carla,
@@ -166,7 +175,16 @@ describe('AppShell in real mode', () => {
     expect(await screen.findByText('conteúdo')).toBeTruthy();
     const bottomBar = ['Início', 'Eventos', 'Biblioteca', 'Ministério', 'Perfil'];
     const [home, events, library, ministry, profile] = bottomBar;
-    const connected = [home, events, 'Calendário', library, ministry, 'Downloads', profile];
+    const connected = [
+      home,
+      events,
+      'Calendário',
+      library,
+      ministry,
+      'Downloads',
+      'Afinador',
+      profile,
+    ];
     // A moderação só entra na barra lateral, e só para quem é moderador.
     expect(links(screen.getByRole('navigation', { name: 'Principal' }))).toEqual([
       ...connected,

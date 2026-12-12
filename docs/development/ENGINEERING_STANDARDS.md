@@ -33,6 +33,7 @@ Regras:
 | Repertório | ordem, repetição, tom por item, tom pessoal, revisão publicada imutável, concorrência | RF14–16, RF19, BR06, BR10 |
 | Offline | download interrompido, hash inválido, troca atômica, cópia anterior preservada, logout limpa dados | ADR-004, RF20–23 |
 | Liturgia | Advento, Quaresma, Páscoa, solenidades, transferências, ausência de sugestão | ADR-005, BR08, BR09, BR15 |
+| Afinador | senoides de B0 a C7 a 44,1 e 48 kHz (até 1 cent); harmônicos e fundamental fraca ou ausente sem erro de oitava; ruído com SNR de 20 dB (até 3 cents); silêncio, ruído puro, DC e sinal saturado sem leitura; Lá de referência; histerese da nota e da corda; afinado em ±5 e ±8 cents; permissão só com o afinador aberto; parada ao desmontar e em segundo plano; blocos tardios ignorados | ADR-033, RF31, BR26, BR27 |
 
 ### Ferramentas (proposta)
 - Pacotes TS e web: Vitest, Testing Library, Playwright para E2E.
@@ -126,7 +127,7 @@ backend/src/<módulo>/
 - **Testes:** caso de uso novo ou alterado ganha teste unitário ao lado, com portas falsas em memória (modelo: `events/application/events.test.ts`). As portas falsas do núcleo estão em `kernel/application/fakes.ts`; as de um módulo, no `fakes.ts` da `application` dele, quando mais de um teste as usa. Teste de caracterização (código que já existia) prova que pode falhar com uma mutação no código. SQL, travas, concorrência e respostas HTTP ficam nos testes de `backend/test/`. `pnpm --filter @missa/backend test` roda os testes sem banco; `test:integration`, todos.
 
 ### Verificação automática
-`pnpm deps:check` (dependency-cruiser) roda na CI e verifica ciclos, as dependências entre pacotes, as APIs públicas dos módulos e as camadas da ADR-018: `application` sem framework nem biblioteca (`backend-application-framework-free`), só para dentro (`backend-application-inward`, `backend-application-shared-core-only`) e, do contrato, só tipos (`backend-application-contract-types-only`); `api` sem `infrastructure` e vice-versa; `chords`, `domain` e `sync` sem I/O (`pure-packages-no-io`); `app-core` sem os adaptadores de `api-client` em execução (`app-core-no-adapter-runtime`). Regra sem verificação automática, como a raiz de composição dos apps, depende de revisão.
+`pnpm deps:check` (dependency-cruiser) roda na CI e verifica ciclos, as dependências entre pacotes, as APIs públicas dos módulos e as camadas da ADR-018: `application` sem framework nem biblioteca (`backend-application-framework-free`), só para dentro (`backend-application-inward`, `backend-application-shared-core-only`) e, do contrato, só tipos (`backend-application-contract-types-only`); `api` sem `infrastructure` e vice-versa; `chords`, `domain` e `sync` sem I/O (`pure-packages-no-io`); `app-core` sem os adaptadores de `api-client` em execução (`app-core-no-adapter-runtime`); o caso de uso e as telas do afinador sem `@missa/api-client` (`tuner-no-network`, BR26 e BR27). Regra sem verificação automática, como a raiz de composição dos apps, depende de revisão.
 
 ## 5. Segurança, privacidade e conteúdo
 - Autorização no servidor, por recurso, negando por padrão; toda consulta de dados de ministério é escopada.

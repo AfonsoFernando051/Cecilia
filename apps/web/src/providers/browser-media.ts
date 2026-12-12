@@ -1,4 +1,4 @@
-import type { NetworkStatus } from '@missa/app-core';
+import type { AppVisibility, NetworkStatus } from '@missa/app-core';
 
 /**
  * Abre o endereço numa aba nova, sem acesso de volta ao app. A aba nasce vazia porque, com
@@ -21,5 +21,14 @@ export const browserNetwork: NetworkStatus = {
       window.removeEventListener('online', listener);
       window.removeEventListener('offline', listener);
     };
+  },
+};
+
+/** A aba à vista, pela Page Visibility: oculta, o afinador desliga o microfone (BR26). */
+export const browserVisibility: AppVisibility = {
+  isVisible: () => document.visibilityState === 'visible',
+  subscribe: (listener) => {
+    document.addEventListener('visibilitychange', listener);
+    return () => document.removeEventListener('visibilitychange', listener);
   },
 };

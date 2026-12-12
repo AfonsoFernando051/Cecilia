@@ -27,10 +27,12 @@ interface ScreenProps {
   readonly eyebrow?: string;
   /** Telas de detalhe mostram o caminho de volta no lugar das abas. */
   readonly back?: boolean;
+  /** Outro caminho de volta, quando a tela não está na pilha do roteador; sem ele, `router.back`. */
+  readonly onBack?: (() => void) | undefined;
   readonly children: ReactNode;
 }
 
-export function Screen({ title, eyebrow, back, children }: ScreenProps) {
+export function Screen({ title, eyebrow, back, onBack, children }: ScreenProps) {
   const t = useMessages();
   const { colors, spacing } = useTheme();
   const router = useRouter();
@@ -57,7 +59,7 @@ export function Screen({ title, eyebrow, back, children }: ScreenProps) {
               label={t.common.back}
               variant="ghost"
               icon={ChevronLeft}
-              onPress={router.back}
+              onPress={onBack ?? router.back}
             />
           </View>
         )}

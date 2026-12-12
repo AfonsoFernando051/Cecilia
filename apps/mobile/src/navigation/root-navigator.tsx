@@ -31,6 +31,8 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'moderation', area: 'moderation' },
   { name: 'moderation/[id]', area: 'moderation' },
   { name: 'join' },
+  // O afinador funciona no aparelho, sem área do servidor (BR27, ADR-033).
+  { name: 'tuner' },
 ];
 
 /** Guarda de rotas pela sessão (UX; o servidor decide o acesso). */

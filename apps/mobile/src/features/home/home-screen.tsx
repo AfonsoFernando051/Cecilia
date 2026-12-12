@@ -7,6 +7,7 @@ import {
   useMessages,
 } from '@missa/app-core';
 import { useRouter } from 'expo-router';
+import { AudioLines } from 'lucide-react-native';
 import { Button } from '../../ui/button';
 import { Screen } from '../../ui/screen';
 import { SelectField } from '../../ui/select-field';
@@ -68,6 +69,13 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
           onPress={() => router.push('/downloads')}
         />
       )}
+      {/* O afinador não depende de área do servidor: fica para todos (BR27, ADR-033). */}
+      <Button
+        label={t.navigation.tuner}
+        variant="outline"
+        icon={AudioLines}
+        onPress={() => router.push('/tuner')}
+      />
     </Screen>
   );
 }

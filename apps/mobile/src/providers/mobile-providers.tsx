@@ -11,21 +11,27 @@ import {
   MockControlsProvider,
   readApiMode,
   type ApiMode,
+  type AppVisibility,
+  type MicrophoneSource,
   type PlatformServices,
 } from '@missa/app-core';
 import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { useState, type ReactNode } from 'react';
 import { Linking, Platform } from 'react-native';
+import { ReferenceA4StoreProvider } from '../features/tuner/reference-a4';
 import { ThemeProvider } from '../theme/theme';
 import { readApiUrl } from './api-url';
+import { createAppStateVisibility } from './app-state-visibility';
 import { ConfigurationProblem } from './configuration-problem';
 import { createLocalId } from './create-local-id';
 import { readGoogleClientIds } from './google-config';
+import { createExpoMicrophone } from './expo-microphone';
 import { createExpoNetworkStatus } from './expo-network-status';
 import { createGoogleIdentity } from './google-identity';
 import { onMobileCopySync } from './mobile-copy-sync';
 import { createSqliteOfflineStore } from './sqlite-offline-store';
 import { createSecureAppearanceStore } from './secure-appearance-store';
+import { createSecureReferenceA4Store } from './secure-reference-a4-store';
 import { createSecureIdentityStore } from './secure-identity-store';
 import { sharePdf } from './share-pdf';
 import { createSecureSecretStore } from './secure-secret-store';
@@ -47,6 +53,9 @@ interface MobileProvidersProps {
   readonly offlineDownloads?: boolean;
   /** Abre o armazenamento das cópias offline de uma conta; sem ele, em memória (ADR-016). */
   readonly openOfflineStore?: ((accountId: string) => OfflineStore) | undefined;
+  /** Substituem o microfone e o `AppState`, usados pelo afinador (ADR-033), em testes de tela. */
+  readonly microphone?: MicrophoneSource | undefined;
+  readonly appVisibility?: AppVisibility | undefined;
 }
 
 type RemoteSession = SessionApi & AuthorizedRequests;
@@ -72,6 +81,15 @@ function googleIdentity(values: MobileProvidersProps['googleClientIds']) {
   return ids ? createGoogleIdentity(ids) : undefined;
 }
 
+/**
+ * O microfone do aparelho e o app à vista, pelo `AppState`. Nascem juntos porque o diálogo de
+ * permissão do microfone não pode contar como segundo plano.
+ */
+function deviceMicrophone() {
+  const { visibility, whileSystemAsks } = createAppStateVisibility();
+  return { microphone: createExpoMicrophone({ whileSystemAsks }), appVisibility: visibility };
+}
+
 /** Lança com a explicação quando falta configuração: nunca recorre ao mock. */
 function compose({
   clock = systemClock,
@@ -86,7 +104,10 @@ function compose({
   },
   offlineDownloads = process.env.EXPO_PUBLIC_OFFLINE_DOWNLOADS === 'true',
   openOfflineStore,
+  microphone,
+  appVisibility,
 }: Omit<MobileProvidersProps, 'children'>) {
+  const device = deviceMicrophone();
   const shared = {
     apiMode: mode,
     clock,
@@ -95,6 +116,9 @@ function compose({
     openOfflineStore,
     openLink: openOutside,
     network: createExpoNetworkStatus(),
+    // O afinador usa o microfone de verdade também na demonstração: não há som fictício.
+    microphone: microphone ?? device.microphone,
+    appVisibility: appVisibility ?? device.appVisibility,
   };
   if (mode === 'demo') {
     const server =
@@ -129,6 +153,7 @@ type Composition = ReturnType<typeof compose> | { readonly problem: string };
 /** Raiz de composição do app: único ponto que conhece os adaptadores de dados. */
 export function MobileProviders({ children, ...options }: MobileProvidersProps) {
   const [appearanceStore] = useState(createSecureAppearanceStore);
+  const [referenceA4Store] = useState(createSecureReferenceA4Store);
   const [composition] = useState<Composition>(() => {
     try {
       return compose(options);
@@ -148,7 +173,7 @@ export function MobileProviders({ children, ...options }: MobileProvidersProps) 
 
   const app = (
     <AppCoreProvider services={{ ...composition.services, messages: options.messages }}>
-      {children}
+      <ReferenceA4StoreProvider store={referenceA4Store}>{children}</ReferenceA4StoreProvider>
     </AppCoreProvider>
   );
   return (

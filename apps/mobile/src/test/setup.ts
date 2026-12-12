@@ -13,6 +13,9 @@ jest.mock('expo-network', () => require('./network-mock'));
 
 jest.mock('react-native-nitro-google-signin', () => require('./google-signin-mock'));
 
+// O microfone do afinador: permissão e captura em memória, sem módulo nativo.
+jest.mock('expo-audio', () => require('./expo-audio-mock'));
+
 // Esperas assíncronas toleram máquinas carregadas; as asserções não mudam.
 require('@testing-library/react-native').configure({ asyncUtilTimeout: 5000 });
 
@@ -32,4 +35,8 @@ afterEach(() => {
   require('./network-mock').network.state = { isConnected: true, isInternetReachable: true };
   const { google } = require('./google-signin-mock');
   Object.values<jest.Mock>(google).forEach((call) => call.mockClear());
+  require('./expo-audio-mock').resetAudioDevice();
+  const { AppState } = require('react-native');
+  AppState.currentState = 'active';
+  AppState.addEventListener.mockImplementation(() => ({ remove: jest.fn() }));
 });

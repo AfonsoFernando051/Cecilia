@@ -64,6 +64,50 @@ it('opens a valid downloaded setlist without a connection and returns to the cop
   expect(await screen.findByText('Missa valid')).toBeVisible();
 });
 
+it('opens the tuner without a connection, from the copies and from a song, and comes back', async () => {
+  await createSecureIdentityStore().write(account);
+  const store = createInMemoryOfflineStore();
+  const copy = copyOf('valid', 1);
+  const [song] = copy.manifest.items;
+  if (!song) throw new Error('the copy has a song');
+  const second = {
+    ...song,
+    itemKey: 'k2',
+    songTitle: 'Segunda música',
+    moment: 'offertory' as const,
+  };
+  await store.stage({ ...copy, manifest: { ...copy.manifest, items: [song, second] } });
+  await store.commit('valid', 1);
+  const session = fakeSession({ me: unreachable, send: unreachable });
+  await render(
+    <MobileProviders
+      mode="real"
+      session={session}
+      clock={() => new Date('2026-12-06T12:00:00.000Z')}
+      openOfflineStore={() => store}
+    >
+      <App />
+    </MobileProviders>,
+  );
+  const tuner = () => screen.findByRole('header', { name: 'Afinador' });
+  const back = () => fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Abrir o afinador' }));
+  expect(await tuner()).toBeVisible();
+  await back();
+  expect(await screen.findByText('Missa valid')).toBeVisible();
+
+  await fireEvent.press(screen.getByRole('button', { name: /Abrir modo músico/ }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Próxima' }));
+  expect(await screen.findByText('Segunda música')).toBeVisible();
+  await fireEvent.press(screen.getByLabelText('Abrir o afinador'));
+  expect(await tuner()).toBeVisible();
+  await back();
+
+  expect(await screen.findByText('Segunda música')).toBeVisible();
+  expect(screen.getByText('2 de 2')).toBeVisible();
+});
+
 it('removes a revoked copy when the device reconnects', async () => {
   await createSecureIdentityStore().write(account);
   const store = createInMemoryOfflineStore();

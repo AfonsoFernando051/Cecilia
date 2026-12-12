@@ -1,5 +1,5 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { router } from '../../test/next-navigation';
@@ -19,6 +19,16 @@ describe('ProfileScreen', () => {
     for (const name of ['Calendário', 'Downloads', 'Planos']) {
       expect(screen.getByRole('link', { name })).toBeTruthy();
     }
+  });
+
+  it('links to the tuner among the other sections', async () => {
+    await renderApp(<ProfileScreen />);
+
+    const sections = await screen.findByRole('navigation', { name: 'Mais seções' });
+
+    expect(within(sections).getByRole('link', { name: 'Afinador' }).getAttribute('href')).toBe(
+      '/tuner',
+    );
   });
 
   it('changes the reading preference for chords', async () => {

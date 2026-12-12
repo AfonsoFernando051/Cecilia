@@ -13,6 +13,22 @@ import type {
   InvitationStatus,
 } from '@missa/domain';
 
+/** Nomes das notas lidos pelo leitor de tela, de Dó (0) a Si (11). */
+const spokenPitchClasses = [
+  'Dó',
+  'Dó sustenido',
+  'Ré',
+  'Ré sustenido',
+  'Mi',
+  'Fá',
+  'Fá sustenido',
+  'Sol',
+  'Sol sustenido',
+  'Lá',
+  'Lá sustenido',
+  'Si',
+] as const;
+
 /**
  * Catálogo em português, referência dos demais: o tipo `Messages` sai dele. Um idioma que
  * não tiver todos os textos não compila.
@@ -676,6 +692,7 @@ export const ptBR = {
     moderation: 'Moderação',
     users: 'Usuários',
     ministries: 'Ministérios',
+    tuner: 'Afinador',
   },
   joining: {
     createMinistry: 'Criar ministério',
@@ -1013,6 +1030,75 @@ export const ptBR = {
     previous: 'Anterior',
     next: 'Próxima',
     position: (item: number, total: number) => `${item} de ${total}`,
+  },
+  /** Afinador (ADR-033, BR26, BR27). */
+  tuner: {
+    title: 'Afinador',
+    chromatic: 'Cromático',
+    /** Chaves de `TuningId`, de `@missa/chords`. */
+    tunings: {
+      guitar: 'Violão e guitarra',
+      'bass-4': 'Baixo de 4 cordas',
+      'bass-5': 'Baixo de 5 cordas',
+      cavaquinho: 'Cavaquinho',
+      ukulele: 'Ukulele',
+      violin: 'Violino',
+    },
+    playString: 'Toque uma corda',
+    playNote: 'Toque uma nota',
+    noSound: 'Sem som',
+    tighten: 'Aperte a corda',
+    loosen: 'Afrouxe a corda',
+    belowNote: 'Abaixo da nota',
+    aboveNote: 'Acima da nota',
+    inTune: 'Afinado',
+    /** Desvio em cents inteiros, com o sinal à vista: "−12 cents", "+1 cent", "0 cents". */
+    cents: (cents: number) => {
+      const sign = cents > 0 ? '+' : cents < 0 ? '−' : '';
+      return `${sign}${Math.abs(cents)} ${Math.abs(cents) === 1 ? 'cent' : 'cents'}`;
+    },
+    /** Nota por extenso para o leitor de tela, da classe de altura (Dó = 0) e da oitava. */
+    spokenNote: (pitchClass: number, octave: number) =>
+      `${spokenPitchClasses[pitchClass] ?? ''} ${octave}`,
+    spokenDeviation: (cents: number) => {
+      if (cents === 0) return 'na nota';
+      const amount = `${Math.abs(cents)} ${Math.abs(cents) === 1 ? 'cent' : 'cents'}`;
+      return `${amount} ${cents < 0 ? 'abaixo' : 'acima'}`;
+    },
+    /** O que o leitor de tela anuncia: "Mi 2, 12 cents abaixo. Aperte a corda." */
+    announcement: (note: string, deviation: string, action: string) =>
+      `${note}, ${deviation}. ${action}.`,
+    referenceA4: 'Lá de referência',
+    /** Opção do Lá de referência: "440 Hz". */
+    hertz: (hertz: number) => `${hertz} Hz`,
+    instrument: 'Instrumento',
+    reading: 'Leitura do afinador',
+    strings: 'Cordas',
+    stringsHint:
+      'Toque numa corda para afinar só por ela. Toque de novo para o afinador reconhecer a corda sozinho.',
+    /** Botão da corda: a nota em letras, como na tela, e por extenso. */
+    stringName: (note: string, spokenNote: string) => `${note}, ${spokenNote}`,
+    /** Atalho do modo músico e das cópias para o afinador. */
+    open: 'Abrir o afinador',
+    starting: 'Abrindo o microfone…',
+    privacy:
+      'O microfone é usado só no afinador, para reconhecer a nota do seu instrumento. O som é analisado no aparelho e nunca é gravado nem enviado.',
+    /** Chaves de `MicrophoneFailure`, de `@missa/app-core`. */
+    failures: {
+      denied: 'Para afinar, permita o uso do microfone.',
+      blocked: 'O microfone está bloqueado para a Cecília. Libere nas configurações do aparelho.',
+      'no-microphone': 'Nenhum microfone foi encontrado neste aparelho.',
+      busy: 'O microfone está em uso por outro app. Feche-o e tente de novo.',
+      unsupported: 'Este aparelho ou navegador não permite usar o microfone aqui.',
+      'needs-gesture': 'O navegador espera um toque para ligar o microfone.',
+    },
+    /** Na web toda recusa chega como `denied`: o navegador pode não perguntar de novo. */
+    browserPermissionHelp:
+      'Se o navegador não perguntar de novo, libere o microfone para este site nas permissões do navegador, no ícone ao lado do endereço.',
+    allowMicrophone: 'Permitir microfone',
+    tryAgain: 'Tentar de novo',
+    start: 'Começar a afinar',
+    openSettings: 'Abrir configurações',
   },
   /** Escolha de data e hora no app. */
   pickers: {

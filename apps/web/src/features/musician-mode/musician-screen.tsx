@@ -4,6 +4,7 @@ import { momentTitle, resolveDisplayKey } from '@missa/domain';
 import {
   AArrowDown,
   AArrowUp,
+  AudioLines,
   ChevronLeft,
   ChevronRight,
   CloudOff,
@@ -32,8 +33,9 @@ import {
 import { useState } from 'react';
 import { useFullscreen } from './use-fullscreen';
 import { useItemNavigation } from './use-item-navigation';
-import { useWakeLock } from './use-wake-lock';
+import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
+import { tunerPath } from '../tuner/back-path';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -188,6 +190,11 @@ function Player({
   });
   const otherTheme = preferences.stageTheme === 'dark' ? 'light' : 'dark';
   const ThemeIcon = otherTheme === 'light' ? Sun : Moon;
+  // O afinador volta para a mesma música, online ou pelas cópias do aparelho.
+  const position = navigation.index + 1;
+  const here = fromOfflineCopies
+    ? `/offline?event=${encodeURIComponent(eventId)}&item=${position}`
+    : `/play/${eventId}?item=${position}`;
 
   return (
     <div
@@ -218,7 +225,7 @@ function Player({
           {/* Posição e momento litúrgico ficam sempre visíveis (design). */}
           <div className="min-w-0 text-center" aria-live="polite">
             <p className="font-mono text-base font-bold">
-              {t.musician.position(navigation.index + 1, manifest.items.length)}
+              {t.musician.position(position, manifest.items.length)}
             </p>
             {momentTitle(item, t.moments) && (
               <p className="rubric">{momentTitle(item, t.moments)}</p>
@@ -230,6 +237,14 @@ function Player({
             </Button>
           ) : (
             <div className="flex items-center">
+              {/* Documento inteiro: sem rede, o service worker entrega o afinador guardado. */}
+              <a
+                href={tunerPath(here)}
+                className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+                aria-label={t.tuner.open}
+              >
+                <AudioLines aria-hidden strokeWidth={1.75} />
+              </a>
               <Button
                 variant="ghost"
                 size="icon"

@@ -67,11 +67,14 @@ const shellCachePaths = (page: Page) =>
     return paths;
   });
 
-/** Só a entrada pública e os arquivos do build: nada de API, de conta ou de música (ADR-021). */
+/** Páginas públicas que o worker guarda além dos arquivos do build (ADR-021 e ADR-033). */
+const PUBLIC_SHELL = ['/offline', '/tuner', '/tuner-worklet.js'];
+
+/** Só a entrada pública, o afinador e os arquivos do build: nada de API, de conta ou de música. */
 const expectOnlyPublicShell = (paths: string[]) =>
-  expect(paths.every((path) => path === '/offline' || path.startsWith('/_next/static/'))).toBe(
-    true,
-  );
+  expect(
+    paths.filter((path) => !PUBLIC_SHELL.includes(path) && !path.startsWith('/_next/static/')),
+  ).toEqual([]);
 
 async function leave(page: Page) {
   await page.goto('/profile');
@@ -176,6 +179,11 @@ for (const { width, theme } of [
       await expect(reopened.getByRole('heading', { level: 1, name: SECOND_SONG })).toBeVisible();
       await reopened.getByRole('button', { name: 'Subir meio tom' }).click();
       await expect(reopened.getByText(/Tom pessoal/)).toBeVisible();
+      // O afinador abre sem rede e volta para a mesma música (ADR-033).
+      await reopened.getByRole('link', { name: 'Abrir o afinador' }).click();
+      await expect(reopened.getByRole('heading', { level: 1, name: 'Afinador' })).toBeVisible();
+      await reopened.getByRole('link', { name: 'Voltar' }).click();
+      await expect(reopened.getByRole('heading', { level: 1, name: SECOND_SONG })).toBeVisible();
       await reopened.getByRole('link', { name: 'Sair do modo músico' }).click();
       await expect(reopened.getByText('Missa das cópias')).toBeVisible();
       await restoreNetwork(context);

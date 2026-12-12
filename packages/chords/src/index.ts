@@ -34,3 +34,24 @@ export {
 } from './sheet-import/read-pdf-runs';
 export { transposeSong } from './transpose-song';
 export { toWords } from './words';
+export {
+  DEFAULT_REFERENCE_A4,
+  centsBetween,
+  describePitch,
+  frequencyOfNote,
+  isReferenceA4,
+  MAX_REFERENCE_A4,
+  MIN_REFERENCE_A4,
+  noteName,
+  noteOfMidi,
+  type TunerNote,
+} from './tuner/pitch';
+export {
+  createPitchDetector,
+  type DetectorSettings,
+  type PitchEstimate,
+} from './tuner/pitch-detector';
+export type { TunerReading, TunerSettings } from './tuner/reading';
+export type { TunerMode } from './tuner/target';
+export { createTuner, type PcmBlock, type Tuner } from './tuner/tuner';
+export { TUNING_IDS, TUNINGS, type Tuning, type TuningId } from './tuner/tunings';

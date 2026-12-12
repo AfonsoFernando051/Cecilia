@@ -42,13 +42,16 @@ const rewrites = apiRewrites();
 
 /**
  * Para toda página: sem moldura de outro site (cliques disfarçados), sem adivinhar o tipo
- * do arquivo e sem mandar a rota completa a outros sites. A política de conteúdo (CSP) fica
- * à parte: depende do script inline da paleta e do worker offline.
+ * do arquivo, sem mandar a rota completa a outros sites e com o microfone só para a própria
+ * origem, que o usa no afinador: nenhum iframe de fora, como o do Google, pode pedi-lo
+ * (ADR-033). A política de conteúdo (CSP) fica à parte: depende do script inline da paleta,
+ * do worker offline e do worklet do afinador.
  */
 const protectiveHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'microphone=(self)' },
 ];
 
 /** @type {import('next').NextConfig} */

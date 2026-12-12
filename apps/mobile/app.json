@@ -1,10 +1,22 @@
 {
   "expo": {
-    "name": "Cec\u00edlia",
+    "name": "Cecília",
     "slug": "missa-musica",
     "scheme": "missa-musica",
     "platforms": ["ios", "android"],
-    "plugins": [["expo-router", { "sitemap": false }], "expo-secure-store"],
+    "plugins": [
+      ["expo-router", { "sitemap": false }],
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "A Cecília usa o microfone só no afinador, para reconhecer a nota do seu instrumento. O som é analisado no aparelho e nunca é gravado nem enviado.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
+    ],
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "orientation": "default",
@@ -17,7 +29,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#13213e"
-      }
+      },
+      "blockedPermissions": ["android.permission.MODIFY_AUDIO_SETTINGS"]
     }
   }
 }
