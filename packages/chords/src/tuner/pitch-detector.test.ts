@@ -73,6 +73,7 @@ describe('createPitchDetector: pure tones', () => {
 describe('createPitchDetector: octave errors', () => {
   const shapes: ReadonlyArray<[string, readonly number[]]> = [
     ['second harmonic twice as loud as the fundamental', [1, 2, 1, 0.5]],
+    ['fundamental 10 dB below the second harmonic', [0.3, 1, 0.1]],
     ['weak fundamental, as a phone hears a bass string', [0.05, 0.6, 1, 0.7, 0.5, 0.3, 0.2]],
     ['no fundamental at all', [0, 1, 0.8, 0.6, 0.4]],
     ['no fundamental and equal harmonics', [0, 1, 1, 1, 1, 1]],
@@ -222,8 +223,9 @@ describe('createPitchDetector: signals without a note', () => {
     }
   });
 
-  it('ignores a constant offset under a note', () => {
-    const window = tone({ frequency: 110, sampleRate: 48_000, length: size }).map((v) => v + 0.3);
+  it('ignores a constant offset larger than the note itself', () => {
+    const quiet = tone({ frequency: 110, sampleRate: 48_000, length: size, peak: 0.2 });
+    const window = quiet.map((value) => value + 0.5);
 
     expect(cents(detect(settings, window)?.frequency ?? 0, 110)).toBeCloseTo(0, 0);
   });
