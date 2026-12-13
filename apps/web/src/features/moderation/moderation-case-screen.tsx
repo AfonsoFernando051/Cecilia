@@ -1,21 +1,19 @@
 'use client';
 
 import {
-  describeRights,
   describeSongTags,
   useModerationActions,
   useModerationCase,
-  type ApprovalFields,
   useMessages,
 } from '@missa/app-core';
-import type { ModerationCase, RecordedRights } from '@missa/api-client';
+import type { ModerationCase } from '@missa/api-client';
 import { type SongVersion } from '@missa/domain';
 import { useState } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
-import { TextAreaField, TextField } from '../../components/ui/field';
+import { TextField } from '../../components/ui/field';
 import { ModeratorOnly } from './moderator-only';
 import { TakeDownDialog } from './take-down-dialog';
 import { ListenLinks } from '../../components/listen-links';
@@ -42,7 +40,7 @@ function CaseLoader({ songId }: { songId: string }) {
 
 function CaseDetails({ songId, found }: { songId: string; found: ModerationCase }) {
   const t = useMessages();
-  const { song, authorName, ownSubmission, published, pending, reports, rights } = found;
+  const { song, authorName, ownSubmission, published, pending, reports } = found;
   // Fica no topo porque as seções somem quando não há mais o que decidir.
   const [done, setDone] = useState<string | null>(null);
   const tags = describeSongTags(song.tags, t);
@@ -81,7 +79,6 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       {song.status !== 'removed' && (
         <SongLinksEditor key={song.id} songId={songId} links={song.links} />
       )}
-      {rights && <RecordedAuthorization rights={rights} />}
       {pending && (
         <Review
           songId={songId}
@@ -109,42 +106,6 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
         <Removal songId={songId} hasReports={reports.length > 0} onDone={setDone} />
       )}
     </article>
-  );
-}
-
-/** A autorização da versão em uso, para a moderação conferir (BR05, DEM-004). */
-function RecordedAuthorization({ rights }: { rights: RecordedRights }) {
-  const t = useMessages();
-  const described = describeRights(rights, t);
-  const rows = [
-    [t.moderation.fields.grantor, described.grantor],
-    [t.moderation.fields.evidence, described.evidence],
-    [t.moderation.fields.attribution, described.attribution],
-    [t.moderation.fields.territory, described.territory],
-    [t.moderation.fields.term, described.term],
-  ] as const;
-  return (
-    <section className="grid max-w-xl gap-2" aria-labelledby="rights-title">
-      <h2 id="rights-title">{t.moderation.recorded}</h2>
-      <dl className="panel grid gap-2 p-4">
-        {rows.map(([label, value]) => (
-          <div key={label} className="grid gap-0.5">
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-        <div className="grid gap-0.5">
-          <dt className="text-sm text-muted-foreground">{t.moderation.grantedUses}</dt>
-          <dd>
-            <ul>
-              {described.uses.map((use) => (
-                <li key={use}>{use}</li>
-              ))}
-            </ul>
-          </dd>
-        </div>
-      </dl>
-    </section>
   );
 }
 
@@ -179,60 +140,18 @@ interface DecisionProps {
   readonly onDone: (message: string) => void;
 }
 
-const BLANK: ApprovalFields = {
-  grantor: '',
-  evidence: '',
-  attribution: '',
-  territory: '',
-  expiresOn: '',
-  noTerm: false,
-  uses: { display: false, transposition: false, offline: false, pdfExport: false },
-};
-
-function UseCheckbox({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label className="flex min-h-11 items-start gap-3 font-normal">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.currentTarget.checked)}
-      />
-      {label}
-    </label>
-  );
-}
-
 interface ReviewProps extends DecisionProps {
   readonly versionId: string;
-  /** Quem consulta enviou a cifra: um aviso; a autorização é registrada como em qualquer outra. */
+  /** Quem consulta enviou a cifra: só um aviso; a decisão vale como em qualquer outra. */
   readonly ownSubmission: boolean;
 }
 
 function Review({ songId, versionId, ownSubmission, onDone }: ReviewProps) {
   const t = useMessages();
   const actions = useModerationActions(songId);
-  const [form, setForm] = useState(BLANK);
   const [reason, setReason] = useState('');
-  const { errors } = actions;
-  const text =
-    (field: 'grantor' | 'evidence' | 'attribution' | 'territory' | 'expiresOn') =>
-    (event: { currentTarget: { value: string } }) => {
-      const { value } = event.currentTarget;
-      setForm((current) => ({ ...current, [field]: value }));
-    };
-  const allow = (use: keyof ApprovalFields['uses']) => (checked: boolean) =>
-    setForm((current) => ({ ...current, uses: { ...current.uses, [use]: checked } }));
-
   const approve = async () => {
-    if (await actions.approve(versionId, form)) onDone(t.moderation.approved);
+    if (await actions.approve(versionId)) onDone(t.moderation.approved);
   };
   const reject = async () => {
     if (await actions.reject(versionId, reason)) onDone(t.moderation.rejected);
@@ -243,74 +162,6 @@ function Review({ songId, versionId, ownSubmission, onDone }: ReviewProps) {
       <h2 id="decision-title">{t.moderation.decision}</h2>
       {ownSubmission && <p className="notice">{t.moderation.ownSubmission}</p>}
       <div className="grid gap-3">
-        <TextField
-          label={t.moderation.fields.grantor}
-          hint={t.moderation.grantorHint}
-          value={form.grantor}
-          onChange={text('grantor')}
-          error={errors.grantor}
-        />
-        <TextAreaField
-          label={t.moderation.evidenceOfAuthorization}
-          hint={t.moderation.evidenceHint}
-          rows={3}
-          value={form.evidence}
-          onChange={text('evidence')}
-          error={errors.evidence}
-        />
-        <TextField
-          label={t.moderation.fields.attribution}
-          hint={t.moderation.attributionHint}
-          value={form.attribution}
-          onChange={text('attribution')}
-          error={errors.attribution}
-        />
-        <TextField
-          label={t.moderation.fields.territory}
-          hint={t.moderation.territoryHint}
-          value={form.territory}
-          onChange={text('territory')}
-          error={errors.territory}
-        />
-        <div className="grid gap-1">
-          <TextField
-            label={t.moderation.validUntil}
-            type="date"
-            value={form.noTerm ? '' : form.expiresOn}
-            disabled={form.noTerm}
-            onChange={text('expiresOn')}
-            error={errors.expiresOn}
-          />
-          <UseCheckbox
-            label={t.moderation.rights.noTerm}
-            checked={form.noTerm}
-            onChange={(noTerm) => setForm((current) => ({ ...current, noTerm }))}
-          />
-        </div>
-        <fieldset className="grid gap-1">
-          <legend className="font-semibold">{t.moderation.grantedUses}</legend>
-          <UseCheckbox
-            label={t.moderation.grantSentence(t.moderation.grants.display)}
-            checked={form.uses.display}
-            onChange={allow('display')}
-          />
-          {errors.display && <p className="field-error">{errors.display}</p>}
-          <UseCheckbox
-            label={t.moderation.grantSentence(t.moderation.grants.transposition)}
-            checked={form.uses.transposition}
-            onChange={allow('transposition')}
-          />
-          <UseCheckbox
-            label={t.moderation.grantSentence(t.moderation.grants.offline)}
-            checked={form.uses.offline}
-            onChange={allow('offline')}
-          />
-          <UseCheckbox
-            label={t.moderation.grantSentence(t.moderation.grants.pdfExport)}
-            checked={form.uses.pdfExport}
-            onChange={allow('pdfExport')}
-          />
-        </fieldset>
         <Button
           className="justify-self-start"
           disabled={actions.pending}

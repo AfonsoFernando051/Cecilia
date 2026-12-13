@@ -59,7 +59,6 @@ export function parseVersion(value: unknown): SongVersion {
     ...(version.rejectionReason === undefined
       ? {}
       : { rejectionReason: text(version.rejectionReason) }),
-    ...(version.attribution === undefined ? {} : { attribution: text(version.attribution) }),
     ...(version.proposedLinks === undefined
       ? {}
       : { proposedLinks: parseLinks(version.proposedLinks) }),

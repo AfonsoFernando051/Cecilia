@@ -140,23 +140,12 @@ export {
   reviewVersion,
   takeDownSong,
   type CatalogEntry,
-  type Review,
   type ReviewDecision,
   type ReviewError,
 } from './moderation/review';
 export type { AuditAction } from './moderation/audit';
 export { changeSongLinks, type SongLinksChange } from './moderation/song-links';
 export { changeSongTags, type SongTagging } from './moderation/song-tags';
-export {
-  checkRights,
-  permissionsOf,
-  WORLDWIDE,
-  type RightsError,
-  type RightsGrant,
-  type RightsUses,
-  type StoredPermissions,
-  type VersionPermissions,
-} from './moderation/rights';
 export {
   fileReport,
   type ReportError,

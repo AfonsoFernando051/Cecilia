@@ -139,10 +139,7 @@ it('removes a revoked copy when the device reconnects', async () => {
 
   await screen.findByText('Missa revoked');
   await waitFor(() =>
-    expect(send).toHaveBeenCalledWith(
-      '/events/revoked/offline-manifest?purpose=download',
-      undefined,
-    ),
+    expect(send).toHaveBeenCalledWith('/events/revoked/offline-manifest', undefined),
   );
   expect(onNetworkChange).toBeDefined();
   revoked = true;

@@ -36,9 +36,6 @@ export function describeError(error: unknown, t: Messages): ErrorDescription {
       if (error.message === 'empty-source-setlist') {
         return failed({ title: t.setlist.reuse, message: t.setlist.reuseEmptySource });
       }
-      if (error.message === 'transposition-not-allowed') {
-        return failed(t.errors.transpositionNotAllowed);
-      }
       return failed(t.errors.validation);
     case 'rate_limited':
       return failed(t.errors.rateLimited);

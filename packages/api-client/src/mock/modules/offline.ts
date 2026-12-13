@@ -2,12 +2,12 @@ import { offlineValidUntil } from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { OfflineApi } from '../../ports';
 import type { MockContext } from '../context';
-import { copy, permissionsOfVersion } from '../database';
+import { copy } from '../database';
 import { mockHash } from '../hash';
 
 export function createOfflineApi(ctx: MockContext): OfflineApi {
   return {
-    async manifest(eventId, purpose = 'read') {
+    async manifest(eventId) {
       await ctx.simulate();
       const db = ctx.db();
       const event = db.events.find((e) => e.id === eventId);
@@ -26,18 +26,11 @@ export function createOfflineApi(ctx: MockContext): OfflineApi {
         ),
       );
       const payloads: Record<string, string> = {};
-      // Só o prazo das músicas que podem ficar no aparelho limita a validade da cópia.
-      const grantExpiries: (string | null)[] = [];
-      const today = ctx.now().toISOString().slice(0, 10);
       const items = revision.items.flatMap((item) => {
         const found = versions.get(item.songVersionId);
         if (!found) return [];
         const { version, songTitle, links } = found;
-        // Guardar no aparelho exige a cópia offline concedida e em vigor (ADR-014).
-        const storable = permissionsOfVersion(db, version.id, today).offline;
-        if (purpose === 'download' && !storable) return [];
         payloads[version.id] = version.chordPro;
-        if (storable) grantExpiries.push(db.rights.get(version.id)?.expiresOn ?? null);
         return [
           {
             itemKey: item.itemKey,
@@ -57,7 +50,7 @@ export function createOfflineApi(ctx: MockContext): OfflineApi {
           eventId,
           eventTitle: event.title,
           revision: revision.number,
-          validUntil: offlineValidUntil(ctx.now(), grantExpiries).toISOString(),
+          validUntil: offlineValidUntil(ctx.now()).toISOString(),
           items,
         },
         payloads,

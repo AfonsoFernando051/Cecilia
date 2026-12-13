@@ -95,7 +95,7 @@ A revisão fixa a versão de cada cifra. O leitor recebe a última publicação 
 
 ## 2. Baixar a revisão publicada para tocar sem rede
 
-Quando o músico pede o download, a API monta o pacote para aquele membro. Uma cifra pode estar disponível para leitura online e ficar de fora do download. A validade da cópia termina em sete dias ou no vencimento da primeira autorização entre as cifras incluídas, o que ocorrer antes (RF20–23, BR05 e BR12).
+Quando o músico pede o download, a API monta o pacote para aquele membro. Toda cifra publicada pode ser lida e baixada; só as retiradas do catálogo ficam de fora (BR12). A cópia vale por sete dias (RF20–23 e DEM-006).
 
 ```mermaid
 sequenceDiagram
@@ -142,7 +142,7 @@ Falha de rede ou de integridade preserva a cópia anterior. Ao reabrir sem rede,
 
 No editor de música nova, cada artista tem um campo com sugestões do catálogo. Web e mobile também podem ler um PDF com texto no próprio dispositivo e converter a cifra para ChordPro. Se houver um cabeçalho reconhecido, a importação pode preencher título e artistas quando os respectivos campos estiverem vazios. O envio grava a música, os vínculos ordenados com artistas e a primeira versão pendente em uma transação. [ADR-008](ARCHITECTURE.md#adr-008--importação-de-cifra-em-pdf) · [ADR-030](ARCHITECTURE.md#adr-030--tabela-de-artistas)
 
-A moderação pode aprovar o próprio envio (BR22). A tela indica quando a cifra é de quem está revisando e a aprovação exige o registro de autorização (BR05). A busca exibe artistas com ao menos uma música publicada. O resultado da busca e os artistas na tela da música levam a `/artists/{id}`, que lista as músicas publicadas daquele artista. [Regras de negócio](../product/BUSINESS_RULES.md) · [Contrato REST](../../backend/openapi.yaml)
+A moderação pode aprovar o próprio envio (BR22). A tela indica quando a cifra é de quem está revisando e a aprovação vale como a de qualquer outra cifra. A busca exibe artistas com ao menos uma música publicada. O resultado da busca e os artistas na tela da música levam a `/artists/{id}`, que lista as músicas publicadas daquele artista. [Regras de negócio](../product/BUSINESS_RULES.md) · [Contrato REST](../../backend/openapi.yaml)
 
 ## Cobertura do lançamento e divergências
 

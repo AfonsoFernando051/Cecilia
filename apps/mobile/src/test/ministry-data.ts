@@ -22,9 +22,6 @@ export async function ministryData(mock: MockApiClient): Promise<string[]> {
         ? [
             found.song.title,
             found.song.artist,
-            found.rights?.grantor ?? '',
-            found.rights?.evidence ?? '',
-            found.rights?.attribution ?? '',
             ...found.reports.map((entry) => entry.report.reason),
           ]
         : [],

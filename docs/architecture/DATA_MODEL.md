@@ -17,7 +17,6 @@
 | artists | id, name, search_key (único) (ADR-030) |
 | song_artists | song_id e artist_id (chave primária composta), position (0 a 4, única por música) (ADR-030) |
 | song_versions | id, song_id, chordpro, original_key, revision, status |
-| rights_records | id, version_id, grantor, evidence_ref, attribution, territory (lista: `world` ou países ISO), expires_on (vazio = sem prazo), offline_allowed, transposition_allowed, pdf_export_allowed, recorded_by, recorded_at (ADR-014) |
 | song_tags | song_id, moment, season, celebration |
 | moderation_cases | id, version_id, status, reviewer_id, reason |
 | locations | id, ministry_id, name, search_key (única por ministério) |

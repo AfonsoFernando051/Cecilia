@@ -35,7 +35,7 @@ const screens = (
 );
 
 const manifestRoute = 'GET /events/e1/offline-manifest';
-const manifestPath = '/events/e1/offline-manifest?purpose=download';
+const manifestPath = '/events/e1/offline-manifest';
 
 /** O app já pediu ao servidor o que ele entrega para a cópia guardada. */
 const askedForCopy = (send: { mock: { calls: readonly (readonly unknown[])[] } }) =>

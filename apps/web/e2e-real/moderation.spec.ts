@@ -89,28 +89,8 @@ for (const { width, theme } of [
     await expect(judge.getByText('Links salvos.')).toBeVisible();
     await expect(judge.getByRole('button', { name: 'Abrir no Spotify' })).toBeVisible();
 
-    // Sem a autorização completa, a aprovação não segue.
-    await judge.getByRole('button', { name: 'Aprovar e publicar' }).click();
-    await expect(judge.getByText('Informe a evidência da autorização.')).toBeVisible();
-    await expect(judge.getByText('Informe quem autorizou.')).toBeVisible();
-    const attribution = `Letra de Autora E2E ${unique}, com autorização.`;
-    await judge.getByLabel('Quem autorizou').fill('Autora E2E, titular da obra');
-    await judge.getByLabel('Evidência da autorização').fill(`Arquivo ${unique}`);
-    await judge.getByLabel('Atribuição exigida').fill(attribution);
-    await judge.getByLabel('Território').fill('br, pt');
-    await judge.getByLabel('Válida até').fill('2099-12-31');
-    await judge.getByRole('checkbox', { name: /exibição da letra e da cifra/ }).check();
-    await judge.getByRole('checkbox', { name: /Transposição/ }).check();
     await judge.getByRole('button', { name: 'Aprovar e publicar' }).click();
     await expect(judge.getByText('Cifra aprovada e publicada.')).toBeVisible();
-
-    // A autorização fica à vista da moderação, com o que foi concedido.
-    const recorded = judge.getByRole('region', { name: 'Autorização registrada' });
-    await expect(recorded.getByText('BR, PT')).toBeVisible();
-    await expect(recorded.getByText('Até 31/12/2099')).toBeVisible();
-    await expect(recorded.getByText('Transposição')).toBeVisible();
-    await expect(recorded.getByText('Cópia offline')).toHaveCount(0);
-    await check(judge, 'case-recorded', width);
 
     await judge.goto('/moderation');
     const reports = judge.getByRole('list', { name: 'Denúncias abertas' });

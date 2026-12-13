@@ -23,7 +23,7 @@ describe('runDownload', () => {
 
   const finalState = () => events.reduce(downloadReducer, initialDownloadState);
 
-  it('asks for what may be kept on the device, not for what may only be read', async () => {
+  it('asks for the manifest of the published setlist', async () => {
     const manifest = vi.spyOn(mock.client.offline, 'manifest');
 
     await runDownload({
@@ -37,7 +37,7 @@ describe('runDownload', () => {
       hash: mockHash,
     });
 
-    expect(manifest).toHaveBeenCalledWith(MOCK_IDS.events.sundayMass, 'download');
+    expect(manifest).toHaveBeenCalledWith(MOCK_IDS.events.sundayMass);
   });
 
   it('keeps the validity the server gave to the copy (DEM-006)', async () => {

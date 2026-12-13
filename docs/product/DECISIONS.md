@@ -45,6 +45,8 @@ Decidido:
 - O envio pelo usuário inicia a revisão; a moderação só publica depois de conferir a autorização.
 - Em obra em domínio público, conferir também a versão usada, porque tradução ou arranjo podem ter proteção própria (arts. 14 e 45).
 
+**Substituído em 13/12/2026** ([ADR-036](../architecture/ARCHITECTURE.md)): o usuário pediu que toda música da biblioteca já venha com exportar, transpor e baixar, e escolheu remover o registro inteiro. Fica o histórico abaixo.
+
 Registrado no sistema em 06/12/2026 ([ADR-014](../architecture/ARCHITECTURE.md)): a moderação preenche os campos ao aprovar, o servidor libera a cópia offline e a transposição só se concedidas e dentro do prazo, e a atribuição aparece na tela da música. Território e exportação em PDF ficam só registrados, porque o servidor não sabe o país da pessoa e o PDF ainda não existe.
 
 Pendente: obter as primeiras autorizações; tratar a obra em domínio público (versão usada); decidir o que acontece com a cifra cujo prazo vence, além da cópia offline.
@@ -69,6 +71,9 @@ O usuário pediu que o evento do momento não vá para os anteriores: durante du
 
 ## Finalizar o evento em vez de duração fixa (12/12/2026)
 O usuário pediu que a missa dure 3 horas e, antes de isso ser feito, trocou o pedido: nada de período fixo de finalização, porque as missas acabam em momentos distintos; quem quiser finaliza. Escolhas dele: o evento sem ninguém finalizar fica em andamento até alguém finalizar, e quem pode editar o evento pode finalizá-lo. Substitui as duas horas de 07/12/2026. Ver BR18 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-035](../architecture/ARCHITECTURE.md). Leituras da implementação: o retiro não se finaliza, porque tem término próprio; os eventos que já passariam pela regra antiga entraram como finalizados na migração.
+
+## Sem permissões por música (13/12/2026)
+O usuário notou as permissões por música (exportar PDF e outras) e pediu: se a música está na biblioteca, já tem tudo isso. Escolheu remover o registro de autorização inteiro e valer para todas as músicas, as já publicadas também. Ver BR05 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-036](../architecture/ARCHITECTURE.md).
 
 ## Horário de término do retiro (07/12/2026)
 O usuário pediu que o retiro tenha também horário de término e fique em andamento nesse período. Os formulários exigem o horário; a API o aceita ausente, para os retiros já gravados, que seguem valendo até o fim do último dia. Essa tolerância é leitura da implementação.

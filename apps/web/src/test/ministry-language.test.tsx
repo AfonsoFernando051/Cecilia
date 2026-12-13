@@ -83,15 +83,13 @@ describe('moderation in another language', () => {
     await expectEverythingFromTheCatalog(app, text(/Área restrita/));
   });
 
-  it('a new song, approved without the authorization', async () => {
+  it('a new song, with a link that does not belong to the service', async () => {
     const user = userEvent.setup();
     const app = await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);
-    await user.click(await button(/Aprovar e publicar/));
-    await user.type(screen.getByRole('textbox', { name: /Link do YouTube/ }), 'abc');
+    await user.type(await screen.findByRole('textbox', { name: /Link do YouTube/ }), 'abc');
     await user.click(await button(/Salvar links/));
 
     await expectEverythingFromTheCatalog(app, () => {
-      screen.getByText(/Informe quem autorizou/);
       const link = screen.getByRole('textbox', { name: /Link do YouTube/ });
       expect(link.getAttribute('aria-invalid')).toBe('true');
     });

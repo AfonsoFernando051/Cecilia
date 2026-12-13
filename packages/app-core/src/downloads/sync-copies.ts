@@ -56,8 +56,7 @@ async function syncCopy(options: SyncCopiesOptions, copy: StoredRevision): Promi
   const { offline, exclusive } = options;
   let server;
   try {
-    // Só o que pode ficar no aparelho: é o que o servidor ainda concede (ADR-014).
-    server = await offline.manifest(copy.manifest.eventId, 'download');
+    server = await offline.manifest(copy.manifest.eventId);
   } catch (error) {
     // Sem rede, erro do servidor ou sessão vencida não provam nada: a cópia fica (ADR-004).
     if (isAccessRevoked(error)) await exclusive(() => eraseCopy(options, copy, 'access_revoked'));

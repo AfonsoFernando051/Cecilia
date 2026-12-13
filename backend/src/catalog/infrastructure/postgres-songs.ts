@@ -28,10 +28,8 @@ const SONG_COLUMNS = `id, title, artist, status, submitted_by AS "submittedBy",
 const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.revision,
   version.chordpro AS "chordPro", version.original_key AS "originalKey", version.status,
   version.rejection_reason AS "rejectionReason", version.created_at AS "createdAt",
-  rights.attribution, version.proposed_youtube_url AS "proposedYoutube",
+  version.proposed_youtube_url AS "proposedYoutube",
   version.proposed_spotify_url AS "proposedSpotify"`;
-/** Versões com a atribuição da autorização, quando há. */
-const VERSIONS = `song_versions version LEFT JOIN rights_records rights ON rights.version_id = version.id`;
 
 /** Artistas com ao menos uma música publicada e quantas têm (BR04); quem usa filtra e ordena. */
 const PUBLISHED_ARTISTS = `SELECT artist.id, artist.name, count(*)::integer AS "songCount"
@@ -49,13 +47,9 @@ type SongRow = Omit<CatalogSong, 'submittedBy' | 'tags' | 'links'> &
   CatalogSong['tags'] &
   CatalogSong['links'] & { readonly submittedBy: string | null };
 
-type VersionRow = Omit<
-  SongVersion,
-  'createdAt' | 'rejectionReason' | 'attribution' | 'proposedLinks'
-> & {
+type VersionRow = Omit<SongVersion, 'createdAt' | 'rejectionReason' | 'proposedLinks'> & {
   readonly createdAt: Date;
   readonly rejectionReason: string | null;
-  readonly attribution: string | null;
   readonly proposedYoutube: string | null;
   readonly proposedSpotify: string | null;
 };
@@ -73,7 +67,6 @@ function toSong(row: SongRow): CatalogSong {
 function toVersion({
   createdAt,
   rejectionReason,
-  attribution,
   proposedYoutube,
   proposedSpotify,
   ...version
@@ -82,7 +75,6 @@ function toVersion({
     ...version,
     createdAt: createdAt.toISOString(),
     ...(rejectionReason ? { rejectionReason } : {}),
-    ...(attribution ? { attribution } : {}),
     ...(proposedYoutube || proposedSpotify
       ? { proposedLinks: { youtube: proposedYoutube, spotify: proposedSpotify } }
       : {}),
@@ -119,7 +111,7 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
 
   async versionsOf(songId: string): Promise<SongVersion[]> {
     const { rows } = await this.db.query<VersionRow>(
-      `SELECT ${VERSION_COLUMNS} FROM ${VERSIONS} WHERE version.song_id = $1 ORDER BY version.revision`,
+      `SELECT ${VERSION_COLUMNS} FROM song_versions version WHERE version.song_id = $1 ORDER BY version.revision`,
       [songId],
     );
     return rows.map(toVersion);
@@ -135,7 +127,7 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
 
   async pendingVersions(): Promise<SongVersion[]> {
     const { rows } = await this.db.query<VersionRow>(
-      `SELECT ${VERSION_COLUMNS} FROM ${VERSIONS}
+      `SELECT ${VERSION_COLUMNS} FROM song_versions version
        WHERE version.status = 'pending'
          AND version.song_id IN (SELECT id FROM songs WHERE status <> 'removed')
        ORDER BY version.created_at, version.id`,
@@ -206,7 +198,7 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
        VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id, song_id AS "songId", revision, chordpro AS "chordPro",
          original_key AS "originalKey", status, rejection_reason AS "rejectionReason",
-         created_at AS "createdAt", NULL::text AS attribution,
+         created_at AS "createdAt",
          proposed_youtube_url AS "proposedYoutube", proposed_spotify_url AS "proposedSpotify"`,
       [
         version.songId,

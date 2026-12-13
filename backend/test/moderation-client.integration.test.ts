@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { clientFixtures, peopleOf } from './client-fixtures';
 import { startHarness, type Harness } from './harness';
-import { approve } from './rights-fixtures';
+import { approve } from './approval-fixtures';
 
 let api: Harness;
 const { browser, device } = clientFixtures(() => api);
@@ -78,21 +78,6 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
 
     const mine = await author.client.songs.get(submitted.id);
     expect(mine.rejected).toMatchObject({ rejectionReason: 'Sem autorização do autor' });
-  });
-
-  it('keeps a moderator from approving without evidence and tells why', async () => {
-    const author = await somebody();
-    const judge = await moderator();
-    const submitted = await author.client.songs.submit(sheet(unique()));
-    const found = await judge.client.moderation.get(submitted.id);
-
-    await expect(
-      judge.client.moderation.review(
-        submitted.id,
-        found.pending?.id ?? '',
-        approve({ evidence: '   ' }),
-      ),
-    ).rejects.toMatchObject({ kind: 'validation' });
   });
 
   it('archives reports and takes a song down', async () => {

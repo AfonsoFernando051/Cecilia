@@ -12,7 +12,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.24.0
+  version: 0.25.0
 servers:
   - url: /api/v1
 security:
@@ -1405,14 +1405,11 @@ paths:
           format: uuid
     post:
       operationId: decideSubmission
-      summary: Aprova, registrando a autorização, ou recusa com motivo.
+      summary: Aprova ou recusa com motivo.
       description: >-
-        Aprovar exige a autorização completa (ADR-014): quem autorizou, a evidência, a
-        atribuição exigida, o território, o prazo e os usos concedidos. A exibição de letra e
-        cifra é a base da publicação e precisa estar confirmada. Território fora do formato
-        (invalid-territory), data que não existe (invalid-expiry) e validade já vencida
-        (expired) respondem 400 com o código, como a falta de algum campo
-        (missing-grantor, missing-evidence, missing-attribution, missing-coverage).
+        Aprovar não pede mais registro de autorização (ADR-036): toda música da biblioteca tem
+        exibição, transposição, cópia offline e PDF. O corpo de uma aprovação é só
+        `{ kind: approve }`.
       requestBody:
         required: true
         content:
@@ -1421,12 +1418,10 @@ paths:
               oneOf:
                 - type: object
                   additionalProperties: false
-                  required: [kind, rights]
+                  required: [kind]
                   properties:
                     kind:
                       const: approve
-                    rights:
-                      $ref: '#/components/schemas/RightsGrant'
                 - type: object
                   additionalProperties: false
                   required: [kind, reason]
@@ -1623,7 +1618,7 @@ paths:
       parameters:
         - in: query
           name: format
-          description: Com cifra ou somente letra. Ambos exigem autorização para PDF.
+          description: Com cifra ou somente letra.
           schema:
             type: string
             enum: [chords, lyrics]
@@ -1631,8 +1626,8 @@ paths:
       operationId: exportSetlistPdf
       summary: Exporta o rascunho salvo ou a última revisão publicada.
       description: >-
-        Exige acesso ao evento e, para o rascunho, manage_setlists. Só inclui cifras com
-        autorização vigente para PDF. Músicas sem cifra exportável mantêm sua posição.
+        Exige acesso ao evento e, para o rascunho, manage_setlists. Inclui a cifra de toda
+        música da biblioteca; músicas retiradas do catálogo mantêm sua posição, sem cifra.
       responses:
         '200':
           description: PDF do repertório
@@ -1745,17 +1740,16 @@ paths:
         Última revisão publicada com o conteúdo para uso offline. Músicas retiradas ficam de
         fora. A resposta não pode ser guardada por caches intermediários.
       description: >-
-        Com `purpose=download`, ficam de fora também as versões cuja autorização não concede
-        a cópia offline ou já venceu (ADR-014). Para ler, `purpose=read` (padrão), só vale a
-        exibição. `manifest.validUntil` informa até quando a cópia pode ser aberta sem nova
-        conexão.
+        Toda música da biblioteca pode ser lida e guardada no aparelho. `manifest.validUntil`
+        informa até quando a cópia pode ser aberta sem nova conexão (7 dias). O parâmetro
+        `purpose` é aceito e ignorado: versões anteriores do app ainda o enviam.
       parameters:
         - name: purpose
           in: query
+          deprecated: true
           schema:
             type: string
             enum: [read, download]
-            default: read
       responses:
         '200':
           description: Manifesto e conteúdo
@@ -2585,98 +2579,11 @@ components:
           enum: [published, pending, rejected]
         rejectionReason:
           type: string
-        attribution:
-          type: string
-          description: >-
-            Atribuição que o titular exige ao exibir a obra. Só em versões publicadas, e não
-            nos registros anteriores ao modelo completo.
         proposedLinks:
           description: >-
             Links propostos com a versão (BR19, ADR-034); ausente quando ela não propôs nenhum.
             Só valem na música depois que a moderação aprova a versão.
           $ref: '#/components/schemas/SongLinks'
-    RightsUses:
-      type: object
-      additionalProperties: false
-      required: [display, transposition, offline, pdfExport]
-      properties:
-        display:
-          type: boolean
-          description: Publicação da letra e da cifra; a base da aprovação.
-        transposition:
-          type: boolean
-          description: Usar a música em outro tom num repertório.
-        offline:
-          type: boolean
-          description: Guardar a cópia no aparelho.
-        pdfExport:
-          type: boolean
-          description: Exportação em PDF com cifra ou somente letra.
-    RightsGrant:
-      type: object
-      additionalProperties: false
-      required: [grantor, evidence, attribution, territory, expiresOn, uses]
-      properties:
-        grantor:
-          type: string
-          description: Quem autorizou e em que condição, como "autor da obra".
-          minLength: 1
-          maxLength: 1000
-        evidence:
-          type: string
-          description: Onde está a autorização escrita; visível só à moderação.
-          minLength: 1
-          maxLength: 1000
-        attribution:
-          type: string
-          minLength: 1
-          maxLength: 1000
-        territory:
-          type: array
-          minItems: 1
-          description: >-
-            `world` sozinho, ou códigos de país ISO 3166-1 de duas letras em maiúsculas, sem
-            repetição. Só é registrado: o servidor não sabe onde a pessoa está.
-          items:
-            type: string
-        expiresOn:
-          oneOf:
-            - type: string
-              format: date
-            - type: 'null'
-          description: Último dia de validade; vazio quando a autorização não tem prazo.
-        uses:
-          $ref: '#/components/schemas/RightsUses'
-    RecordedRights:
-      type: object
-      required: [evidence, grantor, attribution, territory, expiresOn, uses]
-      description: >-
-        A autorização registrada, só para a moderação. Os campos que o modelo anterior não
-        registrava vêm vazios nos registros antigos.
-      properties:
-        evidence:
-          type: string
-        grantor:
-          oneOf:
-            - type: string
-            - type: 'null'
-        attribution:
-          oneOf:
-            - type: string
-            - type: 'null'
-        territory:
-          oneOf:
-            - type: array
-              items:
-                type: string
-            - type: 'null'
-        expiresOn:
-          oneOf:
-            - type: string
-              format: date
-            - type: 'null'
-        uses:
-          $ref: '#/components/schemas/RightsUses'
     SongDetail:
       type: object
       required: [song, versions, latest, proposed, rejected, canPropose, reportedByMe]
@@ -2912,22 +2819,17 @@ components:
                 type: string
     ModerationCase:
       type: object
-      required: [song, rights, authorName, ownSubmission, published, pending, reports]
+      required: [song, authorName, ownSubmission, published, pending, reports]
       properties:
         song:
           $ref: '#/components/schemas/Song'
-        rights:
-          description: A autorização da versão em uso; vazio numa música ainda em análise.
-          oneOf:
-            - $ref: '#/components/schemas/RecordedRights'
-            - type: 'null'
         authorName:
           oneOf:
             - type: string
             - type: 'null'
         ownSubmission:
           type: boolean
-          description: Quem consulta enviou a cifra. Pode aprová-la, com a autorização registrada como em qualquer outra (BR22).
+          description: Quem consulta enviou a cifra. Pode aprová-la como qualquer outra (BR22).
         published:
           oneOf:
             - $ref: '#/components/schemas/SongVersion'
@@ -3037,9 +2939,7 @@ components:
               format: date-time
               description: >-
                 Até quando a cópia no aparelho pode ser aberta (DEM-006): 7 dias depois do
-                pedido, limitados ao fim do dia do menor prazo entre as autorizações das músicas
-                que podem ficar no aparelho. Depois disso o app bloqueia a abertura até
-                revalidar.
+                pedido. Depois disso o app bloqueia a abertura até revalidar.
             items:
               type: array
               items:

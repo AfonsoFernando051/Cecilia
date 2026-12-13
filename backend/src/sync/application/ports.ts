@@ -1,4 +1,4 @@
-import type { MinistryEvent, SetlistRevision, VersionPermissions, SongLinks } from '@missa/domain';
+import type { MinistryEvent, SetlistRevision, SongLinks } from '@missa/domain';
 
 /** O que este módulo precisa dos repertórios: a última revisão publicada e o evento dela. */
 export interface PublishedSetlists {
@@ -13,9 +13,6 @@ export interface DeliverableContent {
   readonly links: SongLinks;
   readonly originalKey: string;
   readonly chordPro: string;
-  readonly permissions: VersionPermissions;
-  /** Último dia da autorização (AAAA-MM-DD); `null` sem prazo ou sem registro. */
-  readonly grantExpiresOn: string | null;
 }
 
 /** O que este módulo precisa do catálogo: o conteúdo que ainda pode ser entregue (BR12). */

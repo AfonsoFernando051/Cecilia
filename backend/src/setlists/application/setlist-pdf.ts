@@ -1,11 +1,6 @@
 import type { SetlistPdfFormat, SetlistPdfSource } from '@missa/api-client';
 import { parseChordPro, parseKey, transposeSong, type Line, type Song } from '@missa/chords';
-import {
-  hasSavedSetlistDraft,
-  type MinistryEvent,
-  type SetlistItem,
-  type VersionPermissions,
-} from '@missa/domain';
+import { hasSavedSetlistDraft, type MinistryEvent, type SetlistItem } from '@missa/domain';
 import type { Transactions } from '../../kernel/application/ports';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { EventLookup, MinistryAuthorization, SetlistRepository } from './ports';
@@ -14,8 +9,6 @@ interface PdfVersion {
   readonly songTitle: string;
   readonly originalKey: string;
   readonly chordPro: string;
-  readonly attribution: string | null;
-  readonly permissions: Pick<VersionPermissions, 'pdfExport' | 'transposition'>;
 }
 
 interface PdfCatalog {
@@ -25,7 +18,6 @@ interface PdfCatalog {
 export interface SetlistPdfItem {
   readonly item: SetlistItem;
   readonly title: string | null;
-  readonly attribution: string | null;
   readonly key: string | null;
   readonly usesOriginalKey: boolean;
   readonly song: Song | null;
@@ -89,22 +81,19 @@ function prepareItem(
   format: SetlistPdfFormat,
 ): SetlistPdfItem {
   const title = content?.songTitle ?? null;
-  const attribution = content?.attribution ?? null;
-  if (!content?.permissions.pdfExport) {
-    return { item, title, attribution, key: null, usesOriginalKey: false, song: null };
-  }
+  // Música retirada do catálogo: só o item, sem letra nem cifra.
+  if (!content) return { item, title, key: null, usesOriginalKey: false, song: null };
   const song = parseChordPro(content.chordPro);
   if (format === 'lyrics') {
-    return { item, title, attribution, key: null, usesOriginalKey: false, song: lyricsOnly(song) };
+    return { item, title, key: null, usesOriginalKey: false, song: lyricsOnly(song) };
   }
   const from = parseKey(content.originalKey);
   const to = parseKey(item.eventKey);
-  const canUseEventKey = content.permissions.transposition && from && to;
+  const canUseEventKey = from && to;
   const key = canUseEventKey ? item.eventKey : content.originalKey;
   return {
     item,
     title,
-    attribution,
     key,
     usesOriginalKey: key !== item.eventKey,
     song: canUseEventKey ? transposeSong(song, { from, to }) : song,

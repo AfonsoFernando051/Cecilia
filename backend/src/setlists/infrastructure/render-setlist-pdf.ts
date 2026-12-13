@@ -100,18 +100,15 @@ function drawEvent(pdf: Pdf, { event, revision, items }: SetlistPdfDocument) {
 }
 
 function drawItem(pdf: Pdf, entry: SetlistPdfItem, number: number) {
-  const { item, title, key, attribution, song, usesOriginalKey } = entry;
+  const { item, title, key, song, usesOriginalKey } = entry;
   const moment = item.momentName ?? (item.moment && interfaceMessages.moments[item.moment]);
   const label = moment ? `${number}. ${moment}` : t.songNumber(number);
   const heading = title ?? t.songUnavailable;
   const width = pdf.page.width - 2 * MARGIN - 24;
   const headingHeight = pdf.font('InterBold').fontSize(15).heightOfString(heading, { width });
   const labelHeight = pdf.fontSize(9).heightOfString(label, { width });
-  const attributionHeight = attribution
-    ? pdf.font('Inter').fontSize(9).heightOfString(attribution)
-    : 0;
   const panelHeight = 27 + labelHeight + headingHeight;
-  ensureSpace(pdf, panelHeight + attributionHeight + 90);
+  ensureSpace(pdf, panelHeight + 90);
 
   const y = pdf.y;
   pdf.rect(MARGIN, y, width + 24, panelHeight).fill(PAPER);
@@ -129,12 +126,11 @@ function drawItem(pdf: Pdf, entry: SetlistPdfItem, number: number) {
   pdf.y = y + panelHeight + 7;
 
   pdf.font('Inter').fontSize(9).fillColor(MUTED);
-  if (attribution) pdf.text(attribution);
   if (key) pdf.text(usesOriginalKey ? t.originalKey(printable(key)) : t.eventKey(printable(key)));
   pdf.moveDown(0.6);
 
   if (song) drawSong(pdf, song, heading);
-  else pdf.text(title ? t.unlicensedSheet : t.unavailableSheet);
+  else pdf.text(t.unavailableSheet);
   pdf.y += 18;
 }
 

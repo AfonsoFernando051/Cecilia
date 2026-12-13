@@ -20,7 +20,6 @@ import { SetlistSection } from '../features/setlists/setlist-section';
 import { ProfileScreen } from '../features/profile/profile-screen';
 import { CalendarScreen } from '../features/calendar/calendar-screen';
 import { fakeApi, offlinePackage, publishedSetlist, realDay, realVersion } from './fake-api';
-import { AUTHORIZATION, fillAuthorization } from './authorization';
 import { router } from './next-navigation';
 import { account, renderRealApp } from './render-real-app';
 
@@ -148,7 +147,6 @@ describe('library in real mode', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Caminho da API' })).toBeTruthy();
     expect(screen.getByText('Autor da API')).toBeTruthy();
-    expect(screen.getByText('Letra e música de Autor da API, com autorização.')).toBeTruthy();
     expect(shownText()).not.toMatch(demoWording);
   });
 
@@ -262,34 +260,16 @@ describe('moderation in real mode', () => {
     expect(session.send).not.toHaveBeenCalledWith('/moderation/queue', undefined);
   });
 
-  it('approves only with the whole authorization, through the API', async () => {
+  it('approves through the API', async () => {
     const user = userEvent.setup();
     const { session } = renderRealApp(<ModerationCaseScreen songId="s2" />, moderator);
-    const approve = await screen.findByRole('button', { name: 'Aprovar e publicar' });
 
-    await user.click(approve);
-    expect(screen.getByText('Informe a evidência da autorização.')).toBeTruthy();
-    expect(session.send).not.toHaveBeenCalledWith(
-      '/moderation/submissions/v2/decision',
-      expect.anything(),
-    );
-    await fillAuthorization(user);
-    await user.click(approve);
+    await user.click(await screen.findByRole('button', { name: 'Aprovar e publicar' }));
 
     expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
     expect(session.send).toHaveBeenCalledWith('/moderation/submissions/v2/decision', {
       method: 'POST',
-      body: {
-        kind: 'approve',
-        rights: {
-          grantor: AUTHORIZATION.grantor,
-          evidence: AUTHORIZATION.evidence,
-          attribution: AUTHORIZATION.attribution,
-          territory: ['BR'],
-          expiresOn: null,
-          uses: { display: true, transposition: false, offline: true, pdfExport: false },
-        },
-      },
+      body: { kind: 'approve' },
     });
   });
 

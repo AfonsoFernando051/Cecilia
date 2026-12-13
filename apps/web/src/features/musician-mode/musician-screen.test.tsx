@@ -227,11 +227,12 @@ const contentUnreachable = async ({ client }: MockApiClient) => {
   };
 };
 
-/** Ler do servidor funciona, mas renovar (pedir para baixar) não: a cópia segue vencida. */
+/** A primeira leitura do servidor funciona, mas renovar depois não: a cópia segue vencida. */
 const renewalFails = async ({ client }: MockApiClient) => {
   const read = client.offline.manifest.bind(client.offline);
-  client.offline.manifest = (eventId, purpose) =>
-    purpose === 'download' ? Promise.reject(new ApiError('server')) : read(eventId, purpose);
+  let asked = 0;
+  client.offline.manifest = (eventId) =>
+    (asked += 1) === 1 ? read(eventId) : Promise.reject(new ApiError('server'));
 };
 
 describe('MusicianScreen with a copy kept on the device (DEM-006, BR12)', () => {

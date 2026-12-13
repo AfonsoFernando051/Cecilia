@@ -1,7 +1,6 @@
 import type { SongLinks } from '../catalog/media-links';
 import type { CatalogSong, SongVersion } from '../catalog/types';
 import { fail, ok, type Result } from '../shared/result';
-import { checkRights, type RightsError, type RightsGrant } from './rights';
 
 export interface CatalogEntry {
   readonly song: CatalogSong;
@@ -9,16 +8,9 @@ export interface CatalogEntry {
 }
 
 export type ReviewDecision =
-  /** A autorização registrada ao aprovar (BR05, DEM-004); a evidência não é pública. */
-  | { readonly kind: 'approve'; readonly rights: RightsGrant }
-  | { readonly kind: 'reject'; readonly reason: string };
+  { readonly kind: 'approve' } | { readonly kind: 'reject'; readonly reason: string };
 
-export type ReviewError = 'not-pending' | 'missing-reason' | RightsError;
-
-export interface Review {
-  /** AAAA-MM-DD, em UTC: a data a que a validade da autorização se refere. */
-  readonly today: string;
-}
+export type ReviewError = 'not-pending' | 'missing-reason';
 
 function decided(version: SongVersion, decision: ReviewDecision): SongVersion {
   return decision.kind === 'approve'
@@ -51,14 +43,9 @@ export function reviewVersion(
   { song, versions }: CatalogEntry,
   versionId: string,
   decision: ReviewDecision,
-  { today }: Review,
 ): Result<CatalogEntry, ReviewError> {
   const version = versions.find((candidate) => candidate.id === versionId);
   if (song.status === 'removed' || version?.status !== 'pending') return fail('not-pending');
-  if (decision.kind === 'approve') {
-    const problem = checkRights(decision.rights, today);
-    if (problem) return fail(problem);
-  }
   if (decision.kind === 'reject' && !decision.reason.trim()) return fail('missing-reason');
 
   return ok({
