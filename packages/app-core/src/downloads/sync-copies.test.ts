@@ -55,10 +55,10 @@ function packageOf(
 /** O que o servidor responde por evento: um pacote, ou o erro que a API daria. */
 class FakeServer implements OfflineApi {
   readonly answers = new Map<string, Package | ApiError>();
-  readonly asked: { eventId: string; purpose: string | undefined }[] = [];
+  readonly asked: string[] = [];
 
-  manifest(eventId: string, purpose?: 'read' | 'download') {
-    this.asked.push({ eventId, purpose });
+  manifest(eventId: string) {
+    this.asked.push(eventId);
     const answer = this.answers.get(eventId);
     if (answer instanceof ApiError) return Promise.reject(answer);
     return answer ? Promise.resolve(answer) : Promise.reject(new ApiError('network'));
@@ -130,7 +130,7 @@ describe('syncCopies (RF22, BR12, ADR-004)', () => {
 
     await sync();
 
-    expect(server.asked).toEqual([{ eventId: 'e1', purpose: 'download' }]);
+    expect(server.asked).toEqual(['e1']);
   });
 
   describe('a newer revision', () => {

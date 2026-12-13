@@ -125,7 +125,7 @@ it.each(['{', '{"id":42}'])('rejects a damaged identity record %s', async (store
 it('installs a package that matches the SHA-256 supplied by the real API', async () => {
   const store = createInMemoryOfflineStore();
   const send = fakeApi({
-    'GET /events/e1/offline-manifest?purpose=download': {
+    'GET /events/e1/offline-manifest': {
       status: 200,
       body: {
         manifest: {

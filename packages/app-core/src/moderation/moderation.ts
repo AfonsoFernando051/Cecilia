@@ -4,16 +4,12 @@ import type { Messages } from '@missa/i18n';
 import { queryKeys } from '@missa/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useApi, useClock, useMessages } from '../platform/services';
-import {
-  approvalErrors,
-  toRightsGrant,
-  type ApprovalErrors,
-  type ApprovalFields,
-} from './rights-form';
+import { useApi, useMessages } from '../platform/services';
 import { useSession } from '../session/session';
 
-export type ModerationErrors = ApprovalErrors & { readonly reason?: string };
+export interface ModerationErrors {
+  readonly reason?: string;
+}
 
 /** Apenas para UX: o servidor recusa quem não é moderador. */
 export function useIsModerator(): boolean {
@@ -46,7 +42,6 @@ const reasonErrors = (reason: string, t: Messages): ModerationErrors =>
 export function useModerationActions(songId: string) {
   const t = useMessages();
   const api = useApi();
-  const clock = useClock();
   const queryClient = useQueryClient();
   const [errors, setErrors] = useState<ModerationErrors>({});
   const [failure, setFailure] = useState<unknown>(null);
@@ -78,13 +73,8 @@ export function useModerationActions(songId: string) {
     errors,
     failure,
     pending,
-    approve: (versionId: string, fields: ApprovalFields) =>
-      run(approvalErrors(fields, clock().toISOString().slice(0, 10), t), () =>
-        api.moderation.review(songId, versionId, {
-          kind: 'approve',
-          rights: toRightsGrant(fields),
-        }),
-      ),
+    approve: (versionId: string) =>
+      run({}, () => api.moderation.review(songId, versionId, { kind: 'approve' })),
     reject: (versionId: string, reason: string) =>
       run(reasonErrors(reason, t), () =>
         api.moderation.review(songId, versionId, { kind: 'reject', reason }),

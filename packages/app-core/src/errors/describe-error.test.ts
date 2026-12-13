@@ -21,14 +21,6 @@ describe('describeError', () => {
     expect(describeError(new ApiError('validation'), ptBR).title).toBe('Confira os dados');
   });
 
-  it('explains that the authorization of a song does not allow another key', () => {
-    expect(describeError(new ApiError('validation', 'transposition-not-allowed'), ptBR)).toEqual({
-      kind: 'error',
-      title: 'Tom não permitido',
-      message: 'A autorização desta música não permite mudar o tom.',
-    });
-  });
-
   it('asks to wait when there were too many attempts', () => {
     expect(describeError(new ApiError('rate_limited'), ptBR)).toMatchObject({
       title: 'Muitas tentativas',

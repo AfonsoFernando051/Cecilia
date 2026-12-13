@@ -40,9 +40,8 @@ import { PostgresVersionReferences } from './infrastructure/postgres-version-ref
     },
     {
       provide: CatalogReferences,
-      inject: [PostgresVersionReferences, SystemClock],
-      useFactory: (references: PostgresVersionReferences, clock: SystemClock) =>
-        new CatalogReferences(references, clock),
+      inject: [PostgresVersionReferences],
+      useFactory: (references: PostgresVersionReferences) => new CatalogReferences(references),
     },
     {
       provide: LinkGaps,

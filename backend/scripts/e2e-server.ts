@@ -73,19 +73,10 @@ async function seedCatalog() {
         'INSERT INTO song_artists (song_id, artist_id, position) VALUES ($1, $2, 0)',
         [song.rows[0]?.id, artist.rows[0]?.id],
       );
-      const version = await database.query<{ id: string }>(
-        `INSERT INTO song_versions (song_id, revision, chordpro, original_key, status, created_by)
-         VALUES ($1, 1, $2, 'G', 'published', $3) RETURNING id`,
-        [song.rows[0]?.id, `{title: ${title}}\n[G]Letra fictícia de [D]teste`, moderatorId],
-      );
       await database.query(
-        `INSERT INTO rights_records
-           (version_id, evidence_ref, grantor, attribution, territory, offline_allowed,
-            transposition_allowed, pdf_export_allowed, recorded_by)
-         VALUES ($1, 'Autorização fictícia do teste', 'Autor fictício, titular da obra',
-                 'Letra e música de Autor fictício, usadas com autorização.', ARRAY['BR'],
-                 true, true, true, $2)`,
-        [version.rows[0]?.id, moderatorId],
+        `INSERT INTO song_versions (song_id, revision, chordpro, original_key, status, created_by)
+         VALUES ($1, 1, $2, 'G', 'published', $3)`,
+        [song.rows[0]?.id, `{title: ${title}}\n[G]Letra fictícia de [D]teste`, moderatorId],
       );
     }
   } finally {

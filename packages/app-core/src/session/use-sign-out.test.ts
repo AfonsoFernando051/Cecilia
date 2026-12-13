@@ -33,7 +33,7 @@ describe('useSignOut', () => {
     });
     await waitFor(() => expect(result.current.downloads.ready).toBe(true));
     const eventId = MOCK_IDS.events.sundayMass;
-    const revision = await mock.client.offline.manifest(eventId, 'download');
+    const revision = await mock.client.offline.manifest(eventId);
     let release = () => {};
     mock.client.offline.manifest = () =>
       new Promise((resolve) => {

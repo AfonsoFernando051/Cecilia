@@ -22,21 +22,19 @@ import type {
   SongTags,
   User,
 } from '@missa/domain';
-import { utcDateOf } from '../../kernel/application/clock';
-import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
-import type { AccountNames, AuditLog, CatalogForReview, RightsRecords } from './ports';
+import type { AccountNames, AuditLog, CatalogForReview } from './ports';
 
 export interface ModerationDependencies {
   readonly catalog: CatalogForReview;
   readonly accounts: AccountNames;
   readonly audit: AuditLog;
-  readonly rights: RightsRecords;
   readonly transactions: Transactions;
-  readonly clock: Clock;
   /** O que aparece no lugar do nome de uma conta que não existe mais. */
   readonly removedAccountName: string;
+  /** O registro da aprovação de uma versão, no idioma do servidor. */
+  readonly approvedNote: string;
   /** Como os momentos e tempos aparecem no registro, no idioma do servidor. */
   readonly describeTags: (tags: SongTags) => string;
 }
@@ -87,7 +85,7 @@ export class Moderation {
   }
 
   async describeCase(moderator: User, songId: string): Promise<ModerationCase> {
-    const { catalog, rights } = this.deps;
+    const { catalog } = this.deps;
     const { song, versions } = requireFound(await catalog.entry(songId));
     const reports = await catalog.openReports(songId);
     const nameOf = await this.namesOf([
@@ -100,7 +98,6 @@ export class Moderation {
     const inUse = isNew ? null : (current.at(-1) ?? null);
     return {
       song,
-      rights: inUse ? await rights.find(inUse.id) : null,
       authorName: song.submittedBy ? nameOf(song.submittedBy) : null,
       ownSubmission: isSongAuthor(song, viewer),
       published: inUse,
@@ -110,11 +107,11 @@ export class Moderation {
   }
 
   review(moderator: User, versionId: string, decision: ReviewDecision): Promise<void> {
-    const { catalog, audit, rights, transactions, clock } = this.deps;
+    const { catalog, audit, transactions } = this.deps;
     return transactions.run(async () => {
       const songId = requireFound(await catalog.songIdOfVersion(versionId));
       const entry = await this.locked(songId);
-      const result = reviewVersion(entry, versionId, decision, { today: utcDateOf(clock.now()) });
+      const result = reviewVersion(entry, versionId, decision);
       if (!result.ok) {
         // Os demais erros da revisão são dados inválidos na decisão.
         throw new ApplicationError(
@@ -124,15 +121,12 @@ export class Moderation {
       }
       await catalog.saveReview(result.value, versionId);
       const approved = decision.kind === 'approve';
-      if (approved) {
-        await rights.insert({ versionId, rights: decision.rights, recordedBy: moderator.id });
-      }
       await audit.record({
         actorId: moderator.id,
         action: approved ? 'version-approved' : 'version-rejected',
         songId,
         versionId,
-        note: approved ? decision.rights.evidence : decision.reason,
+        note: approved ? this.deps.approvedNote : decision.reason,
       });
       // Os links que vieram com a versão só valem na música depois de aprovados (BR19).
       const linked = changeSongLinks(entry.song, result.value.song.links);

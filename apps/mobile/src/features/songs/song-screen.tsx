@@ -97,7 +97,6 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           displayKey={readingKey}
         />
       </Panel>
-      {latest.attribution && <Muted>{latest.attribution}</Muted>}
       {song.status === 'published' && <SongShare songId={song.id} title={song.title} />}
       {moderator && song.status !== 'removed' && (
         <>

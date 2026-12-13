@@ -108,7 +108,6 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           displayKey={readingKey}
         />
       </div>
-      {latest.attribution && <p className="text-sm text-muted-foreground">{latest.attribution}</p>}
       {song.status === 'published' && <SongShare songId={song.id} title={song.title} />}
       {moderator && song.status !== 'removed' && (
         <>

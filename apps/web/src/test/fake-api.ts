@@ -51,7 +51,6 @@ export const realVersion = {
   originalKey: 'G',
   createdAt: '2026-11-01T12:00:00.000Z',
   status: 'published',
-  attribution: 'Letra e música de Autor da API, com autorização.',
 };
 
 export const pendingSong = {
@@ -194,7 +193,6 @@ const defaults: Record<string, { status: number; body: unknown }> = {
     status: 200,
     body: {
       song: pendingSong,
-      rights: null,
       authorName: 'Autora da API',
       ownSubmission: false,
       published: null,

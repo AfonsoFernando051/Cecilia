@@ -27,7 +27,7 @@ const draftItem: SetlistItem = {
 };
 const publishedItem = { ...draftItem, itemKey: 'published', eventKey: 'C' };
 
-function setup({ pdfExport = true, transposition = true, chordPro = '[C/G]Trecho fictício' } = {}) {
+function setup({ chordPro = '[C/G]Trecho fictício' } = {}) {
   const drafts = {
     readDraft: vi.fn(async () => ({ draft: { items: [draftItem] }, draftVersion: 2 })),
     latestRevision: vi.fn(async () => ({
@@ -50,8 +50,6 @@ function setup({ pdfExport = true, transposition = true, chordPro = '[C/G]Trecho
               songTitle: 'Cifra de teste',
               originalKey: 'C',
               chordPro,
-              attribution: 'Crédito de teste',
-              permissions: { pdfExport, transposition },
             },
           ],
         ]),
@@ -73,7 +71,7 @@ function setup({ pdfExport = true, transposition = true, chordPro = '[C/G]Trecho
 }
 
 describe('setlist PDF', () => {
-  it('uses the saved draft and applies the granted event key', async () => {
+  it('uses the saved draft and applies the event key', async () => {
     const { useCase, access } = setup();
     const pdf = await useCase.prepare('owner', event.id, 'draft');
     expect(access.requireCapability).toHaveBeenCalledWith(
@@ -86,7 +84,6 @@ describe('setlist PDF', () => {
       items: [
         {
           key: 'D',
-          attribution: 'Crédito de teste',
           song: {
             sections: [
               { lines: [{ segments: [{ chord: { text: 'D/A' }, lyric: 'Trecho fictício' }] }] },
@@ -105,32 +102,22 @@ describe('setlist PDF', () => {
     expect(pdf).toMatchObject({ revision: 1, items: [{ key: 'C' }] });
   });
 
-  it.each(['draft', 'published'] as const)(
-    'keeps only the lyrics and attribution in a %s PDF',
-    async (source) => {
-      const { useCase } = setup({
-        chordPro: '{comment: Solo}\n[C/G]\n{soc: Refrão}\n[C]Tre[D]cho fictício\n{eoc}',
-      });
-      const pdf = await useCase.prepare('owner', event.id, source, 'lyrics');
-      expect(pdf.items[0]).toMatchObject({
-        key: null,
-        attribution: 'Crédito de teste',
-        song: {
-          sections: [
-            {
-              type: 'none',
-              lines: [{ kind: 'lyrics', segments: [{ chord: null, lyric: 'Trecho fictício' }] }],
-            },
-          ],
-        },
-      });
-    },
-  );
-
-  it('also requires PDF permission for lyrics', async () => {
-    const { useCase } = setup({ pdfExport: false });
-    const pdf = await useCase.prepare('owner', event.id, 'published', 'lyrics');
-    expect(pdf.items[0]?.song).toBeNull();
+  it.each(['draft', 'published'] as const)('keeps only the lyrics in a %s PDF', async (source) => {
+    const { useCase } = setup({
+      chordPro: '{comment: Solo}\n[C/G]\n{soc: Refrão}\n[C]Tre[D]cho fictício\n{eoc}',
+    });
+    const pdf = await useCase.prepare('owner', event.id, source, 'lyrics');
+    expect(pdf.items[0]).toMatchObject({
+      key: null,
+      song: {
+        sections: [
+          {
+            type: 'none',
+            lines: [{ kind: 'lyrics', segments: [{ chord: null, lyric: 'Trecho fictício' }] }],
+          },
+        ],
+      },
+    });
   });
 
   it('checks event membership and draft permissions before reading content', async () => {
@@ -148,13 +135,13 @@ describe('setlist PDF', () => {
     expect(catalog.contents).not.toHaveBeenCalled();
   });
 
-  it('omits unlicensed and unavailable sheets and falls back to the original key when needed', async () => {
-    const unlicensed = setup({ pdfExport: false });
+  it('omits an unavailable sheet and falls back to the original key when the event key is not a key', async () => {
     const unavailable = setup();
     unavailable.catalog.contents.mockResolvedValueOnce(new Map());
-    const original = setup({ transposition: false });
-    expect((await unlicensed.useCase.prepare('owner', event.id, 'draft')).items[0]).toMatchObject({
-      song: null,
+    const original = setup();
+    original.drafts.readDraft.mockResolvedValueOnce({
+      draft: { items: [{ ...draftItem, eventKey: 'X' }] },
+      draftVersion: 2,
     });
     expect((await unavailable.useCase.prepare('owner', event.id, 'draft')).items[0]).toMatchObject({
       title: null,

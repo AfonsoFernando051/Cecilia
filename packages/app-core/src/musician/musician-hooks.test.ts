@@ -89,10 +89,7 @@ describe('usePlayableSetlist', () => {
     const serverCopyUntil = async (validUntil: string) => {
       const server = createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
       await server.controls.signInAs(MOCK_IDS.users.ana);
-      const { manifest, payloads } = await server.client.offline.manifest(
-        events.sundayMass,
-        'download',
-      );
+      const { manifest, payloads } = await server.client.offline.manifest(events.sundayMass);
       const store = createInMemoryOfflineStore();
       await installRevision({
         store,
@@ -148,13 +145,12 @@ describe('usePlayableSetlist', () => {
     it('reads from the server, and says the copy expired, while the renewal does not happen', async () => {
       const offlineStore = await copyUntil(expired);
       const { result } = await renderCoreHook(() => usePlayableSetlist(events.sundayMass), {
-        // Ler funciona; renovar (pedir para baixar) falha: a cópia segue vencida.
+        // A primeira leitura funciona; renovar depois falha: a cópia segue vencida.
         setup: (mock) => {
           const read = mock.client.offline.manifest.bind(mock.client.offline);
-          mock.client.offline.manifest = (eventId, purpose) =>
-            purpose === 'download'
-              ? Promise.reject(new ApiError('server'))
-              : read(eventId, purpose);
+          let asked = 0;
+          mock.client.offline.manifest = (eventId) =>
+            (asked += 1) === 1 ? read(eventId) : Promise.reject(new ApiError('server'));
         },
         services: { openOfflineStore: () => offlineStore },
       });

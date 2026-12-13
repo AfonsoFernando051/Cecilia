@@ -1,9 +1,7 @@
-import type { RecordedRights } from '@missa/api-client';
 import type {
   AuditAction,
   CatalogEntry,
   CatalogSong,
-  RightsGrant,
   SongLinks,
   SongReport,
   SongTags,
@@ -48,17 +46,4 @@ export interface AuditLog {
   record(entry: Omit<AuditRecord, 'id' | 'occurredAt'>): Promise<void>;
   /** Decisões mais recentes primeiro. */
   recent(): Promise<AuditRecord[]>;
-}
-
-export interface RightsRecord {
-  readonly versionId: string;
-  readonly recordedBy: string;
-  readonly rights: RightsGrant;
-}
-
-export interface RightsRecords {
-  /** Grava a autorização completa; o banco recusa um registro novo que não esteja completo. */
-  insert(record: RightsRecord): Promise<void>;
-  /** O registro de uma versão. Os campos novos são `null` nos registros anteriores ao modelo. */
-  find(versionId: string): Promise<RecordedRights | null>;
 }

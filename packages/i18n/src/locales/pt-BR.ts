@@ -147,10 +147,6 @@ export const ptBR = {
         'Outra pessoa alterou este conteúdo ou a regra não permite a mudança. Recarregue e tente de novo.',
     },
     linkRejectedTitle: 'Link não aceito',
-    transpositionNotAllowed: {
-      title: 'Tom não permitido',
-      message: 'A autorização desta música não permite mudar o tom.',
-    },
     validation: {
       title: 'Confira os dados',
       message: 'Há campos obrigatórios vazios ou inválidos.',
@@ -526,34 +522,9 @@ export const ptBR = {
     versionAndKey: (revision: number, key: string) => `Versão ${revision} · tom ${key}`,
     reports: 'Denúncias',
     by: (name: string) => `Por ${name}`,
-    recorded: 'Autorização registrada',
-    grantedUses: 'Usos concedidos',
     decision: 'Decisão',
-    fields: {
-      grantor: 'Quem autorizou',
-      evidence: 'Evidência',
-      attribution: 'Atribuição exigida',
-      territory: 'Território',
-      term: 'Validade',
-    },
-    grantorHint: 'Nome e condição, como "autor da obra".',
-    evidenceOfAuthorization: 'Evidência da autorização',
-    evidenceHint: 'Onde está registrada a autorização. Visível só para moderadores.',
-    attributionHint: 'Texto que o titular exige ao exibir a obra.',
-    territoryHint: 'Códigos de país separados por vírgula, como BR, ou "mundo".',
-    validUntil: 'Válida até',
-    validUntilTyped: 'Válida até (AAAA-MM-DD)',
-    /** Sem ponto final: o app também usa o texto como nome do controle. */
-    grants: {
-      display: 'A autorização cobre a exibição da letra e da cifra',
-      transposition: 'Transposição: usar a música em outro tom',
-      offline: 'Cópia offline no aparelho',
-      pdfExport: 'Exportação em PDF',
-    },
-    grantSentence: (grant: string) => `${grant}.`,
     approve: 'Aprovar e publicar',
-    ownSubmission:
-      'Você enviou esta cifra. Ao aprovar, registre a autorização como em qualquer outra.',
+    ownSubmission: 'Você enviou esta cifra e pode aprová-la ou recusá-la.',
     approved: 'Cifra aprovada e publicada.',
     rejectionReason: 'Motivo da recusa',
     rejectionHint: 'O autor lê este texto.',
@@ -583,28 +554,6 @@ export const ptBR = {
       saved: 'Marcações salvas.',
     },
     missingReason: 'Informe o motivo.',
-    /** O registro da autorização, como a moderação o lê. */
-    rights: {
-      notRecorded: 'Não registrado',
-      worldwide: 'Mundo todo',
-      display: 'Exibição da letra e da cifra',
-      transposition: 'Transposição',
-      offline: 'Cópia offline',
-      pdfExport: 'Exportação em PDF',
-      noTerm: 'Sem prazo definido',
-      until: (date: string) => `Até ${date}`,
-    },
-    /** O que falta ao aprovar. */
-    approval: {
-      grantor: 'Informe quem autorizou.',
-      evidence: 'Informe a evidência da autorização.',
-      attribution: 'Informe a atribuição exigida.',
-      territory: 'Informe o território: códigos de país, como BR, ou "mundo".',
-      missingExpiry: 'Informe a validade ou marque "Sem prazo definido".',
-      invalidDate: 'Use a data no formato AAAA-MM-DD.',
-      expired: 'A validade já passou.',
-      display: 'Confirme que a autorização cobre a exibição da letra e da cifra.',
-    },
   },
 
   /** Papéis globais das contas, só para quem administra a plataforma (BR24). */
@@ -753,7 +702,7 @@ export const ptBR = {
     contentStays:
       'Repertórios e eventos continuam no ministério, sem o seu nome. O que está no seu espaço pessoal é apagado junto.',
     recordsKept:
-      'Registros de autorização das músicas e de moderação são guardados enquanto a música estiver publicada e por mais 5 anos, mesmo depois da exclusão.',
+      'Os registros de moderação são guardados enquanto a música estiver publicada e por mais 5 anos, mesmo depois da exclusão.',
     signInToRequest: 'Entrar para pedir a exclusão',
   },
   /** Painel só da demonstração. */
@@ -923,7 +872,6 @@ export const ptBR = {
     songUnavailable: 'Música indisponível',
     originalKey: (key: string) => `Tom original · ${key}`,
     eventKey: (key: string) => `Tom · ${key}`,
-    unlicensedSheet: 'Cifra sem autorização vigente para exportação em PDF.',
     unavailableSheet: 'Cifra indisponível no catálogo.',
     continued: (title: string) => `${title} · continuação`,
     section: { none: '', verse: 'Verso', chorus: 'Refrão', bridge: 'Ponte' },
@@ -1207,6 +1155,8 @@ export const ptBR = {
     musicianRole: 'Músicos',
     /** No lugar do nome de uma conta que não existe mais. */
     removedAccount: 'Conta removida',
+    /** Registro da auditoria quando a moderação aprova uma versão. */
+    versionApproved: 'Versão aprovada.',
     /** Gravado no registro vazio que a exclusão de conta deixa (ADR-022). */
     erasedAccount: 'Conta excluída',
   },

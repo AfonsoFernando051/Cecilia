@@ -10,12 +10,7 @@ import {
   type User,
 } from '@missa/domain';
 import { ApiError } from '../../errors';
-import type {
-  ModerationApi,
-  ModerationReport,
-  ModerationSubmission,
-  RecordedRights,
-} from '../../ports';
+import type { ModerationApi, ModerationReport, ModerationSubmission } from '../../ports';
 import type { MockContext } from '../context';
 import { copy } from '../database';
 
@@ -118,11 +113,8 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
       });
       const isNew = song.status === 'pending';
       const inUse = isNew ? null : (current.at(-1) ?? null);
-      const grant = inUse ? ctx.db().rights.get(inUse.id) : undefined;
-      const rights: RecordedRights | null = grant ? { ...grant, uses: { ...grant.uses } } : null;
       return copy({
         song,
-        rights,
         authorName: nameOf(song.submittedBy),
         ownSubmission: song.submittedBy === user.id,
         published: inUse,
@@ -133,9 +125,7 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
     async review(songId, versionId, decision) {
       const user = await requireModerator();
       const entry = findEntry(songId);
-      const result = reviewVersion(entry, versionId, decision, {
-        today: ctx.now().toISOString().slice(0, 10),
-      });
+      const result = reviewVersion(entry, versionId, decision);
       if (!result.ok) {
         throw new ApiError(
           result.error === 'not-pending' ? 'conflict' : 'validation',
@@ -143,12 +133,11 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
         );
       }
       save(result.value);
-      if (decision.kind === 'approve') ctx.db().rights.set(versionId, copy(decision.rights));
       record(
         user,
         decision.kind === 'approve' ? 'version-approved' : 'version-rejected',
         result.value,
-        decision.kind === 'approve' ? decision.rights.evidence : decision.reason,
+        decision.kind === 'approve' ? 'Versão aprovada.' : decision.reason,
         versionId,
       );
       // Os links que vieram com a versão só valem na música depois de aprovados (BR19).

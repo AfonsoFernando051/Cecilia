@@ -14,7 +14,6 @@ import { ProfileScreen } from '../features/profile/profile-screen';
 import { SetlistSection } from '../features/setlists/setlist-section';
 import { LibraryScreen } from '../features/songs/library-screen';
 import { Screen } from '../ui/screen';
-import { AUTHORIZATION, fillAuthorization } from './authorization';
 import { fakeApi, realDay } from './fake-api';
 import { pickDate } from './pickers';
 import { account, renderRealApp } from './render-real-app';
@@ -253,33 +252,16 @@ describe('moderation in real mode', () => {
     expect(session.send).not.toHaveBeenCalledWith('/moderation/queue', undefined);
   });
 
-  it('approves only with the whole authorization, through the API', async () => {
+  it('approves through the API', async () => {
     const { session } = await renderRealApp(<ModerationCaseScreen songId="s2" />, moderator);
     await screen.findByRole('button', { name: 'Aprovar e publicar' });
 
-    await press('Aprovar e publicar');
-    expect(screen.getByText('Informe a evidência da autorização.')).toBeTruthy();
-    expect(session.send).not.toHaveBeenCalledWith(
-      '/moderation/submissions/v2/decision',
-      expect.anything(),
-    );
-    await fillAuthorization();
     await press('Aprovar e publicar');
 
     expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
     expect(session.send).toHaveBeenCalledWith('/moderation/submissions/v2/decision', {
       method: 'POST',
-      body: {
-        kind: 'approve',
-        rights: {
-          grantor: AUTHORIZATION.grantor,
-          evidence: AUTHORIZATION.evidence,
-          attribution: AUTHORIZATION.attribution,
-          territory: ['BR'],
-          expiresOn: null,
-          uses: { display: true, transposition: false, offline: true, pdfExport: false },
-        },
-      },
+      body: { kind: 'approve' },
     });
   });
 

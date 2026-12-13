@@ -2,7 +2,7 @@ import type { SongSuggestion, SongDetail } from '@missa/api-client';
 import type { CatalogSong, LiturgicalMoment } from '@missa/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type Harness } from './harness';
-import { approve } from './rights-fixtures';
+import { approve } from './approval-fixtures';
 import { setlistFixtures } from './setlist-fixtures';
 
 let api: Harness;

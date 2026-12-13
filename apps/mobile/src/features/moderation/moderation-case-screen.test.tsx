@@ -1,6 +1,5 @@
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen } from '@testing-library/react-native';
-import { fillAuthorization } from '../../test/authorization';
 import { renderApp } from '../../test/render-app';
 import { ModerationCaseScreen } from './moderation-case-screen';
 
@@ -26,23 +25,10 @@ async function sentByTheModerator() {
 }
 
 describe('ModerationCaseScreen', () => {
-  it('approves a new song only with the whole authorization', async () => {
+  it('approves a new song and publishes it', async () => {
     const { mock } = await open(songs.pending);
     await screen.findByRole('button', { name: 'Aprovar e publicar' });
 
-    await press('Aprovar e publicar');
-    for (const problem of [
-      'Informe quem autorizou.',
-      'Informe a evidência da autorização.',
-      'Informe a atribuição exigida.',
-      'Informe o território: códigos de país, como BR, ou "mundo".',
-      'Informe a validade ou marque "Sem prazo definido".',
-      'Confirme que a autorização cobre a exibição da letra e da cifra.',
-    ]) {
-      expect(screen.getByText(problem)).toBeTruthy();
-    }
-
-    await fillAuthorization();
     await press('Aprovar e publicar');
 
     expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
@@ -80,14 +66,13 @@ describe('ModerationCaseScreen', () => {
     expect(screen.queryByText('Links propostos')).toBeNull();
   });
 
-  it('tells the moderator the song is theirs, and still asks for the authorization', async () => {
+  it('tells the moderator the song is theirs, and lets them decide', async () => {
     const { mock, id } = await sentByTheModerator();
     await renderApp(<ModerationCaseScreen songId={id} />, { mock });
 
     expect(await screen.findByText(/Você enviou esta cifra/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Aprovar e publicar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Recusar' })).toBeTruthy();
-    expect(screen.getByLabelText(/Quem autorizou/)).toBeTruthy();
   });
 
   it('shows the moments and seasons to check before approving', async () => {
@@ -136,53 +121,6 @@ describe('ModerationCaseScreen', () => {
       seasons: [],
       themes: ['adoration'],
     });
-  });
-
-  it('records the territory, the term and the uses that were chosen', async () => {
-    const { mock } = await open(songs.pending);
-    await screen.findByRole('button', { name: 'Aprovar e publicar' });
-
-    await fireEvent.changeText(screen.getByLabelText('Quem autorizou'), 'Herdeira da autora');
-    await fireEvent.changeText(screen.getByLabelText('Evidência da autorização'), 'Carta 7');
-    await fireEvent.changeText(
-      screen.getByLabelText('Atribuição exigida'),
-      'Letra de Autora fictícia.',
-    );
-    await fireEvent.changeText(screen.getByLabelText('Território'), 'br, pt');
-    await fireEvent.changeText(screen.getByLabelText('Válida até (AAAA-MM-DD)'), '2099-12-31');
-    await fireEvent(
-      screen.getByLabelText('A autorização cobre a exibição da letra e da cifra'),
-      'valueChange',
-      true,
-    );
-    await fireEvent(screen.getByLabelText('Exportação em PDF'), 'valueChange', true);
-    await press('Aprovar e publicar');
-
-    expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
-    expect((await mock.client.moderation.get(songs.pending)).rights).toEqual({
-      grantor: 'Herdeira da autora',
-      evidence: 'Carta 7',
-      attribution: 'Letra de Autora fictícia.',
-      territory: ['BR', 'PT'],
-      expiresOn: '2099-12-31',
-      uses: { display: true, transposition: false, offline: false, pdfExport: true },
-    });
-  });
-
-  it('shows the recorded authorization of a song that is already published', async () => {
-    await open(songs.morningLight);
-
-    expect(await screen.findByText('Autorização registrada')).toBeTruthy();
-    for (const text of [
-      'Autor fictício (demonstração)',
-      'Autorização fictícia de demonstração',
-      'Mundo todo',
-      'Sem prazo definido',
-      'Exibição da letra e da cifra',
-      'Cópia offline',
-    ]) {
-      expect(screen.getByText(text)).toBeTruthy();
-    }
   });
 
   it('rejects with a reason', async () => {

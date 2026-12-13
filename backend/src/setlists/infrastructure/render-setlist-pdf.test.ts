@@ -28,7 +28,6 @@ function song(number: number, lines = 1): SetlistPdfItem {
       momentName: null,
     },
     title: `Música fictícia ${number}`,
-    attribution: null,
     key: 'C',
     usesOriginalKey: false,
     song: parseChordPro(Array.from({ length: lines }, () => '[C]Trecho de exemplo').join('\n')),

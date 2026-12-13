@@ -19,9 +19,7 @@ describe('setlist PDF endpoint', () => {
   it('exports stored drafts to editors and published revisions to members', async () => {
     const { admin, guest, ministry } = await ministryWith('Músicos');
     const event = await createEvent(admin.token, ministry.id);
-    const song = await publishedSong('Cifra fictícia', {
-      uses: { display: true, transposition: true, offline: false, pdfExport: true },
-    });
+    const song = await publishedSong('Cifra fictícia');
     const path = `/events/${event.id}/setlist/pdf`;
     const draft = `${path}/draft`;
     const published = `${path}/published`;

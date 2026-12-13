@@ -149,6 +149,8 @@ Decisão de 2026-12-06, ao seguir a DEM-010. Substitui o trecho do ADR-009 em qu
 **Limites.** Sem calendário litúrgico (DEM-005), o repertório de uma missa mostra todos os momentos, inclusive o Glória, e as sugestões consideram só o momento. A moderação aparece só para contas de moderação, marcadas no banco (`users.is_moderator`); não há tela para conceder esse papel, e o servidor recusa quem não o tem. Sem rede, o app real não abre dados já vistos (DEM-021). Listas não têm paginação, como na API. Ao ser encerrada pelo servidor, a sessão não limpa downloads locais, o que a DEM-021 e a DEM-020 vão tratar.
 
 ## ADR-014 — Registro das autorizações de uso (DEM-004)
+**Substituída pelo [ADR-036](#adr-036--sem-registro-de-autorização-por-música-dem-047)** em 13/12/2026: o registro, os usos concedidos e a atribuição pública foram retirados. O texto abaixo é o histórico.
+
 Decisão de 2026-12-06, sobre o modelo definido em 05/12/2026 ([decisões](../product/DECISIONS.md)): cada versão publicada tem a autorização de quem a cedeu, registrada pela moderação.
 
 **O que se registra ao aprovar.** Quem autorizou; onde está a autorização escrita (evidência, nunca pública); a atribuição exigida; o território; o prazo (uma data de validade ou "sem prazo", escolhido de forma explícita); e os usos concedidos. A exibição de letra e cifra é a base da publicação, e a moderação a confirma. Transposição, cópia offline e exportação em PDF são concedidas à parte.
@@ -929,6 +931,27 @@ Uso previsto:
 - Uma missa que ninguém finaliza fica em "Em andamento" indefinidamente.
 - Não há como desfazer a finalização; editar o horário de início para depois dela a faz perder o efeito.
 
+## ADR-036 — Sem registro de autorização por música (DEM-047)
+**Aceita** em 2026-12-13, a pedido do usuário: as permissões por música (exportar PDF e as demais) saem do sistema, e toda música que entra na biblioteca já tem tudo isso. Escolhas dele: remover o registro inteiro (quem autorizou, evidência, atribuição, território, prazo e usos) e valer para todas as músicas, inclusive as já publicadas. Substitui o [ADR-014](#adr-014--registro-das-autorizações-de-uso-dem-004).
+
+**Regra.** Aprovar uma versão é só decidir: `ReviewDecision` de aprovação não carrega mais autorização, e `reviewVersion` não recebe mais data. Transposição, cópia offline e exportação em PDF não consultam concessão: o rascunho aceita qualquer tom, o pacote offline inclui toda cifra publicada, e o PDF sai com cifra ou só letra para toda música. Na falta de um tom válido do evento, o PDF usa o tom original. A cópia offline vale sempre 7 dias (DEM-006).
+
+**Dados.** A migração remove a tabela `rights_records`; os registros gravados são descartados (a descida recria a tabela vazia). O registro da auditoria de uma aprovação passa a ter a nota fixa "Versão aprovada." no idioma do servidor, porque antes a nota era a evidência.
+
+**Contrato.** `POST /moderation/submissions/{versionId}/decision` aprova com `{ kind: approve }`; o corpo antigo, com `rights`, é recusado (400). Saem `ModerationCase.rights` e `SongVersion.attribution`. `GET /events/{id}/offline-manifest` aceita `purpose` e o ignora, porque versões anteriores do app ainda o enviam. OpenAPI 0.25.0.
+
+**Clientes.** A análise do moderador perde o formulário de autorização e a seção "Autorização registrada"; a tela da música deixa de mostrar a atribuição; o PDF deixa de imprimir a atribuição. O modo demonstração segue o mesmo contrato.
+
+**Alternativas descartadas.**
+- Manter o registro e só liberar os usos: o usuário preferiu remover o registro inteiro.
+- Valer só para as músicas novas: exigiria manter o código que consulta os usos.
+
+**Impacto.** Migração nova que apaga dados; OpenAPI 0.25.0; nenhuma biblioteca nova. A condição de licenciamento do PRD ("nenhum catálogo protegido deve ser publicado antes de autorização verificável") continua como decisão de produto, agora fora do sistema.
+
+**Limites.**
+- O sistema não guarda mais de onde veio a autorização de uma cifra nem a atribuição exigida pelo titular.
+- Versões anteriores do app que ainda mostram o formulário de autorização na moderação não conseguem aprovar até atualizar.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 
@@ -938,17 +961,16 @@ POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,toke
 ## Exportação de repertório em PDF
 
 Web e mobile perguntam se o arquivo deve sair com cifra ou somente letra. A opção
-`format=lyrics` mantém títulos e atribuições, com a letra sem acordes, tom e anotações
-da cifra. Os dois formatos usam a mesma autorização para PDF. Sem o parâmetro, a API
+`format=lyrics` mantém os títulos, com a letra sem acordes, tom e anotações
+da cifra. Sem o parâmetro, a API
 continua gerando o PDF com cifra.
 
 `GET /events/{eventId}/setlist/pdf/{draft|published}` gera um arquivo A4 com o template da
 Cecília. O servidor lê o rascunho persistido, restrito a quem pode editá-lo, ou a última revisão
 publicada, disponível aos membros com acesso ao evento. A exportação usa a sequência e as
 versões gravadas no repertório. Cada música começa em uma página própria. Quando uma cifra
-ocupa mais de uma página, as páginas seguintes indicam a continuação. Cifras sem autorização vigente para PDF ou retiradas do catálogo
-aparecem como indisponíveis na posição original. Quando a transposição não é permitida, uma
-cifra exportável aparece no tom original. O território segue a decisão pendente do ADR-014.
+ocupa mais de uma página, as páginas seguintes indicam a continuação. Cifras retiradas do catálogo aparecem como indisponíveis na posição original. Toda cifra
+publicada é exportável (ADR-036); se o tom do evento não for um tom válido, ela aparece no tom original.
 
 O PDFKit fica no adaptador de infraestrutura do módulo de repertórios e incorpora as fontes
 Inter e JetBrains Mono usadas pelo app. A geração usa a mesma

@@ -9,7 +9,6 @@ import type {
   SongTags,
   SongTheme,
   SongVersion,
-  StoredPermissions,
 } from '@missa/domain';
 
 export interface NewSong {
@@ -91,26 +90,19 @@ export interface ReportRepository {
   insert(report: SongReport): Promise<void>;
 }
 
-/** A autorização gravada de uma versão; `null` quando não há registro. */
-export type StoredGrant = StoredPermissions | null;
-
 export interface StoredReference {
   readonly versionId: string;
   readonly songId: string;
   /** Versão e música publicadas. */
   readonly publishable: boolean;
-  readonly originalKey: string;
-  readonly grant: StoredGrant;
 }
 
 export interface StoredContent {
-  readonly attribution: string | null;
   readonly versionId: string;
   readonly songTitle: string;
   readonly links: SongLinks;
   readonly originalKey: string;
   readonly chordPro: string;
-  readonly grant: StoredGrant;
 }
 
 export interface VersionReferenceRepository {

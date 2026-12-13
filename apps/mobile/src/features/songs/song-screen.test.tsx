@@ -58,12 +58,6 @@ describe('SongScreen', () => {
     expect(router.push).toHaveBeenCalledWith('/artists/artist-group-example');
   });
 
-  it('shows the attribution that the owner of the work requires', async () => {
-    await renderApp(<SongScreen songId={songs.morningLight} />);
-
-    expect(await screen.findByText('Cifra fictícia, criada para a demonstração.')).toBeTruthy();
-  });
-
   it('does not reveal pending songs to other users', async () => {
     await renderApp(<SongScreen songId={songs.pending} />, { userId: users.bruno });
 

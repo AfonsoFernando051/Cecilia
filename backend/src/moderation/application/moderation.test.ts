@@ -1,7 +1,6 @@
 import type {
   CatalogEntry,
   CatalogSong,
-  RightsGrant,
   SongLinks,
   SongReport,
   SongTags,
@@ -9,16 +8,9 @@ import type {
   User,
 } from '@missa/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FixedClock, RecordingTransactions, refusalOf } from '../../kernel/application/fakes';
+import { RecordingTransactions, refusalOf } from '../../kernel/application/fakes';
 import { Moderation } from './moderation';
-import type {
-  AccountNames,
-  AuditLog,
-  AuditRecord,
-  CatalogForReview,
-  RightsRecord,
-  RightsRecords,
-} from './ports';
+import type { AccountNames, AuditLog, AuditRecord, CatalogForReview } from './ports';
 
 const moderator: User = {
   id: 'mod-1',
@@ -47,15 +39,6 @@ const proposed: SongVersion = {
   originalKey: 'G',
   createdAt: '2026-12-01T10:00:00.000Z',
   status: 'pending',
-};
-
-const grant: RightsGrant = {
-  grantor: 'Autor da obra',
-  evidence: 'Autorização por escrito, arquivo 12',
-  attribution: 'Autoria fictícia',
-  territory: ['BR'],
-  expiresOn: null,
-  uses: { display: true, transposition: true, offline: true, pdfExport: false },
 };
 
 class InMemoryCatalog implements CatalogForReview {
@@ -130,49 +113,31 @@ class RecordingAudit implements AuditLog {
   }
 }
 
-class RecordingRights implements RightsRecords {
-  readonly inserted: RightsRecord[] = [];
-
-  insert(record: RightsRecord): Promise<void> {
-    this.inserted.push(record);
-    return Promise.resolve();
-  }
-
-  find(): Promise<null> {
-    return Promise.resolve(null);
-  }
-}
-
 const accounts: AccountNames = { displayNames: () => Promise.resolve(new Map()) };
 
 describe('Moderation review', () => {
   let catalog: InMemoryCatalog;
   let audit: RecordingAudit;
-  let rights: RecordingRights;
-  let clock: FixedClock;
   let transactions: RecordingTransactions;
   let useCase: Moderation;
 
   beforeEach(() => {
     catalog = new InMemoryCatalog(new Map([[song.id, { song, versions: [proposed] }]]));
     audit = new RecordingAudit();
-    rights = new RecordingRights();
-    clock = new FixedClock(new Date('2026-12-06T12:00:00.000Z'));
     transactions = new RecordingTransactions();
     useCase = new Moderation({
       catalog,
       accounts,
       audit,
-      rights,
       transactions,
-      clock,
       removedAccountName: 'Removed account',
+      approvedNote: 'Approved.',
       describeTags: () => 'tags',
     });
   });
 
-  it('publishes a new song with its version, records who authorized it and audits', async () => {
-    await useCase.review(moderator, proposed.id, { kind: 'approve', rights: grant });
+  it('publishes a new song with its version and audits', async () => {
+    await useCase.review(moderator, proposed.id, { kind: 'approve' });
 
     expect(catalog.reviewed).toEqual([
       {
@@ -180,16 +145,13 @@ describe('Moderation review', () => {
         versions: [{ ...proposed, status: 'published' }],
       },
     ]);
-    expect(rights.inserted).toEqual([
-      { versionId: proposed.id, rights: grant, recordedBy: moderator.id },
-    ]);
     expect(audit.recorded).toEqual([
       {
         actorId: moderator.id,
         action: 'version-approved',
         songId: song.id,
         versionId: proposed.id,
-        note: grant.evidence,
+        note: 'Approved.',
       },
     ]);
   });
@@ -213,16 +175,15 @@ describe('Moderation review', () => {
         catalog,
         accounts,
         audit,
-        rights,
         transactions,
-        clock,
         removedAccountName: 'Removed account',
+        approvedNote: 'Approved.',
         describeTags: () => 'tags',
       });
     });
 
     it('saves the proposed links and audits them when the version is approved', async () => {
-      await useCase.review(moderator, proposal.id, { kind: 'approve', rights: grant });
+      await useCase.review(moderator, proposal.id, { kind: 'approve' });
 
       expect(catalog.linked).toEqual([{ youtube: YOUTUBE, spotify: null }]);
       expect(audit.recorded.map(({ action }) => action)).toEqual([
@@ -260,24 +221,22 @@ describe('Moderation review', () => {
         catalog,
         accounts,
         audit,
-        rights,
         transactions,
-        clock,
         removedAccountName: 'Removed account',
+        approvedNote: 'Approved.',
         describeTags: () => 'tags',
       });
 
-      await useCase.review(moderator, proposal.id, { kind: 'approve', rights: grant });
+      await useCase.review(moderator, proposal.id, { kind: 'approve' });
 
       expect(catalog.linked).toEqual([]);
       expect(audit.recorded.map(({ action }) => action)).toEqual(['version-approved']);
     });
   });
 
-  it('rejects with the reason, records no authorization and audits the reason', async () => {
+  it('rejects with the reason and audits the reason', async () => {
     await useCase.review(moderator, proposed.id, { kind: 'reject', reason: 'Letra incompleta' });
 
-    expect(rights.inserted).toEqual([]);
     expect(audit.recorded).toEqual([
       expect.objectContaining({ action: 'version-rejected', note: 'Letra incompleta' }),
     ]);
@@ -294,21 +253,10 @@ describe('Moderation review', () => {
   it('refuses to decide a version that was already decided', async () => {
     await useCase.review(moderator, proposed.id, { kind: 'reject', reason: 'Letra incompleta' });
 
-    expect(
-      await refusalOf(useCase.review(moderator, proposed.id, { kind: 'approve', rights: grant })),
-    ).toEqual({ kind: 'conflict', code: 'not-pending' });
-  });
-
-  it('judges the expiry of the authorization by the UTC date of the clock', async () => {
-    // 23h30 em Brasília do dia 6 já é dia 7 em UTC.
-    clock.instant = new Date('2026-12-07T02:30:00.000Z');
-    const endedYesterday = { ...grant, expiresOn: '2026-12-06' };
-
-    expect(
-      await refusalOf(
-        useCase.review(moderator, proposed.id, { kind: 'approve', rights: endedYesterday }),
-      ),
-    ).toEqual({ kind: 'invalid', code: 'expired' });
+    expect(await refusalOf(useCase.review(moderator, proposed.id, { kind: 'approve' }))).toEqual({
+      kind: 'conflict',
+      code: 'not-pending',
+    });
   });
 
   it('names an account that no longer exists with the text it was given', async () => {
@@ -317,20 +265,10 @@ describe('Moderation review', () => {
     expect(found.authorName).toBe('Removed account');
   });
 
-  it('lets whoever sent the song approve it, with the authorization recorded', async () => {
+  it('lets whoever sent the song approve it', async () => {
     const sender = { ...moderator, id: 'author-1' };
 
-    expect(
-      await refusalOf(
-        useCase.review(sender, proposed.id, {
-          kind: 'approve',
-          rights: { ...grant, grantor: '' },
-        }),
-      ),
-    ).toEqual({ kind: 'invalid', code: 'missing-grantor' });
-    expect(catalog.reviewed).toEqual([]);
-
-    await useCase.review(sender, proposed.id, { kind: 'approve', rights: grant });
+    await useCase.review(sender, proposed.id, { kind: 'approve' });
 
     expect(catalog.reviewed).toHaveLength(1);
   });
@@ -343,9 +281,7 @@ describe('Moderation review', () => {
   });
 
   it('answers not found for a version it does not know', async () => {
-    expect(
-      await refusalOf(useCase.review(moderator, 'unknown', { kind: 'approve', rights: grant })),
-    ).toEqual({
+    expect(await refusalOf(useCase.review(moderator, 'unknown', { kind: 'approve' }))).toEqual({
       kind: 'not-found',
       code: undefined,
     });
@@ -364,10 +300,9 @@ describe('Moderation of song links', () => {
       catalog,
       accounts,
       audit,
-      rights: new RecordingRights(),
       transactions,
-      clock: new FixedClock(new Date('2026-12-07T12:00:00Z')),
       removedAccountName: 'Removed account',
+      approvedNote: 'Approved.',
       describeTags: () => 'tags',
     });
     return { catalog, audit, useCase };
@@ -474,10 +409,9 @@ describe('Moderation of moments and seasons', () => {
       catalog,
       accounts,
       audit,
-      rights: new RecordingRights(),
       transactions: new RecordingTransactions(),
-      clock: new FixedClock(new Date('2026-12-08T12:00:00Z')),
       removedAccountName: 'Removed account',
+      approvedNote: 'Approved.',
       describeTags: ({ moments, seasons, themes }) =>
         `${moments.join()}|${seasons.join()}|${themes.join()}`,
     });

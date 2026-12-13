@@ -46,11 +46,6 @@ function matches(song: CatalogSong, input: SongSearchInput): boolean {
 export function createSongsApi(ctx: MockContext): SongsApi {
   const findEntry = (songId: string) => ctx.db().songs.find((entry) => entry.song.id === songId);
   const publishedSongs = () => (ctx.settings().emptyCatalog ? [] : ctx.db().songs);
-  /** A versão publicada leva a atribuição que a autorização exige (DEM-004). */
-  const attributed = (version: SongVersion): SongVersion => {
-    const attribution = ctx.db().rights.get(version.id)?.attribution;
-    return version.status === 'published' && attribution ? { ...version, attribution } : version;
-  };
 
   /** Artistas com ao menos uma música publicada, com quantas têm. */
   const publishedArtists = (): ArtistSummary[] => {
@@ -123,8 +118,8 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       if (!latest) throw new ApiError('not_found');
       const detail: SongDetail = {
         song: entry.song,
-        versions: current.map(attributed),
-        latest: attributed(latest),
+        versions: current,
+        latest,
         proposed,
         canPropose: canProposeVersion(entry.song, entry.versions, viewer),
         rejected,
@@ -147,7 +142,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       // Retirada ou invisível responde como inexistente.
       if (!entry || !version || entry.song.status === 'removed') throw new ApiError('not_found');
       if (!canViewVersion(entry.song, version, viewer)) throw new ApiError('not_found');
-      return copy(attributed(version));
+      return copy(version);
     },
     async proposeVersion(songId, input) {
       await ctx.simulate();

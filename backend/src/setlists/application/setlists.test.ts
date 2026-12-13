@@ -49,12 +49,7 @@ const entrance: SetlistItem = {
   eventKey: 'G',
 };
 
-const published = (originalKey: string, transposition: boolean): SetlistVersionReference => ({
-  songId: 'song-1',
-  publishable: true,
-  originalKey,
-  permissions: { transposition },
-});
+const published = (): SetlistVersionReference => ({ songId: 'song-1', publishable: true });
 
 class InMemorySetlists implements SetlistRepository {
   draftVersion = 1;
@@ -142,7 +137,7 @@ describe('Setlists', () => {
   beforeEach(() => {
     lookedUp = event;
     setlists = new InMemorySetlists();
-    catalog = new InMemoryCatalog(new Map([['version-1', published('G', false)]]));
+    catalog = new InMemoryCatalog(new Map([['version-1', published()]]));
     useCase = new Setlists({
       setlists,
       events,
@@ -189,7 +184,7 @@ describe('Setlists', () => {
     });
 
     it('accepts only published content for a new item', async () => {
-      catalog.references.set('version-1', { ...published('G', false), publishable: false });
+      catalog.references.set('version-1', { ...published(), publishable: false });
 
       expect(await refusalOf(save([entrance]))).toEqual({
         kind: 'invalid',
@@ -199,15 +194,14 @@ describe('Setlists', () => {
 
     it('keeps an item already in the draft after its song is taken down', async () => {
       await save([entrance]);
-      catalog.references.set('version-1', { ...published('G', false), publishable: false });
+      catalog.references.set('version-1', { ...published(), publishable: false });
 
       await expect(save([entrance])).resolves.toMatchObject({ draft: { items: [entrance] } });
     });
 
-    it('needs the transposition granted to change the key', async () => {
-      expect(await refusalOf(save([{ ...entrance, eventKey: 'A' }]))).toEqual({
-        kind: 'invalid',
-        code: 'transposition-not-allowed',
+    it('lets any song be used in another key', async () => {
+      await expect(save([{ ...entrance, eventKey: 'A' }])).resolves.toMatchObject({
+        draft: { items: [{ eventKey: 'A' }] },
       });
     });
 

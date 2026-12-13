@@ -14,8 +14,6 @@ const item: SetlistItem = {
 const version: SetlistVersionReference = {
   songId: item.songId,
   publishable: true,
-  originalKey: 'G',
-  permissions: { transposition: false },
 };
 
 const references = (overrides: Partial<SetlistVersionReference> = {}) =>
@@ -44,21 +42,7 @@ describe('checkDraftItems', () => {
     ).toBe('unpublished-version');
   });
 
-  it('accepts the original key or a granted transposition', () => {
-    expect(
-      checkDraftItems([{ ...item, eventKey: version.originalKey }], [], references()),
-    ).toBeNull();
-    expect(
-      checkDraftItems([item], [], references({ permissions: { transposition: true } })),
-    ).toBeNull();
-  });
-
-  it('requires a grant for a new transposition, even if another version had the same key', () => {
-    for (const previous of [
-      { ...item, eventKey: 'A' },
-      { ...item, songVersionId: 'older' },
-    ]) {
-      expect(checkDraftItems([item], [previous], references())).toBe('transposition-not-allowed');
-    }
+  it('accepts any key, since every song can be transposed', () => {
+    expect(checkDraftItems([{ ...item, eventKey: 'A' }], [], references())).toBeNull();
   });
 });

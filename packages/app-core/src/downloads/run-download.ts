@@ -25,8 +25,7 @@ export async function runDownload(options: RunDownloadOptions): Promise<void> {
   const { api, store, eventId, dispatch, write, now, hash, progressDelayMs } = options;
   dispatch({ type: 'start' });
   try {
-    // Guardar no aparelho só vale para o que a autorização concede (ADR-014).
-    const { manifest, payloads } = await api.offline.manifest(eventId, 'download');
+    const { manifest, payloads } = await api.offline.manifest(eventId);
     for (const progress of [0.35, 0.7]) {
       await wait(progressDelayMs);
       dispatch({ type: 'progress', progress });

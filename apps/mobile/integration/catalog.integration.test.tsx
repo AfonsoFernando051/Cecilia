@@ -1,6 +1,5 @@
 import { ptBR as t } from '@missa/i18n';
 import { fireEvent, screen } from '@testing-library/react-native';
-import { fillAuthorization } from '../src/test/authorization';
 import {
   newPerson,
   openApp,
@@ -55,14 +54,13 @@ it('a submitted song is published by moderation, reported and taken down', async
   expect(screen.queryByRole('button', { name: t.navigation.moderation })).toBeNull();
   await press(t.account.signOut);
 
-  // A moderação aprova, registrando a autorização.
+  // A moderação aprova a música.
   await signIn(MODERATOR);
   await createMinistry('Coral da moderação');
   await screen.findByRole('button', { name: t.events.new });
   await openModeration();
   await fireEvent.press(await screen.findByRole('button', { name: new RegExp(TITLE) }));
   await screen.findByRole('button', { name: t.moderation.approve });
-  await fillAuthorization();
   await press(t.moderation.approve);
   expect(await screen.findByText(t.moderation.approved)).toBeTruthy();
   app = await reopen(app);

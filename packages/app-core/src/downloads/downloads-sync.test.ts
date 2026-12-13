@@ -29,7 +29,7 @@ async function keepServerCopy(store: OfflineStore, patch: { validUntil: string }
     now: () => new Date(TEST_NOW),
   });
   await server.controls.signInAs(MOCK_IDS.users.ana);
-  const { manifest, payloads } = await server.client.offline.manifest(eventId, 'download');
+  const { manifest, payloads } = await server.client.offline.manifest(eventId);
   await installRevision({
     store,
     manifest: { ...manifest, ...patch },
