@@ -41,6 +41,8 @@ export interface EventRepository {
     ministryId: string,
     locationId: string,
   ): Promise<MinistryEvent | null>;
+  /** `null` se o evento não está agendado ou tem término próprio (retiro). */
+  finishScheduled(eventId: string, finishedAt: Date): Promise<MinistryEvent | null>;
   /** `null` quando já estava cancelado: o cancelamento é definitivo e acontece uma vez. */
   cancelScheduled(eventId: string): Promise<MinistryEvent | null>;
 }

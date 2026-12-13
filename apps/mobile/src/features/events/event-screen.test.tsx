@@ -1,7 +1,7 @@
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
-import { renderApp } from '../../test/render-app';
+import { renderApp, TEST_NOW } from '../../test/render-app';
 import { scrollingContent } from '../../test/scrolling-content';
 import { EventScreen } from './event-screen';
 
@@ -73,6 +73,52 @@ describe('EventScreen', () => {
     await waitFor(async () =>
       expect((await mock.client.events.get(events.sundayMass)).status).toBe('cancelled'),
     );
+  });
+
+  describe('finishing', () => {
+    /** O servidor simulado marca 30/11/2026 às 12h UTC. */
+    async function startedMass(userId: string = users.ana) {
+      const mock = createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
+      await mock.controls.signInAs(users.ana);
+      const event = await mock.client.events.create({
+        ministryId: MOCK_IDS.ministries.parish,
+        type: 'mass',
+        title: 'Missa em andamento',
+        startsAt: '2026-11-30T10:00:00.000Z',
+        endDate: null,
+        endTime: null,
+        timezone: 'America/Sao_Paulo',
+        location: 'Igreja matriz (fictícia)',
+      });
+      if (userId !== users.ana) await mock.controls.signInAs(userId);
+      await renderApp(<EventScreen eventId={event.id} />, { mock });
+      return { mock, event };
+    }
+
+    it('finishes an event in progress after confirmation', async () => {
+      const { mock, event } = await startedMass();
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Finalizar evento' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Confirmar finalização' }));
+
+      await waitFor(async () =>
+        expect((await mock.client.events.get(event.id)).finishedAt).toEqual(expect.any(String)),
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Finalizar evento' })).toBeNull(),
+      );
+    });
+
+    it('does not offer finishing before the event starts or to musicians', async () => {
+      const { unmount } = await sunday();
+      await screen.findByRole('button', { name: 'Editar evento' });
+      expect(screen.queryByRole('button', { name: 'Finalizar evento' })).toBeNull();
+      unmount();
+
+      await startedMass(users.bruno);
+      await screen.findByText('Missa em andamento');
+      expect(screen.queryByRole('button', { name: 'Finalizar evento' })).toBeNull();
+    });
   });
 
   it('hides cancellation from musicians', async () => {

@@ -12,7 +12,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.23.0
+  version: 0.24.0
 servers:
   - url: /api/v1
 security:
@@ -945,6 +945,29 @@ paths:
           description: Versão do evento desatualizada.
         '428':
           description: Cabeçalho If-Match ausente.
+  /events/{eventId}/finish:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: finishEvent
+      summary: >-
+        Marca o evento de um dia como finalizado, agora. Repetir não muda nada. Exige
+        manage_events.
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedEvent'
+        '400':
+          description: >-
+            O evento ainda não começou (event-not-started) ou tem término próprio, como o
+            retiro (event-finish-not-allowed).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Evento cancelado (event-cancelled).
   /events/{eventId}/cancel:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -2365,6 +2388,7 @@ components:
           timezone,
           location,
           status,
+          finishedAt,
           version,
         ]
       properties:
@@ -2399,6 +2423,12 @@ components:
         status:
           type: string
           enum: [scheduled, cancelled]
+        finishedAt:
+          type: [string, 'null']
+          format: date-time
+          description: >-
+            Quando a equipe finalizou o evento de um dia; `null` enquanto não. Sem horário de
+            término fixo, o evento fica em andamento até isso (BR18).
         version:
           type: integer
           minimum: 1

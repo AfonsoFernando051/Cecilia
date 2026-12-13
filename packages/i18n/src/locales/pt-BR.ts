@@ -440,6 +440,10 @@ export const ptBR = {
     openMusician: 'Abrir modo músico',
     cancel: 'Cancelar evento',
     confirmCancel: 'Confirmar cancelamento',
+    finish: 'Finalizar evento',
+    confirmFinish: 'Confirmar finalização',
+    finishNote:
+      'Missas e ensaios não têm hora para acabar: o evento fica em andamento até você finalizar. Ao finalizar, ele passa para os anteriores.',
     staysCancelled: 'O evento continua na lista como cancelado.',
     cannotUndo: 'Esta ação não pode ser desfeita.',
     cannotUndoInDemo: 'Esta ação não pode ser desfeita na demonstração.',

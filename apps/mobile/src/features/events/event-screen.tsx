@@ -5,6 +5,7 @@ import {
   useEvent,
   useEventPermissions,
   useFeatures,
+  useFinishEvent,
   useLiturgicalDay,
   useMessages,
 } from '@missa/app-core';
@@ -60,6 +61,7 @@ function EventDetails({ event }: { event: MinistryEvent }) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.events(event.ministryId) });
     },
   });
+  const finishing = useFinishEvent(event);
   const cancelled = event.status === 'cancelled';
   const published = setlist.data?.published ?? null;
 
@@ -89,6 +91,7 @@ function EventDetails({ event }: { event: MinistryEvent }) {
       )}
       <TransferEvent event={event} />
       {cancel.isError && <ErrorState error={cancel.error} />}
+      {finishing.error && <ErrorState error={finishing.error} />}
       {canManageEvents && isEventEditable(event) && (
         <>
           <Button
@@ -96,6 +99,16 @@ function EventDetails({ event }: { event: MinistryEvent }) {
             variant="outline"
             onPress={() => router.push(`/events/${event.id}/edit`)}
           />
+          {finishing.canFinish && (
+            <ConfirmButton
+              label={t.events.finish}
+              variant="outline"
+              title={t.events.finish}
+              message={t.events.finishNote}
+              confirmLabel={t.events.confirmFinish}
+              onConfirm={() => void finishing.finish()}
+            />
+          )}
           <ConfirmButton
             label={t.events.cancel}
             variant="ghost"

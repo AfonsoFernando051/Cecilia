@@ -150,6 +150,8 @@ export interface EventsApi {
   create(input: CreateEventInput): Promise<MinistryEvent>;
   update(eventId: string, input: UpdateEventInput, expectedVersion: number): Promise<MinistryEvent>;
   cancel(eventId: string): Promise<MinistryEvent>;
+  /** Encerra o evento de um dia que já começou; repetir não muda nada. */
+  finish(eventId: string): Promise<MinistryEvent>;
 }
 
 export interface SongSearchInput {

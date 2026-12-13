@@ -49,6 +49,9 @@ const update = (
 const cancel = (token: string, eventId: string) =>
   api.request(`/events/${eventId}/cancel`, token, { method: 'POST' });
 
+const finish = (token: string, eventId: string) =>
+  api.request(`/events/${eventId}/finish`, token, { method: 'POST' });
+
 const read = async (token: string, eventId: string) =>
   (await (await api.request(`/events/${eventId}`, token)).json()) as MinistryEvent;
 
@@ -81,6 +84,7 @@ describe('creating and reading events', () => {
       timezone: 'America/Sao_Paulo',
       location: 'Igreja matriz (fictícia)',
       status: 'scheduled',
+      finishedAt: null,
       version: 1,
     });
     const found = await api.request(`/events/${created.id}`, admin.token);
@@ -158,9 +162,10 @@ describe('who may act on events', () => {
       create(guest.token, ministry.id),
       update(guest.token, event.id, 1),
       cancel(guest.token, event.id),
+      finish(guest.token, event.id),
     ]);
 
-    expect(attempts.map((response) => response.status)).toEqual([403, 403, 403]);
+    expect(attempts.map((response) => response.status)).toEqual([403, 403, 403, 403]);
     expect(await read(guest.token, event.id)).toEqual(event);
   });
 
@@ -174,9 +179,10 @@ describe('who may act on events', () => {
       create(stranger.token, ministry.id),
       update(stranger.token, event.id, 1),
       cancel(stranger.token, event.id),
+      finish(stranger.token, event.id),
     ]);
 
-    expect(attempts.map((response) => response.status)).toEqual([403, 403, 403, 403, 403]);
+    expect(attempts.map((response) => response.status)).toEqual([403, 403, 403, 403, 403, 403]);
     expect((await api.request(`/events/${randomUUID()}`, admin.token)).status).toBe(404);
     expect((await api.request(`/ministries/${randomUUID()}/events`, admin.token)).status).toBe(404);
     expect((await api.request('/events/nao-e-uuid', admin.token)).status).toBe(400);
@@ -192,6 +198,52 @@ describe('who may act on events', () => {
     });
 
     expect((await api.request(`/events/${event.id}`, guest.token)).status).toBe(403);
+  });
+});
+
+describe('finishing events', () => {
+  const started = { ...mass, startsAt: '2020-01-10T10:00:00-03:00' };
+
+  async function startedEvent() {
+    const context = await ministryWith('Músicos');
+    const created = await create(context.admin.token, context.ministry.id, started);
+    return { ...context, event: (await created.json()) as MinistryEvent };
+  }
+
+  it('records when a started event was finished, once', async () => {
+    const { admin, event } = await startedEvent();
+    expect(event.finishedAt).toBeNull();
+
+    const first = await finish(admin.token, event.id);
+    const finished = (await first.json()) as MinistryEvent;
+    const again = await finish(admin.token, event.id);
+
+    expect(first.status).toBe(200);
+    expect(first.headers.get('etag')).toBe('"2"');
+    expect(finished).toEqual({ ...event, finishedAt: expect.any(String), version: 2 });
+    expect(await again.json()).toEqual(finished);
+    expect(await read(admin.token, event.id)).toEqual(finished);
+  });
+
+  it('refuses an event that has not started, a retreat and a cancelled event', async () => {
+    const { admin, ministry, event } = await ministryWithEvent();
+    const retreat = await create(admin.token, ministry.id, {
+      ...started,
+      type: 'retreat',
+      endDate: '2020-01-12',
+    });
+    const { id: retreatId } = (await retreat.json()) as MinistryEvent;
+    const { admin: other, event: toCancel } = await startedEvent();
+    await cancel(other.token, toCancel.id);
+
+    const early = await finish(admin.token, event.id);
+    const withEnd = await finish(admin.token, retreatId);
+    const cancelled = await finish(other.token, toCancel.id);
+
+    expect([early.status, withEnd.status, cancelled.status]).toEqual([400, 400, 409]);
+    expect(await errorMessage(early)).toBe('event-not-started');
+    expect(await errorMessage(withEnd)).toBe('event-finish-not-allowed');
+    expect(await errorMessage(cancelled)).toBe('event-cancelled');
   });
 });
 

@@ -1,6 +1,8 @@
 import {
+  checkEventFinish,
   checkEventPeriod,
   isEventEditable,
+  isEventFinished,
   type EventType,
   type MinistryEvent,
 } from '@missa/domain';
@@ -132,6 +134,18 @@ export function createEventsApi(ctx: MockContext): EventsApi {
       ctx.requireCapability(ministryId, 'manage_events');
       placeEvent(eventId, ministryId, event.location);
       return replace({ ...event, ministryId, version: event.version + 1 });
+    },
+    async finish(eventId) {
+      await ctx.simulate();
+      const event = findEvent(eventId);
+      ctx.requireCapability(event.ministryId, 'manage_events');
+      if (!isEventEditable(event)) throw new ApiError('conflict', 'event-cancelled');
+      // Repetir não conta como mudança.
+      if (isEventFinished(event)) return copy(event);
+      const now = ctx.now();
+      const error = checkEventFinish(event, now);
+      if (error) throw new ApiError('validation', error);
+      return replace({ ...event, finishedAt: now.toISOString(), version: event.version + 1 });
     },
     async cancel(eventId) {
       await ctx.simulate();

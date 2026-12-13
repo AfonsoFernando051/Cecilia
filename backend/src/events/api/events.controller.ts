@@ -109,6 +109,16 @@ export class EventsController {
     );
   }
 
+  @Post('events/:eventId/finish')
+  @HttpCode(200)
+  async finish(
+    @CurrentUser() user: User,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Res({ passthrough: true }) response: ServerResponse,
+  ) {
+    return tagged(response, await this.events.finish(user.id, eventId));
+  }
+
   @Post('events/:eventId/cancel')
   @HttpCode(200)
   async cancel(

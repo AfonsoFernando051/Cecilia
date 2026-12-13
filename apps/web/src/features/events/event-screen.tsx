@@ -16,12 +16,14 @@ import {
   useLiturgicalDay,
   useEventPermissions,
   useFeatures,
+  useFinishEvent,
   useMessages,
 } from '@missa/app-core';
 import { DownloadControl } from '../downloads/download-control';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { SetlistSection } from '../setlists/setlist-section';
 import { CancelEventDialog } from './cancel-event-dialog';
+import { FinishEventDialog } from './finish-event-dialog';
 import { TransferEvent } from './transfer-event';
 
 export function EventScreen({ eventId }: { eventId: string }) {
@@ -58,6 +60,7 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.events(event.ministryId) });
     },
   });
+  const finishing = useFinishEvent(event);
   const cancelled = event.status === 'cancelled';
   const published = setlist.data?.published ?? null;
 
@@ -87,6 +90,9 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
                   <ButtonLink variant="outline" href={`/events/${eventId}/edit`}>
                     {t.events.edit}
                   </ButtonLink>
+                  {finishing.canFinish && (
+                    <FinishEventDialog onConfirm={() => void finishing.finish()} />
+                  )}
                   <CancelEventDialog onConfirm={() => cancel.mutate()} />
                 </>
               )}
@@ -94,6 +100,7 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
           }
         />
         {cancel.isError && <ErrorState error={cancel.error} />}
+        {finishing.error && <ErrorState error={finishing.error} />}
         {day.isSuccess && <LiturgicalDaySummary day={day.data} />}
       </div>
       {published && features.downloads && (
