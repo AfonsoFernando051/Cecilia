@@ -65,6 +65,7 @@ export {
 } from './events/event-draft';
 export { formatNumericDate } from './events/numeric-date';
 export { useEventEditing, type EventEditing } from './events/use-event-editing';
+export { useFinishEvent } from './events/use-finish-event';
 export { useEventPermissions } from './events/use-event-permissions';
 export { useLocationSuggestions } from './events/use-location-suggestions';
 export { useEventSubmission, type EventTarget } from './events/use-event-submission';

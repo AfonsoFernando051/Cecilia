@@ -67,6 +67,9 @@ O usuário pediu o tipo de evento "Retiro", com vários momentos como a missa, m
 ## Eventos em andamento (07/12/2026)
 O usuário pediu que o evento do momento não vá para os anteriores: durante duas horas a partir do início ele fica numa categoria "Em andamento", destacado com a cor escolhida nas preferências. Ver BR18 em [BUSINESS_RULES.md](BUSINESS_RULES.md). A extensão ao retiro (todo o período) e a exclusão dos cancelados são leituras da implementação.
 
+## Finalizar o evento em vez de duração fixa (12/12/2026)
+O usuário pediu que a missa dure 3 horas e, antes de isso ser feito, trocou o pedido: nada de período fixo de finalização, porque as missas acabam em momentos distintos; quem quiser finaliza. Escolhas dele: o evento sem ninguém finalizar fica em andamento até alguém finalizar, e quem pode editar o evento pode finalizá-lo. Substitui as duas horas de 07/12/2026. Ver BR18 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-035](../architecture/ARCHITECTURE.md). Leituras da implementação: o retiro não se finaliza, porque tem término próprio; os eventos que já passariam pela regra antiga entraram como finalizados na migração.
+
 ## Horário de término do retiro (07/12/2026)
 O usuário pediu que o retiro tenha também horário de término e fique em andamento nesse período. Os formulários exigem o horário; a API o aceita ausente, para os retiros já gravados, que seguem valendo até o fim do último dia. Essa tolerância é leitura da implementação.
 

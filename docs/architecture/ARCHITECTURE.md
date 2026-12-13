@@ -905,6 +905,30 @@ Uso previsto:
 - Não há como propor a retirada de um link por versão; quem retira é a moderação, pela troca direta.
 - Propor só o link, sem mudar a cifra, ainda exige uma versão com cifra e a declaração de autorização.
 
+## ADR-035 — Finalizar o evento no lugar da duração fixa (DEM-046)
+**Aceita** em 2026-12-12, a pedido do usuário: o evento de um dia (missa, ensaio, louvor e adoração) deixa de valer como "em andamento" por um tempo fixo; fica em andamento até a equipe finalizar. Escolhas do usuário: sem ninguém finalizar, ele continua em andamento; quem pode editar o evento pode finalizá-lo.
+
+**Dado.** Coluna nova `events.finished_at` (`timestamptz`, nula); `MinistryEvent.finishedAt` é opcional no cliente, para cópias guardadas antes do campo, e vale como `null`. Não é um novo `status`: o evento finalizado continua agendado e editável (BR10 só trava o cancelado), e cancelar segue definitivo.
+
+**Regra.** No domínio, `eventPhase` dá "em andamento" ao evento de um dia desde o início até `finishedAt`. Um `finishedAt` anterior ao início não vale (`isEventFinished`): é de antes de o evento ser remarcado, e assim a edição não precisa apagá-lo. `checkEventFinish` aceita só evento agendado, de um dia e já iniciado; o retiro tem término próprio. O instante vem do relógio do servidor (porta `Clock`), nunca do cliente.
+
+**Contrato.** `POST /events/{eventId}/finish` (`manage_events`, sem corpo): 200 com o evento e o `ETag` novos, e a versão sobe, como no cancelamento. Repetir devolve o mesmo evento. 400 `event-not-started` ou `event-finish-not-allowed`; 409 `event-cancelled`. `Event.finishedAt` é obrigatório na resposta. OpenAPI 0.24.0.
+
+**Dados antigos.** A migração marca como finalizados, às duas horas depois do início, os eventos agendados de um dia que a regra anterior já daria como passados; do contrário todos apareceriam em andamento de uma vez.
+
+**Clientes.** O caso de uso `useFinishEvent` (app-core) diz se há o que finalizar e grava o resultado no cache; web e app mostram "Finalizar evento", com confirmação, na tela do evento de quem gerencia e só enquanto ele está em andamento. O modo demonstração segue o mesmo contrato.
+
+**Alternativas descartadas.**
+- Três horas fixas: era o pedido anterior, trocado pelo usuário porque as celebrações terminam em momentos distintos.
+- Duração escolhida ao criar o evento: obriga a adivinhar o fim; a equipe sabe quando acaba.
+- Encerrar sozinho à meia-noite: o usuário preferiu que só a equipe encerre.
+
+**Impacto.** Migração nova (uma coluna, com ajuste dos eventos antigos); OpenAPI 0.24.0; nenhuma biblioteca nova.
+
+**Limites.**
+- Uma missa que ninguém finaliza fica em "Em andamento" indefinidamente.
+- Não há como desfazer a finalização; editar o horário de início para depois dela a faz perder o efeito.
+
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 

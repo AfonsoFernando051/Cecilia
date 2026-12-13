@@ -81,6 +81,22 @@ describe('events over HTTP', () => {
     await expect(api.cancel('e1')).resolves.toEqual(cancelled);
   });
 
+  it('finishes an event and reads when it happened', async () => {
+    const finished = { ...event, finishedAt: '2026-12-13T15:00:00.000Z', version: 2 };
+    const { api, server } = setup({ 'POST /events/e1/finish': { status: 200, body: finished } });
+
+    await expect(api.finish('e1')).resolves.toEqual(finished);
+    expect(server.calls[0]?.body).toBeUndefined();
+  });
+
+  it('reads an event that has not been finished, even from servers without the field', async () => {
+    const { api } = setup({
+      'GET /events/e1': { status: 200, body: { ...event, finishedAt: null } },
+    });
+
+    await expect(api.get('e1')).resolves.toMatchObject({ finishedAt: null });
+  });
+
   it('asks for the places that match what was typed', async () => {
     const places = [{ id: 'l1', name: 'Salão paroquial — Centro' }];
     const { api } = setup({

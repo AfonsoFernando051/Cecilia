@@ -265,6 +265,29 @@ describe('events', () => {
     expect(await api.events.cancel(MOCK_IDS.events.sundayMass)).toEqual(first);
   });
 
+  it('finishes a started event once: repeating it changes nothing', async () => {
+    const started = await api.events.create({
+      ministryId: MOCK_IDS.ministries.parish,
+      type: 'mass',
+      title: 'Missa em andamento',
+      startsAt: '2026-11-30T10:00:00.000Z',
+      endDate: null,
+      endTime: null,
+      timezone: 'America/Sao_Paulo',
+      location: 'Igreja matriz (fictícia)',
+    });
+
+    const first = await api.events.finish(started.id);
+
+    expect(first).toMatchObject({ finishedAt: '2026-11-30T12:00:00.000Z', version: 2 });
+    expect(await api.events.finish(started.id)).toEqual(first);
+  });
+
+  it('refuses to finish an event that has not started or was cancelled', async () => {
+    await expectApiError(api.events.finish(MOCK_IDS.events.sundayMass), 'validation');
+    await expectApiError(api.events.finish(MOCK_IDS.events.cancelledMass), 'conflict');
+  });
+
   it('treats cancellation as a change that outdates open edits', async () => {
     const before = await api.events.get(MOCK_IDS.events.sundayMass);
 

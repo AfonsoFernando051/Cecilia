@@ -1,5 +1,11 @@
-import { checkEventPeriod, isEventEditable } from '@missa/domain';
+import {
+  checkEventFinish,
+  checkEventPeriod,
+  isEventEditable,
+  isEventFinished,
+} from '@missa/domain';
 import type { MinistryEvent } from '@missa/domain';
+import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
 import type {
@@ -32,6 +38,7 @@ export interface EventsDependencies {
   readonly locations: LocationRepository;
   readonly access: MinistryAuthorization;
   readonly transactions: Transactions;
+  readonly clock: Clock;
 }
 
 export class Events {
@@ -126,6 +133,22 @@ export class Events {
     return this.deps.transactions.run(async () => {
       const event = await this.manageable(userId, eventId, 'write');
       return (await this.deps.events.cancelScheduled(eventId)) ?? event;
+    });
+  }
+
+  /**
+   * Encerra o evento de um dia que já começou. Sem término fixo, a equipe diz quando acabou
+   * (BR18). Repetir não muda nada.
+   */
+  async finish(userId: string, eventId: string): Promise<MinistryEvent> {
+    return this.deps.transactions.run(async () => {
+      const event = await this.manageable(userId, eventId, 'write');
+      if (!isEventEditable(event)) throw new ApplicationError('conflict', 'event-cancelled');
+      if (isEventFinished(event)) return event;
+      const now = this.deps.clock.now();
+      const error = checkEventFinish(event, now);
+      if (error) throw new ApplicationError('invalid', error);
+      return (await this.deps.events.finishScheduled(eventId, now)) ?? event;
     });
   }
 

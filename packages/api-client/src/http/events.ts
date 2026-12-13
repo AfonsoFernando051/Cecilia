@@ -19,6 +19,8 @@ function parseEvent(value: unknown): MinistryEvent {
     timezone: text(event.timezone),
     location: text(event.location),
     status: oneOf(['scheduled', 'cancelled'], event.status),
+    // Servidores anteriores ao campo não o enviam.
+    ...(event.finishedAt === undefined ? {} : { finishedAt: nullable(text)(event.finishedAt) }),
     version: integer(event.version),
   };
 }
@@ -70,6 +72,7 @@ export function createHttpEventsApi(send: Send): EventsApi {
         body: { ministryId },
         headers: { 'if-match': `"${expectedVersion}"` },
       }),
+    finish: (eventId) => ask(`${eventPath(eventId)}/finish`, parseEvent, { method: 'POST' }),
     cancel: (eventId) => ask(`${eventPath(eventId)}/cancel`, parseEvent, { method: 'POST' }),
   };
 }

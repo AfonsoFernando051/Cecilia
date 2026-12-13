@@ -7,12 +7,13 @@ import type { EventFields, EventRepository, Linked, NewEvent } from '../applicat
 // Data e hora vão como texto: o driver converteria `date` em instante no fuso do servidor.
 const COLUMNS = `id, ministry_id AS "ministryId", created_by AS "createdBy", type, title, starts_at AS "startsAt",
   to_char(end_date, 'YYYY-MM-DD') AS "endDate", to_char(end_time, 'HH24:MI') AS "endTime",
-  timezone, location, status, version`;
+  timezone, location, status, finished_at AS "finishedAt", version`;
 
 const EVENT_LOCK = { read: 'FOR SHARE', write: 'FOR UPDATE' } as const;
 
-interface EventRow extends Omit<MinistryEvent, 'startsAt'> {
+interface EventRow extends Omit<MinistryEvent, 'startsAt' | 'finishedAt'> {
   readonly startsAt: Date;
+  readonly finishedAt: Date | null;
 }
 
 async function select(
@@ -21,7 +22,11 @@ async function select(
   values: readonly unknown[],
 ): Promise<MinistryEvent[]> {
   const { rows } = await db.query<EventRow>(sql, values);
-  return rows.map((row) => ({ ...row, startsAt: row.startsAt.toISOString() }));
+  return rows.map((row) => ({
+    ...row,
+    startsAt: row.startsAt.toISOString(),
+    finishedAt: row.finishedAt?.toISOString() ?? null,
+  }));
 }
 
 @Injectable()
@@ -107,6 +112,17 @@ export class PostgresEvents implements EventRepository {
       [eventId, version, ministryId, locationId],
     );
     return moved ?? null;
+  }
+
+  async finishScheduled(eventId: string, finishedAt: Date): Promise<MinistryEvent | null> {
+    const [finished] = await select(
+      this.db,
+      `UPDATE events SET finished_at = $2, version = version + 1
+       WHERE id = $1 AND status = 'scheduled' AND end_date IS NULL
+       RETURNING ${COLUMNS}`,
+      [eventId, finishedAt],
+    );
+    return finished ?? null;
   }
 
   async cancelScheduled(eventId: string): Promise<MinistryEvent | null> {

@@ -45,7 +45,8 @@ describe('EventsScreen', () => {
     const now = await screen.findByRole('list', { name: 'Em andamento' });
     expect(screen.getByRole('heading', { name: 'Em andamento' })).toBeTruthy();
     expect(within(now).getByRole('link', { name: /6 de dezembro.*Missa das 10h/ })).toBeTruthy();
-    expect(within(now).getAllByRole('listitem')).toHaveLength(1);
+    // O ensaio de 3 de dezembro ninguém finalizou: segue em andamento (BR18).
+    expect(within(now).getAllByRole('listitem')).toHaveLength(2);
     for (const name of ['Próximos eventos', 'Eventos anteriores']) {
       const list = screen.queryByRole('list', { name });
       expect(list && within(list).queryByRole('link', { name: /6 de dezembro/ })).toBeNull();
