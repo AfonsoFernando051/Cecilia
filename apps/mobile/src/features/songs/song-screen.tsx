@@ -101,6 +101,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           source={latest.chordPro}
           originalKey={latest.originalKey}
           displayKey={readingKey}
+          showDiagrams
         />
       </Panel>
       {song.status === 'published' && <SongShare songId={song.id} title={song.title} />}

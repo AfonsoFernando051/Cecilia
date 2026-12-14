@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../test/render-app';
+import { chordDiagramsRegion, inChordSheet } from '../../test/chord-sheet-queries';
 import { storeKeptUntil } from '../../test/offline-copy';
 import { DownloadControl } from '../downloads/download-control';
 import { MusicianScreen } from './musician-screen';
@@ -28,7 +29,7 @@ describe('MusicianScreen', () => {
     expect(screen.getByText('1 de 8')).toBeTruthy();
     expect(screen.getByText(/Revisão 1/)).toBeTruthy();
     expect((screen.getByLabelText('Tom') as HTMLSelectElement).value).toBe('G');
-    expect(screen.getByText('D/F#')).toBeTruthy();
+    expect(inChordSheet().getByText('D/F#')).toBeTruthy();
   });
 
   it('navigates with buttons and arrow keys within the edges', async () => {
@@ -61,14 +62,14 @@ describe('MusicianScreen', () => {
 
     await user.selectOptions(screen.getByLabelText('Tom'), 'A');
 
-    expect(screen.getByText('E/G#')).toBeTruthy();
+    expect(inChordSheet().getByText('E/G#')).toBeTruthy();
     expect(screen.getByText(/Tom pessoal/)).toBeTruthy();
     expect((await mock.client.setlists.get(events.sundayMass)).published?.items[0]?.eventKey).toBe(
       'G',
     );
 
     await user.click(screen.getByRole('button', { name: 'Voltar ao tom do evento' }));
-    expect(screen.getByText('D/F#')).toBeTruthy();
+    expect(inChordSheet().getByText('D/F#')).toBeTruthy();
     expect(screen.queryByText(/Tom pessoal/)).toBeNull();
   });
 
@@ -84,6 +85,19 @@ describe('MusicianScreen', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'Mostrar acordes' }));
     expect(sheet()?.className).toContain('chords-hidden');
+  });
+
+  it('draws the chords above the sheet and hides them with their own switch', async () => {
+    const user = userEvent.setup();
+    await open();
+    await title('Luz da Manhã');
+
+    expect(chordDiagramsRegion()).toBeTruthy();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Mostrar desenhos dos acordes' }));
+
+    expect(chordDiagramsRegion()).toBeNull();
+    expect(inChordSheet().getByText('D/F#')).toBeTruthy();
   });
 
   it('uses its own theme, dark by default, without changing the app theme', async () => {

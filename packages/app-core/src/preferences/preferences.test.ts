@@ -30,6 +30,15 @@ describe('usePreferences', () => {
     expect(result.current.personalKeys).toEqual({ 'item-2': 'C' });
   });
 
+  it('shows the chord diagrams of the musician mode until the person hides them', async () => {
+    const { result } = await renderCoreHook(usePreferences);
+    expect(result.current.showChordDiagrams).toBe(true);
+
+    act(() => result.current.setShowChordDiagrams(false));
+
+    expect(result.current).toMatchObject({ showChordDiagrams: false, showChords: true });
+  });
+
   it('changes chord visibility and theme', async () => {
     const { result } = await renderCoreHook(usePreferences);
 

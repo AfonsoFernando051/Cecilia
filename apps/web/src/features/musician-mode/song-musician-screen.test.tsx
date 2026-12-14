@@ -4,6 +4,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../test/render-app';
+import { chordDiagramsRegion, inChordSheet } from '../../test/chord-sheet-queries';
 import { linkSong, YOUTUBE } from '../../test/linked-songs';
 import { SongMusicianScreen } from './song-musician-screen';
 
@@ -28,7 +29,7 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
 
     expect(await title('Luz da Manhã')).toBeTruthy();
     expect((screen.getByLabelText('Tom') as HTMLSelectElement).value).toBe('G');
-    expect(screen.getByText('D/F#')).toBeTruthy();
+    expect(inChordSheet().getByText('D/F#')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Anterior' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Próxima' })).toBeNull();
     expect(screen.queryByText(/ de \d+$/)).toBeNull();
@@ -50,12 +51,12 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
 
     await user.selectOptions(screen.getByLabelText('Tom'), 'A');
 
-    expect(screen.getByText('E/G#')).toBeTruthy();
+    expect(inChordSheet().getByText('E/G#')).toBeTruthy();
     expect(screen.getByText('Tom pessoal (original: G)')).toBeTruthy();
     expect((await mock.client.songs.get(songs.morningLight)).latest.originalKey).toBe('G');
 
     await user.click(screen.getByRole('button', { name: 'Voltar ao tom original' }));
-    expect(screen.getByText('D/F#')).toBeTruthy();
+    expect(inChordSheet().getByText('D/F#')).toBeTruthy();
     expect(screen.queryByText(/Tom pessoal/)).toBeNull();
   });
 
@@ -70,6 +71,18 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'Mostrar acordes' }));
     expect(sheet()?.className).toContain('chords-hidden');
+  });
+
+  it('draws the chords above the sheet and hides them with their own switch', async () => {
+    const { user } = await open();
+    await title('Luz da Manhã');
+
+    expect(chordDiagramsRegion()).toBeTruthy();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Mostrar desenhos dos acordes' }));
+
+    expect(chordDiagramsRegion()).toBeNull();
+    expect(inChordSheet().getByText('D/F#')).toBeTruthy();
   });
 
   it('uses its own theme without changing the app theme', async () => {

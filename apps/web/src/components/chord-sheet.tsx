@@ -8,6 +8,7 @@ import {
   type Song,
 } from '@missa/chords';
 import type { CSSProperties } from 'react';
+import { ChordDiagrams } from './chord-diagrams';
 
 interface ChordSheetProps {
   readonly song: Song;
@@ -108,6 +109,8 @@ interface TransposedChordSheetProps extends Omit<ChordSheetProps, 'song'> {
   readonly source: string;
   readonly originalKey: string;
   readonly displayKey: string;
+  /** Desenhos dos acordes no violão acima da cifra. */
+  readonly showDiagrams?: boolean;
 }
 
 /** Faz parse e transposição da fonte ChordPro para o tom de exibição. */
@@ -115,11 +118,18 @@ export function TransposedChordSheet({
   source,
   originalKey,
   displayKey,
+  showDiagrams = false,
   ...props
 }: TransposedChordSheetProps) {
   const song = parseChordPro(source);
   const from = parseKey(originalKey);
   const to = parseKey(displayKey);
   const shown = from && to ? transposeSong(song, { from, to }) : song;
-  return <ChordSheet song={shown} {...props} />;
+  if (!showDiagrams) return <ChordSheet song={shown} {...props} />;
+  return (
+    <div className="grid gap-4">
+      <ChordDiagrams song={shown} />
+      <ChordSheet song={shown} {...props} />
+    </div>
+  );
 }

@@ -216,6 +216,7 @@ function Player({
           originalKey={item.originalKey}
           displayKey={display.key}
           showChords={preferences.showChords}
+          showDiagrams={preferences.showChordDiagrams}
           fontSize={preferences.fontSize}
         />
       </main>

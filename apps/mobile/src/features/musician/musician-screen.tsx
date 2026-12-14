@@ -229,6 +229,7 @@ function Stage({
           originalKey={item.originalKey}
           displayKey={display.key}
           showChords={preferences.showChords}
+          showDiagrams={preferences.showChordDiagrams}
           fontSize={preferences.fontSize}
         />
       </ScrollView>
@@ -258,6 +259,11 @@ function Stage({
               label={t.musician.showChords}
               value={preferences.showChords}
               onChange={preferences.setShowChords}
+            />
+            <LabelledSwitch
+              label={t.musician.showChordDiagrams}
+              value={preferences.showChordDiagrams}
+              onChange={preferences.setShowChordDiagrams}
             />
             <LabelledSwitch
               label={t.musician.rehearsalMode}

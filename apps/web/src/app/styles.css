@@ -455,6 +455,12 @@
     font-size: 0.875rem;
     font-style: italic;
   }
+  /* Desenhos dos acordes: faixa que rola na horizontal, sem quebrar a página. */
+  .chord-diagrams {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-block-end: 0.25rem;
+  }
   .chord-sheet .rubric {
     font-family: var(--font-sans);
   }

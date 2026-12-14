@@ -50,6 +50,15 @@ describe('SongScreen', () => {
     expect((await mock.client.songs.get(songs.morningLight)).latest.originalKey).toBe('G');
   });
 
+  it('draws the chords of the song above the sheet, in the reading key', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+    await screen.findByText('Luz da Manhã');
+
+    expect(screen.getByLabelText(/^D\/F#: /)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Subir meio tom'));
+    expect(screen.getByLabelText(/^Eb\/G: /)).toBeTruthy();
+  });
+
   it('opens a published song in musician mode', async () => {
     await renderApp(<SongScreen songId={songs.morningLight} />);
 
