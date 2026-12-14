@@ -93,6 +93,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @missa/web exec playwright install --with-deps ${{ matrix.browser }}
       - run: pnpm turbo run build --filter=@missa/web
+      # O runner não tem placa de som, e sem saída de áudio o Firefox não processa o áudio do
+      # afinador (a leitura nunca aparece). Uma saída virtual resolve; o WebKit não usa o microfone.
+      - name: Saída de áudio virtual
+        if: ${{ matrix.browser == 'firefox' }}
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=ci
       # O relator `github` anota cada falha no resumo da execução.
       - name: Demonstração
         run: pnpm --filter @missa/web test:e2e --browser=${{ matrix.browser }} --reporter=list,github
