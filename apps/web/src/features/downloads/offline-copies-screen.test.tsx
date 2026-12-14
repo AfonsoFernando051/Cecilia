@@ -12,13 +12,16 @@ const unreachable = async () => {
 };
 
 /** O aparelho de uma conta que já baixou o evento `e1`, valendo até `validUntil`. */
-async function deviceWith(validUntil: string | null) {
+async function deviceWith(validUntil: string | null, kind?: 'playlist') {
   const browser = new IDBFactory();
   const openOfflineStore = (accountId: string) => createIndexedDbOfflineStore(accountId, browser);
   if (validUntil) {
     const kept = copyOf('e1', 3);
     const store = openOfflineStore(account.id);
-    await store.stage({ ...kept, manifest: { ...kept.manifest, validUntil } });
+    await store.stage({
+      ...kept,
+      manifest: { ...kept.manifest, validUntil, ...(kind ? { kind } : {}) },
+    });
     await store.commit('e1', 3);
   }
   return { openOfflineStore };
@@ -39,6 +42,19 @@ describe('OfflineCopiesScreen', () => {
     expect(screen.getByText(/Vale até 1 de janeiro/)).toBeTruthy();
     expect(screen.getByRole('link', { name: /Abrir modo músico/ }).getAttribute('href')).toBe(
       '/offline?event=e1',
+    );
+  });
+
+  it('tells a playlist copy from an event one, and opens it as a playlist (BR34)', async () => {
+    renderRealApp(
+      <OfflineCopiesScreen />,
+      { send: unreachable },
+      await deviceWith('2099-01-01T12:00:00.000Z', 'playlist'),
+    );
+
+    expect(await screen.findByText('Playlist')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Abrir modo músico/ }).getAttribute('href')).toBe(
+      '/offline?playlist=e1',
     );
   });
 

@@ -1,12 +1,13 @@
 'use client';
 
 import { isApiError, queryKeys } from '@missa/api-client';
-import { isValidAt, type StoredRevision } from '@missa/sync';
+import { isValidAt, type OfflineKind, type StoredRevision } from '@missa/sync';
 
 /** O que o modo músico precisa de uma revisão, lida do aparelho ou do servidor. */
 export type PlayableRevision = Pick<StoredRevision, 'manifest' | 'payloads'>;
 import { useQuery } from '@tanstack/react-query';
 import { useDownloads } from '../downloads/downloads';
+import { fetchPackage } from '../downloads/fetch-package';
 import { useApi, useClock } from '../platform/services';
 
 export type PlayableSetlist =
@@ -33,8 +34,10 @@ export type PlayableSetlist =
  * Prefere a cópia baixada (leitura estável e sem rede) e consulta o servidor
  * em paralelo apenas para avisar sobre revisão nova (RF21, RF22). Uma cópia vencida não
  * abre: lê-se do servidor, e sem rede o acesso fica bloqueado até renovar (DEM-006, BR12).
+ * `eventId` é o id do evento ou, com `kind` igual a `playlist`, o da playlist (ADR-037); nela,
+ * `not-published` quer dizer que a playlist não existe para esta conta.
  */
-export function usePlayableSetlist(eventId: string): PlayableSetlist {
+export function usePlayableSetlist(eventId: string, kind: OfflineKind = 'event'): PlayableSetlist {
   const api = useApi();
   const clock = useClock();
   const downloads = useDownloads();
@@ -55,8 +58,9 @@ export function usePlayableSetlist(eventId: string): PlayableSetlist {
     staleTime: 0,
   });
   const online = useQuery({
-    queryKey: queryKeys.offlineManifest(eventId),
-    queryFn: () => api.offline.manifest(eventId),
+    queryKey:
+      kind === 'playlist' ? queryKeys.offlinePlaylist(eventId) : queryKeys.offlineManifest(eventId),
+    queryFn: () => fetchPackage(api, kind, eventId),
   });
 
   const copy = local.data;

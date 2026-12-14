@@ -21,6 +21,8 @@
 | moderation_cases | id, version_id, status, reviewer_id, reason |
 | locations | id, ministry_id, name, search_key (única por ministério) |
 | events | id, ministry_id, type, title, starts_at, timezone, location, location_id (opcional), region, status, version, end_date e end_time (só retiro, ADR-025) |
+| playlists | id, owner_id (conta), name (1 a 80), revision (≥ 1), created_at, updated_at (ADR-037) |
+| playlist_songs | playlist_id (apaga em cascata), song_id, position (0 a 199, única por playlist); chave primária (playlist_id, song_id) (ADR-037) |
 | setlists | id, event_id, published_revision_id |
 | setlist_revisions | id, setlist_id, revision, state, created_by |
 | setlist_items | id, revision_id, song_version_id, position, event_key, liturgical_moment, moment_name (retiro, ADR-025) |

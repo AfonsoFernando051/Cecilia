@@ -9,6 +9,15 @@ export interface VersionContent {
   readonly chordPro: string;
 }
 
+/** A versão publicada mais recente de uma música publicada. */
+export interface CurrentVersion {
+  readonly songId: string;
+  readonly versionId: string;
+  readonly title: string;
+  readonly artist: string;
+  readonly originalKey: string;
+}
+
 /** O que outros módulos precisam saber das versões que referenciam. */
 export class CatalogReferences {
   constructor(private readonly references: VersionReferenceRepository) {}
@@ -18,6 +27,12 @@ export class CatalogReferences {
     return new Map(
       found.map(({ versionId, songId, publishable }) => [versionId, { songId, publishable }]),
     );
+  }
+
+  /** Por música, a versão publicada vigente; músicas retiradas ou desconhecidas ficam de fora. */
+  async currentVersions(songIds: readonly string[]): Promise<Map<string, CurrentVersion>> {
+    const found = await this.references.currentVersions(songIds);
+    return new Map(found.map((version) => [version.songId, version]));
   }
 
   /** Conteúdo que ainda pode ser entregue: o de músicas retiradas fica de fora (BR12). */

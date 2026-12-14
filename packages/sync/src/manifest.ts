@@ -15,8 +15,17 @@ export interface ManifestItem {
   readonly links?: SongLinks;
 }
 
+/** O que a cópia guarda: o repertório publicado de um evento ou uma playlist (ADR-037). */
+export type OfflineKind = 'event' | 'playlist';
+
 /** Manifesto de uma revisão publicada para uso offline (ADR-004). */
 export interface OfflineManifest {
+  /**
+   * Ausente nas cópias gravadas antes das playlists, que são de evento. Na playlist, `eventId` e
+   * `eventTitle` carregam o id e o nome dela: renomear os campos exigiria migrar as cópias
+   * guardadas nos aparelhos (ADR-037).
+   */
+  readonly kind?: OfflineKind;
   readonly eventId: string;
   readonly eventTitle: string;
   readonly revision: number;

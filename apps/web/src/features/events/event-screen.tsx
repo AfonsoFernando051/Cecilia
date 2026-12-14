@@ -26,19 +26,34 @@ import { CancelEventDialog } from './cancel-event-dialog';
 import { FinishEventDialog } from './finish-event-dialog';
 import { TransferEvent } from './transfer-event';
 
-export function EventScreen({ eventId }: { eventId: string }) {
+export function EventScreen({
+  eventId,
+  playlistId,
+}: {
+  eventId: string;
+  /** Playlist com que o evento acabou de ser criado (BR32). */
+  playlistId?: string;
+}) {
   const t = useMessages();
   const event = useEvent(eventId);
   if (event.isPending) return <LoadingState label={t.events.loading} />;
   if (event.isError) {
     return <ErrorState error={event.error} onRetry={() => void event.refetch()} />;
   }
-  return <EventDetails eventId={eventId} event={event.data} />;
+  return <EventDetails eventId={eventId} event={event.data} playlistId={playlistId} />;
 }
 
 type Loaded = NonNullable<ReturnType<typeof useEvent>['data']>;
 
-function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
+function EventDetails({
+  eventId,
+  event,
+  playlistId,
+}: {
+  eventId: string;
+  event: Loaded;
+  playlistId: string | undefined;
+}) {
   const t = useMessages();
   const formatDate = useFormatEventDate();
   const api = useApi();
@@ -114,6 +129,7 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
           reuseMinistryId={isEventEditable(event) ? event.ministryId : undefined}
           date={date}
           alone={isPersonalSpace}
+          {...(playlistId ? { playlistId } : {})}
         />
       )}
     </article>

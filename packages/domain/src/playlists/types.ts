@@ -1,0 +1,27 @@
+/** Uma música na playlist, na versão publicada de hoje (BR31). */
+export interface PlaylistSong {
+  readonly songId: string;
+  /** A versão publicada mais recente; muda quando a moderação aprova uma nova. */
+  readonly songVersionId: string;
+  readonly title: string;
+  readonly artist: string;
+  readonly originalKey: string;
+}
+
+/** Lista pessoal e ordenada de músicas da Biblioteca (BR31). */
+export interface Playlist {
+  readonly id: string;
+  readonly name: string;
+  /** Sobe uma unidade a cada mudança de nome ou de músicas (ADR-037). */
+  readonly revision: number;
+  readonly songs: readonly PlaylistSong[];
+}
+
+/** A playlist sem as músicas, para a lista de playlists. */
+export interface PlaylistSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly revision: number;
+  readonly songCount: number;
+  readonly updatedAt: string;
+}

@@ -105,6 +105,11 @@ export interface AccountMemberships {
   dissolve(ministryId: string): Promise<void>;
 }
 
+/** O que um módulo guarda em nome da conta, fora de qualquer ministério: sai com ela (ADR-037). */
+export interface AccountContent {
+  erase(userId: string): Promise<void>;
+}
+
 /** O que um módulo guarda dentro de um espaço pessoal. */
 export interface SpaceContent {
   erase(spaceId: string): Promise<void>;

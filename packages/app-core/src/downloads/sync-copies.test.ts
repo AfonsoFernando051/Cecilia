@@ -91,6 +91,10 @@ describe('syncCopies (RF22, BR12, ADR-004)', () => {
   const sync = (overrides: { skip?: (eventId: string) => boolean; store?: OfflineStore } = {}) =>
     syncCopies({
       offline: server,
+      playlists: {
+        offlinePackage: () => Promise.reject(new ApiError('network')),
+        list: () => Promise.reject(new ApiError('network')),
+      },
       store: overrides.store ?? store,
       hash: mockHash,
       now: () => NOW,

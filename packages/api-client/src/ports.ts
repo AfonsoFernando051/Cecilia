@@ -15,6 +15,8 @@ import type {
   MinistryEvent,
   Plan,
   PlanId,
+  Playlist,
+  PlaylistSummary,
   PlatformRole,
   ReviewDecision,
   Role,
@@ -310,6 +312,9 @@ export interface SetlistsApi {
 }
 
 export interface OfflineManifestDto {
+  /** Ausente nas respostas de servidores anteriores às playlists: é de evento (ADR-037). */
+  readonly kind?: 'event' | 'playlist';
+  /** Na playlist, o id dela. */
   readonly eventId: string;
   readonly eventTitle: string;
   readonly revision: number;
@@ -330,10 +335,37 @@ export interface OfflineManifestDto {
   }[];
 }
 
+export interface OfflinePackageDto {
+  readonly manifest: OfflineManifestDto;
+  readonly payloads: Readonly<Record<string, string>>;
+}
+
 export interface OfflineApi {
-  manifest(
-    eventId: string,
-  ): Promise<{ manifest: OfflineManifestDto; payloads: Readonly<Record<string, string>> }>;
+  manifest(eventId: string): Promise<OfflinePackageDto>;
+}
+
+export interface SavePlaylistInput {
+  readonly name: string;
+  /** As músicas na ordem; sem repetir (BR31). */
+  readonly songIds: readonly string[];
+  /** A revisão que a pessoa viu; se mudou, a gravação é recusada com `conflict`. */
+  readonly revision: number;
+}
+
+/** Playlists pessoais (BR31, ADR-037): só a dona as lê ou muda; as demais contas recebem `not_found`. */
+export interface PlaylistsApi {
+  /** As da conta, da mais recente para a mais antiga. */
+  list(): Promise<PlaylistSummary[]>;
+  get(playlistId: string): Promise<Playlist>;
+  /** Cria vazia; recusa com `validation` acima de 50 playlists (BR31). */
+  create(input: { name: string }): Promise<Playlist>;
+  /** Troca nome e músicas de uma vez; `conflict` se a revisão não é a atual. */
+  save(playlistId: string, input: SavePlaylistInput): Promise<Playlist>;
+  /** Põe a música no fim; se já estava, nada muda. Recusa com `validation` acima de 200. */
+  addSong(playlistId: string, songId: string): Promise<Playlist>;
+  remove(playlistId: string): Promise<void>;
+  /** O pacote para uso sem rede, como o do repertório de um evento (BR34). */
+  offlinePackage(playlistId: string): Promise<OfflinePackageDto>;
 }
 
 export interface PlansApi {
@@ -400,6 +432,7 @@ export interface ApiClient {
   readonly liturgy: LiturgyApi;
   readonly setlists: SetlistsApi;
   readonly offline: OfflineApi;
+  readonly playlists: PlaylistsApi;
   readonly plans: PlansApi;
   readonly moderation: ModerationApi;
   readonly admin: AdminApi;

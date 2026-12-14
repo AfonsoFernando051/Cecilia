@@ -1,10 +1,11 @@
-import type { ApiClient } from '@missa/api-client';
-import type { DownloadEvent, HashFunction, OfflineStore } from '@missa/sync';
-import { isAccessRevoked } from './access-revoked';
+import type { DownloadEvent, HashFunction, OfflineKind, OfflineStore } from '@missa/sync';
+import { fetchPackage, removedByServer, type CopySource } from './fetch-package';
 import { installAndReport } from './install-and-report';
 
 export interface RunDownloadOptions {
-  readonly api: ApiClient;
+  readonly api: CopySource;
+  /** O repertório de um evento (padrão) ou uma playlist; `eventId` é o id de qualquer um deles. */
+  readonly kind?: OfflineKind;
   readonly store: OfflineStore;
   readonly eventId: string;
   readonly dispatch: (event: DownloadEvent) => void;
@@ -19,13 +20,15 @@ export interface RunDownloadOptions {
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Busca o manifesto de um repertório publicado, valida e instala a cópia de forma atômica.
+ * Busca o manifesto de um repertório publicado (ou de uma playlist), valida e instala a cópia
+ * de forma atômica.
  */
 export async function runDownload(options: RunDownloadOptions): Promise<void> {
   const { api, store, eventId, dispatch, write, now, hash, progressDelayMs } = options;
+  const kind = options.kind ?? 'event';
   dispatch({ type: 'start' });
   try {
-    const { manifest, payloads } = await api.offline.manifest(eventId);
+    const { manifest, payloads } = await fetchPackage(api, kind, eventId);
     for (const progress of [0.35, 0.7]) {
       await wait(progressDelayMs);
       dispatch({ type: 'progress', progress });
@@ -35,7 +38,7 @@ export async function runDownload(options: RunDownloadOptions): Promise<void> {
       installAndReport({ store, manifest, payloads, hash, downloadedAt, dispatch }),
     );
   } catch (error) {
-    if (!isAccessRevoked(error)) {
+    if (!(await removedByServer(api, kind, eventId, error))) {
       dispatch({ type: 'failed', reason: 'network' });
       return;
     }

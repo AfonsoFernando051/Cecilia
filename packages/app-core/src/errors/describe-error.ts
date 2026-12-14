@@ -36,6 +36,12 @@ export function describeError(error: unknown, t: Messages): ErrorDescription {
       if (error.message === 'empty-source-setlist') {
         return failed({ title: t.setlist.reuse, message: t.setlist.reuseEmptySource });
       }
+      if (error.message && error.message in t.playlists.refusals) {
+        return failed({
+          title: t.playlists.title,
+          message: t.playlists.refusals[error.message] ?? t.errors.validation.message,
+        });
+      }
       return failed(t.errors.validation);
     case 'rate_limited':
       return failed(t.errors.rateLimited);

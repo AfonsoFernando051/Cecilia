@@ -413,6 +413,8 @@ export const ptBR = {
       `Seu acesso a "${eventTitle}" foi retirado. A cópia foi apagada deste aparelho.`,
     contentWithdrawnNotice: (eventTitle: string) =>
       `Uma música de "${eventTitle}" foi retirada. A cópia foi apagada deste aparelho; baixe de novo para ter o repertório sem ela.`,
+    playlistDeletedNotice: (name: string) =>
+      `A playlist "${name}" foi excluída. A cópia foi apagada deste aparelho.`,
   },
   events: {
     transfer: 'Transferir evento',
@@ -628,6 +630,7 @@ export const ptBR = {
   },
   navigation: {
     home: 'Início',
+    playlists: 'Playlists',
     ministry: 'Ministério',
     profile: 'Perfil',
     sidebar: 'Barra lateral',
@@ -1012,6 +1015,98 @@ export const ptBR = {
     previous: 'Anterior',
     next: 'Próxima',
     position: (item: number, total: number) => `${item} de ${total}`,
+  },
+  /** Playlists pessoais (BR31 a BR34, ADR-037). */
+  playlists: {
+    title: 'Playlists',
+    intro:
+      'Listas de músicas da Biblioteca para ensaiar, tocar ou levar para um evento. Só você as vê.',
+    loading: 'Carregando as playlists',
+    listLabel: 'Suas playlists',
+    nameLabel: 'Nome da playlist',
+    namePlaceholder: 'Ex.: Ensaio de sábado',
+    create: 'Criar playlist',
+    creating: 'Criando a playlist',
+    emptyTitle: 'Nenhuma playlist ainda',
+    emptyMessage: 'Crie uma playlist e adicione músicas da Biblioteca.',
+    songCount: (count: number) => (count === 1 ? '1 música' : `${count} músicas`),
+    keyOf: (key: string) => `Tom ${key}`,
+    back: 'Voltar às playlists',
+    rename: 'Renomear',
+    newNameLabel: 'Novo nome da playlist',
+    saveName: 'Salvar nome',
+    cancel: 'Cancelar',
+    delete: 'Excluir playlist',
+    deleteQuestion: (name: string) =>
+      `Excluir a playlist "${name}"? As músicas continuam na Biblioteca.`,
+    confirmDelete: 'Excluir',
+    play: 'Abrir no modo músico',
+    playFrom: (title: string) => `Tocar a partir de ${title}`,
+    createEvent: 'Criar evento com esta playlist',
+    songsHeading: 'Músicas',
+    songsLabel: 'Músicas da playlist',
+    noSongs: 'Esta playlist está vazia. Busque uma música abaixo para adicionar.',
+    moveUp: (title: string) => `Subir ${title}`,
+    moveDown: (title: string) => `Descer ${title}`,
+    removeSong: (title: string) => `Tirar ${title} da playlist`,
+    addHeading: 'Adicionar músicas',
+    addHint: 'Busque na Biblioteca. A música vai para o fim da lista.',
+    searchLabel: 'Buscar na Biblioteca',
+    searching: 'Buscando',
+    nothingFound: 'Nenhuma música encontrada.',
+    add: 'Adicionar',
+    addSong: (title: string) => `Adicionar ${title}`,
+    download: 'Baixar playlist',
+    downloadSimulated: 'Baixar playlist (simulado)',
+    progress: 'Baixando playlist',
+    addedSong: (title: string) => `"${title}" entrou na playlist.`,
+    alreadyIn: 'Já está na playlist',
+    limit: 'Uma playlist tem no máximo 200 músicas.',
+    /** Nas telas da música e das playlists. */
+    addToPlaylist: 'Adicionar à playlist',
+    addToPlaylistTitle: 'Adicionar a uma playlist',
+    chooseOrCreate: 'Escolha uma playlist ou crie uma nova.',
+    noPlaylistsYet: 'Você ainda não tem playlists.',
+    addedTo: (name: string) => `Adicionada a "${name}".`,
+    createAndAdd: 'Criar e adicionar',
+    stale: 'A playlist mudou em outro aparelho. Atualizamos a tela; repita a alteração.',
+    /** Recusas do servidor, pelo código da resposta. */
+    refusals: {
+      'invalid-playlist-name': 'O nome da playlist precisa ter de 1 a 80 caracteres.',
+      'playlist-limit': 'Você chegou ao limite de 50 playlists. Exclua uma para criar outra.',
+      'duplicate-song': 'A mesma música não pode aparecer duas vezes na playlist.',
+      'too-many-songs': 'Uma playlist tem no máximo 200 músicas.',
+      'song-unavailable': 'Esta música não está mais disponível na Biblioteca.',
+    } as Readonly<Record<string, string>>,
+    musician: {
+      opening: 'Abrindo a playlist',
+      emptyTitle: 'Playlist vazia',
+      emptyMessage: 'Adicione músicas à playlist para tocá-las no modo músico.',
+      notFoundTitle: 'Playlist não encontrada',
+      notFoundMessage: 'Ela pode ter sido excluída.',
+      downloadFirst: 'Baixe a playlist antes de ficar sem conexão para tocar offline.',
+      back: 'Voltar à playlist',
+      items: 'Músicas da playlist',
+      update: 'Atualizar a cópia',
+      playlistTag: 'Playlist',
+    },
+    /** Usar a playlist no repertório de um evento de lista livre (BR32). */
+    useInEvent: {
+      action: 'Usar uma playlist',
+      hint: 'As músicas entram na ordem da playlist, no tom original. Depois disso, a playlist e o evento seguem separados.',
+      loading: 'Carregando as playlists',
+      none: 'Você ainda não tem playlists com músicas.',
+      copying: 'Copiando a playlist',
+    },
+    /** Criar o evento já com a playlist, a partir da própria playlist. */
+    eventForm: {
+      fromPlaylist: (name: string) => `Playlist: ${name}`,
+      hint: 'As músicas da playlist serão copiadas para o repertório, na ordem e no tom original.',
+      typeNotice:
+        'Missa e retiro pedem momentos: use ensaio, louvor e adoração ou resenha/fraternidade.',
+      copyFailed:
+        'O evento foi criado, mas não foi possível copiar a playlist. Use "Usar uma playlist" no repertório.',
+    },
   },
   /** Afinador (ADR-033, BR26, BR27). */
   tuner: {

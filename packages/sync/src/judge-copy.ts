@@ -5,7 +5,8 @@ import type { ManifestItem, OfflineManifest } from './manifest';
  * - `current`: mesma revisão e mesmas músicas; só a validade pode ser renovada;
  * - `superseded`: o servidor tem revisão mais nova, ou entrega mais do que a cópia guardou;
  * - `withdrawn`: o servidor deixou de entregar algo que a cópia tem (música retirada ou sem
- *   autorização offline), e esse conteúdo não pode ficar no aparelho;
+ *   autorização offline), e esse conteúdo não pode ficar no aparelho; na playlist, que muda
+ *   sem a revisão subir, isso é `superseded`: a cópia nova já não o traz;
  * - `ahead`: a cópia é mais nova que o servidor (por exemplo, após restaurar um backup); não
  *   se volta atrás.
  */
@@ -27,6 +28,10 @@ export function judgeCopy(copy: OfflineManifest, server: OfflineManifest): CopyV
 
   const kept = contentsOf(copy);
   const offered = contentsOf(server);
-  if (!isSubsetOf(kept, offered)) return 'withdrawn';
-  return isSubsetOf(offered, kept) ? 'current' : 'superseded';
+  const same = isSubsetOf(offered, kept) && isSubsetOf(kept, offered);
+  if (same) return 'current';
+  // A playlist guarda a música, não a versão: o conteúdo muda sem a revisão subir (versão nova,
+  // música retirada). Trocar a cópia inteira já tira do aparelho o que saiu (BR34).
+  if (copy.kind === 'playlist') return 'superseded';
+  return isSubsetOf(kept, offered) ? 'superseded' : 'withdrawn';
 }

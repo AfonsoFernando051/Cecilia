@@ -7,6 +7,31 @@ import { EventScreen } from './event-screen';
 
 const { events, users } = MOCK_IDS;
 
+describe('EventScreen with a playlist (BR32)', () => {
+  it('copies the playlist it was opened with into the empty repertoire of a rehearsal', async () => {
+    let playlistId = '';
+    const Screen = () => <EventScreen eventId={events.rehearsal} playlistId={playlistId} />;
+    await renderApp(<Screen />, {
+      setup: async (mock) => {
+        const target = await mock.client.setlists.get(events.rehearsal);
+        await mock.client.setlists.saveDraft(events.rehearsal, { items: [] }, target.draftVersion);
+        const playlist = await mock.client.playlists.create({ name: 'Ensaio de sábado' });
+        await mock.client.playlists.save(playlist.id, {
+          name: playlist.name,
+          songIds: ['song-presence'],
+          revision: 1,
+        });
+        playlistId = playlist.id;
+      },
+    });
+
+    const list = await screen.findByRole('list', { name: 'Repertório' });
+    await waitFor(() =>
+      expect(within(list).getByRole('heading', { name: 'Presença' })).toBeTruthy(),
+    );
+  });
+});
+
 describe('EventScreen', () => {
   it('shows the event details and its liturgical day', async () => {
     await renderApp(<EventScreen eventId={events.sundayMass} />);

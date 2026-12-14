@@ -103,7 +103,7 @@ describe('AppShell', () => {
       within(bar)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Início', 'Eventos', 'Biblioteca', 'Ministério', 'Perfil']);
+    ).toEqual(['Início', 'Eventos', 'Biblioteca', 'Playlists', 'Ministério', 'Perfil']);
     expect(within(bar).getByRole('link', { name: 'Biblioteca' }).getAttribute('aria-current')).toBe(
       'page',
     );
@@ -173,13 +173,14 @@ describe('AppShell in real mode', () => {
     });
 
     expect(await screen.findByText('conteúdo')).toBeTruthy();
-    const bottomBar = ['Início', 'Eventos', 'Biblioteca', 'Ministério', 'Perfil'];
-    const [home, events, library, ministry, profile] = bottomBar;
+    const bottomBar = ['Início', 'Eventos', 'Biblioteca', 'Playlists', 'Ministério', 'Perfil'];
+    const [home, events, library, playlists, ministry, profile] = bottomBar;
     const connected = [
       home,
       events,
       'Calendário',
       library,
+      playlists,
       ministry,
       'Downloads',
       'Afinador',

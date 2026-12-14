@@ -1,8 +1,9 @@
 'use client';
 
-import type { EventType } from '@missa/domain';
+import { eventAcceptsPlaylist, type EventType } from '@missa/domain';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import {
+  useApplyPlaylist,
   useFeatures,
   useLiturgicalDay,
   useSetlistEditor,
@@ -19,6 +20,7 @@ import {
 } from '../../components/ui/dialog';
 import { PublishedSetlist } from './published-setlist';
 import { SetlistEditor } from './setlist-editor';
+import { SetlistPlaylistReuse } from './setlist-playlist-reuse';
 import { SetlistReuse } from './setlist-reuse';
 
 interface SetlistSectionProps {
@@ -29,6 +31,8 @@ interface SetlistSectionProps {
   readonly date: string;
   /** O evento é de um espaço pessoal (ADR-028). */
   readonly alone?: boolean;
+  /** Playlist com que o evento foi criado; as músicas entram no rascunho uma vez (BR32). */
+  readonly playlistId?: string;
 }
 
 /** Repertório do evento: edição para quem tem permissão, leitura da publicação para os demais. */
@@ -38,12 +42,14 @@ export function SetlistSection({
   date,
   reuseMinistryId,
   alone = false,
+  playlistId,
 }: SetlistSectionProps) {
   const t = useMessages();
   const editor = useSetlistEditor(eventId);
   const day = useLiturgicalDay(useFeatures().liturgy ? date : null);
   const { query, server } = editor;
   const pdf = useSetlistPdfExport(server);
+  const applied = useApplyPlaylist(editor, eventType, playlistId);
 
   return (
     <section className="grid gap-4" aria-labelledby="setlist-title">
@@ -97,6 +103,14 @@ export function SetlistSection({
           eventType={eventType}
           editor={editor}
         />
+      )}
+      {editor.canReuse && eventAcceptsPlaylist(eventType) && (
+        <SetlistPlaylistReuse editor={editor} />
+      )}
+      {applied.refused && editor.canReuse && (
+        <p role="status" className="notice notice-warning">
+          {t.playlists.eventForm.typeNotice}
+        </p>
       )}
       {server?.canEdit && (
         <SetlistEditor

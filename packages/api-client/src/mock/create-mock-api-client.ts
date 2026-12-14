@@ -10,6 +10,7 @@ import { createMinistriesApi } from './modules/ministries';
 import { createModerationApi } from './modules/moderation';
 import { createOfflineApi } from './modules/offline';
 import { createPlansApi } from './modules/plans';
+import { createPlaylistsApi } from './modules/playlists';
 import { createSessionApi } from './modules/session';
 import { createSetlistsApi } from './modules/setlists';
 import { createSongsApi } from './modules/songs';
@@ -77,6 +78,7 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     liturgy: createLiturgyApi(ctx),
     setlists: createSetlistsApi(ctx),
     offline: createOfflineApi(ctx),
+    playlists: createPlaylistsApi(ctx),
     plans: createPlansApi(ctx),
     moderation: createModerationApi(ctx),
     admin: createAdminApi(ctx),

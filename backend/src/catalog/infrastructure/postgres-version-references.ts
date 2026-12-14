@@ -4,6 +4,7 @@ import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
 import type {
   StoredContent,
+  StoredCurrentVersion,
   StoredReference,
   VersionReferenceRepository,
 } from '../application/ports';
@@ -19,6 +20,19 @@ export class PostgresVersionReferences implements VersionReferenceRepository {
        FROM song_versions version JOIN songs song ON song.id = version.song_id
        WHERE version.id = ANY ($1::uuid[])`,
       [[...new Set(versionIds)]],
+    );
+    return rows;
+  }
+
+  async currentVersions(songIds: readonly string[]): Promise<StoredCurrentVersion[]> {
+    const { rows } = await this.db.query<StoredCurrentVersion>(
+      `SELECT DISTINCT ON (song.id) song.id AS "songId", version.id AS "versionId",
+              song.title, song.artist, version.original_key AS "originalKey"
+       FROM songs song JOIN song_versions version ON version.song_id = song.id
+       WHERE song.id = ANY ($1::uuid[]) AND song.status = 'published'
+         AND version.status = 'published'
+       ORDER BY song.id, version.revision DESC`,
+      [[...new Set(songIds)]],
     );
     return rows;
   }

@@ -1,4 +1,4 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
+import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -8,6 +8,46 @@ import { EventFormScreen } from './event-form-screen';
 
 const setDate = (value: string) =>
   fireEvent.change(screen.getByLabelText('Data'), { target: { value } });
+
+describe('EventFormScreen with a playlist (BR32)', () => {
+  let playlistId = '';
+  const WithPlaylist = () => <EventFormScreen playlistId={playlistId} />;
+  const prepare = async (mock: MockApiClient) => {
+    const created = await mock.client.playlists.create({ name: 'Ensaio de sábado' });
+    playlistId = created.id;
+  };
+
+  it('says which playlist the event takes its songs from, and starts as a rehearsal', async () => {
+    await renderApp(<WithPlaylist />, { setup: prepare });
+
+    expect(await screen.findByText('Playlist: Ensaio de sábado')).toBeTruthy();
+    expect((screen.getByLabelText('Tipo de evento') as HTMLSelectElement).value).toBe('rehearsal');
+  });
+
+  it('opens the new event carrying the playlist, to be copied into its repertoire', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<WithPlaylist />, { setup: prepare });
+
+    await user.type(await screen.findByLabelText('Título'), 'Ensaio com playlist');
+    setDate('2026-12-20');
+    await user.type(screen.getByLabelText('Local'), 'Salão');
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const created = (await mock.client.events.list(MOCK_IDS.ministries.parish)).find(
+      (e) => e.title === 'Ensaio com playlist',
+    );
+    expect(router.push).toHaveBeenLastCalledWith(`/events/${created?.id}?playlist=${playlistId}`);
+  });
+
+  it('shows no playlist line without one', async () => {
+    await renderApp(<EventFormScreen />);
+
+    await screen.findByLabelText('Tipo de evento');
+    expect(screen.queryByText(/^Playlist:/)).toBeNull();
+    expect((screen.getByLabelText('Tipo de evento') as HTMLSelectElement).value).toBe('mass');
+  });
+});
 
 describe('EventFormScreen', () => {
   it('offers praise and adoration as an event type', async () => {

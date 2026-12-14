@@ -1,6 +1,7 @@
 'use client';
 
 import { momentTitle, resolveDisplayKey } from '@missa/domain';
+import type { OfflineKind } from '@missa/sync';
 import { ChevronLeft, ChevronRight, CloudOff } from 'lucide-react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
@@ -26,7 +27,9 @@ import { ListenLinks } from '../../components/listen-links';
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 interface MusicianScreenProps {
+  /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist (BR33). */
   readonly eventId: string;
+  readonly kind?: OfflineKind;
   readonly initialItem?: number;
   readonly fromOfflineCopies?: boolean;
 }
@@ -34,20 +37,24 @@ interface MusicianScreenProps {
 /** Execução sem navegação global, com controles grandes (DESIGN_SYSTEM). */
 export function MusicianScreen({
   eventId,
+  kind = 'event',
   initialItem = 1,
   fromOfflineCopies = false,
 }: MusicianScreenProps) {
   const t = useMessages();
-  const setlist = usePlayableSetlist(eventId);
+  const setlist = usePlayableSetlist(eventId, kind);
   const downloadsConnected = useFeatures().downloads;
   // Pessoal e só desta sessão de leitura. Fica aqui para sobreviver a uma recarga da revisão.
   const [rehearsing, setRehearsing] = useState(false);
   useWakeLock();
+  const playlist = kind === 'playlist';
+  const notFound = setlist.status === 'not-published';
 
   if (setlist.status === 'ready' && setlist.revision.manifest.items.length > 0) {
     return (
       <Player
         eventId={eventId}
+        kind={kind}
         initialItem={initialItem}
         setlist={setlist}
         fromOfflineCopies={fromOfflineCopies}
@@ -58,13 +65,29 @@ export function MusicianScreen({
   }
   return (
     <main id="content" className="frame grid gap-4 py-10">
-      {setlist.status === 'loading' && <LoadingState label={t.musician.opening} />}
-      {(setlist.status === 'not-published' || setlist.status === 'ready') && (
-        <EmptyState
-          title={t.musician.nothingPublishedTitle}
-          message={t.musician.nothingPublishedMessage}
-        />
+      {setlist.status === 'loading' && (
+        <LoadingState label={playlist ? t.playlists.musician.opening : t.musician.opening} />
       )}
+      {(setlist.status === 'not-published' || setlist.status === 'ready') &&
+        (playlist ? (
+          <EmptyState
+            title={
+              setlist.status === 'ready'
+                ? t.playlists.musician.emptyTitle
+                : t.playlists.musician.notFoundTitle
+            }
+            message={
+              setlist.status === 'ready'
+                ? t.playlists.musician.emptyMessage
+                : t.playlists.musician.notFoundMessage
+            }
+          />
+        ) : (
+          <EmptyState
+            title={t.musician.nothingPublishedTitle}
+            message={t.musician.nothingPublishedMessage}
+          />
+        ))}
       {setlist.status === 'expired' && (
         <EmptyState
           title={t.musician.expiredCopy}
@@ -79,7 +102,9 @@ export function MusicianScreen({
       {setlist.status === 'error' && (
         <>
           <ErrorState error={setlist.error} onRetry={setlist.retry} />
-          {downloadsConnected && <p>{t.musician.downloadFirst}</p>}
+          {downloadsConnected && (
+            <p>{playlist ? t.playlists.musician.downloadFirst : t.musician.downloadFirst}</p>
+          )}
         </>
       )}
       {fromOfflineCopies ? (
@@ -90,13 +115,21 @@ export function MusicianScreen({
           {t.musician.backToCopies}
         </a>
       ) : (
-        <ButtonLink href={`/events/${eventId}`} variant="outline" className="justify-self-start">
-          {t.events.back}
+        <ButtonLink
+          href={playlist && notFound ? '/playlists' : leaveHref(kind, eventId)}
+          variant="outline"
+          className="justify-self-start"
+        >
+          {playlist ? (notFound ? t.playlists.back : t.playlists.musician.back) : t.events.back}
         </ButtonLink>
       )}
     </main>
   );
 }
+
+/** Para onde a saída do modo músico leva: a tela do evento ou a da playlist. */
+const leaveHref = (kind: OfflineKind, id: string) =>
+  kind === 'playlist' ? `/playlists/${id}` : `/events/${id}`;
 
 type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
 
@@ -112,13 +145,22 @@ function SimulatedOffline() {
   );
 }
 
-function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlist }) {
+function StatusBar({
+  eventId,
+  kind,
+  setlist,
+}: {
+  eventId: string;
+  kind: OfflineKind;
+  setlist: ReadySetlist;
+}) {
   const t = useMessages();
   const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
   const { manifest }: PlayableRevision = setlist.revision;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      {kind === 'playlist' && <span className="badge">{t.playlists.musician.playlistTag}</span>}
       <span>{manifest.eventTitle}</span>
       <span>· {t.musician.revision(manifest.revision)}</span>
       <span className={setlist.source === 'local' ? 'badge badge-success' : 'badge'}>
@@ -132,13 +174,17 @@ function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlis
       {setlist.copyExpired && (
         <>
           <span className="badge badge-warning">{t.musician.expiredCopy}</span>
-          <Button variant="outline" size="sm" onClick={() => void downloads.download(eventId)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void downloads.download(eventId, kind)}
+          >
             {t.downloads.renew}{' '}
           </Button>
         </>
       )}
       {setlist.updateAvailable && (
-        <Button variant="outline" size="sm" onClick={() => void downloads.download(eventId)}>
+        <Button variant="outline" size="sm" onClick={() => void downloads.download(eventId, kind)}>
           {t.musician.updateRevision}
         </Button>
       )}
@@ -148,6 +194,7 @@ function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlis
 
 function Player({
   eventId,
+  kind,
   initialItem,
   setlist,
   fromOfflineCopies,
@@ -155,6 +202,7 @@ function Player({
   onRehearsingChange,
 }: {
   eventId: string;
+  kind: OfflineKind;
   initialItem: number;
   setlist: ReadySetlist;
   fromOfflineCopies: boolean;
@@ -175,9 +223,12 @@ function Player({
   });
   // O afinador volta para a mesma música, online ou pelas cópias do aparelho.
   const position = navigation.index + 1;
+  const playlist = kind === 'playlist';
   const here = fromOfflineCopies
-    ? `/offline?event=${encodeURIComponent(eventId)}&item=${position}`
-    : `/play/${eventId}?item=${position}`;
+    ? `/offline?${kind}=${encodeURIComponent(eventId)}&item=${position}`
+    : playlist
+      ? `/play/playlist/${eventId}?item=${position}`
+      : `/play/${eventId}?item=${position}`;
 
   return (
     <Stage>
@@ -186,7 +237,7 @@ function Player({
           fromOfflineCopies ? (
             <StageExit href="/offline" fullPageLoad />
           ) : (
-            <StageExit href={`/events/${eventId}`} />
+            <StageExit href={leaveHref(kind, eventId)} />
           )
         }
         // Posição e momento litúrgico ficam sempre visíveis (design).
@@ -208,7 +259,7 @@ function Player({
         id="content"
         className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-4 px-4 py-5"
       >
-        {!focused && <StatusBar eventId={eventId} setlist={setlist} />}
+        {!focused && <StatusBar eventId={eventId} kind={kind} setlist={setlist} />}
         <h1>{item.songTitle}</h1>
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <TransposedChordSheet
@@ -232,17 +283,24 @@ function Player({
         >
           {display.source === 'personal' && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="badge badge-warning">{t.musician.personalKey(item.eventKey)}</span>
+              <span className="badge badge-warning">
+                {playlist
+                  ? t.musician.songOriginalKey(item.eventKey)
+                  : t.musician.personalKey(item.eventKey)}
+              </span>
               <Button
                 variant="link"
                 size="sm"
                 onClick={() => preferences.setPersonalKey(item.itemKey, null)}
               >
-                {t.musician.backToEventKey}
+                {playlist ? t.musician.backToOriginalKey : t.musician.backToEventKey}
               </Button>
             </div>
           )}
-          <nav aria-label={t.musician.items} className="grid grid-cols-2 gap-3">
+          <nav
+            aria-label={playlist ? t.playlists.musician.items : t.musician.items}
+            className="grid grid-cols-2 gap-3"
+          >
             <Button
               variant="outline"
               size="lg"

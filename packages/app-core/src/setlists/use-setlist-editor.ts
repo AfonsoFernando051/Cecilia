@@ -3,6 +3,7 @@
 import { ApiError, queryKeys, type SetlistState } from '@missa/api-client';
 import {
   hasUnpublishedChanges,
+  playlistToSetlistItems,
   setlistDraftReducer,
   type SetlistDraft,
   type SetlistDraftAction,
@@ -88,6 +89,16 @@ export function useSetlistEditor(eventId: string) {
               baseVersion: server.draftVersion,
             },
         );
+        return 'reused';
+      }),
+    /** Copia a playlist para o rascunho local de um repertório vazio (BR32). */
+    reuseFromPlaylist: (playlistId: string) =>
+      run(async () => {
+        if (!server || !canReuse || pending) return null;
+        const playlist = await api.playlists.get(playlistId);
+        if (playlist.songs.length === 0) throw new ApiError('validation', 'empty-source-setlist');
+        const items = playlistToSetlistItems(playlist.songs, createItemKey);
+        setLocal((current) => current ?? { draft: { items }, baseVersion: server.draftVersion });
         return 'reused';
       }),
     failure,

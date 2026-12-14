@@ -21,6 +21,18 @@ describe('describeError', () => {
     expect(describeError(new ApiError('validation'), ptBR).title).toBe('Confira os dados');
   });
 
+  it.each([
+    ['invalid-playlist-name', 'O nome da playlist precisa ter de 1 a 80 caracteres.'],
+    ['playlist-limit', 'Você chegou ao limite de 50 playlists. Exclua uma para criar outra.'],
+    ['too-many-songs', 'Uma playlist tem no máximo 200 músicas.'],
+    ['song-unavailable', 'Esta música não está mais disponível na Biblioteca.'],
+  ])('tells why a playlist was refused (%s)', (code, message) => {
+    expect(describeError(new ApiError('validation', code), ptBR)).toMatchObject({
+      title: 'Playlists',
+      message,
+    });
+  });
+
   it('asks to wait when there were too many attempts', () => {
     expect(describeError(new ApiError('rate_limited'), ptBR)).toMatchObject({
       title: 'Muitas tentativas',

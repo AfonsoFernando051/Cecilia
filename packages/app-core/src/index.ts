@@ -156,3 +156,8 @@ export {
   type TunerStatus,
 } from './tuner/use-tuner';
 export { useTunerAnnouncement } from './tuner/use-tuner-announcement';
+export { useAddToPlaylist } from './playlists/use-add-to-playlist';
+export { useCreatePlaylist } from './playlists/use-create-playlist';
+export { usePlaylistEditor } from './playlists/use-playlist-editor';
+export { usePlaylist, usePlaylists } from './playlists/use-playlists';
+export { useApplyPlaylist } from './setlists/use-apply-playlist';

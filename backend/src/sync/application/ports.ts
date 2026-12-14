@@ -1,4 +1,4 @@
-import type { MinistryEvent, SetlistRevision, SongLinks } from '@missa/domain';
+import type { MinistryEvent, Playlist, SetlistRevision, SongLinks } from '@missa/domain';
 
 /** O que este módulo precisa dos repertórios: a última revisão publicada e o evento dela. */
 export interface PublishedSetlists {
@@ -6,6 +6,12 @@ export interface PublishedSetlists {
     userId: string,
     eventId: string,
   ): Promise<{ readonly event: MinistryEvent; readonly revision: SetlistRevision | null }>;
+}
+
+/** O que este módulo precisa das playlists: a da conta, que não é a de outra (BR31). */
+export interface OwnPlaylists {
+  /** `not-found` se não existe ou é de outra conta. */
+  get(userId: string, playlistId: string): Promise<Playlist>;
 }
 
 export interface DeliverableContent {

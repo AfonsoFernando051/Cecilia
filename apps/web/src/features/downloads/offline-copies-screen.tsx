@@ -18,9 +18,13 @@ interface OfflineCopy {
 function CopyRow({ eventId, copy, now }: OfflineCopy & { readonly now: Date }) {
   const t = useMessages();
   const valid = isValidAt(copy.validUntil, now);
+  const playlist = copy.kind === 'playlist';
   return (
     <li className="grid justify-items-start gap-2 py-4">
-      <p className="font-semibold">{copy.eventTitle}</p>
+      <p className="flex flex-wrap items-center gap-2 font-semibold">
+        {copy.eventTitle}
+        {playlist && <span className="badge">{t.playlists.musician.playlistTag}</span>}
+      </p>
       <p className="text-sm text-muted-foreground">
         {t.musician.revision(copy.revision)} ·{' '}
         {valid
@@ -28,7 +32,10 @@ function CopyRow({ eventId, copy, now }: OfflineCopy & { readonly now: Date }) {
           : t.downloads.expiredOn(formatInstant(copy.validUntil, LOCAL_TIMEZONE, t))}
       </p>
       {valid ? (
-        <a className={buttonVariants()} href={`/offline?event=${encodeURIComponent(eventId)}`}>
+        <a
+          className={buttonVariants()}
+          href={`/offline?${playlist ? 'playlist' : 'event'}=${encodeURIComponent(eventId)}`}
+        >
           {t.events.openMusician}
         </a>
       ) : (

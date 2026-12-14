@@ -1,9 +1,48 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
+import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { pickDate, pickTime } from '../../test/pickers';
 import { renderApp } from '../../test/render-app';
 import { EventFormScreen } from './event-form-screen';
+
+describe('EventFormScreen with a playlist (BR32)', () => {
+  let playlistId = '';
+  const WithPlaylist = () => <EventFormScreen playlistId={playlistId} />;
+  const prepare = async (mock: MockApiClient) => {
+    playlistId = (await mock.client.playlists.create({ name: 'Ensaio de sábado' })).id;
+  };
+
+  it('says which playlist the event takes its songs from, and starts as a rehearsal', async () => {
+    await renderApp(<WithPlaylist />, { setup: prepare });
+
+    expect(await screen.findByText('Playlist: Ensaio de sábado')).toBeTruthy();
+    expect(screen.getByLabelText(/^Tipo de evento.*Ensaio/)).toBeTruthy();
+  });
+
+  it('opens the new event carrying the playlist, to be copied into its repertoire', async () => {
+    const { mock } = await renderApp(<WithPlaylist />, { setup: prepare });
+    await fireEvent.changeText(await screen.findByLabelText('Título'), 'Ensaio com playlist');
+    await pickDate('Data', '2026-12-20');
+    await fireEvent.changeText(screen.getByLabelText('Local'), 'Salão');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    const created = (await mock.client.events.list(MOCK_IDS.ministries.parish)).find(
+      (event) => event.title === 'Ensaio com playlist',
+    );
+    expect(router.replace).toHaveBeenLastCalledWith(
+      `/events/${created?.id}?playlist=${playlistId}`,
+    );
+  });
+
+  it('shows no playlist line without one', async () => {
+    await renderApp(<EventFormScreen />);
+
+    await screen.findByLabelText('Título');
+    expect(screen.queryByText(/^Playlist:/)).toBeNull();
+  });
+});
 
 describe('EventFormScreen', () => {
   it('offers praise and adoration as an event type', async () => {

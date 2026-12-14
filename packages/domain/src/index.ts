@@ -35,7 +35,7 @@ export {
 export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
 export { isEventEditable } from './events/editing';
 export { locationKey } from './events/location-key';
-export { songThemeOfEvent } from './events/song-scope';
+export { eventAcceptsPlaylist, songThemeOfEvent } from './events/song-scope';
 export {
   checkEventFinish,
   checkEventPeriod,
@@ -154,3 +154,16 @@ export {
   type ReportStatus,
   type SongReport,
 } from './moderation/reports';
+export {
+  appendPlaylistSong,
+  checkPlaylistSongs,
+  PLAYLIST_NAME_MAX,
+  PLAYLIST_SONGS_MAX,
+  movePlaylistSong,
+  PLAYLISTS_PER_ACCOUNT_MAX,
+  playlistItemKey,
+  playlistName,
+  removePlaylistSong,
+} from './playlists/playlist-rules';
+export { playlistToSetlistItems } from './playlists/to-setlist-items';
+export type { Playlist, PlaylistSong, PlaylistSummary } from './playlists/types';

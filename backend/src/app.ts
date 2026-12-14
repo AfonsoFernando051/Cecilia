@@ -16,6 +16,7 @@ import { protectiveHeaders } from './kernel/api/response-headers';
 import { LiturgyModule } from './liturgy';
 import { MinistriesModule } from './ministries';
 import { ModerationModule } from './moderation';
+import { PlaylistsModule } from './playlists';
 import { requestLogging, writeRequestLog } from './observability';
 import type { RequestLog } from './observability';
 import { SetlistsModule } from './setlists';
@@ -38,6 +39,7 @@ export async function createApp(
       ModerationModule,
       CatalogLinksModule,
       SetlistsModule,
+      PlaylistsModule,
       SyncModule,
       LiturgyModule,
     ],

@@ -11,6 +11,7 @@ import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { ErrorState, LoadingState, StatusMessage } from '../../ui/states';
 import { Body, Heading, Muted } from '../../ui/text';
+import { AddToPlaylist } from './add-to-playlist';
 import { ReportSong } from './report-song';
 import { SongShare } from './song-share';
 import { ListenLinks } from '../../ui/listen-links';
@@ -88,6 +89,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           onPress={() => router.push(`/play/song/${encodeURIComponent(song.id)}`)}
         />
       )}
+      {song.status === 'published' && <AddToPlaylist songId={song.id} />}
       <ListenLinks links={song.links} />
       <KeyStepper
         label={t.song.readingKey}

@@ -12,7 +12,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.25.0
+  version: 0.26.0
 servers:
   - url: /api/v1
 security:
@@ -1773,6 +1773,190 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /playlists:
+    get:
+      operationId: listPlaylists
+      summary: As playlists da conta, da mais recente para a mais antiga (BR31).
+      responses:
+        '200':
+          description: Playlists da conta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlaylistSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createPlaylist
+      summary: Cria uma playlist vazia, na revisão 1.
+      description: >-
+        O nome é aparado e tem de 1 a 80 caracteres (`invalid-playlist-name`). Cada conta tem no
+        máximo 50 playlists (`playlist-limit`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '201':
+          description: Playlist criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /playlists/{playlistId}:
+    parameters:
+      - $ref: '#/components/parameters/PlaylistId'
+    get:
+      operationId: getPlaylist
+      summary: A playlist, com as músicas na ordem e na versão publicada de hoje.
+      description: >-
+        Música retirada da Biblioteca não aparece (BR12). Para outra conta, a playlist não
+        existe: a resposta é 404.
+      responses:
+        '200':
+          description: Playlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: savePlaylist
+      summary: Troca o nome e as músicas, na ordem, de uma vez.
+      description: >-
+        `revision` é a que a pessoa viu; se a playlist mudou desde então, a resposta é 409
+        (`stale-playlist`). Recusas 400: `invalid-playlist-name`, `duplicate-song`,
+        `too-many-songs` (mais de 200) e `song-unavailable` (música não publicada). Sem mudança
+        real, a revisão não sobe; com mudança, sobe uma unidade.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, songIds, revision]
+              properties:
+                name:
+                  type: string
+                songIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                revision:
+                  type: integer
+                  minimum: 1
+      responses:
+        '200':
+          description: Playlist como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: A playlist mudou desde a revisão informada (stale-playlist)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: deletePlaylist
+      summary: Exclui a playlist. As cópias dela nos aparelhos somem na próxima conferência.
+      responses:
+        '204':
+          description: Excluída
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /playlists/{playlistId}/songs:
+    parameters:
+      - $ref: '#/components/parameters/PlaylistId'
+    post:
+      operationId: addPlaylistSong
+      summary: Põe uma música no fim da playlist; se já estiver nela, nada muda.
+      description: >-
+        Recusa com 400 `song-unavailable` (música não publicada) e `too-many-songs` (já são 200).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [songId]
+              properties:
+                songId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Playlist como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /playlists/{playlistId}/offline-manifest:
+    parameters:
+      - $ref: '#/components/parameters/PlaylistId'
+    get:
+      operationId: getPlaylistOfflinePackage
+      summary: A playlist com o conteúdo para uso offline (BR34).
+      description: >-
+        Mesmo formato do repertório de um evento, com `manifest.kind` igual a `playlist`; `eventId`
+        e `eventTitle` carregam o id e o nome da playlist. O `itemKey` é `<playlistId>:<songId>`.
+        Músicas retiradas ficam de fora. A resposta não pode ser guardada por caches
+        intermediários.
+      responses:
+        '200':
+          description: Manifesto e conteúdo
+          headers:
+            Cache-Control:
+              schema:
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfflinePackage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /liturgy/days/{date}:
     get:
       operationId: getLiturgicalDay
@@ -1933,6 +2117,13 @@ components:
         format: uuid
     EventId:
       name: eventId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PlaylistId:
+      name: playlistId
       in: path
       required: true
       schema:
@@ -2918,6 +3109,61 @@ components:
           type: boolean
         canPublish:
           type: boolean
+    PlaylistSong:
+      type: object
+      required: [songId, songVersionId, title, artist, originalKey]
+      properties:
+        songId:
+          type: string
+          format: uuid
+        songVersionId:
+          type: string
+          format: uuid
+          description: A versão publicada mais recente da música.
+        title:
+          type: string
+        artist:
+          type: string
+        originalKey:
+          type: string
+    Playlist:
+      type: object
+      required: [id, name, revision, songs]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        revision:
+          type: integer
+          minimum: 1
+          description: Sobe uma unidade a cada mudança de nome ou de músicas.
+        songs:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/PlaylistSong'
+    PlaylistSummary:
+      type: object
+      required: [id, name, revision, songCount, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        revision:
+          type: integer
+          minimum: 1
+        songCount:
+          type: integer
+          minimum: 0
+        updatedAt:
+          type: string
+          format: date-time
     OfflinePackage:
       type: object
       required: [manifest, payloads]
@@ -2926,6 +3172,12 @@ components:
           type: object
           required: [eventId, eventTitle, revision, validUntil, items]
           properties:
+            kind:
+              type: string
+              enum: [event, playlist]
+              description: >-
+                Ausente no repertório de um evento. Na playlist vale `playlist`, e `eventId` e
+                `eventTitle` carregam o id e o nome dela (ADR-037).
             eventId:
               type: string
               format: uuid

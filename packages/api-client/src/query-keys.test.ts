@@ -18,6 +18,9 @@ describe('queryKeys', () => {
       queryKeys.suggestions('2026-12-06', 'entrance'),
       queryKeys.setlist('a'),
       queryKeys.offlineManifest('a'),
+      queryKeys.playlists,
+      queryKeys.playlist('a'),
+      queryKeys.offlinePlaylist('a'),
     ].map((key) => JSON.stringify(key));
 
     expect(new Set(keys).size).toBe(keys.length);
