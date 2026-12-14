@@ -18,6 +18,21 @@ describe('EventScreen', () => {
     expect(await screen.findByText('Domingo de exemplo do Advento II')).toBeTruthy();
   });
 
+  it('leaves the liturgical day out of an event that is not a mass (BR32)', async () => {
+    let readDay: jest.SpyInstance | undefined;
+    await renderApp(<EventScreen eventId={events.rehearsal} />, {
+      setup: async (mock) => {
+        readDay = jest.spyOn(mock.client.liturgy, 'day');
+      },
+    });
+
+    expect(await screen.findByText('Ensaio geral')).toBeTruthy();
+    expect(await screen.findByText('Salão paroquial (fictício)')).toBeTruthy();
+    expect(screen.queryByText(/Cor litúrgica/)).toBeNull();
+    expect(screen.queryByText('Sem dados litúrgicos para esta data.')).toBeNull();
+    expect(readDay).not.toHaveBeenCalled();
+  });
+
   it('shows the year of an event from another year', async () => {
     await renderApp(<EventScreen eventId={events.sundayMass} />, {
       clock: () => new Date('2027-03-01T12:00:00.000Z'),

@@ -1,6 +1,6 @@
 'use client';
 
-import type { EventType } from '@missa/domain';
+import { followsLiturgicalCalendar, type EventType } from '@missa/domain';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import {
   useFeatures,
@@ -41,7 +41,10 @@ export function SetlistSection({
 }: SetlistSectionProps) {
   const t = useMessages();
   const editor = useSetlistEditor(eventId);
-  const day = useLiturgicalDay(useFeatures().liturgy ? date : null);
+  // O dia só decide os momentos da missa; os outros eventos não o consultam (BR32).
+  const day = useLiturgicalDay(
+    useFeatures().liturgy && followsLiturgicalCalendar(eventType) ? date : null,
+  );
   const { query, server } = editor;
   const pdf = useSetlistPdfExport(server);
 

@@ -9,7 +9,7 @@ import {
   useLiturgicalDay,
   useMessages,
 } from '@missa/app-core';
-import { isEventEditable, type MinistryEvent } from '@missa/domain';
+import { followsLiturgicalCalendar, isEventEditable, type MinistryEvent } from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Badge } from '../../ui/badge';
@@ -47,7 +47,9 @@ function EventDetails({ event }: { event: MinistryEvent }) {
   const queryClient = useQueryClient();
   const date = localDateOf(event.startsAt, event.timezone);
   const features = useFeatures();
-  const day = useLiturgicalDay(features.liturgy ? date : null);
+  const day = useLiturgicalDay(
+    features.liturgy && followsLiturgicalCalendar(event.type) ? date : null,
+  );
   const { ministryName, canManageEvents, isPersonalSpace } = useEventPermissions(event.ministryId);
   const setlist = useQuery({
     queryKey: queryKeys.setlist(event.id),

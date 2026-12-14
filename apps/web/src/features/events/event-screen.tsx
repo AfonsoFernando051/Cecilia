@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { isEventEditable } from '@missa/domain';
+import { followsLiturgicalCalendar, isEventEditable } from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
@@ -46,7 +46,9 @@ function EventDetails({ eventId, event }: { eventId: string; event: Loaded }) {
   const { active } = useActiveMinistry();
   const date = localDateOf(event.startsAt, event.timezone);
   const features = useFeatures();
-  const day = useLiturgicalDay(features.liturgy ? date : null);
+  const day = useLiturgicalDay(
+    features.liturgy && followsLiturgicalCalendar(event.type) ? date : null,
+  );
   const { ministryName, canManageEvents, isPersonalSpace } = useEventPermissions(event.ministryId);
   const setlist = useQuery({
     queryKey: queryKeys.setlist(eventId),

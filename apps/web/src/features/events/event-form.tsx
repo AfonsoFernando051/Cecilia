@@ -11,7 +11,8 @@ import {
   useMessages,
 } from '@missa/app-core';
 import { isApiError } from '@missa/api-client';
-import { EVENT_TYPES, type MinistryEvent } from '@missa/domain';
+import { EVENT_TYPES, followsLiturgicalCalendar, type MinistryEvent } from '@missa/domain';
+import type { Messages } from '@missa/i18n';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
@@ -46,7 +47,9 @@ export function EventForm({
   const hasDate = isIsoDate(values.date);
   const isRetreat = values.type === 'retreat';
   const features = useFeatures();
-  const day = useLiturgicalDay(features.liturgy && hasDate ? values.date : null);
+  const liturgical = features.liturgy && followsLiturgicalCalendar(values.type);
+  const day = useLiturgicalDay(liturgical && hasDate ? values.date : null);
+  const nextStep = target.kind === 'new' ? nextStepOf(values.type, t) : null;
   const conflict = isApiError(failure) && failure.kind === 'conflict';
   const ministryId = target.kind === 'new' ? target.ministryId : target.event.ministryId;
 
@@ -149,26 +152,36 @@ export function EventForm({
           {secondaryAction}
         </div>
       </form>
-      {features.liturgy && (
-        <aside className="grid content-start gap-3" aria-labelledby="day-title">
-          <h2 id="day-title">{t.liturgy.day}</h2>
-          {!hasDate ? (
-            <p className="text-muted-foreground">{t.liturgy.chooseDate}</p>
-          ) : day.isPending ? (
-            <LoadingState label={t.liturgy.consulting} />
-          ) : day.isError ? (
-            <ErrorState error={day.error} />
-          ) : (
-            <LiturgicalDaySummary day={day.data ?? null} />
+      {(liturgical || nextStep) && (
+        <aside
+          className="grid content-start gap-3"
+          aria-labelledby={liturgical ? 'day-title' : undefined}
+        >
+          {/* Só a missa segue o dia litúrgico (BR32). */}
+          {liturgical && (
+            <>
+              <h2 id="day-title">{t.liturgy.day}</h2>
+              {!hasDate ? (
+                <p className="text-muted-foreground">{t.liturgy.chooseDate}</p>
+              ) : day.isPending ? (
+                <LoadingState label={t.liturgy.consulting} />
+              ) : day.isError ? (
+                <ErrorState error={day.error} />
+              ) : (
+                <LiturgicalDaySummary day={day.data ?? null} />
+              )}
+            </>
           )}
-          {target.kind === 'new' && values.type === 'mass' && (
-            <p className="text-sm text-muted-foreground">{t.liturgy.massTemplate}</p>
-          )}
-          {target.kind === 'new' && isRetreat && (
-            <p className="text-sm text-muted-foreground">{t.liturgy.retreatNextStep}</p>
-          )}
+          {nextStep && <p className="text-sm text-muted-foreground">{nextStep}</p>}
         </aside>
       )}
     </div>
   );
+}
+
+/** O que o evento novo ganha no passo seguinte, quando não começa com a lista livre. */
+function nextStepOf(type: EventFormValues['type'], t: Messages): string | null {
+  if (type === 'mass') return t.liturgy.massTemplate;
+  if (type === 'retreat') return t.liturgy.retreatNextStep;
+  return null;
 }
