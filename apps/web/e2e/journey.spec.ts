@@ -90,7 +90,8 @@ for (const { width, theme } of [
     await expect(page.getByRole('heading', { level: 1, name: 'Caminho de Vigília' })).toBeVisible();
     await expect(page.getByText('Cópia baixada')).toBeVisible();
     await expect(page.getByLabel('Tom', { exact: true })).toHaveValue('E');
-    await expect(page.getByText('B/D#', { exact: true })).toBeVisible();
+    // O nome do acorde também aparece nos desenhos acima da cifra.
+    await expect(page.locator('.chord-sheet').getByText('B/D#', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Subir meio tom' }).click();
     await expect(page.getByText(/Tom pessoal/)).toBeVisible();
     await expectAccessible(page);
