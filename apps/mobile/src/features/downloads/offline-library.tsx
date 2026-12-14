@@ -1,7 +1,8 @@
 import { formatInstant, useClock, useDownloads, useMessages } from '@missa/app-core';
-import { isValidAt } from '@missa/sync';
+import { isValidAt, type OfflineKind } from '@missa/sync';
 import { AudioLines } from 'lucide-react-native';
 import { useState } from 'react';
+import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
@@ -14,7 +15,9 @@ const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** A música aberta no modo músico, a partir do item 1. */
 interface Playing {
+  /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist. */
   readonly eventId: string;
+  readonly kind: OfflineKind;
   readonly item: number;
 }
 
@@ -43,13 +46,16 @@ export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
     );
   }
   if (showing.kind === 'playing') {
-    const { eventId, item } = showing.playing;
+    const { eventId, kind, item } = showing.playing;
     return (
       <MusicianScreen
         eventId={eventId}
+        kind={kind}
         initialItem={item}
         onExit={showCopies}
-        onOpenTuner={(current) => show({ kind: 'tuner', returnTo: { eventId, item: current } })}
+        onOpenTuner={(current) =>
+          show({ kind: 'tuner', returnTo: { eventId, kind, item: current } })
+        }
       />
     );
   }
@@ -79,6 +85,7 @@ export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
           const expires = formatInstant(copy.validUntil, timezone, t);
           return (
             <Panel key={eventId}>
+              {copy.kind === 'playlist' && <Badge label={t.playlists.musician.playlistTag} />}
               <Strong>{copy.eventTitle}</Strong>
               <Muted>{t.musician.revision(copy.revision)}</Muted>
               <Muted>
@@ -88,7 +95,12 @@ export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
                 <Button
                   label={t.events.openMusician}
                   accessibilityLabel={t.downloads.openMusicianOf(copy.eventTitle)}
-                  onPress={() => show({ kind: 'playing', playing: { eventId, item: 1 } })}
+                  onPress={() =>
+                    show({
+                      kind: 'playing',
+                      playing: { eventId, kind: copy.kind ?? 'event', item: 1 },
+                    })
+                  }
                 />
               ) : (
                 <Muted>{t.downloads.connectToRenewCopy}</Muted>

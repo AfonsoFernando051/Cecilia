@@ -1,3 +1,5 @@
+import type { OfflineKind } from './manifest';
+
 export interface InstalledRevision {
   readonly revision: number;
   /** Título do evento, para listar a cópia sem consultar o servidor. */
@@ -6,6 +8,8 @@ export interface InstalledRevision {
   /** Até quando a cópia pode ser aberta (ISO 8601, UTC), como o servidor informou (DEM-006). */
   readonly validUntil: string;
   readonly sizeBytes: number;
+  /** Playlist ou evento; a cópia de um evento não traz `kind` (BR36). */
+  readonly kind?: OfflineKind;
 }
 
 /**

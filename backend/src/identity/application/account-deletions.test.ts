@@ -99,6 +99,7 @@ describe('AccountDeletions', () => {
       deletions,
       memberships,
       platformRoles: { lockAdminIds: () => Promise.resolve(adminIds) },
+      accountContents: [{ erase: (userId) => note(`erase playlists of ${userId}`) }],
       spaceContents: [
         { erase: (spaceId) => note(`erase setlists of ${spaceId}`) },
         { erase: (spaceId) => note(`erase events of ${spaceId}`) },
@@ -300,11 +301,13 @@ describe('AccountDeletions', () => {
       expect(done).toEqual([
         'lock ana',
         'forget ana',
+        'erase playlists of ana',
         'revoke ana account-deletion',
         'erase ana',
         'lock came-back',
         'lock bia',
         'forget bia',
+        'erase playlists of bia',
         'revoke bia account-deletion',
         'erase bia',
         'discard attempts 3600',
@@ -318,9 +321,10 @@ describe('AccountDeletions', () => {
 
       await useCase.purgeDue();
 
-      expect(done.slice(0, 5)).toEqual([
+      expect(done.slice(0, 6)).toEqual([
         'lock ana',
         'forget ana',
+        'erase playlists of ana',
         'erase setlists of space-1',
         'erase events of space-1',
         'dissolve space-1',

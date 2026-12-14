@@ -1,7 +1,7 @@
 import type { OfflineApi, OfflineManifestDto } from '../ports';
 import { requester, type Send } from './http';
 import { ApiError } from '../errors';
-import { dictionaryOf, integer, listOf, nullable, record, text } from './responses';
+import { dictionaryOf, integer, listOf, nullable, oneOf, record, text } from './responses';
 import { parseLinks, parseMoment } from './songs';
 
 const SHA_256 = /^[0-9a-f]{64}$/;
@@ -22,6 +22,10 @@ function instant(value: unknown): string {
 function parseManifest(value: unknown): OfflineManifestDto {
   const manifest = record(value);
   return {
+    // Ausente no repertório de um evento e nas respostas de servidores anteriores às playlists.
+    ...(manifest.kind === undefined
+      ? {}
+      : { kind: oneOf<'event' | 'playlist'>(['event', 'playlist'], manifest.kind) }),
     eventId: text(manifest.eventId),
     eventTitle: text(manifest.eventTitle),
     revision: integer(manifest.revision),
@@ -43,7 +47,7 @@ function parseManifest(value: unknown): OfflineManifestDto {
   };
 }
 
-function parsePackage(value: unknown) {
+export function parsePackage(value: unknown) {
   const body = record(value);
   return { manifest: parseManifest(body.manifest), payloads: dictionaryOf(text)(body.payloads) };
 }

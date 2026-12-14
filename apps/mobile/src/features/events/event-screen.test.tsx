@@ -9,6 +9,32 @@ const { events, users } = MOCK_IDS;
 const sunday = (userId: string = users.ana) =>
   renderApp(<EventScreen eventId={events.sundayMass} />, { userId });
 
+describe('EventScreen with a playlist (BR34)', () => {
+  it('copies the playlist it was opened with into the empty repertoire of a rehearsal', async () => {
+    let playlistId = '';
+    const Screen = () => <EventScreen eventId={events.rehearsal} playlistId={playlistId} />;
+    await renderApp(<Screen />, {
+      setup: async (mock) => {
+        const target = await mock.client.setlists.get(events.rehearsal);
+        await mock.client.setlists.saveDraft(events.rehearsal, { items: [] }, target.draftVersion);
+        const playlist = await mock.client.playlists.create({ name: 'Ensaio de sábado' });
+        await mock.client.playlists.save(playlist.id, {
+          name: playlist.name,
+          songIds: ['song-presence'],
+          revision: 1,
+        });
+        playlistId = playlist.id;
+      },
+    });
+
+    await waitFor(() =>
+      expect(screen.getAllByTestId('setlist-title').map((n) => n.props.children)).toEqual([
+        'Presença',
+      ]),
+    );
+  });
+});
+
 describe('EventScreen', () => {
   it('shows the details and the liturgical day', async () => {
     await sunday();

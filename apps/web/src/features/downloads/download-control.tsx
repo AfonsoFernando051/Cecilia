@@ -12,17 +12,23 @@ import {
   useDownloads,
   useMessages,
 } from '@missa/app-core';
-import { hasExpired } from '@missa/sync';
+import { hasExpired, type OfflineKind } from '@missa/sync';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 interface DownloadControlProps {
+  /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist. */
   readonly eventId: string;
   readonly publishedRevision: number;
+  readonly kind?: OfflineKind;
 }
 
-/** Estado e ações do download simulado de um repertório (RF20, RF22). */
-export function DownloadControl({ eventId, publishedRevision }: DownloadControlProps) {
+/** Estado e ações do download simulado de um repertório ou de uma playlist (RF20, RF22, RF36). */
+export function DownloadControl({
+  eventId,
+  publishedRevision,
+  kind = 'event',
+}: DownloadControlProps) {
   const t = useMessages();
   const downloads = useDownloads();
   const clock = useClock();
@@ -34,7 +40,8 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
     notifyRemoteRevision(eventId, publishedRevision);
   }, [eventId, publishedRevision, notifyRemoteRevision]);
 
-  const start = () => void downloads.download(eventId);
+  const start = () => void downloads.download(eventId, kind);
+  const playlist = kind === 'playlist';
   const current = state.status === 'not_downloaded' ? null : state.current;
   // Vencida, a cópia não abre até ser renovada com conexão (DEM-006, BR12).
   const expired = hasExpired(state, clock());
@@ -78,7 +85,7 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
         <div
           className="progress w-64 max-w-full"
           role="progressbar"
-          aria-label={t.downloads.progress}
+          aria-label={playlist ? t.playlists.progress : t.downloads.progress}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(state.progress * 100)}
@@ -89,7 +96,13 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
       <div className="flex flex-wrap gap-2">
         {state.status === 'not_downloaded' && (
           <Button variant="outline" size="sm" onClick={start}>
-            {demo ? t.downloads.downloadSimulated : t.downloads.download}
+            {playlist
+              ? demo
+                ? t.playlists.downloadSimulated
+                : t.playlists.download
+              : demo
+                ? t.downloads.downloadSimulated
+                : t.downloads.download}
           </Button>
         )}
         {updateAvailable && (

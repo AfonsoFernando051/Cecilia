@@ -105,8 +105,19 @@ export interface StoredContent {
   readonly chordPro: string;
 }
 
+/** A versão publicada mais recente de uma música publicada. */
+export interface StoredCurrentVersion {
+  readonly songId: string;
+  readonly versionId: string;
+  readonly title: string;
+  readonly artist: string;
+  readonly originalKey: string;
+}
+
 export interface VersionReferenceRepository {
   references(versionIds: readonly string[]): Promise<StoredReference[]>;
+  /** Só de músicas publicadas; as retiradas e as desconhecidas ficam de fora (BR12). */
+  currentVersions(songIds: readonly string[]): Promise<StoredCurrentVersion[]>;
   /** Conteúdo que ainda pode ser entregue: o de músicas retiradas fica de fora (BR12). */
   publishedContents(versionIds: readonly string[]): Promise<StoredContent[]>;
 }

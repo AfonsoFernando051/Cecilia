@@ -6,6 +6,7 @@ import {
   initialDownloadState,
   type DownloadEvent,
   type DownloadState,
+  type OfflineKind,
   type OfflineStore,
   type StoredRevision,
 } from '@missa/sync';
@@ -42,7 +43,8 @@ interface DownloadsValue {
   /** As cópias que já estavam no aparelho foram lidas para a conta atual. */
   readonly ready: boolean;
   stateOf(eventId: string): DownloadState;
-  download(eventId: string): Promise<void>;
+  /** `kind` diz se `eventId` é de um evento (padrão) ou de uma playlist (ADR-037). */
+  download(eventId: string, kind?: OfflineKind): Promise<void>;
   remove(eventId: string): Promise<void>;
   notifyRemoteRevision(eventId: string, revision: number): void;
   /** Cópias que o servidor mandou apagar (acesso ou música retirados) e a pessoa ainda não viu. */
@@ -62,6 +64,7 @@ const stateOfCopy = (copy: StoredRevision): DownloadState => ({
     downloadedAt: copy.downloadedAt,
     validUntil: copy.manifest.validUntil,
     sizeBytes: payloadBytes(copy.payloads),
+    ...(copy.manifest.kind ? { kind: copy.manifest.kind } : {}),
   },
   latestRevision: copy.manifest.revision,
 });
@@ -148,6 +151,7 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
         requestedAgain = false;
         await syncCopies({
           offline: api.offline,
+          playlists: api.playlists,
           store,
           hash,
           now: clock,
@@ -180,7 +184,7 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
     states,
     ready: store !== null && loadedStore === store,
     stateOf: (eventId) => states[eventId] ?? initialDownloadState,
-    download: async (eventId) => {
+    download: async (eventId, kind = 'event') => {
       if (!store) return;
       downloading.current.add(eventId);
       const generation = cleanupGeneration.current;
@@ -189,6 +193,7 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
       try {
         await runDownload({
           api,
+          kind,
           store,
           eventId,
           dispatch: (event) => {

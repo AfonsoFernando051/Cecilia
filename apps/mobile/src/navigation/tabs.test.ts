@@ -15,6 +15,7 @@ describe('visibleTabs', () => {
       'index',
       'events',
       'songs',
+      'playlists',
       'ministry',
       'profile',
     ]);
@@ -36,6 +37,7 @@ describe('visibleTabs for platform administrators', () => {
       'index',
       'events',
       'songs',
+      'playlists',
       'ministry',
       'profile',
       'users',

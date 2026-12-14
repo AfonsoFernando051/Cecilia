@@ -24,10 +24,17 @@ import { SetlistSection } from '../setlists/setlist-section';
 import { useDescribeEvent } from './event-list';
 import { TransferEvent } from './transfer-event';
 
-export function EventScreen({ eventId }: { eventId: string }) {
+export function EventScreen({
+  eventId,
+  playlistId,
+}: {
+  eventId: string;
+  /** Playlist com que o evento acabou de ser criado (BR34). */
+  playlistId?: string;
+}) {
   const t = useMessages();
   const event = useEvent(eventId);
-  if (event.data) return <EventDetails event={event.data} />;
+  if (event.data) return <EventDetails event={event.data} playlistId={playlistId} />;
   return (
     <Screen title={t.events.one} back>
       {event.isError ? (
@@ -39,7 +46,13 @@ export function EventScreen({ eventId }: { eventId: string }) {
   );
 }
 
-function EventDetails({ event }: { event: MinistryEvent }) {
+function EventDetails({
+  event,
+  playlistId,
+}: {
+  event: MinistryEvent;
+  playlistId: string | undefined;
+}) {
   const t = useMessages();
   const api = useApi();
   const router = useRouter();
@@ -89,6 +102,7 @@ function EventDetails({ event }: { event: MinistryEvent }) {
           reuseMinistryId={isEventEditable(event) ? event.ministryId : undefined}
           date={date}
           alone={isPersonalSpace}
+          {...(playlistId ? { playlistId } : {})}
         />
       )}
       <TransferEvent event={event} />

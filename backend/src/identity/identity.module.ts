@@ -1,7 +1,7 @@
 import { interfaceMessages } from '@missa/i18n';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ACCOUNT_MEMBERSHIPS, SPACE_CONTENTS } from './account-memberships.token';
+import { ACCOUNT_CONTENTS, ACCOUNT_MEMBERSHIPS, SPACE_CONTENTS } from './account-memberships.token';
 import { API_CONFIG } from '../config';
 import type { ApplicationConfig } from '../config';
 import { Database, DatabaseModule } from '../database/database';
@@ -20,7 +20,7 @@ import { Authentication } from './application/authentication';
 import { GoogleLinking } from './application/google-linking';
 import { PasswordResets } from './application/password-resets';
 import { PlatformRoles } from './application/platform-roles';
-import type { AccountMemberships, SpaceContent, Mailer } from './application/ports';
+import type { AccountContent, AccountMemberships, SpaceContent, Mailer } from './application/ports';
 import { Sessions } from './application/sessions';
 import { Argon2Passwords } from './infrastructure/argon2-passwords';
 import { JoseAccessTokens } from './infrastructure/jose-access-tokens';
@@ -76,6 +76,7 @@ const MAILER = Symbol('Mailer');
         PostgresAccountDeletions,
         PostgresPlatformRoles,
         ACCOUNT_MEMBERSHIPS,
+        ACCOUNT_CONTENTS,
         SPACE_CONTENTS,
         PostgresSessions,
         PostgresPasswordResets,
@@ -88,6 +89,7 @@ const MAILER = Symbol('Mailer');
         deletions: PostgresAccountDeletions,
         platformRoles: PostgresPlatformRoles,
         memberships: AccountMemberships,
+        accountContents: readonly AccountContent[],
         spaceContents: readonly SpaceContent[],
         sessions: PostgresSessions,
         resets: PostgresPasswordResets,
@@ -100,6 +102,7 @@ const MAILER = Symbol('Mailer');
           deletions,
           platformRoles,
           memberships,
+          accountContents,
           spaceContents,
           sessions,
           resets,

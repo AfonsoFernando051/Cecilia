@@ -1,6 +1,6 @@
 /** Interface pública do módulo de catálogo. */
 export { CatalogModule } from './catalog.module';
-export { CatalogReferences } from './application/catalog-references';
+export { CatalogReferences, type CurrentVersion } from './application/catalog-references';
 export { CatalogReview } from './application/catalog-review';
 export { LinkGaps } from './application/link-gaps';
 export { PublishedCatalog } from './application/published-catalog';

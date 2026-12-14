@@ -10,6 +10,7 @@ import {
   Gem,
   House,
   ListMusic,
+  ListPlus,
   Music,
   ShieldCheck,
   Users,
@@ -31,13 +32,15 @@ export function bottomItems(ministryId: string | undefined, t: Messages): readon
     { href: '/', label: t.navigation.home, icon: House },
     { href: '/events', label: t.navigation.events, icon: ListMusic },
     { href: '/songs', label: t.navigation.library, icon: Music },
+    { href: '/playlists', label: t.navigation.playlists, icon: ListPlus },
     { href: ministryHref(ministryId), label: t.navigation.ministry, icon: Church },
     { href: '/profile', label: t.navigation.profile, icon: CircleUser },
   ];
 }
 
 export function sidebarItems(ministryId: string | undefined, t: Messages): readonly NavItem[] {
-  const [home, events, songs, ministry, profile] = bottomItems(ministryId, t) as [
+  const [home, events, songs, playlists, ministry, profile] = bottomItems(ministryId, t) as [
+    NavItem,
     NavItem,
     NavItem,
     NavItem,
@@ -49,6 +52,7 @@ export function sidebarItems(ministryId: string | undefined, t: Messages): reado
     events,
     { href: '/calendar', label: t.navigation.calendar, icon: CalendarDays },
     songs,
+    playlists,
     ministry,
     { href: '/downloads', label: t.navigation.downloads, icon: Download },
     // Sem conta e sem servidor: aparece em qualquer modo (ADR-033).
@@ -61,6 +65,7 @@ export function sidebarItems(ministryId: string | undefined, t: Messages): reado
 /** Área de cada seção que nem toda fonte de dados atende. */
 const AREA_OF: Readonly<Record<string, keyof Features>> = {
   '/songs': 'catalog',
+  '/playlists': 'catalog',
   '/calendar': 'liturgy',
   '/downloads': 'downloads',
   '/plans': 'plans',
@@ -99,6 +104,7 @@ const DETAIL_ROUTES: ReadonlyArray<{
 }> = [
   { pattern: /^\/events\/.+/, href: '/events', label: (t) => t.navigation.events },
   { pattern: /^\/songs\/.+/, href: '/songs', label: (t) => t.navigation.library },
+  { pattern: /^\/playlists\/.+/, href: '/playlists', label: (t) => t.navigation.playlists },
   { pattern: /^\/moderation\/.+/, href: '/moderation', label: (t) => t.navigation.moderation },
   { pattern: /^\/ministries\/[^/]+\/.+/, href: '/ministries', label: (t) => t.navigation.ministry },
 ];

@@ -50,7 +50,7 @@ export interface Harness {
 }
 
 export interface RequestOptions {
-  readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
+  readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly body?: Record<string, unknown>;
   readonly headers?: Record<string, string>;
 }

@@ -33,6 +33,8 @@ describe('RootNavigator in real mode', () => {
       'songs/[id]',
       'songs/[id]/new-version',
       'play/[eventId]',
+      'playlists/[id]',
+      'play/playlist/[playlistId]',
       'moderation',
       'moderation/[id]',
       'join',

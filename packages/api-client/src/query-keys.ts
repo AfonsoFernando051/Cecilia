@@ -22,6 +22,9 @@ export const queryKeys = {
   suggestions: (date: string, moment: string) => ['liturgy', 'suggestions', date, moment] as const,
   setlist: (eventId: string) => ['setlist', eventId] as const,
   offlineManifest: (eventId: string) => ['offline-manifest', eventId] as const,
+  playlists: ['playlists'] as const,
+  playlist: (playlistId: string) => ['playlists', playlistId] as const,
+  offlinePlaylist: (playlistId: string) => ['offline-playlist', playlistId] as const,
   moderation: ['moderation'] as const,
   moderationCase: (songId: string) => ['moderation', songId] as const,
   /** Prefixo de todas as buscas de contas. */

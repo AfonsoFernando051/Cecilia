@@ -8,3 +8,11 @@ import type { EventType } from './types';
 export function songThemeOfEvent(type: EventType): SongTheme | undefined {
   return type === 'fellowship' ? 'fellowship' : undefined;
 }
+
+/**
+ * Só o evento de lista livre aceita uma playlist (BR34): a missa pede momentos e o retiro, nomes
+ * de momento, e a playlist não os tem.
+ */
+export function eventAcceptsPlaylist(type: EventType): boolean {
+  return type === 'rehearsal' || type === 'praise-adoration' || type === 'fellowship';
+}

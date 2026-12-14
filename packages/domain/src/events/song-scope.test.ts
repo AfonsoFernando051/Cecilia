@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVENT_TYPES } from './types';
-import { songThemeOfEvent } from './song-scope';
+import { eventAcceptsPlaylist, songThemeOfEvent } from './song-scope';
 
 describe('EVENT_TYPES', () => {
   it('has the fellowship event, for the songs outside the liturgy', () => {
@@ -17,6 +17,22 @@ describe('songThemeOfEvent', () => {
     'offers every song in a %s event',
     (type) => {
       expect(songThemeOfEvent(type)).toBeUndefined();
+    },
+  );
+});
+
+describe('eventAcceptsPlaylist (BR34)', () => {
+  it.each(['rehearsal', 'praise-adoration', 'fellowship'] as const)(
+    'accepts a playlist in a %s event, which has a free list',
+    (type) => {
+      expect(eventAcceptsPlaylist(type)).toBe(true);
+    },
+  );
+
+  it.each(['mass', 'retreat'] as const)(
+    'does not accept a playlist in a %s event, which asks for moments',
+    (type) => {
+      expect(eventAcceptsPlaylist(type)).toBe(false);
     },
   );
 });

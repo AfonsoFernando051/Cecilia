@@ -1,11 +1,12 @@
 import {
+  useApplyPlaylist,
   useFeatures,
   useLiturgicalDay,
   useSetlistEditor,
   useMessages,
   useSetlistPdfExport,
 } from '@missa/app-core';
-import { followsLiturgicalCalendar, type EventType } from '@missa/domain';
+import { eventAcceptsPlaylist, followsLiturgicalCalendar, type EventType } from '@missa/domain';
 import { Alert, View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
@@ -14,6 +15,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Heading, Muted } from '../../ui/text';
 import { PublishedSetlist } from './published-setlist';
 import { SetlistEditor } from './setlist-editor';
+import { SetlistPlaylistReuse } from './setlist-playlist-reuse';
 import { SetlistReuse } from './setlist-reuse';
 
 interface SetlistSectionProps {
@@ -24,6 +26,8 @@ interface SetlistSectionProps {
   readonly date: string;
   /** O evento é de um espaço pessoal (ADR-028). */
   readonly alone?: boolean;
+  /** Playlist com que o evento foi criado; as músicas entram no rascunho uma vez (BR34). */
+  readonly playlistId?: string;
 }
 
 /** Repertório do evento: edição para quem tem permissão, publicação para os demais. */
@@ -33,6 +37,7 @@ export function SetlistSection({
   date,
   reuseMinistryId,
   alone = false,
+  playlistId,
 }: SetlistSectionProps) {
   const t = useMessages();
   const { spacing } = useTheme();
@@ -43,6 +48,7 @@ export function SetlistSection({
   );
   const { query, server } = editor;
   const pdf = useSetlistPdfExport(server);
+  const applied = useApplyPlaylist(editor, eventType, playlistId);
 
   return (
     <View style={{ gap: spacing[3] }}>
@@ -85,6 +91,12 @@ export function SetlistSection({
           eventType={eventType}
           editor={editor}
         />
+      )}
+      {editor.canReuse && eventAcceptsPlaylist(eventType) && (
+        <SetlistPlaylistReuse editor={editor} />
+      )}
+      {applied.refused && editor.canReuse && (
+        <Muted accessibilityRole="alert">{t.playlists.eventForm.typeNotice}</Muted>
       )}
       {server?.canEdit && (
         <SetlistEditor

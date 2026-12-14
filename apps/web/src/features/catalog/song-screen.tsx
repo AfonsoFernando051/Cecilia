@@ -10,6 +10,7 @@ import { KeyStepper } from '../../components/key-stepper';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
+import { AddToPlaylist } from './add-to-playlist';
 import { ReportSong } from './report-song';
 import { SongShare } from './song-share';
 import { ListenLinks } from '../../components/listen-links';
@@ -41,6 +42,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
               {song.status === 'published' && (
                 <ButtonLink href={`/play/song/${song.id}`}>{t.song.openMusicianMode}</ButtonLink>
               )}
+              {song.status === 'published' && <AddToPlaylist songId={song.id} />}
               {canPropose && (
                 <ButtonLink variant="outline" href={`/songs/${song.id}/new-version`}>
                   {t.song.proposeVersion}

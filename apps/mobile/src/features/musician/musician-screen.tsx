@@ -11,6 +11,7 @@ import {
   useMessages,
 } from '@missa/app-core';
 import { momentTitle, resolveDisplayKey } from '@missa/domain';
+import type { OfflineKind } from '@missa/sync';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
 import { AudioLines, X } from 'lucide-react-native';
@@ -29,7 +30,9 @@ import { ListenLinks } from '../../ui/listen-links';
 import { FontSizeButtons, LabelledSwitch, StageThemeButton } from './stage-controls';
 
 interface MusicianScreenProps {
+  /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist (BR35). */
   readonly eventId: string;
+  readonly kind?: OfflineKind;
   readonly initialItem?: number;
   readonly onExit?: (() => void) | undefined;
   /**
@@ -46,12 +49,14 @@ type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
 /** Execução sem navegação global, com tela acesa e controles grandes (design). */
 export function MusicianScreen({
   eventId,
+  kind = 'event',
   initialItem = 1,
   onExit,
   onOpenTuner,
 }: MusicianScreenProps) {
   const t = useMessages();
-  const setlist = usePlayableSetlist(eventId);
+  const setlist = usePlayableSetlist(eventId, kind);
+  const playlist = kind === 'playlist';
   const preferences = usePreferences();
   const downloadsConnected = useFeatures().downloads;
   // Pessoal e só desta sessão de leitura. Fica aqui para sobreviver a uma recarga da revisão.
@@ -63,6 +68,7 @@ export function MusicianScreen({
       <ThemeScope name={preferences.stageTheme}>
         <Stage
           eventId={eventId}
+          kind={kind}
           initialItem={initialItem}
           setlist={setlist}
           onExit={onExit}
@@ -76,13 +82,29 @@ export function MusicianScreen({
   return (
     <Screen title={t.musician.title} back={!onExit}>
       {onExit && <Button label={t.musician.backToCopies} variant="outline" onPress={onExit} />}
-      {setlist.status === 'loading' && <LoadingState label={t.musician.opening} />}
-      {(setlist.status === 'not-published' || setlist.status === 'ready') && (
-        <EmptyState
-          title={t.musician.nothingPublishedTitle}
-          message={t.musician.nothingPublishedMessage}
-        />
+      {setlist.status === 'loading' && (
+        <LoadingState label={playlist ? t.playlists.musician.opening : t.musician.opening} />
       )}
+      {(setlist.status === 'not-published' || setlist.status === 'ready') &&
+        (playlist ? (
+          <EmptyState
+            title={
+              setlist.status === 'ready'
+                ? t.playlists.musician.emptyTitle
+                : t.playlists.musician.notFoundTitle
+            }
+            message={
+              setlist.status === 'ready'
+                ? t.playlists.musician.emptyMessage
+                : t.playlists.musician.notFoundMessage
+            }
+          />
+        ) : (
+          <EmptyState
+            title={t.musician.nothingPublishedTitle}
+            message={t.musician.nothingPublishedMessage}
+          />
+        ))}
       {setlist.status === 'expired' && (
         <EmptyState
           title={t.musician.expiredCopy}
@@ -93,7 +115,9 @@ export function MusicianScreen({
       {setlist.status === 'error' && (
         <>
           <ErrorState error={setlist.error} onRetry={setlist.retry} />
-          {downloadsConnected && <Body>{t.musician.downloadFirst}</Body>}
+          {downloadsConnected && (
+            <Body>{playlist ? t.playlists.musician.downloadFirst : t.musician.downloadFirst}</Body>
+          )}
         </>
       )}
     </Screen>
@@ -107,7 +131,15 @@ function SimulatedOffline() {
   return offline ? <Badge label={t.musician.offline} tone="warning" /> : null;
 }
 
-function SourceStatus({ eventId, setlist }: { eventId: string; setlist: ReadySetlist }) {
+function SourceStatus({
+  eventId,
+  kind,
+  setlist,
+}: {
+  eventId: string;
+  kind: OfflineKind;
+  setlist: ReadySetlist;
+}) {
   const t = useMessages();
   const { spacing } = useTheme();
   const demo = useApiMode() === 'demo';
@@ -115,6 +147,7 @@ function SourceStatus({ eventId, setlist }: { eventId: string; setlist: ReadySet
   const { manifest } = setlist.revision;
   return (
     <View style={{ gap: spacing[2] }}>
+      {kind === 'playlist' && <Badge label={t.playlists.musician.playlistTag} />}
       <Muted>
         {manifest.eventTitle} · {t.musician.revision(manifest.revision)}
       </Muted>
@@ -135,7 +168,7 @@ function SourceStatus({ eventId, setlist }: { eventId: string; setlist: ReadySet
           <Button
             label={t.downloads.renew}
             variant="outline"
-            onPress={() => void downloads.download(eventId)}
+            onPress={() => void downloads.download(eventId, kind)}
           />
         </>
       )}
@@ -143,7 +176,7 @@ function SourceStatus({ eventId, setlist }: { eventId: string; setlist: ReadySet
         <Button
           label={t.musician.updateRevision}
           variant="outline"
-          onPress={() => void downloads.download(eventId)}
+          onPress={() => void downloads.download(eventId, kind)}
         />
       )}
     </View>
@@ -152,6 +185,7 @@ function SourceStatus({ eventId, setlist }: { eventId: string; setlist: ReadySet
 
 function Stage({
   eventId,
+  kind,
   initialItem,
   setlist,
   onExit,
@@ -160,6 +194,7 @@ function Stage({
   onRehearsingChange,
 }: {
   eventId: string;
+  kind: OfflineKind;
   initialItem: number;
   setlist: ReadySetlist;
   onExit?: (() => void) | undefined;
@@ -181,8 +216,9 @@ function Stage({
     eventKey: item.eventKey,
     personalKey: preferences.personalKeys[item.itemKey] ?? null,
   });
-  const leave =
-    onExit ?? (() => (router.canGoBack() ? router.back() : router.replace(`/events/${eventId}`)));
+  const playlist = kind === 'playlist';
+  const home = playlist ? `/playlists/${eventId}` : `/events/${eventId}`;
+  const leave = onExit ?? (() => (router.canGoBack() ? router.back() : router.replace(home)));
   const openTuner = onOpenTuner ?? (() => router.push('/tuner'));
   const bar = { paddingHorizontal: spacing[4], paddingVertical: spacing[2] } as const;
 
@@ -221,7 +257,7 @@ function Stage({
         key={item.itemKey}
         contentContainerStyle={{ gap: spacing[3], padding: spacing[4] }}
       >
-        {!focused && <SourceStatus eventId={eventId} setlist={setlist} />}
+        {!focused && <SourceStatus eventId={eventId} kind={kind} setlist={setlist} />}
         <Title>{item.songTitle}</Title>
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <ChordSheet
@@ -273,9 +309,16 @@ function Stage({
           </View>
           {display.source === 'personal' && (
             <View style={{ gap: spacing[1] }}>
-              <Badge label={t.musician.personalKey(item.eventKey)} tone="warning" />
+              <Badge
+                label={
+                  playlist
+                    ? t.musician.songOriginalKey(item.eventKey)
+                    : t.musician.personalKey(item.eventKey)
+                }
+                tone="warning"
+              />
               <Button
-                label={t.musician.backToEventKey}
+                label={playlist ? t.musician.backToOriginalKey : t.musician.backToEventKey}
                 variant="ghost"
                 onPress={() => preferences.setPersonalKey(item.itemKey, null)}
               />

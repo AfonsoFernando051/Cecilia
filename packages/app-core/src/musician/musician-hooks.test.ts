@@ -191,3 +191,50 @@ describe('usePlayableSetlist', () => {
     await waitFor(() => expect(result.current.status).toBe('error'));
   });
 });
+
+describe('usePlayableSetlist of a playlist (BR35, BR36)', () => {
+  const usePlaylistAndDownloads = (playlistId: string) => ({
+    playlist: usePlayableSetlist(playlistId, 'playlist'),
+    downloads: useDownloads(),
+  });
+
+  /** Renderiza com uma playlist da Ana; a tela só conhece o id depois de criada. */
+  async function withPlaylist(songIds: string[], viewer?: string) {
+    let id = 'not-created-yet';
+    const rendered = await renderCoreHook(() => usePlaylistAndDownloads(id));
+    const created = await rendered.mock.client.playlists.create({ name: 'Ensaio' });
+    await rendered.mock.client.playlists.save(created.id, {
+      name: 'Ensaio',
+      songIds,
+      revision: 1,
+    });
+    if (viewer) await rendered.mock.controls.signInAs(viewer);
+    id = created.id;
+    rendered.rerender();
+    return { ...rendered, id };
+  }
+
+  it('reads the playlist from the server, in order, and then prefers the downloaded copy', async () => {
+    const { result, id } = await withPlaylist(['song-mercy', 'song-presence']);
+
+    await waitFor(() =>
+      expect(result.current.playlist).toMatchObject({ status: 'ready', source: 'online' }),
+    );
+    const read = result.current.playlist;
+    expect(
+      read.status === 'ready' && read.revision.manifest.items.map((item) => item.itemKey),
+    ).toEqual([`${id}:song-mercy`, `${id}:song-presence`]);
+
+    await act(() => result.current.downloads.download(id, 'playlist'));
+
+    await waitFor(() =>
+      expect(result.current.playlist).toMatchObject({ status: 'ready', source: 'local' }),
+    );
+  });
+
+  it('tells that a playlist of another account was not found', async () => {
+    const { result } = await withPlaylist(['song-mercy'], MOCK_IDS.users.bruno);
+
+    await waitFor(() => expect(result.current.playlist).toMatchObject({ status: 'not-published' }));
+  });
+});

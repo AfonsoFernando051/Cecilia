@@ -27,6 +27,16 @@ export interface StoredMembership {
   invitations: Invitation[];
 }
 
+/** Uma playlist como o servidor a guarda: as músicas são só os IDs, na ordem (BR33). */
+export interface StoredPlaylist {
+  id: string;
+  ownerId: string;
+  name: string;
+  revision: number;
+  songIds: string[];
+  updatedAt: string;
+}
+
 export interface StoredSetlist {
   draft: SetlistItem[];
   draftVersion: number;
@@ -50,6 +60,7 @@ export interface MockDatabase {
   songs: SongFixture[];
   liturgy: readonly LiturgicalDay[];
   setlists: Map<string, StoredSetlist>;
+  playlists: StoredPlaylist[];
   plans: readonly Plan[];
   reports: SongReport[];
   audit: AuditEntry[];
@@ -126,6 +137,7 @@ export function createDatabase(now: Date): MockDatabase {
         },
       ]),
     ),
+    playlists: [],
     plans: planFixtures,
     reports: copy([...reportFixtures]),
     audit: [],

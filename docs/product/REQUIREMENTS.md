@@ -36,6 +36,10 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF31 | Afinador de instrumentos na web e no app. Aprovado em 11/12/2026, com prioridade P3 provisória | A pessoa abre o afinador e, com o microfone permitido, toca uma nota. A tela mostra a nota, o desvio em cents e se a afinação deve subir ou descer, no modo cromático e nas afinações do violão (Mi Lá Ré Sol Si Mi), do baixo de quatro e de cinco cordas, do cavaquinho, do ukulele e do violino. A permissão só é pedida ao abrir o afinador, nada é gravado nem enviado, e o afinador funciona sem rede (BR26, BR27, [ADR-033](../architecture/ARCHITECTURE.md)) |
 | RF32 | Modo músico da Biblioteca | Abrir uma música publicada da Biblioteca direto no modo músico, sem repertório (BR28). Requer conexão |
 | RF33 | Desenhos dos acordes | Na música da Biblioteca e no modo músico, web e app mostram acima da cifra o desenho no violão de cada acorde da música, uma vez cada, no tom de leitura, com casas, dedos, pestana, casa inicial e cordas abafadas, soltas e do baixo; o leitor de tela lê cada desenho por extenso. No modo músico, "Mostrar desenhos dos acordes" esconde e mostra os desenhos sem mexer nos acordes da cifra (BR31) |
+| RF34 | Playlists | Em uma aba própria, a pessoa cria, renomeia e exclui playlists, adiciona músicas pela Biblioteca ou pela busca da própria playlist, remove e reordena; só a dona as vê (BR33) |
+| RF35 | Playlist no modo músico | Abrir a playlist no modo músico e passar de música em música, com tom, fonte, tema, acordes, Modo ensaio e afinador (BR35) |
+| RF36 | Playlist sem rede | Baixar a playlist, abri-la sem rede depois de reiniciar o app, e vê-la atualizada, ou apagada se foi excluída, ao reconectar (BR36) |
+| RF37 | Evento a partir da playlist | Usar uma playlist no repertório vazio de um evento de lista livre, ou criar o evento já com ela, copiando as músicas na ordem e no tom original (BR34) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |

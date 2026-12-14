@@ -17,12 +17,15 @@ import type {
   PlatformRoleRepository,
   SessionRepository,
   SpaceContent,
+  AccountContent,
 } from './ports';
 
 export interface AccountDeletionsDependencies {
   readonly deletions: AccountDeletionRepository;
   readonly memberships: AccountMemberships;
   readonly platformRoles: Pick<PlatformRoleRepository, 'lockAdminIds'>;
+  /** O que a conta guarda por si, como as playlists; sai antes do que está nos espaços. */
+  readonly accountContents: readonly AccountContent[];
   /** Na ordem em que podem ser apagados. */
   readonly spaceContents: readonly SpaceContent[];
   readonly sessions: Pick<SessionRepository, 'revokeAllOf'>;
@@ -101,6 +104,7 @@ export class AccountDeletions {
       await deletions.lockAccount(userId);
       if (!(await deletions.claimDue(userId))) return;
       await memberships.forget(userId);
+      for (const content of this.deps.accountContents) await content.erase(userId);
       await this.erasePersonalSpace(userId);
       await sessions.revokeAllOf(userId, 'account-deletion');
       await deletions.erase(userId);
