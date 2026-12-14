@@ -30,6 +30,23 @@ describe('EventFormScreen', () => {
     expect(router.replace).toHaveBeenCalledWith(`/events/${created?.id}`);
   });
 
+  it('previews the liturgical day only while the type is a mass (BR32)', async () => {
+    await renderApp(<EventFormScreen />);
+    await pickDate('Data', '2026-12-20');
+    expect(await screen.findByText('Domingo de exemplo do Advento IV')).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText(/^Tipo de evento/));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Ensaio' }));
+
+    expect(screen.queryByText('Dia litúrgico')).toBeNull();
+    expect(screen.queryByText('Domingo de exemplo do Advento IV')).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText(/^Tipo de evento/));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Missa' }));
+    expect(screen.getByText('Dia litúrgico')).toBeTruthy();
+    expect(await screen.findByText('Domingo de exemplo do Advento IV')).toBeTruthy();
+  });
+
   it('creates a Resenha/Fraternidade event for one day, without an end date', async () => {
     const { mock } = await renderApp(<EventFormScreen />);
     await fireEvent.press(await screen.findByLabelText(/^Tipo de evento/));

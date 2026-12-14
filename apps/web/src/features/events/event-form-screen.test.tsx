@@ -94,6 +94,37 @@ describe('EventFormScreen', () => {
     expect(screen.getByText('Calendário fictício')).toBeTruthy();
   });
 
+  it('previews the liturgical day only while the type is a mass (BR32)', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventFormScreen />);
+    await screen.findByLabelText('Título');
+    setDate('2026-12-06');
+    expect(await screen.findByText('Domingo de exemplo do Advento II')).toBeTruthy();
+
+    await user.selectOptions(screen.getByLabelText('Tipo de evento'), 'Ensaio');
+
+    expect(screen.queryByRole('heading', { name: 'Dia litúrgico' })).toBeNull();
+    expect(screen.queryByText('Domingo de exemplo do Advento II')).toBeNull();
+
+    await user.selectOptions(screen.getByLabelText('Tipo de evento'), 'Missa');
+    expect(screen.getByRole('heading', { name: 'Dia litúrgico' })).toBeTruthy();
+    expect(await screen.findByText('Domingo de exemplo do Advento II')).toBeTruthy();
+  });
+
+  it('tells the next step of a new retreat without the liturgical day', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventFormScreen />);
+
+    await user.selectOptions(await screen.findByLabelText('Tipo de evento'), 'Retiro');
+
+    expect(
+      screen.getByText(
+        'No próximo passo você cria os momentos do retiro, cada um com quantas músicas quiser.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Dia litúrgico' })).toBeNull();
+  });
+
   it('prefills the date received from the calendar', async () => {
     await renderApp(<EventFormScreen initialDate="2026-12-13" />);
 

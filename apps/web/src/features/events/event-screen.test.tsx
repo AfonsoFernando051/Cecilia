@@ -1,7 +1,7 @@
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi, type MockInstance } from 'vitest';
 import { renderApp, TEST_NOW } from '../../test/render-app';
 import { EventScreen } from './event-screen';
 
@@ -16,6 +16,21 @@ describe('EventScreen', () => {
     expect(screen.getByText(/Igreja matriz/)).toBeTruthy();
     expect(await screen.findByText('Domingo de exemplo do Advento II')).toBeTruthy();
     expect(await screen.findByRole('list', { name: 'Repertório' })).toBeTruthy();
+  });
+
+  it('leaves the liturgical day out of an event that is not a mass (BR32)', async () => {
+    let readDay: MockInstance | undefined;
+    await renderApp(<EventScreen eventId={events.rehearsal} />, {
+      setup: async (mock) => {
+        readDay = vi.spyOn(mock.client.liturgy, 'day');
+      },
+    });
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ensaio geral' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Repertório' })).toBeTruthy();
+    expect(screen.queryByText(/Cor litúrgica/)).toBeNull();
+    expect(screen.queryByText('Sem dados litúrgicos para esta data.')).toBeNull();
+    expect(readDay).not.toHaveBeenCalled();
   });
 
   it('shows the year of an event from another year', async () => {
