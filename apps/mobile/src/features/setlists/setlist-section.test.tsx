@@ -207,3 +207,52 @@ describe('SetlistSection for musicians', () => {
     expect(await screen.findByText('Repertório ainda não publicado')).toBeTruthy();
   });
 });
+
+describe('SetlistSection of a fellowship event (BR30)', () => {
+  async function openFellowship() {
+    let eventId = '';
+    // O ID do evento só existe depois do `setup`; a tela o recebe por uma função.
+    function Fellowship() {
+      return (
+        <Screen title="Evento">
+          <SetlistSection eventId={eventId} eventType="fellowship" date="2027-01-08" />
+        </Screen>
+      );
+    }
+    const view = await renderApp(<Fellowship />, {
+      setup: async (mock) => {
+        ({ id: eventId } = await mock.client.events.create({
+          ministryId: MOCK_IDS.ministries.parish,
+          type: 'fellowship',
+          title: 'Resenha de exemplo',
+          startsAt: '2027-01-08T22:00:00.000Z',
+          endDate: null,
+          endTime: null,
+          timezone: 'America/Sao_Paulo',
+          location: 'Salão (fictício)',
+        }));
+      },
+    });
+    await screen.findByText('Nenhuma música no repertório');
+    return view;
+  }
+
+  it('offers only the Resenha/Fraternidade songs, and adds one to a free list', async () => {
+    await openFellowship();
+
+    await fireEvent.press(button('Adicionar música'));
+    await fireEvent.press(await screen.findByLabelText('Escolher Roda de Violão de Exemplo'));
+
+    await waitFor(() => expect(titles()).toEqual(['Roda de Violão de Exemplo']));
+  });
+
+  it('does not find a song of the Mass, even by its title', async () => {
+    await openFellowship();
+
+    await fireEvent.press(button('Adicionar música'));
+    await fireEvent.changeText(screen.getByLabelText('Buscar no catálogo'), 'gratidao');
+
+    expect(await screen.findByText('Nenhuma música encontrada.')).toBeTruthy();
+    expect(screen.queryByLabelText('Escolher Gratidão')).toBeNull();
+  });
+});

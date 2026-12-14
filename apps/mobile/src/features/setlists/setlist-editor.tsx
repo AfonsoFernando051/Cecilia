@@ -8,6 +8,7 @@ import {
 } from '@missa/app-core';
 import {
   massMoments,
+  songThemeOfEvent,
   type EventType,
   type LiturgicalDay,
   type LiturgicalMoment,
@@ -184,6 +185,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
           date={date}
           moment={target.moment}
           momentName={target.momentName}
+          theme={songThemeOfEvent(eventType)}
           onPick={(detail) => add(detail, target)}
           onClose={() => setTarget(null)}
         />
