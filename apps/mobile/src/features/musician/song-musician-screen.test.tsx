@@ -1,0 +1,180 @@
+import { ApiError } from '@missa/api-client';
+import { MOCK_IDS } from '@missa/api-client/mock';
+import { nativeTheme } from '@missa/design-tokens';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { useKeepAwake } from 'expo-keep-awake';
+import { Linking } from 'react-native';
+import { linkSong, YOUTUBE } from '../../test/linked-songs';
+import { renderApp } from '../../test/render-app';
+import { router } from '../../test/router-mock';
+import { SongMusicianScreen } from './song-musician-screen';
+
+const { songs } = MOCK_IDS;
+const open = (songId: string = songs.morningLight) =>
+  renderApp(<SongMusicianScreen songId={songId} />);
+const ready = () => screen.findByText('Luz da Manhã');
+const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
+
+describe('SongMusicianScreen', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('opens the sheet of the latest version in its original key, without setlist controls', async () => {
+    await open();
+    await ready();
+
+    expect(screen.getByText('D/F#')).toBeTruthy();
+    expect(screen.getByLabelText('Tom: G. Escolher outro tom')).toBeTruthy();
+    expect(screen.queryByText(/Tom pessoal/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Próxima' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Anterior' })).toBeNull();
+    expect(screen.queryByText(/ de \d+$/)).toBeNull();
+  });
+
+  it('says it is loading while the song is fetched', async () => {
+    let release: () => void = () => undefined;
+    await renderApp(<SongMusicianScreen songId={songs.morningLight} />, {
+      setup: async ({ client }) => {
+        const read = client.songs.get.bind(client.songs);
+        const gate = new Promise<void>((resolve) => (release = resolve));
+        client.songs.get = async (id) => {
+          await gate;
+          return read(id);
+        };
+      },
+    });
+
+    expect(screen.getByLabelText('Abrindo a música')).toBeTruthy();
+    release();
+    await ready();
+    expect(screen.queryByLabelText('Abrindo a música')).toBeNull();
+  });
+
+  it('transposes only the reading and goes back to the original key', async () => {
+    const { mock } = await open();
+    await ready();
+
+    await press('Subir meio tom');
+    expect(screen.getByText('Eb/G')).toBeTruthy();
+    expect(screen.getByText('Tom pessoal (original: G)')).toBeTruthy();
+    expect((await mock.client.songs.get(songs.morningLight)).latest.originalKey).toBe('G');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar ao tom original' }));
+
+    expect(screen.queryByText(/Tom pessoal/)).toBeNull();
+    expect(screen.getByText('D/F#')).toBeTruthy();
+  });
+
+  it('adjusts the text size and hides the chords', async () => {
+    await open();
+    await ready();
+
+    await press('Aumentar fonte');
+    expect(screen.getByText('D/F#')).toHaveStyle({ fontSize: 20 });
+    await fireEvent(screen.getByLabelText('Mostrar acordes'), 'valueChange', false);
+
+    expect(screen.queryByText('D/F#')).toBeNull();
+  });
+
+  it('uses its own theme, dark by default', async () => {
+    await open();
+    await ready();
+    expect(screen.getByTestId('stage')).toHaveStyle({
+      backgroundColor: nativeTheme('dark').colors.background,
+    });
+
+    await press('Usar tema claro');
+
+    expect(screen.getByTestId('stage')).toHaveStyle({
+      backgroundColor: nativeTheme('light').colors.background,
+    });
+  });
+
+  it('hides the controls in focus mode and brings them back', async () => {
+    await open();
+    await ready();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Modo foco' }));
+    expect(screen.queryByLabelText('Aumentar fonte')).toBeNull();
+    expect(screen.queryByLabelText('Abrir o afinador')).toBeNull();
+    expect(screen.getByText('Luz da Manhã')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mostrar controles' }));
+
+    expect(screen.getByLabelText('Aumentar fonte')).toBeTruthy();
+  });
+
+  it('keeps the screen awake and leaves for the page of the song', async () => {
+    router.canGoBack.mockReturnValueOnce(false);
+    await open();
+    await ready();
+
+    expect(useKeepAwake).toHaveBeenCalled();
+    await press('Sair do modo músico');
+
+    expect(router.replace).toHaveBeenCalledWith(`/songs/${songs.morningLight}`);
+  });
+
+  it('goes back in the stack when there is one', async () => {
+    await open();
+    await ready();
+
+    await press('Sair do modo músico');
+
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('opens the tuner over the song', async () => {
+    await open();
+    await ready();
+
+    await press('Abrir o afinador');
+
+    expect(router.push).toHaveBeenCalledWith('/tuner');
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('shows the links of the song only in rehearsal mode', async () => {
+    const opened = jest.spyOn(Linking, 'openURL').mockClear().mockResolvedValue(undefined);
+    await renderApp(<SongMusicianScreen songId={songs.morningLight} />, {
+      setup: (mock) => linkSong(mock, songs.morningLight, { youtube: YOUTUBE }),
+    });
+    await ready();
+    const toggle = () => screen.getByRole('switch', { name: 'Modo ensaio' });
+    expect(screen.queryByRole('button', { name: /^Abrir no / })).toBeNull();
+
+    await fireEvent(toggle(), 'valueChange', true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir no YouTube' }));
+    expect(opened).toHaveBeenLastCalledWith(YOUTUBE);
+
+    await fireEvent(toggle(), 'valueChange', false);
+    expect(screen.queryByRole('button', { name: /^Abrir no / })).toBeNull();
+  });
+
+  it('refuses a song that is not published, with a way back to its page', async () => {
+    router.canGoBack.mockReturnValueOnce(false);
+    await open(songs.pending);
+
+    expect(await screen.findByText('Música indisponível')).toBeTruthy();
+    expect(
+      screen.getByText('O modo músico da Biblioteca só abre músicas publicadas.'),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('stage')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar à música' }));
+    expect(router.replace).toHaveBeenCalledWith(`/songs/${songs.pending}`);
+  });
+
+  it('explains a failure and tries again', async () => {
+    await renderApp(<SongMusicianScreen songId={songs.morningLight} />, {
+      setup: async ({ client }) => {
+        const read = client.songs.get.bind(client.songs);
+        let asked = 0;
+        client.songs.get = (id) =>
+          (asked += 1) === 1 ? Promise.reject(new ApiError('server')) : read(id);
+      },
+    });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Tentar de novo' }));
+
+    expect(await ready()).toBeTruthy();
+    expect(screen.getByLabelText('Tom: G. Escolher outro tom')).toBeTruthy();
+  });
+});

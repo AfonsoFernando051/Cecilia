@@ -50,6 +50,21 @@ describe('SongScreen', () => {
     expect((await mock.client.songs.get(songs.morningLight)).latest.originalKey).toBe('G');
   });
 
+  it('opens a published song in musician mode', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Abrir no modo músico' }));
+
+    expect(router.push).toHaveBeenCalledWith(`/play/song/${songs.morningLight}`);
+  });
+
+  it('does not offer musician mode while the song is not published', async () => {
+    await renderApp(<SongScreen songId={songs.pending} />);
+    await screen.findByText('Em moderação');
+
+    expect(screen.queryByRole('button', { name: 'Abrir no modo músico' })).toBeNull();
+  });
+
   it('opens the page of the artist', async () => {
     await renderApp(<SongScreen songId={songs.morningLight} />);
 

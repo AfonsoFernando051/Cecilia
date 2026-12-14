@@ -25,6 +25,8 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'songs/[id]/new-version', area: 'catalog' },
   { name: 'artists/[id]', area: 'catalog' },
   { name: 'play/[eventId]', area: 'setlists' },
+  // Música avulsa da Biblioteca (BR28): não depende de evento nem de repertório.
+  { name: 'play/song/[songId]', area: 'catalog' },
   { name: 'downloads', area: 'downloads' },
   { name: 'calendar', area: 'liturgy' },
   { name: 'plans', area: 'plans' },

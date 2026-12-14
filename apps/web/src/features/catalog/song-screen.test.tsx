@@ -51,6 +51,21 @@ describe('SongScreen', () => {
     expect(screen.getByText('2 versões')).toBeTruthy();
   });
 
+  it('opens the song directly in musician mode, without a setlist', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+
+    const link = await screen.findByRole('link', { name: 'Abrir no modo músico' });
+
+    expect(link.getAttribute('href')).toBe(`/play/song/${songs.morningLight}`);
+  });
+
+  it('does not offer musician mode for a song that is not published', async () => {
+    await renderApp(<SongScreen songId={songs.pending} />);
+    await screen.findByText('Em moderação');
+
+    expect(screen.queryByRole('link', { name: 'Abrir no modo músico' })).toBeNull();
+  });
+
   it('links the artist name to the page of the artist', async () => {
     await renderApp(<SongScreen songId={songs.morningLight} />);
 

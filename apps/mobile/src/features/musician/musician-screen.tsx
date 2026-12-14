@@ -13,7 +13,7 @@ import {
 import { momentTitle, resolveDisplayKey } from '@missa/domain';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
-import { AArrowDown, AArrowUp, AudioLines, Moon, Sun, X } from 'lucide-react-native';
+import { AudioLines, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StatusBar, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,8 +25,8 @@ import { KeyStepper } from '../../ui/key-stepper';
 import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted, Rubric, Strong, Title } from '../../ui/text';
-import { ThemedSwitch } from '../../ui/themed-switch';
 import { ListenLinks } from '../../ui/listen-links';
+import { FontSizeButtons, LabelledSwitch, StageThemeButton } from './stage-controls';
 
 interface MusicianScreenProps {
   readonly eventId: string;
@@ -97,24 +97,6 @@ export function MusicianScreen({
         </>
       )}
     </Screen>
-  );
-}
-
-function LabelledSwitch(props: {
-  label: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  const { spacing } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
-      <ThemedSwitch
-        accessibilityLabel={props.label}
-        value={props.value}
-        onValueChange={props.onChange}
-      />
-      <Body importantForAccessibility="no">{props.label}</Body>
-    </View>
   );
 }
 
@@ -199,7 +181,6 @@ function Stage({
     eventKey: item.eventKey,
     personalKey: preferences.personalKeys[item.itemKey] ?? null,
   });
-  const otherTheme = name === 'dark' ? 'light' : 'dark';
   const leave =
     onExit ?? (() => (router.canGoBack() ? router.back() : router.replace(`/events/${eventId}`)));
   const openTuner = onOpenTuner ?? (() => router.push('/tuner'));
@@ -232,13 +213,7 @@ function Stage({
               iconOnly
               onPress={() => openTuner(navigation.index + 1)}
             />
-            <Button
-              label={otherTheme === 'light' ? t.musician.lightTheme : t.musician.darkTheme}
-              variant="ghost"
-              icon={otherTheme === 'light' ? Sun : Moon}
-              iconOnly
-              onPress={() => preferences.setStageTheme(otherTheme)}
-            />
+            <StageThemeButton />
           </>
         )}
       </View>
@@ -275,20 +250,7 @@ function Stage({
                 preferences.setPersonalKey(item.itemKey, key === item.eventKey ? null : key)
               }
             />
-            <Button
-              label={t.musician.smallerFont}
-              variant="outline"
-              icon={AArrowDown}
-              iconOnly
-              onPress={() => preferences.changeFontSize(-1)}
-            />
-            <Button
-              label={t.musician.largerFont}
-              variant="outline"
-              icon={AArrowUp}
-              iconOnly
-              onPress={() => preferences.changeFontSize(1)}
-            />
+            <FontSizeButtons />
             <Button label={t.musician.focusMode} variant="ghost" onPress={() => setFocused(true)} />
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4] }}>
