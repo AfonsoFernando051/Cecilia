@@ -15,8 +15,9 @@ async function open(overrides: Parameters<typeof renderRealApp>[1] = {}) {
   return view;
 }
 
-const typePassword = (value: string) =>
-  fireEvent.changeText(screen.getByLabelText('Sua senha'), value);
+/** O campo só aparece depois de a conta dizer como entra. */
+const typePassword = async (value: string) =>
+  fireEvent.changeText(await screen.findByLabelText('Sua senha'), value);
 
 describe('Entrar com Google, no Perfil', () => {
   it('asks for the password and the Google account of an account that signs in with a password', async () => {
@@ -122,13 +123,6 @@ describe('Entrar com Google, no Perfil', () => {
     expect(screen.queryByRole('button', { name: 'Continuar com Google' })).toBeNull();
   });
 
-  it('explains how to add a password to an account that only has Google', async () => {
-    await open({ signInMethods: async () => ({ password: false, google: true }) });
-
-    expect(await screen.findByText(/Você entra com o Google/)).toBeTruthy();
-    expect(screen.queryByLabelText('Sua senha')).toBeNull();
-  });
-
   it('says it could not check how the account signs in, instead of offering a link that may fail', async () => {
     await open({
       signInMethods: async () => {
@@ -138,5 +132,107 @@ describe('Entrar com Google, no Perfil', () => {
 
     expect(await screen.findByText(/Não foi possível conferir como você entra/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Continuar com Google' })).toBeNull();
+  });
+});
+
+/** Conta criada pelo Google, sem senha: cria a senha no Perfil, e o Google confirma (ADR-038). */
+describe('Criar senha na conta do Google, no Perfil', () => {
+  const onlyGoogle = () =>
+    open({ signInMethods: jest.fn(async () => ({ password: false, google: true })) });
+
+  async function typeNew(password: string, again = password) {
+    await fireEvent.changeText(await screen.findByLabelText('Nova senha'), password);
+    await fireEvent.changeText(screen.getByLabelText('Repita a nova senha'), again);
+  }
+
+  it('offers a password to enter with the e-mail of the account, and the Google button to confirm', async () => {
+    await onlyGoogle();
+
+    expect(await screen.findByText(/Você entra só com o Google\./)).toBeTruthy();
+    expect(
+      screen.getByText(/Crie uma senha para entrar também com o e-mail real@exemplo\.invalid/),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Repita a nova senha')).toBeTruthy();
+    expect(screen.queryByLabelText('Sua senha')).toBeNull();
+    expect(choose()).toBeTruthy();
+  });
+
+  it('creates the password with the Google account chosen after typing it', async () => {
+    const { session } = await onlyGoogle();
+    await typeNew('senha-nova-1');
+    jest.mocked(session.signInMethods).mockResolvedValue({ password: true, google: true });
+
+    await fireEvent.press(choose());
+
+    await waitFor(() =>
+      expect(session.createPassword).toHaveBeenCalledWith({
+        idToken: 'token-do-google',
+        password: 'senha-nova-1',
+      }),
+    );
+    expect(google.signOut).toHaveBeenCalled();
+    expect(
+      await screen.findByText(
+        'Senha criada. Agora você também entra com real@exemplo.invalid e essa senha.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText('Nova senha')).toBeNull();
+  });
+
+  it.each([
+    ['curta', 'curta', 'Use pelo menos 8 caracteres.'],
+    ['senha-nova-1', 'senha-nova-2', 'As senhas não são iguais.'],
+  ])(
+    'checks the password before opening the Google account list (%s)',
+    async (password, again, text) => {
+      const { session } = await onlyGoogle();
+      await typeNew(password, again);
+
+      await fireEvent.press(choose());
+
+      expect(await screen.findByText(text)).toBeTruthy();
+      expect(google.presentExplicitSignIn).not.toHaveBeenCalled();
+      expect(session.createPassword).not.toHaveBeenCalled();
+    },
+  );
+
+  it('shows nothing when the person closes the account list', async () => {
+    google.presentExplicitSignIn.mockResolvedValueOnce({ type: 'cancelled', data: null });
+    const { session } = await onlyGoogle();
+    await typeNew('senha-nova-1');
+
+    await fireEvent.press(choose());
+
+    await waitFor(() => expect(google.presentExplicitSignIn).toHaveBeenCalled());
+    expect(session.createPassword).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Não foi possível|não é a conta/)).toBeNull();
+  });
+
+  it('explains a Google account other than the one of the account', async () => {
+    const { session } = await onlyGoogle();
+    await typeNew('senha-nova-1');
+    jest
+      .mocked(session.createPassword)
+      .mockRejectedValueOnce(new ApiError('forbidden', 'other_google_account'));
+
+    await fireEvent.press(choose());
+
+    expect(
+      await screen.findByText(
+        'Essa não é a conta Google com que você entra. Escolha a conta Google vinculada à sua conta.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Nova senha')).toBeTruthy();
+  });
+
+  it('explains a problem of the device before reaching the API', async () => {
+    google.presentExplicitSignIn.mockRejectedValueOnce(nativeError('DEVELOPER_ERROR'));
+    const { session } = await onlyGoogle();
+    await typeNew('senha-nova-1');
+
+    await fireEvent.press(choose());
+
+    expect(await screen.findByText(/Não foi possível continuar com Google/)).toBeTruthy();
+    expect(session.createPassword).not.toHaveBeenCalled();
   });
 });

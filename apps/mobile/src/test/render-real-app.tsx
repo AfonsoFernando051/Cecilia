@@ -28,6 +28,7 @@ export function fakeSession(overrides: Partial<SessionApi & AuthorizedRequests> 
     signInWithGoogle: jest.fn(async () => account),
     signInMethods: jest.fn(async () => ({ password: true, google: false })),
     linkGoogle: jest.fn(async () => undefined),
+    createPassword: jest.fn(async () => undefined),
     send: fakeApi(),
     onEnded: () => () => undefined,
     ...overrides,

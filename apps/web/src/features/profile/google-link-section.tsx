@@ -1,18 +1,28 @@
 'use client';
 
-import { useGoogleLink, useMessages } from '@missa/app-core';
+import {
+  findPasswordProblem,
+  IdentityProviderError,
+  type InvalidPassword,
+  useGoogleLink,
+  useGooglePassword,
+  useMessages,
+} from '@missa/app-core';
+import { PASSWORD_MIN_LENGTH } from '@missa/domain';
 import { useRef, useState, type FormEvent } from 'react';
 import { PasswordField } from '../../components/ui/password-field';
 import { useGoogleWeb } from '../auth/google-web';
 import { GoogleWebButton } from '../auth/google-web-button';
 
 /**
- * Vincular uma conta Google à conta, para entrar também por ela (ADR-029). Só aparece onde
- * o ambiente tem o client ID do Google.
+ * Vincular uma conta Google à conta, para entrar também por ela (ADR-029), e dar a senha à
+ * conta criada pelo Google (ADR-038). Só aparece onde o ambiente tem o client ID do Google.
  */
-export function GoogleLinkSection() {
+export function GoogleLinkSection({ email }: { readonly email: string }) {
   const t = useMessages();
   const google = useGoogleLink();
+  // A senha acabou de ser criada: diz com o que se entra agora.
+  const [passwordCreated, setPasswordCreated] = useState(false);
   if (!useGoogleWeb()) return null;
 
   return (
@@ -22,9 +32,11 @@ export function GoogleLinkSection() {
         <p className="text-muted-foreground">{t.account.googleChecking}</p>
       ) : google.unknown ? (
         <p className="text-muted-foreground">{t.account.googleUnknown}</p>
+      ) : google.linked && !google.hasPassword ? (
+        <PasswordForm email={email} onCreated={() => setPasswordCreated(true)} />
       ) : google.linked ? (
         <p role="status">
-          {google.hasPassword ? t.account.googleLinkedNote : t.account.googleOnlyNote}
+          {passwordCreated ? t.account.passwordCreated(email) : t.account.googleLinkedNote}
         </p>
       ) : (
         <LinkForm />
@@ -75,6 +87,73 @@ function LinkForm() {
       <GoogleWebButton
         onCredential={(idToken) => void choose(idToken)}
         onFailure={() => setProblem(t.auth.google.failed)}
+      />
+    </form>
+  );
+}
+
+/**
+ * A primeira senha da conta criada pelo Google (ADR-038). Montado só enquanto a conta não tem
+ * senha: criá-la o troca pela confirmação.
+ */
+function PasswordForm({
+  email,
+  onCreated,
+}: {
+  readonly email: string;
+  readonly onCreated: () => void;
+}) {
+  const t = useMessages();
+  const { create, error, fail, clearError } = useGooglePassword();
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [invalid, setInvalid] = useState<InvalidPassword>({});
+  // O Google responde depois, num quadro próprio: valem as senhas de quando ele responde.
+  const typed = useRef({ password: '', confirmation: '' });
+
+  const choose = async (idToken: string) => {
+    clearError();
+    const found = findPasswordProblem(typed.current.password, typed.current.confirmation, t);
+    setInvalid(found);
+    if (found.password || found.confirmation) return;
+    if (await create(idToken, typed.current.password)) onCreated();
+  };
+
+  return (
+    <form className="grid gap-3" onSubmit={(event: FormEvent) => event.preventDefault()}>
+      <p>
+        {t.account.googleOnlyNote} {t.account.passwordCreationExplanation(email)}
+      </p>
+      <PasswordField
+        label={t.auth.newPassword}
+        hint={t.auth.passwordHint(PASSWORD_MIN_LENGTH)}
+        autoComplete="new-password"
+        value={password}
+        error={invalid.password}
+        onChange={(event) => {
+          typed.current.password = event.currentTarget.value;
+          setPassword(event.currentTarget.value);
+        }}
+      />
+      <PasswordField
+        label={t.auth.repeatNewPassword}
+        autoComplete="new-password"
+        value={confirmation}
+        error={invalid.confirmation}
+        onChange={(event) => {
+          typed.current.confirmation = event.currentTarget.value;
+          setConfirmation(event.currentTarget.value);
+        }}
+      />
+      <p className="text-muted-foreground">{t.account.passwordCreationConfirm}</p>
+      {error && (
+        <p role="alert" className="notice notice-danger">
+          {error}
+        </p>
+      )}
+      <GoogleWebButton
+        onCredential={(idToken) => void choose(idToken)}
+        onFailure={() => fail(new IdentityProviderError('failed'))}
       />
     </form>
   );

@@ -525,7 +525,7 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 **Limitações e pendências.**
 - Um token interceptado pode ser reapresentado até vencer (cerca de 1 hora): sem nonce, como no ADR-012.
 - Não há como desvincular o Google. Revogar o acesso ou excluir a conta no Google não encerra sessões já abertas.
-- O vínculo exige senha: contas só do Google não vinculam outra conta Google e, hoje, não têm tela para definir senha (a recuperação de senha resolve).
+- O vínculo exige senha: contas só do Google não vinculam outra conta Google e não tinham tela para definir senha (a recuperação de senha resolvia). **A senha no Perfil foi resolvida no [ADR-038](#adr-038--senha-para-a-conta-criada-pelo-google-dem-054).**
 - Carregar o script do Google só quando a pessoa tocar na opção evitaria o acesso à toa, mas esconderia a marca. Decisão adiada (DEM-042).
 
 **Alternativas descartadas.**
@@ -1020,3 +1020,31 @@ quando o cliente voltar a consultar o servidor, conforme BR12.
 
 **Alternativas descartadas.** Playlist por ministério: mistura permissão com gosto pessoal. Armazenamento offline próprio para playlist: duplicaria os adaptadores e as regras de validade. Versão fixa por música na playlist: pede ação manual a cada versão nova, e a cópia offline já fixa a versão no que importa.
 
+## ADR-038 — Senha para a conta criada pelo Google (DEM-054)
+**Proposta** em 2026-12-14, a pedido do usuário: quem se cadastrou com o Google quer poder entrar também com e-mail e senha. Resolve a pendência do [ADR-029](#adr-029--google-na-web-vínculo-com-conta-existente-e-marca-dem-030) ("contas só do Google não têm tela para definir senha") e a parte "definir senha" do item 1 do DEM-042.
+
+**Fluxo.** No Perfil, na seção "Entrar com Google", a conta que só entra pelo Google vê o formulário: digita a senha nova duas vezes e escolhe de novo a conta Google. `POST /me/password` recebe `{ idToken, password }` e responde 204. Depois disso a conta entra com o e-mail dela e essa senha, além do Google. O e-mail é o que veio do Google no cadastro (ADR-012), e a tela o mostra antes e depois de criar a senha.
+
+**Por que o Google confirma.** Uma senha nova é um meio de entrada permanente: só com a sessão, quem a roubasse ficaria com a conta mesmo depois de a sessão acabar. É o raciocínio do vínculo (ADR-029), invertido: lá a senha prova a conta para vincular o Google; aqui o Google prova a conta para criar a senha.
+- O token precisa ser da conta Google vinculada a esta conta (o `sub` em `user_google_links`). Token de outra conta Google é 403 `other_google_account`; token que não confere, 403 `invalid_google_credential` (403, e não 401, porque o app trata 401 como sessão encerrada).
+- Conta que já tem senha recebe 409 `password_already_set`: trocar a senha continua sendo pela recuperação, que prova a posse do e-mail.
+- A senha segue as regras do cadastro (`passwordProblem`), conferidas no cliente e no servidor.
+- Conta no limite de entrada com Google por endereço (ADR-012).
+- A senha só é gravada se a credencial ainda não tiver uma (`password_hash IS NULL`), sob a trava da conta usada na eliminação: de dois pedidos simultâneos só um grava, e nenhuma senha nasce numa conta que está sendo apagada.
+- As sessões abertas continuam: nada foi trocado, só acrescentado.
+
+**Banco.** Sem migração: a conta criada pelo Google já tem a credencial com o e-mail e a senha nula, que passa a ser preenchida.
+
+**Cliente.** `SessionApi.createPassword({ idToken, password })` na web e no app; a demonstração recusa com `password_already_set`, porque todas as contas dela entram por senha. `app-core` ganha `useGooglePassword` e `describePasswordCreationError`. Na web, o botão do Google entrega o token depois que a pessoa preencheu as senhas, como no vínculo, e as senhas são conferidas quando ele responde. No app, as senhas são conferidas antes de abrir a lista de contas do Google.
+
+**O que continua igual.** "Esqueci a senha" segue servindo para criar a senha provando o e-mail. A entrada com Google nunca vincula por e-mail (ADR-029). A conta que entra só pelo Google continua pedindo a exclusão sem senha (ADR-022); depois de criar a senha, a exclusão passa a pedi-la.
+
+**Limitações e pendências.**
+- Nenhum e-mail avisa que uma senha foi criada, como também não avisa a troca pela recuperação.
+- Desvincular o Google continua pendente (DEM-042).
+- Se a pessoa mudar o e-mail no Google, a conta continua com o e-mail do cadastro (ADR-012), e é com ele que se entra por senha.
+
+**Alternativas descartadas.**
+- Criar a senha só com a sessão: a sessão roubada viraria acesso permanente.
+- Só mandar para "Esqueci a senha": já existe e continua, mas obriga a sair do app e abrir o e-mail para algo que a pessoa prova na hora com o Google.
+- Pedir também um código por e-mail: o Google já confirmou o e-mail (`email_verified`) e a posse da conta; seria um passo a mais sem ganho.

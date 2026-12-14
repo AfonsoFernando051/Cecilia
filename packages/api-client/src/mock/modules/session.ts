@@ -60,6 +60,12 @@ export function createSessionApi(ctx: MockContext): SessionApi {
       if (googleLinked.has(user.id)) throw new ApiError('conflict', 'google_already_in_account');
       googleLinked.add(user.id);
     },
+    async createPassword() {
+      await ctx.simulate();
+      ctx.requireUser();
+      // As contas da demonstração entram por senha; nenhuma foi criada pelo Google.
+      throw new ApiError('conflict', 'password_already_set');
+    },
     async requestPasswordReset(email) {
       await ctx.simulate();
       if (!normalizeEmail(email).includes('@')) throw new ApiError('validation');

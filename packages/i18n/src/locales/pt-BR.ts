@@ -233,8 +233,18 @@ export const ptBR = {
       'Digite sua senha e escolha a conta Google. A senha confirma que a conta é sua.',
     googlePasswordRequired: 'Digite sua senha para vincular o Google.',
     googleLinkedNote: 'Conta Google vinculada. Você pode entrar com ela ou com e-mail e senha.',
-    googleOnlyNote:
-      'Você entra com o Google. Para também entrar com e-mail e senha, use “Esqueci a senha” na tela de entrada.',
+    googleOnlyNote: 'Você entra só com o Google.',
+    /** A primeira senha da conta criada pelo Google (ADR-038). */
+    passwordCreationExplanation: (email: string) =>
+      `Crie uma senha para entrar também com o e-mail ${email}. Seus ministérios e o resto continuam os mesmos.`,
+    passwordCreationConfirm:
+      'Depois, escolha a conta Google com que você entra. Ela confirma que a conta é sua.',
+    passwordCreated: (email: string) =>
+      `Senha criada. Agora você também entra com ${email} e essa senha.`,
+    passwordAlreadySet:
+      'Sua conta já tem senha. Para trocá-la, use “Esqueci a senha” na tela de entrada.',
+    otherGoogleAccount:
+      'Essa não é a conta Google com que você entra. Escolha a conta Google vinculada à sua conta.',
     googleChecking: 'Conferindo como você entra',
     googleUnknown:
       'Não foi possível conferir como você entra. Verifique a conexão e tente de novo.',

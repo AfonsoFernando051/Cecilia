@@ -432,6 +432,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /me/password:
+    post:
+      operationId: createPassword
+      summary: Dá a primeira senha à conta criada pelo Google (ADR-038).
+      description: >-
+        A conta que só entra pelo Google passa a entrar também com o e-mail dela e esta
+        senha. O token de identidade precisa ser da conta Google vinculada a ela: sem ele, uma
+        sessão roubada deixaria um meio de entrada permanente. A senha segue as regras do
+        cadastro. Trocar uma senha que já existe continua sendo pela recuperação por e-mail.
+        As sessões abertas continuam. Vale o limite por endereço da entrada com Google.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [idToken, password]
+              properties:
+                idToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 8192
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+      responses:
+        '204':
+          description: Senha criada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: >-
+            Token do Google recusado (invalid_google_credential), conta Google diferente da
+            vinculada a esta conta (other_google_account) ou falta do token anti-CSRF.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: A conta já tem senha (password_already_set).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+        '503':
+          description: Google não configurado (google_sign_in_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /me/personal-space:
     put:
       operationId: openPersonalSpace

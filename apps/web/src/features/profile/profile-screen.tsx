@@ -109,7 +109,7 @@ export function ProfileScreen() {
             </label>
           )}
         </section>
-        <GoogleLinkSection />
+        <GoogleLinkSection email={user.email} />
         <nav aria-label={t.profile.moreSections} className="flex flex-wrap gap-2">
           {sections.map((section) => (
             <ButtonLink key={section.href} href={section.href} variant="outline">

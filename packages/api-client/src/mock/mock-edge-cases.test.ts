@@ -318,10 +318,21 @@ describe('Google in the demonstration (ADR-029)', () => {
     );
   });
 
+  it('has no account without a password, so it never creates one (ADR-038)', async () => {
+    await expectApiError(
+      api.session.createPassword({ idToken: 'x', password: 'senha-longa' }),
+      'conflict',
+    );
+  });
+
   it('needs a session', async () => {
     await api.session.signOut();
 
     await expectApiError(api.session.signInMethods(), 'unauthorized');
     await expectApiError(api.session.linkGoogle({ idToken: 'x', password: 'y' }), 'unauthorized');
+    await expectApiError(
+      api.session.createPassword({ idToken: 'x', password: 'senha-longa' }),
+      'unauthorized',
+    );
   });
 });

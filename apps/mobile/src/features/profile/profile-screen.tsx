@@ -102,7 +102,7 @@ export function ProfileScreen() {
         />
       )}
       {demo && <DemoTools />}
-      <GoogleLinkSection />
+      {user && <GoogleLinkSection email={user.email} />}
       <Button
         label={t.account.signOut}
         variant="outline"

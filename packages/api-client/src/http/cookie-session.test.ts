@@ -341,4 +341,26 @@ describe('cookie session with Google (ADR-029)', () => {
       message: code,
     });
   });
+
+  it('creates the password with the Google token and the CSRF token (ADR-038)', async () => {
+    const { api, server } = setup({ 'POST /me/password': { status: 204 } });
+
+    await api.createPassword({ idToken: 'token-do-google', password: 'senha-longa' });
+
+    expect(server.calls[0]?.body).toEqual({ idToken: 'token-do-google', password: 'senha-longa' });
+    expect(server.calls[0]?.headers['x-csrf-token']).toBe('csrf-1');
+  });
+
+  it.each([
+    [403, 'other_google_account', 'forbidden'],
+    [403, 'invalid_google_credential', 'forbidden'],
+    [409, 'password_already_set', 'conflict'],
+  ])('keeps the code of a %i refusal to create the password (%s)', async (status, code, kind) => {
+    const { api } = setup({ 'POST /me/password': { status, body: { message: code } } });
+
+    await expect(api.createPassword({ idToken: 'x', password: 'y' })).rejects.toMatchObject({
+      kind,
+      message: code,
+    });
+  });
 });

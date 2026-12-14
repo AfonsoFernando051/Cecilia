@@ -58,7 +58,8 @@ Expo Go não serve: a biblioteca tem código nativo. Use um development build, c
 - O build nativo compila com a biblioteca (não confirmado com o React Native 0.88).
 - O botão aparece nas telas de entrada e de cadastro, com o logotipo do Google, e o Perfil traz "Entrar com Google" para quem entra por senha.
 - Vincular: com a senha certa e uma conta Google livre, o Perfil passa a dizer "Conta Google vinculada" e, depois de sair, "Continuar com Google" entra na mesma conta (mesmo que o e-mail do Google seja outro). Senha errada, Google já usado por outra conta e conta que já tem Google mostram a mensagem própria.
-- **Web** (Chrome, Firefox e Safari): o botão do Google aparece em português, o pop-up abre na origem autorizada, entrar e vincular funcionam, e sem rede a tela avisa que não foi possível carregar o Google.
+- Criar senha ([ADR-038](../architecture/ARCHITECTURE.md)): numa conta criada pelo Google, o Perfil mostra "Nova senha" e "Repita a nova senha" com o e-mail da conta; escolhida a mesma conta Google, diz "Senha criada" e, depois de sair, o e-mail e a senha entram na mesma conta. Outra conta Google mostra a mensagem própria e nada muda.
+- **Web** (Chrome, Firefox e Safari): o botão do Google aparece em português, o pop-up abre na origem autorizada, entrar, vincular e criar senha funcionam, e sem rede a tela avisa que não foi possível carregar o Google.
 - Primeiro acesso cria a conta; sair e entrar de novo volta à mesma conta.
 - Fechar a lista de contas não mostra erro.
 - Um e-mail já cadastrado por senha mostra a orientação, e a senha continua funcionando.
@@ -78,3 +79,4 @@ Expo Go não serve: a biblioteca tem código nativo. Use um development build, c
 | Na web, o botão não aparece | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` não estava definido no build, ou o navegador bloqueia `accounts.google.com` |
 | Na web, o botão aparece mas o Google mostra "origin_mismatch" ou erro 400 | o endereço da web não está nas origens JavaScript autorizadas do client ID Web |
 | "Esta conta Google já está vinculada a outra conta" | cada conta Google serve a uma só conta; entre na outra conta ou use outra conta Google |
+| "Essa não é a conta Google com que você entra" | ao criar a senha, a pessoa escolheu uma conta Google diferente da vinculada; escolha a mesma do cadastro |

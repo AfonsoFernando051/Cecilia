@@ -18,6 +18,7 @@ import { AccountDirectory } from './application/account-directory';
 import { AttemptLimiter, DEFAULT_ATTEMPT_LIMITS } from './application/attempt-limiter';
 import { Authentication } from './application/authentication';
 import { GoogleLinking } from './application/google-linking';
+import { PasswordCreation } from './application/password-creation';
 import { PasswordResets } from './application/password-resets';
 import { PlatformRoles } from './application/platform-roles';
 import type { AccountContent, AccountMemberships, SpaceContent, Mailer } from './application/ports';
@@ -195,6 +196,25 @@ const MAILER = Symbol('Mailer');
         google: JoseGoogleIdentities,
         transactions: Database,
       ) => new GoogleLinking({ accounts, deletions, passwords, attempts, google, transactions }),
+    },
+    {
+      provide: PasswordCreation,
+      inject: [
+        PostgresAccounts,
+        PostgresAccountDeletions,
+        Argon2Passwords,
+        AttemptLimiter,
+        JoseGoogleIdentities,
+        Database,
+      ],
+      useFactory: (
+        accounts: PostgresAccounts,
+        deletions: PostgresAccountDeletions,
+        passwords: Argon2Passwords,
+        attempts: AttemptLimiter,
+        google: JoseGoogleIdentities,
+        transactions: Database,
+      ) => new PasswordCreation({ accounts, deletions, passwords, attempts, google, transactions }),
     },
     {
       provide: PasswordResets,

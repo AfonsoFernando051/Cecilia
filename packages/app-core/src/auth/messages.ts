@@ -89,3 +89,20 @@ export function describeGoogleLinkError(error: unknown, t: Messages): string {
   const refusal = LINK_REFUSALS.find((code) => code === error.message);
   return refusal ? t.auth.google[refusal] : describeAccessError(error, t);
 }
+
+/** Recusas que vêm do próprio Google, iguais na entrada, no vínculo e na senha nova. */
+const GOOGLE_CREDENTIAL_REFUSALS = [
+  'invalid_google_credential',
+  'google_sign_in_unavailable',
+] as const;
+
+/** Por que a conta criada pelo Google não ganhou a senha (ADR-038). Desistir não passa por aqui. */
+export function describePasswordCreationError(error: unknown, t: Messages): string {
+  if (error instanceof IdentityProviderError) return t.auth.google[error.problem];
+  if (!isApiError(error)) return t.auth.google.failed;
+  if (error.kind === 'rate_limited') return t.account.tooManyAttempts;
+  if (error.message === 'password_already_set') return t.account.passwordAlreadySet;
+  if (error.message === 'other_google_account') return t.account.otherGoogleAccount;
+  const refusal = GOOGLE_CREDENTIAL_REFUSALS.find((code) => code === error.message);
+  return refusal ? t.auth.google[refusal] : describeAccessError(error, t);
+}
