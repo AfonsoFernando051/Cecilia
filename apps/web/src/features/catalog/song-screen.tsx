@@ -36,10 +36,17 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         eyebrow={<ArtistLinks song={song} />}
         title={song.title}
         actions={
-          canPropose && (
-            <ButtonLink variant="outline" href={`/songs/${song.id}/new-version`}>
-              {t.song.proposeVersion}
-            </ButtonLink>
+          (song.status === 'published' || canPropose) && (
+            <>
+              {song.status === 'published' && (
+                <ButtonLink href={`/play/song/${song.id}`}>{t.song.openMusicianMode}</ButtonLink>
+              )}
+              {canPropose && (
+                <ButtonLink variant="outline" href={`/songs/${song.id}/new-version`}>
+                  {t.song.proposeVersion}
+                </ButtonLink>
+              )}
+            </>
           )
         }
         description={

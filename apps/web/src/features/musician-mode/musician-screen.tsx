@@ -1,21 +1,8 @@
 'use client';
 
 import { momentTitle, resolveDisplayKey } from '@missa/domain';
-import {
-  AArrowDown,
-  AArrowUp,
-  AudioLines,
-  ChevronLeft,
-  ChevronRight,
-  CloudOff,
-  Maximize,
-  Minimize,
-  Moon,
-  Sun,
-  X,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, CloudOff } from 'lucide-react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
-import { KeyStepper } from '../../components/key-stepper';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink, buttonVariants } from '../../components/ui/button';
 import {
@@ -31,12 +18,10 @@ import {
   useMessages,
 } from '@missa/app-core';
 import { useState } from 'react';
-import { useFullscreen } from './use-fullscreen';
+import { Stage, StageControls, StageExit, StageHeader } from './stage';
 import { useItemNavigation } from './use-item-navigation';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
-import { tunerPath } from '../tuner/back-path';
-import { tunerEnabled } from '../tuner/tuner-enabled';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -180,7 +165,6 @@ function Player({
   const { manifest, payloads } = setlist.revision;
   const navigation = useItemNavigation(manifest.items.length, initialItem);
   const preferences = usePreferences();
-  const fullscreen = useFullscreen();
   const [focused, setFocused] = useState(false);
   const item = manifest.items[navigation.index];
   if (!item) return null;
@@ -189,8 +173,6 @@ function Player({
     eventKey: item.eventKey,
     personalKey: preferences.personalKeys[item.itemKey] ?? null,
   });
-  const otherTheme = preferences.stageTheme === 'dark' ? 'light' : 'dark';
-  const ThemeIcon = otherTheme === 'light' ? Sun : Moon;
   // O afinador volta para a mesma música, online ou pelas cópias do aparelho.
   const position = navigation.index + 1;
   const here = fromOfflineCopies
@@ -198,32 +180,17 @@ function Player({
     : `/play/${eventId}?item=${position}`;
 
   return (
-    <div
-      data-testid="stage"
-      data-canvas={preferences.stageTheme}
-      className={`${preferences.stageTheme} flex min-h-dvh flex-col bg-background text-foreground`}
-    >
-      <header className="sticky top-0 z-10 border-b bg-background px-4 py-2">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2">
-          {fromOfflineCopies ? (
-            <a
-              href="/offline"
-              className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-              aria-label={t.musician.exit}
-            >
-              <X aria-hidden strokeWidth={1.75} />
-            </a>
+    <Stage>
+      <StageHeader
+        exit={
+          fromOfflineCopies ? (
+            <StageExit href="/offline" fullPageLoad />
           ) : (
-            <ButtonLink
-              href={`/events/${eventId}`}
-              variant="ghost"
-              size="icon"
-              aria-label={t.musician.exit}
-            >
-              <X aria-hidden strokeWidth={1.75} />
-            </ButtonLink>
-          )}
-          {/* Posição e momento litúrgico ficam sempre visíveis (design). */}
+            <StageExit href={`/events/${eventId}`} />
+          )
+        }
+        // Posição e momento litúrgico ficam sempre visíveis (design).
+        summary={
           <div className="min-w-0 text-center" aria-live="polite">
             <p className="font-mono text-base font-bold">
               {t.musician.position(position, manifest.items.length)}
@@ -232,48 +199,11 @@ function Player({
               <p className="rubric">{momentTitle(item, t.moments)}</p>
             )}
           </div>
-          {focused ? (
-            <Button variant="outline" size="sm" onClick={() => setFocused(false)}>
-              {t.musician.showControls}
-            </Button>
-          ) : (
-            <div className="flex items-center">
-              {/* Documento inteiro: sem rede, o service worker entrega o afinador guardado. */}
-              {tunerEnabled() && (
-                <a
-                  href={tunerPath(here)}
-                  className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-                  aria-label={t.tuner.open}
-                >
-                  <AudioLines aria-hidden strokeWidth={1.75} />
-                </a>
-              )}
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={otherTheme === 'light' ? t.musician.lightTheme : t.musician.darkTheme}
-                onClick={() => preferences.setStageTheme(otherTheme)}
-              >
-                <ThemeIcon aria-hidden strokeWidth={1.75} />
-              </Button>
-              {fullscreen.supported && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={fullscreen.active ? t.musician.exitFullScreen : t.musician.fullScreen}
-                  onClick={fullscreen.toggle}
-                >
-                  {fullscreen.active ? (
-                    <Minimize aria-hidden strokeWidth={1.75} />
-                  ) : (
-                    <Maximize aria-hidden strokeWidth={1.75} />
-                  )}
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-      </header>
+        }
+        tunerBackTo={here}
+        focused={focused}
+        onShowControls={() => setFocused(false)}
+      />
       <main
         id="content"
         className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-4 px-4 py-5"
@@ -290,84 +220,44 @@ function Player({
         />
       </main>
       {!focused && (
-        <footer className="sticky bottom-0 border-t bg-background px-4 py-3">
-          <div className="mx-auto grid max-w-4xl gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <KeyStepper
-                label={t.musician.key}
-                value={display.key}
-                originalKey={item.eventKey}
-                onChange={(key) =>
-                  preferences.setPersonalKey(item.itemKey, key === item.eventKey ? null : key)
-                }
-              />
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label={t.musician.smallerFont}
-                  onClick={() => preferences.changeFontSize(-1)}
-                >
-                  <AArrowDown aria-hidden strokeWidth={1.75} />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label={t.musician.largerFont}
-                  onClick={() => preferences.changeFontSize(1)}
-                >
-                  <AArrowUp aria-hidden strokeWidth={1.75} />
-                </Button>
-              </div>
-              <label className="flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={preferences.showChords}
-                  onChange={(e) => preferences.setShowChords(e.currentTarget.checked)}
-                />
-                {t.musician.showChords}
-              </label>
-              <label className="flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={rehearsing}
-                  onChange={(e) => onRehearsingChange(e.currentTarget.checked)}
-                />
-                {t.musician.rehearsalMode}{' '}
-              </label>
-              <Button variant="ghost" size="sm" onClick={() => setFocused(true)}>
-                {t.musician.focusMode}
+        <StageControls
+          displayKey={display.key}
+          referenceKey={item.eventKey}
+          onKeyChange={(key) =>
+            preferences.setPersonalKey(item.itemKey, key === item.eventKey ? null : key)
+          }
+          rehearsing={rehearsing}
+          onRehearsingChange={onRehearsingChange}
+          onFocus={() => setFocused(true)}
+        >
+          {display.source === 'personal' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="badge badge-warning">{t.musician.personalKey(item.eventKey)}</span>
+              <Button
+                variant="link"
+                size="sm"
+                onClick={() => preferences.setPersonalKey(item.itemKey, null)}
+              >
+                {t.musician.backToEventKey}
               </Button>
             </div>
-            {display.source === 'personal' && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="badge badge-warning">{t.musician.personalKey(item.eventKey)}</span>
-                <Button
-                  variant="link"
-                  size="sm"
-                  onClick={() => preferences.setPersonalKey(item.itemKey, null)}
-                >
-                  {t.musician.backToEventKey}
-                </Button>
-              </div>
-            )}
-            <nav aria-label={t.musician.items} className="grid grid-cols-2 gap-3">
-              <Button
-                variant="outline"
-                size="lg"
-                disabled={navigation.isFirst}
-                onClick={navigation.previous}
-              >
-                <ChevronLeft aria-hidden strokeWidth={1.75} />
-                {t.musician.previous}{' '}
-              </Button>
-              <Button size="lg" disabled={navigation.isLast} onClick={navigation.next}>
-                {t.musician.next} <ChevronRight aria-hidden strokeWidth={1.75} />
-              </Button>
-            </nav>
-          </div>
-        </footer>
+          )}
+          <nav aria-label={t.musician.items} className="grid grid-cols-2 gap-3">
+            <Button
+              variant="outline"
+              size="lg"
+              disabled={navigation.isFirst}
+              onClick={navigation.previous}
+            >
+              <ChevronLeft aria-hidden strokeWidth={1.75} />
+              {t.musician.previous}{' '}
+            </Button>
+            <Button size="lg" disabled={navigation.isLast} onClick={navigation.next}>
+              {t.musician.next} <ChevronRight aria-hidden strokeWidth={1.75} />
+            </Button>
+          </nav>
+        </StageControls>
       )}
-    </div>
+    </Stage>
   );
 }

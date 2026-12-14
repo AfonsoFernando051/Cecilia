@@ -42,7 +42,7 @@ describe('listening to a song from the library', () => {
   it('shows nothing about listening when the song has no link', async () => {
     await library(users.bruno, {});
 
-    expect(screen.queryByRole('button', { name: /^Abrir no / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Abrir no (YouTube|Spotify)$/ })).toBeNull();
     expect(screen.queryByLabelText('Link do YouTube')).toBeNull();
   });
 

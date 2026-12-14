@@ -1,0 +1,44 @@
+/** BR28, RF32: abrir uma música da Biblioteca direto no modo músico, sem repertório. */
+import { expect, test } from '@playwright/test';
+import { useDemoClock } from './demo-clock';
+import { axeViolations } from './axe';
+
+for (const width of [360, 390, 768, 1024, 1440]) {
+  test(`plays a library song in musician mode at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await useDemoClock(page);
+    await page.goto('/sign-in');
+    await page.getByRole('button', { name: /Carla Souza/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+
+    // O modo demonstração guarda a sessão em memória: a navegação segue pelo app.
+    const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
+    await section.getByRole('link', { name: 'Biblioteca' }).click();
+    await page.getByRole('link', { name: /Luz da Manhã/ }).click();
+    await page.getByRole('link', { name: 'Abrir no modo músico' }).click();
+
+    const stage = page.getByTestId('stage');
+    await expect(stage.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
+    await expect(page).toHaveURL(/\/play\/song\//);
+    // Sem repertório: nada de posição nem de navegação entre músicas.
+    await expect(stage.getByRole('button', { name: 'Próxima' })).toHaveCount(0);
+    await expect(stage.getByText('D/F#')).toBeVisible();
+
+    await stage.getByLabel('Tom', { exact: true }).selectOption('A');
+    await expect(stage.getByText('E/G#')).toBeVisible();
+    await expect(stage.getByText('Tom pessoal (original: G)')).toBeVisible();
+    await stage.getByRole('button', { name: 'Voltar ao tom original' }).click();
+    await expect(stage.getByText('D/F#')).toBeVisible();
+
+    expect(await axeViolations(page)).toEqual([]);
+    // A cifra se lê sem rolagem horizontal.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    await page.screenshot({ path: test.info().outputPath(`song-musician-${width}.png`) });
+
+    await stage.getByRole('link', { name: 'Sair do modo músico' }).click();
+    await expect(page).toHaveURL(/\/songs\/[^/]+$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
+  });
+}

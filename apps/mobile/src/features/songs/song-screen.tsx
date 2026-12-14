@@ -82,6 +82,12 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           </Panel>
         </>
       )}
+      {song.status === 'published' && (
+        <Button
+          label={t.song.openMusicianMode}
+          onPress={() => router.push(`/play/song/${encodeURIComponent(song.id)}`)}
+        />
+      )}
       <ListenLinks links={song.links} />
       <KeyStepper
         label={t.song.readingKey}
