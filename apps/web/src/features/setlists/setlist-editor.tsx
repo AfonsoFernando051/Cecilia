@@ -3,6 +3,7 @@
 import type { SongDetail } from '@missa/api-client';
 import {
   massMoments,
+  songThemeOfEvent,
   type EventType,
   type LiturgicalDay,
   type LiturgicalMoment,
@@ -139,6 +140,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
           <SongPicker
             date={date}
             moment={null}
+            theme={songThemeOfEvent(eventType)}
             onPick={(detail) => editor.dispatch({ type: 'add', item: newItem(detail, null) })}
             trigger={
               <Button variant="outline">

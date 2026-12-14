@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { EVENT_TYPES } from './types';
+import { songThemeOfEvent } from './song-scope';
+
+describe('EVENT_TYPES', () => {
+  it('has the fellowship event, for the songs outside the liturgy', () => {
+    expect(EVENT_TYPES).toContain('fellowship');
+  });
+});
+
+describe('songThemeOfEvent', () => {
+  it('limits the songs offered in a fellowship event to the fellowship category (BR30)', () => {
+    expect(songThemeOfEvent('fellowship')).toBe('fellowship');
+  });
+
+  it.each(['mass', 'rehearsal', 'retreat', 'praise-adoration'] as const)(
+    'offers every song in a %s event',
+    (type) => {
+      expect(songThemeOfEvent(type)).toBeUndefined();
+    },
+  );
+});

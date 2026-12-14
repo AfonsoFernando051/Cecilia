@@ -35,6 +35,28 @@ describe('EventFormScreen', () => {
     expect(router.push).toHaveBeenCalledWith(`/events/${created?.id}`);
   });
 
+  it('creates a Resenha/Fraternidade event for one day, without an end date', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<EventFormScreen />);
+
+    await user.selectOptions(
+      await screen.findByLabelText('Tipo de evento'),
+      'Resenha/Fraternidade',
+    );
+    expect(screen.queryByLabelText('Data de término')).toBeNull();
+    await user.type(screen.getByLabelText('Título'), 'Resenha de teste');
+    setDate('2026-12-20');
+    fireEvent.change(screen.getByLabelText('Horário'), { target: { value: '19:00' } });
+    await user.type(screen.getByLabelText('Local'), 'Salão');
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const created = (await mock.client.events.list(MOCK_IDS.ministries.parish)).find(
+      (e) => e.title === 'Resenha de teste',
+    );
+    expect(created).toMatchObject({ type: 'fellowship', endDate: null, endTime: null });
+  });
+
   it('creates a retreat with a first and a last day and an end time', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<EventFormScreen />);

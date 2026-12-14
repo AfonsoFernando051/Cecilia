@@ -1,7 +1,12 @@
 'use client';
 
 import { queryKeys, type SongDetail } from '@missa/api-client';
-import { type CatalogSong, type LiturgicalMoment, type SuggestionReason } from '@missa/domain';
+import {
+  type CatalogSong,
+  type LiturgicalMoment,
+  type SongTheme,
+  type SuggestionReason,
+} from '@missa/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { MockBadge } from '../../components/mock-badge';
@@ -25,6 +30,8 @@ interface SongPickerProps {
   readonly moment: LiturgicalMoment | null;
   /** Momento com nome livre, do retiro: só muda o título, não há sugestões. */
   readonly momentName?: string;
+  /** Categoria a que a busca no catálogo se limita; sem ela, oferece todas as músicas. */
+  readonly theme?: SongTheme;
   readonly trigger: ReactNode;
   readonly onPick: (detail: SongDetail) => void;
 }
@@ -100,17 +107,19 @@ function Suggestions({
 
 function CatalogSearch({
   browseWithoutQuery,
+  theme,
   onChoose,
 }: {
   /** Sem sugestões na tela, lista o catálogo mesmo antes de digitar. */
   browseWithoutQuery: boolean;
+  theme: SongTheme | undefined;
   onChoose: (songId: string) => void;
 }) {
   const t = useMessages();
   const api = useApi();
   const [query, setQuery] = useState('');
   const active = browseWithoutQuery || query.trim() !== '';
-  const input = { query, page: 1, pageSize: SEARCH_PAGE_SIZE };
+  const input = { query, ...(theme ? { theme } : {}), page: 1, pageSize: SEARCH_PAGE_SIZE };
   const results = useQuery({
     queryKey: queryKeys.songs(input),
     queryFn: () => api.songs.search(input),
@@ -141,7 +150,7 @@ function CatalogSearch({
 }
 
 /** Escolha de música: sugestões explicadas por momento e busca manual sempre disponível. */
-export function SongPicker({ date, moment, momentName, trigger, onPick }: SongPickerProps) {
+export function SongPicker({ date, moment, momentName, theme, trigger, onPick }: SongPickerProps) {
   const t = useMessages();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -176,7 +185,7 @@ export function SongPicker({ date, moment, momentName, trigger, onPick }: SongPi
         </DialogDescription>
         {failure !== null && <ErrorState error={failure} />}
         {moment && <Suggestions date={date} moment={moment} onChoose={onChoose} />}
-        <CatalogSearch browseWithoutQuery={!moment} onChoose={onChoose} />
+        <CatalogSearch browseWithoutQuery={!moment} theme={theme} onChoose={onChoose} />
         <DialogClose asChild>
           <Button variant="outline">{t.common.cancel}</Button>
         </DialogClose>

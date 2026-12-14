@@ -2320,7 +2320,7 @@ components:
             $ref: '#/components/schemas/Capability'
     EventType:
       type: string
-      enum: [mass, rehearsal, retreat, praise-adoration]
+      enum: [mass, rehearsal, retreat, praise-adoration, fellowship]
     EventChanges:
       type: object
       required: [title, startsAt, timezone, location]

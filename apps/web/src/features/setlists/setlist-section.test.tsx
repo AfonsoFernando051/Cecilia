@@ -1,4 +1,4 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
+import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -234,6 +234,72 @@ describe('SetlistSection for editors', () => {
 
     expect(await screen.findByText('Nenhuma música no repertório')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Adicionar em Entrada' })).toBeNull();
+  });
+});
+
+describe('SetlistSection of a fellowship event (BR30)', () => {
+  const fellowship = {
+    ministryId: MOCK_IDS.ministries.parish,
+    type: 'fellowship',
+    title: 'Resenha de exemplo',
+    startsAt: '2027-01-08T22:00:00.000Z',
+    endDate: null,
+    endTime: null,
+    timezone: 'America/Sao_Paulo',
+    location: 'Salão (fictício)',
+  } as const;
+
+  async function openFellowship() {
+    let eventId = '';
+    const createEvent = async (mock: MockApiClient) => {
+      ({ id: eventId } = await mock.client.events.create(fellowship));
+    };
+    // O ID do evento só existe depois do `setup`; a tela o recebe por uma função.
+    function Fellowship() {
+      return <SetlistSection eventId={eventId} eventType="fellowship" date="2027-01-08" />;
+    }
+    const view = await renderApp(<Fellowship />, { setup: createEvent });
+    await screen.findByText('Nenhuma música no repertório');
+    return view;
+  }
+
+  it('offers only the Resenha/Fraternidade songs, and adds one to a free list', async () => {
+    const user = userEvent.setup();
+    await openFellowship();
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar música' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar música' });
+    await user.click(
+      await within(dialog).findByRole('button', { name: 'Escolher Roda de Violão de Exemplo' }),
+    );
+
+    await waitFor(async () => expect(titles(await list())).toEqual(['Roda de Violão de Exemplo']));
+  });
+
+  it('does not find a song of the Mass, even by its title', async () => {
+    const user = userEvent.setup();
+    await openFellowship();
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar música' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar música' });
+    await user.type(within(dialog).getByLabelText('Buscar no catálogo'), 'gratidao');
+
+    expect(await within(dialog).findByText('Nenhuma música encontrada.')).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: 'Escolher Gratidão' })).toBeNull();
+  });
+
+  it('keeps offering every song in the free list of a rehearsal', async () => {
+    const user = userEvent.setup();
+    await renderApp(
+      <SetlistSection eventId={events.rehearsal} eventType="rehearsal" date="2026-12-03" />,
+    );
+    await screen.findByText('Nenhuma música no repertório');
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar música' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar música' });
+    await user.type(within(dialog).getByLabelText('Buscar no catálogo'), 'gratidao');
+
+    expect(await within(dialog).findByRole('button', { name: 'Escolher Gratidão' })).toBeTruthy();
   });
 });
 

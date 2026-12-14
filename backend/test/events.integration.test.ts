@@ -110,6 +110,32 @@ describe('creating and reading events', () => {
     });
   });
 
+  it('persists a fellowship event without an end date or time (BR30)', async () => {
+    const { admin, ministry } = await ministryWith('Músicos');
+    const response = await create(admin.token, ministry.id, {
+      ...mass,
+      type: 'fellowship',
+      title: 'Resenha de teste',
+    });
+
+    expect(response.status).toBe(201);
+    const created = (await response.json()) as MinistryEvent;
+    expect(await read(admin.token, created.id)).toMatchObject({
+      type: 'fellowship',
+      title: 'Resenha de teste',
+      endDate: null,
+      endTime: null,
+    });
+  });
+
+  it('refuses a type of event that does not exist', async () => {
+    const { admin, ministry } = await ministryWith('Músicos');
+
+    const response = await create(admin.token, ministry.id, { ...mass, type: 'resenha' });
+
+    expect(response.status).toBe(400);
+  });
+
   it('lists the events of a ministry ordered by start, for any member', async () => {
     const { admin, guest, ministry } = await ministryWith('Músicos');
     await create(admin.token, ministry.id, { ...mass, startsAt: '2027-02-01T13:00:00Z' });
