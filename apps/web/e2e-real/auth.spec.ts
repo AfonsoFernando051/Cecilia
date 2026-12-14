@@ -7,9 +7,19 @@ import { check } from './accessible';
 function resetLinkFor(address: string): string | undefined {
   const outbox = process.env.E2E_MAIL_OUTBOX ?? '';
   return readdirSync(outbox)
-    .map((name) => JSON.parse(readFileSync(join(outbox, name), 'utf8')))
-    .find((message) => message.to === address)
+    .map(readMessage)
+    .find((message) => message?.to === address)
     ?.text.match(/https?:\/\/\S+#token=\S+/)?.[0];
+}
+
+/** Um arquivo ainda sendo escrito não é uma mensagem: a próxima leitura do teste o pega inteiro. */
+function readMessage(name: string): { to: string; text: string } | undefined {
+  try {
+    return JSON.parse(readFileSync(join(process.env.E2E_MAIL_OUTBOX ?? '', name), 'utf8'));
+  } catch (error) {
+    if (error instanceof SyntaxError) return undefined;
+    throw error;
+  }
 }
 
 async function signIn(page: Page, email: string, password: string) {

@@ -12,7 +12,7 @@ import { createServer, request as forward } from 'node:http';
 import process from 'node:process';
 
 const [listenPort, targetPort, controlPort] = process.argv.slice(2).map(Number);
-const MANIFEST = '/offline-manifest?purpose=download';
+const MANIFEST = '/offline-manifest';
 
 const open = new Set();
 let fault = 'up';
@@ -30,7 +30,7 @@ function relay(incoming, outgoing) {
   const { method, url, headers, socket } = incoming;
   const apiCut = url.startsWith('/api/') && headers.cookie?.includes('e2e_api_cut=1');
   if (fault === 'down' || apiCut) return socket.destroy();
-  const altering = fault === 'tamper-manifest' && url.endsWith(MANIFEST);
+  const altering = fault === 'tamper-manifest' && url.split('?')[0]?.endsWith(MANIFEST);
   // Sem compressão, para o corpo adulterado poder ser lido.
   const sent = altering ? { ...headers, 'accept-encoding': 'identity' } : headers;
   const upstream = forward(
