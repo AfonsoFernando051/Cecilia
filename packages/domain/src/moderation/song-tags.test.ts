@@ -101,6 +101,20 @@ describe('changeSongTags', () => {
     });
   });
 
+  it('leaves only the fellowship category when it comes with others, moments or seasons (BR29)', () => {
+    const result = changeSongTags(song, {
+      moments: ['entrance'],
+      seasons: ['lent'],
+      themes: ['mass', 'fellowship', 'adoration'],
+    });
+
+    expect(result.ok && result.value).toMatchObject({
+      moments: [],
+      seasons: [],
+      themes: ['fellowship'],
+    });
+  });
+
   it('refuses a song that was taken down', () => {
     const removed = { ...song, status: 'removed' as const };
 

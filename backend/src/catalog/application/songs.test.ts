@@ -74,6 +74,16 @@ describe('submitting a song', () => {
     ).toMatchObject({ moments: [], seasons: [], themes: ['adoration'] });
   });
 
+  it('leaves a fellowship song with only that category, without moments or seasons (BR29)', async () => {
+    expect(
+      await submit({
+        ...submission,
+        seasons: ['advent'],
+        themes: ['mass', 'adoration', 'fellowship'],
+      }),
+    ).toMatchObject({ moments: [], seasons: [], themes: ['fellowship'] });
+  });
+
   it('marks no season when none is sent, which means any of them', async () => {
     expect((await submit(submission))?.seasons).toEqual([]);
   });

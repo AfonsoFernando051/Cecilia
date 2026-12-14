@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { keepMassOnlyTags, type SongTagging } from '@missa/domain';
+import { editSongTags, type SongTagging } from '@missa/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApi } from '../platform/services';
@@ -21,7 +21,7 @@ export function useSongTagsEditor(songId: string, current: SongTagging) {
 
   const change = (next: Partial<SongTagging>) => {
     setSaved(false);
-    setTags((marked) => keepMassOnlyTags({ ...marked, ...next }));
+    setTags((marked) => editSongTags(marked, next));
   };
 
   const save = async () => {

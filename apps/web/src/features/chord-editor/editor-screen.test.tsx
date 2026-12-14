@@ -198,6 +198,43 @@ describe('categories of a new song', () => {
   });
 });
 
+describe('Resenha/Fraternidade category of a new song', () => {
+  const box = (name: string) =>
+    within(screen.getByRole('group', { name: 'Categorias' })).getByRole('checkbox', { name });
+
+  it('replaces the other categories, hides moments and seasons, and is what is sent (BR29)', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await write('[D]Letra fictícia');
+    await fillRequired(user);
+    await user.click(box('Missa'));
+    await user.click(screen.getByRole('checkbox', { name: 'Entrada' }));
+    await user.click(box('Adoração'));
+
+    await user.click(box('Resenha/Fraternidade'));
+
+    expect((box('Missa') as HTMLInputElement).checked).toBe(false);
+    expect((box('Adoração') as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByRole('group', { name: 'Momentos indicados' })).toBeNull();
+    await user.click(submit());
+    await screen.findByText(/Envio registrado/);
+    const href = screen.getByRole('link', { name: 'Ver envio' }).getAttribute('href') ?? '';
+    const sent = await mock.client.songs.get(href.replace('/songs/', ''));
+    expect(sent.song.tags).toMatchObject({ moments: [], seasons: [], themes: ['fellowship'] });
+  });
+
+  it('is unmarked when another category is marked', async () => {
+    const user = userEvent.setup();
+    await renderApp(<ChordEditorScreen />);
+    await user.click(box('Resenha/Fraternidade'));
+
+    await user.click(box('Adoração'));
+
+    expect((box('Resenha/Fraternidade') as HTMLInputElement).checked).toBe(false);
+    expect((box('Adoração') as HTMLInputElement).checked).toBe(true);
+  });
+});
+
 describe('moments and seasons of a new song', () => {
   const markMass = (user: ReturnType<typeof userEvent.setup>) =>
     user.click(

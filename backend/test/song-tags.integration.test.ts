@@ -86,6 +86,22 @@ describe('moments, seasons and categories of a song', () => {
     });
   });
 
+  it('leaves only the fellowship category when it comes with others, moments or seasons (BR29)', async () => {
+    const song = await publishedSong();
+
+    const response = await setTags(song.judge.token, song.songId, {
+      ...tags,
+      themes: ['mass', 'adoration', 'fellowship'],
+    });
+
+    expect(response.status).toBe(204);
+    expect(await tagsOf(song.judge.token, song.songId)).toMatchObject({
+      moments: [],
+      seasons: [],
+      themes: ['fellowship'],
+    });
+  });
+
   it('lets only moderators change them', async () => {
     const song = await publishedSong();
     const reader = await account();

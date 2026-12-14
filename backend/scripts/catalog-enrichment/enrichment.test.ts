@@ -43,12 +43,18 @@ describe('reviewed CSV', () => {
       { categorias: 'inventada' },
       { momentos: '' },
       { categorias: 'Adoração' },
+      { categorias: 'Resenha/Fraternidade|Adoração', momentos: '' },
+      { categorias: 'Resenha/Fraternidade' },
       { spotify: 'https://example.test' },
     ])
       expect(() => validate({ ...row, ...change })).toThrow();
     expect(() =>
       validate({ ...row, confiança: 'baixa', categorias: '', momentos: '' }),
     ).not.toThrow();
+    expect(validate({ ...row, categorias: 'Resenha/Fraternidade', momentos: '' })).toMatchObject({
+      themes: ['fellowship'],
+      moments: [],
+    });
   });
   it('fills only empty fields and quarantines conflicting concurrent edits', () => {
     const tags = { ...song.tags, seasons: ['lent'] as const };

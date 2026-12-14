@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ApiError } from '../errors';
 import type { ApiClient } from '../ports';
 import { createMockApiClient, type MockApiClient } from './create-mock-api-client';
-import { SONG_THEMES } from '@missa/domain';
+import { LITURGICAL_MOMENTS, SONG_THEMES } from '@missa/domain';
 import { MOCK_IDS } from './fixtures/ids';
 
 const now = () => new Date('2026-11-30T12:00:00.000Z');
@@ -435,6 +435,46 @@ describe('songs', () => {
     expect(lady.items.every((s) => s.tags.themes.includes('our_lady'))).toBe(true);
     expect(lady.items.map((s) => s.id)).not.toEqual(adoration.items.map((s) => s.id));
     expect(both.items.every((s) => s.tags.moments.includes('final'))).toBe(true);
+  });
+
+  it('never returns a fellowship song under another category, moment or season (BR29)', async () => {
+    const fellowship = await api.songs.search({
+      query: '',
+      theme: 'fellowship',
+      page: 1,
+      pageSize: 50,
+    });
+    const ids = fellowship.items.map((song) => song.id);
+    expect(ids.length).toBeGreaterThan(0);
+
+    const others = SONG_THEMES.filter((theme) => theme !== 'fellowship');
+    for (const theme of others) {
+      const found = await api.songs.search({ query: '', theme, page: 1, pageSize: 50 });
+      expect(
+        found.items.some((song) => ids.includes(song.id)),
+        theme,
+      ).toBe(false);
+    }
+    for (const moment of LITURGICAL_MOMENTS) {
+      const found = await api.songs.search({ query: '', moment, page: 1, pageSize: 50 });
+      expect(
+        found.items.some((song) => ids.includes(song.id)),
+        moment,
+      ).toBe(false);
+    }
+  });
+
+  it('turns a submission with the fellowship category and others into a fellowship-only song', async () => {
+    const song = await api.songs.submit({
+      title: 'Resenha Enviada',
+      artists: ['Banda de Exemplo'],
+      originalKey: 'G',
+      chordPro: '[G]letra',
+      moments: ['entrance'],
+      seasons: ['advent'],
+      themes: ['mass', 'fellowship'],
+    });
+    expect(song.tags).toMatchObject({ moments: [], seasons: [], themes: ['fellowship'] });
   });
 
   it('has a song for every category, so the filters show something in the demonstration', async () => {

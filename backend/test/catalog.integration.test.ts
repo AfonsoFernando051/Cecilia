@@ -161,6 +161,7 @@ describe('submitting a song', () => {
           'moments',
           'holy_spirit',
           'our_lady',
+          'fellowship',
           'animation',
         ],
       },
@@ -224,6 +225,66 @@ describe('searching the public catalog', () => {
     );
     expect((await search(token, { query: marker })).total).toBe(2);
     expect((await api.request('/songs?theme=sertanejo', token)).status).toBe(400);
+  });
+
+  it('keeps a fellowship song out of every other category, moment and season (BR29)', async () => {
+    const { token } = await account();
+    const marker = `marcador${randomUUID().slice(0, 8)}`;
+    const response = await submit(token, {
+      ...submission(`Resenha ${marker}`),
+      moments: ['entrance'],
+      seasons: ['advent'],
+      themes: ['mass', 'adoration', 'fellowship'],
+    });
+    const sent = (await response.json()) as CatalogSong;
+    expect(sent.tags).toEqual({
+      moments: [],
+      seasons: [],
+      themes: ['fellowship'],
+      celebrations: [],
+    });
+    await publish(sent.id);
+    const mass = await published(token, `Missa ${marker}`);
+    await api.database.query("UPDATE songs SET themes = ARRAY['mass'] WHERE id = $1", [mass.id]);
+
+    expect((await search(token, { query: marker, theme: 'fellowship' })).items).toMatchObject([
+      { id: sent.id },
+    ]);
+    for (const theme of ['mass', 'animation', 'adoration', 'moments', 'holy_spirit', 'our_lady']) {
+      const found = await search(token, { query: marker, theme });
+      expect(
+        found.items.map((song) => song.id),
+        theme,
+      ).not.toContain(sent.id);
+    }
+    for (const moment of ['entrance', 'final']) {
+      const found = await search(token, { query: marker, moment });
+      expect(
+        found.items.map((song) => song.id),
+        moment,
+      ).not.toContain(sent.id);
+    }
+    expect(
+      (await search(token, { query: marker, season: 'advent' })).items.map((song) => song.id),
+    ).not.toContain(sent.id);
+  });
+
+  it('refuses at the database a fellowship song with another category, moment or season', async () => {
+    const { token } = await account();
+    const song = await published(token, `Banco ${randomUUID().slice(0, 8)}`);
+    const update = (set: string) =>
+      api.database.query(`UPDATE songs SET ${set} WHERE id = $1`, [song.id]);
+
+    await expect(update("themes = ARRAY['fellowship', 'adoration']")).rejects.toThrow();
+    await expect(
+      update("themes = ARRAY['fellowship'], moments = ARRAY['entrance']"),
+    ).rejects.toThrow();
+    await expect(
+      update("themes = ARRAY['fellowship'], seasons = ARRAY['advent']"),
+    ).rejects.toThrow();
+    await expect(
+      update("themes = ARRAY['fellowship'], moments = '{}', seasons = '{}'"),
+    ).resolves.toBeDefined();
   });
 
   it('filters the songs of the Mass by the Mass category', async () => {

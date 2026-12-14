@@ -1,5 +1,5 @@
 import type { CatalogSong, SongTags } from '../catalog/types';
-import { keepMassOnlyTags, SONG_THEMES } from '../catalog/themes';
+import { normalizeSongTags, SONG_THEMES } from '../catalog/themes';
 import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS } from '../liturgy/types';
 import { fail, ok, type Result } from '../shared/result';
 
@@ -15,7 +15,7 @@ export function changeSongTags(
   input: SongTagging,
 ): Result<SongTags | null, 'song-removed'> {
   if (song.status === 'removed') return fail('song-removed');
-  const { moments, seasons, themes } = keepMassOnlyTags({
+  const { moments, seasons, themes } = normalizeSongTags({
     moments: LITURGICAL_MOMENTS.filter((moment) => input.moments.includes(moment)),
     seasons: LITURGICAL_SEASONS.filter((season) => input.seasons.includes(season)),
     themes: SONG_THEMES.filter((theme) => input.themes.includes(theme)),

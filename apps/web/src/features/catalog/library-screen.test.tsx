@@ -86,6 +86,7 @@ describe('LibraryScreen', () => {
       'Momentos',
       'Espírito Santo',
       'Nossa Senhora',
+      'Resenha/Fraternidade',
     ]);
     await user.selectOptions(category, 'our_lady');
 
@@ -95,6 +96,22 @@ describe('LibraryScreen', () => {
     expect(await screen.findByRole('link', { name: /Presença/ })).toBeTruthy();
     await user.selectOptions(category, '');
     expect(await screen.findByText(/Página 1 de 2/)).toBeTruthy();
+  });
+
+  it('keeps the Resenha/Fraternidade songs out of every other category (BR29)', async () => {
+    const user = userEvent.setup();
+    await renderApp(<LibraryScreen />);
+    await list();
+    const category = screen.getByLabelText('Categoria');
+
+    await user.selectOptions(category, 'fellowship');
+    expect(await screen.findByRole('link', { name: /Roda de Violão de Exemplo/ })).toBeTruthy();
+
+    for (const other of ['mass', 'animation', 'adoration', 'moments', 'holy_spirit', 'our_lady']) {
+      await user.selectOptions(category, other);
+      await screen.findAllByRole('link');
+      expect(screen.queryByRole('link', { name: /Roda de Violão de Exemplo/ }), other).toBeNull();
+    }
   });
 
   it('clears the moment and the season when the category leaves Mass', async () => {
