@@ -42,6 +42,15 @@ describe('categories of a song already in the library', () => {
 });
 
 describe('SongScreen', () => {
+  it('leads back to the library as it was left, on wide screens too', async () => {
+    window.sessionStorage.setItem('cecilia.library', '/songs?theme=mass');
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+
+    const back = await screen.findByRole('link', { name: 'Voltar para Biblioteca' });
+    expect(back.getAttribute('href')).toBe('/songs?theme=mass');
+    window.sessionStorage.clear();
+  });
+
   it('shows the latest chord sheet with its tags and versions', async () => {
     await renderApp(<SongScreen songId={songs.morningLight} />);
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLibraryHref } from './library-location';
 import { isApiError, queryKeys, type SongSearchInput } from '@missa/api-client';
 import { useApi, useMessages } from '@missa/app-core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -14,6 +15,7 @@ const PAGE_SIZE = 10;
 /** As músicas publicadas de um artista (RF06). */
 export function ArtistScreen({ artistId }: { artistId: string }) {
   const t = useMessages();
+  const library = useLibraryHref();
   const api = useApi();
   const [page, setPage] = useState(1);
   const artist = useQuery({
@@ -37,7 +39,7 @@ export function ArtistScreen({ artistId }: { artistId: string }) {
         <>
           <PageHeader title={t.artist.title} />
           <EmptyState title={t.artist.notFoundTitle} message={t.artist.notFoundMessage} />
-          <ButtonLink variant="outline" href="/songs">
+          <ButtonLink variant="outline" href={library}>
             {t.artist.backToLibrary}
           </ButtonLink>
         </>
@@ -57,7 +59,7 @@ export function ArtistScreen({ artistId }: { artistId: string }) {
         title={artist.data.name}
         description={<p>{t.artist.songCount(artist.data.songCount)}</p>}
         actions={
-          <ButtonLink variant="outline" href="/songs">
+          <ButtonLink variant="outline" href={library}>
             {t.artist.backToLibrary}
           </ButtonLink>
         }

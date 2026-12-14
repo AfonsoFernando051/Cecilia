@@ -3,6 +3,7 @@
 import { useIsModerator, useSong, useMessages } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 
+import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
@@ -11,6 +12,7 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { AddToPlaylist } from './add-to-playlist';
+import { useLibraryHref } from './library-location';
 import { ReportSong } from './report-song';
 import { SongShare } from './song-share';
 import { ListenLinks } from '../../components/listen-links';
@@ -30,9 +32,18 @@ function SongDetails({ detail }: { detail: SongDetail }) {
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
   const [readingKey, setReadingKey] = useState(latest.originalKey);
   const moderator = useIsModerator();
+  const library = useLibraryHref();
 
   return (
     <article className="grid gap-6">
+      {/* Abaixo de 1024 px esse caminho já está no topo da tela. */}
+      <Link
+        href={library}
+        className="hidden min-h-11 items-center gap-1 justify-self-start font-semibold text-primary no-underline lg:inline-flex"
+      >
+        <ChevronLeft aria-hidden size={20} strokeWidth={1.75} />
+        {t.navigation.backTo(t.navigation.library)}
+      </Link>
       <PageHeader
         eyebrow={<ArtistLinks song={song} />}
         title={song.title}

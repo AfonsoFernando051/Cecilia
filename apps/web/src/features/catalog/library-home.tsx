@@ -1,0 +1,92 @@
+'use client';
+
+import type { SongListing } from '@missa/api-client';
+import { useMessages } from '@missa/app-core';
+import type { SongTheme } from '@missa/domain';
+import Link from 'next/link';
+import { EmptyState, ErrorState, LoadingState } from '../../components/states';
+import { ButtonLink } from '../../components/ui/button';
+import { CategoryGrid } from './category-grid';
+import { libraryHref, NO_FILTERS } from './library-filters';
+import { SongListingRow } from './song-listing-row';
+import { SELECTION_SIZE, useDiscovery } from './use-discovery';
+
+/** A entrada de quem explora: categorias, momentos da missa e seleções do acervo. */
+export function LibraryHome() {
+  const t = useMessages();
+  const { mass, adoration, total, moments, isPending, error, retry } = useDiscovery();
+
+  if (total === 0) {
+    return <EmptyState title={t.library.noneTitle} message={t.library.noneMessage} />;
+  }
+  return (
+    <div className="grid gap-8">
+      <CategoryGrid />
+      {error ? (
+        <ErrorState error={error} onRetry={retry} />
+      ) : isPending ? (
+        <LoadingState label={t.library.searching} />
+      ) : (
+        <>
+          {moments.length > 0 && (
+            <section aria-labelledby="moments-title" className="grid gap-3">
+              <h2 id="moments-title">{t.library.massMoments}</h2>
+              <ul aria-labelledby="moments-title" className="flex flex-wrap gap-2">
+                {moments.map((moment) => (
+                  <li key={moment}>
+                    <ButtonLink
+                      variant="outline"
+                      href={libraryHref({ ...NO_FILTERS, theme: 'mass', moment })}
+                    >
+                      {t.moments[moment]}
+                    </ButtonLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <div className="grid items-start gap-6 xl:grid-cols-2">
+            <Selection theme="mass" songs={mass?.items ?? []} />
+            <Selection theme="adoration" songs={adoration?.items ?? []} />
+          </div>
+          {total !== undefined && (
+            <ButtonLink
+              variant="outline"
+              className="justify-self-start"
+              href={libraryHref({ ...NO_FILTERS, all: true })}
+            >
+              {t.library.seeCatalog(total)}
+            </ButtonLink>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** As primeiras em ordem alfabética, que é a ordem da busca; some quando não há nenhuma. */
+function Selection({ theme, songs }: { theme: SongTheme; songs: readonly SongListing[] }) {
+  const t = useMessages();
+  if (songs.length === 0) return null;
+  const name = t.themes[theme];
+  const titleId = `selection-${theme}`;
+  return (
+    <section aria-labelledby={`${titleId}-heading`} className="grid gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id={`${titleId}-heading`}>{name}</h2>
+        <Link
+          href={libraryHref({ ...NO_FILTERS, theme })}
+          aria-label={t.library.seeAllOf(name)}
+          className="inline-flex min-h-11 items-center font-semibold text-primary"
+        >
+          {t.library.seeAll}
+        </Link>
+      </div>
+      <ul aria-label={t.library.songsOf(name)} className="panel divided px-4">
+        {songs.slice(0, SELECTION_SIZE).map((song) => (
+          <SongListingRow key={song.id} song={song} />
+        ))}
+      </ul>
+    </section>
+  );
+}

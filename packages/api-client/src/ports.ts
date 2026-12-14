@@ -171,6 +171,17 @@ export interface SongSearchInput {
   readonly pageSize: number;
 }
 
+/** O que da versão publicada ajuda a escolher entre cifras de mesmo nome. */
+export interface PublishedVersionSummary {
+  readonly originalKey: string;
+  readonly revision: number;
+}
+
+export interface SongListing extends CatalogSong {
+  /** Ausente nas respostas de um servidor anterior a este campo. */
+  readonly current?: PublishedVersionSummary;
+}
+
 export interface SongDetail {
   readonly song: CatalogSong;
   readonly versions: readonly SongVersion[];
@@ -213,7 +224,7 @@ export interface ArtistSearchInput {
 }
 
 export interface SongsApi {
-  search(input: SongSearchInput): Promise<Page<CatalogSong>>;
+  search(input: SongSearchInput): Promise<Page<SongListing>>;
   /** Artistas com música publicada, achados pelo nome e em ordem de nome (RF06). */
   artists(input: ArtistSearchInput): Promise<Page<ArtistSummary>>;
   /** Um artista com música publicada; sem ela, `not_found`. */
