@@ -43,6 +43,7 @@ for (const { width, theme } of [
       'Eventos',
       ...(wide ? ['Calendário'] : []),
       'Biblioteca',
+      'Playlists',
       'Ministério',
       ...(wide ? ['Downloads', 'Afinador'] : []),
       'Perfil',
