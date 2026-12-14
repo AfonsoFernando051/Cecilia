@@ -1,6 +1,6 @@
 import type { PlaylistSong } from '@missa/domain';
 
-/** A playlist como está gravada: as músicas são só os IDs, na ordem (BR31). */
+/** A playlist como está gravada: as músicas são só os IDs, na ordem (BR33). */
 export interface StoredPlaylist {
   readonly id: string;
   readonly ownerId: string;
@@ -36,7 +36,7 @@ export interface PlaylistRepository {
   deleteAllOf(ownerId: string): Promise<void>;
 }
 
-/** O que este módulo precisa do catálogo: a versão publicada vigente de cada música (BR31). */
+/** O que este módulo precisa do catálogo: a versão publicada vigente de cada música (BR33). */
 export interface PublishedSongs {
   /** Só as músicas publicadas; as retiradas ou desconhecidas ficam de fora. */
   current(songIds: readonly string[]): Promise<Map<string, PlaylistSong>>;

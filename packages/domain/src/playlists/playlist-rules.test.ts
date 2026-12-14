@@ -13,7 +13,7 @@ import {
 
 const ids = (count: number) => Array.from({ length: count }, (_, index) => `song-${index}`);
 
-describe('limits (BR31)', () => {
+describe('limits (BR33)', () => {
   it('are 80 characters, 200 songs and 50 playlists', () => {
     expect([PLAYLIST_NAME_MAX, PLAYLIST_SONGS_MAX, PLAYLISTS_PER_ACCOUNT_MAX]).toEqual([
       80, 200, 50,

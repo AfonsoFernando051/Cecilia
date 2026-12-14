@@ -1,6 +1,7 @@
 import { parseChordPro, parseKey, toWords, transposeSong, type Line } from '@missa/chords';
 import { View, Text } from 'react-native';
 import { fonts, useTheme } from '../theme/theme';
+import { ChordDiagrams } from './chord-diagrams';
 import { Muted, Rubric } from './text';
 
 interface ChordSheetProps {
@@ -8,6 +9,8 @@ interface ChordSheetProps {
   readonly originalKey: string;
   readonly displayKey: string;
   readonly showChords?: boolean;
+  /** Desenhos dos acordes no violão acima da cifra. */
+  readonly showDiagrams?: boolean;
   readonly fontSize?: number;
 }
 
@@ -75,12 +78,13 @@ function LyricsRow({
 /** Cifra em JetBrains Mono, transposta para o tom de exibição. */
 export function ChordSheet(props: ChordSheetProps) {
   const { spacing, fontSize } = useTheme();
-  const { source, originalKey, displayKey, showChords = true } = props;
+  const { source, originalKey, displayKey, showChords = true, showDiagrams = false } = props;
   const size = props.fontSize ?? fontSize.md;
   const song = transposed(source, originalKey, displayKey);
 
   return (
     <View testID="chord-sheet" style={{ gap: spacing[4] }}>
+      {showDiagrams && <ChordDiagrams song={song} />}
       {song.sections.map((section, sectionIndex) => (
         <View
           key={sectionIndex}

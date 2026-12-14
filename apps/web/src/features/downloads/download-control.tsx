@@ -23,7 +23,7 @@ interface DownloadControlProps {
   readonly kind?: OfflineKind;
 }
 
-/** Estado e ações do download simulado de um repertório ou de uma playlist (RF20, RF22, RF35). */
+/** Estado e ações do download simulado de um repertório ou de uma playlist (RF20, RF22, RF36). */
 export function DownloadControl({
   eventId,
   publishedRevision,

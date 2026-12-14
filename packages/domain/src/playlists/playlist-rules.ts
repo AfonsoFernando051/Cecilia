@@ -1,6 +1,6 @@
 import { fail, ok, type Result } from '../shared/result';
 
-/** Limites da playlist (BR31); o servidor os aplica. */
+/** Limites da playlist (BR33); o servidor os aplica. */
 export const PLAYLIST_NAME_MAX = 80;
 export const PLAYLIST_SONGS_MAX = 200;
 export const PLAYLISTS_PER_ACCOUNT_MAX = 50;
@@ -47,7 +47,7 @@ export const removePlaylistSong = (songIds: readonly string[], songId: string): 
 
 /**
  * Identidade do item da playlist no modo músico e nas cópias do aparelho. É estável: o tom
- * pessoal de cada música da playlist se apoia nela (BR33).
+ * pessoal de cada música da playlist se apoia nela (BR35).
  */
 export const playlistItemKey = (playlistId: string, songId: string): string =>
   `${playlistId}:${songId}`;

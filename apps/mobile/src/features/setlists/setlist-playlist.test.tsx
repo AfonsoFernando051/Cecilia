@@ -19,7 +19,7 @@ async function prepare(mock: MockApiClient, event: string, songIds: string[] = [
 
 const titles = () => screen.getAllByTestId('setlist-title').map((node) => node.props.children);
 
-describe('SetlistSection with a playlist (BR32)', () => {
+describe('SetlistSection with a playlist (BR34)', () => {
   it('fills an empty repertoire with the songs of a playlist, as a draft to save', async () => {
     await renderApp(
       <Screen title="Evento">

@@ -16,7 +16,7 @@ import { mockHash } from '../hash';
 
 const refuse = (code: string) => new ApiError('validation', code);
 
-/** Playlists pessoais em memória, com as mesmas regras e recusas do servidor (BR31, ADR-037). */
+/** Playlists pessoais em memória, com as mesmas regras e recusas do servidor (BR33, ADR-037). */
 export function createPlaylistsApi(ctx: MockContext): PlaylistsApi {
   const own = (playlistId: string): StoredPlaylist => {
     const user = ctx.requireUser();

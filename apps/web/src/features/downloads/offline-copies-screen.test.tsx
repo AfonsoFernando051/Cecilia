@@ -45,7 +45,7 @@ describe('OfflineCopiesScreen', () => {
     );
   });
 
-  it('tells a playlist copy from an event one, and opens it as a playlist (BR34)', async () => {
+  it('tells a playlist copy from an event one, and opens it as a playlist (BR36)', async () => {
     renderRealApp(
       <OfflineCopiesScreen />,
       { send: unreachable },

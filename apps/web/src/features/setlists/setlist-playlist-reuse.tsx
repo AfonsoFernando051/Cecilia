@@ -45,7 +45,7 @@ function PlaylistOptions({ editor }: { editor: SetlistEditorController }) {
   );
 }
 
-/** Copia as músicas de uma playlist da conta para o rascunho de um repertório vazio (BR32). */
+/** Copia as músicas de uma playlist da conta para o rascunho de um repertório vazio (BR34). */
 export function SetlistPlaylistReuse({ editor }: { editor: SetlistEditorController }) {
   const t = useMessages();
   const [open, setOpen] = useState(false);

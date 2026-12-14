@@ -1,6 +1,6 @@
 -- Up Migration
 
--- Playlists pessoais (BR31, ADR-037): da conta, não do ministério. Cada mudança de nome ou de
+-- Playlists pessoais (BR33, ADR-037): da conta, não do ministério. Cada mudança de nome ou de
 -- músicas sobe `revision`, que o app usa para conferir a cópia do aparelho.
 CREATE TABLE playlists (
   id uuid PRIMARY KEY,

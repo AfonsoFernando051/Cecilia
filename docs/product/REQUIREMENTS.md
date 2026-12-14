@@ -14,7 +14,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF09 | Denúncia e retirada | Moderador retira publicação e impede novos downloads |
 | RF10 | Eventos | Criar, editar, transferir, cancelar e consultar eventos com tipo, data, fuso e local; o campo “Local” sugere os locais já usados pelo ministério e aceita um novo. Uma transferência autorizada mantém o ID e o repertório e muda a lista em que o evento aparece |
 | RF11 | Estrutura litúrgica | Missa recebe modelo editável; ensaio, louvor/adoração e resenha/fraternidade recebem lista livre, a resenha só com músicas da categoria Resenha/Fraternidade (BR30); retiro tem momentos com nome livre, cada um com várias músicas |
-| RF12 | Calendário litúrgico | Exibe celebração, tempo e cor conforme data, região e fonte versionada |
+| RF12 | Calendário litúrgico | Exibe celebração, tempo e cor conforme data, região e fonte versionada. Nos eventos, só a missa mostra o dia litúrgico (BR32) |
 | RF13 | Sugestões musicais | Recomenda somente cifras publicadas adequadas ao momento e contexto; explica motivo e permite escolha manual |
 | RF14 | Repertório ordenado | Adicionar, remover, repetir e reordenar itens; ordem persistida |
 | RF15 | Tonalidade por item | Alterar tom de um item não altera música original nem outros eventos |
@@ -35,10 +35,11 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF29 | Reaproveitar repertório | No repertório vazio de um evento editável, a coordenação pode copiar a revisão publicada ou, na ausência dela, o rascunho salvo de outro evento do mesmo tipo e espaço. A cópia preserva ordem, repetições, momentos, tons e versões das cifras, e começa como uma edição local do rascunho. |
 | RF31 | Afinador de instrumentos na web e no app. Aprovado em 11/12/2026, com prioridade P3 provisória | A pessoa abre o afinador e, com o microfone permitido, toca uma nota. A tela mostra a nota, o desvio em cents e se a afinação deve subir ou descer, no modo cromático e nas afinações do violão (Mi Lá Ré Sol Si Mi), do baixo de quatro e de cinco cordas, do cavaquinho, do ukulele e do violino. A permissão só é pedida ao abrir o afinador, nada é gravado nem enviado, e o afinador funciona sem rede (BR26, BR27, [ADR-033](../architecture/ARCHITECTURE.md)) |
 | RF32 | Modo músico da Biblioteca | Abrir uma música publicada da Biblioteca direto no modo músico, sem repertório (BR28). Requer conexão |
-| RF33 | Playlists | Em uma aba própria, a pessoa cria, renomeia e exclui playlists, adiciona músicas pela Biblioteca ou pela busca da própria playlist, remove e reordena; só a dona as vê (BR31) |
-| RF34 | Playlist no modo músico | Abrir a playlist no modo músico e passar de música em música, com tom, fonte, tema, acordes, Modo ensaio e afinador (BR33) |
-| RF35 | Playlist sem rede | Baixar a playlist, abri-la sem rede depois de reiniciar o app, e vê-la atualizada, ou apagada se foi excluída, ao reconectar (BR34) |
-| RF36 | Evento a partir da playlist | Usar uma playlist no repertório vazio de um evento de lista livre, ou criar o evento já com ela, copiando as músicas na ordem e no tom original (BR32) |
+| RF33 | Desenhos dos acordes | Na música da Biblioteca e no modo músico, web e app mostram acima da cifra o desenho no violão de cada acorde da música, uma vez cada, no tom de leitura, com casas, dedos, pestana, casa inicial e cordas abafadas, soltas e do baixo; o leitor de tela lê cada desenho por extenso. No modo músico, "Mostrar desenhos dos acordes" esconde e mostra os desenhos sem mexer nos acordes da cifra (BR31) |
+| RF34 | Playlists | Em uma aba própria, a pessoa cria, renomeia e exclui playlists, adiciona músicas pela Biblioteca ou pela busca da própria playlist, remove e reordena; só a dona as vê (BR33) |
+| RF35 | Playlist no modo músico | Abrir a playlist no modo músico e passar de música em música, com tom, fonte, tema, acordes, Modo ensaio e afinador (BR35) |
+| RF36 | Playlist sem rede | Baixar a playlist, abri-la sem rede depois de reiniciar o app, e vê-la atualizada, ou apagada se foi excluída, ao reconectar (BR36) |
+| RF37 | Evento a partir da playlist | Usar uma playlist no repertório vazio de um evento de lista livre, ou criar o evento já com ela, copiando as músicas na ordem e no tom original (BR34) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |

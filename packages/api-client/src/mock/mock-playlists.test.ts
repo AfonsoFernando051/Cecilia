@@ -16,7 +16,7 @@ beforeEach(async () => {
   await api.session.signIn({ email: 'ana@exemplo.invalid', password: 'qualquer' });
 });
 
-describe('playlists in the demonstration (BR31)', () => {
+describe('playlists in the demonstration (BR33)', () => {
   it('creates an empty playlist, trimming the name, and lists it', async () => {
     const created = await api.playlists.create({ name: '  Ensaio de sábado ' });
 
@@ -138,7 +138,7 @@ describe('playlists in the demonstration (BR31)', () => {
   });
 });
 
-describe('playlist offline package in the demonstration (BR34)', () => {
+describe('playlist offline package in the demonstration (BR36)', () => {
   it('delivers a playlist copy whose hashes match the chords', async () => {
     const { id } = await api.playlists.create({ name: 'Ensaio' });
     await api.playlists.save(id, { name: 'Ensaio', songIds: [MERCY, MORNING], revision: 1 });

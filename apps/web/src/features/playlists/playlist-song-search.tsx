@@ -17,7 +17,7 @@ interface PlaylistSongSearchProps {
   readonly onAdd: (songId: string) => void;
 }
 
-/** Busca na Biblioteca para acrescentar músicas ao fim da playlist (BR31). */
+/** Busca na Biblioteca para acrescentar músicas ao fim da playlist (BR33). */
 export function PlaylistSongSearch({ present, disabled, onAdd }: PlaylistSongSearchProps) {
   const t = useMessages();
   const api = useApi();

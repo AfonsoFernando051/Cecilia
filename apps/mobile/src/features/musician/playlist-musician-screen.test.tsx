@@ -26,7 +26,7 @@ async function withSongs(mock: MockApiClient, songIds: string[] = [MERCY, PRESEN
   playlistId = created.id;
 }
 
-describe('MusicianScreen on a playlist (BR33)', () => {
+describe('MusicianScreen on a playlist (BR35)', () => {
   it('shows the first song with its position in the playlist, and no moment', async () => {
     await renderApp(<Screen />, { setup: (mock) => withSongs(mock) });
 

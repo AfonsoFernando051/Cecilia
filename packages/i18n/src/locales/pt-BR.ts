@@ -798,6 +798,18 @@ export const ptBR = {
       shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
     },
   },
+  /** Desenhos dos acordes no violão, acima da cifra. Cordas numeradas da mais aguda (1) à mais grave (6). */
+  chordDiagrams: {
+    title: 'Acordes da música',
+    diagram: (name: string, parts: readonly string[]) => `${name}: ${parts.join(', ')}`,
+    fromFret: (fret: number) => `a partir da casa ${fret}`,
+    barre: (fret: number, from: number, to: number) =>
+      `pestana na casa ${fret}, da corda ${from} à corda ${to}`,
+    muted: (string: number) => `corda ${string} abafada`,
+    open: (string: number) => `corda ${string} solta`,
+    fretted: (string: number, fret: number, finger: number) =>
+      `corda ${string} na casa ${fret} com o dedo ${finger}`,
+  },
   report: {
     open: 'Denunciar música',
     sent: 'Denúncia enviada. A moderação vai analisar.',
@@ -1000,6 +1012,7 @@ export const ptBR = {
     smallerFont: 'Diminuir fonte',
     largerFont: 'Aumentar fonte',
     showChords: 'Mostrar acordes',
+    showChordDiagrams: 'Mostrar desenhos dos acordes',
     rehearsalMode: 'Modo ensaio',
     focusMode: 'Modo foco',
     key: 'Tom',
@@ -1016,7 +1029,7 @@ export const ptBR = {
     next: 'Próxima',
     position: (item: number, total: number) => `${item} de ${total}`,
   },
-  /** Playlists pessoais (BR31 a BR34, ADR-037). */
+  /** Playlists pessoais (BR33 a BR36, ADR-037). */
   playlists: {
     title: 'Playlists',
     intro:
@@ -1090,7 +1103,7 @@ export const ptBR = {
       update: 'Atualizar a cópia',
       playlistTag: 'Playlist',
     },
-    /** Usar a playlist no repertório de um evento de lista livre (BR32). */
+    /** Usar a playlist no repertório de um evento de lista livre (BR34). */
     useInEvent: {
       action: 'Usar uma playlist',
       hint: 'As músicas entram na ordem da playlist, no tom original. Depois disso, a playlist e o evento seguem separados.',

@@ -11,7 +11,7 @@ import { usePlaylist } from './use-playlists';
 /**
  * Edição de uma playlist, que é sempre do servidor: cada ação grava na hora, com a revisão que
  * a tela mostra. Se outro aparelho mudou a playlist antes, nada é gravado, a tela recarrega e
- * `stale` avisa (BR31, ADR-037).
+ * `stale` avisa (BR33, ADR-037).
  */
 export function usePlaylistEditor(playlistId: string) {
   const api = useApi();
@@ -78,7 +78,7 @@ export function usePlaylistEditor(playlistId: string) {
       save({ songIds: movePlaylistSong(songIds(), songId, offset) }),
     removeSong: (songId: string) => save({ songIds: removePlaylistSong(songIds(), songId) }),
     addSong: (songId: string) => run(() => api.playlists.addSong(playlistId, songId)),
-    /** Exclui no servidor e apaga a cópia deste aparelho, se houver (BR34). */
+    /** Exclui no servidor e apaga a cópia deste aparelho, se houver (BR36). */
     delete: async (): Promise<boolean> => {
       const deleted = await run(async () => {
         await api.playlists.remove(playlistId);

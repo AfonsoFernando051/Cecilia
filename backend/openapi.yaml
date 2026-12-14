@@ -1776,7 +1776,7 @@ paths:
   /playlists:
     get:
       operationId: listPlaylists
-      summary: As playlists da conta, da mais recente para a mais antiga (BR31).
+      summary: As playlists da conta, da mais recente para a mais antiga (BR33).
       responses:
         '200':
           description: Playlists da conta
@@ -1934,7 +1934,7 @@ paths:
       - $ref: '#/components/parameters/PlaylistId'
     get:
       operationId: getPlaylistOfflinePackage
-      summary: A playlist com o conteúdo para uso offline (BR34).
+      summary: A playlist com o conteúdo para uso offline (BR36).
       description: >-
         Mesmo formato do repertório de um evento, com `manifest.kind` igual a `playlist`; `eventId`
         e `eventTitle` carregam o id e o nome da playlist. O `itemKey` é `<playlistId>:<songId>`.

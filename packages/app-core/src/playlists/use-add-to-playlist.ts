@@ -8,7 +8,7 @@ import { useApi } from '../platform/services';
 import { usePlaylists } from './use-playlists';
 
 /**
- * Acrescentar uma música da Biblioteca a uma playlist, ou a uma nova (BR31). Acrescentar uma
+ * Acrescentar uma música da Biblioteca a uma playlist, ou a uma nova (BR33). Acrescentar uma
  * música que já está na playlist não muda nada.
  */
 export function useAddToPlaylist(songId: string) {

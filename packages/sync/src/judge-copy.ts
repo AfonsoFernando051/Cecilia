@@ -31,7 +31,7 @@ export function judgeCopy(copy: OfflineManifest, server: OfflineManifest): CopyV
   const same = isSubsetOf(offered, kept) && isSubsetOf(kept, offered);
   if (same) return 'current';
   // A playlist guarda a música, não a versão: o conteúdo muda sem a revisão subir (versão nova,
-  // música retirada). Trocar a cópia inteira já tira do aparelho o que saiu (BR34).
+  // música retirada). Trocar a cópia inteira já tira do aparelho o que saiu (BR36).
   if (copy.kind === 'playlist') return 'superseded';
   return isSubsetOf(kept, offered) ? 'superseded' : 'withdrawn';
 }

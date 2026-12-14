@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { isEventEditable } from '@missa/domain';
+import { followsLiturgicalCalendar, isEventEditable } from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
@@ -31,7 +31,7 @@ export function EventScreen({
   playlistId,
 }: {
   eventId: string;
-  /** Playlist com que o evento acabou de ser criado (BR32). */
+  /** Playlist com que o evento acabou de ser criado (BR34). */
   playlistId?: string;
 }) {
   const t = useMessages();
@@ -61,7 +61,9 @@ function EventDetails({
   const { active } = useActiveMinistry();
   const date = localDateOf(event.startsAt, event.timezone);
   const features = useFeatures();
-  const day = useLiturgicalDay(features.liturgy ? date : null);
+  const day = useLiturgicalDay(
+    features.liturgy && followsLiturgicalCalendar(event.type) ? date : null,
+  );
   const { ministryName, canManageEvents, isPersonalSpace } = useEventPermissions(event.ministryId);
   const setlist = useQuery({
     queryKey: queryKeys.setlist(eventId),

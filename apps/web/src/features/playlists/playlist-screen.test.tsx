@@ -35,7 +35,7 @@ beforeEach(() => {
   router.push.mockClear();
 });
 
-describe('PlaylistScreen (BR31, BR33)', () => {
+describe('PlaylistScreen (BR33, BR35)', () => {
   it('shows the name and the songs in order, with artist and original key', async () => {
     await renderApp(<Screen />, { setup: (mock) => withSongs(mock) });
 
@@ -155,7 +155,7 @@ describe('PlaylistScreen (BR31, BR33)', () => {
     expect(await rendered.mock.client.playlists.list()).toEqual([]);
   });
 
-  it('downloads the playlist to use it without a connection (BR34)', async () => {
+  it('downloads the playlist to use it without a connection (BR36)', async () => {
     const user = userEvent.setup();
     await renderApp(<Screen />, { setup: (mock) => withSongs(mock) });
     await titles();

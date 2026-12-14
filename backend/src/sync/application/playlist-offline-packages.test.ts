@@ -54,7 +54,7 @@ class FakeCatalog implements CatalogContents {
 
 const digest: ContentDigest = { sha256Hex: (text) => `sha256(${text})` };
 
-describe('PlaylistOfflinePackages (BR34)', () => {
+describe('PlaylistOfflinePackages (BR36)', () => {
   let playlists: FakePlaylists;
   let catalog: FakeCatalog;
   let useCase: PlaylistOfflinePackages;

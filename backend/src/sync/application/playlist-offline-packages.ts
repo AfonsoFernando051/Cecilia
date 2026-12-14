@@ -11,7 +11,7 @@ export interface PlaylistOfflinePackagesDependencies {
 }
 
 /**
- * O pacote de uma playlist para uso sem rede (BR34, ADR-037): o mesmo formato do repertório de
+ * O pacote de uma playlist para uso sem rede (BR36, ADR-037): o mesmo formato do repertório de
  * um evento, com `kind: 'playlist'`, o id e o nome da playlist onde o evento tem os seus.
  */
 export class PlaylistOfflinePackages {

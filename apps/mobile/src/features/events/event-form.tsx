@@ -10,7 +10,7 @@ import {
   type EventTarget,
   useMessages,
 } from '@missa/app-core';
-import { EVENT_TYPES, type MinistryEvent } from '@missa/domain';
+import { EVENT_TYPES, followsLiturgicalCalendar, type MinistryEvent } from '@missa/domain';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { DateField } from '../../ui/date-field';
@@ -42,7 +42,9 @@ export function EventForm(props: EventFormProps) {
   const date = values.date || null;
   const today = localDateOf(useClock()().toISOString(), values.timezone);
   const features = useFeatures();
-  const day = useLiturgicalDay(features.liturgy ? date : null);
+  // Só a missa segue o dia litúrgico (BR32).
+  const liturgical = features.liturgy && followsLiturgicalCalendar(values.type);
+  const day = useLiturgicalDay(liturgical ? date : null);
   const conflict = isApiError(failure) && failure.kind === 'conflict';
 
   const set =
@@ -119,7 +121,7 @@ export function EventForm(props: EventFormProps) {
         onChange={set('location')}
         error={errors.location}
       />
-      {features.liturgy && (
+      {liturgical && (
         <>
           <Heading>{t.liturgy.day}</Heading>
           {date === null ? (

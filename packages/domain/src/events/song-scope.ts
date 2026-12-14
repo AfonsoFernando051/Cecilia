@@ -10,7 +10,7 @@ export function songThemeOfEvent(type: EventType): SongTheme | undefined {
 }
 
 /**
- * Só o evento de lista livre aceita uma playlist (BR32): a missa pede momentos e o retiro, nomes
+ * Só o evento de lista livre aceita uma playlist (BR34): a missa pede momentos e o retiro, nomes
  * de momento, e a playlist não os tem.
  */
 export function eventAcceptsPlaylist(type: EventType): boolean {

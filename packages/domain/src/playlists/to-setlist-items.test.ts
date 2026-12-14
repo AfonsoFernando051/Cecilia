@@ -10,7 +10,7 @@ const song = (id: string, key: string): PlaylistSong => ({
   originalKey: key,
 });
 
-describe('playlistToSetlistItems (BR32)', () => {
+describe('playlistToSetlistItems (BR34)', () => {
   it('copies the songs in the playlist order, each in its original key and without a moment', () => {
     let next = 0;
     const items = playlistToSetlistItems([song('a', 'G'), song('b', 'Dm')], () => `key-${++next}`);

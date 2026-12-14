@@ -26,7 +26,7 @@ const saveSchema = z.strictObject({
 });
 const addSongSchema = z.strictObject({ songId: z.uuid() });
 
-/** Playlists pessoais (BR31, ADR-037): toda rota é da conta autenticada. */
+/** Playlists pessoais (BR33, ADR-037): toda rota é da conta autenticada. */
 @Controller('playlists')
 export class PlaylistsController {
   constructor(@Inject(Playlists) private readonly playlists: Playlists) {}

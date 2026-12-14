@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { MusicianScreen } from '../../../features/musician/musician-screen';
 
-/** Playlist da conta no modo músico (BR33). */
+/** Playlist da conta no modo músico (BR35). */
 export default function PlayPlaylistRoute() {
   const { playlistId, item } = useLocalSearchParams<{ playlistId: string; item?: string }>();
   const initialItem = Number.parseInt(item ?? '', 10);

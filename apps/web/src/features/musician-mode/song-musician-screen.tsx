@@ -97,6 +97,7 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
           originalKey={latest.originalKey}
           displayKey={display.key}
           showChords={preferences.showChords}
+          showDiagrams={preferences.showChordDiagrams}
           fontSize={preferences.fontSize}
         />
       </main>

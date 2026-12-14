@@ -41,7 +41,7 @@ describe('usePlaylists', () => {
   });
 });
 
-describe('usePlaylistEditor (BR31)', () => {
+describe('usePlaylistEditor (BR33)', () => {
   async function opened(songIds: string[] = []) {
     let id = 'not-created-yet';
     const rendered = await renderCoreHook(() => ({

@@ -2,6 +2,7 @@ import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { inChordSheet } from '../../test/chord-sheet-queries';
 import { renderApp } from '../../test/render-app';
 import { DownloadControl } from '../downloads/download-control';
 import { MusicianScreen } from './musician-screen';
@@ -30,7 +31,7 @@ const WithDownload = () => (
 
 const title = (name: string) => screen.findByRole('heading', { level: 1, name });
 
-describe('MusicianScreen on a playlist (BR33)', () => {
+describe('MusicianScreen on a playlist (BR35)', () => {
   it('shows the first song with its position in the playlist', async () => {
     await renderApp(<Screen />, { setup: (mock) => withSongs(mock) });
 
@@ -78,12 +79,12 @@ describe('MusicianScreen on a playlist (BR33)', () => {
 
     await user.selectOptions(screen.getByLabelText('Tom'), 'A');
 
-    expect(screen.getByText('E/G#')).toBeTruthy();
+    expect(inChordSheet().getByText('E/G#')).toBeTruthy();
     expect(screen.getByText('Tom pessoal (original: G)')).toBeTruthy();
     expect((await rendered.mock.client.playlists.get(playlistId)).songs[2]?.originalKey).toBe('G');
 
     await user.click(screen.getByRole('button', { name: 'Voltar ao tom original' }));
-    expect(screen.getByText('D/F#')).toBeTruthy();
+    expect(inChordSheet().getByText('D/F#')).toBeTruthy();
   });
 
   it('reads from the server, and from the copy once the playlist is downloaded', async () => {

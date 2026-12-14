@@ -75,6 +75,17 @@ describe('MusicianScreen', () => {
     expect(screen.queryByText('D/F#')).toBeNull();
   });
 
+  it('draws the chords above the sheet and hides them with their own switch', async () => {
+    await open();
+    await first();
+
+    expect(screen.getByLabelText('Acordes da música')).toBeTruthy();
+    await fireEvent(screen.getByLabelText('Mostrar desenhos dos acordes'), 'valueChange', false);
+
+    expect(screen.queryByLabelText('Acordes da música')).toBeNull();
+    expect(screen.getByText('D/F#')).toBeTruthy();
+  });
+
   it('uses its own theme, dark by default', async () => {
     await open();
     await first();

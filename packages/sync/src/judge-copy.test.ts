@@ -79,7 +79,7 @@ describe('judgeCopy', () => {
   });
 });
 
-describe('judgeCopy of a playlist copy (BR34)', () => {
+describe('judgeCopy of a playlist copy (BR36)', () => {
   const playlist = (revision: number, items: readonly ManifestItem[]): OfflineManifest => ({
     ...manifestOf(revision, items),
     kind: 'playlist',

@@ -29,7 +29,7 @@ export interface SavePlaylist {
 
 const invalid = (code: string) => new ApplicationError('invalid', code);
 
-/** Playlists pessoais (BR31, ADR-037): só a dona as lê ou muda. */
+/** Playlists pessoais (BR33, ADR-037): só a dona as lê ou muda. */
 export class Playlists {
   constructor(private readonly deps: PlaylistsDependencies) {}
 

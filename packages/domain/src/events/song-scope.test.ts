@@ -21,7 +21,7 @@ describe('songThemeOfEvent', () => {
   );
 });
 
-describe('eventAcceptsPlaylist (BR32)', () => {
+describe('eventAcceptsPlaylist (BR34)', () => {
   it.each(['rehearsal', 'praise-adoration', 'fellowship'] as const)(
     'accepts a playlist in a %s event, which has a free list',
     (type) => {

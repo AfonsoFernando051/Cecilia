@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
 import { PlaylistsScreen } from './playlists-screen';
 
-describe('PlaylistsScreen (BR31)', () => {
+describe('PlaylistsScreen (BR33)', () => {
   it('tells there is no playlist yet', async () => {
     await renderApp(<PlaylistsScreen />);
 

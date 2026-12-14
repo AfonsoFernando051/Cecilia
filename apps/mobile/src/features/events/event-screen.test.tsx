@@ -9,7 +9,7 @@ const { events, users } = MOCK_IDS;
 const sunday = (userId: string = users.ana) =>
   renderApp(<EventScreen eventId={events.sundayMass} />, { userId });
 
-describe('EventScreen with a playlist (BR32)', () => {
+describe('EventScreen with a playlist (BR34)', () => {
   it('copies the playlist it was opened with into the empty repertoire of a rehearsal', async () => {
     let playlistId = '';
     const Screen = () => <EventScreen eventId={events.rehearsal} playlistId={playlistId} />;
@@ -42,6 +42,21 @@ describe('EventScreen', () => {
     expect(await screen.findByText('Missa das 10h')).toBeTruthy();
     expect(screen.getByText(/Domingo, 6 de dezembro/)).toBeTruthy();
     expect(await screen.findByText('Domingo de exemplo do Advento II')).toBeTruthy();
+  });
+
+  it('leaves the liturgical day out of an event that is not a mass (BR32)', async () => {
+    let readDay: jest.SpyInstance | undefined;
+    await renderApp(<EventScreen eventId={events.rehearsal} />, {
+      setup: async (mock) => {
+        readDay = jest.spyOn(mock.client.liturgy, 'day');
+      },
+    });
+
+    expect(await screen.findByText('Ensaio geral')).toBeTruthy();
+    expect(await screen.findByText('Salão paroquial (fictício)')).toBeTruthy();
+    expect(screen.queryByText(/Cor litúrgica/)).toBeNull();
+    expect(screen.queryByText('Sem dados litúrgicos para esta data.')).toBeNull();
+    expect(readDay).not.toHaveBeenCalled();
   });
 
   it('shows the year of an event from another year', async () => {

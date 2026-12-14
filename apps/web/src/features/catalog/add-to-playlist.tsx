@@ -14,7 +14,7 @@ import {
 } from '../../components/ui/dialog';
 import { TextField } from '../../components/ui/field';
 
-/** Escolhe uma playlist da conta, ou cria uma, para receber a música (BR31). */
+/** Escolhe uma playlist da conta, ou cria uma, para receber a música (BR33). */
 export function AddToPlaylist({ songId }: { readonly songId: string }) {
   const t = useMessages();
   const { playlists, addedTo, failure, pending, addTo, createAndAdd } = useAddToPlaylist(songId);

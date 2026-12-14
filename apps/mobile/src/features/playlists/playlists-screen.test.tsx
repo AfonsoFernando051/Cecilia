@@ -4,7 +4,7 @@ import { renderApp } from '../../test/render-app';
 import { router } from '../../test/router-mock';
 import { PlaylistsScreen } from './playlists-screen';
 
-describe('PlaylistsScreen (BR31)', () => {
+describe('PlaylistsScreen (BR33)', () => {
   it('tells there is no playlist yet', async () => {
     await renderApp(<PlaylistsScreen />);
 

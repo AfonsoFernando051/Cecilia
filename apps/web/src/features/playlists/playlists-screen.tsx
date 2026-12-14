@@ -9,7 +9,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
 
-/** As playlists da conta e o formulário para criar uma nova (BR31). */
+/** As playlists da conta e o formulário para criar uma nova (BR33). */
 export function PlaylistsScreen() {
   const t = useMessages();
   const playlists = usePlaylists();

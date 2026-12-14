@@ -51,7 +51,7 @@ function Chooser({ songId }: { songId: string }) {
   );
 }
 
-/** Escolhe uma playlist da conta, ou cria uma, para receber a música (BR31). */
+/** Escolhe uma playlist da conta, ou cria uma, para receber a música (BR33). */
 export function AddToPlaylist({ songId }: { readonly songId: string }) {
   const t = useMessages();
   const [open, setOpen] = useState(false);

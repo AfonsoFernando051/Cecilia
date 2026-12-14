@@ -35,6 +35,7 @@ export {
 export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
 export { isEventEditable } from './events/editing';
 export { locationKey } from './events/location-key';
+export { followsLiturgicalCalendar } from './events/liturgical-scope';
 export { eventAcceptsPlaylist, songThemeOfEvent } from './events/song-scope';
 export {
   checkEventFinish,

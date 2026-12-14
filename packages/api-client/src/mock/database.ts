@@ -27,7 +27,7 @@ export interface StoredMembership {
   invitations: Invitation[];
 }
 
-/** Uma playlist como o servidor a guarda: as músicas são só os IDs, na ordem (BR31). */
+/** Uma playlist como o servidor a guarda: as músicas são só os IDs, na ordem (BR33). */
 export interface StoredPlaylist {
   id: string;
   ownerId: string;

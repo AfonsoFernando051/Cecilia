@@ -8,7 +8,7 @@ export interface PublishedSetlists {
   ): Promise<{ readonly event: MinistryEvent; readonly revision: SetlistRevision | null }>;
 }
 
-/** O que este módulo precisa das playlists: a da conta, que não é a de outra (BR31). */
+/** O que este módulo precisa das playlists: a da conta, que não é a de outra (BR33). */
 export interface OwnPlaylists {
   /** `not-found` se não existe ou é de outra conta. */
   get(userId: string, playlistId: string): Promise<Playlist>;

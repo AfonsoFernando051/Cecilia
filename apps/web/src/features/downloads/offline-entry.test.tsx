@@ -26,7 +26,7 @@ describe('OfflineEntry', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeTruthy();
   });
 
-  it('opens the musician mode on a playlist copy, and returns to the copies from it (BR34)', async () => {
+  it('opens the musician mode on a playlist copy, and returns to the copies from it (BR36)', async () => {
     const mock = createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
     await mock.controls.signInAs(MOCK_IDS.users.ana);
     const created = await mock.client.playlists.create({ name: 'Ensaio de sábado' });

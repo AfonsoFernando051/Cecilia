@@ -93,7 +93,7 @@ class Catalog implements PublishedSongs {
   }
 }
 
-describe('Playlists (BR31, ADR-037)', () => {
+describe('Playlists (BR33, ADR-037)', () => {
   let repository: InMemoryPlaylists;
   let catalog: Catalog;
   let clock: FixedClock;

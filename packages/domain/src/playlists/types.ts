@@ -1,4 +1,4 @@
-/** Uma música na playlist, na versão publicada de hoje (BR31). */
+/** Uma música na playlist, na versão publicada de hoje (BR33). */
 export interface PlaylistSong {
   readonly songId: string;
   /** A versão publicada mais recente; muda quando a moderação aprova uma nova. */
@@ -8,7 +8,7 @@ export interface PlaylistSong {
   readonly originalKey: string;
 }
 
-/** Lista pessoal e ordenada de músicas da Biblioteca (BR31). */
+/** Lista pessoal e ordenada de músicas da Biblioteca (BR33). */
 export interface Playlist {
   readonly id: string;
   readonly name: string;

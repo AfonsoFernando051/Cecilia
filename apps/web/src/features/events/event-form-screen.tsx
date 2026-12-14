@@ -10,7 +10,7 @@ import { EventForm } from './event-form';
 
 interface EventFormScreenProps {
   readonly initialDate?: string;
-  /** Playlist cujas músicas entram no repertório do evento recém-criado (BR32). */
+  /** Playlist cujas músicas entram no repertório do evento recém-criado (BR34). */
   readonly playlistId?: string;
 }
 

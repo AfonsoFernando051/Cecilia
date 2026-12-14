@@ -15,7 +15,7 @@ async function open(playlistName?: string, songId: string = songs.morningLight) 
   return view;
 }
 
-describe('adding a song to a playlist from its page (BR31)', () => {
+describe('adding a song to a playlist from its page (BR33)', () => {
   it('adds the song to a playlist of the account, at its end', async () => {
     const { mock } = await open('Ensaio de sábado');
     const [playlist] = await mock.client.playlists.list();

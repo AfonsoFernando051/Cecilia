@@ -27,7 +27,7 @@ import { ListenLinks } from '../../components/listen-links';
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 interface MusicianScreenProps {
-  /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist (BR33). */
+  /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist (BR35). */
   readonly eventId: string;
   readonly kind?: OfflineKind;
   readonly initialItem?: number;
@@ -267,6 +267,7 @@ function Player({
           originalKey={item.originalKey}
           displayKey={display.key}
           showChords={preferences.showChords}
+          showDiagrams={preferences.showChordDiagrams}
           fontSize={preferences.fontSize}
         />
       </main>

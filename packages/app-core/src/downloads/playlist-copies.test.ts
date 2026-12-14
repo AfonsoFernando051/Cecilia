@@ -84,7 +84,7 @@ async function keep(store: OfflineStore, pack: OfflinePackageDto) {
   await store.commit(pack.manifest.eventId, pack.manifest.revision);
 }
 
-describe('playlist copies on the device (BR34)', () => {
+describe('playlist copies on the device (BR36)', () => {
   let api: FakeApi;
   let store: OfflineStore;
   let events: DownloadEvent[];

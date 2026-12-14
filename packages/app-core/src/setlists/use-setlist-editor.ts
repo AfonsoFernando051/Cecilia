@@ -91,7 +91,7 @@ export function useSetlistEditor(eventId: string) {
         );
         return 'reused';
       }),
-    /** Copia a playlist para o rascunho local de um repertório vazio (BR32). */
+    /** Copia a playlist para o rascunho local de um repertório vazio (BR34). */
     reuseFromPlaylist: (playlistId: string) =>
       run(async () => {
         if (!server || !canReuse || pending) return null;

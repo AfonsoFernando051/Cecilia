@@ -30,7 +30,7 @@ import { ListenLinks } from '../../ui/listen-links';
 import { FontSizeButtons, LabelledSwitch, StageThemeButton } from './stage-controls';
 
 interface MusicianScreenProps {
-  /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist (BR33). */
+  /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist (BR35). */
   readonly eventId: string;
   readonly kind?: OfflineKind;
   readonly initialItem?: number;
@@ -265,6 +265,7 @@ function Stage({
           originalKey={item.originalKey}
           displayKey={display.key}
           showChords={preferences.showChords}
+          showDiagrams={preferences.showChordDiagrams}
           fontSize={preferences.fontSize}
         />
       </ScrollView>
@@ -294,6 +295,11 @@ function Stage({
               label={t.musician.showChords}
               value={preferences.showChords}
               onChange={preferences.setShowChords}
+            />
+            <LabelledSwitch
+              label={t.musician.showChordDiagrams}
+              value={preferences.showChordDiagrams}
+              onChange={preferences.setShowChordDiagrams}
             />
             <LabelledSwitch
               label={t.musician.rehearsalMode}

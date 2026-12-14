@@ -192,7 +192,7 @@ describe('usePlayableSetlist', () => {
   });
 });
 
-describe('usePlayableSetlist of a playlist (BR33, BR34)', () => {
+describe('usePlayableSetlist of a playlist (BR35, BR36)', () => {
   const usePlaylistAndDownloads = (playlistId: string) => ({
     playlist: usePlayableSetlist(playlistId, 'playlist'),
     downloads: useDownloads(),

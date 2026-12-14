@@ -6,7 +6,7 @@ import {
   useMessages,
   useSetlistPdfExport,
 } from '@missa/app-core';
-import { eventAcceptsPlaylist, type EventType } from '@missa/domain';
+import { eventAcceptsPlaylist, followsLiturgicalCalendar, type EventType } from '@missa/domain';
 import { Alert, View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
@@ -26,7 +26,7 @@ interface SetlistSectionProps {
   readonly date: string;
   /** O evento é de um espaço pessoal (ADR-028). */
   readonly alone?: boolean;
-  /** Playlist com que o evento foi criado; as músicas entram no rascunho uma vez (BR32). */
+  /** Playlist com que o evento foi criado; as músicas entram no rascunho uma vez (BR34). */
   readonly playlistId?: string;
 }
 
@@ -42,7 +42,10 @@ export function SetlistSection({
   const t = useMessages();
   const { spacing } = useTheme();
   const editor = useSetlistEditor(eventId);
-  const day = useLiturgicalDay(useFeatures().liturgy ? date : null);
+  // O dia só decide os momentos da missa; os outros eventos não o consultam (BR32).
+  const day = useLiturgicalDay(
+    useFeatures().liturgy && followsLiturgicalCalendar(eventType) ? date : null,
+  );
   const { query, server } = editor;
   const pdf = useSetlistPdfExport(server);
   const applied = useApplyPlaylist(editor, eventType, playlistId);

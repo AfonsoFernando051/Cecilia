@@ -8,7 +8,7 @@ export interface InstalledRevision {
   /** Até quando a cópia pode ser aberta (ISO 8601, UTC), como o servidor informou (DEM-006). */
   readonly validUntil: string;
   readonly sizeBytes: number;
-  /** Playlist ou evento; a cópia de um evento não traz `kind` (BR34). */
+  /** Playlist ou evento; a cópia de um evento não traz `kind` (BR36). */
   readonly kind?: OfflineKind;
 }
 

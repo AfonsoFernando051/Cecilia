@@ -20,7 +20,7 @@ import { TextField } from '../../components/ui/field';
 import { DownloadControl } from '../downloads/download-control';
 import { PlaylistSongSearch } from './playlist-song-search';
 
-/** Uma playlist: músicas, ordem, modo músico, cópia offline e evento (BR31 a BR34). */
+/** Uma playlist: músicas, ordem, modo músico, cópia offline e evento (BR33 a BR36). */
 export function PlaylistScreen({ playlistId }: { readonly playlistId: string }) {
   const t = useMessages();
   const router = useRouter();

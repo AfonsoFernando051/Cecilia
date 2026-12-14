@@ -38,7 +38,7 @@ async function created(token: string, name?: string) {
   return (await response.json()) as Playlist;
 }
 
-describe('playlists (BR31)', () => {
+describe('playlists (BR33)', () => {
   it('creates, lists, reads and deletes a playlist of the account', async () => {
     const { token } = await account();
     const playlist = await created(token, '  Ensaio de sábado  ');
@@ -260,7 +260,7 @@ describe('playlists (BR31)', () => {
   }, 30_000);
 });
 
-describe('playlist offline package (BR34)', () => {
+describe('playlist offline package (BR36)', () => {
   const download = (token: string, id: string) =>
     api.request(`/playlists/${id}/offline-manifest`, token);
 

@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 
-/** As playlists da conta e o formulário para criar uma nova (BR31). */
+/** As playlists da conta e o formulário para criar uma nova (BR33). */
 export function PlaylistsScreen() {
   const t = useMessages();
   const router = useRouter();

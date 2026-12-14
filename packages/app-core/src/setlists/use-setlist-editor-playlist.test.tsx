@@ -30,7 +30,7 @@ async function emptyRehearsal() {
   return { mock, event, playlist, result };
 }
 
-describe('useSetlistEditor with a playlist (BR32)', () => {
+describe('useSetlistEditor with a playlist (BR34)', () => {
   it('copies the playlist into the draft, in order and in the original key, as a local edit', async () => {
     const { mock, event, playlist, result } = await emptyRehearsal();
 

@@ -64,7 +64,7 @@ it('opens a valid downloaded setlist without a connection and returns to the cop
   expect(await screen.findByText('Missa valid')).toBeVisible();
 });
 
-it('opens a downloaded playlist without a connection, as a playlist, and returns to the copies (BR34)', async () => {
+it('opens a downloaded playlist without a connection, as a playlist, and returns to the copies (BR36)', async () => {
   await createSecureIdentityStore().write(account);
   const store = createInMemoryOfflineStore();
   const copy = copyOf('pl1', 1);
