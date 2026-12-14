@@ -55,6 +55,11 @@ export interface AccountRepository {
    * redefinição em andamento faz esperar e depois recusar.
    */
   lockUnchangedPassword(userId: string, passwordHash: string): Promise<boolean>;
+  /**
+   * Grava a senha da credencial que ainda não tem senha, a de uma conta criada pelo Google
+   * (ADR-038). `false` quando ela já tem uma, inclusive por um pedido simultâneo.
+   */
+  setFirstPassword(userId: string, passwordHash: string): Promise<boolean>;
 }
 
 export type CancelOutcome = 'nothing-pending' | 'cancelled' | 'too-late';

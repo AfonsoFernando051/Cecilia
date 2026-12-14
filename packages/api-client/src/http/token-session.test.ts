@@ -450,4 +450,17 @@ describe('token session linking Google (ADR-029)', () => {
       message: 'google_already_linked',
     });
   });
+
+  it('creates the password of an account created with Google, confirmed by it (ADR-038)', async () => {
+    const { api, server } = setup(
+      { 'POST /auth/token/refresh': renewal, 'POST /me/password': { status: 204 } },
+      'refresh-1',
+    );
+
+    await api.createPassword({ idToken: 'token-do-google', password: 'senha-longa' });
+
+    const call = server.calls.find((entry) => entry.route === 'POST /me/password');
+    expect(call?.body).toEqual({ idToken: 'token-do-google', password: 'senha-longa' });
+    expect(call?.headers.authorization).toMatch(/^Bearer /);
+  });
 });

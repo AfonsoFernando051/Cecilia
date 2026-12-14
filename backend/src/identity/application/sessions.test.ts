@@ -79,6 +79,13 @@ class InMemoryAccounts implements AccountRepository {
     const stored = [...this.credentials.values()].find(({ user }) => user.id === userId);
     return Promise.resolve(!this.passwordChangedMeanwhile && stored?.passwordHash === passwordHash);
   }
+
+  setFirstPassword(userId: string, passwordHash: string): Promise<boolean> {
+    const entry = [...this.credentials.entries()].find(([, { user }]) => user.id === userId);
+    if (!entry || entry[1].passwordHash !== null) return Promise.resolve(false);
+    this.credentials.set(entry[0], { ...entry[1], passwordHash });
+    return Promise.resolve(true);
+  }
 }
 
 interface StoredSession {

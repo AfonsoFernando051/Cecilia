@@ -123,4 +123,13 @@ export class PostgresAccounts implements AccountRepository {
     );
     return rowCount === 1;
   }
+
+  async setFirstPassword(userId: string, passwordHash: string): Promise<boolean> {
+    const { rowCount } = await this.db.query(
+      `UPDATE user_credentials SET password_hash = $2, updated_at = now()
+       WHERE user_id = $1 AND password_hash IS NULL`,
+      [userId, passwordHash],
+    );
+    return rowCount === 1;
+  }
 }

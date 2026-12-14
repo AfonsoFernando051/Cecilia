@@ -45,6 +45,7 @@ function setup(me: SessionApi['me'], initial: User | null = null) {
       google: false,
     })),
     linkGoogle: vi.fn<SessionApi['linkGoogle']>(async () => undefined),
+    createPassword: vi.fn<SessionApi['createPassword']>(async () => undefined),
     send: vi.fn(async () => ({ status: 200, body: undefined })),
     onEnded: (listener: () => void) => {
       listeners.add(listener);

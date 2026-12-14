@@ -2,6 +2,7 @@ import type { User } from '@missa/domain';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
 import type { AttemptLimiter } from './attempt-limiter';
+import { verifyInSession } from './google-credential';
 import type {
   AccountDeletionRepository,
   AccountRepository,
@@ -41,7 +42,7 @@ export class GoogleLinking {
   async link(user: User, { idToken, password, address }: GoogleLinkRequest): Promise<void> {
     const { accounts, deletions, transactions } = this.deps;
     await this.confirmPassword(user, password, address);
-    const profile = await this.verified(idToken);
+    const profile = await verifyInSession(this.deps.google, idToken);
     await transactions.run(async () => {
       // A mesma trava da eliminação: nenhum vínculo nasce numa conta que está sendo apagada.
       await deletions.lockAccount(user.id);
@@ -65,16 +66,5 @@ export class GoogleLinking {
       throw new ApplicationError('forbidden', 'invalid_password');
     }
     await attempts.signedIn(address, user.email);
-  }
-
-  private async verified(idToken: string) {
-    try {
-      return await this.deps.google.verify(idToken);
-    } catch (error) {
-      if (error instanceof ApplicationError && error.kind === 'unauthenticated') {
-        throw new ApplicationError('forbidden', error.code);
-      }
-      throw error;
-    }
   }
 }

@@ -3,7 +3,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 
 | ID | Requisito funcional | Critério de aceite |
 |---|---|---|
-| RF01 | Cadastro, login, recuperação e logout; também com Google (web, Android e iOS), que pode ser vinculado a uma conta existente | Usuário autenticado acessa sua conta; sessão inválida não acessa API protegida |
+| RF01 | Cadastro, login, recuperação e logout; também com Google (web, Android e iOS), que pode ser vinculado a uma conta existente. A conta criada pelo Google cria uma senha no Perfil, confirmando com o Google, e passa a entrar também com o e-mail dela e essa senha (ADR-038) | Usuário autenticado acessa sua conta; sessão inválida não acessa API protegida |
 | RF02 | Criar e alternar ministérios | Usuário cria um ministério informando só o nome, participa de dois e alterna sem misturar dados. Toda conta nova já abre no espaço pessoal (“Meu espaço”), sem escolha obrigatória; criar ou entrar em ministério fica na área “Ministério” (BR20) |
 | RF03 | Convites com expiração e revogação | Convite válido permite ingresso uma vez; expirado/revogado falha |
 | RF04 | Permissões configuráveis | Administrador concede ou retira capacidades; API aplica mudança |

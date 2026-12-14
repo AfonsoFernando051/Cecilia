@@ -40,6 +40,12 @@ export const linkGoogleSchema = z.strictObject({
     .max(PASSWORD_MAX_LENGTH * 2),
 });
 
+/** A primeira senha da conta criada pelo Google, confirmada por ele (ADR-038). */
+export const createPasswordSchema = z.strictObject({
+  idToken: z.string().min(1).max(8192),
+  password: newPassword,
+});
+
 export const refreshSchema = z.strictObject({ refreshToken: z.string().min(1).max(200) });
 
 export const resetRequestSchema = z.strictObject({ email: email.refine(isValidEmail) });
@@ -63,5 +69,6 @@ export type ConfirmResetBody = z.infer<typeof confirmResetSchema>;
 export type RefreshBody = z.infer<typeof refreshSchema>;
 export type GoogleBody = z.infer<typeof googleSchema>;
 export type LinkGoogleBody = z.infer<typeof linkGoogleSchema>;
+export type CreatePasswordBody = z.infer<typeof createPasswordSchema>;
 export type SignUpBody = z.infer<typeof signUpSchema>;
 export type LoginBody = z.infer<typeof loginSchema>;

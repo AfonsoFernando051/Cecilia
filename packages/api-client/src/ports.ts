@@ -69,6 +69,11 @@ export interface SessionApi {
    * token, que a conta Google também (ADR-029).
    */
   linkGoogle(input: { idToken: string; password: string }): Promise<void>;
+  /**
+   * Dá a primeira senha à conta criada pelo Google, para entrar também com o e-mail dela. O
+   * token precisa ser da conta Google vinculada (ADR-038); as sessões continuam.
+   */
+  createPassword(input: { idToken: string; password: string }): Promise<void>;
   requestPasswordReset(email: string): Promise<void>;
   /** Troca a senha com o token do link recebido por e-mail; encerra todas as sessões. */
   resetPassword(token: string, password: string): Promise<void>;
