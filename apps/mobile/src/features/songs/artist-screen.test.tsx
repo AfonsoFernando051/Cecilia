@@ -12,10 +12,12 @@ describe('ArtistScreen', () => {
     await renderApp(<ArtistScreen artistId={artists.choir} />);
 
     expect(await screen.findByText(CHOIR)).toBeTruthy();
+    // A lista chega depois do cabeçalho: só com ela na tela a ausência abaixo prova algo.
+    const gloria = await screen.findByLabelText(/^Glória de Exemplo/);
     expect(screen.getByText('3 músicas')).toBeTruthy();
     expect(screen.queryByLabelText(/^Luz da Manhã,/)).toBeNull();
 
-    await fireEvent.press(screen.getByLabelText(/^Glória de Exemplo/));
+    await fireEvent.press(gloria);
 
     expect(router.push).toHaveBeenCalledWith('/songs/song-gloria');
   });

@@ -115,10 +115,10 @@ for (const { width, theme } of [
     await page.getByLabel('Categoria').selectOption({ label: 'Missa' });
     await page.getByLabel('Tempo litúrgico').selectOption({ label: 'Advento' });
     await page.getByRole('link', { name: new RegExp(title) }).click();
-    // Quem lê vê a atribuição que o titular exige, e não a evidência nem quem autorizou.
-    await expect(page.getByText(`Letra de Autora E2E ${unique}, com autorização.`)).toBeVisible();
-    await expect(page.getByText(`Arquivo ${unique}`)).toHaveCount(0);
-    await expect(page.getByText('Autora E2E, titular da obra')).toHaveCount(0);
+    // A moderação publica sem registrar autorização (ADR-036): a música não mostra atribuição.
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await expect(page.getByText(/com autorização/)).toHaveCount(0);
+    await expect(page.getByText(/titular da obra/)).toHaveCount(0);
     // Quem lê ouve a música, mas não troca os links.
     await expect(page.getByRole('button', { name: 'Abrir no YouTube' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Abrir no Spotify' })).toBeVisible();

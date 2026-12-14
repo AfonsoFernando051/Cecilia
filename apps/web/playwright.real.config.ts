@@ -22,6 +22,9 @@ export default defineConfig({
   testDir: './e2e-real',
   outputDir: './test-results/real',
   use: { baseURL: web },
+  // Cadastro e entrada passam por um backend de verdade (hash da senha, PostgreSQL), e o
+  // Firefox e o WebKit da CI passam dos 5 s padrão: sem isso o teste falha por lentidão.
+  expect: { timeout: 15_000 },
   workers: 1,
   webServer: [
     {
