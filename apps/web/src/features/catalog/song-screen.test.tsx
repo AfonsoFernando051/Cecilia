@@ -1,8 +1,9 @@
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
+import { chordDiagramsRegion, inChordSheet } from '../../test/chord-sheet-queries';
 import { SongScreen } from './song-screen';
 
 const { songs, users } = MOCK_IDS;
@@ -47,8 +48,22 @@ describe('SongScreen', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeTruthy();
     expect(screen.getByText('Entrada')).toBeTruthy();
     expect(screen.getByText('Animação')).toBeTruthy();
-    expect(screen.getByText('D/F#')).toBeTruthy();
+    expect(inChordSheet().getByText('D/F#')).toBeTruthy();
     expect(screen.getByText('2 versões')).toBeTruthy();
+  });
+
+  it('draws the chords of the song above the chord sheet, in the reading key', async () => {
+    const user = userEvent.setup();
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+    await screen.findByRole('heading', { level: 1, name: 'Luz da Manhã' });
+
+    const region = chordDiagramsRegion();
+    expect(region && within(region).getByRole('img', { name: /^D\/F#: / })).toBeTruthy();
+
+    await user.selectOptions(screen.getByLabelText('Tom para leitura'), 'A');
+    expect(
+      within(chordDiagramsRegion() ?? document.body).getByRole('img', { name: /^E\/G#: / }),
+    ).toBeTruthy();
   });
 
   it('opens the song directly in musician mode, without a setlist', async () => {
@@ -100,7 +115,7 @@ describe('SongScreen', () => {
 
     await user.selectOptions(screen.getByLabelText('Tom para leitura'), 'A');
 
-    expect(screen.getByText('E/G#')).toBeTruthy();
+    expect(inChordSheet().getByText('E/G#')).toBeTruthy();
     expect((await mock.client.songs.get(songs.morningLight)).latest.originalKey).toBe('G');
   });
 
@@ -141,7 +156,8 @@ describe('SongScreen', () => {
 
     expect(await screen.findByText('Nova versão em moderação')).toBeTruthy();
     expect(screen.getByText('2 versões')).toBeTruthy();
-    expect(screen.getByText('D/F#')).toBeTruthy();
+    // A cifra publicada continua na página, abaixo da proposta.
+    expect(screen.getByRole('group', { name: /D\/F#/ })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Propor nova versão' })).toBeNull();
   });
 

@@ -16,6 +16,15 @@ export type {
 } from './types';
 export { formatChord, parseChord, transposeChord } from './chord';
 export {
+  chordDiagram,
+  DIAGRAM_FRETS,
+  type Barre,
+  type ChordDiagram,
+  type DiagramString,
+  type Finger,
+} from './diagram/chord-diagram';
+export { songChordDiagrams, type SongChordDiagram } from './diagram/song-chord-diagrams';
+export {
   formatKey,
   listKeys,
   parseKey,

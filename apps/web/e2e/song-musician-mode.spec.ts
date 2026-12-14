@@ -22,13 +22,18 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     await expect(page).toHaveURL(/\/play\/song\//);
     // Sem repertório: nada de posição nem de navegação entre músicas.
     await expect(stage.getByRole('button', { name: 'Próxima' })).toHaveCount(0);
-    await expect(stage.getByText('D/F#')).toBeVisible();
+    // O nome do acorde também aparece nos desenhos acima da cifra.
+    const sheet = stage.locator('.chord-sheet');
+    const diagrams = stage.getByRole('region', { name: 'Acordes da música' });
+    await expect(sheet.getByText('D/F#')).toBeVisible();
+    await expect(diagrams.getByRole('img', { name: /^D\/F#: / })).toBeVisible();
 
     await stage.getByLabel('Tom', { exact: true }).selectOption('A');
-    await expect(stage.getByText('E/G#')).toBeVisible();
+    await expect(sheet.getByText('E/G#')).toBeVisible();
+    await expect(diagrams.getByRole('img', { name: /^E\/G#: / })).toBeVisible();
     await expect(stage.getByText('Tom pessoal (original: G)')).toBeVisible();
     await stage.getByRole('button', { name: 'Voltar ao tom original' }).click();
-    await expect(stage.getByText('D/F#')).toBeVisible();
+    await expect(sheet.getByText('D/F#')).toBeVisible();
 
     expect(await axeViolations(page)).toEqual([]);
     // A cifra se lê sem rolagem horizontal.

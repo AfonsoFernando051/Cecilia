@@ -13,6 +13,8 @@ export {
   type YearMonth,
 } from './calendar/month-grid';
 export { describeDiagnostic } from './chords/describe-diagnostic';
+export { describeChordDiagram } from './chords/describe-chord-diagram';
+export { chordDiagramLayout, type ChordDiagramLayout } from './chords/chord-diagram-layout';
 export {
   validateSongSubmission,
   validateVersionProposal,

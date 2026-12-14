@@ -136,7 +136,7 @@ interface StageControlsProps {
   readonly children?: ReactNode;
 }
 
-/** Barra de controles da leitura: tom, fonte, acordes, Modo ensaio e foco. */
+/** Barra de controles da leitura: tom, fonte, acordes, desenhos dos acordes, Modo ensaio e foco. */
 export function StageControls({
   displayKey,
   referenceKey,
@@ -183,6 +183,14 @@ export function StageControls({
               onChange={(e) => preferences.setShowChords(e.currentTarget.checked)}
             />
             {t.musician.showChords}
+          </label>
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={preferences.showChordDiagrams}
+              onChange={(e) => preferences.setShowChordDiagrams(e.currentTarget.checked)}
+            />
+            {t.musician.showChordDiagrams}
           </label>
           <label className="flex min-h-11 items-center gap-2">
             <input
