@@ -58,7 +58,7 @@ export const ptBR = {
     triduum: 'Tríduo Pascal',
     easter: 'Tempo Pascal',
   } satisfies Record<LiturgicalSeason, string>,
-  /** Categorias de uma música: a missa e as dos retiros. */
+  /** Categorias de uma música: a missa, as dos retiros e a Resenha/Fraternidade. */
   themes: {
     mass: 'Missa',
     animation: 'Animação',
@@ -66,6 +66,7 @@ export const ptBR = {
     moments: 'Momentos',
     holy_spirit: 'Espírito Santo',
     our_lady: 'Nossa Senhora',
+    fellowship: 'Resenha/Fraternidade',
   } satisfies Record<SongTheme, string>,
   liturgicalColors: {
     green: 'Verde',
@@ -828,7 +829,7 @@ export const ptBR = {
     seasonsHint: 'Sem marcar nenhum, a música vale para qualquer tempo.',
     themes: 'Categorias',
     themesHint:
-      'Marque Missa para indicar o momento e o tempo litúrgico; as outras servem a retiros e a outros momentos. É opcional.',
+      'Marque Missa para indicar o momento e o tempo litúrgico; as outras servem a retiros e a outros momentos. Resenha/Fraternidade é para músicas de fora da liturgia, como MPB, rock e pop: ao marcá-la, as outras categorias saem, e vice-versa. É opcional.',
     youtube: 'Link do YouTube (opcional)',
     spotify: 'Link do Spotify (opcional)',
     linksHint: 'Onde ouvir a música. A moderação confere junto com a cifra.',

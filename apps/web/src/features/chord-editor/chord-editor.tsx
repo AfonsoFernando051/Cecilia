@@ -2,7 +2,7 @@
 
 import { listKeys, formatKey, parseChordPro } from '@missa/chords';
 import {
-  keepMassOnlyTags,
+  editSongTags,
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
   MEDIA_REFERENCE_MAX_LENGTH,
@@ -67,7 +67,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
   const update = (next: Partial<SongDraft>) => {
     setSubmittedId(null);
     imported.forget();
-    setDraft((current) => keepMassOnlyTags({ ...current, ...next }));
+    setDraft((current) => editSongTags(current, next));
   };
 
   const applyImport: typeof imported.apply = (sheet) => {

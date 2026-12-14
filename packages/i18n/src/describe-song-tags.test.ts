@@ -38,6 +38,7 @@ describe('the names of the categories', () => {
       'Momentos',
       'Espírito Santo',
       'Nossa Senhora',
+      'Resenha/Fraternidade',
     ]);
   });
 });

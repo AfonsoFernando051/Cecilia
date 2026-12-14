@@ -306,6 +306,17 @@ const specs: readonly SongSpec[] = [
     ],
   },
   {
+    id: 'song-guitar-circle',
+    title: 'Roda de Violão de Exemplo',
+    key: 'G',
+    moments: [],
+    themes: ['fellowship'],
+    body: [
+      '[G]Canção de exemplo para a [Em]resenha',
+      '[C]sem liturgia, só a [D]amizade [G]cantando',
+    ],
+  },
+  {
     id: MOCK_IDS.songs.pending,
     title: 'Canção em Moderação',
     key: 'G',

@@ -47,6 +47,17 @@ describe('useSongTagsEditor', () => {
     ]);
   });
 
+  it('lets Resenha/Fraternidade replace the other categories, and a later one replace it (BR29)', async () => {
+    const { result } = await editor();
+    act(() => result.current.change({ themes: ['mass', 'adoration'] }));
+
+    act(() => result.current.change({ themes: ['mass', 'adoration', 'fellowship'] }));
+    expect(result.current.tags).toEqual({ moments: [], seasons: [], themes: ['fellowship'] });
+
+    act(() => result.current.change({ themes: ['fellowship', 'our_lady'] }));
+    expect(result.current.tags).toEqual({ moments: [], seasons: [], themes: ['our_lady'] });
+  });
+
   it('drops the moments and seasons when Mass is unmarked, and does not bring them back', async () => {
     const { result, mock } = await editor();
     act(() => result.current.change({ seasons: ['lent'] }));

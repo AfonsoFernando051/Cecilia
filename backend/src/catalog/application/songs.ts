@@ -10,7 +10,7 @@ import {
   findArtists,
   isSongAuthor,
   MAX_SONG_ARTISTS,
-  keepMassOnlyTags,
+  normalizeSongTags,
   SONG_THEMES,
   splitVersions,
 } from '@missa/domain';
@@ -175,7 +175,7 @@ export class Songs {
       return Promise.reject(new ApplicationError('invalid', 'invalid-artists'));
     }
     // Quem decide o que vale é o servidor: fora da missa não há momento nem tempo (BR23).
-    const tags = keepMassOnlyTags({
+    const tags = normalizeSongTags({
       moments: input.moments,
       seasons: input.seasons ?? [],
       // Uma vez cada, na ordem em que os apps mostram as categorias.

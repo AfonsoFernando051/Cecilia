@@ -105,6 +105,7 @@ describe('LibraryScreen', () => {
       'Momentos',
       'Espírito Santo',
       'Nossa Senhora',
+      'Resenha/Fraternidade',
     ]) {
       expect(screen.getByRole('radio', { name })).toBeTruthy();
     }
@@ -112,6 +113,20 @@ describe('LibraryScreen', () => {
 
     expect(await screen.findByLabelText(/^Estrela de Exemplo,/)).toBeTruthy();
     await waitFor(() => expect(screen.queryByLabelText(/^Caminho de Vigília,/)).toBeNull());
+  });
+
+  it('shows the Resenha/Fraternidade songs only under their own category (BR29)', async () => {
+    await renderApp(<LibraryScreen />);
+    await screen.findByLabelText(/^Caminho de Vigília,/);
+
+    await fireEvent.press(screen.getByLabelText('Categoria: Todas'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Resenha/Fraternidade' }));
+    expect(await screen.findByLabelText(/^Roda de Violão de Exemplo,/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Categoria: Resenha/Fraternidade'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Missa' }));
+    await screen.findByLabelText(/^Caminho de Vigília,/);
+    expect(screen.queryByLabelText(/^Roda de Violão de Exemplo,/)).toBeNull();
   });
 
   it('names the categories of each song in the list', async () => {
