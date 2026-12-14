@@ -3,6 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../test/render-app';
+import { inChordSheet } from '../../test/chord-sheet-queries';
 import { setlistWithLinks, SPOTIFY, YOUTUBE } from '../../test/linked-songs';
 import { MusicianScreen } from './musician-screen';
 
@@ -96,7 +97,7 @@ describe('rehearsal mode', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Não foi possível abrir o YouTube. Tente de novo.',
     );
-    expect(screen.getByText('D/F#')).toBeTruthy();
+    expect(inChordSheet().getByText('D/F#')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Próxima' }));
     await user.click(screen.getByRole('button', { name: 'Próxima' }));
     expect(screen.queryByRole('alert')).toBeNull();
