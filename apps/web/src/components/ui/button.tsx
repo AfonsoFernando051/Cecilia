@@ -1,7 +1,10 @@
+'use client';
+
 import { cva, type VariantProps } from 'class-variance-authority';
 import Link from 'next/link';
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/utils';
+import { useHydrated } from './use-hydrated';
 
 // Button do shadcn/ui com o cva do handoff de design. `sm` tem 44 px no toque e 36 px
 // a partir de lg, para cumprir a regra de alvos de toque do próprio design.
@@ -38,11 +41,14 @@ export function Button({
   size,
   ...props
 }: ComponentProps<'button'> & ButtonStyleProps) {
+  const hydrated = useHydrated();
   return (
     <button
       data-slot="button"
       className={cn(buttonVariants({ variant, size }), className)}
-      type={type}
+      // Enviado antes de o React assumir a página, o formulário recarregaria sem nada. Até lá
+      // o botão não envia, sem ficar apagado: a troca de cor seria vista ao carregar.
+      type={type === 'submit' && !hydrated ? 'button' : type}
       {...props}
     />
   );

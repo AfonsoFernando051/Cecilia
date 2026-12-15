@@ -18,7 +18,12 @@ jobs:
       - run: pnpm audit --audit-level moderate
       - run: pnpm format:check
       - run: pnpm deps:check
-      - run: pnpm turbo run lint typecheck test test:coverage build
+      # Cada suíte roda uma vez, com cobertura, e depois do build. Rodar `test` e `test:coverage`
+      # juntos com o build dobrava a carga nos 4 núcleos, e testes do app estouravam o tempo.
+      - run: pnpm turbo run lint typecheck build
+      - run: pnpm turbo run test:coverage
+      # O backend não mede cobertura; os testes de unidade dele rodam aqui.
+      - run: pnpm --filter @missa/backend test
       - name: Playwright
         run: |
           pnpm --filter @missa/web exec playwright install --with-deps chromium
@@ -110,6 +115,14 @@ jobs:
         run: pnpm --filter @missa/web test:e2e:real --browser=${{ matrix.browser }} --reporter=list,github
         env:
           TEST_DATABASE_URL: postgresql://missa:missa@127.0.0.1:${{ job.services.postgres.ports[5432] }}/missa_test
+      # O WebKit não abre em todo computador: o retrato da página na falha fica para consulta.
+      - name: Resultados das jornadas que falharam
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jornadas-${{ matrix.browser }}
+          path: apps/web/test-results/
+          retention-days: 7
 
   # As imagens da homologação (ADR-024) só são construídas; nada é publicado.
   images:

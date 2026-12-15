@@ -11,10 +11,25 @@ import { ProfileScreen } from './profile-screen';
 vi.mock('./open-document', () => ({ openDocument: vi.fn() }));
 
 const title = () => screen.queryByRole('heading', { name: 'Entrar com Google' });
+/** O formulário só aparece depois de a conta dizer como entra; o título vem antes. */
+const linkForm = () => screen.findByLabelText('Sua senha');
+
+/** Como numa rede lenta: a conta demora a dizer como entra, e o título já está na tela. */
+const slowSignInMethods = () =>
+  vi.fn(
+    () =>
+      new Promise<{ password: boolean; google: boolean }>((resolve) =>
+        setTimeout(() => resolve({ password: true, google: false }), 100),
+      ),
+  );
 
 async function open(overrides: Parameters<typeof renderRealApp>[1] = {}) {
   const google = fakeGoogleWeb();
-  const view = renderRealApp(<ProfileScreen />, overrides, { google: google.web });
+  const view = renderRealApp(
+    <ProfileScreen />,
+    { signInMethods: slowSignInMethods(), ...overrides },
+    { google: google.web },
+  );
   await screen.findByText('real@exemplo.invalid');
   return { ...view, google };
 }
@@ -23,8 +38,8 @@ describe('Entrar com Google, no Perfil', () => {
   it('asks for the password and draws the Google button', async () => {
     const { google } = await open();
 
-    expect(await screen.findByRole('heading', { name: 'Entrar com Google' })).toBeTruthy();
-    expect(screen.getByLabelText('Sua senha')).toBeTruthy();
+    expect(await linkForm()).toBeTruthy();
+    expect(title()).toBeTruthy();
     expect(google.drawn()).toBe(1);
   });
 
@@ -45,7 +60,7 @@ describe('Entrar com Google, no Perfil', () => {
   it('links the chosen Google account with the password typed', async () => {
     const user = userEvent.setup();
     const { session, google } = await open();
-    await screen.findByRole('heading', { name: 'Entrar com Google' });
+    await linkForm();
     await user.type(screen.getByLabelText('Sua senha'), 'minha-senha');
     vi.mocked(session.signInMethods).mockResolvedValue({ password: true, google: true });
 
@@ -64,7 +79,7 @@ describe('Entrar com Google, no Perfil', () => {
   it('uses the password as it is when the Google answer arrives, not as it was when the button was drawn', async () => {
     const user = userEvent.setup();
     const { session, google } = await open();
-    await screen.findByRole('heading', { name: 'Entrar com Google' });
+    await linkForm();
     const drawnBefore = google.drawn();
 
     await user.type(screen.getByLabelText('Sua senha'), 'a');
@@ -83,7 +98,7 @@ describe('Entrar com Google, no Perfil', () => {
 
   it('asks for the password when the Google answer arrives without one', async () => {
     const { session, google } = await open();
-    await screen.findByRole('heading', { name: 'Entrar com Google' });
+    await linkForm();
 
     await google.deliver('token-do-google');
 
@@ -101,7 +116,7 @@ describe('Entrar com Google, no Perfil', () => {
   ])('explains the refusal %#', async (refusal, message) => {
     const user = userEvent.setup();
     const { session, google } = await open();
-    await screen.findByRole('heading', { name: 'Entrar com Google' });
+    await linkForm();
     await user.type(screen.getByLabelText('Sua senha'), 'minha-senha');
     vi.mocked(session.linkGoogle).mockRejectedValueOnce(refusal);
 
@@ -112,7 +127,7 @@ describe('Entrar com Google, no Perfil', () => {
 
   it('explains when Google cannot be loaded', async () => {
     const { google } = await open();
-    await screen.findByRole('heading', { name: 'Entrar com Google' });
+    await linkForm();
 
     await google.fail();
 

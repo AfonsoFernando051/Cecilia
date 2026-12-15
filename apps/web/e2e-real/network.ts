@@ -2,7 +2,7 @@ import type { BrowserContext } from '@playwright/test';
 
 export const SWITCH_CONTROL_PORT = 3203;
 
-type Fault = 'up' | 'down' | 'tamper-manifest';
+type Fault = 'up' | 'down' | 'tamper-manifest' | 'forbid-manifest';
 
 const ask = (path: Fault | 'tampered') => fetch(`http://127.0.0.1:${SWITCH_CONTROL_PORT}/${path}`);
 
@@ -21,6 +21,9 @@ export const restoreApi = (context: BrowserContext) => context.clearCookies({ na
 export const tamperDownloads = () => ask('tamper-manifest');
 
 export const tamperedDownloads = async () => Number(await (await ask('tampered')).text());
+
+/** O pacote do repertório passa a ser recusado com 403, como para quem perdeu o acesso. */
+export const forbidDownloads = () => ask('forbid-manifest');
 
 /**
  * Sem rede para a página e para o service worker. O `setOffline` entra só no Chromium, onde
