@@ -829,6 +829,7 @@ export const ptBR = {
     artists: 'Artistas',
     exploreByCategory: 'Explore por categoria',
     massMoments: 'Momentos da missa',
+    massSeasons: 'Tempos litúrgicos',
     songsOf: (name: string) => `Músicas de ${name}`,
     seeAll: 'Ver todas',
     seeAllOf: (name: string) => `Ver todas de ${name}`,
