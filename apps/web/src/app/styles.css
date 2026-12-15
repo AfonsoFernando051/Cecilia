@@ -53,6 +53,15 @@
   --shadow-overlay: 0 12px 32px rgb(25 34 30 / 0.14), 0 2px 8px rgb(25 34 30 / 0.08);
 }
 
+/* Seta das listas de opções: o chevron-down do Lucide no texto secundário de cada modo. */
+:root,
+.light {
+  --mm-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E5E66' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.dark {
+  --mm-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A6A6AB' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
 /* Rubrica: nome do momento litúrgico, como as rubricas de um missal. */
 @utility rubric {
   font-size: 11px;
@@ -138,6 +147,19 @@
     select {
       min-height: 44px;
     }
+  }
+
+  /*
+   * A seta do navegador fica colada à borda direita, mais perto dela que o texto da esquerda. A do
+   * app fica à mesma distância que o texto e acompanha o claro e o escuro (--mm-select-arrow).
+   */
+  select:not([multiple]) {
+    appearance: none;
+    padding-inline-end: 2.5rem;
+    background-image: var(--mm-select-arrow);
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1.25rem 1.25rem;
   }
 
   @media (prefers-reduced-motion: reduce) {

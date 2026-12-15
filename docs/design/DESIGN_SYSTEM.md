@@ -19,6 +19,7 @@ As três primeiras usam os mesmos neutros e mudam só o destaque. Os pares de te
 - Interface em Inter; letra e acordes da cifra em JetBrains Mono. As fontes são empacotadas com os apps.
 - Botões e campos com raio de 10 px; cartões e painéis com 16 px, borda e sem sombra. Sombra só em sobreposições.
 - Alvos de toque de 44 px ou mais; ícones Lucide com traço 1,75.
+- Listas de opções (`select`) usam a seta do app, o chevron do Lucide de 20 px na cor do texto secundário, a 12 px da borda direita: a mesma distância do texto à esquerda. A seta do navegador ficava colada à borda. O controle de tom (`key-value`) continua sem seta.
 - Momento litúrgico em estilo de rubrica (`rubric`). Tom alterado no evento destacado com `keyChanged`.
 
 ## Ícone do aplicativo
