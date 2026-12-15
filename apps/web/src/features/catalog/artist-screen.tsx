@@ -1,6 +1,5 @@
 'use client';
 
-import { useLibraryHref } from './library-location';
 import { isApiError, queryKeys, type SongSearchInput } from '@missa/api-client';
 import { useApi, useMessages } from '@missa/app-core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -9,13 +8,14 @@ import { useState } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
+import { fromLibrary, useLibraryBack } from './library-location';
 
 const PAGE_SIZE = 10;
 
 /** As músicas publicadas de um artista (RF06). */
 export function ArtistScreen({ artistId }: { artistId: string }) {
   const t = useMessages();
-  const library = useLibraryHref();
+  const library = useLibraryBack();
   const api = useApi();
   const [page, setPage] = useState(1);
   const artist = useQuery({
@@ -67,7 +67,10 @@ export function ArtistScreen({ artistId }: { artistId: string }) {
       <ul aria-label={t.artist.songs} className="panel divided px-4">
         {results.data.items.map((song) => (
           <li key={song.id}>
-            <Link href={`/songs/${song.id}`} className="grid gap-0.5 py-3 no-underline">
+            <Link
+              href={fromLibrary(`/songs/${song.id}`, library)}
+              className="grid gap-0.5 py-3 no-underline"
+            >
               <span className="font-semibold">{song.title}</span>
               {song.tags.moments.length > 0 && (
                 <span className="rubric">

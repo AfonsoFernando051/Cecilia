@@ -3,7 +3,7 @@
 import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useId, type ReactNode } from 'react';
+import { Suspense, useEffect, useId, type ReactNode } from 'react';
 import { LogoMark } from '../../components/brand/logo-mark';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
@@ -25,7 +25,7 @@ import {
   useMessages,
 } from '@missa/app-core';
 import type { MinistryEvent } from '@missa/domain';
-import { useLibraryHref } from '../catalog/library-location';
+import { useLibraryBack } from '../catalog/library-location';
 import { DemoTools } from '../demo-tools/demo-tools';
 import {
   availableItems,
@@ -190,21 +190,37 @@ function Sidebar() {
   );
 }
 
+function ParentLink({ href, label }: { href: string; label: string }) {
+  const t = useMessages();
+  return (
+    <Link
+      href={href}
+      aria-label={t.navigation.backTo(label)}
+      className="flex min-h-11 items-center gap-1 font-semibold text-primary no-underline"
+    >
+      <ChevronLeft aria-hidden size={20} strokeWidth={1.75} />
+      {label}
+    </Link>
+  );
+}
+
+/** A música aberta da Biblioteca volta à busca, aos filtros e à página de onde saiu. */
+function LibraryParentLink({ label }: { label: string }) {
+  return <ParentLink href={useLibraryBack()} label={label} />;
+}
+
 function MobileHeader() {
   const t = useMessages();
   const parent = detailParent(usePathname());
-  const library = useLibraryHref();
   return (
     <header className="flex items-center justify-between gap-3 border-b px-4 py-2 lg:hidden">
-      {parent ? (
-        <Link
-          href={parent.href === '/songs' ? library : parent.href}
-          aria-label={t.navigation.backTo(parent.label(t))}
-          className="flex min-h-11 items-center gap-1 font-semibold text-primary no-underline"
-        >
-          <ChevronLeft aria-hidden size={20} strokeWidth={1.75} />
-          {parent.label(t)}
-        </Link>
+      {parent?.href === '/songs' ? (
+        // Só as telas da música leem o endereço; enquanto isso, o caminho é o início da Biblioteca.
+        <Suspense fallback={<ParentLink href={parent.href} label={parent.label(t)} />}>
+          <LibraryParentLink label={parent.label(t)} />
+        </Suspense>
+      ) : parent ? (
+        <ParentLink href={parent.href} label={parent.label(t)} />
       ) : (
         <>
           <Wordmark />

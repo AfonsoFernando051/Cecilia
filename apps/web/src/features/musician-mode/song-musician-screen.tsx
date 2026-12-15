@@ -8,6 +8,7 @@ import { TransposedChordSheet } from '../../components/chord-sheet';
 import { ListenLinks } from '../../components/listen-links';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
+import { fromLibrary, useLibraryBack } from '../catalog/library-location';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { Stage, StageControls, StageExit, StageHeader } from './stage';
 
@@ -58,8 +59,13 @@ function Notice({ children }: { children: React.ReactNode }) {
 
 function BackToSong({ songId }: { songId: string }) {
   const t = useMessages();
+  const library = useLibraryBack();
   return (
-    <ButtonLink href={`/songs/${songId}`} variant="outline" className="justify-self-start">
+    <ButtonLink
+      href={fromLibrary(`/songs/${songId}`, library)}
+      variant="outline"
+      className="justify-self-start"
+    >
       {t.musician.backToSong}
     </ButtonLink>
   );
@@ -73,6 +79,8 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
   const [rehearsing, setRehearsing] = useState(false);
   const [focused, setFocused] = useState(false);
   const preferenceKey = `song:${songId}`;
+  // A música aberta da Biblioteca volta para ela, mesmo depois do modo músico e do afinador.
+  const library = useLibraryBack();
   const display = resolveDisplayKey({
     eventKey: latest.originalKey,
     personalKey: preferences.personalKeys[preferenceKey] ?? null,
@@ -81,8 +89,8 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
   return (
     <Stage>
       <StageHeader
-        exit={<StageExit href={`/songs/${songId}`} />}
-        tunerBackTo={`/play/song/${songId}`}
+        exit={<StageExit href={fromLibrary(`/songs/${songId}`, library)} />}
+        tunerBackTo={fromLibrary(`/play/song/${songId}`, library)}
         focused={focused}
         onShowControls={() => setFocused(false)}
       />

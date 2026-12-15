@@ -10,7 +10,8 @@ import { useEffect } from 'react';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
-import { changeFilters, NO_FILTERS, type LibraryFilters } from './library-filters';
+import { changeFilters, libraryHref, NO_FILTERS, type LibraryFilters } from './library-filters';
+import { fromLibrary } from './library-location';
 import { SongListingRow } from './song-listing-row';
 
 const PAGE_SIZE = 10;
@@ -58,6 +59,7 @@ export function LibraryResults({ filters, navigate }: ResultsProps) {
     if (pastTheEnd) navigate({ ...filters, page: totalPages }, 'replace');
   }, [pastTheEnd, totalPages, filters, navigate]);
 
+  const here = libraryHref(filters);
   const change = (next: Partial<LibraryFilters>) =>
     navigate(changeFilters(filters, next), 'replace');
 
@@ -130,7 +132,7 @@ export function LibraryResults({ filters, navigate }: ResultsProps) {
           {foundArtists.map((artist) => (
             <li key={artist.id}>
               <Link
-                href={`/artists/${encodeURIComponent(artist.id)}`}
+                href={fromLibrary(`/artists/${encodeURIComponent(artist.id)}`, here)}
                 className="flex flex-wrap items-baseline justify-between gap-2 py-3 no-underline"
               >
                 <span className="font-semibold">{artist.name}</span>
@@ -149,7 +151,7 @@ export function LibraryResults({ filters, navigate }: ResultsProps) {
         <>
           <ul aria-label={t.library.results} className="panel divided px-4">
             {results.data.items.map((song) => (
-              <SongListingRow key={song.id} song={song} />
+              <SongListingRow key={song.id} song={song} library={here} />
             ))}
           </ul>
           {totalPages > 1 && (

@@ -67,6 +67,13 @@ describe('LibraryScreen: discovery', () => {
     );
   });
 
+  it('opens the songs of a selection with no search to go back to', async () => {
+    await renderAt();
+
+    const [link] = within(await list('Músicas de Missa')).getAllByRole('link');
+    expect(link?.getAttribute('href')).toMatch(/^\/songs\/[^?]+$/);
+  });
+
   it('leads to the paginated list of the whole catalog', async () => {
     await renderAt();
 
@@ -94,6 +101,15 @@ describe('LibraryScreen: results', () => {
     expect(await rows()).toHaveLength(1);
     expect(screen.queryByRole('list', { name: 'Explore por categoria' })).toBeNull();
     expect(address()).toBe('/songs?q=comunhao');
+  });
+
+  it('opens each result keeping the way back to the same results', async () => {
+    await renderAt('q=vigilia&page=1');
+
+    const [link] = within(await list()).getAllByRole('link');
+    expect(link?.getAttribute('href')).toMatch(
+      new RegExp(`^/songs/[^?]+\\?back=${encodeURIComponent('/songs?q=vigilia')}$`),
+    );
   });
 
   it('shows the original key of each result', async () => {
@@ -185,7 +201,9 @@ describe('LibraryScreen: results', () => {
 
     const artists = await list('Artistas');
     const link = within(artists).getByRole('link', { name: /Coro Exemplo \(fictício\)/ });
-    expect(link.getAttribute('href')).toBe('/artists/artist-choir-example');
+    expect(link.getAttribute('href')).toBe(
+      `/artists/artist-choir-example?back=${encodeURIComponent('/songs?q=CORO')}`,
+    );
     expect(within(artists).getByText('3 músicas')).toBeTruthy();
   });
 

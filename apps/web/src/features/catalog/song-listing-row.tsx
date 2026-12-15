@@ -3,9 +3,16 @@
 import type { SongListing } from '@missa/api-client';
 import { useMessages } from '@missa/app-core';
 import Link from 'next/link';
+import { fromLibrary } from './library-location';
 
 /** Linha compacta de uma cifra: o tom e a versão distinguem as de mesmo nome. */
-export function SongListingRow({ song }: { song: SongListing }) {
+interface SongListingRowProps {
+  readonly song: SongListing;
+  /** O ponto da Biblioteca em que a linha aparece, para onde a música volta. */
+  readonly library: string;
+}
+
+export function SongListingRow({ song, library }: SongListingRowProps) {
   const t = useMessages();
   const tags = [
     ...song.tags.moments.map((moment) => t.moments[moment]),
@@ -14,7 +21,7 @@ export function SongListingRow({ song }: { song: SongListing }) {
   return (
     <li>
       <Link
-        href={`/songs/${song.id}`}
+        href={fromLibrary(`/songs/${song.id}`, library)}
         className="flex items-center justify-between gap-3 py-2.5 no-underline"
       >
         <span className="grid min-w-0 gap-0.5">
