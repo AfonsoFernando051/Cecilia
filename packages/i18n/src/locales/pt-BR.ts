@@ -229,8 +229,43 @@ export const ptBR = {
     deleteMine: 'Excluir minha conta',
     deletionWarning: (days: number) =>
       `Sua conta sai dos ministérios agora e os dados pessoais são apagados depois de ${days} dias. Se você entrar de novo antes disso, o pedido é cancelado. Repertórios e eventos continuam no ministério, sem o seu nome. O que está no seu espaço pessoal é apagado junto.`,
+    /** O mesmo aviso em partes curtas, no diálogo da web. */
+    deletionSteps: {
+      now: { when: 'Agora:', what: 'sua conta sai dos ministérios.' },
+      later: (days: number) => ({
+        when: `Em ${days} dias:`,
+        what: 'seus dados pessoais e o que está no seu espaço são apagados.',
+      }),
+      staying: {
+        when: 'O que fica:',
+        what: 'repertórios e eventos continuam no ministério, sem o seu nome.',
+      },
+    },
+    deletionChangeOfMind: (days: number) =>
+      `Mudou de ideia? Entre de novo em até ${days} dias e o pedido é cancelado.`,
+    deletionGrace: (days: number) => `Você tem ${days} dias para desistir do pedido.`,
     yourPassword: 'Sua senha',
     googleOnlyHint: 'Se você entra só com o Google, deixe em branco.',
+    /** Uma linha por meio de entrada, no Perfil da web. */
+    signInMethods: {
+      title: 'Como você entra',
+      google: 'Google',
+      password: 'E-mail e senha',
+      inUse: 'Você entra assim.',
+      connected: 'Conectado',
+      googleAvailable: 'Entre também com ele.',
+      noPassword: 'Ainda sem senha.',
+      createPassword: 'Criar senha',
+      changePassword: 'Trocar senha',
+      createPasswordIntro: (email: string) =>
+        `Para entrar também com ${email}. O Google continua valendo.`,
+      connectGoogle: 'Conectar',
+      connectGoogleTitle: 'Conectar o Google',
+      connectGoogleIntro:
+        'Conecte uma conta Google para entrar também com ela. Seu e-mail, seus ministérios e o resto continuam os mesmos.',
+      googleConnected: 'Conta Google conectada. Agora você também entra com ela.',
+      notNow: 'Agora não',
+    },
     googleTitle: 'Entrar com Google',
     googleExplanation:
       'Vincule uma conta Google para entrar também com ela. Seu e-mail, seus ministérios e o resto continuam os mesmos.',
@@ -272,6 +307,8 @@ export const ptBR = {
     mine: 'Meus ministérios',
     personalSpace: 'Meu espaço',
     personalExplanation: 'Só você vê os eventos e repertórios deste espaço.',
+    personalHint: 'Só você vê o que está aqui',
+    inUse: 'Em uso',
     createOrJoinMinistry: 'Criar ou entrar em um ministério',
     createOrJoin: 'Criar ou entrar em outro',
     roleAndMembers: (role: string, count: number) =>
@@ -742,7 +779,16 @@ export const ptBR = {
   },
   profile: {
     title: 'Perfil',
-    account: 'Conta',
+    /** As duas partes da tela na web: o que acompanha a pessoa e o que fica no aparelho. */
+    yourAccount: 'Sua conta',
+    thisDevice: 'Neste aparelho',
+    platformRoles: {
+      title: 'Papéis na Cecília',
+      moderator: 'Moderação',
+      admin: 'Administração',
+    },
+    appearance: 'Aparência',
+    shortTheme: 'Tema',
     preferences: 'Preferências deste aparelho',
     theme: 'Tema do aplicativo',
     themes: { system: 'Do sistema', light: 'Claro', dark: 'Escuro' },

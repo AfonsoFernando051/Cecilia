@@ -19,6 +19,15 @@ export async function signUp(page: Page, name: string, email: string) {
   await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
 }
 
+/** Sair fica no fim do Perfil no celular e na barra lateral no computador. */
+export async function signOut(page: Page) {
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+  if (!wide) await page.goto('/profile');
+  const name = wide ? 'Sair' : 'Sair da conta';
+  await page.getByRole('button', { name, exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
+}
+
 /** A coordenação cria ministério e evento, publica o repertório e devolve o código do convite. */
 export async function publishSetlistAndInvite(
   coordinator: Page,

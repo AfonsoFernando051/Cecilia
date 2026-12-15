@@ -112,15 +112,18 @@ describe('profile in real mode', () => {
   it('offers only what is connected, with no word about a prototype', async () => {
     renderRealApp(<ProfileScreen />, { me: async () => ({ ...account, isModerator: true }) });
 
-    expect(await screen.findByText('Coro real · Coordenação')).toBeTruthy();
+    const ministries = await screen.findByRole('list', { name: 'Meus ministérios' });
+    expect(within(ministries).getByRole('link', { name: /Coro real/ }).textContent).toContain(
+      'Coordenação',
+    );
     expect(link('Downloads')).toBeTruthy();
     expect(link('Calendário')).toBeTruthy();
     expect(link('Planos')).toBeNull();
     expect(link('Moderação')).toBeTruthy();
     expect(screen.queryByText(/protótipo/i)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Excluir minha conta' })).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Excluir minha conta' }));
+    expect(screen.getByRole('dialog', { name: 'Excluir minha conta' })).toBeTruthy();
     expect(screen.queryByText(/exclusão é simulada/)).toBeNull();
-    expect(screen.getByText('Mostrar acordes no modo músico')).toBeTruthy();
   });
 });
 

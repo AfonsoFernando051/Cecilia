@@ -118,10 +118,14 @@ describe('screens of the personal space', () => {
     const user = userEvent.setup();
     await alone(<ProfileScreen />);
 
-    expect(await screen.findByText('Meu espaço')).toBeTruthy();
-    expect(screen.queryByText(/Coordenação/)).toBeNull();
+    const space = await screen.findByRole('link', { name: /Meu espaço/ });
+    expect(space.textContent).toContain('Só você vê o que está aqui');
+    expect(screen.queryByText(/Coordenação|membro/)).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Criar ou entrar em um ministério' }).getAttribute('href'),
+    ).toBe('/ministries/join');
     await user.click(screen.getByRole('button', { name: 'Excluir minha conta' }));
-    expect(screen.getByText(/O que está no seu espaço pessoal é apagado junto/)).toBeTruthy();
+    expect(screen.getByRole('dialog').textContent).toMatch(/o que está no seu espaço são apagados/);
   });
 });
 
