@@ -1,8 +1,10 @@
 'use client';
 
 import {
+  chosenDays,
   eventTimezoneOptions,
-  isIsoDate,
+  formatDayAndMonth,
+  useEventDates,
   useEventSubmission,
   useFeatures,
   useLiturgicalDay,
@@ -19,6 +21,7 @@ import { Button } from '../../components/ui/button';
 import { SelectField, TextField } from '../../components/ui/field';
 import { useFocusFirstInvalid } from '../../components/ui/use-focus-first-invalid';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
+import { EventDateFields, OtherDatesFields } from './event-date-fields';
 import { LocationField } from './location-field';
 
 interface EventFormProps {
@@ -46,19 +49,17 @@ export function EventForm({
   const [values, setValues] = useState(initial);
   const { errors, failure, pending, submit } = useEventSubmission(target);
   const { formRef, focusFirstInvalid } = useFocusFirstInvalid();
-  const hasDate = isIsoDate(values.date);
-  const isRetreat = values.type === 'retreat';
   const features = useFeatures();
   const liturgical = features.liturgy && followsLiturgicalCalendar(values.type);
-  const day = useLiturgicalDay(liturgical && hasDate ? values.date : null);
   const nextStep = target.kind === 'new' ? nextStepOf(values.type, t) : null;
   const conflict = isApiError(failure) && failure.kind === 'conflict';
   const ministryId = target.kind === 'new' ? target.ministryId : target.event.ministryId;
 
-  const set = (field: keyof EventFormValues) => (event: { currentTarget: { value: string } }) => {
-    const { value } = event.currentTarget;
+  const change = (field: keyof Omit<EventFormValues, 'otherDates'>, value: string) =>
     setValues((current) => ({ ...current, [field]: value }));
-  };
+  const set =
+    (field: 'type' | 'title' | 'timezone') => (event: { currentTarget: { value: string } }) =>
+      change(field, event.currentTarget.value);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -84,6 +85,7 @@ export function EventForm({
             <span className="text-muted-foreground">{t.events.typeFixed}</span>
           </p>
         )}
+        {target.kind === 'existing' && <OtherDatesNotice event={target.event} />}
         <TextField
           label={t.events.title}
           value={values.title}
@@ -91,41 +93,10 @@ export function EventForm({
           error={errors.title}
           placeholder={t.events.titleExample}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label={isRetreat ? t.events.startDate : t.events.date}
-            type="date"
-            value={values.date}
-            onChange={set('date')}
-            error={errors.date}
-          />
-          <TextField
-            label={isRetreat ? t.events.startTime : t.events.time}
-            type="time"
-            value={values.time}
-            onChange={set('time')}
-            error={errors.time}
-          />
-          {isRetreat && (
-            <TextField
-              label={t.events.endDate}
-              type="date"
-              min={values.date}
-              value={values.endDate}
-              onChange={set('endDate')}
-              error={errors.endDate}
-            />
-          )}
-          {isRetreat && (
-            <TextField
-              label={t.events.endTime}
-              type="time"
-              value={values.endTime}
-              onChange={set('endTime')}
-              error={errors.endTime}
-            />
-          )}
-        </div>
+        <EventDateFields type={values.type} values={values} errors={errors} onChange={change} />
+        {target.kind === 'new' && (
+          <OtherDatesFields values={values} errors={errors.otherDates} onChange={setValues} />
+        )}
         <SelectField label={t.events.timezone} value={values.timezone} onChange={set('timezone')}>
           {eventTimezoneOptions(initial.timezone, t).map((zone) => (
             <option key={zone.value} value={zone.value}>
@@ -136,7 +107,7 @@ export function EventForm({
         <LocationField
           ministryId={ministryId}
           value={values.location}
-          onChange={(location) => setValues((current) => ({ ...current, location }))}
+          onChange={(location) => change('location', location)}
           error={errors.location}
         />
         {failure !== null && <ErrorState error={failure} />}
@@ -164,19 +135,42 @@ export function EventForm({
           {liturgical && (
             <>
               <h2 id="day-title">{t.liturgy.day}</h2>
-              {!hasDate ? (
-                <p className="text-muted-foreground">{t.liturgy.chooseDate}</p>
-              ) : day.isPending ? (
-                <LoadingState label={t.liturgy.consulting} />
-              ) : day.isError ? (
-                <ErrorState error={day.error} />
-              ) : (
-                <LiturgicalDaySummary day={day.data ?? null} />
-              )}
+              <LiturgicalDays days={chosenDays(values)} />
             </>
           )}
           {nextStep && <p className="text-sm text-muted-foreground">{nextStep}</p>}
         </aside>
+      )}
+    </div>
+  );
+}
+
+/** Na edição, o que muda em todas as datas do evento e o que é só da aberta (BR39). */
+function OtherDatesNotice({ event }: { event: MinistryEvent }) {
+  const t = useMessages();
+  const { repeats } = useEventDates(event);
+  return repeats ? <p className="notice">{t.events.dates.titleForAll}</p> : null;
+}
+
+/** O dia litúrgico de cada data preenchida; com mais de uma, cada um vem sob a sua data. */
+function LiturgicalDays({ days }: { days: readonly string[] }) {
+  const t = useMessages();
+  if (days.length === 0) return <p className="text-muted-foreground">{t.liturgy.chooseDate}</p>;
+  return days.map((date) => <DayPreview key={date} date={date} named={days.length > 1} />);
+}
+
+function DayPreview({ date, named }: { date: string; named: boolean }) {
+  const t = useMessages();
+  const day = useLiturgicalDay(date);
+  return (
+    <div className="grid gap-1">
+      {named && <h3 className="text-sm font-semibold">{formatDayAndMonth(date, t)}</h3>}
+      {day.isPending ? (
+        <LoadingState label={t.liturgy.consulting} />
+      ) : day.isError ? (
+        <ErrorState error={day.error} />
+      ) : (
+        <LiturgicalDaySummary day={day.data ?? null} />
       )}
     </div>
   );

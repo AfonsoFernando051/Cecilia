@@ -32,6 +32,7 @@ const textPairs: ReadonlyArray<[ColorToken, ColorToken]> = [
   ['keyChangedForeground', 'muted'],
   ['destructive', 'card'],
   ['destructive', 'background'],
+  ['destructive', 'secondary'],
   ['destructiveForeground', 'destructive'],
   ['primaryForeground', 'primaryHover'],
   ['destructiveForeground', 'destructiveHover'],

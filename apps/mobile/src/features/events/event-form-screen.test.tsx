@@ -1,4 +1,5 @@
 import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
+import { seriesIdOf } from '@missa/domain';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { pickDate, pickTime } from '../../test/pickers';
@@ -152,5 +153,110 @@ describe('EventFormScreen', () => {
     await renderApp(<EventFormScreen />, { userId: MOCK_IDS.users.bruno });
 
     expect(await screen.findByText('Sem permissão')).toBeTruthy();
+  });
+});
+
+describe('EventFormScreen with several dates (BR39)', () => {
+  const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+  const datesNamed = async (title: string, mock: MockApiClient) =>
+    (await mock.client.events.list(MOCK_IDS.ministries.parish)).filter(
+      (event) => event.title === title,
+    );
+
+  it('creates the mass of saturday evening and of sunday morning as one event', async () => {
+    const { mock } = await renderApp(<EventFormScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Título'), 'Missa do domingo');
+    await pickDate('Data', '2026-12-19');
+    await pickTime('Horário', '19:00');
+    await fireEvent.changeText(screen.getByLabelText('Local'), 'Igreja');
+
+    await press('Adicionar outra data');
+    expect(screen.getByRole('button', { name: '2ª data, Horário: 19:00' })).toBeTruthy();
+    await pickDate('2ª data, Data', '2026-12-20');
+    await pickTime('2ª data, Horário', '10:00');
+    await press('Criar evento');
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    const dates = await datesNamed('Missa do domingo', mock);
+    expect(dates.map(({ startsAt }) => startsAt)).toEqual([
+      '2026-12-19T22:00:00.000Z',
+      '2026-12-20T13:00:00.000Z',
+    ]);
+    expect(new Set(dates.map(seriesIdOf)).size).toBe(1);
+    expect(router.replace).toHaveBeenLastCalledWith(`/events/${dates[0]?.id}`);
+  });
+
+  it('asks for the first and the last day of each date of a retreat', async () => {
+    const { mock } = await renderApp(<EventFormScreen />);
+    await fireEvent.press(await screen.findByLabelText(/^Tipo de evento/));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Retiro' }));
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Retiro do ano');
+    await pickDate('Data de início', '2027-03-12');
+    await pickDate('Data de término', '2027-03-14');
+    await pickTime('Horário de término', '16:00');
+    await fireEvent.changeText(screen.getByLabelText('Local'), 'Casa de retiros');
+    await press('Adicionar outra data');
+    await pickDate('2ª data, Data de início', '2027-07-09');
+    await press('Criar evento');
+    expect(screen.getByText('Informe a data de término.')).toBeTruthy();
+
+    await pickDate('2ª data, Data de término', '2027-07-11');
+    await press('Criar evento');
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    const dates = await datesNamed('Retiro do ano', mock);
+    expect(dates.map(({ endDate, endTime }) => [endDate, endTime])).toEqual([
+      ['2027-03-14', '16:00'],
+      ['2027-07-11', '16:00'],
+    ]);
+  });
+
+  it('points at a date that repeats another', async () => {
+    await renderApp(<EventFormScreen initialDate="2026-12-20" />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Adicionar outra data' }));
+    await pickDate('2ª data, Data', '2026-12-20');
+
+    await press('Criar evento');
+
+    expect(screen.getByText('O evento já tem uma data neste dia e horário.')).toBeTruthy();
+  });
+
+  it('removes a date from the form', async () => {
+    await renderApp(<EventFormScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Adicionar outra data' }));
+    await press('Adicionar outra data');
+    await pickDate('3ª data, Data', '2026-12-27');
+
+    await press('Remover a 2ª data');
+
+    expect(screen.getByRole('button', { name: '2ª data, Data: 27/12/2026' })).toBeTruthy();
+    expect(screen.queryByText('3ª data')).toBeNull();
+  });
+
+  it('keeps the error with its date when another one is removed', async () => {
+    await renderApp(<EventFormScreen initialDate="2026-12-13" />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Adicionar outra data' }));
+    await press('Adicionar outra data');
+    await pickDate('3ª data, Data', '2026-12-27');
+    await press('Criar evento');
+    expect(screen.getByText('Informe a data.')).toBeTruthy();
+
+    await press('Remover a 2ª data');
+
+    expect(screen.getByRole('button', { name: '2ª data, Data: 27/12/2026' })).toBeTruthy();
+    expect(screen.queryByText('Informe a data.')).toBeNull();
+  });
+
+  it('previews the liturgical day of each date of a mass', async () => {
+    await renderApp(<EventFormScreen initialDate="2026-12-06" />);
+    expect(await screen.findByText('Domingo de exemplo do Advento II')).toBeTruthy();
+    expect(screen.queryByText('6 de dezembro')).toBeNull();
+
+    await press('Adicionar outra data');
+    await pickDate('2ª data, Data', '2026-12-20');
+
+    expect(await screen.findByText('Domingo de exemplo do Advento IV')).toBeTruthy();
+    expect(screen.getByText('6 de dezembro')).toBeTruthy();
+    expect(screen.getByText('20 de dezembro')).toBeTruthy();
   });
 });

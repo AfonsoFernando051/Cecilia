@@ -75,6 +75,7 @@ describe('creating and reading events', () => {
     expect(created).toEqual({
       id: expect.any(String),
       ministryId: ministry.id,
+      seriesId: created.id,
       createdBy: admin.userId,
       type: 'mass',
       title: 'Missa das 10h',

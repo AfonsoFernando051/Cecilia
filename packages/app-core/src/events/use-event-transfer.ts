@@ -1,11 +1,12 @@
 'use client';
 
 import { isApiError, queryKeys } from '@missa/api-client';
-import { isEventEditable, type MinistryEvent } from '@missa/domain';
+import { isEventEditable, seriesIdOf, type MinistryEvent } from '@missa/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useActiveMinistry } from '../ministries/active-ministry';
 import { useApi } from '../platform/services';
 import { useSession } from '../session/session';
+import { refreshOtherDates } from './refresh-other-dates';
 
 export function useEventTransfer(event: MinistryEvent) {
   const api = useApi();
@@ -28,12 +29,13 @@ export function useEventTransfer(event: MinistryEvent) {
   const mutation = useMutation({
     mutationFn: (ministryId: string) => api.events.transfer(event.id, ministryId, event.version),
     onSuccess: async (moved) => {
-      const setlist = queryClient.resetQueries({ queryKey: queryKeys.setlist(event.id) });
+      const setlist = queryClient.resetQueries({ queryKey: queryKeys.setlist(seriesIdOf(event)) });
       await queryClient.cancelQueries({ queryKey: queryKeys.event(event.id) });
       queryClient.setQueryData(queryKeys.event(event.id), moved);
       select(moved.ministryId);
       await Promise.all([
         setlist,
+        refreshOtherDates(queryClient, moved),
         queryClient.invalidateQueries({ queryKey: queryKeys.events(event.ministryId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.events(moved.ministryId) }),
       ]);

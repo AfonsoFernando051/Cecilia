@@ -5,24 +5,6 @@ import { axeViolations } from './axe';
 
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 
-/**
- * Onde a página para depois de um gesto da pessoa. No Firefox e no Safari a roda do mouse
- * rola suave, e a página ainda anda depois que a rolagem automática já desligou.
- */
-async function settledScrollY(page: Page): Promise<number> {
-  let last = await scrollY(page);
-  await expect
-    .poll(async () => {
-      await page.waitForTimeout(250);
-      const now = await scrollY(page);
-      const moved = now !== last;
-      last = now;
-      return moved;
-    })
-    .toBe(false);
-  return last;
-}
-
 for (const width of [360, 1440]) {
   test(`scrolls the chord sheet on its own after the person turns it on at ${width}px`, async ({
     page,
@@ -67,9 +49,14 @@ for (const width of [360, 1440]) {
     await page.mouse.move(width / 2, 200);
     await page.mouse.wheel(0, 120);
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    const leftAt = await settledScrollY(page);
-    await page.waitForTimeout(600);
-    expect(await scrollY(page)).toBe(leftAt);
+    // O Firefox e o WebKit animam a rolagem da roda, que termina depois do evento; a página tem
+    // de parar em seguida. O prazo é curto para a falha aparecer: se a rolagem automática
+    // continuasse, só pararia no fim da música, bem depois dele.
+    await expect(async () => {
+      const leftAt = await scrollY(page);
+      await page.waitForTimeout(600);
+      expect(await scrollY(page)).toBe(leftAt);
+    }).toPass({ timeout: 5_000 });
 
     // Outra música começa parada.
     await toggle.click();
@@ -79,7 +66,7 @@ for (const width of [360, 1440]) {
       stage.getByRole('heading', { level: 1, name: 'Perdão, Senhor (exemplo)' }),
     ).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    const nextAt = await settledScrollY(page);
+    const nextAt = await scrollY(page);
     await page.waitForTimeout(600);
     expect(await scrollY(page)).toBe(nextAt);
   });

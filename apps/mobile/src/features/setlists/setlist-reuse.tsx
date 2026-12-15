@@ -10,18 +10,18 @@ import { Muted } from '../../ui/text';
 
 interface Props {
   readonly ministryId: string;
-  readonly eventId: string;
+  readonly setlistId: string;
   readonly eventType: EventType;
   readonly editor: SetlistEditorController;
 }
 
-export function SetlistReuse({ ministryId, eventId, eventType, editor }: Props) {
+export function SetlistReuse({ ministryId, setlistId, eventType, editor }: Props) {
   const t = useMessages();
   const { spacing } = useTheme();
   const [open, setOpen] = useState(false);
   const { online, options, query } = useSetlistReuseOptions(
     open ? ministryId : undefined,
-    eventId,
+    setlistId,
     eventType,
   );
   return (

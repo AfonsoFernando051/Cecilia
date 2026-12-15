@@ -64,6 +64,7 @@ export interface MockDatabase {
    */
   versionCreators: Map<string, string>;
   liturgy: readonly LiturgicalDay[];
+  /** ID da primeira data do evento → repertório, o mesmo para todas (BR39). */
   setlists: Map<string, StoredSetlist>;
   playlists: StoredPlaylist[];
   plans: readonly Plan[];

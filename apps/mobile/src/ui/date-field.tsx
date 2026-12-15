@@ -26,6 +26,8 @@ const monthOf = (date: string): YearMonth => ({
 
 interface DateFieldProps {
   readonly label: string;
+  /** O grupo do campo, quando o rótulo se repete na tela. */
+  readonly group?: string | undefined;
   /** AAAA-MM-DD; vazio quando ainda não escolhida. */
   readonly value: string;
   readonly onChange: (date: string) => void;
@@ -46,6 +48,7 @@ export function DateField(props: DateFieldProps) {
     <>
       <FieldButton
         label={label}
+        group={props.group}
         value={formatNumericDate(value, t) || t.pickers.chooseDate}
         icon={CalendarDays}
         error={props.error}

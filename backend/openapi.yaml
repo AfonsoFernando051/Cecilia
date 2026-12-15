@@ -12,7 +12,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.27.0
+  version: 0.28.0
 servers:
   - url: /api/v1
 security:
@@ -870,7 +870,11 @@ paths:
           $ref: '#/components/responses/NotFound'
     post:
       operationId: createEvent
-      summary: Cria uma missa, um ensaio ou um retiro. Exige manage_events.
+      summary: Cria um evento, em uma ou mais datas. Exige manage_events.
+      description: >-
+        Com `otherDates`, cria de uma vez todas as datas do mesmo evento (BR39): cada uma é um
+        evento da lista, com o mesmo `seriesId` e o mesmo repertório. Se uma data for recusada,
+        nenhuma é criada. A resposta é a primeira, a de `startsAt`.
       requestBody:
         required: true
         content:
@@ -883,6 +887,12 @@ paths:
                   properties:
                     type:
                       $ref: '#/components/schemas/EventType'
+                    otherDates:
+                      type: array
+                      maxItems: 49
+                      description: As outras datas do evento; nenhuma começa no mesmo instante que outra.
+                      items:
+                        $ref: '#/components/schemas/EventDate'
               unevaluatedProperties: false
       responses:
         '201':
@@ -915,6 +925,10 @@ paths:
     patch:
       operationId: updateEvent
       summary: Muda título, início, término, fuso e local. O tipo não muda. Exige manage_events.
+      description: >-
+        O título é do evento inteiro: mudá-lo muda também nas outras datas, cuja `version` avança
+        (BR39). Início, término, fuso e local são só desta data, que não pode começar no mesmo
+        instante que outra não cancelada (400, duplicate-event-date).
       parameters:
         - name: If-Match
           in: header
@@ -959,12 +973,52 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /events/{eventId}/dates:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: addEventDate
+      summary: Acrescenta uma data ao mesmo evento, com o mesmo repertório. Exige manage_events.
+      description: >-
+        A data nova nasce com o título, o tipo, o fuso, o local e o criador da data indicada
+        (BR39). Vale também depois que as outras passaram. A resposta é a data nova.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/EventDate'
+              unevaluatedProperties: false
+      responses:
+        '201':
+          $ref: '#/components/responses/TaggedEvent'
+        '400':
+          description: >-
+            Data inválida, igual a outra do evento que não foi cancelada (duplicate-event-date)
+            ou acima de 50 datas (too-many-event-dates).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: A data indicada foi cancelada (event-cancelled)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /events/{eventId}/transfer:
     parameters:
       - $ref: '#/components/parameters/EventId'
     post:
       operationId: transferEvent
-      summary: Move um evento agendado e seu repertório para outro ministério.
+      summary: Move um evento agendado, com todas as suas datas e o repertório, para outro ministério.
       description: Exige que a pessoa seja a criadora do evento e tenha manage_events na origem e no destino.
       parameters:
         - name: If-Match
@@ -1007,8 +1061,8 @@ paths:
     post:
       operationId: finishEvent
       summary: >-
-        Marca o evento de um dia como finalizado, agora. Repetir não muda nada. Exige
-        manage_events.
+        Marca o evento de um dia como finalizado, agora; as outras datas não mudam. Repetir não
+        muda nada. Exige manage_events.
       responses:
         '200':
           $ref: '#/components/responses/TaggedEvent'
@@ -1029,7 +1083,9 @@ paths:
       - $ref: '#/components/parameters/EventId'
     post:
       operationId: cancelEvent
-      summary: Cancela o evento de forma definitiva. Repetir não muda nada. Exige manage_events.
+      summary: >-
+        Cancela o evento de forma definitiva, só nesta data. Repetir não muda nada. Exige
+        manage_events.
       responses:
         '200':
           $ref: '#/components/responses/TaggedEvent'
@@ -1640,6 +1696,9 @@ paths:
       summary: >-
         Rascunho, última revisão publicada e permissões. Quem não edita recebe o rascunho
         vazio.
+      description: >-
+        O repertório é um só para todas as datas do evento (BR39): qualquer uma delas lê, grava e
+        publica o mesmo rascunho, com o mesmo ETag.
       responses:
         '200':
           $ref: '#/components/responses/TaggedSetlist'
@@ -2596,6 +2655,23 @@ components:
             um texto igual ao atual mantém o vínculo.
           minLength: 1
           maxLength: 200
+    EventDate:
+      type: object
+      description: Quando uma data do evento começa e, no retiro, termina.
+      required: [startsAt]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+          description: Com deslocamento ou Z; é gravado em UTC.
+        endDate:
+          type: [string, 'null']
+          format: date
+          description: Como em `EventChanges`, só no retiro.
+        endTime:
+          type: [string, 'null']
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          description: Como em `EventChanges`, só no retiro.
     Location:
       type: object
       required: [id, name]
@@ -2611,6 +2687,7 @@ components:
         [
           id,
           ministryId,
+          seriesId,
           type,
           title,
           startsAt,
@@ -2629,6 +2706,13 @@ components:
         ministryId:
           type: string
           format: uuid
+        seriesId:
+          type: string
+          format: uuid
+          description: >-
+            O que une as datas do mesmo evento (BR39): o `id` da primeira, igual em todas. No
+            evento de uma data só, o próprio `id`. Serve também para pedir o repertório e o pacote
+            offline, que são os mesmos em todas as datas.
         createdBy:
           type: string
           format: uuid

@@ -102,6 +102,19 @@ describe('setlist PDF', () => {
     expect(pdf).toMatchObject({ revision: 1, items: [{ key: 'C' }] });
   });
 
+  it('takes the setlist of the first date and shows the date that was asked (BR39)', async () => {
+    const { useCase, events, drafts } = setup();
+    const sunday = { ...event, id: 'sunday', seriesId: 'saturday' };
+    events.get.mockResolvedValue(sunday);
+
+    const draft = await useCase.prepare('owner', sunday.id, 'draft');
+    await useCase.prepare('member', sunday.id, 'published');
+
+    expect(drafts.readDraft).toHaveBeenCalledWith('saturday', true);
+    expect(drafts.latestRevision).toHaveBeenCalledWith('saturday');
+    expect(draft.event).toBe(sunday);
+  });
+
   it.each(['draft', 'published'] as const)('keeps only the lyrics in a %s PDF', async (source) => {
     const { useCase } = setup({
       chordPro: '{comment: Solo}\n[C/G]\n{soc: Refrão}\n[C]Tre[D]cho fictício\n{eoc}',

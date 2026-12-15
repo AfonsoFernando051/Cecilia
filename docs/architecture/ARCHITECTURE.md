@@ -961,7 +961,7 @@ Uso previsto:
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 
-POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,token}/google; GET /me/sign-in-methods; POST /me/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; POST /admin/users/search; PUT /admin/users/{userId}/roles/{role}; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; GET /artists; GET /artists/{id}; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/days/{data}; GET /liturgy/months/{AAAA-MM}; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
+POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,token}/google; GET /me/sign-in-methods; POST /me/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; POST /admin/users/search; PUT /admin/users/{userId}/roles/{role}; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; GET /artists; GET /artists/{id}; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/dates; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/days/{data}; GET /liturgy/months/{AAAA-MM}; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
 
 
 ## Exportação de repertório em PDF
@@ -998,6 +998,7 @@ verificada, o mesmo endereço pode abrir a tela nativa. Nos demais, a web atende
 A transferência mantém o ID do evento e as referências ao rascunho e às revisões publicadas.
 O criador precisa continuar autorizado a gerenciar eventos na origem e no destino. O servidor
 valida a versão do evento e vincula o local ao cadastro do destino na mesma transação.
+As outras datas do evento vão junto, cada uma com o seu local (ADR-040).
 Transferência, cancelamento e gravação do repertório usam a trava da linha do evento para
 ordenar as operações que dependem de quem pode gerenciá-lo. A URL do evento permanece
 válida para quem tem acesso ao destino. Cópias offline de quem perdeu acesso são invalidadas
@@ -1075,3 +1076,33 @@ quando o cliente voltar a consultar o servidor, conforme BR12.
 - A análise só se abre pela fila, por uma versão em análise ou por uma denúncia aberta. Numa música publicada sem caso aberto, a correção direta da moderação depende de uma denúncia; a mudança pela nova versão, de quem enviou a música ou da moderação (BR06, desde 15/12/2026). Como a versão pode não ser de quem enviou a música, a moderação pergunta ao catálogo quem criou cada versão (`creatorsOf`, lido de `song_versions.created_by`), sem que esse dado vá para os clientes junto com a versão.
 - Propor só marcações, sem mudar a cifra, ainda exige uma versão com cifra e a declaração de autorização, como os links.
 - O servidor não distingue em que tela a moderação corrige: a página sem editores é dos clientes. Um app anterior a esta versão ainda mostra os editores à moderação na página da música, e a troca continua aceita e registrada, porque a permissão é a mesma da análise. Esse app também envia a nova versão sem `tags`, o que não muda as marcações.
+
+## ADR-040 — O mesmo evento em várias datas, com um repertório só (DEM-066)
+**Proposta** em 2026-12-15, a pedido do usuário: criar o mesmo evento para várias datas com o mesmo repertório, como o retiro que se repete no ano e a missa de sábado à noite, que é a mesma de domingo de manhã. Regras em BR39.
+
+**Decisão.** Cada data continua sendo um evento, com ID, tela, início, término, fuso, local, situação e versão próprios. As datas do mesmo evento apontam para a primeira (`events.series_id`), e o repertório é o dela: rascunho, revisões publicadas e pacote offline são um só, lidos e gravados por qualquer uma.
+
+**Por que assim.** Andamento, finalização, cancelamento, agenda, calendário, dia litúrgico e fuso já são de uma data. Com uma linha por data, nada disso muda. Um app anterior a esta versão mostra cada data como um evento comum e com o repertório certo, porque as rotas do repertório aceitam o ID de qualquer data.
+
+**Banco.** Migração `event-dates`: `events.series_id`, nulo no evento de uma data só e na primeira, com chave estrangeira composta (`series_id`, `ministry_id`, `type`). Quem lê o repertório é quem participa do ministério, e o tipo define os momentos dele; por isso o banco não aceita datas do mesmo evento em ministérios ou tipos diferentes. `setlists`, `setlist_draft_items` e `setlist_revisions` guardam em `event_id` o ID da primeira data. Sem backfill. O retorno da migração para enquanto houver evento com mais de uma data, porque só a primeira ficaria com o repertório.
+
+**Regra.** No domínio, `seriesIdOf` dá o ID que une as datas: o da primeira, ou o próprio. É também o ID do repertório e o da cópia no aparelho. `checkEventDates` e `checkAnotherEventDate` limitam a 50 datas e recusam duas no mesmo instante ao criar, acrescentar ou remarcar; as canceladas não contam. O título novo vai para todas, também as canceladas, e avança a versão delas. A transferência leva todas num comando só.
+
+**Travas.** Toda escrita trava antes a primeira data do evento, que serve de trava para todas. Sem essa ordem, gravar o repertório por uma data enquanto outra é renomeada ou transferida acaba em impasse no PostgreSQL. Num teste de carga de 15/12/2026, com 1.280 escritas em datas diferentes do mesmo evento, 32 por vez, 306 terminaram em impasse sem a trava e nenhuma com ela. Os testes de integração guardam a ordem com uma carga menor.
+
+**Contrato.** `Event` ganha `seriesId`. `POST /ministries/{id}/events` aceita `otherDates`: entram todas as datas ou nenhuma, e a resposta é a primeira. `POST /events/{id}/dates` acrescenta uma data com o título, o tipo, o fuso, o local e o criador da indicada, e recusa com 409 `event-cancelled` se a indicada foi cancelada. Data repetida e mais de 50 datas respondem 400 (`duplicate-event-date`, `too-many-event-dates`). OpenAPI 0.28.0.
+
+**Clientes.** Usam `seriesIdOf` no que é do repertório (consulta, edição, cópia offline e modo músico) e o ID da data no resto (tela, edição do evento e PDF, que imprime a data). A cópia baixada numa data vale nas outras, e os Downloads listam o evento uma vez. Na web, `/play/{repertório}?event={data}` guarda a data de onde a pessoa veio, para a saída voltar a ela, também depois do afinador. A edição do repertório ainda não salva é da tela, e não do repertório: ao trocar de data com ela pendente, os dois clientes perguntam antes. O modo demonstração segue o mesmo contrato.
+
+**Alternativas descartadas.**
+- Um evento com uma lista de datas: andamento, cancelamento, local e dia litúrgico passariam a ser da data dentro do evento, o que muda todas as telas, e os apps já instalados mostrariam uma data só.
+- Copiar o repertório para cada data: deixaria de ser o mesmo. Quem quer repertórios que seguem separados já tem o RF29.
+- Regra de repetição ("todo sábado"): não foi pedida, e as datas de um retiro não seguem regra.
+- Um ID próprio para o repertório, sem o de um evento: trocaria as chaves das três tabelas sem ganho hoje.
+
+**Impacto.** Migração nova, sem backfill; OpenAPI 0.28.0; nenhuma biblioteca nova.
+
+**Limites.**
+- Mudar o repertório muda também o que as datas passadas mostram. Quem precisa guardar o que foi tocado num dia cria outro evento.
+- Não há ação para separar uma data do evento.
+- A cópia que um app anterior baixou por uma data que não é a primeira continua valendo naquele aparelho, mas o app novo não a reconhece como a do evento e oferece baixar de novo.

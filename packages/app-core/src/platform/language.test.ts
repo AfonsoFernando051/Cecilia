@@ -160,15 +160,18 @@ describe('shared texts in another language', () => {
         time: '',
         location: '',
         timezone: 'America/Sao_Paulo',
+        otherDates: [{ date: '', endDate: '', endTime: '', time: '' }],
       });
       await result.current.report.send(' ');
       await result.current.decision.reject('versao', ' ');
       await result.current.links.save();
     });
 
+    const { otherDates = new Map(), ...eventErrors } = result.current.event.errors;
     const texts = [
       ...Object.values(result.current.song.errors),
-      ...Object.values(result.current.event.errors),
+      ...Object.values(eventErrors),
+      ...[...otherDates.values()].flatMap((date) => Object.values(date)),
       result.current.report.error,
       ...Object.values(result.current.decision.errors),
       ...Object.values(result.current.links.errors),

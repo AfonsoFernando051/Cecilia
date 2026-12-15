@@ -22,10 +22,11 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | POST | `/api/v1/ministries/{ministryId}/invitations` | Cria um convite de uso único e devolve o código uma vez |
 | POST | `/api/v1/ministries/{ministryId}/invitations/{invitationId}/revoke` | Revoga um convite pendente |
 | POST | `/api/v1/invitations/accept` | Entra no ministério com o código |
-| GET, POST | `/api/v1/ministries/{ministryId}/events` | Lista e cria eventos |
+| GET, POST | `/api/v1/ministries/{ministryId}/events` | Lista e cria eventos, em uma ou mais datas (`otherDates`) |
 | GET | `/api/v1/ministries/{ministryId}/locations?search=` | Locais já usados pelo ministério, para o campo "Local"; exige gerenciar eventos |
 | GET, PATCH | `/api/v1/events/{eventId}` | Consulta e edita; a edição exige `If-Match` com o ETag lido |
-| POST | `/api/v1/events/{eventId}/cancel` | Cancela de forma definitiva |
+| POST | `/api/v1/events/{eventId}/dates` | Acrescenta uma data ao mesmo evento, com o mesmo repertório |
+| POST | `/api/v1/events/{eventId}/cancel` | Cancela de forma definitiva, só nesta data |
 | GET | `/api/v1/events/{eventId}/setlist` | Rascunho, revisão publicada e permissões |
 | PUT | `/api/v1/events/{eventId}/setlist/draft` | Grava o rascunho; exige `If-Match` |
 | POST | `/api/v1/events/{eventId}/setlist/publish` | Publica uma revisão; exige `Idempotency-Key` |

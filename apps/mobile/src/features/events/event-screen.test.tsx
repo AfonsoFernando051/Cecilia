@@ -1,8 +1,12 @@
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
+import { createInMemoryOfflineStore } from '@missa/sync';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { pickDate, pickTime } from '../../test/pickers';
 import { router } from '../../test/router-mock';
 import { renderApp, TEST_NOW } from '../../test/render-app';
 import { scrollingContent } from '../../test/scrolling-content';
+import { publishSongsIn, signedInMock, weekendMass } from '../../test/weekend-mass';
 import { EventScreen } from './event-screen';
 
 const { events, users } = MOCK_IDS;
@@ -231,5 +235,168 @@ describe('event transfer', () => {
       version: 2,
     });
     expect(await mock.client.events.list(personal.ministry.id)).toEqual([]);
+  });
+});
+
+describe('EventScreen of an event on several dates (BR39)', () => {
+  const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+  const SATURDAY = 'Sábado, 19 de dezembro, 19:00, Missa';
+  const SUNDAY = 'Domingo, 20 de dezembro, 10:00, Missa';
+
+  it('lists every date, marks the one open and leads to the others', async () => {
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock);
+    await renderApp(<EventScreen eventId={sunday.id} />, { mock });
+
+    expect(await screen.findByText('Datas deste evento')).toBeTruthy();
+    expect(screen.getByRole('button', { name: SUNDAY })).toBeSelected();
+    expect(screen.getByRole('button', { name: SATURDAY })).not.toBeSelected();
+
+    await press(SUNDAY);
+    expect(router.push).not.toHaveBeenCalled();
+    await press(SATURDAY);
+    expect(router.push).toHaveBeenCalledWith(`/events/${saturday.id}`);
+  });
+
+  it('does not list dates of an event that happens once', async () => {
+    await sunday();
+
+    await screen.findByText('Publicado: revisão 1');
+    expect(screen.queryByText('Datas deste evento')).toBeNull();
+    expect(screen.queryByText(/O repertório é o mesmo em todas as datas/)).toBeNull();
+  });
+
+  it('shows and plays the setlist published from another date, and says it is shared', async () => {
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock);
+    await publishSongsIn(mock, saturday);
+    const { unmount } = await renderApp(<EventScreen eventId={sunday.id} />, { mock });
+
+    expect(await screen.findByText('Publicado: revisão 1')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'O repertório é o mesmo em todas as datas deste evento. O que você mudar aqui muda em todas.',
+      ),
+    ).toBeTruthy();
+    await press('Abrir modo músico');
+    expect(router.push).toHaveBeenCalledWith(`/play/${saturday.id}`);
+    await unmount();
+
+    // Quem só lê não recebe o aviso de quem edita.
+    await mock.controls.signInAs(users.bruno);
+    await renderApp(<EventScreen eventId={sunday.id} />, { mock });
+    expect(
+      await screen.findByText('O repertório é o mesmo em todas as datas deste evento.'),
+    ).toBeTruthy();
+  });
+
+  it('asks before leaving unsaved changes to the setlist for another date', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock);
+    await publishSongsIn(mock, saturday);
+    await renderApp(<EventScreen eventId={saturday.id} />, { mock });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Remover Luz da Manhã' }));
+    await screen.findByText('Rascunho não salvo');
+
+    await press(SUNDAY);
+
+    expect(router.push).not.toHaveBeenCalled();
+    const [title, , buttons] = alert.mock.calls[0] ?? [];
+    expect(title).toBe('Trocar de data sem salvar?');
+    expect(buttons?.map(({ text }) => text)).toEqual(['Voltar', 'Trocar sem salvar']);
+    buttons?.[1]?.onPress?.();
+    expect(router.push).toHaveBeenCalledWith(`/events/${sunday.id}`);
+    alert.mockRestore();
+  });
+
+  it('knows in one date the copy downloaded in another', async () => {
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock);
+    await publishSongsIn(mock, saturday);
+    const offlineStore = createInMemoryOfflineStore();
+    const { unmount } = await renderApp(<EventScreen eventId={saturday.id} />, {
+      mock,
+      offlineStore,
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: /^Baixar repertório/ }));
+    await screen.findByText(/Baixado · revisão 1/);
+    await unmount();
+
+    await renderApp(<EventScreen eventId={sunday.id} />, { mock, offlineStore });
+
+    expect(await screen.findByText(/Baixado · revisão 1/)).toBeTruthy();
+    expect(await offlineStore.list()).toHaveLength(1);
+  });
+
+  it('adds another date, even to an event that happened once', async () => {
+    const { mock } = await sunday();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Adicionar outra data' }));
+    expect(screen.getByRole('button', { name: 'Horário: 10:00' })).toBeTruthy();
+
+    await press('Adicionar data');
+    expect(screen.getByText('Informe a data.')).toBeTruthy();
+
+    await pickDate('Data', '2026-12-27');
+    await press('Adicionar data');
+
+    expect(await screen.findByText('Data adicionada.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Adicionar data' })).toBeNull();
+    expect(
+      await screen.findByRole('button', { name: 'Domingo, 27 de dezembro, 10:00, Missa' }),
+    ).toBeTruthy();
+    const added = (await mock.client.events.list(MOCK_IDS.ministries.parish)).find(
+      (event) => event.seriesId === events.sundayMass,
+    );
+    expect(added).toMatchObject({ title: 'Missa das 10h', startsAt: '2026-12-27T13:00:00.000Z' });
+  });
+
+  it('keeps what was filled in and tells why a date was refused', async () => {
+    const mock = await signedInMock();
+    const [saturday] = await weekendMass(mock);
+    await renderApp(<EventScreen eventId={saturday.id} />, { mock });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Adicionar outra data' }));
+    await pickDate('Data', '2026-12-20');
+    await pickTime('Horário', '10:00');
+
+    await press('Adicionar data');
+
+    expect(await screen.findByText('O evento já tem uma data neste dia e horário.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Data: 20/12/2026' })).toBeTruthy();
+  });
+
+  it('says that cancelling is only for this date and marks it in the list', async () => {
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock);
+    await renderApp(<EventScreen eventId={saturday.id} />, { mock });
+    await screen.findByText('Datas deste evento');
+
+    await press('Cancelar evento');
+    expect(screen.getByText(/Só esta data será cancelada.*As outras não mudam\./)).toBeTruthy();
+    await press('Confirmar cancelamento');
+
+    expect(await screen.findByRole('button', { name: `${SATURDAY}, Cancelado` })).toBeTruthy();
+    expect((await mock.client.events.get(sunday.id)).status).toBe('scheduled');
+  });
+
+  it('says that the other dates are transferred together', async () => {
+    const mock = await signedInMock();
+    const [saturday] = await weekendMass(mock);
+    await mock.client.ministries.create({ name: 'Coro de destino' });
+    await renderApp(<EventScreen eventId={saturday.id} />, { mock });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Transferir evento' }));
+
+    expect(await screen.findByText('As outras datas deste evento vão junto.')).toBeTruthy();
+  });
+
+  it('shows the dates to musicians without offering to add one', async () => {
+    const mock = await signedInMock();
+    const [saturday] = await weekendMass(mock);
+    await mock.controls.signInAs(users.bruno);
+    await renderApp(<EventScreen eventId={saturday.id} />, { mock });
+
+    expect(await screen.findByRole('button', { name: SUNDAY })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Adicionar outra data' })).toBeNull();
   });
 });

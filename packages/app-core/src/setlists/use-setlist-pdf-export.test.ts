@@ -15,7 +15,8 @@ const item = {
   momentName: null,
 };
 const saved: SetlistState = {
-  eventId,
+  // O repertório compartilhado pode ter sido lido por outra data do evento (BR39).
+  eventId: 'first-date',
   draft: { items: [item] },
   draftVersion: 2,
   canEdit: true,
@@ -33,7 +34,7 @@ async function setup(state = saved, offline = false) {
   const bytes = new ArrayBuffer(8);
   const exportPdf = vi.fn(async () => bytes);
   const savePdf = vi.fn(async () => {});
-  const { result } = await renderCoreHook(() => useSetlistPdfExport(state), {
+  const { result } = await renderCoreHook(() => useSetlistPdfExport(eventId, state), {
     offline,
     services: { savePdf },
     setup: (mock) => {

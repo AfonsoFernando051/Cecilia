@@ -18,7 +18,7 @@ import { hasExpired, type OfflineKind } from '@missa/sync';
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 interface DownloadControlProps {
-  /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist. */
+  /** O ID do repertório do evento (`seriesIdOf`) ou, com `kind` igual a `playlist`, o da playlist. */
   readonly eventId: string;
   readonly publishedRevision: number;
   readonly kind?: OfflineKind;

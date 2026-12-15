@@ -9,21 +9,23 @@ import {
   useFormatEventDate,
   useMessages,
 } from '@missa/app-core';
-import type { MinistryEvent } from '@missa/domain';
+import { seriesIdOf, type MinistryEvent } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Clock, MapPin, Music, Tag } from 'lucide-react';
 import { useId } from 'react';
 import { ButtonLink } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
 import { CalendarPage } from '../events/calendar-page';
+import { playPathOf } from '../musician-mode/play-path';
 
 /** O modo músico só existe para repertório publicado, como na tela do evento. */
-function useHasPublishedSetlist(eventId: string): boolean {
+function useHasPublishedSetlist(event: MinistryEvent): boolean {
   const api = useApi();
   const features = useFeatures();
+  const setlistId = seriesIdOf(event);
   const setlist = useQuery({
-    queryKey: queryKeys.setlist(eventId),
-    queryFn: () => api.setlists.get(eventId),
+    queryKey: queryKeys.setlist(setlistId),
+    queryFn: () => api.setlists.get(setlistId),
     enabled: features.setlists,
   });
   return Boolean(setlist.data?.published);
@@ -42,7 +44,7 @@ export function FeaturedEvent({ event, happeningNow }: FeaturedEventProps) {
   const t = useMessages();
   const formatDate = useFormatEventDate();
   const dateParts = useEventDateParts();
-  const published = useHasPublishedSetlist(event.id);
+  const published = useHasPublishedSetlist(event);
   const headingId = useId();
   const details = [
     { icon: Clock, text: formatEventHours(event.startsAt, event.timezone, event.endTime, t) },
@@ -110,7 +112,7 @@ export function FeaturedEvent({ event, happeningNow }: FeaturedEventProps) {
           <ArrowRight aria-hidden />
         </ButtonLink>
         {published && (
-          <ButtonLink href={`/play/${event.id}`} variant="outline">
+          <ButtonLink href={playPathOf(event)} variant="outline">
             <Music aria-hidden />
             {t.events.openMusician}
           </ButtonLink>

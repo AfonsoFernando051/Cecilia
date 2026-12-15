@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
+import { signedInMock, weekendMass } from '../../test/weekend-mass';
 import { EventEditScreen } from './event-edit-screen';
 
 const { events, users } = MOCK_IDS;
@@ -74,6 +75,38 @@ describe('EventEditScreen', () => {
       expect((await field('Título')).value).toBe('Alterada em outro lugar'),
     );
     expect(screen.queryByText('Os dados mudaram')).toBeNull();
+  });
+
+  it('says what is shared with the other dates and what is only of this one (BR39)', async () => {
+    const mock = await signedInMock();
+    const [saturday] = await weekendMass(mock);
+    const { unmount } = await renderApp(<EventEditScreen eventId={saturday.id} />, { mock });
+
+    expect(
+      await screen.findByText(
+        'Este evento tem outras datas. O título vale para todas; data, horário, fuso e local, só para esta.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Adicionar outra data' })).toBeNull();
+    unmount();
+
+    await renderApp(<EventEditScreen eventId={events.sundayMass} />);
+    await field('Título');
+    expect(screen.queryByText(/Este evento tem outras datas/)).toBeNull();
+  });
+
+  it('tells that the event already has a date at the new time (BR39)', async () => {
+    const user = userEvent.setup();
+    const mock = await signedInMock();
+    const [saturday] = await weekendMass(mock);
+    await renderApp(<EventEditScreen eventId={saturday.id} />, { mock });
+    fireEvent.change(await field('Data'), { target: { value: '2026-12-20' } });
+    fireEvent.change(await field('Horário'), { target: { value: '10:00' } });
+
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText('O evento já tem uma data neste dia e horário.')).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it('explains that a cancelled event cannot be edited', async () => {
