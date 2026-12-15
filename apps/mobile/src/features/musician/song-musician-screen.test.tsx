@@ -86,6 +86,28 @@ describe('SongMusicianScreen', () => {
     expect(screen.getByText('D/F#')).toBeTruthy();
   });
 
+  it('hides the riffs and fingerpicking with their own switch, keeping the lyrics (BR37)', async () => {
+    await open(songs.guitarCircle);
+    await screen.findByText('Roda de Violão de Exemplo');
+    const riffs = () => screen.getByLabelText('Mostrar riffs e dedilhados');
+    const staff = 'G|-------0-2-0-----|';
+
+    expect(riffs()).toHaveProp('value', true);
+    expect(screen.getByText(staff)).toBeTruthy();
+    expect(screen.getByText('Tab - Riff')).toBeTruthy();
+
+    await fireEvent(riffs(), 'valueChange', false);
+
+    expect(screen.queryByText(staff)).toBeNull();
+    expect(screen.queryByText('Tab - Riff')).toBeNull();
+    expect(screen.queryByText('Dedilhado - Final')).toBeNull();
+    expect(screen.getByText('Intro')).toBeTruthy();
+    expect(screen.getByLabelText(/Canção de exemplo para a/)).toBeTruthy();
+
+    await fireEvent(riffs(), 'valueChange', true);
+    expect(screen.getByText(staff)).toBeTruthy();
+  });
+
   it('uses its own theme, dark by default', async () => {
     await open();
     await ready();

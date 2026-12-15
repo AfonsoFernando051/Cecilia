@@ -1101,6 +1101,7 @@ export const ptBR = {
     largerFont: 'Aumentar fonte',
     showChords: 'Mostrar acordes',
     showChordDiagrams: 'Mostrar desenhos dos acordes',
+    showRiffs: 'Mostrar riffs e dedilhados',
     rehearsalMode: 'Modo ensaio',
     focusMode: 'Modo foco',
     key: 'Tom',

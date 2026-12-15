@@ -48,3 +48,46 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     await expect(page.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
   });
 }
+
+/** BR37, RF38: esconder e mostrar riffs e dedilhados no modo músico. */
+for (const width of [360, 1440]) {
+  test(`hides the riffs and fingerpicking of a song at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await useDemoClock(page);
+    await page.goto('/sign-in');
+    await page.getByRole('button', { name: /Carla Souza/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+
+    const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
+    await section.getByRole('link', { name: 'Biblioteca' }).click();
+    await page.getByLabel('Buscar por título ou artista').fill('Roda de Violão');
+    await page.getByRole('link', { name: /Roda de Violão de Exemplo/ }).click();
+    await page.getByRole('link', { name: 'Abrir no modo músico' }).click();
+
+    const stage = page.getByTestId('stage');
+    await expect(
+      stage.getByRole('heading', { level: 1, name: 'Roda de Violão de Exemplo' }),
+    ).toBeVisible();
+    const sheet = stage.locator('.chord-sheet');
+    const staff = sheet.getByText('G|-------0-2-0-----|');
+    const riffs = stage.getByRole('checkbox', { name: 'Mostrar riffs e dedilhados' });
+    await expect(riffs).toBeChecked();
+    await expect(staff).toBeVisible();
+    await expect(sheet.getByText('Tab - Riff')).toBeVisible();
+
+    await riffs.uncheck();
+    await expect(staff).toHaveCount(0);
+    await expect(sheet.getByText('Tab - Riff')).toHaveCount(0);
+    await expect(sheet.getByText('Dedilhado - Final')).toHaveCount(0);
+    await expect(sheet.getByText('Intro')).toBeVisible();
+    await expect(sheet.getByRole('group', { name: /Canção de exemplo para a/ })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    await page.screenshot({ path: test.info().outputPath(`song-musician-riffs-${width}.png`) });
+
+    await riffs.check();
+    await expect(staff).toBeVisible();
+  });
+}

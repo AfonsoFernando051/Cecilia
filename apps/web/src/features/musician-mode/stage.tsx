@@ -195,6 +195,14 @@ export function StageControls({
           <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
+              checked={preferences.showRiffs}
+              onChange={(e) => preferences.setShowRiffs(e.currentTarget.checked)}
+            />
+            {t.musician.showRiffs}
+          </label>
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
               checked={rehearsing}
               onChange={(e) => onRehearsingChange(e.currentTarget.checked)}
             />

@@ -33,6 +33,7 @@ export {
   transposeKey,
 } from './key';
 export { parseChordPro } from './parser';
+export { withoutRiffs } from './riffs/without-riffs';
 export { convertChordSheet, type ChordSheetConversion } from './sheet-import/convert-chord-sheet';
 export { layoutTextRuns, type TextRun } from './sheet-import/layout-text-runs';
 export {

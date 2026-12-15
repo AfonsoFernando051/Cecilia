@@ -408,6 +408,14 @@ describe('convertChordSheet', () => {
 
       expect(result.chordPro).toBe('[G]Luz do dia');
     });
+
+    it('drops tab staff lines with slides, vibrato, tapping and repeat marks', () => {
+      const result = convertChordSheet(
+        sheet('G', 'Luz do dia', 'D|-5v---3s5---10\\8--0--3t5----:', 'A|–3—–5—–X—=|'),
+      );
+
+      expect(result.chordPro).toBe('[G]Luz do dia');
+    });
   });
 
   describe('leftovers of the site layout', () => {
