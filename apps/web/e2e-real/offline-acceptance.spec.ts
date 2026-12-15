@@ -113,3 +113,57 @@ test('a downloaded setlist opens after restarting the browser with no network (D
     rmSync(profile, { recursive: true, force: true });
   }
 });
+
+test('a revoked copy stays blocked after a failed delete and an offline browser restart', async ({
+  page: coordinator,
+  baseURL,
+  browserName,
+  playwright,
+}) => {
+  const unique = Date.now();
+  const profile = mkdtempSync(join(tmpdir(), 'missa-revoked-'));
+  const launch = () => playwright[browserName].launchPersistentContext(profile, { baseURL });
+  let device: BrowserContext | undefined;
+  try {
+    await signUp(coordinator, 'Coordenação', `rev-coord-${unique}@example.test`);
+    const code = await publishSetlistAndInvite(coordinator, {
+      ministry: 'Coro de teste',
+      eventTitle: EVENT,
+      date: '2027-01-10',
+    });
+    device = await launch();
+    const page = await device.newPage();
+    await signUp(page, 'Músico de teste', `rev-musico-${unique}@example.test`);
+    await joinMinistry(page, code);
+    await page.goto('/downloads');
+    await page.getByRole('button', { name: 'Baixar repertório' }).click();
+    await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();
+    await offlineShellReady(page);
+
+    await page.addInitScript(() => {
+      const remove = IDBObjectStore.prototype.delete;
+      IDBObjectStore.prototype.delete = function (key) {
+        if (this.name !== 'current') return remove.call(this, key);
+        document.documentElement.dataset.deleteFailed = 'true';
+        throw new DOMException('Simulated failure', 'AbortError');
+      };
+    });
+    await page.route('**/offline-manifest*', (route) => route.fulfill({ status: 403, json: {} }));
+    await page.goto('/offline');
+    await expect(page.locator('html')).toHaveAttribute('data-delete-failed', 'true');
+    await expect(page.getByText('Nenhuma cópia neste aparelho')).toBeVisible();
+    await device.close();
+
+    device = await launch();
+    await cutNetwork(device, browserName);
+    const offline = await device.newPage();
+    await offline.goto('/');
+    await expect(offline).toHaveURL(/\/offline$/);
+    await expect(offline.getByText('Nenhuma cópia neste aparelho')).toBeVisible();
+    await expect(offline.getByRole('link', { name: 'Abrir modo músico' })).toHaveCount(0);
+  } finally {
+    if (device) await restoreNetwork(device).catch(() => undefined);
+    await device?.close().catch(() => undefined);
+    rmSync(profile, { recursive: true, force: true });
+  }
+});

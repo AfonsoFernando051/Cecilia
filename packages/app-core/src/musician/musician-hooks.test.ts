@@ -110,6 +110,105 @@ describe('usePlayableSetlist', () => {
     const valid = '2026-12-07T12:00:00.000Z';
     const expired = new Date(new Date(TEST_NOW).getTime() - 1).toISOString();
 
+    it('drops a previously loaded server response when reconnection revokes a copy', async () => {
+      const store = await serverCopyUntil(valid);
+      const listeners = new Set<() => void>();
+      const { result, mock } = await renderCoreHook(useBoth, {
+        services: {
+          openOfflineStore: () => store,
+          syncTriggers: (listen) => {
+            listeners.add(listen);
+            return () => void listeners.delete(listen);
+          },
+        },
+      });
+      await waitFor(() => expect(result.current.setlist).toMatchObject({ source: 'local' }));
+      mock.client.offline.manifest = async () => {
+        throw new ApiError('forbidden');
+      };
+      act(() => listeners.forEach((listen) => listen()));
+      await waitFor(() =>
+        expect(result.current.downloads.stateOf(events.sundayMass)).toMatchObject({
+          status: 'failed',
+          reason: 'access_revoked',
+        }),
+      );
+      await waitFor(() =>
+        expect(result.current.setlist).toMatchObject({
+          status: 'error',
+          error: { kind: 'forbidden' },
+        }),
+      );
+      expect(await store.read(events.sundayMass)).toBeNull();
+    });
+
+    it.each(['sync', 'manual'])('blocks an open copy when %s cannot erase it', async (mode) => {
+      const store = await serverCopyUntil(valid);
+      const listeners = new Set<() => void>();
+      const { result, mock } = await renderCoreHook(useBoth, {
+        services: {
+          openOfflineStore: () => ({
+            ...store,
+            remove: async () => {
+              throw new Error('locked');
+            },
+          }),
+          syncTriggers: (listen) => {
+            listeners.add(listen);
+            return () => void listeners.delete(listen);
+          },
+        },
+      });
+      await waitFor(() => expect(result.current.setlist).toMatchObject({ source: 'local' }));
+      mock.client.offline.manifest = async () => {
+        throw new ApiError('forbidden');
+      };
+      if (mode === 'sync') act(() => listeners.forEach((listen) => listen()));
+      else await act(() => result.current.downloads.download(events.sundayMass));
+      await waitFor(() =>
+        expect(result.current.setlist).toMatchObject({
+          status: 'error',
+          error: { kind: 'forbidden' },
+        }),
+      );
+      expect(result.current.downloads.notices).toEqual([]);
+      expect(result.current.downloads.stateOf(events.sundayMass)).toMatchObject({
+        status: 'failed',
+        current: null,
+      });
+      contentUnreachable(mock);
+      await act(() => result.current.downloads.download(events.sundayMass));
+      await waitFor(() =>
+        expect(result.current.setlist).toMatchObject({
+          status: 'error',
+          error: { kind: 'network' },
+        }),
+      );
+    });
+
+    it('blocks a valid copy after a 403 even if local removal fails', async () => {
+      const store = await copyUntil(valid);
+      const { result } = await renderCoreHook(() => usePlayableSetlist(events.sundayMass), {
+        setup: (mock) => {
+          mock.client.offline.manifest = async () => {
+            throw new ApiError('forbidden');
+          };
+        },
+        services: {
+          openOfflineStore: () => ({
+            ...store,
+            remove: async () => {
+              throw new Error('locked');
+            },
+          }),
+        },
+      });
+
+      await waitFor(() =>
+        expect(result.current).toMatchObject({ status: 'error', error: { kind: 'forbidden' } }),
+      );
+    });
+
     it('opens it without network while it is valid', async () => {
       const offlineStore = await copyUntil(valid);
       const { result } = await renderCoreHook(() => usePlayableSetlist(events.sundayMass), {

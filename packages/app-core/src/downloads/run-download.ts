@@ -47,6 +47,8 @@ export async function runDownload(options: RunDownloadOptions): Promise<void> {
       try {
         await store.remove(eventId);
       } catch {
+        // Descarta a referência em memória antes de informar a falha de armazenamento.
+        dispatch({ type: 'failed', reason: 'access_revoked' });
         dispatch({ type: 'failed', reason: 'storage' });
         return;
       }

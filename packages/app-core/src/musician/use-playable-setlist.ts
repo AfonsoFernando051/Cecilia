@@ -1,11 +1,12 @@
 'use client';
 
 import { isApiError, queryKeys } from '@missa/api-client';
-import { isValidAt, type OfflineKind, type StoredRevision } from '@missa/sync';
+import { invalidatesCopy, isValidAt, type OfflineKind, type StoredRevision } from '@missa/sync';
 
 /** O que o modo músico precisa de uma revisão, lida do aparelho ou do servidor. */
 export type PlayableRevision = Pick<StoredRevision, 'manifest' | 'payloads'>;
 import { useQuery } from '@tanstack/react-query';
+import { isAccessRevoked } from '../downloads/access-revoked';
 import { useDownloads } from '../downloads/downloads';
 import { fetchPackage } from '../downloads/fetch-package';
 import { useApi, useClock } from '../platform/services';
@@ -57,13 +58,24 @@ export function usePlayableSetlist(eventId: string, kind: OfflineKind = 'event')
     enabled: downloads.ready,
     staleTime: 0,
   });
+  const invalidated =
+    state.status === 'failed' &&
+    (invalidatesCopy(state.reason) || (state.reason === 'storage' && !state.current));
+  const packageKey =
+    kind === 'playlist' ? queryKeys.offlinePlaylist(eventId) : queryKeys.offlineManifest(eventId);
   const online = useQuery({
-    queryKey:
-      kind === 'playlist' ? queryKeys.offlinePlaylist(eventId) : queryKeys.offlineManifest(eventId),
+    // Após a invalidação, só uma nova resposta pode autorizar a leitura.
+    queryKey: invalidated ? [...packageKey, 'revalidate'] : packageKey,
+    gcTime: 0,
     queryFn: () => fetchPackage(api, kind, eventId),
   });
 
-  const copy = local.data;
+  // Uma negativa explícita prevalece sobre a cópia e sobre dados anteriores da consulta.
+  if (isAccessRevoked(online.error)) {
+    return { status: 'error', error: online.error, retry: () => void online.refetch() };
+  }
+  // Uma nova tentativa sem rede não pode reabrir um arquivo cuja remoção falhou.
+  const copy = kept ? local.data : null;
   const copyExpired = !!copy && !isValidAt(copy.manifest.validUntil, clock());
   if (copy && !copyExpired) {
     return {

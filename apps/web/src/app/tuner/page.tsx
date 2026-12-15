@@ -9,7 +9,7 @@ import { TunerScreen } from '../../features/tuner/tuner-screen';
 export const metadata: Metadata = { title: t.tuner.title };
 
 /**
- * Afinador público, sem conta (BR27): o documento é estático e o service worker o guarda para
+ * Afinador público, sem conta (BR27): o service worker guarda o documento para
  * abrir sem rede, como `/offline` (ADR-033).
  */
 export default function Page() {

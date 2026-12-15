@@ -20,6 +20,8 @@ export interface SyncCopiesOptions {
   readonly hash: HashFunction;
   readonly now: () => Date;
   readonly dispatchFor: (eventId: string) => (event: DownloadEvent) => void;
+  /** Bloqueia a leitura mesmo quando a exclusão física precisa ser repetida. */
+  readonly onEraseFailure?: (eventId: string, reason: Removal) => void;
   /** Avisa a pessoa de uma cópia apagada do aparelho (BR12). */
   readonly onRemoved: (notice: CopyNotice) => void;
   /** Eventos que não devem ser tocados agora, como um download em andamento. */
@@ -48,6 +50,7 @@ async function eraseCopy(
   try {
     await options.store.remove(eventId);
   } catch {
+    options.onEraseFailure?.(eventId, reason);
     return;
   }
   options.dispatchFor(eventId)({ type: 'failed', reason });

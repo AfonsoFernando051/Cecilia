@@ -8,6 +8,10 @@ const SCHEMA_VERSION = 1;
 type CurrentRecord = StoredRevision & { readonly eventId: string };
 type StagedRecord = StoredRevision & { readonly key: string };
 
+type ClearedRecord = { readonly eventId: string; readonly cleared: true };
+type CurrentEntry = CurrentRecord | ClearedRecord;
+type StagedEntry = StagedRecord | (ClearedRecord & { readonly key: string });
+
 const stagingKey = (eventId: string, revision: number) => `${eventId}@${revision}`;
 
 const settled = <Result>(request: IDBRequest<Result>): Promise<Result> =>
@@ -66,8 +70,7 @@ export function createIndexedDbOfflineStore(accountId: string, factory?: IDBFact
   ): Promise<Result> {
     const transaction = (await database()).transaction([...stores], mode);
     const done = finished(transaction);
-    const result = await work(transaction);
-    await done;
+    const [result] = await Promise.all([work(transaction), done]);
     return result;
   }
 
@@ -83,8 +86,8 @@ export function createIndexedDbOfflineStore(accountId: string, factory?: IDBFact
       transact([STAGING, CURRENT], 'readwrite', async (transaction) => {
         const staging = transaction.objectStore(STAGING);
         const key = stagingKey(eventId, revision);
-        const staged = await settled<StagedRecord | undefined>(staging.get(key));
-        if (!staged) return;
+        const staged = await settled<StagedEntry | undefined>(staging.get(key));
+        if (!staged || 'cleared' in staged) return;
         const record: CurrentRecord = { ...revisionOf(staged), eventId };
         await settled(transaction.objectStore(CURRENT).put(record));
         await settled(staging.delete(key));
@@ -97,22 +100,40 @@ export function createIndexedDbOfflineStore(accountId: string, factory?: IDBFact
 
     read: (eventId) =>
       transact([CURRENT], 'readonly', async (transaction) => {
-        const found = await settled<CurrentRecord | undefined>(
+        const found = await settled<CurrentEntry | undefined>(
           transaction.objectStore(CURRENT).get(eventId),
         );
-        return found ? revisionOf(found) : null;
+        return found && !('cleared' in found) ? revisionOf(found) : null;
       }),
 
     list: () =>
       transact([CURRENT], 'readonly', async (transaction) => {
-        const all = await settled<CurrentRecord[]>(transaction.objectStore(CURRENT).getAll());
-        return all.map(revisionOf);
+        const all = await settled<CurrentEntry[]>(transaction.objectStore(CURRENT).getAll());
+        return all.flatMap((entry) => ('cleared' in entry ? [] : [revisionOf(entry)]));
       }),
 
-    remove: (eventId) =>
-      transact([CURRENT], 'readwrite', async (transaction) => {
-        await settled(transaction.objectStore(CURRENT).delete(eventId));
-      }),
+    async remove(eventId) {
+      // Primeiro substitui o conteúdo por chaves vazias. Uma falha na segunda transação
+      // não pode devolver a cópia nem permitir a promoção de uma revisão antiga.
+      const keys = await transact([CURRENT, STAGING], 'readwrite', async (transaction) => {
+        const staging = transaction.objectStore(STAGING);
+        const cleared: ClearedRecord = { eventId, cleared: true };
+        await settled(transaction.objectStore(CURRENT).put(cleared));
+        const keys = (await settled(staging.getAllKeys())).filter(
+          (key) => typeof key === 'string' && key.slice(0, key.lastIndexOf('@')) === eventId,
+        );
+        for (const key of keys) await settled(staging.put({ ...cleared, key }));
+        return keys;
+      });
+      await transact([CURRENT, STAGING], 'readwrite', async (transaction) => {
+        const discardCleared = async (store: IDBObjectStore, key: IDBValidKey) => {
+          const record = await settled<CurrentEntry | StagedEntry | undefined>(store.get(key));
+          if (record && 'cleared' in record) await settled(store.delete(key));
+        };
+        await discardCleared(transaction.objectStore(CURRENT), eventId);
+        for (const key of keys) await discardCleared(transaction.objectStore(STAGING), key);
+      });
+    },
 
     clear: () =>
       transact([CURRENT, STAGING], 'readwrite', async (transaction) => {

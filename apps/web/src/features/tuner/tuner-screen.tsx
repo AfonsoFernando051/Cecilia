@@ -18,7 +18,7 @@ import {
 } from '@missa/chords';
 import { ChevronLeft } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { Button } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
@@ -72,13 +72,23 @@ function MicrophoneProblem({
   );
 }
 
+const noChanges = () => () => undefined;
+
 /**
  * Afinador (RF31, ADR-033): pública, sem conta e sem servidor (BR27). O microfone só é pedido
  * com esta tela aberta e à vista, e o som nunca sai do aparelho (BR26).
  */
 export function TunerScreen() {
   const t = useMessages();
-  const back = backPathOf(useSearchParams().get('back'));
+  // O documento guardado pelo worker foi renderizado sem a query da navegação offline.
+  const params = useSearchParams();
+  const back = backPathOf(
+    useSyncExternalStore(
+      noChanges,
+      () => params.get('back'),
+      () => null,
+    ),
+  );
   const [choice, setChoice] = useState<Choice>('guitar');
   const [lockedString, setLockedString] = useState<number | null>(null);
   const { referenceA4, setReferenceA4 } = useReferenceA4();

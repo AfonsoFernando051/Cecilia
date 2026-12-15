@@ -159,6 +159,9 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
             const dispatch = dispatchFor(eventId);
             return (event) => active && dispatch(event);
           },
+          onEraseFailure: (eventId, reason) => {
+            if (active) dispatchFor(eventId)({ type: 'failed', reason });
+          },
           onRemoved: (notice) => active && setNotices((now) => [...now, notice]),
           skip: (eventId) => downloading.current.has(eventId),
           exclusive,
@@ -212,8 +215,25 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
       }
     },
     remove: async (eventId) => {
-      if (store) await exclusive(() => store.remove(eventId));
-      dispatchFor(eventId)({ type: 'removed' });
+      await exclusive(async () => {
+        const dispatch = dispatchFor(eventId);
+        if (store) {
+          try {
+            await store.remove(eventId);
+          } catch {
+            // A limpeza das chaves pode falhar depois de o conteúdo já ter sido apagado.
+            const removed = await store.read(eventId).then(
+              (copy) => copy === null,
+              () => false,
+            );
+            if (!removed) {
+              dispatch({ type: 'failed', reason: 'storage' });
+              return;
+            }
+          }
+        }
+        dispatch({ type: 'removed' });
+      });
     },
     notifyRemoteRevision,
     notices,
