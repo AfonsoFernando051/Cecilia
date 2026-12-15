@@ -56,10 +56,10 @@ Expo Go não serve: a biblioteca tem código nativo. Use um development build, c
 ## 5. O que validar
 
 - O build nativo compila com a biblioteca (não confirmado com o React Native 0.88).
-- O botão aparece nas telas de entrada e de cadastro, com o logotipo do Google, e o Perfil traz "Entrar com Google" para quem entra por senha.
-- Vincular: com a senha certa e uma conta Google livre, o Perfil passa a dizer "Conta Google vinculada" e, depois de sair, "Continuar com Google" entra na mesma conta (mesmo que o e-mail do Google seja outro). Senha errada, Google já usado por outra conta e conta que já tem Google mostram a mensagem própria.
-- Criar senha ([ADR-038](../architecture/ARCHITECTURE.md)): numa conta criada pelo Google, o Perfil mostra "Nova senha" e "Repita a nova senha" com o e-mail da conta; escolhida a mesma conta Google, diz "Senha criada" e, depois de sair, o e-mail e a senha entram na mesma conta. Outra conta Google mostra a mensagem própria e nada muda.
-- **Web** (Chrome, Firefox e Safari): o botão do Google aparece em português, o pop-up abre na origem autorizada, entrar, vincular e criar senha funcionam, e sem rede a tela avisa que não foi possível carregar o Google.
+- O botão aparece nas telas de entrada e de cadastro, com o logotipo do Google. No Perfil, quem entra por senha encontra "Entrar com Google" no app e, na web, "Conectar" em "Como você entra", que abre o formulário num diálogo.
+- Vincular: com a senha certa e uma conta Google livre, o Perfil passa a dizer "Conta Google vinculada" (na web, "Conectado") e, depois de sair, "Continuar com Google" entra na mesma conta (mesmo que o e-mail do Google seja outro). Senha errada, Google já usado por outra conta e conta que já tem Google mostram a mensagem própria.
+- Criar senha ([ADR-038](../architecture/ARCHITECTURE.md)): numa conta criada pelo Google, o Perfil mostra "Nova senha" e "Repita a nova senha" com o e-mail da conta (na web, ao tocar em "Criar senha"); escolhida a mesma conta Google, diz "Senha criada" e, depois de sair, o e-mail e a senha entram na mesma conta. Outra conta Google mostra a mensagem própria e nada muda.
+- **Web** (Chrome, Firefox e Safari): o botão do Google aparece em português, sem fundo branco em volta no tema escuro, o pop-up abre na origem autorizada, entrar, vincular e criar senha funcionam, e sem rede a tela avisa que não foi possível carregar o Google.
 - Primeiro acesso cria a conta; sair e entrar de novo volta à mesma conta.
 - Fechar a lista de contas não mostra erro.
 - Um e-mail já cadastrado por senha mostra a orientação, e a senha continua funcionando.

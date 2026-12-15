@@ -37,6 +37,8 @@ Missal e cancioneiro, aprovada pelo usuário em 14/12/2026 (canvas "Cecília —
 - Selo: a categoria da música com o mesmo ícone dos cartões da Biblioteca; Resenha/Fraternidade em tom neutro. Momento e categoria nunca têm a mesma marca.
 - Tom: na linha da música, em JetBrains Mono na cor `chord`, num quadro com o rótulo "Tom"; o leitor de tela ouve "Tom E".
 - Pauta: cinco linhas em `gold` sob os títulos, no lugar do antigo traço dourado. Títulos de página em peso 800.
+- Capitular: a inicial do nome da pessoa na moldura das letras de um missal (fundo `secondary`, letra `primary`, filete `gold`), no lugar da foto, no Perfil. É desenho: o nome vem ao lado.
+- Cartões de escolha: quando a opção se entende melhor vendo, o cartão inteiro (raio de 12 px) é o botão de opção, com o desenho e o nome. O escolhido tem borda `primary`, fundo `secondary` e a marca de confirmação, para a cor não ficar sozinha; as setas do teclado andam entre eles.
 
 ## Início (web)
 A tela responde primeiro "qual é o meu evento?" (RF10).
@@ -67,6 +69,17 @@ A tela responde "o que vamos tocar e o que falta fazer?" sem espalhar botões (p
 - Barra de publicação no fim, presa ao pé da tela no celular: o estado do rascunho e o que os músicos veem ("Os músicos ainda veem a revisão 1."), "Salvar rascunho" e "Publicar repertório".
 - Quem só lê vê a revisão publicada no mesmo agrupamento, com o tom e "Ouvir".
 - Menus de ações: botão com `aria-expanded`, itens como botões de 44 px no toque (36 px no desktop), fecham com Esc, toque fora ou escolha e devolvem o foco ao botão; perto do fim da tela abrem para cima. O nome acessível de cada item diz a música ("Remover Envio").
+
+## Perfil (web)
+A tela separa o que é da conta do que é deste aparelho (pedido do usuário em 15/12/2026, aprovado no canvas, linha "Perfil").
+- Cabeçalho: "Perfil" em rubrica, a capitular, o nome como título da página, o e-mail e, para quem tem, os selos "Moderação" e "Administração".
+- "Sua conta" acompanha a pessoa onde ela entrar. "Meus ministérios" traz o papel, o número de membros e o selo "Em uso", e cada linha leva ao ministério; "Meu espaço" diz que só ela vê o que está ali. "Como você entra" tem uma linha por meio, Google e "E-mail e senha", com a situação e o que dá para fazer: "Conectar", "Criar senha" ou "Trocar senha", que abre a recuperação por e-mail.
+- "Neste aparelho" reúne o que fica guardado nele: o tema, com um pedaço de página nas cores reais do claro e do escuro, e as cores, com uma folhinha na faixa de cada paleta, no modo em que a página está.
+- Nenhum formulário fica aberto na tela. Conectar o Google e criar a senha abrem um diálogo, e só então o botão do Google é carregado. Ao desistir, o foco volta ao botão que abriu o diálogo; quando dá certo, esse botão sai da tela, e o foco vai para o aviso.
+- A partir de 1024 px, as demais seções e sair da conta estão na barra lateral, e o Perfil não os repete. Abaixo disso, "Mais seções" vem logo depois do cabeçalho, com o que a barra inferior não traz, e "Sair da conta" fica no fim.
+- "Excluir minha conta" é o último item, um link na cor de erro. O diálogo diz o que acontece agora, o que é apagado em 15 dias e o que fica no ministério, e como desistir. A senha só é pedida a quem tem uma; sem ela, o foco começa em "Voltar", para um Enter a mais não excluir a conta.
+- As escolhas de leitura da cifra ficam só no modo músico, onde são usadas (pedido do usuário).
+- O botão do Google fica num trecho de esquema claro em qualquer modo: com o esquema escuro em volta, o navegador pintaria um fundo branco atrás dele.
 
 ## Data e horário
 Ninguém digita data nem horário de evento. Na web valem os seletores do navegador. No app, o campo abre uma folha inferior: calendário do mês para a data (o término do retiro não oferece dias anteriores ao início) e grade de horas e minutos, de cinco em cinco, para o horário. São componentes próprios, sem biblioteca, para seguirem a paleta e o modo escolhidos.

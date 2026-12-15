@@ -522,7 +522,7 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 
 **Identificadores do app.** `android.package` e `ios.bundleIdentifier` passam a ser `br.com.missamusica`, o que a decisão de 2026-12-07 (nome Cecília) já tinha mantido para os identificadores técnicos. Trocá-los depois da primeira publicação nas lojas não é possível. O build de depuração que estava no aparelho usava `br.com.missamusica.dev`, que um novo `prebuild` substitui.
 
-**Privacidade e funcionamento.** O script do Google é carregado quando abre uma tela com o botão (entrada, cadastro e Perfil), mesmo que a pessoa não o use, e o Google recebe o endereço de quem abre a página. Sem rede o botão não aparece, e a tela diz que não foi possível carregar o Google; senha e o restante seguem. O script não roda no modo demonstração nem sem client ID.
+**Privacidade e funcionamento.** O script do Google é carregado quando abre uma tela com o botão (entrada, cadastro e Perfil), mesmo que a pessoa não o use, e o Google recebe o endereço de quem abre a página. Desde a DEM-068, isso deixou de valer no Perfil da web: o script só é carregado quando a pessoa abre "Conectar" ou "Criar senha". Sem rede o botão não aparece, e a tela diz que não foi possível carregar o Google; senha e o restante seguem. O script não roda no modo demonstração nem sem client ID.
 
 **Impacto.** A CSP da web (DEM-040) precisa liberar `accounts.google.com/gsi/` em `script-src`, `frame-src`, `connect-src` e `style-src`. O ADR-012 segue valendo para a validação do token, o app e o limite de tentativas.
 
@@ -1028,7 +1028,7 @@ quando o cliente voltar a consultar o servidor, conforme BR12.
 ## ADR-038 — Senha para a conta criada pelo Google (DEM-054)
 **Proposta** em 2026-12-14, a pedido do usuário: quem se cadastrou com o Google quer poder entrar também com e-mail e senha. Resolve a pendência do [ADR-029](#adr-029--google-na-web-vínculo-com-conta-existente-e-marca-dem-030) ("contas só do Google não têm tela para definir senha") e a parte "definir senha" do item 1 do DEM-042.
 
-**Fluxo.** No Perfil, na seção "Entrar com Google", a conta que só entra pelo Google vê o formulário: digita a senha nova duas vezes e escolhe de novo a conta Google. `POST /me/password` recebe `{ idToken, password }` e responde 204. Depois disso a conta entra com o e-mail dela e essa senha, além do Google. O e-mail é o que veio do Google no cadastro (ADR-012), e a tela o mostra antes e depois de criar a senha.
+**Fluxo.** No Perfil, na seção "Entrar com Google" do app ou, na web, em "Criar senha", dentro de "Como você entra" (DEM-068), a conta que só entra pelo Google encontra o formulário: digita a senha nova duas vezes e escolhe de novo a conta Google. `POST /me/password` recebe `{ idToken, password }` e responde 204. Depois disso a conta entra com o e-mail dela e essa senha, além do Google. O e-mail é o que veio do Google no cadastro (ADR-012), e a tela o mostra antes e depois de criar a senha.
 
 **Por que o Google confirma.** Uma senha nova é um meio de entrada permanente: só com a sessão, quem a roubasse ficaria com a conta mesmo depois de a sessão acabar. É o raciocínio do vínculo (ADR-029), invertido: lá a senha prova a conta para vincular o Google; aqui o Google prova a conta para criar a senha.
 - O token precisa ser da conta Google vinculada a esta conta (o `sub` em `user_google_links`). Token de outra conta Google é 403 `other_google_account`; token que não confere, 403 `invalid_google_credential` (403, e não 401, porque o app trata 401 como sessão encerrada).
