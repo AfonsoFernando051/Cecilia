@@ -1,6 +1,12 @@
 import { LITURGICAL_MOMENTS, type LiturgicalMoment } from '../liturgy/types';
 import { describe, expect, it } from 'vitest';
-import { checkMomentNames, groupByMoment, momentTitle, normalizeMomentName } from './moments';
+import {
+  checkMomentNames,
+  groupByMassMoment,
+  groupByMoment,
+  momentTitle,
+  normalizeMomentName,
+} from './moments';
 import { hasUnpublishedChanges, setlistDraftReducer } from './setlist-draft';
 import type { SetlistItem } from './types';
 
@@ -172,5 +178,34 @@ describe('checkMomentNames', () => {
     const items = [item('a', 'Louvor'), item('b', 'Envio'), item('c', 'louvor')];
 
     expect(checkMomentNames('retreat', items)).toBe('split-moment');
+  });
+});
+
+describe('groupByMassMoment', () => {
+  const at = (itemKey: string, moment: LiturgicalMoment | null): SetlistItem => ({
+    ...item(itemKey, null),
+    moment,
+  });
+  const shapeOf = (groups: ReturnType<typeof groupByMassMoment>) =>
+    groups.map(({ moment, items }) => `${moment}:${items.map((i) => i.itemKey).join(',')}`);
+
+  it('follows the order of the rite and keeps songs without moment at the end', () => {
+    const items = [at('a', 'communion'), at('b', null), at('c', 'entrance'), at('d', 'communion')];
+
+    expect(shapeOf(groupByMassMoment(items, []))).toEqual([
+      'entrance:c',
+      'communion:a,d',
+      'null:b',
+    ]);
+  });
+
+  it('shows the expected moments even without a song', () => {
+    const items = [at('a', 'offertory')];
+
+    expect(shapeOf(groupByMassMoment(items, ['entrance', 'offertory']))).toEqual([
+      'entrance:',
+      'offertory:a',
+    ]);
+    expect(LITURGICAL_MOMENTS).toContain('entrance');
   });
 });

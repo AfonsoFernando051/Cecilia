@@ -67,7 +67,8 @@ describe('event in real mode', () => {
     const user = userEvent.setup();
     const { session } = renderRealApp(<EventScreen eventId="e1" />);
 
-    await user.click(await screen.findByRole('button', { name: 'Cancelar evento' }));
+    await user.click(await screen.findByRole('button', { name: 'Mais ações do evento' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar evento' }));
     expect(screen.queryByText(/protótipo/i)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Confirmar cancelamento' }));
 
@@ -179,7 +180,7 @@ describe('setlist in real mode', () => {
       <SetlistSection eventId="e1" eventType="mass" date="2027-01-10" />,
     );
 
-    await user.click(await screen.findByRole('button', { name: 'Adicionar em Entrada' }));
+    await user.click(await screen.findByRole('button', { name: 'Adicionar música em Entrada' }));
     const picker = await screen.findByRole('dialog', { name: 'Adicionar música: Entrada' });
     expect(
       await within(picker).findByText(/Música indicada para o momento|Indicada para o momento/),
@@ -215,9 +216,9 @@ describe('setlist in real mode', () => {
       }),
     });
 
-    expect(await screen.findByRole('button', { name: 'Adicionar em Entrada' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Adicionar música em Entrada' })).toBeTruthy();
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Adicionar em Glória' })).toBeNull(),
+      expect(screen.queryByRole('button', { name: 'Adicionar música em Glória' })).toBeNull(),
     );
     expect(failure()).toBeNull();
   });

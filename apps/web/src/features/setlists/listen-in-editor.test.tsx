@@ -21,27 +21,26 @@ async function editor() {
 
 describe('listening while preparing a setlist', () => {
   it('offers the recording of each song that has one', async () => {
-    await editor();
+    const user = await editor();
 
-    expect(screen.getByRole('button', { name: 'Abrir Luz da Manhã no YouTube' })).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Abrir Aclamação de Exemplo no Spotify' }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Abrir Perdão/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Ouvir Luz da Manhã' }));
+    expect(screen.getByRole('button', { name: 'Abrir no YouTube' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Ouvir Aclamação de Exemplo' }));
+    expect(screen.getByRole('button', { name: 'Abrir no Spotify' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Ouvir Perdão/ })).toBeNull();
   });
 
   it('offers it as soon as the song is added', async () => {
     const user = await editor();
+    await user.click(screen.getByRole('button', { name: 'Mais ações de Luz da Manhã' }));
     await user.click(screen.getByRole('button', { name: 'Remover Luz da Manhã' }));
-    expect(screen.queryByRole('button', { name: 'Abrir Luz da Manhã no YouTube' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ouvir Luz da Manhã' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Adicionar música' }));
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText('Buscar no catálogo'), 'Luz da Manhã');
     await user.click(await within(dialog).findByRole('button', { name: 'Escolher Luz da Manhã' }));
 
-    expect(
-      await screen.findByRole('button', { name: 'Abrir Luz da Manhã no YouTube' }),
-    ).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Ouvir Luz da Manhã' })).toBeTruthy();
   });
 });

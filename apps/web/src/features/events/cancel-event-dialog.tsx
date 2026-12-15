@@ -1,7 +1,6 @@
 'use client';
 
 import { useApiMode, useMessages } from '@missa/app-core';
-import { useState } from 'react';
 import { Button } from '../../components/ui/button';
 import {
   Dialog,
@@ -9,18 +8,20 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-  DialogTrigger,
 } from '../../components/ui/dialog';
 
-export function CancelEventDialog({ onConfirm }: { onConfirm: () => void }) {
+interface CancelEventDialogProps {
+  /** Aberto pelo menu de ações do evento. */
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onConfirm: () => void;
+}
+
+export function CancelEventDialog({ open, onOpenChange, onConfirm }: CancelEventDialogProps) {
   const t = useMessages();
-  const [open, setOpen] = useState(false);
   const demo = useApiMode() === 'demo';
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline">{t.events.cancel}</Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogTitle className="text-xl">{t.events.cancel}</DialogTitle>
         <DialogDescription>
@@ -30,7 +31,7 @@ export function CancelEventDialog({ onConfirm }: { onConfirm: () => void }) {
           <Button
             variant="destructive"
             onClick={() => {
-              setOpen(false);
+              onOpenChange(false);
               onConfirm();
             }}
           >

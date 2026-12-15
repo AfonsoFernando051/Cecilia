@@ -53,6 +53,7 @@ test('a role change and a cancelled event reach another account (DEM-026)', asyn
 
   // A coordenação cancela o evento: o músico vê o cancelamento.
   await page.goto(eventUrl);
+  await page.getByRole('button', { name: 'Mais ações do evento' }).click();
   await page.getByRole('button', { name: 'Cancelar evento' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmar cancelamento' }).click();
   await expect(page.getByText('Cancelado')).toBeVisible();

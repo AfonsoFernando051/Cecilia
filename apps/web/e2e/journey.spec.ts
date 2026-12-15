@@ -58,23 +58,27 @@ for (const { width, theme } of [
     await expect(
       page.getByRole('heading', { level: 1, name: 'Missa de demonstração' }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Adicionar em Entrada' }).click();
+    await page.getByRole('button', { name: 'Adicionar música em Entrada' }).click();
     const picker = page.getByRole('dialog', { name: 'Adicionar música: Entrada' });
     await expect(picker.getByText('Indicada para o momento').first()).toBeVisible();
     await expectAccessible(page);
     await shot('04-suggestions');
     await picker.getByRole('button', { name: 'Escolher Caminho de Vigília' }).click();
 
-    await page.getByRole('button', { name: 'Adicionar em Comunhão' }).click();
+    await page.getByRole('button', { name: 'Adicionar música em Comunhão' }).click();
     await page
       .getByRole('dialog', { name: 'Adicionar música: Comunhão' })
       .getByRole('button', { name: 'Escolher Comunhão Serena' })
       .click();
 
     await page.getByLabel('Tom de Caminho de Vigília').selectOption('E');
-    await page.getByRole('button', { name: 'Descer Caminho de Vigília' }).click();
-    await page.getByRole('button', { name: 'Subir Caminho de Vigília' }).click();
+    // Subir, descer, repetir, mudar de momento e remover ficam no menu de cada música.
+    await page.getByRole('button', { name: 'Mais ações de Caminho de Vigília' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Mudar momento de Caminho de Vigília' }),
+    ).toBeVisible();
     await expectAccessible(page);
+    await page.keyboard.press('Escape');
     await expectNoHorizontalScroll(page, width);
     await shot('05-setlist');
 
@@ -82,7 +86,7 @@ for (const { width, theme } of [
     await page.getByRole('button', { name: 'Publicar (simulado)' }).click();
     await expect(page.getByText('Publicado: revisão 1')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Baixar repertório (simulado)' }).click();
+    await page.getByRole('button', { name: 'Baixar para tocar sem internet (simulado)' }).click();
     await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();
     await shot('06-published');
 

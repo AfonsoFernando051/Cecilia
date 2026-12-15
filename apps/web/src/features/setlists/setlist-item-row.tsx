@@ -7,12 +7,16 @@ import {
   type SetlistDraftAction,
   type SetlistItem,
 } from '@missa/domain';
-import { ArrowDown, ArrowUp, Copy, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
+import { ActionMenu, ActionMenuItem } from '../../components/action-menu';
 import { KeyStepper } from '../../components/key-stepper';
+import { ListenMenu } from '../../components/listen-menu';
 import { Button } from '../../components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '../../components/ui/dialog';
+import { SelectField } from '../../components/ui/field';
 import { type SongLookup, useCreateItemKey, useMessages } from '@missa/app-core';
-import { ListenLinks } from '../../components/listen-links';
 
 const NO_MOMENT = '';
 
@@ -23,23 +27,33 @@ export function SongHeading({
 }: {
   lookup: SongLookup;
   songId: string;
-  /** `h4` quando o momento do retiro já é o `h3`. */
+  /** `h4` quando o momento (da missa ou do retiro) já é o `h3`. */
   as?: 'h3' | 'h4';
 }) {
   const t = useMessages();
   if (lookup.status === 'loading')
-    return <Heading className="text-lg">{t.setlist.loadingSong}</Heading>;
+    return <Heading className="text-base">{t.setlist.loadingSong}</Heading>;
   if (lookup.status === 'unavailable') {
-    return <Heading className="text-lg text-destructive">{t.setlist.withdrawn}</Heading>;
+    return <Heading className="text-base text-destructive">{t.setlist.withdrawn}</Heading>;
   }
   return (
-    <Heading className="text-lg">
-      <Link href={`/songs/${songId}`}>{lookup.detail.song.title}</Link>
-    </Heading>
+    <div className="grid min-w-0">
+      <Heading className="text-base leading-snug font-bold">
+        <Link
+          href={`/songs/${songId}`}
+          className="inline-flex min-h-6 items-center text-foreground"
+        >
+          {lookup.detail.song.title}
+        </Link>
+      </Heading>
+      {lookup.detail.song.artist && (
+        <p className="truncate text-sm text-muted-foreground">{lookup.detail.song.artist}</p>
+      )}
+    </div>
   );
 }
 
-const titleOf = (lookup: SongLookup, t: Messages) =>
+export const titleOf = (lookup: SongLookup, t: Messages) =>
   lookup.status === 'ready' ? lookup.detail.song.title : t.setlist.unnamedSong;
 
 /** Tom original da versão usada no repertório; sem ela, o próprio tom do evento. */
@@ -48,110 +62,164 @@ const originalKeyOf = (lookup: SongLookup, item: SetlistItem) =>
     ? lookup.detail.versions.find((version) => version.id === item.songVersionId)?.originalKey
     : undefined) ?? item.eventKey;
 
+/** O número da música no repertório, em dois dígitos como na folha impressa. */
+export function ItemNumber({ position }: { position: number }) {
+  return (
+    <span aria-hidden className="w-7 shrink-0 font-mono text-sm font-bold text-rubric">
+      {String(position).padStart(2, '0')}
+    </span>
+  );
+}
+
+function ChangeMomentDialog({
+  item,
+  title,
+  open,
+  onOpenChange,
+  dispatch,
+}: {
+  item: SetlistItem;
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  dispatch: (action: SetlistDraftAction) => void;
+}) {
+  const t = useMessages();
+  const [moment, setMoment] = useState<string>(item.moment ?? NO_MOMENT);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        aria-describedby={undefined}
+        onOpenAutoFocus={() => setMoment(item.moment ?? NO_MOMENT)}
+      >
+        <DialogTitle className="text-xl">{t.setlist.changeMomentOf(title)}</DialogTitle>
+        <SelectField
+          label={t.setlist.moment}
+          value={moment}
+          onChange={(e) => setMoment(e.currentTarget.value)}
+        >
+          <option value={NO_MOMENT}>{t.setlist.noMoment}</option>
+          {LITURGICAL_MOMENTS.map((option) => (
+            <option key={option} value={option}>
+              {t.moments[option]}
+            </option>
+          ))}
+        </SelectField>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() => {
+              onOpenChange(false);
+              const next = (moment || null) as LiturgicalMoment | null;
+              if (next === item.moment) return;
+              // Vai para o fim do novo momento, na ordem da missa.
+              dispatch({ type: 'remove', itemKey: item.itemKey });
+              dispatch({ type: 'insert-by-moment', item: { ...item, moment: next } });
+            }}
+          >
+            {t.setlist.actions.changeMoment}
+          </Button>
+          <DialogClose asChild>
+            <Button variant="outline">{t.common.cancel}</Button>
+          </DialogClose>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 interface SetlistItemRowProps {
   readonly item: SetlistItem;
   readonly position: number;
+  /** Primeira ou última do seu momento (ou da lista livre). */
   readonly isFirst: boolean;
   readonly isLast: boolean;
   readonly lookup: SongLookup;
   readonly dispatch: (action: SetlistDraftAction) => void;
-  /** No retiro a música já está sob o nome do momento: não há o que escolher. */
-  readonly inNamedMoment?: boolean;
+  /** `h4` quando o momento já é o `h3`. */
+  readonly headingLevel: 'h3' | 'h4';
+  /** Na missa: subir e descer ficam dentro do momento, que pode ser trocado. */
+  readonly massMoment?: boolean;
 }
 
+/** Uma música do rascunho: ouvir e tom à vista; o resto atrás das reticências. */
 export function SetlistItemRow(props: SetlistItemRowProps) {
   const t = useMessages();
-  const { item, position, isFirst, isLast, lookup, dispatch } = props;
+  const { item, position, isFirst, isLast, lookup, dispatch, massMoment = false } = props;
   const title = titleOf(lookup, t);
   const { itemKey } = item;
   const createItemKey = useCreateItemKey();
+  const [changingMoment, setChangingMoment] = useState(false);
+  const move = massMoment ? 'move-in-moment' : 'move';
 
   return (
-    <li className="grid gap-3 py-4 md:grid-cols-[2rem_minmax(0,1fr)_auto] md:items-center">
-      <span className="text-xl text-rubric" aria-hidden>
-        {position}
-      </span>
-      <div className="grid min-w-0 gap-2">
-        <SongHeading lookup={lookup} songId={item.songId} as={props.inNamedMoment ? 'h4' : 'h3'} />
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+      <ItemNumber position={position} />
+      <div className="min-w-[10rem] flex-1">
+        <SongHeading lookup={lookup} songId={item.songId} as={props.headingLevel} />
+      </div>
+      <div className="ms-10 flex flex-wrap items-center gap-2 sm:ms-0">
         {lookup.status === 'ready' && (
-          <ListenLinks links={lookup.detail.song.links} songTitle={title} />
+          <ListenMenu links={lookup.detail.song.links} songTitle={title} />
         )}
-        <div className="flex flex-wrap items-end gap-3">
-          {!props.inNamedMoment && (
-            <div className="grid gap-1.5">
-              <span className="text-sm font-semibold" aria-hidden>
-                {t.setlist.moment}{' '}
-              </span>
-              <select
-                aria-label={t.setlist.momentOf(title)}
-                value={item.moment ?? NO_MOMENT}
-                onChange={(e) =>
-                  dispatch({
-                    type: 'set-moment',
-                    itemKey,
-                    moment: (e.currentTarget.value || null) as LiturgicalMoment | null,
-                  })
-                }
-              >
-                <option value={NO_MOMENT}>{t.setlist.noMoment}</option>
-                {LITURGICAL_MOMENTS.map((moment) => (
-                  <option key={moment} value={moment}>
-                    {t.moments[moment]}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <KeyStepper
+          label={t.setlist.keyOf(title)}
+          value={item.eventKey}
+          originalKey={originalKeyOf(lookup, item)}
+          size="compact"
+          onChange={(key) => dispatch({ type: 'set-key', itemKey, key })}
+        />
+        <ActionMenu label={t.setlist.itemActions(title)}>
+          <ActionMenuItem
+            icon={<ArrowUp aria-hidden />}
+            aria-label={t.setlist.moveUp(title)}
+            disabled={isFirst}
+            onSelect={() => dispatch({ type: move, itemKey, offset: -1 })}
+          >
+            {t.setlist.actions.moveUp}
+          </ActionMenuItem>
+          <ActionMenuItem
+            icon={<ArrowDown aria-hidden />}
+            aria-label={t.setlist.moveDown(title)}
+            disabled={isLast}
+            onSelect={() => dispatch({ type: move, itemKey, offset: 1 })}
+          >
+            {t.setlist.actions.moveDown}
+          </ActionMenuItem>
+          <ActionMenuItem
+            icon={<Copy aria-hidden />}
+            aria-label={t.setlist.repeat(title)}
+            onSelect={() => dispatch({ type: 'repeat', itemKey, newItemKey: createItemKey() })}
+          >
+            {t.setlist.actions.repeat}
+          </ActionMenuItem>
+          {massMoment && (
+            <ActionMenuItem
+              icon={<ArrowRightLeft aria-hidden />}
+              aria-label={t.setlist.changeMomentOf(title)}
+              onSelect={() => setChangingMoment(true)}
+            >
+              {t.setlist.actions.changeMoment}
+            </ActionMenuItem>
           )}
-          <div className="grid gap-1.5">
-            <span className="text-sm font-semibold" aria-hidden>
-              {t.setlist.key}{' '}
-            </span>
-            <KeyStepper
-              label={t.setlist.keyOf(title)}
-              value={item.eventKey}
-              originalKey={originalKeyOf(lookup, item)}
-              size="compact"
-              onChange={(key) => dispatch({ type: 'set-key', itemKey, key })}
-            />
-          </div>
-        </div>
+          <ActionMenuItem
+            icon={<Trash2 aria-hidden />}
+            tone="danger"
+            aria-label={t.setlist.remove(title)}
+            onSelect={() => dispatch({ type: 'remove', itemKey })}
+          >
+            {t.setlist.actions.remove}
+          </ActionMenuItem>
+        </ActionMenu>
       </div>
-      <div className="flex gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t.setlist.moveUp(title)}
-          disabled={isFirst}
-          onClick={() => dispatch({ type: 'move', itemKey, offset: -1 })}
-        >
-          <ArrowUp aria-hidden size={18} />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t.setlist.moveDown(title)}
-          disabled={isLast}
-          onClick={() => dispatch({ type: 'move', itemKey, offset: 1 })}
-        >
-          <ArrowDown aria-hidden size={18} />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t.setlist.repeat(title)}
-          onClick={() => dispatch({ type: 'repeat', itemKey, newItemKey: createItemKey() })}
-        >
-          <Copy aria-hidden size={18} />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t.setlist.remove(title)}
-          onClick={() => dispatch({ type: 'remove', itemKey })}
-        >
-          <Trash2 aria-hidden size={18} />
-        </Button>
-      </div>
+      {massMoment && (
+        <ChangeMomentDialog
+          item={item}
+          title={title}
+          open={changingMoment}
+          onOpenChange={setChangingMoment}
+          dispatch={dispatch}
+        />
+      )}
     </li>
   );
 }

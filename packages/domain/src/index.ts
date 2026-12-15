@@ -116,11 +116,13 @@ export type { Entitlement, Plan, PlanId } from './plans/types';
 export { checkDraftItems, type SetlistVersionReference } from './setlists/check-draft-items';
 export {
   checkMomentNames,
+  groupByMassMoment,
   groupByMoment,
   MOMENT_NAME_MAX_LENGTH,
   momentKey,
   momentTitle,
   normalizeMomentName,
+  type MassMomentGroup,
   type MomentGroup,
 } from './setlists/moments';
 export { resolveDisplayKey, type DisplayKey, type DisplayKeyInput } from './setlists/display-key';

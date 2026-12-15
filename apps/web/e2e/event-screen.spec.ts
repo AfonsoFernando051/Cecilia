@@ -1,0 +1,91 @@
+/** A tela do evento: cabeçalho, aviso de finalizar, repertório por momento e menus. */
+import { expect, test, type Page } from '@playwright/test';
+import { axeViolations } from './axe';
+import { useDemoClock } from './demo-clock';
+
+async function openSundayMass(page: Page, width: number, user: RegExp) {
+  await useDemoClock(page);
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto('/sign-in');
+  await page.getByRole('button', { name: user }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+  // Meia hora depois do início da missa das 10h: ela está em andamento.
+  await page.clock.setFixedTime(new Date('2026-12-06T10:30:00-03:00'));
+  const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
+  await section.getByRole('link', { name: 'Eventos' }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /Missa das 10h/ })
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Missa das 10h' })).toBeVisible();
+}
+
+/**
+ * Com um menu aberto, o axe conta como "parcialmente cobertos" os controles sob o painel, que
+ * nem dá para tocar enquanto ele está aberto; o tamanho dos itens do menu é conferido à parte.
+ */
+async function expectSound(page: Page, width: number, menuOpen = false) {
+  expect(await axeViolations(page, undefined, menuOpen ? ['target-size'] : [])).toEqual([]);
+  if (menuOpen) {
+    for (const box of await page
+      .locator('[data-menu-item]')
+      .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height)))
+      expect(box).toBeGreaterThanOrEqual(width < 1024 ? 44 : 36);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
+}
+
+for (const { width, scheme } of [
+  { width: 390, scheme: 'light' },
+  { width: 1440, scheme: 'dark' },
+] as const) {
+  test(`coordinates a mass in progress at ${width}px in ${scheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openSundayMass(page, width, /Ana Ribeiro/);
+    const main = page.getByRole('main');
+
+    await expect(main.getByText('Em andamento').first()).toBeVisible();
+    const banner = main.getByRole('region', { name: 'Em andamento' });
+    await expect(banner.getByText(/Acontecendo desde 10:00/)).toBeVisible();
+    await expect(banner.getByRole('button', { name: 'Finalizar evento' })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 3, name: 'Entrada' })).toBeVisible();
+    await expect(main.getByRole('button', { name: 'Publicar repertório' })).toBeVisible();
+    await expectSound(page, width);
+    await page.screenshot({
+      path: test.info().outputPath(`event-${width}-${scheme}.png`),
+      fullPage: true,
+    });
+
+    await main.getByRole('button', { name: 'Mais ações do evento' }).click();
+    await expect(main.getByRole('button', { name: 'Cancelar evento' })).toBeVisible();
+    await expectSound(page, width, true);
+    await page.keyboard.press('Escape');
+    await expect(main.getByRole('button', { name: 'Cancelar evento' })).toHaveCount(0);
+
+    await main.getByRole('button', { name: 'Mais ações de Luz da Manhã' }).click();
+    await expect(main.getByRole('button', { name: 'Remover Luz da Manhã' })).toBeVisible();
+    await expectSound(page, width, true);
+    await page.screenshot({ path: test.info().outputPath(`event-menu-${width}-${scheme}.png`) });
+  });
+
+  test(`shows a musician the published repertoire at ${width}px in ${scheme} mode`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openSundayMass(page, width, /Bruno/);
+    const main = page.getByRole('main');
+
+    await expect(main.getByRole('link', { name: 'Abrir modo músico' })).toBeVisible();
+    await expect(main.getByRole('region', { name: 'Em andamento' })).toHaveCount(0);
+    await expect(main.getByRole('button', { name: 'Mais ações do evento' })).toHaveCount(0);
+    await expect(main.getByRole('list', { name: 'Músicas de Entrada' })).toBeVisible();
+    await expectSound(page, width);
+    await page.screenshot({
+      path: test.info().outputPath(`event-musician-${width}-${scheme}.png`),
+      fullPage: true,
+    });
+  });
+}

@@ -17,6 +17,8 @@ export type SetlistDraftAction =
   | { readonly type: 'remove'; readonly itemKey: string }
   | { readonly type: 'repeat'; readonly itemKey: string; readonly newItemKey: string }
   | { readonly type: 'move'; readonly itemKey: string; readonly offset: -1 | 1 }
+  /** Na missa agrupada por momento: troca de lugar com a música vizinha do mesmo momento. */
+  | { readonly type: 'move-in-moment'; readonly itemKey: string; readonly offset: -1 | 1 }
   | { readonly type: 'set-key'; readonly itemKey: string; readonly key: string }
   | {
       readonly type: 'set-moment';
@@ -59,6 +61,20 @@ function moveItem(draft: SetlistDraft, itemKey: string, offset: -1 | 1): Setlist
   if (!moving || !neighbour || momentKey(neighbour.momentName) !== momentKey(moving.momentName)) {
     return draft;
   }
+  const items = draft.items.filter((_, index) => index !== from);
+  items.splice(to, 0, moving);
+  return { items };
+}
+
+function moveInMoment(draft: SetlistDraft, itemKey: string, offset: -1 | 1): SetlistDraft {
+  const from = draft.items.findIndex((item) => item.itemKey === itemKey);
+  const moving = draft.items[from];
+  if (!moving) return draft;
+  const sameMoment = draft.items
+    .map((item, index) => (item.moment === moving.moment ? index : -1))
+    .filter((index) => index !== -1 && Math.sign(index - from) === offset);
+  const to = offset === -1 ? sameMoment[sameMoment.length - 1] : sameMoment[0];
+  if (to === undefined) return draft;
   const items = draft.items.filter((_, index) => index !== from);
   items.splice(to, 0, moving);
   return { items };
@@ -130,6 +146,8 @@ export function setlistDraftReducer(draft: SetlistDraft, action: SetlistDraftAct
       return repeatItem(draft, action.itemKey, action.newItemKey);
     case 'move':
       return moveItem(draft, action.itemKey, action.offset);
+    case 'move-in-moment':
+      return moveInMoment(draft, action.itemKey, action.offset);
     case 'set-key':
       return updateItem(draft, action.itemKey, (item) => ({ ...item, eventKey: action.key }));
     case 'set-moment':
