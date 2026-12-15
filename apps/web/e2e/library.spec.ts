@@ -78,6 +78,21 @@ for (const { width, theme } of [
     ).toBeVisible();
     await page.getByRole('button', { name: 'Limpar filtros' }).click();
 
+    // Tempo litúrgico da missa: o início o oferece, como os resultados da Missa.
+    await page
+      .getByRole('list', { name: 'Tempos litúrgicos' })
+      .getByRole('link', { name: 'Advento' })
+      .click();
+    await expect(page).toHaveURL(/theme=mass&season=advent/);
+    await expect(results.getByRole('listitem')).toHaveCount(2);
+    await expect(
+      page.getByRole('group', { name: 'Tempo litúrgico' }).getByRole('button', {
+        name: 'Advento',
+        pressed: true,
+      }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Limpar filtros' }).click();
+
     // Paginação do acervo inteiro, voltando da cifra para a mesma página.
     await page.getByRole('link', { name: /^Ver todas as \d+ músicas$/ }).click();
     await page.getByRole('button', { name: 'Próxima página' }).click();

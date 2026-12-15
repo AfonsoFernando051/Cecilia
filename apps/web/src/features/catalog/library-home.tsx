@@ -2,7 +2,7 @@
 
 import type { SongListing } from '@missa/api-client';
 import { useMessages } from '@missa/app-core';
-import type { SongTheme } from '@missa/domain';
+import { LITURGICAL_SEASONS, type SongTheme } from '@missa/domain';
 import Link from 'next/link';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
@@ -11,7 +11,10 @@ import { libraryHref, NO_FILTERS } from './library-filters';
 import { SongListingRow } from './song-listing-row';
 import { SELECTION_SIZE, useDiscovery } from './use-discovery';
 
-/** A entrada de quem explora: categorias, momentos da missa e seleções do acervo. */
+/**
+ * A entrada de quem explora: categorias, momentos e tempos litúrgicos da missa e seleções do
+ * acervo.
+ */
 export function LibraryHome() {
   const t = useMessages();
   const { mass, adoration, total, moments, isPending, error, retry } = useDiscovery();
@@ -29,21 +32,25 @@ export function LibraryHome() {
       ) : (
         <>
           {moments.length > 0 && (
-            <section aria-labelledby="moments-title" className="grid gap-3">
-              <h2 id="moments-title">{t.library.massMoments}</h2>
-              <ul aria-labelledby="moments-title" className="flex flex-wrap gap-2">
-                {moments.map((moment) => (
-                  <li key={moment}>
-                    <ButtonLink
-                      variant="outline"
-                      href={libraryHref({ ...NO_FILTERS, theme: 'mass', moment })}
-                    >
-                      {t.moments[moment]}
-                    </ButtonLink>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <Shortcuts
+              id="moments-title"
+              title={t.library.massMoments}
+              shortcuts={moments.map((moment) => ({
+                label: t.moments[moment],
+                href: libraryHref({ ...NO_FILTERS, theme: 'mass', moment }),
+              }))}
+            />
+          )}
+          {/* Os mesmos tempos que os resultados da Missa oferecem, e só quando há missa. */}
+          {(mass?.total ?? 0) > 0 && (
+            <Shortcuts
+              id="seasons-title"
+              title={t.library.massSeasons}
+              shortcuts={LITURGICAL_SEASONS.map((season) => ({
+                label: t.seasons[season],
+                href: libraryHref({ ...NO_FILTERS, theme: 'mass', season }),
+              }))}
+            />
           )}
           <div className="grid items-start gap-6 xl:grid-cols-2">
             <Selection theme="mass" songs={mass?.items ?? []} />
@@ -61,6 +68,30 @@ export function LibraryHome() {
         </>
       )}
     </div>
+  );
+}
+
+interface ShortcutsProps {
+  readonly id: string;
+  readonly title: string;
+  readonly shortcuts: readonly { readonly label: string; readonly href: string }[];
+}
+
+/** Atalhos da Missa, por momento ou por tempo litúrgico, que abrem os resultados já filtrados. */
+function Shortcuts({ id, title, shortcuts }: ShortcutsProps) {
+  return (
+    <section aria-labelledby={id} className="grid gap-3">
+      <h2 id={id}>{title}</h2>
+      <ul aria-labelledby={id} className="flex flex-wrap gap-2">
+        {shortcuts.map(({ label, href }) => (
+          <li key={href}>
+            <ButtonLink variant="outline" href={href}>
+              {label}
+            </ButtonLink>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

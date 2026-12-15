@@ -57,6 +57,36 @@ describe('LibraryScreen: discovery', () => {
     expect(moments.queryByRole('link', { name: 'Salmo' })).toBeNull();
   });
 
+  it('shortcuts the liturgical seasons of the Mass, the same ones its results offer', async () => {
+    await renderAt();
+
+    const seasons = within(await list('Tempos litúrgicos')).getAllByRole('link');
+    expect(seasons.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Advento', '/songs?theme=mass&season=advent'],
+      ['Natal', '/songs?theme=mass&season=christmas'],
+      ['Tempo Comum', '/songs?theme=mass&season=ordinary'],
+      ['Quaresma', '/songs?theme=mass&season=lent'],
+      ['Tríduo Pascal', '/songs?theme=mass&season=triduum'],
+      ['Tempo Pascal', '/songs?theme=mass&season=easter'],
+    ]);
+  });
+
+  it('leaves the liturgical seasons out when the catalog has no Mass song', async () => {
+    await renderAt('', {
+      setup: async (mock) => {
+        const { songs } = mock.client;
+        const search = songs.search.bind(songs);
+        songs.search = async (input) =>
+          input.theme === 'mass'
+            ? { ...(await search(input)), items: [], total: 0 }
+            : search(input);
+      },
+    });
+
+    expect(await rows('Músicas de Adoração')).toHaveLength(2);
+    expect(screen.queryByRole('list', { name: 'Tempos litúrgicos' })).toBeNull();
+  });
+
   it('shows a short selection of real categories, each leading to the whole list', async () => {
     await renderAt();
 
@@ -89,6 +119,7 @@ describe('LibraryScreen: discovery', () => {
 
     expect(await screen.findByText('Nenhuma música encontrada')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Momentos da missa' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Tempos litúrgicos' })).toBeNull();
     expect(screen.queryByRole('list', { name: 'Músicas de Missa' })).toBeNull();
   });
 });
