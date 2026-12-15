@@ -3,6 +3,12 @@ import { expect, type Page } from '@playwright/test';
 export const PASSWORD = 'senha-do-teste-e2e';
 export const SONG = 'Caminho de Teste';
 
+/** O Início não repete o nome do espaço: quem o diz é o seletor, no topo ou na barra lateral. */
+export async function expectActiveSpace(page: Page, name: string) {
+  const selector = page.getByLabel('Ministério em uso').filter({ visible: true });
+  await expect(selector.locator('option:checked')).toHaveText(name);
+}
+
 export async function signUp(page: Page, name: string, email: string) {
   await page.goto('/sign-up');
   await page.getByLabel('Nome').fill(name);

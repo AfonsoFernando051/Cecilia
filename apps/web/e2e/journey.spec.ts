@@ -42,7 +42,7 @@ for (const { width, theme } of [
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Próximos eventos' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Agenda a seguir' })).toBeVisible();
     await expectAccessible(page);
     await expectNoHorizontalScroll(page, width);
     await shot('02-dashboard');

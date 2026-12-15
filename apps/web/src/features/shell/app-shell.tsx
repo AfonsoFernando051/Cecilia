@@ -173,7 +173,8 @@ function Sidebar() {
           ))}
         </ul>
       </nav>
-      <SidebarEvents ministryId={active?.ministry.id} />
+      {/* O Início já mostra a agenda: repeti-la aqui duplicaria o destaque. */}
+      {pathname !== '/' && <SidebarEvents ministryId={active?.ministry.id} />}
       <div className="grid gap-2 border-t px-1 pt-4 text-sm">
         <span className="text-muted-foreground">{user?.displayName}</span>
         <Button variant="outline" size="sm" disabled={pending} onClick={() => void leave()}>

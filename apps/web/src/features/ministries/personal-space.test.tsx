@@ -66,7 +66,7 @@ describe('the first access', () => {
   it('asks for no choice: a new account is already in its own space', async () => {
     await renderApp(<DashboardScreen />, { userId: null, setup: newAccount });
 
-    expect(await screen.findByText('Meu espaço')).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Criar evento' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Usar sozinho' })).toBeNull();
   });
 
@@ -81,12 +81,12 @@ describe('the first access', () => {
 });
 
 describe('screens of the personal space', () => {
-  it('shows no role on the dashboard', async () => {
+  it('shows no role on the dashboard, and leaves the name of the space to the selector', async () => {
     await alone(<DashboardScreen />);
 
-    expect(await screen.findByRole('link', { name: 'Novo evento' })).toBeTruthy();
-    expect(screen.getByText('Meu espaço')).toBeTruthy();
-    expect(screen.queryByText(/Coordenação/)).toBeNull();
+    expect(await screen.findByRole('link', { name: 'Criar evento' })).toBeTruthy();
+    expect(screen.queryByText('Meu espaço')).toBeNull();
+    expect(screen.queryByText(/Coordenação|Seu papel/)).toBeNull();
   });
 
   it('is listed without role or member count', async () => {
