@@ -1,6 +1,6 @@
 # Cecília — visão técnica
 
-No modo real, a coordenação prepara e publica o repertório de um evento. Os músicos do ministério consultam a revisão publicada e podem baixar as cifras autorizadas. Web e mobile compartilham essas regras, mas cada cliente controla sua navegação, sua sessão e o armazenamento no aparelho. No modo de demonstração, os provedores usam um cliente em memória com dados fictícios.
+No modo real, a coordenação prepara e publica o repertório de um evento. Os músicos do ministério consultam a revisão publicada e podem baixar as cifras disponíveis na Biblioteca. Web e mobile compartilham essas regras, mas cada cliente controla sua navegação, sua sessão e o armazenamento no aparelho. No modo de demonstração, os provedores usam um cliente em memória com dados fictícios.
 
 ## Componentes
 
@@ -91,7 +91,7 @@ sequenceDiagram
 
 A revisão fixa a versão de cada cifra. O leitor recebe a última publicação e só recebe itens do rascunho se puder editá-lo. O bloqueio no banco serializa gravações concorrentes. O `If-Match` protege a gravação do rascunho, enquanto a chave de idempotência impede duplicar uma publicação ao repetir o pedido. [Hook do editor](../../packages/app-core/src/setlists/use-setlist-editor.ts) · [Adaptador HTTP](../../packages/api-client/src/http/setlists.ts) · [Controller](../../backend/src/setlists/api/setlists.controller.ts) · [Caso de uso](../../backend/src/setlists/application/setlists.ts) · [SQL](../../backend/src/setlists/infrastructure/postgres-setlists.ts) · [Regra de publicação](../../packages/domain/src/setlists/setlist-draft.ts)
 
-**Evidência do fluxo.** [Testes HTTP de concorrência, permissões e idempotência](../../backend/test/setlists.integration.test.ts) · [Testes do editor na web](../../apps/web/src/features/setlists/setlist-section.test.tsx) · [Testes do editor no mobile](../../apps/mobile/src/features/setlists/setlist-section.test.tsx) · [ADRs 014, 018 e 025](ARCHITECTURE.md)
+**Evidência do fluxo.** [Testes HTTP de concorrência, permissões e idempotência](../../backend/test/setlists.integration.test.ts) · [Testes do editor na web](../../apps/web/src/features/setlists/setlist-section.test.tsx) · [Testes do editor no mobile](../../apps/mobile/src/features/setlists/setlist-section.test.tsx) · [ADRs 018, 025 e 036](ARCHITECTURE.md)
 
 ## 2. Baixar a revisão publicada para tocar sem rede
 
@@ -106,7 +106,7 @@ sequenceDiagram
     participant S as sync
     participant L as Armazenamento local da conta
     M->>C: Baixar repertório
-    C->>A: GET /events/{id}/offline-manifest?purpose=download
+    C->>A: GET /events/{id}/offline-manifest
     A->>P: Consultar acesso ao evento e revisão publicada
     alt Membro removido
         A-->>C: 403
@@ -114,8 +114,8 @@ sequenceDiagram
     else Sem revisão publicada
         A-->>C: 404, not-published
     else Revisão disponível para o membro
-        A->>P: Consultar conteúdo e concessões das versões
-        A->>A: Selecionar cifras autorizadas e calcular SHA-256 e validade
+        A->>P: Consultar conteúdo das versões da publicação
+        A->>A: Selecionar versões disponíveis e calcular SHA-256 e validade
         A-->>C: Manifesto e conteúdo por versão
         C->>S: Instalar revisão
         S->>S: Conferir presença e hash de cada conteúdo
@@ -136,7 +136,7 @@ sequenceDiagram
 
 Falha de rede ou de integridade preserva a cópia anterior. Ao reabrir sem rede, o cliente pode usar a identidade local e abrir uma cópia vigente. Na reconexão, a conferência também detecta a retirada de uma cifra e remove a cópia afetada. [Pacote no servidor](../../backend/src/sync/application/offline-packages.ts) · [Validade](../../packages/domain/src/offline/validity.ts) · [Download no cliente](../../packages/app-core/src/downloads/run-download.ts) · [Instalação](../../packages/sync/src/install-revision.ts) · [Conferência](../../packages/app-core/src/downloads/sync-copies.ts) · [IndexedDB](../../apps/web/src/features/downloads/indexeddb-offline-store.ts) · [SQLite](../../apps/mobile/src/providers/sqlite-offline-store.ts)
 
-**Evidência do fluxo.** [Testes HTTP de publicação e revogação](../../backend/test/offline.integration.test.ts) · [Testes de integridade e troca atômica](../../packages/sync/src/install-revision.test.ts) · [Teste de reinício do Chromium com rede desativada](../../apps/web/e2e-real/offline-acceptance.spec.ts) · [Testes de inicialização mobile com rede simulada](../../apps/mobile/src/navigation/root-offline.test.tsx) · [ADRs 004, 014–017 e 019–021](ARCHITECTURE.md)
+**Evidência do fluxo.** [Testes HTTP de publicação e revogação](../../backend/test/offline.integration.test.ts) · [Testes de integridade e troca atômica](../../packages/sync/src/install-revision.test.ts) · [Teste de reinício do Chromium com rede desativada](../../apps/web/e2e-real/offline-acceptance.spec.ts) · [Testes de inicialização mobile com rede simulada](../../apps/mobile/src/navigation/root-offline.test.tsx) · [ADRs 004, 015–017, 019–021 e 036](ARCHITECTURE.md)
 
 ## 3. Enviar e encontrar uma cifra no catálogo
 
@@ -152,4 +152,4 @@ A moderação pode aprovar o próprio envio (BR22). A tela indica quando a cifra
 | Calendário brasileiro | O PRD aprova o calendário brasileiro. A API calcula o Calendário Romano Geral e as telas o apresentam como calculado e sem revisão editorial. A DEM-010 ainda descreve o calendário real como desconectado. A DEM-017, o controller e o teste de jornada web documentam o estágio posterior. Faltam dados próprios do Brasil e da diocese piloto, com revisão pelo Diretório. [PRD](../product/PRD.md) · [Backlog](../BACKLOG.md) · [Controller](../../backend/src/liturgy/api/liturgy.controller.ts) · [Jornada web](../../apps/web/e2e-real/calendar.spec.ts) · [ADR-023](ARCHITECTURE.md) |
 | Planos | A estrutura freemium e os direitos aplicados no servidor são requisitos aprovados. A arquitetura inicial lista a rota futura de direitos. A composição atual da API ainda carece desse módulo e o cliente real devolve indisponibilidade para planos. Lançar sem cobrança foi aprovado. Preços, limites e benefícios premium específicos seguem como propostas. [RF24](../product/REQUIREMENTS.md) · [Decisões](../product/DECISIONS.md) · [API inicial](ARCHITECTURE.md) · [Módulos registrados](../../backend/src/app.ts) · [Cliente real](../../packages/api-client/src/http/real-client.ts) |
 | Identidade visual | O PRD ainda registra verde e dourado. A decisão posterior de 07/12/2026 aprovou quatro paletas. A implementação usa Laranja quente como padrão e oferece a identidade anterior como Clássico. Web e mobile usam o ícone Cecília nos arquivos de cada plataforma. [PRD](../product/PRD.md) · [Decisões](../product/DECISIONS.md) · [Design system](../design/DESIGN_SYSTEM.md) · [Tokens](../../packages/design-tokens/src/index.ts) |
-| Catálogo inicial e piloto | O registro técnico de direitos existe. Obter autorizações escritas dos primeiros autores, confirmar a reutilização dos dados da fonte litúrgica e definir o ministério e a diocese piloto são pendências de produto. [Decisões DEM-004, 005 e 007](../product/DECISIONS.md) · [Critérios de lançamento](../product/PRD.md) |
+| Catálogo inicial e piloto | O ADR-036 removeu o registro de autorização por música. A aprovação editorial por si só não comprova licenciamento. Obter autorizações escritas dos primeiros autores, confirmar a reutilização dos dados da fonte litúrgica e definir o ministério e a diocese piloto são pendências de produto. [Decisões DEM-004, 005 e 007](../product/DECISIONS.md) · [Critérios de lançamento](../product/PRD.md) |

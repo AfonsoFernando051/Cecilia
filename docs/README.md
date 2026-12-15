@@ -1,0 +1,24 @@
+# Documentação do Cecília
+
+| Quero… | Comece por aqui | Para conferir |
+|---|---|---|
+| Preparar uma celebração, ensaiar ou compartilhar músicas | [Guia de uso](product/GUIA_DE_USO.md) | [Regras por funcionalidade](product/BUSINESS_RULES.md) |
+| Experimentar a demonstração ou conectar os apps à API | [Execução local](../README.md#executar-os-apps) | [Diagnóstico por sintoma](development/OPERACAO_LOCAL.md) |
+| Configurar o servidor e as sessões | [Backend](../backend/README.md) e [Google](development/GOOGLE_SIGN_IN.md) | [Contrato HTTP](../backend/openapi.yaml) |
+| Alterar uma funcionalidade | [Mapa de manutenção e testes](development/MANUTENCAO.md) | [Padrões](development/ENGINEERING_STANDARDS.md) e [CI](../.github/workflows/ci.yml) |
+| Entender publicação e sincronização | [Fluxos e diagramas](architecture/VISAO_TECNICA.md) | [Modelo conceitual](architecture/DATA_MODEL.md) e [decisões técnicas](architecture/ARCHITECTURE.md) |
+| Desenhar uma tela | [Design system](design/DESIGN_SYSTEM.md) | [Estudo do afinador](design/TUNER_STUDY.md) e [requisitos](product/REQUIREMENTS.md) |
+| Homologar uma versão | [Deploy](development/DEPLOY.md) e [aceite offline](development/OFFLINE_ACCEPTANCE.md) | [Branches e releases](development/GIT_FLOW.md) |
+| Ver o que falta para o lançamento | [Roadmap](development/ROADMAP.md) e [backlog](BACKLOG.md) | [Critérios do PRD](product/PRD.md#critério-de-lançamento) |
+
+## Como interpretar as referências
+
+O [PRD](product/PRD.md) orienta o escopo aprovado. As [decisões de produto](product/DECISIONS.md) registram a evolução das escolhas. Uma proposta ou meta pode continuar em aberto mesmo que já exista uma tela, como ocorre com os planos na demonstração.
+
+- **RF** identifica o que uma pessoa deve conseguir fazer. **RNF** identifica qualidades verificáveis, como segurança e desempenho.
+- **BR** identifica uma regra de negócio. **ADR** registra uma escolha de arquitetura e suas consequências. Confira se uma decisão posterior substituiu a anterior.
+- **DEM** identifica uma demanda no backlog. Para verificar uma entrega, consulte código e testes da mesma versão.
+
+Por exemplo, para investigar por que um link abre o repertório mas não permite editar o evento, leia RF41, BR40 e ADR-041. Depois confira o [teste de isolamento da API](../backend/test/setlist-sharing.integration.test.ts) e a [jornada web](../apps/web/e2e-real/shared-setlist.spec.ts).
+
+O [plano E1](development/E1_PLAN.md), o [checkpoint E1](development/E1_CHECKPOINT.md) e o [kickoff](development/CLAUDE_KICKOFF.md) preservam o contexto inicial.
