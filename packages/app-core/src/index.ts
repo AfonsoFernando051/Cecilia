@@ -31,7 +31,8 @@ export { describeDownloadFailure } from './downloads/describe-failure';
 export { DownloadsProvider, useDownloads } from './downloads/downloads';
 export { describeError, type ErrorDescription } from './errors/describe-error';
 export { useErrorDescription } from './errors/use-error-description';
-export { useFormatEventDate } from './events/use-format-event-date';
+export { useEventDateParts, useFormatEventDate } from './events/use-format-event-date';
+export type { EventDateParts } from './events/event-time';
 export {
   formatEventHours,
   formatEventTime,

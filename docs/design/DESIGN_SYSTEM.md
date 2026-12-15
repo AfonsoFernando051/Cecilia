@@ -26,7 +26,16 @@ As três primeiras usam os mesmos neutros e mudam só o destaque. Os pares de te
 O [original do ícone Cecília](cecilia-icon-original.png) é a referência visual. Na web, o Next.js usa [favicon.ico](../../apps/web/src/app/favicon.ico), [icon.png](../../apps/web/src/app/icon.png) e [apple-icon.png](../../apps/web/src/app/apple-icon.png). No mobile, o Expo usa [icon.png](../../apps/mobile/assets/icon.png) e configura o [ícone adaptativo do Android](../../apps/mobile/assets/adaptive-icon.png) com fundo `#13213e`. [Configuração do Expo](../../apps/mobile/app.json)
 
 ## Navegação
-Web: barra lateral a partir de 1024 px, com seletor de ministério, seções, próximos eventos e perfil. Abaixo disso, barra inferior com Início, Eventos, Biblioteca, Playlists, Ministério e Perfil (seis itens); telas de detalhe trocam a barra por um caminho de volta. Mobile: tabs equivalentes, com Playlists depois de Biblioteca (seis abas, sete para quem administra a plataforma; os rótulos curtos cabem, e a barra é o ponto a rever se vier outra aba). O Afinador fica na barra lateral e, abaixo de 1024 px, entre as outras seções do Perfil, em qualquer modo, porque não depende de conta nem de servidor; o Início tem um atalho para ele.
+Web: barra lateral a partir de 1024 px, com seletor de ministério, seções, próximos eventos (menos no Início) e perfil. Abaixo disso, barra inferior com Início, Eventos, Biblioteca, Playlists, Ministério e Perfil (seis itens); telas de detalhe trocam a barra por um caminho de volta. Mobile: tabs equivalentes, com Playlists depois de Biblioteca (seis abas, sete para quem administra a plataforma; os rótulos curtos cabem, e a barra é o ponto a rever se vier outra aba). O Afinador fica na barra lateral e, abaixo de 1024 px, entre as outras seções do Perfil, em qualquer modo, porque não depende de conta nem de servidor; o Início tem um atalho para ele.
+
+## Início (web)
+A tela responde primeiro "qual é o meu evento?" (RF10).
+- Cabeçalho compacto com a saudação e, num ministério, o papel da pessoa. O nome do espaço fica só no seletor do app. "Novo evento" é ação secundária (contorno) e "Contribuir com cifra", terciária.
+- Um evento em destaque, que não se repete nas listas: o que está em andamento (o que começou por último, se houver mais de um) ou o próximo agendado. Folha de calendário com dia e mês em `primary`, título grande, data por extenso, horário, tipo e local. Em andamento, o cartão usa fundo `secondary` e borda `primary`. "Abrir modo músico" só aparece com repertório publicado.
+- Os demais em andamento ficam em "Também em andamento"; depois, "Agenda a seguir" com até quatro eventos em linhas compactas e "Ver todos os eventos".
+- Atalhos em grade abaixo da agenda; a partir de 1280 px, numa coluna lateral.
+- Sem eventos, o estado vazio traz "Criar evento" como ação principal para quem pode criar. Carregamento e erro são distintos do vazio.
+- No Início a barra lateral não repete a lista de eventos.
 
 ## Data e horário
 Ninguém digita data nem horário de evento. Na web valem os seletores do navegador. No app, o campo abre uma folha inferior: calendário do mês para a data (o término do retiro não oferece dias anteriores ao início) e grade de horas e minutos, de cinco em cinco, para o horário. São componentes próprios, sem biblioteca, para seguirem a paleta e o modo escolhidos.

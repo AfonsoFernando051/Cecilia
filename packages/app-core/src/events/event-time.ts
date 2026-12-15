@@ -81,6 +81,35 @@ export function formatEventDate(
   return t.events.period(first, last);
 }
 
+export interface EventDateParts {
+  readonly weekday: string;
+  readonly day: string;
+  readonly month: string;
+  /** Só quando não é o ano de `now`. */
+  readonly year: string | null;
+}
+
+/** A data do evento em partes curtas, para ser lida de relance como num calendário. */
+export function eventDateParts(
+  startsAt: string,
+  timezone: string,
+  now: Date,
+  t: Messages,
+): EventDateParts {
+  const date = new Date(startsAt);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(t.locale, { timeZone: timezone, ...options })
+      .format(date)
+      .replace('.', '');
+  const year = partsIn(date, timezone).year;
+  return {
+    weekday: part({ weekday: 'short' }),
+    day: part({ day: 'numeric' }),
+    month: part({ month: 'short' }),
+    year: year === partsIn(now, timezone).year ? null : String(year),
+  };
+}
+
 export function formatEventTime(startsAt: string, timezone: string, t: Messages): string {
   return new Intl.DateTimeFormat(t.locale, {
     timeZone: timezone,

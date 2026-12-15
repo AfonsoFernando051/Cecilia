@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { check } from './accessible';
-import { SONG, signUp } from './journeys';
+import { SONG, signUp, expectActiveSpace } from './journeys';
 
 async function expectPdf(
   page: Page,
@@ -51,7 +51,7 @@ test('someone who plays alone prepares an event without a ministry', async ({ pa
 
   // Nenhuma escolha depois do cadastro: o espaço pessoal já está aberto.
   await expect(page.getByRole('button', { name: 'Usar sozinho' })).toHaveCount(0);
-  await expect(page.getByRole('main').getByText('Meu espaço', { exact: true })).toBeVisible();
+  await expectActiveSpace(page, 'Meu espaço');
 
   await page.goto('/events/new');
   await page.getByLabel('Título').fill('Estudo da semana');

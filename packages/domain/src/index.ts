@@ -33,6 +33,7 @@ export {
   type ArtistSummary,
 } from './catalog/artists';
 export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
+export { homeAgenda, type HomeAgenda } from './events/agenda';
 export { isEventEditable } from './events/editing';
 export { locationKey } from './events/location-key';
 export { followsLiturgicalCalendar } from './events/liturgical-scope';

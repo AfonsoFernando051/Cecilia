@@ -48,7 +48,16 @@ describe('AppShell', () => {
     expect(await screen.findByText('conteúdo')).toBeTruthy();
   });
 
+  it('leaves the events to the home, which shows them in full', async () => {
+    await renderApp(<AppShell>conteúdo</AppShell>);
+    const sidebar = await screen.findByRole('complementary', { name: 'Barra lateral' });
+    await within(sidebar).findByRole('option', { name: 'Ministério de Música Exemplo' });
+
+    expect(within(sidebar).queryByRole('link', { name: /Ensaio geral/ })).toBeNull();
+  });
+
   it('shows the event happening now in the sidebar', async () => {
+    setLocation('/events');
     await renderApp(<AppShell>conteúdo</AppShell>, {
       clock: () => new Date('2026-12-06T13:30:00.000Z'),
     });
@@ -168,6 +177,7 @@ describe('AppShell in real mode', () => {
       .map((link) => link.textContent);
 
   it('opens the app with the connected areas only, without demonstration notices', async () => {
+    setLocation('/events');
     renderRealApp(<AppShell>conteúdo</AppShell>, {
       me: async () => ({ ...account, isModerator: true }),
     });

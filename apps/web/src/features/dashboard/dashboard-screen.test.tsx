@@ -1,72 +1,187 @@
-import { MOCK_IDS } from '@missa/api-client/mock';
+import { ApiError } from '@missa/api-client';
+import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
+import { AppShell } from '../shell/app-shell';
 import { DashboardScreen } from './dashboard-screen';
 
+const DURING_THE_MASS = () => new Date('2026-12-06T13:30:00.000Z');
+
+const newMinistry = async ({ client }: MockApiClient) => {
+  await client.session.signUp({
+    displayName: 'Nova Pessoa',
+    email: 'n@exemplo.invalid',
+    password: '12345678',
+  });
+  await client.ministries.create({ name: 'Novo' });
+};
+
+const featured = (name: string) => screen.findByRole('region', { name });
+
 describe('DashboardScreen', () => {
-  it('greets the user and lists upcoming events of the active ministry', async () => {
+  it('greets the user', async () => {
     await renderApp(<DashboardScreen />);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeTruthy();
-    const list = await screen.findByRole('list', { name: 'Próximos eventos' });
-    expect(within(list).getByRole('link', { name: /Ensaio geral/ })).toBeTruthy();
-    expect(within(list).queryByText('Missa da noite')).toBeNull();
-    expect(within(list).queryByText('Missa jovem')).toBeNull();
   });
 
-  it('offers a shortcut to the tuner', async () => {
+  it('features the next event with its date, time, type and place', async () => {
     await renderApp(<DashboardScreen />);
 
-    const tuner = await screen.findByRole('link', { name: 'Afinador' });
-
-    expect(tuner.getAttribute('href')).toBe('/tuner');
+    const card = await featured('Próximo evento');
+    expect(within(card).getByRole('heading', { name: 'Ensaio geral' })).toBeTruthy();
+    expect(within(card).getByText('Quinta-feira, 3 de dezembro')).toBeTruthy();
+    expect(within(card).getByText('19:00')).toBeTruthy();
+    expect(within(card).getByText('Ensaio')).toBeTruthy();
+    expect(within(card).getByText('Salão paroquial (fictício)')).toBeTruthy();
+    const open = within(card).getByRole('link', { name: 'Abrir evento Ensaio geral' });
+    expect(open.getAttribute('href')).toBe(`/events/${MOCK_IDS.events.rehearsal}`);
   });
 
-  it('offers to create a mass to coordinators', async () => {
+  it('lists the following events once each, without the featured and the cancelled ones', async () => {
     await renderApp(<DashboardScreen />);
 
-    const link = await screen.findByRole('link', { name: 'Novo evento' });
-    expect(link.getAttribute('href')).toBe('/events/new');
+    const agenda = await screen.findByRole('list', { name: 'Agenda a seguir' });
+    expect(within(agenda).getAllByRole('link', { name: /Missa das 10h/ }).length).toBeGreaterThan(
+      1,
+    );
+    expect(within(agenda).queryByText('Ensaio geral')).toBeNull();
+    expect(within(agenda).queryByText('Missa da noite')).toBeNull();
+    expect(within(agenda).queryByText('Missa jovem')).toBeNull();
+    expect(screen.getAllByText('Ensaio geral')).toHaveLength(1);
   });
 
-  it('identifies the group only by the ministry', async () => {
+  it('leads to all the events', async () => {
     await renderApp(<DashboardScreen />);
 
-    await screen.findByRole('list', { name: 'Próximos eventos' });
-    expect(screen.getByText(/Ministério de Música Exemplo/)).toBeTruthy();
-    expect(screen.queryByText(/Comunidade/)).toBeNull();
+    const all = await screen.findByRole('link', { name: 'Ver todos os eventos' });
+
+    expect(all.getAttribute('href')).toBe('/events');
+  });
+
+  it('features what is happening now and keeps the other events in progress', async () => {
+    await renderApp(<DashboardScreen />, { clock: DURING_THE_MASS });
+
+    const card = await featured('Em andamento');
+    expect(within(card).getByRole('heading', { name: 'Missa das 10h' })).toBeTruthy();
+    const others = screen.getByRole('list', { name: 'Também em andamento' });
+    expect(within(others).getByRole('link', { name: /Ensaio geral/ })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Próximo evento' })).toBeNull();
+  });
+
+  it('offers the musician mode of a published setlist', async () => {
+    await renderApp(<DashboardScreen />, {
+      clock: DURING_THE_MASS,
+    });
+
+    const card = await featured('Em andamento');
+    const musician = await within(card).findByRole('link', { name: 'Abrir modo músico' });
+
+    expect(musician.getAttribute('href')).toBe(`/play/${MOCK_IDS.events.sundayMass}`);
+  });
+
+  it('does not offer the musician mode before the setlist is published', async () => {
+    await renderApp(<DashboardScreen />);
+
+    const card = await featured('Próximo evento');
+    await screen.findByRole('list', { name: 'Agenda a seguir' });
+
+    expect(within(card).queryByRole('link', { name: 'Abrir modo músico' })).toBeNull();
+  });
+
+  it('offers a new event next to the featured one', async () => {
+    await renderApp(<DashboardScreen />);
+
+    await featured('Próximo evento');
+    const create = screen.getByRole('link', { name: 'Novo evento' });
+    expect(create.getAttribute('href')).toBe('/events/new');
+    expect(screen.getByRole('link', { name: 'Contribuir com cifra' })).toBeTruthy();
   });
 
   it('hides creation from members without permission', async () => {
     await renderApp(<DashboardScreen />, { userId: MOCK_IDS.users.bruno });
 
-    await screen.findByRole('list', { name: 'Próximos eventos' });
+    await featured('Próximo evento');
     expect(screen.queryByRole('link', { name: 'Novo evento' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Criar evento' })).toBeNull();
   });
 
-  it('explains when there are no upcoming events', async () => {
+  it('tells the role without repeating the ministry that the selector shows', async () => {
+    await renderApp(<DashboardScreen />);
+
+    await featured('Próximo evento');
+    expect(screen.getByText(/^Seu papel: /)).toBeTruthy();
+    expect(screen.queryByText(/Ministério de Música Exemplo/)).toBeNull();
+  });
+
+  it('makes creating the only call to create when there are no events', async () => {
+    await renderApp(<DashboardScreen />, { userId: null, setup: newMinistry });
+
+    expect(await screen.findByText('Nenhum evento agendado')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Criar evento' }).getAttribute('href')).toBe(
+      '/events/new',
+    );
+    expect(screen.queryByRole('link', { name: 'Novo evento' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ver todos os eventos' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Próximo evento' })).toBeNull();
+  });
+
+  it('tells a failure apart from an empty agenda and offers to retry', async () => {
+    const user = userEvent.setup();
+    let failing = true;
     await renderApp(<DashboardScreen />, {
-      userId: null,
       setup: async ({ client }) => {
-        await client.session.signUp({
-          displayName: 'Nova Pessoa',
-          email: 'n@exemplo.invalid',
-          password: '12345678',
-        });
-        await client.ministries.create({ name: 'Novo' });
+        const list = client.events.list.bind(client.events);
+        client.events.list = async (ministryId) => {
+          if (failing) throw new ApiError('server');
+          return list(ministryId);
+        };
       },
     });
 
-    expect(await screen.findByText('Nenhum evento agendado')).toBeTruthy();
-  });
-  it('shows the event happening now above the upcoming ones', async () => {
-    await renderApp(<DashboardScreen />, { clock: () => new Date('2026-12-06T13:30:00.000Z') });
+    const alert = await screen.findByRole('alert', {}, { timeout: 5000 });
+    expect(screen.queryByText('Nenhum evento agendado')).toBeNull();
+    failing = false;
+    await user.click(within(alert).getByRole('button', { name: 'Tentar de novo' }));
 
-    const now = await screen.findByRole('list', { name: 'Em andamento' });
-    expect(within(now).getByRole('link', { name: /6 de dezembro.*Missa das 10h/ })).toBeTruthy();
-    const upcoming = screen.getByRole('list', { name: 'Próximos eventos' });
-    expect(within(upcoming).queryByRole('link', { name: /6 de dezembro/ })).toBeNull();
-    expect(now.compareDocumentPosition(upcoming) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await featured('Próximo evento')).toBeTruthy();
+  });
+
+  it('offers the shortcuts with their names', async () => {
+    await renderApp(<DashboardScreen />);
+
+    const shortcuts = await screen.findByRole('navigation', { name: 'Atalhos' });
+
+    expect(
+      within(shortcuts)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Calendário litúrgico', '/calendar'],
+      ['Buscar músicas', '/songs'],
+      ['Downloads', '/downloads'],
+      ['Afinador', '/tuner'],
+    ]);
+  });
+
+  it('follows the ministry chosen in the selector', async () => {
+    const user = userEvent.setup();
+    await renderApp(
+      <AppShell>
+        <DashboardScreen />
+      </AppShell>,
+    );
+    await featured('Próximo evento');
+    const sidebar = screen.getByRole('complementary', { name: 'Barra lateral' });
+
+    await user.selectOptions(
+      within(sidebar).getByLabelText('Ministério em uso'),
+      MOCK_IDS.ministries.youth,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Missa jovem' })).toBeTruthy();
+    expect(screen.queryByText('Ensaio geral')).toBeNull();
   });
 });

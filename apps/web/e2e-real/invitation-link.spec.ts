@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PASSWORD, signUp } from './journeys';
+import { expectActiveSpace, PASSWORD, signUp } from './journeys';
 
 test('accepts a ministry invite from a signed-in session and after signing up', async ({
   page,
@@ -11,7 +11,7 @@ test('accepts a ministry invite from a signed-in session and after signing up', 
   await page.goto('/ministries/join');
   await page.getByLabel('Nome do ministério').fill('Coro do convite');
   await page.getByRole('button', { name: 'Criar ministério' }).click();
-  await expect(page.getByRole('main').getByText(/^Coro do convite ·/)).toBeVisible();
+  await expectActiveSpace(page, 'Coro do convite');
   await page.getByRole('link', { name: 'Ministério', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Coro do convite' })).toBeVisible();
 
@@ -41,7 +41,7 @@ test('accepts a ministry invite from a signed-in session and after signing up', 
   const existing = await browser.newPage({ baseURL });
   await signUp(existing, 'Músico', `existing-link-${unique}@example.test`);
   await existing.goto(existingLink);
-  await expect(existing.getByRole('main').getByText(/^Coro do convite ·/)).toBeVisible();
+  await expectActiveSpace(existing, 'Coro do convite');
   await existing.close();
 
   const newLink = await issue();
@@ -55,7 +55,7 @@ test('accepts a ministry invite from a signed-in session and after signing up', 
   await guest.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await guest.getByLabel('Confirme a senha', { exact: true }).fill(PASSWORD);
   await guest.getByRole('button', { name: 'Criar conta' }).click();
-  await expect(guest.getByRole('main').getByText(/^Coro do convite ·/)).toBeVisible();
+  await expectActiveSpace(guest, 'Coro do convite');
   await guest.close();
 
   const other = await browser.newPage({ baseURL });

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './accessible';
+import { expectActiveSpace } from './journeys';
 
 /** Link de redefinição entregue ao adaptador de e-mail local para este endereço. */
 function resetLinkFor(address: string): string | undefined {
@@ -52,7 +53,7 @@ for (const { width, theme } of [
     await page.getByLabel('Confirme a senha', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await expect(accountHeading(page)).toBeVisible();
-    await expect(page.getByRole('main').getByText('Meu espaço', { exact: true })).toBeVisible();
+    await expectActiveSpace(page, 'Meu espaço');
     await check(page, 'new-account', width);
 
     // Os segredos ficam fora do alcance da página.

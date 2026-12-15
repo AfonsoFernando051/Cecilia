@@ -52,7 +52,8 @@ for (const { width, theme } of [
     await check(page, 'home', width);
 
     // A escrita com cookie leva o token anti-CSRF; o local novo é gravado com o evento.
-    await page.getByRole('link', { name: 'Novo evento' }).click();
+    // O ministério ainda não tem eventos: a chamada é a do estado vazio.
+    await page.getByRole('link', { name: 'Criar evento' }).click();
     await page.getByLabel('Título').fill('Missa de domingo');
     await page.getByLabel('Data').fill('2027-01-10');
     await page.getByLabel('Local').fill('Salão paroquial — Centro');
