@@ -12,7 +12,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.27.0
+  version: 0.28.0
 servers:
   - url: /api/v1
 security:
@@ -1777,6 +1777,105 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /events/{eventId}/setlist/share:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: getSetlistShare
+      summary: >-
+        Quantos links abrem o repertório publicado deste evento e se a conta pode gerar mais
+        (BR39, ADR-040). Para quem participa do ministério do evento.
+      responses:
+        '200':
+          description: Situação do compartilhamento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistShareStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createSetlistShare
+      summary: >-
+        Gera mais um link do repertório publicado; os anteriores continuam valendo. Exige
+        publish_setlists. O código só aparece nesta resposta: o banco guarda o hash dele.
+      responses:
+        '201':
+          description: Código do link, mostrado uma vez
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code]
+                properties:
+                  code:
+                    type: string
+                    pattern: '^[A-Za-z0-9_-]{32}$'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            O evento não tem repertório publicado (not-published) ou foi cancelado
+            (event-cancelled).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: stopSetlistShare
+      summary: Desativa todos os links do repertório deste evento. Exige publish_setlists.
+      responses:
+        '204':
+          description: Nenhum link do evento abre mais
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /shared-setlists/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: openSharedSetlist
+      summary: >-
+        O repertório que um link abre, para qualquer conta com sessão (BR39, ADR-040): a
+        última revisão publicada, com o nome, o tipo e a data do evento e quem compartilhou,
+        sem local nem pessoas. Músicas retiradas ficam de fora.
+      description: >-
+        Link desativado, de evento cancelado ou que mudou de ministério responde como um código
+        que nunca existiu (share-not-found). A resposta não pode ser guardada por caches.
+      responses:
+        '200':
+          description: Repertório compartilhado
+          headers:
+            Cache-Control:
+              schema:
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedSetlist'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /events/{eventId}/offline-manifest:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -3335,6 +3434,106 @@ components:
                     oneOf:
                       - $ref: '#/components/schemas/LiturgicalMoment'
                       - type: 'null'
+        payloads:
+          type: object
+          description: ChordPro por ID de versão.
+          additionalProperties:
+            type: string
+    SetlistShareStatus:
+      type: object
+      required: [canShare, activeLinks, sharedSince]
+      properties:
+        canShare:
+          type: boolean
+          description: A conta pode gerar e desativar links (publish_setlists).
+        activeLinks:
+          type: integer
+          minimum: 0
+        sharedSince:
+          type: [string, 'null']
+          format: date-time
+          description: Quando o link mais recente foi gerado.
+    SharedSetlist:
+      type: object
+      required: [code, source, event, revision, publishedAt, items, payloads]
+      properties:
+        code:
+          type: string
+        source:
+          type: object
+          required: [name, personal]
+          properties:
+            name:
+              type: string
+              description: O ministério ou, no espaço pessoal, o nome da pessoa.
+            personal:
+              type: boolean
+        event:
+          type: object
+          required: [title, type, startsAt, endDate, timezone]
+          properties:
+            title:
+              type: string
+            type:
+              $ref: '#/components/schemas/EventType'
+            startsAt:
+              type: string
+              format: date-time
+            endDate:
+              type: [string, 'null']
+              format: date
+            timezone:
+              type: string
+        revision:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              [
+                itemKey,
+                songId,
+                songVersionId,
+                hash,
+                songTitle,
+                originalKey,
+                eventKey,
+                moment,
+                momentName,
+                links,
+              ]
+            properties:
+              itemKey:
+                type: string
+              songId:
+                type: string
+                format: uuid
+              songVersionId:
+                type: string
+                format: uuid
+              hash:
+                type: string
+                description: SHA-256 em hexadecimal do ChordPro em UTF-8.
+                pattern: '^[0-9a-f]{64}$'
+              songTitle:
+                type: string
+              originalKey:
+                type: string
+              eventKey:
+                type: string
+              moment:
+                oneOf:
+                  - $ref: '#/components/schemas/LiturgicalMoment'
+                  - type: 'null'
+              momentName:
+                type: [string, 'null']
+              links:
+                $ref: '#/components/schemas/SongLinks'
         payloads:
           type: object
           description: ChordPro por ID de versão.

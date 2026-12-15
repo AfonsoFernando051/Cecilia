@@ -9,19 +9,61 @@ import { MinistriesModule, MinistryAccess } from '../ministries';
 import { RENDER_SETLIST_PDF, SetlistPdfController } from './api/setlist-pdf.controller';
 import { SetlistPdf } from './application/setlist-pdf';
 import { renderSetlistPdf } from './infrastructure/render-setlist-pdf';
+import { SetlistSharesController } from './api/setlist-shares.controller';
 import { SetlistsController } from './api/setlists.controller';
+import { SetlistShares } from './application/setlist-shares';
 import { Setlists } from './application/setlists';
 import { SetlistsOfSpace } from './application/setlists-of-space';
 import { PostgresSetlistErasure } from './infrastructure/postgres-setlist-erasure';
+import { PostgresSetlistShares } from './infrastructure/postgres-setlist-shares';
 import { PostgresSetlists } from './infrastructure/postgres-setlists';
+import { RandomShareCodes } from './infrastructure/random-share-codes';
 
 /** Composição do módulo: liga as portas da aplicação aos adaptadores (ADR-018). */
 @Module({
   imports: [DatabaseModule, KernelModule, EventsModule, MinistriesModule, CatalogModule],
-  controllers: [SetlistsController, SetlistPdfController],
+  controllers: [SetlistsController, SetlistPdfController, SetlistSharesController],
   providers: [
     PostgresSetlists,
     PostgresSetlistErasure,
+    PostgresSetlistShares,
+    RandomShareCodes,
+    {
+      provide: SetlistShares,
+      inject: [
+        PostgresSetlistShares,
+        PostgresSetlists,
+        Events,
+        MinistryAccess,
+        RandomShareCodes,
+        Database,
+        SystemClock,
+        RandomIds,
+      ],
+      useFactory: (
+        shares: PostgresSetlistShares,
+        setlists: PostgresSetlists,
+        events: Events,
+        access: MinistryAccess,
+        codes: RandomShareCodes,
+        transactions: Database,
+        clock: SystemClock,
+        ids: RandomIds,
+      ) =>
+        new SetlistShares({
+          shares,
+          setlists,
+          events,
+          // O link é a autorização: o evento é lido sem exigir participação (ADR-040).
+          sharedEvents: { find: (eventId) => events.findBehindShareLink(eventId) },
+          access,
+          sources: { nameOf: (ministryId) => access.sharingName(ministryId) },
+          codes,
+          transactions,
+          clock,
+          ids,
+        }),
+    },
     { provide: RENDER_SETLIST_PDF, useValue: renderSetlistPdf },
     {
       provide: SetlistPdf,
@@ -62,6 +104,6 @@ import { PostgresSetlists } from './infrastructure/postgres-setlists';
       ) => new Setlists({ setlists, events, access, catalog, transactions, clock, ids }),
     },
   ],
-  exports: [Setlists, SetlistsOfSpace],
+  exports: [Setlists, SetlistsOfSpace, SetlistShares],
 })
 export class SetlistsModule {}

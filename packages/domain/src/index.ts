@@ -141,6 +141,13 @@ export {
   type SetlistDraftAction,
 } from './setlists/setlist-draft';
 export type { SetlistDraft, SetlistItem, SetlistRevision } from './setlists/types';
+export {
+  canCopySharedSetlist,
+  shareRefusal,
+  sharedSetlistPlaylist,
+  type ShareRefusal,
+  type SharedSetlistSong,
+} from './setlists/sharing';
 export type { Result } from './shared/result';
 export {
   suggestSongs,

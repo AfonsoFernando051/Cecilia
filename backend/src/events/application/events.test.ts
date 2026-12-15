@@ -223,6 +223,23 @@ describe('Events', () => {
     expect(await useCase.cancel(MANAGER, scheduled.id)).toEqual(first);
   });
 
+  it('reads an event behind a share link without asking for membership (ADR-040)', async () => {
+    const outsider = new Events({
+      events,
+      locations,
+      access: { ...access, requireMember: () => Promise.reject(new ApplicationError('forbidden')) },
+      transactions,
+      clock,
+    });
+
+    expect(await outsider.findBehindShareLink(scheduled.id)).toEqual(scheduled);
+    expect(await outsider.findBehindShareLink('unknown')).toBeNull();
+    expect(await refusalOf(outsider.get('stranger', scheduled.id))).toEqual({
+      kind: 'forbidden',
+      code: undefined,
+    });
+  });
+
   describe('finishing', () => {
     it('records when the team finished an event that already started', async () => {
       const finished = await useCase.finish(MANAGER, scheduled.id);

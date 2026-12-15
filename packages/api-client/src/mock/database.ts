@@ -27,6 +27,14 @@ export interface StoredMembership {
   invitations: Invitation[];
 }
 
+export interface StoredSetlistShare {
+  readonly code: string;
+  readonly eventId: string;
+  /** O ministério que compartilhou: se o evento muda de ministério, o link para. */
+  readonly ministryId: string;
+  readonly createdAt: string;
+}
+
 /** Uma playlist como o servidor a guarda: as músicas são só os IDs, na ordem (BR33). */
 export interface StoredPlaylist {
   id: string;
@@ -66,6 +74,8 @@ export interface MockDatabase {
   liturgy: readonly LiturgicalDay[];
   setlists: Map<string, StoredSetlist>;
   playlists: StoredPlaylist[];
+  /** Links de repertório (BR39); o servidor real guarda só o hash do código (ADR-040). */
+  setlistShares: StoredSetlistShare[];
   plans: readonly Plan[];
   reports: SongReport[];
   audit: AuditEntry[];
@@ -144,6 +154,7 @@ export function createDatabase(now: Date): MockDatabase {
       ]),
     ),
     playlists: [],
+    setlistShares: [],
     plans: planFixtures,
     reports: copy([...reportFixtures]),
     audit: [],
