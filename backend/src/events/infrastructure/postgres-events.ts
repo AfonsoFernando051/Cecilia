@@ -1,11 +1,19 @@
-import type { MinistryEvent } from '@missa/domain';
+import { seriesIdOf, type MinistryEvent } from '@missa/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
-import type { EventFields, EventRepository, Linked, NewEvent } from '../application/ports';
+import type {
+  DateMove,
+  EventDate,
+  EventFields,
+  EventRepository,
+  Linked,
+  NewEvent,
+} from '../application/ports';
 
 // Data e hora vão como texto: o driver converteria `date` em instante no fuso do servidor.
-const COLUMNS = `id, ministry_id AS "ministryId", created_by AS "createdBy", type, title, starts_at AS "startsAt",
+const COLUMNS = `id, ministry_id AS "ministryId", coalesce(series_id, id) AS "seriesId",
+  created_by AS "createdBy", type, title, starts_at AS "startsAt",
   to_char(end_date, 'YYYY-MM-DD') AS "endDate", to_char(end_time, 'HH24:MI') AS "endTime",
   timezone, location, status, finished_at AS "finishedAt", version`;
 
@@ -42,6 +50,14 @@ export class PostgresEvents implements EventRepository {
   }
 
   async find(eventId: string, lock?: 'read' | 'write'): Promise<MinistryEvent | null> {
+    if (lock === 'write') {
+      // A primeira data, antes desta. O `id` e a série de uma linha nunca mudam.
+      await this.db.query(
+        `SELECT 1 FROM events
+         WHERE id = (SELECT coalesce(series_id, id) FROM events WHERE id = $1) FOR UPDATE`,
+        [eventId],
+      );
+    }
     const [event] = await select(
       this.db,
       `SELECT ${COLUMNS} FROM events WHERE id = $1 ${lock ? EVENT_LOCK[lock] : ''}`,
@@ -75,6 +91,41 @@ export class PostgresEvents implements EventRepository {
     return created;
   }
 
+  async insertDate(eventId: string, date: EventDate): Promise<MinistryEvent> {
+    const [created] = await select(
+      this.db,
+      `INSERT INTO events
+         (series_id, ministry_id, type, title, timezone, location, location_id, created_by,
+          starts_at, end_date, end_time)
+       SELECT coalesce(series_id, id), ministry_id, type, title, timezone, location, location_id,
+              created_by, $2, $3, $4
+       FROM events WHERE id = $1
+       RETURNING ${COLUMNS}`,
+      [eventId, date.startsAt, date.endDate, date.endTime],
+    );
+    if (!created) throw new Error('Event date could not be created');
+    return created;
+  }
+
+  async lockDates(seriesId: string): Promise<MinistryEvent[]> {
+    // Em dois passos: quem esperou a trava da primeira lê, depois, as datas que entraram nesse meio.
+    await this.find(seriesId, 'write');
+    return select(
+      this.db,
+      `SELECT ${COLUMNS} FROM events WHERE id = $1 OR series_id = $1
+       ORDER BY starts_at, id FOR UPDATE`,
+      [seriesId],
+    );
+  }
+
+  async renameOtherDates(event: MinistryEvent): Promise<void> {
+    await this.db.query(
+      `UPDATE events SET title = $3, version = version + 1
+       WHERE (id = $1 OR series_id = $1) AND id <> $2`,
+      [seriesIdOf(event), event.id, event.title],
+    );
+  }
+
   async updateScheduled(
     eventId: string,
     version: number,
@@ -103,15 +154,16 @@ export class PostgresEvents implements EventRepository {
     return updated ?? null;
   }
 
-  async moveScheduled(eventId: string, version: number, ministryId: string, locationId: string) {
-    const [moved] = await select(
+  moveDates(ministryId: string, moves: readonly DateMove[]): Promise<MinistryEvent[]> {
+    // Num comando só: a chave estrangeira não deixa uma data ficar para trás, nem por um instante.
+    return select(
       this.db,
-      `UPDATE events SET ministry_id = $3, location_id = $4, version = version + 1
-       WHERE id = $1 AND version = $2 AND status = 'scheduled'
+      `UPDATE events SET ministry_id = $1, location_id = move.place_id, version = version + 1
+       FROM unnest($2::uuid[], $3::uuid[]) AS move (event_id, place_id)
+       WHERE events.id = move.event_id
        RETURNING ${COLUMNS}`,
-      [eventId, version, ministryId, locationId],
+      [ministryId, moves.map((move) => move.eventId), moves.map((move) => move.locationId)],
     );
-    return moved ?? null;
   }
 
   async finishScheduled(eventId: string, finishedAt: Date): Promise<MinistryEvent | null> {

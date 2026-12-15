@@ -6,7 +6,11 @@ import { useRef, useState } from 'react';
 import { useApi, useMessages, useSavePdf } from '../platform/services';
 import { useIsOnline } from '../platform/use-is-online';
 
-export function useSetlistPdfExport(server: SetlistState | undefined) {
+/**
+ * O PDF do repertório com o dia da data aberta: `server` pode ter sido lido por outra data do
+ * mesmo evento, que divide o repertório com ela (BR39).
+ */
+export function useSetlistPdfExport(eventId: string, server: SetlistState | undefined) {
   const { setlists } = useApi();
   const savePdf = useSavePdf();
   const t = useMessages();
@@ -16,7 +20,6 @@ export function useSetlistPdfExport(server: SetlistState | undefined) {
   const [failed, setFailed] = useState(false);
 
   if (!server || !setlists.exportPdf || !savePdf) return null;
-  const { eventId } = server;
   const actions: { source: SetlistPdfSource; label: string }[] = [];
   if (server.canEdit && hasSavedSetlistDraft(server.draft, server.draftVersion)) {
     actions.push({ source: 'draft', label: t.setlist.exportDraftPdf });

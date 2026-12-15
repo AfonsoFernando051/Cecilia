@@ -7,7 +7,13 @@ import { SelectField } from '../../ui/select-field';
 import { ErrorState, StatusMessage } from '../../ui/states';
 import { Heading, Muted } from '../../ui/text';
 
-export function TransferEvent({ event }: { event: MinistryEvent }) {
+interface TransferEventProps {
+  readonly event: MinistryEvent;
+  /** O evento tem outras datas, que vão junto (BR39). */
+  readonly repeats: boolean;
+}
+
+export function TransferEvent({ event, repeats }: TransferEventProps) {
   const t = useMessages();
   const { destinations, mutation } = useEventTransfer(event);
   const [open, setOpen] = useState(false);
@@ -23,6 +29,7 @@ export function TransferEvent({ event }: { event: MinistryEvent }) {
           <Panel>
             <Heading>{t.events.transfer}</Heading>
             <Muted>{t.events.transferDescription}</Muted>
+            {repeats && <Muted>{t.events.dates.transfersAll}</Muted>}
             {mutation.isPending ? (
               <Muted>{destination?.name}</Muted>
             ) : (

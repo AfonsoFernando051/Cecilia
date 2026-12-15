@@ -24,13 +24,16 @@ import { useItemNavigation } from './use-item-navigation';
 import { usePageAutoScroll } from './use-page-auto-scroll';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
+import { playPath } from './play-path';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 interface MusicianScreenProps {
-  /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist (BR35). */
+  /** O ID do repertório do evento ou, com `kind` igual a `playlist`, o da playlist (BR35). */
   readonly eventId: string;
   readonly kind?: OfflineKind;
+  /** A data do evento para onde a saída volta, quando não é a primeira (BR39). */
+  readonly openedFrom?: string;
   readonly initialItem?: number;
   readonly fromOfflineCopies?: boolean;
 }
@@ -39,6 +42,7 @@ interface MusicianScreenProps {
 export function MusicianScreen({
   eventId,
   kind = 'event',
+  openedFrom = eventId,
   initialItem = 1,
   fromOfflineCopies = false,
 }: MusicianScreenProps) {
@@ -56,6 +60,7 @@ export function MusicianScreen({
       <Player
         eventId={eventId}
         kind={kind}
+        openedFrom={openedFrom}
         initialItem={initialItem}
         setlist={setlist}
         fromOfflineCopies={fromOfflineCopies}
@@ -117,7 +122,7 @@ export function MusicianScreen({
         </a>
       ) : (
         <ButtonLink
-          href={playlist && notFound ? '/playlists' : leaveHref(kind, eventId)}
+          href={playlist && notFound ? '/playlists' : leaveHref(kind, openedFrom)}
           variant="outline"
           className="justify-self-start"
         >
@@ -196,6 +201,7 @@ function StatusBar({
 function Player({
   eventId,
   kind,
+  openedFrom,
   initialItem,
   setlist,
   fromOfflineCopies,
@@ -204,6 +210,7 @@ function Player({
 }: {
   eventId: string;
   kind: OfflineKind;
+  openedFrom: string;
   initialItem: number;
   setlist: ReadySetlist;
   fromOfflineCopies: boolean;
@@ -231,7 +238,7 @@ function Player({
     ? `/offline?${kind}=${encodeURIComponent(eventId)}&item=${position}`
     : playlist
       ? `/play/playlist/${eventId}?item=${position}`
-      : `/play/${eventId}?item=${position}`;
+      : playPath(eventId, { openedFrom, item: position });
 
   return (
     <Stage>
@@ -240,7 +247,7 @@ function Player({
           fromOfflineCopies ? (
             <StageExit href="/offline" fullPageLoad />
           ) : (
-            <StageExit href={leaveHref(kind, eventId)} />
+            <StageExit href={leaveHref(kind, openedFrom)} />
           )
         }
         // Posição e momento litúrgico ficam sempre visíveis (design).

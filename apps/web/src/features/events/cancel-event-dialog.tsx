@@ -11,13 +11,20 @@ import {
 } from '../../components/ui/dialog';
 
 interface CancelEventDialogProps {
+  /** O evento tem outras datas, que não são canceladas com esta (BR39). */
+  readonly repeats: boolean;
   /** Aberto pelo menu de ações do evento. */
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly onConfirm: () => void;
 }
 
-export function CancelEventDialog({ open, onOpenChange, onConfirm }: CancelEventDialogProps) {
+export function CancelEventDialog({
+  repeats,
+  open,
+  onOpenChange,
+  onConfirm,
+}: CancelEventDialogProps) {
   const t = useMessages();
   const demo = useApiMode() === 'demo';
   return (
@@ -25,7 +32,8 @@ export function CancelEventDialog({ open, onOpenChange, onConfirm }: CancelEvent
       <DialogContent>
         <DialogTitle className="text-xl">{t.events.cancel}</DialogTitle>
         <DialogDescription>
-          {t.events.staysCancelled} {demo ? t.events.cannotUndoInDemo : t.events.cannotUndo}
+          {repeats ? t.events.dates.cancelsOnlyThis : t.events.staysCancelled}{' '}
+          {demo ? t.events.cannotUndoInDemo : t.events.cannotUndo}
         </DialogDescription>
         <div className="flex flex-wrap gap-2">
           <Button

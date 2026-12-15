@@ -4,6 +4,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
+import { publishSongsIn, signedInMock, weekendMass } from '../../test/weekend-mass';
 import { AppShell } from '../shell/app-shell';
 import { DashboardScreen } from './dashboard-screen';
 
@@ -80,6 +81,21 @@ describe('DashboardScreen', () => {
     const musician = await within(card).findByRole('link', { name: 'Abrir modo músico' });
 
     expect(musician.getAttribute('href')).toBe(`/play/${MOCK_IDS.events.sundayMass}`);
+  });
+
+  it('finds the setlist of an event by any of its dates (BR39)', async () => {
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock, {
+      startsAt: '2026-11-30T09:00:00.000Z',
+      otherDates: [{ startsAt: '2026-11-30T11:00:00.000Z', endDate: null, endTime: null }],
+    });
+    await publishSongsIn(mock, saturday);
+    await renderApp(<DashboardScreen />, { mock });
+
+    const card = await featured('Em andamento');
+    const musician = await within(card).findByRole('link', { name: 'Abrir modo músico' });
+
+    expect(musician.getAttribute('href')).toBe(`/play/${saturday.id}?event=${sunday.id}`);
   });
 
   it('does not offer the musician mode before the setlist is published', async () => {

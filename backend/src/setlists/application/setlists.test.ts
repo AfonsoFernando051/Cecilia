@@ -55,38 +55,47 @@ class InMemorySetlists implements SetlistRepository {
   draftVersion = 1;
   items: SetlistItem[] = [];
   readonly revisions: SetlistRevision[] = [];
+  /** Os repertórios que o caso de uso pediu. */
+  readonly asked = new Set<string>();
   private readonly keys = new Set<string>();
 
-  lock(): Promise<number> {
+  lock(setlistId: string): Promise<number> {
+    this.asked.add(setlistId);
     return Promise.resolve(this.draftVersion);
   }
 
-  readDraft(_eventId: string, canEdit: boolean): Promise<StoredDraft> {
+  readDraft(setlistId: string, canEdit: boolean): Promise<StoredDraft> {
+    this.asked.add(setlistId);
     return Promise.resolve({
       draftVersion: this.draftVersion,
       draft: { items: canEdit ? this.items : [] },
     });
   }
 
-  draftItems(): Promise<SetlistItem[]> {
+  draftItems(setlistId: string): Promise<SetlistItem[]> {
+    this.asked.add(setlistId);
     return Promise.resolve(this.items);
   }
 
-  replaceDraft(_eventId: string, items: readonly SetlistItem[]): Promise<void> {
+  replaceDraft(setlistId: string, items: readonly SetlistItem[]): Promise<void> {
+    this.asked.add(setlistId);
     this.items = [...items];
     this.draftVersion += 1;
     return Promise.resolve();
   }
 
-  latestRevision(): Promise<SetlistRevision | null> {
+  latestRevision(setlistId: string): Promise<SetlistRevision | null> {
+    this.asked.add(setlistId);
     return Promise.resolve(this.revisions.at(-1) ?? null);
   }
 
-  wasPublished(_eventId: string, idempotencyKey: string): Promise<boolean> {
+  wasPublished(setlistId: string, idempotencyKey: string): Promise<boolean> {
+    this.asked.add(setlistId);
     return Promise.resolve(this.keys.has(idempotencyKey));
   }
 
-  insertRevision(_eventId: string, revision: SetlistRevision, key: string): Promise<void> {
+  insertRevision(setlistId: string, revision: SetlistRevision, key: string): Promise<void> {
+    this.asked.add(setlistId);
     this.revisions.push(revision);
     this.keys.add(key);
     return Promise.resolve();
@@ -251,6 +260,22 @@ describe('Setlists', () => {
         kind: 'invalid',
         code: 'empty-setlist',
       });
+    });
+  });
+
+  describe('an event on several dates (BR39)', () => {
+    it('reads, saves and publishes one setlist, the one of the first date', async () => {
+      lookedUp = { ...event, seriesId: 'first-date' };
+
+      await save([entrance]);
+      await useCase.publish(COORDINATOR, event.id, 'key-1');
+      const state = await useCase.state(COORDINATOR, event.id);
+      const published = await useCase.published(MUSICIAN, event.id);
+
+      expect([...setlists.asked]).toEqual(['first-date']);
+      // Quem pediu continua vendo a data que abriu.
+      expect(state.eventId).toBe(event.id);
+      expect(published.event).toBe(lookedUp);
     });
   });
 

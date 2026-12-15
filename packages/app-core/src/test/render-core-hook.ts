@@ -16,12 +16,12 @@ export async function renderCoreHook<Result>(
     offline?: boolean;
     services?: Partial<PlatformServices>;
     /** Prepara o servidor simulado antes de renderizar. */
-    setup?: (mock: MockApiClient) => void;
+    setup?: (mock: MockApiClient) => void | Promise<void>;
   } = {},
 ) {
   const mock: MockApiClient = createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
   if (userId) await mock.controls.signInAs(userId);
   if (offline) mock.controls.set({ offline: true });
-  setup?.(mock);
+  await setup?.(mock);
   return { mock, ...renderHook(hook, { wrapper: renderWrapper(mock, services) }) };
 }
