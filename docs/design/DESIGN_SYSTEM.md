@@ -66,7 +66,7 @@ A tela responde "o que vamos tocar e o que falta fazer?" sem espalhar botões (p
 - Cada música: número em dois dígitos (mono, rubrica), título e artista, "Ouvir" (abre YouTube ou Spotify; não aparece sem link), o tom compacto e as reticências com Subir, Descer, Repetir, Mudar momento (só na missa) e Remover. Subir e descer valem dentro do momento.
 - Barra de publicação no fim, presa ao pé da tela no celular: o estado do rascunho e o que os músicos veem ("Os músicos ainda veem a revisão 1."), "Salvar rascunho" e "Publicar repertório".
 - Quem só lê vê a revisão publicada no mesmo agrupamento, com o tom e "Ouvir".
-- Menus de ações: botão com `aria-expanded`, itens como botões de 44 px no toque (36 px no desktop), fecham com Esc, toque fora ou escolha e devolvem o foco ao botão; perto do fim da tela abrem para cima. O nome acessível de cada item diz a música ("Remover Envio").
+- Menus de ações: botão com `aria-expanded`, itens como botões de 44 px no toque (36 px no desktop), fecham com Esc, toque fora ou escolha e devolvem o foco ao botão, também quando a escolha abre uma janela e ela é fechada; perto do fim da tela abrem para cima. O nome acessível de cada item diz a música ("Remover Envio").
 
 ## Data e horário
 Ninguém digita data nem horário de evento. Na web valem os seletores do navegador. No app, o campo abre uma folha inferior: calendário do mês para a data (o término do retiro não oferece dias anteriores ao início) e grade de horas e minutos, de cinco em cinco, para o horário. São componentes próprios, sem biblioteca, para seguirem a paleta e o modo escolhidos.
