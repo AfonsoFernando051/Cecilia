@@ -137,6 +137,45 @@ describe('the queue', () => {
   });
 });
 
+describe('a version proposed by the moderation (BR06)', () => {
+  it('is attributed to who proposed it, in the queue and in the case', async () => {
+    const { judge, song } = await songBy({ approved: true });
+    const proposer = await moderator();
+    await api.database.query("UPDATE users SET display_name = 'Moderadora teste' WHERE id = $1", [
+      proposer.userId,
+    ]);
+    const proposed = await proposal(proposer.token, song.id);
+    const caseSeenBy = async (token: string) =>
+      (await (await api.request(`/moderation/songs/${song.id}`, token)).json()) as ModerationCase;
+
+    const listed = (await queue(judge.token)).submissions.find(
+      (item) => item.version.id === proposed.id,
+    );
+
+    expect(listed).toMatchObject({ kind: 'new-version', authorName: 'Moderadora teste' });
+    expect(await caseSeenBy(proposer.token)).toMatchObject({
+      authorName: 'Moderadora teste',
+      ownSubmission: true,
+    });
+    expect(await caseSeenBy(judge.token)).toMatchObject({
+      authorName: 'Moderadora teste',
+      ownSubmission: false,
+    });
+  });
+
+  it('can be approved by who proposed it, for a song without an author', async () => {
+    const { song } = await songBy({ approved: true });
+    await api.database.query('UPDATE songs SET submitted_by = NULL WHERE id = $1', [song.id]);
+    const proposer = await moderator();
+    const reader = await account();
+    const proposed = await proposal(proposer.token, song.id);
+
+    expect((await decide(proposer.token, proposed.id, approval)).status).toBe(204);
+
+    expect((await detail(reader.token, song.id)).latest.id).toBe(proposed.id);
+  });
+});
+
 describe('deciding a submission', () => {
   it('publishes an approved song and records who decided', async () => {
     const { judge, song, first } = await songBy({ approved: false });

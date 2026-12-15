@@ -159,6 +159,13 @@ describe('SongScreen', () => {
     expect(link.getAttribute('href')).toBe(`/songs/${songs.morningLight}/new-version`);
   });
 
+  it('offers the moderation a new version of a song without an author (BR06)', async () => {
+    await renderApp(<SongScreen songId={songs.guitarCircle} />, { userId: users.carla });
+
+    const link = await screen.findByRole('link', { name: 'Propor nova versão' });
+    expect(link.getAttribute('href')).toBe(`/songs/${songs.guitarCircle}/new-version`);
+  });
+
   it('does not offer a new version to anyone else', async () => {
     await renderApp(<SongScreen songId={songs.morningLight} />, { userId: users.bruno });
     await screen.findByRole('heading', { level: 1, name: 'Luz da Manhã' });

@@ -412,7 +412,40 @@ describe('proposing a new version', () => {
     expect((await detail(moderator.token, song.id)).latest.status).toBe('pending');
   });
 
-  it('refuses anyone but the author, a second proposal and unpublished songs', async () => {
+  it('lets the moderation propose a version of a song someone else sent (BR06)', async () => {
+    const author = await account();
+    const moderator = await account();
+    await api.database.query('UPDATE users SET is_moderator = true WHERE id = $1', [
+      moderator.userId,
+    ]);
+    const song = await published(author.token);
+    expect((await detail(moderator.token, song.id)).canPropose).toBe(true);
+
+    const response = await propose(moderator.token, song.id);
+
+    expect(response.status).toBe(201);
+    const proposal = (await response.json()) as SongVersion;
+    expect((await detail(author.token, song.id)).proposed?.id).toBe(proposal.id);
+    expect((await detail(author.token, song.id)).canPropose).toBe(false);
+    expect((await propose(author.token, song.id)).status).toBe(409);
+  });
+
+  it('leaves a song of the initial catalog, which has no author, to the moderation', async () => {
+    const member = await account();
+    const moderator = await account();
+    await api.database.query('UPDATE users SET is_moderator = true WHERE id = $1', [
+      moderator.userId,
+    ]);
+    const song = await published(member.token);
+    await api.database.query('UPDATE songs SET submitted_by = NULL WHERE id = $1', [song.id]);
+
+    expect((await detail(member.token, song.id)).canPropose).toBe(false);
+    expect((await propose(member.token, song.id)).status).toBe(403);
+    expect((await detail(moderator.token, song.id)).canPropose).toBe(true);
+    expect((await propose(moderator.token, song.id)).status).toBe(201);
+  });
+
+  it('refuses anyone but the author or the moderation, a second proposal and unpublished songs', async () => {
     const author = await account();
     const reader = await account();
     const song = await published(author.token);

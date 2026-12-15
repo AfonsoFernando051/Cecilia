@@ -14,6 +14,11 @@ import type {
  */
 export interface CatalogForReview {
   pendingVersions(): Promise<SongVersion[]>;
+  /**
+   * Quem criou cada versão, que pode não ser quem enviou a música: a moderação também propõe
+   * (BR06). As versões do acervo inicial não têm autor registrado e ficam de fora.
+   */
+  creatorsOf(versionIds: readonly string[]): Promise<Map<string, string>>;
   songs(songIds: readonly string[]): Promise<Map<string, CatalogSong>>;
   openReports(songId?: string): Promise<SongReport[]>;
   closeReports(songId: string, status: 'dismissed' | 'upheld'): Promise<void>;

@@ -283,3 +283,27 @@ describe('tags proposed with a new version (BR21)', () => {
     expect((await api.songs.get(songs.morningLight)).song.tags).toEqual(before);
   });
 });
+
+describe('a version proposed by the moderation (BR06)', () => {
+  it('names who proposed it, and tells them the case is theirs', async () => {
+    const created = await api.songs.proposeVersion(songs.morningLight, proposal);
+
+    const { submissions } = await api.moderation.queue();
+
+    expect(submissions.find((item) => item.version.id === created.id)).toMatchObject({
+      kind: 'new-version',
+      authorName: 'Carla Souza',
+    });
+    await expect(api.moderation.get(songs.morningLight)).resolves.toMatchObject({
+      authorName: 'Carla Souza',
+      ownSubmission: true,
+    });
+  });
+
+  it('keeps naming who sent the song when no version waits', async () => {
+    await expect(api.moderation.get(songs.morningLight)).resolves.toMatchObject({
+      authorName: 'Ana Ribeiro',
+      ownSubmission: false,
+    });
+  });
+});

@@ -2,13 +2,13 @@ import {
   artistCredit,
   artistKey,
   canProposeVersion,
+  mayProposeVersion,
   canViewSong,
   canViewVersion,
   checkSongLinks,
   cleanArtistNames,
   fileReport,
   findArtists,
-  isSongAuthor,
   MAX_SONG_ARTISTS,
   normalizeSearchText,
   normalizeSongTags,
@@ -156,7 +156,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       const viewer = viewerOf(ctx.requireUser());
       const entry = findEntry(songId);
       if (!entry || !canViewSong(entry.song, viewer)) throw new ApiError('not_found');
-      if (!isSongAuthor(entry.song, viewer)) throw new ApiError('forbidden');
+      if (!mayProposeVersion(entry.song, viewer)) throw new ApiError('forbidden');
       if (!canProposeVersion(entry.song, entry.versions, viewer)) {
         throw new ApiError('conflict', 'version-not-allowed');
       }
@@ -180,6 +180,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       db.songs = db.songs.map((e) =>
         e.song.id === songId ? { ...e, versions: [...e.versions, version] } : e,
       );
+      db.versionCreators.set(version.id, viewer.userId);
       return copy(version);
     },
     async report(songId, reason) {

@@ -58,6 +58,11 @@ export interface MockDatabase {
   /** ID do evento → ID do local. */
   eventLocations: Map<string, string>;
   songs: SongFixture[];
+  /**
+   * ID da versão → quem a criou, quando não é quem enviou a música: a moderação também propõe
+   * versões (BR06). Sem registro aqui, vale quem enviou a música.
+   */
+  versionCreators: Map<string, string>;
   liturgy: readonly LiturgicalDay[];
   setlists: Map<string, StoredSetlist>;
   playlists: StoredPlaylist[];
@@ -115,6 +120,7 @@ export function createDatabase(now: Date): MockDatabase {
     events: eventFixtures.map((event) => ({ ...event, startsAt: shifted(event.startsAt) })),
     ...placesOfFixtureEvents(),
     songs: copy([...songFixtures]),
+    versionCreators: new Map(),
     liturgy: liturgyFixtures,
     setlists: new Map(
       setlistFixtures.map((s) => [

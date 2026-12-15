@@ -2,6 +2,7 @@ import type { Page, SongDetail, SongListing } from '@missa/api-client';
 import {
   artistCredit,
   canProposeVersion,
+  mayProposeVersion,
   canViewSong,
   canViewVersion,
   checkSongLinks,
@@ -216,7 +217,8 @@ export class Songs {
     if (!links.ok) return Promise.reject(new ApplicationError('invalid', links.error));
     return transactions.run(async () => {
       const song = requireVisible(await songs.lock(songId), viewer);
-      if (!isSongAuthor(song, viewer)) throw new ApplicationError('forbidden');
+      // Só quem enviou a música ou a moderação (BR06); o papel vem da conta, no servidor.
+      if (!mayProposeVersion(song, viewer)) throw new ApplicationError('forbidden');
       const versions = await songs.versionsOf(songId);
       if (!canProposeVersion(song, versions, viewer)) {
         throw new ApplicationError('conflict', 'version-not-allowed');

@@ -122,5 +122,8 @@ O usuário pediu o momento do Amém nos eventos de missa. Ele entra no modelo da
 ## Marcações e links só pela nova versão (14/12/2026)
 O usuário pediu que a página da música na Biblioteca deixe de editar os links do YouTube e do Spotify e as marcações, porque qualquer mudança nos dados da música deve passar por "Propor nova versão". Escolhas dele: as marcações (momentos, tempos litúrgicos e categorias) passam a ir na proposta de nova versão e só valem quando a moderação aprova, como os links; a correção direta da moderação continua, mas só na tela de análise. Substitui a parte "também na página da música" de 08/12/2026. Ver BR19 e BR21 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-039](../architecture/ARCHITECTURE.md).
 
+## Moderação propõe versão de qualquer música (15/12/2026)
+O usuário notou que "Propor nova versão" não aparecia: só quem enviou a música propunha, e as cifras importadas em lote não têm autor registrado. Ele decidiu que a moderação também propõe nova versão de qualquer música publicada, uma por vez, como quem a enviou. A proposta passa pela análise como as outras, e quem modera pode aprovar a própria versão (BR22). Consequência: uma pessoa da moderação muda sozinha a cifra, os links e as marcações de qualquer música, com registro em auditoria. A fila e a análise passam a dizer quem criou a versão, e não quem enviou a música. Ver BR06.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.
