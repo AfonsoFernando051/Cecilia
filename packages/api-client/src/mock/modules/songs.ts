@@ -12,6 +12,7 @@ import {
   MAX_SONG_ARTISTS,
   normalizeSearchText,
   normalizeSongTags,
+  proposedSongTags,
   SONG_THEMES,
   splitVersions,
   type ArtistRef,
@@ -162,6 +163,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       if (!input.chordPro.trim() || !input.originalKey.trim()) throw new ApiError('validation');
       const links = checkSongLinks(input.links);
       if (!links.ok) throw new ApiError('validation', links.error);
+      const tags = input.tags ? proposedSongTags(entry.song, input.tags) : null;
       const revision = (entry.versions[entry.versions.length - 1]?.revision ?? 0) + 1;
       const version: SongVersion = {
         id: `${songId}-v${revision}`,
@@ -172,6 +174,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         createdAt: ctx.now().toISOString(),
         status: 'pending',
         ...(links.value.youtube || links.value.spotify ? { proposedLinks: links.value } : {}),
+        ...(tags ? { proposedTags: tags } : {}),
       };
       const db = ctx.db();
       db.songs = db.songs.map((e) =>

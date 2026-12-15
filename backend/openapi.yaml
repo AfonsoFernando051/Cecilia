@@ -12,7 +12,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.26.0
+  version: 0.27.0
 servers:
   - url: /api/v1
 security:
@@ -1602,25 +1602,15 @@ paths:
     put:
       operationId: setSongTags
       summary: Troca os momentos, tempos e categorias da música, na hora e para todos; fica registrado.
-      description: Sem a categoria `mass`, os momentos e tempos enviados são descartados (BR23).
+      description: >-
+        Usada na análise da moderação (BR21). Sem a categoria `mass`, os momentos e tempos
+        enviados são descartados (BR23); com `fellowship`, só ela fica (BR29).
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: false
-              required: [moments, seasons]
-              properties:
-                moments:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/LiturgicalMoment'
-                seasons:
-                  type: array
-                  description: Vazio vale para qualquer tempo.
-                  items:
-                    $ref: '#/components/schemas/LiturgicalSeason'
+              $ref: '#/components/schemas/SongTagging'
       responses:
         '204':
           description: Gravados, ou iguais aos que já havia
@@ -2745,6 +2735,31 @@ components:
     LiturgicalSeason:
       type: string
       enum: [advent, christmas, ordinary, lent, triduum, easter]
+    SongTheme:
+      type: string
+      description: >-
+        Categoria da música. `mass` é a da missa, a única com momento e tempo litúrgico (BR23);
+        `fellowship` (Resenha/Fraternidade) é exclusiva (BR29).
+      enum: [mass, animation, adoration, moments, holy_spirit, our_lady, fellowship]
+    SongTagging:
+      type: object
+      additionalProperties: false
+      description: Momentos, tempos litúrgicos e categorias de uma música, sem as celebrações.
+      required: [moments, seasons, themes]
+      properties:
+        moments:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiturgicalMoment'
+        seasons:
+          type: array
+          description: Vazio vale para qualquer tempo.
+          items:
+            $ref: '#/components/schemas/LiturgicalSeason'
+        themes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SongTheme'
     Song:
       type: object
       required: [id, title, artist, artists, status, tags, links]
@@ -2781,6 +2796,11 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/LiturgicalSeason'
+            themes:
+              type: array
+              description: Ausente em respostas anteriores às categorias.
+              items:
+                $ref: '#/components/schemas/SongTheme'
             celebrations:
               type: array
               items:
@@ -2831,6 +2851,12 @@ components:
             Links propostos com a versão (BR19, ADR-034); ausente quando ela não propôs nenhum.
             Só valem na música depois que a moderação aprova a versão.
           $ref: '#/components/schemas/SongLinks'
+        proposedTags:
+          description: >-
+            Momentos, tempos e categorias propostos com a versão (BR21, ADR-039); ausente quando
+            ela não propôs mudar as marcações. Só substituem os da música depois que a moderação
+            aprova a versão.
+          $ref: '#/components/schemas/SongTagging'
     SongDetail:
       type: object
       required: [song, versions, latest, proposed, rejected, canPropose, reportedByMe]
@@ -2934,6 +2960,13 @@ components:
             música quando a moderação a aprova; recusada, são descartados. Um serviço vazio ou
             ausente não muda o link que a música já tem. 400 se um link não for do serviço.
           $ref: '#/components/schemas/SongLinks'
+        tags:
+          description: >-
+            Momentos, tempos e categorias propostos com a versão (BR21, ADR-039), já com as regras
+            da BR23 e da BR29. Ficam na versão e só substituem os da música quando a moderação a
+            aprova; recusada, são descartados. Ausentes, ou iguais aos da música, não são
+            guardados e a versão não muda as marcações.
+          $ref: '#/components/schemas/SongTagging'
     SongSubmission:
       type: object
       additionalProperties: false

@@ -200,6 +200,11 @@ export interface VersionProposal {
   readonly originalKey: string;
   /** Só valem na música quando a moderação aprova a versão; um serviço vazio não a altera (BR19). */
   readonly links?: Partial<SongLinks>;
+  /**
+   * Momentos, tempos e categorias que a versão propõe; só valem na música quando a moderação a
+   * aprova (BR21). Ausente, ou igual ao da música, não muda as marcações.
+   */
+  readonly tags?: SongTagging;
 }
 
 export interface SongSubmission {

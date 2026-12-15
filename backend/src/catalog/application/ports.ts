@@ -7,6 +7,7 @@ import type {
   MediaProvider,
   SongLinks,
   SongReport,
+  SongTagging,
   SongTags,
   SongTheme,
   SongVersion,
@@ -33,6 +34,8 @@ export interface NewVersion {
   readonly createdBy: string;
   /** Links propostos com a versão (BR19); um serviço vazio não muda o link da música. */
   readonly links?: SongLinks;
+  /** Marcações propostas com a versão (BR21); `null` quando ela não muda as da música. */
+  readonly tags?: SongTagging | null;
 }
 
 export interface PublishedSearch {

@@ -14,6 +14,9 @@ export interface SongTags {
   readonly celebrations: readonly string[];
 }
 
+/** O que se marca numa música. Celebrações ficam de fora: não há fonte aprovada (DEM-005). */
+export type SongTagging = Pick<SongTags, 'moments' | 'seasons' | 'themes'>;
+
 export interface CatalogSong {
   readonly id: string;
   readonly title: string;
@@ -46,6 +49,11 @@ export interface SongVersion {
    * Um serviço sem link aqui não muda o link que a música já tem.
    */
   readonly proposedLinks?: SongLinks;
+  /**
+   * Momentos, tempos e categorias propostos com a versão: substituem os da música só quando a
+   * moderação aprova (BR21). Ausente quando a versão não propôs mudar as marcações.
+   */
+  readonly proposedTags?: SongTagging;
 }
 
 export interface Viewer {

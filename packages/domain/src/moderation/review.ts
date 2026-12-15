@@ -1,5 +1,5 @@
 import type { SongLinks } from '../catalog/media-links';
-import type { CatalogSong, SongVersion } from '../catalog/types';
+import type { CatalogSong, SongTagging, SongTags, SongVersion } from '../catalog/types';
 import { fail, ok, type Result } from '../shared/result';
 
 export interface CatalogEntry {
@@ -26,6 +26,11 @@ function approvedLinks(current: SongLinks, proposed: SongLinks | undefined): Son
   };
 }
 
+/** Aprovada a versão, as marcas que ela propôs substituem as da música (BR21). */
+function approvedTags(current: SongTags, proposed: SongTagging | undefined): SongTags {
+  return proposed ? { ...proposed, celebrations: current.celebrations } : current;
+}
+
 function songAfterReview(
   song: CatalogSong,
   version: SongVersion,
@@ -35,7 +40,11 @@ function songAfterReview(
     return { ...song, status: decision.kind === 'approve' ? 'published' : 'rejected' };
   }
   if (decision.kind === 'reject') return song;
-  return { ...song, links: approvedLinks(song.links, version.proposedLinks) };
+  return {
+    ...song,
+    links: approvedLinks(song.links, version.proposedLinks),
+    tags: approvedTags(song.tags, version.proposedTags),
+  };
 }
 
 /** Aprova ou recusa uma versão pendente; numa música nova, a decisão vale para a música. */

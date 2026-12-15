@@ -2,6 +2,7 @@ import { createMockApiClient, MOCK_IDS, type MockApiClient } from '@missa/api-cl
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { SPOTIFY } from '../../test/linked-songs';
 import { renderApp } from '../../test/render-app';
 import { ModerationCaseScreen } from './moderation-case-screen';
 
@@ -196,5 +197,56 @@ describe('links under review', () => {
 
     expect(await screen.findByText('Links salvos.')).toBeTruthy();
     expect((await mock.client.songs.get(songs.pending)).song.links.youtube).toBeNull();
+  });
+
+  it('tells the moderator what a field accepts', async () => {
+    const user = userEvent.setup();
+    await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);
+
+    await user.click(await screen.findByLabelText('Link do YouTube'));
+    await user.paste(SPOTIFY);
+    await user.click(screen.getByRole('button', { name: 'Salvar links' }));
+
+    expect(screen.getByText('Use um link https de vídeo do YouTube.')).toBeTruthy();
+  });
+
+  it('scrolls to the confirmation once the new buttons are on the page', async () => {
+    const buttonsWhenScrolled: boolean[] = [];
+    // O jsdom não rola a página: registra o que já havia nela a cada pedido de rolagem.
+    Element.prototype.scrollIntoView = function () {
+      buttonsWhenScrolled.push(!!screen.queryByRole('button', { name: 'Abrir no YouTube' }));
+    };
+    const user = userEvent.setup();
+    await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);
+
+    await user.click(await screen.findByLabelText('Link do YouTube'));
+    await user.paste(video);
+    await user.click(screen.getByRole('button', { name: 'Salvar links' }));
+    await screen.findByRole('button', { name: 'Abrir no YouTube' });
+    await screen.findByText('Links salvos.');
+
+    await waitFor(() => expect(buttonsWhenScrolled.at(-1)).toBe(true));
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+});
+
+describe('tags proposed with a version', () => {
+  it('shows them apart, as valid only if the moderator approves', async () => {
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, {
+      ...asModerator,
+      setup: async (api) => {
+        await api.controls.signInAs(users.ana);
+        await api.client.songs.proposeVersion(songs.morningLight, {
+          chordPro: '[G]Proposta fictícia',
+          originalKey: 'G',
+          tags: { moments: [], seasons: [], themes: ['adoration'] },
+        });
+        await api.controls.signInAs(users.carla);
+      },
+    });
+
+    const proposal = await screen.findByRole('region', { name: 'Marcações propostas' });
+    expect(within(proposal).getByText('Categorias indicadas: Adoração')).toBeTruthy();
+    expect(within(proposal).getByText(/só valem na música se você aprovar/)).toBeTruthy();
   });
 });

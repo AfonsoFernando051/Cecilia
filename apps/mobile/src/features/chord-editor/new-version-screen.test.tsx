@@ -21,8 +21,49 @@ describe('NewVersionScreen', () => {
     expect(screen.getByText('Nova versão')).toBeTruthy();
     expect(screen.getByText('Luz da Manhã')).toBeTruthy();
     expect(screen.queryByLabelText('Título')).toBeNull();
-    expect(screen.queryByText('Momentos indicados')).toBeNull();
-    expect(screen.queryByText('Categorias')).toBeNull();
+  });
+
+  it('starts from the moments, seasons and categories the song has', async () => {
+    await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    await sheet();
+
+    for (const on of ['Missa', 'Animação', 'Entrada']) {
+      expect(screen.getByLabelText(on).props.value).toBe(true);
+    }
+    expect(screen.getByLabelText('Adoração').props.value).toBe(false);
+    expect(screen.getByText(/só mudam na música quando a moderação aprovar/)).toBeTruthy();
+  });
+
+  it('sends the categories changed with the version, which only apply once it is approved', async () => {
+    const { mock } = await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    await sheet();
+    await fireEvent(screen.getByLabelText('Missa'), 'valueChange', false);
+    await fireEvent(screen.getByLabelText('Adoração'), 'valueChange', true);
+    await declare();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    const detail = await mock.client.songs.get(songs.morningLight);
+    expect(detail.proposed?.proposedTags).toEqual({
+      moments: [],
+      seasons: [],
+      themes: ['animation', 'adoration'],
+    });
+    expect(detail.song.tags.themes).toEqual(['mass', 'animation']);
+  });
+
+  it('proposes no change to the categories left as they were', async () => {
+    const { mock } = await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    await fireEvent.changeText(await sheet(), '[G]Letra nova fictícia');
+    await declare();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(
+      (await mock.client.songs.get(songs.morningLight)).proposed?.proposedTags,
+    ).toBeUndefined();
   });
 
   it('requires the rights declaration', async () => {

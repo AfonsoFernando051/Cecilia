@@ -1,5 +1,5 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { router } from '../../test/next-navigation';
@@ -8,6 +8,12 @@ import { NewVersionScreen } from './new-version-screen';
 
 const { songs, users } = MOCK_IDS;
 const sheet = () => screen.findByLabelText('Cifra em ChordPro') as Promise<HTMLTextAreaElement>;
+/** Os nomes das caixas marcadas num grupo de marcações. */
+const checked = (group: string) =>
+  within(screen.getByRole('group', { name: group }))
+    .getAllByRole<HTMLInputElement>('checkbox')
+    .filter((box) => box.checked)
+    .map((box) => box.closest('label')?.textContent?.trim());
 
 describe('NewVersionScreen', () => {
   it('starts from the current version and does not ask for title or artist', async () => {
@@ -17,8 +23,53 @@ describe('NewVersionScreen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Nova versão' })).toBeTruthy();
     expect(screen.getByText('Luz da Manhã')).toBeTruthy();
     expect(screen.queryByLabelText('Título')).toBeNull();
-    expect(screen.queryByRole('group', { name: 'Momentos indicados' })).toBeNull();
-    expect(screen.queryByRole('group', { name: 'Categorias' })).toBeNull();
+  });
+
+  it('starts from the moments, seasons and categories the song has', async () => {
+    await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    await sheet();
+
+    expect(checked('Categorias')).toEqual(['Missa', 'Animação']);
+    expect(checked('Momentos indicados')).toEqual(['Entrada']);
+    expect(screen.getByText(/só mudam na música quando a moderação aprovar/)).toBeTruthy();
+  });
+
+  it('sends the categories changed with the version, which only apply once it is approved', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    await sheet();
+    await user.click(screen.getByRole('checkbox', { name: 'Missa' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Adoração' }));
+    await user.click(screen.getByRole('checkbox', { name: /Declaro que tenho autorização/ }));
+
+    await user.click(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(`/songs/${songs.morningLight}`),
+    );
+    const detail = await mock.client.songs.get(songs.morningLight);
+    expect(detail.proposed?.proposedTags).toEqual({
+      moments: [],
+      seasons: [],
+      themes: ['animation', 'adoration'],
+    });
+    expect(detail.song.tags.themes).toEqual(['mass', 'animation']);
+  });
+
+  it('proposes no change to the categories left as they were', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    fireEvent.change(await sheet(), { target: { value: '[G]Letra nova fictícia' } });
+    await user.click(screen.getByRole('checkbox', { name: /Declaro que tenho autorização/ }));
+
+    await user.click(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(`/songs/${songs.morningLight}`),
+    );
+    expect(
+      (await mock.client.songs.get(songs.morningLight)).proposed?.proposedTags,
+    ).toBeUndefined();
   });
 
   it('requires the rights declaration', async () => {

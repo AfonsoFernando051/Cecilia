@@ -1,6 +1,6 @@
 'use client';
 
-import { useIsModerator, useSong, useMessages } from '@missa/app-core';
+import { useSong, useMessages } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 
 import { ChevronLeft } from 'lucide-react';
@@ -16,8 +16,6 @@ import { fromLibrary, useLibraryBack } from './library-location';
 import { ReportSong } from './report-song';
 import { SongShare } from './song-share';
 import { ListenLinks } from '../../components/listen-links';
-import { SongLinksEditor } from '../moderation/song-links-editor';
-import { SongTagsEditor } from '../moderation/song-tags-editor';
 
 export function SongScreen({ songId }: { songId: string }) {
   const t = useMessages();
@@ -31,7 +29,6 @@ function SongDetails({ detail }: { detail: SongDetail }) {
   const t = useMessages();
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
   const [readingKey, setReadingKey] = useState(latest.originalKey);
-  const moderator = useIsModerator();
   const library = useLibraryBack();
 
   return (
@@ -132,12 +129,6 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         />
       </div>
       {song.status === 'published' && <SongShare songId={song.id} title={song.title} />}
-      {moderator && song.status !== 'removed' && (
-        <>
-          <SongTagsEditor key={`tags-${song.id}`} songId={song.id} tags={song.tags} />
-          <SongLinksEditor key={song.id} songId={song.id} links={song.links} />
-        </>
-      )}
       {song.status === 'published' && <ReportSong songId={song.id} reported={reportedByMe} />}
     </article>
   );

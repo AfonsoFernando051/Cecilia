@@ -11,6 +11,7 @@ import {
   isSongAuthor,
   MAX_SONG_ARTISTS,
   normalizeSongTags,
+  proposedSongTags,
   SONG_THEMES,
   splitVersions,
 } from '@missa/domain';
@@ -20,6 +21,7 @@ import type {
   LiturgicalMoment,
   LiturgicalSeason,
   SongLinks,
+  SongTagging,
   SongTheme,
   SongVersion,
   Viewer,
@@ -54,9 +56,13 @@ export interface SheetInput {
   readonly originalKey: string;
 }
 
-/** Nova versão de uma música: pode trazer links, que só valem quando a moderação aprova (BR19). */
+/**
+ * Nova versão de uma música: pode trazer links (BR19) e marcações (BR21), que só valem quando
+ * a moderação aprova.
+ */
 export interface ProposalInput extends SheetInput {
   readonly links?: Partial<SongLinks> | undefined;
+  readonly tags?: SongTagging | undefined;
 }
 
 export interface SubmissionInput extends SheetInput {
@@ -222,6 +228,7 @@ export class Songs {
         originalKey: sheet.originalKey,
         createdBy: viewer.userId,
         links: links.value,
+        tags: sheet.tags ? proposedSongTags(song, sheet.tags) : null,
       });
     });
   }

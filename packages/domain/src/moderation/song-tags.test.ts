@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogSong } from '../catalog/types';
-import { changeSongTags } from './song-tags';
+import { changeSongTags, proposedSongTags } from './song-tags';
 
 const song: CatalogSong = {
   id: 's1',
@@ -122,5 +122,34 @@ describe('changeSongTags', () => {
       ok: false,
       error: 'song-removed',
     });
+  });
+});
+
+describe('proposedSongTags', () => {
+  it('keeps what a new version proposes, in order and under the rules of the categories', () => {
+    expect(
+      proposedSongTags(song, {
+        moments: ['communion', 'entrance'],
+        seasons: ['lent'],
+        themes: ['adoration', 'mass'],
+      }),
+    ).toEqual({
+      moments: ['entrance', 'communion'],
+      seasons: ['lent'],
+      themes: ['mass', 'adoration'],
+    });
+    expect(
+      proposedSongTags(song, {
+        moments: ['entrance'],
+        seasons: [],
+        themes: ['fellowship', 'mass'],
+      }),
+    ).toEqual({ moments: [], seasons: [], themes: ['fellowship'] });
+  });
+
+  it('proposes nothing when the tags are the ones the song already has', () => {
+    expect(
+      proposedSongTags(song, { moments: ['final', 'entrance'], seasons: [], themes: ['mass'] }),
+    ).toBeNull();
   });
 });

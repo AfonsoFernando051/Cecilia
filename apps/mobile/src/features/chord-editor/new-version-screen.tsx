@@ -38,7 +38,15 @@ export function NewVersionScreen({ songId }: { songId: string }) {
       {access.state === 'ready' && (
         <ChordEditor
           target={{ kind: 'new-version', songId }}
-          initial={{ ...EMPTY_DRAFT, originalKey: latest.originalKey, chordPro: latest.chordPro }}
+          initial={{
+            ...EMPTY_DRAFT,
+            originalKey: latest.originalKey,
+            chordPro: latest.chordPro,
+            // Sem mudança, a versão não propõe marcações novas (BR21).
+            moments: song.tags.moments,
+            seasons: song.tags.seasons,
+            themes: song.tags.themes,
+          }}
         />
       )}
       {access.state === 'in-moderation' && (

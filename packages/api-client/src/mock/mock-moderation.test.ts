@@ -251,3 +251,35 @@ describe('links proposed with a new version (BR19)', () => {
     expect((await api.songs.get(songs.morningLight)).song.links).toEqual(before);
   });
 });
+
+describe('tags proposed with a new version (BR21)', () => {
+  const tags = { moments: ['communion'], seasons: ['advent'], themes: ['mass'] } as const;
+
+  async function proposeWithTags() {
+    await signInAs(users.ana);
+    const created = await api.songs.proposeVersion(songs.morningLight, { ...proposal, tags });
+    await signInAs(users.carla);
+    return created;
+  }
+
+  it('applies them to the song and audits it only when the moderator approves', async () => {
+    const created = await proposeWithTags();
+
+    await api.moderation.review(songs.morningLight, created.id, approve);
+
+    expect((await api.songs.get(songs.morningLight)).song.tags).toMatchObject(tags);
+    const actions = (await api.moderation.queue()).history
+      .filter((entry) => entry.songId === songs.morningLight)
+      .map((entry) => entry.action);
+    expect(actions).toEqual(expect.arrayContaining(['version-approved', 'tags-changed']));
+  });
+
+  it('drops them when the moderator rejects the version', async () => {
+    const created = await proposeWithTags();
+    const before = (await api.songs.get(songs.morningLight)).song.tags;
+
+    await api.moderation.review(songs.morningLight, created.id, reject);
+
+    expect((await api.songs.get(songs.morningLight)).song.tags).toEqual(before);
+  });
+});

@@ -144,36 +144,36 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
             ))}
           </ul>
         )}
-        {target.kind === 'new' && (
+        <TagCheckboxes
+          legend={t.editor.themes}
+          hint={
+            target.kind === 'new'
+              ? t.editor.themesHint
+              : `${t.editor.themesHint} ${t.editor.versionTagsHint}`
+          }
+          options={SONG_THEMES}
+          labels={t.themes}
+          selected={draft.themes}
+          onChange={(themes) => update({ themes })}
+        />
+        {/* Momento e tempo litúrgico só existem na música da missa. */}
+        {draft.themes.includes('mass') && (
           <>
             <TagCheckboxes
-              legend={t.editor.themes}
-              hint={t.editor.themesHint}
-              options={SONG_THEMES}
-              labels={t.themes}
-              selected={draft.themes}
-              onChange={(themes) => update({ themes })}
+              legend={t.editor.moments}
+              options={LITURGICAL_MOMENTS}
+              labels={t.moments}
+              selected={draft.moments}
+              onChange={(moments) => update({ moments })}
             />
-            {/* Momento e tempo litúrgico só existem na música da missa. */}
-            {draft.themes.includes('mass') && (
-              <>
-                <TagCheckboxes
-                  legend={t.editor.moments}
-                  options={LITURGICAL_MOMENTS}
-                  labels={t.moments}
-                  selected={draft.moments}
-                  onChange={(moments) => update({ moments })}
-                />
-                <TagCheckboxes
-                  legend={t.editor.seasons}
-                  hint={t.editor.seasonsHint}
-                  options={LITURGICAL_SEASONS}
-                  labels={t.seasons}
-                  selected={draft.seasons}
-                  onChange={(seasons) => update({ seasons })}
-                />
-              </>
-            )}
+            <TagCheckboxes
+              legend={t.editor.seasons}
+              hint={t.editor.seasonsHint}
+              options={LITURGICAL_SEASONS}
+              labels={t.seasons}
+              selected={draft.seasons}
+              onChange={(seasons) => update({ seasons })}
+            />
           </>
         )}
         <TextField

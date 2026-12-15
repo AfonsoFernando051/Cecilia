@@ -16,7 +16,7 @@
 | songs | id, title, authors, artist, status, youtube_url, spotify_url (ADR-026) |
 | artists | id, name, search_key (único) (ADR-030) |
 | song_artists | song_id e artist_id (chave primária composta), position (0 a 4, única por música) (ADR-030) |
-| song_versions | id, song_id, chordpro, original_key, revision, status |
+| song_versions | id, song_id, chordpro, original_key, revision, status, proposed_youtube_url, proposed_spotify_url (ADR-034), proposed_moments, proposed_seasons, proposed_themes (ADR-039) |
 | song_tags | song_id, moment, season, celebration |
 | moderation_cases | id, version_id, status, reviewer_id, reason |
 | locations | id, ministry_id, name, search_key (única por ministério) |

@@ -62,6 +62,31 @@ describe('proposeVersion', () => {
     expect((await api.songs.get(songs.morningLight)).song.links).toEqual(before);
   });
 
+  it('keeps the proposed tags on the version and leaves the song as it was (BR21)', async () => {
+    const before = (await api.songs.get(songs.morningLight)).song.tags;
+    const tags = { moments: ['communion', 'entrance'], seasons: [], themes: ['mass'] } as const;
+
+    const created = await api.songs.proposeVersion(songs.morningLight, { ...proposal, tags });
+
+    expect(created.proposedTags).toEqual({
+      moments: ['entrance', 'communion'],
+      seasons: [],
+      themes: ['mass'],
+    });
+    expect((await api.songs.get(songs.morningLight)).song.tags).toEqual(before);
+  });
+
+  it('proposes no tags when they are the ones the song has', async () => {
+    const { moments, seasons, themes } = (await api.songs.get(songs.morningLight)).song.tags;
+
+    const created = await api.songs.proposeVersion(songs.morningLight, {
+      ...proposal,
+      tags: { moments, seasons, themes },
+    });
+
+    expect(created).not.toHaveProperty('proposedTags');
+  });
+
   it('refuses a proposed link that is not of its service', async () => {
     await expectApiError(
       api.songs.proposeVersion(songs.morningLight, {
