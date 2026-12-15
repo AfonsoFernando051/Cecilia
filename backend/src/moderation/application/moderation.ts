@@ -7,7 +7,6 @@ import type {
 import {
   changeSongLinks,
   changeSongTags,
-  isSongAuthor,
   reviewVersion,
   splitVersions,
   takeDownSong,
@@ -52,8 +51,10 @@ export class Moderation {
       ...reports.map((report) => report.songId),
       ...history.map((record) => record.songId),
     ]);
+    const creators = await catalog.creatorsOf(versions.map((version) => version.id));
     const nameOf = await this.namesOf([
       ...[...songs.values()].flatMap((song) => song.submittedBy ?? []),
+      ...creators.values(),
       ...reports.map((report) => report.reporterId),
       ...history.map((record) => record.actorId),
     ]);
@@ -65,7 +66,8 @@ export class Moderation {
           kind: song.status === 'pending' ? 'new-song' : 'new-version',
           song,
           version,
-          authorName: nameOf(song.submittedBy),
+          // Quem criou a versão: a moderação também propõe versões de músicas alheias (BR06).
+          authorName: nameOf(creators.get(version.id) ?? song.submittedBy),
         };
       }),
       reports: reports.map((report) => describeReport(report, songOf(report.songId), nameOf)),
@@ -88,20 +90,25 @@ export class Moderation {
     const { catalog } = this.deps;
     const { song, versions } = requireFound(await catalog.entry(songId));
     const reports = await catalog.openReports(songId);
-    const nameOf = await this.namesOf([
-      ...(song.submittedBy ? [song.submittedBy] : []),
-      ...reports.map((report) => report.reporterId),
-    ]);
     const viewer = { userId: moderator.id, isModerator: true };
     const { current, proposed } = splitVersions(song, versions, viewer);
     const isNew = song.status === 'pending';
     const inUse = isNew ? null : (current.at(-1) ?? null);
+    const pending = isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed;
+    // Com uma versão em análise, quem a criou; sem ela, quem enviou a música (BR06, BR22).
+    const sender = pending
+      ? ((await catalog.creatorsOf([pending.id])).get(pending.id) ?? song.submittedBy)
+      : song.submittedBy;
+    const nameOf = await this.namesOf([
+      ...(sender ? [sender] : []),
+      ...reports.map((report) => report.reporterId),
+    ]);
     return {
       song,
-      authorName: song.submittedBy ? nameOf(song.submittedBy) : null,
-      ownSubmission: isSongAuthor(song, viewer),
+      authorName: sender ? nameOf(sender) : null,
+      ownSubmission: sender === moderator.id,
       published: inUse,
-      pending: isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed,
+      pending,
       reports: reports.map((report) => describeReport(report, song, nameOf)),
     };
   }

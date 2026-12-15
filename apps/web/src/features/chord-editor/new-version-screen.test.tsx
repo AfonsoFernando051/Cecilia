@@ -132,11 +132,20 @@ describe('NewVersionScreen', () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it('explains that only who submitted the song can propose', async () => {
+  it('explains that only who submitted the song or the moderation can propose', async () => {
     await renderApp(<NewVersionScreen songId={songs.morningLight} />, { userId: users.bruno });
 
     expect(await screen.findByText('Você não pode propor uma nova versão')).toBeTruthy();
+    expect(
+      screen.getByText('Só quem enviou a música ou a moderação propõe novas versões.'),
+    ).toBeTruthy();
     expect(screen.queryByLabelText('Cifra em ChordPro')).toBeNull();
+  });
+
+  it('opens the editor to the moderation for a song without an author (BR06)', async () => {
+    await renderApp(<NewVersionScreen songId={songs.guitarCircle} />, { userId: users.carla });
+
+    expect(await screen.findByLabelText('Cifra em ChordPro')).toBeTruthy();
   });
 
   it('asks to wait while another proposal is in moderation', async () => {

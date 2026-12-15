@@ -43,7 +43,14 @@ export function splitVersions(
   };
 }
 
-/** Só quem enviou a música propõe nova versão, e uma por vez (BR06). */
+/**
+ * Quem enviou a música ou a moderação propõe versões; a moderação, também das músicas do
+ * acervo inicial, que não têm autor registrado (BR06, decisão de 15/12/2026).
+ */
+export const mayProposeVersion = (song: CatalogSong, viewer: Viewer): boolean =>
+  viewer.isModerator || isSongAuthor(song, viewer);
+
+/** Nova versão só de música publicada, e uma por vez (BR06). */
 export function canProposeVersion(
   song: CatalogSong,
   versions: readonly SongVersion[],
@@ -51,7 +58,7 @@ export function canProposeVersion(
 ): boolean {
   return (
     song.status === 'published' &&
-    isSongAuthor(song, viewer) &&
+    mayProposeVersion(song, viewer) &&
     !versions.some((version) => version.status === 'pending')
   );
 }

@@ -33,7 +33,13 @@ export {
   type ArtistRef,
   type ArtistSummary,
 } from './catalog/artists';
-export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
+export {
+  canProposeVersion,
+  canViewVersion,
+  isSongAuthor,
+  mayProposeVersion,
+  splitVersions,
+} from './catalog/versions';
 export { homeAgenda, type HomeAgenda } from './events/agenda';
 export { isEventEditable } from './events/editing';
 export { locationKey } from './events/location-key';

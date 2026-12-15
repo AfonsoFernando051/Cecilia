@@ -22,6 +22,10 @@ export class CatalogReview {
     return this.songRepository.pendingVersions();
   }
 
+  creatorsOf(versionIds: readonly string[]): Promise<Map<string, string>> {
+    return this.songRepository.creatorsOf(versionIds);
+  }
+
   songs(songIds: readonly string[]): Promise<Map<string, CatalogSong>> {
     return this.songRepository.findMany(songIds);
   }

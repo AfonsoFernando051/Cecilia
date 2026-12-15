@@ -151,6 +151,16 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
     return rows[0]?.songId ?? null;
   }
 
+  async creatorsOf(versionIds: readonly string[]): Promise<Map<string, string>> {
+    if (versionIds.length === 0) return new Map();
+    const { rows } = await this.db.query<{ id: string; createdBy: string }>(
+      `SELECT id, created_by AS "createdBy" FROM song_versions
+       WHERE id = ANY($1::uuid[]) AND created_by IS NOT NULL`,
+      [[...new Set(versionIds)]],
+    );
+    return new Map(rows.map(({ id, createdBy }) => [id, createdBy]));
+  }
+
   async pendingVersions(): Promise<SongVersion[]> {
     const { rows } = await this.db.query<VersionRow>(
       `SELECT ${VERSION_COLUMNS} FROM song_versions version
