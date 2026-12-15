@@ -21,6 +21,7 @@ import {
 import { useState } from 'react';
 import { Stage, StageControls, StageExit, StageHeader } from './stage';
 import { useItemNavigation } from './use-item-navigation';
+import { usePageAutoScroll } from './use-page-auto-scroll';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
 
@@ -214,6 +215,8 @@ function Player({
   const navigation = useItemNavigation(manifest.items.length, initialItem);
   const preferences = usePreferences();
   const [focused, setFocused] = useState(false);
+  // Outra música começa parada, no topo da leitura (BR38).
+  const autoScroll = usePageAutoScroll(String(navigation.index));
   const item = manifest.items[navigation.index];
   if (!item) return null;
 
@@ -282,6 +285,7 @@ function Player({
           rehearsing={rehearsing}
           onRehearsingChange={onRehearsingChange}
           onFocus={() => setFocused(true)}
+          autoScroll={autoScroll}
         >
           {display.source === 'personal' && (
             <div className="flex flex-wrap items-center gap-2">

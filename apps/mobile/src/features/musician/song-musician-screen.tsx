@@ -17,11 +17,13 @@ import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Title } from '../../ui/text';
 import {
+  AutoScrollControls,
   FontSizeButtons,
   LabelledSwitch,
   ReadingSwitches,
   StageThemeButton,
 } from './stage-controls';
+import { useSheetAutoScroll } from './use-sheet-auto-scroll';
 
 /**
  * Modo músico de uma música avulsa da Biblioteca (BR28, RF32): a versão publicada, sem evento
@@ -85,6 +87,7 @@ function Stage({
   const { colors, spacing, name } = useTheme();
   const preferences = usePreferences();
   const [focused, setFocused] = useState(false);
+  const { autoScroll, sheetProps } = useSheetAutoScroll(songId);
   const { song, latest } = detail;
   const personalKeyId = `song:${songId}`;
   const display = resolveDisplayKey({
@@ -118,7 +121,7 @@ function Stage({
           </>
         )}
       </View>
-      <ScrollView contentContainerStyle={{ gap: spacing[3], padding: spacing[4] }}>
+      <ScrollView {...sheetProps} contentContainerStyle={{ gap: spacing[3], padding: spacing[4] }}>
         <Title>{song.title}</Title>
         {rehearsing && <ListenLinks links={song.links} />}
         <ChordSheet
@@ -154,6 +157,7 @@ function Stage({
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4] }}>
             <ReadingSwitches />
+            <AutoScrollControls autoScroll={autoScroll} />
             <LabelledSwitch
               label={t.musician.rehearsalMode}
               value={rehearsing}

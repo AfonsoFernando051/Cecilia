@@ -28,11 +28,13 @@ import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted, Rubric, Strong, Title } from '../../ui/text';
 import { ListenLinks } from '../../ui/listen-links';
 import {
+  AutoScrollControls,
   FontSizeButtons,
   LabelledSwitch,
   ReadingSwitches,
   StageThemeButton,
 } from './stage-controls';
+import { useSheetAutoScroll } from './use-sheet-auto-scroll';
 
 interface MusicianScreenProps {
   /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist (BR35). */
@@ -214,6 +216,10 @@ function Stage({
   const { manifest, payloads } = setlist.revision;
   const navigation = useItemIndex(manifest.items.length, initialItem);
   const [focused, setFocused] = useState(false);
+  // Outra música começa parada, do topo (BR38).
+  const { autoScroll, sheetProps } = useSheetAutoScroll(
+    manifest.items[navigation.index]?.itemKey ?? '',
+  );
   const item = manifest.items[navigation.index];
   if (!item) return null;
 
@@ -260,6 +266,7 @@ function Stage({
       </View>
       <ScrollView
         key={item.itemKey}
+        {...sheetProps}
         contentContainerStyle={{ gap: spacing[3], padding: spacing[4] }}
       >
         {!focused && <SourceStatus eventId={eventId} kind={kind} setlist={setlist} />}
@@ -298,6 +305,7 @@ function Stage({
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4] }}>
             <ReadingSwitches />
+            <AutoScrollControls autoScroll={autoScroll} />
             <LabelledSwitch
               label={t.musician.rehearsalMode}
               value={rehearsing}

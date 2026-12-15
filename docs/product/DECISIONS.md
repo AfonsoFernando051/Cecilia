@@ -122,5 +122,8 @@ O usuário pediu o momento do Amém nos eventos de missa. Ele entra no modelo da
 ## Marcações e links só pela nova versão (14/12/2026)
 O usuário pediu que a página da música na Biblioteca deixe de editar os links do YouTube e do Spotify e as marcações, porque qualquer mudança nos dados da música deve passar por "Propor nova versão". Escolhas dele: as marcações (momentos, tempos litúrgicos e categorias) passam a ir na proposta de nova versão e só valem quando a moderação aprova, como os links; a correção direta da moderação continua, mas só na tela de análise. Substitui a parte "também na página da música" de 08/12/2026. Ver BR19 e BR21 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-039](../architecture/ARCHITECTURE.md).
 
+## Rolagem automática para todos enquanto não há planos (15/12/2026)
+O usuário pediu a rolagem automática no modo músico, ligada pela pessoa (BR38). O PRD a lista entre os recursos Premium, mas o lançamento vai sem cobrança (DEM-022) e nenhum recurso Premium tem bloqueio hoje: a exportação em PDF também vale para todos. A rolagem segue o mesmo caminho e fica liberada; quando a DEM-022 modelar os direitos na API, ela é o direito `auto_scroll` que o domínio já tem, com a validação no servidor.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

@@ -4,6 +4,7 @@ import { nativeTheme } from '@missa/design-tokens';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { View } from 'react-native';
+import { fakeFrames, measureSheet } from '../../test/fake-frames';
 import { storeKeptUntil } from '../../test/offline-copy';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
@@ -40,6 +41,26 @@ describe('MusicianScreen', () => {
 
     expect(screen.getByText('Perdão, Senhor (exemplo)')).toBeTruthy();
     expect(screen.getByText('2 de 8')).toBeTruthy();
+  });
+
+  it('stops the auto scroll when moving to another song (BR38)', async () => {
+    const screenFrames = fakeFrames();
+    await renderApp(<MusicianScreen eventId={MOCK_IDS.events.sundayMass} />, {
+      frames: screenFrames.frames,
+    });
+    await screen.findByText('Luz da Manhã');
+    const first = await measureSheet();
+    await fireEvent(screen.getByLabelText('Rolagem automática'), 'valueChange', true);
+    await screenFrames.advance(30);
+    expect(first.scrolled()).toBeGreaterThan(0);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Próxima' }));
+    await screen.findByText('Perdão, Senhor (exemplo)');
+    const second = await measureSheet();
+    await screenFrames.advance(60);
+
+    expect(screen.getByLabelText('Rolagem automática').props.value).toBe(false);
+    expect(second.scrolled()).toBe(0);
   });
 
   it('starts at the requested item', async () => {

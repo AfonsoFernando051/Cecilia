@@ -14,6 +14,7 @@ import {
   readApiMode,
   type ApiMode,
   type AppVisibility,
+  type FrameScheduler,
   type MicrophoneSource,
   type PlatformServices,
 } from '@missa/app-core';
@@ -26,6 +27,7 @@ import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-off
 import { createLocalIdentityStore } from '../features/session/local-identity-store';
 import { readCsrfToken, runExclusive } from '../features/session/web-session';
 import { browserNetwork, browserVisibility, openInNewTab } from './browser-media';
+import { browserFrames } from './browser-frames';
 import { browserMicrophone } from './browser-microphone';
 import { downloadPdf } from './download-pdf';
 import { createGoogleIdentityServices } from './google-identity-services';
@@ -52,6 +54,8 @@ interface AppProvidersProps {
   /** Substituem o microfone e a visibilidade da aba, usados pelo afinador (ADR-033), em testes. */
   readonly microphone?: MicrophoneSource;
   readonly appVisibility?: AppVisibility;
+  /** Quadros da tela para a rolagem automática; os testes os avançam à mão. */
+  readonly frames?: FrameScheduler;
 }
 
 /** Mesma origem da web: a reescrita do Next ou o proxy encaminham para o backend. */
@@ -113,6 +117,7 @@ export function AppProviders({
   openOfflineStore,
   microphone = browserMicrophone,
   appVisibility = browserVisibility,
+  frames = browserFrames,
 }: AppProvidersProps) {
   const [composition] = useState(() => {
     const server = mode === 'demo' ? (mock ?? createDemoServer()) : null;
@@ -136,6 +141,7 @@ export function AppProviders({
       // O afinador usa o microfone de verdade também na demonstração: não há som fictício.
       microphone,
       appVisibility,
+      frames,
     };
     return {
       services,

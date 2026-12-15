@@ -1,6 +1,7 @@
 import { musicianFontSizes } from '@missa/design-tokens';
 import { act } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { AUTO_SCROLL_SPEEDS, DEFAULT_AUTO_SCROLL_SPEED } from '../musician/auto-scroll';
 import { renderCoreHook } from '../test/render-core-hook';
 import { usePreferences } from './preferences';
 
@@ -50,6 +51,18 @@ describe('usePreferences', () => {
       showChords: true,
       showChordDiagrams: true,
     });
+  });
+
+  it('remembers the auto scroll speed, within its levels (BR38)', async () => {
+    const { result } = await renderCoreHook(usePreferences);
+    expect(result.current.autoScrollSpeed).toBe(DEFAULT_AUTO_SCROLL_SPEED);
+
+    act(() => result.current.changeAutoScrollSpeed(1));
+    expect(result.current.autoScrollSpeed).toBe(DEFAULT_AUTO_SCROLL_SPEED + 1);
+    for (let step = 0; step < 10; step += 1) act(() => result.current.changeAutoScrollSpeed(1));
+    expect(result.current.autoScrollSpeed).toBe(AUTO_SCROLL_SPEEDS.length - 1);
+    for (let step = 0; step < 10; step += 1) act(() => result.current.changeAutoScrollSpeed(-1));
+    expect(result.current.autoScrollSpeed).toBe(0);
   });
 
   it('changes chord visibility and theme', async () => {
