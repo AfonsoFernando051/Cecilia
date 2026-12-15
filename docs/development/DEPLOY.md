@@ -122,7 +122,7 @@ Isso prova que os dados saem e voltam. A restauração dos backups automáticos 
 
 ## Pendências deste ambiente
 
-- Métricas e alertas (DEM-023). Sem eles, se a API cair de vez, a eliminação de contas vencidas para sem aviso; confira também a política de reinício da máquina.
+- Após o deploy da DEM-023, valide a coleta privada em 9091, importe o painel e confirme os e-mails de falha e recuperação pelo [manual de observabilidade](OBSERVABILIDADE.md). Mantenha a prontidão em `/health/ready`. A rota de alertas não controla o roteamento da Fly.
 - Antes da produção, agrupar endereços IPv6 por bloco /64 nos limites de tentativas: hoje quem tem um bloco troca de endereço e contorna os limites de cadastro e de recuperação.
 - Entrega real de e-mail, ainda não validada ([backend/README.md](../../backend/README.md)).
 - Deploy automático a partir da CI: hoje é o script, rodado à mão.

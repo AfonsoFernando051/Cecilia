@@ -128,6 +128,7 @@ export const ptBR = {
 
   /** Erros da API, ditos a quem usa. */
   errors: {
+    supportCode: 'Código de suporte',
     generic: {
       title: 'Algo deu errado',
       message: 'Não foi possível concluir agora. Tente de novo em instantes.',

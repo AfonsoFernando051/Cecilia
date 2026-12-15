@@ -14,7 +14,11 @@ export type ApiErrorKind =
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
 
-  constructor(kind: ApiErrorKind, message: string = kind) {
+  constructor(
+    kind: ApiErrorKind,
+    message: string = kind,
+    readonly supportId?: string,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.kind = kind;

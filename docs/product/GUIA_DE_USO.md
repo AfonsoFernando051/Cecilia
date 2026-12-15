@@ -84,6 +84,10 @@ A submissão aguarda moderação. Quem enviou ou quem modera pode propor nova ve
 
 Escolha a última publicação para distribuir o repertório da equipe. Para revisar uma edição em andamento, salve o rascunho antes de exportar. Essa opção exige permissão para gerenciar repertórios. Selecione cifra ou somente letra. Uma música retirada mantém a posição, sem o conteúdo da cifra. Exporte de novo após uma mudança, pois o arquivo já entregue não acompanha as republicações.
 
+## Como relatar uma falha
+
+Se aparecer **Código de suporte** junto de uma mensagem de erro, informe esse código, o horário, o aparelho ou navegador e qual ação falhou. Se a conexão caiu antes da resposta, o código pode não aparecer. Nunca envie senha, link de recuperação, convite, cifra ou gravação de áudio para explicar o problema.
+
 ## Conta e privacidade
 
 Se já usa senha e quer entrar com Google, entre primeiro com a senha e vincule a conta Google. Se começou com Google, confirme essa identidade ao criar a primeira senha. Para trocar uma senha existente, use a recuperação por e-mail. O link abre na web, mesmo quando solicitado pelo app.

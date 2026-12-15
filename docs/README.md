@@ -8,6 +8,7 @@
 | Alterar uma funcionalidade | [Mapa de manutenção e testes](development/MANUTENCAO.md) | [Padrões](development/ENGINEERING_STANDARDS.md) e [CI](../.github/workflows/ci.yml) |
 | Entender publicação e sincronização | [Fluxos e diagramas](architecture/VISAO_TECNICA.md) | [Modelo conceitual](architecture/DATA_MODEL.md) e [decisões técnicas](architecture/ARCHITECTURE.md) |
 | Desenhar uma tela | [Design system](design/DESIGN_SYSTEM.md) | [Estudo do afinador](design/TUNER_STUDY.md) e [requisitos](product/REQUIREMENTS.md) |
+| Diagnosticar falhas e receber alertas | [Observabilidade](development/OBSERVABILIDADE.md) | [Painel Grafana](../tooling/observability/cecilia-grafana.json) e [estudo de custos e limites](development/ESTUDO_OBSERVABILIDADE.md) |
 | Homologar uma versão | [Deploy](development/DEPLOY.md) e [aceite offline](development/OFFLINE_ACCEPTANCE.md) | [Branches e releases](development/GIT_FLOW.md) |
 | Ver o que falta para o lançamento | [Roadmap](development/ROADMAP.md) e [backlog](BACKLOG.md) | [Critérios do PRD](product/PRD.md#critério-de-lançamento) |
 

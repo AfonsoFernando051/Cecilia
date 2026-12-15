@@ -3,7 +3,7 @@ Monorepo com os apps web e mobile e o backend em NestJS e PostgreSQL. Os apps t�
 
 ## Comece aqui
 
-[Índice da documentação](docs/README.md) · [Guia para músicos e coordenação](docs/product/GUIA_DE_USO.md) · [Diagnóstico local](docs/development/OPERACAO_LOCAL.md) · [Mapa de manutenção e testes](docs/development/MANUTENCAO.md)
+[Índice da documentação](docs/README.md) · [Guia para músicos e coordenação](docs/product/GUIA_DE_USO.md) · [Diagnóstico local](docs/development/OPERACAO_LOCAL.md) · [Observabilidade e alertas](docs/development/OBSERVABILIDADE.md) · [Mapa de manutenção e testes](docs/development/MANUTENCAO.md)
 
 - [PRD](docs/product/PRD.md)
 - [Requisitos funcionais e não funcionais](docs/product/REQUIREMENTS.md)

@@ -2,7 +2,8 @@ openapi: 3.1.0
 info:
   title: Cecília API
   description: >-
-    Toda resposta traz X-Request-Id, o mesmo do registro do servidor. Um ID enviado pelo
+    Toda resposta da API traz X-Support-Id, UUID gerado pelo servidor e usado nos logs.
+    X-Request-Id ecoa o ID enviado pelo cliente ou usa o UUID do servidor. O ID do
     cliente é mantido se tiver até 64 caracteres entre letras, números, ponto, hífen e
     sublinhado.
 
@@ -12,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.29.0
+  version: 0.30.0
 servers:
   - url: /api/v1
 security:
@@ -35,6 +36,32 @@ paths:
                 properties:
                   status:
                     const: ok
+  /health/operations:
+    get:
+      operationId: getOperationsHealth
+      summary: Indica alertas operacionais locais sem divulgar métricas.
+      security: []
+      responses:
+        '200':
+          description: Nenhum alerta ativo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: ok
+        '503':
+          description: Alerta operacional ativo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: unavailable
   /health/ready:
     get:
       operationId: getReadiness

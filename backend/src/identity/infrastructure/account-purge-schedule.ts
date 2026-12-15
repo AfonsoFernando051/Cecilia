@@ -1,3 +1,4 @@
+import type { Metrics } from '../../observability';
 import { Logger } from '@nestjs/common';
 import type { OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import type { AccountDeletions } from '../application/account-deletions';
@@ -10,7 +11,10 @@ export class AccountPurgeSchedule implements OnApplicationBootstrap, OnModuleDes
   private timer: NodeJS.Timeout | undefined;
   private running: Promise<void> = Promise.resolve();
 
-  constructor(private readonly deletions: Pick<AccountDeletions, 'purgeDue'>) {}
+  constructor(
+    private readonly deletions: Pick<AccountDeletions, 'purgeDue'>,
+    private readonly metrics?: Metrics,
+  ) {}
 
   onApplicationBootstrap() {
     this.run();
@@ -27,11 +31,15 @@ export class AccountPurgeSchedule implements OnApplicationBootstrap, OnModuleDes
 
   private run() {
     this.running = this.running.then(() =>
-      this.deletions.purgeDue().catch((error: unknown) => {
-        // Só o tipo: a mensagem pode citar dados da conta. A próxima rodada tenta de novo.
-        const kind = error instanceof Error ? error.name : 'unknown';
-        this.logger.error(`Account purge failed: ${kind}`);
-      }),
+      this.deletions
+        .purgeDue()
+        .then(() => this.metrics?.job('account_purge', true))
+        .catch((error: unknown) => {
+          this.metrics?.job('account_purge', false);
+          // Só o tipo: a mensagem pode citar dados da conta. A próxima rodada tenta de novo.
+          const kind = error instanceof Error ? error.name : 'unknown';
+          this.logger.error(`Account purge failed: ${kind}`);
+        }),
     );
   }
 }
