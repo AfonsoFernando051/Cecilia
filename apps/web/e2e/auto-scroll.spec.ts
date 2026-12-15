@@ -49,9 +49,14 @@ for (const width of [360, 1440]) {
     await page.mouse.move(width / 2, 200);
     await page.mouse.wheel(0, 120);
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    const leftAt = await scrollY(page);
-    await page.waitForTimeout(600);
-    expect(await scrollY(page)).toBe(leftAt);
+    // O Firefox e o WebKit animam a rolagem da roda, que termina depois do evento; a página tem
+    // de parar em seguida. O prazo é curto para a falha aparecer: se a rolagem automática
+    // continuasse, só pararia no fim da música, bem depois dele.
+    await expect(async () => {
+      const leftAt = await scrollY(page);
+      await page.waitForTimeout(600);
+      expect(await scrollY(page)).toBe(leftAt);
+    }).toPass({ timeout: 5_000 });
 
     // Outra música começa parada.
     await toggle.click();
