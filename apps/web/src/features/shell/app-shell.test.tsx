@@ -297,4 +297,14 @@ describe('leaving from the sidebar', () => {
     );
     expect(router.replace).not.toHaveBeenCalledWith('/sign-in');
   });
+
+  it('goes back to the search and page of the library the reader left', async () => {
+    window.sessionStorage.setItem('cecilia.library', '/songs?q=a+barca&page=2');
+    setLocation('/songs/song-morning-light');
+    await renderApp(<AppShell>conteúdo</AppShell>);
+
+    const back = await screen.findByRole('link', { name: 'Voltar para Biblioteca' });
+    expect(back.getAttribute('href')).toBe('/songs?q=a+barca&page=2');
+    window.sessionStorage.clear();
+  });
 });

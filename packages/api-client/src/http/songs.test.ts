@@ -314,3 +314,23 @@ describe('songs over HTTP', () => {
     });
   });
 });
+
+describe('the published version in a search result', () => {
+  const route = 'GET /songs?query=&page=1&pageSize=5';
+  const search = (item: object) =>
+    setup({
+      [route]: { status: 200, body: { items: [item], page: 1, pageSize: 5, total: 1 } },
+    }).api.search({ query: '', page: 1, pageSize: 5 });
+
+  it('reads the original key and the revision', async () => {
+    const found = await search({ ...song, current: { originalKey: 'G', revision: 2 } });
+
+    expect(found.items[0]?.current).toEqual({ originalKey: 'G', revision: 2 });
+  });
+
+  it('accepts a server that does not send it', async () => {
+    const found = await search(song);
+
+    expect(found.items[0]).not.toHaveProperty('current');
+  });
+});

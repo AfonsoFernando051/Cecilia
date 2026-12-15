@@ -768,6 +768,24 @@ export const ptBR = {
     nextPage: 'Próxima página',
     pageOf: (page: number, total: number) => `Página ${page} de ${total}`,
     artists: 'Artistas',
+    exploreByCategory: 'Explore por categoria',
+    massMoments: 'Momentos da missa',
+    songsOf: (name: string) => `Músicas de ${name}`,
+    seeAll: 'Ver todas',
+    seeAllOf: (name: string) => `Ver todas de ${name}`,
+    seeCatalog: (count: number) =>
+      count === 1 ? 'Ver a única música' : `Ver todas as ${count.toLocaleString('pt-BR')} músicas`,
+    resultsTitle: 'Resultados',
+    allSongs: 'Todas as músicas',
+    found: (count: number) =>
+      count === 1 ? '1 música' : `${count.toLocaleString('pt-BR')} músicas`,
+    activeFilters: 'Filtros ativos',
+    searchFilter: (query: string) => `Busca: ${query}`,
+    removeFilter: (name: string) => `Remover filtro ${name}`,
+    clearFilters: 'Limpar filtros',
+    backToDiscovery: 'Explorar a Biblioteca',
+    originalKey: (key: string) => `Tom ${key}`,
+    revision: (revision: number) => `Versão ${revision}`,
   },
   /** A página de um artista: as músicas publicadas com aquele nome. */
   artist: {

@@ -22,7 +22,7 @@ import {
   type Viewer,
 } from '@missa/domain';
 import { ApiError } from '../../errors';
-import type { Page, SongDetail, SongSearchInput, SongsApi } from '../../ports';
+import type { Page, SongDetail, SongListing, SongSearchInput, SongsApi } from '../../ports';
 import type { MockContext } from '../context';
 import { copy } from '../database';
 
@@ -41,6 +41,12 @@ function matches(song: CatalogSong, input: SongSearchInput): boolean {
     (input.theme === undefined || song.tags.themes.includes(input.theme)) &&
     (input.artistId === undefined || song.artists.some(({ id }) => id === input.artistId))
   );
+}
+
+function listingOf(song: CatalogSong, versions: readonly SongVersion[]): SongListing {
+  const latest = versions.filter((version) => version.status === 'published').at(-1);
+  if (!latest) return song;
+  return { ...song, current: { originalKey: latest.originalKey, revision: latest.revision } };
 }
 
 export function createSongsApi(ctx: MockContext): SongsApi {
@@ -76,10 +82,10 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       const pageSize = Math.min(Math.max(1, input.pageSize), MAX_PAGE_SIZE);
       const page = Math.max(1, input.page);
       const found = publishedSongs()
-        .map((entry) => entry.song)
-        .filter((song) => matches(song, input))
-        .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-      const result: Page<CatalogSong> = {
+        .filter((entry) => matches(entry.song, input))
+        .sort((a, b) => a.song.title.localeCompare(b.song.title, 'pt-BR'))
+        .map((entry) => listingOf(entry.song, entry.versions));
+      const result: Page<SongListing> = {
         items: found.slice((page - 1) * pageSize, page * pageSize),
         page,
         pageSize,

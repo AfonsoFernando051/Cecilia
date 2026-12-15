@@ -14,6 +14,7 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     // O modo demonstração guarda a sessão em memória: a navegação segue pelo app.
     const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
     await section.getByRole('link', { name: 'Biblioteca' }).click();
+    await page.getByLabel('Buscar por título ou artista').fill('Luz da Manhã');
     await page.getByRole('link', { name: /Luz da Manhã/ }).click();
     await page.getByRole('link', { name: 'Abrir no modo músico' }).click();
 

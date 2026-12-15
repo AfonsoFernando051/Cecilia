@@ -37,6 +37,13 @@ A tela responde primeiro "qual é o meu evento?" (RF10).
 - Sem eventos, o estado vazio traz "Criar evento" como ação principal para quem pode criar. Carregamento e erro são distintos do vazio.
 - No Início a barra lateral não repete a lista de eventos.
 
+## Biblioteca (web)
+A tela serve a quem sabe o que procura e a quem explora (RF06).
+- A busca vem logo abaixo do título, com 56 px de altura e borda `primary`. "Contribuir com cifra" é ação secundária (contorno).
+- Sem busca nem filtro: cartões de categoria (Missa em destaque; Resenha/Fraternidade em tom neutro, por ser de fora da liturgia), atalhos só dos momentos da missa que têm música, até cinco músicas de Missa e de Adoração em ordem alfabética, cada lista com "Ver todas", e a entrada para o acervo inteiro, paginado. Sem capas. As cores litúrgicas não diferenciam categorias, porque têm sentido próprio. Não há "recentes" nem "mais acessadas": o contrato não expõe data de publicação nem acesso.
+- Com busca ou filtro, os resultados tomam o lugar da descoberta, com os filtros ativos removíveis e "Limpar filtros". Cada linha traz título, artista, marcas, tom original e, a partir da segunda, a versão, que distinguem cifras de mesmo nome.
+- O endereço guarda busca, categoria, momento, tempo e página (`q`, `theme`, `moment`, `season`, `page`, `view=all`). O "Voltar" do navegador e o "Voltar para Biblioteca" da música levam ao mesmo ponto.
+
 ## Data e horário
 Ninguém digita data nem horário de evento. Na web valem os seletores do navegador. No app, o campo abre uma folha inferior: calendário do mês para a data (o término do retiro não oferece dias anteriores ao início) e grade de horas e minutos, de cinco em cinco, para o horário. São componentes próprios, sem biblioteca, para seguirem a paleta e o modo escolhidos.
 

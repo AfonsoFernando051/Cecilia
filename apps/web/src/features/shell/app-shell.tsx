@@ -25,6 +25,7 @@ import {
   useMessages,
 } from '@missa/app-core';
 import type { MinistryEvent } from '@missa/domain';
+import { useLibraryHref } from '../catalog/library-location';
 import { DemoTools } from '../demo-tools/demo-tools';
 import {
   availableItems,
@@ -192,11 +193,12 @@ function Sidebar() {
 function MobileHeader() {
   const t = useMessages();
   const parent = detailParent(usePathname());
+  const library = useLibraryHref();
   return (
     <header className="flex items-center justify-between gap-3 border-b px-4 py-2 lg:hidden">
       {parent ? (
         <Link
-          href={parent.href}
+          href={parent.href === '/songs' ? library : parent.href}
           aria-label={t.navigation.backTo(parent.label(t))}
           className="flex min-h-11 items-center gap-1 font-semibold text-primary no-underline"
         >

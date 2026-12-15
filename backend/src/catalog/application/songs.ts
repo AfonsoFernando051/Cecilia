@@ -1,4 +1,4 @@
-import type { Page, SongDetail } from '@missa/api-client';
+import type { Page, SongDetail, SongListing } from '@missa/api-client';
 import {
   artistCredit,
   canProposeVersion,
@@ -93,7 +93,7 @@ export interface SongsDependencies {
 export class Songs {
   constructor(private readonly deps: SongsDependencies) {}
 
-  async search(viewer: Viewer, input: SearchInput): Promise<Page<CatalogSong>> {
+  async search(viewer: Viewer, input: SearchInput): Promise<Page<SongListing>> {
     const page = Math.max(1, input.page);
     const pageSize = Math.min(Math.max(1, input.pageSize), MAX_PAGE_SIZE);
     const found = await this.deps.songs.searchPublished({
@@ -106,7 +106,10 @@ export class Songs {
       offset: (page - 1) * pageSize,
     });
     return {
-      items: found.items.map((song) => visibleTo(song, viewer)),
+      items: found.items.map(({ current, ...song }) => ({
+        ...visibleTo(song, viewer),
+        ...(current ? { current } : {}),
+      })),
       total: found.total,
       page,
       pageSize,

@@ -2895,13 +2895,27 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/Song'
+            $ref: '#/components/schemas/SongListing'
         page:
           type: integer
         pageSize:
           type: integer
         total:
           type: integer
+    SongListing:
+      allOf:
+        - $ref: '#/components/schemas/Song'
+        - type: object
+          properties:
+            current:
+              type: object
+              description: A versão publicada em uso; distingue cifras de mesmo nome.
+              required: [originalKey, revision]
+              properties:
+                originalKey:
+                  type: string
+                revision:
+                  type: integer
     VersionProposal:
       type: object
       additionalProperties: false
