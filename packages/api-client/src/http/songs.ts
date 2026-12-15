@@ -7,6 +7,7 @@ import {
   type ArtistSummary,
   type CatalogSong,
   type SongLinks,
+  type SongTagging,
   type SongVersion,
 } from '@missa/domain';
 import type { Page, PublishedVersionSummary, SongDetail, SongListing, SongsApi } from '../ports';
@@ -23,6 +24,16 @@ export function parseLinks(value: unknown): SongLinks {
   return { youtube: optional(text)(links.youtube), spotify: optional(text)(links.spotify) };
 }
 
+function parseTagging(value: unknown): SongTagging {
+  const tags = record(value);
+  return {
+    moments: listOf(parseMoment)(tags.moments),
+    seasons: listOf((season) => oneOf(LITURGICAL_SEASONS, season))(tags.seasons),
+    // Respostas e cópias anteriores às categorias não trazem o campo.
+    themes: tags.themes === undefined ? [] : listOf(parseTheme)(tags.themes),
+  };
+}
+
 export function parseSong(value: unknown): CatalogSong {
   const song = record(value);
   const tags = record(song.tags);
@@ -35,13 +46,7 @@ export function parseSong(value: unknown): CatalogSong {
     status: oneOf(['published', 'pending', 'rejected', 'removed'], song.status),
     // Só quem enviou a música e os moderadores recebem este campo.
     ...(song.submittedBy === undefined ? {} : { submittedBy: text(song.submittedBy) }),
-    tags: {
-      moments: listOf(parseMoment)(tags.moments),
-      seasons: listOf((season) => oneOf(LITURGICAL_SEASONS, season))(tags.seasons),
-      // Respostas e cópias anteriores às categorias não trazem o campo.
-      themes: tags.themes === undefined ? [] : listOf(parseTheme)(tags.themes),
-      celebrations: listOf(text)(tags.celebrations),
-    },
+    tags: { ...parseTagging(tags), celebrations: listOf(text)(tags.celebrations) },
     links: parseLinks(song.links),
   };
 }
@@ -62,6 +67,9 @@ export function parseVersion(value: unknown): SongVersion {
     ...(version.proposedLinks === undefined
       ? {}
       : { proposedLinks: parseLinks(version.proposedLinks) }),
+    ...(version.proposedTags === undefined
+      ? {}
+      : { proposedTags: parseTagging(version.proposedTags) }),
   };
 }
 
@@ -159,11 +167,14 @@ export function createHttpSongsApi(send: Send): SongsApi {
         },
         201,
       ),
-    proposeVersion: (songId, { chordPro, originalKey, links }) =>
+    proposeVersion: (songId, { chordPro, originalKey, links, tags }) =>
       ask(
         `${songPath(songId)}/versions`,
         parseVersion,
-        { method: 'POST', body: { chordPro, originalKey, ...(links ? { links } : {}) } },
+        {
+          method: 'POST',
+          body: { chordPro, originalKey, ...(links ? { links } : {}), ...(tags ? { tags } : {}) },
+        },
         201,
       ),
     report: (songId, reason) =>

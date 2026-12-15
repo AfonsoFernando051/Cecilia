@@ -1,6 +1,6 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import type { SongLinks } from '@missa/domain';
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { linkSong, SPOTIFY, YOUTUBE } from '../../test/linked-songs';
@@ -47,46 +47,11 @@ describe('listening to a song from the library', () => {
     expect(screen.queryByLabelText('Link do YouTube')).toBeNull();
   });
 
-  it('lets a moderator change the links', async () => {
-    const { user, mock } = await library(users.carla);
+  it('offers no link editor on the song page, not even to a moderator', async () => {
+    await library(users.carla);
 
-    await user.clear(screen.getByLabelText('Link do Spotify'));
-    await user.click(screen.getByRole('button', { name: 'Salvar links' }));
-
-    expect(await screen.findByText('Links salvos.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Abrir no Spotify' })).toBeNull();
-    expect((await mock.client.songs.get(songs.morningLight)).song.links).toEqual({
-      youtube: YOUTUBE,
-      spotify: null,
-    });
-  });
-
-  it('tells the moderator what a field accepts', async () => {
-    const { user } = await library(users.carla);
-
-    await user.clear(screen.getByLabelText('Link do YouTube'));
-    await user.click(screen.getByLabelText('Link do YouTube'));
-    await user.paste(SPOTIFY);
-    await user.click(screen.getByRole('button', { name: 'Salvar links' }));
-
-    expect(screen.getByText('Use um link https de vídeo do YouTube.')).toBeTruthy();
-  });
-
-  it('scrolls to the confirmation once the new buttons are on the page', async () => {
-    const buttonsWhenScrolled: boolean[] = [];
-    // O jsdom não rola a página: registra o que já havia nela a cada pedido de rolagem.
-    Element.prototype.scrollIntoView = function () {
-      buttonsWhenScrolled.push(!!screen.queryByRole('button', { name: 'Abrir no YouTube' }));
-    };
-    const { user } = await library(users.carla, {});
-
-    await user.click(screen.getByLabelText('Link do YouTube'));
-    await user.paste(YOUTUBE);
-    await user.click(screen.getByRole('button', { name: 'Salvar links' }));
-    await screen.findByRole('button', { name: 'Abrir no YouTube' });
-    await screen.findByText('Links salvos.');
-
-    await waitFor(() => expect(buttonsWhenScrolled.at(-1)).toBe(true));
-    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    expect(screen.getByRole('button', { name: 'Abrir no YouTube' })).toBeTruthy();
+    expect(screen.queryByLabelText('Link do YouTube')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Salvar links' })).toBeNull();
   });
 });

@@ -7,8 +7,8 @@ import {
   useMessages,
 } from '@missa/app-core';
 import type { ModerationCase } from '@missa/api-client';
-import { type SongVersion } from '@missa/domain';
-import { useState } from 'react';
+import { type SongTagging, type SongVersion } from '@missa/domain';
+import { useId, useState } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
@@ -124,6 +124,7 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
           displayKey={version.originalKey}
         />
       </div>
+      {version.proposedTags && <ProposedTags tags={version.proposedTags} />}
       {version.proposedLinks && (
         <div className="grid justify-items-start gap-1">
           <h3>{t.moderation.proposedLinks}</h3>
@@ -131,6 +132,22 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
           <ListenLinks links={version.proposedLinks} />
         </div>
       )}
+    </section>
+  );
+}
+
+/** As marcações que a versão propõe, à parte das que a música tem (BR21). */
+function ProposedTags({ tags }: { tags: SongTagging }) {
+  const t = useMessages();
+  const headingId = useId();
+  const described = describeSongTags(tags, t);
+  return (
+    <section className="grid gap-1" aria-labelledby={headingId}>
+      <h3 id={headingId}>{t.moderation.proposedTags}</h3>
+      <p className="text-sm text-muted-foreground">{t.moderation.proposedTagsHint}</p>
+      <p>{described.moments}</p>
+      <p>{described.seasons}</p>
+      <p>{described.themes}</p>
     </section>
   );
 }

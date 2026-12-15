@@ -95,6 +95,37 @@ describe('reviewVersion', () => {
     });
   });
 
+  describe('tags proposed with a new version (BR21)', () => {
+    const withTags = (tags: SongVersion['proposedTags']): CatalogEntry => ({
+      song: {
+        ...song,
+        tags: { moments: ['entrance'], seasons: [], themes: ['mass'], celebrations: ['Festa'] },
+      },
+      versions: [version(1, 'published'), { ...version(2, 'pending'), proposedTags: tags }],
+    });
+    const proposed = { moments: ['communion'], seasons: ['advent'], themes: ['mass'] } as const;
+
+    it('replaces the moments, seasons and categories of the song when approved', () => {
+      const result = reviewVersion(withTags(proposed), 'v2', approve);
+
+      expect(result.ok && result.value.song.tags).toEqual({ ...proposed, celebrations: ['Festa'] });
+    });
+
+    it('leaves the song tags alone when the proposal is rejected', () => {
+      const entry = withTags(proposed);
+      const result = reviewVersion(entry, 'v2', reject);
+
+      expect(result.ok && result.value.song.tags).toEqual(entry.song.tags);
+    });
+
+    it('changes nothing for a proposal without tags', () => {
+      const entry = withTags(undefined);
+      const result = reviewVersion(entry, 'v2', approve);
+
+      expect(result.ok && result.value.song).toEqual(entry.song);
+    });
+  });
+
   it('rejects a new song keeping the reason for its author', () => {
     const result = reviewVersion(newSong, 'v1', reject);
 

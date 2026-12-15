@@ -187,6 +187,83 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
     expect((await author.client.songs.get(submitted.id)).song.links.youtube).toBeNull();
   });
 
+  it('holds the tags proposed with a version until the moderator approves it (BR21)', async () => {
+    const author = await somebody();
+    const judge = await moderator();
+    const submitted = await author.client.songs.submit(sheet(unique()));
+    const first = await judge.client.moderation.get(submitted.id);
+    await judge.client.moderation.review(submitted.id, first.pending?.id ?? '', approve());
+    const tags = { moments: ['communion'], seasons: ['advent'], themes: ['mass'] } as const;
+
+    const proposed = await author.client.songs.proposeVersion(submitted.id, {
+      chordPro: '[D]Segunda versão fictícia',
+      originalKey: 'D',
+      tags,
+    });
+
+    expect(proposed.proposedTags).toEqual(tags);
+    expect((await author.client.songs.get(submitted.id)).song.tags).toMatchObject({
+      moments: ['entrance'],
+      seasons: [],
+    });
+    const pending = await judge.client.moderation.get(submitted.id);
+    expect(pending.pending?.proposedTags).toEqual(tags);
+
+    await judge.client.moderation.review(submitted.id, proposed.id, approve());
+
+    expect((await author.client.songs.get(submitted.id)).song.tags).toMatchObject(tags);
+    const history = (await judge.client.moderation.queue()).history.filter(
+      (entry) => entry.songId === submitted.id,
+    );
+    expect(history.map((entry) => entry.action)).toEqual(
+      expect.arrayContaining(['version-approved', 'tags-changed']),
+    );
+  });
+
+  it('drops the tags proposed with a version the moderator rejects, and keeps unchanged ones out', async () => {
+    const author = await somebody();
+    const judge = await moderator();
+    const submitted = await author.client.songs.submit(sheet(unique()));
+    const first = await judge.client.moderation.get(submitted.id);
+    await judge.client.moderation.review(submitted.id, first.pending?.id ?? '', approve());
+    const proposed = await author.client.songs.proposeVersion(submitted.id, {
+      chordPro: '[D]Segunda versão fictícia',
+      originalKey: 'D',
+      tags: { moments: ['entrance'], seasons: ['lent'], themes: ['mass', 'fellowship'] },
+    });
+    // A categoria Resenha/Fraternidade é exclusiva também na proposta (BR29).
+    expect(proposed.proposedTags).toEqual({ moments: [], seasons: [], themes: ['fellowship'] });
+
+    await judge.client.moderation.review(submitted.id, proposed.id, {
+      kind: 'reject',
+      reason: 'Categoria errada',
+    });
+
+    expect((await author.client.songs.get(submitted.id)).song.tags.themes).toEqual(['mass']);
+    const same = await author.client.songs.proposeVersion(submitted.id, {
+      chordPro: '[E]Terceira versão fictícia',
+      originalKey: 'E',
+      tags: { moments: ['entrance'], seasons: [], themes: ['mass'] },
+    });
+    expect(same).not.toHaveProperty('proposedTags');
+  });
+
+  it('refuses a proposed tag the server does not know', async () => {
+    const author = await somebody();
+    const judge = await moderator();
+    const submitted = await author.client.songs.submit(sheet(unique()));
+    const first = await judge.client.moderation.get(submitted.id);
+    await judge.client.moderation.review(submitted.id, first.pending?.id ?? '', approve());
+
+    await expect(
+      author.client.songs.proposeVersion(submitted.id, {
+        chordPro: '[D]Segunda versão fictícia',
+        originalKey: 'D',
+        tags: { moments: ['nope'], seasons: [], themes: [] } as never,
+      }),
+    ).rejects.toMatchObject({ kind: 'validation' });
+  });
+
   it('refuses a proposed link that is not of its service', async () => {
     const author = await somebody();
     const judge = await moderator();

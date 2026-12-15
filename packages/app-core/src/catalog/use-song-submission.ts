@@ -20,7 +20,10 @@ import { useApi, useMessages } from '../platform/services';
 export type SongTarget =
   { readonly kind: 'new' } | { readonly kind: 'new-version'; readonly songId: string };
 
-/** O que a pessoa preenche; numa nova versão só cifra, tom, links e declaração contam. */
+/**
+ * O que a pessoa preenche; numa nova versão, título e artistas não contam, e as marcações e os
+ * links só valem quando a moderação a aprova (BR19, BR21).
+ */
 export interface SongDraft {
   readonly title: string;
   /** Um campo por artista, de 1 a 5; os em branco ficam de fora ao enviar. */
@@ -78,10 +81,12 @@ export function useSongSubmission(target: SongTarget) {
       }
       const links = checkSongLinks({ youtube: draft.youtube, spotify: draft.spotify });
       if (!links.ok) return null;
+      const { moments, seasons, themes } = draft;
       await api.songs.proposeVersion(target.songId, {
         chordPro: draft.chordPro,
         originalKey: draft.originalKey,
         links: links.value,
+        tags: { moments, seasons, themes },
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.song(target.songId) });
       return target.songId;

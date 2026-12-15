@@ -234,6 +234,70 @@ describe('Moderation review', () => {
     });
   });
 
+  describe('tags proposed with a new version (BR21)', () => {
+    const published: CatalogSong = {
+      ...song,
+      status: 'published',
+      tags: { moments: ['entrance'], seasons: [], themes: ['mass'], celebrations: ['Festa'] },
+    };
+    const first: SongVersion = { ...proposed, id: 'version-0', revision: 1, status: 'published' };
+    const proposedTags = { moments: ['communion'], seasons: ['advent'], themes: ['mass'] } as const;
+    const proposal: SongVersion = { ...proposed, id: 'version-2', revision: 2, proposedTags };
+
+    function reviewing(current: CatalogSong) {
+      catalog = new InMemoryCatalog(
+        new Map([[song.id, { song: current, versions: [first, proposal] }]]),
+      );
+      useCase = new Moderation({
+        catalog,
+        accounts,
+        audit,
+        transactions,
+        removedAccountName: 'Removed account',
+        approvedNote: 'Approved.',
+        describeTags: (tags) => `${tags.moments.join()} ${tags.seasons.join()}`,
+      });
+    }
+
+    it('saves the proposed tags and audits them when the version is approved', async () => {
+      reviewing(published);
+
+      await useCase.review(moderator, proposal.id, { kind: 'approve' });
+
+      expect(catalog.tagged).toEqual([
+        { moments: ['communion'], seasons: ['advent'], themes: ['mass'], celebrations: ['Festa'] },
+      ]);
+      expect(audit.recorded.map(({ action }) => action)).toEqual([
+        'version-approved',
+        'tags-changed',
+      ]);
+      expect(audit.recorded[1]).toMatchObject({
+        actorId: moderator.id,
+        songId: song.id,
+        versionId: proposal.id,
+        note: 'communion advent',
+      });
+    });
+
+    it('saves no tags when the version is rejected', async () => {
+      reviewing(published);
+
+      await useCase.review(moderator, proposal.id, { kind: 'reject', reason: 'Momento errado' });
+
+      expect(catalog.tagged).toEqual([]);
+      expect(audit.recorded.map(({ action }) => action)).toEqual(['version-rejected']);
+    });
+
+    it('saves no tags when the song already has the proposed ones', async () => {
+      reviewing({ ...published, tags: { ...proposedTags, celebrations: ['Festa'] } });
+
+      await useCase.review(moderator, proposal.id, { kind: 'approve' });
+
+      expect(catalog.tagged).toEqual([]);
+      expect(audit.recorded.map(({ action }) => action)).toEqual(['version-approved']);
+    });
+  });
+
   it('rejects with the reason and audits the reason', async () => {
     await useCase.review(moderator, proposed.id, { kind: 'reject', reason: 'Letra incompleta' });
 

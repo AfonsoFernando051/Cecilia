@@ -144,36 +144,33 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
           <Muted>{t.editor.previewEmpty}</Muted>
         )}
       </Panel>
-      {target.kind === 'new' && (
+      <Heading>{t.editor.themes}</Heading>
+      <Muted>{t.editor.themesHint}</Muted>
+      {target.kind === 'new-version' && <Muted>{t.editor.versionTagsHint}</Muted>}
+      <TagSwitches
+        options={SONG_THEMES}
+        labels={t.themes}
+        selected={draft.themes}
+        onChange={(themes) => update({ themes })}
+      />
+      {/* Momento e tempo litúrgico só existem na música da missa. */}
+      {draft.themes.includes('mass') && (
         <>
-          <Heading>{t.editor.themes}</Heading>
-          <Muted>{t.editor.themesHint}</Muted>
+          <Heading>{t.editor.moments}</Heading>
           <TagSwitches
-            options={SONG_THEMES}
-            labels={t.themes}
-            selected={draft.themes}
-            onChange={(themes) => update({ themes })}
+            options={LITURGICAL_MOMENTS}
+            labels={t.moments}
+            selected={draft.moments}
+            onChange={(moments) => update({ moments })}
           />
-          {/* Momento e tempo litúrgico só existem na música da missa. */}
-          {draft.themes.includes('mass') && (
-            <>
-              <Heading>{t.editor.moments}</Heading>
-              <TagSwitches
-                options={LITURGICAL_MOMENTS}
-                labels={t.moments}
-                selected={draft.moments}
-                onChange={(moments) => update({ moments })}
-              />
-              <Heading>{t.editor.seasons}</Heading>
-              <Muted>{t.editor.seasonsHint}</Muted>
-              <TagSwitches
-                options={LITURGICAL_SEASONS}
-                labels={t.seasons}
-                selected={draft.seasons}
-                onChange={(seasons) => update({ seasons })}
-              />
-            </>
-          )}
+          <Heading>{t.editor.seasons}</Heading>
+          <Muted>{t.editor.seasonsHint}</Muted>
+          <TagSwitches
+            options={LITURGICAL_SEASONS}
+            labels={t.seasons}
+            selected={draft.seasons}
+            onChange={(seasons) => update({ seasons })}
+          />
         </>
       )}
       <TextField

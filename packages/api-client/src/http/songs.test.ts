@@ -283,6 +283,41 @@ describe('songs over HTTP', () => {
     ]);
   });
 
+  it('sends the tags proposed with a version and reads them back', async () => {
+    const tags = { moments: ['communion'], seasons: ['advent'], themes: ['mass'] } as const;
+    const { api, server } = setup({
+      'POST /songs/s1/versions': {
+        status: 201,
+        body: { ...version, status: 'pending', proposedTags: tags },
+      },
+      'GET /songs/s1/versions/v1': { status: 200, body: version },
+    });
+
+    await expect(
+      api.proposeVersion('s1', { chordPro: '[A]Luz', originalKey: 'A', tags }),
+    ).resolves.toMatchObject({ proposedTags: tags });
+    expect(await api.getVersion('s1', 'v1')).not.toHaveProperty('proposedTags');
+
+    expect(server.calls[0]?.body).toEqual({ chordPro: '[A]Luz', originalKey: 'A', tags });
+  });
+
+  it('refuses a proposed tag the app does not know', async () => {
+    const { api } = setup({
+      'POST /songs/s1/versions': {
+        status: 201,
+        body: {
+          ...version,
+          status: 'pending',
+          proposedTags: { moments: ['nope'], seasons: [], themes: [] },
+        },
+      },
+    });
+
+    await expect(
+      api.proposeVersion('s1', { chordPro: '[A]Luz', originalKey: 'A' }),
+    ).rejects.toThrow();
+  });
+
   it.each([
     [404, 'not_found', 'Not Found'],
     [403, 'forbidden', 'Forbidden'],

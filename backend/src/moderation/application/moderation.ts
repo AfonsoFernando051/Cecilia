@@ -140,6 +140,18 @@ export class Moderation {
           note: linked.value.note,
         });
       }
+      // Assim como as marcações (BR21).
+      const tagged = changeSongTags(entry.song, result.value.song.tags);
+      if (approved && tagged.ok && tagged.value) {
+        await catalog.saveSongTags(songId, tagged.value);
+        await audit.record({
+          actorId: moderator.id,
+          action: 'tags-changed',
+          songId,
+          versionId,
+          note: this.deps.describeTags(tagged.value),
+        });
+      }
     });
   }
 

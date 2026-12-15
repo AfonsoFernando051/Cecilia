@@ -1,6 +1,8 @@
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen } from '@testing-library/react-native';
+import { SPOTIFY, YOUTUBE } from '../../test/linked-songs';
 import { renderApp } from '../../test/render-app';
+import { scrollingContent } from '../../test/scrolling-content';
 import { ModerationCaseScreen } from './moderation-case-screen';
 
 const { songs, users } = MOCK_IDS;
@@ -180,5 +182,47 @@ describe('links under review', () => {
 
     expect(await screen.findByText('Links salvos.')).toBeTruthy();
     expect((await mock.client.songs.get(songs.pending)).song.links.youtube).toBeNull();
+  });
+
+  it('says what a field accepts', async () => {
+    await open(songs.pending);
+
+    await fireEvent.changeText(await screen.findByLabelText('Link do YouTube'), SPOTIFY);
+    await press('Salvar links');
+
+    expect(screen.getByText('Use um link https de vídeo do YouTube.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Link do YouTube'), YOUTUBE);
+    expect(screen.queryByText('Use um link https de vídeo do YouTube.')).toBeNull();
+  });
+
+  it('keeps the confirmation out of the scrolling area, where it cannot be pushed away', async () => {
+    await open(songs.pending);
+
+    await fireEvent.changeText(await screen.findByLabelText('Link do YouTube'), YOUTUBE);
+    await press('Salvar links');
+    await screen.findByText('Links salvos.');
+
+    expect(scrollingContent()).not.toContain('Links salvos.');
+    await fireEvent.changeText(screen.getByLabelText('Link do Spotify'), SPOTIFY);
+    expect(screen.queryByText('Links salvos.')).toBeNull();
+  });
+});
+
+describe('tags proposed with a version', () => {
+  it('shows them apart, as valid only if the moderator approves', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(users.ana);
+    await mock.client.songs.proposeVersion(songs.morningLight, {
+      chordPro: '[G]Proposta fictícia',
+      originalKey: 'G',
+      tags: { moments: [], seasons: [], themes: ['adoration'] },
+    });
+    await mock.controls.signInAs(users.carla);
+
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, { mock });
+
+    expect(await screen.findByText('Marcações propostas')).toBeTruthy();
+    expect(screen.getByText('Categorias indicadas: Adoração')).toBeTruthy();
+    expect(screen.getAllByText(/só valem na música se você aprovar/)).toHaveLength(1);
   });
 });

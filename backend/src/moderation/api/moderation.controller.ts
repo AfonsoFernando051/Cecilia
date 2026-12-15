@@ -1,4 +1,3 @@
-import { LITURGICAL_MOMENTS, LITURGICAL_SEASONS, SONG_THEMES } from '@missa/domain';
 import type { User } from '@missa/domain';
 import {
   Body,
@@ -13,7 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { songLinksSchema } from '../../catalog';
+import { songLinksSchema, songTagsSchema } from '../../catalog';
 import { CurrentUser, ModeratorsOnly } from '../../identity';
 import { Moderation } from '../application/moderation';
 
@@ -23,11 +22,6 @@ const decisionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('reject'), reason: note }),
 ]);
 const reasonSchema = z.strictObject({ reason: note });
-const tagsSchema = z.strictObject({
-  moments: z.array(z.enum(LITURGICAL_MOMENTS)).max(LITURGICAL_MOMENTS.length),
-  seasons: z.array(z.enum(LITURGICAL_SEASONS)).max(LITURGICAL_SEASONS.length),
-  themes: z.array(z.enum(SONG_THEMES)).max(SONG_THEMES.length),
-});
 
 @Controller('moderation')
 @UseGuards(ModeratorsOnly)
@@ -69,7 +63,7 @@ export class ModerationController {
   async setTags(
     @CurrentUser() user: User,
     @Param('songId', ParseUUIDPipe) songId: string,
-    @Body({ schema: tagsSchema }) tags: z.infer<typeof tagsSchema>,
+    @Body({ schema: songTagsSchema }) tags: z.infer<typeof songTagsSchema>,
   ) {
     await this.moderation.setSongTags(user, songId, tags);
   }

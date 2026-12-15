@@ -1048,3 +1048,26 @@ quando o cliente voltar a consultar o servidor, conforme BR12.
 - Criar a senha só com a sessão: a sessão roubada viraria acesso permanente.
 - Só mandar para "Esqueci a senha": já existe e continua, mas obriga a sair do app e abrir o e-mail para algo que a pessoa prova na hora com o Google.
 - Pedir também um código por e-mail: o Google já confirmou o e-mail (`email_verified`) e a posse da conta; seria um passo a mais sem ganho.
+
+## ADR-039 — Marcações propostas com a nova versão, e a página da música sem editores (DEM-062)
+**Aceita** em 2026-12-14, a pedido do usuário: a página da música na Biblioteca deixa de editar os links do YouTube e do Spotify e as marcações (momentos, tempos litúrgicos e categorias), nem para a moderação, porque qualquer mudança nos dados da música deve passar por "Propor nova versão". Escolhas do usuário: as marcações entram na proposta e só valem quando a moderação aprova a versão, como os links (ADR-034); a correção direta da moderação, de links e de marcações, continua, mas só na tela de análise.
+
+**Onde fica.** Na própria versão, que é imutável (BR06), como os links: três colunas novas em `song_versions` (`proposed_moments`, `proposed_seasons`, `proposed_themes`, `text[]`, com os valores aceitos na música). O banco garante que as três vêm juntas ou nenhuma, que momento e tempo só existem com a categoria `mass` (BR23) e que `fellowship` é exclusiva (BR29).
+
+**Regra.** No domínio, `proposedSongTags` põe a proposta na ordem da liturgia e do catálogo, aplica a BR23 e a BR29 e devolve `null` quando ela não muda nada; a versão só guarda a proposta que muda. `reviewVersion` troca as marcações da música pelas propostas apenas quando a decisão é aprovar, mantendo as celebrações (DEM-005); recusar descarta a proposta com a versão. O caso de uso `Moderation.review` grava na mesma transação e registra `tags-changed` na auditoria, com a versão; sem mudança real, nada é gravado nem registrado. A proposta substitui as marcações inteiras: se a moderação corrigir direto depois da proposta e aprovar a versão, ficam as da versão.
+
+**Contrato.** `POST /songs/{songId}/versions` aceita `tags` (`SongTagging`: `moments`, `seasons`, `themes`); um valor fora da lista responde 400. `SongVersion` ganha `proposedTags`, ausente quando a versão não propôs mudança. `PUT /moderation/songs/{songId}/tags` passa a usar o mesmo `SongTagging`, que agora documenta `themes`, já exigido pelo servidor. Visibilidade é a da versão: a pessoa que a enviou e a moderação, até a decisão. OpenAPI 0.27.0.
+
+**Clientes.** O editor de nova versão, na web e no app, mostra categorias, momentos e tempos já marcados como estão na música, com o aviso de que só mudam quando a moderação aprovar; `useSongSubmission` (app-core) envia as marcações com a versão. Na análise, a moderação vê as marcações propostas à parte, com o mesmo aviso dos links propostos. A página da música deixa de mostrar os editores de links e de marcações e continua com os botões de ouvir. Os editores ficam só na análise. O modo demonstração segue o mesmo contrato.
+
+**Alternativas descartadas.**
+- Marcações só pela correção da moderação, fora da proposta: o usuário quis que toda mudança de dados passe pela nova versão.
+- Tirar também os editores da análise: sem eles a moderação não retira um link quebrado, porque a proposta só troca link (ADR-034).
+- Propor só o que se acrescenta e o que se retira: a revisão conferiria uma diferença, e não as marcações que a música terá.
+
+**Impacto.** Migração nova (três colunas e três restrições, sem backfill); OpenAPI 0.27.0; nenhuma biblioteca nova.
+
+**Limites.**
+- A análise só se abre pela fila, por uma versão em análise ou por uma denúncia aberta. Numa música publicada sem caso aberto, a correção direta da moderação depende de uma denúncia; a mudança pela nova versão, de quem enviou a música.
+- Propor só marcações, sem mudar a cifra, ainda exige uma versão com cifra e a declaração de autorização, como os links.
+- O servidor não distingue em que tela a moderação corrige: a página sem editores é dos clientes. Um app anterior a esta versão ainda mostra os editores à moderação na página da música, e a troca continua aceita e registrada, porque a permissão é a mesma da análise. Esse app também envia a nova versão sem `tags`, o que não muda as marcações.

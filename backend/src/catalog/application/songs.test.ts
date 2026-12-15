@@ -92,12 +92,16 @@ describe('submitting a song', () => {
 /** Só o que a proposta de nova versão usa. */
 async function propose(sheet: Parameters<Songs['propose']>[2]) {
   let inserted: NewVersion | undefined;
-  const published = {
+  const published: CatalogSong = {
     id: 'song-1',
+    title: submission.title,
+    artist: 'Autor fictício',
+    artists: [],
     status: 'published',
     submittedBy: viewer.userId,
     links: { youtube: null, spotify: null },
-  } as CatalogSong;
+    tags: { moments: ['entrance'], seasons: [], themes: ['mass'], celebrations: [] },
+  };
   const songs = {
     lock: async () => published,
     versionsOf: async () => [{ revision: 1, status: 'published' } as SongVersion],
@@ -135,6 +139,31 @@ describe('proposing a new version (BR19)', () => {
       kind: 'invalid',
       message: 'invalid-spotify-link',
     });
+  });
+});
+
+describe('proposing new tags with a version (BR21)', () => {
+  const sheet = { chordPro: '[G]Letra fictícia', originalKey: 'G' };
+
+  it('keeps the proposed tags on the version, in order and under the category rules', async () => {
+    const inserted = await propose({
+      ...sheet,
+      tags: { moments: ['communion', 'entrance'], seasons: ['lent'], themes: ['mass'] },
+    });
+
+    expect(inserted?.tags).toEqual({
+      moments: ['entrance', 'communion'],
+      seasons: ['lent'],
+      themes: ['mass'],
+    });
+  });
+
+  it('proposes no tags when none are sent or they are the ones the song has', async () => {
+    expect((await propose(sheet))?.tags).toBeNull();
+    expect(
+      (await propose({ ...sheet, tags: { moments: ['entrance'], seasons: [], themes: ['mass'] } }))
+        ?.tags,
+    ).toBeNull();
   });
 });
 

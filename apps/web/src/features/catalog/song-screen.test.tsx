@@ -11,34 +11,13 @@ import { SongScreen } from './song-screen';
 const { songs, users } = MOCK_IDS;
 
 describe('categories of a song already in the library', () => {
-  async function open(userId: string) {
-    const user = userEvent.setup();
-    const view = await renderApp(<SongScreen songId={songs.morningLight} />, {
-      setup: (mock) => mock.controls.signInAs(userId),
+  it('are not edited on its page, not even by a moderator: that goes with a new version', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />, {
+      setup: (mock) => mock.controls.signInAs(users.carla),
     });
     await screen.findByRole('heading', { level: 1, name: 'Luz da Manhã' });
-    return { ...view, user };
-  }
 
-  it('can be changed on its page by a moderator, moments and seasons only with Mass', async () => {
-    const { user, mock } = await open(users.carla);
-
-    await user.click(screen.getByRole('checkbox', { name: 'Missa' }));
-    expect(screen.queryByRole('checkbox', { name: 'Entrada' })).toBeNull();
-    await user.click(screen.getByRole('checkbox', { name: 'Adoração' }));
-    await user.click(screen.getByRole('button', { name: 'Salvar marcações' }));
-
-    expect(await screen.findByText('Marcações salvas.')).toBeTruthy();
-    expect((await mock.client.songs.get(songs.morningLight)).song.tags).toMatchObject({
-      moments: [],
-      seasons: [],
-      themes: ['animation', 'adoration'],
-    });
-  });
-
-  it('are not offered for editing to who is not a moderator', async () => {
-    await open(users.bruno);
-
+    expect(screen.queryByRole('checkbox', { name: 'Missa' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Salvar marcações' })).toBeNull();
   });
 });

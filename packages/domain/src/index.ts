@@ -151,7 +151,7 @@ export {
 } from './moderation/review';
 export type { AuditAction } from './moderation/audit';
 export { changeSongLinks, type SongLinksChange } from './moderation/song-links';
-export { changeSongTags, type SongTagging } from './moderation/song-tags';
+export { changeSongTags, proposedSongTags, type SongTagging } from './moderation/song-tags';
 export {
   fileReport,
   type ReportError,

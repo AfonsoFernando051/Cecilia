@@ -5,7 +5,7 @@ import {
   useModerationCase,
   useMessages,
 } from '@missa/app-core';
-import { type SongVersion } from '@missa/domain';
+import { type SongTagging, type SongVersion } from '@missa/domain';
 import { useState } from 'react';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
@@ -108,6 +108,7 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
           displayKey={version.originalKey}
         />
       </Panel>
+      {version.proposedTags && <ProposedTags tags={version.proposedTags} />}
       {version.proposedLinks && (
         <>
           <Heading>{t.moderation.proposedLinks}</Heading>
@@ -115,6 +116,21 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
           <ListenLinks links={version.proposedLinks} />
         </>
       )}
+    </>
+  );
+}
+
+/** As marcações que a versão propõe, à parte das que a música tem (BR21). */
+function ProposedTags({ tags }: { tags: SongTagging }) {
+  const t = useMessages();
+  const described = describeSongTags(tags, t);
+  return (
+    <>
+      <Heading>{t.moderation.proposedTags}</Heading>
+      <Muted>{t.moderation.proposedTagsHint}</Muted>
+      <Body>{described.moments}</Body>
+      <Body>{described.seasons}</Body>
+      <Body>{described.themes}</Body>
     </>
   );
 }

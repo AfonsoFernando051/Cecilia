@@ -137,6 +137,26 @@ describe('useSongSubmission for a new version', () => {
     await waitFor(() => expect(result.current.song.data?.proposed?.originalKey).toBe('A'));
   });
 
+  it('proposes the moments, seasons and categories along with the version', async () => {
+    const { result } = await renderCoreHook(() => ({
+      song: useSong(songs.morningLight),
+      form: useSongSubmission(target),
+    }));
+    await waitFor(() => expect(result.current.song.data?.canPropose).toBe(true));
+
+    await act(() =>
+      result.current.form.submit({ ...draft, moments: [], seasons: [], themes: ['adoration'] }),
+    );
+
+    await waitFor(() =>
+      expect(result.current.song.data?.proposed?.proposedTags).toEqual({
+        moments: [],
+        seasons: [],
+        themes: ['adoration'],
+      }),
+    );
+  });
+
   it('only asks for the sheet and the declaration', async () => {
     const { result } = await renderCoreHook(() => useSongSubmission(target));
 

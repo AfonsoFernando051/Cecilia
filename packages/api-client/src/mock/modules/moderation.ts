@@ -145,6 +145,11 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
       if (decision.kind === 'approve' && linked.ok && linked.value) {
         record(user, 'links-changed', result.value, linked.value.note, versionId);
       }
+      // Assim como as marcações (BR21).
+      const tagged = changeSongTags(entry.song, result.value.song.tags);
+      if (decision.kind === 'approve' && tagged.ok && tagged.value) {
+        record(user, 'tags-changed', result.value, ctx.describeTags(tagged.value), versionId);
+      }
     },
     async takeDown(songId, reason) {
       const user = await requireModerator();
