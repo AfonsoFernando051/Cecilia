@@ -9,6 +9,7 @@ primary_region = "gru"
 [env]
   HOST = "::"
   PORT = "3001"
+  METRICS_PORT = "9091"
   # A web repassa o cabeçalho que a Fly.io escreve com o IP de quem chamou.
   CLIENT_IP_HEADER = "fly-client-ip"
   # Endereço público da web: ajuste os três se mudar o nome do app da web.
@@ -29,3 +30,8 @@ primary_region = "gru"
 [[vm]]
   size = "shared-cpu-1x"
   memory = "512mb"
+
+# Coleta interna da Fly. Não adicionar serviço público para esta porta.
+[metrics]
+  port = 9091
+  path = "/metrics"

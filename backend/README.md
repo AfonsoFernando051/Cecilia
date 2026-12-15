@@ -5,6 +5,7 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | Método | Rota | O que faz |
 |---|---|---|
 | GET | `/api/v1/health` | Vida: o processo HTTP responde |
+| GET | `/api/v1/health/operations` | Estado agregado dos alertas locais, 200 ou 503. Não substitui a prontidão |
 | GET | `/api/v1/health/ready` | Prontidão: o banco responde; senão, 503 |
 | POST | `/api/v1/auth/cookie/signup`, `/api/v1/auth/cookie/login`, `/api/v1/auth/cookie/refresh`, `/api/v1/auth/cookie/logout` | Sessão da web, em cookies |
 | POST | `/api/v1/auth/token/signup`, `/api/v1/auth/token/login`, `/api/v1/auth/token/refresh`, `/api/v1/auth/token/logout` | Sessão do aplicativo, com os segredos no corpo |
@@ -76,7 +77,9 @@ As mudanças de membros e convites exigem a capacidade `manage_members` e entram
 
 ## Registro de requisições
 
-Cada requisição recebe um ID, devolvido em `X-Request-Id`, e gera uma linha JSON na saída padrão com nível, método, padrão da rota, status e duração. O registro não contém URL recebida, parâmetros, cabeçalhos, corpo, tokens, códigos de convite ou conteúdo musical.
+Cada requisição recebe um UUID do servidor em `X-Support-Id` e gera uma linha JSON na saída padrão com nível, método, padrão da rota, status e duração. O registro não contém URL recebida, parâmetros, cabeçalhos, corpo, tokens, códigos de convite ou conteúdo musical.
+
+O campo `requestId` do log é o código de suporte. `X-Request-Id` continua aceitando o identificador do chamador por compatibilidade. A porta opcional `METRICS_PORT` atende só `GET /metrics`, fora do roteamento público. Para ativar o Loki opcional, configurar o painel e receber alertas, siga o [manual de observabilidade](../docs/development/OBSERVABILIDADE.md).
 
 ## Contas e sessões
 

@@ -1,3 +1,4 @@
+import type { Metrics } from '../../observability';
 import { Logger } from '@nestjs/common';
 import type { OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import type { LinkFill } from '../application/link-fill';
@@ -20,7 +21,10 @@ export class LinkFillSchedule implements RoundScheduler, OnApplicationBootstrap,
 
   private fill: Pick<LinkFill, 'runRound'> | undefined;
 
-  constructor(fill?: Pick<LinkFill, 'runRound'>) {
+  constructor(
+    fill?: Pick<LinkFill, 'runRound'>,
+    private readonly metrics?: Metrics,
+  ) {
     this.fill = fill;
   }
 
@@ -46,8 +50,11 @@ export class LinkFillSchedule implements RoundScheduler, OnApplicationBootstrap,
   soon() {
     this.running = this.running.then(async () => {
       try {
-        this.wakeAt((await this.fill?.runRound()) ?? null);
+        if (!this.fill) return;
+        this.wakeAt(await this.fill.runRound());
+        this.metrics?.job('link_fill', true);
       } catch (error: unknown) {
+        this.metrics?.job('link_fill', false);
         // Só o tipo: a mensagem pode citar música, chave ou resposta. A próxima rodada tenta de novo.
         const kind = error instanceof Error ? error.name : 'unknown';
         this.logger.error(`Link fill round failed: ${kind}`);

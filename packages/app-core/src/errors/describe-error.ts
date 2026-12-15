@@ -69,6 +69,12 @@ export function describeError(error: unknown, t: Messages): ErrorDescription {
     case 'unavailable':
       return failed(t.errors.unavailable);
     case 'server':
-      return failed(t.errors.generic);
+      if (!error.supportId) return failed(t.errors.generic);
+      return failed({
+        title: t.errors.generic.title,
+        message: [t.errors.generic.message, t.errors.supportCode + ': ' + error.supportId].join(
+          ' ',
+        ),
+      });
   }
 }

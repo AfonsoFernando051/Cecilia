@@ -1135,3 +1135,9 @@ quando o cliente voltar a consultar o servidor, conforme BR12.
 - O repertório compartilhado não fica no aparelho: sem rede, não abre. Quem quiser tocar sem rede copia para um evento ou guarda numa playlist e baixa.
 - As duas etapas de "Salvar como playlist" (criar e gravar as músicas) não são atômicas. Se a segunda falhar e a remoção também, sobra uma playlist vazia.
 - A pessoa que só tem o papel de quem toca vê quantos links estão ativos, mas não os gera nem para.
+
+## ADR-042 — Observabilidade operacional com recursos gratuitos (DEM-023)
+
+**Proposta.** Usar um registro de métricas por aplicação no backend e uma porta HTTP separada para coleta privada pela Fly.io. Instrumentar as fronteiras HTTP e os agendadores, sem acoplar o domínio à hospedagem. Preservar o eco de X-Request-Id por compatibilidade, mas emitir um identificador aleatório do servidor para diagnóstico e persistir apenas esse identificador. Compartilhar a descrição de falhas entre os clientes. Exportar ao Loki Free somente metadados selecionados, de forma opcional, assíncrona e limitada. Sonda externa e e-mail pelo UptimeRobot Free. A rota pública `/api/v1/health/operations` revela só o estado agregado. Mantê-la separada da prontidão evita remover uma máquina saudável do roteamento em caso de lentidão ou falha de coleta.
+
+**Impacto.** Sem tabela nova, serviço público de métricas ou SDK de rastreamento. Contadores reiniciam com o processo. Descartar telemetria sob pressão preserva as jornadas musicais e impede garantia de auditoria. A ativação externa exige contas gratuitas, segredo de escrita, validação de privacidade e controle do tráfego. Sem histórico mensal garantido pelos planos gratuitos. [Operação e aceite](../development/OBSERVABILIDADE.md).

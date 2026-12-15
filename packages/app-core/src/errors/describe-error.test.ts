@@ -96,3 +96,10 @@ describe('describeError for session, missing and server errors', () => {
     expect(refused.message).toBe('Use um link https de faixa do Spotify.');
   });
 });
+
+it('shows the server reference without exposing the internal message', () => {
+  const id = '189b184e-12c1-4cad-ae02-61bfb1ab14a1';
+  const description = describeError(new ApiError('server', 'private', id), ptBR);
+  expect(description.message).toContain('Código de suporte: ' + id);
+  expect(description.message).not.toContain('private');
+});

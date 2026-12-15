@@ -1,3 +1,4 @@
+import { Metrics, ObservabilityModule } from '../observability';
 import { interfaceMessages } from '@missa/i18n';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
@@ -43,7 +44,7 @@ const MAILER = Symbol('Mailer');
 
 /** Composição do módulo: liga as portas da aplicação aos adaptadores (ADR-018). */
 @Module({
-  imports: [DatabaseModule],
+  imports: [ObservabilityModule, DatabaseModule],
   controllers: [
     MeController,
     TokenAuthController,
@@ -116,8 +117,9 @@ const MAILER = Symbol('Mailer');
     },
     {
       provide: AccountPurgeSchedule,
-      inject: [AccountDeletions],
-      useFactory: (deletions: AccountDeletions) => new AccountPurgeSchedule(deletions),
+      inject: [AccountDeletions, Metrics],
+      useFactory: (deletions: AccountDeletions, metrics: Metrics) =>
+        new AccountPurgeSchedule(deletions, metrics),
     },
     {
       provide: PlatformRoles,

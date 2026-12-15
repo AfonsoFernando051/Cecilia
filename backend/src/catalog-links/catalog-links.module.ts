@@ -1,3 +1,4 @@
+import { Metrics, ObservabilityModule } from '../observability';
 import { Module } from '@nestjs/common';
 import { API_CONFIG } from '../config';
 import type { ApplicationConfig } from '../config';
@@ -17,12 +18,16 @@ import { PostgresSearchJournal } from './infrastructure/postgres-search-journal'
 
 /** Composição do módulo: liga as portas da aplicação aos adaptadores (ADR-018, ADR-032). */
 @Module({
-  imports: [DatabaseModule, KernelModule, CatalogModule, ModerationModule],
+  imports: [ObservabilityModule, DatabaseModule, KernelModule, CatalogModule, ModerationModule],
   controllers: [LinkFillController],
   providers: [
     PostgresSearchJournal,
     PostgresLinkFillRequests,
-    LinkFillSchedule,
+    {
+      provide: LinkFillSchedule,
+      inject: [Metrics],
+      useFactory: (metrics: Metrics) => new LinkFillSchedule(undefined, metrics),
+    },
     {
       provide: HttpLinkSearch,
       inject: [API_CONFIG],
