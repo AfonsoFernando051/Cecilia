@@ -8,7 +8,7 @@ export interface SharedSetlistPackagesDependencies {
 }
 
 /**
- * O repertório que um link abre, pronto para ver, tocar e copiar (BR39). Leva o nome, o tipo
+ * O repertório que um link abre, pronto para ver, tocar e copiar (BR40). Leva o nome, o tipo
  * e a data do evento e quem compartilhou; nunca o local nem as pessoas. A música retirada da
  * Biblioteca sai, como na cópia offline (BR12). Não é uma cópia para guardar: não tem prazo.
  */

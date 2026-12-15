@@ -60,7 +60,7 @@ const catalog: CatalogContents = {
 };
 const digest: ContentDigest = { sha256Hex: (content) => `sha(${content})` };
 
-describe('SharedSetlistPackages (BR39)', () => {
+describe('SharedSetlistPackages (BR40)', () => {
   const packages = new SharedSetlistPackages({ shared, catalog, digest });
 
   it('delivers the published revision with what plays it, without place or people', async () => {

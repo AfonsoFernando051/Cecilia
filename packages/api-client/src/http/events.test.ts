@@ -64,6 +64,45 @@ describe('events over HTTP', () => {
     expect(server.calls[0]?.body).toEqual({ ...fields, endDate: '2027-01-12', type: 'retreat' });
   });
 
+  it('creates the other dates of the same event together (BR39)', async () => {
+    const { api, server } = setup({
+      'POST /ministries/m1/events': { status: 201, body: event },
+    });
+    const sunday = { startsAt: '2027-01-11T13:00:00.000Z', endDate: null, endTime: null };
+
+    await api.create({ ...fields, type: 'mass', ministryId: 'm1', otherDates: [sunday] });
+
+    expect(server.calls[0]?.body).toEqual({ ...fields, type: 'mass', otherDates: [sunday] });
+  });
+
+  it('does not mention other dates of an event without them, for older servers', async () => {
+    const { api, server } = setup({
+      'POST /ministries/m1/events': { status: 201, body: event },
+    });
+
+    await api.create({ ...fields, type: 'mass', ministryId: 'm1', otherDates: [] });
+
+    expect(server.calls[0]?.body).toEqual({ ...fields, type: 'mass' });
+  });
+
+  it('adds a date to an event and reads the new one, joined to the first', async () => {
+    const added = { ...event, id: 'e2', seriesId: 'e1', version: 1 };
+    const { api, server } = setup({ 'POST /events/e1/dates': { status: 201, body: added } });
+    const july = { startsAt: '2027-07-10T13:00:00.000Z', endDate: null, endTime: null };
+
+    await expect(api.addDate('e1', { ...july, title: 'Não vai' } as typeof july)).resolves.toEqual(
+      added,
+    );
+
+    expect(server.calls[0]?.body).toEqual(july);
+  });
+
+  it('reads an event from a server that does not know about several dates', async () => {
+    const { api } = setup({ 'GET /events/e1': { status: 200, body: event } });
+
+    expect(await api.get('e1')).not.toHaveProperty('seriesId');
+  });
+
   it('updates from the version that was opened, sending only what may change', async () => {
     const { api, server } = setup({ 'PATCH /events/e1': { status: 200, body: event } });
     const input = { ...fields, type: 'rehearsal' as const };

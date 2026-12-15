@@ -31,7 +31,7 @@ export interface ContentDigest {
   sha256Hex(content: string): string;
 }
 
-/** O que este módulo precisa dos repertórios compartilhados: o que um link abre (ADR-040). */
+/** O que este módulo precisa dos repertórios compartilhados: o que um link abre (ADR-041). */
 export interface SharedSetlists {
   /** `not-found` (`share-not-found`) se o link não abre. */
   open(code: string): Promise<{

@@ -7,7 +7,7 @@ describe('the way back from the tuner', () => {
     expect(tunerPath('/play/event-1?item=3')).toBe('/tuner?back=%2Fplay%2Fevent-1%3Fitem%3D3');
   });
 
-  it('keeps the fragment, where a shared repertoire carries its code (BR39)', () => {
+  it('keeps the fragment, where a shared repertoire carries its code (BR40)', () => {
     expect(backPathOf('/play/shared#code=abc&item=2')).toBe('/play/shared#code=abc&item=2');
   });
 

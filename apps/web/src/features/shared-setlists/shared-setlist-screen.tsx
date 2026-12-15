@@ -18,7 +18,7 @@ import { Button, ButtonLink } from '../../components/ui/button';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** O repertório que um link abre, para ver, tocar e usar (BR39). */
+/** O repertório que um link abre, para ver, tocar e usar (BR40). */
 export function SharedSetlistScreen({ code, onPlay }: { code: string; onPlay: () => void }) {
   const t = useMessages();
   const shared = useSharedSetlist(code);

@@ -21,7 +21,7 @@ import { SharedMusicianScreen } from '../musician/musician-screen';
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /**
- * O repertório que um link abre, para ver, tocar e usar (BR39). O modo músico abre sobre esta
+ * O repertório que um link abre, para ver, tocar e usar (BR40). O modo músico abre sobre esta
  * tela e volta a ela.
  */
 export function SharedSetlistScreen({ code }: { code: string }) {

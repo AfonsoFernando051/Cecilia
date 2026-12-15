@@ -33,6 +33,24 @@ describe('MusicianScreen', () => {
     expect(inChordSheet().getByText('D/F#')).toBeTruthy();
   });
 
+  it('goes back to the date it was opened from, also after the tuner (BR39)', async () => {
+    await renderApp(
+      <MusicianScreen eventId={events.sundayMass} openedFrom={events.nextSundayMass} />,
+    );
+    await title('Luz da Manhã');
+
+    expect(screen.getByRole('link', { name: 'Sair do modo músico' }).getAttribute('href')).toBe(
+      `/events/${events.nextSundayMass}`,
+    );
+    const tuner = new URL(
+      screen.getByRole('link', { name: 'Abrir o afinador' }).getAttribute('href') ?? '',
+      'https://cecilia.invalid',
+    );
+    expect(tuner.searchParams.get('back')).toBe(
+      `/play/${events.sundayMass}?event=${events.nextSundayMass}&item=1`,
+    );
+  });
+
   it('navigates with buttons and arrow keys within the edges', async () => {
     const user = userEvent.setup();
     await open();

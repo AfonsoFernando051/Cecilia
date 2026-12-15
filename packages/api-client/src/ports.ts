@@ -122,17 +122,23 @@ export interface MinistriesApi {
   acceptInvitation(code: string): Promise<Ministry>;
 }
 
-export interface CreateEventInput {
-  readonly ministryId: string;
-  readonly type: EventType;
-  readonly title: string;
+/** Quando uma data do evento começa e, no retiro, termina. */
+export interface EventDateInput {
   readonly startsAt: string;
   /** Último dia (AAAA-MM-DD); obrigatório no retiro e `null` nos demais (ADR-025). */
   readonly endDate: string | null;
   /** Horário (HH:MM) do término; só o retiro aceita. */
   readonly endTime: string | null;
+}
+
+export interface CreateEventInput extends EventDateInput {
+  readonly ministryId: string;
+  readonly type: EventType;
+  readonly title: string;
   readonly timezone: string;
   readonly location: string;
+  /** As outras datas do mesmo evento, que dividem o repertório com esta (BR39). */
+  readonly otherDates?: readonly EventDateInput[];
 }
 
 /** Campos que podem mudar depois da criação; o tipo define a estrutura do repertório. */
@@ -148,13 +154,19 @@ export interface LocationSuggestion {
 }
 
 export interface EventsApi {
+  /** Leva todas as datas do evento, com o repertório. */
   transfer(eventId: string, ministryId: string, expectedVersion: number): Promise<MinistryEvent>;
   /** Locais em uso no ministério, sem diferenciar caixa e acentos. */
   suggestLocations(ministryId: string, search: string): Promise<LocationSuggestion[]>;
   list(ministryId: string): Promise<MinistryEvent[]>;
   get(eventId: string): Promise<MinistryEvent>;
+  /** Cria o evento em todas as datas, ou em nenhuma; devolve a primeira. */
   create(input: CreateEventInput): Promise<MinistryEvent>;
+  /** O mesmo evento em mais uma data, com o mesmo repertório (BR39); devolve a data nova. */
+  addDate(eventId: string, date: EventDateInput): Promise<MinistryEvent>;
+  /** O título muda em todas as datas do evento; o resto, só nesta. */
   update(eventId: string, input: UpdateEventInput, expectedVersion: number): Promise<MinistryEvent>;
+  /** Cancela só esta data. */
   cancel(eventId: string): Promise<MinistryEvent>;
   /** Encerra o evento de um dia que já começou; repetir não muda nada. */
   finish(eventId: string): Promise<MinistryEvent>;
@@ -445,7 +457,7 @@ export interface AdminApi {
   requestLinkFill(): Promise<LinkFillStatus>;
 }
 
-/** Como está o compartilhamento do repertório de um evento por link (BR39, ADR-040). */
+/** Como está o compartilhamento do repertório de um evento por link (BR40, ADR-041). */
 export interface SetlistShareStatus {
   /** Quem pode publicar o repertório gera e desativa os links. */
   readonly canShare: boolean;
@@ -471,7 +483,7 @@ export interface SharedSetlistItem {
 
 /**
  * O repertório que um link abre: a última revisão publicada do evento, com quem o fez e o
- * nome, o tipo e a data do evento, sem local nem pessoas (BR39).
+ * nome, o tipo e a data do evento, sem local nem pessoas (BR40).
  */
 export interface SharedSetlistDto {
   readonly code: string;
@@ -491,7 +503,7 @@ export interface SharedSetlistDto {
   readonly payloads: Readonly<Record<string, string>>;
 }
 
-/** Compartilhar o repertório publicado de um evento por link (BR39, ADR-040). */
+/** Compartilhar o repertório publicado de um evento por link (BR40, ADR-041). */
 export interface SetlistSharingApi {
   status(eventId: string): Promise<SetlistShareStatus>;
   /** Gera mais um link; os anteriores continuam valendo. Devolve o código, mostrado só agora. */

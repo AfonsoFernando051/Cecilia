@@ -25,25 +25,30 @@ import { useItemNavigation } from './use-item-navigation';
 import { usePageAutoScroll } from './use-page-auto-scroll';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
+import { playPath } from './play-path';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 interface MusicianScreenProps {
-  /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist (BR35). */
+  /** O ID do repertório do evento ou, com `kind` igual a `playlist`, o da playlist (BR35). */
   readonly eventId: string;
   readonly kind?: OfflineKind;
+  /** A data do evento para onde a saída volta, quando não é a primeira (BR39). */
+  readonly openedFrom?: string;
   readonly initialItem?: number;
   readonly fromOfflineCopies?: boolean;
 }
 
 /**
  * De onde vem o que se toca: um evento ou uma playlist da conta, que podem ter cópia no
- * aparelho, ou um repertório compartilhado por link (BR39), sempre lido do servidor.
+ * aparelho, ou um repertório compartilhado por link (BR40), sempre lido do servidor.
  */
 type Place =
   | {
       readonly kind: OfflineKind;
       readonly id: string;
+      /** A data do evento para onde a saída volta, quando não é a primeira (BR39). */
+      readonly openedFrom: string;
       readonly fromOfflineCopies: boolean;
     }
   | { readonly kind: 'shared'; readonly code: string; readonly onExit: () => void };
@@ -52,6 +57,7 @@ type Place =
 export function MusicianScreen({
   eventId,
   kind = 'event',
+  openedFrom = eventId,
   initialItem = 1,
   fromOfflineCopies = false,
 }: MusicianScreenProps) {
@@ -59,14 +65,14 @@ export function MusicianScreen({
   return (
     <MusicianStage
       setlist={setlist}
-      place={{ kind, id: eventId, fromOfflineCopies }}
+      place={{ kind, id: eventId, openedFrom, fromOfflineCopies }}
       initialItem={initialItem}
     />
   );
 }
 
 /**
- * O repertório que um link abre, no modo músico (BR39). Abre na própria página do link, sem
+ * O repertório que um link abre, no modo músico (BR40). Abre na própria página do link, sem
  * navegar: o código fica no fragmento do endereço, que a navegação interna não preserva.
  */
 export function SharedMusicianScreen({
@@ -195,9 +201,9 @@ function MusicianStage({
   );
 }
 
-/** Para onde a saída do modo músico leva: a tela do evento ou a da playlist. */
+/** Para onde a saída do modo músico leva: a tela da data do evento ou a da playlist. */
 const leaveHref = (place: Exclude<Place, { kind: 'shared' }>) =>
-  place.kind === 'playlist' ? `/playlists/${place.id}` : `/events/${place.id}`;
+  place.kind === 'playlist' ? `/playlists/${place.id}` : `/events/${place.openedFrom}`;
 
 /**
  * O endereço desta música, para o afinador voltar a ela. O do repertório compartilhado é a
@@ -210,7 +216,7 @@ function hereHref(place: Place, position: number): string {
   }
   return place.kind === 'playlist'
     ? `/play/playlist/${place.id}?item=${position}`
-    : `/play/${place.id}?item=${position}`;
+    : playPath(place.id, { openedFrom: place.openedFrom, item: position });
 }
 
 type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;

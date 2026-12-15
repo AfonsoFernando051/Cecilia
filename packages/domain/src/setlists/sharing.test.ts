@@ -10,7 +10,7 @@ import {
 
 const event = (status: MinistryEvent['status']): Pick<MinistryEvent, 'status'> => ({ status });
 
-describe('shareRefusal (BR39)', () => {
+describe('shareRefusal (BR40)', () => {
   it('shares the published repertoire of a past, ongoing or upcoming event', () => {
     expect(shareRefusal(event('scheduled'), true)).toBeNull();
   });

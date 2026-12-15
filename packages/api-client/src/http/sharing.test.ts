@@ -39,7 +39,7 @@ function setup(routes: Parameters<typeof fakeServer>[0]) {
   return { server, api: createHttpSharingApi(send) };
 }
 
-describe('setlist sharing over HTTP (BR39)', () => {
+describe('setlist sharing over HTTP (BR40)', () => {
   it('reads how the repertoire of an event is shared', async () => {
     const status = { canShare: true, activeLinks: 2, sharedSince: '2026-12-05T12:00:00.000Z' };
     const { api } = setup({ 'GET /events/e1/setlist/share': { status: 200, body: status } });

@@ -43,7 +43,7 @@ export function Stage({ children }: { children: ReactNode }) {
 
 /**
  * Sair do modo músico: link do app, documento inteiro quando a saída é uma página estática, ou
- * botão quando o modo músico abriu na própria página (repertório compartilhado, BR39).
+ * botão quando o modo músico abriu na própria página (repertório compartilhado, BR40).
  */
 export function StageExit({
   href,

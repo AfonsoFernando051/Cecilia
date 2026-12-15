@@ -1,12 +1,12 @@
 import type { EventType, MinistryEvent } from '../events/types';
 import { PLAYLIST_NAME_MAX, PLAYLIST_SONGS_MAX } from '../playlists/playlist-rules';
 
-/** Por que o repertório do evento não pode ser compartilhado por link (BR39). */
+/** Por que o repertório do evento não pode ser compartilhado por link (BR40). */
 export type ShareRefusal = 'not-published' | 'event-cancelled';
 
 /**
  * O link leva sempre a última revisão publicada, nunca o rascunho; o evento pode já ter
- * passado, estar em andamento ou ainda acontecer, mas não pode estar cancelado (BR39).
+ * passado, estar em andamento ou ainda acontecer, mas não pode estar cancelado (BR40).
  */
 export function shareRefusal(
   event: Pick<MinistryEvent, 'status'>,

@@ -1,4 +1,4 @@
-/** BR39: o repertório publicado de um ministério, aberto por link por uma conta de fora. */
+/** BR40: o repertório publicado de um ministério, aberto por link por uma conta de fora. */
 import { expect, test } from '@playwright/test';
 import { PASSWORD, SONG, publishSetlistAndInvite, signUp } from './journeys';
 

@@ -961,7 +961,7 @@ Uso previsto:
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 
-POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,token}/google; GET /me/sign-in-methods; POST /me/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; POST /admin/users/search; PUT /admin/users/{userId}/roles/{role}; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; GET /artists; GET /artists/{id}; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/days/{data}; GET /liturgy/months/{AAAA-MM}; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
+POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,token}/google; GET /me/sign-in-methods; POST /me/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; POST /admin/users/search; PUT /admin/users/{userId}/roles/{role}; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; GET /artists; GET /artists/{id}; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/dates; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/days/{data}; GET /liturgy/months/{AAAA-MM}; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
 
 
 ## Exportação de repertório em PDF
@@ -998,6 +998,7 @@ verificada, o mesmo endereço pode abrir a tela nativa. Nos demais, a web atende
 A transferência mantém o ID do evento e as referências ao rascunho e às revisões publicadas.
 O criador precisa continuar autorizado a gerenciar eventos na origem e no destino. O servidor
 valida a versão do evento e vincula o local ao cadastro do destino na mesma transação.
+As outras datas do evento vão junto, cada uma com o seu local (ADR-040).
 Transferência, cancelamento e gravação do repertório usam a trava da linha do evento para
 ordenar as operações que dependem de quem pode gerenciá-lo. A URL do evento permanece
 válida para quem tem acesso ao destino. Cópias offline de quem perdeu acesso são invalidadas
@@ -1076,14 +1077,46 @@ quando o cliente voltar a consultar o servidor, conforme BR12.
 - Propor só marcações, sem mudar a cifra, ainda exige uma versão com cifra e a declaração de autorização, como os links.
 - O servidor não distingue em que tela a moderação corrige: a página sem editores é dos clientes. Um app anterior a esta versão ainda mostra os editores à moderação na página da música, e a troca continua aceita e registrada, porque a permissão é a mesma da análise. Esse app também envia a nova versão sem `tags`, o que não muda as marcações.
 
-## ADR-040 — Repertório compartilhado por link (DEM-066)
-**Aceita** em 2026-12-15, a pedido do usuário: um ministério que tocou um repertório num evento deve poder passá-lo a outro, de evento passado, em andamento ou futuro. Escolhas do usuário: um link, e não um envio a um ministério escolhido ("pode ser um link e quem recebe pode ver ou integrar"); só o publicado; quem recebe vê, toca, copia para um evento e guarda numa playlist, também no espaço pessoal. Regras em BR39 e RF40.
+## ADR-040 — O mesmo evento em várias datas, com um repertório só (DEM-066)
+**Proposta** em 2026-12-15, a pedido do usuário: criar o mesmo evento para várias datas com o mesmo repertório, como o retiro que se repete no ano e a missa de sábado à noite, que é a mesma de domingo de manhã. Regras em BR39.
+
+**Decisão.** Cada data continua sendo um evento, com ID, tela, início, término, fuso, local, situação e versão próprios. As datas do mesmo evento apontam para a primeira (`events.series_id`), e o repertório é o dela: rascunho, revisões publicadas e pacote offline são um só, lidos e gravados por qualquer uma.
+
+**Por que assim.** Andamento, finalização, cancelamento, agenda, calendário, dia litúrgico e fuso já são de uma data. Com uma linha por data, nada disso muda. Um app anterior a esta versão mostra cada data como um evento comum e com o repertório certo, porque as rotas do repertório aceitam o ID de qualquer data.
+
+**Banco.** Migração `event-dates`: `events.series_id`, nulo no evento de uma data só e na primeira, com chave estrangeira composta (`series_id`, `ministry_id`, `type`). Quem lê o repertório é quem participa do ministério, e o tipo define os momentos dele; por isso o banco não aceita datas do mesmo evento em ministérios ou tipos diferentes. `setlists`, `setlist_draft_items` e `setlist_revisions` guardam em `event_id` o ID da primeira data. Sem backfill. O retorno da migração para enquanto houver evento com mais de uma data, porque só a primeira ficaria com o repertório.
+
+**Regra.** No domínio, `seriesIdOf` dá o ID que une as datas: o da primeira, ou o próprio. É também o ID do repertório e o da cópia no aparelho. `checkEventDates` e `checkAnotherEventDate` limitam a 50 datas e recusam duas no mesmo instante ao criar, acrescentar ou remarcar; as canceladas não contam. O título novo vai para todas, também as canceladas, e avança a versão delas. A transferência leva todas num comando só.
+
+**Travas.** Toda escrita trava antes a primeira data do evento, que serve de trava para todas. Sem essa ordem, gravar o repertório por uma data enquanto outra é renomeada ou transferida acaba em impasse no PostgreSQL. Num teste de carga de 15/12/2026, com 1.280 escritas em datas diferentes do mesmo evento, 32 por vez, 306 terminaram em impasse sem a trava e nenhuma com ela. Os testes de integração guardam a ordem com uma carga menor.
+
+**Contrato.** `Event` ganha `seriesId`. `POST /ministries/{id}/events` aceita `otherDates`: entram todas as datas ou nenhuma, e a resposta é a primeira. `POST /events/{id}/dates` acrescenta uma data com o título, o tipo, o fuso, o local e o criador da indicada, e recusa com 409 `event-cancelled` se a indicada foi cancelada. Data repetida e mais de 50 datas respondem 400 (`duplicate-event-date`, `too-many-event-dates`). OpenAPI 0.28.0.
+
+**Clientes.** Usam `seriesIdOf` no que é do repertório (consulta, edição, cópia offline e modo músico) e o ID da data no resto (tela, edição do evento e PDF, que imprime a data). A cópia baixada numa data vale nas outras, e os Downloads listam o evento uma vez. Na web, `/play/{repertório}?event={data}` guarda a data de onde a pessoa veio, para a saída voltar a ela, também depois do afinador. A edição do repertório ainda não salva é da tela, e não do repertório: ao trocar de data com ela pendente, os dois clientes perguntam antes. O modo demonstração segue o mesmo contrato.
+
+**Alternativas descartadas.**
+- Um evento com uma lista de datas: andamento, cancelamento, local e dia litúrgico passariam a ser da data dentro do evento, o que muda todas as telas, e os apps já instalados mostrariam uma data só.
+- Copiar o repertório para cada data: deixaria de ser o mesmo. Quem quer repertórios que seguem separados já tem o RF29.
+- Regra de repetição ("todo sábado"): não foi pedida, e as datas de um retiro não seguem regra.
+- Um ID próprio para o repertório, sem o de um evento: trocaria as chaves das três tabelas sem ganho hoje.
+
+**Impacto.** Migração nova, sem backfill; OpenAPI 0.28.0; nenhuma biblioteca nova.
+
+**Limites.**
+- Mudar o repertório muda também o que as datas passadas mostram. Quem precisa guardar o que foi tocado num dia cria outro evento.
+- Não há ação para separar uma data do evento.
+- A cópia que um app anterior baixou por uma data que não é a primeira continua valendo naquele aparelho, mas o app novo não a reconhece como a do evento e oferece baixar de novo.
+
+## ADR-041 — Repertório compartilhado por link (DEM-067)
+**Aceita** em 2026-12-15, a pedido do usuário: um ministério que tocou um repertório num evento deve poder passá-lo a outro, de evento passado, em andamento ou futuro. Escolhas do usuário: um link, e não um envio a um ministério escolhido ("pode ser um link e quem recebe pode ver ou integrar"); só o publicado; quem recebe vê, toca, copia para um evento e guarda numa playlist, também no espaço pessoal. Regras em BR40 e RF41.
 
 **Exceção ao isolamento.** O link é a única forma de uma conta de fora ler algo de um ministério (BR03). Ele abre só a última revisão publicada, com o nome, o tipo, a data e o fuso do evento e o nome de quem compartilhou; nunca o local, os membros, o rascunho, as revisões anteriores ou o ID do evento. `GET /events/{id}` e o repertório do evento continuam respondendo `403` a quem só tem o link.
 
 **Dados.** Migração `setlist-shares`: `setlist_shares (id, event_id, ministry_id, code_hash, created_by, created_at)`. O código tem 24 bytes aleatórios em base64url (32 caracteres) e só aparece na resposta que o cria; o banco guarda o SHA-256, como no convite (BR13). Cada "Gerar link" cria uma linha, e as anteriores continuam valendo: quem já recebeu um link não o perde quando outro é gerado. "Parar de compartilhar" apaga todas as do evento. A linha guarda o ministério do evento no momento em que foi gerada; se o evento passa a outro ministério (BR03), o link deixa de abrir, porque quem o gerou falava pelo ministério de origem. Evento cancelado também não abre, e o servidor responde a todos esses casos como a um código que nunca existiu (`404 share-not-found`), sem dizer o motivo. Apagar o evento ou o ministério apaga os links.
 
-**Módulos.** `setlists` ganha o caso de uso `SetlistShares` (situação, gerar, parar e abrir), com as portas `SetlistShareRepository`, `ShareCodes`, `SharedEvents` e `SharingSources`. Gerar e parar exigem `publish_setlists` no ministério do evento; a situação, ser membro. `events` ganha `findBehindShareLink`, a única leitura de evento sem conferir participação, usada só depois que o código foi achado; `ministries` ganha `sharingName`, que dá o nome do ministério ou, no espaço pessoal, o da pessoa. O pacote que o link abre fica em `sync` (`SharedSetlistPackages`), que já monta o conteúdo do repertório para o modo offline a partir do catálogo: as músicas retiradas ficam de fora (BR12) e cada item leva o `songId`, para a playlist. Rotas: `GET`, `POST` e `DELETE /events/{eventId}/setlist/share` e `GET /shared-setlists/{code}`, este para qualquer conta com sessão e sem cache. O formato do código é conferido antes de ir ao banco. O registro de requisições grava o padrão da rota, nunca o código. OpenAPI 0.28.0.
+**Módulos.** `setlists` ganha o caso de uso `SetlistShares` (situação, gerar, parar e abrir), com as portas `SetlistShareRepository`, `ShareCodes`, `SharedEvents` e `SharingSources`. Gerar e parar exigem `publish_setlists` no ministério do evento; a situação, ser membro. `events` ganha `findBehindShareLink`, a única leitura de evento sem conferir participação, usada só depois que o código foi achado; `ministries` ganha `sharingName`, que dá o nome do ministério ou, no espaço pessoal, o da pessoa. O pacote que o link abre fica em `sync` (`SharedSetlistPackages`), que já monta o conteúdo do repertório para o modo offline a partir do catálogo: as músicas retiradas ficam de fora (BR12) e cada item leva o `songId`, para a playlist. Rotas: `GET`, `POST` e `DELETE /events/{eventId}/setlist/share` e `GET /shared-setlists/{code}`, este para qualquer conta com sessão e sem cache. O formato do código é conferido antes de ir ao banco. O registro de requisições grava o padrão da rota, nunca o código. OpenAPI 0.29.0.
+
+**Evento em várias datas (ADR-040).** O link é gerado numa data e mostra o dia, o horário e o título dela, mas o repertório que abre é o do evento, guardado na primeira data (`seriesIdOf`), como em todo o resto. Cada data tem os próprios links: "Parar de compartilhar" numa data não fecha os gerados em outra, e cancelar uma data fecha só os links dela.
 
 **O link.** `/shared-setlist#code=…`, com o código no fragmento, como o convite: o navegador não o envia ao servidor da web nem no `Referer`. A página do link pede a entrada ou o cadastro ali mesmo, sem perder o código, e abre o modo músico nela mesma, sem navegar. A navegação interna do Next.js duplica o fragmento ao voltar a uma rota já visitada, e o modo músico perderia o código. O afinador volta à página do link com o item no fragmento (`#code=…&item=2`), num carregamento completo. Criar um evento com o repertório passa o código na consulta interna (`/events/new?shared=…`), já com a sessão aberta. No app, `/shared-setlist` é uma rota que abre sem sessão, como `/invite`. O Android (filtro de intenção) e o iOS (`apple-app-site-association`) a reconhecem, e o filtro novo só vale num build nativo novo.
 
@@ -1095,7 +1128,7 @@ quando o cliente voltar a consultar o servidor, conforme BR12.
 - Fixar a revisão no link: quem recebeu veria um repertório que o ministério já corrigiu.
 - Copiar no servidor: cruzaria `setlists`, `events` e `playlists` numa rota, e a cópia pelo cliente já existe.
 
-**Impacto.** Migração nova, sem dados a migrar; OpenAPI 0.28.0; nenhuma biblioteca nova. A web e o app ganham uma rota pública cada. O filtro de intenção do Android e o `apple-app-site-association` passam a incluir `/shared-setlist`.
+**Impacto.** Migração nova, sem dados a migrar; OpenAPI 0.29.0; nenhuma biblioteca nova. A web e o app ganham uma rota pública cada. O filtro de intenção do Android e o `apple-app-site-association` passam a incluir `/shared-setlist`.
 
 **Limites.**
 - O link é um segredo ao portador: quem o tiver abre o repertório até alguém parar de compartilhar. Não há prazo nem contagem de aberturas.

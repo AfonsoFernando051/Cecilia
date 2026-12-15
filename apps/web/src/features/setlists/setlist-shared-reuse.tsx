@@ -19,7 +19,7 @@ import {
 } from '../../components/ui/dialog';
 import { TextField } from '../../components/ui/field';
 
-/** Copia para um repertório vazio o que um link recebido abre, do mesmo tipo de evento (BR39). */
+/** Copia para um repertório vazio o que um link recebido abre, do mesmo tipo de evento (BR40). */
 export function SetlistSharedReuse({
   editor,
   eventType,

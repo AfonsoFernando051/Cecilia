@@ -45,7 +45,7 @@ async function publishedEvent() {
   return { ...context, event, song };
 }
 
-describe('sharing a published repertoire by link (BR39, ADR-040)', () => {
+describe('sharing a published repertoire by link (BR40, ADR-041)', () => {
   it('opens for an account of another ministry, without the place or the people', async () => {
     const { admin, ministry, event, song } = await publishedEvent();
     const stranger = await account();
@@ -77,6 +77,23 @@ describe('sharing a published repertoire by link (BR39, ADR-040)', () => {
     // O link abre o repertório, não o evento nem o ministério.
     expect((await api.request(`/events/${event.id}`, stranger.token)).status).toBe(403);
     expect((await api.request(`/events/${event.id}/setlist`, stranger.token)).status).toBe(403);
+  });
+
+  it('shares the repertoire from any date of an event on several dates (BR39)', async () => {
+    const { admin, event, song } = await publishedEvent();
+    const added = await api.request(`/events/${event.id}/dates`, admin.token, {
+      body: { startsAt: '2027-01-03T13:00:00Z' },
+    });
+    expect(added.status).toBe(201);
+    const second = (await added.json()) as MinistryEvent;
+    const code = await codeOf(admin.token, second.id);
+
+    const response = await open((await account()).token, code);
+
+    expect(response.status).toBe(200);
+    const shared = (await response.json()) as SharedSetlistDto;
+    expect(shared.event.startsAt).toBe(second.startsAt);
+    expect(shared.items.map((entry) => entry.songId)).toEqual([song.songId]);
   });
 
   it('keeps only the hash of the code and follows the latest publication', async () => {

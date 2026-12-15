@@ -73,9 +73,10 @@ export interface MockDatabase {
    */
   versionCreators: Map<string, string>;
   liturgy: readonly LiturgicalDay[];
+  /** ID da primeira data do evento → repertório, o mesmo para todas (BR39). */
   setlists: Map<string, StoredSetlist>;
   playlists: StoredPlaylist[];
-  /** Links de repertório (BR39); o servidor real guarda só o hash do código (ADR-040). */
+  /** Links de repertório (BR40); o servidor real guarda só o hash do código (ADR-041). */
   setlistShares: StoredSetlistShare[];
   plans: readonly Plan[];
   reports: SongReport[];

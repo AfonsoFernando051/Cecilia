@@ -68,7 +68,7 @@ describe('app.json and the microphone of the tuner (ADR-033, BR26)', () => {
   });
 });
 
-describe('app links (BR39)', () => {
+describe('app links (BR40)', () => {
   function linkPaths(origin: string | undefined) {
     const original = process.env;
     const env = { ...original };

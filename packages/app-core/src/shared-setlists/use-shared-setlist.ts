@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApi } from '../platform/services';
 
 /**
- * O repertório que um link abre (BR39). Sem código, nada é pedido; um link que não abre não
+ * O repertório que um link abre (BR40). Sem código, nada é pedido; um link que não abre não
  * é tentado de novo.
  */
 export function useSharedSetlist(code: string) {

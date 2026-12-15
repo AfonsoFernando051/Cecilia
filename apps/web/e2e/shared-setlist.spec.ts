@@ -1,4 +1,4 @@
-/** BR39: um repertório publicado aberto por link, visto, tocado, guardado e copiado. */
+/** BR40: um repertório publicado aberto por link, visto, tocado, guardado e copiado. */
 import { expect, test, type Page } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';

@@ -1,6 +1,11 @@
 import type { SetlistPdfFormat, SetlistPdfSource } from '@missa/api-client';
 import { parseChordPro, parseKey, transposeSong, type Line, type Song } from '@missa/chords';
-import { hasSavedSetlistDraft, type MinistryEvent, type SetlistItem } from '@missa/domain';
+import {
+  hasSavedSetlistDraft,
+  seriesIdOf,
+  type MinistryEvent,
+  type SetlistItem,
+} from '@missa/domain';
 import type { Transactions } from '../../kernel/application/ports';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { EventLookup, MinistryAuthorization, SetlistRepository } from './ports';
@@ -64,13 +69,14 @@ export class SetlistPdf {
   }
 
   private async snapshot(userId: string, event: MinistryEvent, source: SetlistPdfSource) {
+    const setlistId = seriesIdOf(event);
     if (source === 'draft') {
       await this.deps.access.requireCapability(userId, event.ministryId, 'manage_setlists');
-      const { draft, draftVersion } = await this.deps.setlists.readDraft(event.id, true);
+      const { draft, draftVersion } = await this.deps.setlists.readDraft(setlistId, true);
       if (!hasSavedSetlistDraft(draft, draftVersion)) return null;
       return { items: draft.items, revision: null };
     }
-    const published = await this.deps.setlists.latestRevision(event.id);
+    const published = await this.deps.setlists.latestRevision(setlistId);
     return published && { items: published.items, revision: published.number };
   }
 }

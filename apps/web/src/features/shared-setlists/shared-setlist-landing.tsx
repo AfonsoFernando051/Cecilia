@@ -11,7 +11,7 @@ import { AppShell } from '../shell/app-shell';
 import { SharedSetlistScreen } from './shared-setlist-screen';
 
 /**
- * Onde o link de um repertório chega (BR39). Quem não entrou entra ou cria a conta aqui mesmo,
+ * Onde o link de um repertório chega (BR40). Quem não entrou entra ou cria a conta aqui mesmo,
  * como no convite, e o código continua no fragmento do endereço.
  */
 export function SharedSetlistLanding() {

@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 describe('apple-app-site-association', () => {
-  it('lets the app open invitation and shared repertoire links (BR39)', async () => {
+  it('lets the app open invitation and shared repertoire links (BR40)', async () => {
     process.env.INVITATION_IOS_TEAM_ID = 'ABCDE12345';
 
     const body = (await GET().json()) as {

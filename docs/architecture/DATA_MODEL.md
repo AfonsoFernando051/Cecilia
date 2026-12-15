@@ -20,13 +20,13 @@
 | song_tags | song_id, moment, season, celebration |
 | moderation_cases | id, version_id, status, reviewer_id, reason |
 | locations | id, ministry_id, name, search_key (única por ministério) |
-| events | id, ministry_id, type, title, starts_at, timezone, location, location_id (opcional), region, status, version, end_date e end_time (só retiro, ADR-025) |
+| events | id, ministry_id, type, title, starts_at, timezone, location, location_id (opcional), region, status, version, end_date e end_time (só retiro, ADR-025), series_id (a primeira data do mesmo evento; nulo nela e no evento de uma data só, ADR-040) |
 | playlists | id, owner_id (conta), name (1 a 80), revision (≥ 1), created_at, updated_at (ADR-037) |
 | playlist_songs | playlist_id (apaga em cascata), song_id, position (0 a 199, única por playlist); chave primária (playlist_id, song_id) (ADR-037) |
-| setlists | id, event_id, published_revision_id |
+| setlists | id, event_id (a primeira data do evento, ADR-040), published_revision_id |
 | setlist_revisions | id, setlist_id, revision, state, created_by |
 | setlist_items | id, revision_id, song_version_id, position, event_key, liturgical_moment, moment_name (retiro, ADR-025) |
-| setlist_shares | id, event_id (apaga em cascata), ministry_id (o do evento ao gerar; apaga em cascata), code_hash (SHA-256 em hexadecimal, único), created_by (fica nulo se a conta for apagada), created_at (ADR-040) |
+| setlist_shares | id, event_id (apaga em cascata), ministry_id (o do evento ao gerar; apaga em cascata), code_hash (SHA-256 em hexadecimal, único), created_by (fica nulo se a conta for apagada), created_at (ADR-041) |
 | liturgical_days | id, date, region, celebration, season, color, source_version |
 | user_preferences | user_id, theme, font_size, show_chords |
 | personal_item_preferences | user_id, item_id, personal_key |
@@ -34,7 +34,7 @@
 | subscriptions | id, owner_user_id, plan_id, status, provider_ref (titular provisório) |
 | audit_events | id, actor_id, action, resource_id, occurred_at |
 
-Relações: users N:N ministries via members; ministry 1:N events; ministry 1:N locations; location 1:N events; event 1:1 setlist; event 1:N setlist_shares; setlist 1:N revisions; revision 1:N items; song N:N artists via song_artists; song 1:N versions; version 1:N rights records. IDs UUID; timestamps UTC; unicidade de associação e posição por revisão; validação de escopo de ministério. Modelo conceitual, não migration executável. Revisar titular da assinatura antes de implementar cobrança.
+Relações: users N:N ministries via members; ministry 1:N events; ministry 1:N locations; location 1:N events; event N:1 setlist (as datas do mesmo evento dividem um, ADR-040); event 1:N setlist_shares; setlist 1:N revisions; revision 1:N items; song N:N artists via song_artists; song 1:N versions; version 1:N rights records. IDs UUID; timestamps UTC; unicidade de associação e posição por revisão; validação de escopo de ministério. Modelo conceitual, não migration executável. Revisar titular da assinatura antes de implementar cobrança.
 
 ## Artistas do catálogo
 

@@ -35,7 +35,7 @@ afterEach(() => {
   process.env.EXPO_PUBLIC_INVITATION_ORIGIN = origin;
 });
 
-describe('SetlistShareSection (BR39)', () => {
+describe('SetlistShareSection (BR40)', () => {
   it('shows a new link once, copies it and stops all the links', async () => {
     await renderApp(
       <Screen title="Evento">
@@ -70,7 +70,7 @@ describe('SetlistShareSection (BR39)', () => {
   });
 });
 
-describe('SharedSetlistScreen (BR39)', () => {
+describe('SharedSetlistScreen (BR40)', () => {
   async function openShared() {
     let code = '';
     await renderApp(<Lazy code={() => code} />, {
@@ -119,7 +119,7 @@ describe('SharedSetlistScreen (BR39)', () => {
   });
 });
 
-describe('copying a shared repertoire into an event (BR39)', () => {
+describe('copying a shared repertoire into an event (BR40)', () => {
   it('takes a pasted link into an empty repertoire of the same type', async () => {
     let link = '';
     await renderApp(

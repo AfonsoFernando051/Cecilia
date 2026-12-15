@@ -11,6 +11,8 @@ export const queryKeys = {
   /** Prefixo de todas as buscas de locais do ministério. */
   locationsOf: (ministryId: string) => ['locations', ministryId] as const,
   locations: (ministryId: string, search: string) => ['locations', ministryId, search] as const,
+  /** Prefixo de todos os eventos abertos. */
+  anyEvent: ['event'] as const,
   event: (eventId: string) => ['event', eventId] as const,
   songs: (input: SongSearchInput) => ['songs', input] as const,
   artists: (input: ArtistSearchInput) => ['artists', input] as const,
@@ -20,7 +22,8 @@ export const queryKeys = {
   liturgyDay: (date: string) => ['liturgy', 'day', date] as const,
   liturgyMonth: (year: number, month: number) => ['liturgy', 'month', year, month] as const,
   suggestions: (date: string, moment: string) => ['liturgy', 'suggestions', date, moment] as const,
-  setlist: (eventId: string) => ['setlist', eventId] as const,
+  /** O repertório é um só para todas as datas do evento: a chave é `seriesIdOf` (BR39). */
+  setlist: (setlistId: string) => ['setlist', setlistId] as const,
   offlineManifest: (eventId: string) => ['offline-manifest', eventId] as const,
   setlistShare: (eventId: string) => ['setlist-share', eventId] as const,
   sharedSetlist: (code: string) => ['shared-setlist', code] as const,

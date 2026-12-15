@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useApi, useMessages } from '../platform/services';
 
 /**
- * Guarda as músicas do repertório compartilhado numa playlist nova da conta (BR39, BR33):
+ * Guarda as músicas do repertório compartilhado numa playlist nova da conta (BR40, BR33):
  * cada música uma vez, na ordem, com o nome do evento. Depois disso as duas seguem separadas.
  */
 export function useSaveSharedAsPlaylist() {

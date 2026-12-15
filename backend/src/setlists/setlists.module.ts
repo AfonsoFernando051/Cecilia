@@ -54,7 +54,7 @@ import { RandomShareCodes } from './infrastructure/random-share-codes';
           shares,
           setlists,
           events,
-          // O link é a autorização: o evento é lido sem exigir participação (ADR-040).
+          // O link é a autorização: o evento é lido sem exigir participação (ADR-041).
           sharedEvents: { find: (eventId) => events.findBehindShareLink(eventId) },
           access,
           sources: { nameOf: (ministryId) => access.sharingName(ministryId) },

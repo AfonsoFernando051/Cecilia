@@ -3,15 +3,22 @@ import {
   localDateOf,
   useApi,
   useEvent,
+  useEventDates,
   useEventPermissions,
   useFeatures,
   useFinishEvent,
   useLiturgicalDay,
   useMessages,
 } from '@missa/app-core';
-import { followsLiturgicalCalendar, isEventEditable, type MinistryEvent } from '@missa/domain';
+import {
+  followsLiturgicalCalendar,
+  isEventEditable,
+  seriesIdOf,
+  type MinistryEvent,
+} from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { ConfirmButton } from '../../ui/confirm-dialog';
@@ -21,6 +28,8 @@ import { Muted } from '../../ui/text';
 import { LiturgicalDaySummary } from '../calendar/liturgical-day';
 import { DownloadControl } from '../downloads/download-control';
 import { SetlistSection } from '../setlists/setlist-section';
+import { AddEventDate } from './add-event-date';
+import { EventDates } from './event-dates';
 import { SetlistShareSection } from '../shared-setlists/setlist-share-section';
 import { useDescribeEvent } from './event-list';
 import { TransferEvent } from './transfer-event';
@@ -33,7 +42,7 @@ export function EventScreen({
   eventId: string;
   /** Playlist com que o evento acabou de ser criado (BR34). */
   playlistId?: string;
-  /** Link de repertório com que o evento acabou de ser criado (BR39). */
+  /** Link de repertório com que o evento acabou de ser criado (BR40). */
   sharedCode?: string;
 }) {
   const t = useMessages();
@@ -72,9 +81,12 @@ function EventDetails({
     features.liturgy && followsLiturgicalCalendar(event.type) ? date : null,
   );
   const { ministryName, canManageEvents, isPersonalSpace } = useEventPermissions(event.ministryId);
+  const { dates, repeats } = useEventDates(event);
+  const [unsaved, setUnsaved] = useState(false);
+  const setlistId = seriesIdOf(event);
   const setlist = useQuery({
-    queryKey: queryKeys.setlist(event.id),
-    queryFn: () => api.setlists.get(event.id),
+    queryKey: queryKeys.setlist(setlistId),
+    queryFn: () => api.setlists.get(setlistId),
     enabled: features.setlists,
   });
   const cancel = useMutation({
@@ -94,11 +106,12 @@ function EventDetails({
       <Muted>{event.location}</Muted>
       {cancelled && <Badge label={t.eventStatuses.cancelled} tone="danger" />}
       {day.isSuccess && <LiturgicalDaySummary day={day.data} />}
+      {dates.length > 1 && <EventDates dates={dates} openId={event.id} unsaved={unsaved} />}
       {published && (
         <>
-          <Button label={t.events.openMusician} onPress={() => router.push(`/play/${event.id}`)} />
+          <Button label={t.events.openMusician} onPress={() => router.push(`/play/${setlistId}`)} />
           {features.downloads && (
-            <DownloadControl eventId={event.id} publishedRevision={published.number} />
+            <DownloadControl eventId={setlistId} publishedRevision={published.number} />
           )}
         </>
       )}
@@ -106,6 +119,9 @@ function EventDetails({
         <SetlistSection
           key={event.ministryId}
           eventId={event.id}
+          setlistId={setlistId}
+          shared={repeats}
+          onUnsavedChange={setUnsaved}
           eventType={event.type}
           reuseMinistryId={isEventEditable(event) ? event.ministryId : undefined}
           date={date}
@@ -117,7 +133,7 @@ function EventDetails({
       {features.setlists && published && !cancelled && (
         <SetlistShareSection eventId={event.id} title={event.title} />
       )}
-      <TransferEvent event={event} />
+      <TransferEvent event={event} repeats={repeats} />
       {cancel.isError && <ErrorState error={cancel.error} />}
       {finishing.error && <ErrorState error={finishing.error} />}
       {canManageEvents && isEventEditable(event) && (
@@ -127,6 +143,7 @@ function EventDetails({
             variant="outline"
             onPress={() => router.push(`/events/${event.id}/edit`)}
           />
+          <AddEventDate event={event} />
           {finishing.canFinish && (
             <ConfirmButton
               label={t.events.finish}
@@ -141,7 +158,7 @@ function EventDetails({
             label={t.events.cancel}
             variant="ghost"
             title={t.events.cancel}
-            message={t.events.staysCancelled}
+            message={repeats ? t.events.dates.cancelsOnlyThis : t.events.staysCancelled}
             confirmLabel={t.events.confirmCancel}
             confirmVariant="destructive"
             onConfirm={() => cancel.mutate()}

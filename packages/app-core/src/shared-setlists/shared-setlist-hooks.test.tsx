@@ -26,7 +26,7 @@ async function sharedYouthMass(): Promise<{ mock: MockApiClient; code: string }>
   return { mock, code };
 }
 
-describe('useSetlistShare (BR39)', () => {
+describe('useSetlistShare (BR40)', () => {
   it('shows each new link once and stops all of them together', async () => {
     const mock = await demo(users.carla);
     const { result } = renderHook(() => useSetlistShare(events.youthMass), {
@@ -61,7 +61,7 @@ describe('useSetlistShare (BR39)', () => {
   });
 });
 
-describe('opening a shared repertoire (BR39)', () => {
+describe('opening a shared repertoire (BR40)', () => {
   it('reads it for an account outside the ministry', async () => {
     const { mock, code } = await sharedYouthMass();
     const { result } = renderHook(() => useSharedSetlist(code), { wrapper: renderWrapper(mock) });
@@ -112,7 +112,7 @@ describe('opening a shared repertoire (BR39)', () => {
   });
 });
 
-describe('integrating a shared repertoire (BR39)', () => {
+describe('integrating a shared repertoire (BR40)', () => {
   it('saves it as a playlist named after the event, each song once', async () => {
     const { mock, code } = await sharedYouthMass();
     const shared = await mock.client.sharing.open(code);
@@ -188,7 +188,7 @@ describe('integrating a shared repertoire (BR39)', () => {
   });
 });
 
-describe('useApplySharedSetlist (BR39)', () => {
+describe('useApplySharedSetlist (BR40)', () => {
   it('copies the shared repertoire once into the event created from the link', async () => {
     const { mock, code } = await sharedYouthMass();
     await mock.controls.signInAs(users.ana);

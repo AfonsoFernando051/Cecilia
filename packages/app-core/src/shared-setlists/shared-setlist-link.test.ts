@@ -7,7 +7,7 @@ import {
 
 const CODE = 'Abc123_-Abc123_-Abc123_-Abc123_-';
 
-describe('shared repertoire links (BR39)', () => {
+describe('shared repertoire links (BR40)', () => {
   it('puts the code in the fragment, which never reaches a server', () => {
     expect(sharedSetlistLink('https://cecilia.app.br/events', CODE)).toBe(
       `https://cecilia.app.br/shared-setlist#code=${CODE}`,

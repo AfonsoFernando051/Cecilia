@@ -12,7 +12,7 @@ interface EventFormScreenProps {
   readonly initialDate?: string;
   /** Playlist cujas músicas entram no repertório do evento recém-criado (BR34). */
   readonly playlistId?: string;
-  /** Link de repertório que o evento recém-criado copia, do mesmo tipo (BR39). */
+  /** Link de repertório que o evento recém-criado copia, do mesmo tipo (BR40). */
   readonly sharedCode?: string;
 }
 

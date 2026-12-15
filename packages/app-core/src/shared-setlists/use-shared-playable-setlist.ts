@@ -6,7 +6,7 @@ import { isNotOpening, useSharedSetlist } from './use-shared-setlist';
 
 /**
  * O repertório compartilhado no modo músico, lido do servidor a cada abertura: não há cópia
- * no aparelho (BR39). `not-published` quer dizer que o link não abre mais.
+ * no aparelho (BR40). `not-published` quer dizer que o link não abre mais.
  */
 export function useSharedPlayableSetlist(code: string): PlayableSetlist {
   const query = useSharedSetlist(code);

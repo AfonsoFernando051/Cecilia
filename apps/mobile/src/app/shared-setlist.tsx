@@ -8,7 +8,7 @@ import { Screen } from '../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../ui/states';
 
 /**
- * Onde o link de um repertório chega (BR39). Quem não entrou entra ou cria a conta aqui mesmo,
+ * Onde o link de um repertório chega (BR40). Quem não entrou entra ou cria a conta aqui mesmo,
  * como no convite, sem perder o link.
  */
 export default function SharedSetlistRoute() {

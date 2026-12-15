@@ -32,7 +32,7 @@ export class MinistryAccess {
   }
 
   /**
-   * Como o repertório compartilhado diz de onde veio (BR39): o nome do ministério ou, no
+   * Como o repertório compartilhado diz de onde veio (BR40): o nome do ministério ou, no
    * espaço pessoal, o da pessoa, porque "Meu espaço" não diria nada a quem recebe.
    */
   async sharingName(ministryId: string): Promise<{ name: string; personal: boolean }> {

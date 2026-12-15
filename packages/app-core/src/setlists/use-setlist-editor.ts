@@ -105,7 +105,7 @@ export function useSetlistEditor(eventId: string) {
       }),
     /**
      * Copia o repertório que um link abre para o rascunho local de um repertório vazio do mesmo
-     * tipo de evento, nos tons e momentos de lá (BR39, como RF29).
+     * tipo de evento, nos tons e momentos de lá (BR40, como RF29).
      */
     reuseFromShared: (code: string, eventType: EventType) =>
       run(async () => {

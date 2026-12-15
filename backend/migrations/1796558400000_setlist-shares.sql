@@ -1,6 +1,6 @@
 -- Up Migration
 
--- Links do repertório publicado de um evento (BR39, ADR-040). Qualquer conta com o código abre
+-- Links do repertório publicado de um evento (BR40, ADR-041). Qualquer conta com o código abre
 -- a última revisão publicada. Como nos convites (BR13), o banco guarda só o hash do código.
 -- `ministry_id` é o ministério que compartilhou: se o evento muda de ministério, o link para.
 CREATE TABLE setlist_shares (

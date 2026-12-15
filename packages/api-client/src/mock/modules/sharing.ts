@@ -1,4 +1,4 @@
-import { shareRefusal } from '@missa/domain';
+import { seriesIdOf, shareRefusal } from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { SetlistSharingApi } from '../../ports';
 import type { MockContext } from '../context';
@@ -14,7 +14,7 @@ function sourceOf(db: MockDatabase, ministryId: string) {
   return { name: user?.displayName ?? ministry.name, personal: true };
 }
 
-/** Links do repertório publicado (BR39). O servidor real guarda só o hash do código (ADR-040). */
+/** Links do repertório publicado (BR40). O servidor real guarda só o hash do código (ADR-041). */
 export function createSharingApi(ctx: MockContext): SetlistSharingApi {
   const eventOf = (eventId: string) => {
     const event = ctx.db().events.find((e) => e.id === eventId);
@@ -40,10 +40,10 @@ export function createSharingApi(ctx: MockContext): SetlistSharingApi {
       await ctx.simulate();
       const event = eventOf(eventId);
       ctx.requireCapability(event.ministryId, 'publish_setlists');
-      const published = (ctx.db().setlists.get(eventId)?.revisions.length ?? 0) > 0;
+      const published = (ctx.db().setlists.get(seriesIdOf(event))?.revisions.length ?? 0) > 0;
       const refusal = shareRefusal(event, published);
       if (refusal) throw new ApiError('conflict', refusal);
-      // Os códigos reais têm 32 caracteres em base64url (ADR-040).
+      // Os códigos reais têm 32 caracteres em base64url (ADR-041).
       const code = ctx
         .createId('share')
         .replace(/[^A-Za-z0-9_-]/g, '_')
@@ -69,7 +69,8 @@ export function createSharingApi(ctx: MockContext): SetlistSharingApi {
       const db = ctx.db();
       const share = db.setlistShares.find((entry) => entry.code === code);
       const event = db.events.find((e) => e.id === share?.eventId);
-      const revision = share ? db.setlists.get(share.eventId)?.revisions.at(-1) : undefined;
+      // As datas do mesmo evento dividem o repertório, que é da primeira (BR39).
+      const revision = event ? db.setlists.get(seriesIdOf(event))?.revisions.at(-1) : undefined;
       // O evento que mudou de ministério ou foi cancelado leva os links junto.
       if (
         !share ||

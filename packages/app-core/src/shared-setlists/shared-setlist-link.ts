@@ -1,4 +1,4 @@
-/** Os códigos gerados têm 32 caracteres em base64url (ADR-040). */
+/** Os códigos gerados têm 32 caracteres em base64url (ADR-041). */
 const CODE = /^[A-Za-z0-9_-]{16,64}$/;
 const PATH = '/shared-setlist';
 

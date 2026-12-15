@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import type { SetlistEditorController } from '../setlists/use-setlist-editor';
 
 /**
- * Aplica uma única vez o repertório do link com que o evento foi criado (BR39), assim que o
+ * Aplica uma única vez o repertório do link com que o evento foi criado (BR40), assim que o
  * repertório estiver vazio e editável. Uma recusa (outro tipo, link que não abre) fica em
  * `editor.failure`.
  */

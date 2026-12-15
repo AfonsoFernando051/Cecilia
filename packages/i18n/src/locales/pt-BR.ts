@@ -524,6 +524,41 @@ export const ptBR = {
     locationsUnavailable: 'Sugestões indisponíveis agora. Você pode digitar o local.',
     suggestedLocations: (count: number) =>
       count === 1 ? '1 local sugerido' : `${count} locais sugeridos`,
+    /** O mesmo evento em várias datas, com um só repertório (BR39). */
+    dates: {
+      title: 'Datas deste evento',
+      add: 'Adicionar outra data',
+      addHint:
+        'Para o evento que se repete com o mesmo repertório, como a missa de sábado à noite e a de domingo de manhã.',
+      /** As datas do formulário além da primeira. */
+      ordinal: (position: number) => `${position}ª data`,
+      remove: (position: number) => `Remover a ${position}ª data`,
+      addDescription: 'O evento se repete na nova data com o mesmo título, local e repertório.',
+      confirmAdd: 'Adicionar data',
+      adding: 'Adicionando…',
+      added: 'Data adicionada.',
+      sharedSetlist: 'O repertório é o mesmo em todas as datas deste evento.',
+      sharedSetlistEditing: 'O que você mudar aqui muda em todas.',
+      /** Ao abrir outra data com o repertório editado e não salvo. */
+      unsavedTitle: 'Trocar de data sem salvar?',
+      unsavedMessage:
+        'O que você mudou no repertório ainda não foi salvo e pode se perder. Salve o rascunho para a mudança valer em todas as datas.',
+      leaveUnsaved: 'Trocar sem salvar',
+      titleForAll:
+        'Este evento tem outras datas. O título vale para todas; data, horário, fuso e local, só para esta.',
+      /** No lugar de `staysCancelled`, que fala do evento inteiro. */
+      cancelsOnlyThis:
+        'Só esta data será cancelada, e ela continua na lista como cancelada. As outras não mudam.',
+      transfersAll: 'As outras datas deste evento vão junto.',
+      /** Depois da data em destaque: "Sábado, 19 de dezembro e mais 1 data". */
+      more: (count: number) => (count === 1 ? 'e mais 1 data' : `e mais ${count} datas`),
+      refusedTitle: 'Confira as datas',
+      /** Recusas do servidor, pelo código da resposta. */
+      refusals: {
+        'duplicate-event-date': 'O evento já tem uma data neste dia e horário.',
+        'too-many-event-dates': 'Um evento tem no máximo 50 datas.',
+      } as Readonly<Record<string, string>>,
+    },
   },
   moderation: {
     indicatedMoments: (moments: string) => `Momentos indicados: ${moments}`,
@@ -1218,7 +1253,7 @@ export const ptBR = {
         'O evento foi criado, mas não foi possível copiar a playlist. Use "Usar uma playlist" no repertório.',
     },
   },
-  /** Compartilhar o repertório publicado de um evento por link (BR39). */
+  /** Compartilhar o repertório publicado de um evento por link (BR40). */
   setlistShare: {
     title: 'Compartilhar o repertório',
     intro:
@@ -1253,7 +1288,7 @@ export const ptBR = {
       'event-cancelled': 'Um evento cancelado não pode ser compartilhado.',
     } as Readonly<Record<string, string>>,
   },
-  /** O repertório que um link abre, para quem o recebeu (BR39). */
+  /** O repertório que um link abre, para quem o recebeu (BR40). */
   sharedSetlist: {
     title: 'Repertório compartilhado',
     receivedLink: 'Repertório recebido',

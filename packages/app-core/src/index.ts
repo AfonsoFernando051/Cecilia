@@ -36,6 +36,7 @@ export { useVersionProposal, type VersionProposalAccess } from './catalog/use-ve
 export { describeCopyNotice, type CopyNotice } from './downloads/copy-notice';
 export { describeDownloadFailure } from './downloads/describe-failure';
 export { DownloadsProvider, useDownloads } from './downloads/downloads';
+export { usePublishedSetlists } from './downloads/use-published-setlists';
 export { describeError, type ErrorDescription } from './errors/describe-error';
 export { useErrorDescription } from './errors/use-error-description';
 export { useEventDateParts, useFormatEventDate } from './events/use-format-event-date';
@@ -71,18 +72,25 @@ export {
 } from './auth/access-forms';
 export { IdentityProviderError, type IdentityProviderProblem } from './auth/identity-provider';
 export {
+  changeEventDate,
+  chosenDays,
   EVENT_TIMEZONES,
   eventFormValuesOf,
   eventTimezoneOptions,
-  isIsoDate,
   newEventValues,
   validateEventDraft,
+  withAnotherDate,
+  withoutDate,
+  type EventDateErrors,
+  type EventDateValues,
   type EventDraftErrors,
   type EventFormValues,
   type EventTimezone,
 } from './events/event-draft';
 export { formatNumericDate } from './events/numeric-date';
 export { useEventEditing, type EventEditing } from './events/use-event-editing';
+export { useAddEventDate } from './events/use-add-event-date';
+export { useEventDates } from './events/use-event-dates';
 export { useFinishEvent } from './events/use-finish-event';
 export { useEventPermissions } from './events/use-event-permissions';
 export { useLocationSuggestions } from './events/use-location-suggestions';

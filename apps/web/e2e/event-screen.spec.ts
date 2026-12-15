@@ -1,5 +1,5 @@
 /** A tela do evento: cabeçalho, aviso de finalizar, repertório por momento e menus. */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';
 
@@ -36,6 +36,14 @@ async function expectSound(page: Page, width: number, menuOpen = false) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     width,
   );
+}
+
+/** O título não divide a linha com os botões quando ela é estreita: um cobriria o outro. */
+async function expectTitleClearOf(page: Page, action: Locator) {
+  const title = await page.getByRole('main').getByRole('heading', { level: 1 }).boundingBox();
+  const button = await action.boundingBox();
+  if (!title || !button) throw new Error('O título e o botão deveriam estar à vista.');
+  expect(button.y >= title.y + title.height || button.x >= title.x + title.width).toBe(true);
 }
 
 for (const { width, scheme } of [
@@ -79,6 +87,7 @@ for (const { width, scheme } of [
     const main = page.getByRole('main');
 
     await expect(main.getByRole('link', { name: 'Abrir modo músico' })).toBeVisible();
+    await expectTitleClearOf(page, main.getByRole('link', { name: 'Abrir modo músico' }));
     await expect(main.getByRole('region', { name: 'Em andamento' })).toHaveCount(0);
     await expect(main.getByRole('button', { name: 'Mais ações do evento' })).toHaveCount(0);
     await expect(main.getByRole('list', { name: 'Músicas de Entrada' })).toBeVisible();

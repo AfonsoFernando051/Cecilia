@@ -1,8 +1,10 @@
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
-import { screen, waitFor, within } from '@testing-library/react';
+import { createInMemoryOfflineStore } from '@missa/sync';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, type MockInstance } from 'vitest';
 import { renderApp, TEST_NOW } from '../../test/render-app';
+import { publishSongsIn, signedInMock, weekendMass } from '../../test/weekend-mass';
 import { EventScreen } from './event-screen';
 
 const { events, users } = MOCK_IDS;
@@ -246,5 +248,182 @@ describe('event transfer', () => {
       version: 2,
     });
     expect(await mock.client.events.list(personal.ministry.id)).toEqual([]);
+  });
+});
+
+describe('EventScreen of an event on several dates (BR39)', () => {
+  const datesList = () => screen.findByRole('navigation', { name: 'Datas deste evento' });
+  const moreActions = async (user: ReturnType<typeof userEvent.setup>, action: string) => {
+    await user.click(await screen.findByRole('button', { name: 'Mais ações do evento' }));
+    await user.click(screen.getByRole('button', { name: action }));
+    return within(await screen.findByRole('dialog', { name: action }));
+  };
+
+  it('lists every date, marks the one open and leads to the others', async () => {
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock);
+    await renderApp(<EventScreen eventId={sunday.id} />, { mock });
+
+    const links = within(await datesList()).getAllByRole('link');
+
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      `/events/${saturday.id}`,
+      `/events/${sunday.id}`,
+    ]);
+    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([null, 'page']);
+    expect(links[0]?.textContent).toContain('Sábado, 19 de dezembro');
+    expect(links[0]?.textContent).toContain('19:00');
+  });
+
+  it('does not list dates of an event that happens once', async () => {
+    await renderApp(<EventScreen eventId={events.sundayMass} />);
+
+    await screen.findByRole('list', { name: 'Músicas de Entrada' });
+    expect(screen.queryByRole('navigation', { name: 'Datas deste evento' })).toBeNull();
+    expect(screen.queryByText(/O repertório é o mesmo em todas as datas/)).toBeNull();
+  });
+
+  it('shows the setlist published from another date and says it is shared', async () => {
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock);
+    await publishSongsIn(mock, saturday);
+    const { unmount } = await renderApp(<EventScreen eventId={sunday.id} />, { mock });
+
+    expect(await screen.findByText('Publicado: revisão 1')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'O repertório é o mesmo em todas as datas deste evento. O que você mudar aqui muda em todas.',
+      ),
+    ).toBeTruthy();
+    expect(
+      (await screen.findByRole('link', { name: 'Abrir modo músico' })).getAttribute('href'),
+    ).toBe(`/play/${saturday.id}?event=${sunday.id}`);
+    unmount();
+
+    // Quem só lê não recebe o aviso de quem edita.
+    await mock.controls.signInAs(users.bruno);
+    await renderApp(<EventScreen eventId={sunday.id} />, { mock });
+    expect(
+      await screen.findByText('O repertório é o mesmo em todas as datas deste evento.'),
+    ).toBeTruthy();
+  });
+
+  it('asks before leaving unsaved changes to the setlist for another date', async () => {
+    const user = userEvent.setup();
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock);
+    await publishSongsIn(mock, saturday);
+    await renderApp(<EventScreen eventId={saturday.id} />, { mock });
+    const toSunday = () => screen.getByRole('link', { name: /Domingo, 20 de dezembro/ });
+    await user.selectOptions(await screen.findByLabelText('Tom de Luz da Manhã'), 'A');
+
+    await user.click(toSunday());
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Trocar de data sem salvar?' }),
+    );
+    expect(dialog.getByRole('link', { name: 'Trocar sem salvar' }).getAttribute('href')).toBe(
+      `/events/${sunday.id}`,
+    );
+    await user.click(dialog.getByRole('button', { name: 'Voltar' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText(/Há alterações ainda não salvas\./)).toBeTruthy();
+  });
+
+  it('knows in one date the copy downloaded in another', async () => {
+    const user = userEvent.setup();
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock);
+    await publishSongsIn(mock, saturday);
+    const offlineStore = createInMemoryOfflineStore();
+    const { unmount } = await renderApp(<EventScreen eventId={saturday.id} />, {
+      mock,
+      offlineStore,
+    });
+    await user.click(await screen.findByRole('button', { name: /^Baixar para tocar/ }));
+    await screen.findByText(/Baixado · revisão 1/, undefined, { timeout: 3000 });
+    unmount();
+
+    await renderApp(<EventScreen eventId={sunday.id} />, { mock, offlineStore });
+
+    expect(await screen.findByText(/Baixado · revisão 1/)).toBeTruthy();
+    expect(await offlineStore.list()).toHaveLength(1);
+  });
+
+  it('adds another date, even to an event that happened once', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<EventScreen eventId={events.sundayMass} />);
+    const dialog = await moreActions(user, 'Adicionar outra data');
+    expect((dialog.getByLabelText('Horário') as HTMLInputElement).value).toBe('10:00');
+
+    await user.click(dialog.getByRole('button', { name: 'Adicionar data' }));
+    expect(dialog.getByText('Informe a data.')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(dialog.getByLabelText('Data')));
+
+    fireEvent.change(dialog.getByLabelText('Data'), { target: { value: '2026-12-27' } });
+    await user.click(dialog.getByRole('button', { name: 'Adicionar data' }));
+
+    expect(await screen.findByText('Data adicionada.')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(within(await datesList()).getAllByRole('link')).toHaveLength(2);
+    const added = (await mock.client.events.list(MOCK_IDS.ministries.parish)).find(
+      (event) => event.seriesId === events.sundayMass,
+    );
+    expect(added).toMatchObject({ title: 'Missa das 10h', startsAt: '2026-12-27T13:00:00.000Z' });
+  });
+
+  it('keeps the dialog open and tells why a date was refused', async () => {
+    const user = userEvent.setup();
+    const mock = await signedInMock();
+    const [saturday] = await weekendMass(mock);
+    await renderApp(<EventScreen eventId={saturday.id} />, { mock });
+    const dialog = await moreActions(user, 'Adicionar outra data');
+
+    fireEvent.change(dialog.getByLabelText('Data'), { target: { value: '2026-12-20' } });
+    fireEvent.change(dialog.getByLabelText('Horário'), { target: { value: '10:00' } });
+    await user.click(dialog.getByRole('button', { name: 'Adicionar data' }));
+
+    expect(await dialog.findByText('O evento já tem uma data neste dia e horário.')).toBeTruthy();
+    expect((dialog.getByLabelText('Data') as HTMLInputElement).value).toBe('2026-12-20');
+  });
+
+  it('says that cancelling is only for this date and marks it in the others', async () => {
+    const user = userEvent.setup();
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock);
+    await renderApp(<EventScreen eventId={saturday.id} />, { mock });
+    await datesList();
+    const dialog = await moreActions(user, 'Cancelar evento');
+
+    expect(dialog.getByText(/Só esta data será cancelada.*As outras não mudam\./)).toBeTruthy();
+    await user.click(dialog.getByRole('button', { name: 'Confirmar cancelamento' }));
+
+    await waitFor(async () =>
+      expect(within(await datesList()).getAllByRole('link')[0]?.textContent).toContain('Cancelado'),
+    );
+    expect((await mock.client.events.get(sunday.id)).status).toBe('scheduled');
+  });
+
+  it('says that the other dates are transferred together', async () => {
+    const user = userEvent.setup();
+    const mock = await signedInMock();
+    const [saturday] = await weekendMass(mock);
+    await mock.client.ministries.create({ name: 'Coro de destino' });
+    await renderApp(<EventScreen eventId={saturday.id} />, { mock });
+    await datesList();
+
+    const dialog = await moreActions(user, 'Transferir evento');
+
+    expect(dialog.getByText(/As outras datas deste evento vão junto\./)).toBeTruthy();
+  });
+
+  it('shows the dates to musicians without offering to add one', async () => {
+    const mock = await signedInMock();
+    const [saturday] = await weekendMass(mock);
+    await mock.controls.signInAs(users.bruno);
+    await renderApp(<EventScreen eventId={saturday.id} />, { mock });
+
+    expect(within(await datesList()).getAllByRole('link')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Mais ações do evento' })).toBeNull();
   });
 });

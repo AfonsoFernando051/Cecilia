@@ -128,5 +128,13 @@ O usuário notou que "Propor nova versão" não aparecia: só quem enviou a mús
 ## Rolagem automática para todos enquanto não há planos (15/12/2026)
 O usuário pediu a rolagem automática no modo músico, ligada pela pessoa (BR38). O PRD a lista entre os recursos Premium, mas o lançamento vai sem cobrança (DEM-022) e nenhum recurso Premium tem bloqueio hoje: a exportação em PDF também vale para todos. A rolagem segue o mesmo caminho e fica liberada; quando a DEM-022 modelar os direitos na API, ela é o direito `auto_scroll` que o domínio já tem, com a validação no servidor.
 
+## Evento em várias datas (15/12/2026)
+O usuário pediu para criar o mesmo evento em várias datas com o mesmo repertório. Os exemplos dele: um retiro que acontece várias vezes no ano e a missa de sábado à noite, que é a mesma de domingo de manhã. Ver BR39 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-040](../architecture/ARCHITECTURE.md). Leituras da implementação, a confirmar com ele:
+
+- O repertório é um só, e não uma cópia por data: mudar numa data muda em todas, também nas que já passaram.
+- O título vale para todas as datas; dia, horário, fuso e local são de cada uma.
+- Cancelar e finalizar valem só para a data aberta. Transferir leva todas.
+- As datas são escolhidas uma a uma, até 50, sem regra de repetição ("todo sábado").
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

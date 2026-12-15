@@ -5,7 +5,7 @@ import { invalidatesCopy, isValidAt, type OfflineKind, type StoredRevision } fro
 
 /**
  * O que o modo músico precisa de uma revisão: da cópia do aparelho, do servidor ou de um
- * repertório compartilhado (BR39), que não tem cópia nem prazo.
+ * repertório compartilhado (BR40), que não tem cópia nem prazo.
  */
 export interface PlayableRevision {
   readonly manifest: Pick<StoredRevision['manifest'], 'eventTitle' | 'revision' | 'items'>;

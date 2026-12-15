@@ -57,6 +57,12 @@ export function describeError(error: unknown, t: Messages): ErrorDescription {
           message: t.playlists.refusals[error.message] ?? t.errors.validation.message,
         });
       }
+      if (error.message && error.message in t.events.dates.refusals) {
+        return failed({
+          title: t.events.dates.refusedTitle,
+          message: t.events.dates.refusals[error.message] ?? t.errors.validation.message,
+        });
+      }
       return failed(t.errors.validation);
     case 'rate_limited':
       return failed(t.errors.rateLimited);

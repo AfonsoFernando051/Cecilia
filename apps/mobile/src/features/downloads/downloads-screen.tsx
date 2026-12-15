@@ -1,13 +1,10 @@
-import { queryKeys } from '@missa/api-client';
 import {
-  useFormatEventDate,
-  useApi,
   useApiMode,
   useDownloads,
-  useMinistryEvents,
+  useFormatEventDate,
   useMessages,
+  usePublishedSetlists,
 } from '@missa/app-core';
-import { useQueries } from '@tanstack/react-query';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { Panel } from '../../ui/panel';
@@ -28,23 +25,10 @@ export function DownloadsScreen() {
 
 function DownloadsContent({ ministry }: MinistryScopeValue) {
   const t = useMessages();
-  const api = useApi();
   const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
   const formatDate = useFormatEventDate();
-  const events = useMinistryEvents(ministry.ministry.id);
-  const scheduled = (events.data ?? []).filter((event) => event.status === 'scheduled');
-  const setlists = useQueries({
-    queries: scheduled.map((event) => ({
-      queryKey: queryKeys.setlist(event.id),
-      queryFn: () => api.setlists.get(event.id),
-    })),
-  });
-  const published = scheduled.flatMap((event, index) => {
-    const revision = setlists[index]?.data?.published;
-    return revision ? [{ event, revision: revision.number }] : [];
-  });
-  const loading = events.isPending || setlists.some((query) => query.isPending);
+  const { setlists, events, isPending } = usePublishedSetlists(ministry.ministry.id);
   const hasCopies = Object.values(downloads.states).some(
     (state) => state.status !== 'not_downloaded' && state.current !== null,
   );
@@ -61,15 +45,18 @@ function DownloadsContent({ ministry }: MinistryScopeValue) {
         />
       )}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
-      {loading && !events.isError && <LoadingState />}
-      {!loading && events.isSuccess && published.length === 0 && (
+      {isPending && !events.isError && <LoadingState />}
+      {!isPending && events.isSuccess && setlists.length === 0 && (
         <EmptyState title={t.downloads.nothingTitle} message={t.downloads.nothingMessage} />
       )}
-      {published.map(({ event, revision }) => (
-        <Panel key={event.id}>
+      {setlists.map(({ setlistId, event, otherDates, revision }) => (
+        <Panel key={setlistId}>
           <Strong>{event.title}</Strong>
-          <Muted>{formatDate(event.startsAt, event.timezone, event.endDate)}</Muted>
-          <DownloadControl eventId={event.id} publishedRevision={revision} />
+          <Muted>
+            {formatDate(event.startsAt, event.timezone, event.endDate)}
+            {otherDates > 0 && ` ${t.events.dates.more(otherDates)}`}
+          </Muted>
+          <DownloadControl eventId={setlistId} publishedRevision={revision} />
         </Panel>
       ))}
     </Screen>

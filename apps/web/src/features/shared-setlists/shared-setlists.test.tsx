@@ -24,7 +24,7 @@ async function shareYouthMass(mock: MockApiClient, recipient: string = users.bru
   return code;
 }
 
-describe('SetlistShareSection (BR39)', () => {
+describe('SetlistShareSection (BR40)', () => {
   it('shows a new link once, counts the links and stops all of them', async () => {
     const user = userEvent.setup();
     await renderApp(<SetlistShareSection eventId={events.youthMass} />, { userId: users.carla });
@@ -55,7 +55,7 @@ describe('SetlistShareSection (BR39)', () => {
   });
 });
 
-describe('SharedSetlistScreen (BR39)', () => {
+describe('SharedSetlistScreen (BR40)', () => {
   it('shows the songs and who shared them, without the place', async () => {
     let code = '';
     await renderApp(<Lazy code={() => code} />, {
@@ -102,7 +102,7 @@ describe('SharedSetlistScreen (BR39)', () => {
   });
 });
 
-describe('copying a shared repertoire into an event (BR39)', () => {
+describe('copying a shared repertoire into an event (BR40)', () => {
   it('takes a pasted link into an empty repertoire of the same type', async () => {
     const user = userEvent.setup();
     let link = '';
@@ -182,7 +182,7 @@ describe('copying a shared repertoire into an event (BR39)', () => {
   });
 });
 
-describe('playing a shared repertoire (BR39)', () => {
+describe('playing a shared repertoire (BR40)', () => {
   it('opens musician mode in the page of the link and comes back to it', async () => {
     const user = userEvent.setup();
     await renderApp(<SharedSetlistLanding />, {

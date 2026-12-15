@@ -13,7 +13,7 @@ const toShare = (row: ShareRow): StoredShare => ({
   createdAt: row.createdAt.toISOString(),
 });
 
-/** Links de repertório (ADR-040): o código nunca entra no banco, só o hash dele. */
+/** Links de repertório (ADR-041): o código nunca entra no banco, só o hash dele. */
 @Injectable()
 export class PostgresSetlistShares implements SetlistShareRepository {
   constructor(@Inject(Database) private readonly db: Queryable) {}

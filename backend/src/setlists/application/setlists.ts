@@ -1,5 +1,5 @@
 import type { SetlistState } from '@missa/api-client';
-import { checkDraftItems, checkMomentNames, publishRevision } from '@missa/domain';
+import { checkDraftItems, checkMomentNames, publishRevision, seriesIdOf } from '@missa/domain';
 import type { Capability, MinistryEvent, SetlistItem } from '@missa/domain';
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError } from '../../kernel/application/errors';
@@ -24,6 +24,10 @@ export interface SetlistsDependencies {
   readonly ids: Ids;
 }
 
+/**
+ * O repertório de um evento, que é o mesmo em todas as datas dele (BR39): quem abre, grava ou
+ * publica por uma data mexe no de todas. A data pedida só decide quem pode e o que aparece.
+ */
 export class Setlists {
   constructor(private readonly deps: SetlistsDependencies) {}
 
@@ -31,13 +35,14 @@ export class Setlists {
     const { setlists, events, access, transactions } = this.deps;
     return transactions.run(async () => {
       const event = await events.get(userId, eventId, 'read');
+      const setlistId = seriesIdOf(event);
       const capabilities = await access.capabilitiesOf(userId, event.ministryId);
       const canEdit = capabilities.includes('manage_setlists');
       return {
         eventId,
         // Rascunho é invisível para quem não edita (US03).
-        ...(await setlists.readDraft(eventId, canEdit)),
-        published: await setlists.latestRevision(eventId),
+        ...(await setlists.readDraft(setlistId, canEdit)),
+        published: await setlists.latestRevision(setlistId),
         canEdit,
         canPublish: capabilities.includes('publish_setlists'),
       };
@@ -49,7 +54,7 @@ export class Setlists {
     const { transactions, events, setlists } = this.deps;
     return transactions.run(async () => {
       const event = await events.get(userId, eventId, 'read');
-      return { event, revision: await setlists.latestRevision(eventId) };
+      return { event, revision: await setlists.latestRevision(seriesIdOf(event)) };
     });
   }
 
@@ -61,18 +66,19 @@ export class Setlists {
   ): Promise<SetlistState> {
     const { setlists, transactions } = this.deps;
     await transactions.run(async () => {
-      const { type } = await this.permitted(userId, eventId, 'manage_setlists');
-      const misplaced = checkMomentNames(type, items);
+      const event = await this.permitted(userId, eventId, 'manage_setlists');
+      const misplaced = checkMomentNames(event.type, items);
       if (misplaced) throw new ApplicationError('invalid', misplaced);
       if (ifMatch === undefined) {
         throw new ApplicationError('precondition-required', 'precondition-required');
       }
-      const version = await setlists.lock(eventId);
+      const setlistId = seriesIdOf(event);
+      const version = await setlists.lock(setlistId);
       if (ifMatch !== etagOf(version)) {
         throw new ApplicationError('precondition-failed', 'stale-draft');
       }
-      await this.requireUsable(items, await setlists.draftItems(eventId));
-      await setlists.replaceDraft(eventId, items);
+      await this.requireUsable(items, await setlists.draftItems(setlistId));
+      await setlists.replaceDraft(setlistId, items);
     });
     return this.state(userId, eventId);
   }
@@ -81,18 +87,18 @@ export class Setlists {
   async publish(userId: string, eventId: string, idempotencyKey: string): Promise<SetlistState> {
     const { setlists, transactions, clock, ids } = this.deps;
     await transactions.run(async () => {
-      await this.permitted(userId, eventId, 'publish_setlists');
-      await setlists.lock(eventId);
-      if (await setlists.wasPublished(eventId, idempotencyKey)) return;
+      const setlistId = seriesIdOf(await this.permitted(userId, eventId, 'publish_setlists'));
+      await setlists.lock(setlistId);
+      if (await setlists.wasPublished(setlistId, idempotencyKey)) return;
       const result = publishRevision({
-        draft: { items: await setlists.draftItems(eventId) },
-        previous: await setlists.latestRevision(eventId),
+        draft: { items: await setlists.draftItems(setlistId) },
+        previous: await setlists.latestRevision(setlistId),
         id: ids.next(),
         publishedAt: clock.now().toISOString(),
         publishedBy: userId,
       });
       if (!result.ok) throw new ApplicationError('invalid', result.error);
-      await setlists.insertRevision(eventId, result.value, idempotencyKey);
+      await setlists.insertRevision(setlistId, result.value, idempotencyKey);
     });
     return this.state(userId, eventId);
   }

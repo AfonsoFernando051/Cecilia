@@ -4,7 +4,7 @@ import { refusalOf } from '../../kernel/application/fakes';
 import { COORDINATOR, InMemoryMemberships, MINISTRY, twoMembers } from './fakes';
 import { MinistryAccess } from './ministry-access';
 
-describe('MinistryAccess.sharingName (BR39)', () => {
+describe('MinistryAccess.sharingName (BR40)', () => {
   it('names a group by the ministry', async () => {
     const access = new MinistryAccess(new InMemoryMemberships(twoMembers()));
 

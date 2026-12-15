@@ -116,7 +116,7 @@ describe('the real router', () => {
     expect(await screen.findByText('code=test-code')).toBeTruthy();
   });
 
-  it('keeps the link of a shared repertoire while signed out (BR39)', async () => {
+  it('keeps the link of a shared repertoire while signed out (BR40)', async () => {
     await openApp('/shared-setlist#code=test-code', signedOut(), undefined, true);
     expect(await screen.findByText('code=test-code')).toBeTruthy();
   });

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useApi } from '../platform/services';
 
 /**
- * Links do repertório publicado de um evento (BR39). O código de um link novo só existe nesta
+ * Links do repertório publicado de um evento (BR40). O código de um link novo só existe nesta
  * tela, como o do convite: o servidor guarda o hash dele e não o mostra de novo.
  */
 export function useSetlistShare(eventId: string) {

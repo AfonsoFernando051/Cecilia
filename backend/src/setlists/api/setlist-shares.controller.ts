@@ -13,7 +13,7 @@ import {
 import { CurrentUser } from '../../identity';
 import { SetlistShares } from '../application/setlist-shares';
 
-/** Links do repertório publicado de um evento (BR39, ADR-040). */
+/** Links do repertório publicado de um evento (BR40, ADR-041). */
 @Controller('events/:eventId/setlist/share')
 export class SetlistSharesController {
   constructor(@Inject(SetlistShares) private readonly shares: SetlistShares) {}

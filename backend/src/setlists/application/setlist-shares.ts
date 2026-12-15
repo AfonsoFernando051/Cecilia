@@ -1,5 +1,5 @@
 import type { SetlistShareStatus } from '@missa/api-client';
-import { shareRefusal, type MinistryEvent, type SetlistRevision } from '@missa/domain';
+import { seriesIdOf, shareRefusal, type MinistryEvent, type SetlistRevision } from '@missa/domain';
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { Ids, Transactions } from '../../kernel/application/ports';
@@ -26,7 +26,7 @@ export interface SetlistSharesDependencies {
   readonly ids: Ids;
 }
 
-/** O que o link abre: a última revisão publicada, o evento e quem o compartilhou (BR39). */
+/** O que o link abre: a última revisão publicada, o evento e quem o compartilhou (BR40). */
 export interface SharedSetlist {
   readonly code: string;
   readonly source: { readonly name: string; readonly personal: boolean };
@@ -37,8 +37,8 @@ export interface SharedSetlist {
 const shareNotFound = () => new ApplicationError('not-found', 'share-not-found');
 
 /**
- * Repertório publicado compartilhado por link com outros ministérios e pessoas (BR39,
- * ADR-040). Quem pode publicar gera e desativa os links; qualquer conta abre um link ativo.
+ * Repertório publicado compartilhado por link com outros ministérios e pessoas (BR40,
+ * ADR-041). Quem pode publicar gera e desativa os links; qualquer conta abre um link ativo.
  */
 export class SetlistShares {
   constructor(private readonly deps: SetlistSharesDependencies) {}
@@ -63,7 +63,8 @@ export class SetlistShares {
     return transactions.run(async () => {
       const event = await events.get(userId, eventId, 'read');
       await access.requireCapability(userId, event.ministryId, 'publish_setlists');
-      const refusal = shareRefusal(event, (await setlists.latestRevision(eventId)) !== null);
+      const published = await setlists.latestRevision(seriesIdOf(event));
+      const refusal = shareRefusal(event, published !== null);
       if (refusal) throw new ApplicationError('conflict', refusal);
       const code = codes.create();
       await shares.insert({
@@ -98,7 +99,8 @@ export class SetlistShares {
       const share = await shares.byCodeHash(codes.hash(code));
       if (!share) throw shareNotFound();
       const event = await sharedEvents.find(share.eventId);
-      const revision = event ? await setlists.latestRevision(event.id) : null;
+      // As datas do mesmo evento dividem o repertório, que é da primeira (BR39).
+      const revision = event ? await setlists.latestRevision(seriesIdOf(event)) : null;
       if (!event || !revision || event.ministryId !== share.ministryId) throw shareNotFound();
       if (shareRefusal(event, true)) throw shareNotFound();
       return { code, source: await sources.nameOf(share.ministryId), event, revision };

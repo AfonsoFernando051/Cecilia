@@ -41,6 +41,15 @@ export {
   splitVersions,
 } from './catalog/versions';
 export { homeAgenda, type HomeAgenda } from './events/agenda';
+export {
+  checkAnotherEventDate,
+  checkEventDates,
+  datesOfEvent,
+  EVENT_DATES_MAX,
+  groupBySeries,
+  relevantDate,
+  seriesIdOf,
+} from './events/dates';
 export { isEventEditable } from './events/editing';
 export { locationKey } from './events/location-key';
 export { followsLiturgicalCalendar } from './events/liturgical-scope';

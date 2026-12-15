@@ -17,7 +17,7 @@ import { Body, Heading, Muted } from '../../ui/text';
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /**
- * Links do repertório publicado para outro ministério ver, tocar ou usar (BR39). Só aparece
+ * Links do repertório publicado para outro ministério ver, tocar ou usar (BR40). Só aparece
  * para quem publica; o código de um link novo é mostrado uma vez.
  */
 export function SetlistShareSection({ eventId, title }: { eventId: string; title?: string }) {

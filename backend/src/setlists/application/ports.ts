@@ -12,17 +12,25 @@ export interface StoredDraft {
   readonly draft: SetlistDraft;
 }
 
+/**
+ * O repertório é um só para todas as datas do evento (BR39): `setlistId` é o id da primeira, como
+ * `seriesIdOf` o dá.
+ */
 export interface SetlistRepository {
   /** Cria o repertório no primeiro acesso, trava-o até o fim da transação e devolve a versão. */
-  lock(eventId: string): Promise<number>;
+  lock(setlistId: string): Promise<number>;
   /** O rascunho e sua versão; os itens só para quem edita (US03). */
-  readDraft(eventId: string, canEdit: boolean): Promise<StoredDraft>;
-  draftItems(eventId: string): Promise<SetlistItem[]>;
+  readDraft(setlistId: string, canEdit: boolean): Promise<StoredDraft>;
+  draftItems(setlistId: string): Promise<SetlistItem[]>;
   /** Troca os itens do rascunho e avança a versão dele. */
-  replaceDraft(eventId: string, items: readonly SetlistItem[]): Promise<void>;
-  latestRevision(eventId: string): Promise<SetlistRevision | null>;
-  wasPublished(eventId: string, idempotencyKey: string): Promise<boolean>;
-  insertRevision(eventId: string, revision: SetlistRevision, idempotencyKey: string): Promise<void>;
+  replaceDraft(setlistId: string, items: readonly SetlistItem[]): Promise<void>;
+  latestRevision(setlistId: string): Promise<SetlistRevision | null>;
+  wasPublished(setlistId: string, idempotencyKey: string): Promise<boolean>;
+  insertRevision(
+    setlistId: string,
+    revision: SetlistRevision,
+    idempotencyKey: string,
+  ): Promise<void>;
 }
 
 /** O que este módulo precisa dos eventos: o evento, para quem participa do ministério dele. */
@@ -41,7 +49,7 @@ export interface CatalogVersions {
   versions(versionIds: readonly string[]): Promise<Map<string, SetlistVersionReference>>;
 }
 
-/** Um link de repertório ativo (BR39, ADR-040). O código só existe como hash no banco. */
+/** Um link de repertório ativo (BR40, ADR-041). O código só existe como hash no banco. */
 export interface StoredShare {
   readonly eventId: string;
   /** O ministério que compartilhou: se o evento muda de ministério, o link para. */
@@ -72,7 +80,7 @@ export interface ShareCodes {
 
 /**
  * O evento lido depois de conferir um link de repertório, sem exigir que a conta participe do
- * ministério: o link é a autorização (ADR-040). Nenhum outro caso de uso usa esta porta.
+ * ministério: o link é a autorização (ADR-041). Nenhum outro caso de uso usa esta porta.
  */
 export interface SharedEvents {
   find(eventId: string): Promise<MinistryEvent | null>;

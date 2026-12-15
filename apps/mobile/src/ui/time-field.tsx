@@ -25,19 +25,22 @@ const minutesFor = (current: string) =>
 
 interface TimeFieldProps {
   readonly label: string;
+  /** O grupo do campo, quando o rótulo se repete na tela. */
+  readonly group?: string | undefined;
   /** HH:MM; vazio quando ainda não escolhido. */
   readonly value: string;
   readonly onChange: (time: string) => void;
   readonly error?: string | null | undefined;
 }
 
-export function TimeField({ label, value, onChange, error }: TimeFieldProps) {
+export function TimeField({ label, group, value, onChange, error }: TimeFieldProps) {
   const t = useMessages();
   const [open, setOpen] = useState(false);
   return (
     <>
       <FieldButton
         label={label}
+        group={group}
         value={value || t.pickers.chooseTime}
         icon={Clock}
         error={error}

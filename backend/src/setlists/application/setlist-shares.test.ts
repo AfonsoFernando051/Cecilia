@@ -1,4 +1,9 @@
-import type { Capability, MinistryEvent, SetlistRevision } from '@missa/domain';
+import {
+  seriesIdOf,
+  type Capability,
+  type MinistryEvent,
+  type SetlistRevision,
+} from '@missa/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ApplicationError } from '../../kernel/application/errors';
 import {
@@ -108,7 +113,7 @@ const codes: ShareCodes = {
   hash: (code) => `hash(${code})`,
 };
 
-describe('SetlistShares (BR39, ADR-040)', () => {
+describe('SetlistShares (BR40, ADR-041)', () => {
   let shares: InMemoryShares;
   let useCase: SetlistShares;
 
@@ -119,7 +124,11 @@ describe('SetlistShares (BR39, ADR-040)', () => {
     shares = new InMemoryShares();
     useCase = new SetlistShares({
       shares,
-      setlists: { latestRevision: () => Promise.resolve(published) },
+      // O repertório é da primeira data do evento (BR39).
+      setlists: {
+        latestRevision: (setlistId) =>
+          Promise.resolve(setlistId === seriesIdOf(stored) ? published : null),
+      },
       events,
       sharedEvents,
       access,
@@ -220,6 +229,16 @@ describe('SetlistShares (BR39, ADR-040)', () => {
       kind: 'not-found',
       code: 'share-not-found',
     });
+  });
+
+  it('shares the repertoire of an event from any of its dates (BR39)', async () => {
+    stored = { ...mass, id: 'event-2', startsAt: '2026-12-20T13:00:00.000Z', seriesId: mass.id };
+
+    const { code } = await useCase.create(COORDINATOR, 'event-2');
+    const opened = await useCase.open(code);
+
+    expect(opened.event).toMatchObject({ id: 'event-2', startsAt: '2026-12-20T13:00:00.000Z' });
+    expect(opened.revision).toBe(revision);
   });
 
   it('does not open an unknown code', async () => {

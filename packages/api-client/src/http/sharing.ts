@@ -51,7 +51,7 @@ function parseShared(value: unknown): SharedSetlistDto {
 
 const sharePath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist/share`;
 
-/** Compartilhamento do repertório publicado por link (BR39, ADR-040). */
+/** Compartilhamento do repertório publicado por link (BR40, ADR-041). */
 export function createHttpSharingApi(send: Send): SetlistSharingApi {
   const ask = requester(send);
   return {

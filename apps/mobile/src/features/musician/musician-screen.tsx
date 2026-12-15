@@ -56,7 +56,7 @@ type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
 
 /**
  * De onde vem o que se toca: um evento ou uma playlist da conta, que podem ter cópia no
- * aparelho, ou um repertório compartilhado por link (BR39), sempre lido do servidor.
+ * aparelho, ou um repertório compartilhado por link (BR40), sempre lido do servidor.
  */
 type Place = { readonly kind: OfflineKind; readonly id: string } | { readonly kind: 'shared' };
 
@@ -80,7 +80,7 @@ export function MusicianScreen({
   );
 }
 
-/** O repertório que um link abre, no modo músico, sobre a tela do link (BR39). */
+/** O repertório que um link abre, no modo músico, sobre a tela do link (BR40). */
 export function SharedMusicianScreen({ code, onExit }: { code: string; onExit: () => void }) {
   const setlist = useSharedPlayableSetlist(code);
   return (

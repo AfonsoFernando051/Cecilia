@@ -16,7 +16,7 @@ beforeEach(() => {
 
 const as = (userId: string) => mock.controls.signInAs(userId);
 
-describe('sharing a repertoire by link in the demonstration (BR39)', () => {
+describe('sharing a repertoire by link in the demonstration (BR40)', () => {
   it('lets whoever publishes create links, each shown once, that open for any account', async () => {
     await as(users.carla);
     expect(await api.sharing.status(events.youthMass)).toEqual({
@@ -54,6 +54,25 @@ describe('sharing a repertoire by link in the demonstration (BR39)', () => {
     // Sem local, sem pessoas.
     expect(JSON.stringify(shared)).not.toContain('Capela');
     await expect(api.events.get(events.youthMass)).rejects.toMatchObject({ kind: 'forbidden' });
+  });
+
+  it('shares the repertoire from any date of an event on several dates (BR39)', async () => {
+    await as(users.carla);
+    const second = await api.events.addDate(events.youthMass, {
+      startsAt: '2027-01-09T21:00:00.000Z',
+      endDate: null,
+      endTime: null,
+    });
+
+    const { code } = await api.sharing.create(second.id);
+    await as(users.bruno);
+    const shared = await api.sharing.open(code);
+
+    expect(shared.event.startsAt).toBe('2027-01-09T21:00:00.000Z');
+    expect(shared.items.map((item) => item.songId)).toEqual([
+      'song-gathered-table',
+      'song-gratitude',
+    ]);
   });
 
   it('stops every link at once', async () => {

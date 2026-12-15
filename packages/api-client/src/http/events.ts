@@ -1,5 +1,5 @@
 import { EVENT_TYPES, type MinistryEvent } from '@missa/domain';
-import type { EventsApi, LocationSuggestion, UpdateEventInput } from '../ports';
+import type { EventDateInput, EventsApi, LocationSuggestion, UpdateEventInput } from '../ports';
 import { requester, type Send } from './http';
 import { integer, listOf, nullable, oneOf, record, text } from './responses';
 
@@ -8,6 +8,8 @@ function parseEvent(value: unknown): MinistryEvent {
   return {
     id: text(event.id),
     ministryId: text(event.ministryId),
+    // Servidores anteriores às várias datas não o enviam.
+    ...(event.seriesId === undefined ? {} : { seriesId: text(event.seriesId) }),
     ...(event.createdBy === undefined || event.createdBy === null
       ? {}
       : { createdBy: text(event.createdBy) }),
@@ -31,11 +33,14 @@ function parsePlace(value: unknown): LocationSuggestion {
 }
 
 /** A API recusa campos desconhecidos. */
+const dateBody = ({ startsAt, endDate, endTime }: EventDateInput) => ({
+  startsAt,
+  endDate,
+  endTime,
+});
 const editable = (input: UpdateEventInput) => ({
   title: input.title,
-  startsAt: input.startsAt,
-  endDate: input.endDate,
-  endTime: input.endTime,
+  ...dateBody(input),
   timezone: input.timezone,
   location: input.location,
 });
@@ -53,13 +58,23 @@ export function createHttpEventsApi(send: Send): EventsApi {
       ),
     list: (ministryId) => ask(`/ministries/${segment(ministryId)}/events`, listOf(parseEvent)),
     get: (eventId) => ask(eventPath(eventId), parseEvent),
-    create: ({ ministryId, type, ...input }) =>
+    create: ({ ministryId, type, otherDates = [], ...input }) =>
       ask(
         `/ministries/${segment(ministryId)}/events`,
         parseEvent,
-        { method: 'POST', body: { type, ...editable(input) } },
+        {
+          method: 'POST',
+          body: {
+            type,
+            ...editable(input),
+            // Só quando há: um servidor anterior às várias datas recusa o campo.
+            ...(otherDates.length > 0 ? { otherDates: otherDates.map(dateBody) } : {}),
+          },
+        },
         201,
       ),
+    addDate: (eventId, date) =>
+      ask(`${eventPath(eventId)}/dates`, parseEvent, { method: 'POST', body: dateBody(date) }, 201),
     update: (eventId, input, expectedVersion) =>
       ask(eventPath(eventId), parseEvent, {
         method: 'PATCH',
