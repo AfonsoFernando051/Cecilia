@@ -2,26 +2,23 @@
 
 import { useApiMode, useMessages } from '@missa/app-core';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { ButtonLink } from '../../components/ui/button';
 import { changeFilters, libraryHref, parseLibraryFilters, showsResults } from './library-filters';
 import { LibraryHome } from './library-home';
-import { rememberLibraryHref } from './library-location';
 import { LibraryResults, type Navigate } from './library-results';
 import { LibrarySearch } from './library-search';
 
 /**
  * Biblioteca pública de cifras publicadas (RF05, RF06). O endereço guarda a busca, os filtros
- * e a página: o "Voltar" do navegador e o da música chegam ao mesmo lugar.
+ * e a página, e a música aberta daqui os leva no seu: o "Voltar" do navegador e o da música
+ * chegam ao mesmo lugar.
  */
 export function LibraryScreen() {
   const t = useMessages();
   const demo = useApiMode() === 'demo';
   const filters = parseLibraryFilters(useSearchParams());
-  const href = libraryHref(filters);
-
-  useEffect(() => rememberLibraryHref(href), [href]);
 
   // O Next acompanha o histórico do navegador, sem pedir a página de novo ao servidor.
   const navigate = useCallback<Navigate>((next, mode) => {

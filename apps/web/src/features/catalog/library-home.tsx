@@ -84,7 +84,7 @@ function Selection({ theme, songs }: { theme: SongTheme; songs: readonly SongLis
       </div>
       <ul aria-label={t.library.songsOf(name)} className="panel divided px-4">
         {songs.slice(0, SELECTION_SIZE).map((song) => (
-          <SongListingRow key={song.id} song={song} />
+          <SongListingRow key={song.id} song={song} library={libraryHref(NO_FILTERS)} />
         ))}
       </ul>
     </section>

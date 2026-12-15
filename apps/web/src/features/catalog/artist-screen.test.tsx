@@ -2,6 +2,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { setLocation } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { ArtistScreen } from './artist-screen';
 
@@ -36,6 +37,22 @@ describe('ArtistScreen', () => {
     expect(
       (await screen.findByRole('link', { name: 'Voltar para a biblioteca' })).getAttribute('href'),
     ).toBe('/songs');
+  });
+
+  it('goes back to the library it was opened from, and keeps it for its songs', async () => {
+    const back = encodeURIComponent('/songs?q=coro');
+    setLocation(`/artists/${artists.choir}`, `back=${back}`);
+    await renderApp(<ArtistScreen artistId={artists.choir} />);
+
+    expect(
+      (await screen.findByRole('link', { name: 'Voltar para a biblioteca' })).getAttribute('href'),
+    ).toBe('/songs?q=coro');
+    const songs = screen.getByRole('list', { name: 'Músicas do artista' });
+    expect(
+      within(songs)
+        .getByRole('link', { name: /Glória de Exemplo/ })
+        .getAttribute('href'),
+    ).toBe(`/songs/song-gloria?back=${back}`);
   });
 
   it('says so when no published song has that artist', async () => {

@@ -1,30 +1,35 @@
 'use client';
 
-/** O último ponto visto da Biblioteca, para o "Voltar" da música levar de volta a ele. */
-import { useSyncExternalStore } from 'react';
+/**
+ * O ponto da Biblioteca de onde a música ou o artista foi aberto. Vai no endereço (`?back=`),
+ * como o "Voltar" do afinador: cada entrada do histórico guarda o seu, recarregar mantém, e a
+ * página aberta diretamente, ou de outra tela, leva ao início da Biblioteca.
+ */
+import { useSearchParams } from 'next/navigation';
 
-const KEY = 'cecilia.library';
-const HOME = '/songs';
+const LIBRARY = '/songs';
+/** Origem fictícia, só para resolver o caminho: o que sair dela é outro site. */
+const THIS_APP = 'https://cecilia.invalid';
 
-export function rememberLibraryHref(href: string): void {
+/** Só um endereço da própria Biblioteca; qualquer outro, ou nenhum, leva ao início dela. */
+export function libraryBackOf(back: string | null): string {
+  if (!back) return LIBRARY;
+  let url: URL;
   try {
-    window.sessionStorage.setItem(KEY, href);
+    url = new URL(back, THIS_APP);
   } catch {
-    // Sem armazenamento na aba, o "Voltar" leva ao início da Biblioteca.
+    // Endereço malformado: não é a Biblioteca.
+    return LIBRARY;
   }
+  return url.origin === THIS_APP && url.pathname === LIBRARY ? `${LIBRARY}${url.search}` : LIBRARY;
 }
 
-export function rememberedLibraryHref(): string {
-  try {
-    const href = window.sessionStorage.getItem(KEY);
-    return href === HOME || href?.startsWith(`${HOME}?`) ? href : HOME;
-  } catch {
-    return HOME;
-  }
+/** O caminho de uma tela aberta da Biblioteca, levando o ponto de onde saiu. */
+export function fromLibrary(path: string, library: string): string {
+  return library === LIBRARY ? path : `${path}?back=${encodeURIComponent(library)}`;
 }
 
-const neverChanges = () => () => undefined;
-
-export function useLibraryHref(): string {
-  return useSyncExternalStore(neverChanges, rememberedLibraryHref, () => HOME);
+/** O ponto da Biblioteca que esta tela recebeu no endereço. */
+export function useLibraryBack(): string {
+  return libraryBackOf(useSearchParams().get('back'));
 }

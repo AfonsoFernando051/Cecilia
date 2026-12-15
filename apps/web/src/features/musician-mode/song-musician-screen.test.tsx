@@ -3,6 +3,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setLocation } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { chordDiagramsRegion, inChordSheet } from '../../test/chord-sheet-queries';
 import { linkSong, YOUTUBE } from '../../test/linked-songs';
@@ -141,6 +142,20 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
 
     expect(screen.getByRole('link', { name: 'Sair do modo músico' }).getAttribute('href')).toBe(
       `/songs/${songs.morningLight}`,
+    );
+  });
+
+  it('keeps the way back to the library when leaving and opening the tuner', async () => {
+    const back = encodeURIComponent('/songs?q=luz');
+    setLocation(`/play/song/${songs.morningLight}`, `back=${back}`);
+    await open();
+    await title('Luz da Manhã');
+
+    expect(screen.getByRole('link', { name: 'Sair do modo músico' }).getAttribute('href')).toBe(
+      `/songs/${songs.morningLight}?back=${back}`,
+    );
+    expect(screen.getByRole('link', { name: 'Abrir o afinador' }).getAttribute('href')).toBe(
+      `/tuner?back=${encodeURIComponent(`/play/song/${songs.morningLight}?back=${back}`)}`,
     );
   });
 

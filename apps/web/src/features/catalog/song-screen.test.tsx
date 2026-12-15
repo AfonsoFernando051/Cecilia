@@ -1,9 +1,11 @@
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { setLocation } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { chordDiagramsRegion, inChordSheet } from '../../test/chord-sheet-queries';
+import { LibraryScreen } from './library-screen';
 import { SongScreen } from './song-screen';
 
 const { songs, users } = MOCK_IDS;
@@ -42,13 +44,35 @@ describe('categories of a song already in the library', () => {
 });
 
 describe('SongScreen', () => {
-  it('leads back to the library as it was left, on wide screens too', async () => {
-    window.sessionStorage.setItem('cecilia.library', '/songs?theme=mass');
+  it('leads back to the library it was opened from, on wide screens too', async () => {
+    setLocation(`/songs/${songs.morningLight}`, `back=${encodeURIComponent('/songs?theme=mass')}`);
     await renderApp(<SongScreen songId={songs.morningLight} />);
 
     const back = await screen.findByRole('link', { name: 'Voltar para Biblioteca' });
     expect(back.getAttribute('href')).toBe('/songs?theme=mass');
-    window.sessionStorage.clear();
+  });
+
+  it('leads back to the whole library when opened directly, after a search in the same tab', async () => {
+    window.history.replaceState(null, '', '/songs?q=senhor&page=2');
+    setLocation('/songs', 'q=senhor&page=2');
+    await renderApp(<LibraryScreen />);
+    await screen.findByRole('list', { name: 'Músicas' });
+    cleanup();
+
+    setLocation(`/songs/${songs.morningLight}`);
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+
+    const back = await screen.findByRole('link', { name: 'Voltar para Biblioteca' });
+    expect(back.getAttribute('href')).toBe('/songs');
+  });
+
+  it('opens the musician mode keeping the way back to the library', async () => {
+    const back = encodeURIComponent('/songs?q=luz');
+    setLocation(`/songs/${songs.morningLight}`, `back=${back}`);
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+
+    const play = await screen.findByRole('link', { name: 'Abrir no modo músico' });
+    expect(play.getAttribute('href')).toBe(`/play/song/${songs.morningLight}?back=${back}`);
   });
 
   it('shows the latest chord sheet with its tags and versions', async () => {
@@ -96,6 +120,15 @@ describe('SongScreen', () => {
     const link = await screen.findByRole('link', { name: /Grupo Exemplo \(fictício\)/ });
 
     expect(link.getAttribute('href')).toBe('/artists/artist-group-example');
+  });
+
+  it('links the artist keeping the way back to the library', async () => {
+    const back = encodeURIComponent('/songs?q=luz');
+    setLocation(`/songs/${songs.morningLight}`, `back=${back}`);
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+
+    const link = await screen.findByRole('link', { name: /Ver músicas de Grupo Exemplo/ });
+    expect(link.getAttribute('href')).toBe(`/artists/artist-group-example?back=${back}`);
   });
 
   it('links each artist of the credit to its own page', async () => {

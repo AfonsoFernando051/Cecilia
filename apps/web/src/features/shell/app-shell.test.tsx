@@ -1,13 +1,14 @@
 import { ApiError } from '@missa/api-client';
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { createInMemoryOfflineStore } from '@missa/sync';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { router, setLocation } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { fakeApi } from '../../test/fake-api';
 import { account, renderRealApp } from '../../test/render-real-app';
+import { LibraryScreen } from '../catalog/library-screen';
 import { AppShell } from './app-shell';
 
 describe('AppShell', () => {
@@ -298,13 +299,32 @@ describe('leaving from the sidebar', () => {
     expect(router.replace).not.toHaveBeenCalledWith('/sign-in');
   });
 
-  it('goes back to the search and page of the library the reader left', async () => {
-    window.sessionStorage.setItem('cecilia.library', '/songs?q=a+barca&page=2');
-    setLocation('/songs/song-morning-light');
+  it('goes back to the search and page of the library the song was opened from', async () => {
+    setLocation(
+      '/songs/song-morning-light',
+      `back=${encodeURIComponent('/songs?q=a+barca&page=2')}`,
+    );
     await renderApp(<AppShell>conteúdo</AppShell>);
 
     const back = await screen.findByRole('link', { name: 'Voltar para Biblioteca' });
     expect(back.getAttribute('href')).toBe('/songs?q=a+barca&page=2');
-    window.sessionStorage.clear();
+  });
+
+  it('goes back to the whole library from a song opened directly, after a search', async () => {
+    window.history.replaceState(null, '', '/songs?q=senhor&page=2');
+    setLocation('/songs', 'q=senhor&page=2');
+    await renderApp(
+      <AppShell>
+        <LibraryScreen />
+      </AppShell>,
+    );
+    await screen.findByRole('list', { name: 'Músicas' });
+    cleanup();
+
+    setLocation('/songs/song-morning-light');
+    await renderApp(<AppShell>conteúdo</AppShell>);
+
+    const back = await screen.findByRole('link', { name: 'Voltar para Biblioteca' });
+    expect(back.getAttribute('href')).toBe('/songs');
   });
 });

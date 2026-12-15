@@ -12,7 +12,7 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { AddToPlaylist } from './add-to-playlist';
-import { useLibraryHref } from './library-location';
+import { fromLibrary, useLibraryBack } from './library-location';
 import { ReportSong } from './report-song';
 import { SongShare } from './song-share';
 import { ListenLinks } from '../../components/listen-links';
@@ -32,7 +32,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
   const [readingKey, setReadingKey] = useState(latest.originalKey);
   const moderator = useIsModerator();
-  const library = useLibraryHref();
+  const library = useLibraryBack();
 
   return (
     <article className="grid gap-6">
@@ -51,7 +51,9 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           (song.status === 'published' || canPropose) && (
             <>
               {song.status === 'published' && (
-                <ButtonLink href={`/play/song/${song.id}`}>{t.song.openMusicianMode}</ButtonLink>
+                <ButtonLink href={fromLibrary(`/play/song/${song.id}`, library)}>
+                  {t.song.openMusicianMode}
+                </ButtonLink>
               )}
               {song.status === 'published' && <AddToPlaylist songId={song.id} />}
               {canPropose && (
@@ -144,6 +146,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
 /** Cada artista do crédito abre a própria página; sem artistas ligados, só o texto do crédito. */
 function ArtistLinks({ song }: { song: SongDetail['song'] }) {
   const t = useMessages();
+  const library = useLibraryBack();
   if (song.artists.length === 0) return <>{song.artist}</>;
   return (
     <>
@@ -151,7 +154,7 @@ function ArtistLinks({ song }: { song: SongDetail['song'] }) {
         <span key={artist.id}>
           {position > 0 && ' / '}
           <Link
-            href={`/artists/${encodeURIComponent(artist.id)}`}
+            href={fromLibrary(`/artists/${encodeURIComponent(artist.id)}`, library)}
             aria-label={t.artist.open(artist.name)}
           >
             {artist.name}
