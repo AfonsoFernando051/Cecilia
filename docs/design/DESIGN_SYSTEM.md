@@ -77,6 +77,8 @@ Os desenhos dos acordes ficam acima da cifra, numa faixa que rola na horizontal 
 
 No modo músico, "Mostrar riffs e dedilhados" fica depois de "Mostrar desenhos dos acordes" (BR37). Desligado, a cifra fecha o espaço onde estava a tablatura, sem linhas em branco repetidas.
 
+A rolagem automática (BR38) fica nos controles de baixo, depois de "Mostrar riffs e dedilhados". Na web é o botão "Rolagem automática" com o ícone de tocar, de contorno; ligado, passa a preenchido com o ícone de pausa e `aria-pressed`. No app é um interruptor como os demais. Ao lado ficam − e + ("Rolagem mais lenta", "Rolagem mais rápida"), que se desativam no limite, e "Velocidade 3 de 5", anunciado ao mudar. A cifra anda sem saltos, um pixel inteiro por vez, e a rolagem não anima a entrada nem a parada.
+
 ## Afinador
 Página pública `/tuner` (ADR-033), sem a navegação do app e com "Voltar" para onde foi aberta: o modo músico volta à mesma música, online ou pelas cópias do aparelho, e a tela das cópias volta a ela. Em cima, o título e o aviso de privacidade. Depois, Instrumento (violão e guitarra, baixo de 4 e de 5 cordas, cavaquinho, ukulele, violino e cromático) e Lá de referência (430 a 450 Hz, 440 Hz de início, lembrado no aparelho), lado a lado a partir de 640 px.
 - Leitura num cartão: nota grande em JetBrains Mono, desvio com sinal ("−32 cents"), ação em texto e forma e o ponteiro de −50 a +50 cents, com a faixa de afinado marcada no centro. Seta para cima com "Aperte a corda", seta para baixo com "Afrouxe a corda", marca com "Afinado"; no cromático, "Abaixo da nota" e "Acima da nota". Desafinado usa o fundo de `keyChanged`; afinado usa borda e texto `success`, e o ponteiro também fica `success`. A cor nunca fica sozinha.

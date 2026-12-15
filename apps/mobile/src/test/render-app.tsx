@@ -1,5 +1,5 @@
 import { createMockApiClient, MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
-import type { AppVisibility, MicrophoneSource } from '@missa/app-core';
+import type { AppVisibility, FrameScheduler, MicrophoneSource } from '@missa/app-core';
 import type { Messages } from '@missa/i18n';
 import type { OfflineStore } from '@missa/sync';
 import { render } from '@testing-library/react-native';
@@ -23,6 +23,8 @@ interface RenderAppOptions {
   /** Microfone e `AppState` de mentira, para o afinador. */
   readonly microphone?: MicrophoneSource;
   readonly appVisibility?: AppVisibility;
+  /** Quadros da tela que o teste avança, para a rolagem automática. */
+  readonly frames?: FrameScheduler;
 }
 
 /** Renderiza com os provedores reais e um servidor simulado sem latência. */
@@ -37,6 +39,7 @@ export async function renderApp(
     mock: given,
     microphone,
     appVisibility,
+    frames,
   }: RenderAppOptions = {},
 ) {
   const mock = given ?? createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
@@ -50,6 +53,7 @@ export async function renderApp(
       openOfflineStore={offlineStore ? () => offlineStore : undefined}
       microphone={microphone}
       appVisibility={appVisibility}
+      frames={frames}
     >
       {ui}
     </MobileProviders>,

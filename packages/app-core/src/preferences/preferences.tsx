@@ -2,6 +2,7 @@
 
 import { musicianFontSizes, type ThemeName } from '@missa/design-tokens';
 import { createContext, use, useState, type ReactNode } from 'react';
+import { DEFAULT_AUTO_SCROLL_SPEED, stepAutoScrollSpeed } from '../musician/auto-scroll';
 
 /** Preferências locais de leitura (RF17, RF19). Não alteram dados compartilhados. */
 export interface ReadingPreferences {
@@ -11,6 +12,8 @@ export interface ReadingPreferences {
   readonly showChordDiagrams: boolean;
   /** Riffs, dedilhados e tablaturas da cifra no modo músico (BR37). */
   readonly showRiffs: boolean;
+  /** Nível de velocidade da rolagem automática do modo músico (BR38). */
+  readonly autoScrollSpeed: number;
   /** Tema próprio do modo músico, escuro por padrão (design). */
   readonly stageTheme: ThemeName;
   /** Tom pessoal por item do repertório (chave estável do item). */
@@ -23,6 +26,7 @@ interface PreferencesValue extends ReadingPreferences {
   setShowChords(show: boolean): void;
   setShowChordDiagrams(show: boolean): void;
   setShowRiffs(show: boolean): void;
+  changeAutoScrollSpeed(step: -1 | 1): void;
   setStageTheme(theme: ThemeName): void;
   setPersonalKey(itemKey: string, key: string | null): void;
 }
@@ -37,6 +41,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     showChords: true,
     showChordDiagrams: true,
     showRiffs: true,
+    autoScrollSpeed: DEFAULT_AUTO_SCROLL_SPEED,
     stageTheme: 'dark',
     personalKeys: {},
   });
@@ -52,6 +57,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setShowChords: (showChords) => setState((s) => ({ ...s, showChords })),
     setShowChordDiagrams: (showChordDiagrams) => setState((s) => ({ ...s, showChordDiagrams })),
     setShowRiffs: (showRiffs) => setState((s) => ({ ...s, showRiffs })),
+    changeAutoScrollSpeed: (step) =>
+      setState((s) => ({ ...s, autoScrollSpeed: stepAutoScrollSpeed(s.autoScrollSpeed, step) })),
     setStageTheme: (stageTheme) => setState((s) => ({ ...s, stageTheme })),
     setPersonalKey: (itemKey, key) =>
       setState((s) => {

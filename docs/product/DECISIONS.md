@@ -125,5 +125,8 @@ O usuário pediu que a página da música na Biblioteca deixe de editar os links
 ## Moderação propõe versão de qualquer música (15/12/2026)
 O usuário notou que "Propor nova versão" não aparecia: só quem enviou a música propunha, e as cifras importadas em lote não têm autor registrado. Ele decidiu que a moderação também propõe nova versão de qualquer música publicada, uma por vez, como quem a enviou. A proposta passa pela análise como as outras, e quem modera pode aprovar a própria versão (BR22). Consequência: uma pessoa da moderação muda sozinha a cifra, os links e as marcações de qualquer música, com registro em auditoria. A fila e a análise passam a dizer quem criou a versão, e não quem enviou a música. Ver BR06.
 
+## Rolagem automática para todos enquanto não há planos (15/12/2026)
+O usuário pediu a rolagem automática no modo músico, ligada pela pessoa (BR38). O PRD a lista entre os recursos Premium, mas o lançamento vai sem cobrança (DEM-022) e nenhum recurso Premium tem bloqueio hoje: a exportação em PDF também vale para todos. A rolagem segue o mesmo caminho e fica liberada; quando a DEM-022 modelar os direitos na API, ela é o direito `auto_scroll` que o domínio já tem, com a validação no servidor.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

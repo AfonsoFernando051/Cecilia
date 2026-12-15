@@ -3,6 +3,7 @@ import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeFrames, fakePage } from '../../test/fake-page-scroll';
 import { renderApp } from '../../test/render-app';
 import { chordDiagramsRegion, inChordSheet } from '../../test/chord-sheet-queries';
 import { storeKeptUntil } from '../../test/offline-copy';
@@ -46,6 +47,34 @@ describe('MusicianScreen', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     expect(await title('Aclamação de Exemplo')).toBeTruthy();
+  });
+
+  it('stops the auto scroll when moving to another song (BR38)', async () => {
+    const page = fakePage();
+    try {
+      const screenFrames = fakeFrames();
+      const user = userEvent.setup();
+      await renderApp(<MusicianScreen eventId={events.sundayMass} />, {
+        frames: screenFrames.frames,
+      });
+      await title('Luz da Manhã');
+      await user.click(screen.getByRole('button', { name: 'Rolagem automática' }));
+      screenFrames.advance(30);
+
+      await user.click(screen.getByRole('button', { name: 'Próxima' }));
+      await title('Perdão, Senhor (exemplo)');
+      const moved = page.scrolled();
+      screenFrames.advance(60);
+
+      expect(moved).toBeGreaterThan(0);
+      expect(page.scrolled()).toBe(moved);
+      expect(
+        screen.getByRole('button', { name: 'Rolagem automática' }).getAttribute('aria-pressed'),
+      ).toBe('false');
+    } finally {
+      page.restore();
+      vi.restoreAllMocks();
+    }
   });
 
   it('starts at the requested item', async () => {

@@ -99,6 +99,12 @@ export { useSongReport } from './moderation/use-song-report';
 export { useActiveMinistry, type ActiveMinistry } from './ministries/active-ministry';
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';
 export { useItemIndex } from './musician/use-item-index';
+export { AUTO_SCROLL_SPEEDS } from './musician/auto-scroll';
+export {
+  useAutoScroll,
+  type AutoScrollController,
+  type AutoScrollTarget,
+} from './musician/use-auto-scroll';
 export { useListenLinks } from './catalog/use-listen-links';
 export { songLink } from './catalog/song-link';
 export { messageShareLinks } from './sharing/share-links';
@@ -118,6 +124,7 @@ export {
   useClock,
   useCreateId,
   type AppVisibility,
+  type FrameScheduler,
   type MicrophoneFailure,
   type MicrophoneSource,
   type MicrophoneStart,

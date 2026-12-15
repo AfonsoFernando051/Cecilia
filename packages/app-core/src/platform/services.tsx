@@ -51,6 +51,13 @@ export interface AppVisibility {
 }
 
 /** Portas que cada plataforma fornece na sua raiz de composição. */
+/** Quadros da tela, para o que o app anima por conta própria, como a rolagem automática (BR38). */
+export interface FrameScheduler {
+  /** Chama `callback` no próximo quadro, com o instante em milissegundos. */
+  request(callback: (time: number) => void): number;
+  cancel(handle: number): void;
+}
+
 export interface PlatformServices {
   /** Fonte de dados: o mock em memória no modo demo; o cliente HTTP no modo real. */
   readonly api: ApiClient;
@@ -90,6 +97,8 @@ export interface PlatformServices {
   /** Microfone do afinador. Sem ele, ou sem `appVisibility`, o afinador não aparece. */
   readonly microphone?: MicrophoneSource | undefined;
   readonly appVisibility?: AppVisibility | undefined;
+  /** Quadros da tela. Sem eles, a rolagem automática não aparece. */
+  readonly frames?: FrameScheduler | undefined;
 }
 
 const ServicesContext = createContext<PlatformServices | null>(null);
@@ -122,6 +131,7 @@ export const useOpenLink = () => useServices().openLink;
 export const useSavePdf = () => useServices().savePdf;
 export const useNetworkStatus = () => useServices().network;
 export const useMicrophone = () => useServices().microphone;
+export const useFrames = () => useServices().frames;
 export const useAppVisibility = () => useServices().appVisibility;
 
 export function useMessages(): Messages {

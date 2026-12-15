@@ -4,6 +4,7 @@ import { nativeTheme } from '@missa/design-tokens';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Linking } from 'react-native';
+import { fakeFrames, measureSheet } from '../../test/fake-frames';
 import { linkSong, YOUTUBE } from '../../test/linked-songs';
 import { renderApp } from '../../test/render-app';
 import { router } from '../../test/router-mock';
@@ -27,7 +28,7 @@ describe('SongMusicianScreen', () => {
     expect(screen.queryByText(/Tom pessoal/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Próxima' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Anterior' })).toBeNull();
-    expect(screen.queryByText(/ de \d+$/)).toBeNull();
+    expect(screen.queryByText(/^\d+ de \d+$/)).toBeNull();
   });
 
   it('says it is loading while the song is fetched', async () => {
@@ -209,5 +210,80 @@ describe('SongMusicianScreen', () => {
 
     expect(await ready()).toBeTruthy();
     expect(screen.getByLabelText('Tom: G. Escolher outro tom')).toBeTruthy();
+  });
+});
+
+describe('auto scroll in the musician mode (BR38)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  async function openScrolling(sizes?: { height?: number; content?: number }) {
+    const screenFrames = fakeFrames();
+    await renderApp(<SongMusicianScreen songId={songs.morningLight} />, {
+      frames: screenFrames.frames,
+    });
+    await ready();
+    const sheet = await measureSheet(sizes);
+    const toggle = () => screen.getByLabelText('Rolagem automática');
+    return { ...sheet, toggle, advance: screenFrames.advance };
+  }
+
+  it('scrolls the sheet only after the person turns it on, until they turn it off', async () => {
+    const { toggle, advance, scrolled } = await openScrolling();
+    expect(toggle().props.value).toBe(false);
+    await advance(60);
+    expect(scrolled()).toBe(0);
+
+    await fireEvent(toggle(), 'valueChange', true);
+    await advance(60);
+
+    expect(toggle().props.value).toBe(true);
+    expect(scrolled()).toBeGreaterThan(0);
+    await fireEvent(toggle(), 'valueChange', false);
+    const stopped = scrolled();
+    await advance(60);
+    expect(scrolled()).toBe(stopped);
+  });
+
+  it('changes the speed one level at a time, within the edges', async () => {
+    await openScrolling();
+    expect(screen.getByText('Velocidade 3 de 5')).toBeTruthy();
+
+    await press('Rolagem mais rápida');
+    await press('Rolagem mais rápida');
+    expect(screen.getByText('Velocidade 5 de 5')).toBeTruthy();
+    expect(screen.getByLabelText('Rolagem mais rápida')).toBeDisabled();
+    for (let step = 0; step < 4; step += 1) await press('Rolagem mais lenta');
+    expect(screen.getByText('Velocidade 1 de 5')).toBeTruthy();
+    expect(screen.getByLabelText('Rolagem mais lenta')).toBeDisabled();
+  });
+
+  it('stops when the person drags the sheet', async () => {
+    const { sheet, toggle } = await openScrolling();
+
+    await fireEvent(toggle(), 'valueChange', true);
+    await fireEvent(sheet, 'scrollBeginDrag', { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
+
+    expect(toggle().props.value).toBe(false);
+  });
+
+  it('continues from where the person left the sheet', async () => {
+    const { sheet, toggle, advance, scrolled } = await openScrolling();
+
+    await fireEvent.scroll(sheet, { nativeEvent: { contentOffset: { x: 0, y: 900 } } });
+    await fireEvent(toggle(), 'valueChange', true);
+    await advance(30);
+
+    expect(scrolled()).toBeGreaterThan(900);
+  });
+
+  it('turns itself off at the end of the song', async () => {
+    const { toggle, advance, scrolled } = await openScrolling({ height: 600, content: 630 });
+
+    await fireEvent(toggle(), 'valueChange', true);
+    await advance(400);
+
+    expect(toggle().props.value).toBe(false);
+    expect(scrolled()).toBeGreaterThanOrEqual(29);
+    expect(scrolled()).toBeLessThanOrEqual(30);
   });
 });

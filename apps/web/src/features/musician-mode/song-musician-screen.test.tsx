@@ -1,9 +1,10 @@
 import { ApiError } from '@missa/api-client';
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLocation } from '../../test/next-navigation';
+import { fakeFrames, fakePage } from '../../test/fake-page-scroll';
 import { renderApp } from '../../test/render-app';
 import { chordDiagramsRegion, inChordSheet } from '../../test/chord-sheet-queries';
 import { linkSong, YOUTUBE } from '../../test/linked-songs';
@@ -33,7 +34,7 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
     expect(inChordSheet().getByText('D/F#')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Anterior' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Próxima' })).toBeNull();
-    expect(screen.queryByText(/ de \d+$/)).toBeNull();
+    expect(screen.queryByText(/^\d+ de \d+$/)).toBeNull();
     expect(screen.queryByText(/Tom pessoal/)).toBeNull();
   });
 
@@ -228,5 +229,81 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
     await user.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
 
     expect(await title('Luz da Manhã')).toBeTruthy();
+  });
+});
+
+describe('auto scroll in the musician mode (BR38)', () => {
+  let page: ReturnType<typeof fakePage> | undefined;
+  afterEach(() => {
+    page?.restore();
+    vi.restoreAllMocks();
+  });
+
+  async function openScrolling(height?: number) {
+    page = fakePage(height);
+    const screenFrames = fakeFrames();
+    const user = userEvent.setup();
+    await renderApp(<SongMusicianScreen songId={songs.morningLight} />, {
+      frames: screenFrames.frames,
+    });
+    await title('Luz da Manhã');
+    const toggle = screen.getByRole('button', { name: 'Rolagem automática' });
+    return { user, toggle, advance: screenFrames.advance, scrolled: page.scrolled };
+  }
+
+  it('scrolls the song only after the person turns it on, until they turn it off', async () => {
+    const { user, toggle, advance, scrolled } = await openScrolling();
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    advance(60);
+    expect(scrolled()).toBe(0);
+
+    await user.click(toggle);
+    advance(60);
+
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(scrolled()).toBeGreaterThan(0);
+    await user.click(toggle);
+    const stopped = scrolled();
+    advance(60);
+    expect(scrolled()).toBe(stopped);
+  });
+
+  it('changes the speed one level at a time, within the edges', async () => {
+    const { user } = await openScrolling();
+    expect(screen.getByText('Velocidade 3 de 5')).toBeTruthy();
+    const faster = screen.getByRole('button', { name: 'Rolagem mais rápida' });
+    const slower = screen.getByRole('button', { name: 'Rolagem mais lenta' });
+
+    await user.click(faster);
+    await user.click(faster);
+    expect(screen.getByText('Velocidade 5 de 5')).toBeTruthy();
+    expect(faster).toHaveProperty('disabled', true);
+    for (let step = 0; step < 4; step += 1) await user.click(slower);
+    expect(screen.getByText('Velocidade 1 de 5')).toBeTruthy();
+    expect(slower).toHaveProperty('disabled', true);
+  });
+
+  it('stops when the person scrolls the page themselves', async () => {
+    const { user, toggle } = await openScrolling();
+
+    await user.click(toggle);
+    fireEvent.wheel(window, { deltaY: 40 });
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+    await user.click(toggle);
+    fireEvent.keyDown(document.body, { key: 'PageDown' });
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('turns itself off at the end of the song', async () => {
+    const { user, toggle, advance, scrolled } = await openScrolling(window.innerHeight + 30);
+
+    await user.click(toggle);
+    advance(400);
+
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    // O navegador arredonda a posição com zoom: a um pixel do fim, a leitura acabou.
+    expect(scrolled()).toBeGreaterThanOrEqual(29);
+    expect(scrolled()).toBeLessThanOrEqual(30);
   });
 });

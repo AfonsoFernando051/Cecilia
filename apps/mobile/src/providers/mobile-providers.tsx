@@ -12,6 +12,7 @@ import {
   readApiMode,
   type ApiMode,
   type AppVisibility,
+  type FrameScheduler,
   type MicrophoneSource,
   type PlatformServices,
 } from '@missa/app-core';
@@ -26,6 +27,7 @@ import { ConfigurationProblem } from './configuration-problem';
 import { createLocalId } from './create-local-id';
 import { readGoogleClientIds } from './google-config';
 import { createExpoMicrophone } from './expo-microphone';
+import { nativeFrames } from './native-frames';
 import { createExpoNetworkStatus } from './expo-network-status';
 import { createGoogleIdentity } from './google-identity';
 import { onMobileCopySync } from './mobile-copy-sync';
@@ -56,6 +58,8 @@ interface MobileProvidersProps {
   /** Substituem o microfone e o `AppState`, usados pelo afinador (ADR-033), em testes de tela. */
   readonly microphone?: MicrophoneSource | undefined;
   readonly appVisibility?: AppVisibility | undefined;
+  /** Quadros da tela para a rolagem automática; os testes os avançam à mão. */
+  readonly frames?: FrameScheduler | undefined;
 }
 
 type RemoteSession = SessionApi & AuthorizedRequests;
@@ -106,6 +110,7 @@ function compose({
   openOfflineStore,
   microphone,
   appVisibility,
+  frames = nativeFrames,
 }: Omit<MobileProvidersProps, 'children'>) {
   const device = deviceMicrophone();
   const shared = {
@@ -119,6 +124,7 @@ function compose({
     // O afinador usa o microfone de verdade também na demonstração: não há som fictício.
     microphone: microphone ?? device.microphone,
     appVisibility: appVisibility ?? device.appVisibility,
+    frames,
   };
   if (mode === 'demo') {
     const server =

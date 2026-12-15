@@ -1,7 +1,25 @@
 'use client';
 
-import { useMessages, usePreferences } from '@missa/app-core';
-import { AArrowDown, AArrowUp, AudioLines, Maximize, Minimize, Moon, Sun, X } from 'lucide-react';
+import {
+  AUTO_SCROLL_SPEEDS,
+  useMessages,
+  usePreferences,
+  type AutoScrollController,
+} from '@missa/app-core';
+import {
+  AArrowDown,
+  AArrowUp,
+  AudioLines,
+  Maximize,
+  Minimize,
+  Minus,
+  Moon,
+  Pause,
+  Play,
+  Plus,
+  Sun,
+  X,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { KeyStepper } from '../../components/key-stepper';
 import { Button, ButtonLink, buttonVariants } from '../../components/ui/button';
@@ -132,11 +150,16 @@ interface StageControlsProps {
   readonly rehearsing: boolean;
   readonly onRehearsingChange: (rehearsing: boolean) => void;
   readonly onFocus: () => void;
+  /** Rolagem automática da página, ligada só pela pessoa (BR38). */
+  readonly autoScroll: AutoScrollController;
   /** Linhas abaixo dos controles: aviso de tom pessoal e navegação. */
   readonly children?: ReactNode;
 }
 
-/** Barra de controles da leitura: tom, fonte, acordes, desenhos dos acordes, Modo ensaio e foco. */
+/**
+ * Barra de controles da leitura: tom, fonte, acordes, desenhos dos acordes, riffs, rolagem
+ * automática, Modo ensaio e foco.
+ */
 export function StageControls({
   displayKey,
   referenceKey,
@@ -144,6 +167,7 @@ export function StageControls({
   rehearsing,
   onRehearsingChange,
   onFocus,
+  autoScroll,
   children,
 }: StageControlsProps) {
   const t = useMessages();
@@ -200,6 +224,7 @@ export function StageControls({
             />
             {t.musician.showRiffs}
           </label>
+          {autoScroll.available && <AutoScrollControls autoScroll={autoScroll} />}
           <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
@@ -215,5 +240,48 @@ export function StageControls({
         {children}
       </div>
     </footer>
+  );
+}
+
+/** Liga e desliga a rolagem automática e escolhe a velocidade, lembrada como a fonte. */
+function AutoScrollControls({ autoScroll }: { readonly autoScroll: AutoScrollController }) {
+  const t = useMessages();
+  const { autoScrollSpeed, changeAutoScrollSpeed } = usePreferences();
+  const Icon = autoScroll.active ? Pause : Play;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        variant={autoScroll.active ? 'default' : 'outline'}
+        size="sm"
+        aria-pressed={autoScroll.active}
+        onClick={autoScroll.toggle}
+      >
+        <Icon aria-hidden strokeWidth={1.75} />
+        {t.musician.autoScroll}
+      </Button>
+      <div className="flex items-center gap-1">
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={t.musician.slowerScroll}
+          disabled={autoScrollSpeed === 0}
+          onClick={() => changeAutoScrollSpeed(-1)}
+        >
+          <Minus aria-hidden strokeWidth={1.75} />
+        </Button>
+        <span className="font-mono text-sm whitespace-nowrap" aria-live="polite">
+          {t.musician.scrollSpeed(autoScrollSpeed + 1, AUTO_SCROLL_SPEEDS.length)}
+        </span>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={t.musician.fasterScroll}
+          disabled={autoScrollSpeed === AUTO_SCROLL_SPEEDS.length - 1}
+          onClick={() => changeAutoScrollSpeed(1)}
+        >
+          <Plus aria-hidden strokeWidth={1.75} />
+        </Button>
+      </div>
+    </div>
   );
 }

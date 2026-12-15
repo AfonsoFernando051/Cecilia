@@ -11,6 +11,7 @@ import { Button, ButtonLink } from '../../components/ui/button';
 import { fromLibrary, useLibraryBack } from '../catalog/library-location';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { Stage, StageControls, StageExit, StageHeader } from './stage';
+import { usePageAutoScroll } from './use-page-auto-scroll';
 
 /**
  * Música avulsa da Biblioteca no modo músico, sem evento nem repertório (BR28, RF32).
@@ -78,6 +79,7 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
   // Pessoal e só desta sessão de leitura, como o Modo ensaio do repertório.
   const [rehearsing, setRehearsing] = useState(false);
   const [focused, setFocused] = useState(false);
+  const autoScroll = usePageAutoScroll(songId);
   const preferenceKey = `song:${songId}`;
   // A música aberta da Biblioteca volta para ela, mesmo depois do modo músico e do afinador.
   const library = useLibraryBack();
@@ -120,6 +122,7 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
           rehearsing={rehearsing}
           onRehearsingChange={setRehearsing}
           onFocus={() => setFocused(true)}
+          autoScroll={autoScroll}
         >
           {display.source === 'personal' && (
             <div className="flex flex-wrap items-center gap-2">
