@@ -1,4 +1,11 @@
-import { parseChordPro, parseKey, toWords, transposeSong, type Line } from '@missa/chords';
+import {
+  parseChordPro,
+  parseKey,
+  toWords,
+  transposeSong,
+  withoutRiffs,
+  type Line,
+} from '@missa/chords';
 import { View, Text } from 'react-native';
 import { fonts, useTheme } from '../theme/theme';
 import { ChordDiagrams } from './chord-diagrams';
@@ -11,13 +18,16 @@ interface ChordSheetProps {
   readonly showChords?: boolean;
   /** Desenhos dos acordes no violão acima da cifra. */
   readonly showDiagrams?: boolean;
+  /** Riffs, dedilhados e tablaturas; escondidos, saem também dos desenhos (BR37). */
+  readonly showRiffs?: boolean;
   readonly fontSize?: number;
 }
 
 type LyricsLine = Extract<Line, { kind: 'lyrics' }>;
 
-function transposed(source: string, originalKey: string, displayKey: string) {
-  const song = parseChordPro(source);
+function transposed(source: string, originalKey: string, displayKey: string, showRiffs: boolean) {
+  const parsed = parseChordPro(source);
+  const song = showRiffs ? parsed : withoutRiffs(parsed);
   const from = parseKey(originalKey);
   const to = parseKey(displayKey);
   return from && to ? transposeSong(song, { from, to }) : song;
@@ -80,7 +90,7 @@ export function ChordSheet(props: ChordSheetProps) {
   const { spacing, fontSize } = useTheme();
   const { source, originalKey, displayKey, showChords = true, showDiagrams = false } = props;
   const size = props.fontSize ?? fontSize.md;
-  const song = transposed(source, originalKey, displayKey);
+  const song = transposed(source, originalKey, displayKey, props.showRiffs ?? true);
 
   return (
     <View testID="chord-sheet" style={{ gap: spacing[4] }}>

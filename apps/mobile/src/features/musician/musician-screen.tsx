@@ -27,7 +27,12 @@ import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted, Rubric, Strong, Title } from '../../ui/text';
 import { ListenLinks } from '../../ui/listen-links';
-import { FontSizeButtons, LabelledSwitch, StageThemeButton } from './stage-controls';
+import {
+  FontSizeButtons,
+  LabelledSwitch,
+  ReadingSwitches,
+  StageThemeButton,
+} from './stage-controls';
 
 interface MusicianScreenProps {
   /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist (BR35). */
@@ -266,6 +271,7 @@ function Stage({
           displayKey={display.key}
           showChords={preferences.showChords}
           showDiagrams={preferences.showChordDiagrams}
+          showRiffs={preferences.showRiffs}
           fontSize={preferences.fontSize}
         />
       </ScrollView>
@@ -291,16 +297,7 @@ function Stage({
             <Button label={t.musician.focusMode} variant="ghost" onPress={() => setFocused(true)} />
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4] }}>
-            <LabelledSwitch
-              label={t.musician.showChords}
-              value={preferences.showChords}
-              onChange={preferences.setShowChords}
-            />
-            <LabelledSwitch
-              label={t.musician.showChordDiagrams}
-              value={preferences.showChordDiagrams}
-              onChange={preferences.setShowChordDiagrams}
-            />
+            <ReadingSwitches />
             <LabelledSwitch
               label={t.musician.rehearsalMode}
               value={rehearsing}

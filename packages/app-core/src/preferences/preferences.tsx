@@ -9,6 +9,8 @@ export interface ReadingPreferences {
   readonly showChords: boolean;
   /** Desenhos dos acordes acima da cifra no modo músico. */
   readonly showChordDiagrams: boolean;
+  /** Riffs, dedilhados e tablaturas da cifra no modo músico (BR37). */
+  readonly showRiffs: boolean;
   /** Tema próprio do modo músico, escuro por padrão (design). */
   readonly stageTheme: ThemeName;
   /** Tom pessoal por item do repertório (chave estável do item). */
@@ -20,6 +22,7 @@ interface PreferencesValue extends ReadingPreferences {
   changeFontSize(step: -1 | 1): void;
   setShowChords(show: boolean): void;
   setShowChordDiagrams(show: boolean): void;
+  setShowRiffs(show: boolean): void;
   setStageTheme(theme: ThemeName): void;
   setPersonalKey(itemKey: string, key: string | null): void;
 }
@@ -33,6 +36,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     fontSizeIndex: DEFAULT_FONT_INDEX,
     showChords: true,
     showChordDiagrams: true,
+    showRiffs: true,
     stageTheme: 'dark',
     personalKeys: {},
   });
@@ -47,6 +51,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       })),
     setShowChords: (showChords) => setState((s) => ({ ...s, showChords })),
     setShowChordDiagrams: (showChordDiagrams) => setState((s) => ({ ...s, showChordDiagrams })),
+    setShowRiffs: (showRiffs) => setState((s) => ({ ...s, showRiffs })),
     setStageTheme: (stageTheme) => setState((s) => ({ ...s, stageTheme })),
     setPersonalKey: (itemKey, key) =>
       setState((s) => {

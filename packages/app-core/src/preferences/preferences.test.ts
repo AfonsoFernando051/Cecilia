@@ -39,6 +39,19 @@ describe('usePreferences', () => {
     expect(result.current).toMatchObject({ showChordDiagrams: false, showChords: true });
   });
 
+  it('shows the riffs of the musician mode until the person hides them (BR37)', async () => {
+    const { result } = await renderCoreHook(usePreferences);
+    expect(result.current.showRiffs).toBe(true);
+
+    act(() => result.current.setShowRiffs(false));
+
+    expect(result.current).toMatchObject({
+      showRiffs: false,
+      showChords: true,
+      showChordDiagrams: true,
+    });
+  });
+
   it('changes chord visibility and theme', async () => {
     const { result } = await renderCoreHook(usePreferences);
 

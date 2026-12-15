@@ -40,6 +40,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF35 | Playlist no modo músico | Abrir a playlist no modo músico e passar de música em música, com tom, fonte, tema, acordes, Modo ensaio e afinador (BR35) |
 | RF36 | Playlist sem rede | Baixar a playlist, abri-la sem rede depois de reiniciar o app, e vê-la atualizada, ou apagada se foi excluída, ao reconectar (BR36) |
 | RF37 | Evento a partir da playlist | Usar uma playlist no repertório vazio de um evento de lista livre, ou criar o evento já com ela, copiando as músicas na ordem e no tom original (BR34) |
+| RF38 | Riffs e dedilhados no modo músico | No modo músico, web e app têm o interruptor "Mostrar riffs e dedilhados", ligado por padrão, que esconde e mostra riffs, dedilhados, arpejos e tablaturas sem esconder a letra nem os rótulos comuns; a escolha segue de música em música (BR37) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |

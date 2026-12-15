@@ -86,6 +86,28 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
     expect(inChordSheet().getByText('D/F#')).toBeTruthy();
   });
 
+  it('hides the riffs and fingerpicking with their own switch, keeping the lyrics (BR37)', async () => {
+    const { user } = await open(songs.guitarCircle);
+    await title('Roda de Violão de Exemplo');
+    const riffs = () => screen.getByRole('checkbox', { name: 'Mostrar riffs e dedilhados' });
+    const staff = 'G|-------0-2-0-----|';
+
+    expect(riffs()).toHaveProperty('checked', true);
+    expect(inChordSheet().getByText(staff)).toBeTruthy();
+    expect(inChordSheet().getByText('Tab - Riff')).toBeTruthy();
+
+    await user.click(riffs());
+
+    expect(inChordSheet().queryByText(staff)).toBeNull();
+    expect(inChordSheet().queryByText('Tab - Riff')).toBeNull();
+    expect(inChordSheet().queryByText('Dedilhado - Final')).toBeNull();
+    expect(inChordSheet().getByText('Intro')).toBeTruthy();
+    expect(inChordSheet().getByRole('group', { name: /Canção de exemplo para a/ })).toBeTruthy();
+
+    await user.click(riffs());
+    expect(inChordSheet().getByText(staff)).toBeTruthy();
+  });
+
   it('uses its own theme without changing the app theme', async () => {
     const { user, container } = await open();
     await title('Luz da Manhã');

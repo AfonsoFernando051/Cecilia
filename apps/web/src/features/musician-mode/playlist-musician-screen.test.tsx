@@ -57,6 +57,29 @@ describe('MusicianScreen on a playlist (BR35)', () => {
     expect(await title('Presença')).toBeTruthy();
   });
 
+  it('keeps the riffs hidden from song to song (BR37)', async () => {
+    const user = userEvent.setup();
+    await renderApp(<Screen />, {
+      setup: (mock) => withSongs(mock, [MOCK_IDS.songs.guitarCircle, MERCY]),
+    });
+    await title('Roda de Violão de Exemplo');
+    const staff = 'G|-------0-2-0-----|';
+    expect(inChordSheet().getByText(staff)).toBeTruthy();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Mostrar riffs e dedilhados' }));
+    expect(inChordSheet().queryByText(staff)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Próxima' }));
+    await title('Perdão, Senhor (exemplo)');
+    await user.click(screen.getByRole('button', { name: 'Anterior' }));
+    await title('Roda de Violão de Exemplo');
+
+    expect(inChordSheet().queryByText(staff)).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Mostrar riffs e dedilhados' })).toHaveProperty(
+      'checked',
+      false,
+    );
+  });
+
   it('starts at the requested song', async () => {
     await renderApp(<Screen item={3} />, { setup: (mock) => withSongs(mock) });
 

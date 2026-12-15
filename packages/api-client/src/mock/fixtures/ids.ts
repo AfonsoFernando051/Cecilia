@@ -29,5 +29,6 @@ export const MOCK_IDS = {
     pending: 'song-pending',
     removed: 'song-removed',
     reported: 'song-simple-offering',
+    guitarCircle: 'song-guitar-circle',
   },
 } as const;

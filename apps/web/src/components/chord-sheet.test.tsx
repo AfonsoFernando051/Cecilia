@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { TransposedChordSheet } from './chord-sheet';
 
@@ -34,6 +34,56 @@ describe('TransposedChordSheet', () => {
     render(<TransposedChordSheet source={source} originalKey="H" displayKey="A" />);
 
     expect(screen.getByText('D/F#')).toBeTruthy();
+  });
+});
+
+describe('TransposedChordSheet with riffs (BR37)', () => {
+  const withRiff = [
+    '{c: Intro}',
+    '[G] [D]',
+    '',
+    '{c: Riff}',
+    '[B] [C#] [E]',
+    '',
+    'E|---0--2---|',
+    'B|-1------1-|',
+    '',
+    '[G]Luz que [D/F#]nasce',
+  ].join('\n');
+
+  it('shows the riffs unless asked to hide them', () => {
+    render(<TransposedChordSheet source={withRiff} originalKey="G" displayKey="G" />);
+
+    expect(screen.getByText('E|---0--2---|')).toBeTruthy();
+    expect(screen.getByText('Riff')).toBeTruthy();
+  });
+
+  it('hides the riff and its label, keeping the intro and the lyrics', () => {
+    render(
+      <TransposedChordSheet source={withRiff} originalKey="G" displayKey="A" showRiffs={false} />,
+    );
+
+    expect(screen.queryByText('E|---0--2---|')).toBeNull();
+    expect(screen.queryByText('Riff')).toBeNull();
+    expect(screen.queryByText('C#')).toBeNull();
+    expect(screen.getByText('Intro')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'A, Luz que, E/G#, nasce' })).toBeTruthy();
+  });
+
+  it('draws only the chords left in the sheet when the riffs are hidden', () => {
+    render(
+      <TransposedChordSheet
+        source={withRiff}
+        originalKey="G"
+        displayKey="G"
+        showDiagrams
+        showRiffs={false}
+      />,
+    );
+
+    const drawn = screen.getByRole('region', { name: 'Acordes da música' });
+    expect(within(drawn).queryByText('C#')).toBeNull();
+    expect(within(drawn).getByText('D/F#')).toBeTruthy();
   });
 });
 
