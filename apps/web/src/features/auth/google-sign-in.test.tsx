@@ -25,6 +25,13 @@ describe.each([
     expect(google.drawn()).toBe(1);
   });
 
+  it('keeps the frame of Google in its own light scheme, also over a dark page', () => {
+    renderRealApp(ui, signedOut, { google: fakeGoogleWeb().web });
+
+    // Com o esquema escuro da página em volta, o navegador pintaria um fundo branco no quadro.
+    expect(host()?.classList.contains('scheme-light')).toBe(true);
+  });
+
   it('is not offered without a client ID', () => {
     renderRealApp(ui, signedOut);
 
