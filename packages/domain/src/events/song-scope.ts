@@ -14,5 +14,10 @@ export function songThemeOfEvent(type: EventType): SongTheme | undefined {
  * de momento, e a playlist não os tem.
  */
 export function eventAcceptsPlaylist(type: EventType): boolean {
-  return type === 'rehearsal' || type === 'praise-adoration' || type === 'fellowship';
+  return (
+    type === 'rehearsal' ||
+    type === 'praise-adoration' ||
+    type === 'fellowship' ||
+    type === 'novena'
+  );
 }

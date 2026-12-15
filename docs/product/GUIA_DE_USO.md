@@ -26,7 +26,7 @@ Para tocar sozinho, entre no **espaço pessoal**. Você pode criar eventos e pub
 |---|---|
 | Missa | Distribua as músicas pelos momentos. Confira as sugestões com a coordenação. O calendário calculado ainda aguarda revisão litúrgica. |
 | Retiro | Informe o término e dê nomes aos momentos conforme a programação. |
-| Ensaio, louvor e adoração ou resenha/fraternidade | Organize uma lista livre. Também é possível começar com uma playlist pessoal. |
+| Ensaio, louvor e adoração, resenha/fraternidade ou novena | Organize uma lista livre. Também é possível começar com uma playlist pessoal. Na novena, acrescente as datas dos nove dias ao mesmo evento. |
 
 ### Repetir datas ou copiar a lista?
 
