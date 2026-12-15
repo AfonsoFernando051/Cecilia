@@ -51,7 +51,7 @@ describe('event screens in another language', () => {
     const app = await renderApp(<EventsScreen />, { messages });
     await user.selectOptions(await screen.findByRole('combobox'), 'retreat');
 
-    await expectEverythingFromTheCatalog(app, text(/Nenhum evento agendado/));
+    await expectEverythingFromTheCatalog(app, text(/Nenhum evento do tipo/));
   });
 
   it('a new retreat, sent with everything missing', async () => {

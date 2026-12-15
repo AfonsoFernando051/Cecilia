@@ -12,7 +12,7 @@ export interface AppRender extends RenderResult {
   readonly mock: MockApiClient;
 }
 
-interface RenderAppOptions {
+export interface RenderAppOptions {
   /** Usuário da sessão simulada; `null` começa sem sessão. */
   readonly userId?: string | null;
   /** Preparação do servidor simulado antes de renderizar. */

@@ -21,6 +21,7 @@ export {
   type SongLinksError,
 } from './catalog/media-links';
 export { normalizeSearchText } from './catalog/search';
+export { findLookalikes, type Lookalike } from './catalog/lookalikes';
 export {
   artistCredit,
   artistKey,

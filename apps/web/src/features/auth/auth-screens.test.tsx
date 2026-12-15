@@ -3,6 +3,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { descriptionOf } from '../../test/field-description';
 import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { renderRealApp } from '../../test/render-real-app';
@@ -32,6 +33,36 @@ describe('SignInScreen', () => {
 
     await user.click(screen.getByRole('button', { name: 'Ocultar: Senha' }));
     expect(field.getAttribute('type')).toBe('password');
+  });
+
+  it('points at the missing fields without calling the server', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<SignInScreen />, { userId: null });
+
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    const email = screen.getByLabelText('E-mail');
+    const password = screen.getByLabelText('Senha');
+    await waitFor(() => expect(document.activeElement).toBe(email));
+    expect(email.getAttribute('aria-invalid')).toBe('true');
+    expect(descriptionOf(email)).toBe('Informe o e-mail.');
+    expect(descriptionOf(password)).toBe('Informe a senha.');
+    expect(screen.queryByText('E-mail ou senha inválidos.')).toBeNull();
+    expect(await mock.client.session.me()).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('points at the password alone when only it is missing', async () => {
+    const user = userEvent.setup();
+    await renderApp(<SignInScreen />, { userId: null });
+
+    await user.type(screen.getByLabelText('E-mail'), 'pessoa@exemplo.invalid');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    const password = screen.getByLabelText('Senha');
+    await waitFor(() => expect(document.activeElement).toBe(password));
+    expect(descriptionOf(password)).toBe('Informe a senha.');
+    expect(screen.getByLabelText('E-mail').getAttribute('aria-invalid')).toBeNull();
   });
 
   it('shows an error for unknown accounts', async () => {
@@ -69,6 +100,24 @@ describe('SignUpScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
+  });
+
+  it('says which required fields are empty, without repeating the length rule', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<SignUpScreen />, { userId: null });
+
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    const name = screen.getByLabelText('Nome');
+    await waitFor(() => expect(document.activeElement).toBe(name));
+    expect(descriptionOf(name)).toBe('Informe seu nome.');
+    expect(descriptionOf(screen.getByLabelText('E-mail'))).toBe('Informe o e-mail.');
+    expect(descriptionOf(screen.getByLabelText('Senha'))).toBe(
+      'Mínimo de 8 caracteres. Informe a senha.',
+    );
+    expect(descriptionOf(screen.getByLabelText('Confirme a senha'))).toBe('Repita a senha.');
+    expect(screen.queryByText('Use pelo menos 8 caracteres.')).toBeNull();
+    expect(await mock.client.session.me()).toBeNull();
   });
 
   it('refuses a confirmation that differs from the password', async () => {
@@ -114,6 +163,45 @@ describe('RecoverScreen', () => {
   });
 });
 
+describe('RecoverScreen before sending', () => {
+  it('asks for the e-mail when it is empty', async () => {
+    const user = userEvent.setup();
+    await renderApp(<RecoverScreen />, { userId: null });
+
+    await user.click(screen.getByRole('button', { name: 'Enviar instruções' }));
+
+    const email = screen.getByLabelText('E-mail');
+    await waitFor(() => expect(document.activeElement).toBe(email));
+    expect(descriptionOf(email)).toBe('Informe o e-mail.');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('explains an address without the shape of an e-mail', async () => {
+    const user = userEvent.setup();
+    await renderApp(<RecoverScreen />, { userId: null });
+
+    await user.type(screen.getByLabelText('E-mail'), 'pessoa.exemplo.invalid');
+    await user.click(screen.getByRole('button', { name: 'Enviar instruções' }));
+
+    expect(descriptionOf(screen.getByLabelText('E-mail'))).toBe(
+      'Confira o e-mail: use o formato nome@exemplo.com.',
+    );
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('gives the same answer to any well-formed address', async () => {
+    const user = userEvent.setup();
+    await renderApp(<RecoverScreen />, { userId: null });
+
+    await user.type(screen.getByLabelText('E-mail'), 'ninguem@exemplo.invalid');
+    await user.click(screen.getByRole('button', { name: 'Enviar instruções' }));
+
+    expect((await screen.findByRole('status')).textContent).toMatch(
+      /Se houver uma conta com este e-mail/,
+    );
+  });
+});
+
 describe('access screens in real mode', () => {
   it('signs in without demonstration accounts or simulation notices', async () => {
     const user = userEvent.setup();
@@ -141,6 +229,8 @@ describe('access screens in real mode', () => {
       },
     });
 
+    await user.type(screen.getByLabelText('E-mail'), 'pessoa@exemplo.invalid');
+    await user.type(screen.getByLabelText('Senha'), 'qualquer-senha');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByText(/Aguarde alguns minutos/)).toBeTruthy();

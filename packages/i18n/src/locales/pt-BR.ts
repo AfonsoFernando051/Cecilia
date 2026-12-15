@@ -201,6 +201,11 @@ export const ptBR = {
     },
     invalidCredentials: 'E-mail ou senha inválidos.',
     emailTaken: 'Já existe uma conta com este e-mail.',
+    nameRequired: 'Informe seu nome.',
+    emailRequired: 'Informe o e-mail.',
+    emailInvalid: 'Confira o e-mail: use o formato nome@exemplo.com.',
+    passwordRequired: 'Informe a senha.',
+    confirmationRequired: 'Repita a senha.',
     passwordTooShort: (minimum: number) => `Use pelo menos ${minimum} caracteres.`,
     passwordTooLong: (maximum: number) => `Use no máximo ${maximum} caracteres.`,
     invalidResetLink: 'Este link não é mais válido. Peça um novo em "Esqueci a senha".',
@@ -442,6 +447,11 @@ export const ptBR = {
     allTypes: 'Todos',
     noneTitle: 'Nenhum evento agendado',
     noneMessage: 'Ajuste o filtro ou crie um evento.',
+    /** Filtro de tipo sem resultado; o tipo vem do catálogo (`eventTypes`). */
+    noneOfType: (type: string) => `Nenhum evento do tipo ${type}`,
+    noneUpcomingOfType: (type: string) => `Nenhum evento agendado do tipo ${type}`,
+    noneOfTypeMessage: 'Limpe o filtro para ver os outros eventos.',
+    clearFilter: 'Limpar filtro',
     upcoming: 'Próximos',
     upcomingList: 'Próximos eventos',
     past: 'Anteriores',
@@ -1003,9 +1013,26 @@ export const ptBR = {
     missingMomentName: 'Informe o nome do momento.',
     momentNameTaken: 'Já existe um momento com esse nome.',
   },
+  /** Cifras de mesmo título numa lista: o que as diferencia. */
+  lookalikes: {
+    byArtist: (artist: string) => `de ${artist}`,
+    version: (revision: number) => `versão ${revision}`,
+    key: (key: string) => `tom ${key}`,
+    option: (position: number, count: number) => `opção ${position} de ${count}`,
+    versionAndKey: (revision: number, key: string) => `Versão ${revision} · tom ${key}`,
+    facts: (parts: readonly string[]) => parts.join(' · '),
+    showPreview: 'Ver prévia',
+    showPreviewOf: (song: string, details: readonly string[]) =>
+      `Ver prévia de ${[song, ...details].join(', ')}`,
+    previewOf: (song: string, details: readonly string[]) =>
+      `Prévia da cifra de ${[song, ...details].join(', ')}`,
+  },
   songPicker: {
     choose: 'Escolher',
     chooseSong: (song: string) => `Escolher ${song}`,
+    /** Com o que distingue a música de outra da lista de mesmo título (`lookalikes`). */
+    chooseSongWith: (song: string, details: readonly string[]) =>
+      `Escolher ${song}, ${details.join(', ')}`,
     suggestions: 'Sugestões',
     searchingSuggestions: 'Buscando sugestões',
     noSuggestions: 'Sem sugestões para este momento. Use a busca abaixo.',

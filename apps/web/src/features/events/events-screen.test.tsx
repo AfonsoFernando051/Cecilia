@@ -2,7 +2,9 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { fakeApi } from '../../test/fake-api';
 import { renderApp } from '../../test/render-app';
+import { renderRealApp } from '../../test/render-real-app';
 import { EventsScreen } from './events-screen';
 
 describe('EventsScreen', () => {
@@ -24,6 +26,60 @@ describe('EventsScreen', () => {
     const list = screen.getByRole('list', { name: 'Próximos eventos' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     expect(within(list).getByText('Ensaio geral')).toBeTruthy();
+  });
+
+  it('says there is no event of the chosen type and clears the filter back to all', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventsScreen />);
+    await screen.findByRole('list', { name: 'Próximos eventos' });
+
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'fellowship');
+
+    expect(screen.getByText('Nenhum evento do tipo Resenha/Fraternidade')).toBeTruthy();
+    expect(screen.queryByText('Nenhum evento agendado')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Limpar filtro' }));
+
+    const filter = screen.getByLabelText('Tipo');
+    expect((filter as HTMLSelectElement).value).toBe('all');
+    // O botão some com o estado vazio: o foco volta ao filtro, e não ao começo da página.
+    expect(document.activeElement).toBe(filter);
+    const list = screen.getByRole('list', { name: 'Próximos eventos' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(4);
+  });
+
+  it('says only past events of the type remain, and still offers to clear the filter', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventsScreen />, {
+      setup: async (mock) => {
+        await mock.client.events.create({
+          ministryId: MOCK_IDS.ministries.parish,
+          type: 'retreat',
+          title: 'Retiro de teste já encerrado',
+          startsAt: '2026-11-20T22:00:00.000Z',
+          endDate: '2026-11-22',
+          endTime: '16:00',
+          timezone: 'America/Sao_Paulo',
+          location: 'Casa de retiro (fictícia)',
+        });
+      },
+    });
+    await screen.findByRole('list', { name: 'Próximos eventos' });
+
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'retreat');
+
+    expect(screen.getByText('Nenhum evento agendado do tipo Retiro')).toBeTruthy();
+    const past = screen.getByRole('list', { name: 'Eventos anteriores' });
+    expect(within(past).getByText('Retiro de teste já encerrado')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Limpar filtro' })).toBeTruthy();
+  });
+
+  it('keeps the general empty state, with no filter to clear, when there are no events', async () => {
+    renderRealApp(<EventsScreen />, {
+      send: fakeApi({ 'GET /ministries/m1/events': { status: 200, body: [] } }),
+    });
+
+    expect(await screen.findByText('Nenhum evento agendado')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Limpar filtro' })).toBeNull();
   });
 
   it('hides creation without permission', async () => {

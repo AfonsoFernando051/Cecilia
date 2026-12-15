@@ -9,6 +9,7 @@ import { StatusMessage } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
 import { PasswordField } from '../../components/ui/password-field';
+import { useFocusFirstInvalid } from '../../components/ui/use-focus-first-invalid';
 import {
   demoAccountRole,
   describeError,
@@ -17,6 +18,11 @@ import {
   describeResetError,
   describeSignInError,
   describeSignUpError,
+  findRecoveryProblem,
+  findSignInProblems,
+  findSignUpProblems,
+  type SignInProblems,
+  type SignUpProblems,
   useApi,
   useApiMode,
   useSession,
@@ -41,7 +47,30 @@ function useSubmit(action: () => Promise<void>, onError: (error: unknown) => str
       setPending(false);
     }
   };
-  return { pending, error, submit };
+  return { pending, error, submit, clearError: () => setError(null) };
+}
+
+const noProblems = (problems: object) => Object.keys(problems).length === 0;
+
+/**
+ * Confere o formulário antes de chamar a API. `check` mostra os problemas e diz se pode seguir;
+ * recusado, o foco vai ao primeiro campo com erro.
+ */
+function useCheckedSubmit(
+  check: () => boolean,
+  { submit, clearError }: { submit: () => Promise<void>; clearError: () => void },
+) {
+  const { formRef, focusFirstInvalid } = useFocusFirstInvalid();
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (check()) {
+      void submit();
+      return;
+    }
+    clearError();
+    focusFirstInvalid();
+  };
+  return { formRef, onSubmit };
 }
 
 export function SignInScreen({ onCreateAccount }: { onCreateAccount?: () => void } = {}) {
@@ -51,20 +80,27 @@ export function SignInScreen({ onCreateAccount }: { onCreateAccount?: () => void
   const demo = useApiMode() === 'demo';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [problems, setProblems] = useState<SignInProblems>({});
 
   const signIn = async (address: string, secret: string) => {
     await session.signIn(address, secret);
     if (!onCreateAccount) router.replace('/');
   };
-  const { pending, error, submit } = useSubmit(
+  const sending = useSubmit(
     () => signIn(email, password),
     (caught: unknown) => describeSignInError(caught, t),
   );
+  const { pending, error } = sending;
+  const { formRef, onSubmit } = useCheckedSubmit(() => {
+    const found = findSignInProblems({ email, password }, t);
+    setProblems(found);
+    return noProblems(found);
+  }, sending);
 
   return (
     <AuthFrame title={t.auth.enterTitle}>
       {onCreateAccount && <p>{t.joining.signInForLink}</p>}
-      <form className="grid gap-4" onSubmit={submit} noValidate>
+      <form ref={formRef} className="grid gap-4" onSubmit={onSubmit} noValidate>
         <TextField
           label={t.common.email}
           type="email"
@@ -72,6 +108,7 @@ export function SignInScreen({ onCreateAccount }: { onCreateAccount?: () => void
           value={email}
           onChange={(e) => setEmail(e.currentTarget.value)}
           required
+          error={problems.email}
         />
         <PasswordField
           label={t.common.password}
@@ -79,7 +116,7 @@ export function SignInScreen({ onCreateAccount }: { onCreateAccount?: () => void
           value={password}
           onChange={(e) => setPassword(e.currentTarget.value)}
           required
-          error={error}
+          error={problems.password ?? error}
         />
         <Button type="submit" disabled={pending}>
           {pending ? t.auth.entering : t.auth.enterTitle}
@@ -128,22 +165,21 @@ export function SignUpScreen({ onSignIn }: { onSignIn?: () => void } = {}) {
   const router = useRouter();
   const session = useSession();
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmation: '' });
-  const [invalid, setInvalid] = useState<InvalidPassword>({});
+  const [problems, setProblems] = useState<SignUpProblems>({});
 
-  const { pending, error, submit } = useSubmit(
+  const sending = useSubmit(
     async () => {
       await session.signUp(form.name, form.email, form.password);
       if (!onSignIn) router.replace('/');
     },
     (caught: unknown) => describeSignUpError(caught, t),
   );
-
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    const found = findPasswordProblem(form.password, form.confirmation, t);
-    setInvalid(found);
-    if (!found.password && !found.confirmation) void submit();
-  };
+  const { pending, error } = sending;
+  const { formRef, onSubmit } = useCheckedSubmit(() => {
+    const found = findSignUpProblems(form, t);
+    setProblems(found);
+    return noProblems(found);
+  }, sending);
 
   const update = (field: keyof typeof form) => (event: { currentTarget: { value: string } }) => {
     const { value } = event.currentTarget;
@@ -153,13 +189,14 @@ export function SignUpScreen({ onSignIn }: { onSignIn?: () => void } = {}) {
   return (
     <AuthFrame title={t.auth.createAccount}>
       {onSignIn && <p>{t.joining.signInForLink}</p>}
-      <form className="grid gap-4" onSubmit={onSubmit} noValidate>
+      <form ref={formRef} className="grid gap-4" onSubmit={onSubmit} noValidate>
         <TextField
           label={t.auth.name}
           autoComplete="name"
           value={form.name}
           onChange={update('name')}
           required
+          error={problems.name}
         />
         <TextField
           label={t.common.email}
@@ -168,7 +205,7 @@ export function SignUpScreen({ onSignIn }: { onSignIn?: () => void } = {}) {
           value={form.email}
           onChange={update('email')}
           required
-          error={error}
+          error={problems.email ?? error}
         />
         <PasswordField
           label={t.common.password}
@@ -176,7 +213,7 @@ export function SignUpScreen({ onSignIn }: { onSignIn?: () => void } = {}) {
           value={form.password}
           onChange={update('password')}
           hint={t.auth.passwordHint(PASSWORD_MIN_LENGTH)}
-          error={invalid.password}
+          error={problems.password}
           required
         />
         <PasswordField
@@ -184,7 +221,7 @@ export function SignUpScreen({ onSignIn }: { onSignIn?: () => void } = {}) {
           autoComplete="new-password"
           value={form.confirmation}
           onChange={update('confirmation')}
-          error={invalid.confirmation}
+          error={problems.confirmation}
           required
         />
         <Button type="submit" disabled={pending}>
@@ -212,24 +249,32 @@ export function RecoverScreen() {
   const demo = useApiMode() === 'demo';
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
-  const { pending, error, submit } = useSubmit(
+  const [problem, setProblem] = useState<string | null>(null);
+  const sending = useSubmit(
     async () => {
-      await api.session.requestPasswordReset(email);
+      await api.session.requestPasswordReset(email.trim());
       setSent(true);
     },
     (caught) => describeError(caught, t).message,
   );
+  const { pending, error } = sending;
+  const { formRef, onSubmit } = useCheckedSubmit(() => {
+    const found = findRecoveryProblem(email, t);
+    setProblem(found);
+    if (found) setSent(false);
+    return found === null;
+  }, sending);
 
   return (
     <AuthFrame title={t.auth.recoverTitle}>
-      <form className="grid gap-4" onSubmit={submit} noValidate>
+      <form ref={formRef} className="grid gap-4" onSubmit={onSubmit} noValidate>
         <TextField
           label={t.common.email}
           type="email"
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.currentTarget.value)}
-          error={error}
+          error={problem ?? error}
           required
         />
         <Button type="submit" disabled={pending}>

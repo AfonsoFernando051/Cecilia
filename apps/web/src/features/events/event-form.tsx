@@ -17,6 +17,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField, TextField } from '../../components/ui/field';
+import { useFocusFirstInvalid } from '../../components/ui/use-focus-first-invalid';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { LocationField } from './location-field';
 
@@ -44,6 +45,7 @@ export function EventForm({
   const t = useMessages();
   const [values, setValues] = useState(initial);
   const { errors, failure, pending, submit } = useEventSubmission(target);
+  const { formRef, focusFirstInvalid } = useFocusFirstInvalid();
   const hasDate = isIsoDate(values.date);
   const isRetreat = values.type === 'retreat';
   const features = useFeatures();
@@ -62,11 +64,12 @@ export function EventForm({
     event.preventDefault();
     const saved = await submit(values);
     if (saved) onSaved(saved);
+    else focusFirstInvalid();
   };
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
-      <form className="grid gap-4" onSubmit={onSubmit} noValidate>
+      <form ref={formRef} className="grid gap-4" onSubmit={onSubmit} noValidate>
         {target.kind === 'new' ? (
           <SelectField label={t.events.type} value={values.type} onChange={set('type')}>
             {EVENT_TYPES.map((type) => (

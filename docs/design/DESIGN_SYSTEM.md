@@ -68,6 +68,10 @@ Os artboards de referência (`design/reference/`) não estão no repositório; t
 
 Componentes: Button, Input, Select, Dialog, EventCard, SongRow, KeySelector, ChordSheet, SetlistEditor, LiturgicalMoment, DownloadStatus, EmptyState, ErrorState, PermissionGate (apenas UX), Skeleton. Estados normal, foco, desabilitado, carregando, erro e offline. Testar leitores de tela e contraste.
 
+Formulários: o erro fica sob o campo, ligado a ele por `aria-describedby` e marcado com `aria-invalid`. O envio recusado leva o foco ao primeiro campo inválido, e o leitor de tela lê o rótulo e o erro. Campo vazio pede o dado ("Informe o e-mail."); a regra de tamanho da senha fica na dica e não se repete como erro de campo vazio. A recusa do servidor ao entrar e o aviso da recuperação de senha continuam genéricos, sem dizer se a conta existe.
+
+Escolha de música do repertório: o título repetido na lista leva o artista ao nome do botão "Escolher". Com o mesmo título e artista, a linha "Versão n · tom X" aparece sob o artista e entra no nome; se nem isso as separa, ou a lista não os traz (as sugestões), entram a posição ("opção 1 de 2") e "Ver prévia", que abre a cifra na própria lista. Filtro de eventos sem resultado diz o que filtrou e oferece "Limpar filtro"; o estado vazio geral fica para quando não há nada.
+
 Todo campo de senha começa escondido e tem um botão "Mostrar"/"Ocultar" próprio; à mostra, o teclado não capitaliza nem corrige. Criar conta e redefinir senha pedem a senha duas vezes, e a diferença é apontada no segundo campo antes de chamar a API.
 
 Telas: login/cadastro/recuperação; playlists (lista e detalhe); criar ou entrar em ministério; dashboard; ministérios/membros/convites/permissões; eventos/lista/detalhe/editor; calendário; catálogo/busca/página do artista/detalhe da música/contribuição; editor ChordPro; repertório e sugestões; modo músico; downloads; perfil/planos; moderação web e mobile.
