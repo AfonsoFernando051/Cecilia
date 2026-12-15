@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './accessible';
-import { expectActiveSpace } from './journeys';
+import { expectActiveSpace, signOut } from './journeys';
 
 /** Link de redefinição entregue ao adaptador de e-mail local para este endereço. */
 function resetLinkFor(address: string): string | undefined {
@@ -73,9 +73,7 @@ for (const { width, theme } of [
     await page.reload();
     await expect(accountHeading(page)).toBeVisible();
 
-    await page.goto('/profile');
-    await page.getByRole('button', { name: 'Sair da conta' }).click();
-    await expect(signInHeading(page)).toBeVisible();
+    await signOut(page);
     await page.goto('/');
     await expect(signInHeading(page)).toBeVisible();
 

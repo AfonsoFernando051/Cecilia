@@ -30,7 +30,7 @@ for (const { width, theme } of [
       .getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' })
       .getByRole('link', { name: 'Perfil' })
       .click();
-    await page.getByLabel('Tema do aplicativo').selectOption(theme);
+    await page.getByRole('radio', { name: theme === 'light' ? 'Claro' : 'Escuro' }).check();
 
     for (const palette of PALETTES) {
       await page.getByRole('radio', { name: palette.label }).check();

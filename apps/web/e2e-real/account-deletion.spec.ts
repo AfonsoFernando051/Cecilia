@@ -21,10 +21,10 @@ test('asking to delete the account ends the session, and signing in again undoes
   await page.getByRole('button', { name: 'Excluir minha conta' }).click();
   const dialog = page.getByRole('dialog', { name: 'Excluir minha conta' });
   await dialog.getByLabel('Sua senha', { exact: true }).fill('senha-que-nao-e-a-dela');
-  await dialog.getByRole('button', { name: 'Confirmar exclusão' }).click();
+  await dialog.getByRole('button', { name: 'Excluir minha conta' }).click();
   await expect(dialog.getByRole('alert')).toHaveText('Senha incorreta.');
   await dialog.getByLabel('Sua senha', { exact: true }).fill(PASSWORD);
-  await dialog.getByRole('button', { name: 'Confirmar exclusão' }).click();
+  await dialog.getByRole('button', { name: 'Excluir minha conta' }).click();
 
   await expect(page).toHaveURL(/\/delete-account\?requested=1$/);
   await expect(page.getByRole('status')).toContainText('Pedido registrado');
@@ -37,7 +37,8 @@ test('asking to delete the account ends the session, and signing in again undoes
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
   await page.goto('/profile');
-  await expect(page.getByRole('region', { name: 'Conta' })).toContainText(
-    'Coro da exclusão · Coordenação',
-  );
+  const ministry = page
+    .getByRole('list', { name: 'Meus ministérios' })
+    .getByRole('link', { name: /Coro da exclusão/ });
+  await expect(ministry).toContainText('Coordenação · 1 membro');
 });

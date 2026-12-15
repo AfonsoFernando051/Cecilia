@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './accessible';
-import { offlineShellReady } from './journeys';
+import { offlineShellReady, signOut } from './journeys';
 import { cutApi, cutNetwork, restoreApi, restoreNetwork, serverBackToNormal } from './network';
 
 const PASSWORD = 'senha-do-teste-e2e';
@@ -75,12 +75,6 @@ const expectOnlyPublicShell = (paths: string[]) =>
   expect(
     paths.filter((path) => !PUBLIC_SHELL.includes(path) && !path.startsWith('/_next/static/')),
   ).toEqual([]);
-
-async function leave(page: Page) {
-  await page.goto('/profile');
-  await page.getByRole('button', { name: 'Sair da conta' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
-}
 
 test.afterEach(serverBackToNormal);
 
@@ -226,12 +220,12 @@ for (const { width, theme } of [
     expect(total(await copiesOnDevice(page))).toBe(1);
 
     // Sair da conta apaga as cópias dela, e só as dela.
-    await leave(page);
+    await signOut(page);
     expect(total(await copiesOnDevice(page))).toBe(1);
     await signIn(page, coordinator);
     await page.goto('/downloads');
     await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();
-    await leave(page);
+    await signOut(page);
     expect(total(await copiesOnDevice(page))).toBe(0);
     expect(await rememberedIdentity(page)).toBeNull();
     if (width === 390) {

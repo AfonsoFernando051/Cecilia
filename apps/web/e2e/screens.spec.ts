@@ -86,7 +86,7 @@ for (const { width, theme } of [
     await check('ministry', 'Ministério de Música Exemplo');
 
     await section('Perfil');
-    await check('profile', 'Perfil');
+    await check('profile', 'Ana Ribeiro');
     await secondary('Calendário');
     await page.getByRole('button', { name: 'Próximo mês' }).click();
     await page.getByRole('button', { name: /^6 de dezembro/ }).click();

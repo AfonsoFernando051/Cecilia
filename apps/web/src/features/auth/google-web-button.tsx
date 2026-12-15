@@ -25,5 +25,13 @@ export function GoogleWebButton(request: GoogleButtonRequest) {
   }, [google]);
 
   if (!google) return null;
-  return <div ref={host} data-testid="google-button" className="flex min-h-11 justify-center" />;
+  // O quadro do Google é claro: com o esquema escuro da página em volta, o navegador pintaria um
+  // fundo branco atrás do botão.
+  return (
+    <div
+      ref={host}
+      data-testid="google-button"
+      className="flex min-h-11 justify-center scheme-light"
+    />
+  );
 }

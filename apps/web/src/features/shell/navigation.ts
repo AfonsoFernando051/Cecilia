@@ -94,6 +94,14 @@ export const usersItem = (t: Messages): NavItem => ({
   icon: Users,
 });
 
+/** O que só a barra lateral traz: abaixo de 1024 px, chega-se a estas seções pelo Perfil. */
+export function itemsBeyondTheBar(isModerator: boolean, t: Messages): readonly NavItem[] {
+  const inTheBar = new Set(bottomItems(undefined, t).map(({ href }) => href));
+  return [...sidebarItems(undefined, t), ...(isModerator ? [moderationItem(t)] : [])].filter(
+    ({ href }) => !inTheBar.has(href),
+  );
+}
+
 export const isCurrent = (pathname: string, href: string) =>
   href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 
