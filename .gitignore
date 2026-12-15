@@ -5,6 +5,7 @@ coverage/
 dist/
 .next/
 .next-real/
+.next-e2e/
 out/
 next-env.d.ts
 *.tsbuildinfo
