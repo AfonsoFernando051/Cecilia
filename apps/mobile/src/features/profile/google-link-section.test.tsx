@@ -9,8 +9,21 @@ import { ProfileScreen } from './profile-screen';
 const title = () => screen.queryByText('Entrar com Google');
 const choose = () => screen.getByRole('button', { name: 'Continuar com Google' });
 
+/** Como num aparelho lento: a conta demora a dizer como entra, e o título já está na tela. */
+const slowSignInMethods = () =>
+  jest.fn(
+    () =>
+      new Promise<{ password: boolean; google: boolean }>((resolve) =>
+        setTimeout(() => resolve({ password: true, google: false }), 100),
+      ),
+  );
+
 async function open(overrides: Parameters<typeof renderRealApp>[1] = {}) {
-  const view = await renderRealApp(<ProfileScreen />, overrides, { googleClientIds });
+  const view = await renderRealApp(
+    <ProfileScreen />,
+    { signInMethods: slowSignInMethods(), ...overrides },
+    { googleClientIds },
+  );
   await screen.findByText('real@exemplo.invalid');
   return view;
 }
@@ -23,8 +36,8 @@ describe('Entrar com Google, no Perfil', () => {
   it('asks for the password and the Google account of an account that signs in with a password', async () => {
     await open();
 
-    expect(await screen.findByText('Entrar com Google')).toBeTruthy();
-    expect(screen.getByLabelText('Sua senha')).toBeTruthy();
+    expect(await screen.findByLabelText('Sua senha')).toBeTruthy();
+    expect(screen.getByText('Entrar com Google')).toBeTruthy();
     expect(choose()).toBeTruthy();
   });
 
@@ -63,7 +76,7 @@ describe('Entrar com Google, no Perfil', () => {
 
   it('asks for the password before opening the Google account list', async () => {
     const { session } = await open();
-    await screen.findByText('Entrar com Google');
+    await screen.findByLabelText('Sua senha');
 
     await fireEvent.press(choose());
 
