@@ -3,6 +3,7 @@ import {
   parseKey,
   toWords,
   transposeSong,
+  withoutRiffs,
   type Line,
   type Segment,
   type Song,
@@ -111,6 +112,8 @@ interface TransposedChordSheetProps extends Omit<ChordSheetProps, 'song'> {
   readonly displayKey: string;
   /** Desenhos dos acordes no violão acima da cifra. */
   readonly showDiagrams?: boolean;
+  /** Riffs, dedilhados e tablaturas; escondidos, saem também dos desenhos (BR37). */
+  readonly showRiffs?: boolean;
 }
 
 /** Faz parse e transposição da fonte ChordPro para o tom de exibição. */
@@ -119,9 +122,11 @@ export function TransposedChordSheet({
   originalKey,
   displayKey,
   showDiagrams = false,
+  showRiffs = true,
   ...props
 }: TransposedChordSheetProps) {
-  const song = parseChordPro(source);
+  const parsed = parseChordPro(source);
+  const song = showRiffs ? parsed : withoutRiffs(parsed);
   const from = parseKey(originalKey);
   const to = parseKey(displayKey);
   const shown = from && to ? transposeSong(song, { from, to }) : song;

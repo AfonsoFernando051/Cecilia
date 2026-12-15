@@ -25,6 +25,31 @@ export function LabelledSwitch(props: {
   );
 }
 
+/** Interruptores do que a cifra mostra, preferências de leitura do aparelho. */
+export function ReadingSwitches() {
+  const t = useMessages();
+  const preferences = usePreferences();
+  return (
+    <>
+      <LabelledSwitch
+        label={t.musician.showChords}
+        value={preferences.showChords}
+        onChange={preferences.setShowChords}
+      />
+      <LabelledSwitch
+        label={t.musician.showChordDiagrams}
+        value={preferences.showChordDiagrams}
+        onChange={preferences.setShowChordDiagrams}
+      />
+      <LabelledSwitch
+        label={t.musician.showRiffs}
+        value={preferences.showRiffs}
+        onChange={preferences.setShowRiffs}
+      />
+    </>
+  );
+}
+
 /** Troca para o outro tema da cena; a preferência é só da leitura no palco. */
 export function StageThemeButton() {
   const t = useMessages();
