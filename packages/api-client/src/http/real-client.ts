@@ -8,6 +8,7 @@ import { createHttpMinistriesApi } from './ministries';
 import { createHttpModerationApi } from './moderation';
 import { createHttpOfflineApi } from './offline';
 import { createHttpPlaylistsApi } from './playlists';
+import { createHttpSharingApi } from './sharing';
 import { createHttpSetlistsApi } from './setlists';
 import { createHttpSongsApi } from './songs';
 
@@ -29,6 +30,7 @@ export function createRealApiClient(session: SessionApi & AuthorizedRequests): A
     setlists: createHttpSetlistsApi(session.send),
     offline: createHttpOfflineApi(session.send),
     playlists: createHttpPlaylistsApi(session.send),
+    sharing: createHttpSharingApi(session.send),
     plans: { list: unavailable, mine: unavailable },
     moderation: createHttpModerationApi(session.send),
     admin: createHttpAdminApi(session.send),

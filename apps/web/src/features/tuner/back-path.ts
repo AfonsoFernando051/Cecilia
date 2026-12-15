@@ -15,7 +15,7 @@ export function backPathOf(back: string | null): string {
     // Endereço malformado: não é caminho do app.
     return HOME;
   }
-  return url.origin === THIS_APP ? `${url.pathname}${url.search}` : HOME;
+  return url.origin === THIS_APP ? `${url.pathname}${url.search}${url.hash}` : HOME;
 }
 
 /** O afinador aberto de um lugar do app, para onde o "Voltar" dele leva. */

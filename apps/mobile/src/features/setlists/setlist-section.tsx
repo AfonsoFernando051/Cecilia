@@ -1,5 +1,6 @@
 import {
   useApplyPlaylist,
+  useApplySharedSetlist,
   useFeatures,
   useLiturgicalDay,
   useSetlistEditor,
@@ -17,6 +18,7 @@ import { Heading, Muted } from '../../ui/text';
 import { PublishedSetlist } from './published-setlist';
 import { SetlistEditor } from './setlist-editor';
 import { SetlistPlaylistReuse } from './setlist-playlist-reuse';
+import { SetlistSharedReuse } from './setlist-shared-reuse';
 import { SetlistReuse } from './setlist-reuse';
 
 interface SetlistSectionProps {
@@ -35,6 +37,8 @@ interface SetlistSectionProps {
   readonly alone?: boolean;
   /** Playlist com que o evento foi criado; as músicas entram no rascunho uma vez (BR34). */
   readonly playlistId?: string;
+  /** Link de repertório com que o evento foi criado; entra no rascunho uma vez (BR40). */
+  readonly sharedCode?: string;
 }
 
 /** Repertório do evento: edição para quem tem permissão, publicação para os demais. */
@@ -48,6 +52,7 @@ export function SetlistSection({
   reuseMinistryId,
   alone = false,
   playlistId,
+  sharedCode,
 }: SetlistSectionProps) {
   const t = useMessages();
   const { spacing } = useTheme();
@@ -61,6 +66,7 @@ export function SetlistSection({
   const { query, server } = editor;
   const pdf = useSetlistPdfExport(eventId, server);
   const applied = useApplyPlaylist(editor, eventType, playlistId);
+  useApplySharedSetlist(editor, eventType, sharedCode);
 
   return (
     <View style={{ gap: spacing[3] }}>
@@ -113,6 +119,7 @@ export function SetlistSection({
       {editor.canReuse && eventAcceptsPlaylist(eventType) && (
         <SetlistPlaylistReuse editor={editor} />
       )}
+      {editor.canReuse && <SetlistSharedReuse editor={editor} eventType={eventType} />}
       {applied.refused && editor.canReuse && (
         <Muted accessibilityRole="alert">{t.playlists.eventForm.typeNotice}</Muted>
       )}

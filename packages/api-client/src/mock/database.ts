@@ -13,6 +13,7 @@ import type {
 } from '@missa/domain';
 import type { AuditEntry, LinkFillRequest } from '../ports';
 import { demoShift } from './demo-dates';
+import { MOCK_IDS } from './fixtures/ids';
 import { eventFixtures, setlistFixtures } from './fixtures/events';
 import { reportFixtures } from './fixtures/reports';
 import { liturgyFixtures } from './fixtures/liturgy';
@@ -25,6 +26,14 @@ export interface StoredMembership {
   roles: Role[];
   members: Member[];
   invitations: Invitation[];
+}
+
+export interface StoredSetlistShare {
+  readonly code: string;
+  readonly eventId: string;
+  /** O ministério que compartilhou: se o evento muda de ministério, o link para. */
+  readonly ministryId: string;
+  readonly createdAt: string;
 }
 
 /** Uma playlist como o servidor a guarda: as músicas são só os IDs, na ordem (BR33). */
@@ -67,6 +76,8 @@ export interface MockDatabase {
   /** ID da primeira data do evento → repertório, o mesmo para todas (BR39). */
   setlists: Map<string, StoredSetlist>;
   playlists: StoredPlaylist[];
+  /** Links de repertório (BR40); o servidor real guarda só o hash do código (ADR-041). */
+  setlistShares: StoredSetlistShare[];
   plans: readonly Plan[];
   reports: SongReport[];
   audit: AuditEntry[];
@@ -145,6 +156,15 @@ export function createDatabase(now: Date): MockDatabase {
       ]),
     ),
     playlists: [],
+    // A Missa das 10h da paróquia já tem um link, para a demonstração abrir o repertório recebido.
+    setlistShares: [
+      {
+        code: MOCK_IDS.sharedSetlists.sundayMass,
+        eventId: MOCK_IDS.events.sundayMass,
+        ministryId: MOCK_IDS.ministries.parish,
+        createdAt: '2026-11-29T15:00:00.000Z',
+      },
+    ],
     plans: planFixtures,
     reports: copy([...reportFixtures]),
     audit: [],

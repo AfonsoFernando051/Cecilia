@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import {
   type SetlistEditorController,
   useApplyPlaylist,
+  useApplySharedSetlist,
   useFeatures,
   useLiturgicalDay,
   useSetlistEditor,
@@ -20,6 +21,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from '../../component
 import { PublishedSetlist } from './published-setlist';
 import { SetlistEditor } from './setlist-editor';
 import { SetlistPlaylistReuse } from './setlist-playlist-reuse';
+import { SetlistSharedReuse } from './setlist-shared-reuse';
 import { SetlistReuse } from './setlist-reuse';
 
 interface SetlistSectionProps {
@@ -38,6 +40,8 @@ interface SetlistSectionProps {
   readonly alone?: boolean;
   /** Playlist com que o evento foi criado; as músicas entram no rascunho uma vez (BR34). */
   readonly playlistId?: string;
+  /** Link de repertório com que o evento foi criado; entra no rascunho uma vez (BR40). */
+  readonly sharedCode?: string;
 }
 
 /** Publicado ou não, e se o rascunho já mudou depois da publicação. */
@@ -119,6 +123,7 @@ export function SetlistSection({
   reuseMinistryId,
   alone = false,
   playlistId,
+  sharedCode,
 }: SetlistSectionProps) {
   const t = useMessages();
   const editor = useSetlistEditor(setlistId);
@@ -131,6 +136,7 @@ export function SetlistSection({
   const { query, server } = editor;
   const pdf = useSetlistPdfExport(eventId, server);
   const applied = useApplyPlaylist(editor, eventType, playlistId);
+  useApplySharedSetlist(editor, eventType, sharedCode);
 
   return (
     <section className="grid gap-4" aria-labelledby="setlist-title">
@@ -166,6 +172,7 @@ export function SetlistSection({
       {editor.canReuse && eventAcceptsPlaylist(eventType) && (
         <SetlistPlaylistReuse editor={editor} />
       )}
+      {editor.canReuse && <SetlistSharedReuse editor={editor} eventType={eventType} />}
       {applied.refused && editor.canReuse && (
         <p role="status" className="notice notice-warning">
           {t.playlists.eventForm.typeNotice}

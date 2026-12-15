@@ -62,6 +62,14 @@ export class Events {
     return event;
   }
 
+  /**
+   * O evento sem conferir se a conta participa do ministério. Só para o repertório
+   * compartilhado, depois de validar o link, que é a autorização (ADR-041).
+   */
+  findBehindShareLink(eventId: string): Promise<MinistryEvent | null> {
+    return this.deps.events.find(eventId);
+  }
+
   /** Sugestões para o campo "Local", só do ministério indicado. */
   async locations(userId: string, ministryId: string, search: string): Promise<EventLocation[]> {
     await this.deps.access.requireCapability(userId, ministryId, 'manage_events');

@@ -67,3 +67,35 @@ describe('app.json and the microphone of the tuner (ADR-033, BR26)', () => {
     expect(expo.android?.blockedPermissions).toEqual(['android.permission.MODIFY_AUDIO_SETTINGS']);
   });
 });
+
+describe('app links (BR40)', () => {
+  function linkPaths(origin: string | undefined) {
+    const original = process.env;
+    const env = { ...original };
+    Reflect.deleteProperty(env, 'EXPO_PUBLIC_API_URL');
+    if (origin === undefined) Reflect.deleteProperty(env, 'EXPO_PUBLIC_INVITATION_ORIGIN');
+    else env.EXPO_PUBLIC_INVITATION_ORIGIN = origin;
+    process.env = env;
+    try {
+      const { android } = appConfig({ config: { plugins: [] } }) as {
+        android?: { intentFilters?: { data: { host: string; path: string }[] }[] };
+      };
+      return (android?.intentFilters ?? []).flatMap((filter) =>
+        filter.data.map(({ host, path }) => `${host}${path}`),
+      );
+    } finally {
+      process.env = original;
+    }
+  }
+
+  it('opens the invitation and the shared repertoire links in the app', () => {
+    expect(linkPaths('https://cecilia.app.br')).toEqual([
+      'cecilia.app.br/invite',
+      'cecilia.app.br/shared-setlist',
+    ]);
+  });
+
+  it('declares no link without an https origin', () => {
+    expect(linkPaths(undefined)).toEqual([]);
+  });
+});

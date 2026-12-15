@@ -457,6 +457,63 @@ export interface AdminApi {
   requestLinkFill(): Promise<LinkFillStatus>;
 }
 
+/** Como está o compartilhamento do repertório de um evento por link (BR40, ADR-041). */
+export interface SetlistShareStatus {
+  /** Quem pode publicar o repertório gera e desativa os links. */
+  readonly canShare: boolean;
+  /** Links que ainda abrem o repertório; o endereço de cada um só aparece ao ser gerado. */
+  readonly activeLinks: number;
+  /** Quando o link mais recente foi gerado (ISO 8601, UTC). */
+  readonly sharedSince: string | null;
+}
+
+/** Item do repertório recebido: o da revisão publicada, com o necessário para tocar. */
+export interface SharedSetlistItem {
+  readonly itemKey: string;
+  readonly songId: string;
+  readonly songVersionId: string;
+  readonly hash: string;
+  readonly songTitle: string;
+  readonly originalKey: string;
+  readonly eventKey: string;
+  readonly moment: LiturgicalMoment | null;
+  readonly momentName: string | null;
+  readonly links: SongLinks;
+}
+
+/**
+ * O repertório que um link abre: a última revisão publicada do evento, com quem o fez e o
+ * nome, o tipo e a data do evento, sem local nem pessoas (BR40).
+ */
+export interface SharedSetlistDto {
+  readonly code: string;
+  /** O ministério, ou o nome da pessoa quando vem de um espaço pessoal. */
+  readonly source: { readonly name: string; readonly personal: boolean };
+  readonly event: {
+    readonly title: string;
+    readonly type: EventType;
+    readonly startsAt: string;
+    readonly endDate: string | null;
+    readonly timezone: string;
+  };
+  readonly revision: number;
+  readonly publishedAt: string;
+  readonly items: readonly SharedSetlistItem[];
+  /** ChordPro por `songVersionId`. */
+  readonly payloads: Readonly<Record<string, string>>;
+}
+
+/** Compartilhar o repertório publicado de um evento por link (BR40, ADR-041). */
+export interface SetlistSharingApi {
+  status(eventId: string): Promise<SetlistShareStatus>;
+  /** Gera mais um link; os anteriores continuam valendo. Devolve o código, mostrado só agora. */
+  create(eventId: string): Promise<{ readonly code: string }>;
+  /** Desativa todos os links do evento. */
+  stop(eventId: string): Promise<void>;
+  /** Qualquer conta abre o link; link desativado ou inexistente responde `not_found`. */
+  open(code: string): Promise<SharedSetlistDto>;
+}
+
 export interface ApiClient {
   readonly session: SessionApi;
   readonly ministries: MinistriesApi;
@@ -466,6 +523,7 @@ export interface ApiClient {
   readonly setlists: SetlistsApi;
   readonly offline: OfflineApi;
   readonly playlists: PlaylistsApi;
+  readonly sharing: SetlistSharingApi;
   readonly plans: PlansApi;
   readonly moderation: ModerationApi;
   readonly admin: AdminApi;

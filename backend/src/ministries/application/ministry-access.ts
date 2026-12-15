@@ -31,6 +31,18 @@ export class MinistryAccess {
     return CAPABILITIES.filter((capability) => memberCan(member, state.roles, capability));
   }
 
+  /**
+   * Como o repertório compartilhado diz de onde veio (BR40): o nome do ministério ou, no
+   * espaço pessoal, o da pessoa, porque "Meu espaço" não diria nada a quem recebe.
+   */
+  async sharingName(ministryId: string): Promise<{ name: string; personal: boolean }> {
+    const ministry = requireFound(await this.memberships.find(ministryId));
+    if (ministry.kind === 'group') return { name: ministry.name, personal: false };
+    const { members } = await this.memberships.load(ministryId);
+    const owner = members.find((member) => member.status === 'active') ?? members[0];
+    return { name: owner?.displayName ?? ministry.name, personal: true };
+  }
+
   private async membershipOf(ministryId: string): Promise<MembershipState> {
     requireFound(await this.memberships.find(ministryId));
     return this.memberships.load(ministryId);

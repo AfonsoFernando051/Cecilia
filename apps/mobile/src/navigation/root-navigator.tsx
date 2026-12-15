@@ -101,7 +101,9 @@ function AccessNavigator() {
           </Stack.Protected>
         ))}
       </Stack.Protected>
+      {/* Links que chegam de fora: a própria tela pede a entrada sem perder o código. */}
       <Stack.Screen name="invite" />
+      <Stack.Screen name="shared-setlist" />
     </Stack>
   );
 }

@@ -6,14 +6,14 @@ import { parseLinks, parseMoment } from './songs';
 
 const SHA_256 = /^[0-9a-f]{64}$/;
 
-function sha256(value: unknown): string {
+export function sha256(value: unknown): string {
   const hash = text(value);
   if (!SHA_256.test(hash)) throw new ApiError('server', 'unexpected_response');
   return hash;
 }
 
 /** Um instante que existe: uma data ilegível nunca poderia vencer a cópia. */
-function instant(value: unknown): string {
+export function instant(value: unknown): string {
   const moment = text(value);
   if (Number.isNaN(Date.parse(moment))) throw new ApiError('server', 'unexpected_response');
   return moment;

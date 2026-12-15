@@ -1253,6 +1253,89 @@ export const ptBR = {
         'O evento foi criado, mas não foi possível copiar a playlist. Use "Usar uma playlist" no repertório.',
     },
   },
+  /** Compartilhar o repertório publicado de um evento por link (BR40). */
+  setlistShare: {
+    title: 'Compartilhar o repertório',
+    intro:
+      'Gere um link para outro ministério ver, tocar ou usar este repertório. Vai só o que foi publicado, sem local nem pessoas.',
+    loading: 'Verificando o compartilhamento',
+    create: 'Gerar link',
+    createAnother: 'Gerar outro link',
+    creating: 'Gerando o link',
+    activeLinks: (count: number) => (count === 1 ? '1 link ativo.' : `${count} links ativos.`),
+    sharedSince: (date: string) => `Compartilhado desde ${date}.`,
+    linkOnce: 'Este link aparece só agora. Copie ou envie; depois, gere outro se precisar.',
+    linkLabel: 'Link do repertório',
+    message: (title: string) => `Veja o repertório de “${title}” na Cecília.`,
+    note: 'Quem abrir o link precisa entrar com uma conta na Cecília e verá sempre a última publicação.',
+    copyLink: 'Copiar link do repertório',
+    copiedLink: 'Link copiado.',
+    copyFailed: 'Selecione o link para copiá-lo.',
+    shareLink: 'Compartilhar link do repertório',
+    whatsApp: 'WhatsApp',
+    telegram: 'Telegram',
+    instagram: 'Copiar link e abrir Instagram',
+    instagramPaste: 'Cole o link na conversa do Instagram.',
+    shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
+    stop: 'Parar de compartilhar',
+    stopQuestion: 'Os links já enviados deixam de abrir. Parar de compartilhar?',
+    confirmStop: 'Parar',
+    stopped: 'Nenhum link deste repertório abre mais.',
+    publishFirst: 'Publique o repertório para poder compartilhá-lo.',
+    /** Recusas do servidor, pelo código da resposta. */
+    refusals: {
+      'not-published': 'Publique o repertório para poder compartilhá-lo.',
+      'event-cancelled': 'Um evento cancelado não pode ser compartilhado.',
+    } as Readonly<Record<string, string>>,
+  },
+  /** O repertório que um link abre, para quem o recebeu (BR40). */
+  sharedSetlist: {
+    title: 'Repertório compartilhado',
+    receivedLink: 'Repertório recebido',
+    opening: 'Abrindo o repertório',
+    invalidLink: 'Este link de repertório está incompleto. Peça um novo a quem o enviou.',
+    notFoundTitle: 'Este link não abre mais',
+    notFoundMessage:
+      'Quem compartilhou pode ter parado de compartilhar, ou o evento foi cancelado. Peça um novo link.',
+    from: (name: string) => `Compartilhado por ${name}`,
+    fromPerson: (name: string) => `Compartilhado por ${name}, no espaço pessoal`,
+    revision: (number: number, date: string) => `Publicação ${number}, de ${date}`,
+    songsHeading: 'Músicas',
+    songsLabel: 'Músicas do repertório',
+    keyOf: (key: string) => `Tom ${key}`,
+    empty: 'As músicas deste repertório não estão mais na Biblioteca.',
+    play: 'Tocar no modo músico',
+    useHeading: 'Usar este repertório',
+    useHint:
+      'Copie para um evento seu ou guarde as músicas numa playlist. A cópia segue separada: mudanças de quem compartilhou não chegam a ela.',
+    newEvent: 'Criar evento com este repertório',
+    saveAsPlaylist: 'Salvar como playlist',
+    savingPlaylist: 'Salvando a playlist',
+    savedPlaylist: (name: string) => `Playlist “${name}” criada.`,
+    openPlaylist: 'Abrir a playlist',
+    playlistFallbackName: 'Repertório compartilhado',
+    back: 'Voltar ao repertório',
+    musicianTag: 'Compartilhado',
+    /** No formulário do evento criado a partir do link. */
+    eventForm: {
+      fromShared: (title: string) => `Repertório: ${title}`,
+      hint: 'As músicas serão copiadas para o repertório, nos tons e momentos de lá. Depois de criar, revise e publique.',
+      typeNotice: (type: string) =>
+        `O repertório é de ${type}: o evento precisa ser do mesmo tipo.`,
+      copyFailed:
+        'O evento foi criado, mas não foi possível copiar o repertório. Cole o link em "Usar um repertório compartilhado", no repertório.',
+    },
+    /** No repertório vazio de um evento, colando o link recebido. */
+    useInEvent: {
+      action: 'Usar um repertório compartilhado',
+      hint: 'Cole o link que você recebeu. Só entra o repertório de um evento do mesmo tipo.',
+      linkLabel: 'Link recebido',
+      copy: 'Copiar o repertório',
+      copying: 'Copiando o repertório',
+      invalidLink: 'Este não parece um link de repertório da Cecília.',
+    },
+    typeMismatch: 'Este repertório é de outro tipo de evento e não pode ser copiado para este.',
+  },
   /** Afinador (ADR-033, BR26, BR27). */
   tuner: {
     title: 'Afinador',

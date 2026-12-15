@@ -33,6 +33,22 @@ describe('describeError', () => {
     });
   });
 
+  it('tells why a repertoire could not be shared or copied (BR40)', () => {
+    expect(describeError(new ApiError('conflict', 'not-published'), ptBR)).toMatchObject({
+      title: 'Compartilhar o repertório',
+      message: 'Publique o repertório para poder compartilhá-lo.',
+    });
+    expect(describeError(new ApiError('conflict', 'event-cancelled'), ptBR).message).toBe(
+      'Um evento cancelado não pode ser compartilhado.',
+    );
+    expect(describeError(new ApiError('not_found', 'share-not-found'), ptBR).title).toBe(
+      'Este link não abre mais',
+    );
+    expect(describeError(new ApiError('validation', 'shared-type-mismatch'), ptBR).message).toBe(
+      'Este repertório é de outro tipo de evento e não pode ser copiado para este.',
+    );
+  });
+
   it.each([
     ['duplicate-event-date', 'O evento já tem uma data neste dia e horário.'],
     ['too-many-event-dates', 'Um evento tem no máximo 50 datas.'],

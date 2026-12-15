@@ -2,22 +2,14 @@
 
 import { invitationCodeFromFragment, useAcceptInvitationLink, useMessages } from '@missa/app-core';
 import { useRouter } from 'next/navigation';
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { Button } from '../../components/ui/button';
 import { AuthFrame } from '../auth/auth-frame';
 import { SignInScreen, SignUpScreen } from '../auth/auth-screens';
-
-const listenToFragment = (notify: () => void) => {
-  window.addEventListener('hashchange', notify);
-  return () => window.removeEventListener('hashchange', notify);
-};
+import { useLocationFragment } from '../session/use-location-fragment';
 
 export function InvitationLanding() {
-  const fragment = useSyncExternalStore(
-    listenToFragment,
-    () => window.location.hash,
-    () => null,
-  );
+  const fragment = useLocationFragment();
   const t = useMessages();
   if (fragment === null)
     return (

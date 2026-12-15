@@ -23,8 +23,20 @@ export function describeError(error: unknown, t: Messages): ErrorDescription {
     case 'unauthorized':
       return failed(t.errors.unauthorized);
     case 'not_found':
+      if (error.message === 'share-not-found') {
+        return failed({
+          title: t.sharedSetlist.notFoundTitle,
+          message: t.sharedSetlist.notFoundMessage,
+        });
+      }
       return failed(t.errors.notFound);
     case 'conflict':
+      if (error.message && error.message in t.setlistShare.refusals) {
+        return failed({
+          title: t.setlistShare.title,
+          message: t.setlistShare.refusals[error.message] ?? t.errors.conflict.message,
+        });
+      }
       return failed(t.errors.conflict);
     case 'validation':
       if (error.message === 'invalid-youtube-link' || error.message === 'invalid-spotify-link') {
@@ -32,6 +44,9 @@ export function describeError(error: unknown, t: Messages): ErrorDescription {
           title: t.errors.linkRejectedTitle,
           message: t.media.invalidLink[providerOfLinkError[error.message]],
         });
+      }
+      if (error.message === 'shared-type-mismatch') {
+        return failed({ title: t.setlist.reuse, message: t.sharedSetlist.typeMismatch });
       }
       if (error.message === 'empty-source-setlist') {
         return failed({ title: t.setlist.reuse, message: t.setlist.reuseEmptySource });

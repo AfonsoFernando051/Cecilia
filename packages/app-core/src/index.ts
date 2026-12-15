@@ -116,6 +116,16 @@ export {
 export { useListenLinks } from './catalog/use-listen-links';
 export { songLink } from './catalog/song-link';
 export { messageShareLinks } from './sharing/share-links';
+export {
+  sharedSetlistCodeFromFragment,
+  sharedSetlistCodeFromText,
+  sharedSetlistLink,
+} from './shared-setlists/shared-setlist-link';
+export { useSetlistShare } from './shared-setlists/use-setlist-share';
+export { isNotOpening, useSharedSetlist } from './shared-setlists/use-shared-setlist';
+export { useSharedPlayableSetlist } from './shared-setlists/use-shared-playable-setlist';
+export { useSaveSharedAsPlaylist } from './shared-setlists/use-save-shared-as-playlist';
+export { useApplySharedSetlist } from './shared-setlists/use-apply-shared-setlist';
 export { useSongLinksEditor } from './moderation/use-song-links-editor';
 export { useSongTagsEditor } from './moderation/use-song-tags-editor';
 export {

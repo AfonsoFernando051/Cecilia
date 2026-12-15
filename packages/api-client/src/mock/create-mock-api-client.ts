@@ -13,6 +13,7 @@ import { createPlansApi } from './modules/plans';
 import { createPlaylistsApi } from './modules/playlists';
 import { createSessionApi } from './modules/session';
 import { createSetlistsApi } from './modules/setlists';
+import { createSharingApi } from './modules/sharing';
 import { createSongsApi } from './modules/songs';
 
 export type { MockSettings } from './context';
@@ -79,6 +80,7 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     setlists: createSetlistsApi(ctx),
     offline: createOfflineApi(ctx),
     playlists: createPlaylistsApi(ctx),
+    sharing: createSharingApi(ctx),
     plans: createPlansApi(ctx),
     moderation: createModerationApi(ctx),
     admin: createAdminApi(ctx),

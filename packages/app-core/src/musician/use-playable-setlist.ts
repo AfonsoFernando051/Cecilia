@@ -3,8 +3,14 @@
 import { isApiError, queryKeys } from '@missa/api-client';
 import { invalidatesCopy, isValidAt, type OfflineKind, type StoredRevision } from '@missa/sync';
 
-/** O que o modo músico precisa de uma revisão, lida do aparelho ou do servidor. */
-export type PlayableRevision = Pick<StoredRevision, 'manifest' | 'payloads'>;
+/**
+ * O que o modo músico precisa de uma revisão: da cópia do aparelho, do servidor ou de um
+ * repertório compartilhado (BR40), que não tem cópia nem prazo.
+ */
+export interface PlayableRevision {
+  readonly manifest: Pick<StoredRevision['manifest'], 'eventTitle' | 'revision' | 'items'>;
+  readonly payloads: Readonly<Record<string, string>>;
+}
 import { useQuery } from '@tanstack/react-query';
 import { isAccessRevoked } from '../downloads/access-revoked';
 import { useDownloads } from '../downloads/downloads';
