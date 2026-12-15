@@ -22,6 +22,8 @@ export const queryKeys = {
   suggestions: (date: string, moment: string) => ['liturgy', 'suggestions', date, moment] as const,
   setlist: (eventId: string) => ['setlist', eventId] as const,
   offlineManifest: (eventId: string) => ['offline-manifest', eventId] as const,
+  setlistShare: (eventId: string) => ['setlist-share', eventId] as const,
+  sharedSetlist: (code: string) => ['shared-setlist', code] as const,
   playlists: ['playlists'] as const,
   playlist: (playlistId: string) => ['playlists', playlistId] as const,
   offlinePlaylist: (playlistId: string) => ['offline-playlist', playlistId] as const,

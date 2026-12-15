@@ -2,11 +2,13 @@
 
 import { ApiError, queryKeys, type SetlistState } from '@missa/api-client';
 import {
+  canCopySharedSetlist,
   hasUnpublishedChanges,
   playlistToSetlistItems,
   setlistDraftReducer,
   type SetlistDraft,
   type SetlistDraftAction,
+  type EventType,
 } from '@missa/domain';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -98,6 +100,29 @@ export function useSetlistEditor(eventId: string) {
         const playlist = await api.playlists.get(playlistId);
         if (playlist.songs.length === 0) throw new ApiError('validation', 'empty-source-setlist');
         const items = playlistToSetlistItems(playlist.songs, createItemKey);
+        setLocal((current) => current ?? { draft: { items }, baseVersion: server.draftVersion });
+        return 'reused';
+      }),
+    /**
+     * Copia o repertório que um link abre para o rascunho local de um repertório vazio do mesmo
+     * tipo de evento, nos tons e momentos de lá (BR39, como RF29).
+     */
+    reuseFromShared: (code: string, eventType: EventType) =>
+      run(async () => {
+        if (!server || !canReuse || pending) return null;
+        const shared = await api.sharing.open(code);
+        if (!canCopySharedSetlist(shared.event.type, eventType)) {
+          throw new ApiError('validation', 'shared-type-mismatch');
+        }
+        if (shared.items.length === 0) throw new ApiError('validation', 'empty-source-setlist');
+        const items = shared.items.map((item) => ({
+          itemKey: createItemKey(),
+          songId: item.songId,
+          songVersionId: item.songVersionId,
+          moment: item.moment,
+          momentName: item.momentName,
+          eventKey: item.eventKey,
+        }));
         setLocal((current) => current ?? { draft: { items }, baseVersion: server.draftVersion });
         return 'reused';
       }),

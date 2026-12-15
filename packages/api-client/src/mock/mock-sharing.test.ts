@@ -29,6 +29,8 @@ describe('sharing a repertoire by link in the demonstration (BR39)', () => {
     const second = await api.sharing.create(events.youthMass);
 
     expect(first.code).not.toBe(second.code);
+    // Com o formato dos códigos reais, para que a demonstração monte o mesmo link.
+    expect(first.code).toMatch(/^[A-Za-z0-9_-]{32}$/);
     expect(await api.sharing.status(events.youthMass)).toEqual({
       canShare: true,
       activeLinks: 2,

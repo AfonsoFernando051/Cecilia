@@ -43,7 +43,11 @@ export function createSharingApi(ctx: MockContext): SetlistSharingApi {
       const published = (ctx.db().setlists.get(eventId)?.revisions.length ?? 0) > 0;
       const refusal = shareRefusal(event, published);
       if (refusal) throw new ApiError('conflict', refusal);
-      const code = ctx.createId('share');
+      // Os códigos reais têm 32 caracteres em base64url (ADR-040).
+      const code = ctx
+        .createId('share')
+        .replace(/[^A-Za-z0-9_-]/g, '_')
+        .padEnd(32, '0');
       ctx.db().setlistShares.push({
         code,
         eventId,
