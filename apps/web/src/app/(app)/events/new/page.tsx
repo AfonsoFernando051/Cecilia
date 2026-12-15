@@ -7,13 +7,14 @@ export const metadata: Metadata = { title: t.events.new };
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; playlist?: string }>;
+  searchParams: Promise<{ date?: string; playlist?: string; shared?: string }>;
 }) {
-  const { date, playlist } = await searchParams;
+  const { date, playlist, shared } = await searchParams;
   return (
     <EventFormScreen
       {...(date ? { initialDate: date } : {})}
       {...(playlist ? { playlistId: playlist } : {})}
+      {...(shared ? { sharedCode: shared } : {})}
     />
   );
 }

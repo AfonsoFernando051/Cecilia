@@ -9,8 +9,14 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ playlist?: string }>;
+  searchParams: Promise<{ playlist?: string; shared?: string }>;
 }) {
-  const [{ id }, { playlist }] = await Promise.all([params, searchParams]);
-  return <EventScreen eventId={id} {...(playlist ? { playlistId: playlist } : {})} />;
+  const [{ id }, { playlist, shared }] = await Promise.all([params, searchParams]);
+  return (
+    <EventScreen
+      eventId={id}
+      {...(playlist ? { playlistId: playlist } : {})}
+      {...(shared ? { sharedCode: shared } : {})}
+    />
+  );
 }

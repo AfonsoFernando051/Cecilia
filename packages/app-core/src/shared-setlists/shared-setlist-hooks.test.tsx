@@ -75,6 +75,16 @@ describe('opening a shared repertoire (BR39)', () => {
     ]);
   });
 
+  it('does not ask the server without a code', async () => {
+    const mock = await demo(users.bruno);
+    const { result } = renderHook(() => useSharedSetlist(''), { wrapper: renderWrapper(mock) });
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(result.current.fetchStatus).toBe('idle');
+    expect(result.current.error).toBeNull();
+  });
+
   it('plays it in musician mode from the server, with nothing kept on the device', async () => {
     const { mock, code } = await sharedYouthMass();
     const { result } = renderHook(() => useSharedPlayableSetlist(code), {

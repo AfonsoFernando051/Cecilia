@@ -41,16 +41,28 @@ export function Stage({ children }: { children: ReactNode }) {
   );
 }
 
-/** Sair do modo músico: link do app, ou documento inteiro quando a saída é uma página estática. */
+/**
+ * Sair do modo músico: link do app, documento inteiro quando a saída é uma página estática, ou
+ * botão quando o modo músico abriu na própria página (repertório compartilhado, BR39).
+ */
 export function StageExit({
   href,
   fullPageLoad = false,
+  onExit,
 }: {
-  href: string;
+  href?: string;
   fullPageLoad?: boolean;
+  onExit?: () => void;
 }) {
   const t = useMessages();
   const icon = <X aria-hidden strokeWidth={1.75} />;
+  if (onExit || !href) {
+    return (
+      <Button variant="ghost" size="icon" aria-label={t.musician.exit} onClick={onExit}>
+        {icon}
+      </Button>
+    );
+  }
   if (fullPageLoad) {
     return (
       <a

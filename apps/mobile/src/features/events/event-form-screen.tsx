@@ -1,10 +1,10 @@
 import { ApiError } from '@missa/api-client';
-import { newEventValues, useMessages, usePlaylist } from '@missa/app-core';
+import { newEventValues, useMessages, usePlaylist, useSharedSetlist } from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Screen } from '../../ui/screen';
-import { ErrorState } from '../../ui/states';
+import { ErrorState, LoadingState } from '../../ui/states';
 import { Body, Strong } from '../../ui/text';
 import { MinistryScope } from '../ministry/ministry-scope';
 import { EventForm } from './event-form';
@@ -13,18 +13,38 @@ interface EventFormScreenProps {
   readonly initialDate?: string | undefined;
   /** Playlist cujas músicas entram no repertório do evento recém-criado (BR34). */
   readonly playlistId?: string;
+  /** Link de repertório que o evento recém-criado copia, do mesmo tipo (BR39). */
+  readonly sharedCode?: string;
 }
 
-export function EventFormScreen({ initialDate, playlistId }: EventFormScreenProps) {
+export function EventFormScreen({ initialDate, playlistId, sharedCode }: EventFormScreenProps) {
   const t = useMessages();
   const router = useRouter();
   const { spacing } = useTheme();
   const playlist = usePlaylist(playlistId ?? '');
+  const shared = useSharedSetlist(sharedCode ?? '');
   const playlistName = playlistId ? playlist.data?.name : undefined;
+  const sharedEvent = sharedCode ? shared.data?.event : undefined;
+  if (sharedCode && shared.isPending) {
+    return (
+      <Screen title={t.events.new} back>
+        <LoadingState label={t.sharedSetlist.opening} />
+      </Screen>
+    );
+  }
   // A playlist só entra em evento de lista livre; o ensaio é o ponto de partida mais comum.
-  const initial = playlistId
-    ? { ...newEventValues(initialDate), type: 'rehearsal' as const }
-    : newEventValues(initialDate);
+  // O repertório compartilhado só entra num evento do mesmo tipo, e o nome sugere o de lá.
+  const initial = sharedEvent
+    ? { ...newEventValues(initialDate), type: sharedEvent.type, title: sharedEvent.title }
+    : playlistId
+      ? { ...newEventValues(initialDate), type: 'rehearsal' as const }
+      : newEventValues(initialDate);
+  const createdPath = (id: string) =>
+    sharedEvent && sharedCode
+      ? `/events/${id}?shared=${encodeURIComponent(sharedCode)}`
+      : playlistId
+        ? `/events/${id}?playlist=${encodeURIComponent(playlistId)}`
+        : `/events/${id}`;
   return (
     <MinistryScope title={t.events.new} back>
       {({ ministry, can }) => (
@@ -35,6 +55,16 @@ export function EventFormScreen({ initialDate, playlistId }: EventFormScreenProp
               <Body>{t.playlists.eventForm.hint}</Body>
             </View>
           )}
+          {can('manage_events') && sharedEvent && (
+            <View style={{ gap: spacing[1] }}>
+              <Strong>{t.sharedSetlist.eventForm.fromShared(sharedEvent.title)}</Strong>
+              <Body>{t.sharedSetlist.eventForm.hint}</Body>
+              <Body>
+                {t.sharedSetlist.eventForm.typeNotice(t.eventTypes[sharedEvent.type].toLowerCase())}
+              </Body>
+            </View>
+          )}
+          {sharedCode && shared.isError && <ErrorState error={shared.error} />}
           {can('manage_events') ? (
             <EventForm
               key={ministry.ministry.id}
@@ -42,13 +72,7 @@ export function EventFormScreen({ initialDate, playlistId }: EventFormScreenProp
               initial={initial}
               submitLabel={t.events.create}
               pendingLabel={t.events.creating}
-              onSaved={(created) =>
-                router.replace(
-                  playlistId
-                    ? `/events/${created.id}?playlist=${encodeURIComponent(playlistId)}`
-                    : `/events/${created.id}`,
-                )
-              }
+              onSaved={(created) => router.replace(createdPath(created.id))}
             />
           ) : (
             <ErrorState error={new ApiError('forbidden')} />

@@ -21,20 +21,26 @@ import { Muted } from '../../ui/text';
 import { LiturgicalDaySummary } from '../calendar/liturgical-day';
 import { DownloadControl } from '../downloads/download-control';
 import { SetlistSection } from '../setlists/setlist-section';
+import { SetlistShareSection } from '../shared-setlists/setlist-share-section';
 import { useDescribeEvent } from './event-list';
 import { TransferEvent } from './transfer-event';
 
 export function EventScreen({
   eventId,
   playlistId,
+  sharedCode,
 }: {
   eventId: string;
   /** Playlist com que o evento acabou de ser criado (BR34). */
   playlistId?: string;
+  /** Link de repertório com que o evento acabou de ser criado (BR39). */
+  sharedCode?: string;
 }) {
   const t = useMessages();
   const event = useEvent(eventId);
-  if (event.data) return <EventDetails event={event.data} playlistId={playlistId} />;
+  if (event.data) {
+    return <EventDetails event={event.data} playlistId={playlistId} sharedCode={sharedCode} />;
+  }
   return (
     <Screen title={t.events.one} back>
       {event.isError ? (
@@ -49,9 +55,11 @@ export function EventScreen({
 function EventDetails({
   event,
   playlistId,
+  sharedCode,
 }: {
   event: MinistryEvent;
   playlistId: string | undefined;
+  sharedCode: string | undefined;
 }) {
   const t = useMessages();
   const api = useApi();
@@ -103,7 +111,11 @@ function EventDetails({
           date={date}
           alone={isPersonalSpace}
           {...(playlistId ? { playlistId } : {})}
+          {...(sharedCode ? { sharedCode } : {})}
         />
+      )}
+      {features.setlists && published && !cancelled && (
+        <SetlistShareSection eventId={event.id} title={event.title} />
       )}
       <TransferEvent event={event} />
       {cancel.isError && <ErrorState error={cancel.error} />}

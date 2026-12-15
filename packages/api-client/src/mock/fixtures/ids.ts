@@ -31,4 +31,6 @@ export const MOCK_IDS = {
     reported: 'song-simple-offering',
     guitarCircle: 'song-guitar-circle',
   },
+  /** Códigos de link já gerados, com o formato dos reais: abrem mesmo depois de recarregar. */
+  sharedSetlists: { sundayMass: 'demo-missa-das-10h-compartilhada' },
 } as const;

@@ -13,6 +13,7 @@ import type {
 } from '@missa/domain';
 import type { AuditEntry, LinkFillRequest } from '../ports';
 import { demoShift } from './demo-dates';
+import { MOCK_IDS } from './fixtures/ids';
 import { eventFixtures, setlistFixtures } from './fixtures/events';
 import { reportFixtures } from './fixtures/reports';
 import { liturgyFixtures } from './fixtures/liturgy';
@@ -154,7 +155,15 @@ export function createDatabase(now: Date): MockDatabase {
       ]),
     ),
     playlists: [],
-    setlistShares: [],
+    // A Missa das 10h da paróquia já tem um link, para a demonstração abrir o repertório recebido.
+    setlistShares: [
+      {
+        code: MOCK_IDS.sharedSetlists.sundayMass,
+        eventId: MOCK_IDS.events.sundayMass,
+        ministryId: MOCK_IDS.ministries.parish,
+        createdAt: '2026-11-29T15:00:00.000Z',
+      },
+    ],
     plans: planFixtures,
     reports: copy([...reportFixtures]),
     audit: [],

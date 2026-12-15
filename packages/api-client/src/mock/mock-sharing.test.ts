@@ -99,3 +99,16 @@ describe('sharing a repertoire by link in the demonstration (BR39)', () => {
     await expect(api.sharing.open(code)).rejects.toMatchObject({ kind: 'unauthorized' });
   });
 });
+
+describe('the demonstration', () => {
+  it('starts with the Sunday Mass shared, so a link opens after the page reloads', async () => {
+    await as(users.carla);
+
+    const shared = await api.sharing.open(MOCK_IDS.sharedSetlists.sundayMass);
+
+    expect(shared.event.title).toBe('Missa das 10h');
+    expect(shared.source).toEqual({ name: expect.any(String), personal: false });
+    await as(users.ana);
+    expect((await api.sharing.status(events.sundayMass)).activeLinks).toBe(1);
+  });
+});

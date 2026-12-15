@@ -29,6 +29,10 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | GET | `/api/v1/events/{eventId}/setlist` | Rascunho, revisão publicada e permissões |
 | PUT | `/api/v1/events/{eventId}/setlist/draft` | Grava o rascunho; exige `If-Match` |
 | POST | `/api/v1/events/{eventId}/setlist/publish` | Publica uma revisão; exige `Idempotency-Key` |
+| GET | `/api/v1/events/{eventId}/setlist/share` | Quantos links abrem o repertório publicado e se a conta pode gerar mais (BR39) |
+| POST | `/api/v1/events/{eventId}/setlist/share` | Gera mais um link; exige `publish_setlists`; o código só aparece nesta resposta |
+| DELETE | `/api/v1/events/{eventId}/setlist/share` | Desativa todos os links do evento; exige `publish_setlists` |
+| GET | `/api/v1/shared-setlists/{code}` | O repertório que o link abre, para qualquer conta com sessão; `404 share-not-found` se não abre |
 | GET | `/api/v1/events/{eventId}/offline-manifest` | Revisão publicada com conteúdo e hashes SHA-256; `?purpose=download` deixa de fora as versões sem cópia offline concedida |
 | GET | `/api/v1/liturgy/days/{data}` e `/liturgy/months/{AAAA-MM}` | Calendário Romano Geral calculado, não revisado |
 | GET | `/api/v1/liturgy/suggestions?date=&moment=` | Sugestões por momento e tempo litúrgico da data |

@@ -30,7 +30,11 @@ module.exports = ({ config }) => {
           {
             action: 'VIEW',
             autoVerify: true,
-            data: [{ scheme: 'https', host, path: '/invite' }],
+            // Convite e repertório compartilhado (BR39) abrem no app; o resto fica na web.
+            data: [
+              { scheme: 'https', host, path: '/invite' },
+              { scheme: 'https', host, path: '/shared-setlist' },
+            ],
             category: ['BROWSABLE', 'DEFAULT'],
           },
         ],

@@ -13,6 +13,7 @@ import {
   useMockSettings,
   usePlayableSetlist,
   usePreferences,
+  useSharedPlayableSetlist,
   useApiMode,
   useFeatures,
   formatInstant,
@@ -35,6 +36,18 @@ interface MusicianScreenProps {
   readonly fromOfflineCopies?: boolean;
 }
 
+/**
+ * De onde vem o que se toca: um evento ou uma playlist da conta, que podem ter cópia no
+ * aparelho, ou um repertório compartilhado por link (BR39), sempre lido do servidor.
+ */
+type Place =
+  | {
+      readonly kind: OfflineKind;
+      readonly id: string;
+      readonly fromOfflineCopies: boolean;
+    }
+  | { readonly kind: 'shared'; readonly code: string; readonly onExit: () => void };
+
 /** Execução sem navegação global, com controles grandes (DESIGN_SYSTEM). */
 export function MusicianScreen({
   eventId,
@@ -42,23 +55,62 @@ export function MusicianScreen({
   initialItem = 1,
   fromOfflineCopies = false,
 }: MusicianScreenProps) {
-  const t = useMessages();
   const setlist = usePlayableSetlist(eventId, kind);
+  return (
+    <MusicianStage
+      setlist={setlist}
+      place={{ kind, id: eventId, fromOfflineCopies }}
+      initialItem={initialItem}
+    />
+  );
+}
+
+/**
+ * O repertório que um link abre, no modo músico (BR39). Abre na própria página do link, sem
+ * navegar: o código fica no fragmento do endereço, que a navegação interna não preserva.
+ */
+export function SharedMusicianScreen({
+  code,
+  initialItem = 1,
+  onExit,
+}: {
+  code: string;
+  initialItem?: number;
+  onExit: () => void;
+}) {
+  const setlist = useSharedPlayableSetlist(code);
+  return (
+    <MusicianStage
+      setlist={setlist}
+      place={{ kind: 'shared', code, onExit }}
+      initialItem={initialItem}
+    />
+  );
+}
+
+function MusicianStage({
+  setlist,
+  place,
+  initialItem,
+}: {
+  setlist: PlayableSetlist;
+  place: Place;
+  initialItem: number;
+}) {
+  const t = useMessages();
   const downloadsConnected = useFeatures().downloads;
   // Pessoal e só desta sessão de leitura. Fica aqui para sobreviver a uma recarga da revisão.
   const [rehearsing, setRehearsing] = useState(false);
   useWakeLock();
-  const playlist = kind === 'playlist';
+  const playlist = place.kind === 'playlist';
   const notFound = setlist.status === 'not-published';
 
   if (setlist.status === 'ready' && setlist.revision.manifest.items.length > 0) {
     return (
       <Player
-        eventId={eventId}
-        kind={kind}
+        place={place}
         initialItem={initialItem}
         setlist={setlist}
-        fromOfflineCopies={fromOfflineCopies}
         rehearsing={rehearsing}
         onRehearsingChange={setRehearsing}
       />
@@ -70,6 +122,17 @@ export function MusicianScreen({
         <LoadingState label={playlist ? t.playlists.musician.opening : t.musician.opening} />
       )}
       {(setlist.status === 'not-published' || setlist.status === 'ready') &&
+        place.kind === 'shared' &&
+        (setlist.status === 'ready' ? (
+          <EmptyState title={t.sharedSetlist.title} message={t.sharedSetlist.empty} />
+        ) : (
+          <EmptyState
+            title={t.sharedSetlist.notFoundTitle}
+            message={t.sharedSetlist.notFoundMessage}
+          />
+        ))}
+      {(setlist.status === 'not-published' || setlist.status === 'ready') &&
+        place.kind !== 'shared' &&
         (playlist ? (
           <EmptyState
             title={
@@ -103,12 +166,16 @@ export function MusicianScreen({
       {setlist.status === 'error' && (
         <>
           <ErrorState error={setlist.error} onRetry={setlist.retry} />
-          {downloadsConnected && (
+          {downloadsConnected && place.kind !== 'shared' && (
             <p>{playlist ? t.playlists.musician.downloadFirst : t.musician.downloadFirst}</p>
           )}
         </>
       )}
-      {fromOfflineCopies ? (
+      {place.kind === 'shared' ? (
+        <Button variant="outline" className="justify-self-start" onClick={place.onExit}>
+          {t.sharedSetlist.back}
+        </Button>
+      ) : place.fromOfflineCopies ? (
         <a
           href="/offline"
           className={buttonVariants({ variant: 'outline', className: 'justify-self-start' })}
@@ -117,7 +184,7 @@ export function MusicianScreen({
         </a>
       ) : (
         <ButtonLink
-          href={playlist && notFound ? '/playlists' : leaveHref(kind, eventId)}
+          href={playlist && notFound ? '/playlists' : leaveHref(place)}
           variant="outline"
           className="justify-self-start"
         >
@@ -129,8 +196,22 @@ export function MusicianScreen({
 }
 
 /** Para onde a saída do modo músico leva: a tela do evento ou a da playlist. */
-const leaveHref = (kind: OfflineKind, id: string) =>
-  kind === 'playlist' ? `/playlists/${id}` : `/events/${id}`;
+const leaveHref = (place: Exclude<Place, { kind: 'shared' }>) =>
+  place.kind === 'playlist' ? `/playlists/${place.id}` : `/events/${place.id}`;
+
+/**
+ * O endereço desta música, para o afinador voltar a ela. O do repertório compartilhado é a
+ * própria página do link, que reabre o modo músico na música do fragmento.
+ */
+function hereHref(place: Place, position: number): string {
+  if (place.kind === 'shared') return `/shared-setlist#code=${place.code}&item=${position}`;
+  if (place.fromOfflineCopies) {
+    return `/offline?${place.kind}=${encodeURIComponent(place.id)}&item=${position}`;
+  }
+  return place.kind === 'playlist'
+    ? `/play/playlist/${place.id}?item=${position}`
+    : `/play/${place.id}?item=${position}`;
+}
 
 type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
 
@@ -146,22 +227,20 @@ function SimulatedOffline() {
   );
 }
 
-function StatusBar({
-  eventId,
-  kind,
-  setlist,
-}: {
-  eventId: string;
-  kind: OfflineKind;
-  setlist: ReadySetlist;
-}) {
+function StatusBar({ place, setlist }: { place: Place; setlist: ReadySetlist }) {
   const t = useMessages();
   const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
   const { manifest }: PlayableRevision = setlist.revision;
+  // Só o que pode ter cópia no aparelho a renova; o compartilhado é lido a cada abertura.
+  const download =
+    place.kind === 'shared' ? null : () => void downloads.download(place.id, place.kind);
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-      {kind === 'playlist' && <span className="badge">{t.playlists.musician.playlistTag}</span>}
+      {place.kind === 'playlist' && (
+        <span className="badge">{t.playlists.musician.playlistTag}</span>
+      )}
+      {place.kind === 'shared' && <span className="badge">{t.sharedSetlist.musicianTag}</span>}
       <span>{manifest.eventTitle}</span>
       <span>· {t.musician.revision(manifest.revision)}</span>
       <span className={setlist.source === 'local' ? 'badge badge-success' : 'badge'}>
@@ -172,20 +251,16 @@ function StatusBar({
             : t.musician.reading}
       </span>
       {demo && <SimulatedOffline />}
-      {setlist.copyExpired && (
+      {setlist.copyExpired && download && (
         <>
           <span className="badge badge-warning">{t.musician.expiredCopy}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void downloads.download(eventId, kind)}
-          >
+          <Button variant="outline" size="sm" onClick={download}>
             {t.downloads.renew}{' '}
           </Button>
         </>
       )}
-      {setlist.updateAvailable && (
-        <Button variant="outline" size="sm" onClick={() => void downloads.download(eventId, kind)}>
+      {setlist.updateAvailable && download && (
+        <Button variant="outline" size="sm" onClick={download}>
           {t.musician.updateRevision}
         </Button>
       )}
@@ -194,19 +269,15 @@ function StatusBar({
 }
 
 function Player({
-  eventId,
-  kind,
+  place,
   initialItem,
   setlist,
-  fromOfflineCopies,
   rehearsing,
   onRehearsingChange,
 }: {
-  eventId: string;
-  kind: OfflineKind;
+  place: Place;
   initialItem: number;
   setlist: ReadySetlist;
-  fromOfflineCopies: boolean;
   rehearsing: boolean;
   onRehearsingChange: (rehearsing: boolean) => void;
 }) {
@@ -226,21 +297,19 @@ function Player({
   });
   // O afinador volta para a mesma música, online ou pelas cópias do aparelho.
   const position = navigation.index + 1;
-  const playlist = kind === 'playlist';
-  const here = fromOfflineCopies
-    ? `/offline?${kind}=${encodeURIComponent(eventId)}&item=${position}`
-    : playlist
-      ? `/play/playlist/${eventId}?item=${position}`
-      : `/play/${eventId}?item=${position}`;
+  const playlist = place.kind === 'playlist';
+  const fromOfflineCopies = place.kind !== 'shared' && place.fromOfflineCopies;
 
   return (
     <Stage>
       <StageHeader
         exit={
-          fromOfflineCopies ? (
+          place.kind === 'shared' ? (
+            <StageExit onExit={place.onExit} />
+          ) : fromOfflineCopies ? (
             <StageExit href="/offline" fullPageLoad />
           ) : (
-            <StageExit href={leaveHref(kind, eventId)} />
+            <StageExit href={leaveHref(place)} />
           )
         }
         // Posição e momento litúrgico ficam sempre visíveis (design).
@@ -254,7 +323,7 @@ function Player({
             )}
           </div>
         }
-        tunerBackTo={here}
+        tunerBackTo={hereHref(place, position)}
         focused={focused}
         onShowControls={() => setFocused(false)}
       />
@@ -262,7 +331,7 @@ function Player({
         id="content"
         className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-4 px-4 py-5"
       >
-        {!focused && <StatusBar eventId={eventId} kind={kind} setlist={setlist} />}
+        {!focused && <StatusBar place={place} setlist={setlist} />}
         <h1>{item.songTitle}</h1>
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <TransposedChordSheet

@@ -33,6 +33,7 @@ import {
 import { DownloadControl } from '../downloads/download-control';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { SetlistSection } from '../setlists/setlist-section';
+import { SetlistShareSection } from '../shared-setlists/setlist-share-section';
 import { CalendarPage } from './calendar-page';
 import { CancelEventDialog } from './cancel-event-dialog';
 import { FinishEventDialog } from './finish-event-dialog';
@@ -41,10 +42,13 @@ import { TransferEventDialog } from './transfer-event';
 export function EventScreen({
   eventId,
   playlistId,
+  sharedCode,
 }: {
   eventId: string;
   /** Playlist com que o evento acabou de ser criado (BR34). */
   playlistId?: string;
+  /** Link de repertório com que o evento acabou de ser criado (BR39). */
+  sharedCode?: string;
 }) {
   const t = useMessages();
   const event = useEvent(eventId);
@@ -52,7 +56,14 @@ export function EventScreen({
   if (event.isError) {
     return <ErrorState error={event.error} onRetry={() => void event.refetch()} />;
   }
-  return <EventDetails eventId={eventId} event={event.data} playlistId={playlistId} />;
+  return (
+    <EventDetails
+      eventId={eventId}
+      event={event.data}
+      playlistId={playlistId}
+      sharedCode={sharedCode}
+    />
+  );
 }
 
 type Loaded = NonNullable<ReturnType<typeof useEvent>['data']>;
@@ -132,10 +143,12 @@ function EventDetails({
   eventId,
   event,
   playlistId,
+  sharedCode,
 }: {
   eventId: string;
   event: Loaded;
   playlistId: string | undefined;
+  sharedCode: string | undefined;
 }) {
   const t = useMessages();
   const formatDate = useFormatEventDate();
@@ -264,7 +277,11 @@ function EventDetails({
           date={date}
           alone={isPersonalSpace}
           {...(playlistId ? { playlistId } : {})}
+          {...(sharedCode ? { sharedCode } : {})}
         />
+      )}
+      {features.setlists && published && !cancelled && (
+        <SetlistShareSection eventId={eventId} title={event.title} />
       )}
     </article>
   );

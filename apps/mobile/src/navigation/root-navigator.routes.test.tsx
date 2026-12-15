@@ -38,6 +38,7 @@ async function openApp(
   url: string,
   session: ReturnType<typeof fakeSession>,
   inviteScreen?: typeof InvitationRoute,
+  showSharedFragment = false,
 ) {
   function Root() {
     return (
@@ -57,6 +58,7 @@ async function openApp(
     {
       ...routes,
       invite: inviteScreen ?? InvitationParams,
+      ...(showSharedFragment ? { 'shared-setlist': InvitationParams } : {}),
       '+not-found': NotFound,
       _layout: Root,
       '(tabs)/_layout': () => <Stack />,
@@ -77,7 +79,7 @@ const urlOf = (name: string) =>
     .replace(/\[\w+\]/g, '1')}`;
 
 /** As únicas telas que quem não tem sessão pode abrir. */
-const ACCESS_SCREENS = ['sign-in', 'sign-up', 'recover', 'invite'];
+const ACCESS_SCREENS = ['sign-in', 'sign-up', 'recover', 'invite', 'shared-setlist'];
 
 const guardedRoutes = screenNames()
   .filter((name) => !ACCESS_SCREENS.includes(name))
@@ -111,6 +113,11 @@ describe('the real router', () => {
 
   it('preserves the fragment of an invitation while signed out', async () => {
     await openApp('/invite#code=test-code', signedOut());
+    expect(await screen.findByText('code=test-code')).toBeTruthy();
+  });
+
+  it('keeps the link of a shared repertoire while signed out (BR39)', async () => {
+    await openApp('/shared-setlist#code=test-code', signedOut(), undefined, true);
     expect(await screen.findByText('code=test-code')).toBeTruthy();
   });
 
