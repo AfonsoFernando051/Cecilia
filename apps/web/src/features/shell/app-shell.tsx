@@ -8,6 +8,8 @@ import { LogoMark } from '../../components/brand/logo-mark';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import {
+  formatEventHours,
+  useEventDateParts,
   useFormatEventDate,
   useActiveMinistry,
   useIsAdmin,
@@ -25,7 +27,9 @@ import {
   useMessages,
 } from '@missa/app-core';
 import type { MinistryEvent } from '@missa/domain';
+import { cn } from '../../lib/utils';
 import { useLibraryBack } from '../catalog/library-location';
+import { CalendarPage } from '../events/calendar-page';
 import { DemoTools } from '../demo-tools/demo-tools';
 import {
   availableItems,
@@ -101,25 +105,44 @@ function SidebarEventGroup({
   events: readonly MinistryEvent[];
   highlighted?: boolean;
 }) {
+  const t = useMessages();
   const formatDate = useFormatEventDate();
+  const dateParts = useEventDateParts();
   if (events.length === 0) return null;
-  const surface = highlighted
-    ? 'border-2 border-primary bg-secondary text-secondary-foreground'
-    : '';
   return (
-    <div className="grid gap-1">
+    <div className="grid gap-1.5">
       <p className="eyebrow px-3">{title}</p>
       <ul aria-label={highlighted ? title : undefined} className="grid gap-1">
         {events.map((event) => (
           <li key={event.id}>
             <Link
               href={`/events/${event.id}`}
-              className={`nav-link flex-col items-start justify-center gap-0 text-sm ${surface}`}
+              className={cn(
+                'relative flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm no-underline',
+                highlighted ? 'border-2 border-primary bg-secondary' : 'hover:bg-accent',
+              )}
             >
-              <span className={highlighted ? '' : 'text-foreground'}>{event.title}</span>
-              <span className="text-xs font-normal">
-                {formatDate(event.startsAt, event.timezone, event.endDate)}
+              <CalendarPage
+                date={dateParts(event.startsAt, event.timezone, event.endDate)}
+                size="mini"
+                tone={highlighted ? 'now' : 'next'}
+              />
+              <span className="grid min-w-0 gap-px">
+                <span className="font-bold wrap-anywhere text-foreground">{event.title}</span>
+                <span className="sr-only">
+                  {formatDate(event.startsAt, event.timezone, event.endDate)}
+                </span>
+                <span
+                  className={cn(
+                    'text-xs',
+                    highlighted ? 'text-secondary-foreground' : 'text-muted-foreground',
+                  )}
+                >
+                  {formatEventHours(event.startsAt, event.timezone, event.endTime, t)} ·{' '}
+                  {t.eventTypes[event.type]}
+                </span>
               </span>
+              {highlighted && <span aria-hidden className="ribbon ribbon-small right-3" />}
             </Link>
           </li>
         ))}

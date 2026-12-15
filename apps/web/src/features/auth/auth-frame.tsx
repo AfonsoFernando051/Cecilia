@@ -25,7 +25,7 @@ export function AuthFrame({ title, children }: { title: string; children: ReactN
             </p>
           )}
         </div>
-        <hr className="gold-rule" />
+        <div aria-hidden className="staff" />
         {children}
       </div>
     </main>

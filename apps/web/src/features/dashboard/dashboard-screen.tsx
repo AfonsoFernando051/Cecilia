@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  useClock,
+  useEventDateParts,
   useEventsByPhase,
   useFeatures,
   useMessages,
@@ -8,12 +10,14 @@ import {
   useSession,
 } from '@missa/app-core';
 import { homeAgenda, type HomeAgenda, type MinistryEvent } from '@missa/domain';
+import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
-import { EmptyState, ErrorState, LoadingState } from '../../components/states';
+import { ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
+import { CalendarPage } from '../events/calendar-page';
+import { EventList } from '../events/event-row';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
-import { AgendaList } from './agenda-list';
 import { FeaturedEvent } from './featured-event';
 import { HomeShortcuts } from './home-shortcuts';
 
@@ -70,12 +74,13 @@ function HomeHeader({ role, canCreate, offersNewEvent }: HomeHeaderProps) {
   const { user } = useSession();
   const features = useFeatures();
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 pb-6">
-      <div className="grid min-w-0 gap-0.5">
-        <h1 className="wrap-anywhere">
+    <header className="flex flex-wrap items-start justify-between gap-3 pb-6">
+      <div className="grid min-w-0 gap-1.5">
+        <h1 className="text-3xl font-extrabold tracking-tight wrap-anywhere md:text-4xl">
           {user ? t.home.greeting(user.displayName.split(' ')[0] ?? '') : t.home.hello}
         </h1>
         {role && <p className="text-sm text-muted-foreground">{t.home.yourRole(role)}</p>}
+        <div aria-hidden className="staff mt-2" />
       </div>
       {canCreate && (
         <div className="flex flex-wrap gap-2">
@@ -103,8 +108,6 @@ interface AgendaProps {
 
 function Agenda({ agenda, happeningNow, canCreate }: AgendaProps) {
   const t = useMessages();
-  const ongoingId = useId();
-  const nextId = useId();
   const { featured, ongoing, next } = agenda;
   if (!featured) return <NoEvents canCreate={canCreate} />;
   return (
@@ -112,17 +115,17 @@ function Agenda({ agenda, happeningNow, canCreate }: AgendaProps) {
       <FeaturedEvent key={featured.id} event={featured} happeningNow={happeningNow} />
       {ongoing.length > 0 && (
         <section className="grid gap-3">
-          <h2 id={ongoingId}>{t.home.alsoInProgress}</h2>
-          <AgendaList labelledBy={ongoingId} events={ongoing} />
+          <h2>{t.home.alsoInProgress}</h2>
+          <EventList label={t.home.alsoInProgress} events={ongoing} tone="now" />
         </section>
       )}
       <section className="grid gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id={nextId}>{t.home.agenda}</h2>
+          <h2>{t.home.agenda}</h2>
           <AllEventsLink />
         </div>
         {next.length > 0 ? (
-          <AgendaList labelledBy={nextId} events={next} />
+          <EventList label={t.home.agenda} events={next} tone="next" />
         ) : (
           <p className="text-muted-foreground">{t.home.noOtherEvents}</p>
         )}
@@ -131,19 +134,37 @@ function Agenda({ agenda, happeningNow, canCreate }: AgendaProps) {
   );
 }
 
+/** Uma folhinha em branco, deste mês: sem evento, criar é a ação principal de quem pode. */
 function NoEvents({ canCreate }: { canCreate: boolean }) {
   const t = useMessages();
+  const clock = useClock();
+  const dateParts = useEventDateParts();
+  const headingId = useId();
+  const today = dateParts(clock().toISOString(), Intl.DateTimeFormat().resolvedOptions().timeZone);
   return (
-    <div className="grid gap-2">
-      <EmptyState
-        title={t.events.noneTitle}
-        message={canCreate ? t.home.createNext : t.home.waitForEvents}
-        action={
-          canCreate ? <ButtonLink href="/events/new">{t.events.create}</ButtonLink> : undefined
-        }
-      />
+    <section
+      aria-labelledby={headingId}
+      className="grid gap-4 rounded-2xl border border-dashed border-input bg-card p-5"
+    >
+      <div className="flex items-start gap-4">
+        <CalendarPage date={{ ...today, day: '—', weekday: '' }} size="card" blank />
+        <div className="grid min-w-0 gap-1.5 pt-1.5">
+          <h2 id={headingId} className="text-xl">
+            {t.events.noneTitle}
+          </h2>
+          <p className="text-muted-foreground">
+            {canCreate ? t.home.createNext : t.home.waitForEvents}
+          </p>
+        </div>
+      </div>
+      {canCreate && (
+        <ButtonLink href="/events/new" className="sm:justify-self-start">
+          <Plus aria-hidden />
+          {t.events.create}
+        </ButtonLink>
+      )}
       <AllEventsLink />
-    </div>
+    </section>
   );
 }
 

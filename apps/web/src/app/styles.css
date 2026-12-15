@@ -189,11 +189,26 @@
   .divided > * + * {
     border-top: 1px solid var(--mm-border);
   }
-  .gold-rule {
-    width: 2.5rem;
-    height: 2px;
-    border: 0;
-    background: var(--mm-gold);
+  /* Pauta: cinco linhas no dourado da paleta, sob os títulos. */
+  .staff {
+    width: 2.75rem;
+    height: 13px;
+    background: repeating-linear-gradient(to bottom, var(--mm-gold) 0 1px, transparent 1px 3px);
+  }
+  /* Fita do marcador do missal: aponta o que está acontecendo agora. */
+  .ribbon {
+    position: absolute;
+    top: -2px;
+    width: 1.375rem;
+    height: 2.875rem;
+    background: var(--mm-primary);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+    pointer-events: none;
+  }
+  .ribbon-small {
+    top: 0;
+    width: 0.75rem;
+    height: 1.5rem;
   }
   .eyebrow {
     color: var(--mm-rubric);

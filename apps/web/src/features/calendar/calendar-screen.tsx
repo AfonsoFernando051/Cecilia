@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import { eventCoversDate, type LiturgicalDay } from '@missa/domain';
+import { eventCoversDate, type LiturgicalDay, type MinistryEvent } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
@@ -16,11 +16,13 @@ import {
   useApi,
   useApiMode,
   useClock,
+  useEventsByPhase,
   useMinistryEvents,
   type YearMonth,
   formatDayAndMonth,
   useMessages,
 } from '@missa/app-core';
+import type { CalendarTone } from '../events/calendar-page';
 import { EventList } from '../events/event-row';
 import { LiturgicalColorMark, LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
@@ -84,6 +86,9 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
   });
   const events = useMinistryEvents(ministry.ministry.id);
   const eventsOn = (date: string) => (events.data ?? []).filter((e) => eventCoversDate(e, date));
+  const phases = useEventsByPhase(selected ? eventsOn(selected) : []);
+  const toneOf = (event: MinistryEvent): CalendarTone =>
+    phases.inProgress.includes(event) ? 'now' : phases.past.includes(event) ? 'past' : 'next';
   const dayOn = (date: string) => liturgy.data?.find((d) => d.date === date);
 
   const move = (step: -1 | 1) => {
@@ -159,7 +164,7 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
         >
           <LiturgicalDaySummary day={dayOn(selected) ?? null} />
           {eventsOn(selected).length > 0 ? (
-            <EventList label={t.calendar.eventsOfDay} events={eventsOn(selected)} />
+            <EventList label={t.calendar.eventsOfDay} events={eventsOn(selected)} tone={toneOf} />
           ) : (
             <p className="text-muted-foreground">{t.calendar.noEvents}</p>
           )}
