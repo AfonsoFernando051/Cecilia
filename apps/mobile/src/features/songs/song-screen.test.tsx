@@ -76,6 +76,14 @@ describe('SongScreen', () => {
     expect(router.push).toHaveBeenCalledWith(`/songs/${songs.morningLight}/new-version`);
   });
 
+  it('offers the moderation a new version of a song without an author (BR06)', async () => {
+    await renderApp(<SongScreen songId={songs.guitarCircle} />, { userId: users.carla });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Propor nova versão' }));
+
+    expect(router.push).toHaveBeenCalledWith(`/songs/${songs.guitarCircle}/new-version`);
+  });
+
   it('does not offer a new version to anyone else', async () => {
     await renderApp(<SongScreen songId={songs.morningLight} />, { userId: users.bruno });
     await screen.findByText('Luz da Manhã');

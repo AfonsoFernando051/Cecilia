@@ -58,6 +58,8 @@ export interface SongRepository {
   songIdOfVersion(versionId: string): Promise<string | null>;
   /** Em moderação, de músicas que não foram retiradas; primeiro a que espera há mais tempo. */
   pendingVersions(): Promise<SongVersion[]>;
+  /** Versão → quem a criou; as do acervo inicial não têm autor e ficam de fora. */
+  creatorsOf(versionIds: readonly string[]): Promise<Map<string, string>>;
   insertSong(song: NewSong): Promise<CatalogSong>;
   insertVersion(version: NewVersion): Promise<SongVersion>;
   /** Só músicas publicadas (BR04); o texto digitado é literal, sem curingas. */

@@ -52,6 +52,10 @@ class InMemoryCatalog implements CatalogForReview {
     return Promise.resolve([]);
   }
 
+  creatorsOf(): Promise<Map<string, string>> {
+    return Promise.resolve(new Map());
+  }
+
   songs(): Promise<Map<string, CatalogSong>> {
     return Promise.resolve(new Map());
   }

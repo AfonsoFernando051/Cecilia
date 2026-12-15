@@ -916,7 +916,7 @@ export const ptBR = {
     pendingTitle: 'Há uma versão aguardando moderação',
     pendingMessage: 'Aguarde a análise antes de propor outra.',
     notAllowedTitle: 'Você não pode propor uma nova versão',
-    notAllowedMessage: 'Só quem enviou a música propõe novas versões.',
+    notAllowedMessage: 'Só quem enviou a música ou a moderação propõe novas versões.',
   },
 
   /** O dia litúrgico nas telas de evento. Os nomes das celebrações vêm do calendário. */

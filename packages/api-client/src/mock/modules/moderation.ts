@@ -6,6 +6,7 @@ import {
   takeDownSong,
   type AuditAction,
   type CatalogEntry,
+  type CatalogSong,
   type SongReport,
   type User,
 } from '@missa/domain';
@@ -31,6 +32,9 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
 
   const nameOf = (userId: string | undefined) =>
     ctx.db().users.find((user) => user.id === userId)?.displayName ?? null;
+
+  const senderOf = (versionId: string, song: CatalogSong) =>
+    ctx.db().versionCreators.get(versionId) ?? song.submittedBy;
 
   const openReports = (songId?: string): readonly SongReport[] =>
     ctx
@@ -93,7 +97,8 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
               kind: song.status === 'pending' ? ('new-song' as const) : ('new-version' as const),
               song,
               version,
-              authorName: nameOf(song.submittedBy) ?? 'Conta removida',
+              // Quem criou a versão: a moderação também propõe (BR06).
+              authorName: nameOf(senderOf(version.id, song)) ?? 'Conta removida',
             })),
         )
         // Mais antiga primeiro: é a que espera há mais tempo.
@@ -113,12 +118,15 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
       });
       const isNew = song.status === 'pending';
       const inUse = isNew ? null : (current.at(-1) ?? null);
+      const pending = isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed;
+      // Com uma versão em análise, quem a criou; sem ela, quem enviou a música (BR06, BR22).
+      const sender = pending ? senderOf(pending.id, song) : song.submittedBy;
       return copy({
         song,
-        authorName: nameOf(song.submittedBy),
-        ownSubmission: song.submittedBy === user.id,
+        authorName: nameOf(sender),
+        ownSubmission: sender === user.id,
         published: inUse,
-        pending: isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed,
+        pending,
         reports: openReports(songId).map(describeReport),
       });
     },

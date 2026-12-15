@@ -1070,6 +1070,6 @@ quando o cliente voltar a consultar o servidor, conforme BR12.
 **Impacto.** Migração nova (três colunas e três restrições, sem backfill); OpenAPI 0.27.0; nenhuma biblioteca nova.
 
 **Limites.**
-- A análise só se abre pela fila, por uma versão em análise ou por uma denúncia aberta. Numa música publicada sem caso aberto, a correção direta da moderação depende de uma denúncia; a mudança pela nova versão, de quem enviou a música.
+- A análise só se abre pela fila, por uma versão em análise ou por uma denúncia aberta. Numa música publicada sem caso aberto, a correção direta da moderação depende de uma denúncia; a mudança pela nova versão, de quem enviou a música ou da moderação (BR06, desde 15/12/2026). Como a versão pode não ser de quem enviou a música, a moderação pergunta ao catálogo quem criou cada versão (`creatorsOf`, lido de `song_versions.created_by`), sem que esse dado vá para os clientes junto com a versão.
 - Propor só marcações, sem mudar a cifra, ainda exige uma versão com cifra e a declaração de autorização, como os links.
 - O servidor não distingue em que tela a moderação corrige: a página sem editores é dos clientes. Um app anterior a esta versão ainda mostra os editores à moderação na página da música, e a troca continua aceita e registrada, porque a permissão é a mesma da análise. Esse app também envia a nova versão sem `tags`, o que não muda as marcações.
