@@ -83,11 +83,15 @@ test('the whole card chooses the theme and the colors, by touch or by keyboard',
   await expect(option('Escuro')).toBeChecked();
   await expect(page.locator('html')).toHaveClass(/dark/);
 
-  await option('Escuro').focus();
+  // O Tab entra no grupo pelo cartão escolhido, com o foco à vista, e as setas mudam a escolha. Só
+  // depois do Tab: o WebKit não dá `:focus-visible` a um botão de opção alcançado pelas setas.
+  await page.getByRole('link', { name: 'Trocar senha' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(option('Escuro')).toBeFocused();
+  await expect(card('Escuro')).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('ArrowLeft');
   await expect(option('Claro')).toBeChecked();
   await expect(page.locator('html')).toHaveClass(/light/);
-  await expect(card('Claro')).toHaveCSS('outline-style', 'solid');
 
   await card('Verde vivo').click({ position: { x: 12, y: 12 } });
   await expect(option('Verde vivo')).toBeChecked();
