@@ -99,6 +99,25 @@ describe('EventFormScreen', () => {
     expect(created).toMatchObject({ type: 'fellowship', endDate: null, endTime: null });
   });
 
+  it('creates a novena event for one day, without an end date (BR41)', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<EventFormScreen />);
+
+    await user.selectOptions(await screen.findByLabelText('Tipo de evento'), 'Novena');
+    expect(screen.queryByLabelText('Data de término')).toBeNull();
+    await user.type(screen.getByLabelText('Título'), 'Novena de teste');
+    setDate('2026-12-20');
+    fireEvent.change(screen.getByLabelText('Horário'), { target: { value: '19:30' } });
+    await user.type(screen.getByLabelText('Local'), 'Capela');
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const created = (await mock.client.events.list(MOCK_IDS.ministries.parish)).find(
+      (e) => e.title === 'Novena de teste',
+    );
+    expect(created).toMatchObject({ type: 'novena', endDate: null, endTime: null });
+  });
+
   it('creates a retreat with a first and a last day and an end time', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<EventFormScreen />);
