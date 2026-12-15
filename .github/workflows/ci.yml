@@ -18,7 +18,12 @@ jobs:
       - run: pnpm audit --audit-level moderate
       - run: pnpm format:check
       - run: pnpm deps:check
-      - run: pnpm turbo run lint typecheck test test:coverage build
+      # Cada suíte roda uma vez, com cobertura, e depois do build. Rodar `test` e `test:coverage`
+      # juntos com o build dobrava a carga nos 4 núcleos, e testes do app estouravam o tempo.
+      - run: pnpm turbo run lint typecheck build
+      - run: pnpm turbo run test:coverage
+      # O backend não mede cobertura; os testes de unidade dele rodam aqui.
+      - run: pnpm --filter @missa/backend test
       - name: Playwright
         run: |
           pnpm --filter @missa/web exec playwright install --with-deps chromium

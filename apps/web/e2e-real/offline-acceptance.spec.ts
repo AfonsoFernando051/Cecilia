@@ -17,6 +17,7 @@ import {
 } from './journeys';
 import {
   cutNetwork,
+  forbidDownloads,
   restoreNetwork,
   serverBackToNormal,
   tamperDownloads,
@@ -148,7 +149,8 @@ test('a revoked copy stays blocked after a failed delete and an offline browser 
         throw new DOMException('Simulated failure', 'AbortError');
       };
     });
-    await page.route('**/offline-manifest*', (route) => route.fulfill({ status: 403, json: {} }));
+    // No repasse, que vale para qualquer navegador: no WebKit o `page.route` não recusava.
+    await forbidDownloads();
     await page.goto('/offline');
     await expect(page.locator('html')).toHaveAttribute('data-delete-failed', 'true');
     await expect(page.getByText('Nenhuma cópia neste aparelho')).toBeVisible();

@@ -4,7 +4,8 @@
  * Playwright não o alcançam fora do Chromium.
  *
  * No controle: `/down` derruba tudo; `/tamper-manifest` adultera o pacote baixado, e
- * `/tampered` conta quantos saíram assim; `/up` volta ao normal. Só a API cai para o
+ * `/tampered` conta quantos saíram assim; `/forbid-manifest` recusa o pacote com 403, como
+ * para quem perdeu o acesso; `/up` volta ao normal. Só a API cai para o
  * navegador que levar o cookie `e2e_api_cut`, sem atingir os outros.
  */
 import { Buffer } from 'node:buffer';
@@ -30,7 +31,12 @@ function relay(incoming, outgoing) {
   const { method, url, headers, socket } = incoming;
   const apiCut = url.startsWith('/api/') && headers.cookie?.includes('e2e_api_cut=1');
   if (fault === 'down' || apiCut) return socket.destroy();
-  const altering = fault === 'tamper-manifest' && url.split('?')[0]?.endsWith(MANIFEST);
+  const manifest = url.split('?')[0]?.endsWith(MANIFEST);
+  if (fault === 'forbid-manifest' && manifest) {
+    outgoing.writeHead(403, { 'content-type': 'application/json' });
+    return outgoing.end('{}');
+  }
+  const altering = fault === 'tamper-manifest' && manifest;
   // Sem compressão, para o corpo adulterado poder ser lido.
   const sent = altering ? { ...headers, 'accept-encoding': 'identity' } : headers;
   const upstream = forward(
