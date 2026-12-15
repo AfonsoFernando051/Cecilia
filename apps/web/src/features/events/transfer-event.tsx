@@ -9,12 +9,19 @@ import { SelectField } from '../../components/ui/field';
 
 interface TransferEventDialogProps {
   readonly transfer: ReturnType<typeof useEventTransfer>;
+  /** O evento tem outras datas, que vão junto (BR39). */
+  readonly repeats: boolean;
   /** Aberto pelo menu de ações do evento. */
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
 }
 
-export function TransferEventDialog({ transfer, open, onOpenChange }: TransferEventDialogProps) {
+export function TransferEventDialog({
+  transfer,
+  repeats,
+  open,
+  onOpenChange,
+}: TransferEventDialogProps) {
   const t = useMessages();
   const { destinations, mutation } = transfer;
   const [selected, setSelected] = useState('');
@@ -35,7 +42,10 @@ export function TransferEventDialog({ transfer, open, onOpenChange }: TransferEv
         }}
       >
         <DialogTitle>{t.events.transfer}</DialogTitle>
-        <DialogDescription>{t.events.transferDescription}</DialogDescription>
+        <DialogDescription>
+          {t.events.transferDescription}
+          {repeats && ` ${t.events.dates.transfersAll}`}
+        </DialogDescription>
         <SelectField
           label={t.events.transferDestination}
           value={destination?.id ?? ''}

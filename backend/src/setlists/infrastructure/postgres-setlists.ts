@@ -35,24 +35,25 @@ async function insertItems(
   }
 }
 
+/** `event_id` guarda o id da primeira data do evento, que responde por todas (ADR-040). */
 @Injectable()
 export class PostgresSetlists implements SetlistRepository {
   constructor(@Inject(Database) private readonly db: Queryable) {}
 
-  async lock(eventId: string): Promise<number> {
+  async lock(setlistId: string): Promise<number> {
     await this.db.query(
       'INSERT INTO setlists (event_id) VALUES ($1) ON CONFLICT (event_id) DO NOTHING',
-      [eventId],
+      [setlistId],
     );
     const { rows } = await this.db.query<{ draftVersion: number }>(
       'SELECT draft_version AS "draftVersion" FROM setlists WHERE event_id = $1 FOR UPDATE',
-      [eventId],
+      [setlistId],
     );
     if (!rows[0]) throw new Error('Setlist could not be locked');
     return rows[0].draftVersion;
   }
 
-  async readDraft(eventId: string, canEdit: boolean): Promise<StoredDraft> {
+  async readDraft(setlistId: string, canEdit: boolean): Promise<StoredDraft> {
     const { rows } = await this.db.query<{ draftVersion: number; items: SetlistItem[] }>(
       `SELECT draft_version AS "draftVersion",
               ARRAY(SELECT row_to_json(item) FROM (
@@ -60,30 +61,30 @@ export class PostgresSetlists implements SetlistRepository {
                 WHERE event_id = $1 AND $2::boolean ORDER BY position
               ) AS item) AS items
        FROM setlists WHERE event_id = $1`,
-      [eventId, canEdit],
+      [setlistId, canEdit],
     );
     const { draftVersion, items } = rows[0] ?? { draftVersion: 1, items: [] };
     return { draftVersion, draft: { items } };
   }
 
-  async draftItems(eventId: string): Promise<SetlistItem[]> {
+  async draftItems(setlistId: string): Promise<SetlistItem[]> {
     const { rows } = await this.db.query<SetlistItem>(
       `SELECT ${ITEM_COLUMNS} FROM setlist_draft_items WHERE event_id = $1 ORDER BY position`,
-      [eventId],
+      [setlistId],
     );
     return rows;
   }
 
-  async replaceDraft(eventId: string, items: readonly SetlistItem[]): Promise<void> {
-    await this.db.query('DELETE FROM setlist_draft_items WHERE event_id = $1', [eventId]);
-    await insertItems(this.db, 'setlist_draft_items', 'event_id', eventId, items);
+  async replaceDraft(setlistId: string, items: readonly SetlistItem[]): Promise<void> {
+    await this.db.query('DELETE FROM setlist_draft_items WHERE event_id = $1', [setlistId]);
+    await insertItems(this.db, 'setlist_draft_items', 'event_id', setlistId, items);
     await this.db.query(
       'UPDATE setlists SET draft_version = draft_version + 1 WHERE event_id = $1',
-      [eventId],
+      [setlistId],
     );
   }
 
-  async latestRevision(eventId: string): Promise<SetlistRevision | null> {
+  async latestRevision(setlistId: string): Promise<SetlistRevision | null> {
     const { rows } = await this.db.query<
       Omit<SetlistRevision, 'items' | 'publishedAt'> & {
         publishedAt: Date;
@@ -91,7 +92,7 @@ export class PostgresSetlists implements SetlistRepository {
     >(
       `SELECT id, number, published_at AS "publishedAt", published_by AS "publishedBy"
        FROM setlist_revisions WHERE event_id = $1 ORDER BY number DESC LIMIT 1`,
-      [eventId],
+      [setlistId],
     );
     const [revision] = rows;
     if (!revision) return null;
@@ -102,16 +103,16 @@ export class PostgresSetlists implements SetlistRepository {
     return { ...revision, publishedAt: revision.publishedAt.toISOString(), items: items.rows };
   }
 
-  async wasPublished(eventId: string, idempotencyKey: string): Promise<boolean> {
+  async wasPublished(setlistId: string, idempotencyKey: string): Promise<boolean> {
     const { rows } = await this.db.query(
       'SELECT 1 FROM setlist_revisions WHERE event_id = $1 AND idempotency_key = $2',
-      [eventId, idempotencyKey],
+      [setlistId, idempotencyKey],
     );
     return rows.length > 0;
   }
 
   async insertRevision(
-    eventId: string,
+    setlistId: string,
     revision: SetlistRevision,
     idempotencyKey: string,
   ): Promise<void> {
@@ -121,7 +122,7 @@ export class PostgresSetlists implements SetlistRepository {
        VALUES ($1, $2, $3, $4, $5, $6)`,
       [
         revision.id,
-        eventId,
+        setlistId,
         revision.number,
         revision.publishedBy,
         revision.publishedAt,

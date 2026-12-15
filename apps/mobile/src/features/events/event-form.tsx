@@ -1,8 +1,9 @@
 import { isApiError } from '@missa/api-client';
 import {
+  chosenDays,
   eventTimezoneOptions,
-  localDateOf,
-  useClock,
+  formatDayAndMonth,
+  useEventDates,
   useEventSubmission,
   useFeatures,
   useLiturgicalDay,
@@ -13,13 +14,12 @@ import {
 import { EVENT_TYPES, followsLiturgicalCalendar, type MinistryEvent } from '@missa/domain';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
-import { DateField } from '../../ui/date-field';
 import { SelectField } from '../../ui/select-field';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Heading, Muted, Strong } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
-import { TimeField } from '../../ui/time-field';
 import { LiturgicalDaySummary } from '../calendar/liturgical-day';
+import { EventDateFields, OtherDatesFields } from './event-date-fields';
 import { LocationField } from './location-field';
 
 interface EventFormProps {
@@ -37,14 +37,10 @@ export function EventForm(props: EventFormProps) {
   const TYPES = EVENT_TYPES.map((value) => ({ value, label: t.eventTypes[value] }));
   const { target, initial, onSaved, onReload } = props;
   const [values, setValues] = useState(initial);
-  const isRetreat = values.type === 'retreat';
   const { errors, failure, pending, submit } = useEventSubmission(target);
-  const date = values.date || null;
-  const today = localDateOf(useClock()().toISOString(), values.timezone);
   const features = useFeatures();
   // Só a missa segue o dia litúrgico (BR32).
   const liturgical = features.liturgy && followsLiturgicalCalendar(values.type);
-  const day = useLiturgicalDay(liturgical ? date : null);
   const conflict = isApiError(failure) && failure.kind === 'conflict';
 
   const set =
@@ -70,6 +66,7 @@ export function EventForm(props: EventFormProps) {
         <>
           <Strong>{t.events.typeIs(t.eventTypes[values.type])}</Strong>
           <Muted>{t.events.typeFixed}</Muted>
+          <OtherDatesNotice event={target.event} />
         </>
       )}
       <TextField
@@ -78,36 +75,15 @@ export function EventForm(props: EventFormProps) {
         onChangeText={set('title')}
         error={errors.title}
       />
-      <DateField
-        label={isRetreat ? t.events.startDate : t.events.date}
-        value={values.date}
-        today={today}
-        onChange={set('date')}
-        error={errors.date}
+      <EventDateFields
+        type={values.type}
+        timezone={values.timezone}
+        values={values}
+        errors={errors}
+        onChange={(field, value) => set(field)(value)}
       />
-      <TimeField
-        label={isRetreat ? t.events.startTime : t.events.time}
-        value={values.time}
-        onChange={set('time')}
-        error={errors.time}
-      />
-      {isRetreat && (
-        <>
-          <DateField
-            label={t.events.endDate}
-            value={values.endDate}
-            today={today}
-            minDate={values.date || undefined}
-            onChange={set('endDate')}
-            error={errors.endDate}
-          />
-          <TimeField
-            label={t.events.endTime}
-            value={values.endTime}
-            onChange={set('endTime')}
-            error={errors.endTime}
-          />
-        </>
+      {target.kind === 'new' && (
+        <OtherDatesFields values={values} errors={errors.otherDates} onChange={setValues} />
       )}
       <SelectField
         label={t.events.timezone}
@@ -124,15 +100,7 @@ export function EventForm(props: EventFormProps) {
       {liturgical && (
         <>
           <Heading>{t.liturgy.day}</Heading>
-          {date === null ? (
-            <Muted>{t.liturgy.enterDate}</Muted>
-          ) : day.isPending ? (
-            <LoadingState label={t.liturgy.consulting} />
-          ) : day.isError ? (
-            <ErrorState error={day.error} />
-          ) : (
-            <LiturgicalDaySummary day={day.data ?? null} />
-          )}
+          <LiturgicalDays days={chosenDays(values)} />
         </>
       )}
       {failure !== null && <ErrorState error={failure} />}
@@ -147,6 +115,37 @@ export function EventForm(props: EventFormProps) {
         disabled={pending}
         onPress={() => void save()}
       />
+    </>
+  );
+}
+
+/** Na edição, o que muda em todas as datas do evento e o que é só da aberta (BR39). */
+function OtherDatesNotice({ event }: { event: MinistryEvent }) {
+  const t = useMessages();
+  const { repeats } = useEventDates(event);
+  return repeats ? <Muted>{t.events.dates.titleForAll}</Muted> : null;
+}
+
+/** O dia litúrgico de cada data preenchida; com mais de uma, cada um vem sob a sua data. */
+function LiturgicalDays({ days }: { days: readonly string[] }) {
+  const t = useMessages();
+  if (days.length === 0) return <Muted>{t.liturgy.enterDate}</Muted>;
+  return days.map((date) => <DayPreview key={date} date={date} named={days.length > 1} />);
+}
+
+function DayPreview({ date, named }: { date: string; named: boolean }) {
+  const t = useMessages();
+  const day = useLiturgicalDay(date);
+  return (
+    <>
+      {named && <Strong accessibilityRole="header">{formatDayAndMonth(date, t)}</Strong>}
+      {day.isPending ? (
+        <LoadingState label={t.liturgy.consulting} />
+      ) : day.isError ? (
+        <ErrorState error={day.error} />
+      ) : (
+        <LiturgicalDaySummary day={day.data ?? null} />
+      )}
     </>
   );
 }

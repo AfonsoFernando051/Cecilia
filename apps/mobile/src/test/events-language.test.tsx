@@ -1,6 +1,7 @@
 import { createMockApiClient, MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { pseudoMessages, ptBR, textsOutsideTheCatalog } from '@missa/i18n';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { DownloadsScreen } from '../features/downloads/downloads-screen';
 import { EventEditScreen } from '../features/events/event-edit-screen';
 import { EventFormScreen } from '../features/events/event-form-screen';
 import { EventScreen } from '../features/events/event-screen';
@@ -9,6 +10,7 @@ import { MusicianScreen } from '../features/musician/musician-screen';
 import { eventData } from './event-data';
 import { renderApp, TEST_NOW } from './render-app';
 import { screenTexts } from './screen-texts';
+import { publishSongsIn, signedInMock, weekendMass } from './weekend-mass';
 
 const messages = pseudoMessages(ptBR);
 const { events, ministries, users } = MOCK_IDS;
@@ -40,6 +42,41 @@ describe('event screens in another language', () => {
     await press(/Criar evento/);
 
     await expectEverythingFromTheCatalog(app, text(/Informe o título/));
+  });
+
+  it('a new event on several dates, with two of them missing (BR39)', async () => {
+    const app = await renderApp(<EventFormScreen initialDate="2026-12-06" />, { messages });
+    await screen.findByText(/Cor litúrgica/);
+    await press(/Adicionar outra data/);
+    await press(/Adicionar outra data/);
+    await press(/Criar evento/);
+
+    await expectEverythingFromTheCatalog(app, text(/3ª data/));
+  });
+
+  it('an event on several dates: its page, another date, the edition and the downloads', async () => {
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock);
+    await publishSongsIn(mock, saturday);
+    await mock.client.events.cancel(sunday.id);
+    await mock.client.events.addDate(saturday.id, {
+      startsAt: '2027-12-19T13:00:00.000Z',
+      endDate: null,
+      endTime: null,
+    });
+    const page = await renderApp(<EventScreen eventId={saturday.id} />, { messages, mock });
+    await expectEverythingFromTheCatalog(page, text(/Datas deste evento/));
+
+    await press(/Adicionar outra data/);
+    await expectEverythingFromTheCatalog(page, text(/O evento se repete na nova data/));
+    await page.unmount();
+
+    const edition = await renderApp(<EventEditScreen eventId={saturday.id} />, { messages, mock });
+    await expectEverythingFromTheCatalog(edition, text(/Este evento tem outras datas/));
+    await edition.unmount();
+
+    const downloads = await renderApp(<DownloadsScreen />, { messages, mock });
+    await expectEverythingFromTheCatalog(downloads, text(/e mais 1 data/));
   });
 
   it('the calendar to pick a date', async () => {

@@ -5,6 +5,7 @@ import { createSqliteOfflineStore } from '../../providers/sqlite-offline-store';
 import { fakeApi } from '../../test/fake-api';
 import { account, fakeSession } from '../../test/render-real-app';
 import { renderApp } from '../../test/render-app';
+import { publishSongsIn, signedInMock, weekendMass } from '../../test/weekend-mass';
 import { DownloadsScreen } from './downloads-screen';
 
 jest.mock('expo-network', () => ({ addNetworkStateListener: () => ({ remove: jest.fn() }) }));
@@ -41,6 +42,17 @@ describe('DownloadsScreen', () => {
       expect(screen.queryByText(/Baixado · revisão/)).toBeNull();
       expect(screen.queryByText(/Vale até/)).toBeNull();
     });
+  });
+
+  it('lists an event of several dates once, because the copy is one (BR39)', async () => {
+    const mock = await signedInMock();
+    const [saturday] = await weekendMass(mock);
+    await publishSongsIn(mock, saturday);
+    await renderApp(<DownloadsScreen />, { mock });
+
+    expect(await screen.findByText('Sábado, 19 de dezembro e mais 1 data')).toBeTruthy();
+    expect(screen.getByText('Domingo, 6 de dezembro')).toBeTruthy();
+    expect(screen.getAllByText('Ainda não baixado.')).toHaveLength(2);
   });
 
   it('lists published setlists, downloads and removes all', async () => {

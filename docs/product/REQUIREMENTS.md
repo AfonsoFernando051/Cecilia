@@ -42,6 +42,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF37 | Evento a partir da playlist | Usar uma playlist no repertório vazio de um evento de lista livre, ou criar o evento já com ela, copiando as músicas na ordem e no tom original (BR34) |
 | RF38 | Riffs e dedilhados no modo músico | No modo músico, web e app têm o interruptor "Mostrar riffs e dedilhados", ligado por padrão, que esconde e mostra riffs, dedilhados, arpejos e tablaturas sem esconder a letra nem os rótulos comuns; a escolha segue de música em música (BR37) |
 | RF39 | Rolagem automática no modo músico | No modo músico, web e app oferecem a rolagem automática, desligada ao abrir e ligada só pela pessoa, com cinco velocidades; ela para no fim da música, ao trocar de música e quando a pessoa rola por conta própria (BR38) |
+| RF40 | Evento em várias datas | Ao criar o evento, ou depois, quem gerencia eventos acrescenta outras datas com o mesmo repertório. O que se publica numa data aparece em todas, e a cópia baixada numa abre sem rede nas outras. Cada data entra na agenda e no calendário com a própria tela, e é editada, finalizada e cancelada sem mexer nas outras, menos no título, que é de todas (BR39) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |

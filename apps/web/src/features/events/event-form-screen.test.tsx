@@ -1,5 +1,6 @@
 import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { seriesIdOf } from '@missa/domain';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { descriptionOf } from '../../test/field-description';
@@ -209,5 +210,135 @@ describe('EventFormScreen', () => {
 
     expect(await screen.findByText('Sem permissão')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Criar evento' })).toBeNull();
+  });
+});
+
+describe('EventFormScreen with several dates (BR39)', () => {
+  const group = (name: string) => within(screen.getByRole('group', { name }));
+  const change = (field: HTMLElement, value: string) =>
+    fireEvent.change(field, { target: { value } });
+  const datesNamed = async (title: string, list: MockApiClient['client']['events']['list']) =>
+    (await list(MOCK_IDS.ministries.parish)).filter((event) => event.title === title);
+
+  it('creates the mass of saturday evening and of sunday morning as one event', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<EventFormScreen />);
+    await user.type(await screen.findByLabelText('Título'), 'Missa do domingo');
+    setDate('2026-12-19');
+    change(screen.getByLabelText('Horário'), '19:00');
+    await user.type(screen.getByLabelText('Local'), 'Igreja');
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar outra data' }));
+    expect((group('2ª data').getByLabelText('Horário') as HTMLInputElement).value).toBe('19:00');
+    change(group('2ª data').getByLabelText('Data'), '2026-12-20');
+    change(group('2ª data').getByLabelText('Horário'), '10:00');
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const dates = await datesNamed('Missa do domingo', mock.client.events.list);
+    expect(dates.map(({ startsAt }) => startsAt)).toEqual([
+      '2026-12-19T22:00:00.000Z',
+      '2026-12-20T13:00:00.000Z',
+    ]);
+    expect(new Set(dates.map(seriesIdOf)).size).toBe(1);
+    expect(router.push).toHaveBeenLastCalledWith(`/events/${dates[0]?.id}`);
+  });
+
+  it('asks for the first and the last day of each date of a retreat', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<EventFormScreen />);
+    await user.selectOptions(await screen.findByLabelText('Tipo de evento'), 'Retiro');
+    await user.type(screen.getByLabelText('Título'), 'Retiro do ano');
+    change(screen.getByLabelText('Data de início'), '2027-03-12');
+    change(screen.getByLabelText('Data de término'), '2027-03-14');
+    change(screen.getByLabelText('Horário de término'), '16:00');
+    await user.type(screen.getByLabelText('Local'), 'Casa de retiros');
+    await user.click(screen.getByRole('button', { name: 'Adicionar outra data' }));
+    change(group('2ª data').getByLabelText('Data de início'), '2027-07-09');
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+
+    const lastDay = group('2ª data').getByLabelText('Data de término');
+    expect(descriptionOf(lastDay)).toContain('Informe a data de término.');
+    await waitFor(() => expect(document.activeElement).toBe(lastDay));
+    expect(router.push).not.toHaveBeenCalled();
+
+    change(lastDay, '2027-07-11');
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const dates = await datesNamed('Retiro do ano', mock.client.events.list);
+    expect(dates.map(({ endDate, endTime }) => [endDate, endTime])).toEqual([
+      ['2027-03-14', '16:00'],
+      ['2027-07-11', '16:00'],
+    ]);
+  });
+
+  it('points at a date that repeats another', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventFormScreen initialDate="2026-12-20" />);
+    await user.click(await screen.findByRole('button', { name: 'Adicionar outra data' }));
+    change(group('2ª data').getByLabelText('Data'), '2026-12-20');
+
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+
+    expect(descriptionOf(group('2ª data').getByLabelText('Data'))).toContain(
+      'O evento já tem uma data neste dia e horário.',
+    );
+    expect(screen.getAllByLabelText('Data')[0]?.getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('removes a date and keeps the focus in the form', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventFormScreen />);
+    const add = await screen.findByRole('button', { name: 'Adicionar outra data' });
+    await user.click(add);
+    await user.click(add);
+    change(group('3ª data').getByLabelText('Data'), '2026-12-27');
+
+    await user.click(screen.getByRole('button', { name: 'Remover a 2ª data' }));
+
+    expect((group('2ª data').getByLabelText('Data') as HTMLInputElement).value).toBe('2026-12-27');
+    expect(screen.queryByRole('group', { name: '3ª data' })).toBeNull();
+    expect(document.activeElement).toBe(add);
+  });
+
+  it('keeps the error with its date when another one is removed', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventFormScreen initialDate="2026-12-13" />);
+    const add = await screen.findByRole('button', { name: 'Adicionar outra data' });
+    await user.click(add);
+    await user.click(add);
+    change(group('3ª data').getByLabelText('Data'), '2026-12-27');
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+    expect(group('2ª data').getByText('Informe a data.')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Remover a 2ª data' }));
+
+    expect((group('2ª data').getByLabelText('Data') as HTMLInputElement).value).toBe('2026-12-27');
+    expect(screen.queryByText('Informe a data.')).toBeNull();
+  });
+
+  it('takes the focus to a date just added', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventFormScreen />);
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar outra data' }));
+
+    expect(document.activeElement).toBe(group('2ª data').getByLabelText('Data'));
+  });
+
+  it('previews the liturgical day of each date of a mass', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventFormScreen initialDate="2026-12-06" />);
+    expect(await screen.findByText('Domingo de exemplo do Advento II')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: '6 de dezembro' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar outra data' }));
+    change(group('2ª data').getByLabelText('Data'), '2026-12-20');
+
+    expect(await screen.findByText('Domingo de exemplo do Advento IV')).toBeTruthy();
+    expect(screen.getByText('Domingo de exemplo do Advento II')).toBeTruthy();
+    expect(
+      screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual(['6 de dezembro', '20 de dezembro']);
   });
 });

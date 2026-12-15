@@ -5,6 +5,8 @@ import { Body, Muted, Strong } from './text';
 
 interface FieldButtonProps {
   readonly label: string;
+  /** O grupo do campo, quando o rótulo se repete na tela; só o leitor de tela precisa dele. */
+  readonly group?: string | undefined;
   readonly value: string;
   readonly icon: LucideIcon;
   readonly onPress: () => void;
@@ -12,14 +14,15 @@ interface FieldButtonProps {
 }
 
 /** Campo que, em vez de teclado, abre uma escolha. */
-export function FieldButton({ label, value, icon: Icon, onPress, error }: FieldButtonProps) {
+export function FieldButton({ label, group, value, icon: Icon, onPress, error }: FieldButtonProps) {
   const { colors, spacing, radius, touchTarget } = useTheme();
+  const name = group ? `${group}, ${label}` : label;
   return (
     <View style={{ gap: spacing[1] }}>
       <Strong importantForAccessibility="no">{label}</Strong>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value}`}
+        accessibilityLabel={`${name}: ${value}`}
         accessibilityHint={error ?? undefined}
         onPress={onPress}
         style={{

@@ -12,17 +12,25 @@ export interface StoredDraft {
   readonly draft: SetlistDraft;
 }
 
+/**
+ * O repertório é um só para todas as datas do evento (BR39): `setlistId` é o id da primeira, como
+ * `seriesIdOf` o dá.
+ */
 export interface SetlistRepository {
   /** Cria o repertório no primeiro acesso, trava-o até o fim da transação e devolve a versão. */
-  lock(eventId: string): Promise<number>;
+  lock(setlistId: string): Promise<number>;
   /** O rascunho e sua versão; os itens só para quem edita (US03). */
-  readDraft(eventId: string, canEdit: boolean): Promise<StoredDraft>;
-  draftItems(eventId: string): Promise<SetlistItem[]>;
+  readDraft(setlistId: string, canEdit: boolean): Promise<StoredDraft>;
+  draftItems(setlistId: string): Promise<SetlistItem[]>;
   /** Troca os itens do rascunho e avança a versão dele. */
-  replaceDraft(eventId: string, items: readonly SetlistItem[]): Promise<void>;
-  latestRevision(eventId: string): Promise<SetlistRevision | null>;
-  wasPublished(eventId: string, idempotencyKey: string): Promise<boolean>;
-  insertRevision(eventId: string, revision: SetlistRevision, idempotencyKey: string): Promise<void>;
+  replaceDraft(setlistId: string, items: readonly SetlistItem[]): Promise<void>;
+  latestRevision(setlistId: string): Promise<SetlistRevision | null>;
+  wasPublished(setlistId: string, idempotencyKey: string): Promise<boolean>;
+  insertRevision(
+    setlistId: string,
+    revision: SetlistRevision,
+    idempotencyKey: string,
+  ): Promise<void>;
 }
 
 /** O que este módulo precisa dos eventos: o evento, para quem participa do ministério dele. */

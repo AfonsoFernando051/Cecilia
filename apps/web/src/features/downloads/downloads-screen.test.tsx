@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
+import { publishSongsIn, signedInMock, weekendMass } from '../../test/weekend-mass';
 import { DownloadsScreen } from './downloads-screen';
 
 describe('DownloadsScreen', () => {
@@ -13,6 +14,19 @@ describe('DownloadsScreen', () => {
     expect(within(list).getByRole('link', { name: /Missa das 10h/ })).toBeTruthy();
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     expect(screen.getByText(/somem ao recarregar/)).toBeTruthy();
+  });
+
+  it('lists an event of several dates once, because the copy is one (BR39)', async () => {
+    const mock = await signedInMock();
+    const [saturday] = await weekendMass(mock);
+    await publishSongsIn(mock, saturday);
+    await renderApp(<DownloadsScreen />, { mock });
+
+    const list = await screen.findByRole('list', { name: 'Repertórios publicados' });
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows[1]?.textContent).toContain('Sábado, 19 de dezembro e mais 1 data');
+    expect(within(rows[0] as HTMLElement).queryByText(/e mais/)).toBeNull();
   });
 
   it('downloads and removes all copies', async () => {

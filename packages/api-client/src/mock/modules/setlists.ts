@@ -2,6 +2,7 @@ import {
   checkDraftItems,
   checkMomentNames,
   publishRevision,
+  seriesIdOf,
   type MinistryEvent,
   type SetlistVersionReference,
 } from '@missa/domain';
@@ -16,7 +17,7 @@ export function createSetlistsApi(ctx: MockContext): SetlistsApi {
   ): { ministryId: string; type: MinistryEvent['type']; setlist: StoredSetlist } => {
     const db = ctx.db();
     const event = db.events.find((e) => e.id === eventId);
-    const setlist = db.setlists.get(eventId);
+    const setlist = event && db.setlists.get(seriesIdOf(event));
     if (!event || !setlist) throw new ApiError('not_found');
     ctx.requireMembership(event.ministryId);
     return { ministryId: event.ministryId, type: event.type, setlist };

@@ -1,4 +1,4 @@
-import { offlineValidUntil } from '@missa/domain';
+import { offlineValidUntil, seriesIdOf } from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { OfflineApi } from '../../ports';
 import type { MockContext } from '../context';
@@ -11,9 +11,9 @@ export function createOfflineApi(ctx: MockContext): OfflineApi {
       await ctx.simulate();
       const db = ctx.db();
       const event = db.events.find((e) => e.id === eventId);
-      const revision = db.setlists.get(eventId)?.revisions.at(-1);
       if (!event) throw new ApiError('not_found');
       ctx.requireMembership(event.ministryId);
+      const revision = db.setlists.get(seriesIdOf(event))?.revisions.at(-1);
       if (!revision) throw new ApiError('not_found', 'not-published');
 
       const songs = db.songs.filter((s) => s.song.status !== 'removed');

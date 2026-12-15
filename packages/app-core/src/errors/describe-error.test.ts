@@ -33,6 +33,16 @@ describe('describeError', () => {
     });
   });
 
+  it.each([
+    ['duplicate-event-date', 'O evento já tem uma data neste dia e horário.'],
+    ['too-many-event-dates', 'Um evento tem no máximo 50 datas.'],
+  ])('tells why a date of an event was refused (%s)', (code, message) => {
+    expect(describeError(new ApiError('validation', code), ptBR)).toMatchObject({
+      title: 'Confira as datas',
+      message,
+    });
+  });
+
   it('asks to wait when there were too many attempts', () => {
     expect(describeError(new ApiError('rate_limited'), ptBR)).toMatchObject({
       title: 'Muitas tentativas',

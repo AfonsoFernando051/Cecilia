@@ -13,6 +13,11 @@ export type EventStatus = 'scheduled' | 'cancelled';
 export interface MinistryEvent {
   readonly id: string;
   readonly ministryId: string;
+  /**
+   * O que une as datas do mesmo evento: o id da primeira, igual em todas (BR39). Ausente em
+   * respostas de servidores anteriores às várias datas; lê-se com `seriesIdOf`.
+   */
+  readonly seriesId?: string;
   /** Autor original. Ausente em respostas de servidores anteriores à transferência. */
   readonly createdBy?: string;
   readonly type: EventType;

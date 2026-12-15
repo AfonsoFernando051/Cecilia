@@ -5,10 +5,11 @@ import {
   eventPhase,
   followsLiturgicalCalendar,
   isEventEditable,
+  seriesIdOf,
   type MinistryEvent,
 } from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Clock, MapPin, Music, Pencil, Send, Tag } from 'lucide-react';
+import { Ban, CalendarPlus, Clock, MapPin, Music, Pencil, Send, Tag } from 'lucide-react';
 import { useState } from 'react';
 import { ActionMenu, ActionMenuItem } from '../../components/action-menu';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
@@ -18,10 +19,12 @@ import {
   formatEventTime,
   localDateOf,
   useActiveMinistry,
+  useAddEventDate,
   useApi,
   useClock,
   useEvent,
   useEventDateParts,
+  useEventDates,
   useEventPermissions,
   useEventTransfer,
   useFeatures,
@@ -32,9 +35,12 @@ import {
 } from '@missa/app-core';
 import { DownloadControl } from '../downloads/download-control';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
+import { playPathOf } from '../musician-mode/play-path';
 import { SetlistSection } from '../setlists/setlist-section';
+import { AddEventDateDialog } from './add-event-date';
 import { CalendarPage } from './calendar-page';
 import { CancelEventDialog } from './cancel-event-dialog';
+import { EventDates } from './event-dates';
 import { FinishEventDialog } from './finish-event-dialog';
 import { TransferEventDialog } from './transfer-event';
 
@@ -57,32 +63,45 @@ export function EventScreen({
 
 type Loaded = NonNullable<ReturnType<typeof useEvent>['data']>;
 
-/** Transferir e cancelar ficam atrás das reticências: são raros e não podem ser desfeitos. */
+type EventDialog = 'add-date' | 'transfer' | 'cancel';
+
+/** Repetir, transferir e cancelar ficam atrás das reticências: são menos usados que editar. */
 function MoreEventActions({
   event,
-  canCancel,
+  addition,
+  manages,
+  repeats,
   onCancel,
 }: {
   event: MinistryEvent;
-  canCancel: boolean;
+  addition: ReturnType<typeof useAddEventDate>;
+  manages: boolean;
+  repeats: boolean;
   onCancel: () => void;
 }) {
   const t = useMessages();
   const transfer = useEventTransfer(event);
-  const [dialog, setDialog] = useState<'transfer' | 'cancel' | null>(null);
+  const [dialog, setDialog] = useState<EventDialog | null>(null);
   const canTransfer = transfer.destinations.length > 0;
-  const closeOn = (which: 'transfer' | 'cancel') => (open: boolean) =>
-    setDialog(open ? which : null);
+  const closeOn = (which: EventDialog) => (open: boolean) => setDialog(open ? which : null);
   return (
     <>
-      {(canTransfer || canCancel) && (
+      {(canTransfer || manages) && (
         <ActionMenu label={t.events.moreActions} variant="outline">
+          {manages && (
+            <ActionMenuItem
+              icon={<CalendarPlus aria-hidden />}
+              onSelect={() => setDialog('add-date')}
+            >
+              {t.events.dates.add}
+            </ActionMenuItem>
+          )}
           {canTransfer && (
             <ActionMenuItem icon={<Send aria-hidden />} onSelect={() => setDialog('transfer')}>
               {t.events.transfer}
             </ActionMenuItem>
           )}
-          {canCancel && (
+          {manages && (
             <ActionMenuItem
               tone="danger"
               icon={<Ban aria-hidden />}
@@ -93,12 +112,20 @@ function MoreEventActions({
           )}
         </ActionMenu>
       )}
+      <AddEventDateDialog
+        eventType={event.type}
+        addition={addition}
+        open={dialog === 'add-date'}
+        onOpenChange={closeOn('add-date')}
+      />
       <TransferEventDialog
         transfer={transfer}
+        repeats={repeats}
         open={dialog === 'transfer'}
         onOpenChange={closeOn('transfer')}
       />
       <CancelEventDialog
+        repeats={repeats}
         open={dialog === 'cancel'}
         onOpenChange={closeOn('cancel')}
         onConfirm={onCancel}
@@ -150,9 +177,13 @@ function EventDetails({
     features.liturgy && followsLiturgicalCalendar(event.type) ? date : null,
   );
   const { ministryName, canManageEvents, isPersonalSpace } = useEventPermissions(event.ministryId);
+  const { dates, repeats } = useEventDates(event);
+  const addition = useAddEventDate(event);
+  const [unsaved, setUnsaved] = useState(false);
+  const setlistId = seriesIdOf(event);
   const setlist = useQuery({
-    queryKey: queryKeys.setlist(eventId),
-    queryFn: () => api.setlists.get(eventId),
+    queryKey: queryKeys.setlist(setlistId),
+    queryFn: () => api.setlists.get(setlistId),
     enabled: features.setlists,
   });
   const cancel = useMutation({
@@ -180,7 +211,8 @@ function EventDetails({
         <header className="grid gap-4">
           {eyebrow && <div className="eyebrow">{eyebrow}</div>}
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-            <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 sm:gap-x-6">
+            {/* Com menos de 20rem para o título, os botões descem em vez de o espremer. */}
+            <div className="grid min-w-0 grow basis-80 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 sm:gap-x-6">
               <CalendarPage
                 date={dateParts(event.startsAt, event.timezone, event.endDate)}
                 size="card"
@@ -225,7 +257,7 @@ function EventDetails({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {published && (
-                <ButtonLink href={`/play/${eventId}`}>
+                <ButtonLink href={playPathOf(event)}>
                   <Music aria-hidden />
                   {t.events.openMusician}
                 </ButtonLink>
@@ -238,13 +270,18 @@ function EventDetails({
               )}
               <MoreEventActions
                 event={event}
-                canCancel={manages}
+                addition={addition}
+                manages={manages}
+                repeats={repeats}
                 onCancel={() => cancel.mutate()}
               />
             </div>
           </div>
+          {dates.length > 1 && (
+            <EventDates dates={dates} openId={eventId} added={addition.added} unsaved={unsaved} />
+          )}
           {published && features.downloads && (
-            <DownloadControl eventId={eventId} publishedRevision={published.number} inline />
+            <DownloadControl eventId={setlistId} publishedRevision={published.number} inline />
           )}
           {/* A pauta: cinco linhas no dourado da paleta, no lugar do traço. */}
           <div aria-hidden className="staff" />
@@ -259,6 +296,9 @@ function EventDetails({
         <SetlistSection
           key={event.ministryId}
           eventId={eventId}
+          setlistId={setlistId}
+          shared={repeats}
+          onUnsavedChange={setUnsaved}
           eventType={event.type}
           reuseMinistryId={isEventEditable(event) ? event.ministryId : undefined}
           date={date}
