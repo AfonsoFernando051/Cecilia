@@ -28,6 +28,13 @@ O [original do ícone Cecília](cecilia-icon-original.png) é a referência visu
 ## Navegação
 Web: barra lateral a partir de 1024 px, com seletor de ministério, seções, próximos eventos e perfil. Abaixo disso, barra inferior com Início, Eventos, Biblioteca, Playlists, Ministério e Perfil (seis itens); telas de detalhe trocam a barra por um caminho de volta. Mobile: tabs equivalentes, com Playlists depois de Biblioteca (seis abas, sete para quem administra a plataforma; os rótulos curtos cabem, e a barra é o ponto a rever se vier outra aba). O Afinador fica na barra lateral e, abaixo de 1024 px, entre as outras seções do Perfil, em qualquer modo, porque não depende de conta nem de servidor; o Início tem um atalho para ele.
 
+## Biblioteca (web)
+A tela serve a quem sabe o que procura e a quem explora (RF06).
+- A busca vem logo abaixo do título, com 56 px de altura e borda `primary`. "Contribuir com cifra" é ação secundária (contorno).
+- Sem busca nem filtro: cartões de categoria (Missa em destaque; Resenha/Fraternidade em tom neutro, por ser de fora da liturgia), atalhos só dos momentos da missa que têm música, até cinco músicas de Missa e de Adoração em ordem alfabética, cada lista com "Ver todas", e a entrada para o acervo inteiro, paginado. Sem capas. As cores litúrgicas não diferenciam categorias, porque têm sentido próprio. Não há "recentes" nem "mais acessadas": o contrato não expõe data de publicação nem acesso.
+- Com busca ou filtro, os resultados tomam o lugar da descoberta, com os filtros ativos removíveis e "Limpar filtros". Cada linha traz título, artista, marcas, tom original e, a partir da segunda, a versão, que distinguem cifras de mesmo nome.
+- O endereço guarda busca, categoria, momento, tempo e página (`q`, `theme`, `moment`, `season`, `page`, `view=all`). O "Voltar" do navegador e o "Voltar para Biblioteca" da música levam ao mesmo ponto.
+
 ## Data e horário
 Ninguém digita data nem horário de evento. Na web valem os seletores do navegador. No app, o campo abre uma folha inferior: calendário do mês para a data (o término do retiro não oferece dias anteriores ao início) e grade de horas e minutos, de cinco em cinco, para o horário. São componentes próprios, sem biblioteca, para seguirem a paleta e o modo escolhidos.
 

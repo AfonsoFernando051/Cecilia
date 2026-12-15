@@ -136,7 +136,8 @@ describe('library in real mode', () => {
   it('lists the catalog of the API without calling it fictitious', async () => {
     const { session } = renderRealApp(<LibraryScreen />);
 
-    expect(await screen.findByRole('link', { name: /Caminho da API/ })).toBeTruthy();
+    const mass = await screen.findByRole('list', { name: 'Músicas de Missa' });
+    expect(within(mass).getByRole('link', { name: /Caminho da API/ })).toBeTruthy();
     expect(screen.getByText('Cifras publicadas para qualquer pessoa cadastrada.')).toBeTruthy();
     expect(session.send).toHaveBeenCalledWith(expect.stringMatching(/^\/songs\?query=/), undefined);
     expect(shownText()).not.toMatch(demoWording);

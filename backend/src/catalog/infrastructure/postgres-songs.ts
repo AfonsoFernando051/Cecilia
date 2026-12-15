@@ -1,3 +1,4 @@
+import type { PublishedVersionSummary, SongListing } from '@missa/api-client';
 import { artistKey, normalizeSearchText } from '@missa/domain';
 import type {
   ArtistSummary,
@@ -31,6 +32,13 @@ const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.revisi
   version.proposed_youtube_url AS "proposedYoutube",
   version.proposed_spotify_url AS "proposedSpotify"`;
 
+/** A maior revisão publicada: a mesma que `splitVersions` entrega como atual. */
+const CURRENT_VERSION = `(SELECT json_build_object('originalKey', version.original_key,
+                                  'revision', version.revision)
+   FROM song_versions version
+   WHERE version.song_id = songs.id AND version.status = 'published'
+   ORDER BY version.revision DESC LIMIT 1) AS current`;
+
 /** Artistas com ao menos uma música publicada e quantas têm (BR04); quem usa filtra e ordena. */
 const PUBLISHED_ARTISTS = `SELECT artist.id, artist.name, count(*)::integer AS "songCount"
   FROM artists artist
@@ -47,6 +55,8 @@ type SongRow = Omit<CatalogSong, 'submittedBy' | 'tags' | 'links'> &
   CatalogSong['tags'] &
   CatalogSong['links'] & { readonly submittedBy: string | null };
 
+type ListingRow = SongRow & { readonly current: PublishedVersionSummary | null };
+
 type VersionRow = Omit<SongVersion, 'createdAt' | 'rejectionReason' | 'proposedLinks'> & {
   readonly createdAt: Date;
   readonly rejectionReason: string | null;
@@ -62,6 +72,10 @@ function toSong(row: SongRow): CatalogSong {
     tags: { moments, seasons, themes, celebrations },
     links: { youtube, spotify },
   };
+}
+
+function toListing({ current, ...row }: ListingRow): SongListing {
+  return { ...toSong(row), ...(current ? { current } : {}) };
 }
 
 function toVersion({
@@ -234,12 +248,12 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
       `SELECT count(*)::integer AS total FROM songs WHERE ${where}`,
       filters,
     );
-    const { rows } = await this.db.query<SongRow>(
-      `SELECT ${SONG_COLUMNS} FROM songs WHERE ${where}
+    const { rows } = await this.db.query<ListingRow>(
+      `SELECT ${SONG_COLUMNS}, ${CURRENT_VERSION} FROM songs WHERE ${where}
        ORDER BY search_text, id LIMIT $6 OFFSET $7`,
       [...filters, search.limit, search.offset],
     );
-    return { items: rows.map(toSong), total: counted.rows[0]?.total ?? 0 };
+    return { items: rows.map(toListing), total: counted.rows[0]?.total ?? 0 };
   }
 
   async publishedArtists(): Promise<ArtistSummary[]> {

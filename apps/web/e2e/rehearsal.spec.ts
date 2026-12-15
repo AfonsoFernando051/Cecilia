@@ -28,6 +28,7 @@ for (const width of [390, 1440]) {
 
     // A moderação grava o link na música.
     await section.getByRole('link', { name: 'Biblioteca' }).click();
+    await page.getByLabel('Buscar por título ou artista').fill('Luz da Manhã');
     await page.getByRole('link', { name: /Luz da Manhã/ }).click();
     await page.getByLabel('Link do YouTube').fill(VIDEO);
     await page.getByRole('button', { name: 'Salvar links' }).click();

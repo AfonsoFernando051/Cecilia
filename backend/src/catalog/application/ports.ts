@@ -1,3 +1,4 @@
+import type { SongListing } from '@missa/api-client';
 import type {
   ArtistSummary,
   CatalogSong,
@@ -57,7 +58,7 @@ export interface SongRepository {
   insertSong(song: NewSong): Promise<CatalogSong>;
   insertVersion(version: NewVersion): Promise<SongVersion>;
   /** Só músicas publicadas (BR04); o texto digitado é literal, sem curingas. */
-  searchPublished(search: PublishedSearch): Promise<{ items: CatalogSong[]; total: number }>;
+  searchPublished(search: PublishedSearch): Promise<{ items: SongListing[]; total: number }>;
   publishedForMoment(moment: LiturgicalMoment): Promise<CatalogSong[]>;
   /** Cada artista com ao menos uma música publicada, e quantas tem (BR04). */
   publishedArtists(): Promise<ArtistSummary[]>;

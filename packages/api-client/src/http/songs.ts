@@ -9,7 +9,7 @@ import {
   type SongLinks,
   type SongVersion,
 } from '@missa/domain';
-import type { Page, SongDetail, SongsApi } from '../ports';
+import type { Page, PublishedVersionSummary, SongDetail, SongListing, SongsApi } from '../ports';
 import { requester, type Send } from './http';
 import { flag, integer, listOf, nullable, oneOf, optional, record, text } from './responses';
 
@@ -78,10 +78,21 @@ function parseDetail(value: unknown): SongDetail {
   };
 }
 
-function parsePage(value: unknown): Page<CatalogSong> {
+function parseCurrent(value: unknown): PublishedVersionSummary {
+  const current = record(value);
+  return { originalKey: text(current.originalKey), revision: integer(current.revision) };
+}
+
+function parseListing(value: unknown): SongListing {
+  const { current } = record(value);
+  const song = parseSong(value);
+  return current === undefined ? song : { ...song, current: parseCurrent(current) };
+}
+
+function parsePage(value: unknown): Page<SongListing> {
   const page = record(value);
   return {
-    items: listOf(parseSong)(page.items),
+    items: listOf(parseListing)(page.items),
     page: integer(page.page),
     pageSize: integer(page.pageSize),
     total: integer(page.total),

@@ -15,7 +15,9 @@ if (!window.matchMedia) {
 
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
-import { router, setLocation } from './next-navigation';
+import { followHistory, router, setLocation } from './next-navigation';
+
+followHistory();
 
 // Esperas assíncronas toleram máquinas carregadas; as asserções não mudam.
 configure({ asyncUtilTimeout: 5_000 });

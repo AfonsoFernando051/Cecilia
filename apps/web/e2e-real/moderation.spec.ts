@@ -112,7 +112,7 @@ for (const { width, theme } of [
     await page.goto('/songs');
     await page.getByLabel('Buscar por título ou artista').fill(title.toLowerCase());
     // O tempo marcado no envio já serve de filtro (RF06).
-    await page.getByLabel('Categoria').selectOption({ label: 'Missa' });
+    await page.getByLabel('Categoria', { exact: true }).selectOption({ label: 'Missa' });
     await page.getByLabel('Tempo litúrgico').selectOption({ label: 'Advento' });
     await page.getByRole('link', { name: new RegExp(title) }).click();
     // A moderação publica sem registrar autorização (ADR-036): a música não mostra atribuição.

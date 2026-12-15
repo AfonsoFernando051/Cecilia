@@ -199,6 +199,20 @@ describe('searching the public catalog', () => {
     expect(page.total).toBe(2);
   });
 
+  it('says the original key and revision of the published version, not of a proposal', async () => {
+    const { token } = await account();
+    const marker = randomUUID();
+    const { id } = (await (
+      await submit(token, { ...submission(marker), originalKey: 'D' })
+    ).json()) as CatalogSong;
+    await publish(id);
+    await propose(token, id, { chordPro: sheet, originalKey: 'E' });
+
+    const found = await search(token, { query: marker });
+
+    expect(found.items).toMatchObject([{ current: { originalKey: 'D', revision: 1 } }]);
+  });
+
   it('filters by category, alone or with the other filters', async () => {
     const { token } = await account();
     const marker = `marcador${randomUUID().slice(0, 8)}`;
