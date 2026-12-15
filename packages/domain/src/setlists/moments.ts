@@ -1,4 +1,4 @@
-import type { LiturgicalMoment } from '../liturgy/types';
+import { LITURGICAL_MOMENTS, type LiturgicalMoment } from '../liturgy/types';
 import { normalizeSearchText } from '../catalog/search';
 import type { EventType } from '../events/types';
 import type { SetlistItem } from './types';
@@ -25,6 +25,28 @@ export function groupByMoment(items: readonly SetlistItem[]): MomentGroup[] {
     else groups.push({ momentName: item.momentName, items: [item] });
   }
   return groups;
+}
+
+export interface MassMomentGroup {
+  /** `null`: as músicas ainda sem momento. */
+  readonly moment: LiturgicalMoment | null;
+  readonly items: readonly SetlistItem[];
+}
+
+/**
+ * As músicas da missa sob cada momento, na ordem do rito, e as sem momento no fim. Os momentos
+ * esperados aparecem mesmo vazios, para mostrar o que falta escolher.
+ */
+export function groupByMassMoment(
+  items: readonly SetlistItem[],
+  expected: readonly LiturgicalMoment[],
+): MassMomentGroup[] {
+  const groups: MassMomentGroup[] = LITURGICAL_MOMENTS.map((moment) => ({
+    moment,
+    items: items.filter((item) => item.moment === moment),
+  })).filter((group) => group.items.length > 0 || expected.includes(group.moment));
+  const loose = items.filter((item) => item.moment === null);
+  return loose.length > 0 ? [...groups, { moment: null, items: loose }] : groups;
 }
 
 /** Nome mostrado junto da música: o livre do retiro ou o momento da missa. */

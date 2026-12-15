@@ -115,7 +115,7 @@ for (const { width, theme } of [
       ['Entrada', SONG],
       ['Comunhão', SECOND_SONG],
     ]) {
-      await page.getByRole('button', { name: `Adicionar em ${moment}` }).click();
+      await page.getByRole('button', { name: `Adicionar música em ${moment}` }).click();
       await page
         .getByRole('dialog', { name: `Adicionar música: ${moment}` })
         .getByRole('button', { name: `Escolher ${song}` })

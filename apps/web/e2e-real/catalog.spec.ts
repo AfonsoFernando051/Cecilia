@@ -62,7 +62,7 @@ for (const { width, theme } of [
     await expect(page.getByRole('heading', { level: 1, name: 'Missa do catálogo' })).toBeVisible();
     const eventUrl = page.url();
     await expect(page.getByRole('heading', { level: 2, name: 'Repertório' })).toBeVisible();
-    await page.getByRole('button', { name: 'Adicionar em Entrada' }).click();
+    await page.getByRole('button', { name: 'Adicionar música em Entrada' }).click();
     const picker = page.getByRole('dialog', { name: 'Adicionar música: Entrada' });
     await expect(picker.getByText('Indicada para o momento')).toBeVisible();
     await picker.getByRole('button', { name: `Escolher ${SONG}` }).click();

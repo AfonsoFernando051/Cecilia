@@ -36,7 +36,7 @@ export async function publishSetlistAndInvite(
   await expect(
     coordinator.getByRole('heading', { level: 1, name: options.eventTitle }),
   ).toBeVisible();
-  await coordinator.getByRole('button', { name: 'Adicionar em Entrada' }).click();
+  await coordinator.getByRole('button', { name: 'Adicionar música em Entrada' }).click();
   await coordinator
     .getByRole('dialog', { name: 'Adicionar música: Entrada' })
     .getByRole('button', { name: `Escolher ${SONG}` })

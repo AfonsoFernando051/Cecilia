@@ -85,6 +85,7 @@ describe('event screens in another language', () => {
     const app = await renderApp(<EventScreen eventId={events.sundayMass} />, { messages });
     await expectEverythingFromTheCatalog(app, text(/Salvar rascunho/));
 
+    await user.click(await button(/Mais ações do evento/));
     await user.click(await button(/Cancelar evento/));
 
     await expectEverythingFromTheCatalog(app, () => screen.getByRole('dialog'));
@@ -93,7 +94,7 @@ describe('event screens in another language', () => {
   it('choosing a song for a moment', async () => {
     const user = userEvent.setup();
     const app = await renderApp(<EventScreen eventId={events.nextSundayMass} />, { messages });
-    await user.click(await firstButton(/Adicionar em/));
+    await user.click(await firstButton(/Adicionar música em/));
 
     await expectEverythingFromTheCatalog(app, () => {
       const dialog = within(screen.getByRole('dialog'));
@@ -132,7 +133,7 @@ describe('event screens in another language', () => {
       messages,
       userId: users.bruno,
     });
-    await user.click(await button(/Baixar repertório/));
+    await user.click(await button(/Baixar para tocar sem internet/));
 
     await expectEverythingFromTheCatalog(app, () => screen.getByText(/Vale até/));
   });

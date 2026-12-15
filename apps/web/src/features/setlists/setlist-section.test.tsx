@@ -11,11 +11,18 @@ const renderSunday = (userId: string = users.ana) =>
     userId,
   });
 
-const list = () => screen.findByRole('list', { name: 'Repertório' });
+/** Na missa, as músicas ficam sob o momento (h3); o título de cada uma leva à música. */
+const list = () => screen.findByRole('region', { name: 'Repertório' });
 const titles = (element: HTMLElement) =>
+  within(element)
+    .queryAllByRole('link')
+    .map((link) => link.textContent);
+const moments = (element: HTMLElement) =>
   within(element)
     .getAllByRole('heading', { level: 3 })
     .map((h) => h.textContent);
+const itemMenu = async (user: ReturnType<typeof userEvent.setup>, song: string) =>
+  user.click(screen.getByRole('button', { name: `Mais ações de ${song}` }));
 
 describe('SetlistSection for editors', () => {
   it('reuses the repertoire of another event in the same ministry', async () => {
@@ -57,8 +64,13 @@ describe('SetlistSection for editors', () => {
     const items = await list();
     await waitFor(() => expect(titles(items)[0]).toBe('Luz da Manhã'));
     expect(titles(items)).toHaveLength(8);
+    expect(moments(items).slice(0, 2)).toEqual(['Entrada', 'Ato penitencial']);
+    // Momento sem música fica no lugar dele, com o atalho para escolher uma.
+    expect(moments(items)).toContain('Salmo');
+    expect(screen.getByRole('button', { name: 'Adicionar música em Salmo' })).toBeTruthy();
     expect(screen.getByText('Alterações não publicadas')).toBeTruthy();
     expect(screen.getByText('Publicado: revisão 1')).toBeTruthy();
+    expect(screen.getByText(/Os músicos ainda veem a revisão 1\./)).toBeTruthy();
   });
 
   it('saves a key change in the draft without changing the publication', async () => {
@@ -67,38 +79,57 @@ describe('SetlistSection for editors', () => {
     await list();
 
     await user.selectOptions(await screen.findByLabelText('Tom de Luz da Manhã'), 'A');
+    expect(screen.getByText(/Há alterações ainda não salvas\./)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
 
     expect(await screen.findByText('Rascunho salvo.')).toBeTruthy();
+    expect(screen.getByText(/Tudo salvo no rascunho\./)).toBeTruthy();
     const state = await mock.client.setlists.get(events.sundayMass);
     expect(state.draft.items[0]?.eventKey).toBe('A');
     expect(state.published?.items[0]?.eventKey).toBe('G');
   });
 
-  it('reorders, repeats and removes items', async () => {
+  it('repeats, moves to another moment, reorders inside the moment and removes', async () => {
+    const user = userEvent.setup();
+    await renderSunday();
+    await screen.findByLabelText('Tom de Luz da Manhã');
+    const perdao = 'Perdão, Senhor (exemplo)';
+
+    await itemMenu(user, 'Luz da Manhã');
+    await user.click(screen.getByRole('button', { name: 'Repetir Luz da Manhã' }));
+    expect(titles(await list()).slice(0, 3)).toEqual(['Luz da Manhã', 'Luz da Manhã', perdao]);
+
+    await itemMenu(user, perdao);
+    await user.click(screen.getByRole('button', { name: `Mudar momento de ${perdao}` }));
+    const dialog = await screen.findByRole('dialog', { name: `Mudar momento de ${perdao}` });
+    await user.selectOptions(within(dialog).getByLabelText('Momento'), 'Entrada');
+    await user.click(within(dialog).getByRole('button', { name: 'Mudar momento' }));
+    const entrance = await screen.findByRole('list', { name: 'Músicas de Entrada' });
+    expect(titles(entrance)).toEqual(['Luz da Manhã', 'Luz da Manhã', perdao]);
+
+    await itemMenu(user, perdao);
+    await user.click(screen.getByRole('button', { name: `Subir ${perdao}` }));
+    expect(titles(entrance)).toEqual(['Luz da Manhã', perdao, 'Luz da Manhã']);
+
+    await itemMenu(user, perdao);
+    await user.click(screen.getByRole('button', { name: `Remover ${perdao}` }));
+    expect(titles(await list())).not.toContain(perdao);
+  });
+
+  it('only moves a song inside its moment', async () => {
     const user = userEvent.setup();
     await renderSunday();
     await screen.findByLabelText('Tom de Luz da Manhã');
 
-    await user.click(screen.getByRole('button', { name: 'Descer Luz da Manhã' }));
-    expect(titles(await list()).slice(0, 2)).toEqual(['Perdão, Senhor (exemplo)', 'Luz da Manhã']);
-
-    await user.click(screen.getByRole('button', { name: 'Repetir Luz da Manhã' }));
-    expect(titles(await list()).filter((t) => t === 'Luz da Manhã')).toHaveLength(2);
-
-    await user.click(screen.getByRole('button', { name: 'Remover Perdão, Senhor (exemplo)' }));
-    expect(titles(await list())).not.toContain('Perdão, Senhor (exemplo)');
-  });
-
-  it('disables moving beyond the edges', async () => {
-    await renderSunday();
-    await screen.findByLabelText('Tom de Luz da Manhã');
-
+    await itemMenu(user, 'Luz da Manhã');
     expect(screen.getByRole('button', { name: 'Subir Luz da Manhã' })).toHaveProperty(
       'disabled',
       true,
     );
-    expect(screen.getByRole('button', { name: 'Descer Envio' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Descer Luz da Manhã' })).toHaveProperty(
+      'disabled',
+      true,
+    );
   });
 
   it('adds a suggested song to an empty moment, explaining the reason', async () => {
@@ -108,7 +139,7 @@ describe('SetlistSection for editors', () => {
     );
     await screen.findByLabelText('Tom de Caminho de Vigília');
 
-    await user.click(screen.getByRole('button', { name: 'Adicionar em Ofertório' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar música em Ofertório' }));
     const dialog = await screen.findByRole('dialog', { name: 'Adicionar música: Ofertório' });
     expect(await within(dialog).findByText(/Indicada para o momento/)).toBeTruthy();
     await user.click(await within(dialog).findByRole('button', { name: 'Escolher Pão e Vinho' }));
@@ -128,7 +159,7 @@ describe('SetlistSection for editors', () => {
       <SetlistSection eventId={events.rehearsal} eventType="mass" date="2026-12-06" />,
     );
 
-    await user.click(await screen.findByRole('button', { name: 'Adicionar em Entrada' }));
+    await user.click(await screen.findByRole('button', { name: 'Adicionar música em Entrada' }));
     const dialog = await screen.findByRole('dialog');
     const vigil = { name: 'Escolher Caminho de Vigília' };
     await within(dialog).findByRole('button', vigil);
@@ -233,7 +264,7 @@ describe('SetlistSection for editors', () => {
     );
 
     expect(await screen.findByText('Nenhuma música no repertório')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Adicionar em Entrada' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Adicionar música em Entrada' })).toBeNull();
   });
 });
 

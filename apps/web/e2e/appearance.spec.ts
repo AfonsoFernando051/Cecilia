@@ -119,7 +119,7 @@ test('keeps a long dialog inside the screen while the browser bar is showing', a
   await devtools.send('Emulation.setSmallViewportHeightDifferenceOverride', {
     difference: browserBarHeight,
   });
-  await page.getByRole('button', { name: 'Adicionar em Entrada' }).click();
+  await page.getByRole('button', { name: 'Adicionar música em Entrada' }).click();
   const dialog = page.getByRole('dialog', { name: 'Adicionar música: Entrada' });
   await expect(dialog.getByRole('button', { name: /Escolher/ }).first()).toBeVisible();
 
@@ -157,6 +157,7 @@ for (const scheme of ['light', 'dark'] as const) {
       .getByRole('link', { name: /Missa das 10h/ })
       .first()
       .click();
+    await page.getByRole('button', { name: 'Mais ações do evento' }).click();
     await page.getByRole('button', { name: 'Cancelar evento' }).click();
     const confirm = page.getByRole('dialog').locator('button.bg-destructive');
     await expectReadableHover(page, confirm);

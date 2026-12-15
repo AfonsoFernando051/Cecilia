@@ -94,10 +94,13 @@ describe('SetlistSection of a retreat', () => {
     await addTo(user, 'Acolhida', 'Pão e Vinho');
     await addMoment(user, 'Envio', 'Envio');
 
-    expect(await screen.findByRole('button', { name: 'Descer Pão e Vinho' })).toHaveProperty(
+    await user.click(await screen.findByRole('button', { name: 'Mais ações de Pão e Vinho' }));
+    expect(screen.getByRole('button', { name: 'Descer Pão e Vinho' })).toHaveProperty(
       'disabled',
       true,
     );
+    // No retiro a música já está sob o nome do momento: não há momento litúrgico a mudar.
+    expect(screen.queryByRole('button', { name: /Mudar momento/ })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Subir Pão e Vinho' }));
     expect(songsOf('Acolhida')).toEqual(['Pão e Vinho', 'Presença']);
 

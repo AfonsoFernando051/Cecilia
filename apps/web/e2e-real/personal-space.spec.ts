@@ -9,6 +9,7 @@ async function expectPdf(
   filename: RegExp,
   format: 'Com cifra' | 'Somente letra',
 ) {
+  await page.getByRole('button', { name: 'Exportar PDF' }).click();
   await page.getByRole('button', { name: action }).click();
   const dialog = page.getByRole('dialog', { name: 'Formato do PDF' });
   const [download] = await Promise.all([
@@ -60,17 +61,17 @@ test('someone who plays alone prepares an event without a ministry', async ({ pa
   await page.getByRole('button', { name: 'Criar evento' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Estudo da semana' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Adicionar em Entrada' }).click();
+  await page.getByRole('button', { name: 'Adicionar música em Entrada' }).click();
   await page
     .getByRole('dialog', { name: 'Adicionar música: Entrada' })
     .getByRole('button', { name: `Escolher ${SONG}` })
     .click();
-  await page.getByRole('button', { name: 'Adicionar em Comunhão', exact: true }).click();
+  await page.getByRole('button', { name: 'Adicionar música em Comunhão', exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Adicionar música: Comunhão' })
     .getByRole('button', { name: 'Escolher Comunhão de Teste' })
     .click();
-  await expect(page.getByRole('button', { name: /Exportar .* em PDF/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Exportar PDF' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await expect(page.getByText('Rascunho salvo.')).toBeVisible();
   await expectPdf(page, 'Exportar rascunho salvo em PDF', /-rascunho\.pdf$/, 'Com cifra');

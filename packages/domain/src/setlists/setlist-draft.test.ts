@@ -54,6 +54,35 @@ describe('setlistDraftReducer', () => {
     expect(setlistDraftReducer(draft, { type: 'move', itemKey: 'c', offset: 1 })).toBe(draft);
   });
 
+  it('moves a mass song past the nearest song of the same moment', () => {
+    const mass = {
+      items: [
+        item('a'),
+        item('b', { moment: 'offertory' }),
+        item('c'),
+        item('d', { moment: 'offertory' }),
+      ],
+    };
+
+    expect(
+      keys(setlistDraftReducer(mass, { type: 'move-in-moment', itemKey: 'c', offset: -1 }).items),
+    ).toEqual(['c', 'a', 'b', 'd']);
+    expect(
+      keys(setlistDraftReducer(mass, { type: 'move-in-moment', itemKey: 'b', offset: 1 }).items),
+    ).toEqual(['a', 'c', 'd', 'b']);
+  });
+
+  it('keeps a mass song that is already first or last in its moment', () => {
+    const mass = { items: [item('a'), item('b', { moment: 'offertory' })] };
+
+    expect(setlistDraftReducer(mass, { type: 'move-in-moment', itemKey: 'a', offset: 1 })).toBe(
+      mass,
+    );
+    expect(setlistDraftReducer(mass, { type: 'move-in-moment', itemKey: 'b', offset: -1 })).toBe(
+      mass,
+    );
+  });
+
   it('changes the key of one item only', () => {
     const next = setlistDraftReducer(draft, { type: 'set-key', itemKey: 'b', key: 'Bb' });
 

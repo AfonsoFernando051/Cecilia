@@ -40,7 +40,9 @@ describe('EventScreen', () => {
     expect(screen.getByText('Domingo, 6 de dezembro')).toBeTruthy();
     expect(screen.getByText(/Igreja matriz/)).toBeTruthy();
     expect(await screen.findByText('Domingo de exemplo do Advento II')).toBeTruthy();
-    expect(await screen.findByRole('list', { name: 'Repertório' })).toBeTruthy();
+    expect(await screen.findByRole('list', { name: 'Músicas de Entrada' })).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Detalhes do evento' })).toBeTruthy();
+    expect(screen.queryByText('Em andamento')).toBeNull();
   });
 
   it('leaves the liturgical day out of an event that is not a mass (BR32)', async () => {
@@ -77,14 +79,17 @@ describe('EventScreen', () => {
     await screen.findByLabelText('Tom de Caminho de Vigília');
 
     expect(screen.queryByRole('link', { name: 'Abrir modo músico' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Baixar repertório/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Baixar para tocar sem internet/ })).toBeNull();
   });
 
   it('downloads the published revision (simulated) and shows its status', async () => {
     const user = userEvent.setup();
     await renderApp(<EventScreen eventId={events.sundayMass} />);
 
-    await user.click(await screen.findByRole('button', { name: 'Baixar repertório (simulado)' }));
+    expect(await screen.findByText('Repertório ainda não baixado neste aparelho.')).toBeTruthy();
+    await user.click(
+      screen.getByRole('button', { name: 'Baixar para tocar sem internet (simulado)' }),
+    );
 
     expect(
       await screen.findByText(/Baixado · revisão 1/, undefined, { timeout: 3000 }),
@@ -96,7 +101,8 @@ describe('EventScreen', () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<EventScreen eventId={events.sundayMass} />);
 
-    await user.click(await screen.findByRole('button', { name: 'Cancelar evento' }));
+    await user.click(await screen.findByRole('button', { name: 'Mais ações do evento' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar evento' }));
     const dialog = await screen.findByRole('dialog', { name: 'Cancelar evento' });
     await user.click(within(dialog).getByRole('button', { name: 'Confirmar cancelamento' }));
 
@@ -104,7 +110,7 @@ describe('EventScreen', () => {
     await waitFor(async () =>
       expect((await mock.client.events.get(events.sundayMass)).status).toBe('cancelled'),
     );
-    expect(screen.queryByRole('button', { name: 'Cancelar evento' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mais ações do evento' })).toBeNull();
   });
 
   describe('finishing', () => {
@@ -130,7 +136,13 @@ describe('EventScreen', () => {
       const { mock, event } = await startedMass();
       await renderApp(<EventScreen eventId={event.id} />, { mock });
 
-      await user.click(await screen.findByRole('button', { name: 'Finalizar evento' }));
+      const banner = await screen.findByRole('region', { name: 'Em andamento' });
+      expect(
+        within(banner).getByText(
+          'Acontecendo desde 07:00. Quando acabar, finalize para ele ir para os anteriores.',
+        ),
+      ).toBeTruthy();
+      await user.click(within(banner).getByRole('button', { name: 'Finalizar evento' }));
       const dialog = await screen.findByRole('dialog', { name: 'Finalizar evento' });
       await user.click(within(dialog).getByRole('button', { name: 'Confirmar finalização' }));
 
@@ -151,6 +163,7 @@ describe('EventScreen', () => {
       const { mock, event } = await startedMass();
       await renderApp(<EventScreen eventId={event.id} />, { mock, userId: users.bruno });
       await screen.findByRole('heading', { level: 1, name: 'Missa em andamento' });
+      expect(screen.getByText('Em andamento')).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Finalizar evento' })).toBeNull();
     });
   });
@@ -159,7 +172,7 @@ describe('EventScreen', () => {
     await renderApp(<EventScreen eventId={events.sundayMass} />, { userId: users.bruno });
 
     await screen.findByRole('heading', { level: 1, name: 'Missa das 10h' });
-    expect(screen.queryByRole('button', { name: 'Cancelar evento' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mais ações do evento' })).toBeNull();
   });
 
   it('refuses events of another ministry', async () => {
@@ -186,7 +199,7 @@ describe('EventScreen', () => {
     const { unmount } = await renderApp(<EventScreen eventId={events.sundayMass} />, {
       userId: users.bruno,
     });
-    await screen.findByRole('list', { name: 'Repertório' });
+    await screen.findByRole('list', { name: 'Músicas de Entrada' });
     expect(screen.queryByRole('link', { name: 'Editar evento' })).toBeNull();
     unmount();
 
@@ -217,7 +230,8 @@ describe('event transfer', () => {
     await renderApp(<EventScreen eventId={event.id} />, { mock });
 
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Transferir evento' }));
+    await user.click(await screen.findByRole('button', { name: 'Mais ações do evento' }));
+    await user.click(screen.getByRole('button', { name: 'Transferir evento' }));
     const dialog = await screen.findByRole('dialog', { name: 'Transferir evento' });
     const options = within(dialog).getAllByRole('option');
     expect(options.map((option) => option.textContent)).not.toContain('Meu espaço');
