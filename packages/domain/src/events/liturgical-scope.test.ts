@@ -6,7 +6,7 @@ describe('followsLiturgicalCalendar', () => {
     expect(followsLiturgicalCalendar('mass')).toBe(true);
   });
 
-  it.each(['rehearsal', 'praise-adoration', 'retreat', 'fellowship'] as const)(
+  it.each(['rehearsal', 'praise-adoration', 'retreat', 'fellowship', 'novena'] as const)(
     'leaves the liturgical day out of a %s event',
     (type) => {
       expect(followsLiturgicalCalendar(type)).toBe(false);

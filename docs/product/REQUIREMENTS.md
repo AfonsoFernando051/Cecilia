@@ -13,7 +13,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF08 | Moderação e direitos | Submissão não aparece no catálogo antes de aprovação pela moderação, inclusive de quem a enviou (BR22) |
 | RF09 | Denúncia e retirada | Moderador retira publicação e impede novos downloads |
 | RF10 | Eventos | Criar, editar, transferir, cancelar e consultar eventos com tipo, data, fuso e local; o campo “Local” sugere os locais já usados pelo ministério e aceita um novo. Uma transferência autorizada mantém o ID e o repertório e muda a lista em que o evento aparece |
-| RF11 | Estrutura litúrgica | Missa recebe modelo editável; ensaio, louvor/adoração e resenha/fraternidade recebem lista livre, a resenha só com músicas da categoria Resenha/Fraternidade (BR30); retiro tem momentos com nome livre, cada um com várias músicas |
+| RF11 | Estrutura litúrgica | Missa recebe modelo editável; ensaio, louvor/adoração, resenha/fraternidade e novena recebem lista livre, a resenha só com músicas da categoria Resenha/Fraternidade (BR30) e a novena com todas, nos nove dias como datas do mesmo evento (BR41); retiro tem momentos com nome livre, cada um com várias músicas |
 | RF12 | Calendário litúrgico | Exibe celebração, tempo e cor conforme data, região e fonte versionada. Nos eventos, só a missa mostra o dia litúrgico (BR32) |
 | RF13 | Sugestões musicais | Recomenda somente cifras publicadas adequadas ao momento e contexto; explica motivo e permite escolha manual |
 | RF14 | Repertório ordenado | Adicionar, remover, repetir e reordenar itens; ordem persistida |

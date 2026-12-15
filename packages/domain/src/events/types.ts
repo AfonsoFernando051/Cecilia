@@ -4,6 +4,7 @@ export const EVENT_TYPES = [
   'retreat',
   'praise-adoration',
   'fellowship',
+  'novena',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
