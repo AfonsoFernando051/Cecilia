@@ -23,6 +23,13 @@ export {
 } from './chords/validate-submission';
 export { describeSongTags } from '@missa/i18n';
 export { useSong } from './catalog/use-song';
+export {
+  chooseSongLabel,
+  distinguishSongs,
+  previewLabels,
+  songFactsLine,
+  type SongDistinction,
+} from './catalog/song-distinctions';
 export { useArtistSuggestions } from './catalog/use-artist-suggestions';
 export { useSongSubmission, type SongDraft, type SongTarget } from './catalog/use-song-submission';
 export { useVersionProposal, type VersionProposalAccess } from './catalog/use-version-proposal';
@@ -55,6 +62,13 @@ export {
   describeGoogleLinkError,
   describePasswordCreationError,
 } from './auth/messages';
+export {
+  findRecoveryProblem,
+  findSignInProblems,
+  findSignUpProblems,
+  type SignInProblems,
+  type SignUpProblems,
+} from './auth/access-forms';
 export { IdentityProviderError, type IdentityProviderProblem } from './auth/identity-provider';
 export {
   EVENT_TIMEZONES,

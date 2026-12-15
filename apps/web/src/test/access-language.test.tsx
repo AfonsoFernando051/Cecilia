@@ -27,6 +27,7 @@ const DATA = [
   'Coordenação',
   'Músicos',
   'invitation-pending',
+  'ana.exemplo.invalid',
 ];
 
 const submitForm = () => fireEvent.submit(document.querySelector('form') as HTMLFormElement);
@@ -57,8 +58,20 @@ describe('access and account screens in another language', () => {
     );
   });
 
-  it('sign up, with a password that is too short', async () => {
+  it('sign up, sent empty', async () => {
     await shown(<SignUpScreen />);
+    submitForm();
+
+    await expectEverythingFromTheCatalog(() =>
+      expect(document.querySelector('.field-error')).not.toBeNull(),
+    );
+  });
+
+  it('password recovery, with an address without the shape of an e-mail', async () => {
+    await shown(<RecoverScreen />);
+    fireEvent.change(document.querySelector('input') as HTMLInputElement, {
+      target: { value: 'ana.exemplo.invalid' },
+    });
     submitForm();
 
     await expectEverythingFromTheCatalog(() =>

@@ -72,6 +72,10 @@ export default {
     : {}),
   // Permite um build do modo real ao lado do build de demonstração.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // Em `next dev`, o indicador do Next fica num canto da tela e, no celular, cobre a barra de
+  // seções ou o cabeçalho: um toque em "Início" abria o menu dele. Os erros de build e de
+  // execução continuam aparecendo no painel do Next.
+  devIndicators: false,
   poweredByHeader: false,
   headers: async () => [{ source: '/:path*', headers: protectiveHeaders }],
   rewrites: async () => rewrites,

@@ -92,7 +92,12 @@ export function SelectField({
   return (
     <FieldFrame label={label} hint={hint} error={error}>
       {({ id, describedBy }) => (
-        <select id={id} aria-describedby={describedBy} {...props}>
+        <select
+          id={id}
+          aria-describedby={describedBy}
+          aria-invalid={error ? true : undefined}
+          {...props}
+        >
           {children}
         </select>
       )}

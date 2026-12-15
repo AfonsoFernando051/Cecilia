@@ -2,6 +2,7 @@ import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { descriptionOf } from '../../test/field-description';
 import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { EventFormScreen } from './event-form-screen';
@@ -182,6 +183,25 @@ describe('EventFormScreen', () => {
     expect(screen.getByText('Informe a data.')).toBeTruthy();
     expect(screen.getByText('Informe o local.')).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('focuses the first invalid field and ties each error to its field', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventFormScreen />);
+
+    await user.click(await screen.findByRole('button', { name: 'Criar evento' }));
+
+    const title = screen.getByRole('textbox', { name: 'Título' });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    for (const [label, error] of [
+      ['Título', 'Informe o título.'],
+      ['Data', 'Informe a data.'],
+      ['Local', 'Informe o local.'],
+    ] as const) {
+      const field = screen.getByLabelText(label);
+      expect(field.getAttribute('aria-invalid')).toBe('true');
+      expect(descriptionOf(field)).toContain(error);
+    }
   });
 
   it('explains the lack of permission', async () => {
