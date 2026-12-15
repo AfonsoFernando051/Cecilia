@@ -48,6 +48,10 @@ for (const { width, theme } of [
     await page.getByRole('checkbox', { name: /Declaro que tenho autorização/ }).check();
     await check(page, 'editor', width);
     await page.getByRole('button', { name: 'Enviar para moderação' }).click();
+    // O app leva à página da música nova. O aviso também aparece no editor, e seguir antes de
+    // a página chegar colide com essa navegação (no WebKit, o `goto` seguinte era interrompido).
+    await expect(page).toHaveURL(/\/songs\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
     await expect(page.getByText(/aguarda moderação/)).toBeVisible();
 
     // Uma música já publicada é denunciada para a moderação decidir.
