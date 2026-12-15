@@ -2,28 +2,9 @@
 
 import { useMessages } from '@missa/app-core';
 import { SONG_THEMES, type SongTheme } from '@missa/domain';
-import {
-  Church,
-  Drum,
-  Flame,
-  Flower2,
-  Guitar,
-  Hourglass,
-  Sun,
-  type LucideIcon,
-} from 'lucide-react';
 import Link from 'next/link';
 import { libraryHref, NO_FILTERS } from './library-filters';
-
-const ICONS: Readonly<Record<SongTheme, LucideIcon>> = {
-  mass: Church,
-  animation: Drum,
-  adoration: Sun,
-  moments: Hourglass,
-  holy_spirit: Flame,
-  our_lady: Flower2,
-  fellowship: Guitar,
-};
+import { THEME_ICONS } from './theme-icons';
 
 // As cores litúrgicas têm sentido próprio e não entram aqui: a diferença vem do ícone, do
 // destaque da Missa e do tom neutro de Resenha/Fraternidade, que é de fora da liturgia.
@@ -47,7 +28,7 @@ export function CategoryGrid() {
       <h2 id="categories-title">{t.library.exploreByCategory}</h2>
       <ul aria-labelledby="categories-title" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {SONG_THEMES.map((theme) => {
-          const Icon = ICONS[theme];
+          const Icon = THEME_ICONS[theme];
           return (
             <li key={theme} className={theme === 'mass' ? 'col-span-2 grid' : 'grid'}>
               <Link

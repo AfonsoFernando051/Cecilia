@@ -89,24 +89,41 @@ export interface EventDateParts {
   readonly year: string | null;
 }
 
-/** A data do evento em partes curtas, para ser lida de relance como num calendário. */
+/**
+ * A data do evento em partes curtas, para ser lida de relance como numa folhinha. Com `endDate`
+ * (o retiro), o período: "18–20", "sex–dom" e, se passa de um mês ao outro, "dez–jan".
+ */
 export function eventDateParts(
   startsAt: string,
   timezone: string,
   now: Date,
   t: Messages,
+  endDate: string | null = null,
 ): EventDateParts {
+  const short = (instant: Date, zone: string) => {
+    const part = (options: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat(t.locale, { timeZone: zone, ...options })
+        .format(instant)
+        .replace('.', '');
+    return {
+      weekday: part({ weekday: 'short' }),
+      day: part({ day: 'numeric' }),
+      month: part({ month: 'short' }),
+    };
+  };
   const date = new Date(startsAt);
-  const part = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(t.locale, { timeZone: timezone, ...options })
-      .format(date)
-      .replace('.', '');
-  const year = partsIn(date, timezone).year;
+  const startYear = partsIn(date, timezone).year;
+  const year = startYear === partsIn(now, timezone).year ? null : String(startYear);
+  const first = short(date, timezone);
+  if (endDate === null || endDate === localDateOf(startsAt, timezone)) return { ...first, year };
+  // O último dia já é uma data local: meio-dia UTC, lido em UTC, não muda de dia.
+  const last = short(new Date(`${endDate}T12:00:00Z`), 'UTC');
+  const span = (from: string, to: string) => (from === to ? from : `${from}–${to}`);
   return {
-    weekday: part({ weekday: 'short' }),
-    day: part({ day: 'numeric' }),
-    month: part({ month: 'short' }),
-    year: year === partsIn(now, timezone).year ? null : String(year),
+    weekday: `${first.weekday}–${last.weekday}`,
+    day: `${first.day}–${last.day}`,
+    month: span(first.month, last.month),
+    year,
   };
 }
 

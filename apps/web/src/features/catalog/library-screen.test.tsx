@@ -9,6 +9,9 @@ const SEARCH = 'Buscar por título ou artista';
 const list = (name = 'Músicas') => screen.findByRole('list', { name });
 const rows = async (name?: string) => within(await list(name)).getAllByRole('listitem');
 const address = () => `${window.location.pathname}${window.location.search}`;
+/** O botão marcado de um grupo de filtros. */
+const pressed = (group: string, name: string) =>
+  within(screen.getByRole('group', { name: group })).getByRole('button', { name, pressed: true });
 
 /** Abre a Biblioteca no endereço pedido. */
 function renderAt(query = '', options?: Parameters<typeof renderApp>[1]) {
@@ -50,8 +53,8 @@ describe('LibraryScreen: discovery', () => {
     expect(moments.getByRole('link', { name: 'Ofertório' }).getAttribute('href')).toBe(
       '/songs?theme=mass&moment=offertory',
     );
-    // O catálogo fictício não tem música para o Cordeiro.
-    expect(moments.queryByRole('link', { name: 'Cordeiro' })).toBeNull();
+    // O catálogo fictício não tem música para o Salmo.
+    expect(moments.queryByRole('link', { name: 'Salmo' })).toBeNull();
   });
 
   it('shows a short selection of real categories, each leading to the whole list', async () => {
@@ -146,12 +149,11 @@ describe('LibraryScreen: results', () => {
     const user = userEvent.setup();
     await renderAt('q=pao&theme=mass&moment=offertory');
 
+    // A categoria e o momento aparecem marcados nos próprios botões; a busca, à parte.
     const active = within(await list('Filtros ativos'));
-    expect(active.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Busca: pao',
-      'Missa',
-      'Ofertório',
-    ]);
+    expect(active.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Busca: pao']);
+    expect(pressed('Categoria', 'Missa')).toBeTruthy();
+    expect(pressed('Momento', 'Ofertório')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
 
     expect(await list('Explore por categoria')).toBeTruthy();
@@ -159,26 +161,73 @@ describe('LibraryScreen: results', () => {
     expect((screen.getByRole('searchbox', { name: SEARCH }) as HTMLInputElement).value).toBe('');
   });
 
-  it('removes one filter at a time', async () => {
+  it('keeps the categories as the buttons of the discovery, with no list of options', async () => {
+    const user = userEvent.setup();
+    await renderAt('theme=animation');
+    await list();
+
+    expect(screen.queryByRole('combobox')).toBeNull();
+    const categories = within(screen.getByRole('group', { name: 'Categoria' }));
+    expect(categories.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Missa',
+      'Animação',
+      'Adoração',
+      'Momentos',
+      'Espírito Santo',
+      'Nossa Senhora',
+      'Resenha/Fraternidade',
+    ]);
+    expect(pressed('Categoria', 'Animação')).toBeTruthy();
+
+    await user.click(categories.getByRole('button', { name: 'Adoração' }));
+
+    await waitFor(() => expect(address()).toBe('/songs?theme=adoration'));
+    expect(pressed('Categoria', 'Adoração')).toBeTruthy();
+  });
+
+  it('removes one filter at a time, by choosing it again', async () => {
     const user = userEvent.setup();
     await renderAt('theme=mass&moment=offertory');
+    await list();
 
-    await user.click(await screen.findByRole('button', { name: 'Remover filtro Ofertório' }));
+    await user.click(pressed('Momento', 'Ofertório'));
 
     await waitFor(() => expect(address()).toBe('/songs?theme=mass'));
+    await user.click(pressed('Categoria', 'Missa'));
+    // Sem filtro nenhum, a Biblioteca volta à descoberta.
+    await waitFor(() => expect(address()).toBe('/songs'));
+  });
+
+  it('offers only the Mass moments that have songs, as in the discovery', async () => {
+    await renderAt('theme=mass');
+
+    const moments = within(await screen.findByRole('group', { name: 'Momento' }));
+    expect(await moments.findByRole('button', { name: 'Ofertório' })).toBeTruthy();
+    // O catálogo fictício não tem música para o Salmo.
+    expect(moments.queryByRole('button', { name: 'Salmo' })).toBeNull();
+    expect(moments.getByRole('button', { name: 'Cordeiro de Deus' })).toBeTruthy();
   });
 
   it('offers the moment and the season only for the Mass category', async () => {
     const user = userEvent.setup();
     await renderAt('theme=mass');
 
-    await user.selectOptions(screen.getByLabelText('Momento'), 'offertory');
-    await user.selectOptions(screen.getByLabelText('Tempo litúrgico'), 'advent');
+    const moments = within(await screen.findByRole('group', { name: 'Momento' }));
+    await user.click(await moments.findByRole('button', { name: 'Ofertório' }));
+    await user.click(
+      within(screen.getByRole('group', { name: 'Tempo litúrgico' })).getByRole('button', {
+        name: 'Advento',
+      }),
+    );
     expect(await screen.findByText('Nenhuma música encontrada')).toBeTruthy();
 
-    await user.selectOptions(screen.getByLabelText('Categoria'), 'adoration');
-    expect(screen.queryByLabelText('Momento')).toBeNull();
-    expect(screen.queryByLabelText('Tempo litúrgico')).toBeNull();
+    await user.click(
+      within(screen.getByRole('group', { name: 'Categoria' })).getByRole('button', {
+        name: 'Adoração',
+      }),
+    );
+    expect(screen.queryByRole('group', { name: 'Momento' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Tempo litúrgico' })).toBeNull();
     expect(address()).toBe('/songs?theme=adoration');
   });
 
@@ -187,8 +236,19 @@ describe('LibraryScreen: results', () => {
     await renderAt('theme=fellowship');
     expect(await screen.findByRole('link', { name: /Roda de Violão de Exemplo/ })).toBeTruthy();
 
-    for (const other of ['mass', 'animation', 'adoration', 'moments', 'holy_spirit', 'our_lady']) {
-      await user.selectOptions(screen.getByLabelText('Categoria'), other);
+    for (const other of [
+      'Missa',
+      'Animação',
+      'Adoração',
+      'Momentos',
+      'Espírito Santo',
+      'Nossa Senhora',
+    ]) {
+      await user.click(
+        within(screen.getByRole('group', { name: 'Categoria' })).getByRole('button', {
+          name: other,
+        }),
+      );
       await screen.findByRole('list', { name: 'Músicas' });
       await waitFor(() =>
         expect(screen.queryByRole('link', { name: /Roda de Violão de Exemplo/ })).toBeNull(),

@@ -16,6 +16,34 @@ describe('EventsScreen', () => {
     expect(within(list).getByText('Cancelado')).toBeTruthy();
   });
 
+  it('shows the days of a retreat on its calendar page', async () => {
+    await renderApp(<EventsScreen />, {
+      setup: (mock) =>
+        mock.client.events.create({
+          ministryId: MOCK_IDS.ministries.parish,
+          type: 'retreat',
+          title: 'Retiro de Advento',
+          startsAt: '2026-12-18T11:00:00.000Z',
+          endDate: '2026-12-20',
+          endTime: '16:00',
+          timezone: 'America/Sao_Paulo',
+          location: 'Casa de retiros (fictícia)',
+        }),
+    });
+
+    const list = await screen.findByRole('list', { name: 'Próximos eventos' });
+    const retreat = within(list)
+      .getAllByRole('listitem')
+      .find((item) => item.textContent?.includes('Retiro de Advento'));
+    expect(within(retreat as HTMLElement).getByText('18–20')).toBeTruthy();
+    expect(within(retreat as HTMLElement).getByText('sex–dom')).toBeTruthy();
+    expect(
+      within(retreat as HTMLElement).getByRole('link', {
+        name: /Sexta-feira, 18 de dezembro a domingo, 20 de dezembro/,
+      }),
+    ).toBeTruthy();
+  });
+
   it('filters by type', async () => {
     const user = userEvent.setup();
     await renderApp(<EventsScreen />);

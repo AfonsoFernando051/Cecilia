@@ -795,6 +795,8 @@ export const ptBR = {
     clearFilters: 'Limpar filtros',
     backToDiscovery: 'Explorar a Biblioteca',
     originalKey: (key: string) => `Tom ${key}`,
+    /** Rótulo do tom na linha da música, sobre o tom escrito como na cifra. */
+    keyLabel: 'Tom',
     revision: (revision: number) => `Versão ${revision}`,
   },
   /** A página de um artista: as músicas publicadas com aquele nome. */

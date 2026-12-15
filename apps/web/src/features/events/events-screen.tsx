@@ -79,13 +79,13 @@ function EventsContent({ ministry, can }: MinistryContextValue) {
       {shown.length > 0 && (
         <section className="grid gap-3">
           {shownNow.length > 0 && <h2>{t.events.upcoming}</h2>}
-          <EventList label={t.events.upcomingList} events={shown} />
+          <EventList label={t.events.upcomingList} events={shown} tone="next" />
         </section>
       )}
       {shownPast.length > 0 && (
         <section className="mt-10 grid gap-3">
           <h2>{t.events.past}</h2>
-          <EventList label={t.events.pastList} events={shownPast} />
+          <EventList label={t.events.pastList} events={shownPast} tone="past" />
         </section>
       )}
     </>

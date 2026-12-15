@@ -50,6 +50,14 @@ for (const { width, theme } of [
     await expect(results).toBeVisible();
     await check('category');
 
+    // Nos resultados a categoria continua nos mesmos botões, e não numa lista de opções.
+    const categories = page.getByRole('group', { name: 'Categoria' });
+    await expect(categories.getByRole('button', { name: 'Missa', pressed: true })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Categoria' })).toHaveCount(0);
+    await categories.getByRole('button', { name: 'Adoração' }).click();
+    await expect(page).toHaveURL(/\/songs\?theme=adoration$/);
+    await expect(categories.getByRole('button', { name: 'Adoração', pressed: true })).toBeVisible();
+
     // O "Voltar" do navegador volta à descoberta e avança aos resultados.
     await page.goBack();
     await expect(page.getByRole('list', { name: 'Explore por categoria' })).toBeVisible();
@@ -62,6 +70,12 @@ for (const { width, theme } of [
     await page.getByRole('link', { name: 'Ofertório' }).click();
     await expect(page).toHaveURL(/theme=mass&moment=offertory/);
     await expect(results.getByRole('listitem')).toHaveCount(2);
+    await expect(
+      page.getByRole('group', { name: 'Momento' }).getByRole('button', {
+        name: 'Ofertório',
+        pressed: true,
+      }),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Limpar filtros' }).click();
 
     // Paginação do acervo inteiro, voltando da cifra para a mesma página.

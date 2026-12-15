@@ -29,6 +29,15 @@ O [original do ícone Cecília](cecilia-icon-original.png) é a referência visu
 ## Navegação
 Web: barra lateral a partir de 1024 px, com seletor de ministério, seções, próximos eventos (menos no Início) e perfil. Abaixo disso, barra inferior com Início, Eventos, Biblioteca, Playlists, Ministério e Perfil (seis itens); telas de detalhe trocam a barra por um caminho de volta. Mobile: tabs equivalentes, com Playlists depois de Biblioteca (seis abas, sete para quem administra a plataforma; os rótulos curtos cabem, e a barra é o ponto a rever se vier outra aba). O Afinador fica na barra lateral e, abaixo de 1024 px, entre as outras seções do Perfil, em qualquer modo, porque não depende de conta nem de servidor; o Início tem um atalho para ele.
 
+## Linguagem visual (web)
+Missal e cancioneiro, aprovada pelo usuário em 14/12/2026 (canvas "Cecília — proposta de identidade visual").
+- Folhinha: a data dos eventos como a folhinha da paróquia, com o mês na faixa, o dia grande e o dia da semana; o retiro mostra o período ("18–20", "sex–dom"). Faixa `primary` no destaque e no que está em andamento, `secondary` no que vem, `muted` no passado e no cancelado. É desenho: a data por extenso fica para o leitor de tela.
+- Fita: o marcador do missal, em `primary`, no evento em andamento (cartão, linhas e barra lateral).
+- Rubrica: status e momentos da missa em maiúsculas na cor `rubric`.
+- Selo: a categoria da música com o mesmo ícone dos cartões da Biblioteca; Resenha/Fraternidade em tom neutro. Momento e categoria nunca têm a mesma marca.
+- Tom: na linha da música, em JetBrains Mono na cor `chord`, num quadro com o rótulo "Tom"; o leitor de tela ouve "Tom E".
+- Pauta: cinco linhas em `gold` sob os títulos, no lugar do antigo traço dourado. Títulos de página em peso 800.
+
 ## Início (web)
 A tela responde primeiro "qual é o meu evento?" (RF10).
 - Cabeçalho compacto com a saudação e, num ministério, o papel da pessoa. O nome do espaço fica só no seletor do app. "Novo evento" é ação secundária (contorno) e "Contribuir com cifra", terciária.
@@ -42,7 +51,7 @@ A tela responde primeiro "qual é o meu evento?" (RF10).
 A tela serve a quem sabe o que procura e a quem explora (RF06).
 - A busca vem logo abaixo do título, com 56 px de altura e borda `primary`. "Contribuir com cifra" é ação secundária (contorno).
 - Sem busca nem filtro: cartões de categoria (Missa em destaque; Resenha/Fraternidade em tom neutro, por ser de fora da liturgia), atalhos só dos momentos da missa que têm música, até cinco músicas de Missa e de Adoração em ordem alfabética, cada lista com "Ver todas", e a entrada para o acervo inteiro, paginado. Sem capas. As cores litúrgicas não diferenciam categorias, porque têm sentido próprio. Não há "recentes" nem "mais acessadas": o contrato não expõe data de publicação nem acesso.
-- Com busca ou filtro, os resultados tomam o lugar da descoberta, com os filtros ativos removíveis e "Limpar filtros". Cada linha traz título, artista, marcas, tom original e, a partir da segunda, a versão, que distinguem cifras de mesmo nome.
+- Com busca ou filtro, os resultados tomam o lugar da descoberta. A categoria continua nos mesmos botões do início (marcado = escolhido; escolher de novo desfaz), e na Missa também o momento (só os que têm música) e o tempo litúrgico; nada vira lista de opções. A busca aparece como filtro removível, e "Limpar filtros" fica ao lado da contagem. Cada linha traz título, artista, marcas, tom original e, a partir da segunda, a versão, que distinguem cifras de mesmo nome.
 - O endereço guarda busca, categoria, momento, tempo e página (`q`, `theme`, `moment`, `season`, `page`, `view=all`). O "Voltar" do navegador e o "Voltar para Biblioteca" da música levam ao mesmo ponto. A música e o artista abertos da Biblioteca levam esse ponto no próprio endereço (`back`), também entre a música e o artista, pelo modo músico e pelo afinador; abertos diretamente ou de outra tela, como o repertório, voltam ao início da Biblioteca.
 
 ## Data e horário
