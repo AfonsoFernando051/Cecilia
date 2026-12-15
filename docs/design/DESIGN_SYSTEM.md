@@ -56,7 +56,7 @@ A tela serve a quem sabe o que procura e a quem explora (RF06).
 
 ## Evento (web)
 A tela responde "o que vamos tocar e o que falta fazer?" sem espalhar botões (pedido do usuário em 14/12/2026, aprovado no canvas, linha "Evento").
-- Cabeçalho: o nome do ministério em rubrica, a folhinha grande, o título em peso 800, o selo "Em andamento" quando for o caso, a data por extenso e a lista "Detalhes do evento" (horário, tipo e local, com ícones). Na missa, o dia litúrgico logo abaixo.
+- Cabeçalho: o nome do ministério em rubrica, a folhinha grande, o título em peso 800, o selo "Em andamento" quando for o caso, a data por extenso e a lista "Detalhes do evento" (horário, tipo e local, com ícones). Na missa, o dia litúrgico logo abaixo. O título tem ao menos 20rem: quando não cabe ao lado dos botões, como no celular, eles descem.
 - Ações: "Abrir modo músico" é a principal e só aparece com repertório publicado; "Editar evento" em contorno; transferir e cancelar ficam no menu "Mais ações do evento" (reticências), por serem raros e não poderem ser desfeitos.
 - Cópia offline numa linha só, com o ícone de nuvem: o estado e a ação ("Baixar para tocar sem internet").
 - Em andamento, quem coordena vê um aviso em fundo `secondary` com borda `primary` e fita pequena: "Acontecendo desde 10:00…" e "Finalizar evento".

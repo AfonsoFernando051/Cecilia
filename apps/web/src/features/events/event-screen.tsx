@@ -180,7 +180,8 @@ function EventDetails({
         <header className="grid gap-4">
           {eyebrow && <div className="eyebrow">{eyebrow}</div>}
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-            <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 sm:gap-x-6">
+            {/* Com menos de 20rem para o título, os botões descem em vez de o espremer. */}
+            <div className="grid min-w-0 grow basis-80 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 sm:gap-x-6">
               <CalendarPage
                 date={dateParts(event.startsAt, event.timezone, event.endDate)}
                 size="card"
