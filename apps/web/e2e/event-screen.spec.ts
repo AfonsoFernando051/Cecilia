@@ -2,6 +2,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';
+import { openSection } from './open-section';
 
 async function openSundayMass(page: Page, width: number, user: RegExp) {
   await useDemoClock(page);
@@ -11,8 +12,7 @@ async function openSundayMass(page: Page, width: number, user: RegExp) {
   await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
   // Meia hora depois do início da missa das 10h: ela está em andamento.
   await page.clock.setFixedTime(new Date('2026-12-06T10:30:00-03:00'));
-  const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
-  await section.getByRole('link', { name: 'Eventos' }).click();
+  await openSection(page, 'Eventos');
   await page
     .getByRole('main')
     .getByRole('link', { name: /Missa das 10h/ })
@@ -72,6 +72,16 @@ for (const { width, scheme } of [
     await expectSound(page, width, true);
     await page.keyboard.press('Escape');
     await expect(main.getByRole('button', { name: 'Cancelar evento' })).toHaveCount(0);
+
+    // A janela aberta pelo menu devolve o foco ao botão dele, e não ao começo da página.
+    const actions = main.getByRole('button', { name: 'Mais ações do evento' });
+    await actions.click();
+    await main.getByRole('button', { name: 'Cancelar evento' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Cancelar evento' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(actions).toBeFocused();
 
     await main.getByRole('button', { name: 'Mais ações de Luz da Manhã' }).click();
     await expect(main.getByRole('button', { name: 'Remover Luz da Manhã' })).toBeVisible();

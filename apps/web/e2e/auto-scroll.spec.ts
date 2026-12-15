@@ -1,6 +1,7 @@
 /** BR38, RF39: rolagem automática do modo músico, ligada só pela pessoa. */
 import { expect, test, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
+import { openSection } from './open-section';
 import { axeViolations } from './axe';
 
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
@@ -15,8 +16,7 @@ for (const width of [360, 1440]) {
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Bruno/ }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
-    const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
-    await section.getByRole('link', { name: 'Eventos' }).click();
+    await openSection(page, 'Eventos');
     await page
       .getByRole('main')
       .getByRole('link', { name: /Missa das 10h/ })

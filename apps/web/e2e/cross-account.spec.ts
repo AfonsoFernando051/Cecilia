@@ -1,10 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
+import { openSection } from './open-section';
 
 const NEW_PLACE = 'Capela nova (fictícia)';
-
-const section = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name }).click();
 
 async function switchAccount(page: Page, name: string, firstName: string) {
   await page.getByRole('button', { name: 'Ferramentas da demonstração' }).click();
@@ -14,7 +12,7 @@ async function switchAccount(page: Page, name: string, firstName: string) {
 }
 
 async function openSundayMass(page: Page) {
-  await section(page, 'Eventos');
+  await openSection(page, 'Eventos');
   await page
     .getByRole('link', { name: /Missa das 10h/ })
     .first()
@@ -41,7 +39,10 @@ test('what one account changes is what another account sees', async ({ page }) =
   await expect(page.getByRole('link', { name: 'Editar evento' })).toHaveCount(0);
 
   await switchAccount(page, 'Ana Ribeiro', 'Ana');
-  await section(page, 'Ministério');
+  await page
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Ministério' })
+    .click();
   await page.getByLabel('Papel de Bruno Lima').selectOption({ label: 'Coordenação' });
   await expect(page.getByLabel('Papel de Bruno Lima')).toHaveValue('role-parish-coordination');
 
