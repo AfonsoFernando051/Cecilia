@@ -32,6 +32,7 @@ import { createGoogleIdentityServices } from './google-identity-services';
 import { interfaceMessages, songTagsNote, type Messages } from '@missa/i18n';
 
 interface AppProvidersProps {
+  readonly nonce?: string | undefined;
   readonly children: ReactNode;
   readonly clock?: () => Date;
   /** Idioma da interface (ADR-027); sem ele, pt-BR. */
@@ -101,6 +102,7 @@ const createDemoServer = () =>
 
 /** Raiz de composição da web: único ponto que conhece os adaptadores de dados. */
 export function AppProviders({
+  nonce,
   children,
   clock = systemClock,
   messages,
@@ -149,7 +151,7 @@ export function AppProviders({
   );
 
   return (
-    <ThemeProvider attribute="class" enableSystem defaultTheme="system">
+    <ThemeProvider nonce={nonce} attribute="class" enableSystem defaultTheme="system">
       {mode === 'real' && process.env.NODE_ENV === 'production' && <OfflineShell />}
       {/* Os controles do servidor simulado só existem na demonstração. */}
       {composition.controls ? (

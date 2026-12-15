@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { interfaceMessages as t } from '@missa/i18n';
 import { themeStylesheet } from '@missa/design-tokens';
 import type { Metadata } from 'next';
@@ -12,18 +13,19 @@ export const metadata: Metadata = {
   description: t.common.appDescription,
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html lang={t.locale} suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: themeStylesheet() }} />
-        <script dangerouslySetInnerHTML={{ __html: paletteScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: paletteScript }} />
       </head>
       <body>
         <a href="#content" className="skip-link">
           {t.navigation.skipToContent}
         </a>
-        <AppProviders>
+        <AppProviders nonce={nonce}>
           <CopyNotices />
           {children}
         </AppProviders>

@@ -36,3 +36,10 @@ permissions:
   # O pacote traz instruções para agentes de IA; o projeto não as instala.
   react-native-nitro-google-signin:
     skills: false
+
+# Correções transitivas. test-exclude 6 usa a API antiga de callbacks do glob.
+overrides:
+  'test-exclude@6': 7.0.2
+  'glob@<14.0.6': 14.0.8
+  'minimatch@10': 11.0.11
+  'css-select@5>css-what': 8.1.0
