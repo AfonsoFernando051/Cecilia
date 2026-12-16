@@ -1,27 +1,49 @@
 import { describe, expect, it } from 'vitest';
 import { RecordingTransactions, refusalOf, SequentialIds } from '../../kernel/application/fakes';
-import { InMemorySubscriptions, RecordingChannels } from './fakes';
+import {
+  InMemorySubscriptions,
+  RecordingChannels,
+  RecordingSubscriptionMetrics,
+  WEB_PUSH_PUBLIC_KEY,
+} from './fakes';
+import type { PushPlatform } from './ports';
 import { PushSubscriptions } from './push-subscriptions';
 
-const setUp = () => {
+const browser = {
+  platform: 'web',
+  endpoint: 'https://fcm.googleapis.com/fcm/send/browser-1',
+  keys: { p256dh: 'p256dh-1', auth: 'auth-1' },
+} as const;
+
+const setUp = (platforms: readonly PushPlatform[] = ['android']) => {
   const subscriptions = new InMemorySubscriptions();
   const transactions = new RecordingTransactions();
+  const channels = new RecordingChannels(platforms);
+  const metrics = new RecordingSubscriptionMetrics();
   const devices = new PushSubscriptions({
     subscriptions,
-    channels: new RecordingChannels(['android']),
+    channels,
     ids: new SequentialIds('subscription'),
     transactions,
+    metrics,
   });
-  return { subscriptions, transactions, devices };
+  return { subscriptions, transactions, channels, metrics, devices };
 };
 
 describe('PushSubscriptions', () => {
-  it('tells the apps which platforms can receive reminders', () => {
-    expect(setUp().devices.config()).toEqual({ channels: ['android'] });
+  it('tells the apps which platforms can receive reminders, without a browser key', () => {
+    expect(setUp().devices.config()).toEqual({ channels: ['android'], webPushPublicKey: null });
+  });
+
+  it('gives the browser the public VAPID key when the web channel is on', () => {
+    expect(setUp(['android', 'web']).devices.config()).toEqual({
+      channels: ['android', 'web'],
+      webPushPublicKey: WEB_PUSH_PUBLIC_KEY,
+    });
   });
 
   it('ties the device to the session that activated it, in one transaction', async () => {
-    const { subscriptions, transactions, devices } = setUp();
+    const { subscriptions, transactions, metrics, devices } = setUp();
 
     await devices.subscribe({
       userId: 'ana',
@@ -40,10 +62,22 @@ describe('PushSubscriptions', () => {
       },
     ]);
     expect(transactions.committed).toBe(1);
+    expect(metrics.recorded).toEqual([['android', 'active']]);
+  });
+
+  it('ties a browser to the session with the address and keys of its subscription', async () => {
+    const { subscriptions, metrics, devices } = setUp(['web']);
+
+    await devices.subscribe({ userId: 'ana', sessionId: 'session-1', ...browser });
+
+    expect(subscriptions.subscriptions).toEqual([
+      { id: 'subscription-1', userId: 'ana', sessionId: 'session-1', ...browser },
+    ]);
+    expect(metrics.recorded).toEqual([['web', 'active']]);
   });
 
   it('refuses a platform without a configured push service', async () => {
-    const { subscriptions, devices } = setUp();
+    const { subscriptions, metrics, devices } = setUp();
 
     const refusal = await refusalOf(
       devices.subscribe({ userId: 'ana', sessionId: 'session-1', platform: 'ios', token: 't1' }),
@@ -51,6 +85,30 @@ describe('PushSubscriptions', () => {
 
     expect(refusal).toEqual({ kind: 'unavailable', code: 'push-unavailable' });
     expect(subscriptions.subscriptions).toEqual([]);
+    expect(metrics.recorded).toEqual([['ios', 'unavailable']]);
+  });
+
+  it('refuses a browser while the web channel is off', async () => {
+    const { devices } = setUp(['android']);
+
+    const refusal = await refusalOf(
+      devices.subscribe({ userId: 'ana', sessionId: 'session-1', ...browser }),
+    );
+
+    expect(refusal).toEqual({ kind: 'unavailable', code: 'push-unavailable' });
+  });
+
+  it('refuses an address the push service of the platform does not accept', async () => {
+    const { subscriptions, channels, metrics, devices } = setUp(['web']);
+    channels.refused.add(browser.endpoint);
+
+    const refusal = await refusalOf(
+      devices.subscribe({ userId: 'ana', sessionId: 'session-1', ...browser }),
+    );
+
+    expect(refusal).toEqual({ kind: 'invalid', code: 'invalid-push-subscription' });
+    expect(subscriptions.subscriptions).toEqual([]);
+    expect(metrics.recorded).toEqual([['web', 'refused']]);
   });
 
   it('tells whether the current session has a device receiving reminders', async () => {
@@ -67,22 +125,17 @@ describe('PushSubscriptions', () => {
   });
 
   it('turns off only the device of the current session', async () => {
-    const { subscriptions, devices } = setUp();
+    const { subscriptions, devices } = setUp(['android', 'web']);
     await devices.subscribe({
       userId: 'ana',
       sessionId: 'session-1',
       platform: 'android',
       token: 't1',
     });
-    await devices.subscribe({
-      userId: 'ana',
-      sessionId: 'session-2',
-      platform: 'android',
-      token: 't2',
-    });
+    await devices.subscribe({ userId: 'ana', sessionId: 'session-2', ...browser });
 
     await devices.unsubscribe('session-1');
 
-    expect(subscriptions.subscriptions.map(({ token }) => token)).toEqual(['t2']);
+    expect(subscriptions.subscriptions.map(({ sessionId }) => sessionId)).toEqual(['session-2']);
   });
 });

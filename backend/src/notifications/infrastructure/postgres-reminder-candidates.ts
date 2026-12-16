@@ -3,11 +3,22 @@ import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
 import type {
   DeviceOfRecipient,
+  PushPlatform,
   ReminderCandidates,
   ReminderRecipient,
   ReminderRound,
 } from '../application/ports';
 import { preferencesFromRow, type PreferencesRow } from './postgres-notification-preferences';
+
+/** Uma inscrição como o JSON da consulta a traz: token no app; endereço e chaves no navegador. */
+interface DeviceRow {
+  id: string;
+  platform: PushPlatform;
+  token: string | null;
+  endpoint: string | null;
+  p256dh: string | null;
+  auth: string | null;
+}
 
 interface CandidateRow extends PreferencesRow {
   eventId: string;
@@ -17,7 +28,7 @@ interface CandidateRow extends PreferencesRow {
   createdAt: Date;
   setlistPublished: boolean;
   userId: string;
-  devices: DeviceOfRecipient[];
+  devices: DeviceRow[];
   delivered: { kind: 'setlist' | 'start'; dueAt: string }[] | null;
 }
 
@@ -54,7 +65,9 @@ export class PostgresReminderCandidates implements ReminderCandidates {
        CROSS JOIN LATERAL (
          SELECT json_agg(json_build_object(
                   'id', subscription.id, 'platform', subscription.platform,
-                  'token', subscription.token) ORDER BY subscription.created_at) AS list
+                  'token', subscription.token, 'endpoint', subscription.endpoint,
+                  'p256dh', subscription.p256dh, 'auth', subscription.auth)
+                  ORDER BY subscription.created_at) AS list
          FROM push_subscriptions subscription
          JOIN auth_sessions session ON session.id = subscription.session_id
          WHERE subscription.user_id = member.user_id
@@ -77,6 +90,19 @@ export class PostgresReminderCandidates implements ReminderCandidates {
   }
 }
 
+/** A restrição da tabela garante o token no app e o endereço e as chaves no navegador. */
+function deviceOf({ id, platform, token, endpoint, p256dh, auth }: DeviceRow): DeviceOfRecipient {
+  if (platform === 'web') {
+    return {
+      id,
+      platform,
+      endpoint: endpoint ?? '',
+      keys: { p256dh: p256dh ?? '', auth: auth ?? '' },
+    };
+  }
+  return { id, platform, token: token ?? '' };
+}
+
 function recipientOf(row: CandidateRow): ReminderRecipient {
   return {
     eventId: row.eventId,
@@ -87,7 +113,7 @@ function recipientOf(row: CandidateRow): ReminderRecipient {
     setlistPublished: row.setlistPublished,
     userId: row.userId,
     preferences: preferencesFromRow(row),
-    devices: row.devices,
+    devices: row.devices.map(deviceOf),
     delivered: (row.delivered ?? []).map(({ kind, dueAt }) => ({ kind, dueAt: new Date(dueAt) })),
   };
 }

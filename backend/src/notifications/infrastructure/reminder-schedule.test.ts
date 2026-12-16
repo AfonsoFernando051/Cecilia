@@ -26,24 +26,27 @@ describe('ReminderSchedule', () => {
     expect(run).toHaveBeenCalledTimes(3);
   });
 
-  it('counts each delivery by kind and result, and the round as a job', async () => {
+  it('counts each delivery by channel, kind and result, and the round as a job', async () => {
     const pushDelivery = vi.fn();
+    const pushSubscriptionExpired = vi.fn();
     const job = vi.fn();
     const run = vi.fn(async () => ({
       outcomes: [
-        { kind: 'setlist', result: 'sent' },
-        { kind: 'start', result: 'gone' },
+        { platform: 'android', kind: 'setlist', result: 'sent' },
+        { platform: 'web', kind: 'start', result: 'gone' },
       ] as const,
     }));
-    const schedule = new ReminderSchedule({ run }, { job, pushDelivery });
+    const schedule = new ReminderSchedule({ run }, { job, pushDelivery, pushSubscriptionExpired });
 
     schedule.onApplicationBootstrap();
     await vi.advanceTimersByTimeAsync(0);
 
     expect(pushDelivery.mock.calls).toEqual([
-      ['setlist', 'sent'],
-      ['start', 'gone'],
+      ['android', 'setlist', 'sent'],
+      ['web', 'start', 'gone'],
     ]);
+    // O serviço disse que a inscrição não vale mais, e a rodada a apagou.
+    expect(pushSubscriptionExpired.mock.calls).toEqual([['web']]);
     expect(job).toHaveBeenCalledExactlyOnceWith('push_reminders', true);
     await schedule.onModuleDestroy();
   });
@@ -55,7 +58,10 @@ describe('ReminderSchedule', () => {
       .fn<() => Promise<DispatchReport>>()
       .mockRejectedValueOnce(new TypeError('Missa das 17h'))
       .mockResolvedValue(NOTHING);
-    const schedule = new ReminderSchedule({ run }, { job, pushDelivery: vi.fn() });
+    const schedule = new ReminderSchedule(
+      { run },
+      { job, pushDelivery: vi.fn(), pushSubscriptionExpired: vi.fn() },
+    );
 
     schedule.onApplicationBootstrap();
     await vi.advanceTimersByTimeAsync(MINUTE_MS);

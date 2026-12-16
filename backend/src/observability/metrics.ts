@@ -5,8 +5,10 @@ import type { RequestLogEntry } from './request-log';
 
 const bounds = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, Infinity];
 type Task = 'account_purge' | 'event_recurrences' | 'link_fill' | 'push_reminders';
+type PushChannel = 'android' | 'ios' | 'web';
 type ReminderKind = 'setlist' | 'start';
 type DeliveryResult = 'sent' | 'gone' | 'failed';
+type SubscriptionResult = 'active' | 'refused' | 'unavailable';
 type Histogram = { sum: number; count: number; buckets: number[] };
 
 function count(values: Map<string, number>, key: string) {
@@ -19,6 +21,8 @@ export class Metrics {
   private readonly durations = new Map<string, Histogram>();
   private readonly jobs = new Map<string, number>();
   private readonly deliveries = new Map<string, number>();
+  private readonly subscriptions = new Map<string, number>();
+  private readonly expiredSubscriptions = new Map<string, number>();
   private readonly lastSuccess = new Map<Task, number>();
   private dropped = 0;
   private readonly alerts = new Alerts();
@@ -56,9 +60,19 @@ export class Metrics {
     if (success) this.lastSuccess.set(task, Math.floor(Date.now() / 1000));
   }
 
-  /** Um aviso entregue ao serviço de push, ou recusado: só o tipo e o resultado (BR45). */
-  pushDelivery(kind: ReminderKind, result: DeliveryResult) {
-    count(this.deliveries, 'kind="' + kind + '",result="' + result + '"');
+  /** Um aviso entregue ao serviço de push, ou recusado: só o canal, o tipo e o resultado (BR45). */
+  pushDelivery(channel: PushChannel, kind: ReminderKind, result: DeliveryResult) {
+    count(this.deliveries, 'channel="' + channel + '",kind="' + kind + '",result="' + result + '"');
+  }
+
+  /** Um pedido de inscrição de aparelho: só o canal e o resultado, nunca o token ou o endereço. */
+  pushSubscription(channel: PushChannel, result: SubscriptionResult) {
+    count(this.subscriptions, 'channel="' + channel + '",result="' + result + '"');
+  }
+
+  /** Uma inscrição apagada porque o serviço de push disse que ela não vale mais. */
+  pushSubscriptionExpired(channel: PushChannel) {
+    count(this.expiredSubscriptions, 'channel="' + channel + '"');
   }
 
   drop(amount: number) {
@@ -97,6 +111,12 @@ export class Metrics {
     lines.push('# TYPE cecilia_push_deliveries_total counter');
     for (const [labels, value] of this.deliveries)
       lines.push('cecilia_push_deliveries_total{' + labels + '} ' + value);
+    lines.push('# TYPE cecilia_push_subscriptions_total counter');
+    for (const [labels, value] of this.subscriptions)
+      lines.push('cecilia_push_subscriptions_total{' + labels + '} ' + value);
+    lines.push('# TYPE cecilia_push_subscriptions_expired_total counter');
+    for (const [labels, value] of this.expiredSubscriptions)
+      lines.push('cecilia_push_subscriptions_expired_total{' + labels + '} ' + value);
     lines.push(
       '# TYPE cecilia_log_dropped_total counter',
       'cecilia_log_dropped_total ' + this.dropped,

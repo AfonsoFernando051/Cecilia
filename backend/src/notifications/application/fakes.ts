@@ -6,15 +6,28 @@ import type {
   DeviceOfRecipient,
   NewPushSubscription,
   NotificationPreferencesRepository,
+  PushAddress,
   PushChannels,
   PushPlatform,
+  PushSubscriptionMetrics,
   PushSubscriptionRepository,
   ReminderCandidates,
   ReminderNotice,
   ReminderRound,
+  SubscriptionResult,
 } from './ports';
 
 /** Portas falsas do módulo, para os testes dos casos de uso sem banco nem rede (ADR-018). */
+
+/** O token do aparelho ou o endereço do navegador: o que identifica o aparelho no serviço. */
+export const addressOf = (address: PushAddress) =>
+  address.platform === 'web' ? address.endpoint : address.token;
+
+const sameDevice = (one: PushAddress, other: PushAddress) =>
+  one.platform === other.platform && addressOf(one) === addressOf(other);
+
+/** Uma chave VAPID de mentira: o caso de uso só a repassa. */
+export const WEB_PUSH_PUBLIC_KEY = 'chave-publica-vapid';
 
 export class InMemoryPreferences implements NotificationPreferencesRepository {
   readonly saved = new Map<string, NotificationPreferences>();
@@ -36,9 +49,7 @@ export class InMemorySubscriptions implements PushSubscriptionRepository {
 
   register(subscription: NewPushSubscription) {
     const kept = this.subscriptions.filter(
-      ({ sessionId, platform, token }) =>
-        sessionId !== subscription.sessionId &&
-        !(platform === subscription.platform && token === subscription.token),
+      (other) => other.sessionId !== subscription.sessionId && !sameDevice(other, subscription),
     );
     this.subscriptions.splice(0, this.subscriptions.length, ...kept, subscription);
     return Promise.resolve();
@@ -100,10 +111,12 @@ export class InMemoryDeliveryLog implements DeliveryLog {
   }
 }
 
-/** Grava o que seria enviado; o resultado por token pode ser escolhido. */
+/** Grava o que seria enviado; o resultado por token ou endereço pode ser escolhido. */
 export class RecordingChannels implements PushChannels {
   readonly sent: { device: DeviceOfRecipient; notice: ReminderNotice }[] = [];
   readonly results = new Map<string, DeliveryResult>();
+  /** Os tokens ou endereços que o serviço de push não aceita. */
+  readonly refused = new Set<string>();
 
   constructor(private readonly platforms: readonly PushPlatform[] = ['android']) {}
 
@@ -111,8 +124,24 @@ export class RecordingChannels implements PushChannels {
     return this.platforms;
   }
 
+  webPushPublicKey() {
+    return this.platforms.includes('web') ? WEB_PUSH_PUBLIC_KEY : null;
+  }
+
+  accepts(address: PushAddress) {
+    return !this.refused.has(addressOf(address));
+  }
+
   send(device: DeviceOfRecipient, notice: ReminderNotice) {
     this.sent.push({ device, notice });
-    return Promise.resolve(this.results.get(device.token) ?? 'sent');
+    return Promise.resolve(this.results.get(addressOf(device)) ?? 'sent');
+  }
+}
+
+export class RecordingSubscriptionMetrics implements PushSubscriptionMetrics {
+  readonly recorded: [PushPlatform, SubscriptionResult][] = [];
+
+  subscription(platform: PushPlatform, result: SubscriptionResult) {
+    this.recorded.push([platform, result]);
   }
 }

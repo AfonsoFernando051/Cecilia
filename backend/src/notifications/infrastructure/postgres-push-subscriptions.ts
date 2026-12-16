@@ -3,12 +3,16 @@ import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
 import type { NewPushSubscription, PushSubscriptionRepository } from '../application/ports';
 
+type BrowserSubscription = Extract<NewPushSubscription, { platform: 'web' }>;
+
 @Injectable()
 export class PostgresPushSubscriptions implements PushSubscriptionRepository {
   constructor(@Inject(Database) private readonly db: Queryable) {}
 
   /** Dois comandos: o caso de uso os põe numa transação. */
-  async register({ id, userId, sessionId, platform, token }: NewPushSubscription): Promise<void> {
+  async register(subscription: NewPushSubscription): Promise<void> {
+    if (subscription.platform === 'web') return this.registerBrowser(subscription);
+    const { id, userId, sessionId, platform, token } = subscription;
     await this.db.query(
       `DELETE FROM push_subscriptions
        WHERE session_id = $1 AND NOT (platform = $2 AND token = $3)`,
@@ -22,6 +26,24 @@ export class PostgresPushSubscriptions implements PushSubscriptionRepository {
          id = EXCLUDED.id, user_id = EXCLUDED.user_id, session_id = EXCLUDED.session_id,
          created_at = now(), last_used_at = NULL`,
       [id, userId, sessionId, platform, token],
+    );
+  }
+
+  /** O navegador, pelo endereço: as chaves podem ter mudado numa inscrição renovada. */
+  private async registerBrowser(subscription: BrowserSubscription): Promise<void> {
+    const { id, userId, sessionId, endpoint, keys } = subscription;
+    await this.db.query(
+      `DELETE FROM push_subscriptions
+       WHERE session_id = $1 AND endpoint IS DISTINCT FROM $2`,
+      [sessionId, endpoint],
+    );
+    await this.db.query(
+      `INSERT INTO push_subscriptions (id, user_id, session_id, platform, endpoint, p256dh, auth)
+       VALUES ($1, $2, $3, 'web', $4, $5, $6)
+       ON CONFLICT (endpoint) DO UPDATE SET
+         id = EXCLUDED.id, user_id = EXCLUDED.user_id, session_id = EXCLUDED.session_id,
+         p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, created_at = now(), last_used_at = NULL`,
+      [id, userId, sessionId, endpoint, keys.p256dh, keys.auth],
     );
   }
 

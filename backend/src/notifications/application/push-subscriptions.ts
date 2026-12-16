@@ -1,19 +1,30 @@
 import { ApplicationError } from '../../kernel/application/errors';
 import type { Ids, Transactions } from '../../kernel/application/ports';
-import type { PushChannels, PushPlatform, PushSubscriptionRepository } from './ports';
+import type {
+  PushAddress,
+  PushChannels,
+  PushPlatform,
+  PushSubscriptionMetrics,
+  PushSubscriptionRepository,
+} from './ports';
 
 export interface PushSubscriptionsDependencies {
   readonly subscriptions: PushSubscriptionRepository;
-  readonly channels: Pick<PushChannels, 'enabled'>;
+  readonly channels: Pick<PushChannels, 'enabled' | 'webPushPublicKey' | 'accepts'>;
   readonly ids: Ids;
   readonly transactions: Transactions;
+  readonly metrics: PushSubscriptionMetrics;
 }
 
-export interface DeviceActivation {
+export type DeviceActivation = {
   readonly userId: string;
   readonly sessionId: string;
-  readonly platform: PushPlatform;
-  readonly token: string;
+} & PushAddress;
+
+export interface PushConfig {
+  readonly channels: readonly PushPlatform[];
+  /** A chave pública VAPID; `null` com o canal do navegador desligado. */
+  readonly webPushPublicKey: string | null;
 }
 
 /**
@@ -23,16 +34,25 @@ export interface DeviceActivation {
 export class PushSubscriptions {
   constructor(private readonly deps: PushSubscriptionsDependencies) {}
 
-  config(): { channels: readonly PushPlatform[] } {
-    return { channels: this.deps.channels.enabled() };
+  config(): PushConfig {
+    const { channels } = this.deps;
+    return { channels: channels.enabled(), webPushPublicKey: channels.webPushPublicKey() };
   }
 
   async subscribe(activation: DeviceActivation): Promise<void> {
-    if (!this.deps.channels.enabled().includes(activation.platform)) {
+    const { channels, metrics } = this.deps;
+    const { platform } = activation;
+    if (!channels.enabled().includes(platform)) {
+      metrics.subscription(platform, 'unavailable');
       throw new ApplicationError('unavailable', 'push-unavailable');
+    }
+    if (!channels.accepts(activation)) {
+      metrics.subscription(platform, 'refused');
+      throw new ApplicationError('invalid', 'invalid-push-subscription');
     }
     const subscription = { id: this.deps.ids.next(), ...activation };
     await this.deps.transactions.run(() => this.deps.subscriptions.register(subscription));
+    metrics.subscription(platform, 'active');
   }
 
   /** Se o aparelho desta sessão recebe os avisos: uma sessão nova nunca recebe (BR45). */
