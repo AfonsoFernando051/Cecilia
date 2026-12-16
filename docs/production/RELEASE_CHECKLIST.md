@@ -1,5 +1,7 @@
 # Checklist de liberação do Cecília
 
+**Atualização sobre `a22ae46`** — [Frente 1 e verificações de publicação](RELEASE_READINESS.md). A limpeza transacional de notificações foi corrigida e testada localmente. Conferir dados residuais históricos e o prazo antes do aceite. Os resultados abaixo mantêm a referência à revisão originalmente auditada.
+
 **Situação da base 257bc42 em 16/12/2026 — publicação pública pendente.** A marcação indica apenas evidência já coletada nesta revisão. Não transferir a aprovação para outro binário. A classificação abaixo organiza o trabalho e não altera o escopo aprovado.
 
 ## 1. Antes de usar dados ou repertórios reais
@@ -10,6 +12,8 @@
 - [ ] Responsável litúrgico confirmou fonte, região, revisão de calendário e sugestões. Não substituir dados reais por exemplos ou remover avisos de conteúdo calculado sem validação.
 
 ## 2. Antes de congelar o candidato
+
+- [ ] Registrar a saída de [verificação de configuração](RELEASE_READINESS.md) de cada componente no ambiente de distribuição e conferir as contagens de retenção e catálogo.
 
 - [x] Inspeção dos controles de sessão, autorização, logs, revogação e auditoria de dependências na base. [Evidências](SECURITY_AUDIT.md)
 - [x] Ensaio de pressão local em cinco níveis de concorrência e três cenários. [Resultados](PERFORMANCE.md)

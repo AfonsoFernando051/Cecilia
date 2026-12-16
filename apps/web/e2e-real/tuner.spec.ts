@@ -68,8 +68,13 @@ test('the tuner opens after restarting the browser with no network, and listens 
     } else {
       // O tom falso do Firefox não é corda de violão: no modo cromático ele vira uma nota.
       await offline.getByLabel('Instrumento').selectOption({ label: 'Cromático' });
-      // Num runner de 2 núcleos o Firefox leva mais de 5 s para entregar o primeiro bloco do tom falso.
-      await expect(readingOf(offline).getByText(/^[A-G]#?\d$/)).toBeVisible({ timeout: 20_000 });
+      // Na reabertura o Firefox pode exigir um gesto antes de iniciar o AudioContext.
+      const note = readingOf(offline).getByText(/^[A-G]#?\d$/);
+      const start = readingOf(offline).getByRole('button', { name: 'Começar a afinar' });
+      const deadline = Date.now() + 20_000;
+      await expect(note.or(start)).toBeVisible({ timeout: 20_000 });
+      if (await start.isVisible()) await start.click();
+      await expect(note).toBeVisible({ timeout: Math.max(1, deadline - Date.now()) });
     }
     await offline.getByRole('link', { name: 'Voltar' }).click();
     await expect(offline).toHaveURL(/\/offline$/);
