@@ -2,7 +2,7 @@ import { RecordingTransactions } from '../../kernel/application/fakes';
 import type { MinistryEvent, SetlistItem } from '@missa/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { ApplicationError } from '../../kernel/application/errors';
-import { SetlistPdf } from './setlist-pdf';
+import { SetlistExport } from './setlist-export';
 
 const event: MinistryEvent = {
   id: 'event',
@@ -56,7 +56,7 @@ function setup({ chordPro = '[C/G]Trecho fictício' } = {}) {
     ),
   };
   return {
-    useCase: new SetlistPdf({
+    useCase: new SetlistExport({
       setlists: drafts,
       events,
       access,

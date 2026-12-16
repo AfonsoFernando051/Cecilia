@@ -12,15 +12,15 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import { CurrentUser } from '../../identity';
-import { SetlistPdf, type SetlistPdfDocument } from '../application/setlist-pdf';
+import { SetlistExport, type SetlistExportDocument } from '../application/setlist-export';
 
 export const RENDER_SETLIST_PDF = Symbol('RENDER_SETLIST_PDF');
-type RenderPdf = (document: SetlistPdfDocument) => Promise<Buffer>;
+type RenderPdf = (document: SetlistExportDocument) => Promise<Buffer>;
 
 @Controller('events/:eventId/setlist/pdf')
 export class SetlistPdfController {
   constructor(
-    @Inject(SetlistPdf) private readonly setlists: SetlistPdf,
+    @Inject(SetlistExport) private readonly setlists: SetlistExport,
     @Inject(RENDER_SETLIST_PDF) private readonly render: RenderPdf,
   ) {}
 

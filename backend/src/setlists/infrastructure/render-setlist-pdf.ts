@@ -1,10 +1,11 @@
 import { createRequire } from 'node:module';
-import type { Segment, Song } from '@missa/chords';
+import type { Song } from '@missa/chords';
 import { interfaceMessages } from '@missa/i18n';
 import PDFDocument from 'pdfkit';
-import type { SetlistPdfDocument, SetlistPdfItem } from '../application/setlist-pdf';
+import type { SetlistExportDocument, SetlistExportItem } from '../application/setlist-export';
+import { printable, sheetRows, type SheetRow } from './sheet-rows';
 
-const t = interfaceMessages.setlistPdf;
+const t = interfaceMessages.setlistFile;
 
 const MARGIN = 44;
 const BODY_BOTTOM = 785;
@@ -25,7 +26,7 @@ const FONTS = {
 
 type Pdf = InstanceType<typeof PDFDocument>;
 
-export function renderSetlistPdf(setlist: SetlistPdfDocument): Promise<Buffer> {
+export function renderSetlistPdf(setlist: SetlistExportDocument): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const pdf = new PDFDocument({
       size: 'A4',
@@ -76,7 +77,7 @@ function drawPage(pdf: Pdf, page: number) {
   pdf.y = 61;
 }
 
-function drawEvent(pdf: Pdf, { event, revision, items }: SetlistPdfDocument) {
+function drawEvent(pdf: Pdf, { event, revision, items }: SetlistExportDocument) {
   const status = revision === null ? t.draft : t.published(revision);
   const date = new Intl.DateTimeFormat(interfaceMessages.locale, {
     dateStyle: 'long',
@@ -99,7 +100,7 @@ function drawEvent(pdf: Pdf, { event, revision, items }: SetlistPdfDocument) {
   pdf.moveDown(1.5);
 }
 
-function drawItem(pdf: Pdf, entry: SetlistPdfItem, number: number) {
+function drawItem(pdf: Pdf, entry: SetlistExportItem, number: number) {
   const { item, title, key, song, usesOriginalKey } = entry;
   const moment = item.momentName ?? (item.moment && interfaceMessages.moments[item.moment]);
   const label = moment ? `${number}. ${moment}` : t.songNumber(number);
@@ -148,7 +149,7 @@ function drawSong(pdf: Pdf, song: Song, heading: string) {
       if (line.kind === 'empty') pdf.y += 7;
       if (line.kind === 'comment') drawAnnotation(pdf, line.text, 12, space);
       if (line.kind === 'lyrics') {
-        for (const row of sheetRows(line.segments)) {
+        for (const row of sheetRows(line.segments, SHEET_COLUMNS)) {
           space(26);
           drawSheetRow(pdf, row);
         }
@@ -169,36 +170,6 @@ function drawAnnotation(
   pdf.font('InterBold').fontSize(9).fillColor(GREEN).text(annotation);
 }
 
-interface SheetRow {
-  readonly chords: string;
-  readonly lyrics: string;
-}
-
-function sheetRows(segments: readonly Segment[]): SheetRow[] {
-  const rows: SheetRow[] = [];
-  let chords = '';
-  let lyrics = '';
-  for (const segment of segments) {
-    const chord = printable(segment.chord?.text ?? '');
-    const lyric = printable(segment.lyric);
-    const width = Math.max(chord ? chord.length + 1 : 0, lyric.length);
-    if (lyrics && lyrics.length + width > SHEET_COLUMNS && chord) {
-      rows.push({ chords, lyrics });
-      chords = '';
-      lyrics = '';
-    }
-    chords += chord.padEnd(width);
-    lyrics += lyric.padEnd(width);
-    while (lyrics.length > SHEET_COLUMNS) {
-      rows.push({ chords: chords.slice(0, SHEET_COLUMNS), lyrics: lyrics.slice(0, SHEET_COLUMNS) });
-      chords = chords.slice(SHEET_COLUMNS);
-      lyrics = lyrics.slice(SHEET_COLUMNS);
-    }
-  }
-  if (lyrics) rows.push({ chords, lyrics });
-  return rows;
-}
-
 function drawSheetRow(pdf: Pdf, row: SheetRow) {
   const chords = row.chords.trimEnd();
   const lyrics = row.lyrics.trimEnd();
@@ -212,10 +183,6 @@ function drawSheetRow(pdf: Pdf, row: SheetRow) {
     pdf.y += 12;
   }
   pdf.x = MARGIN;
-}
-
-function printable(text: string) {
-  return text.normalize('NFC').replaceAll('♯', '#').replaceAll('♭', 'b').replaceAll('\t', '    ');
 }
 
 function ensureSpace(pdf: Pdf, height: number) {

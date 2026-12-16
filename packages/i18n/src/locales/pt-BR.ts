@@ -1187,7 +1187,7 @@ export const ptBR = {
     mockCalendar: 'Calendário fictício',
     seasonAndColor: (season: string, color: string) => `${season} · Cor litúrgica: ${color}`,
   },
-  setlistPdf: {
+  setlistFile: {
     brand: 'Cecília',
     title: 'Repertório do evento',
     draft: 'Rascunho salvo',

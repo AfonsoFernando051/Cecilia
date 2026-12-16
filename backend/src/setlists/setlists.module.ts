@@ -7,7 +7,7 @@ import { SystemClock } from '../kernel/infrastructure/system-clock';
 import { KernelModule } from '../kernel/kernel.module';
 import { MinistriesModule, MinistryAccess } from '../ministries';
 import { RENDER_SETLIST_PDF, SetlistPdfController } from './api/setlist-pdf.controller';
-import { SetlistPdf } from './application/setlist-pdf';
+import { SetlistExport } from './application/setlist-export';
 import { renderSetlistPdf } from './infrastructure/render-setlist-pdf';
 import { SetlistSharesController } from './api/setlist-shares.controller';
 import { SetlistsController } from './api/setlists.controller';
@@ -68,7 +68,7 @@ import { RandomShareCodes } from './infrastructure/random-share-codes';
     },
     { provide: RENDER_SETLIST_PDF, useValue: renderSetlistPdf },
     {
-      provide: SetlistPdf,
+      provide: SetlistExport,
       inject: [PostgresSetlists, Events, MinistryAccess, CatalogReferences, Database],
       useFactory: (
         setlists: PostgresSetlists,
@@ -76,7 +76,7 @@ import { RandomShareCodes } from './infrastructure/random-share-codes';
         access: MinistryAccess,
         catalog: CatalogReferences,
         transactions: Database,
-      ) => new SetlistPdf({ setlists, events, access, catalog, transactions }),
+      ) => new SetlistExport({ setlists, events, access, catalog, transactions }),
     },
     {
       provide: SetlistsOfSpace,

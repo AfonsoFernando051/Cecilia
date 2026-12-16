@@ -10,17 +10,17 @@ import type { Transactions } from '../../kernel/application/ports';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { EventLookup, MinistryAuthorization, SetlistRepository } from './ports';
 
-interface PdfVersion {
+interface ExportedVersion {
   readonly songTitle: string;
   readonly originalKey: string;
   readonly chordPro: string;
 }
 
-interface PdfCatalog {
-  contents(ids: readonly string[]): Promise<ReadonlyMap<string, PdfVersion>>;
+interface ExportCatalog {
+  contents(ids: readonly string[]): Promise<ReadonlyMap<string, ExportedVersion>>;
 }
 
-export interface SetlistPdfItem {
+export interface SetlistExportItem {
   readonly item: SetlistItem;
   readonly title: string | null;
   readonly key: string | null;
@@ -28,29 +28,29 @@ export interface SetlistPdfItem {
   readonly song: Song | null;
 }
 
-export interface SetlistPdfDocument {
+export interface SetlistExportDocument {
   readonly event: MinistryEvent;
   readonly revision: number | null;
-  readonly items: readonly SetlistPdfItem[];
+  readonly items: readonly SetlistExportItem[];
 }
 
-interface SetlistPdfDependencies {
+interface SetlistExportDependencies {
   readonly setlists: Pick<SetlistRepository, 'readDraft' | 'latestRevision'>;
   readonly events: EventLookup;
   readonly access: Pick<MinistryAuthorization, 'requireCapability'>;
-  readonly catalog: PdfCatalog;
+  readonly catalog: ExportCatalog;
   readonly transactions: Transactions;
 }
 
-export class SetlistPdf {
-  constructor(private readonly deps: SetlistPdfDependencies) {}
+export class SetlistExport {
+  constructor(private readonly deps: SetlistExportDependencies) {}
 
   async prepare(
     userId: string,
     eventId: string,
     source: SetlistPdfSource,
     format: SetlistPdfFormat = 'chords',
-  ): Promise<SetlistPdfDocument> {
+  ): Promise<SetlistExportDocument> {
     const { event, snapshot } = await this.deps.transactions.run(async () => {
       const event = await this.deps.events.get(userId, eventId, 'read');
       return { event, snapshot: await this.snapshot(userId, event, source) };
@@ -83,9 +83,9 @@ export class SetlistPdf {
 
 function prepareItem(
   item: SetlistItem,
-  content: PdfVersion | undefined,
+  content: ExportedVersion | undefined,
   format: SetlistPdfFormat,
-): SetlistPdfItem {
+): SetlistExportItem {
   const title = content?.songTitle ?? null;
   // Música retirada do catálogo: só o item, sem letra nem cifra.
   if (!content) return { item, title, key: null, usesOriginalKey: false, song: null };
