@@ -589,6 +589,8 @@ export interface NotificationsApi {
   subscribeDevice(input: { platform: PushPlatform; token: string }): Promise<void>;
   /** Desativa os avisos no aparelho desta sessão. */
   unsubscribeDevice(): Promise<void>;
+  /** Se o aparelho desta sessão recebe os avisos; numa sessão nova, nunca (BR45). */
+  deviceActive(): Promise<boolean>;
 }
 
 export interface ApiClient {

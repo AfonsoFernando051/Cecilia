@@ -57,6 +57,7 @@ export function createHttpNotificationsApi(send: Send): NotificationsApi {
       const body = { platform, token };
       expectStatus(await send('/push/subscriptions', { method: 'POST', body }), 204);
     },
+    deviceActive: () => request('/push/subscriptions/current', (body) => flag(record(body).active)),
     async unsubscribeDevice() {
       expectStatus(await send('/push/subscriptions/current', { method: 'DELETE' }), 204);
     },

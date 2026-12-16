@@ -5,6 +5,10 @@ export const queryKeys = {
   me: ['me'] as const,
   /** Com o que a conta entra (ADR-029). */
   signInMethods: ['sign-in-methods'] as const,
+  /** Quando cada aviso sai, para a conta (BR44). */
+  notificationPreferences: ['notification-preferences'] as const,
+  /** Os canais de push do servidor e se o aparelho desta sessão recebe (BR45). */
+  pushDevice: ['push-device'] as const,
   ministries: ['ministries'] as const,
   ministry: (ministryId: string) => ['ministries', ministryId] as const,
   events: (ministryId: string) => ['events', ministryId] as const,

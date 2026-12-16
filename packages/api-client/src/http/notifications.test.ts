@@ -41,16 +41,19 @@ describe('notifications over HTTP (ADR-044)', () => {
   it('reads the channels and activates and turns off this device', async () => {
     const { server, api } = setup({
       'GET /push/config': { status: 200, body: { channels: ['android'] } },
+      'GET /push/subscriptions/current': { status: 200, body: { active: true } },
       'POST /push/subscriptions': { status: 204 },
       'DELETE /push/subscriptions/current': { status: 204 },
     });
 
     await expect(api.pushConfig()).resolves.toEqual({ channels: ['android'] });
+    await expect(api.deviceActive()).resolves.toBe(true);
     await api.subscribeDevice({ platform: 'android', token: 'fcm-token' });
     await api.unsubscribeDevice();
 
     expect(server.calls.map(({ route, body }) => [route, body])).toEqual([
       ['GET /push/config', undefined],
+      ['GET /push/subscriptions/current', undefined],
       ['POST /push/subscriptions', { platform: 'android', token: 'fcm-token' }],
       ['DELETE /push/subscriptions/current', undefined],
     ]);
