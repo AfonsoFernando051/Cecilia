@@ -129,6 +129,7 @@ export function createEventsApi(ctx: MockContext): EventsApi {
         id,
         seriesId: id,
         recurrenceId: null,
+        recurrenceDate: null,
         status: 'scheduled',
         version: 1,
       };

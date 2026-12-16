@@ -14,6 +14,9 @@ export function parseEvent(value: unknown): MinistryEvent {
     ...(event.recurrenceId === undefined
       ? {}
       : { recurrenceId: nullable(text)(event.recurrenceId) }),
+    ...(event.recurrenceDate === undefined
+      ? {}
+      : { recurrenceDate: nullable(text)(event.recurrenceDate) }),
     ...(event.createdBy === undefined || event.createdBy === null
       ? {}
       : { createdBy: text(event.createdBy) }),

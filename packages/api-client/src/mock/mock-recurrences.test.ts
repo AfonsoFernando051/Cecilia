@@ -9,9 +9,11 @@ let mock: MockApiClient;
 
 /** Uma quarta-feira ao meio-dia em Brasília: a primeira sexta é 01/01/2027. */
 const NOW = new Date('2026-12-30T15:00:00.000Z');
+let now = NOW;
 
 beforeEach(async () => {
-  mock = createMockApiClient({ latencyMs: 0, now: () => NOW });
+  now = NOW;
+  mock = createMockApiClient({ latencyMs: 0, now: () => now });
   await mock.controls.signInAs(users.ana);
 });
 
@@ -51,6 +53,7 @@ describe('demo recurring events', () => {
     expect(recurrence).toMatchObject({ ...fridays, endedAt: null, version: 1 });
     expect(firstOccurrence).toMatchObject({
       recurrenceId: recurrence.id,
+      recurrenceDate: '2027-01-01',
       seriesId: firstOccurrence.id,
       startsAt: '2027-01-01T20:00:00.000Z',
       title: 'Missa de sexta',
@@ -131,8 +134,47 @@ describe('demo recurring events', () => {
     expect(releasedCount).toBe(2);
     expect(ids).toContain(nth(occurrences, 3).id);
     expect(ids).not.toContain(nth(occurrences, 5).id);
-    await expect(api().events.get(edited.id)).resolves.toMatchObject({ recurrenceId: null });
+    await expect(api().events.get(edited.id)).resolves.toMatchObject({
+      recurrenceId: null,
+      recurrenceDate: null,
+    });
     expect(nth(await occurrencesOf(sundays.id), 0).startsAt).toBe('2027-01-17T20:00:00.000Z');
+  });
+
+  it('keeps the date the rule gave an occurrence moved on its own', async () => {
+    const { recurrence } = await api().recurrences.create(fridays);
+    const friday = nth(await occurrencesOf(recurrence.id), 2);
+
+    const saturday = await api().events.update(
+      friday.id,
+      { ...friday, startsAt: '2027-01-16T20:00:00.000Z' },
+      1,
+    );
+
+    expect(saturday).toMatchObject({
+      startsAt: '2027-01-16T20:00:00.000Z',
+      recurrenceDate: '2027-01-15',
+    });
+  });
+
+  it('keeps one event on the day of an occurrence that has already started', async () => {
+    const { recurrence } = await api().recurrences.create(fridays);
+    const today = nth(await occurrencesOf(recurrence.id), 0);
+    // 18h da primeira sexta: a missa das 17h já começou, e a regra nova é às 19h.
+    now = new Date('2027-01-01T21:00:00.000Z');
+
+    const { recurrence: next } = await api().recurrences.change(
+      recurrence.id,
+      { ...fridays, ...fridays.rule, fromDate: '2027-01-01', startTime: '19:00' },
+      recurrence.version,
+    );
+
+    const onTheDay = (await api().events.list(ministries.parish)).filter(
+      (event) => event.recurrenceDate === '2027-01-01',
+    );
+    expect(onTheDay).toEqual([
+      expect.objectContaining({ id: today.id, startsAt: today.startsAt, recurrenceId: next.id }),
+    ]);
   });
 
   it('keeps an occurrence edited apart out of the changes of the rule', async () => {

@@ -100,6 +100,8 @@ export interface NewRecurrence {
 export interface RecurrenceRepository {
   /** As que ainda valem: nem encerradas por alguém, nem já sem ocorrências por vir. */
   listActive(ministryId: string): Promise<EventRecurrence[]>;
+  /** Até o fim da transação, as criações no mesmo ministério passam uma de cada vez. */
+  lockMinistry(ministryId: string): Promise<void>;
   countActive(ministryId: string): Promise<number>;
   find(recurrenceId: string, lock?: 'write'): Promise<EventRecurrence | null>;
   insert(recurrence: NewRecurrence, createdBy: string): Promise<EventRecurrence>;

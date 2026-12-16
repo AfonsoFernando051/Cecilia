@@ -66,6 +66,11 @@ export interface RecurrenceChanged {
   readonly released: number;
 }
 
+/** O resultado da rotina: só o tipo de cada erro, porque a mensagem pode citar um título. */
+export interface GenerationReport {
+  readonly failures: readonly string[];
+}
+
 export interface EventRecurrencesDependencies {
   readonly recurrences: RecurrenceRepository;
   readonly occurrences: OccurrenceRepository;
@@ -104,6 +109,7 @@ export class EventRecurrences {
     }
     requireValid(checkRecurrenceRule(input.rule));
     return transactions.run(async () => {
+      await recurrences.lockMinistry(input.ministryId);
       if ((await recurrences.countActive(input.ministryId)) >= RECURRENCES_PER_MINISTRY_MAX) {
         throw new ApplicationError('conflict', 'too-many-recurrences');
       }
@@ -148,9 +154,13 @@ export class EventRecurrences {
         },
         userId,
       );
-      const following = await this.notStarted(current.id, change.fromDate);
-      const lastDate = following.at(-1)?.date ?? change.fromDate;
+      const { started, following } = await this.from(current.id, change.fromDate);
+      const lastDate = [...started, ...following].at(-1)?.date ?? change.fromDate;
       const kept = new Set(occurrenceDates(rule, change.fromDate, lastDate));
+      // A que já começou passa para a regra nova como estava: assim o dia não ganha outra.
+      for (const occurrence of started.filter(({ date }) => kept.has(date))) {
+        await this.deps.occurrences.reattach(occurrence.event.id, next.id);
+      }
       for (const occurrence of following.filter(({ date }) => kept.has(date))) {
         await this.deps.occurrences.reattach(
           occurrence.event.id,
@@ -174,20 +184,29 @@ export class EventRecurrences {
     return this.deps.transactions.run(async () => {
       const current = await this.changeable(userId, recurrenceId, ifMatch, fromDate);
       const ended = await this.endRule(current, fromDate);
-      const released = await this.leave(await this.notStarted(current.id, fromDate));
+      const released = await this.leave((await this.from(current.id, fromDate)).following);
       return { recurrence: ended, released };
     });
   }
 
-  /** A rotina: gera as ocorrências que entraram nos 90 dias, uma regra por transação. */
-  async generateDue(): Promise<void> {
+  /**
+   * A rotina: gera as ocorrências que entraram nos 90 dias, uma regra por transação. A regra que
+   * falha não segura as outras; ela volta na próxima rodada.
+   */
+  async generateDue(): Promise<GenerationReport> {
     const due = await this.deps.recurrences.dueForGeneration(RECURRENCE_HORIZON_DAYS);
+    const failures: string[] = [];
     for (const recurrenceId of due) {
-      await this.deps.transactions.run(async () => {
-        const recurrence = await this.deps.recurrences.find(recurrenceId, 'write');
-        if (recurrence && recurrence.endedAt === null) await this.generate(recurrence);
-      });
+      try {
+        await this.deps.transactions.run(async () => {
+          const recurrence = await this.deps.recurrences.find(recurrenceId, 'write');
+          if (recurrence && recurrence.endedAt === null) await this.generate(recurrence);
+        });
+      } catch (error) {
+        failures.push(error instanceof Error ? error.name : 'unknown');
+      }
     }
+    return { failures };
   }
 
   private async changeable(
@@ -218,11 +237,21 @@ export class EventRecurrences {
     );
   }
 
-  /** As ocorrências a partir da data que ainda não começaram: o que já começou é passado. */
-  private async notStarted(recurrenceId: string, fromDate: string): Promise<StoredOccurrence[]> {
+  /**
+   * As ocorrências a partir da data, travadas: as que já começaram, que são passado e não mudam,
+   * e as que ainda vêm.
+   */
+  private async from(
+    recurrenceId: string,
+    fromDate: string,
+  ): Promise<{ started: StoredOccurrence[]; following: StoredOccurrence[] }> {
     const now = this.deps.clock.now().getTime();
     const occurrences = await this.deps.occurrences.lockFrom(recurrenceId, fromDate);
-    return occurrences.filter(({ event }) => Date.parse(event.startsAt) > now);
+    const hasStarted = ({ event }: StoredOccurrence) => Date.parse(event.startsAt) <= now;
+    return {
+      started: occurrences.filter(hasStarted),
+      following: occurrences.filter((occurrence) => !hasStarted(occurrence)),
+    };
   }
 
   /**

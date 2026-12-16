@@ -174,6 +174,21 @@ describe('creating a recurring event (BR42)', () => {
     expect((await change(outsider.token, recurrence, { fromDate: start.date })).status).toBe(403);
   });
 
+  it('does not pass 30 active recurrences when many are created at once', async () => {
+    const { admin, ministry } = await ministryWith('Músicos');
+    for (let n = 0; n < 25; n += 1) {
+      expect((await create(admin.token, ministry.id)).status).toBe(201);
+    }
+
+    const responses = await Promise.all(
+      Array.from({ length: 10 }, () => create(admin.token, ministry.id)),
+    );
+
+    expect(responses.filter(({ status }) => status === 201)).toHaveLength(5);
+    expect(responses.filter(({ status }) => status === 409)).toHaveLength(5);
+    expect(await recurrencesOf(admin.token, ministry.id)).toHaveLength(30);
+  }, 60_000);
+
   it('refuses a retreat, an invalid rule and a rule that never happens', async () => {
     const { admin, ministry } = await ministryWith('Músicos');
     const never = { ...weekly, end: { kind: 'until', until: start.date } };
@@ -247,6 +262,7 @@ describe('changing a recurrence from a date on (BR43)', () => {
     expect(byId(nth(1).id)?.recurrenceId).toBeNull();
     expect(byId(nth(2).id)).toMatchObject({
       recurrenceId: null,
+      recurrenceDate: null,
       title: 'Missa com o bispo (fictícia)',
     });
     for (const gone of occurrences.slice(3)) expect(byId(gone.id)).toBeUndefined();
@@ -341,6 +357,22 @@ describe('ending a recurrence (BR43)', () => {
 });
 
 describe('the occurrences of a recurrence', () => {
+  it('keep the date the rule gave them when moved on their own', async () => {
+    const { admin, nth } = await weeklyMass();
+    const ruleDate = dateOf(nth(2));
+    const nextDay = new Date(Date.parse(nth(2).startsAt) + DAY_MS).toISOString();
+
+    const moved = await api.request(`/events/${nth(2).id}`, admin.token, {
+      method: 'PATCH',
+      body: { title: nth(2).title, startsAt: nextDay, timezone: ZONE, location: nth(2).location },
+      headers: { 'if-match': `"${nth(2).version}"` },
+    });
+
+    expect(moved.status).toBe(200);
+    expect(await moved.json()).toMatchObject({ startsAt: nextDay, recurrenceDate: ruleDate });
+    expect(nth(0).recurrenceDate).toBe(dateOf(nth(0)));
+  });
+
   it('does not bring back a cancelled date', async () => {
     const { admin, ministry, recurrence, nth } = await weeklyMass();
     expect(
@@ -401,5 +433,51 @@ describe('deleting the account (ADR-028)', () => {
       [space.id],
     );
     expect(rowCount).toBe(0);
+  });
+
+  it('erases the space while the routine is creating an occurrence in it', async () => {
+    const person = await signUp(api);
+    const token = person.session.accessToken;
+    const space = (await (
+      await api.request('/me/personal-space', token, { method: 'PUT' })
+    ).json()) as { id: string };
+    const { recurrence } = (await (await create(token, space.id)).json()) as Created;
+    await api.request('/me/deletion', token, { body: { password: person.password } });
+    await api.database.query(
+      "UPDATE account_deletions SET purge_after = now() - interval '1 second' WHERE user_id = $1",
+      [person.session.user.id],
+    );
+    // A rotina trava a regra e grava uma ocorrência; a exclusão chega antes de ela terminar. A
+    // exclusão trava o espaço, que toda ocorrência nova também trava: ela espera e apaga tudo.
+    const routine = await api.database.connect();
+    let purging: Promise<unknown> | undefined;
+    try {
+      await routine.query('BEGIN');
+      await routine.query('SELECT id FROM event_recurrences WHERE id = $1 FOR UPDATE', [
+        recurrence.id,
+      ]);
+      await routine.query(
+        `INSERT INTO events (ministry_id, type, title, starts_at, timezone, location, location_id,
+                             created_by, recurrence_id, recurrence_date)
+         SELECT ministry_id, type, title, now() + interval '200 days', timezone, location,
+                location_id, created_by, id, (now() + interval '200 days')::date
+         FROM event_recurrences WHERE id = $1`,
+        [recurrence.id],
+      );
+      purging = api.get(AccountDeletions).purgeDue();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    } finally {
+      await routine.query('COMMIT');
+      routine.release();
+    }
+
+    await purging;
+
+    const left = await api.database.query(
+      `SELECT 1 FROM events WHERE ministry_id = $1
+       UNION ALL SELECT 1 FROM event_recurrences WHERE ministry_id = $1`,
+      [space.id],
+    );
+    expect(left.rowCount).toBe(0);
   });
 });

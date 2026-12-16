@@ -37,7 +37,15 @@ export class RecurrenceSchedule implements OnApplicationBootstrap, OnModuleDestr
     this.running = this.running.then(() =>
       this.recurrences
         .generateDue()
-        .then(() => this.metrics?.job('event_recurrences', true))
+        .then(({ failures }) => {
+          this.metrics?.job('event_recurrences', failures.length === 0);
+          if (failures.length === 0) return;
+          // As regras que falharam voltam na próxima rodada; as outras já foram geradas.
+          const kinds = [...new Set(failures)].join(', ');
+          this.logger.error(
+            `Recurrence generation failed for ${failures.length} recurrences: ${kinds}`,
+          );
+        })
         .catch((error: unknown) => {
           this.metrics?.job('event_recurrences', false);
           // Só o tipo: a mensagem pode citar o título de um evento. A próxima rodada tenta de novo.

@@ -3236,6 +3236,7 @@ components:
           ministryId,
           seriesId,
           recurrenceId,
+          recurrenceDate,
           type,
           title,
           startsAt,
@@ -3267,6 +3268,13 @@ components:
           description: >-
             A repetição de onde a ocorrência veio (BR42, ADR-043); `null` no evento avulso. A
             ocorrência tem repertório próprio e não ganha outras datas nem muda de ministério.
+        recurrenceDate:
+          type: [string, 'null']
+          format: date
+          description: >-
+            A data local que a repetição deu à ocorrência (BR43), a mesma depois de "Só esta data"
+            movê-la; `null` no evento avulso. "Esta e as seguintes" e "Encerrar a repetição" partem
+            dela.
         createdBy:
           type: string
           format: uuid

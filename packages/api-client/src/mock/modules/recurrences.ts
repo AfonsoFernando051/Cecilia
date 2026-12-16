@@ -72,6 +72,7 @@ export function createRecurrencesApi(ctx: MockContext): RecurrencesApi {
           ministryId: recurrence.ministryId,
           seriesId: id,
           recurrenceId: recurrence.id,
+          recurrenceDate: date,
           createdBy: ctx.requireUser().id,
           type: recurrence.type,
           title: recurrence.title,
@@ -114,25 +115,31 @@ export function createRecurrencesApi(ctx: MockContext): RecurrencesApi {
     return ended;
   };
 
-  /** As ocorrências a partir da data que ainda não começaram, da mais próxima à mais distante. */
-  const notStarted = (recurrenceId: string, fromDate: string) => {
+  /**
+   * As ocorrências a partir da data, da mais próxima à mais distante: as que já começaram, que
+   * são passado, e as que ainda vêm.
+   */
+  const from = (recurrenceId: string, fromDate: string) => {
     const db = ctx.db();
     const now = ctx.now().getTime();
-    return db.events
+    const occurrences = db.events
       .flatMap((event) => {
         const occurrence = db.occurrences.get(event.id);
-        const following =
-          event.recurrenceId === recurrenceId &&
-          occurrence &&
-          occurrence.date >= fromDate &&
-          Date.parse(event.startsAt) > now;
-        return following ? [{ event, ...occurrence }] : [];
+        const fromThere =
+          event.recurrenceId === recurrenceId && occurrence && occurrence.date >= fromDate;
+        return fromThere ? [{ event, ...occurrence }] : [];
       })
       .sort((a, b) => a.date.localeCompare(b.date));
+    const hasStarted = ({ event }: (typeof occurrences)[number]) =>
+      Date.parse(event.startsAt) <= now;
+    return {
+      started: occurrences.filter(hasStarted),
+      following: occurrences.filter((occurrence) => !hasStarted(occurrence)),
+    };
   };
 
   /** A intocada sai com o repertório vazio; a preparada ou editada à parte fica avulsa. */
-  const leave = (leaving: ReturnType<typeof notStarted>): number => {
+  const leave = (leaving: ReturnType<typeof from>['following']): number => {
     const db = ctx.db();
     const removed = new Set(
       leaving
@@ -142,7 +149,9 @@ export function createRecurrencesApi(ctx: MockContext): RecurrencesApi {
     const released = new Set(leaving.map(({ event }) => event.id).filter((id) => !removed.has(id)));
     db.events = db.events.flatMap((event) => {
       if (removed.has(event.id)) return [];
-      return released.has(event.id) ? [{ ...event, recurrenceId: null }] : [event];
+      return released.has(event.id)
+        ? [{ ...event, recurrenceId: null, recurrenceDate: null }]
+        : [event];
     });
     for (const id of [...removed, ...released]) db.occurrences.delete(id);
     for (const id of removed) {
@@ -218,13 +227,18 @@ export function createRecurrencesApi(ctx: MockContext): RecurrencesApi {
       };
       const db = ctx.db();
       db.recurrences.push(next);
-      const following = notStarted(current.id, input.fromDate);
-      const lastDate = following.at(-1)?.date ?? input.fromDate;
+      const { started, following } = from(current.id, input.fromDate);
+      const lastDate = [...started, ...following].at(-1)?.date ?? input.fromDate;
       const kept = new Set(occurrenceDates(rule, input.fromDate, lastDate));
+      // A que já começou passa para a regra nova como estava: assim o dia não ganha outra.
+      const startedIds = new Set(
+        started.filter(({ date }) => kept.has(date)).map(({ event }) => event.id),
+      );
       const staying = new Map(
         following.filter(({ date }) => kept.has(date)).map((o) => [o.event.id, o]),
       );
       db.events = db.events.map((event) => {
+        if (startedIds.has(event.id)) return { ...event, recurrenceId: next.id };
         const occurrence = staying.get(event.id);
         if (!occurrence) return event;
         const follows = !occurrence.detached && event.status === 'scheduled';
@@ -248,7 +262,7 @@ export function createRecurrencesApi(ctx: MockContext): RecurrencesApi {
       await ctx.simulate();
       const current = changeable(recurrenceId, fromDate, expectedVersion);
       const ended = endRule(current, fromDate);
-      const releasedCount = leave(notStarted(current.id, fromDate));
+      const releasedCount = leave(from(current.id, fromDate).following);
       return { recurrence: copy(ended), releasedCount };
     },
   };

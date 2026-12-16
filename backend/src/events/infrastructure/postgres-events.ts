@@ -13,7 +13,8 @@ import type {
 
 // Data e hora vão como texto: o driver converteria `date` em instante no fuso do servidor.
 export const EVENT_COLUMNS = `id, ministry_id AS "ministryId", coalesce(series_id, id) AS "seriesId",
-  recurrence_id AS "recurrenceId", created_by AS "createdBy", type, title, starts_at AS "startsAt",
+  recurrence_id AS "recurrenceId", to_char(recurrence_date, 'YYYY-MM-DD') AS "recurrenceDate",
+  created_by AS "createdBy", type, title, starts_at AS "startsAt",
   to_char(end_date, 'YYYY-MM-DD') AS "endDate", to_char(end_time, 'HH24:MI') AS "endTime",
   timezone, location, status, finished_at AS "finishedAt", version`;
 

@@ -105,6 +105,12 @@ export class PostgresRecurrences implements RecurrenceRepository {
     return rows.map(recurrenceOf);
   }
 
+  async lockMinistry(ministryId: string): Promise<void> {
+    // O count(*) não trava as linhas que outra criação ainda vai inserir; a trava termina com a
+    // transação.
+    await this.db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 43))', [ministryId]);
+  }
+
   async countActive(ministryId: string): Promise<number> {
     const { rows } = await this.db.query<{ count: number }>(
       `SELECT count(*)::int AS count FROM event_recurrences WHERE ministry_id = $1 AND ${ACTIVE}`,

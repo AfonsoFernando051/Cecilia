@@ -61,6 +61,13 @@ class InMemoryRecurrences implements RecurrenceRepository {
   readonly stored = new Map<string, EventRecurrence>();
   /** Até onde cada regra gerou e se já não tem ocorrências por vir. */
   readonly progress = new Map<string, { through: string; complete: boolean }>();
+  /** A ordem das travas e contagens, para conferir o limite sob concorrência. */
+  readonly calls: string[] = [];
+
+  lockMinistry(ministryId: string) {
+    this.calls.push(`lock:${ministryId}`);
+    return Promise.resolve();
+  }
 
   listActive(ministryId: string) {
     return Promise.resolve(
@@ -72,6 +79,7 @@ class InMemoryRecurrences implements RecurrenceRepository {
   }
 
   async countActive(ministryId: string) {
+    this.calls.push(`count:${ministryId}`);
     return (await this.listActive(ministryId)).length;
   }
 
@@ -126,6 +134,8 @@ class InMemoryRecurrences implements RecurrenceRepository {
 
 class InMemoryOccurrences implements OccurrenceRepository {
   readonly rows = new Map<string, Row>();
+  /** As regras cuja gravação falha, como um defeito no banco. */
+  readonly failing = new Set<string>();
   private created = 0;
 
   constructor(private readonly recurrences: InMemoryRecurrences) {}
@@ -133,6 +143,7 @@ class InMemoryOccurrences implements OccurrenceRepository {
   insertMissing(recurrenceId: string, occurrences: readonly Occurrence[]) {
     const recurrence = this.recurrences.stored.get(recurrenceId);
     if (!recurrence) return Promise.reject(new Error('Missing recurrence'));
+    if (this.failing.has(recurrenceId)) return Promise.reject(new TypeError('Broken row'));
     const taken = new Set(this.of(recurrenceId).map((row) => row.date));
     const inserted = occurrences
       .filter(({ date }) => !taken.has(date))
@@ -345,6 +356,12 @@ describe('EventRecurrences', () => {
       expect(transactions.rolledBack).toBe(1);
     });
 
+    it('locks the ministry before counting, so creations at the same time cannot pass the limit', async () => {
+      await useCase.create(MANAGER, input);
+
+      expect(recurrences.calls).toEqual([`lock:${MINISTRY}`, `count:${MINISTRY}`]);
+    });
+
     it('refuses more than 30 active recurrences in a ministry', async () => {
       for (let index = 0; index < 30; index += 1) await useCase.create(MANAGER, input);
 
@@ -543,17 +560,24 @@ describe('EventRecurrences', () => {
       });
     });
 
-    it('leaves with the old rule an occurrence that has already started', async () => {
+    it('keeps one event on the day of an occurrence that has already started, as it was', async () => {
       const { recurrence } = await useCase.create(MANAGER, input);
       const today = occurrenceOn(recurrence.id, '2027-01-01').event;
+      // 18h: a missa das 17h já começou, e a regra nova é às 19h do mesmo dia.
       clock.instant = new Date('2027-01-01T21:00:00.000Z');
 
-      await useCase.change(MANAGER, recurrence.id, recurrenceEtag(recurrence), {
+      const result = await useCase.change(MANAGER, recurrence.id, recurrenceEtag(recurrence), {
         ...later,
         fromDate: '2027-01-01',
       });
 
-      expect(occurrenceOn(recurrence.id, '2027-01-01').event).toEqual(today);
+      const onTheDay = [...occurrences.rows.values()].filter(({ date }) => date === '2027-01-01');
+      expect(onTheDay.map(({ event }) => event.id)).toEqual([today.id]);
+      expect(onTheDay[0]?.event).toMatchObject({
+        title: today.title,
+        startsAt: today.startsAt,
+        recurrenceId: result.recurrence.id,
+      });
     });
 
     it('keeps the occurrences that were still to come in a rule with a number of times', async () => {
@@ -629,6 +653,22 @@ describe('EventRecurrences', () => {
 
       expect(recurrences.progress.get(recurrence.id)?.complete).toBe(true);
       expect(await useCase.list(MANAGER, MINISTRY)).toEqual([]);
+    });
+
+    it('goes on with the other recurrences when one fails, and tells only the kind of error', async () => {
+      const saturdays: RecurrenceRule = {
+        ...fridays,
+        pattern: { frequency: 'weekly', interval: 1, weekdays: [SATURDAY] },
+      };
+      const broken = await useCase.create(MANAGER, input);
+      const healthy = await useCase.create(MANAGER, { ...input, rule: saturdays });
+      occurrences.failing.add(broken.recurrence.id);
+      clock.instant = new Date('2027-01-20T12:00:00.000Z');
+
+      const report = await useCase.generateDue();
+
+      expect(occurrences.dates(healthy.recurrence.id).at(-1)).toBe('2027-04-17');
+      expect(report).toEqual({ failures: ['TypeError'] });
     });
 
     it('does not create occurrences for an ended recurrence', async () => {

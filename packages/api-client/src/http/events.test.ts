@@ -43,8 +43,8 @@ describe('events over HTTP', () => {
   });
 
   it('reads the recurrence an occurrence came from, and its absence in a standalone event', async () => {
-    const occurrence = { ...event, recurrenceId: 'r1' };
-    const standalone = { ...event, id: 'e2', recurrenceId: null };
+    const occurrence = { ...event, recurrenceId: 'r1', recurrenceDate: '2027-01-15' };
+    const standalone = { ...event, id: 'e2', recurrenceId: null, recurrenceDate: null };
     const { api } = setup({
       'GET /ministries/m1/events': { status: 200, body: [occurrence, standalone] },
     });
