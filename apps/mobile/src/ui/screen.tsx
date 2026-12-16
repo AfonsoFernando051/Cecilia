@@ -9,6 +9,7 @@ import { Button } from './button';
 import { Body, Rubric, Title } from './text';
 
 const NoticeContext = createContext<(notice: string | null) => void>(() => {});
+const FooterContext = createContext<((footer: ReactNode) => void) | null>(null);
 
 /**
  * Mostra um aviso no rodapé da tela, fora da rolagem: continua à vista mesmo que o
@@ -20,6 +21,19 @@ export function useScreenNotice(notice: string | null) {
     show(notice);
     return () => show(null);
   }, [show, notice]);
+}
+
+/**
+ * Prende `footer` ao pé da tela, fora da rolagem, como a barra de publicação do repertório.
+ * Fora de uma `Screen` devolve `false`, e quem chama o mostra no próprio lugar.
+ */
+export function useScreenFooter(footer: ReactNode): boolean {
+  const place = useContext(FooterContext);
+  useEffect(() => {
+    place?.(footer);
+  }, [place, footer]);
+  useEffect(() => () => place?.(null), [place]);
+  return place !== null;
 }
 
 interface ScreenProps {
@@ -37,6 +51,7 @@ export function Screen({ title, eyebrow, back, onBack, children }: ScreenProps) 
   const { colors, spacing } = useTheme();
   const router = useRouter();
   const [notice, setNotice] = useState<string | null>(null);
+  const [footer, setFooter] = useState<ReactNode>(null);
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
@@ -68,20 +83,23 @@ export function Screen({ title, eyebrow, back, onBack, children }: ScreenProps) 
           <Title>{title}</Title>
           <Staff />
         </View>
-        <NoticeContext.Provider value={setNotice}>{children}</NoticeContext.Provider>
+        <NoticeContext.Provider value={setNotice}>
+          <FooterContext.Provider value={setFooter}>{children}</FooterContext.Provider>
+        </NoticeContext.Provider>
       </ScrollView>
-      {notice && (
+      {(notice || footer) && (
         <SafeAreaView
           edges={['bottom']}
           style={{
+            gap: spacing[2],
+            padding: spacing[4],
             borderTopWidth: 1,
             borderTopColor: colors.border,
             backgroundColor: colors.card,
           }}
         >
-          <Body accessibilityLiveRegion="polite" style={{ padding: spacing[4] }}>
-            {notice}
-          </Body>
+          {footer}
+          {notice && <Body accessibilityLiveRegion="polite">{notice}</Body>}
         </SafeAreaView>
       )}
     </SafeAreaView>

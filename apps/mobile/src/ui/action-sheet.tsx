@@ -7,49 +7,67 @@ import { Button, type ButtonVariant } from './button';
 import { Body } from './text';
 
 export interface SheetAction {
+  /** O texto na folha. */
   readonly label: string;
+  /** O nome para o leitor de tela, quando precisa dizer de quê ("Remover Envio"). */
+  readonly accessibilityLabel?: string;
   readonly icon: LucideIcon;
   /** Ações que não se desfazem, como cancelar. */
   readonly danger?: boolean;
+  readonly disabled?: boolean;
   readonly onSelect: () => void;
 }
 
 interface ActionSheetButtonProps {
-  /** O nome do botão e o título da folha. */
+  /** O nome do botão para o leitor de tela e o título da folha. */
   readonly label: string;
   readonly actions: readonly SheetAction[];
+  /** Texto à vista no botão; sem ele, só o ícone. */
+  readonly shortLabel?: string;
+  readonly icon?: LucideIcon;
   readonly variant?: ButtonVariant;
+  readonly disabled?: boolean;
 }
 
 /**
- * Reticências que abrem uma folha inferior com as ações menos usadas. O leitor de tela diz se a
- * folha está aberta; escolher uma ação fecha a folha antes de a executar.
+ * Botão que abre uma folha inferior com ações. O leitor de tela diz se a folha está aberta;
+ * escolher uma ação fecha a folha antes de a executar.
  */
-export function ActionSheetButton({ label, actions, variant = 'outline' }: ActionSheetButtonProps) {
+export function ActionSheetButton(props: ActionSheetButtonProps) {
+  const { label, actions, shortLabel, icon = Ellipsis, variant = 'outline', disabled } = props;
   const { colors, spacing, radius, touchTarget } = useTheme();
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button
-        label={label}
-        icon={Ellipsis}
-        iconOnly
+        label={shortLabel ?? label}
+        accessibilityLabel={label}
+        icon={icon}
+        iconOnly={!shortLabel}
         variant={variant}
+        disabled={disabled}
         expanded={open}
         onPress={() => setOpen(true)}
       />
       {open && (
         <BottomSheet title={label} onClose={() => setOpen(false)} testID="action-sheet">
-          {actions.map(({ label: action, icon: Icon, danger, onSelect }) => {
-            const color = danger ? colors.destructive : colors.foreground;
+          {actions.map((action) => {
+            const { label: text, icon: Icon, danger = false, disabled: off = false } = action;
+            const color = off
+              ? colors.mutedForeground
+              : danger
+                ? colors.destructive
+                : colors.foreground;
             return (
               <Pressable
-                key={action}
+                key={text}
                 accessibilityRole="button"
-                accessibilityLabel={action}
+                accessibilityLabel={action.accessibilityLabel ?? text}
+                accessibilityState={{ disabled: off }}
+                disabled={off}
                 onPress={() => {
                   setOpen(false);
-                  onSelect();
+                  action.onSelect();
                 }}
                 style={({ pressed }) => ({
                   flexDirection: 'row',
@@ -61,8 +79,8 @@ export function ActionSheetButton({ label, actions, variant = 'outline' }: Actio
                   backgroundColor: pressed ? colors.accent : 'transparent',
                 })}
               >
-                <Icon size={20} strokeWidth={1.75} color={danger ? color : colors.primary} />
-                <Body style={{ color }}>{action}</Body>
+                <Icon size={20} strokeWidth={1.75} color={off || danger ? color : colors.primary} />
+                <Body style={{ color }}>{text}</Body>
               </Pressable>
             );
           })}
