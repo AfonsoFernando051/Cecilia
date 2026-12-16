@@ -76,6 +76,22 @@ describe('app.json and the microphone of the tuner (ADR-033, BR26)', () => {
   });
 });
 
+describe('app.json and the push reminders (ADR-044)', () => {
+  const { expo } = require('../../app.json') as { expo: { plugins: unknown[] } };
+  const notifications = expo.plugins.find(
+    (plugin): plugin is [string, Record<string, unknown>] =>
+      Array.isArray(plugin) && plugin[0] === 'expo-notifications',
+  );
+
+  it('falls back to the channel the server names, so a reminder never lands in another one', () => {
+    expect(notifications?.[1].defaultChannel).toBe('reminders');
+  });
+
+  it('draws the reminders with a white silhouette, as Android requires', () => {
+    expect(notifications?.[1].icon).toBe('./assets/notification-icon.png');
+  });
+});
+
 describe('app links (BR40)', () => {
   function linkPaths(origin: string | undefined) {
     const original = process.env;

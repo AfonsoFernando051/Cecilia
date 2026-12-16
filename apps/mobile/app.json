@@ -15,6 +15,14 @@
           "enableBackgroundRecording": false,
           "enableBackgroundPlayback": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#e8b647",
+          "defaultChannel": "reminders"
+        }
       ]
     ],
     "icon": "./assets/icon.png",

@@ -211,6 +211,15 @@ const defaults: Record<string, { status: number; body: unknown }> = {
   'POST /ministries/m1/events': { status: 201, body: realEvent },
   'GET /events/e1': { status: 200, body: realEvent },
   'POST /events/e1/cancel': { status: 200, body: { ...realEvent, status: 'cancelled' } },
+  // Os avisos por push (ADR-044): os padrões da conta, num servidor sem o FCM.
+  'GET /me/notification-preferences': {
+    status: 200,
+    body: {
+      setlist: { enabled: true, leadDays: 3, repeatHours: 24 },
+      start: { enabled: true, leadMinutes: 60 },
+    },
+  },
+  'GET /push/config': { status: 200, body: { channels: [] } },
 };
 
 export function fakeApi(replies: Partial<typeof defaults> = {}) {
