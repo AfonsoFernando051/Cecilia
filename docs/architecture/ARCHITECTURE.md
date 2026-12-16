@@ -1141,3 +1141,173 @@ quando o cliente voltar a consultar o servidor, conforme BR12.
 **Proposta.** Usar um registro de métricas por aplicação no backend e uma porta HTTP separada para coleta privada pela Fly.io. Instrumentar as fronteiras HTTP e os agendadores, sem acoplar o domínio à hospedagem. Preservar o eco de X-Request-Id por compatibilidade, mas emitir um identificador aleatório do servidor para diagnóstico e persistir apenas esse identificador. Compartilhar a descrição de falhas entre os clientes. Exportar ao Loki Free somente metadados selecionados, de forma opcional, assíncrona e limitada. Sonda externa e e-mail pelo UptimeRobot Free. A rota pública `/api/v1/health/operations` revela só o estado agregado. Mantê-la separada da prontidão evita remover uma máquina saudável do roteamento em caso de lentidão ou falha de coleta.
 
 **Impacto.** Sem tabela nova, serviço público de métricas ou SDK de rastreamento. Contadores reiniciam com o processo. Descartar telemetria sob pressão preserva as jornadas musicais e impede garantia de auditoria. A ativação externa exige contas gratuitas, segredo de escrita, validação de privacidade e controle do tráfego. Sem histórico mensal garantido pelos planos gratuitos. [Operação e aceite](../development/OBSERVABILIDADE.md).
+
+## ADR-043 — Eventos recorrentes, cada ocorrência com o próprio repertório (DEM-071)
+**Aceita** em 2026-12-15: proposta e aprovada pelo usuário no mesmo dia, a pedido dele: quem toca sempre no mesmo dia e horário, como toda sexta às 17h ou todo domingo às 9h, quer esses eventos na agenda e no calendário mesmo antes de haver repertório. A repetição deve ser flexível como a do Google Agenda, porque a mesma pessoa toca todo primeiro domingo num lugar, toda sexta noutro e numa quarta por mês num terceiro. Regras em BR42 e BR43; requisito RF42.
+
+**Diferença das várias datas (ADR-040).** Lá as datas dividem um repertório. Aqui cada ocorrência é um evento à parte, com repertório, publicação, cópia offline, links e lembretes próprios: a missa desta sexta não é a da sexta que vem. A ADR-040 descartou a regra de repetição porque ela não tinha sido pedida; esta a cria para o outro caso.
+
+**Decisão.** A repetição é uma regra guardada à parte (`event_recurrences`). A partir dela, o servidor gera eventos comuns para as ocorrências dos próximos 90 dias e sempre para a próxima, para que uma repetição anual também apareça. Cada ocorrência gerada é uma linha de `events` com `recurrence_id` e `recurrence_date`, a data local que a regra deu. Criar ou mudar a regra gera as ocorrências na hora, e uma rotina de hora em hora estende o horizonte. A regra guarda até onde já gerou (`generated_until`: o horizonte ou, além dele, a próxima ocorrência) e se não há mais nenhuma por vir (`complete`). Assim, a rotina só volta a ela quando o horizonte passa dessa data. Depois do horizonte, o calendário mostra as ocorrências previstas, calculadas pela mesma função do domínio, sem tela própria.
+
+**Por que assim.** Repertório, andamento, finalização, cancelamento, dia litúrgico, links, cópias e lembretes já pertencem a uma linha de `events`. Gerar as ocorrências mantém tudo isso como está, e um app anterior a esta versão mostra cada uma como um evento comum. Limitar a geração a um horizonte evita milhares de linhas para regras sem fim e mantém a agenda, que lista todos os eventos sem paginação, num tamanho parecido com o de hoje.
+
+**A regra.** É o "Personalizar" do Google Agenda, um subconjunto da RFC 5545:
+- frequência diária, semanal, mensal ou anual, a cada 1 a 99 unidades;
+- na semanal, um ou mais dias da semana;
+- na mensal, um dia do mês (1 a 31) ou uma posição (primeira, segunda, terceira, quarta ou última) com o dia da semana;
+- na anual, o dia e o mês da primeira data;
+- fim: nunca, numa data ou depois de 1 a 500 ocorrências;
+- horário de início (HH:MM), fuso e local, como no evento, e a primeira data (`starts_on`).
+
+O mês que não tem o dia escolhido, como 31 em abril, fica sem ocorrência, como na RFC 5545 e no Google Agenda, e o formulário avisa. O horário local vira UTC em cada data, no fuso da regra, e por isso a hora continua certa onde há horário de verão.
+
+**Tipos.** Missa, ensaio, louvor e adoração e resenha/fraternidade. O retiro tem vários dias e término, e a novena já é um evento de nove datas (BR41), então os dois ficam de fora.
+
+**Mudanças (BR43).** As ocorrências futuras são tratadas uma a uma:
+- "Só esta data" é a edição, a finalização e o cancelamento de hoje. Quando mudam o título, o horário ou o local, a ocorrência fica marcada como separada da regra (`recurrence_detached`) e não muda mais com ela.
+- "Esta e as seguintes" encerra a regra na véspera e cria uma nova a partir da data. Cada ocorrência futura da regra antiga é tratada assim:
+  - se cai num dia da regra nova, passa para ela com o mesmo ID e o mesmo repertório, e recebe o título, o horário e o local novos se não estiver separada;
+  - se não cai e está intocada (sem repertório, nem rascunho nem publicação, sem links e sem estar separada), é apagada;
+  - se não cai e tem algo, vira um evento avulso (`recurrence_id` nulo), e a tela diz quantas ficaram.
+- "Encerrar a repetição" encerra a regra na véspera, sem criar uma nova, e trata as ocorrências futuras da mesma forma.
+- O passado nunca muda. A data cancelada não é recriada, porque o par (`recurrence_id`, `recurrence_date`) é único.
+- Na regra que termina depois de N ocorrências, a regra nova fica com as que ainda faltavam.
+
+**Quantidade.** Até 30 regras ativas por ministério. Cada regra tem no máximo as ocorrências de 91 dias à frente, de hoje ao horizonte; a diária, que é a maior, tem 91.
+
+**Outras ações.** A ocorrência ligada à regra não ganha outras datas (BR39) nem muda de ministério (BR03): o servidor responde `409 recurring-event`. O evento avulso não tem essa trava.
+
+**Permissões.** Criar, mudar e encerrar a regra exige `manage_events` no ministério, conferido no servidor. Ler exige participar do ministério (BR03).
+
+**Módulos.** A regra e as ocorrências ficam no módulo de eventos. Para saber se uma ocorrência que sai da regra tem repertório, e para apagar o repertório vazio dela, o caso de uso usa a porta `OccurrenceSetlists`. O módulo de repertórios a implementa sobre as próprias tabelas (`PostgresOccurrenceSetlists`). O módulo global `EventOccurrencesModule` liga os dois pelo token `OCCURRENCE_SETLISTS`, como `AccountMembershipsModule` faz com as contas, e nenhum módulo lê as tabelas do outro. A rotina (`RecurrenceSchedule`) registra só o tipo do erro e a métrica `event_recurrences`.
+
+**Banco.** Migração `event-recurrences`:
+- `event_recurrences`: `id`, `ministry_id`, `type`, `title`, `timezone`, `location`, `location_id`, `start_time`, `starts_on`, `frequency`, `repeat_interval`, `weekdays`, `month_day`, `month_week`, `weekday`, `until_date`, `occurrence_count`, `generated_until`, `complete`, `ended_at`, `created_by`, `created_at` e `version`;
+- `events`: `recurrence_id`, `recurrence_date` e `recurrence_detached`, com unicidade de (`recurrence_id`, `recurrence_date`) e chave estrangeira para (`id`, `ministry_id`, `type`) da regra, para a ocorrência ficar no ministério e no tipo dela;
+- restrições: cada campo da regra só com a frequência que o usa, `until_date` e `occurrence_count` nunca juntos, e `series_id` nulo quando há `recurrence_id`.
+
+A exclusão do espaço pessoal (ADR-022) apaga também as regras dele.
+
+Sem backfill.
+
+**Domínio.** `events/recurrence.ts` traz funções puras:
+- `checkRecurrenceRule`, que também recusa a regra sem nenhuma data em 10 anos;
+- `occurrenceDates(regra, de, até)`, em datas locais;
+- `generationHorizon` e `occurrencesDue`, com as ocorrências que já devem existir;
+- `endingBefore` e `continuingFrom`, para dividir a regra numa data.
+
+`localDateOf`, `localTimeOf` e `toUtcIso` descem de `app-core` para `domain`, porque o servidor passa a converter datas locais. `app-core` monta as opções do "Repetir" e a frase "Toda semana na sexta-feira, às 17:00", com o catálogo de textos (`repeat-choice.ts`). Ele também calcula as datas previstas do calendário (`projected-occurrences.ts`): só as que passam do horizonte, porque antes dele as ocorrências já existem, e uma data remarcada ou cancelada não volta como prevista.
+
+**Contrato.** `Event` ganha `recurrenceId`. As rotas:
+- `GET /ministries/{id}/recurrences`: as regras ativas, para o calendário prever as próximas datas;
+- `POST /ministries/{id}/recurrences`: cria a regra e gera as ocorrências; a resposta traz a regra e a primeira ocorrência;
+- `GET /recurrences/{id}`;
+- `POST /recurrences/{id}/changes`: "esta e as seguintes", com `fromDate` e a regra nova; a resposta diz quantas ocorrências viraram avulsas;
+- `POST /recurrences/{id}/end`: "encerrar a repetição", com `fromDate`.
+
+As duas últimas usam `If-Match` com a versão da regra. Novos erros:
+- `400`: `invalid-recurrence`, `recurrence-without-occurrences` (nenhuma data por vir), `event-type-not-recurring` e `recurrence-change-in-past` (`fromDate` antes de hoje no fuso da regra);
+- `409`: `recurring-event`, `too-many-recurrences` e `recurrence-ended` (a regra já foi encerrada ou trocada);
+- `412 stale-recurrence` e `428` sem `If-Match`.
+
+OpenAPI 0.31.0.
+
+**Clientes.** No formulário do evento novo, o campo "Repetir" segue o Google Agenda, nos tipos que se repetem. As opções são calculadas da data escolhida: "Não se repete", "Toda semana na sexta-feira", "Todo mês na terceira sexta-feira", "Todo mês no dia 18", "Todos os dias", "Todo ano em 18 de dezembro" e "Personalizar…". A quinta semana do mês vira "a última". Sem data, só há "Não se repete". "Personalizar…" abre, no próprio formulário, o intervalo, a frequência, os dias, o modo mensal e o fim. Escolher uma repetição esconde "Adicionar outra data".
+
+A tela da ocorrência mostra "Toda semana na sexta-feira, às 17:00" junto dos detalhes. Para quem gerencia eventos, ela oferece "Mudar a repetição" e "Encerrar a repetição", e deixa de oferecer outra data e a transferência. As três escolhas do BR43 ficam assim:
+- "Só esta data" é a edição, a finalização e o cancelamento da ocorrência, como em qualquer evento. A edição avisa que a data deixa de seguir a repetição, e o cancelamento, que só esta data é cancelada.
+- "Esta e as seguintes" é a tela "Mudar a repetição" (`/events/[id]/recurrence`). Ela começa com a regra vista daquela data, sem a opção "Não se repete". Se alguma data ficou avulsa, a tela diz quantas antes de voltar.
+- "Encerrar a repetição" pede confirmação e volta à agenda quando a data aberta sai dela.
+
+Assim, nenhuma edição pergunta o alcance no meio do caminho. O calendário marca com um traço vazado as datas previstas e lista as do dia como "Prevista", sem link. O modo demonstração segue o mesmo contrato.
+
+**Alternativas descartadas.**
+- Só calcular as ocorrências e guardar a regra com as exceções, como o Google Agenda: repertório, links, cópias e lembretes precisam de um evento com ID, e todas as telas e os apps instalados mudariam.
+- Gerar todas as ocorrências de uma vez: regra sem fim não tem última data, e a agenda sem paginação cresceria sem limite.
+- Usar as várias datas (ADR-040): o repertório seria o mesmo em todas as semanas.
+- Biblioteca `rrule`: o subconjunto é pequeno, e o domínio ainda precisaria do fuso e da divisão da regra.
+- Guardar a regra como texto RRULE: com colunas, a validação e as restrições do banco ficam mais simples.
+
+**Impacto.** Migração nova, sem backfill. OpenAPI 0.31.0. Nenhuma biblioteca nova. Uma rotina de hora em hora no backend, com métrica como as do ADR-042. `localDateOf`, `localTimeOf` e `toUtcIso` mudam de pacote. A rota nova do app foi declarada entre as de quem participa de um ministério.
+
+**Limites.**
+- As ocorrências além de 90 dias só aparecem como previstas no calendário e não aceitam repertório até serem geradas.
+- A ocorrência ligada à regra não muda de ministério nem ganha outras datas, e a regra não muda de ministério.
+- Exceções como "toda sexta, menos na Semana Santa" se fazem cancelando essas datas.
+- A regra só muda para a frente. Datas passadas não são alteradas.
+
+## ADR-044 — Lembretes por notificação push (DEM-072)
+**Aceita** em 2026-12-15: proposta e aprovada pelo usuário no mesmo dia, a pedido dele, e ainda não implementada. São dois avisos:
+- lembrar de terminar e publicar o repertório do próximo evento, a partir da antecedência e na frequência escolhidas no Perfil;
+- avisar que um evento vai começar, como às 16h para a missa das 17h.
+
+Escolhas do usuário:
+- push enviado pelo servidor;
+- os dois avisos para todos os membros ativos do ministério (no espaço pessoal, a própria pessoa);
+- antecedência é quando o lembrete começa, e frequência é de quanto em quanto tempo ele se repete até a publicação ou o início.
+
+Regras em BR44 e BR45; requisitos RF43 e RF44.
+
+**Decisão.** O servidor decide e envia. A cada minuto, uma rotina procura os eventos agendados que começam nos próximos 8 dias e calcula o aviso devido a cada membro ativo, com as preferências dele. Antes de enviar, grava o envio em `notification_deliveries`, única por pessoa, evento, tipo e instante previsto. Com isso, duas máquinas ou uma rodada repetida não mandam o mesmo aviso duas vezes. Como a decisão é tomada na hora do envio, ela já considera o repertório publicado, o evento cancelado, finalizado ou remarcado, o membro revogado e a preferência mudada.
+
+**Quando.**
+- **Repertório:** o primeiro aviso sai em `início − antecedência` e se repete a cada intervalo da frequência até antes do início, enquanto o evento não tiver revisão publicada. Nas várias datas (BR39), publicar numa vale para todas. Antecedência: 1, 2, 3, 5 ou 7 dias (padrão: 3). Frequência: uma vez, a cada 12 horas, todo dia (padrão) ou a cada 2 dias.
+- **Início:** um aviso só, em `início − antecedência`: 15 min, 30 min, 1 h (padrão), 2 h, 3 h ou 1 dia.
+- **Atrasos:** só sai o último instante previsto que já passou, e nunca depois do início. Se o servidor ficou fora do ar, a pessoa recebe um aviso, não uma fila deles.
+- **Evento novo:** os instantes anteriores à criação do evento não contam. Um evento criado para daqui a dois dias não dispara o aviso de três dias antes.
+- Vale para todos os eventos, recorrentes ou não.
+
+**Canais.**
+- **Celular:** o `expo-notifications` pede a permissão e dá o token do aparelho (`getDevicePushTokenAsync`): do FCM no Android e do APNs no iOS. O backend envia direto ao FCM HTTP v1 e ao APNs, sem o serviço de push da Expo, porque o app não usa o EAS e assim há um intermediário a menos com os dados.
+- **Navegador:** Web Push (RFC 8030), com VAPID (RFC 8292) e conteúdo cifrado (RFC 8291), pelo service worker que já existe (ADR-020). No iPhone, a web só recebe se estiver adicionada à Tela de Início (iOS 16.4 ou mais novo).
+
+**Sem biblioteca nova no backend.** Os tokens da conta de serviço do Google, do APNs e do VAPID são JWT assinados com o `jose`, que o backend já usa. O APNs fala HTTP/2 pelo `node:http2`. A cifra do Web Push usa ECDH P-256, HKDF e AES-128-GCM do `node:crypto` e é testada contra o exemplo da RFC 8291.
+
+**Inscrição do aparelho.** Ativar é sempre um gesto da pessoa no Perfil ("Ativar neste aparelho"), que então pede a permissão do sistema. Como no microfone (BR26), nunca na instalação, no cadastro ou noutra tela.
+
+A tabela é `push_subscriptions` (`id`, `user_id`, `session_id`, `platform` entre `android`, `ios` e `web`, token ou endpoint com as chaves, `created_at` e `last_used_at`). A inscrição pertence à sessão: sair, a sessão encerrada pelo servidor, a troca de senha e a exclusão da conta a apagam, para o aparelho de outra pessoa não receber avisos da conta. Também é apagada quando o FCM, o APNs ou o navegador dizem que o token não vale mais (`404`, `410`, `UNREGISTERED`, `BadDeviceToken`).
+
+**Preferências.** São da conta e valem em todos os aparelhos. Ficam em `notification_preferences` (`user_id`, `setlist_enabled`, `setlist_lead_days`, `setlist_repeat_hours`, `start_enabled`, `start_lead_minutes`, `updated_at`); sem linha, valem os padrões. No Perfil, "Sua conta" ganha a seção "Notificações", com os dois avisos, e "Neste aparelho" ganha ativar e desativar.
+
+**O que a notificação leva.** Só o título do evento, o dia e a hora no fuso do local e o tipo de aviso, por exemplo:
+- "Missa das 17h começa em 1 hora";
+- "O repertório de Missa de sexta, 19 de dezembro, às 17h ainda não foi publicado".
+
+Ficam de fora o local, as músicas, os membros e o nome do ministério. Tocar no aviso abre a tela do evento (`/events/{id}`), que confere a sessão e a participação como sempre. O texto vem do catálogo `@missa/i18n`. Logs e métricas registram o tipo e o resultado, nunca o token, o endpoint ou o texto.
+
+**Módulo.** `notifications` no backend, com:
+- os casos de uso `ReminderDispatch` (a rodada), `NotificationPreferences` e `PushSubscriptions`;
+- as portas `ReminderCandidates` (leitura em SQL de eventos, membros ativos e publicação, sem importar o interior dos outros módulos), `DeliveryLog`, `PushSender` (um adaptador por canal) e o relógio do `kernel`.
+
+A conta dos instantes fica no domínio (`reminderSlots`, `dueReminder`), testada sem relógio real.
+
+**Configuração.** São segredos na Fly:
+- `FCM_SERVICE_ACCOUNT`, o JSON da conta de serviço do Firebase;
+- `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID` e `APNS_TOPIC`;
+- `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY` e `WEB_PUSH_SUBJECT`.
+
+O canal sem configuração fica desligado, e a inscrição nele responde `503 push-unavailable`. O script `push:keygen` gera o par VAPID. O build nativo do Android precisa do `google-services.json` do mesmo projeto Firebase, e o iOS precisa da capacidade de push no perfil da Apple.
+
+**Contrato.**
+- `GET` e `PUT /me/notification-preferences`;
+- `GET /push/config`: a chave pública VAPID e os canais ligados;
+- `POST /push/subscriptions`: registra ou renova a inscrição do aparelho, ligada à sessão;
+- `DELETE /push/subscriptions/current`.
+
+OpenAPI 0.32.0.
+
+**Alternativas descartadas.**
+- Notificação local agendada no aparelho: não existe na web e lembraria de publicar um repertório que outra pessoa já publicou.
+- Serviço de push da Expo: exige conta e projeto no EAS, que o projeto não usa, e põe mais um intermediário com os dados.
+- E-mail: chega tarde para "começa em 1 hora". Pode vir depois, se for pedido.
+- Biblioteca `web-push`: resolveria a cifra e o VAPID, mas traz cinco dependências próprias, e o `node:crypto` e o `jose` fazem o mesmo, com o exemplo da RFC como teste. Se a revisão preferir a biblioteca, basta trocar o adaptador.
+- Central de avisos dentro do app: não foi pedida.
+
+**Impacto.** Duas migrações e OpenAPI 0.32.0. O app ganha `expo-notifications` (mantida pela Expo), o que exige um build nativo novo e o `google-services.json` no build do Android. A Fly ganha segredos novos. São necessárias uma conta gratuita no Firebase e, para o iOS, a chave de push da Apple. Os avisos passam pelo Google, pela Apple e pelos serviços de push dos navegadores, e a política de privacidade precisa dizer isso (RNF02).
+
+**Limites.**
+- Sem rede, o aparelho recebe o aviso quando reconectar, se ainda valer: ele expira no início do evento.
+- No iPhone, a web só recebe se estiver instalada na Tela de Início, e o app depende da conta de desenvolvedor da Apple.
+- O sistema do aparelho pode atrasar ou agrupar avisos, como faz a economia de bateria do Android.
+- Não há silêncio por ministério nem horário de não perturbar.
+- Cada aparelho inscrito na mesma conta recebe o próprio aviso.

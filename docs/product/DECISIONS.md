@@ -136,5 +136,22 @@ O usuário pediu para criar o mesmo evento em várias datas com o mesmo repertó
 - Cancelar e finalizar valem só para a data aberta. Transferir leva todas.
 - As datas são escolhidas uma a uma, até 50, sem regra de repetição ("todo sábado").
 
+## Eventos recorrentes e lembretes (15/12/2026)
+O usuário pediu eventos que se repetem, salvos na agenda e no calendário mesmo sem repertório, um lembrete para terminar e publicar o repertório do próximo evento e um aviso de que o evento vai começar. Ver BR42 a BR45 em [BUSINESS_RULES.md](BUSINESS_RULES.md), o [ADR-043](../architecture/ARCHITECTURE.md) e o [ADR-044](../architecture/ARCHITECTURE.md). Escolhas dele:
+
+- Os avisos chegam por push enviado pelo servidor, no celular e no navegador.
+- A repetição é flexível como a do Google Agenda: a mesma pessoa toca todo primeiro domingo num lugar, toda sexta noutro e uma quarta por mês num terceiro.
+- Os dois avisos vão a todos os membros ativos do ministério.
+- No lembrete do repertório, a antecedência diz quando ele começa, e a frequência, de quanto em quanto tempo ele se repete até a publicação ou o início do evento.
+
+Leituras da proposta, que ele aprovou em 15/12/2026 junto com as ADR-043 e ADR-044:
+- Cada ocorrência tem o próprio repertório, ao contrário das várias datas (BR39).
+- As ocorrências existem como eventos até 90 dias à frente; além disso, aparecem só como previstas no calendário.
+- Mudar a repetição vale só para a frente, e as ocorrências com repertório nunca são apagadas.
+- O retiro e a novena não se repetem.
+- Os avisos valem para todos os eventos, não só para os recorrentes.
+- As opções e os padrões de antecedência e frequência do BR44.
+- O aviso não leva o local.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.
