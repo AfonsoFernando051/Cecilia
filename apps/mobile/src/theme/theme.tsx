@@ -88,10 +88,19 @@ export function ThemeProvider({
   );
 }
 
-/** Aplica o claro ou o escuro a uma parte da árvore (modo músico), na mesma paleta. */
-export function ThemeScope({ name, children }: { name: ThemeName; children: ReactNode }) {
+interface ThemeScopeProps {
+  readonly name: ThemeName;
+  /** Outra paleta, para mostrar as cores dela (a escolha das cores no Perfil). */
+  readonly palette?: PaletteName;
+  readonly children: ReactNode;
+}
+
+/**
+ * Aplica o claro ou o escuro a uma parte da árvore (modo músico), na mesma paleta ou em outra.
+ */
+export function ThemeScope({ name, palette, children }: ThemeScopeProps) {
   const parent = useThemeContext();
-  const theme = nativeTheme(name, parent.theme.palette);
+  const theme = nativeTheme(name, palette ?? parent.theme.palette);
   return <ThemeContext value={{ ...parent, theme }}>{children}</ThemeContext>;
 }
 

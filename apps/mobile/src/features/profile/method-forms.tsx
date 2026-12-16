@@ -1,7 +1,10 @@
 import {
+  describeError,
   describeGoogleLinkError,
   findPasswordProblem,
   type InvalidPassword,
+  useApi,
+  useApiMode,
   useGoogleLink,
   useGooglePassword,
   useMessages,
@@ -9,51 +12,24 @@ import {
 import { PASSWORD_MIN_LENGTH } from '@missa/domain';
 import { useState } from 'react';
 import { GoogleBrandButton } from '../auth/google-brand-button';
-import { Panel } from '../../ui/panel';
+import { useSubmit } from '../auth/use-submit';
+import { Button } from '../../ui/button';
 import { PasswordField } from '../../ui/password-field';
-import { AlertMessage } from '../../ui/states';
-import { Body, Heading, Muted } from '../../ui/text';
+import { AlertMessage, StatusMessage } from '../../ui/states';
+import { Body, Muted } from '../../ui/text';
+
+type RequestCredential = () => Promise<string | null>;
 
 /**
- * Vincular uma conta Google à conta, para entrar também por ela (ADR-029), e dar a senha à
- * conta criada pelo Google (ADR-038). Só aparece onde o aparelho sabe pedir o token ao
- * Google, ou seja, no modo real com os client IDs.
+ * Conectar uma conta Google à conta, para entrar também por ela (ADR-029). A conta Google só é
+ * pedida depois da senha: sem ela, nada seria vinculado.
  */
-export function GoogleLinkSection({ email }: { readonly email: string }) {
-  const t = useMessages();
-  const google = useGoogleLink();
-  // A senha acabou de ser criada: diz com o que se entra agora.
-  const [passwordCreated, setPasswordCreated] = useState(false);
-  if (!google.requestCredential) return null;
-
-  return (
-    <Panel>
-      <Heading>{t.account.googleTitle}</Heading>
-      {google.loading ? (
-        <Muted>{t.account.googleChecking}</Muted>
-      ) : google.unknown ? (
-        <Muted>{t.account.googleUnknown}</Muted>
-      ) : google.linked && !google.hasPassword ? (
-        <PasswordForm
-          email={email}
-          requestCredential={google.requestCredential}
-          onCreated={() => setPasswordCreated(true)}
-        />
-      ) : google.linked ? (
-        <Body>
-          {passwordCreated ? t.account.passwordCreated(email) : t.account.googleLinkedNote}
-        </Body>
-      ) : (
-        <LinkForm requestCredential={google.requestCredential} />
-      )}
-    </Panel>
-  );
-}
-
-function LinkForm({
+export function ConnectGoogleForm({
   requestCredential,
+  onConnected,
 }: {
-  readonly requestCredential: () => Promise<string | null>;
+  readonly requestCredential: RequestCredential;
+  readonly onConnected: () => void;
 }) {
   const t = useMessages();
   const { link, pending, error, clearError } = useGoogleLink();
@@ -69,9 +45,8 @@ function LinkForm({
       return;
     }
     try {
-      // A conta Google só é pedida depois da senha: sem ela, nada seria vinculado.
       const idToken = await requestCredential();
-      if (idToken !== null && (await link(idToken, password))) setPassword('');
+      if (idToken !== null && (await link(idToken, password))) onConnected();
     } catch (caught) {
       setProblem(describeGoogleLinkError(caught, t));
     }
@@ -79,7 +54,6 @@ function LinkForm({
 
   return (
     <>
-      <Body>{t.account.googleExplanation}</Body>
       <PasswordField
         label={t.account.yourPassword}
         hint={t.account.googlePasswordFirst}
@@ -98,16 +72,14 @@ function LinkForm({
 }
 
 /**
- * A primeira senha da conta criada pelo Google (ADR-038). Montado só enquanto a conta não tem
- * senha: criá-la o troca pela confirmação.
+ * A primeira senha da conta criada pelo Google (ADR-038). A conta Google só é pedida com a senha
+ * pronta: sem ela, nada seria criado.
  */
-function PasswordForm({
-  email,
+export function CreatePasswordForm({
   requestCredential,
   onCreated,
 }: {
-  readonly email: string;
-  readonly requestCredential: () => Promise<string | null>;
+  readonly requestCredential: RequestCredential;
   readonly onCreated: () => void;
 }) {
   const t = useMessages();
@@ -120,7 +92,6 @@ function PasswordForm({
     clearError();
     const found = findPasswordProblem(password, confirmation, t);
     setInvalid(found);
-    // A conta Google só é pedida com a senha pronta: sem ela, nada seria criado.
     if (found.password || found.confirmation) return;
     try {
       const idToken = await requestCredential();
@@ -132,9 +103,6 @@ function PasswordForm({
 
   return (
     <>
-      <Body>
-        {t.account.googleOnlyNote} {t.account.passwordCreationExplanation(email)}
-      </Body>
       <PasswordField
         label={t.auth.newPassword}
         hint={t.auth.passwordHint(PASSWORD_MIN_LENGTH)}
@@ -157,6 +125,38 @@ function PasswordForm({
         disabled={pending}
         onPress={() => void choose()}
       />
+    </>
+  );
+}
+
+/**
+ * Trocar a senha que já existe prova a posse do e-mail (ADR-038): o link vai para o e-mail da
+ * conta, e a nova senha é escolhida nele.
+ */
+export function ChangePasswordForm({ email }: { readonly email: string }) {
+  const t = useMessages();
+  const api = useApi();
+  const demo = useApiMode() === 'demo';
+  const [sent, setSent] = useState(false);
+  const { pending, error, submit } = useSubmit((caught) => describeError(caught, t).message);
+
+  const send = () =>
+    void submit(async () => {
+      await api.session.requestPasswordReset(email);
+      setSent(true);
+    });
+
+  return (
+    <>
+      <Body>{t.account.signInMethods.changePasswordIntro(email)}</Body>
+      {error && <AlertMessage>{error}</AlertMessage>}
+      {sent ? (
+        <StatusMessage>
+          {demo ? `${t.auth.instructionsSent} ${t.auth.sendingSimulated}` : t.auth.instructionsSent}
+        </StatusMessage>
+      ) : (
+        <Button label={t.auth.sendInstructions} disabled={pending} onPress={send} />
+      )}
     </>
   );
 }

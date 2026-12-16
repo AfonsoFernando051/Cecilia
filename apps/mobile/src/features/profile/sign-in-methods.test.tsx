@@ -1,4 +1,4 @@
-/** Vincular o Google à conta, no Perfil, no modo real (ADR-029). */
+/** Como a conta entra, no Perfil, no modo real: conectar o Google (ADR-029) e criar a senha (ADR-038). */
 import { ApiError } from '@missa/api-client';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { google, nativeError } from '../../test/google-signin-mock';
@@ -6,8 +6,11 @@ import { renderApp } from '../../test/render-app';
 import { googleClientIds, renderRealApp } from '../../test/render-real-app';
 import { ProfileScreen } from './profile-screen';
 
-const title = () => screen.queryByText('Entrar com Google');
+const googleRow = () => screen.queryByText('Google');
 const choose = () => screen.getByRole('button', { name: 'Continuar com Google' });
+/** O formulário só abre numa folha, quando a pessoa pede. */
+const connect = async () =>
+  fireEvent.press(await screen.findByRole('button', { name: 'Conectar' }));
 
 /** Como num aparelho lento: a conta demora a dizer como entra, e o título já está na tela. */
 const slowSignInMethods = () =>
@@ -32,32 +35,62 @@ async function open(overrides: Parameters<typeof renderRealApp>[1] = {}) {
 const typePassword = async (value: string) =>
   fireEvent.changeText(await screen.findByLabelText('Sua senha'), value);
 
-describe('Entrar com Google, no Perfil', () => {
-  it('asks for the password and the Google account of an account that signs in with a password', async () => {
+describe('Conectar o Google, no Perfil', () => {
+  it('says it is still checking, on a slow network', async () => {
     await open();
 
-    expect(await screen.findByLabelText('Sua senha')).toBeTruthy();
-    expect(screen.getByText('Entrar com Google')).toBeTruthy();
+    expect(screen.getByText('Conferindo como você entra')).toBeTruthy();
+    expect(await screen.findByText('Google')).toBeTruthy();
+  });
+
+  it('shows one line per way in, with no form open', async () => {
+    await open();
+
+    expect(await screen.findByText('Entre também com ele.')).toBeTruthy();
+    expect(screen.getByText('E-mail e senha')).toBeTruthy();
+    expect(screen.getByText('Você entra assim.')).toBeTruthy();
+    expect(screen.queryByLabelText('Sua senha')).toBeNull();
+  });
+
+  it('asks for the password and the Google account in a sheet', async () => {
+    await open();
+
+    await connect();
+
+    expect(screen.getByText('Conectar o Google')).toBeTruthy();
+    expect(screen.getByLabelText('Sua senha')).toBeTruthy();
     expect(choose()).toBeTruthy();
+  });
+
+  it('forgets the password typed when the sheet is closed', async () => {
+    await open();
+    await connect();
+    await typePassword('minha-senha');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByLabelText('Sua senha')).toBeNull();
+    await connect();
+
+    expect(screen.getByLabelText('Sua senha').props.value).toBe('');
   });
 
   it('is not offered without the client IDs', async () => {
     await renderRealApp(<ProfileScreen />);
-    await screen.findByText('real@exemplo.invalid');
 
-    expect(title()).toBeNull();
+    expect(await screen.findByText('E-mail e senha')).toBeTruthy();
+    expect(googleRow()).toBeNull();
   });
 
   it('is not offered in the demonstration', async () => {
     await renderApp(<ProfileScreen />);
-    await screen.findByText('ana@exemplo.invalid');
 
-    expect(title()).toBeNull();
+    expect(await screen.findByText('E-mail e senha')).toBeTruthy();
+    expect(googleRow()).toBeNull();
   });
 
-  it('links the chosen Google account with the password', async () => {
+  it('connects the chosen Google account with the password, and says so', async () => {
     const { session } = await open();
-    await screen.findByText('Entrar com Google');
+    await connect();
     await typePassword('minha-senha');
     jest.mocked(session.signInMethods).mockResolvedValue({ password: true, google: true });
 
@@ -70,13 +103,17 @@ describe('Entrar com Google, no Perfil', () => {
       }),
     );
     expect(google.signOut).toHaveBeenCalled();
-    expect(await screen.findByText(/Conta Google vinculada\./)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Continuar com Google' })).toBeNull();
+    expect(
+      await screen.findByText('Conta Google conectada. Agora você também entra com ela.'),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText('Sua senha')).toBeNull();
+    expect(await screen.findByText('Conectado')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Conectar' })).toBeNull();
   });
 
   it('asks for the password before opening the Google account list', async () => {
     const { session } = await open();
-    await screen.findByLabelText('Sua senha');
+    await connect();
 
     await fireEvent.press(choose());
 
@@ -88,7 +125,7 @@ describe('Entrar com Google, no Perfil', () => {
   it('shows nothing when the person closes the account list', async () => {
     google.presentExplicitSignIn.mockResolvedValueOnce({ type: 'cancelled', data: null });
     const { session } = await open();
-    await screen.findByText('Entrar com Google');
+    await connect();
     await typePassword('minha-senha');
 
     await fireEvent.press(choose());
@@ -107,7 +144,7 @@ describe('Entrar com Google, no Perfil', () => {
     [new ApiError('network'), 'Verifique a internet e tente de novo.'],
   ])('explains the refusal %#', async (refusal, message) => {
     const { session } = await open();
-    await screen.findByText('Entrar com Google');
+    await connect();
     await typePassword('minha-senha');
     jest.mocked(session.linkGoogle).mockRejectedValueOnce(refusal);
 
@@ -119,7 +156,7 @@ describe('Entrar com Google, no Perfil', () => {
   it('explains a problem of the device before reaching the API', async () => {
     google.presentExplicitSignIn.mockRejectedValueOnce(nativeError('DEVELOPER_ERROR'));
     const { session } = await open();
-    await screen.findByText('Entrar com Google');
+    await connect();
     await typePassword('minha-senha');
 
     await fireEvent.press(choose());
@@ -128,12 +165,13 @@ describe('Entrar com Google, no Perfil', () => {
     expect(session.linkGoogle).not.toHaveBeenCalled();
   });
 
-  it('only says so when Google is already linked', async () => {
+  it('only says so when both ways are already connected', async () => {
     await open({ signInMethods: async () => ({ password: true, google: true }) });
 
-    expect(await screen.findByText(/Conta Google vinculada\./)).toBeTruthy();
-    expect(screen.queryByLabelText('Sua senha')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Continuar com Google' })).toBeNull();
+    expect(await screen.findByText('Conectado')).toBeTruthy();
+    expect(screen.getAllByText('Você entra assim.')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Conectar' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Trocar senha' })).toBeTruthy();
   });
 
   it('says it could not check how the account signs in, instead of offering a link that may fail', async () => {
@@ -144,26 +182,39 @@ describe('Entrar com Google, no Perfil', () => {
     });
 
     expect(await screen.findByText(/Não foi possível conferir como você entra/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Continuar com Google' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Conectar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Trocar senha' })).toBeNull();
   });
 });
 
 /** Conta criada pelo Google, sem senha: cria a senha no Perfil, e o Google confirma (ADR-038). */
 describe('Criar senha na conta do Google, no Perfil', () => {
-  const onlyGoogle = () =>
-    open({ signInMethods: jest.fn(async () => ({ password: false, google: true })) });
+  async function onlyGoogle() {
+    const view = await open({
+      signInMethods: jest.fn(async () => ({ password: false, google: true })),
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Criar senha' }));
+    return view;
+  }
 
   async function typeNew(password: string, again = password) {
     await fireEvent.changeText(await screen.findByLabelText('Nova senha'), password);
     await fireEvent.changeText(screen.getByLabelText('Repita a nova senha'), again);
   }
 
-  it('offers a password to enter with the e-mail of the account, and the Google button to confirm', async () => {
+  it('says that the account has no password yet, without showing the form', async () => {
+    await open({ signInMethods: jest.fn(async () => ({ password: false, google: true })) });
+
+    expect(await screen.findByText('Ainda sem senha.')).toBeTruthy();
+    expect(screen.getByText('Conectado')).toBeTruthy();
+    expect(screen.queryByLabelText('Nova senha')).toBeNull();
+  });
+
+  it('asks for the password twice, for the e-mail of the account, and for Google to confirm', async () => {
     await onlyGoogle();
 
-    expect(await screen.findByText(/Você entra só com o Google\./)).toBeTruthy();
     expect(
-      screen.getByText(/Crie uma senha para entrar também com o e-mail real@exemplo\.invalid/),
+      screen.getByText('Para entrar também com real@exemplo.invalid. O Google continua valendo.'),
     ).toBeTruthy();
     expect(screen.getByLabelText('Repita a nova senha')).toBeTruthy();
     expect(screen.queryByLabelText('Sua senha')).toBeNull();

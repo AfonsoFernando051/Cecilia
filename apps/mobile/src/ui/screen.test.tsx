@@ -24,4 +24,17 @@ describe('Screen', () => {
       expect(line).toHaveStyle({ height: 1, backgroundColor: themes.orange.light.gold });
     }
   });
+
+  it('puts another header in place of the title, over the same staff', async () => {
+    await renderApp(
+      <Screen title="Perfil" eyebrow="Perfil" header={<Text>Ana Ribeiro</Text>}>
+        <Text>Conteúdo</Text>
+      </Screen>,
+    );
+
+    expect(screen.getByText('Ana Ribeiro')).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Perfil' })).toBeNull();
+    expect(screen.getByText('Perfil')).toBeTruthy();
+    expect(screen.getByTestId('staff', hidden)).toBeTruthy();
+  });
 });

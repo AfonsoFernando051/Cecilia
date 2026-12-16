@@ -39,6 +39,8 @@ export function useScreenFooter(footer: ReactNode): boolean {
 interface ScreenProps {
   readonly title: string;
   readonly eyebrow?: string;
+  /** Outro cabeçalho no lugar do título, como o do Perfil; a rubrica e a pauta continuam. */
+  readonly header?: ReactNode;
   /** Telas de detalhe mostram o caminho de volta no lugar das abas. */
   readonly back?: boolean;
   /** Outro caminho de volta, quando a tela não está na pilha do roteador; sem ele, `router.back`. */
@@ -46,7 +48,7 @@ interface ScreenProps {
   readonly children: ReactNode;
 }
 
-export function Screen({ title, eyebrow, back, onBack, children }: ScreenProps) {
+export function Screen({ title, eyebrow, header, back, onBack, children }: ScreenProps) {
   const t = useMessages();
   const { colors, spacing } = useTheme();
   const router = useRouter();
@@ -80,7 +82,7 @@ export function Screen({ title, eyebrow, back, onBack, children }: ScreenProps) 
         )}
         <View style={{ gap: spacing[1] }}>
           {eyebrow && <Rubric>{eyebrow}</Rubric>}
-          <Title>{title}</Title>
+          {header ?? <Title>{title}</Title>}
           <Staff />
         </View>
         <NoticeContext.Provider value={setNotice}>

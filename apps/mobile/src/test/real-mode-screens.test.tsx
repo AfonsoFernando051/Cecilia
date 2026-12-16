@@ -97,15 +97,20 @@ describe('profile in real mode', () => {
   it('offers only what is connected, with no word about a prototype', async () => {
     await renderRealApp(<ProfileScreen />, { me: async () => ({ ...account, isModerator: true }) });
 
-    expect(await screen.findByText('Coro real · Coordenação')).toBeTruthy();
-    expect(button('Calendário')).toBeTruthy();
+    expect(
+      await screen.findByRole('link', { name: /^Coro real, Coordenação · \d+ membros?, Em uso$/ }),
+    ).toBeTruthy();
+    // As seções do Perfil são links; as áreas que a API não atende não aparecem.
+    const link = (name: string) => screen.queryByRole('link', { name });
+    expect(link('Calendário')).toBeTruthy();
     for (const name of ['Downloads', 'Planos']) {
-      expect(button(name)).toBeNull();
+      expect(link(name)).toBeNull();
     }
-    expect(button('Moderação')).toBeTruthy();
+    expect(link('Moderação')).toBeTruthy();
     expect(screen.queryByText(/protótipo/i)).toBeNull();
     expect(screen.queryByText('Ferramentas da demonstração')).toBeNull();
-    expect(screen.getByText('Mostrar acordes no modo músico')).toBeTruthy();
+    // As escolhas de leitura ficam no modo músico.
+    expect(screen.queryByText('Mostrar acordes no modo músico')).toBeNull();
     expect(button('Excluir minha conta')).toBeTruthy();
   });
 
