@@ -457,6 +457,36 @@ describe('occurrencesDue', () => {
     expect(due[1]).toEqual({ date: '2027-09-05', startsAt: '2027-09-05T04:30:00.000Z' });
   });
 
+  it('gives the next occurrence of a rule that repeats every eleven years', () => {
+    const everyElevenYears = { ...fridays, rule: rule({ frequency: 'yearly', interval: 11 }) };
+
+    expect(occurrencesDue(everyElevenYears, new Date('2027-01-02T12:00:00.000Z'))).toEqual([
+      { date: '2038-01-01', startsAt: '2038-01-01T20:00:00.000Z' },
+    ]);
+  });
+
+  it('gives the next 29th of february of a rule that repeats every three years', () => {
+    const leapDay = {
+      ...fridays,
+      rule: rule({ frequency: 'yearly', interval: 3 }, { startsOn: '2028-02-29' }),
+    };
+
+    expect(occurrencesDue(leapDay, new Date('2028-03-01T12:00:00.000Z'))).toEqual([
+      { date: '2040-02-29', startsAt: '2040-02-29T20:00:00.000Z' },
+    ]);
+  });
+
+  it('gives the first occurrence of a rule that starts more than ten years ahead', () => {
+    const later = {
+      ...fridays,
+      rule: rule({ frequency: 'yearly', interval: 1 }, { startsOn: '2040-06-01' }),
+    };
+
+    expect(occurrencesDue(later, new Date('2027-01-02T12:00:00.000Z'))).toEqual([
+      { date: '2040-06-01', startsAt: '2040-06-01T20:00:00.000Z' },
+    ]);
+  });
+
   it('gives nothing when the rule is over', () => {
     const over = {
       ...fridays,
