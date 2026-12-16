@@ -1372,3 +1372,26 @@ OpenAPI 0.32.0.
 - Sem ZIP64: até 65 535 partes e 4 GiB, muito acima de um repertório.
 - Sem anotações do apresentador, transições ou imagem de fundo.
 - No aparelho, o arquivo vai para a folha de compartilhamento; abrir depende de um app que leia PowerPoint.
+
+## ADR-046 — Plano e direitos da conta decididos no servidor, sem cobrança (DEM-022, DEM-027)
+**Proposta** em 2026-12-16, para o usuário aprovar no pull request. O PRD aprova o freemium e pede direitos modelados mesmo sem cobrança; o RF24 pede que a API os diferencie sem confiar no cliente. Hoje nada disso existe no servidor: o cliente real responde "indisponível" para os planos, as telas somem no modo real, e só a demonstração mostra planos, com uma lista própria que contradiz as decisões (põe a exportação e a rolagem automática só num "Premium (proposta)", quando as duas valem para todos). Não há decisão de preço, limite, recurso Premium, período de avaliação, titular nem cobrança. Regras em BR47 e BR48; estado e evolução em [ENTITLEMENTS.md](../development/ENTITLEMENTS.md). Substitui o trecho do [ADR-013](#adr-013--modo-real-ministérios-e-eventos-pela-api-dem-010) que deixava os planos fora do modo real.
+
+**Decisão.**
+- **Regra no domínio.** `packages/domain/src/plans` ganha a lista `ENTITLEMENTS` e `entitlementsOf(planId)`: o que cada plano libera. Enquanto não houver decisão comercial, todo plano libera todos os direitos (BR47). O servidor e a demonstração usam a mesma função.
+- **Servidor como autoridade.** Módulo `entitlements` no backend, com `GET /me/entitlements`: exige sessão, responde `{ planId, entitlements }` da conta da sessão e `Cache-Control: no-store`. O caso de uso `Entitlements` pede o plano da conta à porta `AccountPlans` e aplica `entitlementsOf`. O adaptador de hoje, `FreePlanForEveryAccount`, responde `free` para toda conta, sem tabela: ninguém tem assinatura.
+- **Sem verificação nos outros módulos, por ora.** Nenhum recurso está restrito por decisão. Uma verificação que sempre passa acoplaria a exportação, o pacote offline e as demais rotas a este módulo e criaria um caminho de recusa que não dá para testar sem inventar um plano. Quando uma decisão restringir um recurso, o módulo dono dele declara a porta na própria `application` e a composição a liga a `Entitlements` (como `MinistryAuthorization` em eventos), com recusa `forbidden` e código `entitlement-required`.
+- **Clientes.** `PlansApi.mine()` devolve `{ planId, entitlements }`; sai `PlansApi.list()`, porque não há outro plano a oferecer. O adaptador HTTP confere o plano e ignora direitos que esta versão do app ainda não conhece. A demonstração responde `entitlementsOf('free')`. O `app-core` ganha `useMyPlan()`, usado pelas telas de Planos da web e do app, e `useFeatures().plans` passa a valer também no modo real. Nomes de plano e de direito vêm de `@missa/i18n`.
+- **Falha não tira acesso (BR48).** Nada no cliente consulta o plano para liberar um recurso. Se a consulta falhar ou faltar rede, só a tela de Planos avisa e oferece tentar de novo. Quando houver restrição no cliente, a falta de resposta conta como liberado; quem recusa é o servidor.
+
+**Alternativas.**
+- Tabelas `plans`, `entitlements` e `subscriptions` já agora: toda conta teria a mesma linha; ficam para quando houver cobrança e titular decididos.
+- Manter a regra no cliente: o aparelho seria a autoridade, o que o RF24 proíbe.
+- Rota `GET /plans` com o catálogo: só listaria o gratuito, e mostrar um Premium sem decisão prometeria recurso pago.
+- Direitos por ministério: depende de quem será o titular da assinatura, ainda sem decisão. `GET /me/entitlements` já constava da [API inicial](#api-inicial).
+
+**Impacto.** OpenAPI 0.36.0, só com a rota nova. Sem migração e sem dependência nova. A demonstração deixa de mostrar o "Premium (proposta)". A tela de Planos aparece no modo real, pelo Perfil e pela barra lateral.
+
+**Limites.**
+- O plano não fica no aparelho: sem rede, a tela de Planos mostra o erro, e o resto do app segue igual.
+- `premium` existe só como tipo; não tem nome comercial, preço nem lista própria de direitos.
+- `advanced_organization` e `personalization` vêm do PRD sem recurso definido; a tela os mostra com os nomes do PRD.
