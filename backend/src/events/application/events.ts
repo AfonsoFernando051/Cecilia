@@ -41,6 +41,17 @@ function requireValid(error: string | null) {
   if (error) throw new ApplicationError('invalid', error);
 }
 
+/** A ocorrência que muda de título, horário ou local deixa de seguir a regra (BR43, ADR-043). */
+function leavesRecurrence(event: MinistryEvent, fields: Linked<EventFields>): boolean {
+  if (!event.recurrenceId) return false;
+  return (
+    fields.title !== event.title ||
+    Date.parse(fields.startsAt) !== Date.parse(event.startsAt) ||
+    fields.timezone !== event.timezone ||
+    fields.location !== event.location
+  );
+}
+
 /** Só o retiro tem término, depois do início (ADR-025). */
 const requirePeriod = (event: Parameters<typeof checkEventPeriod>[0]) =>
   requireValid(checkEventPeriod(event));
@@ -148,7 +159,10 @@ export class Events {
         const others = dates.filter(({ id }) => id !== eventId);
         requireValid(checkAnotherEventDate(others, fields.startsAt));
       }
-      const updated = await this.deps.events.updateScheduled(eventId, event.version, linked);
+      const updated = await this.deps.events.updateScheduled(eventId, event.version, {
+        ...linked,
+        leavesRecurrence: leavesRecurrence(event, linked),
+      });
       if (updated) {
         if (renamed) await this.deps.events.renameOtherDates(updated);
         return updated;

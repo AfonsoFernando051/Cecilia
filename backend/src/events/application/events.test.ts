@@ -5,6 +5,7 @@ import { FixedClock, RecordingTransactions, refusalOf } from '../../kernel/appli
 import { etagOf, Events } from './events';
 import type {
   DateMove,
+  EventChange,
   EventDate,
   EventFields,
   EventLocation,
@@ -38,6 +39,16 @@ const scheduled: MinistryEvent = {
   version: 1,
 };
 
+/** O evento como já está, salvo sem mudar nada. */
+const unchanged: EventFields = {
+  title: scheduled.title,
+  startsAt: scheduled.startsAt,
+  endDate: null,
+  endTime: null,
+  timezone: scheduled.timezone,
+  location: scheduled.location,
+};
+
 const changes: EventFields = {
   title: 'Missa das 11h',
   startsAt: scheduled.startsAt,
@@ -48,7 +59,7 @@ const changes: EventFields = {
 };
 
 class InMemoryEvents implements EventRepository {
-  readonly updates: Linked<EventFields>[] = [];
+  readonly updates: EventChange[] = [];
   readonly moves: DateMove[] = [];
   /** Simula outra gravação entre a leitura do caso de uso e a dele. */
   changedMeanwhile: MinistryEvent | null = null;
@@ -84,7 +95,7 @@ class InMemoryEvents implements EventRepository {
     return Promise.resolve(created);
   }
 
-  updateScheduled(eventId: string, version: number, fields: Linked<EventFields>) {
+  updateScheduled(eventId: string, version: number, fields: EventChange) {
     if (this.changedMeanwhile) this.stored.set(eventId, this.changedMeanwhile);
     const current = this.stored.get(eventId);
     if (!current || current.version !== version || current.status !== 'scheduled') {
@@ -224,7 +235,8 @@ describe('Events', () => {
   it('keeps the current location link when the text did not change', async () => {
     await useCase.update(MANAGER, scheduled.id, etagOf(scheduled), changes);
 
-    expect(events.updates).toEqual([{ ...changes, locationId: null }]);
+    // Um evento avulso não tem regra a deixar.
+    expect(events.updates).toEqual([{ ...changes, locationId: null, leavesRecurrence: false }]);
     expect(transactions.opened).toBe(1);
   });
 
@@ -621,6 +633,26 @@ describe('the same event on several dates (BR39)', () => {
       await expect(
         useCase.update(MANAGER, occurrence.id, etagOf(occurrence), changes),
       ).resolves.toMatchObject({ id: occurrence.id, title: changes.title });
+    });
+
+    it.each([
+      ['title', { title: 'Missa com o bispo' }],
+      ['time', { startsAt: '2026-12-13T14:00:00.000Z' }],
+      ['time zone', { timezone: 'America/Manaus' }],
+      ['place', { location: 'Capela' }],
+    ])('leaves the changes of the recurrence when its %s changes (BR43)', async (_, change) => {
+      await useCase.update(MANAGER, occurrence.id, etagOf(occurrence), {
+        ...unchanged,
+        ...change,
+      });
+
+      expect(events.updates.at(-1)?.leavesRecurrence).toBe(true);
+    });
+
+    it('goes on following the recurrence when saved without changes (BR43)', async () => {
+      await useCase.update(MANAGER, occurrence.id, etagOf(occurrence), unchanged);
+
+      expect(events.updates.at(-1)?.leavesRecurrence).toBe(false);
     });
   });
 

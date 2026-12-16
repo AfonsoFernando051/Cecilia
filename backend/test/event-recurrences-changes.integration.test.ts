@@ -228,6 +228,18 @@ describe('this and the following dates (BR43)', () => {
 });
 
 describe('only this date (BR43)', () => {
+  it('lets an occurrence saved without changes go on following the rule', async () => {
+    const { admin, recurrence, required } = await fridayMasses();
+    const january22 = await required('2027-01-22');
+    expect((await patch(admin.token, january22, {})).status).toBe(200);
+
+    await changedFrom(
+      await change(admin.token, recurrence, { fromDate: '2027-01-15', startTime: '20:30' }),
+    );
+
+    expect((await required('2027-01-22')).startsAt).toBe('2027-01-22T23:30:00.000Z');
+  });
+
   it('keeps out of the changes of the rule an occurrence whose place changed', async () => {
     const { admin, recurrence, required } = await fridayMasses();
     const january22 = await required('2027-01-22');

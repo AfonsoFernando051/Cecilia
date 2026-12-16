@@ -4,8 +4,8 @@ import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
 import type {
   DateMove,
+  EventChange,
   EventDate,
-  EventFields,
   EventRepository,
   Linked,
   NewEvent,
@@ -132,7 +132,7 @@ export class PostgresEvents implements EventRepository {
   async updateScheduled(
     eventId: string,
     version: number,
-    fields: Linked<EventFields>,
+    fields: EventChange,
   ): Promise<MinistryEvent | null> {
     // A ocorrência editada à parte deixa de receber as mudanças da regra (BR43).
     const [updated] = await select(
@@ -140,7 +140,7 @@ export class PostgresEvents implements EventRepository {
       `UPDATE events
        SET title = $3, starts_at = $4, timezone = $5, location = $6,
            location_id = coalesce($7, location_id), end_date = $8, end_time = $9,
-           recurrence_detached = recurrence_id IS NOT NULL,
+           recurrence_detached = recurrence_detached OR (recurrence_id IS NOT NULL AND $10),
            version = version + 1
        WHERE id = $1 AND version = $2 AND status = 'scheduled'
        RETURNING ${EVENT_COLUMNS}`,
@@ -154,6 +154,7 @@ export class PostgresEvents implements EventRepository {
         fields.locationId,
         fields.endDate,
         fields.endTime,
+        fields.leavesRecurrence,
       ],
     );
     return updated ?? null;
