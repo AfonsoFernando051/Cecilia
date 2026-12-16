@@ -1,6 +1,6 @@
 # Backend de Cecília
 
-API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões, ministérios, membros, papéis, convites, eventos, catálogo de cifras, moderação, repertórios, compartilhamento, playlists, o pacote offline e sugestões por momento e calendário litúrgico calculado. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
+API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões, ministérios, membros, papéis, convites, eventos, catálogo de cifras, moderação, repertórios, compartilhamento, playlists, o pacote offline, sugestões por momento e calendário litúrgico calculado, e o plano e os direitos de cada conta, sem cobrança. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -16,6 +16,7 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | POST | `/api/v1/me/google` | Vincula uma conta Google à conta, com a senha e o token do Google |
 | POST | `/api/v1/me/password` | Cria a primeira senha com confirmação da conta Google vinculada |
 | POST | `/api/v1/me/deletion` | Solicita exclusão, suspende vínculos e revoga sessões |
+| GET | `/api/v1/me/entitlements` | Plano e direitos da conta. Hoje toda conta está no gratuito, com todos os direitos liberados e sem cobrança (BR47, ADR-046) |
 | GET | `/api/v1/ministries` | Lista os ministérios com associação ativa da conta |
 | PUT | `/api/v1/me/personal-space` | Cria o espaço pessoal da conta ou devolve o que já existe |
 | POST | `/api/v1/ministries` | Cria o ministério e concede a Coordenação ao criador |

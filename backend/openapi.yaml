@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.34.0
+  version: 0.36.0
 servers:
   - url: /api/v1
 security:
@@ -579,6 +579,29 @@ paths:
                 $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/TooManyAttempts'
+  /me/entitlements:
+    get:
+      operationId: getMyEntitlements
+      summary: O plano e os direitos da conta da sessão (RF24, ADR-046).
+      description: >-
+        O servidor decide; o aparelho só mostra. Enquanto não há decisão comercial, toda conta
+        está no plano `free`, que libera todos os direitos (BR47). Sem preço, limite nem
+        cobrança. Um cliente deve ignorar direito que ainda não conhece, e a falha desta
+        consulta não tira acesso a nada (BR48).
+      responses:
+        '200':
+          description: Plano e direitos da conta
+          headers:
+            Cache-Control:
+              description: Sempre `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountEntitlements'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /ministries:
     get:
       operationId: listMyMinistries
@@ -4290,6 +4313,40 @@ components:
               type: integer
               enum: [15, 30, 60, 120, 180, 1440]
               description: Quantos minutos antes do início. Padrão 60.
+    PlanId:
+      type: string
+      enum: [free, premium]
+      description: >-
+        Planos da estrutura freemium do PRD. Só `free` está em uso; `premium` não tem preço,
+        direitos próprios nem cobrança (ADR-046).
+    Entitlement:
+      type: string
+      enum:
+        [
+          core_journey,
+          public_catalog,
+          liturgy,
+          offline,
+          export,
+          auto_scroll,
+          advanced_organization,
+          personalization,
+        ]
+      description: >-
+        Direito de acesso. Pode ganhar valores novos sem mudar a versão principal: o cliente
+        ignora o que não conhece.
+    AccountEntitlements:
+      type: object
+      additionalProperties: false
+      required: [planId, entitlements]
+      properties:
+        planId:
+          $ref: '#/components/schemas/PlanId'
+        entitlements:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Entitlement'
     Error:
       type: object
       required: [statusCode, message]
