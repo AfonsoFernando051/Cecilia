@@ -8,6 +8,7 @@ import {
   useMessages,
 } from '@missa/app-core';
 import { hasExpired, type OfflineKind } from '@missa/sync';
+import { CloudDownload } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
@@ -22,11 +23,14 @@ export function DownloadControl({
   eventId,
   publishedRevision,
   kind = 'event',
+  inline = false,
 }: {
   /** O ID do evento ou, com `kind` igual a `playlist`, o da playlist. */
   eventId: string;
   publishedRevision: number;
   kind?: OfflineKind;
+  /** Na tela do evento: o estado numa linha, com a nuvem, e a ação logo depois. */
+  inline?: boolean;
 }) {
   const t = useMessages();
   const { colors, spacing, radius } = useTheme();
@@ -47,10 +51,31 @@ export function DownloadControl({
   const expired = hasExpired(state, clock());
   const updateAvailable = state.status === 'ready' && state.latestRevision > state.current.revision;
 
+  const downloadLabel = inline
+    ? demo
+      ? t.downloads.downloadForOfflineSimulated
+      : t.downloads.downloadForOffline
+    : playlist
+      ? demo
+        ? t.playlists.downloadSimulated
+        : t.playlists.download
+      : demo
+        ? t.downloads.downloadSimulated
+        : t.downloads.download;
+
   return (
     <View style={{ gap: spacing[2] }} accessibilityLiveRegion="polite">
-      {demo && <Badge label={t.downloads.simulated} tone="mock" />}
-      {state.status === 'not_downloaded' && <Muted>{t.downloads.notYet}</Muted>}
+      <View
+        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}
+      >
+        {inline && <CloudDownload size={18} strokeWidth={1.75} color={colors.primary} />}
+        {demo && <Badge label={t.downloads.simulated} tone="mock" />}
+        {state.status === 'not_downloaded' && (
+          <Muted style={inline ? { flexShrink: 1 } : undefined}>
+            {inline ? t.downloads.notYetHere : t.downloads.notYet}
+          </Muted>
+        )}
+      </View>
       {state.status === 'ready' && !expired && (
         <Badge
           tone="success"
@@ -100,19 +125,9 @@ export function DownloadControl({
         </View>
       )}
       {state.status === 'not_downloaded' && (
-        <Button
-          label={
-            playlist
-              ? demo
-                ? t.playlists.downloadSimulated
-                : t.playlists.download
-              : demo
-                ? t.downloads.downloadSimulated
-                : t.downloads.download
-          }
-          variant="outline"
-          onPress={start}
-        />
+        <View style={inline ? { alignSelf: 'flex-start' } : undefined}>
+          <Button label={downloadLabel} variant={inline ? 'ghost' : 'outline'} onPress={start} />
+        </View>
       )}
       {updateAvailable && <Button label={t.downloads.update} onPress={start} />}
       {state.status === 'ready' && !updateAvailable && (

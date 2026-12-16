@@ -1,4 +1,5 @@
-import { Text, type TextProps } from 'react-native';
+import type { Ref } from 'react';
+import { Text, type TextInstance, type TextProps } from 'react-native';
 import { fonts, useTheme } from '../theme/theme';
 
 export function Title({ style, ...props }: TextProps) {
@@ -15,7 +16,8 @@ export function Title({ style, ...props }: TextProps) {
   );
 }
 
-export function Heading({ style, ...props }: TextProps) {
+/** `ref` leva o leitor de tela ao título do que acabou de abrir. */
+export function Heading({ style, ...props }: TextProps & { ref?: Ref<TextInstance> }) {
   const { colors, fontSize } = useTheme();
   return (
     <Text

@@ -1,42 +1,32 @@
-import { useAddEventDate, useMessages } from '@missa/app-core';
+import type { useAddEventDate } from '@missa/app-core';
+import { useMessages } from '@missa/app-core';
 import type { MinistryEvent } from '@missa/domain';
-import { CalendarPlus } from 'lucide-react-native';
-import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { Panel } from '../../ui/panel';
-import { ErrorState, StatusMessage } from '../../ui/states';
+import { ErrorState } from '../../ui/states';
 import { Heading, Muted } from '../../ui/text';
+import { useFocusOnOpen } from '../../ui/use-focus-on-open';
 import { EventDateFields } from './event-date-fields';
 
+interface AddEventDateProps {
+  readonly event: MinistryEvent;
+  /** Fica com a tela: "Data adicionada." continua depois de o painel fechar. */
+  readonly addition: ReturnType<typeof useAddEventDate>;
+  readonly onClose: () => void;
+}
+
 /** Repete o evento em mais uma data, com o mesmo repertório (BR39). */
-export function AddEventDate({ event }: { event: MinistryEvent }) {
+export function AddEventDate({ event, addition, onClose }: AddEventDateProps) {
   const t = useMessages();
-  const addition = useAddEventDate(event);
-  const [open, setOpen] = useState(false);
+  const heading = useFocusOnOpen();
 
   const save = async () => {
-    if (await addition.submit()) setOpen(false);
+    if (await addition.submit()) onClose();
   };
 
-  if (!open) {
-    return (
-      <>
-        {addition.added && <StatusMessage>{t.events.dates.added}</StatusMessage>}
-        <Button
-          label={t.events.dates.add}
-          variant="outline"
-          icon={CalendarPlus}
-          onPress={() => {
-            addition.reset();
-            setOpen(true);
-          }}
-        />
-      </>
-    );
-  }
   return (
     <Panel>
-      <Heading>{t.events.dates.add}</Heading>
+      <Heading ref={heading}>{t.events.dates.add}</Heading>
       <Muted>{t.events.dates.addDescription}</Muted>
       <EventDateFields
         type={event.type}
@@ -55,7 +45,7 @@ export function AddEventDate({ event }: { event: MinistryEvent }) {
         label={t.common.cancel}
         variant="ghost"
         disabled={addition.pending}
-        onPress={() => setOpen(false)}
+        onPress={onClose}
       />
     </Panel>
   );
