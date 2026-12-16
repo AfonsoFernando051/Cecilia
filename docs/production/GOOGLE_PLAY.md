@@ -1,0 +1,61 @@
+# Google Play · preparação da primeira versão
+
+Base auditada em 16/12/2026 · `257bc42` · Android · pt-BR. **Pré-publicação.** Este guia não registra conta criada, aplicativo enviado, assinatura verificada ou publicação aprovada. A preparação documental e os testes locais independem de uma nova inscrição. A [conta Google Play](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en) tem taxa de cadastro. Se não houver conta elegível já disponível, pare antes dessa etapa. Não assumir despesas.
+
+## O que já existe e o que conferir
+
+| Tema | Evidência | Decisão antes do envio |
+|---|---|---|
+| Identidade | [app.json](../../apps/mobile/app.json) declara `br.com.cecilia`, esquema `missa-musica` e ícones. | Confirmar titularidade e disponibilidade do pacote na conta correta. Reservar a próxima versão e um `versionCode` superior ao último enviado. O arquivo Expo não os explicita. Verificar o manifesto gerado. |
+| Compilação | [Guia Android](../development/DEPLOY.md#build-do-app-android) descreve APK local arm64. A [guarda](../../apps/mobile/release-guard.cjs) rejeita bundle de publicação em demonstração. | O Gradle gerado não é versionado. Não inferir assinatura ou SDK a partir do APK de teste. A entrega de loja exige conferir o AAB efetivo. |
+| Login e links | [Configuração Expo](../../apps/mobile/app.config.cjs) deriva o host HTTPS. A [rota web de associação](../../apps/web/src/app/.well-known/assetlinks.json/route.ts) retorna 404 sem impressão digital válida. | Cadastrar certificados corretos para Google e links. Testar o binário distribuído pela loja, cuja assinatura pode diferir da local. |
+| Lembretes e áudio | [Plugins nativos](../../apps/mobile/app.json) incluem notificações e microfone. [ADR-044](../architecture/ARCHITECTURE.md) registra FCM e a diferença entre avisos em primeiro e segundo plano. | Confirmar ícone, permissões, cancelamento e destino do toque em instalação limpa. Não divulgar lembretes antes do aceite. |
+| Conteúdo enviado por usuários | A [regra BR05](../product/BUSINESS_RULES.md) admite moderação sem registro individual de licença. | Confirmar autorização do catálogo e enquadramento de conteúdo gerado por usuários. A moderação editorial não comprova direitos. |
+
+## Sequência de preparação
+
+1. **Conta e alcance.** Identificar organização ou conta pessoal, país, contato público e titular. Para contas pessoais abertas após 13/11/2023, o [teste fechado exigido pelo Google](https://support.google.com/googleplay/android-developer/answer/14151465) requer pelo menos 12 participantes inscritos continuamente por 14 dias antes de solicitar acesso à produção. Confirmar a elegibilidade e as exigências no console. O teste interno não substitui esse período.
+2. **Configuração do candidato.** Usar `EXPO_PUBLIC_API_MODE=real`, `EXPO_PUBLIC_API_URL` com HTTPS e `/api/v1`, `EXPO_PUBLIC_INVITATION_ORIGIN` apontando ao site correspondente e `EXPO_PUBLIC_OFFLINE_DOWNLOADS=true` para o fluxo aprovado. Conferir o projeto Firebase de `br.com.cecilia` e [Google Sign-In](../development/GOOGLE_SIGN_IN.md). A chave da conta de serviço fica somente no backend. Não versionar arquivos de credenciais, keystores, tokens nem o arquivo Firebase local.
+3. **Assinatura.** Seguir [Play App Signing](https://developer.android.com/studio/publish/app-signing). Separar a chave de upload da chave que assina o aplicativo instalado, guardar recuperação em cofre e confirmar os responsáveis. Se o bloco `release` usar `signingConfigs.debug`, interromper. Definir a configuração persistente no processo de build para sobreviver à regeneração do projeto nativo. Um APK chamado release não prova a assinatura.
+4. **AAB.** Em checkout descartável, gerar o projeto conforme o guia Android. Com assinatura configurada, em `apps/mobile/android` executar `./gradlew app:bundleRelease`. Conferir `app/build/outputs/bundle/release/`, código da versão, permissões mescladas, ABIs e certificado com `keytool -printcert -jarfile CAMINHO_DO_AAB`. Comparar localmente a impressão digital com a chave de upload. Não publicar o relatório completo. Revalidar o [nível de API exigido](https://developer.android.com/google/play/requirements/target-sdk), atualmente Android 16/API 36 para uma nova publicação comum, e a [compatibilidade de páginas de 16 KB](https://developer.android.com/guide/practices/page-sizes) de todas as bibliotecas nativas.
+5. **Vínculos da instalação Play.** Conferir SHA-1 do certificado de assinatura da loja no cliente OAuth Android. No site, disponibilizar SHA-256 da assinatura que chega ao usuário via `INVITATION_ANDROID_SHA256`. Verificar o JSON em `/.well-known/assetlinks.json` sem redirecionar. Testar `/invite` e `/shared-setlist` com app aberto, encerrado, após login e com código inválido. Não registrar links reais.
+6. **Teste e decisão.** Rodar o [aceite](ACCEPTANCE_TESTS.md) em instalação limpa e atualização, com [TalkBack](ACCESSIBILITY.md). Validar o relatório de pré-lançamento se disponível na conta. Guardar versão, hash do artefato, modelo, SO, resultado, problemas e responsável. Só promover após aprovação explícita. Se houver falha crítica, suspender a promoção e preparar uma correção com novo código da versão.
+
+## Ficha proposta em português
+
+**Nome** · Cecília
+
+**Descrição curta** · Organize repertórios, escolha os tons e ensaie com seu ministério.
+
+**Descrição completa**
+
+> Prepare a música de missas, ensaios e encontros. Comece em seu espaço pessoal ou reúna o ministério para trabalhar no mesmo repertório.
+>
+> Encontre músicas na Biblioteca, organize a ordem e defina o tom de cada item. Ao publicar, a coordenação disponibiliza a revisão para a equipe.
+>
+> No modo músico, ajuste o tamanho da letra, o tema e o tom de leitura. Crie playlists para estudar e abra os desenhos de acordes de violão. O afinador usa o microfone somente quando você escolhe usá-lo.
+>
+> É preciso entrar em uma conta. Use uma conexão para consultar a Biblioteca, editar e publicar.
+
+Acrescentar **somente após o ensaio sem rede aprovado no candidato** — “Antes de sair, baixe o repertório publicado ou sua playlist. A cópia vale sete dias a partir da última conferência com o servidor.”
+
+**Categoria sugerida** · Música e áudio. Confirmar com o responsável. Não usar o texto de pré-publicação como evidência de homologação.
+
+### Materiais para captura
+
+Seguir as [especificações do Play Console](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en). O [ícone fonte](../../apps/mobile/assets/icon.png) é RGB 1024 × 1024. Preparar arquivo próprio de loja em PNG 512 × 512 e gráfico de destaque 1024 × 500. Para telefone usar, por exemplo, quatro capturas 1080 × 1920 da versão real. Produzir as telas de tablet nos aparelhos suportados. Não reutilizar imagens da web.
+
+| Ordem | Tela | Legenda opcional | Conferência |
+|---|---|---|---|
+| 1 | Início com evento fictício | Encontre o próximo ensaio | Sem nomes ou locais reais |
+| 2 | Biblioteca | Escolha as músicas | Somente material próprio autorizado |
+| 3 | Repertório publicado | Combine a ordem e os tons | Ocultar códigos de convite e links |
+| 4 | Modo músico | Ajuste a leitura para tocar | Exemplo musical sintético, fonte legível |
+
+## Declarações e acesso à revisão
+
+- [ ] Preencher classificação indicativa, público, anúncios, acesso restrito e dados de contato com o responsável. Revisar a [Segurança dos dados](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) contra o [inventário](DATA_INVENTORY.md) e o binário, incluindo SDKs, conta, conteúdo enviado, token FCM e diagnóstico. Verificar localmente o processamento do áudio antes de declarar seu tratamento.
+- [ ] Publicar a política revisada em endereço público HTTPS e garantir acesso pelo app. A [exclusão](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en) precisa funcionar pelo app e pela web. Testar `/delete-account` → entrar → Perfil → Excluir minha conta em navegador sem o app instalado. A [página pública](../../apps/web/src/features/account-deletion/delete-account-info.tsx) orienta e leva ao login. Abrir a página por si só não exclui dados.
+- [ ] Conferir a [política para contribuições](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en). Documentar aceite dos termos antes de enviar, denúncia, tratamento de abusos e, se o conteúdo for público nos termos da política, denúncia de usuários e bloqueio. Uma denúncia de música isolada não demonstra esses fluxos. Registrar lacunas antes de liberar contribuições públicas.
+- [ ] Reservar conta de revisão sem administração global, sem dados reais e com repertório sintético publicado. Fornecer acesso em campo restrito do console. Orientação sugerida ao avaliador — “Entre com a conta fornecida. Abra Início, selecione o ensaio e abra o modo músico. No Perfil, confira as opções da conta. Negar o microfone mantém as demais funções disponíveis.” Disponibilizar conta descartável distinta para o teste de exclusão.
+- [ ] Anexar ao registro de liberação os links internos de evidência sanitizada. Campos mínimos — versão, build, data, canal, dispositivo, conta de teste por função, resultado e decisão.
