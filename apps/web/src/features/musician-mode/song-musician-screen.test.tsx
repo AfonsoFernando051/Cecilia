@@ -1,6 +1,6 @@
 import { ApiError } from '@missa/api-client';
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLocation } from '../../test/next-navigation';
@@ -34,7 +34,7 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
     expect(inChordSheet().getByText('D/F#')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Anterior' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Próxima' })).toBeNull();
-    expect(screen.queryByText(/^\d+ de \d+$/)).toBeNull();
+    expect(within(screen.getByRole('banner')).queryByText(/^\d+ de \d+$/)).toBeNull();
     expect(screen.queryByText(/Tom pessoal/)).toBeNull();
   });
 
@@ -71,6 +71,7 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
     await user.click(screen.getByRole('button', { name: 'Aumentar fonte' }));
     expect(sheet()?.style.getPropertyValue('--sheet-font-size')).not.toBe(before);
 
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     await user.click(screen.getByRole('checkbox', { name: 'Mostrar acordes' }));
     expect(sheet()?.className).toContain('chords-hidden');
   });
@@ -81,6 +82,7 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
 
     expect(chordDiagramsRegion()).toBeTruthy();
 
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     await user.click(screen.getByRole('checkbox', { name: 'Mostrar desenhos dos acordes' }));
 
     expect(chordDiagramsRegion()).toBeNull();
@@ -90,6 +92,7 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
   it('hides the riffs and fingerpicking with their own switch, keeping the lyrics (BR37)', async () => {
     const { user } = await open(songs.guitarCircle);
     await title('Roda de Violão de Exemplo');
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     const riffs = () => screen.getByRole('checkbox', { name: 'Mostrar riffs e dedilhados' });
     const staff = 'G|-------0-2-0-----|';
 
@@ -143,6 +146,7 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
     await title('Luz da Manhã');
     expect(screen.queryByRole('button', { name: 'Abrir no YouTube' })).toBeNull();
 
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     await user.click(screen.getByRole('checkbox', { name: 'Modo ensaio' }));
     expect(screen.getByRole('button', { name: 'Abrir no YouTube' })).toBeTruthy();
 
@@ -247,22 +251,36 @@ describe('auto scroll in the musician mode (BR38)', () => {
       frames: screenFrames.frames,
     });
     await title('Luz da Manhã');
-    const toggle = screen.getByRole('button', { name: 'Rolagem automática' });
-    return { user, toggle, advance: screenFrames.advance, scrolled: page.scrolled };
+    const scrolling = () => screen.queryByRole('button', { name: 'Pausar rolagem' }) !== null;
+    const toggle = () =>
+      user.click(
+        screen.getByRole('button', {
+          name: scrolling() ? 'Pausar rolagem' : 'Rolar automaticamente',
+        }),
+      );
+    return { user, toggle, scrolling, advance: screenFrames.advance, scrolled: page.scrolled };
   }
 
-  it('scrolls the song only after the person turns it on, until they turn it off', async () => {
-    const { user, toggle, advance, scrolled } = await openScrolling();
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  /** Um dedo que pousa em `from` e sai em `to`, na altura da tela. */
+  const touch = (from: number, to: number) => {
+    const at = (y: number) => ({ touches: [{ clientY: y }], changedTouches: [{ clientY: y }] });
+    fireEvent.touchStart(window, at(from));
+    if (to !== from) fireEvent.touchMove(window, at(to));
+    fireEvent.touchEnd(window, { touches: [], changedTouches: [{ clientY: to }] });
+  };
+
+  it('scrolls the song only after the person turns it on, until they pause it', async () => {
+    const { toggle, scrolling, advance, scrolled } = await openScrolling();
+    expect(scrolling()).toBe(false);
     advance(60);
     expect(scrolled()).toBe(0);
 
-    await user.click(toggle);
+    await toggle();
     advance(60);
 
-    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(scrolling()).toBe(true);
     expect(scrolled()).toBeGreaterThan(0);
-    await user.click(toggle);
+    await toggle();
     const stopped = scrolled();
     advance(60);
     expect(scrolled()).toBe(stopped);
@@ -270,38 +288,67 @@ describe('auto scroll in the musician mode (BR38)', () => {
 
   it('changes the speed one level at a time, within the edges', async () => {
     const { user } = await openScrolling();
-    expect(screen.getByText('Velocidade 3 de 5')).toBeTruthy();
+    expect(screen.getByText('3 de 5')).toBeTruthy();
     const faster = screen.getByRole('button', { name: 'Rolagem mais rápida' });
     const slower = screen.getByRole('button', { name: 'Rolagem mais lenta' });
 
     await user.click(faster);
     await user.click(faster);
-    expect(screen.getByText('Velocidade 5 de 5')).toBeTruthy();
+    expect(screen.getByText('5 de 5')).toBeTruthy();
     expect(faster).toHaveProperty('disabled', true);
     for (let step = 0; step < 4; step += 1) await user.click(slower);
-    expect(screen.getByText('Velocidade 1 de 5')).toBeTruthy();
+    expect(screen.getByText('1 de 5')).toBeTruthy();
     expect(slower).toHaveProperty('disabled', true);
   });
 
   it('stops when the person scrolls the page themselves', async () => {
-    const { user, toggle } = await openScrolling();
+    const { toggle, scrolling } = await openScrolling();
 
-    await user.click(toggle);
+    await toggle();
     fireEvent.wheel(window, { deltaY: 40 });
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(scrolling()).toBe(false);
 
-    await user.click(toggle);
+    await toggle();
     fireEvent.keyDown(document.body, { key: 'PageDown' });
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(scrolling()).toBe(false);
+
+    await toggle();
+    touch(500, 300);
+    expect(scrolling()).toBe(false);
+  });
+
+  it('keeps scrolling after a tap, as in focus mode', async () => {
+    const { toggle, scrolling, advance, scrolled } = await openScrolling();
+    await toggle();
+    advance(30);
+
+    touch(500, 504);
+    const tapped = scrolled();
+    advance(30);
+
+    expect(scrolling()).toBe(true);
+    expect(scrolled()).toBeGreaterThan(tapped);
+  });
+
+  it('waits while the finger rests on the page', async () => {
+    const { toggle, advance, scrolled } = await openScrolling();
+    await toggle();
+    advance(30);
+
+    fireEvent.touchStart(window, { touches: [{ clientY: 500 }] });
+    const resting = scrolled();
+    advance(60);
+
+    expect(scrolled()).toBe(resting);
   });
 
   it('turns itself off at the end of the song', async () => {
-    const { user, toggle, advance, scrolled } = await openScrolling(window.innerHeight + 30);
+    const { toggle, scrolling, advance, scrolled } = await openScrolling(window.innerHeight + 30);
 
-    await user.click(toggle);
+    await toggle();
     advance(400);
 
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(scrolling()).toBe(false);
     // O navegador arredonda a posição com zoom: a um pixel do fim, a leitura acabou.
     expect(scrolled()).toBeGreaterThanOrEqual(29);
     expect(scrolled()).toBeLessThanOrEqual(30);

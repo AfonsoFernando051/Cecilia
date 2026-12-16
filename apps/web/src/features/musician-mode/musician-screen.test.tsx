@@ -76,7 +76,7 @@ describe('MusicianScreen', () => {
         frames: screenFrames.frames,
       });
       await title('Luz da Manhã');
-      await user.click(screen.getByRole('button', { name: 'Rolagem automática' }));
+      await user.click(screen.getByRole('button', { name: 'Rolar automaticamente' }));
       screenFrames.advance(30);
 
       await user.click(screen.getByRole('button', { name: 'Próxima' }));
@@ -86,9 +86,7 @@ describe('MusicianScreen', () => {
 
       expect(moved).toBeGreaterThan(0);
       expect(page.scrolled()).toBe(moved);
-      expect(
-        screen.getByRole('button', { name: 'Rolagem automática' }).getAttribute('aria-pressed'),
-      ).toBe('false');
+      expect(screen.getByRole('button', { name: 'Rolar automaticamente' })).toBeTruthy();
     } finally {
       page.restore();
       vi.restoreAllMocks();
@@ -130,6 +128,7 @@ describe('MusicianScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Aumentar fonte' }));
     expect(sheet()?.style.getPropertyValue('--sheet-font-size')).not.toBe(before);
 
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     await user.click(screen.getByRole('checkbox', { name: 'Mostrar acordes' }));
     expect(sheet()?.className).toContain('chords-hidden');
   });
@@ -141,6 +140,7 @@ describe('MusicianScreen', () => {
 
     expect(chordDiagramsRegion()).toBeTruthy();
 
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     await user.click(screen.getByRole('checkbox', { name: 'Mostrar desenhos dos acordes' }));
 
     expect(chordDiagramsRegion()).toBeNull();

@@ -155,6 +155,7 @@ export {
   type AutoScrollController,
   type AutoScrollTarget,
 } from './musician/use-auto-scroll';
+export { TOUCH_SLOP_PX } from './musician/use-auto-scroll';
 export { useListenLinks } from './catalog/use-listen-links';
 export { songLink } from './catalog/song-link';
 export { messageShareLinks } from './sharing/share-links';

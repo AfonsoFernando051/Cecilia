@@ -9,7 +9,10 @@ import {
 import {
   AArrowDown,
   AArrowUp,
+  ALargeSmall,
   AudioLines,
+  ChevronLeft,
+  ChevronRight,
   Maximize,
   Minimize,
   Minus,
@@ -17,10 +20,11 @@ import {
   Pause,
   Play,
   Plus,
+  Scan,
   Sun,
   X,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { KeyStepper } from '../../components/key-stepper';
 import { Button, ButtonLink, buttonVariants } from '../../components/ui/button';
 import { tunerPath } from '../tuner/back-path';
@@ -88,16 +92,11 @@ interface StageHeaderProps {
   /** Para onde o "Voltar" do afinador leva. */
   readonly tunerBackTo: string;
   readonly focused: boolean;
-  readonly onShowControls: () => void;
+  /** Ajustes de leitura, ao lado do afinador. */
+  readonly settings: ReactNode;
 }
 
-export function StageHeader({
-  exit,
-  summary,
-  tunerBackTo,
-  focused,
-  onShowControls,
-}: StageHeaderProps) {
+export function StageHeader({ exit, summary, tunerBackTo, focused, settings }: StageHeaderProps) {
   const t = useMessages();
   const preferences = usePreferences();
   const fullscreen = useFullscreen();
@@ -110,11 +109,10 @@ export function StageHeader({
         {exit}
         {summary ?? <div />}
         {focused ? (
-          <Button variant="outline" size="sm" onClick={onShowControls}>
-            {t.musician.showControls}
-          </Button>
+          <div />
         ) : (
           <div className="flex items-center">
+            {settings}
             {/* Documento inteiro: sem rede, o service worker entrega o afinador guardado. */}
             {tunerEnabled() && (
               <a
@@ -159,141 +157,325 @@ interface StageControlsProps {
   /** Tom de referência do seletor: o do evento no repertório, o original na música avulsa. */
   readonly referenceKey: string;
   readonly onKeyChange: (key: string) => void;
-  readonly rehearsing: boolean;
-  readonly onRehearsingChange: (rehearsing: boolean) => void;
   readonly onFocus: () => void;
   /** Rolagem automática da página, ligada só pela pessoa (BR38). */
   readonly autoScroll: AutoScrollController;
-  /** Linhas abaixo dos controles: aviso de tom pessoal e navegação. */
-  readonly children?: ReactNode;
+  /** Anterior e próxima, nas pontas da barra, quando a leitura é de um repertório. */
+  readonly navigation?: {
+    readonly label: string;
+    readonly isFirst: boolean;
+    readonly isLast: boolean;
+    readonly previous: () => void;
+    readonly next: () => void;
+  };
+  /** Aviso do tom pessoal, acima da barra. */
+  readonly notice?: ReactNode;
 }
 
 /**
- * Barra de controles da leitura: tom, fonte, acordes, desenhos dos acordes, riffs, rolagem
- * automática, Modo ensaio e foco.
+ * Barra de controles da leitura numa linha (design de 16/12/2026): anterior, tom, fonte,
+ * rolagem, foco e próxima. Os interruptores ficam em "Ajustes de leitura", no alto; em telas
+ * estreitas, também a fonte, a velocidade e o modo foco, e a barra fica como a do app.
  */
 export function StageControls({
   displayKey,
   referenceKey,
   onKeyChange,
-  rehearsing,
-  onRehearsingChange,
   onFocus,
   autoScroll,
-  children,
+  navigation,
+  notice,
 }: StageControlsProps) {
   const t = useMessages();
   const preferences = usePreferences();
+  const controls = (
+    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-2 gap-y-2 md:gap-x-3">
+      <KeyStepper
+        label={t.musician.key}
+        value={displayKey}
+        originalKey={referenceKey}
+        onChange={onKeyChange}
+      />
+      <div className="flex items-center gap-1 max-md:hidden">
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={t.musician.smallerFont}
+          onClick={() => preferences.changeFontSize(-1)}
+        >
+          <AArrowDown aria-hidden strokeWidth={1.75} />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={t.musician.largerFont}
+          onClick={() => preferences.changeFontSize(1)}
+        >
+          <AArrowUp aria-hidden strokeWidth={1.75} />
+        </Button>
+      </div>
+      {autoScroll.available && (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <ScrollToggle autoScroll={autoScroll} />
+          <div className="max-md:hidden">
+            <ScrollSpeed />
+          </div>
+        </div>
+      )}
+      <Button variant="ghost" className="max-md:hidden" onClick={onFocus}>
+        <Scan aria-hidden strokeWidth={1.75} />
+        {t.musician.focusMode}
+      </Button>
+    </div>
+  );
   return (
     <footer className="sticky bottom-0 border-t bg-background px-4 py-3">
-      <div className="mx-auto grid max-w-4xl gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <KeyStepper
-            label={t.musician.key}
-            value={displayKey}
-            originalKey={referenceKey}
-            onChange={onKeyChange}
-          />
-          <div className="flex items-center gap-1">
+      <div className="mx-auto grid max-w-6xl gap-2">
+        {notice}
+        {navigation ? (
+          <nav aria-label={navigation.label} className="flex items-center gap-2 md:gap-3">
             <Button
               variant="outline"
-              size="icon"
-              aria-label={t.musician.smallerFont}
-              onClick={() => preferences.changeFontSize(-1)}
+              disabled={navigation.isFirst}
+              className="max-sm:w-11 max-sm:px-0"
+              onClick={navigation.previous}
             >
-              <AArrowDown aria-hidden strokeWidth={1.75} />
+              <ChevronLeft aria-hidden strokeWidth={1.75} />
+              <span className="max-sm:sr-only">{t.musician.previous}</span>
             </Button>
+            {controls}
             <Button
-              variant="outline"
-              size="icon"
-              aria-label={t.musician.largerFont}
-              onClick={() => preferences.changeFontSize(1)}
+              className="max-sm:w-11 max-sm:px-0"
+              disabled={navigation.isLast}
+              onClick={navigation.next}
             >
-              <AArrowUp aria-hidden strokeWidth={1.75} />
+              <span className="max-sm:sr-only">{t.musician.next}</span>
+              <ChevronRight aria-hidden strokeWidth={1.75} />
             </Button>
-          </div>
-          <label className="flex min-h-11 items-center gap-2">
-            <input
-              type="checkbox"
-              checked={preferences.showChords}
-              onChange={(e) => preferences.setShowChords(e.currentTarget.checked)}
-            />
-            {t.musician.showChords}
-          </label>
-          <label className="flex min-h-11 items-center gap-2">
-            <input
-              type="checkbox"
-              checked={preferences.showChordDiagrams}
-              onChange={(e) => preferences.setShowChordDiagrams(e.currentTarget.checked)}
-            />
-            {t.musician.showChordDiagrams}
-          </label>
-          <label className="flex min-h-11 items-center gap-2">
-            <input
-              type="checkbox"
-              checked={preferences.showRiffs}
-              onChange={(e) => preferences.setShowRiffs(e.currentTarget.checked)}
-            />
-            {t.musician.showRiffs}
-          </label>
-          {autoScroll.available && <AutoScrollControls autoScroll={autoScroll} />}
-          <label className="flex min-h-11 items-center gap-2">
-            <input
-              type="checkbox"
-              checked={rehearsing}
-              onChange={(e) => onRehearsingChange(e.currentTarget.checked)}
-            />
-            {t.musician.rehearsalMode}{' '}
-          </label>
-          <Button variant="ghost" size="sm" onClick={onFocus}>
-            {t.musician.focusMode}
-          </Button>
-        </div>
-        {children}
+          </nav>
+        ) : (
+          controls
+        )}
       </div>
     </footer>
   );
 }
 
-/** Liga e desliga a rolagem automática e escolhe a velocidade, lembrada como a fonte. */
-function AutoScrollControls({ autoScroll }: { readonly autoScroll: AutoScrollController }) {
+/** Liga e pausa a rolagem automática (BR38). */
+function ScrollToggle({ autoScroll }: { readonly autoScroll: AutoScrollController }) {
   const t = useMessages();
-  const { autoScrollSpeed, changeAutoScrollSpeed } = usePreferences();
   const Icon = autoScroll.active ? Pause : Play;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <Button
+      variant={autoScroll.active ? 'default' : 'outline'}
+      className="max-md:px-3"
+      aria-label={autoScroll.active ? t.musician.pauseAutoScroll : t.musician.startAutoScroll}
+      onClick={autoScroll.toggle}
+    >
+      <Icon aria-hidden strokeWidth={1.75} />
+      {autoScroll.active ? t.musician.pauseShort : t.musician.scrollShort}
+    </Button>
+  );
+}
+
+/** A velocidade, lembrada como a fonte. */
+function ScrollSpeed() {
+  const t = useMessages();
+  const { autoScrollSpeed, changeAutoScrollSpeed } = usePreferences();
+  const total = AUTO_SCROLL_SPEEDS.length;
+  return (
+    <div className="flex items-center gap-1">
       <Button
-        variant={autoScroll.active ? 'default' : 'outline'}
-        size="sm"
-        aria-pressed={autoScroll.active}
-        onClick={autoScroll.toggle}
+        variant="outline"
+        size="icon"
+        aria-label={t.musician.slowerScroll}
+        disabled={autoScrollSpeed === 0}
+        onClick={() => changeAutoScrollSpeed(-1)}
       >
-        <Icon aria-hidden strokeWidth={1.75} />
-        {t.musician.autoScroll}
+        <Minus aria-hidden strokeWidth={1.75} />
       </Button>
-      <div className="flex items-center gap-1">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={t.musician.slowerScroll}
-          disabled={autoScrollSpeed === 0}
-          onClick={() => changeAutoScrollSpeed(-1)}
+      <span className="font-mono text-sm whitespace-nowrap" aria-live="polite">
+        <span className="sr-only">{t.musician.scrollSpeedLabel}: </span>
+        {t.musician.scrollSpeedValue(autoScrollSpeed + 1, total)}
+      </span>
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label={t.musician.fasterScroll}
+        disabled={autoScrollSpeed === total - 1}
+        onClick={() => changeAutoScrollSpeed(1)}
+      >
+        <Plus aria-hidden strokeWidth={1.75} />
+      </Button>
+    </div>
+  );
+}
+
+/** O que a cifra mostra e o Modo ensaio, num painel que abre abaixo do botão. */
+export function ReadingSettings({
+  rehearsing,
+  onRehearsingChange,
+  autoScroll,
+  onFocus,
+}: {
+  readonly rehearsing: boolean;
+  readonly onRehearsingChange: (rehearsing: boolean) => void;
+  readonly autoScroll: AutoScrollController;
+  readonly onFocus: () => void;
+}) {
+  const t = useMessages();
+  const preferences = usePreferences();
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    root.current?.querySelector<HTMLInputElement>('input')?.focus();
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+
+  const hintId = useId();
+  const option = (
+    label: string,
+    checked: boolean,
+    onChange: (on: boolean) => void,
+    hint?: string,
+  ) => (
+    <div className="grid">
+      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4">
+        {label}
+        <input
+          type="checkbox"
+          className="size-5 accent-primary"
+          checked={checked}
+          aria-describedby={hint ? hintId : undefined}
+          onChange={(e) => onChange(e.currentTarget.checked)}
+        />
+      </label>
+      {hint && (
+        <p id={hintId} className="-mt-2 text-sm text-muted-foreground">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+
+  return (
+    <div
+      ref={root}
+      className="relative"
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') {
+          event.stopPropagation();
+          setOpen(false);
+          button.current?.focus();
+        }
+      }}
+    >
+      <Button
+        ref={button}
+        variant="ghost"
+        size="icon"
+        aria-label={t.musician.readingSettings}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <ALargeSmall aria-hidden strokeWidth={1.75} />
+      </Button>
+      {open && (
+        <div
+          id={panelId}
+          role="group"
+          aria-label={t.musician.readingSettings}
+          className="absolute top-full right-0 z-30 mt-2 grid max-h-[calc(100dvh-5rem)] w-80 max-md:fixed max-md:inset-x-4 max-md:top-16 max-md:mt-0 max-md:w-auto gap-1 overflow-y-auto rounded-2xl border border-border bg-card p-4 text-foreground shadow-lg"
         >
-          <Minus aria-hidden strokeWidth={1.75} />
-        </Button>
-        <span className="font-mono text-sm whitespace-nowrap" aria-live="polite">
-          {t.musician.scrollSpeed(autoScrollSpeed + 1, AUTO_SCROLL_SPEEDS.length)}
-        </span>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={t.musician.fasterScroll}
-          disabled={autoScrollSpeed === AUTO_SCROLL_SPEEDS.length - 1}
-          onClick={() => changeAutoScrollSpeed(1)}
-        >
-          <Plus aria-hidden strokeWidth={1.75} />
-        </Button>
-      </div>
+          {/* Em telas estreitas a barra de baixo fica só com o essencial; o resto vem para cá. */}
+          <div className="grid gap-2 border-b border-border pb-3 md:hidden">
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <span>{t.musician.fontSize}</span>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={t.musician.smallerFont}
+                  onClick={() => preferences.changeFontSize(-1)}
+                >
+                  <AArrowDown aria-hidden strokeWidth={1.75} />
+                </Button>
+                <span className="min-w-12 text-center font-mono text-sm">
+                  {t.musician.fontSizeValue(preferences.fontSize)}
+                </span>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={t.musician.largerFont}
+                  onClick={() => preferences.changeFontSize(1)}
+                >
+                  <AArrowUp aria-hidden strokeWidth={1.75} />
+                </Button>
+              </div>
+            </div>
+            {autoScroll.available && (
+              <div className="flex min-h-11 items-center justify-between gap-3">
+                <span>{t.musician.scrollSpeedLabel}</span>
+                <ScrollSpeed />
+              </div>
+            )}
+          </div>
+          <p className="rubric mt-1">{t.musician.showSection}</p>
+          {option(t.musician.showChords, preferences.showChords, preferences.setShowChords)}
+          {option(
+            t.musician.showChordDiagrams,
+            preferences.showChordDiagrams,
+            preferences.setShowChordDiagrams,
+          )}
+          {option(t.musician.showRiffs, preferences.showRiffs, preferences.setShowRiffs)}
+          {option(
+            t.musician.rehearsalMode,
+            rehearsing,
+            onRehearsingChange,
+            t.musician.rehearsalHint,
+          )}
+          <Button
+            variant="secondary"
+            className="mt-2 md:hidden"
+            onClick={() => {
+              setOpen(false);
+              onFocus();
+            }}
+          >
+            <Scan aria-hidden strokeWidth={1.75} />
+            {t.musician.enterFocus}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** No modo foco só a cifra fica na tela; rolar e voltar aos controles flutuam no canto. */
+export function FocusControls({
+  autoScroll,
+  onShowControls,
+}: {
+  readonly autoScroll: AutoScrollController;
+  readonly onShowControls: () => void;
+}) {
+  const t = useMessages();
+  return (
+    <div className="fixed right-4 bottom-4 z-20 flex items-center gap-2 rounded-full border border-border bg-card p-1.5 shadow-lg">
+      {autoScroll.available && <ScrollToggle autoScroll={autoScroll} />}
+      <Button variant="ghost" onClick={onShowControls}>
+        <Scan aria-hidden strokeWidth={1.75} />
+        {t.musician.showControls}
+      </Button>
     </div>
   );
 }

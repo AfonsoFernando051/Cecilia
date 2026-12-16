@@ -1,8 +1,8 @@
 'use client';
 
+import { CloudOff } from 'lucide-react';
 import { momentTitle, resolveDisplayKey } from '@missa/domain';
 import type { OfflineKind } from '@missa/sync';
-import { ChevronLeft, ChevronRight, CloudOff } from 'lucide-react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink, buttonVariants } from '../../components/ui/button';
@@ -20,7 +20,14 @@ import {
   useMessages,
 } from '@missa/app-core';
 import { useState } from 'react';
-import { Stage, StageControls, StageExit, StageHeader } from './stage';
+import {
+  FocusControls,
+  ReadingSettings,
+  Stage,
+  StageControls,
+  StageExit,
+  StageHeader,
+} from './stage';
 import { useItemNavigation } from './use-item-navigation';
 import { usePageAutoScroll } from './use-page-auto-scroll';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
@@ -331,14 +338,21 @@ function Player({
         }
         tunerBackTo={hereHref(place, position)}
         focused={focused}
-        onShowControls={() => setFocused(false)}
+        settings={
+          <ReadingSettings
+            rehearsing={rehearsing}
+            onRehearsingChange={onRehearsingChange}
+            autoScroll={autoScroll}
+            onFocus={() => setFocused(true)}
+          />
+        }
       />
       <main
         id="content"
         className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-4 px-4 py-5"
       >
-        {!focused && <StatusBar place={place} setlist={setlist} />}
         <h1>{item.songTitle}</h1>
+        {!focused && <StatusBar place={place} setlist={setlist} />}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <TransposedChordSheet
           source={payloads[item.songVersionId] ?? ''}
@@ -350,52 +364,43 @@ function Player({
           fontSize={preferences.fontSize}
         />
       </main>
-      {!focused && (
+      {focused ? (
+        <FocusControls autoScroll={autoScroll} onShowControls={() => setFocused(false)} />
+      ) : (
         <StageControls
           displayKey={display.key}
           referenceKey={item.eventKey}
           onKeyChange={(key) =>
             preferences.setPersonalKey(item.itemKey, key === item.eventKey ? null : key)
           }
-          rehearsing={rehearsing}
-          onRehearsingChange={onRehearsingChange}
           onFocus={() => setFocused(true)}
           autoScroll={autoScroll}
-        >
-          {display.source === 'personal' && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="badge badge-warning">
-                {playlist
-                  ? t.musician.songOriginalKey(item.eventKey)
-                  : t.musician.personalKey(item.eventKey)}
-              </span>
-              <Button
-                variant="link"
-                size="sm"
-                onClick={() => preferences.setPersonalKey(item.itemKey, null)}
-              >
-                {playlist ? t.musician.backToOriginalKey : t.musician.backToEventKey}
-              </Button>
-            </div>
-          )}
-          <nav
-            aria-label={playlist ? t.playlists.musician.items : t.musician.items}
-            className="grid grid-cols-2 gap-3"
-          >
-            <Button
-              variant="outline"
-              size="lg"
-              disabled={navigation.isFirst}
-              onClick={navigation.previous}
-            >
-              <ChevronLeft aria-hidden strokeWidth={1.75} />
-              {t.musician.previous}{' '}
-            </Button>
-            <Button size="lg" disabled={navigation.isLast} onClick={navigation.next}>
-              {t.musician.next} <ChevronRight aria-hidden strokeWidth={1.75} />
-            </Button>
-          </nav>
-        </StageControls>
+          navigation={{
+            label: playlist ? t.playlists.musician.items : t.musician.items,
+            isFirst: navigation.isFirst,
+            isLast: navigation.isLast,
+            previous: navigation.previous,
+            next: navigation.next,
+          }}
+          notice={
+            display.source === 'personal' && (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <span className="badge badge-warning">
+                  {playlist
+                    ? t.musician.songOriginalKey(item.eventKey)
+                    : t.musician.personalKey(item.eventKey)}
+                </span>
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => preferences.setPersonalKey(item.itemKey, null)}
+                >
+                  {playlist ? t.musician.backToOriginalKey : t.musician.backToEventKey}
+                </Button>
+              </div>
+            )
+          }
+        />
       )}
     </Stage>
   );

@@ -4,129 +4,358 @@ import {
   usePreferences,
   type AutoScrollController,
 } from '@missa/app-core';
-import { AArrowDown, AArrowUp, Minus, Moon, Plus, Sun } from 'lucide-react-native';
+import { musicianFontSizes } from '@missa/design-tokens';
+import {
+  AArrowDown,
+  AArrowUp,
+  ALargeSmall,
+  AudioLines,
+  ChevronLeft,
+  ChevronRight,
+  Minus,
+  Moon,
+  Pause,
+  Play,
+  Plus,
+  Scan,
+  Sun,
+  X,
+} from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { useTheme } from '../../theme/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fonts, useTheme } from '../../theme/theme';
+import { BottomSheet } from '../../ui/bottom-sheet';
 import { Button } from '../../ui/button';
-import { Body } from '../../ui/text';
-import { ThemedSwitch } from '../../ui/themed-switch';
+import { SwitchRow } from '../../ui/switch-row';
+import { Body, Rubric, Strong } from '../../ui/text';
 
-/** Controles de leitura que o modo músico do repertório e o da Biblioteca têm em comum. */
-export function LabelledSwitch(props: {
-  label: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  const { spacing } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
-      <ThemedSwitch
-        accessibilityLabel={props.label}
-        value={props.value}
-        onValueChange={props.onChange}
-      />
-      <Body importantForAccessibility="no">{props.label}</Body>
-    </View>
-  );
-}
-
-/** Interruptores do que a cifra mostra, preferências de leitura do aparelho. */
-export function ReadingSwitches() {
+/** Liga e pausa a rolagem automática com um toque (BR38). */
+export function ScrollButton({ autoScroll }: { readonly autoScroll: AutoScrollController }) {
   const t = useMessages();
-  const preferences = usePreferences();
-  return (
-    <>
-      <LabelledSwitch
-        label={t.musician.showChords}
-        value={preferences.showChords}
-        onChange={preferences.setShowChords}
-      />
-      <LabelledSwitch
-        label={t.musician.showChordDiagrams}
-        value={preferences.showChordDiagrams}
-        onChange={preferences.setShowChordDiagrams}
-      />
-      <LabelledSwitch
-        label={t.musician.showRiffs}
-        value={preferences.showRiffs}
-        onChange={preferences.setShowRiffs}
-      />
-    </>
-  );
-}
-
-/** Troca para o outro tema da cena; a preferência é só da leitura no palco. */
-export function StageThemeButton() {
-  const t = useMessages();
-  const { name } = useTheme();
-  const preferences = usePreferences();
-  const otherTheme = name === 'dark' ? 'light' : 'dark';
+  if (!autoScroll.available) return null;
+  const { active } = autoScroll;
   return (
     <Button
-      label={otherTheme === 'light' ? t.musician.lightTheme : t.musician.darkTheme}
-      variant="ghost"
-      icon={otherTheme === 'light' ? Sun : Moon}
-      iconOnly
-      onPress={() => preferences.setStageTheme(otherTheme)}
+      label={active ? t.musician.pauseShort : t.musician.scrollShort}
+      accessibilityLabel={active ? t.musician.pauseAutoScroll : t.musician.startAutoScroll}
+      icon={active ? Pause : Play}
+      variant={active ? 'primary' : 'outline'}
+      onPress={autoScroll.toggle}
     />
   );
 }
 
-export function FontSizeButtons() {
+/** Sair, a posição no repertório (quando há), o afinador e os ajustes de leitura. */
+export function StageTopBar(props: {
+  readonly onExit: () => void;
+  readonly onOpenTuner: () => void;
+  readonly onOpenSettings: () => void;
+  readonly children?: ReactNode;
+}) {
   const t = useMessages();
-  const preferences = usePreferences();
+  const { colors, spacing } = useTheme();
   return (
-    <>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing[1],
+        paddingHorizontal: spacing[2],
+        paddingVertical: spacing[1],
+        borderBottomWidth: 1,
+        borderBottomColor: colors.border,
+      }}
+    >
+      <Button label={t.musician.exit} variant="ghost" icon={X} iconOnly onPress={props.onExit} />
+      <View style={{ flex: 1, alignItems: 'center' }}>{props.children}</View>
       <Button
-        label={t.musician.smallerFont}
-        variant="outline"
-        icon={AArrowDown}
+        label={t.tuner.open}
+        variant="ghost"
+        icon={AudioLines}
         iconOnly
-        onPress={() => preferences.changeFontSize(-1)}
+        onPress={props.onOpenTuner}
       />
       <Button
-        label={t.musician.largerFont}
-        variant="outline"
-        icon={AArrowUp}
+        label={t.musician.readingSettings}
+        variant="ghost"
+        icon={ALargeSmall}
         iconOnly
-        onPress={() => preferences.changeFontSize(1)}
+        onPress={props.onOpenSettings}
       />
-    </>
+    </View>
   );
 }
 
-/** Liga e desliga a rolagem automática e escolhe a velocidade, lembrada como a fonte (BR38). */
-export function AutoScrollControls({ autoScroll }: { readonly autoScroll: AutoScrollController }) {
-  const t = useMessages();
-  const { spacing } = useTheme();
-  const { autoScrollSpeed, changeAutoScrollSpeed } = usePreferences();
-  if (!autoScroll.available) return null;
+/** Posição no repertório e momento litúrgico, sempre visíveis (design). */
+export function StagePosition(props: {
+  readonly position: string;
+  readonly moment: string | null;
+}) {
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}>
-      <LabelledSwitch
-        label={t.musician.autoScroll}
-        value={autoScroll.active}
-        onChange={(on) => (on ? autoScroll.start() : autoScroll.stop())}
-      />
+    <View style={{ alignItems: 'center' }} accessibilityLiveRegion="polite">
+      <Strong style={{ fontFamily: fonts.monoBold }}>{props.position}</Strong>
+      {props.moment && <Rubric>{props.moment}</Rubric>}
+    </View>
+  );
+}
+
+/**
+ * Uma linha só embaixo: anterior, tom, rolar e próxima. O resto fica nos ajustes, para a
+ * cifra ter a tela (design de 16/12/2026).
+ */
+export function StageBottomBar(props: {
+  readonly keyStepper: ReactNode;
+  readonly autoScroll: AutoScrollController;
+  readonly navigation?: {
+    readonly isFirst: boolean;
+    readonly isLast: boolean;
+    readonly previous: () => void;
+    readonly next: () => void;
+  };
+  /** Aviso do tom pessoal, acima da linha. */
+  readonly notice?: ReactNode;
+}) {
+  const t = useMessages();
+  const { colors, spacing } = useTheme();
+  const { navigation } = props;
+  return (
+    <View
+      style={{
+        gap: spacing[2],
+        paddingHorizontal: spacing[3],
+        paddingVertical: spacing[2],
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+      }}
+    >
+      {props.notice}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
+        {navigation && (
+          <Button
+            label={t.musician.previous}
+            variant="outline"
+            icon={ChevronLeft}
+            iconOnly
+            disabled={navigation.isFirst}
+            onPress={navigation.previous}
+          />
+        )}
+        <View style={{ flex: 1, alignItems: 'center' }}>{props.keyStepper}</View>
+        <ScrollButton autoScroll={props.autoScroll} />
+        {navigation && (
+          <Button
+            label={t.musician.next}
+            icon={ChevronRight}
+            iconOnly
+            disabled={navigation.isLast}
+            onPress={navigation.next}
+          />
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** No modo foco só a cifra fica na tela; rolar e voltar aos controles flutuam no canto. */
+export function FocusControls(props: {
+  readonly autoScroll: AutoScrollController;
+  readonly onShowControls: () => void;
+}) {
+  const t = useMessages();
+  const { colors, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        right: spacing[4],
+        bottom: spacing[4] + insets.bottom,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing[2],
+        padding: spacing[1],
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: colors.card,
+      }}
+    >
+      <ScrollButton autoScroll={props.autoScroll} />
       <Button
-        label={t.musician.slowerScroll}
-        variant="outline"
-        icon={Minus}
+        label={t.musician.showControls}
+        variant="ghost"
+        icon={Scan}
         iconOnly
-        disabled={autoScrollSpeed === 0}
-        onPress={() => changeAutoScrollSpeed(-1)}
-      />
-      <Body accessibilityLiveRegion="polite">
-        {t.musician.scrollSpeed(autoScrollSpeed + 1, AUTO_SCROLL_SPEEDS.length)}
-      </Body>
-      <Button
-        label={t.musician.fasterScroll}
-        variant="outline"
-        icon={Plus}
-        iconOnly
-        disabled={autoScrollSpeed === AUTO_SCROLL_SPEEDS.length - 1}
-        onPress={() => changeAutoScrollSpeed(1)}
+        onPress={props.onShowControls}
       />
     </View>
+  );
+}
+
+function StepperRow(props: {
+  readonly label: string;
+  readonly value: string;
+  readonly valueLabel?: string;
+  readonly less: {
+    readonly label: string;
+    readonly icon: typeof Minus;
+    readonly disabled: boolean;
+  };
+  readonly more: {
+    readonly label: string;
+    readonly icon: typeof Minus;
+    readonly disabled: boolean;
+  };
+  readonly onStep: (step: -1 | 1) => void;
+}) {
+  const { spacing, touchTarget } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: spacing[3],
+        minHeight: touchTarget,
+      }}
+    >
+      <Body style={{ flex: 1 }}>{props.label}</Body>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
+        <Button
+          label={props.less.label}
+          variant="outline"
+          icon={props.less.icon}
+          iconOnly
+          disabled={props.less.disabled}
+          onPress={() => props.onStep(-1)}
+        />
+        <Strong
+          accessibilityLabel={props.valueLabel}
+          accessibilityLiveRegion="polite"
+          style={{ minWidth: 56, textAlign: 'center', fontFamily: fonts.monoBold }}
+        >
+          {props.value}
+        </Strong>
+        <Button
+          label={props.more.label}
+          variant="outline"
+          icon={props.more.icon}
+          iconOnly
+          disabled={props.more.disabled}
+          onPress={() => props.onStep(1)}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** Tudo o que ajusta a leitura e não precisa ficar à mão enquanto se toca. */
+export function ReadingSettings(props: {
+  readonly onClose: () => void;
+  readonly autoScroll: AutoScrollController;
+  readonly rehearsing: boolean;
+  readonly onRehearsingChange: (rehearsing: boolean) => void;
+  readonly onFocus: () => void;
+}) {
+  const t = useMessages();
+  const { spacing } = useTheme();
+  const preferences = usePreferences();
+  const { fontSize, autoScrollSpeed } = preferences;
+  const total = AUTO_SCROLL_SPEEDS.length;
+  return (
+    <BottomSheet
+      title={t.musician.readingSettings}
+      onClose={props.onClose}
+      testID="reading-settings"
+    >
+      <View style={{ gap: spacing[2] }}>
+        <StepperRow
+          label={t.musician.fontSize}
+          value={t.musician.fontSizeValue(fontSize)}
+          less={{
+            label: t.musician.smallerFont,
+            icon: AArrowDown,
+            disabled: fontSize <= Math.min(...musicianFontSizes),
+          }}
+          more={{
+            label: t.musician.largerFont,
+            icon: AArrowUp,
+            disabled: fontSize >= Math.max(...musicianFontSizes),
+          }}
+          onStep={preferences.changeFontSize}
+        />
+        {props.autoScroll.available && (
+          <StepperRow
+            label={t.musician.scrollSpeedLabel}
+            value={t.musician.scrollSpeedValue(autoScrollSpeed + 1, total)}
+            valueLabel={t.musician.scrollSpeed(autoScrollSpeed + 1, total)}
+            less={{ label: t.musician.slowerScroll, icon: Minus, disabled: autoScrollSpeed === 0 }}
+            more={{
+              label: t.musician.fasterScroll,
+              icon: Plus,
+              disabled: autoScrollSpeed === total - 1,
+            }}
+            onStep={preferences.changeAutoScrollSpeed}
+          />
+        )}
+        <Rubric style={{ marginTop: spacing[2] }}>{t.musician.showSection}</Rubric>
+        <SwitchRow
+          label={t.musician.showChords}
+          value={preferences.showChords}
+          onChange={preferences.setShowChords}
+        />
+        <SwitchRow
+          label={t.musician.showChordDiagrams}
+          value={preferences.showChordDiagrams}
+          onChange={preferences.setShowChordDiagrams}
+        />
+        <SwitchRow
+          label={t.musician.showRiffs}
+          value={preferences.showRiffs}
+          onChange={preferences.setShowRiffs}
+        />
+        <SwitchRow
+          label={`${t.musician.rehearsalMode}. ${t.musician.rehearsalHint}`}
+          accessibilityLabel={t.musician.rehearsalMode}
+          value={props.rehearsing}
+          onChange={props.onRehearsingChange}
+        />
+        <View style={{ gap: spacing[2], marginTop: spacing[2] }}>
+          <Body>{t.musician.stageTheme}</Body>
+          <View style={{ flexDirection: 'row', gap: spacing[2] }}>
+            <Button
+              label={t.musician.themeLight}
+              accessibilityLabel={t.musician.lightTheme}
+              variant="outline"
+              icon={Sun}
+              grow
+              selected={preferences.stageTheme === 'light'}
+              onPress={() => preferences.setStageTheme('light')}
+            />
+            <Button
+              label={t.musician.themeDark}
+              accessibilityLabel={t.musician.darkTheme}
+              variant="outline"
+              icon={Moon}
+              grow
+              selected={preferences.stageTheme === 'dark'}
+              onPress={() => preferences.setStageTheme('dark')}
+            />
+          </View>
+        </View>
+        <View style={{ marginTop: spacing[2] }}>
+          <Button
+            label={t.musician.enterFocus}
+            variant="outline"
+            icon={Scan}
+            onPress={() => {
+              props.onClose();
+              props.onFocus();
+            }}
+          />
+        </View>
+      </View>
+    </BottomSheet>
   );
 }
