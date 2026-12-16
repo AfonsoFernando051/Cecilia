@@ -1,6 +1,6 @@
 import { useLocationSuggestions, useMessages } from '@missa/app-core';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useState, type Ref } from 'react';
+import { View, type TextInputInstance } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { Muted } from '../../ui/text';
@@ -11,13 +11,14 @@ interface LocationFieldProps {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly error?: string | null | undefined;
+  readonly ref?: Ref<TextInputInstance>;
 }
 
 /**
  * Campo "Local" com os locais já usados pelo ministério. O texto digitado vale mesmo
  * sem escolher uma sugestão.
  */
-export function LocationField({ ministryId, value, onChange, error }: LocationFieldProps) {
+export function LocationField({ ministryId, value, onChange, error, ref }: LocationFieldProps) {
   const t = useMessages();
   const { spacing } = useTheme();
   const [open, setOpen] = useState(false);
@@ -30,6 +31,7 @@ export function LocationField({ ministryId, value, onChange, error }: LocationFi
   return (
     <View style={{ gap: spacing[2] }}>
       <TextField
+        ref={ref}
         label={t.events.location}
         value={value}
         hint={t.events.locationHint}

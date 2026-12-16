@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '../../test/render-app';
 import { SignUpScreen } from './sign-up-screen';
 import { renderRealApp } from '../../test/render-real-app';
+import { watchFieldFocus } from '../../test/field-focus';
 
 const fill = async (password: string, confirmation = password) => {
   await fireEvent.changeText(screen.getByLabelText('Nome'), 'Pessoa Nova');
@@ -20,6 +21,30 @@ describe('SignUpScreen', () => {
     await waitFor(async () =>
       expect((await mock.client.session.me())?.displayName).toBe('Pessoa Nova'),
     );
+  });
+
+  it('says which required fields are empty, without repeating the length rule', async () => {
+    const focused = watchFieldFocus();
+    const { mock } = await renderApp(<SignUpScreen />, { userId: null });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar conta' }));
+
+    await waitFor(() => expect(focused()).toBe('Nome'));
+    expect(screen.getByText('Informe seu nome.')).toBeTruthy();
+    expect(screen.getByText('Informe o e-mail.')).toBeTruthy();
+    expect(screen.getByText('Informe a senha.')).toBeTruthy();
+    expect(screen.getByText('Repita a senha.')).toBeTruthy();
+    expect(screen.queryByText('Use pelo menos 8 caracteres.')).toBeNull();
+    expect(await mock.client.session.me()).toBeNull();
+  });
+
+  it('points at the first field still wrong', async () => {
+    const focused = watchFieldFocus();
+    await renderApp(<SignUpScreen />, { userId: null });
+
+    await fill('123');
+
+    await waitFor(() => expect(focused()).toBe('Senha'));
   });
 
   it('refuses a confirmation that differs from the password', async () => {

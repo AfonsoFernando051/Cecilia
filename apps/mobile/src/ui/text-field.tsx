@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import type { ReactNode, Ref } from 'react';
+import { TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 import { fonts, useTheme } from '../theme/theme';
 import { Muted, Strong } from './text';
 
@@ -9,13 +9,16 @@ interface TextFieldProps extends TextInputProps {
   readonly hint?: string;
   /** Controle ao lado do campo. */
   readonly trailing?: ReactNode;
+  /** Para levar o foco ao campo, como depois de um envio recusado. */
+  readonly ref?: Ref<TextInputInstance>;
 }
 
 export function TextField(allProps: TextFieldProps) {
-  const { label, error, hint, trailing, style, multiline, ...props } = allProps;
+  const { label, error, hint, trailing, style, multiline, ref, ...props } = allProps;
   const { colors, spacing, radius, touchTarget, fontSize } = useTheme();
   const input = (
     <TextInput
+      ref={ref}
       accessibilityLabel={label}
       accessibilityHint={error ?? hint}
       placeholderTextColor={colors.mutedForeground}

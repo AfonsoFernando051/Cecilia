@@ -1,6 +1,8 @@
 import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { seriesIdOf } from '@missa/domain';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
+import { watchFieldFocus } from '../../test/field-focus';
 import { router } from '../../test/router-mock';
 import { pickDate, pickTime } from '../../test/pickers';
 import { renderApp } from '../../test/render-app';
@@ -166,6 +168,33 @@ describe('EventFormScreen', () => {
     expect(screen.getByText('Informe a data.')).toBeTruthy();
     expect(screen.getByText('Informe o local.')).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('leads to the first invalid field after a refused save', async () => {
+    const focused = watchFieldFocus();
+    await renderApp(<EventFormScreen />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(focused()).toBe('Título'));
+    expect(screen.getByLabelText('Título').props.accessibilityHint).toBe('Informe o título.');
+  });
+
+  it('leads the screen reader to the date when it is the first one missing', async () => {
+    const focused = watchFieldFocus();
+    const announce = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+    await renderApp(<EventFormScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Título'), 'Missa de exemplo');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(expect.anything(), 'focus'));
+    const [target] = announce.mock.calls.at(-1) ?? [];
+    expect((target as { props?: { accessibilityLabel?: string } }).props?.accessibilityLabel).toBe(
+      'Data: Escolher data',
+    );
+    expect(focused()).toBeUndefined();
+    announce.mockRestore();
   });
 
   it('explains the lack of permission', async () => {

@@ -1,8 +1,16 @@
-import { describeError, useApi, useApiMode, useMessages } from '@missa/app-core';
-import { useState } from 'react';
+import {
+  describeError,
+  findRecoveryProblem,
+  useApi,
+  useApiMode,
+  useMessages,
+} from '@missa/app-core';
+import { useRef, useState } from 'react';
+import type { TextInputInstance } from 'react-native';
 import { Button } from '../../ui/button';
 import { StatusMessage } from '../../ui/states';
 import { TextField } from '../../ui/text-field';
+import { useFocusFirstInvalid } from '../../ui/use-focus-first-invalid';
 import { AuthFrame } from './auth-frame';
 import { useSubmit } from './use-submit';
 
@@ -13,25 +21,37 @@ export function RecoverScreen() {
   const demo = useApiMode() === 'demo';
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const emailField = useRef<TextInputInstance>(null);
+  const focusFirstInvalid = useFocusFirstInvalid([[emailField, problem]]);
   const { pending, error, submit } = useSubmit((caught) => describeError(caught, t).message);
 
-  const request = () =>
+  // Só a forma do endereço é conferida aqui; a resposta continua a mesma para qualquer conta.
+  const request = () => {
+    const found = findRecoveryProblem(email, t);
+    setProblem(found);
+    setSent(false);
+    if (found) {
+      focusFirstInvalid();
+      return;
+    }
     void submit(async () => {
-      setSent(false);
-      await api.session.requestPasswordReset(email);
+      await api.session.requestPasswordReset(email.trim());
       setSent(true);
     });
+  };
 
   return (
     <AuthFrame title={t.auth.recoverTitle} back>
       <TextField
+        ref={emailField}
         label={t.common.email}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="email"
-        error={error}
+        error={problem ?? error}
       />
       <Button label={t.auth.sendInstructions} disabled={pending} onPress={request} />
       {sent && (

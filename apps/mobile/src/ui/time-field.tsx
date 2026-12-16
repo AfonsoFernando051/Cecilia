@@ -1,7 +1,7 @@
 import { useMessages } from '@missa/app-core';
 import { Clock } from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useState, type Ref } from 'react';
+import { Pressable, Text, View, type ViewInstance } from 'react-native';
 import { fonts, useTheme } from '../theme/theme';
 import { BottomSheet } from './bottom-sheet';
 import { Button } from './button';
@@ -31,14 +31,16 @@ interface TimeFieldProps {
   readonly value: string;
   readonly onChange: (time: string) => void;
   readonly error?: string | null | undefined;
+  readonly ref?: Ref<ViewInstance>;
 }
 
-export function TimeField({ label, group, value, onChange, error }: TimeFieldProps) {
+export function TimeField({ label, group, value, onChange, error, ref }: TimeFieldProps) {
   const t = useMessages();
   const [open, setOpen] = useState(false);
   return (
     <>
       <FieldButton
+        ref={ref}
         label={label}
         group={group}
         value={value || t.pickers.chooseTime}

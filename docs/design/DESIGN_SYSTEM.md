@@ -125,6 +125,8 @@ Formulários: o erro fica sob o campo, ligado a ele por `aria-describedby` e mar
 
 Escolha de música do repertório: o título repetido na lista leva o artista ao nome do botão "Escolher". Com o mesmo título e artista, a linha "Versão n · tom X" aparece sob o artista e entra no nome; se nem isso as separa, ou a lista não os traz (as sugestões), entram a posição ("opção 1 de 2") e "Ver prévia", que abre a cifra na própria lista. Filtro de eventos sem resultado diz o que filtrou e oferece "Limpar filtro"; o estado vazio geral fica para quando não há nada.
 
+No app vale o mesmo (DEM-074). O erro é a dica do campo, lida com o rótulo. O envio recusado leva o teclado ao primeiro campo de digitar com erro; se o primeiro for um botão de escolha, como data e horário, leva o leitor de tela até ele. Na repetição e nas outras datas do evento novo, o foco não salta para um campo depois delas. Em "Ver prévia", o leitor de tela diz se a prévia está aberta; ela rola dentro de uma caixa de até 256 px. "Limpar filtro" devolve o leitor de tela ao filtro de tipo.
+
 Todo campo de senha começa escondido e tem um botão "Mostrar"/"Ocultar" próprio; à mostra, o teclado não capitaliza nem corrige. Criar conta e redefinir senha pedem a senha duas vezes, e a diferença é apontada no segundo campo antes de chamar a API.
 
 Telas: login/cadastro/recuperação; playlists (lista e detalhe); criar ou entrar em ministério; dashboard; ministérios/membros/convites/permissões; eventos/lista/detalhe/editor; calendário; catálogo/busca/página do artista/detalhe da música/contribuição; editor ChordPro; repertório e sugestões; modo músico; downloads; perfil/planos; moderação web e mobile.

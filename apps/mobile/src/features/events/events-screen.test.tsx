@@ -1,6 +1,10 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
 import { themes } from '@missa/design-tokens';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
+import { fakeApi } from '../../test/fake-api';
 import { renderApp } from '../../test/render-app';
+import { renderRealApp } from '../../test/render-real-app';
 import { EventsScreen } from './events-screen';
 
 describe('EventsScreen', () => {
@@ -20,6 +24,62 @@ describe('EventsScreen', () => {
 
     expect(screen.queryByLabelText(/^Missa da noite,/)).toBeNull();
     expect(screen.getByLabelText(/^Ensaio geral,/)).toBeTruthy();
+  });
+
+  it('says there is no event of the chosen type and clears the filter back to all', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+    await renderApp(<EventsScreen />);
+    await screen.findByLabelText(/^Ensaio geral,/);
+
+    await fireEvent.press(screen.getByLabelText('Tipo: Todos'));
+    await fireEvent.press(screen.getByText('Resenha/Fraternidade'));
+
+    expect(screen.getByText('Nenhum evento do tipo Resenha/Fraternidade')).toBeTruthy();
+    expect(screen.queryByText('Nenhum evento agendado')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Limpar filtro' }));
+
+    expect(await screen.findByLabelText(/^Ensaio geral,/)).toBeTruthy();
+    // O botão some com o estado vazio: o leitor de tela volta ao filtro.
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(expect.anything(), 'focus'));
+    const [target] = announce.mock.calls.at(-1) ?? [];
+    expect((target as { props?: { accessibilityLabel?: string } }).props?.accessibilityLabel).toBe(
+      'Tipo: Todos',
+    );
+    announce.mockRestore();
+  });
+
+  it('says only past events of the type remain, and still offers to clear the filter', async () => {
+    await renderApp(<EventsScreen />, {
+      setup: async (mock) => {
+        await mock.client.events.create({
+          ministryId: MOCK_IDS.ministries.parish,
+          type: 'retreat',
+          title: 'Retiro de teste já encerrado',
+          startsAt: '2026-11-20T22:00:00.000Z',
+          endDate: '2026-11-22',
+          endTime: '16:00',
+          timezone: 'America/Sao_Paulo',
+          location: 'Casa de retiro (fictícia)',
+        });
+      },
+    });
+    await screen.findByLabelText(/^Ensaio geral,/);
+
+    await fireEvent.press(screen.getByLabelText('Tipo: Todos'));
+    await fireEvent.press(screen.getByText('Retiro'));
+
+    expect(screen.getByText('Nenhum evento agendado do tipo Retiro')).toBeTruthy();
+    expect(screen.getByLabelText(/^Retiro de teste já encerrado,/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Limpar filtro' })).toBeTruthy();
+  });
+
+  it('keeps the general empty state, with no filter to clear, when there are no events', async () => {
+    await renderRealApp(<EventsScreen />, {
+      send: fakeApi({ 'GET /ministries/m1/events': { status: 200, body: [] } }),
+    });
+
+    expect(await screen.findByText('Nenhum evento agendado')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Limpar filtro' })).toBeNull();
   });
 
   it('shows the offline state with retry', async () => {

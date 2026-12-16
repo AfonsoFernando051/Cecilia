@@ -18,12 +18,14 @@ import {
   isRecurringEventType,
   type MinistryEvent,
 } from '@missa/domain';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { TextInputInstance, ViewInstance } from 'react-native';
 import { Button } from '../../ui/button';
 import { SelectField } from '../../ui/select-field';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Heading, Muted, Strong } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
+import { useFocusFirstInvalid } from '../../ui/use-focus-first-invalid';
 import { LiturgicalDaySummary } from '../calendar/liturgical-day';
 import { EventDateFields, OtherDatesFields } from './event-date-fields';
 import { LocationField } from './location-field';
@@ -56,9 +58,30 @@ export function EventForm(props: EventFormProps) {
     (value: EventFormValues[Field]) =>
       setValues((current) => ({ ...current, [field]: value }));
 
+  const titleField = useRef<TextInputInstance>(null);
+  const dateFields = {
+    date: useRef<ViewInstance>(null),
+    time: useRef<ViewInstance>(null),
+    endDate: useRef<ViewInstance>(null),
+    endTime: useRef<ViewInstance>(null),
+  };
+  const locationField = useRef<TextInputInstance>(null);
+  // Na ordem da tela. A repetição e as outras datas só marcam a ordem: o foco não passa delas.
+  const focusFirstInvalid = useFocusFirstInvalid([
+    [titleField, errors.title],
+    [dateFields.date, errors.date],
+    [dateFields.time, errors.time],
+    [dateFields.endDate, errors.endDate],
+    [dateFields.endTime, errors.endTime],
+    [null, errors.repeat && Object.keys(errors.repeat).length > 0],
+    [null, (errors.otherDates?.size ?? 0) > 0],
+    [locationField, errors.location],
+  ]);
+
   const save = async () => {
     const saved = await submit(values);
     if (saved) onSaved(saved);
+    else focusFirstInvalid();
   };
 
   return (
@@ -79,6 +102,7 @@ export function EventForm(props: EventFormProps) {
         </>
       )}
       <TextField
+        ref={titleField}
         label={t.events.title}
         value={values.title}
         onChangeText={set('title')}
@@ -90,6 +114,7 @@ export function EventForm(props: EventFormProps) {
         values={values}
         errors={errors}
         onChange={(field, value) => set(field)(value)}
+        fieldRefs={dateFields}
       />
       {/* O retiro e a novena não se repetem (BR42). */}
       {isNew && isRecurringEventType(values.type) && (
@@ -112,6 +137,7 @@ export function EventForm(props: EventFormProps) {
         onChange={set('timezone')}
       />
       <LocationField
+        ref={locationField}
         ministryId={target.kind === 'new' ? target.ministryId : target.event.ministryId}
         value={values.location}
         onChange={set('location')}

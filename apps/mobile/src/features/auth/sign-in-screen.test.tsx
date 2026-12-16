@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { renderRealApp } from '../../test/render-real-app';
+import { watchFieldFocus } from '../../test/field-focus';
 import { SignInScreen } from './sign-in-screen';
 
 describe('SignInScreen', () => {
@@ -45,10 +46,37 @@ describe('SignInScreen', () => {
     expect(field().secureTextEntry).toBe(true);
   });
 
+  it('points at the missing fields without calling the server', async () => {
+    const focused = watchFieldFocus();
+    const { mock } = await renderApp(<SignInScreen />, { userId: null });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+
+    await waitFor(() => expect(focused()).toBe('E-mail'));
+    expect(screen.getByText('Informe o e-mail.')).toBeTruthy();
+    expect(screen.getByText('Informe a senha.')).toBeTruthy();
+    expect(screen.getByLabelText('E-mail').props.accessibilityHint).toBe('Informe o e-mail.');
+    expect(screen.queryByText('E-mail ou senha inválidos.')).toBeNull();
+    expect(await mock.client.session.me()).toBeNull();
+  });
+
+  it('points at the password alone when only it is missing', async () => {
+    const focused = watchFieldFocus();
+    await renderApp(<SignInScreen />, { userId: null });
+
+    await fireEvent.changeText(screen.getByLabelText('E-mail'), 'pessoa@exemplo.invalid');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
+
+    await waitFor(() => expect(focused()).toBe('Senha'));
+    expect(screen.getByText('Informe a senha.')).toBeTruthy();
+    expect(screen.queryByText('Informe o e-mail.')).toBeNull();
+  });
+
   it('explains wrong credentials', async () => {
     await renderApp(<SignInScreen />, { userId: null });
 
     await fireEvent.changeText(screen.getByLabelText('E-mail'), 'x@exemplo.invalid');
+    await fireEvent.changeText(screen.getByLabelText('Senha'), 'qualquer-senha');
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByText('E-mail ou senha inválidos.')).toBeTruthy();

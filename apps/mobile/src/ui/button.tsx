@@ -10,6 +10,8 @@ interface ButtonProps {
   readonly variant?: ButtonVariant;
   readonly disabled?: boolean;
   readonly selected?: boolean;
+  /** Abre e fecha uma região: o leitor de tela diz se está aberta. */
+  readonly expanded?: boolean;
   /** Substitui o rótulo lido pelo leitor de tela. */
   readonly accessibilityLabel?: string;
   readonly icon?: LucideIcon;
@@ -44,7 +46,7 @@ export function Button(props: ButtonProps) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel ?? label}
-      accessibilityState={{ disabled: Boolean(disabled), selected }}
+      accessibilityState={{ disabled: Boolean(disabled), selected, expanded: props.expanded }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({
