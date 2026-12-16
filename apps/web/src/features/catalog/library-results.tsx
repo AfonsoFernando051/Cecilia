@@ -1,7 +1,14 @@
 'use client';
 
-import { queryKeys } from '@missa/api-client';
-import { useApi, useMessages } from '@missa/app-core';
+import {
+  changeFilters,
+  isFiltered,
+  NO_FILTERS,
+  useLibraryResults,
+  useMassMoments,
+  useMessages,
+  type LibraryFilters,
+} from '@missa/app-core';
 import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
@@ -9,21 +16,16 @@ import {
   type LiturgicalMoment,
   type LiturgicalSeason,
 } from '@missa/domain';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
-import { changeFilters, libraryHref, NO_FILTERS, type LibraryFilters } from './library-filters';
+import { libraryHref } from './library-filters';
 import { fromLibrary } from './library-location';
 import { FilterGroup } from './filter-group';
 import { SongListingRow } from './song-listing-row';
 import { THEME_ICONS } from './theme-icons';
-import { useMassMoments } from './use-discovery';
-
-const PAGE_SIZE = 10;
-const ARTIST_LIMIT = 5;
 
 export type Navigate = (filters: LibraryFilters, mode: 'push' | 'replace') => void;
 
@@ -34,35 +36,9 @@ interface ResultsProps {
 
 export function LibraryResults({ filters, navigate }: ResultsProps) {
   const t = useMessages();
-  const api = useApi();
-  const { query, theme, moment, season, page } = filters;
-  const input = {
-    query: query.trim(),
-    page,
-    pageSize: PAGE_SIZE,
-    ...(moment ? { moment } : {}),
-    ...(season ? { season } : {}),
-    ...(theme ? { theme } : {}),
-  };
-  const results = useQuery({
-    queryKey: queryKeys.songs(input),
-    queryFn: () => api.songs.search(input),
-    placeholderData: keepPreviousData,
-  });
-  const totalPages = Math.max(1, Math.ceil((results.data?.total ?? 0) / PAGE_SIZE));
+  const { query, theme, page } = filters;
   // Quem busca por um nome acha também o artista, com a lista das suas músicas.
-  const artistSearch = { query: query.trim(), page: 1, pageSize: ARTIST_LIMIT };
-  const artists = useQuery({
-    queryKey: queryKeys.artists(artistSearch),
-    queryFn: () => api.songs.artists(artistSearch),
-    enabled: artistSearch.query !== '',
-    placeholderData: keepPreviousData,
-  });
-  const foundArtists = artistSearch.query === '' ? [] : (artists.data?.items ?? []);
-
-  // Um endereço antigo pode pedir uma página que o acervo já não tem.
-  const pastTheEnd =
-    !results.isPlaceholderData && (results.data?.total ?? 0) > 0 && page > totalPages;
+  const { results, artists: foundArtists, totalPages, pastTheEnd } = useLibraryResults(filters);
   useEffect(() => {
     if (pastTheEnd) navigate({ ...filters, page: totalPages }, 'replace');
   }, [pastTheEnd, totalPages, filters, navigate]);
@@ -240,11 +216,9 @@ function SearchFilter({ filters, navigate }: ResultsProps) {
 
 function ClearFilters({ filters, navigate }: ResultsProps) {
   const t = useMessages();
-  const { query, theme, moment, season } = filters;
-  const filtered = Boolean(query.trim() || theme || moment || season);
   return (
     <Button variant="ghost" size="sm" onClick={() => navigate(NO_FILTERS, 'push')}>
-      {filtered ? t.library.clearFilters : t.library.backToDiscovery}
+      {isFiltered(filters) ? t.library.clearFilters : t.library.backToDiscovery}
     </Button>
   );
 }

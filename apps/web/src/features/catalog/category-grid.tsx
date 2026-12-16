@@ -1,9 +1,9 @@
 'use client';
 
-import { useMessages } from '@missa/app-core';
+import { NO_FILTERS, useMessages } from '@missa/app-core';
 import { SONG_THEMES, type SongTheme } from '@missa/domain';
 import Link from 'next/link';
-import { libraryHref, NO_FILTERS } from './library-filters';
+import { libraryHref } from './library-filters';
 import { THEME_ICONS } from './theme-icons';
 
 // As cores litúrgicas têm sentido próprio e não entram aqui: a diferença vem do ícone, do

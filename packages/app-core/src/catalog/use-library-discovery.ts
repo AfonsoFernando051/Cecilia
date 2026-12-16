@@ -1,12 +1,12 @@
 'use client';
 
-/** As consultas da tela inicial da Biblioteca: poucas, e só com dados que o acervo tem. */
+/** As consultas da descoberta da Biblioteca: poucas, e só com dados que o acervo tem. */
 import { queryKeys, type SongSearchInput } from '@missa/api-client';
-import { useApi } from '@missa/app-core';
 import { LITURGICAL_MOMENTS, type LiturgicalMoment } from '@missa/domain';
 import { useQueries, useQuery } from '@tanstack/react-query';
+import { useApi } from '../platform/services';
 
-export const SELECTION_SIZE = 5;
+export const LIBRARY_SELECTION_SIZE = 5;
 // O teto do servidor. Só a missa tem momento (BR23), então essa página diz quais têm música.
 const MASS_PAGE_SIZE = 100;
 
@@ -19,8 +19,8 @@ function useSearchOptions() {
 }
 
 /**
- * Os momentos da missa que têm música, no início e nos resultados da Missa. A consulta é a mesma
- * nos dois lugares, então a segunda vez sai da memória.
+ * Os momentos da missa que têm música, na descoberta e nos resultados da Missa. A consulta é a
+ * mesma nos dois lugares, então a segunda vez sai da memória.
  */
 export function useMassMoments() {
   const options = useSearchOptions();
@@ -44,11 +44,12 @@ export function useMassMoments() {
   };
 }
 
-export function useDiscovery() {
+/** Os momentos com música, as seleções de Missa e de Adoração e o tamanho do acervo. */
+export function useLibraryDiscovery() {
   const options = useSearchOptions();
   const { mass, probes, moments } = useMassMoments();
   const adoration = useQuery(
-    options({ query: '', theme: 'adoration', page: 1, pageSize: SELECTION_SIZE }),
+    options({ query: '', theme: 'adoration', page: 1, pageSize: LIBRARY_SELECTION_SIZE }),
   );
   const catalog = useQuery(options({ query: '', page: 1, pageSize: 1 }));
 

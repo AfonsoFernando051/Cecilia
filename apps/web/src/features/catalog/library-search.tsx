@@ -1,12 +1,8 @@
 'use client';
 
-import { useMessages } from '@missa/app-core';
+import { MAX_QUERY_LENGTH, useMessages, useSearchDraft } from '@missa/app-core';
 import { Search } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { MAX_QUERY_LENGTH } from './library-filters';
-
-/** Espera a pessoa parar de digitar antes de consultar o acervo. */
-const TYPING_PAUSE_MS = 300;
+import { useId, type FormEvent } from 'react';
 
 interface LibrarySearchProps {
   /** A busca que está no endereço. */
@@ -17,37 +13,11 @@ interface LibrarySearchProps {
 export function LibrarySearch({ query, onSearch }: LibrarySearchProps) {
   const t = useMessages();
   const id = useId();
-  const [draft, setDraft] = useState(query);
-  const sent = useRef(query);
-  const search = useRef(onSearch);
-
-  useEffect(() => {
-    search.current = onSearch;
-  });
-
-  const send = (value: string) => {
-    if (value === sent.current) return;
-    sent.current = value;
-    search.current(value);
-  };
-
-  // O endereço mudou por fora: "Voltar", "Limpar filtros" ou o link da seção. O eco do que
-  // este campo mesmo mandou não conta, para não desfazer o que a pessoa continua digitando.
-  useEffect(() => {
-    if (query === sent.current) return;
-    sent.current = query;
-    setDraft(query);
-  }, [query]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => send(draft), TYPING_PAUSE_MS);
-    return () => window.clearTimeout(timer);
-    // `send` só lê referências: a pausa recomeça apenas quando o texto muda.
-  }, [draft]);
+  const { draft, change, submit: send } = useSearchDraft(query, onSearch);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    send(draft);
+    send();
   };
 
   return (
@@ -69,7 +39,7 @@ export function LibrarySearch({ query, onSearch }: LibrarySearchProps) {
           maxLength={MAX_QUERY_LENGTH}
           enterKeyHint="search"
           value={draft}
-          onChange={(event) => setDraft(event.currentTarget.value)}
+          onChange={(event) => change(event.currentTarget.value)}
           className="min-h-14 w-full border-2 border-primary ps-12 text-lg md:min-h-14"
         />
       </div>

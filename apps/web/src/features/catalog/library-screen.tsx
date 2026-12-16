@@ -1,11 +1,11 @@
 'use client';
 
-import { useApiMode, useMessages } from '@missa/app-core';
+import { changeFilters, showsResults, useApiMode, useMessages } from '@missa/app-core';
 import { useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { ButtonLink } from '../../components/ui/button';
-import { changeFilters, libraryHref, parseLibraryFilters, showsResults } from './library-filters';
+import { libraryHref, parseLibraryFilters } from './library-filters';
 import { LibraryHome } from './library-home';
 import { LibraryResults, type Navigate } from './library-results';
 import { LibrarySearch } from './library-search';
