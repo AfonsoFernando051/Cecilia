@@ -34,6 +34,12 @@ export async function openApp() {
 export const press = async (name: string | RegExp) =>
   fireEvent.press(await screen.findByRole('button', { name }));
 
+/** As ações menos usadas do evento ficam em "Mais ações do evento". */
+export async function chooseEventAction(name: string) {
+  await press(t.events.moreActions);
+  await press(name);
+}
+
 export const type = async (label: string | RegExp, value: string) =>
   fireEvent.changeText(await screen.findByLabelText(label), value);
 

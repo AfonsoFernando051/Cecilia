@@ -4,6 +4,7 @@ import { sharePdf } from '../src/providers/share-pdf';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { pickDate, pickTime } from '../src/test/pickers';
 import {
+  chooseEventAction,
   choose,
   newPerson,
   openApp,
@@ -96,7 +97,7 @@ it('prepares a retreat with its own moments, plays it, edits it and cancels it',
   await type(t.events.location, 'Sítio fictício');
   await press(t.events.saveChanges);
   expect(await screen.findByText('Sítio fictício')).toBeTruthy();
-  await press(t.events.cancel);
+  await chooseEventAction(t.events.cancel);
   await press(t.events.confirmCancel);
   expect(await screen.findByText(t.eventStatuses.cancelled)).toBeTruthy();
 });

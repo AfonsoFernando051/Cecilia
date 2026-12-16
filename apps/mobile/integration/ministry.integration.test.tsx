@@ -61,7 +61,7 @@ it('a published setlist reaches a musician, plays offline and leaves with the ac
   expect(await screen.findByText(SONG)).toBeTruthy();
   expect(screen.queryByRole('button', { name: t.events.edit })).toBeNull();
   expect(screen.queryByRole('button', { name: t.setlist.publish })).toBeNull();
-  await press(t.downloads.download);
+  await press(t.downloads.downloadForOffline);
   expect(await screen.findByText(/^Baixado · revisão 1/)).toBeTruthy();
 
   // Sem rede e com o app reaberto, a cópia abre no modo músico.
