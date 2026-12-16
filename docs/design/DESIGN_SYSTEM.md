@@ -89,12 +89,17 @@ A tela responde "o que vamos tocar e o que falta fazer?" sem espalhar botões (p
 - Menus de ações: botão com `aria-expanded`, itens como botões de 44 px no toque (36 px no desktop), fecham com Esc, toque fora ou escolha e devolvem o foco ao botão; perto do fim da tela abrem para cima. O nome acessível de cada item diz a música ("Remover Envio").
 
 ## Evento (app)
-Como o da web (DEM-076); o repertório segue a parte dele, mais abaixo.
+Como o da web (DEM-076 e DEM-077).
 - Cabeçalho: o nome do ministério em rubrica e o título no topo, como nas outras telas; abaixo, a folhinha grande (em branco no cancelado), os selos "Em andamento" ou "Cancelado", a data por extenso e horário, tipo, local e repetição, com ícones. Na missa, o dia litúrgico logo depois.
 - Ações numa linha: "Abrir modo músico" é a principal e só aparece com repertório publicado; "Editar evento" em contorno; as reticências "Mais ações do evento" abrem uma folha inferior com mudar e encerrar a repetição, adicionar outra data, transferir e cancelar (em vermelho). O leitor de tela diz se a folha está aberta. Adicionar data e transferir abrem um painel logo abaixo das ações, e o leitor de tela vai ao título dele; cancelar e encerrar a repetição pedem confirmação.
 - Datas (BR39): cada data da fileira tem a folhinha pequena e o horário; "Data adicionada." fica ao lado do título da fileira.
 - Cópia offline numa linha, com a nuvem: "Repertório ainda não baixado neste aparelho." e "Baixar para tocar sem internet".
 - Em andamento, quem coordena vê o aviso com fundo `secondary`, borda `primary` e fita pequena: "Acontecendo desde 10:00…" e "Finalizar evento".
+
+- Repertório (DEM-077): título, o selo da publicação e, se o rascunho mudou, "Alterações não publicadas"; um só botão "PDF", que abre as fontes (rascunho ou publicado) numa folha e depois pergunta o formato. Na missa, as músicas ficam sob a rubrica do momento, num painel com filetes; momento sem música mostra "Adicionar música em {momento}", e o com música tem um "+" com o mesmo nome. Fora da missa, lista numerada; o retiro mantém os momentos de nome livre.
+- Cada música: número em dois dígitos (mono, rubrica, fora do leitor de tela), título e artista, "Ouvir" (uma folha com os serviços; não aparece sem link), o tom e as reticências "Mais ações de {música}" com Subir, Descer, Repetir, Mudar momento (só na missa, numa folha com os momentos) e Remover. Subir e descer valem dentro do momento; o leitor de tela ouve o nome da música em cada ação ("Remover Envio").
+- Barra de publicação presa ao pé da tela, fora da rolagem: o estado do rascunho e o que os músicos veem ("Os músicos ainda veem a revisão 1."), "Salvar rascunho" e "Publicar repertório". Os avisos de salvar e publicar aparecem logo abaixo dela.
+- Quem só lê vê a revisão publicada no mesmo agrupamento, com o número, "Ouvir" e o tom.
 
 ## Perfil (web)
 A tela separa o que é da conta do que é deste aparelho (pedido do usuário em 15/12/2026, aprovado no canvas, linha "Perfil").
