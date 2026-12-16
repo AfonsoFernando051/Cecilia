@@ -10,14 +10,18 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
 import {
+  formatEventTime,
   monthGrid,
   monthLabel,
+  projectedOccurrences,
   shiftMonth,
   useApi,
   useApiMode,
   useClock,
   useEventsByPhase,
   useMinistryEvents,
+  useMinistryRecurrences,
+  type ProjectedOccurrence,
   type YearMonth,
   formatDayAndMonth,
   useMessages,
@@ -33,12 +37,14 @@ function DayCell({
   date,
   day,
   eventCount,
+  projectedCount,
   selected,
   onSelect,
 }: {
   date: string;
   day: LiturgicalDay | undefined;
   eventCount: number;
+  projectedCount: number;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -48,6 +54,7 @@ function DayCell({
     day &&
       t.calendar.celebrationAndColor(day.celebration, t.liturgicalColors[day.color].toLowerCase()),
     eventCount > 0 && t.calendar.eventCount(eventCount),
+    projectedCount > 0 && t.calendar.projectedCount(projectedCount),
   ]
     .filter(Boolean)
     .join(', ');
@@ -62,7 +69,37 @@ function DayCell({
       <span className="text-sm font-semibold">{dayNumber(date)}</span>
       {day && <LiturgicalColorMark color={day.color} />}
       {eventCount > 0 && <span aria-hidden className="h-1 w-5 rounded-full bg-primary" />}
+      {projectedCount > 0 && (
+        <span aria-hidden className="h-1 w-5 rounded-full border border-dashed border-primary" />
+      )}
     </button>
+  );
+}
+
+/** As datas da repetição além dos 90 dias: ainda não são eventos, nem têm tela (BR42). */
+function ProjectedList({ occurrences }: { occurrences: readonly ProjectedOccurrence[] }) {
+  const t = useMessages();
+  return (
+    <section className="grid gap-2" aria-labelledby="projected-title">
+      <h3 id="projected-title" className="text-sm font-semibold">
+        {t.calendar.projectedOfDay}
+      </h3>
+      <ul aria-labelledby="projected-title" className="grid gap-2">
+        {occurrences.map(({ recurrence, startsAt }) => (
+          <li
+            key={`${recurrence.id}-${startsAt}`}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-dashed border-border px-4 py-3"
+          >
+            <span className="font-semibold">{recurrence.title}</span>
+            <span className="text-sm text-muted-foreground">
+              {formatEventTime(startsAt, recurrence.timezone, t)} · {recurrence.location}
+            </span>
+            <span className="badge">{t.events.recurrence.projected}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="field-hint">{t.events.recurrence.projectedHint}</p>
+    </section>
   );
 }
 
@@ -85,7 +122,17 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
     queryFn: () => api.liturgy.month(month.year, month.month),
   });
   const events = useMinistryEvents(ministry.ministry.id);
+  const recurrences = useMinistryRecurrences(ministry.ministry.id);
   const eventsOn = (date: string) => (events.data ?? []).filter((e) => eventCoversDate(e, date));
+  const cells = monthGrid(month);
+  const days = cells.filter((cell) => cell !== null);
+  const projected = projectedOccurrences(
+    recurrences.data ?? [],
+    events.data ?? [],
+    { from: days[0] ?? '', to: days.at(-1) ?? '' },
+    now,
+  );
+  const projectedOn = (date: string) => projected.filter((occurrence) => occurrence.date === date);
   const phases = useEventsByPhase(selected ? eventsOn(selected) : []);
   const toneOf = (event: MinistryEvent): CalendarTone =>
     phases.inProgress.includes(event) ? 'now' : phases.past.includes(event) ? 'past' : 'next';
@@ -141,7 +188,7 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
             {weekday}
           </span>
         ))}
-        {monthGrid(month).map((date, index) =>
+        {cells.map((date, index) =>
           date === null ? (
             <span key={`empty-${index}`} aria-hidden className="calendar-cell" />
           ) : (
@@ -150,6 +197,7 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
               date={date}
               day={dayOn(date)}
               eventCount={eventsOn(date).length}
+              projectedCount={projectedOn(date).length}
               selected={selected === date}
               onSelect={() => setSelected(date)}
             />
@@ -167,6 +215,9 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
             <EventList label={t.calendar.eventsOfDay} events={eventsOn(selected)} tone={toneOf} />
           ) : (
             <p className="text-muted-foreground">{t.calendar.noEvents}</p>
+          )}
+          {projectedOn(selected).length > 0 && (
+            <ProjectedList occurrences={projectedOn(selected)} />
           )}
           {can('manage_events') && (
             <ButtonLink href={`/events/new?date=${selected}`} className="justify-self-start">

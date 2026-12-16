@@ -6,6 +6,7 @@ import { pickDate, pickTime } from '../../test/pickers';
 import { router } from '../../test/router-mock';
 import { renderApp, TEST_NOW } from '../../test/render-app';
 import { scrollingContent } from '../../test/scrolling-content';
+import { fridayMasses } from '../../test/friday-masses';
 import { publishSongsIn, signedInMock, weekendMass } from '../../test/weekend-mass';
 import { EventScreen } from './event-screen';
 
@@ -398,5 +399,48 @@ describe('EventScreen of an event on several dates (BR39)', () => {
 
     expect(await screen.findByRole('button', { name: SUNDAY })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Adicionar outra data' })).toBeNull();
+  });
+});
+
+describe('EventScreen of an occurrence of a repetition (BR42, BR43)', () => {
+  it('says how it repeats and offers to change or end the repetition, not other dates', async () => {
+    const { mock, occurrences } = await fridayMasses();
+    await renderApp(<EventScreen eventId={occurrences[2]?.id ?? ''} />, { mock });
+
+    expect(await screen.findByText('Toda semana na sexta-feira, às 17:00')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Adicionar outra data' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mudar a repetição' }));
+    expect(router.push).toHaveBeenCalledWith(`/events/${occurrences[2]?.id}/recurrence`);
+  });
+
+  it('ends the repetition from the open date after confirmation', async () => {
+    const { mock, recurrence, occurrences } = await fridayMasses();
+    await renderApp(<EventScreen eventId={occurrences[2]?.id ?? ''} />, { mock });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Encerrar a repetição' }));
+    expect(screen.getByText(/As datas a partir de 18 de dezembro saem da agenda/)).toBeTruthy();
+    const [, confirm] = screen.getAllByRole('button', { name: 'Encerrar a repetição' });
+    await fireEvent.press(confirm as never);
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/events'));
+    expect((await mock.client.recurrences.get(recurrence.id)).endedAt).not.toBeNull();
+  });
+
+  it('says that cancelling is only for the open date', async () => {
+    const { mock, occurrences } = await fridayMasses();
+    await renderApp(<EventScreen eventId={occurrences[2]?.id ?? ''} />, { mock });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar evento' }));
+
+    expect(screen.getByText(/Só esta data será cancelada/)).toBeTruthy();
+  });
+
+  it('hides the changes of the repetition from who does not manage events', async () => {
+    const { mock, occurrences } = await fridayMasses();
+    await mock.controls.signInAs(users.bruno);
+    await renderApp(<EventScreen eventId={occurrences[0]?.id ?? ''} />, { mock });
+
+    expect(await screen.findByText('Toda semana na sexta-feira, às 17:00')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mudar a repetição' })).toBeNull();
   });
 });

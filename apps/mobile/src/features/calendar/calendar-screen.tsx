@@ -1,13 +1,17 @@
 import { queryKeys } from '@missa/api-client';
 import {
   formatDayAndMonth,
+  formatEventTime,
   monthGrid,
   monthLabel,
+  projectedOccurrences,
   shiftMonth,
   useApi,
   useApiMode,
   useClock,
   useMinistryEvents,
+  useMinistryRecurrences,
+  type ProjectedOccurrence,
   type YearMonth,
   useMessages,
 } from '@missa/app-core';
@@ -34,12 +38,14 @@ function DayCell({
   date,
   day,
   eventCount,
+  projectedCount,
   selected,
   onSelect,
 }: {
   date: string;
   day: LiturgicalDay | undefined;
   eventCount: number;
+  projectedCount: number;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -50,6 +56,7 @@ function DayCell({
     day &&
       t.calendar.celebrationAndColor(day.celebration, t.liturgicalColors[day.color].toLowerCase()),
     eventCount > 0 && t.calendar.eventCount(eventCount),
+    projectedCount > 0 && t.calendar.projectedCount(projectedCount),
   ]
     .filter(Boolean)
     .join(', ');
@@ -75,7 +82,58 @@ function DayCell({
       {eventCount > 0 && (
         <View style={{ width: 16, height: 3, borderRadius: 2, backgroundColor: colors.primary }} />
       )}
+      {projectedCount > 0 && (
+        <View
+          style={{
+            width: 16,
+            height: 4,
+            borderRadius: 2,
+            borderWidth: 1,
+            borderStyle: 'dashed',
+            borderColor: colors.primary,
+          }}
+        />
+      )}
     </Pressable>
+  );
+}
+
+/** As datas da repetição além dos 90 dias: ainda não são eventos, nem têm tela (BR42). */
+function ProjectedList({ occurrences }: { occurrences: readonly ProjectedOccurrence[] }) {
+  const t = useMessages();
+  const { colors, spacing, radius } = useTheme();
+  return (
+    <>
+      <Strong accessibilityRole="header">{t.calendar.projectedOfDay}</Strong>
+      {occurrences.map(({ recurrence, startsAt }) => {
+        const time = formatEventTime(startsAt, recurrence.timezone, t);
+        return (
+          <View
+            key={`${recurrence.id}-${startsAt}`}
+            accessible
+            accessibilityLabel={[
+              recurrence.title,
+              time,
+              recurrence.location,
+              t.events.recurrence.projected,
+            ].join(', ')}
+            style={{
+              gap: spacing[1],
+              padding: spacing[3],
+              borderWidth: 1,
+              borderStyle: 'dashed',
+              borderColor: colors.border,
+              borderRadius: radius.xl,
+            }}
+          >
+            <Strong>{recurrence.title}</Strong>
+            <Muted>{`${time} · ${recurrence.location}`}</Muted>
+            <Badge label={t.events.recurrence.projected} />
+          </View>
+        );
+      })}
+      <Muted>{t.events.recurrence.projectedHint}</Muted>
+    </>
   );
 }
 
@@ -105,7 +163,17 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
     queryFn: () => api.liturgy.month(month.year, month.month),
   });
   const events = useMinistryEvents(ministry.ministry.id);
+  const recurrences = useMinistryRecurrences(ministry.ministry.id);
   const eventsOn = (date: string) => (events.data ?? []).filter((e) => eventCoversDate(e, date));
+  const cells = monthGrid(month);
+  const days = cells.filter((cell) => cell !== null);
+  const projected = projectedOccurrences(
+    recurrences.data ?? [],
+    events.data ?? [],
+    { from: days[0] ?? '', to: days.at(-1) ?? '' },
+    now,
+  );
+  const projectedOn = (date: string) => projected.filter((occurrence) => occurrence.date === date);
   const dayOn = (date: string) => liturgy.data?.find((d) => d.date === date);
   const move = (step: -1 | 1) => {
     setMonth((current) => shiftMonth(current, step));
@@ -141,7 +209,7 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
       )}
       {liturgy.isPending && <LoadingState label={t.calendar.loading} />}
       <View>
-        {rowsOf(monthGrid(month), WEEK).map((week, weekIndex) => (
+        {rowsOf(cells, WEEK).map((week, weekIndex) => (
           // `collapsable={false}`: sem a linha na hierarquia nativa, o leitor de tela embaralha os dias.
           <View
             key={weekIndex}
@@ -158,6 +226,7 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
                   date={date}
                   day={dayOn(date)}
                   eventCount={eventsOn(date).length}
+                  projectedCount={projectedOn(date).length}
                   selected={selected === date}
                   onSelect={() => setSelected(date)}
                 />
@@ -174,6 +243,9 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
             <EventList events={eventsOn(selected)} />
           ) : (
             <Muted>{t.calendar.noEvents}</Muted>
+          )}
+          {projectedOn(selected).length > 0 && (
+            <ProjectedList occurrences={projectedOn(selected)} />
           )}
           {can('manage_events') && (
             <Button

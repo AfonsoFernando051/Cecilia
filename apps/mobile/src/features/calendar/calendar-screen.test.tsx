@@ -1,5 +1,6 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, within } from '@testing-library/react-native';
+import { fridayMasses } from '../../test/friday-masses';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { CalendarScreen } from './calendar-screen';
@@ -66,5 +67,27 @@ describe('CalendarScreen', () => {
     // Sete colunas mesmo onde não há dia, para os dias não se alargarem nem saírem da coluna.
     expect(weeks.map((week) => week.children.length)).toEqual(Array(5).fill(7));
     expect(weeks.map((week) => week.props.collapsable)).toEqual(Array(5).fill(false));
+  });
+
+  it('foresees the dates of a repetition after the 90 days, without a page of their own', async () => {
+    await renderApp(<CalendarScreen />, { setup: (mock) => fridayMasses(mock) });
+    // 90 dias depois de 30/11/2026 é 28/02/2027: as sextas de março ainda não são eventos.
+    for (const month of [
+      'Dezembro de 2026',
+      'Janeiro de 2027',
+      'Fevereiro de 2027',
+      'Março de 2027',
+    ]) {
+      await fireEvent.press(await screen.findByRole('button', { name: 'Próximo mês' }));
+      await screen.findByText(month);
+    }
+
+    await fireEvent.press(await screen.findByLabelText(/^5 de março.*1 data prevista$/));
+
+    expect(screen.getByText('Datas previstas')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Missa de sexta, 17:00, Igreja matriz (fictícia), Prevista'),
+    ).toBeTruthy();
+    expect(screen.getByText('Nenhum evento nesta data.')).toBeTruthy();
   });
 });

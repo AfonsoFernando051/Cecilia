@@ -6,15 +6,29 @@ import {
   followsLiturgicalCalendar,
   isEventEditable,
   seriesIdOf,
+  type EventRecurrence,
   type MinistryEvent,
 } from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, CalendarPlus, Clock, MapPin, Music, Pencil, Send, Tag } from 'lucide-react';
+import {
+  Ban,
+  CalendarPlus,
+  CalendarX,
+  Clock,
+  MapPin,
+  Music,
+  Pencil,
+  Repeat,
+  Send,
+  Tag,
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ActionMenu, ActionMenuItem } from '../../components/action-menu';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import {
+  describeRecurrence,
   formatEventHours,
   formatEventTime,
   localDateOf,
@@ -32,6 +46,8 @@ import {
   useFormatEventDate,
   useLiturgicalDay,
   useMessages,
+  useRecurrence,
+  useRecurrenceChange,
 } from '@missa/app-core';
 import { DownloadControl } from '../downloads/download-control';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
@@ -41,6 +57,7 @@ import { AddEventDateDialog } from './add-event-date';
 import { SetlistShareSection } from '../shared-setlists/setlist-share-section';
 import { CalendarPage } from './calendar-page';
 import { CancelEventDialog } from './cancel-event-dialog';
+import { EndRecurrenceDialog } from './end-recurrence-dialog';
 import { EventDates } from './event-dates';
 import { FinishEventDialog } from './finish-event-dialog';
 import { TransferEventDialog } from './transfer-event';
@@ -74,7 +91,7 @@ export function EventScreen({
 
 type Loaded = NonNullable<ReturnType<typeof useEvent>['data']>;
 
-type EventDialog = 'add-date' | 'transfer' | 'cancel';
+type EventDialog = 'add-date' | 'transfer' | 'cancel' | 'end-recurrence';
 
 /** Repetir, transferir e cancelar ficam atrás das reticências: são menos usados que editar. */
 function MoreEventActions({
@@ -82,24 +99,46 @@ function MoreEventActions({
   addition,
   manages,
   repeats,
+  recurrence,
   onCancel,
 }: {
   event: MinistryEvent;
   addition: ReturnType<typeof useAddEventDate>;
   manages: boolean;
   repeats: boolean;
+  /** A repetição de onde a ocorrência veio, enquanto vale (BR43). */
+  recurrence: EventRecurrence | null;
   onCancel: () => void;
 }) {
   const t = useMessages();
+  const router = useRouter();
   const transfer = useEventTransfer(event);
   const [dialog, setDialog] = useState<EventDialog | null>(null);
   const canTransfer = transfer.destinations.length > 0;
   const closeOn = (which: EventDialog) => (open: boolean) => setDialog(open ? which : null);
+  const occurrence = Boolean(event.recurrenceId);
   return (
     <>
       {(canTransfer || manages) && (
         <ActionMenu label={t.events.moreActions} variant="outline">
-          {manages && (
+          {manages && recurrence && (
+            <ActionMenuItem
+              icon={<Repeat aria-hidden />}
+              onSelect={() => router.push(`/events/${event.id}/recurrence`)}
+            >
+              {t.events.recurrence.change}
+            </ActionMenuItem>
+          )}
+          {manages && recurrence && (
+            <ActionMenuItem
+              icon={<CalendarX aria-hidden />}
+              onSelect={() => setDialog('end-recurrence')}
+            >
+              {t.events.recurrence.end}
+            </ActionMenuItem>
+          )}
+          {/* A ocorrência não ganha outras datas (BR43). */}
+          {manages && !occurrence && (
             <ActionMenuItem
               icon={<CalendarPlus aria-hidden />}
               onSelect={() => setDialog('add-date')}
@@ -136,14 +175,66 @@ function MoreEventActions({
         onOpenChange={closeOn('transfer')}
       />
       <CancelEventDialog
-        repeats={repeats}
+        // A ocorrência de uma repetição também é cancelada sozinha (BR43).
+        repeats={repeats || occurrence}
         open={dialog === 'cancel'}
         onOpenChange={closeOn('cancel')}
         onConfirm={onCancel}
       />
+      {recurrence && (
+        <EndRecurrence
+          event={event}
+          recurrence={recurrence}
+          open={dialog === 'end-recurrence'}
+          onOpenChange={closeOn('end-recurrence')}
+        />
+      )}
       {transfer.mutation.isSuccess && <StatusMessage>{t.events.transferred}</StatusMessage>}
       {transfer.mutation.isError && dialog !== 'transfer' && (
         <ErrorState error={transfer.mutation.error} />
+      )}
+    </>
+  );
+}
+
+/**
+ * Encerra a repetição a partir da data aberta. Se ela saiu da agenda, a tela volta à lista; se
+ * ficou como evento avulso, diz quantas ficaram.
+ */
+function EndRecurrence({
+  event,
+  recurrence,
+  open,
+  onOpenChange,
+}: {
+  event: MinistryEvent;
+  recurrence: EventRecurrence;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const t = useMessages();
+  const router = useRouter();
+  const ending = useRecurrenceChange(event, recurrence);
+  const [released, setReleased] = useState<number | null>(null);
+  return (
+    <>
+      <EndRecurrenceDialog
+        fromDate={ending.fromDate}
+        open={open}
+        onOpenChange={onOpenChange}
+        pending={ending.pending}
+        failure={ending.failure}
+        onConfirm={async () => {
+          const result = await ending.end();
+          if (result && !result.kept) router.push('/events');
+          if (result?.kept) setReleased(result.releasedCount);
+          return result;
+        }}
+      />
+      {released !== null && (
+        <StatusMessage>
+          {t.events.recurrence.ended} {released > 0 && t.events.recurrence.released(released)}
+        </StatusMessage>
       )}
     </>
   );
@@ -192,6 +283,7 @@ function EventDetails({
   const { ministryName, canManageEvents, isPersonalSpace } = useEventPermissions(event.ministryId);
   const { dates, repeats } = useEventDates(event);
   const addition = useAddEventDate(event);
+  const recurrence = useRecurrence(event.recurrenceId);
   const [unsaved, setUnsaved] = useState(false);
   const setlistId = seriesIdOf(event);
   const setlist = useQuery({
@@ -216,6 +308,7 @@ function EventDetails({
     { icon: Clock, text: formatEventHours(event.startsAt, event.timezone, event.endTime, t) },
     { icon: Tag, text: t.eventTypes[event.type] },
     { icon: MapPin, text: event.location },
+    ...(recurrence.data ? [{ icon: Repeat, text: describeRecurrence(recurrence.data, t) }] : []),
   ];
 
   return (
@@ -286,6 +379,7 @@ function EventDetails({
                 addition={addition}
                 manages={manages}
                 repeats={repeats}
+                recurrence={recurrence.data?.endedAt === null ? recurrence.data : null}
                 onCancel={() => cancel.mutate()}
               />
             </div>

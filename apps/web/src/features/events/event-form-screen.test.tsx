@@ -361,3 +361,97 @@ describe('EventFormScreen with several dates (BR39)', () => {
     ).toEqual(['6 de dezembro', '20 de dezembro']);
   });
 });
+
+describe('EventFormScreen with a repetition (BR42)', () => {
+  const change = (field: HTMLElement, value: string) =>
+    fireEvent.change(field, { target: { value } });
+
+  async function fillFridayMass(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(await screen.findByLabelText('Título'), 'Missa de sexta');
+    // 18/12/2026 é a terceira sexta-feira do mês.
+    setDate('2026-12-18');
+    change(screen.getByLabelText('Horário'), '17:00');
+    await user.type(screen.getByLabelText('Local'), 'Igreja');
+  }
+
+  it('creates a mass every friday and opens its first date', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<EventFormScreen />);
+    await fillFridayMass(user);
+
+    const repeat = screen.getByLabelText('Repetir');
+    expect(
+      within(repeat)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([
+      'Não se repete',
+      'Toda semana na sexta-feira',
+      'Todo mês na terceira sexta-feira',
+      'Todo mês no dia 18',
+      'Todos os dias',
+      'Todo ano em 18 de dezembro',
+      'Personalizar…',
+    ]);
+    await user.selectOptions(repeat, 'Toda semana na sexta-feira');
+    expect(screen.queryByRole('button', { name: 'Adicionar outra data' })).toBeNull();
+    expect(screen.getByText(/Cada data vira um evento, com repertório próprio/)).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const [recurrence] = await mock.client.recurrences.list(MOCK_IDS.ministries.parish);
+    expect(recurrence?.rule.pattern).toEqual({ frequency: 'weekly', interval: 1, weekdays: [5] });
+    const first = (await mock.client.events.list(MOCK_IDS.ministries.parish)).find(
+      (event) => event.recurrenceId === recurrence?.id,
+    );
+    expect(first?.startsAt).toBe('2026-12-18T20:00:00.000Z');
+    expect(router.push).toHaveBeenCalledWith(`/events/${first?.id}`);
+  });
+
+  it('repeats on the days, the interval and the end the person chooses', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<EventFormScreen />);
+    await fillFridayMass(user);
+
+    await user.selectOptions(screen.getByLabelText('Repetir'), 'Personalizar…');
+    const custom = within(screen.getByRole('group', { name: 'Personalizar…' }));
+    change(custom.getByLabelText('Repetir a cada'), '2');
+    await user.click(custom.getByRole('checkbox', { name: 'domingo' }));
+    await user.click(custom.getByRole('radio', { name: 'Depois de algumas vezes' }));
+    change(custom.getByLabelText('Quantas vezes'), '6');
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const [recurrence] = await mock.client.recurrences.list(MOCK_IDS.ministries.parish);
+    expect(recurrence?.rule).toEqual({
+      startsOn: '2026-12-18',
+      pattern: { frequency: 'weekly', interval: 2, weekdays: [0, 5] },
+      end: { kind: 'count', count: 6 },
+    });
+  });
+
+  it('points at what is missing in the custom repetition', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventFormScreen />);
+    await fillFridayMass(user);
+
+    await user.selectOptions(screen.getByLabelText('Repetir'), 'Personalizar…');
+    const custom = within(screen.getByRole('group', { name: 'Personalizar…' }));
+    await user.click(custom.getByRole('checkbox', { name: 'sexta-feira' }));
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+
+    expect(await custom.findByText('Escolha ao menos um dia.')).toBeDefined();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('does not offer to repeat a retreat nor before the date is chosen', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventFormScreen />);
+
+    const repeat = await screen.findByLabelText('Repetir');
+    expect(within(repeat).getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByText('Escolha a data para ver as opções de repetição.')).toBeDefined();
+    await user.selectOptions(screen.getByLabelText('Tipo de evento'), 'Retiro');
+    expect(screen.queryByLabelText('Repetir')).toBeNull();
+  });
+});

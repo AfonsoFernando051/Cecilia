@@ -4,6 +4,7 @@ import {
   chosenDays,
   eventTimezoneOptions,
   formatDayAndMonth,
+  repeats,
   useEventDates,
   useEventSubmission,
   useFeatures,
@@ -13,7 +14,12 @@ import {
   useMessages,
 } from '@missa/app-core';
 import { isApiError } from '@missa/api-client';
-import { EVENT_TYPES, followsLiturgicalCalendar, type MinistryEvent } from '@missa/domain';
+import {
+  EVENT_TYPES,
+  followsLiturgicalCalendar,
+  isRecurringEventType,
+  type MinistryEvent,
+} from '@missa/domain';
 import type { Messages } from '@missa/i18n';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ErrorState, LoadingState } from '../../components/states';
@@ -23,6 +29,7 @@ import { useFocusFirstInvalid } from '../../components/ui/use-focus-first-invali
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { EventDateFields, OtherDatesFields } from './event-date-fields';
 import { LocationField } from './location-field';
+import { RepeatFields } from './repeat-fields';
 
 interface EventFormProps {
   readonly target: EventTarget;
@@ -55,7 +62,9 @@ export function EventForm({
   const conflict = isApiError(failure) && failure.kind === 'conflict';
   const ministryId = target.kind === 'new' ? target.ministryId : target.event.ministryId;
 
-  const change = (field: keyof Omit<EventFormValues, 'otherDates'>, value: string) =>
+  const isNew = target.kind === 'new';
+  const repeating = isNew && repeats(values);
+  const change = (field: keyof Omit<EventFormValues, 'otherDates' | 'repeat'>, value: string) =>
     setValues((current) => ({ ...current, [field]: value }));
   const set =
     (field: 'type' | 'title' | 'timezone') => (event: { currentTarget: { value: string } }) =>
@@ -86,6 +95,9 @@ export function EventForm({
           </p>
         )}
         {target.kind === 'existing' && <OtherDatesNotice event={target.event} />}
+        {target.kind === 'existing' && target.event.recurrenceId && (
+          <p className="notice">{t.events.recurrence.editOnlyThis}</p>
+        )}
         <TextField
           label={t.events.title}
           value={values.title}
@@ -94,7 +106,17 @@ export function EventForm({
           placeholder={t.events.titleExample}
         />
         <EventDateFields type={values.type} values={values} errors={errors} onChange={change} />
-        {target.kind === 'new' && (
+        {/* O retiro e a novena não se repetem (BR42). */}
+        {isNew && isRecurringEventType(values.type) && (
+          <RepeatFields
+            date={values.date}
+            values={values.repeat}
+            errors={errors.repeat}
+            onChange={(repeat) => setValues((current) => ({ ...current, repeat }))}
+          />
+        )}
+        {/* Cada data da repetição é um evento próprio, sem outras datas. */}
+        {isNew && !repeating && (
           <OtherDatesFields values={values} errors={errors.otherDates} onChange={setValues} />
         )}
         <SelectField label={t.events.timezone} value={values.timezone} onChange={set('timezone')}>

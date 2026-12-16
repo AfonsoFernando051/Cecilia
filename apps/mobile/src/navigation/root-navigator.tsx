@@ -20,6 +20,8 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'events/new' },
   { name: 'events/[id]' },
   { name: 'events/[id]/edit' },
+  // "Mudar a repetição" a partir de uma ocorrência (BR43).
+  { name: 'events/[id]/recurrence' },
   { name: 'songs/new', area: 'catalog' },
   { name: 'songs/[id]', area: 'catalog' },
   { name: 'songs/[id]/new-version', area: 'catalog' },
