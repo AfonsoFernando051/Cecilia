@@ -1,5 +1,5 @@
 /** Telas já ligadas à API: o que ainda não está ligado some, sem erro nem dado fictício. */
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { CalendarScreen } from '../features/calendar/calendar-screen';
 import { ChordEditorScreen } from '../features/chord-editor/editor-screen';
 import { EventFormScreen } from '../features/events/event-form-screen';
@@ -26,10 +26,11 @@ describe('home in real mode', () => {
   it('shows the events without shortcuts to areas not connected', async () => {
     await renderRealApp(<HomeScreen />);
 
-    expect(await screen.findByLabelText(/^Missa da API,/)).toBeTruthy();
+    const featured = await screen.findByTestId('home-featured');
+    expect(within(featured).getByRole('header', { name: 'Missa da API' })).toBeTruthy();
     expect(button('Novo evento')).toBeTruthy();
-    expect(button('Calendário litúrgico')).toBeTruthy();
-    expect(button('Downloads')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Calendário litúrgico' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Downloads' })).toBeNull();
   });
 });
 

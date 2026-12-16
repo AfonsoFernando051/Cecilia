@@ -49,6 +49,16 @@ A tela responde primeiro "qual é o meu evento?" (RF10).
 - Sem eventos, o estado vazio traz "Criar evento" como ação principal para quem pode criar. Carregamento e erro são distintos do vazio.
 - No Início a barra lateral não repete a lista de eventos.
 
+## Início (app)
+Como o da web (DEM-075). A folhinha, a fita e a pauta da linguagem visual valem no app todo.
+- Cabeçalho com a saudação, o papel num ministério e o seletor de ministério, que no app fica no Início. Quem pode criar vê "Novo evento" (contorno) e "Contribuir com cifra" (fantasma); sem eventos, "Novo evento" sai, porque criar é a ação do estado vazio.
+- O evento em destaque, que não se repete nas listas: rubrica "Próximo evento" ou "Em andamento", o título em 26 px usando a largura toda, a folhinha grande com as argolas, a data por extenso e horário, tipo e local com ícones. Em andamento, fundo `secondary`, borda `primary` de 2 px e a fita. "Abrir evento" (o leitor de tela ouve "Abrir evento" e o título) e, com repertório publicado, "Abrir modo músico".
+- Depois, "Também em andamento" e "Agenda a seguir", com até quatro eventos e o link "Ver todos os eventos".
+- Linha de evento, no Início, em Eventos e no calendário: a folhinha pequena, o título, horário · tipo · local e a seta. A faixa segue o momento: `primary` agora, `secondary` no que vem, `muted` no passado e no cancelado, que também tem o título riscado. A linha em andamento tem fundo `secondary`, borda `primary` e fita pequena. O leitor de tela ouve título, data, horário, tipo, local e, se for o caso, "Cancelado" ou "Em andamento"; a folhinha e a fita são desenho e ficam fora dele.
+- Atalhos em grade de dois por linha, abaixo da agenda: Calendário litúrgico, Buscar músicas e Downloads, quando a área existe, e o Afinador, sempre (ADR-033).
+- Sem eventos, uma folhinha em branco deste mês, "Nenhum evento agendado" e "Criar evento" como ação principal para quem pode; para os outros, "Quando a coordenação criar um evento, ele aparece aqui." Carregamento e erro são distintos do vazio.
+- Pauta: cinco linhas de 1 px em `gold`, com 2 px entre elas e 44 px de largura, sob o título de toda tela, no lugar do traço dourado.
+
 ## Biblioteca (web)
 A tela serve a quem sabe o que procura e a quem explora (RF06).
 - A busca vem logo abaixo do título, com 56 px de altura e borda `primary`. "Contribuir com cifra" é ação secundária (contorno).
@@ -57,7 +67,7 @@ A tela serve a quem sabe o que procura e a quem explora (RF06).
 - O endereço guarda busca, categoria, momento, tempo e página (`q`, `theme`, `moment`, `season`, `page`, `view=all`). O "Voltar" do navegador e o "Voltar para Biblioteca" da música levam ao mesmo ponto. A música e o artista abertos da Biblioteca levam esse ponto no próprio endereço (`back`), também entre a música e o artista, pelo modo músico e pelo afinador; abertos diretamente ou de outra tela, como o repertório, voltam ao início da Biblioteca.
 
 ## Biblioteca (app)
-Como a da web, com a descoberta e os resultados (DEM-073, aprovada no canvas "Cecília — Biblioteca do app"). O cabeçalho é o das outras telas do app, com título e traço dourado.
+Como a da web, com a descoberta e os resultados (DEM-073, aprovada no canvas "Cecília — Biblioteca do app"). O cabeçalho é o das outras telas do app, com título e pauta.
 - Busca de 56 px com borda `primary` e lupa à esquerda; busca quando a pessoa para de digitar (300 ms) ou toca em "Buscar" no teclado. "Contribuir com cifra" é ação secundária (contorno).
 - Descoberta: cartões de categoria, dois por linha e a Missa na linha toda; atalhos de momento e de tempo litúrgico em fileiras que rolam de lado até as bordas da tela; seleções de Missa e de Adoração num painel com linhas finas; "Ver todas as N músicas".
 - Resultados: categoria, momento e tempo em fileiras que rolam de lado, com botões de ligar e desligar (o leitor de tela diz "ativado"). A busca é um filtro removível em `secondary`. "Anterior", "Página x de y" e "Próxima" numa linha; o leitor de tela ouve "Página anterior" e "Próxima página".
