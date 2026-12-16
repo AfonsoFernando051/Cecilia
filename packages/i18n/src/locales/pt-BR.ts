@@ -985,6 +985,9 @@ export const ptBR = {
     pages: 'Páginas',
     previousPage: 'Página anterior',
     nextPage: 'Próxima página',
+    /** Os botões das páginas no celular, que leem o nome inteiro. */
+    previousPageShort: 'Anterior',
+    nextPageShort: 'Próxima',
     pageOf: (page: number, total: number) => `Página ${page} de ${total}`,
     artists: 'Artistas',
     exploreByCategory: 'Explore por categoria',

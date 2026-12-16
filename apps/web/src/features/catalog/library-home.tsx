@@ -1,15 +1,19 @@
 'use client';
 
 import type { SongListing } from '@missa/api-client';
-import { useMessages } from '@missa/app-core';
+import {
+  LIBRARY_SELECTION_SIZE,
+  NO_FILTERS,
+  useLibraryDiscovery,
+  useMessages,
+} from '@missa/app-core';
 import { LITURGICAL_SEASONS, type SongTheme } from '@missa/domain';
 import Link from 'next/link';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { CategoryGrid } from './category-grid';
-import { libraryHref, NO_FILTERS } from './library-filters';
+import { libraryHref } from './library-filters';
 import { SongListingRow } from './song-listing-row';
-import { SELECTION_SIZE, useDiscovery } from './use-discovery';
 
 /**
  * A entrada de quem explora: categorias, momentos e tempos litúrgicos da missa e seleções do
@@ -17,7 +21,7 @@ import { SELECTION_SIZE, useDiscovery } from './use-discovery';
  */
 export function LibraryHome() {
   const t = useMessages();
-  const { mass, adoration, total, moments, isPending, error, retry } = useDiscovery();
+  const { mass, adoration, total, moments, isPending, error, retry } = useLibraryDiscovery();
 
   if (total === 0) {
     return <EmptyState title={t.library.noneTitle} message={t.library.noneMessage} />;
@@ -114,7 +118,7 @@ function Selection({ theme, songs }: { theme: SongTheme; songs: readonly SongLis
         </Link>
       </div>
       <ul aria-label={t.library.songsOf(name)} className="panel divided px-4">
-        {songs.slice(0, SELECTION_SIZE).map((song) => (
+        {songs.slice(0, LIBRARY_SELECTION_SIZE).map((song) => (
           <SongListingRow key={song.id} song={song} library={libraryHref(NO_FILTERS)} />
         ))}
       </ul>
