@@ -6,6 +6,7 @@ import {
   endingBefore,
   generationHorizon,
   isRecurringEventType,
+  leavesRecurrence,
   occurrenceDates,
   occurrencesDue,
   type RecurrenceRule,
@@ -571,5 +572,36 @@ describe('generationHorizon', () => {
 
     expect(generationHorizon('America/Sao_Paulo', lateFriday)).toBe('2027-04-01');
     expect(generationHorizon('UTC', lateFriday)).toBe('2027-04-02');
+  });
+});
+
+describe('leavesRecurrence', () => {
+  const occurrence = {
+    recurrenceId: 'recurrence-1',
+    title: 'Missa de sexta',
+    startsAt: '2027-01-08T20:00:00.000Z',
+    timezone: 'America/Sao_Paulo',
+    location: 'Matriz',
+  };
+
+  it.each([
+    ['title', { title: 'Missa com o bispo' }],
+    ['time', { startsAt: '2027-01-08T21:00:00.000Z' }],
+    ['time zone', { timezone: 'America/Manaus' }],
+    ['place', { location: 'Capela' }],
+  ])('leaves the rule when the %s changes', (_, edit) => {
+    expect(leavesRecurrence(occurrence, { ...occurrence, ...edit })).toBe(true);
+  });
+
+  it('stays in the rule when saved without changes, even with another spelling of the instant', () => {
+    expect(leavesRecurrence(occurrence, { ...occurrence, startsAt: '2027-01-08T20:00:00Z' })).toBe(
+      false,
+    );
+  });
+
+  it('has no rule to leave in an event of its own', () => {
+    expect(
+      leavesRecurrence({ ...occurrence, recurrenceId: null }, { ...occurrence, title: 'Outra' }),
+    ).toBe(false);
   });
 });

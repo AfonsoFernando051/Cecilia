@@ -5,6 +5,7 @@ import {
   checkEventPeriod,
   isEventEditable,
   isEventFinished,
+  leavesRecurrence,
   seriesIdOf,
 } from '@missa/domain';
 import type { MinistryEvent } from '@missa/domain';
@@ -39,17 +40,6 @@ function requireStandalone(event: MinistryEvent) {
 
 function requireValid(error: string | null) {
   if (error) throw new ApplicationError('invalid', error);
-}
-
-/** A ocorrência que muda de título, horário ou local deixa de seguir a regra (BR43, ADR-043). */
-function leavesRecurrence(event: MinistryEvent, fields: Linked<EventFields>): boolean {
-  if (!event.recurrenceId) return false;
-  return (
-    fields.title !== event.title ||
-    Date.parse(fields.startsAt) !== Date.parse(event.startsAt) ||
-    fields.timezone !== event.timezone ||
-    fields.location !== event.location
-  );
 }
 
 /** Só o retiro tem término, depois do início (ADR-025). */

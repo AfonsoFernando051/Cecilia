@@ -1,5 +1,5 @@
 import { localDateOf, toUtcIso } from './local-time';
-import type { EventType } from './types';
+import type { EventType, MinistryEvent } from './types';
 
 /** 0 é domingo e 6 é sábado, como em `Date.getUTCDay`. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -302,4 +302,24 @@ export function continuingFrom(rule: RecurrenceRule, date: string): RecurrenceRu
 
 export function isRecurringEventType(type: EventType): boolean {
   return (RECURRING_EVENT_TYPES as readonly EventType[]).includes(type);
+}
+
+/** O que a edição de "Só esta data" pode mudar numa ocorrência. */
+export type OccurrenceEdit = Pick<MinistryEvent, 'title' | 'startsAt' | 'timezone' | 'location'>;
+
+/**
+ * A ocorrência editada em "Só esta data" deixa de seguir as mudanças da regra quando muda o
+ * título, o horário ou o local; salva sem mudança, continua nela (BR43, ADR-043).
+ */
+export function leavesRecurrence(
+  occurrence: OccurrenceEdit & Pick<MinistryEvent, 'recurrenceId'>,
+  edit: OccurrenceEdit,
+): boolean {
+  if (!occurrence.recurrenceId) return false;
+  return (
+    edit.title !== occurrence.title ||
+    Date.parse(edit.startsAt) !== Date.parse(occurrence.startsAt) ||
+    edit.timezone !== occurrence.timezone ||
+    edit.location !== occurrence.location
+  );
 }
