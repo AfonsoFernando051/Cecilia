@@ -19,6 +19,11 @@ export interface MinistryEvent {
    * respostas de servidores anteriores às várias datas; lê-se com `seriesIdOf`.
    */
   readonly seriesId?: string;
+  /**
+   * A repetição de onde a ocorrência veio (BR42); `null` no evento avulso. Ausente em respostas de
+   * servidores anteriores à repetição.
+   */
+  readonly recurrenceId?: string | null;
   /** Autor original. Ausente em respostas de servidores anteriores à transferência. */
   readonly createdBy?: string;
   readonly type: EventType;

@@ -8,6 +8,7 @@ import { CatalogLinksModule } from './catalog-links';
 import { RuntimeConfigModule } from './config';
 import type { ApplicationConfig } from './config';
 import { DatabaseModule } from './database/database';
+import { EventOccurrencesModule } from './event-occurrences.module';
 import { EventsModule } from './events';
 import { HealthController } from './health';
 import { clientAddressFrom, IdentityModule } from './identity';
@@ -40,6 +41,7 @@ export async function createApp(
       ModerationModule,
       CatalogLinksModule,
       SetlistsModule,
+      EventOccurrencesModule,
       PlaylistsModule,
       SyncModule,
       LiturgyModule,

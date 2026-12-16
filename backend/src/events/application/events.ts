@@ -32,6 +32,11 @@ function refusal(current: MinistryEvent) {
     : new ApplicationError('conflict', 'event-cancelled');
 }
 
+/** A ocorrência de uma repetição tem repertório próprio e segue a regra do ministério (BR43). */
+function requireStandalone(event: MinistryEvent) {
+  if (event.recurrenceId) throw new ApplicationError('conflict', 'recurring-event');
+}
+
 function requireValid(error: string | null) {
   if (error) throw new ApplicationError('invalid', error);
 }
@@ -106,6 +111,7 @@ export class Events {
     return this.deps.transactions.run(async () => {
       const event = await this.manageable(userId, eventId, 'write');
       if (!isEventEditable(event)) throw new ApplicationError('conflict', 'event-cancelled');
+      requireStandalone(event);
       requirePeriod({ ...event, ...date });
       const dates = await this.deps.events.lockDates(seriesIdOf(event));
       requireValid(checkAnotherEventDate(dates, date.startsAt));
@@ -169,6 +175,7 @@ export class Events {
         throw new ApplicationError('precondition-required', 'precondition-required');
       }
       if (!isEventEditable(event) || ifMatch !== etagOf(event)) throw refusal(event);
+      requireStandalone(event);
       if (event.ministryId === destinationId) {
         throw new ApplicationError('invalid', 'event-transfer-same-ministry');
       }

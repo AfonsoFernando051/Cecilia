@@ -8,6 +8,9 @@ export const queryKeys = {
   ministries: ['ministries'] as const,
   ministry: (ministryId: string) => ['ministries', ministryId] as const,
   events: (ministryId: string) => ['events', ministryId] as const,
+  /** As repetições que ainda valem no ministério (BR42). */
+  recurrences: (ministryId: string) => ['recurrences', ministryId] as const,
+  recurrence: (recurrenceId: string) => ['recurrence', recurrenceId] as const,
   /** Prefixo de todas as buscas de locais do ministério. */
   locationsOf: (ministryId: string) => ['locations', ministryId] as const,
   locations: (ministryId: string, search: string) => ['locations', ministryId, search] as const,

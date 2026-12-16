@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.30.0
+  version: 0.31.0
 servers:
   - url: /api/v1
 security:
@@ -1035,7 +1035,9 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: A data indicada foi cancelada (event-cancelled)
+          description: >-
+            A data indicada foi cancelada (event-cancelled) ou é a ocorrência de uma repetição
+            (recurring-event, BR43).
           content:
             application/json:
               schema:
@@ -1077,7 +1079,9 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Evento cancelado.
+          description: >-
+            Evento cancelado (event-cancelled) ou ocorrência de uma repetição (recurring-event,
+            BR43).
         '412':
           description: Versão do evento desatualizada.
         '428':
@@ -1124,6 +1128,210 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /ministries/{ministryId}/recurrences:
+    parameters:
+      - $ref: '#/components/parameters/MinistryId'
+    get:
+      operationId: listRecurrences
+      summary: Repetições que ainda valem no ministério, para qualquer membro (BR42).
+      description: >-
+        Ficam de fora as encerradas e as que já não têm ocorrências por vir. O calendário usa a
+        regra para mostrar as ocorrências previstas além dos 90 dias.
+      responses:
+        '200':
+          description: Repetições, da mais antiga à mais nova
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventRecurrence'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createRecurrence
+      summary: Cria um evento que se repete. Exige manage_events.
+      description: >-
+        Grava a regra e cria, como eventos comuns, as ocorrências dos próximos 90 dias que ainda
+        não começaram, e sempre a próxima (ADR-043). Cada ocorrência tem repertório próprio. A
+        resposta traz a regra, com a versão no ETag, e a primeira ocorrência.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/RecurrenceFields'
+                - type: object
+                  required: [type, rule]
+                  properties:
+                    type:
+                      $ref: '#/components/schemas/RecurringEventType'
+                    rule:
+                      $ref: '#/components/schemas/RecurrenceRule'
+              unevaluatedProperties: false
+      responses:
+        '201':
+          description: A regra e a primeira ocorrência
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recurrence, firstOccurrence]
+                properties:
+                  recurrence:
+                    $ref: '#/components/schemas/EventRecurrence'
+                  firstOccurrence:
+                    $ref: '#/components/schemas/Event'
+        '400':
+          description: >-
+            Dados inválidos, tipo que não se repete (event-type-not-recurring), regra inválida
+            (invalid-recurrence) ou sem ocorrência por vir (recurrence-without-occurrences).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: O ministério já tem 30 repetições ativas (too-many-recurrences).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /recurrences/{recurrenceId}:
+    parameters:
+      - $ref: '#/components/parameters/RecurrenceId'
+    get:
+      operationId: getRecurrence
+      summary: Uma repetição, também encerrada, para quem participa do ministério.
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedRecurrence'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /recurrences/{recurrenceId}/changes:
+    parameters:
+      - $ref: '#/components/parameters/RecurrenceId'
+    post:
+      operationId: changeRecurrence
+      summary: Muda a repetição de uma data em diante ("Esta e as seguintes"). Exige manage_events.
+      description: >-
+        A regra atual termina na véspera de `fromDate` e uma nova começa nela (BR43). Das
+        ocorrências que ainda não começaram, as que caem num dia da regra nova passam a ela com o
+        mesmo ID e repertório, e recebem o título, o horário e o local novos se não foram editadas
+        à parte nem canceladas. As que saem da regra são apagadas se não têm repertório nem foram
+        editadas à parte; as demais viram eventos avulsos, contados em `releasedCount`. A resposta
+        é a regra nova, com a versão dela no ETag.
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRecurrence'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/RecurrenceFields'
+                - type: object
+                  required: [fromDate, pattern, end]
+                  properties:
+                    fromDate:
+                      type: string
+                      format: date
+                      description: Data local, de hoje em diante, no fuso da regra.
+                    pattern:
+                      $ref: '#/components/schemas/RecurrencePattern'
+                    end:
+                      $ref: '#/components/schemas/RecurrenceEnd'
+              unevaluatedProperties: false
+      responses:
+        '200':
+          $ref: '#/components/responses/RecurrenceChanged'
+        '400':
+          description: >-
+            Dados inválidos, regra inválida (invalid-recurrence), sem ocorrência
+            (recurrence-without-occurrences) ou data no passado (recurrence-change-in-past).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: A repetição já foi encerrada ou trocada por outra (recurrence-ended).
+        '412':
+          description: Versão da repetição desatualizada (stale-recurrence).
+        '428':
+          description: Cabeçalho If-Match ausente.
+  /recurrences/{recurrenceId}/end:
+    parameters:
+      - $ref: '#/components/parameters/RecurrenceId'
+    post:
+      operationId: endRecurrence
+      summary: Encerra a repetição a partir de uma data ("Encerrar a repetição"). Exige manage_events.
+      description: >-
+        A regra termina na véspera de `fromDate`. Das ocorrências que ainda não começaram, as que
+        não têm repertório nem foram editadas à parte são apagadas; as demais viram eventos
+        avulsos, contados em `releasedCount` (BR43).
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRecurrence'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromDate]
+              additionalProperties: false
+              properties:
+                fromDate:
+                  type: string
+                  format: date
+      responses:
+        '200':
+          $ref: '#/components/responses/RecurrenceChanged'
+        '400':
+          description: Data inválida ou no passado (recurrence-change-in-past).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: A repetição já foi encerrada ou trocada por outra (recurrence-ended).
+        '412':
+          description: Versão da repetição desatualizada (stale-recurrence).
+        '428':
+          description: Cabeçalho If-Match ausente.
   /artists:
     get:
       operationId: searchArtists
@@ -2353,6 +2561,20 @@ components:
       schema:
         type: string
         format: uuid
+    RecurrenceId:
+      name: recurrenceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IfMatchRecurrence:
+      name: If-Match
+      in: header
+      required: true
+      description: A versão da repetição que a pessoa abriu, como no ETag.
+      schema:
+        type: string
     PlaylistId:
       name: playlistId
       in: path
@@ -2388,6 +2610,34 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Event'
+    TaggedRecurrence:
+      description: Repetição com a versão atual no ETag
+      headers:
+        ETag:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EventRecurrence'
+    RecurrenceChanged:
+      description: A repetição depois da mudança, com a versão no ETag
+      headers:
+        ETag:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [recurrence, releasedCount]
+            properties:
+              recurrence:
+                $ref: '#/components/schemas/EventRecurrence'
+              releasedCount:
+                type: integer
+                minimum: 0
+                description: Quantas ocorrências saíram da repetição e ficaram como eventos avulsos.
     MinistryDetail:
       description: Ministério como a conta o vê
       content:
@@ -2798,6 +3048,177 @@ components:
           type: [string, 'null']
           pattern: '^([01]\d|2[0-3]):[0-5]\d$'
           description: Como em `EventChanges`, só no retiro.
+    RecurringEventType:
+      type: string
+      description: Os tipos que se repetem; o retiro e a novena não (BR42).
+      enum: [mass, rehearsal, praise-adoration, fellowship]
+    Weekday:
+      type: integer
+      description: 0 é domingo e 6 é sábado.
+      minimum: 0
+      maximum: 6
+    RecurrencePattern:
+      description: >-
+        Como no "Personalizar" do Google Agenda, a cada `interval` dias, semanas, meses ou anos
+        (ADR-043). O mês sem o dia escolhido fica sem ocorrência.
+      oneOf:
+        - type: object
+          required: [frequency, interval]
+          additionalProperties: false
+          properties:
+            frequency:
+              const: daily
+            interval:
+              $ref: '#/components/schemas/RecurrenceInterval'
+        - type: object
+          required: [frequency, interval, weekdays]
+          additionalProperties: false
+          properties:
+            frequency:
+              const: weekly
+            interval:
+              $ref: '#/components/schemas/RecurrenceInterval'
+            weekdays:
+              type: array
+              minItems: 1
+              maxItems: 7
+              uniqueItems: true
+              items:
+                $ref: '#/components/schemas/Weekday'
+        - type: object
+          required: [frequency, interval, monthDay]
+          additionalProperties: false
+          properties:
+            frequency:
+              const: monthly-day
+            interval:
+              $ref: '#/components/schemas/RecurrenceInterval'
+            monthDay:
+              type: integer
+              minimum: 1
+              maximum: 31
+        - type: object
+          required: [frequency, interval, monthWeek, weekday]
+          additionalProperties: false
+          properties:
+            frequency:
+              const: monthly-weekday
+            interval:
+              $ref: '#/components/schemas/RecurrenceInterval'
+            monthWeek:
+              type: integer
+              enum: [1, 2, 3, 4, -1]
+              description: A semana do mês; -1 é a última.
+            weekday:
+              $ref: '#/components/schemas/Weekday'
+        - type: object
+          required: [frequency, interval]
+          additionalProperties: false
+          description: No dia e no mês de `startsOn`; 29 de fevereiro só nos anos bissextos.
+          properties:
+            frequency:
+              const: yearly
+            interval:
+              $ref: '#/components/schemas/RecurrenceInterval'
+    RecurrenceInterval:
+      type: integer
+      minimum: 1
+      maximum: 99
+    RecurrenceEnd:
+      oneOf:
+        - type: object
+          required: [kind]
+          additionalProperties: false
+          properties:
+            kind:
+              const: never
+        - type: object
+          required: [kind, until]
+          additionalProperties: false
+          properties:
+            kind:
+              const: until
+            until:
+              type: string
+              format: date
+              description: Último dia possível, incluído.
+        - type: object
+          required: [kind, count]
+          additionalProperties: false
+          properties:
+            kind:
+              const: count
+            count:
+              type: integer
+              minimum: 1
+              maximum: 500
+              description: Quantas ocorrências, contadas de `startsOn`.
+    RecurrenceRule:
+      type: object
+      required: [startsOn, pattern, end]
+      additionalProperties: false
+      properties:
+        startsOn:
+          type: string
+          format: date
+          description: Primeiro dia possível; só é ocorrência se combina com o padrão.
+        pattern:
+          $ref: '#/components/schemas/RecurrencePattern'
+        end:
+          $ref: '#/components/schemas/RecurrenceEnd'
+    RecurrenceFields:
+      type: object
+      required: [title, location, timezone, startTime]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        location:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Como em `EventChanges`, ligado ao local do ministério com o mesmo nome.
+        timezone:
+          type: string
+          maxLength: 64
+          description: Nome IANA do local, por exemplo America/Sao_Paulo.
+        startTime:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          description: Horário de início (HH:MM) no fuso do local, em cada data.
+    EventRecurrence:
+      type: object
+      required: [id, ministryId, type, title, location, timezone, startTime, rule, endedAt, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ministryId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/RecurringEventType'
+        title:
+          type: string
+        location:
+          type: string
+        timezone:
+          type: string
+        startTime:
+          type: string
+          description: HH:MM no fuso do local.
+        rule:
+          $ref: '#/components/schemas/RecurrenceRule'
+        endedAt:
+          type: [string, 'null']
+          format: date-time
+          description: >-
+            Quando alguém a encerrou ou a trocou por outra; `null` enquanto vale. A encerrada
+            termina na véspera da mudança (`rule.end`).
+        version:
+          type: integer
+          minimum: 1
     Location:
       type: object
       required: [id, name]
@@ -2814,6 +3235,7 @@ components:
           id,
           ministryId,
           seriesId,
+          recurrenceId,
           type,
           title,
           startsAt,
@@ -2839,6 +3261,12 @@ components:
             O que une as datas do mesmo evento (BR39): o `id` da primeira, igual em todas. No
             evento de uma data só, o próprio `id`. Serve também para pedir o repertório e o pacote
             offline, que são os mesmos em todas as datas.
+        recurrenceId:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            A repetição de onde a ocorrência veio (BR42, ADR-043); `null` no evento avulso. A
+            ocorrência tem repertório próprio e não ganha outras datas nem muda de ministério.
         createdBy:
           type: string
           format: uuid

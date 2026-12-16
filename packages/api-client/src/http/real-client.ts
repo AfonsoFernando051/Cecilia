@@ -8,6 +8,7 @@ import { createHttpMinistriesApi } from './ministries';
 import { createHttpModerationApi } from './moderation';
 import { createHttpOfflineApi } from './offline';
 import { createHttpPlaylistsApi } from './playlists';
+import { createHttpRecurrencesApi } from './recurrences';
 import { createHttpSharingApi } from './sharing';
 import { createHttpSetlistsApi } from './setlists';
 import { createHttpSongsApi } from './songs';
@@ -25,6 +26,7 @@ export function createRealApiClient(session: SessionApi & AuthorizedRequests): A
     session,
     ministries: createHttpMinistriesApi(session.send),
     events: createHttpEventsApi(session.send),
+    recurrences: createHttpRecurrencesApi(session.send),
     songs: createHttpSongsApi(session.send),
     liturgy: createHttpLiturgyApi(session.send),
     setlists: createHttpSetlistsApi(session.send),

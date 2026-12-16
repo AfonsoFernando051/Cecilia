@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import type { RequestLogEntry } from './request-log';
 
 const bounds = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, Infinity];
-type Task = 'account_purge' | 'link_fill';
+type Task = 'account_purge' | 'event_recurrences' | 'link_fill';
 type Histogram = { sum: number; count: number; buckets: number[] };
 
 function count(values: Map<string, number>, key: string) {

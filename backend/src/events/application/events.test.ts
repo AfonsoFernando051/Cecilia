@@ -591,6 +591,39 @@ describe('the same event on several dates (BR39)', () => {
     });
   });
 
+  describe('an occurrence of a recurrence', () => {
+    const occurrence: MinistryEvent = {
+      ...scheduled,
+      id: 'occurrence-1',
+      seriesId: 'occurrence-1',
+      recurrenceId: 'recurrence-1',
+    };
+    const july: EventDate = { startsAt: '2027-07-09T22:00:00.000Z', endDate: null, endTime: null };
+
+    beforeEach(() => {
+      events.stored.set(occurrence.id, occurrence);
+    });
+
+    it('gets no other dates, because each occurrence has its own setlist (BR43)', async () => {
+      expect(await refusalOf(useCase.addDate(MANAGER, occurrence.id, july))).toEqual({
+        kind: 'conflict',
+        code: 'recurring-event',
+      });
+    });
+
+    it('does not move to another ministry while it belongs to the recurrence (BR43)', async () => {
+      expect(
+        await refusalOf(useCase.transfer(MANAGER, occurrence.id, etagOf(occurrence), 'target')),
+      ).toEqual({ kind: 'conflict', code: 'recurring-event' });
+    });
+
+    it('is changed on its own, like any other event', async () => {
+      await expect(
+        useCase.update(MANAGER, occurrence.id, etagOf(occurrence), changes),
+      ).resolves.toMatchObject({ id: occurrence.id, title: changes.title });
+    });
+  });
+
   it('transfers every date together, each with its own place', async () => {
     const { saturday, sunday: other } = await weekend();
     await useCase.update(MANAGER, other.id, etagOf(other), {

@@ -1,4 +1,10 @@
-import type { Capability, MinistryEvent } from '@missa/domain';
+import type {
+  Capability,
+  EventRecurrence,
+  MinistryEvent,
+  Occurrence,
+  RecurrenceRule,
+} from '@missa/domain';
 
 /** Quando uma data do evento começa e, no retiro, termina. */
 export interface EventDate {
@@ -77,4 +83,72 @@ export interface LocationRepository {
 export interface MinistryAuthorization {
   requireMember(userId: string, ministryId: string): Promise<void>;
   requireCapability(userId: string, ministryId: string, capability: Capability): Promise<void>;
+}
+
+/** O que a repetição grava, já com o vínculo ao cadastro de locais (ADR-043). */
+export interface NewRecurrence {
+  readonly ministryId: string;
+  readonly type: MinistryEvent['type'];
+  readonly title: string;
+  readonly location: string;
+  readonly locationId: string;
+  readonly timezone: string;
+  readonly startTime: string;
+  readonly rule: RecurrenceRule;
+}
+
+export interface RecurrenceRepository {
+  /** As que ainda valem: nem encerradas por alguém, nem já sem ocorrências por vir. */
+  listActive(ministryId: string): Promise<EventRecurrence[]>;
+  countActive(ministryId: string): Promise<number>;
+  find(recurrenceId: string, lock?: 'write'): Promise<EventRecurrence | null>;
+  insert(recurrence: NewRecurrence, createdBy: string): Promise<EventRecurrence>;
+  /** Grava a regra com o novo fim e a marca como encerrada; avança a versão. */
+  end(recurrenceId: string, rule: RecurrenceRule, endedAt: Date): Promise<EventRecurrence>;
+  /**
+   * As que ainda não geraram as ocorrências até `horizonDays` à frente, no fuso de cada uma. O dia
+   * de hoje vem do relógio do banco.
+   */
+  dueForGeneration(horizonDays: number): Promise<string[]>;
+  /** Até que dia a regra já gerou; `complete` quando não há mais nenhuma ocorrência por vir. */
+  markGenerated(recurrenceId: string, through: string, complete: boolean): Promise<void>;
+}
+
+/** Uma ocorrência gravada, com a data que a regra deu e se ela foi editada à parte (BR43). */
+export interface StoredOccurrence {
+  readonly event: MinistryEvent;
+  readonly date: string;
+  readonly detached: boolean;
+}
+
+/** O que a ocorrência passa a mostrar ao seguir a regra nova. */
+export interface OccurrenceFields {
+  readonly title: string;
+  readonly startsAt: string;
+  readonly timezone: string;
+  readonly location: string;
+  readonly locationId: string;
+}
+
+export interface OccurrenceRepository {
+  /**
+   * Grava as ocorrências que ainda não existem, com o título, o tipo, o local, o fuso e o autor da
+   * regra. As datas que já existem nela ficam como estão, mesmo canceladas ou remarcadas.
+   */
+  insertMissing(recurrenceId: string, occurrences: readonly Occurrence[]): Promise<MinistryEvent[]>;
+  /** As ocorrências da regra a partir da data, travadas para escrita, em ordem. */
+  lockFrom(recurrenceId: string, fromDate: string): Promise<StoredOccurrence[]>;
+  /** Passa a ocorrência a outra regra; com `fields`, também o que ela mostra. */
+  reattach(eventId: string, recurrenceId: string, fields?: OccurrenceFields): Promise<void>;
+  /** Tira as ocorrências da repetição: viram eventos avulsos. */
+  release(eventIds: readonly string[]): Promise<void>;
+  remove(eventIds: readonly string[]): Promise<void>;
+}
+
+/** O que este módulo precisa dos repertórios para apagar uma ocorrência intocada (ADR-043). */
+export interface OccurrenceSetlists {
+  /** Dos eventos, os que têm repertório: rascunho com música ou alguma publicação. */
+  withSetlist(eventIds: readonly string[]): Promise<ReadonlySet<string>>;
+  /** Apaga o repertório vazio desses eventos, para eles poderem sair. */
+  discardEmpty(eventIds: readonly string[]): Promise<void>;
 }

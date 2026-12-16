@@ -3,13 +3,17 @@ import type { EventDateInput, EventsApi, LocationSuggestion, UpdateEventInput } 
 import { requester, type Send } from './http';
 import { integer, listOf, nullable, oneOf, record, text } from './responses';
 
-function parseEvent(value: unknown): MinistryEvent {
+export function parseEvent(value: unknown): MinistryEvent {
   const event = record(value);
   return {
     id: text(event.id),
     ministryId: text(event.ministryId),
     // Servidores anteriores às várias datas não o enviam.
     ...(event.seriesId === undefined ? {} : { seriesId: text(event.seriesId) }),
+    // Servidores anteriores à repetição não o enviam (ADR-043).
+    ...(event.recurrenceId === undefined
+      ? {}
+      : { recurrenceId: nullable(text)(event.recurrenceId) }),
     ...(event.createdBy === undefined || event.createdBy === null
       ? {}
       : { createdBy: text(event.createdBy) }),
