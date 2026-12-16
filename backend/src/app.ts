@@ -17,6 +17,7 @@ import { protectiveHeaders } from './kernel/api/response-headers';
 import { LiturgyModule } from './liturgy';
 import { MinistriesModule } from './ministries';
 import { ModerationModule } from './moderation';
+import { NotificationsModule } from './notifications';
 import { PlaylistsModule } from './playlists';
 import { Metrics, ObservabilityModule, requestLogging, writeRequestLog } from './observability';
 import type { RequestLog } from './observability';
@@ -45,6 +46,7 @@ export async function createApp(
       PlaylistsModule,
       SyncModule,
       LiturgyModule,
+      NotificationsModule,
     ],
     controllers: [HealthController],
   })

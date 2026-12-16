@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.31.0
+  version: 0.32.0
 servers:
   - url: /api/v1
 security:
@@ -2486,6 +2486,109 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /me/notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      summary: Quando cada aviso sai, para a conta inteira (BR44, ADR-044).
+      description: Sem escolha gravada, valem os padrões.
+      responses:
+        '200':
+          description: Preferências da conta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: changeNotificationPreferences
+      summary: Troca as preferências dos avisos da conta (BR44).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferences'
+      responses:
+        '200':
+          description: Preferências gravadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /push/config:
+    get:
+      operationId: getPushConfig
+      summary: As plataformas que recebem avisos neste servidor (ADR-044).
+      description: >-
+        Um canal sem serviço de push configurado fica de fora, e a inscrição nele responde 503.
+      responses:
+        '200':
+          description: Canais ligados
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channels]
+                properties:
+                  channels:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PushPlatform'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /push/subscriptions:
+    post:
+      operationId: subscribePushDevice
+      summary: Ativa os avisos no aparelho desta sessão (BR45).
+      description: >-
+        A inscrição pertence à sessão: a anterior dela é trocada, e o mesmo token, inscrito
+        noutra sessão, passa para esta. Sair, a sessão encerrada pelo servidor, a troca de
+        senha e a exclusão da conta desfazem a inscrição.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [platform, token]
+              properties:
+                platform:
+                  $ref: '#/components/schemas/PushPlatform'
+                token:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+                  description: >-
+                    Token do aparelho no FCM (Android) ou no APNs (iOS), de
+                    `getDevicePushTokenAsync`.
+      responses:
+        '204':
+          description: Aparelho inscrito
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          description: Serviço de push da plataforma não configurado (push-unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /push/subscriptions/current:
+    delete:
+      operationId: unsubscribePushDevice
+      summary: Desativa os avisos no aparelho desta sessão (BR45).
+      responses:
+        '204':
+          description: Aparelho sem avisos, inscrito antes ou não
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 components:
   securitySchemes:
     bearerAuth:
@@ -4086,6 +4189,43 @@ components:
           description: ChordPro por ID de versão.
           additionalProperties:
             type: string
+    PushPlatform:
+      type: string
+      enum: [android, ios]
+      description: O navegador (Web Push) entra numa versão própria do contrato (ADR-044).
+    NotificationPreferences:
+      type: object
+      additionalProperties: false
+      required: [setlist, start]
+      properties:
+        setlist:
+          type: object
+          additionalProperties: false
+          required: [enabled, leadDays, repeatHours]
+          description: Lembrete de publicar o repertório, até a publicação ou o início.
+          properties:
+            enabled:
+              type: boolean
+            leadDays:
+              type: integer
+              enum: [1, 2, 3, 5, 7]
+              description: Quantos dias antes do início o lembrete começa. Padrão 3.
+            repeatHours:
+              type: [integer, 'null']
+              enum: [12, 24, 48, null]
+              description: De quanto em quanto tempo se repete; `null` é uma vez. Padrão 24.
+        start:
+          type: object
+          additionalProperties: false
+          required: [enabled, leadMinutes]
+          description: Aviso único de que o evento vai começar.
+          properties:
+            enabled:
+              type: boolean
+            leadMinutes:
+              type: integer
+              enum: [15, 30, 60, 120, 180, 1440]
+              description: Quantos minutos antes do início. Padrão 60.
     Error:
       type: object
       required: [statusCode, message]

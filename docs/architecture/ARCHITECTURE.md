@@ -1244,7 +1244,7 @@ Assim, nenhuma edição pergunta o alcance no meio do caminho. O calendário mar
 - A regra só muda para a frente. Datas passadas não são alteradas.
 
 ## ADR-044 — Lembretes por notificação push (DEM-072)
-**Aceita** em 2026-12-15: proposta e aprovada pelo usuário no mesmo dia, a pedido dele, e ainda não implementada. São dois avisos:
+**Aceita** em 2026-12-15: proposta e aprovada pelo usuário no mesmo dia, a pedido dele. Em 16/12/2026 o servidor e o canal do Android foram implementados; o APNs e o Web Push ainda não (veja "Implementação"). São dois avisos:
 - lembrar de terminar e publicar o repertório do próximo evento, a partir da antecedência e na frequência escolhidas no Perfil;
 - avisar que um evento vai começar, como às 16h para a missa das 17h.
 
@@ -1318,3 +1318,14 @@ OpenAPI 0.32.0.
 - O sistema do aparelho pode atrasar ou agrupar avisos, como faz a economia de bateria do Android.
 - Não há silêncio por ministério nem horário de não perturbar.
 - Cada aparelho inscrito na mesma conta recebe o próprio aviso.
+
+**Implementação (16/12/2026, DEM-072).** O que o código decidiu além do texto acima:
+- Uma migração só (`1796569200000_notifications`), com as três tabelas. `push_subscriptions` aceita `android` e `ios`; as chaves do Web Push entram com o canal do navegador, numa migração e numa versão do contrato próprias.
+- O caso de uso das preferências se chama `NotificationSettings`, porque `NotificationPreferences` é o tipo do domínio.
+- A sessão encerrada não é apagada, só marcada (`revoked_at`). Por isso a consulta da rodada só considera aparelhos de sessões ativas, e a rodada apaga no início as inscrições de sessões encerradas ou vencidas. A mesma regra cobre sair, a sessão encerrada pelo servidor, a troca de senha e a exclusão da conta, sem o módulo de identidade conhecer o de avisos.
+- A rodada só grava o envio se algum aparelho da pessoa pode recebê-lo, e pula o que ela já recebeu sem tentar gravar de novo. O relógio da rodada é o do banco, o mesmo que gravou a criação do evento.
+- No Android, a mensagem vai ao canal `reminders`, com `ttl` até o início do evento (sem rede, o aviso expira nele) e `tag` por evento e tipo, para um lembrete novo substituir o anterior na bandeja. Os dados levam só `eventId` e `kind`.
+- O token de acesso do Google sai de uma asserção JWT assinada com a chave da conta de serviço (RS256, `jose`) e é renovado 5 minutos antes de vencer. Um `401` do FCM pede um token novo uma vez. `404` ou `UNREGISTERED` apagam a inscrição; outro erro a mantém.
+- `FCM_SERVICE_ACCOUNT` é o JSON da chave numa linha. O `project_id` dela decide o projeto do envio, e uma chave que não é de conta de serviço impede a API de subir.
+- A métrica `cecilia_push_deliveries_total` conta os envios por tipo e resultado. A rodada usa a rotina periódica comum do `kernel` (`PeriodicRounds`), que pula o tique enquanto a rodada anterior não termina. As rotinas de hora em hora (exclusão de contas e repetições) passaram a usá-la; antes, enfileiravam as rodadas.
+- No cliente HTTP, o `503` chega como `ApiError` do tipo `server`, com a mensagem `push-unavailable`, como os demais `503` da API. A demonstração guarda as preferências e não tem canal de push.

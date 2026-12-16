@@ -55,6 +55,15 @@ Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/abo
 
    Para o preenchimento de links pela administração ([ADR-032](../architecture/ARCHITECTURE.md)), configure `YOUTUBE_API_KEY` e, juntas, `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET`. São opcionais: sem elas, a seção “Preencher links” da área de administração informa que o serviço está indisponível. A cota diária do YouTube é do projeto Google da chave e é dividida com tudo que a usa; para a homologação não disputá-la com o script local, use chaves de projetos diferentes. Mudar um segredo reinicia a API.
 
+   Para os avisos por push no Android ([ADR-044](../architecture/ARCHITECTURE.md)), grave `FCM_SERVICE_ACCOUNT` com a chave JSON da conta de serviço do projeto Firebase do app (`*firebase-adminsdk*.json`, em Configurações do projeto → Contas de serviço). O comando lê o arquivo sem mostrá-lo e o histórico guarda só o nome da variável; confira antes, com `jq -r '.type, .project_id' <arquivo>`, que a chave é `service_account` do projeto certo. Com `--stage`, a API não reinicia: o segredo vale no próximo deploy.
+
+   ```sh
+   fly secrets set --stage -a cecilia-api-homolog \
+     FCM_SERVICE_ACCOUNT="$(jq -c . <caminho da chave>.json)"
+   ```
+
+   Sem ela, `GET /push/config` responde sem canais e o app não oferece ativar os avisos. Uma chave que não é de conta de serviço impede a API de subir. Guarde o arquivo fora do repositório, legível só por você (`chmod 600`), e apague no Firebase as chaves que não usa.
+
 ## Publicar
 
 Publique a partir da `develop`, para validar antes da release ([GIT_FLOW.md](GIT_FLOW.md)).

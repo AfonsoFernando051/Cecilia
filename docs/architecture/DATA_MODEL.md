@@ -37,6 +37,9 @@ A tabela reúne conceitos de produto e estruturas persistidas. Planos, direitos 
 | plans / entitlements | plan_id, capability, limits |
 | subscriptions | id, owner_user_id, plan_id, status, provider_ref (titular provisório) |
 | audit_events | id, actor_id, action, resource_id, occurred_at |
+| notification_preferences | user_id (chave primária), setlist_enabled, setlist_lead_days (1, 2, 3, 5 ou 7), setlist_repeat_hours (12, 24, 48 ou nulo, uma vez), start_enabled, start_lead_minutes (15, 30, 60, 120, 180 ou 1440), updated_at; sem linha, valem os padrões (BR44, ADR-044) |
+| push_subscriptions | id, user_id, session_id (única; apaga em cascata), platform (android ou ios), token (único por plataforma), created_at, last_used_at; a rodada dos avisos apaga as de sessões encerradas (BR45, ADR-044) |
+| notification_deliveries | user_id, event_id (apaga em cascata), kind (setlist ou start), due_at (o instante previsto), sent_at; chave primária (user_id, event_id, kind, due_at), gravada antes do envio (ADR-044) |
 
 Relações: users N:N ministries via members; ministry 1:N events; ministry 1:N event_recurrences; event_recurrence 1:N events (as ocorrências, cada uma com repertório próprio); ministry 1:N locations; location 1:N events; event N:1 setlist (as datas do mesmo evento dividem um, ADR-040); event 1:N setlist_shares; setlist 1:N revisions; revision 1:N items; song N:N artists via song_artists; song 1:N versions. IDs UUID; timestamps UTC; unicidade de associação e posição por revisão; validação de escopo de ministério. Modelo conceitual, não migration executável. Revisar titular da assinatura antes de implementar cobrança.
 

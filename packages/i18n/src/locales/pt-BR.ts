@@ -1676,5 +1676,22 @@ export const ptBR = {
     versionApproved: 'Versão aprovada.',
     /** Gravado no registro vazio que a exclusão de conta deixa (ADR-022). */
     erasedAccount: 'Conta excluída',
+    /**
+     * As notificações dos avisos (BR44, BR45): só o título, o dia e a hora do evento e o motivo,
+     * sem local, músicas, membros ou nome do ministério. O dia e a hora chegam já no fuso do local.
+     */
+    reminders: {
+      setlistTitle: 'Repertório por publicar',
+      setlistBody: (event: string, when: string) =>
+        `O repertório de ${event} de ${when} ainda não foi publicado.`,
+      startTitle: (event: string, leadMinutes: number) =>
+        leadMinutes >= 1440
+          ? `${event} começa amanhã`
+          : leadMinutes >= 60
+            ? `${event} começa em ${leadMinutes / 60} ${leadMinutes === 60 ? 'hora' : 'horas'}`
+            : `${event} começa em ${leadMinutes} minutos`,
+      /** "sexta, 19 de dezembro, às 17h". */
+      when: (weekday: string, date: string, time: string) => `${weekday}, ${date}, às ${time}`,
+    },
   },
 };

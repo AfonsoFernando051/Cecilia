@@ -4,7 +4,9 @@ import { once } from 'node:events';
 import type { RequestLogEntry } from './request-log';
 
 const bounds = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, Infinity];
-type Task = 'account_purge' | 'event_recurrences' | 'link_fill';
+type Task = 'account_purge' | 'event_recurrences' | 'link_fill' | 'push_reminders';
+type ReminderKind = 'setlist' | 'start';
+type DeliveryResult = 'sent' | 'gone' | 'failed';
 type Histogram = { sum: number; count: number; buckets: number[] };
 
 function count(values: Map<string, number>, key: string) {
@@ -16,6 +18,7 @@ export class Metrics {
   private readonly requests = new Map<string, number>();
   private readonly durations = new Map<string, Histogram>();
   private readonly jobs = new Map<string, number>();
+  private readonly deliveries = new Map<string, number>();
   private readonly lastSuccess = new Map<Task, number>();
   private dropped = 0;
   private readonly alerts = new Alerts();
@@ -53,6 +56,11 @@ export class Metrics {
     if (success) this.lastSuccess.set(task, Math.floor(Date.now() / 1000));
   }
 
+  /** Um aviso entregue ao serviço de push, ou recusado: só o tipo e o resultado (BR45). */
+  pushDelivery(kind: ReminderKind, result: DeliveryResult) {
+    count(this.deliveries, 'kind="' + kind + '",result="' + result + '"');
+  }
+
   drop(amount: number) {
     this.dropped += amount;
   }
@@ -86,6 +94,9 @@ export class Metrics {
     lines.push('# TYPE cecilia_job_last_success_timestamp_seconds gauge');
     for (const [task, value] of this.lastSuccess)
       lines.push('cecilia_job_last_success_timestamp_seconds{task="' + task + '"} ' + value);
+    lines.push('# TYPE cecilia_push_deliveries_total counter');
+    for (const [labels, value] of this.deliveries)
+      lines.push('cecilia_push_deliveries_total{' + labels + '} ' + value);
     lines.push(
       '# TYPE cecilia_log_dropped_total counter',
       'cecilia_log_dropped_total ' + this.dropped,

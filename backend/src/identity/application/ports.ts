@@ -126,6 +126,8 @@ export interface SessionClaims {
 }
 
 export interface ActiveSession {
+  /** A sessão em uso, a que o aparelho inscrito nos avisos pertence (ADR-044). */
+  readonly sessionId: string;
   readonly user: User;
   readonly csrfHash: string | null;
 }

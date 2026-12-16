@@ -1,6 +1,6 @@
 /** Interface pública do módulo de identidade. */
 export { ACCOUNT_CONTENTS, ACCOUNT_MEMBERSHIPS, SPACE_CONTENTS } from './account-memberships.token';
-export { AdminsOnly, CurrentUser, ModeratorsOnly, Public } from './api/auth-guard';
+export { AdminsOnly, CurrentSession, CurrentUser, ModeratorsOnly, Public } from './api/auth-guard';
 export { clientAddressFrom } from './api/client-address';
 export type {
   AccountContent,

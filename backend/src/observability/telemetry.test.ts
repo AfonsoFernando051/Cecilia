@@ -67,6 +67,18 @@ it('exposes bounded HTTP and task metrics only on the dedicated listener', async
     server.close();
   }
 });
+it('counts push deliveries by reminder kind and result only', () => {
+  const metrics = new Metrics();
+  metrics.pushDelivery('setlist', 'sent');
+  metrics.pushDelivery('setlist', 'sent');
+  metrics.pushDelivery('start', 'gone');
+
+  const body = metrics.render();
+
+  expect(body).toContain('# TYPE cecilia_push_deliveries_total counter');
+  expect(body).toContain('cecilia_push_deliveries_total{kind="setlist",result="sent"} 2');
+  expect(body).toContain('cecilia_push_deliveries_total{kind="start",result="gone"} 1');
+});
 it('bounds Loki batches, omits extra fields and survives a rejected upload', async () => {
   const send = vi
     .fn()

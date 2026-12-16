@@ -1,0 +1,80 @@
+import { interfaceMessages } from '@missa/i18n';
+import { Module } from '@nestjs/common';
+import { API_CONFIG } from '../config';
+import type { ApplicationConfig } from '../config';
+import { Database, DatabaseModule } from '../database/database';
+import { KernelModule } from '../kernel/kernel.module';
+import { RandomIds } from '../kernel/infrastructure/random-ids';
+import { Metrics, ObservabilityModule } from '../observability';
+import { NotificationsController } from './api/notifications.controller';
+import { NotificationSettings } from './application/notification-settings';
+import { PushSubscriptions } from './application/push-subscriptions';
+import { ReminderDispatch } from './application/reminder-dispatch';
+import { ConfiguredPushChannels } from './infrastructure/configured-push-channels';
+import { FcmPushSender } from './infrastructure/fcm-push-sender';
+import { PostgresDeliveryLog } from './infrastructure/postgres-delivery-log';
+import { PostgresNotificationPreferences } from './infrastructure/postgres-notification-preferences';
+import { PostgresPushSubscriptions } from './infrastructure/postgres-push-subscriptions';
+import { PostgresReminderCandidates } from './infrastructure/postgres-reminder-candidates';
+import { ReminderSchedule } from './infrastructure/reminder-schedule';
+
+/** Composição dos avisos por push: liga as portas aos adaptadores (ADR-018, ADR-044). */
+@Module({
+  imports: [DatabaseModule, KernelModule, ObservabilityModule],
+  controllers: [NotificationsController],
+  providers: [
+    PostgresNotificationPreferences,
+    PostgresPushSubscriptions,
+    PostgresReminderCandidates,
+    PostgresDeliveryLog,
+    {
+      provide: ConfiguredPushChannels,
+      inject: [API_CONFIG],
+      useFactory: ({ push }: ApplicationConfig) =>
+        new ConfiguredPushChannels({
+          ...(push?.fcm && {
+            android: new FcmPushSender({ account: push.fcm, texts: interfaceMessages }),
+          }),
+        }),
+    },
+    {
+      provide: NotificationSettings,
+      inject: [PostgresNotificationPreferences],
+      useFactory: (preferences: PostgresNotificationPreferences) =>
+        new NotificationSettings(preferences),
+    },
+    {
+      provide: PushSubscriptions,
+      inject: [PostgresPushSubscriptions, ConfiguredPushChannels, RandomIds, Database],
+      useFactory: (
+        subscriptions: PostgresPushSubscriptions,
+        channels: ConfiguredPushChannels,
+        ids: RandomIds,
+        transactions: Database,
+      ) => new PushSubscriptions({ subscriptions, channels, ids, transactions }),
+    },
+    {
+      provide: ReminderDispatch,
+      inject: [
+        PostgresReminderCandidates,
+        PostgresPushSubscriptions,
+        PostgresDeliveryLog,
+        ConfiguredPushChannels,
+      ],
+      useFactory: (
+        candidates: PostgresReminderCandidates,
+        subscriptions: PostgresPushSubscriptions,
+        deliveries: PostgresDeliveryLog,
+        channels: ConfiguredPushChannels,
+      ) => new ReminderDispatch({ candidates, subscriptions, deliveries, channels }),
+    },
+    {
+      provide: ReminderSchedule,
+      inject: [ReminderDispatch, Metrics],
+      useFactory: (dispatch: ReminderDispatch, metrics: Metrics) =>
+        new ReminderSchedule(dispatch, metrics),
+    },
+  ],
+  exports: [ReminderDispatch],
+})
+export class NotificationsModule {}
