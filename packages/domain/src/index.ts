@@ -219,3 +219,17 @@ export {
 } from './playlists/playlist-rules';
 export { playlistToSetlistItems } from './playlists/to-setlist-items';
 export type { Playlist, PlaylistSong, PlaylistSummary } from './playlists/types';
+export {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  dueReminder,
+  reminderSlots,
+  SETLIST_LEAD_DAYS,
+  SETLIST_REPEAT_HOURS,
+  START_LEAD_MINUTES,
+  type NotificationPreferences,
+  type ReminderEvent,
+  type ReminderKind,
+  type SetlistLeadDays,
+  type SetlistRepeatHours,
+  type StartLeadMinutes,
+} from './notifications/reminders';
