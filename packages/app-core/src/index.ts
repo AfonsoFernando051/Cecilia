@@ -198,6 +198,7 @@ export {
   usePushDevice,
 } from './platform/services';
 export { useNotificationPreferences } from './notifications/use-notification-preferences';
+export { useMyPlan } from './plans/use-my-plan';
 export {
   useDeviceReminders,
   type DeviceRemindersState,
