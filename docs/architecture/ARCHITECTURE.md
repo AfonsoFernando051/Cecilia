@@ -1147,7 +1147,7 @@ quando o cliente voltar a consultar o servidor, conforme BR12.
 
 **Diferença das várias datas (ADR-040).** Lá as datas dividem um repertório. Aqui cada ocorrência é um evento à parte, com repertório, publicação, cópia offline, links e lembretes próprios: a missa desta sexta não é a da sexta que vem. A ADR-040 descartou a regra de repetição porque ela não tinha sido pedida; esta a cria para o outro caso.
 
-**Decisão.** A repetição é uma regra guardada à parte (`event_recurrences`). A partir dela, o servidor gera eventos comuns para as ocorrências dos próximos 90 dias e sempre para a próxima, para que uma repetição anual também apareça. Cada ocorrência gerada é uma linha de `events` com `recurrence_id` e `recurrence_date`, a data local que a regra deu. Criar ou mudar a regra gera as ocorrências na hora, e uma rotina de hora em hora estende o horizonte. A regra guarda até onde já gerou (`generated_until`: o horizonte ou, além dele, a próxima ocorrência) e se não há mais nenhuma por vir (`complete`). Assim, a rotina só volta a ela quando o horizonte passa dessa data. Depois do horizonte, o calendário mostra as ocorrências previstas, calculadas pela mesma função do domínio, sem tela própria.
+**Decisão.** A repetição é uma regra guardada à parte (`event_recurrences`). A partir dela, o servidor gera eventos comuns para as ocorrências dos próximos 90 dias e sempre para a próxima, para que uma repetição anual também apareça. Cada ocorrência gerada é uma linha de `events` com `recurrence_id` e `recurrence_date`, a data local que a regra deu. Criar ou mudar a regra gera as ocorrências na hora, e uma rotina de hora em hora estende o horizonte. A regra guarda até onde já gerou (`generated_until`: o horizonte ou, além dele, a próxima ocorrência) e se não há mais nenhuma por vir (`complete`). Assim, a rotina só volta a ela quando o horizonte passa dessa data. A regra que falha na rotina não segura as outras: ela volta na rodada seguinte, e o registro guarda só o tipo do erro. Depois do horizonte, o calendário mostra as ocorrências previstas, calculadas pela mesma função do domínio, sem tela própria.
 
 **Por que assim.** Repertório, andamento, finalização, cancelamento, dia litúrgico, links, cópias e lembretes já pertencem a uma linha de `events`. Gerar as ocorrências mantém tudo isso como está, e um app anterior a esta versão mostra cada uma como um evento comum. Limitar a geração a um horizonte evita milhares de linhas para regras sem fim e mantém a agenda, que lista todos os eventos sem paginação, num tamanho parecido com o de hoje.
 
@@ -1170,10 +1170,11 @@ O mês que não tem o dia escolhido, como 31 em abril, fica sem ocorrência, com
   - se não cai e está intocada (sem repertório, nem rascunho nem publicação, sem links e sem estar separada), é apagada;
   - se não cai e tem algo, vira um evento avulso (`recurrence_id` nulo), e a tela diz quantas ficaram.
 - "Encerrar a repetição" encerra a regra na véspera, sem criar uma nova, e trata as ocorrências futuras da mesma forma.
-- O passado nunca muda. A data cancelada não é recriada, porque o par (`recurrence_id`, `recurrence_date`) é único.
-- Na regra que termina depois de N ocorrências, a regra nova fica com as que ainda faltavam.
+- As duas mudanças partem da data que a regra deu à ocorrência aberta (`recurrence_date`), e não do dia em que ela está: a sexta que "Só esta data" levou ao sábado continua sendo a sexta da regra.
+- O passado nunca muda. A ocorrência que já começou fica como está; se cai num dia da regra nova, passa para ela sem mudar nada, e assim aquele dia não ganha um segundo evento. A data cancelada não é recriada, porque o par (`recurrence_id`, `recurrence_date`) é único.
+- Na regra que termina depois de N ocorrências, a regra nova fica com as que ainda faltavam, e o formulário já começa com esse número.
 
-**Quantidade.** Até 30 regras ativas por ministério. Cada regra tem no máximo as ocorrências de 91 dias à frente, de hoje ao horizonte; a diária, que é a maior, tem 91.
+**Quantidade.** Até 30 regras ativas por ministério. A criação trava o ministério (`pg_advisory_xact_lock`) antes de contar, para que pedidos ao mesmo tempo não passem do limite. Cada regra tem no máximo as ocorrências de 91 dias à frente, de hoje ao horizonte; a diária, que é a maior, tem 91.
 
 **Outras ações.** A ocorrência ligada à regra não ganha outras datas (BR39) nem muda de ministério (BR03): o servidor responde `409 recurring-event`. O evento avulso não tem essa trava.
 
@@ -1186,7 +1187,7 @@ O mês que não tem o dia escolhido, como 31 em abril, fica sem ocorrência, com
 - `events`: `recurrence_id`, `recurrence_date` e `recurrence_detached`, com unicidade de (`recurrence_id`, `recurrence_date`) e chave estrangeira para (`id`, `ministry_id`, `type`) da regra, para a ocorrência ficar no ministério e no tipo dela;
 - restrições: cada campo da regra só com a frequência que o usa, `until_date` e `occurrence_count` nunca juntos, e `series_id` nulo quando há `recurrence_id`.
 
-A exclusão do espaço pessoal (ADR-022) apaga também as regras dele.
+A exclusão do espaço pessoal (ADR-022) apaga também as regras dele. Ela trava o espaço antes de apagar, e toda ocorrência nova trava o mesmo espaço pela chave estrangeira: a rotina e a exclusão não se intercalam. No raro cruzamento em que cada uma espera a outra, o PostgreSQL desfaz uma delas, que volta na rodada seguinte.
 
 Sem backfill.
 
@@ -1198,7 +1199,7 @@ Sem backfill.
 
 `localDateOf`, `localTimeOf` e `toUtcIso` descem de `app-core` para `domain`, porque o servidor passa a converter datas locais. `app-core` monta as opções do "Repetir" e a frase "Toda semana na sexta-feira, às 17:00", com o catálogo de textos (`repeat-choice.ts`). Ele também calcula as datas previstas do calendário (`projected-occurrences.ts`): só as que passam do horizonte, porque antes dele as ocorrências já existem, e uma data remarcada ou cancelada não volta como prevista.
 
-**Contrato.** `Event` ganha `recurrenceId`. As rotas:
+**Contrato.** `Event` ganha `recurrenceId` e `recurrenceDate`, a data que a regra deu. As rotas:
 - `GET /ministries/{id}/recurrences`: as regras ativas, para o calendário prever as próximas datas;
 - `POST /ministries/{id}/recurrences`: cria a regra e gera as ocorrências; a resposta traz a regra e a primeira ocorrência;
 - `GET /recurrences/{id}`;
@@ -1212,7 +1213,7 @@ As duas últimas usam `If-Match` com a versão da regra. Novos erros:
 
 OpenAPI 0.31.0.
 
-**Clientes.** No formulário do evento novo, o campo "Repetir" segue o Google Agenda, nos tipos que se repetem. As opções são calculadas da data escolhida: "Não se repete", "Toda semana na sexta-feira", "Todo mês na terceira sexta-feira", "Todo mês no dia 18", "Todos os dias", "Todo ano em 18 de dezembro" e "Personalizar…". A quinta semana do mês vira "a última". Sem data, só há "Não se repete". "Personalizar…" abre, no próprio formulário, o intervalo, a frequência, os dias, o modo mensal e o fim. Escolher uma repetição esconde "Adicionar outra data".
+**Clientes.** No formulário do evento novo, o campo "Repetir" segue o Google Agenda, nos tipos que se repetem. As opções são calculadas da data escolhida: "Não se repete", "Toda semana na sexta-feira", "Todo mês na terceira sexta-feira", "Todo mês no dia 18", "Todos os dias", "Todo ano em 18 de dezembro" e "Personalizar…". A quinta semana do mês vira "a última". Quando a data é o quarto e também o último daquele dia da semana no mês, o modo mensal do "Personalizar…" oferece os dois, como o Google Agenda; se a data muda depois, a escolha passa para a que a nova data oferece. Sem data, só há "Não se repete". "Personalizar…" abre, no próprio formulário, o intervalo, a frequência, os dias, o modo mensal e o fim. Escolher uma repetição esconde "Adicionar outra data".
 
 A tela da ocorrência mostra "Toda semana na sexta-feira, às 17:00" junto dos detalhes. Para quem gerencia eventos, ela oferece "Mudar a repetição" e "Encerrar a repetição", e deixa de oferecer outra data e a transferência. As três escolhas do BR43 ficam assim:
 - "Só esta data" é a edição, a finalização e o cancelamento da ocorrência, como em qualquer evento. A edição avisa que a data deixa de seguir a repetição, e o cancelamento, que só esta data é cancelada.
