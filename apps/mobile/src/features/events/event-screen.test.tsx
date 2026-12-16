@@ -175,6 +175,14 @@ describe('EventScreen', () => {
     expect(screen.getByRole('button', { name: 'Remover download' })).toBeTruthy();
   });
 
+  it('keeps the cloud beside the notice that the setlist is not on this device', async () => {
+    await sunday();
+    await screen.findByText('Repertório ainda não baixado neste aparelho.');
+
+    // Com a linha quebrando, o aviso descia e a nuvem ficava sozinha em cima (DEM-079).
+    expect(screen.getByTestId('download-status')).toHaveStyle({ flexWrap: 'nowrap' });
+  });
+
   it('cancels the event after confirmation', async () => {
     const { mock } = await sunday();
 

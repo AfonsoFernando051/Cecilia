@@ -66,7 +66,14 @@ export function DownloadControl({
   return (
     <View style={{ gap: spacing[2] }} accessibilityLiveRegion="polite">
       <View
-        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}
+        testID="download-status"
+        style={{
+          flexDirection: 'row',
+          // Na linha da tela do evento, o aviso encolhe ao lado da nuvem em vez de descer sozinho.
+          flexWrap: inline ? 'nowrap' : 'wrap',
+          alignItems: 'center',
+          gap: spacing[2],
+        }}
       >
         {inline && <CloudDownload size={18} strokeWidth={1.75} color={colors.primary} />}
         {demo && <Badge label={t.downloads.simulated} tone="mock" />}

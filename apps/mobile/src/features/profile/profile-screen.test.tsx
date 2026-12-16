@@ -114,6 +114,15 @@ describe('ProfileScreen', () => {
     expect(screen.getAllByTestId('calendar-page', hidden)).toHaveLength(4);
   });
 
+  it('puts the name of each palette under its calendar page, where a long word fits whole', async () => {
+    await renderApp(<ProfileScreen />);
+
+    // Ao lado da folhinha, "Azul-petróleo" quebrava no meio da palavra, no celular (DEM-079).
+    for (const name of ['Laranja quente', 'Verde vivo', 'Azul-petróleo', 'Clássico']) {
+      expect(await screen.findByRole('radio', { name })).toHaveStyle({ flexDirection: 'column' });
+    }
+  });
+
   it('leaves the reading choices to the musician mode, where they are used', async () => {
     await renderApp(<ProfileScreen />);
     await screen.findByText('ana@exemplo.invalid');
