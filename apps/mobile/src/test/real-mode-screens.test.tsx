@@ -49,7 +49,8 @@ describe('event in real mode', () => {
   it('cancels the event through the API', async () => {
     const { session } = await renderRealApp(<EventScreen eventId="e1" />);
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar evento' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Mais ações do evento' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar evento' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Confirmar cancelamento' }));
 
     await waitFor(() =>

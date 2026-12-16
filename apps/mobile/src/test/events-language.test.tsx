@@ -67,6 +67,7 @@ describe('event screens in another language', () => {
     const page = await renderApp(<EventScreen eventId={saturday.id} />, { messages, mock });
     await expectEverythingFromTheCatalog(page, text(/Datas deste evento/));
 
+    await press(/Mais ações do evento/);
     await press(/Adicionar outra data/);
     await expectEverythingFromTheCatalog(page, text(/O evento se repete na nova data/));
     await page.unmount();
@@ -107,10 +108,12 @@ describe('event screens in another language', () => {
     await expectEverythingFromTheCatalog(app, text(/Salvar alterações|Evento cancelado/));
   });
 
-  it('an event with its repertoire, being cancelled', async () => {
+  it('an event with its repertoire, its menu and being cancelled', async () => {
     const app = await renderApp(<EventScreen eventId={events.sundayMass} />, { messages });
     await expectEverythingFromTheCatalog(app, text(/Salvar rascunho/));
 
+    await press(/Mais ações do evento/);
+    await expectEverythingFromTheCatalog(app, text(/Cancelar evento/));
     await press(/Cancelar evento/);
 
     await expectEverythingFromTheCatalog(app, text(/Confirmar cancelamento/));
@@ -159,7 +162,7 @@ describe('event screens in another language', () => {
       messages,
       userId: users.bruno,
     });
-    await press(/Baixar repertório/);
+    await press(/Baixar para tocar/);
 
     await expectEverythingFromTheCatalog(app, text(/Vale até/));
   });

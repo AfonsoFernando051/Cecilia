@@ -11,13 +11,17 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { useTheme } from '../../theme/theme';
-import { Heading, Muted, Strong } from '../../ui/text';
+import { StatusMessage } from '../../ui/states';
+import { Heading, Muted } from '../../ui/text';
+import { CalendarPage } from './calendar-page';
 import { useDescribeEvent } from './event-list';
 
 interface EventDatesProps {
   /** Em ordem, com a aberta e as canceladas. */
   readonly dates: readonly MinistryEvent[];
   readonly openId: string;
+  /** Uma data acabou de entrar: o aviso fica ao lado do título da fileira. */
+  readonly added?: boolean;
   /** O repertório tem edição não salva, que a outra data não mostra. */
   readonly unsaved: boolean;
 }
@@ -26,7 +30,7 @@ interface EventDatesProps {
  * As datas do mesmo evento, cada uma com a sua tela (BR39), numa faixa que rola na horizontal e
  * começa na data aberta: o repertório continua perto, por mais datas que haja.
  */
-export function EventDates({ dates, openId, unsaved }: EventDatesProps) {
+export function EventDates({ dates, openId, added = false, unsaved }: EventDatesProps) {
   const t = useMessages();
   const router = useRouter();
   const { spacing } = useTheme();
@@ -43,7 +47,12 @@ export function EventDates({ dates, openId, unsaved }: EventDatesProps) {
     strip.current?.scrollTo({ x: Math.max(0, layout.x - spacing[12]), animated: false });
   return (
     <View style={{ gap: spacing[2] }}>
-      <Heading>{t.events.dates.title}</Heading>
+      <View
+        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}
+      >
+        <Heading>{t.events.dates.title}</Heading>
+        {added && <StatusMessage>{t.events.dates.added}</StatusMessage>}
+      </View>
       <ScrollView
         ref={strip}
         horizontal
@@ -75,11 +84,8 @@ function EventDateChip({ date, open = false, onPress, onLayout }: EventDateChipP
   const t = useMessages();
   const describeEvent = useDescribeEvent();
   const { colors, spacing, radius, touchTarget } = useTheme();
-  const { weekday, day, month, year } = useEventDateParts()(
-    date.startsAt,
-    date.timezone,
-    date.endDate,
-  );
+  const parts = useEventDateParts()(date.startsAt, date.timezone, date.endDate);
+  const cancelled = date.status === 'cancelled';
   const status = date.status === 'cancelled' ? t.eventStatuses.cancelled : null;
   // Sobre o tom da paleta, o texto secundário perderia contraste.
   const tint = open ? { color: colors.secondaryForeground } : undefined;
@@ -91,8 +97,10 @@ function EventDateChip({ date, open = false, onPress, onLayout }: EventDateChipP
       onPress={onPress}
       onLayout={onLayout}
       style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing[3],
         minHeight: touchTarget,
-        justifyContent: 'center',
         paddingHorizontal: spacing[3],
         paddingVertical: spacing[2],
         borderWidth: open ? 2 : 1,
@@ -101,11 +109,13 @@ function EventDateChip({ date, open = false, onPress, onLayout }: EventDateChipP
         backgroundColor: open ? colors.secondary : pressed ? colors.accent : colors.card,
       })}
     >
-      <Strong style={tint}>{[day, month, year].filter(Boolean).join(' ')}</Strong>
-      <Muted style={tint}>
-        {weekday}, {formatEventTime(date.startsAt, date.timezone, t)}
-      </Muted>
-      {status && <Muted style={{ color: colors.destructive }}>{status}</Muted>}
+      <CalendarPage date={parts} size="row" tone={cancelled ? 'past' : open ? 'now' : 'next'} />
+      <View style={{ gap: spacing[1] }}>
+        <Muted style={[tint, cancelled && { textDecorationLine: 'line-through' }]}>
+          {formatEventTime(date.startsAt, date.timezone, t)}
+        </Muted>
+        {status && <Muted style={{ color: colors.destructive }}>{status}</Muted>}
+      </View>
     </Pressable>
   );
 }

@@ -1,7 +1,7 @@
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
 import { createInMemoryOfflineStore } from '@missa/sync';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { AccessibilityInfo, Alert } from 'react-native';
 import { pickDate, pickTime } from '../../test/pickers';
 import { router } from '../../test/router-mock';
 import { renderApp, TEST_NOW } from '../../test/render-app';
@@ -13,6 +13,14 @@ import { EventScreen } from './event-screen';
 const { events, users } = MOCK_IDS;
 const sunday = (userId: string = users.ana) =>
   renderApp(<EventScreen eventId={events.sundayMass} />, { userId });
+const hidden = { includeHiddenElements: true };
+const MORE = 'Mais ações do evento';
+
+/** Abre "Mais ações do evento" e escolhe uma delas. */
+async function chooseAction(name: string) {
+  await fireEvent.press(await screen.findByRole('button', { name: MORE }));
+  await fireEvent.press(within(screen.getByTestId('action-sheet')).getByRole('button', { name }));
+}
 
 describe('EventScreen with a playlist (BR34)', () => {
   it('copies the playlist it was opened with into the empty repertoire of a rehearsal', async () => {
@@ -44,9 +52,52 @@ describe('EventScreen', () => {
   it('shows the details and the liturgical day', async () => {
     await sunday();
 
-    expect(await screen.findByText('Missa das 10h')).toBeTruthy();
-    expect(screen.getByText(/Domingo, 6 de dezembro/)).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Missa das 10h' })).toBeTruthy();
+    expect(screen.getByText('Domingo, 6 de dezembro')).toBeTruthy();
+    const details = screen.getByTestId('event-details');
+    expect(within(details).getByText('10:00')).toBeTruthy();
+    expect(within(details).getByText('Missa')).toBeTruthy();
+    expect(within(details).getByText('Igreja matriz (fictícia)')).toBeTruthy();
     expect(await screen.findByText('Domingo de exemplo do Advento II')).toBeTruthy();
+  });
+
+  it('draws the date as a calendar page, blank once the event is cancelled', async () => {
+    const { unmount } = await sunday();
+    await screen.findByTestId('event-details');
+    expect(screen.queryByTestId('calendar-page')).toBeNull();
+    expect(within(screen.getByTestId('calendar-page', hidden)).getByText('6', hidden)).toBeTruthy();
+    await unmount();
+
+    await renderApp(<EventScreen eventId={events.cancelledMass} />);
+
+    expect(await screen.findByText('Cancelado')).toBeTruthy();
+    const [sheet] = screen.getByTestId('calendar-page', hidden).children;
+    expect(sheet).toHaveStyle({ borderStyle: 'dashed' });
+  });
+
+  it('keeps the rarer actions behind the menu, which says when it is open', async () => {
+    await sunday();
+    const more = await screen.findByRole('button', { name: MORE });
+
+    expect(screen.getByRole('button', { name: 'Editar evento' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancelar evento' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Adicionar outra data' })).toBeNull();
+    expect(more).toHaveProp('accessibilityState', expect.objectContaining({ expanded: false }));
+    await fireEvent.press(more);
+
+    const sheet = screen.getByTestId('action-sheet');
+    expect(within(sheet).getByRole('header', { name: MORE })).toBeTruthy();
+    expect(
+      within(sheet)
+        .getAllByRole('button')
+        .map((button) => button.props.accessibilityLabel),
+    ).toEqual(['Adicionar outra data', 'Cancelar evento', 'Fechar']);
+    expect(screen.getByRole('button', { name: MORE })).toHaveProp(
+      'accessibilityState',
+      expect.objectContaining({ expanded: true }),
+    );
+    await fireEvent.press(within(sheet).getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByTestId('action-sheet')).toBeNull();
   });
 
   it('leaves the liturgical day out of an event that is not a mass (BR32)', async () => {
@@ -64,12 +115,26 @@ describe('EventScreen', () => {
     expect(readDay).not.toHaveBeenCalled();
   });
 
+  it('takes the screen reader to the panel chosen in the menu', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+    await sunday();
+
+    await chooseAction('Adicionar outra data');
+
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(expect.anything(), 'focus'));
+    const [target] = announce.mock.calls.at(-1) ?? [];
+    expect((target as { props?: { children?: unknown } }).props?.children).toBe(
+      'Adicionar outra data',
+    );
+    announce.mockRestore();
+  });
+
   it('shows the year of an event from another year', async () => {
     await renderApp(<EventScreen eventId={events.sundayMass} />, {
       clock: () => new Date('2027-03-01T12:00:00.000Z'),
     });
 
-    expect(await screen.findByText(/^Domingo, 6 de dezembro de 2026,/)).toBeTruthy();
+    expect(await screen.findByText('Domingo, 6 de dezembro de 2026')).toBeTruthy();
   });
 
   it('opens the musician mode when there is a publication', async () => {
@@ -95,14 +160,15 @@ describe('EventScreen', () => {
     await screen.findByText('Caminho de Vigília');
 
     expect(screen.queryByRole('button', { name: 'Abrir modo músico' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Baixar repertório/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Baixar para tocar/ })).toBeNull();
   });
 
-  it('downloads the publication (simulated)', async () => {
+  it('downloads the publication (simulated), in one line under the header', async () => {
     await sunday();
+    expect(await screen.findByText('Repertório ainda não baixado neste aparelho.')).toBeTruthy();
 
     await fireEvent.press(
-      await screen.findByRole('button', { name: 'Baixar repertório (simulado)' }),
+      await screen.findByRole('button', { name: 'Baixar para tocar sem internet (simulado)' }),
     );
 
     expect(await screen.findByText(/Baixado · revisão 1/)).toBeTruthy();
@@ -112,7 +178,7 @@ describe('EventScreen', () => {
   it('cancels the event after confirmation', async () => {
     const { mock } = await sunday();
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar evento' }));
+    await chooseAction('Cancelar evento');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar cancelamento' }));
 
     expect(await screen.findByText('Cancelado')).toBeTruthy();
@@ -144,7 +210,11 @@ describe('EventScreen', () => {
     it('finishes an event in progress after confirmation', async () => {
       const { mock, event } = await startedMass();
 
-      await fireEvent.press(await screen.findByRole('button', { name: 'Finalizar evento' }));
+      expect(await screen.findByText('Em andamento')).toBeTruthy();
+      const banner = await screen.findByTestId('finish-banner');
+      expect(within(banner).getByText(/^Acontecendo desde 07:00\./)).toBeTruthy();
+      expect(within(banner).getByTestId('ribbon', hidden)).toBeTruthy();
+      await fireEvent.press(within(banner).getByRole('button', { name: 'Finalizar evento' }));
       await fireEvent.press(screen.getByRole('button', { name: 'Confirmar finalização' }));
 
       await waitFor(async () =>
@@ -167,10 +237,11 @@ describe('EventScreen', () => {
     });
   });
 
-  it('hides cancellation from musicians', async () => {
+  it('hides the menu, with the cancellation, from musicians', async () => {
     await sunday(users.bruno);
-    await screen.findByText('Missa das 10h');
+    await screen.findByTestId('event-details');
 
+    expect(screen.queryByRole('button', { name: MORE })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cancelar evento' })).toBeNull();
   });
 
@@ -223,7 +294,7 @@ describe('event transfer', () => {
     });
     await renderApp(<EventScreen eventId={event.id} />, { mock });
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Transferir evento' }));
+    await chooseAction('Transferir evento');
     await fireEvent.press(screen.getByLabelText('Destino do evento: —'));
     await fireEvent.press(screen.getByRole('radio', { name: 'Coro de destino' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Transferir evento' }));
@@ -320,7 +391,7 @@ describe('EventScreen of an event on several dates (BR39)', () => {
       mock,
       offlineStore,
     });
-    await fireEvent.press(await screen.findByRole('button', { name: /^Baixar repertório/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Baixar para tocar/ }));
     await screen.findByText(/Baixado · revisão 1/);
     await unmount();
 
@@ -332,7 +403,7 @@ describe('EventScreen of an event on several dates (BR39)', () => {
 
   it('adds another date, even to an event that happened once', async () => {
     const { mock } = await sunday();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Adicionar outra data' }));
+    await chooseAction('Adicionar outra data');
     expect(screen.getByRole('button', { name: 'Horário: 10:00' })).toBeTruthy();
 
     await press('Adicionar data');
@@ -356,7 +427,7 @@ describe('EventScreen of an event on several dates (BR39)', () => {
     const mock = await signedInMock();
     const [saturday] = await weekendMass(mock);
     await renderApp(<EventScreen eventId={saturday.id} />, { mock });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Adicionar outra data' }));
+    await chooseAction('Adicionar outra data');
     await pickDate('Data', '2026-12-20');
     await pickTime('Horário', '10:00');
 
@@ -372,7 +443,7 @@ describe('EventScreen of an event on several dates (BR39)', () => {
     await renderApp(<EventScreen eventId={saturday.id} />, { mock });
     await screen.findByText('Datas deste evento');
 
-    await press('Cancelar evento');
+    await chooseAction('Cancelar evento');
     expect(screen.getByText(/Só esta data será cancelada.*As outras não mudam\./)).toBeTruthy();
     await press('Confirmar cancelamento');
 
@@ -386,7 +457,7 @@ describe('EventScreen of an event on several dates (BR39)', () => {
     await mock.client.ministries.create({ name: 'Coro de destino' });
     await renderApp(<EventScreen eventId={saturday.id} />, { mock });
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Transferir evento' }));
+    await chooseAction('Transferir evento');
 
     expect(await screen.findByText('As outras datas deste evento vão junto.')).toBeTruthy();
   });
@@ -398,6 +469,7 @@ describe('EventScreen of an event on several dates (BR39)', () => {
     await renderApp(<EventScreen eventId={saturday.id} />, { mock });
 
     expect(await screen.findByRole('button', { name: SUNDAY })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: MORE })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Adicionar outra data' })).toBeNull();
   });
 });
@@ -408,7 +480,12 @@ describe('EventScreen of an occurrence of a repetition (BR42, BR43)', () => {
     await renderApp(<EventScreen eventId={occurrences[2]?.id ?? ''} />, { mock });
 
     expect(await screen.findByText('Toda semana na sexta-feira, às 17:00')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Adicionar outra data' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: MORE }));
+    expect(
+      within(screen.getByTestId('action-sheet'))
+        .getAllByRole('button')
+        .map((button) => button.props.accessibilityLabel),
+    ).toEqual(['Mudar a repetição', 'Encerrar a repetição', 'Cancelar evento', 'Fechar']);
     await fireEvent.press(screen.getByRole('button', { name: 'Mudar a repetição' }));
     expect(router.push).toHaveBeenCalledWith(`/events/${occurrences[2]?.id}/recurrence`);
   });
@@ -417,10 +494,9 @@ describe('EventScreen of an occurrence of a repetition (BR42, BR43)', () => {
     const { mock, recurrence, occurrences } = await fridayMasses();
     await renderApp(<EventScreen eventId={occurrences[2]?.id ?? ''} />, { mock });
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Encerrar a repetição' }));
+    await chooseAction('Encerrar a repetição');
     expect(screen.getByText(/As datas a partir de 18 de dezembro saem da agenda/)).toBeTruthy();
-    const [, confirm] = screen.getAllByRole('button', { name: 'Encerrar a repetição' });
-    await fireEvent.press(confirm as never);
+    await fireEvent.press(screen.getByRole('button', { name: 'Encerrar a repetição' }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/events'));
     expect((await mock.client.recurrences.get(recurrence.id)).endedAt).not.toBeNull();
@@ -430,7 +506,7 @@ describe('EventScreen of an occurrence of a repetition (BR42, BR43)', () => {
     const { mock, occurrences } = await fridayMasses();
     await renderApp(<EventScreen eventId={occurrences[2]?.id ?? ''} />, { mock });
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar evento' }));
+    await chooseAction('Cancelar evento');
 
     expect(screen.getByText(/Só esta data será cancelada/)).toBeTruthy();
   });
@@ -441,6 +517,7 @@ describe('EventScreen of an occurrence of a repetition (BR42, BR43)', () => {
     await renderApp(<EventScreen eventId={occurrences[0]?.id ?? ''} />, { mock });
 
     expect(await screen.findByText('Toda semana na sexta-feira, às 17:00')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: MORE })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mudar a repetição' })).toBeNull();
   });
 });
