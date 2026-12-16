@@ -36,12 +36,20 @@ describe('app.config', () => {
 
 describe('app.json identifiers', () => {
   const { expo } = require('../../app.json') as {
-    expo: { android?: { package?: string }; ios?: { bundleIdentifier?: string } };
+    expo: {
+      android?: { package?: string; googleServicesFile?: string };
+      ios?: { bundleIdentifier?: string };
+    };
   };
 
   it('names the Android package and the iOS bundle after the product, which Google checks (ADR-029)', () => {
     expect(expo.android?.package).toBe('br.com.cecilia');
     expect(expo.ios?.bundleIdentifier).toBe('br.com.cecilia');
+  });
+
+  it('takes the Firebase file of the Android app, which the push reminders need (ADR-044)', () => {
+    // O arquivo fica fora do git: o repositório é público (DEM-081).
+    expect(expo.android?.googleServicesFile).toBe('./google-services.json');
   });
 });
 

@@ -144,3 +144,13 @@ a mesma página funciona na web, incluindo cadastro e entrada com Google quando 
 
 O Instagram recebe o link por colagem no Direct. WhatsApp e Telegram abrem a seleção de
 conversas com o convite preenchido para a pessoa escolher onde enviar.
+
+## Build do app Android
+
+O build é local, sem o EAS (ADR-044): `expo prebuild` gera `apps/mobile/android/`, que fica fora do git, e o Gradle compila.
+
+- Copie o `google-services.json` do app Android `br.com.cecilia`, no projeto Firebase, para `apps/mobile/google-services.json`. Ele fica fora do git, porque o repositório é público (DEM-081). Sem ele o `prebuild` falha; o `expo export` da CI não precisa dele.
+- A chave da conta de serviço do Firebase (`*firebase-adminsdk*.json`) é segredo do servidor e também fica fora do git. Ela vai para a Fly como `FCM_SERVICE_ACCOUNT`.
+- Depois de mudar o `app.json` (pacote, ícone, `googleServicesFile`), gere a pasta de novo com `npx expo prebuild --platform android --clean`. Ela é apagada e recriada; não edite nada dentro dela à mão.
+- Em `apps/mobile/android`, com `ANDROID_HOME` apontando para o SDK: `./gradlew app:assembleRelease -PreactNativeArchitectures=arm64-v8a`.
+
