@@ -149,7 +149,9 @@ a mesma página funciona na web, incluindo cadastro e entrada com Google quando 
   a chave de assinatura do app indicada pela loja.
 - As rotas `/.well-known/apple-app-site-association` e `/.well-known/assetlinks.json`
   devem responder no mesmo host, por HTTPS e sem redirecionamento. Gere um novo build
-  nativo e teste o toque no link com o app instalado e desinstalado.
+  nativo e teste o toque no link com o app instalado e desinstalado, e também com o app
+  em segundo plano depois de `adb shell am kill br.com.cecilia`, que encerra o processo
+  como o Android faz (DEM-082).
 
 O Instagram recebe o link por colagem no Direct. WhatsApp e Telegram abrem a seleção de
 conversas com o convite preenchido para a pessoa escolher onde enviar.
