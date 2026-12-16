@@ -121,10 +121,21 @@ describe('event screens in another language', () => {
 
   it('choosing a song for a moment', async () => {
     const app = await renderApp(<EventScreen eventId={events.nextSundayMass} />, { messages });
-    await press(/Adicionar em/);
+    await press(/Adicionar música em/);
 
     await expectEverythingFromTheCatalog(app, () =>
       expect(screen.getAllByRole('button', { name: /Escolher/ }).length).toBeGreaterThan(0),
+    );
+  });
+
+  it('the menu of a song in the repertoire, and its moments', async () => {
+    const app = await renderApp(<EventScreen eventId={events.sundayMass} />, { messages });
+    await press(/Mais ações de/);
+    await expectEverythingFromTheCatalog(app, text(/Mudar momento/));
+
+    await press(/Mudar momento/);
+    await expectEverythingFromTheCatalog(app, () =>
+      expect(screen.getAllByRole('radio').length).toBeGreaterThan(1),
     );
   });
 

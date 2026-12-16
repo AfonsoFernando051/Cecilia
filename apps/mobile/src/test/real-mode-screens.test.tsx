@@ -180,7 +180,9 @@ describe('setlist in real mode', () => {
       </Screen>,
     );
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Adicionar em Entrada' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Adicionar música em Entrada' }),
+    );
     expect(await screen.findByText(/Indicada para o momento/)).toBeTruthy();
     await fireEvent.press(await screen.findByLabelText('Escolher Caminho da API'));
     await fireEvent.press(await screen.findByRole('button', { name: 'Salvar rascunho' }));
@@ -210,8 +212,8 @@ describe('setlist in real mode', () => {
       }),
     });
 
-    expect(await screen.findByRole('button', { name: 'Adicionar em Entrada' })).toBeTruthy();
-    await waitFor(() => expect(button('Adicionar em Glória')).toBeNull());
+    expect(await screen.findByRole('button', { name: 'Adicionar música em Entrada' })).toBeTruthy();
+    await waitFor(() => expect(button('Adicionar música em Glória')).toBeNull());
     expect(failure()).toBeNull();
   });
 });

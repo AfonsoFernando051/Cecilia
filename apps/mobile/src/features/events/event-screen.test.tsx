@@ -368,8 +368,15 @@ describe('EventScreen of an event on several dates (BR39)', () => {
     const [saturday, sunday] = await weekendMass(mock);
     await publishSongsIn(mock, saturday);
     await renderApp(<EventScreen eventId={saturday.id} />, { mock });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Remover Luz da Manhã' }));
-    await screen.findByText('Rascunho não salvo');
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Mais ações de Luz da Manhã' }),
+    );
+    await fireEvent.press(
+      within(screen.getByTestId('action-sheet')).getByRole('button', {
+        name: 'Remover Luz da Manhã',
+      }),
+    );
+    await screen.findByText(/^Há alterações ainda não salvas\./);
 
     await press(SUNDAY);
 

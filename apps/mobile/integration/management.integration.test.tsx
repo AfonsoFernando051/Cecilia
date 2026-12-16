@@ -65,6 +65,8 @@ it('prepares a retreat with its own moments, plays it, edits it and cancels it',
 
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   try {
+    // Um só botão "PDF": a fonte na folha, depois o formato.
+    await press(t.setlist.exportPdf);
     await press(t.setlist.exportPublishedPdf);
     expect(alert).toHaveBeenCalledWith(t.setlist.exportPdfFormat, undefined, expect.any(Array));
     expect(sharePdf).not.toHaveBeenCalled();

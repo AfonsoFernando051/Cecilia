@@ -1,5 +1,5 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { setlistWithLinks } from '../../test/linked-songs';
 import { renderApp } from '../../test/render-app';
 import { SetlistSection } from './setlist-section';
@@ -13,12 +13,17 @@ describe('listening while preparing a setlist', () => {
       { setup: (mock) => setlistWithLinks(mock, 'mass') },
     );
 
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ouvir Luz da Manhã' }));
     expect(
-      await screen.findByRole('button', { name: 'Abrir Luz da Manhã no YouTube' }),
+      within(screen.getByTestId('action-sheet')).getByRole('button', {
+        name: 'Abrir Luz da Manhã no YouTube',
+      }),
     ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Fechar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ouvir Aclamação de Exemplo' }));
     expect(
       screen.getByRole('button', { name: 'Abrir Aclamação de Exemplo no Spotify' }),
     ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Abrir Perdão/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ouvir Perdão/ })).toBeNull();
   });
 });

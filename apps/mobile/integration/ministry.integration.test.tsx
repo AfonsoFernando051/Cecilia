@@ -38,7 +38,7 @@ it('a published setlist reaches a musician, plays offline and leaves with the ac
   await press(t.events.create);
 
   // Monta o repertório com uma música do catálogo, salva e publica.
-  await press(t.setlist.addIn(t.moments.entrance));
+  await press(t.setlist.addSongTo(t.moments.entrance));
   await pickSong(SONG);
   await press(t.setlist.saveDraft);
   expect(await screen.findByText(t.setlist.saved)).toBeTruthy();

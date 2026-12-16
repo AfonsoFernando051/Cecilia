@@ -1,6 +1,10 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { fakeApi, publishedSetlist } from '../../test/fake-api';
 import { renderApp } from '../../test/render-app';
+import { renderRealApp } from '../../test/render-real-app';
+import { scrollingContent } from '../../test/scrolling-content';
 import { Screen } from '../../ui/screen';
 import { SetlistSection } from './setlist-section';
 
@@ -23,6 +27,15 @@ const titles = () => screen.getAllByTestId('setlist-title').map((node) => node.p
 const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 const button = (name: string) => screen.getByRole('button', { name });
 const ready = () => screen.findByText('Luz da Manhã');
+const hidden = { includeHiddenElements: true };
+const sheet = () => within(screen.getByTestId('action-sheet'));
+
+/** Abre "Mais ações de {música}" (a primeira, se ela se repete) e escolhe uma delas. */
+async function chooseFor(song: string, action: string) {
+  const [menu] = screen.getAllByRole('button', { name: `Mais ações de ${song}` });
+  await fireEvent.press(menu as never);
+  await fireEvent.press(sheet().getByRole('button', { name: action }));
+}
 
 describe('SetlistSection for editors', () => {
   it('reuses the repertoire of another event in the same ministry', async () => {
@@ -76,24 +89,88 @@ describe('SetlistSection for editors', () => {
     expect(state.published?.items[0]?.eventKey).toBe('G');
   });
 
-  it('reorders, repeats and removes items', async () => {
+  it('groups the Mass under the moments of the rite, numbered across them', async () => {
     await sunday();
     await ready();
-    await screen.findByLabelText('Descer Luz da Manhã');
 
-    await press('Descer Luz da Manhã');
-    expect(titles().slice(0, 2)).toEqual(['Perdão, Senhor (exemplo)', 'Luz da Manhã']);
-    await press('Repetir Luz da Manhã');
+    const entrance = screen.getByTestId('moment-entrance');
+    expect(within(entrance).getByRole('header', { name: 'Entrada' })).toBeTruthy();
+    expect(within(entrance).getByText('Luz da Manhã')).toBeTruthy();
+    expect(within(entrance).getByText('01', hidden)).toBeTruthy();
+    expect(within(screen.getByTestId('moment-final')).getByText('08', hidden)).toBeTruthy();
+    // O momento com música oferece outra; o vazio oferece a primeira no lugar dela.
+    expect(
+      within(entrance).getByRole('button', { name: 'Adicionar música em Entrada' }),
+    ).toBeTruthy();
+    expect(screen.queryByText('Momentos sem música')).toBeNull();
+  });
+
+  it('keeps the rarer actions of a song behind its menu', async () => {
+    await sunday();
+    await ready();
+
+    expect(screen.queryByRole('button', { name: 'Remover Luz da Manhã' })).toBeNull();
+    await fireEvent.press(button('Mais ações de Luz da Manhã'));
+
+    expect(sheet().getByRole('header', { name: 'Mais ações de Luz da Manhã' })).toBeTruthy();
+    expect(
+      sheet()
+        .getAllByRole('button')
+        .map((item) => [item.props.accessibilityLabel, item.props.accessibilityState?.disabled]),
+    ).toEqual([
+      ['Subir Luz da Manhã', true],
+      ['Descer Luz da Manhã', true],
+      ['Repetir Luz da Manhã', false],
+      ['Mudar momento de Luz da Manhã', false],
+      ['Remover Luz da Manhã', false],
+      ['Fechar', false],
+    ]);
+    expect(sheet().getByText('Remover')).toBeTruthy();
+  });
+
+  it('repeats, changes the moment, moves within the moment and removes', async () => {
+    await sunday();
+    await ready();
+
+    await chooseFor('Luz da Manhã', 'Repetir Luz da Manhã');
     expect(titles().filter((t) => t === 'Luz da Manhã')).toHaveLength(2);
-    await press('Remover Perdão, Senhor (exemplo)');
+    await chooseFor('Perdão, Senhor (exemplo)', 'Mudar momento de Perdão, Senhor (exemplo)');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Entrada' }));
+    expect(
+      within(screen.getByTestId('moment-entrance'))
+        .getAllByTestId('setlist-title')
+        .map((node) => node.props.children),
+    ).toEqual(['Luz da Manhã', 'Luz da Manhã', 'Perdão, Senhor (exemplo)']);
+    await chooseFor('Perdão, Senhor (exemplo)', 'Subir Perdão, Senhor (exemplo)');
+    expect(titles().slice(0, 3)).toEqual([
+      'Luz da Manhã',
+      'Perdão, Senhor (exemplo)',
+      'Luz da Manhã',
+    ]);
+    await chooseFor('Perdão, Senhor (exemplo)', 'Remover Perdão, Senhor (exemplo)');
     expect(titles()).not.toContain('Perdão, Senhor (exemplo)');
+  });
+
+  it('tells what the musicians see, in a bar pinned under the scrolling content', async () => {
+    await sunday();
+    await ready();
+    const upToDate = 'Tudo salvo no rascunho. Os músicos ainda veem a revisão 1.';
+
+    expect(screen.getByText(upToDate)).toBeTruthy();
+    expect(scrollingContent()).not.toContain(upToDate);
+    expect(scrollingContent()).not.toContain('Salvar rascunho');
+    await chooseFor('Luz da Manhã', 'Remover Luz da Manhã');
+
+    expect(
+      screen.getByText('Há alterações ainda não salvas. Os músicos ainda veem a revisão 1.'),
+    ).toBeTruthy();
   });
 
   it('adds a suggested song to an empty moment with its original key', async () => {
     const { mock } = await nextSunday();
     await screen.findByText('Caminho de Vigília');
 
-    await fireEvent.press(button('Adicionar em Ofertório'));
+    await fireEvent.press(button('Adicionar música em Ofertório'));
     expect(await screen.findByText(/Indicada para o momento/)).toBeTruthy();
     await fireEvent.press(await screen.findByLabelText('Escolher Pão e Vinho'));
 
@@ -135,7 +212,7 @@ describe('SetlistSection for editors', () => {
   it('reports a conflict and reloads on request', async () => {
     const { mock } = await sunday();
     await ready();
-    await press('Remover Luz da Manhã');
+    await chooseFor('Luz da Manhã', 'Remover Luz da Manhã');
     await mock.client.setlists.saveDraft(events.sundayMass, { items: [] }, 1);
 
     await fireEvent.press(button('Salvar rascunho'));
@@ -184,7 +261,7 @@ describe('SetlistSection for editors', () => {
     );
 
     expect(await screen.findByText('Conteúdo retirado')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Adicionar em Entrada' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Adicionar música em Entrada' })).toBeNull();
   });
 });
 
@@ -194,8 +271,13 @@ describe('SetlistSection for musicians', () => {
     await ready();
 
     expect(titles()).toHaveLength(8);
+    expect(
+      within(screen.getByTestId('moment-entrance')).getByRole('header', { name: 'Entrada' }),
+    ).toBeTruthy();
+    expect(within(screen.getByTestId('moment-final')).getByText('08', hidden)).toBeTruthy();
+    expect(screen.getByLabelText('Tom G')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Salvar rascunho' })).toBeNull();
-    expect(screen.queryByLabelText('Remover Luz da Manhã')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mais ações de Luz da Manhã' })).toBeNull();
   });
 
   it('explains that nothing was published yet', async () => {
@@ -254,5 +336,27 @@ describe('SetlistSection of a fellowship event (BR30)', () => {
 
     expect(await screen.findByText('Nenhuma música encontrada.')).toBeTruthy();
     expect(screen.queryByLabelText('Escolher Gratidão')).toBeNull();
+  });
+});
+
+describe('SetlistSection PDF', () => {
+  it('offers one PDF button, with the draft or the publication and then the format', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await renderRealApp(<SetlistSection eventId="e1" eventType="rehearsal" date="2027-01-10" />, {
+      send: fakeApi({ 'GET /events/e1/setlist': { status: 200, body: publishedSetlist } }),
+    });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Exportar PDF' }));
+    expect(
+      sheet()
+        .getAllByRole('button')
+        .map((item) => item.props.accessibilityLabel),
+    ).toEqual(['Exportar rascunho salvo em PDF', 'Exportar revisão publicada em PDF', 'Fechar']);
+    await fireEvent.press(
+      sheet().getByRole('button', { name: 'Exportar revisão publicada em PDF' }),
+    );
+
+    expect(alert).toHaveBeenCalledWith('Formato do PDF', undefined, expect.any(Array));
+    alert.mockRestore();
   });
 });

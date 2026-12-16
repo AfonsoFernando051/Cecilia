@@ -15,7 +15,7 @@ import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { Rubric } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
-import { SetlistItemCard } from './setlist-item';
+import { SetlistItemRow } from './setlist-item';
 
 interface RetreatMomentsProps {
   readonly editor: SetlistEditorController;
@@ -116,7 +116,7 @@ function Moment({ group, isFirst, isLast, editor, lookup, onAddSong }: MomentPro
         <RenameMoment momentName={momentName} editor={editor} onClose={() => setRenaming(false)} />
       )}
       {group.items.map((item, index) => (
-        <SetlistItemCard
+        <SetlistItemRow
           key={item.itemKey}
           item={item}
           position={position(item)}
@@ -124,7 +124,6 @@ function Moment({ group, isFirst, isLast, editor, lookup, onAddSong }: MomentPro
           isLast={index === group.items.length - 1}
           lookup={lookup(item.songId)}
           dispatch={editor.dispatch}
-          inNamedMoment
         />
       ))}
       {momentName !== null && (

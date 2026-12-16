@@ -97,6 +97,14 @@ const revision = {
   publishedBy: 'u1',
 };
 
+/** O mesmo repertório, salvo e publicado na revisão 1. */
+export const publishedSetlist = {
+  ...emptySetlist,
+  draft: { items: [entry] },
+  draftVersion: 2,
+  published: revision,
+};
+
 const capabilities = ['manage_members', 'manage_events', 'manage_setlists', 'publish_setlists'];
 
 /** A conta dos testes de modo real, como membro da coordenação. */
@@ -173,10 +181,7 @@ const defaults: Record<string, { status: number; body: unknown }> = {
     status: 200,
     body: { ...emptySetlist, draft: { items: [entry] }, draftVersion: 2 },
   },
-  'POST /events/e1/setlist/publish': {
-    status: 200,
-    body: { ...emptySetlist, draft: { items: [entry] }, draftVersion: 2, published: revision },
-  },
+  'POST /events/e1/setlist/publish': { status: 200, body: publishedSetlist },
   'GET /liturgy/days/2027-01-10': { status: 200, body: realDay },
   'GET /liturgy/suggestions': { status: 200, body: [{ song: realSong, reasons: ['moment'] }] },
   'GET /events/e1/offline-manifest': {

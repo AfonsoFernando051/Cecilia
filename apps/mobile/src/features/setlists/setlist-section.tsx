@@ -1,4 +1,5 @@
 import {
+  type SetlistEditorController,
   useApplyPlaylist,
   useApplySharedSetlist,
   useFeatures,
@@ -8,10 +9,11 @@ import {
   useSetlistPdfExport,
 } from '@missa/app-core';
 import { eventAcceptsPlaylist, followsLiturgicalCalendar, type EventType } from '@missa/domain';
+import { FileDown } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { Alert, View } from 'react-native';
 import { useTheme } from '../../theme/theme';
-import { Button } from '../../ui/button';
+import { ActionSheetButton } from '../../ui/action-sheet';
 import { Badge } from '../../ui/badge';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Heading, Muted } from '../../ui/text';
@@ -39,6 +41,65 @@ interface SetlistSectionProps {
   readonly playlistId?: string;
   /** Link de repertório com que o evento foi criado; entra no rascunho uma vez (BR40). */
   readonly sharedCode?: string;
+}
+
+/** Publicado ou não, e se o rascunho já mudou depois da publicação. */
+function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
+  const t = useMessages();
+  const { spacing } = useTheme();
+  const published = editor.server?.published;
+  const outdated = editor.server?.canEdit && editor.publicationOutdated && published;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
+      <Badge
+        tone={published ? 'success' : 'neutral'}
+        label={published ? t.setlist.publishedRevision(published.number) : t.setlist.notPublished}
+      />
+      {outdated && <Badge label={t.setlist.unpublishedChanges} tone="warning" />}
+    </View>
+  );
+}
+
+/** Um só botão "PDF": as fontes (rascunho, publicado) e depois o formato. */
+function PdfExport({
+  pdf,
+  busy,
+}: {
+  pdf: NonNullable<ReturnType<typeof useSetlistPdfExport>>;
+  busy: boolean;
+}) {
+  const t = useMessages();
+  const { spacing } = useTheme();
+  return (
+    <View style={{ gap: spacing[1] }}>
+      <View style={{ alignSelf: 'flex-start' }}>
+        <ActionSheetButton
+          label={t.setlist.exportPdf}
+          shortLabel={pdf.pending ? t.setlist.exportingPdf : t.setlist.exportPdfShort}
+          icon={FileDown}
+          disabled={pdf.offline || pdf.pending !== null || busy}
+          actions={pdf.actions.map(({ source, label }) => ({
+            label,
+            icon: FileDown,
+            onSelect: () =>
+              Alert.alert(t.setlist.exportPdfFormat, undefined, [
+                { text: t.common.cancel, style: 'cancel' },
+                {
+                  text: t.setlist.exportPdfLyricsOnly,
+                  onPress: () => void pdf.run(source, 'lyrics'),
+                },
+                {
+                  text: t.setlist.exportPdfWithChords,
+                  onPress: () => void pdf.run(source, 'chords'),
+                },
+              ]),
+          }))}
+        />
+      </View>
+      {pdf.offline && <Muted>{t.setlist.exportPdfOffline}</Muted>}
+      {pdf.error && <Muted accessibilityRole="alert">{pdf.error}</Muted>}
+    </View>
+  );
 }
 
 /** Repertório do evento: edição para quem tem permissão, publicação para os demais. */
@@ -70,39 +131,18 @@ export function SetlistSection({
 
   return (
     <View style={{ gap: spacing[3] }}>
-      <Heading>{t.setlist.title}</Heading>
+      <View
+        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}
+      >
+        <Heading>{t.setlist.title}</Heading>
+        {server && <PublicationStatus editor={editor} />}
+      </View>
+      {pdf && <PdfExport pdf={pdf} busy={editor.pending} />}
       {shared && server && (
         <Muted>
           {t.events.dates.sharedSetlist}
           {server.canEdit && ` ${t.events.dates.sharedSetlistEditing}`}
         </Muted>
-      )}
-      {pdf && (
-        <View style={{ gap: spacing[2] }}>
-          {pdf.actions.map(({ source, label }) => (
-            <Button
-              key={source}
-              variant="outline"
-              label={pdf.pending === source ? t.setlist.exportingPdf : label}
-              disabled={pdf.offline || pdf.pending !== null || editor.pending}
-              onPress={() =>
-                Alert.alert(t.setlist.exportPdfFormat, undefined, [
-                  { text: t.common.cancel, style: 'cancel' },
-                  {
-                    text: t.setlist.exportPdfLyricsOnly,
-                    onPress: () => void pdf.run(source, 'lyrics'),
-                  },
-                  {
-                    text: t.setlist.exportPdfWithChords,
-                    onPress: () => void pdf.run(source, 'chords'),
-                  },
-                ])
-              }
-            />
-          ))}
-          {pdf.offline && <Muted>{t.setlist.exportPdfOffline}</Muted>}
-          {pdf.error && <Muted accessibilityRole="alert">{pdf.error}</Muted>}
-        </View>
       )}
       {query.isPending && <LoadingState label={t.setlist.loading} />}
       {!server && query.isError && (
@@ -133,10 +173,7 @@ export function SetlistSection({
         />
       )}
       {server && !server.canEdit && server.published && (
-        <>
-          <Badge label={t.setlist.publishedRevision(server.published.number)} tone="success" />
-          <PublishedSetlist revision={server.published} />
-        </>
+        <PublishedSetlist revision={server.published} eventType={eventType} />
       )}
       {server && !server.canEdit && !server.published && (
         <EmptyState title={t.setlist.awaitingTitle} message={t.setlist.awaitingMessage} />

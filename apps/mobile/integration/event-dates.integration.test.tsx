@@ -39,7 +39,7 @@ it('a mass on two dates has one setlist and one copy on the phone (BR39)', async
   await press(t.events.create);
 
   // Publicado na primeira data, o repertório já está na segunda.
-  await press(t.setlist.addIn(t.moments.entrance));
+  await press(t.setlist.addSongTo(t.moments.entrance));
   await pickSong(SONG);
   await press(t.setlist.saveDraft);
   await screen.findByText(t.setlist.saved);
