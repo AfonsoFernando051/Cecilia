@@ -66,6 +66,7 @@ describe('MusicianScreen on a playlist (BR35)', () => {
     const staff = 'G|-------0-2-0-----|';
     expect(inChordSheet().getByText(staff)).toBeTruthy();
 
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     await user.click(screen.getByRole('checkbox', { name: 'Mostrar riffs e dedilhados' }));
     expect(inChordSheet().queryByText(staff)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Próxima' }));
@@ -74,6 +75,7 @@ describe('MusicianScreen on a playlist (BR35)', () => {
     await title('Roda de Violão de Exemplo');
 
     expect(inChordSheet().queryByText(staff)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     expect(screen.getByRole('checkbox', { name: 'Mostrar riffs e dedilhados' })).toHaveProperty(
       'checked',
       false,

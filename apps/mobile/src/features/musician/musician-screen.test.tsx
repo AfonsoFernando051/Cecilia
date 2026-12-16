@@ -50,7 +50,7 @@ describe('MusicianScreen', () => {
     });
     await screen.findByText('Luz da Manhã');
     const first = await measureSheet();
-    await fireEvent(screen.getByLabelText('Rolagem automática'), 'valueChange', true);
+    await press('Rolar automaticamente');
     await screenFrames.advance(30);
     expect(first.scrolled()).toBeGreaterThan(0);
 
@@ -59,7 +59,7 @@ describe('MusicianScreen', () => {
     const second = await measureSheet();
     await screenFrames.advance(60);
 
-    expect(screen.getByLabelText('Rolagem automática').props.value).toBe(false);
+    expect(screen.getByLabelText('Rolar automaticamente')).toBeTruthy();
     expect(second.scrolled()).toBe(0);
   });
 
@@ -88,6 +88,7 @@ describe('MusicianScreen', () => {
   it('adjusts the text size and hides the chords', async () => {
     await open();
     await first();
+    await press('Ajustes de leitura');
 
     await press('Aumentar fonte');
     expect(screen.getByText('D/F#')).toHaveStyle({ fontSize: 20 });
@@ -99,6 +100,7 @@ describe('MusicianScreen', () => {
   it('draws the chords above the sheet and hides them with their own switch', async () => {
     await open();
     await first();
+    await press('Ajustes de leitura');
 
     expect(screen.getByLabelText('Acordes da música')).toBeTruthy();
     await fireEvent(screen.getByLabelText('Mostrar desenhos dos acordes'), 'valueChange', false);
@@ -112,6 +114,7 @@ describe('MusicianScreen', () => {
     await first();
     expect(stage()).toHaveStyle({ backgroundColor: nativeTheme('dark').colors.background });
 
+    await press('Ajustes de leitura');
     await press('Usar tema claro');
 
     expect(stage()).toHaveStyle({ backgroundColor: nativeTheme('light').colors.background });
@@ -120,6 +123,8 @@ describe('MusicianScreen', () => {
   it('colors the chord switch with the palette of the stage', async () => {
     await open();
     await first();
+
+    await press('Ajustes de leitura');
 
     expect(screen.getByLabelText('Mostrar acordes').props.onTintColor).toBe(
       nativeTheme('dark').colors.primary,
@@ -130,13 +135,14 @@ describe('MusicianScreen', () => {
     await open();
     await first();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Modo foco' }));
-    expect(screen.queryByLabelText('Aumentar fonte')).toBeNull();
+    await press('Ajustes de leitura');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar no modo foco' }));
+    expect(screen.queryByLabelText('Ajustes de leitura')).toBeNull();
     expect(screen.getByText('1 de 8')).toBeTruthy();
     expect(screen.getByText('Entrada')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Mostrar controles' }));
 
-    expect(screen.getByLabelText('Aumentar fonte')).toBeTruthy();
+    expect(screen.getByLabelText('Ajustes de leitura')).toBeTruthy();
   });
 
   it('keeps the screen awake and offers a way out', async () => {
@@ -175,7 +181,8 @@ describe('MusicianScreen', () => {
     await open();
     await first();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Modo foco' }));
+    await press('Ajustes de leitura');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar no modo foco' }));
 
     expect(screen.queryByLabelText('Abrir o afinador')).toBeNull();
   });

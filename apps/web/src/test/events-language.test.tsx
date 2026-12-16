@@ -194,6 +194,8 @@ describe('event screens in another language', () => {
   it('musician mode, with the controls and without them', async () => {
     const user = userEvent.setup();
     const app = await renderApp(<MusicianScreen eventId={events.sundayMass} />, { messages });
+    await expectEverythingFromTheCatalog(app, text(/Modo foco/));
+    await user.click(await button(/Ajustes de leitura/));
     await expectEverythingFromTheCatalog(app, text(/Modo ensaio/));
 
     await user.click(await button(/Modo foco/));

@@ -10,7 +10,14 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
 import { fromLibrary, useLibraryBack } from '../catalog/library-location';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
-import { Stage, StageControls, StageExit, StageHeader } from './stage';
+import {
+  FocusControls,
+  ReadingSettings,
+  Stage,
+  StageControls,
+  StageExit,
+  StageHeader,
+} from './stage';
 import { usePageAutoScroll } from './use-page-auto-scroll';
 
 /**
@@ -94,7 +101,14 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
         exit={<StageExit href={fromLibrary(`/songs/${songId}`, library)} />}
         tunerBackTo={fromLibrary(`/play/song/${songId}`, library)}
         focused={focused}
-        onShowControls={() => setFocused(false)}
+        settings={
+          <ReadingSettings
+            rehearsing={rehearsing}
+            onRehearsingChange={setRehearsing}
+            autoScroll={autoScroll}
+            onFocus={() => setFocused(true)}
+          />
+        }
       />
       <main
         id="content"
@@ -112,33 +126,34 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
           fontSize={preferences.fontSize}
         />
       </main>
-      {!focused && (
+      {focused ? (
+        <FocusControls autoScroll={autoScroll} onShowControls={() => setFocused(false)} />
+      ) : (
         <StageControls
           displayKey={display.key}
           referenceKey={latest.originalKey}
           onKeyChange={(key) =>
             preferences.setPersonalKey(preferenceKey, key === latest.originalKey ? null : key)
           }
-          rehearsing={rehearsing}
-          onRehearsingChange={setRehearsing}
           onFocus={() => setFocused(true)}
           autoScroll={autoScroll}
-        >
-          {display.source === 'personal' && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="badge badge-warning">
-                {t.musician.songOriginalKey(latest.originalKey)}
-              </span>
-              <Button
-                variant="link"
-                size="sm"
-                onClick={() => preferences.setPersonalKey(preferenceKey, null)}
-              >
-                {t.musician.backToOriginalKey}
-              </Button>
-            </div>
-          )}
-        </StageControls>
+          notice={
+            display.source === 'personal' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="badge badge-warning">
+                  {t.musician.songOriginalKey(latest.originalKey)}
+                </span>
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => preferences.setPersonalKey(preferenceKey, null)}
+                >
+                  {t.musician.backToOriginalKey}
+                </Button>
+              </div>
+            )
+          }
+        />
       )}
     </Stage>
   );

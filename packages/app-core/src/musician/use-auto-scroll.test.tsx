@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { FrameScheduler } from '../platform/services';
 import { renderWrapper } from '../test/wrapper';
 import { AUTO_SCROLL_SPEEDS, DEFAULT_AUTO_SCROLL_SPEED } from './auto-scroll';
-import { useAutoScroll, type AutoScrollTarget } from './use-auto-scroll';
+import { TOUCH_SLOP_PX, useAutoScroll, type AutoScrollTarget } from './use-auto-scroll';
 
 /** Quadros da tela que o teste avança à mão. */
 function fakeFrames() {
@@ -130,6 +130,49 @@ describe('useAutoScroll (BR38)', () => {
     act(() => view.result.current.start());
     act(() => view.result.current.stop());
     expect(view.result.current.active).toBe(false);
+  });
+
+  it('waits while a finger rests on the sheet and goes on after a tap', () => {
+    const { view, advance, scrolled } = setup();
+    act(() => view.result.current.start());
+    advance(30);
+
+    act(() => view.result.current.hold());
+    const held = scrolled();
+    advance(60);
+    expect(scrolled()).toBe(held);
+    expect(view.result.current.active).toBe(true);
+
+    // Um toque mexe o dedo uns poucos pixels: não é a pessoa assumindo a leitura.
+    act(() => view.result.current.release(TOUCH_SLOP_PX - 1));
+    advance(30);
+    expect(view.result.current.active).toBe(true);
+    expect(scrolled()).toBeGreaterThan(held);
+  });
+
+  it('stops when the finger really drags the sheet', () => {
+    const { view, advance, scrolled } = setup();
+    act(() => view.result.current.start());
+    advance(30);
+
+    act(() => view.result.current.hold());
+    act(() => view.result.current.release(-(TOUCH_SLOP_PX + 1)));
+    const stopped = scrolled();
+    advance(60);
+
+    expect(view.result.current.active).toBe(false);
+    expect(scrolled()).toBe(stopped);
+  });
+
+  it('ignores touches while it is off', () => {
+    const { view, advance, scrolled } = setup();
+
+    act(() => view.result.current.hold());
+    act(() => view.result.current.release(0));
+    advance(30);
+
+    expect(view.result.current.active).toBe(false);
+    expect(scrolled()).toBe(0);
   });
 
   it('stops when the song changes', () => {

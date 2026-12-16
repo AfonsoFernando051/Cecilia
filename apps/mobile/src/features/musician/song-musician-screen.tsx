@@ -3,7 +3,6 @@ import type { SongDetail } from '@missa/api-client';
 import { resolveDisplayKey } from '@missa/domain';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
-import { AudioLines, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StatusBar, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,13 +15,7 @@ import { ListenLinks } from '../../ui/listen-links';
 import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Title } from '../../ui/text';
-import {
-  AutoScrollControls,
-  FontSizeButtons,
-  LabelledSwitch,
-  ReadingSwitches,
-  StageThemeButton,
-} from './stage-controls';
+import { FocusControls, ReadingSettings, StageBottomBar, StageTopBar } from './stage-controls';
 import { useSheetAutoScroll } from './use-sheet-auto-scroll';
 
 /**
@@ -87,6 +80,7 @@ function Stage({
   const { colors, spacing, name } = useTheme();
   const preferences = usePreferences();
   const [focused, setFocused] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const { autoScroll, sheetProps } = useSheetAutoScroll(songId);
   const { song, latest } = detail;
   const personalKeyId = `song:${songId}`;
@@ -94,34 +88,36 @@ function Stage({
     eventKey: latest.originalKey,
     personalKey: preferences.personalKeys[personalKeyId] ?? null,
   });
-  const bar = { paddingHorizontal: spacing[4], paddingVertical: spacing[2] } as const;
+  const personal = display.source === 'personal' && (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}>
+      <Badge label={t.musician.songOriginalKey(latest.originalKey)} tone="warning" />
+      <Button
+        label={t.musician.backToOriginalKey}
+        variant="ghost"
+        onPress={() => preferences.setPersonalKey(personalKeyId, null)}
+      />
+    </View>
+  );
 
   return (
     <SafeAreaView testID="stage" style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar hidden={focused} barStyle={name === 'dark' ? 'light-content' : 'dark-content'} />
-      <View style={[bar, { flexDirection: 'row', alignItems: 'center', gap: spacing[2] }]}>
-        <Button label={t.musician.exit} variant="ghost" icon={X} iconOnly onPress={onExit} />
-        <View style={{ flex: 1 }} />
-        {focused ? (
-          <Button
-            label={t.musician.showControls}
-            variant="outline"
-            onPress={() => setFocused(false)}
-          />
-        ) : (
-          <>
-            <Button
-              label={t.tuner.open}
-              variant="ghost"
-              icon={AudioLines}
-              iconOnly
-              onPress={() => router.push('/tuner')}
-            />
-            <StageThemeButton />
-          </>
-        )}
-      </View>
-      <ScrollView {...sheetProps} contentContainerStyle={{ gap: spacing[3], padding: spacing[4] }}>
+      {!focused && (
+        <StageTopBar
+          onExit={onExit}
+          onOpenTuner={() => router.push('/tuner')}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      )}
+      <ScrollView
+        {...sheetProps}
+        contentContainerStyle={{
+          gap: spacing[3],
+          padding: spacing[4],
+          // No modo foco os controles flutuam sobre o fim da cifra.
+          paddingBottom: focused ? spacing[16] + spacing[8] : spacing[10],
+        }}
+      >
         <Title>{song.title}</Title>
         {rehearsing && <ListenLinks links={song.links} />}
         <ChordSheet
@@ -134,16 +130,13 @@ function Stage({
           fontSize={preferences.fontSize}
         />
       </ScrollView>
-      {!focused && (
-        <View style={[bar, { gap: spacing[2], borderTopWidth: 1, borderTopColor: colors.border }]}>
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: spacing[2],
-            }}
-          >
+      {focused ? (
+        <FocusControls autoScroll={autoScroll} onShowControls={() => setFocused(false)} />
+      ) : (
+        <StageBottomBar
+          notice={personal}
+          autoScroll={autoScroll}
+          keyStepper={
             <KeyStepper
               label={t.musician.key}
               value={display.key}
@@ -152,29 +145,17 @@ function Stage({
                 preferences.setPersonalKey(personalKeyId, key === latest.originalKey ? null : key)
               }
             />
-            <FontSizeButtons />
-            <Button label={t.musician.focusMode} variant="ghost" onPress={() => setFocused(true)} />
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4] }}>
-            <ReadingSwitches />
-            <AutoScrollControls autoScroll={autoScroll} />
-            <LabelledSwitch
-              label={t.musician.rehearsalMode}
-              value={rehearsing}
-              onChange={onRehearsingChange}
-            />
-          </View>
-          {display.source === 'personal' && (
-            <View style={{ gap: spacing[1] }}>
-              <Badge label={t.musician.songOriginalKey(latest.originalKey)} tone="warning" />
-              <Button
-                label={t.musician.backToOriginalKey}
-                variant="ghost"
-                onPress={() => preferences.setPersonalKey(personalKeyId, null)}
-              />
-            </View>
-          )}
-        </View>
+          }
+        />
+      )}
+      {settingsOpen && (
+        <ReadingSettings
+          onClose={() => setSettingsOpen(false)}
+          autoScroll={autoScroll}
+          rehearsing={rehearsing}
+          onRehearsingChange={onRehearsingChange}
+          onFocus={() => setFocused(true)}
+        />
       )}
     </SafeAreaView>
   );
