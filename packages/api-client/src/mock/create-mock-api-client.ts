@@ -3,6 +3,7 @@ import type { ApiErrorKind } from '../errors';
 import type { ApiClient } from '../ports';
 import { createContext, type MockSettings } from './context';
 import { createDatabase, type MockDatabase } from './database';
+import { createNotificationsApi } from './modules/notifications';
 import { createAdminApi } from './modules/admin';
 import { createEventsApi } from './modules/events';
 import { createLiturgyApi } from './modules/liturgy';
@@ -86,6 +87,7 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     plans: createPlansApi(ctx),
     moderation: createModerationApi(ctx),
     admin: createAdminApi(ctx),
+    notifications: createNotificationsApi(ctx),
   };
 
   const controls: MockControls = {

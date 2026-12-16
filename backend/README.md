@@ -120,6 +120,7 @@ Para o processo compilado, use `pnpm --filter @missa/backend build` e `pnpm --fi
 | `SMTP_URL` e `MAIL_FROM` | uma das duas formas | `smtps://usuario:senha@host:465` ou `smtp://host:587` (STARTTLS obrigatório fora de localhost) e remetente |
 | `MAIL_OUTBOX_DIR` | uma das duas formas | Só desenvolvimento: cada e-mail vira um arquivo JSON, com o link. Recusada com `NODE_ENV=production` |
 | `GOOGLE_CLIENT_ID` | não | Client ID Web do Google, para a entrada com Google no app ([configuração](../docs/development/GOOGLE_SIGN_IN.md)). Sem ele, a rota responde 503 |
+| `FCM_SERVICE_ACCOUNT` | não | Segredo. Chave JSON da conta de serviço do Firebase, numa linha, para os avisos por push no Android (ADR-044). Sem ela, `GET /push/config` responde sem canais e a inscrição de aparelho responde 503 |
 | `YOUTUBE_API_KEY` | não | Chave da API do YouTube Data, para o preenchimento de links pedido pela administração (ADR-032). Sem ela, o YouTube fica indisponível |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | não | Credenciais do app no Spotify (fluxo client credentials). Só valem as duas juntas; com uma só o servidor não sobe. Sem elas, o Spotify fica indisponível |
 | `TRUSTED_PROXIES` | não | Proxies cujo `X-Forwarded-For` é aceito (formato `trust proxy` do Express) |

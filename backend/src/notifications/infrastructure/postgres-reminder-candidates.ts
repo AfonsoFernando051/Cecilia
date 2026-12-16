@@ -1,0 +1,93 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Database } from '../../database/database';
+import type { Queryable } from '../../database/database';
+import type {
+  DeviceOfRecipient,
+  ReminderCandidates,
+  ReminderRecipient,
+  ReminderRound,
+} from '../application/ports';
+import { preferencesFromRow, type PreferencesRow } from './postgres-notification-preferences';
+
+interface CandidateRow extends PreferencesRow {
+  eventId: string;
+  title: string;
+  startsAt: Date;
+  timezone: string;
+  createdAt: Date;
+  setlistPublished: boolean;
+  userId: string;
+  devices: DeviceOfRecipient[];
+  delivered: { kind: 'setlist' | 'start'; dueAt: string }[] | null;
+}
+
+/**
+ * Leitura dos eventos, dos membros ativos e da publicação direto nas tabelas, sem passar pelos
+ * outros módulos: é só consulta, e a regra do aviso fica no domínio (ADR-044).
+ */
+@Injectable()
+export class PostgresReminderCandidates implements ReminderCandidates {
+  constructor(@Inject(Database) private readonly db: Queryable) {}
+
+  async due(horizonMs: number): Promise<ReminderRound> {
+    const clock = await this.db.query<{ now: Date }>('SELECT now() AS now', []);
+    const now = clock.rows[0]?.now;
+    if (!now) throw new Error('Database clock unavailable');
+    // Nas várias datas (BR39), o repertório fica na primeira e vale para todas.
+    const { rows } = await this.db.query<CandidateRow>(
+      `SELECT event.id AS "eventId", event.title, event.starts_at AS "startsAt", event.timezone,
+              event.created_at AS "createdAt",
+              EXISTS (SELECT 1 FROM setlist_revisions revision
+                      WHERE revision.event_id = COALESCE(event.series_id, event.id))
+                AS "setlistPublished",
+              member.user_id AS "userId",
+              preference.setlist_enabled AS "setlistEnabled",
+              preference.setlist_lead_days AS "setlistLeadDays",
+              preference.setlist_repeat_hours AS "setlistRepeatHours",
+              preference.start_enabled AS "startEnabled",
+              preference.start_lead_minutes AS "startLeadMinutes",
+              devices.list AS devices, delivered.list AS delivered
+       FROM events event
+       JOIN ministry_members member
+         ON member.ministry_id = event.ministry_id AND member.status = 'active'
+       LEFT JOIN notification_preferences preference ON preference.user_id = member.user_id
+       CROSS JOIN LATERAL (
+         SELECT json_agg(json_build_object(
+                  'id', subscription.id, 'platform', subscription.platform,
+                  'token', subscription.token) ORDER BY subscription.created_at) AS list
+         FROM push_subscriptions subscription
+         JOIN auth_sessions session ON session.id = subscription.session_id
+         WHERE subscription.user_id = member.user_id
+           AND session.revoked_at IS NULL AND session.expires_at > $1
+       ) devices
+       CROSS JOIN LATERAL (
+         SELECT json_agg(json_build_object('kind', delivery.kind, 'dueAt', delivery.due_at))
+                  AS list
+         FROM notification_deliveries delivery
+         WHERE delivery.user_id = member.user_id AND delivery.event_id = event.id
+       ) delivered
+       WHERE event.status = 'scheduled' AND event.finished_at IS NULL
+         AND event.starts_at > $1
+         AND event.starts_at <= $1 + $2 * interval '1 millisecond'
+         AND devices.list IS NOT NULL
+       ORDER BY event.starts_at, event.id, member.user_id`,
+      [now, horizonMs],
+    );
+    return { now, recipients: rows.map(recipientOf) };
+  }
+}
+
+function recipientOf(row: CandidateRow): ReminderRecipient {
+  return {
+    eventId: row.eventId,
+    title: row.title,
+    startsAt: row.startsAt,
+    timezone: row.timezone,
+    createdAt: row.createdAt,
+    setlistPublished: row.setlistPublished,
+    userId: row.userId,
+    preferences: preferencesFromRow(row),
+    devices: row.devices,
+    delivered: (row.delivered ?? []).map(({ kind, dueAt }) => ({ kind, dueAt: new Date(dueAt) })),
+  };
+}

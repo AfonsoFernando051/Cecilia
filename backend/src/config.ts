@@ -46,6 +46,19 @@ function parseJson(value: string): unknown {
 /** JWK privada ES256 em uma linha, gerada por `pnpm --filter @missa/backend auth:keygen`. */
 const signingKey = z.string().transform(parseJson).pipe(privateKeyShape);
 
+/** A chave JSON da conta de serviço do Firebase, como o console a entrega (ADR-044). */
+const fcmServiceAccount = z
+  .string()
+  .transform(parseJson)
+  .pipe(
+    z.object({
+      type: z.literal('service_account'),
+      project_id: z.string().trim().min(1),
+      client_email: z.email(),
+      private_key: z.string().includes('PRIVATE KEY'),
+    }),
+  );
+
 const environmentSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }),
   AUTH_ISSUER: safeUrl,
@@ -69,6 +82,8 @@ const environmentSchema = z.object({
   YOUTUBE_API_KEY: z.string().trim().min(1).optional(),
   SPOTIFY_CLIENT_ID: z.string().trim().min(1).optional(),
   SPOTIFY_CLIENT_SECRET: z.string().trim().min(1).optional(),
+  // Segredo: o envio dos avisos ao FCM. Sem ele, o Android não recebe avisos.
+  FCM_SERVICE_ACCOUNT: fcmServiceAccount.optional(),
   NODE_ENV: z.string().optional(),
   HOST: z.string().trim().min(1).default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
@@ -91,6 +106,16 @@ export interface LinkSearchSettings {
   readonly spotify?: { readonly clientId: string; readonly clientSecret: string };
 }
 
+/** Os serviços de push configurados; o canal sem configuração fica desligado (ADR-044). */
+export interface PushSettings {
+  readonly fcm?: {
+    readonly projectId: string;
+    readonly clientEmail: string;
+    /** PEM PKCS#8. Segredo. */
+    readonly privateKey: string;
+  };
+}
+
 export interface ApplicationConfig {
   readonly databaseUrl: string;
   readonly authIssuer: string;
@@ -109,6 +134,8 @@ export interface ApplicationConfig {
   readonly linkSearch?: LinkSearchSettings;
   /** Ausente: a entrada com Google responde indisponível. */
   readonly google?: GoogleSignInSettings;
+  /** Ausente nos testes que não tratam dos avisos: nenhum canal ligado. */
+  readonly push?: PushSettings;
   /** Limites das rotas de autenticação. Só os testes sobrescrevem; não há variável de ambiente. */
   readonly attemptLimits?: AttemptLimits | undefined;
 }
@@ -127,6 +154,17 @@ function linkSearchSettings(env: Environment): LinkSearchSettings {
   return {
     ...(env.YOUTUBE_API_KEY ? { youtubeApiKey: env.YOUTUBE_API_KEY } : {}),
     ...(clientId && clientSecret ? { spotify: { clientId, clientSecret } } : {}),
+  };
+}
+
+function pushSettings({ FCM_SERVICE_ACCOUNT: account }: Environment): PushSettings {
+  if (!account) return {};
+  return {
+    fcm: {
+      projectId: account.project_id,
+      clientEmail: account.client_email,
+      privateKey: account.private_key,
+    },
   };
 }
 
@@ -167,6 +205,7 @@ export function readEnvironment(environment: NodeJS.ProcessEnv) {
     passwordResetUrl: env.PASSWORD_RESET_URL,
     mail: mailSettings(env, production),
     linkSearch: linkSearchSettings(env),
+    push: pushSettings(env),
     ...(env.GOOGLE_CLIENT_ID ? { google: { clientId: env.GOOGLE_CLIENT_ID } } : {}),
     ...(env.TRUSTED_PROXIES ? { trustedProxies: env.TRUSTED_PROXIES } : {}),
     ...(env.CLIENT_IP_HEADER ? { clientIpHeader: env.CLIENT_IP_HEADER } : {}),

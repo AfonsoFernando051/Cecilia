@@ -1,0 +1,135 @@
+import type { Messages } from '@missa/i18n';
+import { importPKCS8, SignJWT } from 'jose';
+import { z } from 'zod';
+import type { DeliveryResult, ReminderNotice } from '../application/ports';
+import { reminderText } from './reminder-text';
+
+const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
+/** O token de acesso vale 1 hora; um novo é pedido 5 minutos antes. */
+const RENEW_BEFORE_MS = 5 * 60 * 1000;
+/** O canal que o app cria no Android para os avisos. */
+export const REMINDER_CHANNEL = 'reminders';
+
+/** Da chave JSON da conta de serviço do Firebase, só o que o envio usa (ADR-044). */
+export interface FcmServiceAccount {
+  readonly projectId: string;
+  readonly clientEmail: string;
+  /** PEM PKCS#8. Segredo: não vai para logs. */
+  readonly privateKey: string;
+}
+
+type Http = (url: string, init: RequestInit) => Promise<Response>;
+
+export interface FcmPushSenderOptions {
+  readonly account: FcmServiceAccount;
+  readonly texts: Messages;
+  /** Só os testes trocam a rede e o relógio. */
+  readonly http?: Http;
+  readonly now?: () => number;
+}
+
+interface AccessToken {
+  readonly value: string;
+  readonly renewAt: number;
+}
+
+const accessTokenReply = z.object({ access_token: z.string().min(1), expires_in: z.number() });
+const errorReply = z.object({
+  error: z.object({ details: z.array(z.object({ errorCode: z.string().optional() })).optional() }),
+});
+
+/** O token não vale mais: o app foi desinstalado ou o aparelho trocou de token. */
+function isGone(response: Response, body: unknown): boolean {
+  if (response.status === 404) return true;
+  const details = errorReply.safeParse(body).data?.error.details ?? [];
+  return details.some(({ errorCode }) => errorCode === 'UNREGISTERED');
+}
+
+/**
+ * Envia ao FCM HTTP v1, direto, sem o SDK do Firebase (ADR-044). O token de acesso do Google vem
+ * de uma asserção JWT assinada com a chave da conta de serviço.
+ */
+export class FcmPushSender {
+  private readonly http: Http;
+  private readonly now: () => number;
+  private accessToken: AccessToken | null = null;
+
+  constructor(private readonly options: FcmPushSenderOptions) {
+    this.http = options.http ?? ((url, init) => fetch(url, init));
+    this.now = options.now ?? Date.now;
+  }
+
+  async send(token: string, notice: ReminderNotice): Promise<DeliveryResult> {
+    try {
+      let response = await this.post(token, notice);
+      if (response.status === 401) {
+        // O Google pode revogar um token antes da hora: um novo, uma vez.
+        this.accessToken = null;
+        response = await this.post(token, notice);
+      }
+      if (response.ok) return 'sent';
+      const body: unknown = await response.json().catch(() => null);
+      return isGone(response, body) ? 'gone' : 'failed';
+    } catch {
+      // Rede ou Google fora do ar: o aparelho continua inscrito para o próximo aviso.
+      return 'failed';
+    }
+  }
+
+  private async post(token: string, notice: ReminderNotice) {
+    const { projectId } = this.options.account;
+    return this.http(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${await this.currentAccessToken()}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ message: this.messageOf(token, notice) }),
+    });
+  }
+
+  private messageOf(token: string, notice: ReminderNotice) {
+    const { id: eventId, startsAt } = notice.event;
+    const secondsToStart = Math.max(0, Math.floor((startsAt.getTime() - this.now()) / 1000));
+    return {
+      token,
+      notification: reminderText(notice, this.options.texts),
+      data: { eventId, kind: notice.kind },
+      android: {
+        priority: 'HIGH',
+        // Sem rede, o aviso espera até o início do evento e então deixa de valer.
+        ttl: `${secondsToStart}s`,
+        // Um aviso novo do mesmo evento e tipo substitui o anterior na bandeja.
+        notification: { channel_id: REMINDER_CHANNEL, tag: `${notice.kind}:${eventId}` },
+      },
+    };
+  }
+
+  private async currentAccessToken(): Promise<string> {
+    if (this.accessToken && this.now() < this.accessToken.renewAt) return this.accessToken.value;
+    const { clientEmail, privateKey } = this.options.account;
+    const issuedAt = Math.floor(this.now() / 1000);
+    const assertion = await new SignJWT({ scope: SCOPE })
+      .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
+      .setIssuer(clientEmail)
+      .setAudience(TOKEN_URL)
+      .setIssuedAt(issuedAt)
+      .setExpirationTime(issuedAt + 3600)
+      .sign(await importPKCS8(privateKey, 'RS256'));
+    const response = await this.http(TOKEN_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion,
+      }).toString(),
+    });
+    if (!response.ok) throw new Error('Google access token refused');
+    const reply = accessTokenReply.safeParse(await response.json());
+    if (!reply.success) throw new Error('Unexpected Google access token');
+    const { access_token: value, expires_in: expiresIn } = reply.data;
+    this.accessToken = { value, renewAt: this.now() + expiresIn * 1000 - RENEW_BEFORE_MS };
+    return value;
+  }
+}

@@ -126,4 +126,40 @@ describe('readEnvironment', () => {
       );
     });
   });
+
+  describe('push reminders (ADR-044)', () => {
+    const serviceAccount = {
+      type: 'service_account',
+      project_id: 'cecilia-teste',
+      private_key_id: 'chave-1',
+      private_key: '-----BEGIN PRIVATE KEY-----\nsegredo-da-chave\n-----END PRIVATE KEY-----\n',
+      client_email: 'push@cecilia-teste.iam.gserviceaccount.com',
+      token_uri: 'https://oauth2.googleapis.com/token',
+    };
+
+    it('turns every channel off when no push service is configured', () => {
+      expect(problemWith({})().push).toEqual({});
+    });
+
+    it('reads the Firebase service account from its JSON key', () => {
+      const config = problemWith({ FCM_SERVICE_ACCOUNT: JSON.stringify(serviceAccount) })();
+
+      expect(config.push).toEqual({
+        fcm: {
+          projectId: 'cecilia-teste',
+          clientEmail: 'push@cecilia-teste.iam.gserviceaccount.com',
+          privateKey: serviceAccount.private_key,
+        },
+      });
+    });
+
+    it.each([
+      ['text that is not JSON', 'segredo-da-chave'],
+      ['a key of another kind', JSON.stringify({ ...serviceAccount, type: 'authorized_user' })],
+      ['a key without the private part', JSON.stringify({ ...serviceAccount, private_key: '' })],
+    ])('refuses %s, naming only the variable', (_case, value) => {
+      expect(problemWith({ FCM_SERVICE_ACCOUNT: value })).toThrow(/FCM_SERVICE_ACCOUNT/);
+      expect(problemWith({ FCM_SERVICE_ACCOUNT: value })).not.toThrow(/segredo-da-chave/);
+    });
+  });
 });

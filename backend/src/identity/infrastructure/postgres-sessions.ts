@@ -46,7 +46,7 @@ export class PostgresSessions implements SessionRepository {
     );
     if (!rows[0]) return null;
     const { csrfHash, ...user } = rows[0];
-    return { user, csrfHash };
+    return { sessionId, user, csrfHash };
   }
 
   async lockOfSecret(tokenHash: string): Promise<PresentedSecret | null> {
