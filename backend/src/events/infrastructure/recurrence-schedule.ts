@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import type { Metrics } from '../../observability';
 import type { EventRecurrences } from '../application/recurrences';
+import { PeriodicRounds } from '../../kernel/infrastructure/periodic-rounds';
 
 const EVERY_MS = 60 * 60 * 1000;
 
@@ -12,8 +13,7 @@ const EVERY_MS = 60 * 60 * 1000;
  */
 export class RecurrenceSchedule implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(RecurrenceSchedule.name);
-  private timer: NodeJS.Timeout | undefined;
-  private running: Promise<void> = Promise.resolve();
+  private readonly rounds = new PeriodicRounds(EVERY_MS, () => this.run());
 
   constructor(
     private readonly recurrences: Pick<EventRecurrences, 'generateDue'>,
@@ -21,37 +21,31 @@ export class RecurrenceSchedule implements OnApplicationBootstrap, OnModuleDestr
   ) {}
 
   onApplicationBootstrap() {
-    this.run();
-    this.timer = setInterval(() => this.run(), EVERY_MS);
-    // A rotina não segura o processo aberto.
-    this.timer.unref();
+    this.rounds.start();
   }
 
   /** Espera a rodada em andamento antes de o banco fechar. */
   async onModuleDestroy() {
-    clearInterval(this.timer);
-    await this.running;
+    await this.rounds.stop();
   }
 
   private run() {
-    this.running = this.running.then(() =>
-      this.recurrences
-        .generateDue()
-        .then(({ failures }) => {
-          this.metrics?.job('event_recurrences', failures.length === 0);
-          if (failures.length === 0) return;
-          // As regras que falharam voltam na próxima rodada; as outras já foram geradas.
-          const kinds = [...new Set(failures)].join(', ');
-          this.logger.error(
-            `Recurrence generation failed for ${failures.length} recurrences: ${kinds}`,
-          );
-        })
-        .catch((error: unknown) => {
-          this.metrics?.job('event_recurrences', false);
-          // Só o tipo: a mensagem pode citar o título de um evento. A próxima rodada tenta de novo.
-          const kind = error instanceof Error ? error.name : 'unknown';
-          this.logger.error(`Recurrence generation failed: ${kind}`);
-        }),
-    );
+    return this.recurrences
+      .generateDue()
+      .then(({ failures }) => {
+        this.metrics?.job('event_recurrences', failures.length === 0);
+        if (failures.length === 0) return;
+        // As regras que falharam voltam na próxima rodada; as outras já foram geradas.
+        const kinds = [...new Set(failures)].join(', ');
+        this.logger.error(
+          `Recurrence generation failed for ${failures.length} recurrences: ${kinds}`,
+        );
+      })
+      .catch((error: unknown) => {
+        this.metrics?.job('event_recurrences', false);
+        // Só o tipo: a mensagem pode citar o título de um evento. A próxima rodada tenta de novo.
+        const kind = error instanceof Error ? error.name : 'unknown';
+        this.logger.error(`Recurrence generation failed: ${kind}`);
+      });
   }
 }
