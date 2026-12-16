@@ -26,18 +26,23 @@ for (const width of [360, 1440]) {
 
     const stage = page.getByTestId('stage');
     await expect(stage.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
-    const toggle = stage.getByRole('button', { name: 'Rolagem automática' });
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(stage.getByText('Velocidade 3 de 5')).toBeVisible();
+    const start = stage.getByRole('button', { name: 'Rolar automaticamente' });
+    const pause = stage.getByRole('button', { name: 'Pausar rolagem' });
+    await expect(start).toBeVisible();
+    // Em telas estreitas a velocidade fica nos ajustes de leitura.
+    const narrow = width < 768;
+    if (narrow) await stage.getByRole('button', { name: 'Ajustes de leitura' }).click();
+    await expect(stage.getByText('3 de 5').filter({ visible: true })).toBeVisible();
 
     // Desligada, nada se move.
     await page.waitForTimeout(600);
     expect(await scrollY(page)).toBe(0);
 
     await stage.getByRole('button', { name: 'Rolagem mais rápida' }).click();
-    await expect(stage.getByText('Velocidade 4 de 5')).toBeVisible();
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(stage.getByText('4 de 5').filter({ visible: true })).toBeVisible();
+    if (narrow) await page.keyboard.press('Escape');
+    await start.click();
+    await expect(pause).toBeVisible();
     await expect.poll(() => scrollY(page)).toBeGreaterThan(20);
     expect(await axeViolations(page)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -48,7 +53,7 @@ for (const width of [360, 1440]) {
     // Rolar por conta própria devolve a leitura à pessoa.
     await page.mouse.move(width / 2, 200);
     await page.mouse.wheel(0, 120);
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(start).toBeVisible();
     // O Firefox e o WebKit animam a rolagem da roda, que termina depois do evento; a página tem
     // de parar em seguida. O prazo é curto para a falha aparecer: se a rolagem automática
     // continuasse, só pararia no fim da música, bem depois dele.
@@ -59,15 +64,52 @@ for (const width of [360, 1440]) {
     }).toPass({ timeout: 5_000 });
 
     // Outra música começa parada.
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await start.click();
+    await expect(pause).toBeVisible();
     await stage.getByRole('button', { name: 'Próxima' }).click();
     await expect(
       stage.getByRole('heading', { level: 1, name: 'Perdão, Senhor (exemplo)' }),
     ).toBeVisible();
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(start).toBeVisible();
     const nextAt = await scrollY(page);
     await page.waitForTimeout(600);
     expect(await scrollY(page)).toBe(nextAt);
   });
 }
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 640 } });
+
+  test('a tap on the sheet in focus mode keeps the scroll going', async ({ page }) => {
+    await useDemoClock(page);
+    await page.goto('/sign-in');
+    await page.getByRole('button', { name: /Bruno/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+    await openSection(page, 'Eventos');
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: /Missa das 10h/ })
+      .first()
+      .click();
+    await page.getByRole('main').getByRole('link', { name: 'Abrir modo músico' }).click();
+    const stage = page.getByTestId('stage');
+    await expect(stage.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
+
+    await stage.getByRole('button', { name: 'Ajustes de leitura' }).click();
+    await stage.getByRole('button', { name: 'Entrar no modo foco' }).click();
+    await stage.getByRole('button', { name: 'Rolar automaticamente' }).click();
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(10);
+    expect(await axeViolations(page)).toEqual([]);
+    await page.screenshot({ path: test.info().outputPath('focus-scrolling-390.png') });
+
+    // Tocar na cifra não é tomar a leitura: a rolagem segue.
+    await page.touchscreen.tap(150, 320);
+    const tappedAt = await scrollY(page);
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(tappedAt + 5);
+    await expect(stage.getByRole('button', { name: 'Pausar rolagem' })).toBeVisible();
+
+    await stage.getByRole('button', { name: 'Pausar rolagem' }).click();
+    await stage.getByRole('button', { name: 'Mostrar controles' }).click();
+    await expect(stage.getByRole('button', { name: 'Ajustes de leitura' })).toBeVisible();
+  });
+});

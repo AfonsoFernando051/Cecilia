@@ -68,6 +68,7 @@ describe('SongMusicianScreen', () => {
   it('adjusts the text size and hides the chords', async () => {
     await open();
     await ready();
+    await press('Ajustes de leitura');
 
     await press('Aumentar fonte');
     expect(screen.getByText('D/F#')).toHaveStyle({ fontSize: 20 });
@@ -79,6 +80,7 @@ describe('SongMusicianScreen', () => {
   it('draws the chords above the sheet and hides them with their own switch', async () => {
     await open();
     await ready();
+    await press('Ajustes de leitura');
 
     expect(screen.getByLabelText('Acordes da música')).toBeTruthy();
     await fireEvent(screen.getByLabelText('Mostrar desenhos dos acordes'), 'valueChange', false);
@@ -90,6 +92,7 @@ describe('SongMusicianScreen', () => {
   it('hides the riffs and fingerpicking with their own switch, keeping the lyrics (BR37)', async () => {
     await open(songs.guitarCircle);
     await screen.findByText('Roda de Violão de Exemplo');
+    await press('Ajustes de leitura');
     const riffs = () => screen.getByLabelText('Mostrar riffs e dedilhados');
     const staff = 'G|-------0-2-0-----|';
 
@@ -116,6 +119,7 @@ describe('SongMusicianScreen', () => {
       backgroundColor: nativeTheme('dark').colors.background,
     });
 
+    await press('Ajustes de leitura');
     await press('Usar tema claro');
 
     expect(screen.getByTestId('stage')).toHaveStyle({
@@ -127,13 +131,14 @@ describe('SongMusicianScreen', () => {
     await open();
     await ready();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Modo foco' }));
-    expect(screen.queryByLabelText('Aumentar fonte')).toBeNull();
+    await press('Ajustes de leitura');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar no modo foco' }));
+    expect(screen.queryByLabelText('Ajustes de leitura')).toBeNull();
     expect(screen.queryByLabelText('Abrir o afinador')).toBeNull();
     expect(screen.getByText('Luz da Manhã')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Mostrar controles' }));
 
-    expect(screen.getByLabelText('Aumentar fonte')).toBeTruthy();
+    expect(screen.getByLabelText('Ajustes de leitura')).toBeTruthy();
   });
 
   it('keeps the screen awake and leaves for the page of the song', async () => {
@@ -172,6 +177,7 @@ describe('SongMusicianScreen', () => {
       setup: (mock) => linkSong(mock, songs.morningLight, { youtube: YOUTUBE }),
     });
     await ready();
+    await press('Ajustes de leitura');
     const toggle = () => screen.getByRole('switch', { name: 'Modo ensaio' });
     expect(screen.queryByRole('button', { name: /^Abrir no / })).toBeNull();
 
@@ -223,66 +229,121 @@ describe('auto scroll in the musician mode (BR38)', () => {
     });
     await ready();
     const sheet = await measureSheet(sizes);
-    const toggle = () => screen.getByLabelText('Rolagem automática');
-    return { ...sheet, toggle, advance: screenFrames.advance };
+    const scrolling = () => screen.queryByLabelText('Pausar rolagem') !== null;
+    const toggle = () =>
+      fireEvent.press(
+        screen.getByLabelText(scrolling() ? 'Pausar rolagem' : 'Rolar automaticamente'),
+      );
+    return { ...sheet, toggle, scrolling, advance: screenFrames.advance };
   }
 
-  it('scrolls the sheet only after the person turns it on, until they turn it off', async () => {
-    const { toggle, advance, scrolled } = await openScrolling();
-    expect(toggle().props.value).toBe(false);
+  /** Um dedo que pousa em `from` e sai em `to`, com a leitura andando `dragged` pixels. */
+  async function touch(
+    sheet: ReturnType<typeof screen.getByTestId>,
+    from: number,
+    to: number,
+    dragged = 0,
+  ) {
+    await fireEvent(sheet, 'touchStart', { nativeEvent: { pageY: from } });
+    // O Android avisa que começou a arrastar mesmo num toque, se a cifra está andando.
+    await fireEvent(sheet, 'scrollBeginDrag', { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
+    if (dragged) {
+      await fireEvent(sheet, 'scrollEndDrag', {
+        nativeEvent: { contentOffset: { x: 0, y: dragged } },
+      });
+    }
+    await fireEvent(sheet, 'touchEnd', { nativeEvent: { pageY: to } });
+  }
+
+  it('scrolls the sheet only after the person turns it on, until they pause it', async () => {
+    const { toggle, scrolling, advance, scrolled } = await openScrolling();
+    expect(scrolling()).toBe(false);
     await advance(60);
     expect(scrolled()).toBe(0);
 
-    await fireEvent(toggle(), 'valueChange', true);
+    await toggle();
     await advance(60);
 
-    expect(toggle().props.value).toBe(true);
+    expect(scrolling()).toBe(true);
     expect(scrolled()).toBeGreaterThan(0);
-    await fireEvent(toggle(), 'valueChange', false);
+    await toggle();
     const stopped = scrolled();
     await advance(60);
     expect(scrolled()).toBe(stopped);
   });
 
-  it('changes the speed one level at a time, within the edges', async () => {
+  it('changes the speed one level at a time, in the reading settings', async () => {
     await openScrolling();
-    expect(screen.getByText('Velocidade 3 de 5')).toBeTruthy();
+    await press('Ajustes de leitura');
+    expect(screen.getByLabelText('Velocidade 3 de 5')).toBeTruthy();
 
     await press('Rolagem mais rápida');
     await press('Rolagem mais rápida');
-    expect(screen.getByText('Velocidade 5 de 5')).toBeTruthy();
+    expect(screen.getByLabelText('Velocidade 5 de 5')).toBeTruthy();
     expect(screen.getByLabelText('Rolagem mais rápida')).toBeDisabled();
     for (let step = 0; step < 4; step += 1) await press('Rolagem mais lenta');
-    expect(screen.getByText('Velocidade 1 de 5')).toBeTruthy();
+    expect(screen.getByLabelText('Velocidade 1 de 5')).toBeTruthy();
     expect(screen.getByLabelText('Rolagem mais lenta')).toBeDisabled();
   });
 
+  it('keeps scrolling after a tap on the sheet', async () => {
+    const { sheet, toggle, scrolling, advance, scrolled } = await openScrolling();
+    await toggle();
+    await advance(30);
+
+    await touch(sheet, 400, 404);
+    const tapped = scrolled();
+    await advance(30);
+
+    expect(scrolling()).toBe(true);
+    expect(scrolled()).toBeGreaterThan(tapped);
+  });
+
+  it('waits while the finger rests on the sheet', async () => {
+    const { sheet, toggle, advance, scrolled } = await openScrolling();
+    await toggle();
+    await advance(30);
+
+    await fireEvent(sheet, 'touchStart', { nativeEvent: { pageY: 400 } });
+    const resting = scrolled();
+    await advance(60);
+
+    expect(scrolled()).toBe(resting);
+  });
+
   it('stops when the person drags the sheet', async () => {
-    const { sheet, toggle } = await openScrolling();
+    const { sheet, toggle, scrolling, advance, scrolled } = await openScrolling();
+    await toggle();
+    await advance(30);
 
-    await fireEvent(toggle(), 'valueChange', true);
-    await fireEvent(sheet, 'scrollBeginDrag', { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
+    await touch(sheet, 400, 220, 180);
+    const dragged = scrolled();
+    await advance(60);
 
-    expect(toggle().props.value).toBe(false);
+    expect(scrolling()).toBe(false);
+    expect(scrolled()).toBe(dragged);
   });
 
   it('continues from where the person left the sheet', async () => {
     const { sheet, toggle, advance, scrolled } = await openScrolling();
 
     await fireEvent.scroll(sheet, { nativeEvent: { contentOffset: { x: 0, y: 900 } } });
-    await fireEvent(toggle(), 'valueChange', true);
+    await toggle();
     await advance(30);
 
     expect(scrolled()).toBeGreaterThan(900);
   });
 
   it('turns itself off at the end of the song', async () => {
-    const { toggle, advance, scrolled } = await openScrolling({ height: 600, content: 630 });
+    const { toggle, scrolling, advance, scrolled } = await openScrolling({
+      height: 600,
+      content: 630,
+    });
 
-    await fireEvent(toggle(), 'valueChange', true);
+    await toggle();
     await advance(400);
 
-    expect(toggle().props.value).toBe(false);
+    expect(scrolling()).toBe(false);
     expect(scrolled()).toBeGreaterThanOrEqual(29);
     expect(scrolled()).toBeLessThanOrEqual(30);
   });

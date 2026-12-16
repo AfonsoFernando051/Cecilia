@@ -84,9 +84,11 @@ for (const width of [390, 1440]) {
     const rehearse = stage.getByRole('button', { name: 'Abrir no YouTube' });
     await expect(stage.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
     await expect(rehearse).toBeHidden();
+    await stage.getByRole('button', { name: 'Ajustes de leitura' }).click();
     await stage.getByRole('checkbox', { name: 'Modo ensaio' }).check();
     await expect(rehearse).toBeVisible();
     await check('stage');
+    await page.keyboard.press('Escape');
 
     await context.setOffline(true);
     await expect(rehearse).toBeDisabled();

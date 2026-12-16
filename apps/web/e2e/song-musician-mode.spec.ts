@@ -71,6 +71,7 @@ for (const width of [360, 1440]) {
     const sheet = stage.locator('.chord-sheet');
     const staff = sheet.getByText('G|-------0-2-0-----|');
     const riffs = stage.getByRole('checkbox', { name: 'Mostrar riffs e dedilhados' });
+    await stage.getByRole('button', { name: 'Ajustes de leitura' }).click();
     await expect(riffs).toBeChecked();
     await expect(staff).toBeVisible();
     await expect(sheet.getByText('Tab - Riff')).toBeVisible();

@@ -60,14 +60,17 @@ describe('MusicianScreen on a playlist (BR35)', () => {
     const staff = 'G|-------0-2-0-----|';
     expect(screen.getByText(staff)).toBeTruthy();
 
+    await fireEvent.press(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     await fireEvent(screen.getByLabelText('Mostrar riffs e dedilhados'), 'valueChange', false);
     expect(screen.queryByText(staff)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Fechar' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Próxima' }));
     expect(screen.getByText('Perdão, Senhor (exemplo)')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Anterior' }));
     expect(screen.getByText('Roda de Violão de Exemplo')).toBeTruthy();
 
     expect(screen.queryByText(staff)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     expect(screen.getByLabelText('Mostrar riffs e dedilhados')).toHaveProp('value', false);
   });
 
