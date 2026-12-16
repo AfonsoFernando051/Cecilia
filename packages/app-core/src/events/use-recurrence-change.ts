@@ -72,7 +72,8 @@ export function useRecurrenceChange(event: MinistryEvent, recurrence: EventRecur
   const [errors, setErrors] = useState<RecurrenceChangeErrors>({});
   const [failure, setFailure] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
-  const fromDate = localDateOf(event.startsAt, recurrence.timezone);
+  // A data da regra, e não a do evento: "Só esta data" pode ter levado a ocorrência a outro dia.
+  const fromDate = event.recurrenceDate ?? localDateOf(event.startsAt, recurrence.timezone);
 
   /** A aberta pode ter saído da repetição e sido apagada. */
   const keptOccurrence = async (): Promise<MinistryEvent | null> => {

@@ -92,6 +92,7 @@ export { formatNumericDate } from './events/numeric-date';
 export {
   customRepeat,
   describeRecurrence,
+  monthlyByOn,
   monthlyChoices,
   NO_REPEAT,
   repeatOptions,

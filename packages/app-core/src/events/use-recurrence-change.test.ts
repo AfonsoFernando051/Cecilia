@@ -31,7 +31,10 @@ async function fridays(mock: MockApiClient) {
   return { recurrence, occurrences };
 }
 
-async function renderChange(pick = 2) {
+/** A ocorrência escolhida, que o teste pode mexer antes de abrir a tela. */
+type Prepare = (mock: MockApiClient, picked: MinistryEvent) => Promise<MinistryEvent>;
+
+async function renderChange(pick = 2, prepare?: Prepare) {
   let recurrence = {} as EventRecurrence;
   let occurrence = {} as MinistryEvent;
   const rendered = await renderCoreHook(
@@ -45,6 +48,7 @@ async function renderChange(pick = 2) {
         const created = await fridays(mock);
         recurrence = created.recurrence;
         occurrence = created.occurrences[pick] as MinistryEvent;
+        if (prepare) occurrence = await prepare(mock, occurrence);
       },
     },
   );
@@ -65,6 +69,19 @@ describe('useRecurrenceChange', () => {
       timezone: 'America/Sao_Paulo',
       repeat: { choice: 'weekly' },
     });
+  });
+
+  it('starts from the date the rule gave an occurrence moved on its own', async () => {
+    // A sexta 18/12 passou para o sábado 19/12 só nesta data.
+    const { result } = await renderChange(2, (mock, friday) =>
+      mock.client.events.update(
+        friday.id,
+        { ...friday, startsAt: '2026-12-19T20:00:00.000Z' },
+        friday.version,
+      ),
+    );
+
+    expect(result.current.change.fromDate).toBe('2026-12-18');
   });
 
   it('changes this and the following occurrences and keeps the opened one (BR43)', async () => {

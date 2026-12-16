@@ -32,7 +32,11 @@ export function projectedOccurrences(
       const existing = new Set(
         events
           .filter(({ recurrenceId }) => recurrenceId === recurrence.id)
-          .map(({ startsAt }) => localDateOf(startsAt, recurrence.timezone)),
+          // A data da regra: a ocorrência movida para outro dia ainda ocupa a dela.
+          .map(
+            ({ recurrenceDate, startsAt }) =>
+              recurrenceDate ?? localDateOf(startsAt, recurrence.timezone),
+          ),
       );
       const horizon = generationHorizon(recurrence.timezone, now);
       return occurrenceDates(recurrence.rule, from, to).flatMap((date) => {

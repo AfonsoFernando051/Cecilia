@@ -65,6 +65,15 @@ describe('projectedOccurrences', () => {
     ).toEqual([]);
   });
 
+  it('does not foresee the date of an occurrence moved to another day', () => {
+    // A sexta 09/04, além dos 90 dias, passou para o sábado 10/04 só nesta data.
+    const moved = { ...occurrence('2027-04-10T20:00:00.000Z'), recurrenceDate: '2027-04-09' };
+
+    expect(
+      projectedOccurrences([fridays], [moved], { from: '2027-04-07', to: '2027-04-12' }, NOW),
+    ).toEqual([]);
+  });
+
   it('does not foresee a repetition that ended', () => {
     const ended = { ...fridays, endedAt: '2027-01-02T10:00:00.000Z' };
     expect(

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   customRepeat,
   describeRecurrence,
+  monthlyByOn,
   monthlyChoices,
   NO_REPEAT,
   repeatOptions,
@@ -15,6 +16,13 @@ import {
 /** 01/01/2027 é a primeira sexta-feira do mês; 29/01, a última. */
 const FIRST_FRIDAY = '2027-01-01';
 const LAST_FRIDAY = '2027-01-29';
+/** 28/02/2027 é o quarto domingo do mês e também o último. */
+const FOURTH_AND_LAST_SUNDAY = '2027-02-28';
+const LAST_SUNDAYS = {
+  startsOn: '2027-01-31',
+  pattern: { frequency: 'monthly-weekday', interval: 1, monthWeek: -1, weekday: 0 },
+  end: { kind: 'never' },
+} as const;
 
 const chosen = (choice: RepeatValues['choice']): RepeatValues => ({ ...NO_REPEAT, choice });
 
@@ -48,6 +56,23 @@ describe('monthlyChoices', () => {
       { value: 'position', label: 'Na terceira sexta-feira' },
     ]);
     expect(monthlyChoices('2027-01-31', ptBR)[1]?.label).toBe('No último domingo');
+  });
+
+  it('also offers the last weekday when the date is both the fourth and the last', () => {
+    expect(monthlyChoices(FOURTH_AND_LAST_SUNDAY, ptBR)).toEqual([
+      { value: 'day', label: 'No dia 28' },
+      { value: 'position', label: 'No quarto domingo' },
+      { value: 'last', label: 'No último domingo' },
+    ]);
+    expect(monthlyChoices('2027-01-31', ptBR).map(({ value }) => value)).toEqual(['day', 'last']);
+  });
+});
+
+describe('monthlyByOn', () => {
+  it('keeps the choice the date offers, after the date changes', () => {
+    expect(monthlyByOn('last', '2027-02-14')).toBe('position');
+    expect(monthlyByOn('position', '2027-01-31')).toBe('last');
+    expect(monthlyByOn('last', FOURTH_AND_LAST_SUNDAY)).toBe('last');
   });
 });
 
@@ -196,6 +221,27 @@ describe('describeRecurrence', () => {
 });
 
 describe('repeatValuesOf', () => {
+  it('keeps a rule of the last weekday on a date that is also the fourth', () => {
+    const values = repeatValuesOf(LAST_SUNDAYS, FOURTH_AND_LAST_SUNDAY);
+
+    expect(values).toMatchObject({ choice: 'custom', frequency: 'monthly', monthlyBy: 'last' });
+    expect(repeatRuleOf(values, FOURTH_AND_LAST_SUNDAY)?.pattern).toEqual(LAST_SUNDAYS.pattern);
+  });
+
+  it('leaves in a rule with a number of times only the ones still to come', () => {
+    const tenFridays = {
+      startsOn: FIRST_FRIDAY,
+      pattern: { frequency: 'weekly', interval: 1, weekdays: [5] },
+      end: { kind: 'count', count: 10 },
+    } as const;
+
+    // 05/02/2027 é a sexta ocorrência: faltam esta e mais quatro.
+    expect(repeatValuesOf(tenFridays, '2027-02-05')).toMatchObject({
+      endKind: 'count',
+      count: '5',
+    });
+  });
+
   it('shows a rule that matches a usual repetition of the date as that repetition', () => {
     const rule = repeatRuleOf(chosen('monthly-weekday'), FIRST_FRIDAY);
     if (!rule) throw new Error('Missing rule');

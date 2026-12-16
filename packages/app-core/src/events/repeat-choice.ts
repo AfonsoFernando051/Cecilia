@@ -1,4 +1,5 @@
 import {
+  continuingFrom,
   RECURRENCE_COUNT_MAX,
   RECURRENCE_INTERVAL_MAX,
   type MonthWeek,
@@ -22,8 +23,11 @@ export interface RepeatValues {
   readonly frequency: RepeatFrequency;
   readonly interval: string;
   readonly weekdays: readonly Weekday[];
-  /** No mês: no mesmo dia (dia 15) ou na mesma posição (primeiro domingo). */
-  readonly monthlyBy: 'day' | 'position';
+  /**
+   * No mês: no mesmo dia (dia 15), na mesma posição (primeiro domingo) ou no último daquele dia da
+   * semana, quando a data é o último dele no mês.
+   */
+  readonly monthlyBy: 'day' | 'position' | 'last';
   readonly endKind: RecurrenceEnd['kind'];
   /** AAAA-MM-DD, incluído. */
   readonly until: string;
@@ -62,10 +66,32 @@ const dayOfMonth = (date: string) => Number(date.slice(8, 10));
 const weekdayOf = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() as Weekday;
 const byDay = (a: Weekday, b: Weekday) => a - b;
 
+const weekOfMonth = (date: string) => Math.ceil(dayOfMonth(date) / 7);
+
 /** A semana do mês em que a data cai; a quinta, que nem todo mês tem, vira a última. */
 function monthWeekOf(date: string): MonthWeek {
-  const week = Math.ceil(dayOfMonth(date) / 7);
+  const week = weekOfMonth(date);
   return week >= 5 ? -1 : (week as MonthWeek);
+}
+
+/** Se a data é o último daquele dia da semana no mês, como o 4º domingo que também é o último. */
+function isLastOfMonth(date: string): boolean {
+  const [year, month] = [Number(date.slice(0, 4)), Number(date.slice(5, 7))];
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return dayOfMonth(date) + 7 > daysInMonth;
+}
+
+/**
+ * A escolha do mês que a data oferece: a posição na quinta semana é a última, e a última só vale
+ * na data que é a última. Assim a escolha segue certa quando a data muda depois.
+ */
+export function monthlyByOn(
+  monthlyBy: RepeatValues['monthlyBy'],
+  date: string,
+): RepeatValues['monthlyBy'] {
+  if (monthlyBy === 'day') return 'day';
+  if (weekOfMonth(date) >= 5) return 'last';
+  return monthlyBy === 'last' && !isLastOfMonth(date) ? 'position' : monthlyBy;
 }
 
 function presetPattern(preset: RepeatPreset, date: string): RecurrencePattern {
@@ -95,15 +121,16 @@ function customPattern(values: RepeatValues, date: string): RecurrencePattern {
       return { frequency: 'daily', interval };
     case 'weekly':
       return { frequency: 'weekly', interval, weekdays: [...values.weekdays].sort(byDay) };
-    case 'monthly':
-      return values.monthlyBy === 'day'
-        ? { frequency: 'monthly-day', interval, monthDay: dayOfMonth(date) }
-        : {
-            frequency: 'monthly-weekday',
-            interval,
-            monthWeek: monthWeekOf(date),
-            weekday: weekdayOf(date),
-          };
+    case 'monthly': {
+      const by = monthlyByOn(values.monthlyBy, date);
+      if (by === 'day') return { frequency: 'monthly-day', interval, monthDay: dayOfMonth(date) };
+      return {
+        frequency: 'monthly-weekday',
+        interval,
+        monthWeek: by === 'last' ? -1 : monthWeekOf(date),
+        weekday: weekdayOf(date),
+      };
+    }
     case 'yearly':
       return { frequency: 'yearly', interval };
   }
@@ -152,19 +179,31 @@ export function repeatOptions(date: string, t: Messages): RepeatOption[] {
   ];
 }
 
-/** No "Personalizar…" mensal: no mesmo dia ou na mesma posição da data. */
+/**
+ * No "Personalizar…" mensal: no mesmo dia, na mesma posição da data ou, quando ela é a última
+ * daquele dia da semana, no último, como no Google Agenda.
+ */
 export function monthlyChoices(
   date: string,
   t: Messages,
 ): readonly { readonly value: RepeatValues['monthlyBy']; readonly label: string }[] {
   const words = t.events.recurrence;
-  const position = words.onPosition(monthWeekOf(date), weekdayOf(date));
+  const capitalized = (text: string) =>
+    `${text.charAt(0).toLocaleUpperCase(t.locale)}${text.slice(1)}`;
+  const week = weekOfMonth(date);
   return [
     { value: 'day', label: words.monthlyOnDay(dayOfMonth(date)) },
-    {
-      value: 'position',
-      label: `${position.charAt(0).toLocaleUpperCase(t.locale)}${position.slice(1)}`,
-    },
+    ...(week <= 4
+      ? [
+          {
+            value: 'position' as const,
+            label: capitalized(words.onPosition(week as MonthWeek, weekdayOf(date))),
+          },
+        ]
+      : []),
+    ...(isLastOfMonth(date)
+      ? [{ value: 'last' as const, label: capitalized(words.onPosition(-1, weekdayOf(date))) }]
+      : []),
   ];
 }
 
@@ -237,23 +276,34 @@ function longDate(date: string, t: Messages): string {
 const samePattern = (a: RecurrencePattern, b: RecurrencePattern) =>
   JSON.stringify(a) === JSON.stringify(b);
 
-/** Para mudar a repetição a partir de `date`: a escolha que a regra é, ou o "Personalizar…". */
+/**
+ * Para mudar a repetição a partir de `date`, a data que a regra deu à ocorrência: a escolha que a
+ * regra é, ou o "Personalizar…". Na que termina depois de N vezes, ficam só as que faltam.
+ */
 export function repeatValuesOf(rule: RecurrenceRule, date: string): RepeatValues {
   if (rule.end.kind === 'never') {
     const preset = PRESETS.find((option) => samePattern(presetPattern(option, date), rule.pattern));
     if (preset) return { ...NO_REPEAT, choice: preset };
   }
   const { pattern, end } = rule;
+  const left = continuingFrom(rule, date)?.end;
   return {
     ...customRepeat(date),
     frequency: frequencyOf(pattern),
     interval: String(pattern.interval),
     ...(pattern.frequency === 'weekly' ? { weekdays: pattern.weekdays } : {}),
-    monthlyBy: pattern.frequency === 'monthly-weekday' ? 'position' : 'day',
+    monthlyBy: monthlyByOn(monthlyByOf(pattern), date),
     endKind: end.kind,
     ...(end.kind === 'until' ? { until: end.until } : {}),
-    ...(end.kind === 'count' ? { count: String(end.count) } : {}),
+    ...(end.kind === 'count'
+      ? { count: String(left?.kind === 'count' ? left.count : end.count) }
+      : {}),
   };
+}
+
+function monthlyByOf(pattern: RecurrencePattern): RepeatValues['monthlyBy'] {
+  if (pattern.frequency !== 'monthly-weekday') return 'day';
+  return pattern.monthWeek === -1 ? 'last' : 'position';
 }
 
 function frequencyOf({ frequency }: RecurrencePattern): RepeatFrequency {
