@@ -1,0 +1,17 @@
+{
+  "mode": "promote",
+  "environment": "staging",
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ci": false,
+  "backup": false,
+  "compatible": false,
+  "approved": false,
+  "current": {
+    "api": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "web": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "candidate": {
+    "api": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "web": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  }
+}
