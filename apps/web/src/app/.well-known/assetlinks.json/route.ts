@@ -9,7 +9,7 @@ export function GET() {
       relation: ['delegate_permission/common.handle_all_urls'],
       target: {
         namespace: 'android_app',
-        package_name: 'br.com.missamusica',
+        package_name: 'br.com.cecilia',
         sha256_cert_fingerprints: fingerprints,
       },
     },

@@ -5,7 +5,7 @@ export function GET() {
     applinks: {
       details: [
         {
-          appIDs: [`${team}.br.com.missamusica`],
+          appIDs: [`${team}.br.com.cecilia`],
           // Convite e repertório compartilhado (BR40) abrem no app; o resto fica na web.
           components: [{ '/': '/invite' }, { '/': '/shared-setlist' }],
         },

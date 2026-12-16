@@ -520,7 +520,13 @@ Fica de fora: se o espaço pessoal conta em limites de planos depende da decisã
 - App: botão próprio, no tema claro das diretrizes (fundo `#FFFFFF`, contorno `#747775` de 1 px, texto `#1F1F1F`), com o "G" colorido oficial sobre fundo branco, em qualquer tema do app. O "G" foi recortado do pacote de ativos aprovados que o Google publica (`signin-assets.zip`) e guardado em `apps/mobile/assets/google-g.png`, sem alteração de cor nem proporção. O texto é "Continuar com Google", entre os aceitos. O botão tem a altura mínima de toque do app e pesa como os demais.
 - Diferença conhecida: as diretrizes pedem Google Sans Medium no botão personalizado; o app usa a fonte dele (Inter). Conferir com o Google na verificação do app, antes de publicar.
 
-**Identificadores do app.** `android.package` e `ios.bundleIdentifier` passam a ser `br.com.missamusica`, o que a decisão de 2026-12-07 (nome Cecília) já tinha mantido para os identificadores técnicos. Trocá-los depois da primeira publicação nas lojas não é possível. O build de depuração que estava no aparelho usava `br.com.missamusica.dev`, que um novo `prebuild` substitui.
+**Identificadores do app.** `android.package` e `ios.bundleIdentifier` são `br.com.cecilia`, por decisão do usuário em 16/12/2026 (DEM-080), antes da primeira publicação nas lojas, depois da qual trocá-los não é possível. Até ali eram `br.com.missamusica`, que a decisão do nome Cecília tinha mantido. Com a troca:
+- o cliente OAuth Android do Google precisa do pacote novo, com o SHA-1 de cada chave; até lá, "Continuar com Google" falha no app Android;
+- o `assetlinks.json` e o `apple-app-site-association` da web passam a nomear o pacote novo, e os links de convite e de repertório compartilhado só abrem no app depois de publicar a web;
+- no aparelho, o app novo é outro app: ele não atualiza o antigo, que precisa ser desinstalado, e não herda a sessão nem as cópias offline;
+- o `android/` gerado precisa de um `prebuild --clean`.
+
+O esquema e o slug `missa-musica` e os pacotes `@missa/*` continuam os mesmos.
 
 **Privacidade e funcionamento.** O script do Google é carregado quando abre uma tela com o botão (entrada, cadastro e Perfil), mesmo que a pessoa não o use, e o Google recebe o endereço de quem abre a página. Desde a DEM-069, isso deixou de valer no Perfil da web: o script só é carregado quando a pessoa abre "Conectar" ou "Criar senha". Sem rede o botão não aparece, e a tela diz que não foi possível carregar o Google; senha e o restante seguem. O script não roda no modo demonstração nem sem client ID.
 

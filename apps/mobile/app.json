@@ -22,10 +22,10 @@
     "orientation": "default",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "br.com.missamusica"
+      "bundleIdentifier": "br.com.cecilia"
     },
     "android": {
-      "package": "br.com.missamusica",
+      "package": "br.com.cecilia",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#13213e"

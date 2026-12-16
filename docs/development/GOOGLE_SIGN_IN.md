@@ -4,7 +4,7 @@
 
 ## 1. Identificadores do app
 
-`apps/mobile/app.json` define `expo.android.package` e `expo.ios.bundleIdentifier` como `br.com.missamusica`. Use exatamente esse valor nas credenciais: o Google o confere, e trocá-lo depois da publicação nas lojas não é possível. Um build de depuração antigo (`br.com.missamusica.dev`) deve ser desinstalado, pois um novo `prebuild` o substitui.
+`apps/mobile/app.json` define `expo.android.package` e `expo.ios.bundleIdentifier` como `br.com.cecilia`, desde 16/12/2026 (DEM-080). Use exatamente esse valor nas credenciais: o Google o confere, e trocá-lo depois da publicação nas lojas não é possível. Um cliente criado para o identificador antigo, `br.com.missamusica`, precisa receber o novo. Desinstale do aparelho o app antigo, que ficaria instalado ao lado do novo.
 
 ## 2. Google Cloud Console
 
