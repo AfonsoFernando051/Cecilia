@@ -56,6 +56,14 @@ A tela serve a quem sabe o que procura e a quem explora (RF06).
 - Com busca ou filtro, os resultados tomam o lugar da descoberta. A categoria continua nos mesmos botões do início (marcado = escolhido; escolher de novo desfaz), e na Missa também o momento (só os que têm música) e o tempo litúrgico; nada vira lista de opções. A busca aparece como filtro removível, e "Limpar filtros" fica ao lado da contagem. Cada linha traz título, artista, marcas, tom original e, a partir da segunda, a versão, que distinguem cifras de mesmo nome.
 - O endereço guarda busca, categoria, momento, tempo e página (`q`, `theme`, `moment`, `season`, `page`, `view=all`). O "Voltar" do navegador e o "Voltar para Biblioteca" da música levam ao mesmo ponto. A música e o artista abertos da Biblioteca levam esse ponto no próprio endereço (`back`), também entre a música e o artista, pelo modo músico e pelo afinador; abertos diretamente ou de outra tela, como o repertório, voltam ao início da Biblioteca.
 
+## Biblioteca (app)
+Como a da web, com a descoberta e os resultados (DEM-073, aprovada no canvas "Cecília — Biblioteca do app"). O cabeçalho é o das outras telas do app, com título e traço dourado.
+- Busca de 56 px com borda `primary` e lupa à esquerda; busca quando a pessoa para de digitar (300 ms) ou toca em "Buscar" no teclado. "Contribuir com cifra" é ação secundária (contorno).
+- Descoberta: cartões de categoria, dois por linha e a Missa na linha toda; atalhos de momento e de tempo litúrgico em fileiras que rolam de lado até as bordas da tela; seleções de Missa e de Adoração num painel com linhas finas; "Ver todas as N músicas".
+- Resultados: categoria, momento e tempo em fileiras que rolam de lado, com botões de ligar e desligar (o leitor de tela diz "ativado"). A busca é um filtro removível em `secondary`. "Anterior", "Página x de y" e "Próxima" numa linha; o leitor de tela ouve "Página anterior" e "Próxima página".
+- Linha da música: título, artista, momento em rubrica, selo da categoria com o ícone dela e, à direita, o tom em JetBrains Mono na cor das cifras, com a versão embaixo a partir da 2ª. O leitor de tela ouve tudo numa linha só.
+- A busca, os filtros e a página ficam na tela: voltar da música ou do artista cai no mesmo ponto. O voltar do Android, nos resultados, volta à descoberta; na descoberta, segue o do app.
+
 ## Evento (web)
 A tela responde "o que vamos tocar e o que falta fazer?" sem espalhar botões (pedido do usuário em 14/12/2026, aprovado no canvas, linha "Evento").
 - Cabeçalho: o nome do ministério em rubrica, a folhinha grande, o título em peso 800, o selo "Em andamento" quando for o caso, a data por extenso e a lista "Detalhes do evento" (horário, tipo e local, com ícones). Na missa, o dia litúrgico logo abaixo. O título tem ao menos 20rem: quando não cabe ao lado dos botões, como no celular, eles descem.
