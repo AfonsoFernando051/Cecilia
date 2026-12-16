@@ -46,6 +46,13 @@ export class NotificationsController {
     return this.devices.subscribe({ userId: user.id, sessionId, platform, token });
   }
 
+  /** Se o aparelho desta sessão recebe os avisos, para o Perfil mostrar o estado certo. */
+  @Get('push/subscriptions/current')
+  @Header('Cache-Control', 'no-store')
+  current(@CurrentSession() sessionId: string) {
+    return this.devices.current(sessionId);
+  }
+
   @Delete('push/subscriptions/current')
   @HttpCode(204)
   unsubscribe(@CurrentSession() sessionId: string) {

@@ -922,6 +922,56 @@ export const ptBR = {
     showChords: 'Mostrar acordes no modo músico',
     moreSections: 'Mais seções',
   },
+  /** Os avisos por notificação push, no Perfil (BR44, BR45). */
+  notifications: {
+    title: 'Notificações',
+    accountNote: 'Valem para a conta, em todos os aparelhos onde os avisos estiverem ativados.',
+    setlist: 'Lembrar de publicar o repertório',
+    setlistNote: 'Enquanto o evento não tem repertório publicado, até ele começar.',
+    setlistLead: 'Começar a lembrar',
+    setlistRepeat: 'Repetir',
+    start: 'Avisar antes do início',
+    startLead: 'Quando avisar',
+    daysBefore: (days: number) => (days === 1 ? '1 dia antes' : `${days} dias antes`),
+    /** `null` é avisar uma vez só. */
+    repeats: (hours: number | null) =>
+      hours === null
+        ? 'Uma vez'
+        : hours === 24
+          ? 'Todo dia'
+          : hours % 24 === 0
+            ? `A cada ${hours / 24} dias`
+            : `A cada ${hours} horas`,
+    minutesBefore: (minutes: number) =>
+      minutes % 1440 === 0
+        ? minutes === 1440
+          ? '1 dia antes'
+          : `${minutes / 1440} dias antes`
+        : minutes % 60 === 0
+          ? minutes === 60
+            ? '1 hora antes'
+            : `${minutes / 60} horas antes`
+          : `${minutes} minutos antes`,
+    saveFailed: 'Não foi possível salvar a escolha. Tente de novo.',
+    loadFailed: 'Não foi possível carregar as notificações.',
+    device: {
+      title: 'Avisos neste aparelho',
+      on: 'Os avisos chegam a este aparelho enquanto você estiver nesta conta.',
+      off: 'Os avisos não chegam a este aparelho.',
+      activate: 'Ativar neste aparelho',
+      deactivate: 'Desativar neste aparelho',
+      activating: 'Ativando os avisos',
+      unavailable: 'Os avisos por notificação ainda não estão disponíveis.',
+      denied: 'Sem a permissão de notificações, os avisos não chegam. Você pode tentar de novo.',
+      blocked:
+        'As notificações do Cecília estão bloqueadas neste aparelho. Libere nas configurações para receber os avisos.',
+      openSettings: 'Abrir configurações',
+      unsupported: 'Este aparelho não recebe notificações.',
+      failed: 'Não foi possível mudar os avisos neste aparelho. Tente de novo.',
+    },
+    /** O nome do canal nas configurações de notificação do Android. */
+    channelName: 'Lembretes',
+  },
   /** A página pública sobre a exclusão de conta (ADR-022). */
   deletionPage: {
     pageTitle: 'Excluir conta',

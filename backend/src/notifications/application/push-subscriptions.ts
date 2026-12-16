@@ -35,6 +35,11 @@ export class PushSubscriptions {
     await this.deps.transactions.run(() => this.deps.subscriptions.register(subscription));
   }
 
+  /** Se o aparelho desta sessão recebe os avisos: uma sessão nova nunca recebe (BR45). */
+  async current(sessionId: string): Promise<{ active: boolean }> {
+    return { active: await this.deps.subscriptions.hasDevice(sessionId) };
+  }
+
   unsubscribe(sessionId: string): Promise<void> {
     return this.deps.subscriptions.removeOfSession(sessionId);
   }

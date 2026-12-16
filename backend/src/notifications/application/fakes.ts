@@ -44,6 +44,10 @@ export class InMemorySubscriptions implements PushSubscriptionRepository {
     return Promise.resolve();
   }
 
+  hasDevice(sessionId: string) {
+    return Promise.resolve(this.subscriptions.some((other) => other.sessionId === sessionId));
+  }
+
   removeOfSession(sessionId: string) {
     return this.keep(({ sessionId: other }) => other !== sessionId);
   }

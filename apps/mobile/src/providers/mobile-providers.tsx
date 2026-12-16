@@ -15,6 +15,7 @@ import {
   type FrameScheduler,
   type MicrophoneSource,
   type PlatformServices,
+  type PushDevice,
 } from '@missa/app-core';
 import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { useState, type ReactNode } from 'react';
@@ -29,6 +30,7 @@ import { readGoogleClientIds } from './google-config';
 import { createExpoMicrophone } from './expo-microphone';
 import { nativeFrames } from './native-frames';
 import { createExpoNetworkStatus } from './expo-network-status';
+import { createExpoPushDevice } from './expo-push-device';
 import { createGoogleIdentity } from './google-identity';
 import { onMobileCopySync } from './mobile-copy-sync';
 import { createSqliteOfflineStore } from './sqlite-offline-store';
@@ -60,6 +62,8 @@ interface MobileProvidersProps {
   readonly appVisibility?: AppVisibility | undefined;
   /** Quadros da tela para a rolagem automática; os testes os avançam à mão. */
   readonly frames?: FrameScheduler | undefined;
+  /** Substitui as notificações do aparelho (ADR-044), em testes de tela do modo real. */
+  readonly pushDevice?: PushDevice | undefined;
 }
 
 type RemoteSession = SessionApi & AuthorizedRequests;
@@ -111,6 +115,8 @@ function compose({
   microphone,
   appVisibility,
   frames = nativeFrames,
+  pushDevice,
+  messages = interfaceMessages,
 }: Omit<MobileProvidersProps, 'children'>) {
   const device = deviceMicrophone();
   const shared = {
@@ -125,6 +131,8 @@ function compose({
     microphone: microphone ?? device.microphone,
     appVisibility: appVisibility ?? device.appVisibility,
     frames,
+    // Na demonstração, só o de mentira dos testes: lá não há serviço de push (ADR-044).
+    pushDevice,
   };
   if (mode === 'demo') {
     const server =
@@ -133,7 +141,8 @@ function compose({
     const services: PlatformServices = { ...shared, api: server.client };
     return { services, controls: server.controls };
   }
-  const native = Platform.OS === 'android' || Platform.OS === 'ios';
+  const os = Platform.OS === 'android' || Platform.OS === 'ios' ? Platform.OS : null;
+  const native = os !== null;
   const localStore =
     openOfflineStore ?? (offlineDownloads && native ? createSqliteOfflineStore : undefined);
   const http = session ?? httpSession(apiUrl);
@@ -147,6 +156,7 @@ function compose({
     ...shared,
     api: createRealApiClient(remote),
     ...(native ? { savePdf: sharePdf } : {}),
+    pushDevice: pushDevice ?? (os ? createExpoPushDevice({ os, messages }) : undefined),
     openOfflineStore: localStore,
     ...(offlineDownloads && localStore ? { syncTriggers: onMobileCopySync } : {}),
     googleIdentity: googleIdentity(googleClientIds),

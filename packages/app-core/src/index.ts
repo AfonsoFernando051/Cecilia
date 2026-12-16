@@ -190,8 +190,18 @@ export {
   type MicrophoneStart,
   type NetworkStatus,
   type PlatformServices,
+  type PushDevice,
+  type PushDeviceFailure,
+  type PushDeviceRegistration,
   useMessages,
+  usePushDevice,
 } from './platform/services';
+export { useNotificationPreferences } from './notifications/use-notification-preferences';
+export {
+  useDeviceReminders,
+  type DeviceRemindersState,
+} from './notifications/use-device-reminders';
+export { useDeviceReminderRenewal } from './notifications/use-device-reminder-renewal';
 export { usePreferences, type ReadingPreferences } from './preferences/preferences';
 export { MockControlsProvider, useMockControls, useMockSettings } from './demo/mock-controls';
 export { useAccess, type Access } from './session/use-access';

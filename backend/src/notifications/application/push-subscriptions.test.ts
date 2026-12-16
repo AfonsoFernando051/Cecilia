@@ -53,6 +53,19 @@ describe('PushSubscriptions', () => {
     expect(subscriptions.subscriptions).toEqual([]);
   });
 
+  it('tells whether the current session has a device receiving reminders', async () => {
+    const { devices } = setUp();
+    await devices.subscribe({
+      userId: 'ana',
+      sessionId: 'session-1',
+      platform: 'android',
+      token: 't1',
+    });
+
+    expect(await devices.current('session-1')).toEqual({ active: true });
+    expect(await devices.current('session-2')).toEqual({ active: false });
+  });
+
   it('turns off only the device of the current session', async () => {
     const { subscriptions, devices } = setUp();
     await devices.subscribe({

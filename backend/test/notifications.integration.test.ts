@@ -138,6 +138,18 @@ describe('push reminders on Android', () => {
     ]);
   });
 
+  it('tells the app whether this session has a device, which a new session does not', async () => {
+    const { token } = await fixtures.account();
+    const current = async (sessionToken: string) =>
+      (await harness.request('/push/subscriptions/current', sessionToken)).json();
+
+    expect(await current(token)).toEqual({ active: false });
+    await subscribe(token, `device-${randomUUID()}`);
+    expect(await current(token)).toEqual({ active: true });
+    const response = await harness.request('/push/subscriptions/current', token);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
   it('turns off the device of the current session only', async () => {
     const { token, userId } = await fixtures.account();
     await subscribe(token, `device-${randomUUID()}`);

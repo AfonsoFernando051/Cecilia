@@ -6,9 +6,11 @@ import { LoadingState } from '../../ui/states';
 import { Rubric } from '../../ui/text';
 import { AppearanceSection } from './appearance-section';
 import { DemoTools } from './demo-tools';
+import { DeviceReminders } from './device-reminders';
 import { LeaveAccount } from './leave-account';
 import { MoreSections } from './more-sections';
 import { MyMinistries } from './my-ministries';
+import { NotificationsSection } from './notifications-section';
 import { ProfileHeader } from './profile-header';
 import { SignInMethods } from './sign-in-methods';
 
@@ -34,8 +36,10 @@ export function ProfileScreen() {
           <Part title={t.profile.yourAccount}>
             <MyMinistries />
             <SignInMethods email={user.email} />
+            <NotificationsSection />
           </Part>
           <Part title={t.profile.thisDevice}>
+            <DeviceReminders />
             <AppearanceSection />
             {demo && <DemoTools />}
           </Part>

@@ -24,6 +24,8 @@ export interface PushSubscriptionRepository {
    * outra conta, passa para esta: o aparelho é um só.
    */
   register(subscription: NewPushSubscription): Promise<void>;
+  /** A sessão tem um aparelho inscrito. */
+  hasDevice(sessionId: string): Promise<boolean>;
   removeOfSession(sessionId: string): Promise<void>;
   /** Apaga as inscrições das sessões encerradas ou vencidas: sair desfaz a ativação (BR45). */
   removeOfEndedSessions(): Promise<void>;

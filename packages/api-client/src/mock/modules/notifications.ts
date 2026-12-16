@@ -33,6 +33,11 @@ export function createNotificationsApi(ctx: MockContext): NotificationsApi {
       ctx.requireUser();
       throw new ApiError('server', 'push-unavailable');
     },
+    async deviceActive() {
+      await ctx.simulate();
+      ctx.requireUser();
+      return false;
+    },
     async unsubscribeDevice() {
       await ctx.simulate();
       ctx.requireUser();

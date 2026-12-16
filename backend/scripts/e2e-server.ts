@@ -96,6 +96,10 @@ const config = readEnvironment({
   MAIL_OUTBOX_DIR: outbox,
   // Opcional: só para experimentar "Continuar com o Google" na mão; os testes não o definem.
   ...(process.env.GOOGLE_CLIENT_ID ? { GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID } : {}),
+  // Opcional, como o Google: para receber no aparelho os avisos por push (ADR-044).
+  ...(process.env.FCM_SERVICE_ACCOUNT
+    ? { FCM_SERVICE_ACCOUNT: process.env.FCM_SERVICE_ACCOUNT }
+    : {}),
 });
 
 // A suíte inteira cria suas contas de um só endereço e passaria do limite de cadastros. Os

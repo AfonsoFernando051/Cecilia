@@ -1,6 +1,7 @@
 import { isApiError } from '@missa/api-client';
 import {
   useAccess,
+  type Access,
   useApiMode,
   useFeatures,
   useSession,
@@ -11,6 +12,7 @@ import { Stack, usePathname } from 'expo-router';
 import { View } from 'react-native';
 import { CopyNotices } from '../features/downloads/copy-notices';
 import { OfflineLibrary } from '../features/downloads/offline-library';
+import { ReminderTaps } from './reminder-taps';
 import { Screen } from '../ui/screen';
 import { ErrorState, LoadingState } from '../ui/states';
 
@@ -84,6 +86,17 @@ function AccessNavigator() {
     );
   }
 
+  return (
+    <>
+      <AccessStack access={access} features={features} />
+      {/* Depois das rotas, para o toque num aviso só navegar com elas montadas. */}
+      {access.state === 'ready' && <ReminderTaps />}
+    </>
+  );
+}
+
+/** As rotas e as guardas de cada uma. */
+function AccessStack({ access, features }: { access: Access; features: Features }) {
   // Sem destino indicado, o Expo Router escolhe sozinho entre as rotas liberadas ("recover").
   const toSignIn = access.state === 'signed-out' ? '/sign-in' : undefined;
 
