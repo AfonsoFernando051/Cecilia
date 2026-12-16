@@ -153,7 +153,15 @@ export {
   type Role,
 } from './ministries/permissions';
 export { MINISTRY_KINDS, type Ministry, type MinistryKind, type User } from './ministries/types';
-export type { Entitlement, Plan, PlanId } from './plans/types';
+export {
+  ENTITLEMENTS,
+  PLAN_IDS,
+  entitlementsOf,
+  type AccountEntitlements,
+  type Entitlement,
+  type Plan,
+  type PlanId,
+} from './plans/entitlements';
 export { checkDraftItems, type SetlistVersionReference } from './setlists/check-draft-items';
 export {
   checkMomentNames,
