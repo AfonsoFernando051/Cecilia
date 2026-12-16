@@ -19,6 +19,15 @@ describe('CalendarScreen', () => {
     expect(router.push).toHaveBeenCalledWith('/events/new?date=2026-12-06');
   });
 
+  it('tells the event of the day that is happening now', async () => {
+    await renderApp(<CalendarScreen />, { clock: () => new Date('2026-12-06T13:30:00.000Z') });
+    expect(await screen.findByText('Dezembro de 2026')).toBeTruthy();
+
+    await fireEvent.press(await screen.findByLabelText(/^6 de dezembro, Domingo de exemplo/));
+
+    expect(await screen.findByLabelText(/^Missa das 10h,.*Em andamento$/)).toBeTruthy();
+  });
+
   it('shows a retreat on each of its days, with the period', async () => {
     await renderApp(<CalendarScreen />, {
       setup: (mock) =>

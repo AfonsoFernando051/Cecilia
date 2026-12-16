@@ -81,7 +81,8 @@ describe('screens of the personal space', () => {
   it('shows no role on the home screen', async () => {
     await alone(<HomeScreen />);
 
-    expect(await screen.findByRole('button', { name: 'Novo evento' })).toBeTruthy();
+    // Sem eventos, criar é a ação do estado vazio.
+    expect(await screen.findByRole('button', { name: 'Criar evento' })).toBeTruthy();
     expect(screen.getByText('Meu espaço')).toBeTruthy();
     expect(screen.queryByText(/Seu papel/)).toBeNull();
   });

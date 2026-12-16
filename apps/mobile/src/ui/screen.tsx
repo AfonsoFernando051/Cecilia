@@ -66,7 +66,7 @@ export function Screen({ title, eyebrow, back, onBack, children }: ScreenProps) 
         <View style={{ gap: spacing[1] }}>
           {eyebrow && <Rubric>{eyebrow}</Rubric>}
           <Title>{title}</Title>
-          <View style={{ width: spacing[10], height: 2, backgroundColor: colors.gold }} />
+          <Staff />
         </View>
         <NoticeContext.Provider value={setNotice}>{children}</NoticeContext.Provider>
       </ScrollView>
@@ -85,5 +85,24 @@ export function Screen({ title, eyebrow, back, onBack, children }: ScreenProps) 
         </SafeAreaView>
       )}
     </SafeAreaView>
+  );
+}
+
+const STAFF_LINES = [0, 1, 2, 3, 4] as const;
+
+/** A pauta: cinco linhas douradas sob o título, como no cancioneiro. É desenho. */
+function Staff() {
+  const { colors, spacing } = useTheme();
+  return (
+    <View
+      testID="staff"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: 44, gap: 2, marginTop: spacing[2] }}
+    >
+      {STAFF_LINES.map((line) => (
+        <View key={line} testID="staff-line" style={{ height: 1, backgroundColor: colors.gold }} />
+      ))}
+    </View>
   );
 }

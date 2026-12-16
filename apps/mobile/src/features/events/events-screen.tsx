@@ -85,7 +85,7 @@ function EventsContent({ ministry, can }: MinistryScopeValue) {
       {shownNow.length > 0 && shown.length > 0 && <Heading>{t.events.upcoming}</Heading>}
       <EventList events={shown} />
       {past.length > 0 && <Heading>{t.events.past}</Heading>}
-      <EventList events={past} />
+      <EventList events={past} tone="past" />
     </Screen>
   );
 }

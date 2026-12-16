@@ -1,22 +1,30 @@
 import {
   useActiveMinistry,
+  useClock,
+  useEventDateParts,
+  useEventsByPhase,
   useFeatures,
+  useMessages,
   useMinistryEvents,
   useSession,
-  useEventsByPhase,
-  useMessages,
 } from '@missa/app-core';
+import { homeAgenda, type HomeAgenda, type MinistryEvent } from '@missa/domain';
 import { useRouter } from 'expo-router';
-import { AudioLines } from 'lucide-react-native';
+import { Plus } from 'lucide-react-native';
+import { Pressable, View } from 'react-native';
+import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { Screen } from '../../ui/screen';
 import { SelectField } from '../../ui/select-field';
-import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
-import { Heading, Muted } from '../../ui/text';
-import { EventList, InProgressEvents } from '../events/event-list';
+import { ErrorState, LoadingState } from '../../ui/states';
+import { Body, Heading, Muted, Strong } from '../../ui/text';
+import { CalendarPage } from '../events/calendar-page';
+import { EventList } from '../events/event-list';
 import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-scope';
+import { FeaturedEvent } from './featured-event';
+import { HomeShortcuts } from './home-shortcuts';
 
-const MAX_UPCOMING = 4;
+const MAX_NEXT = 4;
 
 export function HomeScreen() {
   const t = useMessages();
@@ -31,51 +39,138 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
   const { user } = useSession();
   const { ministries, select } = useActiveMinistry();
   const features = useFeatures();
+  const { spacing } = useTheme();
   const events = useMinistryEvents(ministry.ministry.id);
   const phases = useEventsByPhase(events.data);
-  const upcoming = phases.upcoming
-    .filter((event) => event.status === 'scheduled')
-    .slice(0, MAX_UPCOMING);
+  const agenda = homeAgenda(phases, MAX_NEXT);
+  const canCreate = can('manage_events');
+  const empty = events.isSuccess && agenda.featured === null;
 
   return (
     <Screen title={user ? t.home.greeting(user.displayName.split(' ')[0] ?? '') : t.home.hello}>
+      {ministry.ministry.kind === 'group' && <Muted>{t.home.yourRole(ministry.roleName)}</Muted>}
       <SelectField
         label={t.navigation.currentMinistry}
         value={ministry.ministry.id}
         options={ministries.map((m) => ({ value: m.ministry.id, label: m.ministry.name }))}
         onChange={select}
       />
-      {ministry.ministry.kind === 'group' && <Muted>{t.home.yourRole(ministry.roleName)}</Muted>}
-      {can('manage_events') && (
-        <Button label={t.events.new} onPress={() => router.push('/events/new')} />
+      {canCreate && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
+          {/* Sem eventos, criar é a ação do estado vazio, e não se repete aqui. */}
+          {!empty && (
+            <Button
+              label={t.events.new}
+              variant="outline"
+              onPress={() => router.push('/events/new')}
+            />
+          )}
+          {features.catalog && (
+            <Button
+              label={t.library.contribute}
+              variant="ghost"
+              onPress={() => router.push('/songs/new')}
+            />
+          )}
+        </View>
       )}
-      <InProgressEvents events={phases.inProgress} />
-      <Heading>{t.events.upcomingList}</Heading>
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
-      {events.isSuccess && upcoming.length === 0 && <EmptyState title={t.events.noneTitle} />}
-      <EventList events={upcoming} />
-      {features.liturgy && (
-        <Button
-          label={t.calendar.title}
-          variant="outline"
-          onPress={() => router.push('/calendar')}
-        />
+      {events.data && (
+        <Agenda agenda={agenda} happeningNow={phases.inProgress.length > 0} canCreate={canCreate} />
       )}
-      {features.downloads && (
-        <Button
-          label={t.navigation.downloads}
-          variant="outline"
-          onPress={() => router.push('/downloads')}
-        />
-      )}
-      {/* O afinador não depende de área do servidor: fica para todos (BR27, ADR-033). */}
-      <Button
-        label={t.navigation.tuner}
-        variant="outline"
-        icon={AudioLines}
-        onPress={() => router.push('/tuner')}
-      />
+      <HomeShortcuts />
     </Screen>
+  );
+}
+
+interface AgendaProps {
+  readonly agenda: HomeAgenda<MinistryEvent>;
+  readonly happeningNow: boolean;
+  readonly canCreate: boolean;
+}
+
+function Agenda({ agenda, happeningNow, canCreate }: AgendaProps) {
+  const t = useMessages();
+  const { spacing } = useTheme();
+  const { featured, ongoing, next } = agenda;
+  if (!featured) return <NoEvents canCreate={canCreate} />;
+  return (
+    <>
+      <FeaturedEvent key={featured.id} event={featured} happeningNow={happeningNow} />
+      {ongoing.length > 0 && (
+        <View testID="home-ongoing" style={{ gap: spacing[3] }}>
+          <Heading>{t.home.alsoInProgress}</Heading>
+          <EventList events={ongoing} tone="now" />
+        </View>
+      )}
+      <View testID="home-agenda" style={{ gap: spacing[3] }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            columnGap: spacing[2],
+          }}
+        >
+          <Heading>{t.home.agenda}</Heading>
+          <AllEventsLink />
+        </View>
+        {next.length > 0 ? <EventList events={next} /> : <Muted>{t.home.noOtherEvents}</Muted>}
+      </View>
+    </>
+  );
+}
+
+/** Uma folhinha em branco, deste mês: sem evento, criar é a ação principal de quem pode. */
+function NoEvents({ canCreate }: { canCreate: boolean }) {
+  const t = useMessages();
+  const router = useRouter();
+  const clock = useClock();
+  const dateParts = useEventDateParts();
+  const { colors, spacing, radius } = useTheme();
+  const today = dateParts(clock().toISOString(), Intl.DateTimeFormat().resolvedOptions().timeZone);
+  return (
+    <View
+      style={{
+        gap: spacing[4],
+        padding: spacing[5],
+        borderWidth: 1,
+        borderStyle: 'dashed',
+        borderColor: colors.input,
+        borderRadius: radius.xxl,
+        backgroundColor: colors.card,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing[4] }}>
+        <CalendarPage date={{ ...today, day: '—', weekday: '' }} size="card" blank />
+        <View style={{ flex: 1, gap: spacing[2], paddingTop: spacing[2] }}>
+          <Heading>{t.events.noneTitle}</Heading>
+          <Body style={{ color: colors.mutedForeground }}>
+            {canCreate ? t.home.createNext : t.home.waitForEvents}
+          </Body>
+        </View>
+      </View>
+      {canCreate && (
+        <Button label={t.events.create} icon={Plus} onPress={() => router.push('/events/new')} />
+      )}
+      <AllEventsLink />
+    </View>
+  );
+}
+
+function AllEventsLink() {
+  const t = useMessages();
+  const router = useRouter();
+  const { colors, touchTarget } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push('/events')}
+      style={{ minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' }}
+    >
+      <Strong style={{ color: colors.primary, fontSize: 14 }}>{t.home.allEvents}</Strong>
+    </Pressable>
   );
 }

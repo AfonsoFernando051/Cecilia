@@ -9,13 +9,14 @@ import {
   useApi,
   useApiMode,
   useClock,
+  useEventsByPhase,
   useMinistryEvents,
   useMinistryRecurrences,
   type ProjectedOccurrence,
   type YearMonth,
   useMessages,
 } from '@missa/app-core';
-import { eventCoversDate, type LiturgicalDay } from '@missa/domain';
+import { eventCoversDate, type LiturgicalDay, type MinistryEvent } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
@@ -28,6 +29,7 @@ import { Screen } from '../../ui/screen';
 import { rowsOf } from '../../ui/rows-of';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Heading, Muted, Strong } from '../../ui/text';
+import type { CalendarTone } from '../events/calendar-page';
 import { EventList } from '../events/event-list';
 import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-scope';
 import { LiturgicalColorMark, LiturgicalDaySummary } from './liturgical-day';
@@ -163,6 +165,9 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
     queryFn: () => api.liturgy.month(month.year, month.month),
   });
   const events = useMinistryEvents(ministry.ministry.id);
+  const phases = useEventsByPhase(events.data);
+  const toneOf = (event: MinistryEvent): CalendarTone =>
+    phases.inProgress.includes(event) ? 'now' : phases.past.includes(event) ? 'past' : 'next';
   const recurrences = useMinistryRecurrences(ministry.ministry.id);
   const eventsOn = (date: string) => (events.data ?? []).filter((e) => eventCoversDate(e, date));
   const cells = monthGrid(month);
@@ -240,7 +245,7 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
         <>
           <LiturgicalDaySummary day={dayOn(selected) ?? null} />
           {eventsOn(selected).length > 0 ? (
-            <EventList events={eventsOn(selected)} />
+            <EventList events={eventsOn(selected)} tone={toneOf} />
           ) : (
             <Muted>{t.calendar.noEvents}</Muted>
           )}
