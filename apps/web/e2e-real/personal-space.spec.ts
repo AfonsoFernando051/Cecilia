@@ -3,19 +3,32 @@ import { readFile } from 'node:fs/promises';
 import { check } from './accessible';
 import { SONG, signUp, expectActiveSpace } from './journeys';
 
+/** O botão "Exportar", a fonte e, no diálogo, o arquivo e o conteúdo (ADR-045). */
+async function exportFile(
+  page: Page,
+  action: string,
+  file: 'PDF' | 'PowerPoint',
+  format: 'Com cifra' | 'Somente letra',
+) {
+  await page.getByRole('button', { name: 'Exportar repertório' }).click();
+  await page.getByRole('button', { name: action }).click();
+  const group = page
+    .getByRole('dialog', { name: 'Formato do arquivo' })
+    .getByRole('group', { name: file });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    group.getByRole('button', { name: format, exact: true }).click(),
+  ]);
+  return download;
+}
+
 async function expectPdf(
   page: Page,
   action: string,
   filename: RegExp,
   format: 'Com cifra' | 'Somente letra',
 ) {
-  await page.getByRole('button', { name: 'Exportar PDF' }).click();
-  await page.getByRole('button', { name: action }).click();
-  const dialog = page.getByRole('dialog', { name: 'Formato do PDF' });
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    dialog.getByRole('button', { name: format, exact: true }).click(),
-  ]);
+  const download = await exportFile(page, action, 'PDF', format);
   expect(download.suggestedFilename()).toMatch(filename);
   const bytes = await readFile(await download.path());
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
@@ -71,22 +84,29 @@ test('someone who plays alone prepares an event without a ministry', async ({ pa
     .getByRole('dialog', { name: 'Adicionar música: Comunhão' })
     .getByRole('button', { name: 'Escolher Comunhão de Teste' })
     .click();
-  await expect(page.getByRole('button', { name: 'Exportar PDF' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Exportar repertório' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await expect(page.getByText('Rascunho salvo.')).toBeVisible();
-  await expectPdf(page, 'Exportar rascunho salvo em PDF', /-rascunho\.pdf$/, 'Com cifra');
+  await expectPdf(page, 'Exportar rascunho salvo', /-rascunho\.pdf$/, 'Com cifra');
   await page.getByRole('button', { name: 'Publicar repertório' }).click();
   await page
     .getByRole('dialog', { name: 'Publicar repertório' })
     .getByRole('button', { name: 'Publicar', exact: true })
     .click();
   await expect(page.getByText('Repertório publicado.')).toBeVisible();
-  await expectPdf(
+  await expectPdf(page, 'Exportar revisão publicada', /-publicado-letra\.pdf$/, 'Somente letra');
+  const slides = await exportFile(
     page,
-    'Exportar revisão publicada em PDF',
-    /-publicado-letra\.pdf$/,
+    'Exportar revisão publicada',
+    'PowerPoint',
     'Somente letra',
   );
+  expect(slides.suggestedFilename()).toMatch(/-publicado-letra\.pptx$/);
+  const presentation = await readFile(await slides.path());
+  // ZIP com os nomes das partes à vista: capa, abertura e estrofe de cada uma das duas músicas.
+  expect(presentation.subarray(0, 4).toString('latin1')).toBe('PK\u0003\u0004');
+  expect(presentation.includes('ppt/slides/slide5.xml')).toBe(true);
+  expect(presentation.includes('ppt/slides/slide6.xml')).toBe(false);
   await page.goto('/downloads');
   await page.getByRole('button', { name: 'Baixar repertório' }).click();
   await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();
