@@ -30,6 +30,8 @@ export interface SetlistExportItem {
 
 export interface SetlistExportDocument {
   readonly event: MinistryEvent;
+  /** Com cifra ou só a letra: o PDF desenha o que vier, os slides se organizam por ele. */
+  readonly content: SetlistPdfFormat;
   readonly revision: number | null;
   readonly items: readonly SetlistExportItem[];
 }
@@ -55,12 +57,13 @@ export class SetlistExport {
       const event = await this.deps.events.get(userId, eventId, 'read');
       return { event, snapshot: await this.snapshot(userId, event, source) };
     });
-    if (!snapshot) throw new ApplicationError('not-found', 'setlist-pdf-empty');
+    if (!snapshot) throw new ApplicationError('not-found', 'setlist-export-empty');
     const versions = await this.deps.catalog.contents(
       snapshot.items.map((item) => item.songVersionId),
     );
     return {
       event,
+      content: format,
       revision: snapshot.revision,
       items: snapshot.items.map((item) =>
         prepareItem(item, versions.get(item.songVersionId), format),

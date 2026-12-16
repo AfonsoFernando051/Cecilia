@@ -1203,6 +1203,14 @@ export const ptBR = {
     unavailableSheet: 'Cifra indisponível no catálogo.',
     continued: (title: string) => `${title} · continuação`,
     section: { none: '', verse: 'Verso', chorus: 'Refrão', bridge: 'Ponte' },
+    /** Nomes que o PowerPoint mostra no leiaute e no painel de seleção. */
+    slides: {
+      layout: 'Em branco',
+      heading: 'Título',
+      lyrics: 'Letra',
+      sheet: 'Cifra',
+      part: 'Parte',
+    },
   },
   setlist: {
     title: 'Repertório',

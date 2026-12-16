@@ -3,6 +3,7 @@ import type { Song } from '@missa/chords';
 import { interfaceMessages } from '@missa/i18n';
 import PDFDocument from 'pdfkit';
 import type { SetlistExportDocument, SetlistExportItem } from '../application/setlist-export';
+import { eventSchedule, exportStatus, itemLabel, keyLine } from './setlist-file-texts';
 import { printable, sheetRows, type SheetRow } from './sheet-rows';
 
 const t = interfaceMessages.setlistFile;
@@ -78,14 +79,8 @@ function drawPage(pdf: Pdf, page: number) {
 }
 
 function drawEvent(pdf: Pdf, { event, revision, items }: SetlistExportDocument) {
-  const status = revision === null ? t.draft : t.published(revision);
-  const date = new Intl.DateTimeFormat(interfaceMessages.locale, {
-    dateStyle: 'long',
-    timeStyle: 'short',
-    timeZone: event.timezone,
-  }).format(new Date(event.startsAt));
-  const end = event.endDate?.split('-').reverse().join('/');
-  const schedule = end ? t.period(date, end, event.endTime) : date;
+  const status = exportStatus(revision);
+  const schedule = eventSchedule(event);
 
   pdf
     .font('InterBold')
@@ -101,9 +96,8 @@ function drawEvent(pdf: Pdf, { event, revision, items }: SetlistExportDocument) 
 }
 
 function drawItem(pdf: Pdf, entry: SetlistExportItem, number: number) {
-  const { item, title, key, song, usesOriginalKey } = entry;
-  const moment = item.momentName ?? (item.moment && interfaceMessages.moments[item.moment]);
-  const label = moment ? `${number}. ${moment}` : t.songNumber(number);
+  const { item, title, song } = entry;
+  const label = itemLabel(item, number);
   const heading = title ?? t.songUnavailable;
   const width = pdf.page.width - 2 * MARGIN - 24;
   const headingHeight = pdf.font('InterBold').fontSize(15).heightOfString(heading, { width });
@@ -127,7 +121,8 @@ function drawItem(pdf: Pdf, entry: SetlistExportItem, number: number) {
   pdf.y = y + panelHeight + 7;
 
   pdf.font('Inter').fontSize(9).fillColor(MUTED);
-  if (key) pdf.text(usesOriginalKey ? t.originalKey(printable(key)) : t.eventKey(printable(key)));
+  const key = keyLine(entry);
+  if (key) pdf.text(key);
   pdf.moveDown(0.6);
 
   if (song) drawSong(pdf, song, heading);

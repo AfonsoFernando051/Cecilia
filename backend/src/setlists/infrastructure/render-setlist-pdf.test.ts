@@ -35,7 +35,7 @@ function song(number: number, lines = 1): SetlistExportItem {
 }
 
 async function pageCount(items: readonly SetlistExportItem[]) {
-  const pdf = await renderSetlistPdf({ event, revision: null, items });
+  const pdf = await renderSetlistPdf({ event, content: 'chords', revision: null, items });
   return [...pdf.toString('latin1').matchAll(/\/Type \/Page\b/g)].length;
 }
 

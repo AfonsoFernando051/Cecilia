@@ -70,7 +70,7 @@ function setup({ chordPro = '[C/G]Trecho fictício' } = {}) {
   };
 }
 
-describe('setlist PDF', () => {
+describe('setlist export', () => {
   it('uses the saved draft and applies the event key', async () => {
     const { useCase, access } = setup();
     const pdf = await useCase.prepare('owner', event.id, 'draft');
@@ -172,11 +172,48 @@ describe('setlist PDF', () => {
     await expect(useCase.prepare('owner', event.id, 'draft')).resolves.toMatchObject({ items: [] });
   });
 
+  it('says whether the file carries the chords or only the lyrics', async () => {
+    const { useCase } = setup();
+
+    expect((await useCase.prepare('owner', event.id, 'published')).content).toBe('chords');
+    expect((await useCase.prepare('owner', event.id, 'published', 'lyrics')).content).toBe(
+      'lyrics',
+    );
+  });
+
+  it('keeps each part of the song apart when only the lyrics go, so a slide can hold one', async () => {
+    const { useCase } = setup({
+      chordPro: [
+        '[G]Primeiro verso fictício',
+        '',
+        '{start_of_chorus}',
+        '[C]Refrão fictício',
+        '{end_of_chorus}',
+      ].join('\n'),
+    });
+
+    const { items } = await useCase.prepare('owner', event.id, 'published', 'lyrics');
+
+    expect(items[0]?.song?.sections.map(({ type, lines }) => ({ type, lines }))).toEqual([
+      {
+        type: 'none',
+        lines: [
+          { kind: 'lyrics', segments: [{ lyric: 'Primeiro verso fictício', chord: null }] },
+          { kind: 'empty' },
+        ],
+      },
+      {
+        type: 'none',
+        lines: [{ kind: 'lyrics', segments: [{ lyric: 'Refrão fictício', chord: null }] }],
+      },
+    ]);
+  });
+
   it('rejects a draft that has never been saved', async () => {
     const { useCase, drafts } = setup();
     drafts.readDraft.mockResolvedValueOnce({ draftVersion: 1, draft: { items: [] } });
     await expect(useCase.prepare('owner', event.id, 'draft')).rejects.toMatchObject({
-      code: 'setlist-pdf-empty',
+      code: 'setlist-export-empty',
     });
   });
 });

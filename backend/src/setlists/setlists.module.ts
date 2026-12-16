@@ -6,9 +6,14 @@ import { RandomIds } from '../kernel/infrastructure/random-ids';
 import { SystemClock } from '../kernel/infrastructure/system-clock';
 import { KernelModule } from '../kernel/kernel.module';
 import { MinistriesModule, MinistryAccess } from '../ministries';
-import { RENDER_SETLIST_PDF, SetlistPdfController } from './api/setlist-pdf.controller';
+import {
+  RENDER_SETLIST_FILES,
+  SetlistFilesController,
+  type SetlistFileRenderers,
+} from './api/setlist-files.controller';
 import { SetlistExport } from './application/setlist-export';
 import { renderSetlistPdf } from './infrastructure/render-setlist-pdf';
+import { renderSetlistSlides } from './infrastructure/render-setlist-slides';
 import { SetlistSharesController } from './api/setlist-shares.controller';
 import { SetlistsController } from './api/setlists.controller';
 import { SetlistShares } from './application/setlist-shares';
@@ -23,7 +28,7 @@ import { RandomShareCodes } from './infrastructure/random-share-codes';
 /** Composição do módulo: liga as portas da aplicação aos adaptadores (ADR-018). */
 @Module({
   imports: [DatabaseModule, KernelModule, EventsModule, MinistriesModule, CatalogModule],
-  controllers: [SetlistsController, SetlistPdfController, SetlistSharesController],
+  controllers: [SetlistsController, SetlistFilesController, SetlistSharesController],
   providers: [
     PostgresSetlists,
     PostgresSetlistErasure,
@@ -66,7 +71,10 @@ import { RandomShareCodes } from './infrastructure/random-share-codes';
           ids,
         }),
     },
-    { provide: RENDER_SETLIST_PDF, useValue: renderSetlistPdf },
+    {
+      provide: RENDER_SETLIST_FILES,
+      useValue: { pdf: renderSetlistPdf, pptx: renderSetlistSlides } satisfies SetlistFileRenderers,
+    },
     {
       provide: SetlistExport,
       inject: [PostgresSetlists, Events, MinistryAccess, CatalogReferences, Database],
