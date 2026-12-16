@@ -12,6 +12,8 @@ import {
 } from '@missa/app-core';
 import type { EventType } from '@missa/domain';
 import { CalendarPlus } from 'lucide-react-native';
+import type { RefObject } from 'react';
+import type { ViewInstance } from 'react-native';
 import { Button } from '../../ui/button';
 import { DateField } from '../../ui/date-field';
 import { Panel } from '../../ui/panel';
@@ -26,6 +28,8 @@ interface EventDateFieldsProps {
   readonly onChange: (field: keyof EventDateValues, value: string) => void;
   /** Qual das datas do formulário é esta; sem ele, a primeira. */
   readonly name?: string;
+  /** Para levar o leitor de tela ao campo com erro. */
+  readonly fieldRefs?: Partial<Record<keyof EventDateValues, RefObject<ViewInstance | null>>>;
 }
 
 /** Quando é uma data do evento. O retiro tem também o último dia e o horário de término. */
@@ -38,6 +42,7 @@ export function EventDateFields(props: EventDateFieldsProps) {
     value: props.values[name],
     error: props.errors[name],
     onChange: (value: string) => props.onChange(name, value),
+    ref: props.fieldRefs?.[name],
   });
   return (
     <>

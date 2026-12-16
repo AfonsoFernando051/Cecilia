@@ -1,7 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderApp } from '../../test/render-app';
 import { RecoverScreen } from './recover-screen';
 import { renderRealApp } from '../../test/render-real-app';
+import { watchFieldFocus } from '../../test/field-focus';
 
 const request = async (email: string) => {
   await fireEvent.changeText(screen.getByLabelText('E-mail'), email);
@@ -17,12 +18,27 @@ describe('RecoverScreen', () => {
     expect(await screen.findByText(/Envio simulado: nenhum e-mail é enviado/)).toBeTruthy();
   });
 
-  it('explains an invalid address without confirming', async () => {
+  it('asks for the e-mail when it is empty', async () => {
+    const focused = watchFieldFocus();
+    await renderApp(<RecoverScreen />, { userId: null });
+
+    await request('');
+
+    await waitFor(() => expect(focused()).toBe('E-mail'));
+    expect(screen.getByText('Informe o e-mail.')).toBeTruthy();
+    expect(screen.queryByText(/Envio simulado/)).toBeNull();
+  });
+
+  it('explains an address without the shape of an e-mail, before asking the server', async () => {
+    const focused = watchFieldFocus();
     await renderApp(<RecoverScreen />, { userId: null });
 
     await request('sem-arroba');
 
-    expect(await screen.findByText('Há campos obrigatórios vazios ou inválidos.')).toBeTruthy();
+    expect(
+      await screen.findByText('Confira o e-mail: use o formato nome@exemplo.com.'),
+    ).toBeTruthy();
+    await waitFor(() => expect(focused()).toBe('E-mail'));
     expect(screen.queryByText(/Envio simulado/)).toBeNull();
   });
 });

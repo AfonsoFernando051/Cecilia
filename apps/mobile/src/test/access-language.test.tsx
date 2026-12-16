@@ -38,11 +38,22 @@ describe('access and account screens in another language', () => {
     await expectEverythingFromTheCatalog(() => screen.getByText(/Contas de demonstração/));
   });
 
-  it('sign up, with a password that is too short', async () => {
+  it('sign up, with every field missing', async () => {
     await renderApp(<SignUpScreen />, { messages, userId: null });
     await press(/Criar conta/);
 
-    await expectEverythingFromTheCatalog(alerted);
+    // Nome, e-mail, senha e a confirmação dela.
+    await expectEverythingFromTheCatalog(() =>
+      expect(screen.queryAllByText(/Informe|Repita a senha/)).toHaveLength(4),
+    );
+  });
+
+  it('sign up, with a password that is too short', async () => {
+    await renderApp(<SignUpScreen />, { messages, userId: null });
+    await fireEvent.changeText(screen.getByLabelText('⟦Senha⟧'), '123');
+    await press(/Criar conta/);
+
+    await expectEverythingFromTheCatalog(() => screen.getByText(/Use pelo menos/));
   });
 
   it('password recovery, once the instructions were asked for', async () => {
