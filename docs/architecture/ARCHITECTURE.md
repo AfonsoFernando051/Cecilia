@@ -386,7 +386,7 @@ Decisão de 2026-12-07, sobre a ADR-005, conforme a aprovação registrada em [D
 - Numa solenidade local em dia de semana, o modelo da missa não oferece o Glória; a música pode ser adicionada sem momento.
 
 ## ADR-024 — Homologação na Fly.io (DEM-012)
-Decisão de 2026-12-07, conforme a aprovação da hospedagem em [DECISIONS.md](../product/DECISIONS.md). No ar desde 10/12/2026 em `cecilia-homolog.fly.dev`; a última publicação, em 15/12/2026, foi da `develop` 9102a24. O [roteiro](../development/DEPLOY.md) é do dono da conta, e o que falta conferir está na DEM-012 do [BACKLOG](../BACKLOG.md).
+Decisão de 2026-12-07, conforme a aprovação da hospedagem em [DECISIONS.md](../product/DECISIONS.md). No ar desde 10/12/2026 em `cecilia-homolog.fly.dev`; a última publicação, em 15/12/2026, foi da `develop` a1a5394 (API v28 e web v24). O [roteiro](../development/DEPLOY.md) é do dono da conta, e o que falta conferir está na DEM-012 do [BACKLOG](../BACKLOG.md).
 
 **Forma.** Dois apps e um banco em `gru`. A web é o único ponto público e repassa `/api/v1` à API pela rede privada, mantendo web e API na mesma origem. A API não tem serviço público, então a plataforma não a desliga por falta de tráfego e a rotina de exclusão (ADR-022) segue rodando. As migrações rodam como comando de release e interrompem o deploy se falharem.
 
