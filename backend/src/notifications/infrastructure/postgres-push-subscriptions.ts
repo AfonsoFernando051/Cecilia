@@ -25,6 +25,14 @@ export class PostgresPushSubscriptions implements PushSubscriptionRepository {
     );
   }
 
+  async hasDevice(sessionId: string): Promise<boolean> {
+    const { rowCount } = await this.db.query(
+      'SELECT 1 FROM push_subscriptions WHERE session_id = $1',
+      [sessionId],
+    );
+    return rowCount === 1;
+  }
+
   async removeOfSession(sessionId: string): Promise<void> {
     await this.db.query('DELETE FROM push_subscriptions WHERE session_id = $1', [sessionId]);
   }
