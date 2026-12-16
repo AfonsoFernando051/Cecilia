@@ -1,4 +1,9 @@
-import type { SetlistPdfFormat, SetlistPdfSource } from '@missa/api-client';
+import {
+  setlistFileTypes,
+  type SetlistExportContent,
+  type SetlistExportFile,
+  type SetlistExportSource,
+} from '@missa/api-client';
 import type { User } from '@missa/domain';
 import {
   Controller,
@@ -14,15 +19,9 @@ import {
 import { CurrentUser } from '../../identity';
 import { SetlistExport, type SetlistExportDocument } from '../application/setlist-export';
 
-type SetlistFile = 'pdf' | 'pptx';
 type RenderFile = (document: SetlistExportDocument) => Promise<Buffer>;
-export type SetlistFileRenderers = Readonly<Record<SetlistFile, RenderFile>>;
+export type SetlistFileRenderers = Readonly<Record<SetlistExportFile, RenderFile>>;
 export const RENDER_SETLIST_FILES = Symbol('RENDER_SETLIST_FILES');
-
-const MEDIA_TYPES: Readonly<Record<SetlistFile, string>> = {
-  pdf: 'application/pdf',
-  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-};
 
 const source = new ParseEnumPipe({ draft: 'draft', published: 'published' });
 const format = new ParseEnumPipe({ chords: 'chords', lyrics: 'lyrics' }, { optional: true });
@@ -40,8 +39,8 @@ export class SetlistFilesController {
   pdf(
     @CurrentUser() user: User,
     @Param('eventId', ParseUUIDPipe) eventId: string,
-    @Param('source', source) from: SetlistPdfSource,
-    @Query('format', format) content: SetlistPdfFormat = 'chords',
+    @Param('source', source) from: SetlistExportSource,
+    @Query('format', format) content: SetlistExportContent = 'chords',
   ) {
     return this.export('pdf', user, eventId, from, content);
   }
@@ -51,24 +50,24 @@ export class SetlistFilesController {
   pptx(
     @CurrentUser() user: User,
     @Param('eventId', ParseUUIDPipe) eventId: string,
-    @Param('source', source) from: SetlistPdfSource,
-    @Query('format', format) content: SetlistPdfFormat = 'chords',
+    @Param('source', source) from: SetlistExportSource,
+    @Query('format', format) content: SetlistExportContent = 'chords',
   ) {
     return this.export('pptx', user, eventId, from, content);
   }
 
   private async export(
-    file: SetlistFile,
+    file: SetlistExportFile,
     user: User,
     eventId: string,
-    from: SetlistPdfSource,
-    content: SetlistPdfFormat,
+    from: SetlistExportSource,
+    content: SetlistExportContent,
   ) {
     const document = await this.setlists.prepare(user.id, eventId, from, content);
     const bytes = await this.renderers[file](document);
     const suffix = content === 'lyrics' ? '-letra' : '';
     return new StreamableFile(bytes, {
-      type: MEDIA_TYPES[file],
+      type: setlistFileTypes[file],
       disposition: `attachment; filename="cecilia-repertorio-${eventId}-${from}${suffix}.${file}"`,
     });
   }

@@ -1,4 +1,4 @@
-import type { SetlistPdfFormat, SetlistPdfSource } from '@missa/api-client';
+import type { SetlistExportContent, SetlistExportSource } from '@missa/api-client';
 import { parseChordPro, parseKey, transposeSong, type Line, type Song } from '@missa/chords';
 import {
   hasSavedSetlistDraft,
@@ -31,7 +31,7 @@ export interface SetlistExportItem {
 export interface SetlistExportDocument {
   readonly event: MinistryEvent;
   /** Com cifra ou só a letra: o PDF desenha o que vier, os slides se organizam por ele. */
-  readonly content: SetlistPdfFormat;
+  readonly content: SetlistExportContent;
   readonly revision: number | null;
   readonly items: readonly SetlistExportItem[];
 }
@@ -50,8 +50,8 @@ export class SetlistExport {
   async prepare(
     userId: string,
     eventId: string,
-    source: SetlistPdfSource,
-    format: SetlistPdfFormat = 'chords',
+    source: SetlistExportSource,
+    format: SetlistExportContent = 'chords',
   ): Promise<SetlistExportDocument> {
     const { event, snapshot } = await this.deps.transactions.run(async () => {
       const event = await this.deps.events.get(userId, eventId, 'read');
@@ -71,7 +71,7 @@ export class SetlistExport {
     };
   }
 
-  private async snapshot(userId: string, event: MinistryEvent, source: SetlistPdfSource) {
+  private async snapshot(userId: string, event: MinistryEvent, source: SetlistExportSource) {
     const setlistId = seriesIdOf(event);
     if (source === 'draft') {
       await this.deps.access.requireCapability(userId, event.ministryId, 'manage_setlists');
@@ -87,7 +87,7 @@ export class SetlistExport {
 function prepareItem(
   item: SetlistItem,
   content: ExportedVersion | undefined,
-  format: SetlistPdfFormat,
+  format: SetlistExportContent,
 ): SetlistExportItem {
   const title = content?.songTitle ?? null;
   // Música retirada do catálogo: só o item, sem letra nem cifra.

@@ -1,6 +1,6 @@
 import { ptBR as t } from '@missa/i18n';
 import { Alert } from 'react-native';
-import { sharePdf } from '../src/providers/share-pdf';
+import { shareFile } from '../src/providers/share-file';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { pickDate, pickTime } from '../src/test/pickers';
 import {
@@ -21,8 +21,8 @@ import {
   joinMinistry,
 } from './device';
 
-jest.mock('../src/providers/share-pdf', () => ({
-  sharePdf: jest.fn(async () => {}),
+jest.mock('../src/providers/share-file', () => ({
+  shareFile: jest.fn(async () => {}),
 }));
 
 const dayFromNow = (days: number) =>
@@ -65,19 +65,23 @@ it('prepares a retreat with its own moments, plays it, edits it and cancels it',
 
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   try {
-    // Um só botão "PDF": a fonte na folha, depois o formato.
-    await press(t.setlist.exportPdf);
-    await press(t.setlist.exportPublishedPdf);
-    expect(alert).toHaveBeenCalledWith(t.setlist.exportPdfFormat, undefined, expect.any(Array));
-    expect(sharePdf).not.toHaveBeenCalled();
-    const options = alert.mock.lastCall?.[2];
-    const lyrics = options?.find((option) => option.text === t.setlist.exportPdfLyricsOnly);
-    expect(lyrics?.onPress).toBeDefined();
-    await act(() => lyrics?.onPress?.());
+    // Um só botão "Exportar": a fonte na folha, depois o arquivo e o conteúdo (ADR-045).
+    await press(t.setlist.export);
+    await press(t.setlist.exportPublished);
+    const answer = async (title: string, option: string) => {
+      expect(alert).toHaveBeenLastCalledWith(title, undefined, expect.any(Array));
+      const chosen = alert.mock.lastCall?.[2]?.find(({ text }) => text === option);
+      expect(chosen?.onPress).toBeDefined();
+      await act(() => chosen?.onPress?.());
+    };
+    await answer(t.setlist.exportFile, t.setlist.exportSlides);
+    expect(shareFile).not.toHaveBeenCalled();
+    await answer(t.setlist.exportContent(t.setlist.exportSlides), t.setlist.exportLyricsOnly);
     await waitFor(() =>
-      expect(sharePdf).toHaveBeenCalledWith(
+      expect(shareFile).toHaveBeenCalledWith(
         expect.any(ArrayBuffer),
-        expect.stringMatching(/-publicado-letra\.pdf$/),
+        expect.stringMatching(/-publicado-letra\.pptx$/),
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       ),
     );
   } finally {

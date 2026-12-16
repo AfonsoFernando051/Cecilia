@@ -104,16 +104,47 @@ describe('setlists over HTTP', () => {
   });
 });
 
-it('downloads a binary PDF and preserves JSON errors', async () => {
-  const fetcher = async (input: RequestInfo | URL) =>
-    String(input).endsWith('/draft?format=lyrics')
-      ? new Response('%PDF-1.3', { headers: { 'content-type': 'application/pdf' } })
-      : Response.json({ message: 'setlist-export-empty' }, { status: 404 });
-  const api = createHttpSetlistsApi(createSender({ baseUrl: BASE_URL, fetch: fetcher }, 'omit'));
-  const pdf = await api.exportPdf('e1', 'draft', 'lyrics');
-  expect(new TextDecoder().decode(pdf)).toBe('%PDF-1.3');
-  await expect(api.exportPdf('e1', 'published')).rejects.toMatchObject({
-    kind: 'not_found',
-    message: 'setlist-export-empty',
+describe.each([
+  { file: 'pdf', type: 'application/pdf', bytes: '%PDF-1.3' },
+  {
+    file: 'pptx',
+    type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    bytes: 'PK',
+  },
+] as const)('setlist $file', ({ file, type, bytes }) => {
+  const api = (body: () => Response) =>
+    createHttpSetlistsApi(
+      createSender(
+        {
+          baseUrl: BASE_URL,
+          fetch: async (input) =>
+            String(input).endsWith(`/setlist/${file}/draft?format=lyrics`)
+              ? body()
+              : Response.json({ message: 'setlist-export-empty' }, { status: 404 }),
+        },
+        'omit',
+      ),
+    );
+
+  it('downloads the file in bytes and preserves JSON errors', async () => {
+    const setlists = api(() => new Response(bytes, { headers: { 'content-type': type } }));
+
+    const exported = await setlists.exportFile('e1', file, 'draft', 'lyrics');
+
+    expect(new TextDecoder().decode(exported)).toBe(bytes);
+    await expect(setlists.exportFile('e1', file, 'published')).rejects.toMatchObject({
+      kind: 'not_found',
+      message: 'setlist-export-empty',
+    });
+  });
+
+  it('refuses a page of another type that answers in its place', async () => {
+    const setlists = api(
+      () => new Response('<html></html>', { headers: { 'content-type': 'text/html' } }),
+    );
+
+    await expect(setlists.exportFile('e1', file, 'draft', 'lyrics')).rejects.toMatchObject({
+      kind: 'server',
+    });
   });
 });

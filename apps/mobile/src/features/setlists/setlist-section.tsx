@@ -6,8 +6,9 @@ import {
   useLiturgicalDay,
   useSetlistEditor,
   useMessages,
-  useSetlistPdfExport,
+  useSetlistExport,
 } from '@missa/app-core';
+import type { SetlistExportFile, SetlistExportSource } from '@missa/api-client';
 import { eventAcceptsPlaylist, followsLiturgicalCalendar, type EventType } from '@missa/domain';
 import { FileDown } from 'lucide-react-native';
 import { useEffect } from 'react';
@@ -60,44 +61,61 @@ function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
   );
 }
 
-/** Um só botão "PDF": as fontes (rascunho, publicado) e depois o formato. */
-function PdfExport({
-  pdf,
+type SetlistExportController = NonNullable<ReturnType<typeof useSetlistExport>>;
+
+/**
+ * Um só botão "Exportar": a fonte na folha, depois o arquivo e o conteúdo. O alerta do Android
+ * mostra no máximo três botões, por isso são duas perguntas (ADR-045).
+ */
+function SetlistFileExport({
+  exporter,
   busy,
 }: {
-  pdf: NonNullable<ReturnType<typeof useSetlistPdfExport>>;
+  exporter: SetlistExportController;
   busy: boolean;
 }) {
   const t = useMessages();
   const { spacing } = useTheme();
+  const files: { file: SetlistExportFile; name: string }[] = [
+    { file: 'pptx', name: t.setlist.exportSlides },
+    { file: 'pdf', name: t.setlist.exportPdf },
+  ];
+  const chooseContent = (source: SetlistExportSource, file: SetlistExportFile, name: string) =>
+    Alert.alert(t.setlist.exportContent(name), undefined, [
+      { text: t.common.cancel, style: 'cancel' },
+      {
+        text: t.setlist.exportLyricsOnly,
+        onPress: () => void exporter.run(file, source, 'lyrics'),
+      },
+      {
+        text: t.setlist.exportWithChords,
+        onPress: () => void exporter.run(file, source, 'chords'),
+      },
+    ]);
   return (
     <View style={{ gap: spacing[1] }}>
       <View style={{ alignSelf: 'flex-start' }}>
         <ActionSheetButton
-          label={t.setlist.exportPdf}
-          shortLabel={pdf.pending ? t.setlist.exportingPdf : t.setlist.exportPdfShort}
+          label={t.setlist.export}
+          shortLabel={exporter.pending ? t.setlist.exporting : t.setlist.exportShort}
           icon={FileDown}
-          disabled={pdf.offline || pdf.pending !== null || busy}
-          actions={pdf.actions.map(({ source, label }) => ({
+          disabled={exporter.offline || exporter.pending || busy}
+          actions={exporter.actions.map(({ source, label }) => ({
             label,
             icon: FileDown,
             onSelect: () =>
-              Alert.alert(t.setlist.exportPdfFormat, undefined, [
+              Alert.alert(t.setlist.exportFile, undefined, [
                 { text: t.common.cancel, style: 'cancel' },
-                {
-                  text: t.setlist.exportPdfLyricsOnly,
-                  onPress: () => void pdf.run(source, 'lyrics'),
-                },
-                {
-                  text: t.setlist.exportPdfWithChords,
-                  onPress: () => void pdf.run(source, 'chords'),
-                },
+                ...files.map(({ file, name }) => ({
+                  text: name,
+                  onPress: () => chooseContent(source, file, name),
+                })),
               ]),
           }))}
         />
       </View>
-      {pdf.offline && <Muted>{t.setlist.exportPdfOffline}</Muted>}
-      {pdf.error && <Muted accessibilityRole="alert">{pdf.error}</Muted>}
+      {exporter.offline && <Muted>{t.setlist.exportOffline}</Muted>}
+      {exporter.error && <Muted accessibilityRole="alert">{exporter.error}</Muted>}
     </View>
   );
 }
@@ -125,7 +143,7 @@ export function SetlistSection({
     useFeatures().liturgy && followsLiturgicalCalendar(eventType) ? date : null,
   );
   const { query, server } = editor;
-  const pdf = useSetlistPdfExport(eventId, server);
+  const exporter = useSetlistExport(eventId, server);
   const applied = useApplyPlaylist(editor, eventType, playlistId);
   useApplySharedSetlist(editor, eventType, sharedCode);
 
@@ -137,7 +155,7 @@ export function SetlistSection({
         <Heading>{t.setlist.title}</Heading>
         {server && <PublicationStatus editor={editor} />}
       </View>
-      {pdf && <PdfExport pdf={pdf} busy={editor.pending} />}
+      {exporter && <SetlistFileExport exporter={exporter} busy={editor.pending} />}
       {shared && server && (
         <Muted>
           {t.events.dates.sharedSetlist}

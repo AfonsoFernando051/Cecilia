@@ -1,7 +1,7 @@
 import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../test/render-app';
 import { SetlistSection } from './setlist-section';
 
@@ -354,5 +354,53 @@ describe('SetlistSection for musicians', () => {
     );
 
     expect(await screen.findByText('Repertório ainda não publicado')).toBeTruthy();
+  });
+});
+
+describe('SetlistSection export (ADR-045)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(URL, 'createObjectURL');
+    Reflect.deleteProperty(URL, 'revokeObjectURL');
+  });
+
+  it('downloads the published setlist as a PowerPoint with only the lyrics', async () => {
+    const exportFile = vi.fn(async () => new ArrayBuffer(4));
+    const blobs: Blob[] = [];
+    Object.assign(URL, {
+      createObjectURL: (blob: Blob) => (blobs.push(blob), 'blob:setlist'),
+      revokeObjectURL: () => {},
+    });
+    const downloads: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(this.download);
+    });
+    await renderApp(
+      <SetlistSection eventId={events.sundayMass} eventType="mass" date="2026-12-06" />,
+      {
+        setup: async ({ client }) => {
+          client.setlists.exportFile = exportFile;
+        },
+      },
+    );
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Exportar repertório' }));
+    await user.click(screen.getByRole('button', { name: 'Exportar revisão publicada' }));
+    const dialog = screen.getByRole('dialog', { name: 'Formato do arquivo' });
+    expect(within(dialog).getByRole('group', { name: 'PDF' })).toBeTruthy();
+    const slides = within(dialog).getByRole('group', { name: 'PowerPoint' });
+    await user.click(within(slides).getByRole('button', { name: 'Somente letra' }));
+
+    expect(exportFile).toHaveBeenCalledWith(events.sundayMass, 'pptx', 'published', 'lyrics');
+    await waitFor(() =>
+      expect(downloads).toEqual([`cecilia-repertorio-${events.sundayMass}-publicado-letra.pptx`]),
+    );
+    expect(blobs[0]?.type).toBe(
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

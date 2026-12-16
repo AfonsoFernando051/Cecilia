@@ -1,6 +1,10 @@
 'use client';
 
-import type { SetlistPdfSource } from '@missa/api-client';
+import type {
+  SetlistExportContent,
+  SetlistExportFile,
+  SetlistExportSource,
+} from '@missa/api-client';
 import { eventAcceptsPlaylist, followsLiturgicalCalendar, type EventType } from '@missa/domain';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import {
@@ -11,10 +15,10 @@ import {
   useLiturgicalDay,
   useSetlistEditor,
   useMessages,
-  useSetlistPdfExport,
+  useSetlistExport,
 } from '@missa/app-core';
 import { ChevronDown, CircleCheck, FileDown } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { ActionMenu, ActionMenuItem } from '../../components/action-menu';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '../../components/ui/dialog';
@@ -60,35 +64,37 @@ function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
   );
 }
 
-/** Um só botão "PDF": as fontes (rascunho, publicado) e depois o formato. */
-function PdfExport({
-  pdf,
+type SetlistExportController = NonNullable<ReturnType<typeof useSetlistExport>>;
+
+/** Um só botão "Exportar": as fontes (rascunho, publicado) e depois o arquivo e o conteúdo. */
+function SetlistFileExport({
+  exporter,
   busy,
 }: {
-  pdf: NonNullable<ReturnType<typeof useSetlistPdfExport>>;
+  exporter: SetlistExportController;
   busy: boolean;
 }) {
   const t = useMessages();
-  const [source, setSource] = useState<SetlistPdfSource | null>(null);
-  const run = (format: 'chords' | 'lyrics') => {
-    if (source) void pdf.run(source, format);
+  const [source, setSource] = useState<SetlistExportSource | null>(null);
+  const run = (file: SetlistExportFile, content: SetlistExportContent) => {
+    if (source) void exporter.run(file, source, content);
     setSource(null);
   };
   return (
     <>
       <ActionMenu
-        label={t.setlist.exportPdf}
+        label={t.setlist.export}
         variant="outline"
-        disabled={pdf.offline || pdf.pending !== null || busy}
+        disabled={exporter.offline || exporter.pending || busy}
         trigger={
           <>
             <FileDown aria-hidden className="size-4" />
-            {pdf.pending ? t.setlist.exportingPdf : t.setlist.exportPdfShort}
+            {exporter.pending ? t.setlist.exporting : t.setlist.exportShort}
             <ChevronDown aria-hidden className="size-4" />
           </>
         }
       >
-        {pdf.actions.map(({ source: option, label }) => (
+        {exporter.actions.map(({ source: option, label }) => (
           <ActionMenuItem key={option} onSelect={() => setSource(option)}>
             {label}
           </ActionMenuItem>
@@ -96,12 +102,18 @@ function PdfExport({
       </ActionMenu>
       <Dialog open={source !== null} onOpenChange={(open) => !open && setSource(null)}>
         <DialogContent aria-describedby={undefined}>
-          <DialogTitle className="text-xl">{t.setlist.exportPdfFormat}</DialogTitle>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => run('chords')}>{t.setlist.exportPdfWithChords}</Button>
-            <Button variant="outline" onClick={() => run('lyrics')}>
-              {t.setlist.exportPdfLyricsOnly}
-            </Button>
+          <DialogTitle className="text-xl">{t.setlist.exportFile}</DialogTitle>
+          <FileChoice
+            name={t.setlist.exportPdf}
+            hint={t.setlist.exportPdfHint}
+            onChoose={(content) => run('pdf', content)}
+          />
+          <FileChoice
+            name={t.setlist.exportSlides}
+            hint={t.setlist.exportSlidesHint}
+            onChoose={(content) => run('pptx', content)}
+          />
+          <div className="flex justify-end">
             <DialogClose asChild>
               <Button variant="outline">{t.common.cancel}</Button>
             </DialogClose>
@@ -109,6 +121,36 @@ function PdfExport({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** Um arquivo e os dois conteúdos dele; o grupo dá nome aos botões para o leitor de tela. */
+function FileChoice({
+  name,
+  hint,
+  onChoose,
+}: {
+  name: string;
+  hint: string;
+  onChoose: (content: SetlistExportContent) => void;
+}) {
+  const t = useMessages();
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className="grid gap-2">
+      <div>
+        <h3 id={id} className="text-base font-semibold">
+          {name}
+        </h3>
+        <p className="text-sm text-muted-foreground">{hint}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => onChoose('chords')}>{t.setlist.exportWithChords}</Button>
+        <Button variant="outline" onClick={() => onChoose('lyrics')}>
+          {t.setlist.exportLyricsOnly}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -134,7 +176,7 @@ export function SetlistSection({
     useFeatures().liturgy && followsLiturgicalCalendar(eventType) ? date : null,
   );
   const { query, server } = editor;
-  const pdf = useSetlistPdfExport(eventId, server);
+  const exporter = useSetlistExport(eventId, server);
   const applied = useApplyPlaylist(editor, eventType, playlistId);
   useApplySharedSetlist(editor, eventType, sharedCode);
 
@@ -143,9 +185,9 @@ export function SetlistSection({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 id="setlist-title">{t.setlist.title}</h2>
         {server && <PublicationStatus editor={editor} />}
-        {pdf && (
+        {exporter && (
           <div className="ms-auto">
-            <PdfExport pdf={pdf} busy={editor.pending} />
+            <SetlistFileExport exporter={exporter} busy={editor.pending} />
           </div>
         )}
       </div>
@@ -155,8 +197,8 @@ export function SetlistSection({
           {server.canEdit && ` ${t.events.dates.sharedSetlistEditing}`}
         </p>
       )}
-      {pdf?.offline && <p>{t.setlist.exportPdfOffline}</p>}
-      {pdf?.error && <p role="alert">{pdf.error}</p>}
+      {exporter?.offline && <p>{t.setlist.exportOffline}</p>}
+      {exporter?.error && <p role="alert">{exporter.error}</p>}
       {query.isPending && <LoadingState label={t.setlist.loading} />}
       {!server && query.isError && (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />

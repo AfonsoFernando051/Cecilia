@@ -3,7 +3,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { act } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderCoreHook } from '../test/render-core-hook';
-import { useSetlistPdfExport } from './use-setlist-pdf-export';
+import { useSetlistExport } from './use-setlist-export';
 
 const eventId = MOCK_IDS.events.sundayMass;
 const item = {
@@ -32,26 +32,43 @@ const saved: SetlistState = {
 
 async function setup(state = saved, offline = false) {
   const bytes = new ArrayBuffer(8);
-  const exportPdf = vi.fn(async () => bytes);
-  const savePdf = vi.fn(async () => {});
-  const { result } = await renderCoreHook(() => useSetlistPdfExport(eventId, state), {
+  const exportFile = vi.fn(async () => bytes);
+  const saveFile = vi.fn(async () => {});
+  const { result } = await renderCoreHook(() => useSetlistExport(eventId, state), {
     offline,
-    services: { savePdf },
+    services: { saveFile },
     setup: (mock) => {
-      mock.client.setlists.exportPdf = exportPdf;
+      mock.client.setlists.exportFile = exportFile;
     },
   });
-  return { result, exportPdf, savePdf, bytes };
+  return { result, exportFile, saveFile, bytes };
 }
 
-describe('useSetlistPdfExport', () => {
-  it('offers both saved sources and passes the downloaded file to the platform', async () => {
-    const { result, exportPdf, savePdf, bytes } = await setup();
+describe('useSetlistExport', () => {
+  it('offers both saved sources and passes the downloaded PDF to the platform', async () => {
+    const { result, exportFile, saveFile, bytes } = await setup();
     expect(result.current?.actions.map(({ source }) => source)).toEqual(['draft', 'published']);
 
-    await act(() => result.current?.run('draft', 'lyrics'));
-    expect(exportPdf).toHaveBeenCalledWith(eventId, 'draft', 'lyrics');
-    expect(savePdf).toHaveBeenCalledWith(bytes, expect.stringMatching(/-rascunho-letra\.pdf$/));
+    await act(() => result.current?.run('pdf', 'draft', 'lyrics'));
+    expect(exportFile).toHaveBeenCalledWith(eventId, 'pdf', 'draft', 'lyrics');
+    expect(saveFile).toHaveBeenCalledWith(
+      bytes,
+      expect.stringMatching(/-rascunho-letra\.pdf$/),
+      'application/pdf',
+    );
+  });
+
+  it('passes a PowerPoint to the platform with its own name and type', async () => {
+    const { result, exportFile, saveFile, bytes } = await setup();
+
+    await act(() => result.current?.run('pptx', 'published', 'chords'));
+
+    expect(exportFile).toHaveBeenCalledWith(eventId, 'pptx', 'published', 'chords');
+    expect(saveFile).toHaveBeenCalledWith(
+      bytes,
+      `cecilia-repertorio-${eventId}-publicado.pptx`,
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    );
   });
 
   it('offers only the publication to members who cannot edit', async () => {
@@ -75,21 +92,22 @@ describe('useSetlistPdfExport', () => {
   });
 
   it('does not request an export while offline', async () => {
-    const { result, exportPdf } = await setup(saved, true);
+    const { result, exportFile } = await setup(saved, true);
     expect(result.current?.offline).toBe(true);
-    await act(() => result.current?.run('draft', 'lyrics'));
-    expect(exportPdf).not.toHaveBeenCalled();
+    await act(() => result.current?.run('pptx', 'draft', 'lyrics'));
+    expect(exportFile).not.toHaveBeenCalled();
   });
 
   it('reports a failed export and allows retry', async () => {
-    const { result, exportPdf, savePdf } = await setup();
-    exportPdf.mockRejectedValueOnce(new Error('network'));
-    await act(() => result.current?.run('published', 'chords'));
-    expect(savePdf).not.toHaveBeenCalled();
-    expect(result.current?.error).toMatch(/exportar o PDF/);
+    const { result, exportFile, saveFile } = await setup();
+    exportFile.mockRejectedValueOnce(new Error('network'));
+    await act(() => result.current?.run('pptx', 'published', 'chords'));
+    expect(saveFile).not.toHaveBeenCalled();
+    expect(result.current?.pending).toBe(false);
+    expect(result.current?.error).toMatch(/exportar o repertório/);
 
-    await act(() => result.current?.run('published', 'chords'));
-    expect(savePdf).toHaveBeenCalledOnce();
+    await act(() => result.current?.run('pptx', 'published', 'chords'));
+    expect(saveFile).toHaveBeenCalledOnce();
     expect(result.current?.error).toBe(false);
   });
 });

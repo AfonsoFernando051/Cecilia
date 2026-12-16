@@ -1,5 +1,12 @@
 import type { SetlistItem, SetlistRevision } from '@missa/domain';
-import type { SetlistPdfFormat, SetlistPdfSource, SetlistState, SetlistsApi } from '../ports';
+import type {
+  SetlistExportContent,
+  SetlistExportFile,
+  SetlistExportSource,
+  SetlistState,
+  SetlistsApi,
+} from '../ports';
+import { setlistFileTypes } from '../setlist-files';
 import { ApiError } from '../errors';
 import { requester, type Send } from './http';
 import { flag, integer, listOf, nullable, record, text } from './responses';
@@ -52,7 +59,8 @@ const itemBody = (item: SetlistItem) => ({
 
 const setlistPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist`;
 
-function parsePdf(body: unknown): ArrayBuffer {
+/** Um corpo que não veio em bytes não é o arquivo pedido. */
+function parseFile(body: unknown): ArrayBuffer {
   if (!(body instanceof ArrayBuffer)) throw new ApiError('server');
   return body;
 }
@@ -60,10 +68,15 @@ function parsePdf(body: unknown): ArrayBuffer {
 export function createHttpSetlistsApi(send: Send) {
   const ask = requester(send);
   return {
-    exportPdf: (eventId: string, source: SetlistPdfSource, format?: SetlistPdfFormat) => {
-      const query = format ? `?format=${format}` : '';
-      return ask(`${setlistPath(eventId)}/pdf/${source}${query}`, parsePdf, {
-        responseType: 'pdf',
+    exportFile: (
+      eventId: string,
+      file: SetlistExportFile,
+      source: SetlistExportSource,
+      content?: SetlistExportContent,
+    ) => {
+      const query = content ? `?format=${content}` : '';
+      return ask(`${setlistPath(eventId)}/${file}/${source}${query}`, parseFile, {
+        fileType: setlistFileTypes[file],
       });
     },
     get: (eventId) => ask(setlistPath(eventId), parseState),

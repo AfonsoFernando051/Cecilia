@@ -339,24 +339,30 @@ describe('SetlistSection of a fellowship event (BR30)', () => {
   });
 });
 
-describe('SetlistSection PDF', () => {
-  it('offers one PDF button, with the draft or the publication and then the format', async () => {
+describe('SetlistSection export (ADR-045)', () => {
+  it('offers one export button: the draft or the publication, then the file and its content', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await renderRealApp(<SetlistSection eventId="e1" eventType="rehearsal" date="2027-01-10" />, {
       send: fakeApi({ 'GET /events/e1/setlist': { status: 200, body: publishedSetlist } }),
     });
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Exportar PDF' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Exportar repertório' }));
     expect(
       sheet()
         .getAllByRole('button')
         .map((item) => item.props.accessibilityLabel),
-    ).toEqual(['Exportar rascunho salvo em PDF', 'Exportar revisão publicada em PDF', 'Fechar']);
-    await fireEvent.press(
-      sheet().getByRole('button', { name: 'Exportar revisão publicada em PDF' }),
-    );
+    ).toEqual(['Exportar rascunho salvo', 'Exportar revisão publicada', 'Fechar']);
+    await fireEvent.press(sheet().getByRole('button', { name: 'Exportar revisão publicada' }));
 
-    expect(alert).toHaveBeenCalledWith('Formato do PDF', undefined, expect.any(Array));
+    // O alerta do Android tem no máximo três botões: primeiro o arquivo, depois o conteúdo.
+    const buttons = () => alert.mock.lastCall?.[2] ?? [];
+    expect(alert).toHaveBeenLastCalledWith('Formato do arquivo', undefined, expect.any(Array));
+    expect(buttons().map(({ text }) => text)).toEqual(['Cancelar', 'PowerPoint', 'PDF']);
+    buttons()
+      .find(({ text }) => text === 'PDF')
+      ?.onPress?.();
+    expect(alert).toHaveBeenLastCalledWith('Conteúdo do PDF', undefined, expect.any(Array));
+    expect(buttons().map(({ text }) => text)).toEqual(['Cancelar', 'Somente letra', 'Com cifra']);
     alert.mockRestore();
   });
 });
