@@ -18,17 +18,7 @@ import {
 import { z } from 'zod';
 import { CurrentUser } from '../../identity';
 import { etagOf, Events } from '../application/events';
-
-/** Nome IANA (Área/Local) reconhecido pelo ambiente; deslocamentos fixos não servem. */
-function isTimeZone(value: string): boolean {
-  if (value !== 'UTC' && !/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+$/.test(value)) return false;
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
-}
+import { isTimeZone } from './time-zone';
 
 const eventDate = {
   startsAt: z.iso.datetime({ offset: true }),

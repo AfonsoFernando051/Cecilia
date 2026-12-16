@@ -42,6 +42,16 @@ describe('events over HTTP', () => {
     await expect(api.get('e1')).resolves.toEqual(event);
   });
 
+  it('reads the recurrence an occurrence came from, and its absence in a standalone event', async () => {
+    const occurrence = { ...event, recurrenceId: 'r1', recurrenceDate: '2027-01-15' };
+    const standalone = { ...event, id: 'e2', recurrenceId: null, recurrenceDate: null };
+    const { api } = setup({
+      'GET /ministries/m1/events': { status: 200, body: [occurrence, standalone] },
+    });
+
+    await expect(api.list('m1')).resolves.toEqual([occurrence, standalone]);
+  });
+
   it('creates an event in the ministry of the path, without repeating it in the body', async () => {
     const { api, server } = setup({
       'POST /ministries/m1/events': { status: 201, body: event },

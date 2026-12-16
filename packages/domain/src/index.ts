@@ -51,6 +51,31 @@ export {
   seriesIdOf,
 } from './events/dates';
 export { isEventEditable } from './events/editing';
+export { localDateOf, localTimeOf, toUtcIso } from './events/local-time';
+export {
+  checkRecurrenceRule,
+  continuingFrom,
+  endingBefore,
+  generationHorizon,
+  isRecurringEventType,
+  MONTH_WEEKS,
+  occurrenceDates,
+  occurrencesDue,
+  RECURRENCE_COUNT_MAX,
+  RECURRENCE_HORIZON_DAYS,
+  RECURRENCE_INTERVAL_MAX,
+  RECURRENCES_PER_MINISTRY_MAX,
+  RECURRING_EVENT_TYPES,
+  type EventRecurrence,
+  type MonthWeek,
+  type Occurrence,
+  type RecurrenceEnd,
+  type RecurrenceError,
+  type RecurrencePattern,
+  type RecurrenceRule,
+  type RecurringSchedule,
+  type Weekday,
+} from './events/recurrence';
 export { locationKey } from './events/location-key';
 export { followsLiturgicalCalendar } from './events/liturgical-scope';
 export { eventAcceptsPlaylist, songThemeOfEvent } from './events/song-scope';

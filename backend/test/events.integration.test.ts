@@ -76,6 +76,9 @@ describe('creating and reading events', () => {
       id: expect.any(String),
       ministryId: ministry.id,
       seriesId: created.id,
+      // Evento avulso: não veio de uma repetição (ADR-043).
+      recurrenceId: null,
+      recurrenceDate: null,
       createdBy: admin.userId,
       type: 'mass',
       title: 'Missa das 10h',

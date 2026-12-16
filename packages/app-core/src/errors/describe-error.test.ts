@@ -59,6 +59,26 @@ describe('describeError', () => {
     });
   });
 
+  it.each([
+    [
+      'validation',
+      'recurrence-without-occurrences',
+      'Esta repetição não tem nenhuma data por vir.',
+    ],
+    ['validation', 'recurrence-change-in-past', 'Só dá para mudar a repetição de hoje em diante.'],
+    [
+      'conflict',
+      'too-many-recurrences',
+      'O ministério já tem 30 repetições ativas. Encerre uma para criar outra.',
+    ],
+    ['conflict', 'stale-recurrence', 'Outra pessoa mudou esta repetição. Recarregue a tela.'],
+  ] as const)('tells why a repetition was refused (%s, %s)', (kind, code, message) => {
+    expect(describeError(new ApiError(kind, code), ptBR)).toMatchObject({
+      title: 'Confira a repetição',
+      message,
+    });
+  });
+
   it('asks to wait when there were too many attempts', () => {
     expect(describeError(new ApiError('rate_limited'), ptBR)).toMatchObject({
       title: 'Muitas tentativas',

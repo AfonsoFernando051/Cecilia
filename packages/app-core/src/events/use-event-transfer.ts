@@ -14,10 +14,12 @@ export function useEventTransfer(event: MinistryEvent) {
   const { ministries, select } = useActiveMinistry();
   const queryClient = useQueryClient();
   const eligible = ministries.filter(({ capabilities }) => capabilities.includes('manage_events'));
+  // A ocorrência de uma repetição não muda de ministério (BR43).
   const canTransfer = Boolean(
     user &&
     user.id === event.createdBy &&
     isEventEditable(event) &&
+    !event.recurrenceId &&
     eligible.some(({ ministry }) => ministry.id === event.ministryId),
   );
   const destinations = canTransfer

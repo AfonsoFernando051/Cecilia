@@ -65,6 +65,11 @@ export function createEventsApi(ctx: MockContext): EventsApi {
     return copy(changed);
   };
 
+  /** A ocorrência de uma repetição não ganha outras datas nem muda de ministério (BR43). */
+  const requireStandalone = (event: MinistryEvent) => {
+    if (event.recurrenceId) throw new ApiError('conflict', 'recurring-event');
+  };
+
   /** O mesmo evento em outra data: o que não é dela vem da data de origem (BR39). */
   const repeat = (source: MinistryEvent, date: EventDateInput): MinistryEvent => {
     const db = ctx.db();
@@ -123,6 +128,8 @@ export function createEventsApi(ctx: MockContext): EventsApi {
         type: input.type,
         id,
         seriesId: id,
+        recurrenceId: null,
+        recurrenceDate: null,
         status: 'scheduled',
         version: 1,
       };
@@ -143,6 +150,7 @@ export function createEventsApi(ctx: MockContext): EventsApi {
       const event = findEvent(eventId);
       ctx.requireCapability(event.ministryId, 'manage_events');
       if (!isEventEditable(event)) throw new ApiError('conflict', 'event-cancelled');
+      requireStandalone(event);
       validate(event.type, { ...event, ...date });
       requireValid(checkAnotherEventDate(datesOfEvent(ctx.db().events, event), date.startsAt));
       return repeat(event, date);
@@ -163,6 +171,9 @@ export function createEventsApi(ctx: MockContext): EventsApi {
         fields.location === event.location
           ? event.location
           : placeEvent(eventId, event.ministryId, fields.location);
+      // A ocorrência editada à parte deixa de receber as mudanças da regra (BR43).
+      const occurrence = ctx.db().occurrences.get(eventId);
+      if (occurrence) occurrence.detached = true;
       if (fields.title !== event.title) {
         for (const date of others) {
           replace({ ...date, title: fields.title, version: date.version + 1 });
@@ -178,6 +189,7 @@ export function createEventsApi(ctx: MockContext): EventsApi {
         throw new ApiError('forbidden', 'event-transfer-creator');
       if (!isEventEditable(event)) throw new ApiError('conflict', 'event-cancelled');
       if (event.version !== expectedVersion) throw new ApiError('conflict', 'stale-event');
+      requireStandalone(event);
       if (event.ministryId === ministryId)
         throw new ApiError('validation', 'event-transfer-same-ministry');
       ctx.requireCapability(ministryId, 'manage_events');

@@ -279,3 +279,104 @@ describe('EventFormScreen with several dates (BR39)', () => {
     expect(screen.getByText('20 de dezembro')).toBeTruthy();
   });
 });
+
+describe('EventFormScreen with a repetition (BR42)', () => {
+  async function fillFridayMass() {
+    await fireEvent.changeText(await screen.findByLabelText('Título'), 'Missa de sexta');
+    // 18/12/2026 é a terceira sexta-feira do mês.
+    await pickDate('Data', '2026-12-18');
+    await pickTime('Horário', '17:00');
+    await fireEvent.changeText(screen.getByLabelText('Local'), 'Igreja');
+  }
+
+  const chooseRepeat = async (label: string) => {
+    await fireEvent.press(screen.getByLabelText(/^Repetir:/));
+    await fireEvent.press(screen.getByRole('radio', { name: label }));
+  };
+
+  it('creates a mass every friday and opens its first date', async () => {
+    const { mock } = await renderApp(<EventFormScreen />);
+    await fillFridayMass();
+
+    await fireEvent.press(screen.getByLabelText('Repetir: Não se repete'));
+    expect(screen.getByRole('radio', { name: 'Todo mês na terceira sexta-feira' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Toda semana na sexta-feira' }));
+    expect(screen.queryByRole('button', { name: 'Adicionar outra data' })).toBeNull();
+    expect(screen.getByText(/Cada data vira um evento, com repertório próprio/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    const [recurrence] = await mock.client.recurrences.list(MOCK_IDS.ministries.parish);
+    expect(recurrence?.rule.pattern).toEqual({ frequency: 'weekly', interval: 1, weekdays: [5] });
+    const first = (await mock.client.events.list(MOCK_IDS.ministries.parish)).find(
+      (event) => event.recurrenceId === recurrence?.id,
+    );
+    expect(first?.startsAt).toBe('2026-12-18T20:00:00.000Z');
+    expect(router.replace).toHaveBeenCalledWith(`/events/${first?.id}`);
+  });
+
+  it('repeats on the days, the interval and the end the person chooses', async () => {
+    const { mock } = await renderApp(<EventFormScreen />);
+    await fillFridayMass();
+
+    await chooseRepeat('Personalizar…');
+    await fireEvent.changeText(screen.getByLabelText('Repetir a cada'), '2');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'domingo' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Depois de algumas vezes' }));
+    await fireEvent.changeText(screen.getByLabelText('Quantas vezes'), '6');
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    const [recurrence] = await mock.client.recurrences.list(MOCK_IDS.ministries.parish);
+    expect(recurrence?.rule).toEqual({
+      startsOn: '2026-12-18',
+      pattern: { frequency: 'weekly', interval: 2, weekdays: [0, 5] },
+      end: { kind: 'count', count: 6 },
+    });
+  });
+
+  it('keeps the monthly choice right when the date changes after it', async () => {
+    const { mock } = await renderApp(<EventFormScreen />);
+    await fillFridayMass();
+    // 27/12/2026 é o quarto domingo do mês e também o último; 20/12, o terceiro.
+    await pickDate('Data', '2026-12-27');
+    await chooseRepeat('Personalizar…');
+    await fireEvent.press(screen.getByLabelText(/^Frequência:/));
+    await fireEvent.press(screen.getByRole('radio', { name: 'mês' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'No último domingo' }));
+    await pickDate('Data', '2026-12-20');
+
+    expect(screen.getByRole('radio', { name: 'No terceiro domingo', checked: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar evento' }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    const [recurrence] = await mock.client.recurrences.list(MOCK_IDS.ministries.parish);
+    expect(recurrence?.rule.pattern).toEqual({
+      frequency: 'monthly-weekday',
+      interval: 1,
+      monthWeek: 3,
+      weekday: 0,
+    });
+  });
+
+  it('points at what is missing in the custom repetition', async () => {
+    await renderApp(<EventFormScreen />);
+    await fillFridayMass();
+
+    await chooseRepeat('Personalizar…');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'sexta-feira' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar evento' }));
+
+    expect(await screen.findByText('Escolha ao menos um dia.')).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('does not offer to repeat a retreat nor before the date is chosen', async () => {
+    await renderApp(<EventFormScreen />);
+
+    expect(await screen.findByLabelText('Repetir: Não se repete')).toBeTruthy();
+    expect(screen.getByText('Escolha a data para ver as opções de repetição.')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(/^Tipo de evento/));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Retiro' }));
+    expect(screen.queryByLabelText(/^Repetir:/)).toBeNull();
+  });
+});

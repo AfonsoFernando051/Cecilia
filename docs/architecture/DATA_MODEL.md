@@ -23,7 +23,8 @@ A tabela reúne conceitos de produto e estruturas persistidas. Planos, direitos 
 | song_tags | song_id, moment, season, celebration |
 | moderation_cases | id, version_id, status, reviewer_id, reason |
 | locations | id, ministry_id, name, search_key (única por ministério) |
-| events | id, ministry_id, type, title, starts_at, timezone, location, location_id (opcional), region, status, version, end_date e end_time (só retiro, ADR-025), series_id (a primeira data do mesmo evento; nulo nela e no evento de uma data só, ADR-040) |
+| events | id, ministry_id, type, title, starts_at, timezone, location, location_id (opcional), region, status, version, end_date e end_time (só retiro, ADR-025), series_id (a primeira data do mesmo evento; nulo nela e no evento de uma data só, ADR-040), recurrence_id (a repetição de onde a ocorrência veio; nulo no evento avulso e sempre que há series_id), recurrence_date (a data local que a regra deu; única por repetição) e recurrence_detached (editada só nesta data), ADR-043 |
+| event_recurrences | id, ministry_id, type (missa, ensaio, louvor e adoração ou resenha/fraternidade), title, timezone, location, location_id, start_time, starts_on, frequency, repeat_interval (1 a 99), weekdays, month_day, month_week e weekday (cada um só na frequência que o usa), until_date ou occurrence_count (1 a 500), generated_until, complete, ended_at, created_by, version (ADR-043) |
 | playlists | id, owner_id (conta), name (1 a 80), revision (≥ 1), created_at, updated_at (ADR-037) |
 | playlist_songs | playlist_id (apaga em cascata), song_id, position (0 a 199, única por playlist); chave primária (playlist_id, song_id) (ADR-037) |
 | setlists | id, event_id (a primeira data do evento, ADR-040), published_revision_id |
@@ -37,7 +38,7 @@ A tabela reúne conceitos de produto e estruturas persistidas. Planos, direitos 
 | subscriptions | id, owner_user_id, plan_id, status, provider_ref (titular provisório) |
 | audit_events | id, actor_id, action, resource_id, occurred_at |
 
-Relações: users N:N ministries via members; ministry 1:N events; ministry 1:N locations; location 1:N events; event N:1 setlist (as datas do mesmo evento dividem um, ADR-040); event 1:N setlist_shares; setlist 1:N revisions; revision 1:N items; song N:N artists via song_artists; song 1:N versions. IDs UUID; timestamps UTC; unicidade de associação e posição por revisão; validação de escopo de ministério. Modelo conceitual, não migration executável. Revisar titular da assinatura antes de implementar cobrança.
+Relações: users N:N ministries via members; ministry 1:N events; ministry 1:N event_recurrences; event_recurrence 1:N events (as ocorrências, cada uma com repertório próprio); ministry 1:N locations; location 1:N events; event N:1 setlist (as datas do mesmo evento dividem um, ADR-040); event 1:N setlist_shares; setlist 1:N revisions; revision 1:N items; song N:N artists via song_artists; song 1:N versions. IDs UUID; timestamps UTC; unicidade de associação e posição por revisão; validação de escopo de ministério. Modelo conceitual, não migration executável. Revisar titular da assinatura antes de implementar cobrança.
 
 ## Artistas do catálogo
 

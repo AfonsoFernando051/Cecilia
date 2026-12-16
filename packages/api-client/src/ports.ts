@@ -3,6 +3,7 @@ import type {
   AuditAction,
   Capability,
   CatalogSong,
+  EventRecurrence,
   EventType,
   Invitation,
   LiturgicalDay,
@@ -18,6 +19,9 @@ import type {
   Playlist,
   PlaylistSummary,
   PlatformRole,
+  RecurrenceEnd,
+  RecurrencePattern,
+  RecurrenceRule,
   ReviewDecision,
   Role,
   SetlistDraft,
@@ -514,10 +518,60 @@ export interface SetlistSharingApi {
   open(code: string): Promise<SharedSetlistDto>;
 }
 
+/** O que o formulário manda ao criar um evento que se repete (BR42, ADR-043). */
+export interface CreateRecurrenceInput {
+  readonly ministryId: string;
+  readonly type: EventType;
+  readonly title: string;
+  readonly location: string;
+  readonly timezone: string;
+  /** HH:MM no fuso do local. */
+  readonly startTime: string;
+  readonly rule: RecurrenceRule;
+}
+
+/** "Esta e as seguintes": a regra nova, a partir de `fromDate` (BR43). */
+export interface ChangeRecurrenceInput {
+  readonly fromDate: string;
+  readonly title: string;
+  readonly location: string;
+  readonly timezone: string;
+  readonly startTime: string;
+  readonly pattern: RecurrencePattern;
+  readonly end: RecurrenceEnd;
+}
+
+export interface RecurrenceCreated {
+  readonly recurrence: EventRecurrence;
+  /** A primeira ocorrência, para o app abri-la. */
+  readonly firstOccurrence: MinistryEvent;
+}
+
+export interface RecurrenceChanged {
+  readonly recurrence: EventRecurrence;
+  /** Quantas ocorrências saíram da repetição e ficaram como eventos avulsos. */
+  readonly releasedCount: number;
+}
+
+export interface RecurrencesApi {
+  /** As que ainda valem, para o calendário prever as próximas datas. */
+  list(ministryId: string): Promise<EventRecurrence[]>;
+  /** Também encerrada: a ocorrência passada ainda mostra de onde veio. */
+  get(recurrenceId: string): Promise<EventRecurrence>;
+  create(input: CreateRecurrenceInput): Promise<RecurrenceCreated>;
+  change(
+    recurrenceId: string,
+    input: ChangeRecurrenceInput,
+    expectedVersion: number,
+  ): Promise<RecurrenceChanged>;
+  end(recurrenceId: string, fromDate: string, expectedVersion: number): Promise<RecurrenceChanged>;
+}
+
 export interface ApiClient {
   readonly session: SessionApi;
   readonly ministries: MinistriesApi;
   readonly events: EventsApi;
+  readonly recurrences: RecurrencesApi;
   readonly songs: SongsApi;
   readonly liturgy: LiturgyApi;
   readonly setlists: SetlistsApi;

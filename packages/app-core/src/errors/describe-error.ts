@@ -15,6 +15,10 @@ export function describeError(error: unknown, t: Messages): ErrorDescription {
     ...text,
   });
   if (!isApiError(error)) return failed(t.errors.generic);
+  const recurrenceRefusal = t.events.recurrence.refusals[error.message];
+  if (recurrenceRefusal && (error.kind === 'validation' || error.kind === 'conflict')) {
+    return failed({ title: t.events.recurrence.refusedTitle, message: recurrenceRefusal });
+  }
   switch (error.kind) {
     case 'network':
       return { kind: 'offline', ...t.errors.offline };

@@ -1,5 +1,7 @@
 import { queryKeys } from '@missa/api-client';
 import {
+  describeRecurrence,
+  formatDayAndMonth,
   localDateOf,
   useApi,
   useEvent,
@@ -9,11 +11,14 @@ import {
   useFinishEvent,
   useLiturgicalDay,
   useMessages,
+  useRecurrence,
+  useRecurrenceChange,
 } from '@missa/app-core';
 import {
   followsLiturgicalCalendar,
   isEventEditable,
   seriesIdOf,
+  type EventRecurrence,
   type MinistryEvent,
 } from '@missa/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,7 +28,7 @@ import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { ConfirmButton } from '../../ui/confirm-dialog';
 import { Screen } from '../../ui/screen';
-import { ErrorState, LoadingState } from '../../ui/states';
+import { ErrorState, LoadingState, StatusMessage } from '../../ui/states';
 import { Muted } from '../../ui/text';
 import { LiturgicalDaySummary } from '../calendar/liturgical-day';
 import { DownloadControl } from '../downloads/download-control';
@@ -82,6 +87,8 @@ function EventDetails({
   );
   const { ministryName, canManageEvents, isPersonalSpace } = useEventPermissions(event.ministryId);
   const { dates, repeats } = useEventDates(event);
+  const recurrence = useRecurrence(event.recurrenceId);
+  const activeRecurrence = recurrence.data?.endedAt === null ? recurrence.data : null;
   const [unsaved, setUnsaved] = useState(false);
   const setlistId = seriesIdOf(event);
   const setlist = useQuery({
@@ -104,6 +111,7 @@ function EventDetails({
     <Screen title={event.title} eyebrow={ministryName} back>
       <Muted>{describeEvent(event)}</Muted>
       <Muted>{event.location}</Muted>
+      {recurrence.data && <Muted>{describeRecurrence(recurrence.data, t)}</Muted>}
       {cancelled && <Badge label={t.eventStatuses.cancelled} tone="danger" />}
       {day.isSuccess && <LiturgicalDaySummary day={day.data} />}
       {dates.length > 1 && <EventDates dates={dates} openId={event.id} unsaved={unsaved} />}
@@ -143,7 +151,9 @@ function EventDetails({
             variant="outline"
             onPress={() => router.push(`/events/${event.id}/edit`)}
           />
-          <AddEventDate event={event} />
+          {/* A ocorrência não ganha outras datas; muda com a repetição (BR43). */}
+          {!event.recurrenceId && <AddEventDate event={event} />}
+          {activeRecurrence && <RecurrenceActions event={event} recurrence={activeRecurrence} />}
           {finishing.canFinish && (
             <ConfirmButton
               label={t.events.finish}
@@ -158,7 +168,12 @@ function EventDetails({
             label={t.events.cancel}
             variant="ghost"
             title={t.events.cancel}
-            message={repeats ? t.events.dates.cancelsOnlyThis : t.events.staysCancelled}
+            // A ocorrência de uma repetição também é cancelada sozinha (BR43).
+            message={
+              repeats || event.recurrenceId
+                ? t.events.dates.cancelsOnlyThis
+                : t.events.staysCancelled
+            }
             confirmLabel={t.events.confirmCancel}
             confirmVariant="destructive"
             onConfirm={() => cancel.mutate()}
@@ -166,5 +181,53 @@ function EventDetails({
         </>
       )}
     </Screen>
+  );
+}
+
+/**
+ * "Mudar a repetição" e "Encerrar a repetição" a partir da data aberta (BR43). Se ela saiu da
+ * agenda ao encerrar, a tela volta à lista; se ficou como evento avulso, diz quantas ficaram.
+ */
+function RecurrenceActions({
+  event,
+  recurrence,
+}: {
+  event: MinistryEvent;
+  recurrence: EventRecurrence;
+}) {
+  const t = useMessages();
+  const words = t.events.recurrence;
+  const router = useRouter();
+  const ending = useRecurrenceChange(event, recurrence);
+  const [released, setReleased] = useState<number | null>(null);
+  const end = async () => {
+    const result = await ending.end();
+    if (result && !result.kept) router.replace('/events');
+    if (result?.kept) setReleased(result.releasedCount);
+  };
+  return (
+    <>
+      <Button
+        label={words.change}
+        variant="outline"
+        onPress={() => router.push(`/events/${event.id}/recurrence`)}
+      />
+      <ConfirmButton
+        label={words.end}
+        variant="ghost"
+        disabled={ending.pending}
+        title={words.endTitle}
+        message={words.endFrom(formatDayAndMonth(ending.fromDate, t))}
+        confirmLabel={words.confirmEnd}
+        confirmVariant="destructive"
+        onConfirm={() => void end()}
+      />
+      {ending.failure !== null && <ErrorState error={ending.failure} />}
+      {released !== null && (
+        <StatusMessage>
+          {released > 0 ? `${words.ended} ${words.released(released)}` : words.ended}
+        </StatusMessage>
+      )}
+    </>
   );
 }

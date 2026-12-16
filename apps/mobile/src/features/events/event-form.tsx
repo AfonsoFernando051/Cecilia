@@ -3,6 +3,7 @@ import {
   chosenDays,
   eventTimezoneOptions,
   formatDayAndMonth,
+  repeats,
   useEventDates,
   useEventSubmission,
   useFeatures,
@@ -11,7 +12,12 @@ import {
   type EventTarget,
   useMessages,
 } from '@missa/app-core';
-import { EVENT_TYPES, followsLiturgicalCalendar, type MinistryEvent } from '@missa/domain';
+import {
+  EVENT_TYPES,
+  followsLiturgicalCalendar,
+  isRecurringEventType,
+  type MinistryEvent,
+} from '@missa/domain';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { SelectField } from '../../ui/select-field';
@@ -21,6 +27,7 @@ import { TextField } from '../../ui/text-field';
 import { LiturgicalDaySummary } from '../calendar/liturgical-day';
 import { EventDateFields, OtherDatesFields } from './event-date-fields';
 import { LocationField } from './location-field';
+import { RepeatFields } from './repeat-fields';
 
 interface EventFormProps {
   readonly target: EventTarget;
@@ -42,6 +49,7 @@ export function EventForm(props: EventFormProps) {
   // Só a missa segue o dia litúrgico (BR32).
   const liturgical = features.liturgy && followsLiturgicalCalendar(values.type);
   const conflict = isApiError(failure) && failure.kind === 'conflict';
+  const isNew = target.kind === 'new';
 
   const set =
     <Field extends keyof EventFormValues>(field: Field) =>
@@ -67,6 +75,7 @@ export function EventForm(props: EventFormProps) {
           <Strong>{t.events.typeIs(t.eventTypes[values.type])}</Strong>
           <Muted>{t.events.typeFixed}</Muted>
           <OtherDatesNotice event={target.event} />
+          {target.event.recurrenceId && <Muted>{t.events.recurrence.editOnlyThis}</Muted>}
         </>
       )}
       <TextField
@@ -82,7 +91,18 @@ export function EventForm(props: EventFormProps) {
         errors={errors}
         onChange={(field, value) => set(field)(value)}
       />
-      {target.kind === 'new' && (
+      {/* O retiro e a novena não se repetem (BR42). */}
+      {isNew && isRecurringEventType(values.type) && (
+        <RepeatFields
+          date={values.date}
+          timezone={values.timezone}
+          values={values.repeat}
+          errors={errors.repeat}
+          onChange={set('repeat')}
+        />
+      )}
+      {/* Cada data da repetição é um evento próprio, sem outras datas. */}
+      {isNew && !repeats(values) && (
         <OtherDatesFields values={values} errors={errors.otherDates} onChange={setValues} />
       )}
       <SelectField

@@ -11,6 +11,7 @@ import { createModerationApi } from './modules/moderation';
 import { createOfflineApi } from './modules/offline';
 import { createPlansApi } from './modules/plans';
 import { createPlaylistsApi } from './modules/playlists';
+import { createRecurrencesApi } from './modules/recurrences';
 import { createSessionApi } from './modules/session';
 import { createSetlistsApi } from './modules/setlists';
 import { createSharingApi } from './modules/sharing';
@@ -75,6 +76,7 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     session: createSessionApi(ctx),
     ministries: createMinistriesApi(ctx),
     events: createEventsApi(ctx),
+    recurrences: createRecurrencesApi(ctx),
     songs: createSongsApi(ctx),
     liturgy: createLiturgyApi(ctx),
     setlists: createSetlistsApi(ctx),

@@ -33,6 +33,17 @@ const spokenPitchClasses = [
  * Catálogo em português, referência dos demais: o tipo `Messages` sai dele. Um idioma que
  * não tiver todos os textos não compila.
  */
+/** Os dias da semana nas frases da repetição, do domingo (0) ao sábado (6). */
+const ptBRWeekdays = [
+  'domingo',
+  'segunda-feira',
+  'terça-feira',
+  'quarta-feira',
+  'quinta-feira',
+  'sexta-feira',
+  'sábado',
+] as const;
+
 export const ptBR = {
   /** Idioma de datas, horas e ordenação; não é texto de tela. */
   locale: 'pt-BR',
@@ -596,6 +607,108 @@ export const ptBR = {
       refusals: {
         'duplicate-event-date': 'O evento já tem uma data neste dia e horário.',
         'too-many-event-dates': 'Um evento tem no máximo 50 datas.',
+      } as Readonly<Record<string, string>>,
+    },
+    /** O evento que se repete: cada data é um evento próprio, com repertório próprio (BR42, BR43). */
+    recurrence: {
+      repeat: 'Repetir',
+      none: 'Não se repete',
+      custom: 'Personalizar…',
+      chooseDate: 'Escolha a data para ver as opções de repetição.',
+      ownSetlists:
+        'Cada data vira um evento, com repertório próprio. As dos próximos 90 dias já aparecem na agenda.',
+      every: 'Repetir a cada',
+      frequency: 'Frequência',
+      units: {
+        daily: (count: number) => (count === 1 ? 'dia' : 'dias'),
+        weekly: (count: number) => (count === 1 ? 'semana' : 'semanas'),
+        monthly: (count: number) => (count === 1 ? 'mês' : 'meses'),
+        yearly: (count: number) => (count === 1 ? 'ano' : 'anos'),
+      },
+      onWeekdays: 'Nos dias',
+      monthlyBy: 'No mês',
+      ends: 'Termina',
+      never: 'Nunca',
+      onDate: 'Em uma data',
+      untilDate: 'Último dia',
+      afterCount: 'Depois de algumas vezes',
+      count: 'Quantas vezes',
+      /** Do domingo (0) ao sábado (6), como a regra guarda. */
+      weekdayNames: ptBRWeekdays,
+      weekdayShort: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
+      /** "no domingo", "na sexta-feira": o sábado e o domingo são masculinos. */
+      onWeekday: (weekday: number) =>
+        `${weekday === 0 || weekday === 6 ? 'no' : 'na'} ${ptBRWeekdays[weekday] ?? ''}`,
+      /** "no primeiro domingo", "na última sexta-feira"; -1 é a última semana do mês. */
+      onPosition: (week: number, weekday: number) => {
+        const masculine = weekday === 0 || weekday === 6;
+        const ordinals = masculine
+          ? ['primeiro', 'segundo', 'terceiro', 'quarto']
+          : ['primeira', 'segunda', 'terceira', 'quarta'];
+        const position = week === -1 ? (masculine ? 'último' : 'última') : ordinals[week - 1];
+        return `${masculine ? 'no' : 'na'} ${position ?? ''} ${ptBRWeekdays[weekday] ?? ''}`;
+      },
+      /** "no domingo e na sexta-feira". */
+      list: (items: readonly string[]) =>
+        items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} e ${items.at(-1)}`,
+      daily: (interval: number) => (interval === 1 ? 'Todos os dias' : `A cada ${interval} dias`),
+      weekly: (interval: number, days: string) =>
+        interval === 1 ? `Toda semana ${days}` : `A cada ${interval} semanas ${days}`,
+      monthlyDay: (interval: number, day: number) =>
+        interval === 1 ? `Todo mês no dia ${day}` : `A cada ${interval} meses no dia ${day}`,
+      monthlyPosition: (interval: number, position: string) =>
+        interval === 1 ? `Todo mês ${position}` : `A cada ${interval} meses ${position}`,
+      yearly: (interval: number, date: string) =>
+        interval === 1 ? `Todo ano em ${date}` : `A cada ${interval} anos em ${date}`,
+      monthlyOnDay: (day: number) => `No dia ${day}`,
+      /** "Toda semana na sexta-feira, às 17:00". */
+      at: (pattern: string, time: string) => `${pattern}, às ${time}`,
+      until: (summary: string, date: string) => `${summary}, até ${date}`,
+      times: (summary: string, count: number) =>
+        `${summary}, ${count === 1 ? '1 vez' : `${count} vezes`}`,
+      invalidInterval: 'Informe de 1 a 99.',
+      missingWeekdays: 'Escolha ao menos um dia.',
+      missingUntil: 'Informe o último dia.',
+      untilBeforeStart: 'O último dia não pode ser antes do início.',
+      invalidCount: 'Informe de 1 a 500 vezes.',
+      editOnlyThis:
+        'O que você mudar aqui vale só para esta data, que deixa de seguir as mudanças da repetição.',
+      change: 'Mudar a repetição',
+      changeTitle: 'Mudar esta e as seguintes',
+      changeFrom: (date: string) =>
+        `Vale a partir de ${date}. As datas anteriores não mudam, e as que você editou à parte mantêm o título, o horário e o local.`,
+      saveChange: 'Salvar a repetição',
+      savingChange: 'Salvando…',
+      end: 'Encerrar a repetição',
+      endTitle: 'Encerrar a repetição?',
+      endFrom: (date: string) =>
+        `As datas a partir de ${date} saem da agenda. As que já têm repertório ou foram editadas à parte ficam como eventos avulsos.`,
+      confirmEnd: 'Encerrar a repetição',
+      ending: 'Encerrando…',
+      ended: 'A repetição foi encerrada.',
+      changed: 'A repetição foi mudada.',
+      /** Quantas ocorrências ficaram como eventos avulsos (BR43). */
+      released: (count: number) =>
+        count === 1
+          ? '1 data que já tinha repertório ou foi editada à parte ficou como evento avulso.'
+          : `${count} datas que já tinham repertório ou foram editadas à parte ficaram como eventos avulsos.`,
+      endedNotice: 'Esta data veio de uma repetição que já foi encerrada.',
+      /** No calendário, a data além dos 90 dias, que ainda não é um evento. */
+      projected: 'Prevista',
+      projectedHint: 'Data prevista da repetição. Ela vira um evento 90 dias antes.',
+      refusedTitle: 'Confira a repetição',
+      /** Recusas do servidor, pelo código da resposta. */
+      refusals: {
+        'invalid-recurrence': 'A repetição tem um valor inválido.',
+        'recurrence-without-occurrences': 'Esta repetição não tem nenhuma data por vir.',
+        'event-type-not-recurring': 'O retiro e a novena não se repetem.',
+        'too-many-recurrences':
+          'O ministério já tem 30 repetições ativas. Encerre uma para criar outra.',
+        'recurring-event':
+          'Esta data faz parte de uma repetição: ela não ganha outras datas nem muda de ministério.',
+        'recurrence-ended': 'Esta repetição já foi encerrada ou mudada. Recarregue a tela.',
+        'stale-recurrence': 'Outra pessoa mudou esta repetição. Recarregue a tela.',
+        'recurrence-change-in-past': 'Só dá para mudar a repetição de hoje em diante.',
       } as Readonly<Record<string, string>>,
     },
   },
@@ -1509,7 +1622,12 @@ export const ptBR = {
     },
     celebrationAndColor: (celebration: string, color: string) => `${celebration}, cor ${color}`,
     eventCount: (count: number) => `${count} evento(s)`,
-    legend: 'O círculo mostra a cor litúrgica e o traço indica dia com evento.',
+    /** Datas de uma repetição além dos 90 dias, que ainda não são eventos (BR42). */
+    projectedCount: (count: number) =>
+      count === 1 ? '1 data prevista' : `${count} datas previstas`,
+    projectedOfDay: 'Datas previstas',
+    legend:
+      'O círculo mostra a cor litúrgica e o traço indica dia com evento; o traço vazado, data prevista de uma repetição.',
     weeksLegend: 'Semanas começam no domingo. O traço indica dia com evento.',
     detailsOf: (day: string) => `Detalhes de ${day}`,
     eventsOfDay: 'Eventos do dia',

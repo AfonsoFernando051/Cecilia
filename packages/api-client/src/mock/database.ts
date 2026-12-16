@@ -1,4 +1,5 @@
 import type {
+  EventRecurrence,
   Invitation,
   LiturgicalDay,
   Member,
@@ -46,6 +47,14 @@ export interface StoredPlaylist {
   updatedAt: string;
 }
 
+/** A ocorrência de uma repetição, como `events.recurrence_*` no servidor (ADR-043). */
+export interface StoredOccurrence {
+  /** O dia da regra, no fuso dela. */
+  readonly date: string;
+  /** Editada à parte: deixa de receber as mudanças da regra (BR43). */
+  detached: boolean;
+}
+
 export interface StoredSetlist {
   draft: SetlistItem[];
   draftVersion: number;
@@ -63,6 +72,9 @@ export interface MockDatabase {
   ministries: Ministry[];
   memberships: Map<string, StoredMembership>;
   events: MinistryEvent[];
+  recurrences: EventRecurrence[];
+  /** ID da ocorrência → o dia dela na regra. */
+  occurrences: Map<string, StoredOccurrence>;
   locations: StoredLocation[];
   /** ID do evento → ID do local. */
   eventLocations: Map<string, string>;
@@ -130,6 +142,8 @@ export function createDatabase(now: Date): MockDatabase {
       ]),
     ),
     events: eventFixtures.map((event) => ({ ...event, startsAt: shifted(event.startsAt) })),
+    recurrences: [],
+    occurrences: new Map(),
     ...placesOfFixtureEvents(),
     songs: copy([...songFixtures]),
     versionCreators: new Map(),
