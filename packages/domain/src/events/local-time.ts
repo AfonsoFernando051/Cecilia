@@ -45,7 +45,13 @@ export function localTimeOf(startsAt: string, timezone: string): string {
   return `${pad(p.hour)}:${pad(p.minute)}`;
 }
 
-/** Converte data e hora locais do fuso do evento para ISO UTC. */
+const MS_PER_DAY = 86_400_000;
+
+/**
+ * Converte data e hora locais do fuso do evento para ISO UTC, como a RFC 5545: a hora que
+ * acontece duas vezes, quando o horário de verão termina, é a primeira; a que não existe, quando
+ * ele começa, vale com o deslocamento de antes do salto e cai logo depois dele, no mesmo dia.
+ */
 export function toUtcIso(date: string, time: string, timezone: string): string | null {
   const dateMatch = DATE_PATTERN.exec(date);
   const timeMatch = TIME_PATTERN.exec(time);
@@ -53,8 +59,11 @@ export function toUtcIso(date: string, time: string, timezone: string): string |
   const [, year, month, day] = dateMatch.map(Number);
   const [, hour, minute] = timeMatch.map(Number);
   const wallClock = Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1, hour ?? 0, minute ?? 0);
-  // Duas passagens acertam o deslocamento em transições de horário de verão.
-  const firstGuess = wallClock - offsetMs(new Date(wallClock), timezone);
-  const utc = wallClock - offsetMs(new Date(firstGuess), timezone);
+  // Um dia antes e um depois ficam dos dois lados de qualquer mudança de horário daquela data.
+  const before = offsetMs(new Date(wallClock - MS_PER_DAY), timezone);
+  const after = offsetMs(new Date(wallClock + MS_PER_DAY), timezone);
+  const shows = (utc: number) => utc + offsetMs(new Date(utc), timezone) === wallClock;
+  const instants = [wallClock - before, wallClock - after].filter(shows);
+  const utc = instants.length > 0 ? Math.min(...instants) : wallClock - before;
   return new Date(utc).toISOString();
 }

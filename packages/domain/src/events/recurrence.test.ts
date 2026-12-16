@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { localDateOf } from './local-time';
 import {
   checkRecurrenceRule,
   continuingFrom,
@@ -436,6 +437,24 @@ describe('occurrencesDue', () => {
       { date: '2027-10-31', startsAt: '2027-10-31T21:00:00.000Z' },
       { date: '2027-11-07', startsAt: '2027-11-07T22:00:00.000Z' },
     ]);
+  });
+
+  it('keeps each occurrence on its date when the time does not exist that day', () => {
+    // Em Santiago, 5 de setembro de 2027 pula da meia-noite para a 1h (horário de verão).
+    const halfPastMidnight = {
+      rule: rule({ frequency: 'daily', interval: 1 }, { startsOn: '2027-09-04' }),
+      startTime: '00:30',
+      timezone: 'America/Santiago',
+    };
+
+    const due = occurrencesDue(halfPastMidnight, new Date('2027-09-01T12:00:00Z')).slice(0, 3);
+
+    expect(due.map(({ startsAt }) => localDateOf(startsAt, 'America/Santiago'))).toEqual([
+      '2027-09-04',
+      '2027-09-05',
+      '2027-09-06',
+    ]);
+    expect(due[1]).toEqual({ date: '2027-09-05', startsAt: '2027-09-05T04:30:00.000Z' });
   });
 
   it('gives nothing when the rule is over', () => {
