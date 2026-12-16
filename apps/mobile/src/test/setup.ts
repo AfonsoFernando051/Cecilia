@@ -1,7 +1,11 @@
+import type { EffectCallback } from 'react';
+
 // Telas usam apenas o roteador do Expo Router; a árvore de rotas é validada pelo export.
 jest.mock('expo-router', () => ({
   usePathname: () => '/',
   useRouter: () => require('./router-mock').router,
+  // A tela testada é a que está à vista.
+  useFocusEffect: (effect: EffectCallback) => require('react').useEffect(effect, [effect]),
 }));
 
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
