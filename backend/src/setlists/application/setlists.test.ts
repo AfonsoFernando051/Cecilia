@@ -64,6 +64,13 @@ class InMemorySetlists implements SetlistRepository {
     return Promise.resolve(this.draftVersion);
   }
 
+  async readState(setlistId: string, canEdit: boolean) {
+    return {
+      ...(await this.readDraft(setlistId, canEdit)),
+      published: await this.latestRevision(setlistId),
+    };
+  }
+
   readDraft(setlistId: string, canEdit: boolean): Promise<StoredDraft> {
     this.asked.add(setlistId);
     return Promise.resolve({

@@ -12,7 +12,7 @@ export class MinistryAccess {
   constructor(private readonly memberships: MembershipRepository) {}
 
   async requireMember(userId: string, ministryId: string): Promise<void> {
-    requireActiveMember(await this.membershipOf(ministryId), userId);
+    requireActiveMember(await this.membershipOf(ministryId, userId), userId);
   }
 
   async requireCapability(
@@ -20,12 +20,12 @@ export class MinistryAccess {
     ministryId: string,
     capability: Capability,
   ): Promise<void> {
-    requireCapability(await this.membershipOf(ministryId), userId, capability);
+    requireCapability(await this.membershipOf(ministryId, userId), userId, capability);
   }
 
   /** O que a pessoa pode fazer no ministério; 403 para quem não participa. */
   async capabilitiesOf(userId: string, ministryId: string): Promise<Capability[]> {
-    const state = await this.membershipOf(ministryId);
+    const state = await this.membershipOf(ministryId, userId);
     requireActiveMember(state, userId);
     const member = activeMember(state, userId);
     return CAPABILITIES.filter((capability) => memberCan(member, state.roles, capability));
@@ -43,8 +43,8 @@ export class MinistryAccess {
     return { name: owner?.displayName ?? ministry.name, personal: true };
   }
 
-  private async membershipOf(ministryId: string): Promise<MembershipState> {
+  private async membershipOf(ministryId: string, userId: string): Promise<MembershipState> {
     requireFound(await this.memberships.find(ministryId));
-    return this.memberships.load(ministryId);
+    return this.memberships.load(ministryId, userId);
   }
 }

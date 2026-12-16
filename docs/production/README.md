@@ -8,7 +8,7 @@ Comece pela [lista de liberação](RELEASE_CHECKLIST.md). Os documentos desta pa
 
 | Verificação | Resultado | Onde investigar |
 |---|---|---|
-| Carga local | 24.570 respostas válidas pelo critério HTTP. Em duas de três rodadas, o repertório com 100 participantes excedeu 500 ms no p95. | [Medições](PERFORMANCE.md) e [suíte reproduzível](../../tooling/performance/README.md) |
+| Carga local | Reteste sobre `4737fc8` com 49.140 leituras antes e depois, sem erros. Após a correção, p95 do repertório de 215 a 239 ms com 100 participantes. | [Medições](PERFORMANCE.md) e [suíte reproduzível](../../tooling/performance/README.md) |
 | Isolamento, sessões, privacidade e logs | 161 testes passaram em 13 arquivos. O pnpm não retornou avisos conhecidos na data. | [Auditoria defensiva](SECURITY_AUDIT.md) |
 | Recuperação | Três casos passaram no PostgreSQL 17.7 descartável. Falta evidência do banco gerenciado. | [Restauração](BACKUP_RECOVERY.md) e [continuidade](DISASTER_RECOVERY.md) |
 | Operação | Quatro sondas HTTP 200. O Prometheus respondeu às oito consultas. Falta comprovar e-mail de falha e recuperação. | [Sondas e painel](OBSERVABILITY_CHECK.md) e [incidentes](INCIDENT_RESPONSE.md) |
@@ -24,6 +24,6 @@ Comece pela [lista de liberação](RELEASE_CHECKLIST.md). Os documentos desta pa
 
 ## Integração com as mudanças em paralelo
 
-A entrega cria arquivos apenas em `docs/production/` e `tooling/performance/`. As frentes de Web Push, preferências, recorrências e direitos em branches paralelas não estão incluídas na evidência acima. Após a integração, congelar o novo SHA, comparar mudanças de contrato, tratamento de dados e service worker e repetir os casos indicados no checklist.
+A preparação inicial criou arquivos apenas em `docs/production/` e `tooling/performance/`. As frentes de Web Push, preferências, recorrências e direitos em branches paralelas não estão incluídas na evidência acima. Após a integração, congelar o novo SHA, comparar mudanças de contrato, tratamento de dados e service worker e repetir os casos indicados no checklist.
 
 O trabalho utilizou ferramentas locais, dependências já existentes e consultas de leitura à homologação. Nenhuma compra, publicação ou mudança em conta externa. A infraestrutura atual e as lojas podem exigir pagamento para operar. Não assuma que uma simulação de custo é uma autorização para contratar.

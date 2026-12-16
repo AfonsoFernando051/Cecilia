@@ -21,6 +21,10 @@ export interface SetlistRepository {
   lock(setlistId: string): Promise<number>;
   /** O rascunho e sua versão; os itens só para quem edita (US03). */
   readDraft(setlistId: string, canEdit: boolean): Promise<StoredDraft>;
+  readState(
+    setlistId: string,
+    canEdit: boolean,
+  ): Promise<StoredDraft & { readonly published: SetlistRevision | null }>;
   draftItems(setlistId: string): Promise<SetlistItem[]>;
   /** Troca os itens do rascunho e avança a versão dele. */
   replaceDraft(setlistId: string, items: readonly SetlistItem[]): Promise<void>;
