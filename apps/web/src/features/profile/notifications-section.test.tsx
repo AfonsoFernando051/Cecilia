@@ -1,0 +1,235 @@
+import { ApiError } from '@missa/api-client';
+import type { AuthorizedRequests } from '@missa/api-client/http';
+import { DEFAULT_NOTIFICATION_PREFERENCES, type NotificationPreferences } from '@missa/domain';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeApi } from '../../test/fake-api';
+import { renderApp } from '../../test/render-app';
+import { renderRealApp } from '../../test/render-real-app';
+import { NotificationsSection } from './notifications-section';
+import { ProfileScreen } from './profile-screen';
+
+const SETLIST = 'Lembrar de publicar o repertório';
+const START = 'Avisar antes do início';
+const SAVE_FAILED = 'Não foi possível salvar a escolha. Tente de novo.';
+
+const section = () => screen.findByRole('region', { name: 'Notificações' });
+/** A seção com as escolhas já lidas do servidor. */
+const ready = async () => {
+  await screen.findByRole('switch', { name: SETLIST });
+  return section();
+};
+const switchOf = (name: string) => screen.getByRole<HTMLInputElement>('switch', { name });
+const choiceOf = (name: string) => screen.queryByRole<HTMLSelectElement>('combobox', { name });
+/** O texto da opção escolhida numa lista. */
+const chosen = (name: string) => choiceOf(name)?.selectedOptions[0]?.textContent;
+const status = async () => within(await section()).getByRole('status');
+
+describe('Notificações no Perfil da web (BR44)', () => {
+  it('sits in "Sua conta" and says the choices are the account’s, on every device', async () => {
+    await renderApp(<ProfileScreen />);
+
+    const notifications = await section();
+    const account = screen.getByText('Sua conta');
+    const thisDevice = screen.getByText('Neste aparelho');
+    expect(account.compareDocumentPosition(notifications)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(notifications.compareDocumentPosition(thisDevice)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(notifications.textContent).toContain(
+      'Valem para a conta, em todos os aparelhos onde os avisos estiverem ativados.',
+    );
+  });
+
+  it('shows both reminders on, with the default leads, for an account that never chose', async () => {
+    await renderApp(<NotificationsSection />);
+    await ready();
+
+    expect(switchOf(SETLIST).checked).toBe(true);
+    expect(chosen('Começar a lembrar')).toBe('3 dias antes');
+    expect(chosen('Repetir')).toBe('Todo dia');
+    expect(switchOf(START).checked).toBe(true);
+    expect(chosen('Quando avisar')).toBe('1 hora antes');
+  });
+
+  it('offers only the leads and repetitions of the rules', async () => {
+    await renderApp(<NotificationsSection />);
+    await ready();
+    const options = (name: string) =>
+      Array.from(choiceOf(name)?.options ?? [], (option) => option.textContent);
+
+    expect(options('Começar a lembrar')).toEqual([
+      '1 dia antes',
+      '2 dias antes',
+      '3 dias antes',
+      '5 dias antes',
+      '7 dias antes',
+    ]);
+    expect(options('Repetir')).toEqual(['Uma vez', 'A cada 12 horas', 'Todo dia', 'A cada 2 dias']);
+    expect(options('Quando avisar')).toEqual([
+      '15 minutos antes',
+      '30 minutos antes',
+      '1 hora antes',
+      '2 horas antes',
+      '3 horas antes',
+      '1 dia antes',
+    ]);
+  });
+
+  it('turns a reminder off for the whole account, by keyboard, and hides its choices', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<NotificationsSection />);
+    await ready();
+
+    switchOf(SETLIST).focus();
+    await user.keyboard(' ');
+
+    expect(switchOf(SETLIST).checked).toBe(false);
+    expect(choiceOf('Começar a lembrar')).toBeNull();
+    expect(choiceOf('Repetir')).toBeNull();
+    expect((await status()).textContent).toBe('Escolha salva na sua conta.');
+    expect((await mock.client.notifications.preferences()).setlist.enabled).toBe(false);
+  });
+
+  it('changes when the reminders go out and saves each choice', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<NotificationsSection />);
+    await ready();
+
+    await user.selectOptions(choiceOf('Começar a lembrar') as HTMLSelectElement, '7 dias antes');
+    await user.selectOptions(choiceOf('Repetir') as HTMLSelectElement, 'Uma vez');
+    await user.selectOptions(choiceOf('Quando avisar') as HTMLSelectElement, '15 minutos antes');
+
+    await waitFor(async () =>
+      expect(await mock.client.notifications.preferences()).toEqual({
+        setlist: { enabled: true, leadDays: 7, repeatHours: null },
+        start: { enabled: true, leadMinutes: 15 },
+      }),
+    );
+    expect(chosen('Repetir')).toBe('Uma vez');
+    expect((await status()).textContent).toBe('Escolha salva na sua conta.');
+  });
+
+  it('shows the choice at once and says it is saving while the server has not answered', async () => {
+    const user = userEvent.setup();
+    await renderApp(<NotificationsSection />, {
+      setup: async (mock) => {
+        mock.client.notifications.changePreferences = () => new Promise(() => {});
+      },
+    });
+    await ready();
+
+    await user.click(switchOf(START));
+
+    expect(switchOf(START).checked).toBe(false);
+    expect((await status()).textContent).toBe('Salvando…');
+  });
+
+  it.each([
+    ['the server refuses', { failNext: 'server' as const }],
+    ['the connection drops', { offline: true }],
+  ])('goes back to what was saved and explains when %s', async (_, failure) => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<NotificationsSection />);
+    await ready();
+    mock.controls.set(failure);
+
+    await user.click(switchOf(START));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(SAVE_FAILED);
+    expect(switchOf(START).checked).toBe(true);
+    expect(chosen('Quando avisar')).toBe('1 hora antes');
+    expect(within(await section()).queryByRole('status')).toBeNull();
+    mock.controls.set({ offline: false });
+    expect(await mock.client.notifications.preferences()).toEqual(DEFAULT_NOTIFICATION_PREFERENCES);
+  });
+
+  it('says while it reads the choices', async () => {
+    await renderApp(<NotificationsSection />, {
+      setup: async (mock) => {
+        mock.client.notifications.preferences = () => new Promise(() => {});
+      },
+    });
+
+    const notifications = await section();
+
+    expect(within(notifications).getByRole('status', { name: 'Carregando' })).toBeTruthy();
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
+
+  it('says when it could not read the choices, and tries again', async () => {
+    const user = userEvent.setup();
+    await renderApp(<NotificationsSection />, {
+      setup: async (mock) => mock.controls.set({ failNext: 'network' }),
+    });
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Não foi possível carregar as notificações.');
+    expect(screen.queryByRole('switch')).toBeNull();
+
+    await user.click(within(alert).getByRole('button', { name: 'Tentar de novo' }));
+
+    await screen.findByRole('switch', { name: SETLIST });
+    expect(switchOf(SETLIST).checked).toBe(true);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('Notificações no modo real', () => {
+  const stored: NotificationPreferences = {
+    setlist: { enabled: false, leadDays: 7, repeatHours: null },
+    start: { enabled: true, leadMinutes: 1440 },
+  };
+
+  /** A API de mentira devolve o que o pedido gravou, como o servidor. */
+  const preferencesApi = (failSaving = false) => {
+    let current = stored;
+    const base = fakeApi();
+    return vi.fn<AuthorizedRequests['send']>(async (path, request) => {
+      if (path !== '/me/notification-preferences') return base(path, request);
+      if (request?.method !== 'PUT') return { status: 200, body: current };
+      if (failSaving) throw new ApiError('network');
+      current = request.body as NotificationPreferences;
+      return { status: 200, body: current };
+    });
+  };
+
+  it('reads the account’s choices from the API, with no made-up value', async () => {
+    renderRealApp(<NotificationsSection />, { send: preferencesApi() });
+    await ready();
+
+    expect(switchOf(SETLIST).checked).toBe(false);
+    expect(choiceOf('Começar a lembrar')).toBeNull();
+    expect(switchOf(START).checked).toBe(true);
+    expect(chosen('Quando avisar')).toBe('1 dia antes');
+  });
+
+  it('saves a choice through the API', async () => {
+    const user = userEvent.setup();
+    const send = preferencesApi();
+    renderRealApp(<NotificationsSection />, { send });
+    await ready();
+
+    await user.selectOptions(choiceOf('Quando avisar') as HTMLSelectElement, '2 horas antes');
+
+    await waitFor(() =>
+      expect(send).toHaveBeenCalledWith('/me/notification-preferences', {
+        method: 'PUT',
+        body: { ...stored, start: { enabled: true, leadMinutes: 120 } },
+      }),
+    );
+    expect((await status()).textContent).toBe('Escolha salva na sua conta.');
+  });
+
+  it('keeps showing what the API has when saving fails', async () => {
+    const user = userEvent.setup();
+    renderRealApp(<NotificationsSection />, { send: preferencesApi(true) });
+    await ready();
+
+    await user.click(switchOf(SETLIST));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(SAVE_FAILED);
+    expect(switchOf(SETLIST).checked).toBe(false);
+  });
+});
