@@ -78,6 +78,7 @@ export {
   eventFormValuesOf,
   eventTimezoneOptions,
   newEventValues,
+  repeats,
   validateEventDraft,
   withAnotherDate,
   withoutDate,
@@ -88,6 +89,30 @@ export {
   type EventTimezone,
 } from './events/event-draft';
 export { formatNumericDate } from './events/numeric-date';
+export {
+  customRepeat,
+  describeRecurrence,
+  monthlyChoices,
+  NO_REPEAT,
+  repeatOptions,
+  repeatRuleOf,
+  repeatValuesOf,
+  validateRepeat,
+  type RepeatErrors,
+  type RepeatFrequency,
+  type RepeatOption,
+  type RepeatPreset,
+  type RepeatValues,
+} from './events/repeat-choice';
+export { projectedOccurrences, type ProjectedOccurrence } from './events/projected-occurrences';
+export { useMinistryRecurrences, useRecurrence } from './events/recurrences';
+export {
+  recurrenceChangeValuesOf,
+  useRecurrenceChange,
+  type RecurrenceChangeErrors,
+  type RecurrenceChangeResult,
+  type RecurrenceChangeValues,
+} from './events/use-recurrence-change';
 export { useEventEditing, type EventEditing } from './events/use-event-editing';
 export { useAddEventDate } from './events/use-add-event-date';
 export { useEventDates } from './events/use-event-dates';

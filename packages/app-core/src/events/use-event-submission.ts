@@ -1,12 +1,18 @@
 'use client';
 
 import { queryKeys } from '@missa/api-client';
-import type { MinistryEvent } from '@missa/domain';
+import type { MinistryEvent, RecurrenceRule } from '@missa/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApi, useMessages } from '../platform/services';
-import { validateEventDraft, type EventDraftErrors, type EventFormValues } from './event-draft';
+import {
+  repeats,
+  validateEventDraft,
+  type EventDraftErrors,
+  type EventFormValues,
+} from './event-draft';
 import { refreshOtherDates } from './refresh-other-dates';
+import { repeatRuleOf } from './repeat-choice';
 import { toEventDate } from './to-event-date';
 
 export type EventTarget =
@@ -23,6 +29,24 @@ export function useEventSubmission(target: EventTarget) {
   const [failure, setFailure] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
 
+  /** A repetição nasce com as ocorrências; a tela abre a primeira (ADR-043). */
+  const createRecurrence = async (
+    ministryId: string,
+    { type, title, location, timezone, time }: EventFormValues,
+    rule: RecurrenceRule,
+  ): Promise<MinistryEvent> => {
+    const created = await api.recurrences.create({
+      ministryId,
+      type,
+      title,
+      location,
+      timezone,
+      startTime: time,
+      rule,
+    });
+    return created.firstOccurrence;
+  };
+
   const submit = async (values: EventFormValues): Promise<MinistryEvent | null> => {
     const { type, title, location, timezone } = values;
     const found = validateEventDraft(values, t);
@@ -36,15 +60,27 @@ export function useEventSubmission(target: EventTarget) {
     setPending(true);
     setFailure(null);
     const fields = { title, ...date, timezone, location };
+    const rule =
+      target.kind === 'new' && repeats(values) ? repeatRuleOf(values.repeat, values.date) : null;
     try {
       const saved =
-        target.kind === 'new'
-          ? await api.events.create({ ...fields, type, ministryId: target.ministryId, otherDates })
-          : await api.events.update(target.event.id, fields, target.event.version);
+        target.kind === 'existing'
+          ? await api.events.update(target.event.id, fields, target.event.version)
+          : rule
+            ? await createRecurrence(target.ministryId, values, rule)
+            : await api.events.create({
+                ...fields,
+                type,
+                ministryId: target.ministryId,
+                otherDates,
+              });
       queryClient.setQueryData(queryKeys.event(saved.id), saved);
       await refreshOtherDates(queryClient, saved);
       await queryClient.invalidateQueries({ queryKey: queryKeys.events(saved.ministryId) });
       await queryClient.invalidateQueries({ queryKey: queryKeys.locationsOf(saved.ministryId) });
+      if (rule) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.recurrences(saved.ministryId) });
+      }
       // `pending` continua ligado: a tela navega e um segundo envio não deve acontecer.
       return saved;
     } catch (caught) {

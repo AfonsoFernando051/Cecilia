@@ -12,6 +12,7 @@ import {
   withAnotherDate,
   withoutDate,
 } from './event-draft';
+import { NO_REPEAT } from './repeat-choice';
 
 const valid = {
   type: 'mass',
@@ -23,6 +24,7 @@ const valid = {
   location: 'Igreja',
   timezone: 'America/Sao_Paulo',
   otherDates: [],
+  repeat: NO_REPEAT,
 } as const;
 
 describe('validateEventDraft', () => {
@@ -192,6 +194,7 @@ describe('newEventValues', () => {
       location: '',
       timezone: 'America/Sao_Paulo',
       otherDates: [],
+      repeat: NO_REPEAT,
     });
   });
 
@@ -227,6 +230,7 @@ describe('eventFormValuesOf', () => {
       location: 'Salão',
       timezone: 'America/Sao_Paulo',
       otherDates: [],
+      repeat: NO_REPEAT,
     });
   });
 });

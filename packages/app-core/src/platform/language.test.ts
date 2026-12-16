@@ -22,6 +22,7 @@ import { describeError } from '../errors/describe-error';
 import { useErrorDescription } from '../errors/use-error-description';
 import { eventTimezoneOptions } from '../events/event-draft';
 import { formatEventHours } from '../events/event-time';
+import { NO_REPEAT } from '../events/repeat-choice';
 import { useEventSubmission } from '../events/use-event-submission';
 import { useFormatEventDate } from '../events/use-format-event-date';
 import { useLocationSuggestions } from '../events/use-location-suggestions';
@@ -161,6 +162,7 @@ describe('shared texts in another language', () => {
         location: '',
         timezone: 'America/Sao_Paulo',
         otherDates: [{ date: '', endDate: '', endTime: '', time: '' }],
+        repeat: NO_REPEAT,
       });
       await result.current.report.send(' ');
       await result.current.decision.reject('versao', ' ');

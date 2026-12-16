@@ -1,9 +1,15 @@
 import type { Messages } from '@missa/i18n';
-import { checkEventPeriod, type EventType, type MinistryEvent } from '@missa/domain';
+import {
+  checkEventPeriod,
+  isRecurringEventType,
+  type EventType,
+  type MinistryEvent,
+} from '@missa/domain';
 import { localDateOf, localTimeOf } from './event-time';
+import { isIsoDate } from './numeric-date';
+import { NO_REPEAT, validateRepeat, type RepeatErrors, type RepeatValues } from './repeat-choice';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_TIME = '10:00';
 
 /** Fusos oferecidos na criação de eventos; o primeiro é o padrão. */
@@ -35,6 +41,8 @@ export interface EventFormValues extends EventDateValues {
   readonly timezone: string;
   /** As datas do evento novo além da primeira, na ordem do formulário (BR39). */
   readonly otherDates: readonly EventDateValues[];
+  /** Se o evento novo se repete (BR42); a edição de uma data não muda a repetição. */
+  readonly repeat: RepeatValues;
 }
 
 export type EventDateErrors = Partial<Record<keyof EventDateValues, string>>;
@@ -47,7 +55,12 @@ export interface EventDraftErrors extends EventDateErrors {
    * o erro some quando ela muda e não passa para outra quando ela sai do formulário.
    */
   otherDates?: ReadonlyMap<EventDateValues, EventDateErrors>;
+  repeat?: RepeatErrors;
 }
+
+/** O formulário cria uma repetição: escolheu repetir, num tipo que se repete (BR42). */
+export const repeats = ({ type, repeat }: Pick<EventFormValues, 'type' | 'repeat'>): boolean =>
+  repeat.choice !== 'none' && isRecurringEventType(type);
 
 export function validateEventDraft(
   draft: Omit<EventFormValues, 'timezone'>,
@@ -56,6 +69,11 @@ export function validateEventDraft(
   const errors: EventDraftErrors = validateEventDate(draft.type, draft, t);
   if (!draft.title.trim()) errors.title = t.events.missingTitle;
   if (!draft.location.trim()) errors.location = t.events.missingLocation;
+  if (repeats(draft)) {
+    const repeat = validateRepeat(draft.repeat, draft.date, t);
+    // O evento que se repete não tem outras datas: cada data é uma ocorrência (BR42).
+    return Object.keys(repeat).length > 0 ? { ...errors, repeat } : errors;
+  }
   const otherDates = new Map<EventDateValues, EventDateErrors>();
   draft.otherDates.forEach((date, index) => {
     const found = isRepeated(date, [draft, ...draft.otherDates.slice(0, index)])
@@ -107,8 +125,6 @@ function retreatEndErrors(
   return errors;
 }
 
-export const isIsoDate = (text: string): boolean => ISO_DATE.test(text);
-
 export function newEventValues(date = ''): EventFormValues {
   return {
     type: 'mass',
@@ -120,6 +136,7 @@ export function newEventValues(date = ''): EventFormValues {
     location: '',
     timezone: EVENT_TIMEZONES[0],
     otherDates: [],
+    repeat: NO_REPEAT,
   };
 }
 
@@ -135,6 +152,7 @@ export function eventFormValuesOf(event: MinistryEvent): EventFormValues {
     timezone: event.timezone,
     // As outras datas do evento são editadas cada uma na sua tela.
     otherDates: [],
+    repeat: NO_REPEAT,
   };
 }
 
