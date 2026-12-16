@@ -967,10 +967,12 @@ Uso previsto:
 ## API inicial
 O [contrato OpenAPI](../../backend/openapi.yaml) descreve as rotas entregues em `/api/v1`. A lista abaixo inclui as rotas que ainda precisam ser detalhadas.
 
-POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,token}/google; GET /me/sign-in-methods; POST /me/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; POST /admin/users/search; PUT /admin/users/{userId}/roles/{role}; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; GET /artists; GET /artists/{id}; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/dates; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/offline-manifest; GET /liturgy/days/{data}; GET /liturgy/months/{AAAA-MM}; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
+POST /auth/{cookie,token}/{signup,login,refresh,logout}; POST /auth/{cookie,token}/google; GET /me/sign-in-methods; POST /me/google; POST /auth/password-reset; POST /auth/password-reset/confirm; GET /me; POST /admin/users/search; PUT /admin/users/{userId}/roles/{role}; GET/POST /ministries; GET /ministries/{id}; POST /ministries/{id}/invitations; POST /ministries/{id}/invitations/{invitationId}/revoke; POST /invitations/accept; PATCH /ministries/{id}/members/{memberId}; PUT /ministries/{id}/roles/{roleId}/capabilities; GET /songs; GET /artists; GET /artists/{id}; POST /songs/submissions; GET /songs/{id}; POST /songs/{id}/versions; GET /songs/{id}/versions/{versionId}; POST /songs/{id}/reports; GET /moderation/queue; GET /moderation/songs/{id}; POST /moderation/submissions/{id}/decision; POST /moderation/songs/{id}/take-down; POST /moderation/songs/{id}/dismiss-reports; GET/POST /ministries/{id}/events; GET /ministries/{id}/locations?search=; GET/PATCH /events/{id}; POST /events/{id}/dates; POST /events/{id}/cancel; GET /events/{id}/setlist; PUT /events/{id}/setlist/draft; POST /events/{id}/setlist/publish; GET /events/{id}/setlist/{pdf|pptx}/{draft|published}; GET /events/{id}/offline-manifest; GET /liturgy/days/{data}; GET /liturgy/months/{AAAA-MM}; GET /liturgy/suggestions?date=&moment=; GET /me/entitlements. Paginação, erros padronizados, If-Match para concorrência e idempotência de publicação.
 
 
 ## Exportação de repertório em PDF
+
+O repertório também sai em PowerPoint, pela mesma leitura e as mesmas permissões: veja o ADR-045.
 
 Web e mobile perguntam se o arquivo deve sair com cifra ou somente letra. A opção
 `format=lyrics` mantém os títulos, com a letra sem acordes, tom e anotações
@@ -1335,3 +1337,28 @@ OpenAPI 0.32.0.
 - O toque num aviso abre `/events/{id}` só com as rotas da conta montadas. O toque que abriu o app vale uma vez: se a pessoa estava fora da conta, o evento abre depois de entrar.
 - Com o app aberto, quem monta a notificação é o `expo-notifications`, sem a `tag` do FCM: um aviso novo não substitui o anterior na bandeja. Em segundo plano e com o app fechado, o sistema substitui. Visto no aparelho em 16/12/2026; não foi corrigido.
 - O ícone pequeno do Android é a silhueta branca do logotipo (`assets/notification-icon.png`), tirada do ícone adaptativo, com o dourado dele na cor do aviso.
+
+## ADR-045 — Repertório em PowerPoint, escrito sem biblioteca (DEM-084)
+**Aceita** em 2026-12-16, a pedido do usuário, que perguntou se dava para exportar o repertório em PowerPoint além do PDF. Escolhas dele: vale para toda música da biblioteca, como o PDF (BR05); com cifra ou somente letra; fundo preto e texto branco; a forma de gerar o arquivo, a critério da implementação. Regra em BR46; requisito RF45.
+
+**Decisão.**
+- `GET /events/{eventId}/setlist/pptx/{draft|published}?format=chords|lyrics` usa o mesmo caso de uso do PDF, `SetlistExport` (antes `SetlistPdf`), que lê o repertório e confere o acesso. Só o desenho muda. Um controller, `SetlistFilesController`, atende `pdf` e `pptx`, com `Cache-Control: private, no-store` e o nome `cecilia-repertorio-{evento}-{fonte}[-letra].{pdf|pptx}`.
+- `planSlides`, puro, decide os slides do BR46. `presentationFiles` escreve as partes do formato aberto do Office (ECMA-376): um mestre de fundo preto, um leiaute em branco, o tema e um slide por item. `zipArchive` empacota com o `node:zlib` (deflate e CRC-32) e data fixa, para o mesmo repertório dar os mesmos bytes.
+- Fontes Arial e Courier New, sem incorporação: o arquivo costuma abrir no computador da igreja, que pode não ter as fontes do app. O tamanho da letra vem da linha mais longa do slide, entre 48 e 28 pt; a cifra usa 28 pt, que cabem 52 colunas de Courier New. O acorde fica em âmbar e negrito; o nome da parte e as anotações, em cinza.
+- A cifra é dividida pelo mesmo `sheetRows` do PDF, que agora quebra a linha longa no último espaço sem acorde em cima, e não no meio da palavra. O PDF também ganhou essa quebra.
+- Clientes: `exportFile(eventId, file, source, content)` no `api-client`, no lugar de `exportPdf`, e `setlistFileTypes`, o tipo de mídia de cada arquivo, que o servidor também usa. No `app-core`, `useSetlistExport` e a porta `saveFile(file, filename, type)`. A web mostra os dois arquivos num diálogo, cada um num grupo com nome. O app faz duas perguntas, o arquivo e depois o conteúdo, porque o alerta do Android mostra no máximo três botões.
+
+**Alternativas.**
+- `pptxgenjs` (MIT): resolveria o formato, mas traz o `jszip` e o pacote `https@1.0.0`, de mantenedor desconhecido, para a árvore do servidor. O que o repertório usa do formato (texto, cor e fundo) cabe em pouco código, testado parte a parte.
+- Gerar no aparelho: duplicaria o desenho na web e no app, e o PDF já é gerado no servidor.
+- Slides como imagens do PDF: o texto deixaria de ser editável, e a equipe costuma ajustar o slide antes da missa.
+- Google Apresentações: exige conta Google e a API deles, e nem toda igreja usa.
+
+**Impacto.** OpenAPI 0.34.0, sem migração e sem dependência nova. O erro do repertório vazio passou de `setlist-pdf-empty` a `setlist-export-empty`; nenhum cliente o lia. O botão "PDF" virou "Exportar".
+
+**Limites.**
+- Conferido com leitores de ZIP e XML e no LibreOffice 25.2, convertido em imagens. Não foi aberto no Microsoft PowerPoint, no Keynote nem no Google Apresentações.
+- A largura da letra é estimada pela média da Arial: uma linha com muitas letras largas pode quebrar em duas no slide.
+- Sem ZIP64: até 65 535 partes e 4 GiB, muito acima de um repertório.
+- Sem anotações do apresentador, transições ou imagem de fundo.
+- No aparelho, o arquivo vai para a folha de compartilhamento; abrir depende de um app que leia PowerPoint.

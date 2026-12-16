@@ -1,10 +1,12 @@
 import { createRequire } from 'node:module';
-import type { Segment, Song } from '@missa/chords';
+import type { Song } from '@missa/chords';
 import { interfaceMessages } from '@missa/i18n';
 import PDFDocument from 'pdfkit';
-import type { SetlistPdfDocument, SetlistPdfItem } from '../application/setlist-pdf';
+import type { SetlistExportDocument, SetlistExportItem } from '../application/setlist-export';
+import { eventSchedule, exportStatus, itemLabel, keyLine } from './setlist-file-texts';
+import { printable, sheetRows, type SheetRow } from './sheet-rows';
 
-const t = interfaceMessages.setlistPdf;
+const t = interfaceMessages.setlistFile;
 
 const MARGIN = 44;
 const BODY_BOTTOM = 785;
@@ -25,7 +27,7 @@ const FONTS = {
 
 type Pdf = InstanceType<typeof PDFDocument>;
 
-export function renderSetlistPdf(setlist: SetlistPdfDocument): Promise<Buffer> {
+export function renderSetlistPdf(setlist: SetlistExportDocument): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const pdf = new PDFDocument({
       size: 'A4',
@@ -76,15 +78,9 @@ function drawPage(pdf: Pdf, page: number) {
   pdf.y = 61;
 }
 
-function drawEvent(pdf: Pdf, { event, revision, items }: SetlistPdfDocument) {
-  const status = revision === null ? t.draft : t.published(revision);
-  const date = new Intl.DateTimeFormat(interfaceMessages.locale, {
-    dateStyle: 'long',
-    timeStyle: 'short',
-    timeZone: event.timezone,
-  }).format(new Date(event.startsAt));
-  const end = event.endDate?.split('-').reverse().join('/');
-  const schedule = end ? t.period(date, end, event.endTime) : date;
+function drawEvent(pdf: Pdf, { event, revision, items }: SetlistExportDocument) {
+  const status = exportStatus(revision);
+  const schedule = eventSchedule(event);
 
   pdf
     .font('InterBold')
@@ -99,10 +95,9 @@ function drawEvent(pdf: Pdf, { event, revision, items }: SetlistPdfDocument) {
   pdf.moveDown(1.5);
 }
 
-function drawItem(pdf: Pdf, entry: SetlistPdfItem, number: number) {
-  const { item, title, key, song, usesOriginalKey } = entry;
-  const moment = item.momentName ?? (item.moment && interfaceMessages.moments[item.moment]);
-  const label = moment ? `${number}. ${moment}` : t.songNumber(number);
+function drawItem(pdf: Pdf, entry: SetlistExportItem, number: number) {
+  const { item, title, song } = entry;
+  const label = itemLabel(item, number);
   const heading = title ?? t.songUnavailable;
   const width = pdf.page.width - 2 * MARGIN - 24;
   const headingHeight = pdf.font('InterBold').fontSize(15).heightOfString(heading, { width });
@@ -126,7 +121,8 @@ function drawItem(pdf: Pdf, entry: SetlistPdfItem, number: number) {
   pdf.y = y + panelHeight + 7;
 
   pdf.font('Inter').fontSize(9).fillColor(MUTED);
-  if (key) pdf.text(usesOriginalKey ? t.originalKey(printable(key)) : t.eventKey(printable(key)));
+  const key = keyLine(entry);
+  if (key) pdf.text(key);
   pdf.moveDown(0.6);
 
   if (song) drawSong(pdf, song, heading);
@@ -148,7 +144,7 @@ function drawSong(pdf: Pdf, song: Song, heading: string) {
       if (line.kind === 'empty') pdf.y += 7;
       if (line.kind === 'comment') drawAnnotation(pdf, line.text, 12, space);
       if (line.kind === 'lyrics') {
-        for (const row of sheetRows(line.segments)) {
+        for (const row of sheetRows(line.segments, SHEET_COLUMNS)) {
           space(26);
           drawSheetRow(pdf, row);
         }
@@ -169,36 +165,6 @@ function drawAnnotation(
   pdf.font('InterBold').fontSize(9).fillColor(GREEN).text(annotation);
 }
 
-interface SheetRow {
-  readonly chords: string;
-  readonly lyrics: string;
-}
-
-function sheetRows(segments: readonly Segment[]): SheetRow[] {
-  const rows: SheetRow[] = [];
-  let chords = '';
-  let lyrics = '';
-  for (const segment of segments) {
-    const chord = printable(segment.chord?.text ?? '');
-    const lyric = printable(segment.lyric);
-    const width = Math.max(chord ? chord.length + 1 : 0, lyric.length);
-    if (lyrics && lyrics.length + width > SHEET_COLUMNS && chord) {
-      rows.push({ chords, lyrics });
-      chords = '';
-      lyrics = '';
-    }
-    chords += chord.padEnd(width);
-    lyrics += lyric.padEnd(width);
-    while (lyrics.length > SHEET_COLUMNS) {
-      rows.push({ chords: chords.slice(0, SHEET_COLUMNS), lyrics: lyrics.slice(0, SHEET_COLUMNS) });
-      chords = chords.slice(SHEET_COLUMNS);
-      lyrics = lyrics.slice(SHEET_COLUMNS);
-    }
-  }
-  if (lyrics) rows.push({ chords, lyrics });
-  return rows;
-}
-
 function drawSheetRow(pdf: Pdf, row: SheetRow) {
   const chords = row.chords.trimEnd();
   const lyrics = row.lyrics.trimEnd();
@@ -212,10 +178,6 @@ function drawSheetRow(pdf: Pdf, row: SheetRow) {
     pdf.y += 12;
   }
   pdf.x = MARGIN;
-}
-
-function printable(text: string) {
-  return text.normalize('NFC').replaceAll('♯', '#').replaceAll('♭', 'b').replaceAll('\t', '    ');
 }
 
 function ensureSpace(pdf: Pdf, height: number) {

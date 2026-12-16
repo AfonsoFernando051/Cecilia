@@ -156,5 +156,8 @@ Leituras da proposta, que ele aprovou em 15/12/2026 junto com as ADR-043 e ADR-0
 ## Identificador do app (16/12/2026)
 O usuário decidiu que o pacote do app passa a ser `br.com.cecilia`, no lugar de `br.com.missamusica`, antes da primeira publicação nas lojas. O identificador do iOS (`bundleIdentifier`) acompanha o do Android, porque os dois eram iguais e o aviso por push do iOS usa esse identificador (ADR-044). Os demais identificadores técnicos da decisão do nome do produto continuam: esquema e slug `missa-musica`, pacotes `@missa/*`, nomes no Fly.io e bancos locais. Impacto no [ADR-029](../architecture/ARCHITECTURE.md) e na DEM-080.
 
+## Repertório em PowerPoint (16/12/2026)
+O usuário perguntou se dava para exportar o repertório em PowerPoint, além do PDF, e pediu a implementação. Escolhas dele: vale para toda música da biblioteca, como o PDF (BR05); a pessoa escolhe com cifra ou somente letra; fundo preto com texto branco, sem as cores da marca; e a forma de gerar o arquivo ficou a critério da implementação. Ver BR46 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-045](../architecture/ARCHITECTURE.md). Como a rolagem automática e o PDF, o PowerPoint fica liberado para todos enquanto não há planos (DEM-022). Leituras da implementação, a confirmar com ele: a capa e o slide de abertura de cada música, os limites de 6 linhas de letra e 12 de cifra por slide e o botão único "Exportar", que pergunta o arquivo depois da fonte.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

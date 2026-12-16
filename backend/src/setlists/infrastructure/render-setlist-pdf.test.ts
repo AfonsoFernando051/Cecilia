@@ -1,9 +1,9 @@
 import { parseChordPro } from '@missa/chords';
 import { describe, expect, it } from 'vitest';
-import type { SetlistPdfDocument, SetlistPdfItem } from '../application/setlist-pdf';
+import type { SetlistExportDocument, SetlistExportItem } from '../application/setlist-export';
 import { renderSetlistPdf } from './render-setlist-pdf';
 
-const event: SetlistPdfDocument['event'] = {
+const event: SetlistExportDocument['event'] = {
   id: 'event',
   ministryId: 'ministry',
   type: 'rehearsal',
@@ -17,7 +17,7 @@ const event: SetlistPdfDocument['event'] = {
   version: 1,
 };
 
-function song(number: number, lines = 1): SetlistPdfItem {
+function song(number: number, lines = 1): SetlistExportItem {
   return {
     item: {
       itemKey: String(number),
@@ -34,8 +34,8 @@ function song(number: number, lines = 1): SetlistPdfItem {
   };
 }
 
-async function pageCount(items: readonly SetlistPdfItem[]) {
-  const pdf = await renderSetlistPdf({ event, revision: null, items });
+async function pageCount(items: readonly SetlistExportItem[]) {
+  const pdf = await renderSetlistPdf({ event, content: 'chords', revision: null, items });
   return [...pdf.toString('latin1').matchAll(/\/Type \/Page\b/g)].length;
 }
 

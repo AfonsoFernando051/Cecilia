@@ -80,9 +80,13 @@ Ao importar um PDF, use um arquivo com texto selecionável. Confira artistas, t�
 
 A submissão aguarda moderação. Quem enviou ou quem modera pode propor nova versão, incluindo links e marcações. Essas propostas passam a valer após aprovação. Para corrigir links ou marcações diretamente, a moderação usa a análise do caso. Se encontrar conteúdo problemático, use a denúncia da música para encaminhá-lo à revisão.
 
-## Exporte para PDF
+## Exporte para PDF ou PowerPoint
 
-Escolha a última publicação para distribuir o repertório da equipe. Para revisar uma edição em andamento, salve o rascunho antes de exportar. Essa opção exige permissão para gerenciar repertórios. Selecione cifra ou somente letra. Uma música retirada mantém a posição, sem o conteúdo da cifra. Exporte de novo após uma mudança, pois o arquivo já entregue não acompanha as republicações.
+No repertório do evento, toque em **Exportar**. Escolha a última publicação para distribuir o repertório da equipe. Para revisar uma edição em andamento, salve o rascunho antes de exportar. Essa opção exige permissão para gerenciar repertórios.
+
+Depois, escolha o arquivo e o conteúdo. O **PDF** serve para imprimir ou enviar. O **PowerPoint** serve para projetar: fundo preto, letra branca, uma capa e um slide de abertura por música. **Somente letra** mostra cada estrofe em slides de até 6 linhas, para a assembleia cantar. **Com cifra** mostra cada parte com os acordes, para a equipe. O texto continua editável, para ajustar algum slide antes da celebração.
+
+Uma música retirada mantém a posição, sem o conteúdo da cifra. Exporte de novo após uma mudança, pois o arquivo já entregue não acompanha as republicações.
 
 ## Como relatar uma falha
 

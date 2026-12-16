@@ -29,7 +29,7 @@ import { readCsrfToken, runExclusive } from '../features/session/web-session';
 import { browserNetwork, browserVisibility, openInNewTab } from './browser-media';
 import { browserFrames } from './browser-frames';
 import { browserMicrophone } from './browser-microphone';
-import { downloadPdf } from './download-pdf';
+import { downloadFile } from './download-file';
 import { createGoogleIdentityServices } from './google-identity-services';
 import { interfaceMessages, songTagsNote, type Messages } from '@missa/i18n';
 
@@ -136,7 +136,7 @@ export function AppProviders({
       openOfflineStore: keepsCopies,
       syncTriggers: onBrowserReconnect,
       openLink: openInNewTab,
-      savePdf: downloadPdf,
+      saveFile: downloadFile,
       network: browserNetwork,
       // O afinador usa o microfone de verdade também na demonstração: não há som fictício.
       microphone,

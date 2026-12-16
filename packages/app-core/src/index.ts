@@ -228,7 +228,7 @@ export {
 } from './setlists/use-setlist-editor';
 export { useSongDetails, type SongLookup } from './setlists/use-song-details';
 
-export { useSetlistPdfExport } from './setlists/use-setlist-pdf-export';
+export { useSetlistExport } from './setlists/use-setlist-export';
 
 export {
   invitationCodeFromFragment,

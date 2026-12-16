@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.33.0
+  version: 0.34.0
 servers:
   - url: /api/v1
 security:
@@ -1980,6 +1980,53 @@ paths:
                 type: string
           content:
             application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events/{eventId}/setlist/pptx/{source}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - in: path
+        name: source
+        required: true
+        schema:
+          type: string
+          enum: [draft, published]
+    get:
+      parameters:
+        - in: query
+          name: format
+          description: Com cifra ou somente letra.
+          schema:
+            type: string
+            enum: [chords, lyrics]
+            default: chords
+      operationId: exportSetlistSlides
+      summary: Exporta o rascunho salvo ou a última revisão publicada em PowerPoint.
+      description: >-
+        As mesmas regras de acesso do PDF (ADR-045). Fundo preto e texto branco: uma capa, um
+        slide de abertura por música e a letra ou a cifra dividida em slides (BR46). Músicas
+        retiradas do catálogo mantêm sua posição, sem letra.
+      responses:
+        '200':
+          description: Apresentação do repertório
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/vnd.openxmlformats-officedocument.presentationml.presentation:
               schema:
                 type: string
                 format: binary

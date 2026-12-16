@@ -1,5 +1,9 @@
-export async function downloadPdf(file: ArrayBuffer, filename: string): Promise<void> {
-  const url = URL.createObjectURL(new Blob([file], { type: 'application/pdf' }));
+export async function downloadFile(
+  file: ArrayBuffer,
+  filename: string,
+  type: string,
+): Promise<void> {
+  const url = URL.createObjectURL(new Blob([file], { type }));
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;

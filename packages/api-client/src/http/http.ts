@@ -9,7 +9,8 @@ export interface HttpOptions {
 export interface HttpRequest {
   readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly body?: unknown;
-  readonly responseType?: 'pdf';
+  /** Tipo de mídia do arquivo esperado: a resposta desse tipo chega em bytes. */
+  readonly fileType?: string;
   readonly headers?: Record<string, string>;
 }
 
@@ -75,7 +76,7 @@ export function createSender(
   { baseUrl, fetch }: HttpOptions,
   credentials: 'same-origin' | 'omit',
 ): Send {
-  return async (path, { method = 'GET', body, headers = {}, responseType } = {}) => {
+  return async (path, { method = 'GET', body, headers = {}, fileType } = {}) => {
     const hasBody = body !== undefined;
     try {
       const response = await fetch(`${baseUrl}${path}`, {
@@ -85,9 +86,9 @@ export function createSender(
         ...(hasBody ? { body: JSON.stringify(body) } : {}),
       });
       if (
-        responseType === 'pdf' &&
+        fileType &&
         response.ok &&
-        response.headers.get('content-type')?.split(';')[0] === 'application/pdf'
+        response.headers.get('content-type')?.split(';')[0] === fileType
       ) {
         return { status: response.status, body: await response.arrayBuffer() };
       }

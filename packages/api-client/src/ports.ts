@@ -334,15 +334,19 @@ export interface SetlistState {
   readonly canPublish: boolean;
 }
 
-export type SetlistPdfFormat = 'chords' | 'lyrics';
-export type SetlistPdfSource = 'draft' | 'published';
+/** PDF para imprimir, PowerPoint para projetar (ADR-045). */
+export type SetlistExportFile = 'pdf' | 'pptx';
+/** Com cifra ou só a letra. */
+export type SetlistExportContent = 'chords' | 'lyrics';
+export type SetlistExportSource = 'draft' | 'published';
 
 export interface SetlistsApi {
   /** Disponível quando a fonte de dados oferece exportação. */
-  exportPdf?(
+  exportFile?(
     eventId: string,
-    source: SetlistPdfSource,
-    format?: SetlistPdfFormat,
+    file: SetlistExportFile,
+    source: SetlistExportSource,
+    content?: SetlistExportContent,
   ): Promise<ArrayBuffer>;
   get(eventId: string): Promise<SetlistState>;
   saveDraft(eventId: string, draft: SetlistDraft, expectedVersion: number): Promise<SetlistState>;
