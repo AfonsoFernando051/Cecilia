@@ -88,6 +88,14 @@ A tela responde "o que vamos tocar e o que falta fazer?" sem espalhar botões (p
 - Quem só lê vê a revisão publicada no mesmo agrupamento, com o tom e "Ouvir".
 - Menus de ações: botão com `aria-expanded`, itens como botões de 44 px no toque (36 px no desktop), fecham com Esc, toque fora ou escolha e devolvem o foco ao botão; perto do fim da tela abrem para cima. O nome acessível de cada item diz a música ("Remover Envio").
 
+## Evento (app)
+Como o da web (DEM-076); o repertório segue a parte dele, mais abaixo.
+- Cabeçalho: o nome do ministério em rubrica e o título no topo, como nas outras telas; abaixo, a folhinha grande (em branco no cancelado), os selos "Em andamento" ou "Cancelado", a data por extenso e horário, tipo, local e repetição, com ícones. Na missa, o dia litúrgico logo depois.
+- Ações numa linha: "Abrir modo músico" é a principal e só aparece com repertório publicado; "Editar evento" em contorno; as reticências "Mais ações do evento" abrem uma folha inferior com mudar e encerrar a repetição, adicionar outra data, transferir e cancelar (em vermelho). O leitor de tela diz se a folha está aberta. Adicionar data e transferir abrem um painel logo abaixo das ações, e o leitor de tela vai ao título dele; cancelar e encerrar a repetição pedem confirmação.
+- Datas (BR39): cada data da fileira tem a folhinha pequena e o horário; "Data adicionada." fica ao lado do título da fileira.
+- Cópia offline numa linha, com a nuvem: "Repertório ainda não baixado neste aparelho." e "Baixar para tocar sem internet".
+- Em andamento, quem coordena vê o aviso com fundo `secondary`, borda `primary` e fita pequena: "Acontecendo desde 10:00…" e "Finalizar evento".
+
 ## Perfil (web)
 A tela separa o que é da conta do que é deste aparelho (pedido do usuário em 15/12/2026, aprovado no canvas, linha "Perfil").
 - Cabeçalho: "Perfil" em rubrica, a capitular, o nome como título da página, o e-mail e, para quem tem, os selos "Moderação" e "Administração".
