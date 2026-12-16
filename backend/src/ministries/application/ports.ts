@@ -36,7 +36,8 @@ export interface MembershipRepository {
    * entram em fila, e quem chega depois enxerga o que já foi gravado (BR02, BR13).
    */
   lock(ministryId: string): Promise<Ministry | null>;
-  load(ministryId: string): Promise<MembershipState>;
+  /** Com userId, limita os membros à conta consultada e preserva os papéis do ministério. */
+  load(ministryId: string, userId?: string): Promise<MembershipState>;
   /** Grava uma mudança já aprovada pelas regras do domínio. */
   save(ministryId: string, change: MembershipChange): Promise<void>;
   /** Quem já participa mantém o papel; quem saiu volta com o papel indicado. */

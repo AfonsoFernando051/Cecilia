@@ -41,8 +41,7 @@ export class Setlists {
       return {
         eventId,
         // Rascunho é invisível para quem não edita (US03).
-        ...(await setlists.readDraft(setlistId, canEdit)),
-        published: await setlists.latestRevision(setlistId),
+        ...(await setlists.readState(setlistId, canEdit)),
         canEdit,
         canPublish: capabilities.includes('publish_setlists'),
       };

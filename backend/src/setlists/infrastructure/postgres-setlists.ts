@@ -8,6 +8,35 @@ const ITEM_COLUMNS = `item_key AS "itemKey", song_id AS "songId",
   song_version_id AS "songVersionId", moment, moment_name AS "momentName",
   event_key AS "eventKey"`;
 
+const DRAFT_QUERY = `SELECT draft_version AS "draftVersion",
+  ARRAY(SELECT row_to_json(item) FROM (
+    SELECT ${ITEM_COLUMNS} FROM setlist_draft_items
+    WHERE event_id = $1 AND $2::boolean ORDER BY position
+  ) AS item) AS items
+  FROM setlists WHERE event_id = $1`;
+
+const LATEST_QUERY = `SELECT id, number, published_at AS "publishedAt", published_by AS "publishedBy",
+  (SELECT json_agg(item) FROM (
+    SELECT ${ITEM_COLUMNS} FROM setlist_revision_items
+    WHERE revision_id = r.id ORDER BY position
+  ) item) AS items
+  FROM setlist_revisions r WHERE event_id = $1 ORDER BY number DESC LIMIT 1`;
+
+type DraftRow = { draftVersion: number; items: SetlistItem[] };
+type RevisionRow = Omit<SetlistRevision, 'items' | 'publishedAt'> & {
+  publishedAt: Date | string;
+  items: SetlistItem[] | null;
+};
+
+function toDraft(row?: DraftRow): StoredDraft {
+  return { draftVersion: row?.draftVersion ?? 1, draft: { items: row?.items ?? [] } };
+}
+
+function toRevision(row?: RevisionRow | null): SetlistRevision | null {
+  if (!row) return null;
+  return { ...row, publishedAt: new Date(row.publishedAt).toISOString(), items: row.items ?? [] };
+}
+
 async function insertItems(
   db: Queryable,
   table: 'setlist_draft_items' | 'setlist_revision_items',
@@ -54,17 +83,17 @@ export class PostgresSetlists implements SetlistRepository {
   }
 
   async readDraft(setlistId: string, canEdit: boolean): Promise<StoredDraft> {
-    const { rows } = await this.db.query<{ draftVersion: number; items: SetlistItem[] }>(
-      `SELECT draft_version AS "draftVersion",
-              ARRAY(SELECT row_to_json(item) FROM (
-                SELECT ${ITEM_COLUMNS} FROM setlist_draft_items
-                WHERE event_id = $1 AND $2::boolean ORDER BY position
-              ) AS item) AS items
-       FROM setlists WHERE event_id = $1`,
+    const { rows } = await this.db.query<DraftRow>(DRAFT_QUERY, [setlistId, canEdit]);
+    return toDraft(rows[0]);
+  }
+
+  async readState(setlistId: string, canEdit: boolean) {
+    const { rows } = await this.db.query<DraftRow & { published: RevisionRow | null }>(
+      `SELECT draft.*, (SELECT row_to_json(revision) FROM (${LATEST_QUERY}) revision) AS published
+       FROM (${DRAFT_QUERY}) draft`,
       [setlistId, canEdit],
     );
-    const { draftVersion, items } = rows[0] ?? { draftVersion: 1, items: [] };
-    return { draftVersion, draft: { items } };
+    return { ...toDraft(rows[0]), published: toRevision(rows[0]?.published) };
   }
 
   async draftItems(setlistId: string): Promise<SetlistItem[]> {
@@ -85,22 +114,8 @@ export class PostgresSetlists implements SetlistRepository {
   }
 
   async latestRevision(setlistId: string): Promise<SetlistRevision | null> {
-    const { rows } = await this.db.query<
-      Omit<SetlistRevision, 'items' | 'publishedAt'> & {
-        publishedAt: Date;
-      }
-    >(
-      `SELECT id, number, published_at AS "publishedAt", published_by AS "publishedBy"
-       FROM setlist_revisions WHERE event_id = $1 ORDER BY number DESC LIMIT 1`,
-      [setlistId],
-    );
-    const [revision] = rows;
-    if (!revision) return null;
-    const items = await this.db.query<SetlistItem>(
-      `SELECT ${ITEM_COLUMNS} FROM setlist_revision_items WHERE revision_id = $1 ORDER BY position`,
-      [revision.id],
-    );
-    return { ...revision, publishedAt: revision.publishedAt.toISOString(), items: items.rows };
+    const { rows } = await this.db.query<RevisionRow>(LATEST_QUERY, [setlistId]);
+    return toRevision(rows[0]);
   }
 
   async wasPublished(setlistId: string, idempotencyKey: string): Promise<boolean> {

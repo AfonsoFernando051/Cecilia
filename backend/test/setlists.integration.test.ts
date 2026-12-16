@@ -1,6 +1,7 @@
 import type { SetlistState } from '@missa/api-client';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Database } from '../src/database/database';
 import { startHarness, type Harness } from './harness';
 import { errorMessage, ministryFixtures, roleNamed } from './ministry-fixtures';
 import { item, setlistFixtures } from './setlist-fixtures';
@@ -300,4 +301,32 @@ describe('publishing', () => {
     expect(empty.status).toBe(400);
     expect(await errorMessage(empty)).toBe('empty-setlist');
   });
+});
+
+it('reads draft and publication in one setlist query without leaking unpublished changes', async () => {
+  const { admin, guest, event, song } = await setup();
+  const original = item(song, 'a', 'D');
+  const changed = item(song, 'a', 'G');
+  expect((await save(admin.token, event.id, 1, [original])).status).toBe(200);
+  expect((await publish(admin.token, event.id)).status).toBe(200);
+  expect((await save(admin.token, event.id, 2, [changed])).status).toBe(200);
+  const query = vi.spyOn(api.get(Database), 'query');
+  try {
+    for (const user of [guest, admin]) {
+      query.mockClear();
+      const state = await read(user.token, event.id);
+      expect(state.draft.items).toEqual(user === admin ? [changed] : []);
+      expect(state.published?.items).toEqual([original]);
+      const reads = query.mock.calls.filter(([sql]) => /FROM setlist/i.test(sql));
+      expect(reads.length).toBe(1);
+      for (const [index, [sql]] of query.mock.calls.entries()) {
+        if (/FROM ministry_members /i.test(sql)) {
+          const result = await query.mock.results[index]?.value;
+          expect(result?.rowCount).toBe(1);
+        }
+      }
+    }
+  } finally {
+    query.mockRestore();
+  }
 });

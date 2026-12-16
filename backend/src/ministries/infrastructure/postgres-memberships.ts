@@ -21,14 +21,14 @@ export class PostgresMemberships implements MembershipRepository {
     return rows[0] ?? null;
   }
 
-  async load(ministryId: string): Promise<MembershipState> {
+  async load(ministryId: string, userId?: string): Promise<MembershipState> {
     const members = await this.db.query<Member>(
       `SELECT member.id, member.user_id AS "userId", account.display_name AS "displayName",
               member.role_id AS "roleId", member.status
        FROM ministry_members member JOIN users account ON account.id = member.user_id
-       WHERE member.ministry_id = $1
+       WHERE member.ministry_id = $1 ${userId === undefined ? '' : 'AND member.user_id = $2'}
        ORDER BY account.display_name, member.id`,
-      [ministryId],
+      userId === undefined ? [ministryId] : [ministryId, userId],
     );
     const roles = await this.db.query<Role>(
       `SELECT role.id, role.name,
