@@ -1,4 +1,6 @@
 /** Completa o app.json com o que depende do ambiente. */
+const { withOpeningLink } = require('./opening-link-plugin.cjs');
+
 const SUFFIX = '.apps.googleusercontent.com';
 const UNCONFIGURED = 'com.googleusercontent.apps.nao-configurado';
 
@@ -49,6 +51,7 @@ module.exports = ({ config }) => {
         'react-native-nitro-google-signin',
         { iosUrlScheme: iosUrlScheme(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID) },
       ],
+      withOpeningLink,
     ],
   };
 };
