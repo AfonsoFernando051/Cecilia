@@ -25,6 +25,10 @@ describe('toUtcIso', () => {
     expect(toUtcIso('2027-03-15', '17:00', 'America/New_York')).toBe('2027-03-15T21:00:00.000Z');
   });
 
+  it('takes the first of the two instants of a local time that happens twice', () => {
+    expect(toUtcIso('2027-11-07', '01:30', 'America/New_York')).toBe('2027-11-07T05:30:00.000Z');
+  });
+
   it('returns null for invalid input', () => {
     expect(toUtcIso('', '10:00', 'America/Sao_Paulo')).toBeNull();
     expect(toUtcIso('2026-12-06', '25:99', 'America/Sao_Paulo')).toBeNull();

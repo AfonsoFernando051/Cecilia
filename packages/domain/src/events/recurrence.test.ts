@@ -159,6 +159,183 @@ describe('occurrenceDates', () => {
   });
 });
 
+describe('occurrenceDates on the edges of the calendar', () => {
+  it('goes from the end of february to march, in a common and in a leap year', () => {
+    const daily = rule({ frequency: 'daily', interval: 1 }, { startsOn: '2027-02-27' });
+
+    expect(occurrenceDates(daily, '2027-02-27', '2027-03-02')).toEqual([
+      '2027-02-27',
+      '2027-02-28',
+      '2027-03-01',
+      '2027-03-02',
+    ]);
+    expect(occurrenceDates(daily, '2028-02-27', '2028-03-01')).toEqual([
+      '2028-02-27',
+      '2028-02-28',
+      '2028-02-29',
+      '2028-03-01',
+    ]);
+  });
+
+  it('crosses the year every other day and every friday', () => {
+    const everyOtherDay = rule({ frequency: 'daily', interval: 2 }, { startsOn: '2027-12-28' });
+    const fridays = rule(
+      { frequency: 'weekly', interval: 1, weekdays: [FRIDAY] },
+      { startsOn: '2027-12-17' },
+    );
+
+    expect(occurrenceDates(everyOtherDay, '2027-12-28', '2028-01-03')).toEqual([
+      '2027-12-28',
+      '2027-12-30',
+      '2028-01-01',
+      '2028-01-03',
+    ]);
+    expect(occurrenceDates(fridays, '2027-12-17', '2028-01-07')).toEqual([
+      '2027-12-17',
+      '2027-12-24',
+      '2027-12-31',
+      '2028-01-07',
+    ]);
+  });
+
+  it('keeps every other week across the year', () => {
+    const everyOtherFriday = rule(
+      { frequency: 'weekly', interval: 2, weekdays: [FRIDAY] },
+      { startsOn: '2027-12-24' },
+    );
+
+    expect(occurrenceDates(everyOtherFriday, '2027-12-01', '2028-01-31')).toEqual([
+      '2027-12-24',
+      '2028-01-07',
+      '2028-01-21',
+    ]);
+  });
+
+  it('has the 29th in february only in a leap year', () => {
+    const twentyNinths = rule(
+      { frequency: 'monthly-day', interval: 1, monthDay: 29 },
+      { startsOn: '2027-01-29' },
+    );
+
+    expect(occurrenceDates(twentyNinths, '2027-02-01', '2027-03-31')).toEqual(['2027-03-29']);
+    expect(occurrenceDates(twentyNinths, '2028-02-01', '2028-03-31')).toEqual([
+      '2028-02-29',
+      '2028-03-29',
+    ]);
+  });
+
+  it('never has the 30th in february, and has it in the months of 30 days', () => {
+    const thirtieths = rule({ frequency: 'monthly-day', interval: 1, monthDay: 30 });
+
+    expect(occurrenceDates(thirtieths, '2028-01-01', '2028-04-30')).toEqual([
+      '2028-01-30',
+      '2028-03-30',
+      '2028-04-30',
+    ]);
+  });
+
+  it('skips the months of 30 days when the day is the 31st', () => {
+    const thirtyFirsts = rule({ frequency: 'monthly-day', interval: 1, monthDay: 31 });
+
+    expect(occurrenceDates(thirtyFirsts, '2027-04-01', '2027-09-30')).toEqual([
+      '2027-05-31',
+      '2027-07-31',
+      '2027-08-31',
+    ]);
+  });
+
+  it('repeats on the last sunday, which may be the fourth or the fifth', () => {
+    const lastSundays = rule({
+      frequency: 'monthly-weekday',
+      interval: 1,
+      monthWeek: -1,
+      weekday: SUNDAY,
+    });
+
+    expect(occurrenceDates(lastSundays, '2027-01-01', '2027-04-30')).toEqual([
+      '2027-01-31',
+      '2027-02-28',
+      '2027-03-28',
+      '2027-04-25',
+    ]);
+  });
+
+  it('takes the fourth sunday, and not the fifth, when asked for the fourth', () => {
+    const fourthSundays = rule({
+      frequency: 'monthly-weekday',
+      interval: 1,
+      monthWeek: 4,
+      weekday: SUNDAY,
+    });
+
+    expect(occurrenceDates(fourthSundays, '2027-01-01', '2027-02-28')).toEqual([
+      '2027-01-24',
+      '2027-02-28',
+    ]);
+  });
+
+  it('takes the first day of the month when it is the first sunday', () => {
+    const firstSundays = rule(
+      { frequency: 'monthly-weekday', interval: 1, monthWeek: 1, weekday: SUNDAY },
+      { startsOn: '2028-09-01' },
+    );
+
+    expect(occurrenceDates(firstSundays, '2028-09-01', '2028-12-31')).toEqual([
+      '2028-09-03',
+      '2028-10-01',
+      '2028-11-05',
+      '2028-12-03',
+    ]);
+  });
+
+  it('repeats every other year on the same day', () => {
+    const christmas = rule({ frequency: 'yearly', interval: 2 }, { startsOn: '2027-12-25' });
+
+    expect(occurrenceDates(christmas, '2027-01-01', '2032-12-31')).toEqual([
+      '2027-12-25',
+      '2029-12-25',
+      '2031-12-25',
+    ]);
+  });
+
+  it('counts only the dates that happen, not the skipped months', () => {
+    const threeTimes = rule(
+      { frequency: 'monthly-day', interval: 1, monthDay: 31 },
+      { end: { kind: 'count', count: 3 } },
+    );
+
+    expect(occurrenceDates(threeTimes, '2027-01-01', '2028-12-31')).toEqual([
+      '2027-01-31',
+      '2027-03-31',
+      '2027-05-31',
+    ]);
+  });
+
+  it('stops at a last date that is not one of the occurrences', () => {
+    const untilWednesday = rule(
+      { frequency: 'weekly', interval: 1, weekdays: [FRIDAY] },
+      { end: { kind: 'until', until: '2027-01-20' } },
+    );
+
+    expect(occurrenceDates(untilWednesday, '2027-01-01', '2027-12-31')).toEqual([
+      '2027-01-01',
+      '2027-01-08',
+      '2027-01-15',
+    ]);
+  });
+
+  it('does not end without an end', () => {
+    const fridays = rule({ frequency: 'weekly', interval: 1, weekdays: [FRIDAY] });
+
+    expect(occurrenceDates(fridays, '2036-12-01', '2036-12-31')).toEqual([
+      '2036-12-05',
+      '2036-12-12',
+      '2036-12-19',
+      '2036-12-26',
+    ]);
+  });
+});
+
 describe('checkRecurrenceRule', () => {
   const weekly = { frequency: 'weekly', interval: 1, weekdays: [FRIDAY] } as const;
 
@@ -225,6 +402,42 @@ describe('occurrencesDue', () => {
     ]);
   });
 
+  it('counts today in the time zone of the rule, not in the one of the server', () => {
+    const tokyo = {
+      rule: rule({ frequency: 'weekly', interval: 1, weekdays: [FRIDAY] }),
+      startTime: '09:00',
+      timezone: 'Asia/Tokyo',
+    };
+    // Quinta-feira, 23h30 em UTC, é sexta-feira, 8h30 em Tóquio.
+    const thursdayInUtc = new Date('2027-01-07T23:30:00.000Z');
+
+    expect(occurrencesDue(tokyo, thursdayInUtc)[0]).toEqual({
+      date: '2027-01-08',
+      startsAt: '2027-01-08T00:00:00.000Z',
+    });
+  });
+
+  it('keeps the local time when daylight saving time starts and ends', () => {
+    const sundays = (startsOn: string) => ({
+      rule: rule({ frequency: 'weekly', interval: 1, weekdays: [SUNDAY] }, { startsOn }),
+      startTime: '17:00',
+      timezone: 'America/New_York',
+    });
+
+    expect(
+      occurrencesDue(sundays('2027-03-07'), new Date('2027-03-01T12:00:00Z')).slice(0, 2),
+    ).toEqual([
+      { date: '2027-03-07', startsAt: '2027-03-07T22:00:00.000Z' },
+      { date: '2027-03-14', startsAt: '2027-03-14T21:00:00.000Z' },
+    ]);
+    expect(
+      occurrencesDue(sundays('2027-10-31'), new Date('2027-10-25T12:00:00Z')).slice(0, 2),
+    ).toEqual([
+      { date: '2027-10-31', startsAt: '2027-10-31T21:00:00.000Z' },
+      { date: '2027-11-07', startsAt: '2027-11-07T22:00:00.000Z' },
+    ]);
+  });
+
   it('gives nothing when the rule is over', () => {
     const over = {
       ...fridays,
@@ -269,6 +482,23 @@ describe('continuingFrom', () => {
     const twice = { ...fridays, end: { kind: 'count', count: 2 } } as const;
 
     expect(continuingFrom(twice, '2027-01-15')).toBeNull();
+  });
+
+  it.each([
+    ['every other week', { frequency: 'weekly', interval: 2, weekdays: [SUNDAY, FRIDAY] }],
+    ['every third month', { frequency: 'monthly-day', interval: 3, monthDay: 31 }],
+    ['every other day', { frequency: 'daily', interval: 2 }],
+  ] as const)('splits a rule of %s without moving any date', (_, pattern) => {
+    const tenTimes = rule(pattern, { end: { kind: 'count', count: 10 } });
+    const all = occurrenceDates(tenTimes, '2027-01-01', '2030-12-31');
+    const split = all[4] ?? '';
+    const rest = continuingFrom(tenTimes, split);
+
+    const before = occurrenceDates(endingBefore(tenTimes, split), '2027-01-01', '2030-12-31');
+    const after = rest ? occurrenceDates(rest, '2027-01-01', '2030-12-31') : [];
+
+    expect([...before, ...after]).toEqual(all);
+    expect(after).toHaveLength(6);
   });
 });
 
