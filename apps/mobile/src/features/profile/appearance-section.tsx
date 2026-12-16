@@ -149,20 +149,14 @@ function PaletteChoice() {
             label={t.profile.palettes[name]}
             checked={theme.palette === name}
             onChoose={() => setPalette(name)}
-            style={{
-              flexGrow: 1,
-              flexBasis: '40%',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              padding: 10,
-            }}
+            // O nome embaixo da folhinha: ao lado dela, "Azul-petróleo" quebrava no meio.
+            style={{ flexGrow: 1, flexBasis: '40%', flexDirection: 'column', gap: 8, padding: 10 }}
           >
             <ThemeScope name={theme.name} palette={name}>
               <CalendarPage date={sample} size="row" tone="now" />
             </ThemeScope>
             <ChoiceName checked={theme.palette === name}>{t.profile.palettes[name]}</ChoiceName>
-            {theme.palette === name && <CheckMark inline />}
+            {theme.palette === name && <CheckMark />}
           </ChoiceCard>
         ))}
       </View>
@@ -217,8 +211,6 @@ function ChoiceName({
   return (
     <Strong
       style={{
-        // Na paleta, o nome ocupa a linha e a marca fica na ponta.
-        flex: centered ? 0 : 1,
         fontSize: 14,
         lineHeight: 18,
         textAlign: centered ? 'center' : 'left',
@@ -230,10 +222,9 @@ function ChoiceName({
   );
 }
 
-/** A marca de escolhida: no canto do cartão do tema e ao lado do nome da paleta. */
-function CheckMark({ inline = false }: { readonly inline?: boolean }) {
+/** A marca de escolhida, no canto do cartão. */
+function CheckMark() {
   const { colors } = useTheme();
-  if (inline) return <Check size={18} strokeWidth={1.75} color={colors.primary} />;
   return (
     <View
       style={{

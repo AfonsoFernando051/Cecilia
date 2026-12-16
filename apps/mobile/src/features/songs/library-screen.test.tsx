@@ -38,6 +38,17 @@ describe('LibraryScreen: discovery', () => {
     expect(screen.queryByTestId('library-songs')).toBeNull();
   });
 
+  it('puts the name of a half-width category under its icon, where a long word fits whole', async () => {
+    await renderApp(<LibraryScreen />);
+    const tile = (name: string) => section('library-categories').getByRole('button', { name });
+
+    // Ao lado do ícone, "Fraternidade" não cabia e quebrava no meio, no celular (DEM-079).
+    expect(tile('Resenha/Fraternidade')).toHaveStyle({ flexDirection: 'column' });
+    expect(tile('Animação')).toHaveStyle({ flexDirection: 'column' });
+    // A Missa ocupa a linha inteira, e o nome cabe ao lado do ícone.
+    expect(tile('Missa')).toHaveStyle({ flexDirection: 'row' });
+  });
+
   it('offers to contribute a chord sheet', async () => {
     await renderApp(<LibraryScreen />);
 

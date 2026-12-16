@@ -124,11 +124,12 @@ function CategoryGrid({ onOpen }: { onOpen: (theme: SongTheme) => void }) {
               accessibilityLabel={t.themes[theme]}
               onPress={() => onOpen(theme)}
               style={({ pressed }) => ({
-                // A Missa ocupa a linha; as outras dividem a sua em duas.
+                // A Missa ocupa a linha, com o nome ao lado do ícone. As outras dividem a sua em
+                // duas, com o nome embaixo: ao lado, "Fraternidade" não cabia e quebrava no meio.
                 flexBasis: mass ? '100%' : '40%',
                 flexGrow: 1,
-                flexDirection: 'row',
-                alignItems: 'center',
+                flexDirection: mass ? 'row' : 'column',
+                alignItems: mass ? 'center' : 'flex-start',
                 gap: spacing[3],
                 minHeight: 72,
                 padding: spacing[3],
@@ -153,7 +154,7 @@ function CategoryGrid({ onOpen }: { onOpen: (theme: SongTheme) => void }) {
               </View>
               <Text
                 style={{
-                  flex: 1,
+                  flex: mass ? 1 : 0,
                   color: mass ? colors.primaryForeground : colors.foreground,
                   fontFamily: fonts.bold,
                   fontSize: mass ? fontSize.md : fontSize.sm,
