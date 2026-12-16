@@ -21,24 +21,31 @@ const needle = () => screen.getByTestId('tuner-needle');
 
 describe('TunerReadingView', () => {
   it.each([
-    [0, '50%'],
-    [-25, '25%'],
-    [12.5, '62.5%'],
-    [50, '100%'],
-  ])('puts the needle of %d cents at %s of the scale', (cents, left) => {
+    [0, 'rotate(0deg)'],
+    [-25, 'rotate(-45deg)'],
+    [12.5, 'rotate(22.5deg)'],
+    [50, 'rotate(90deg)'],
+  ])('turns the needle of %d cents to %s on the dial', (cents, turn) => {
     show(cents, { inTune: cents === 0 });
 
-    expect(needle().style.left).toBe(left);
+    expect(needle().style.transform).toBe(turn);
   });
 
   it.each([
-    [-80, '0%'],
-    [120, '100%'],
-  ])('keeps the needle at the end of the scale beyond 50 cents (%d)', (cents, left) => {
+    [-80, 'rotate(-90deg)'],
+    [120, 'rotate(90deg)'],
+  ])('keeps the needle at the end of the dial beyond 50 cents (%d)', (cents, turn) => {
     show(cents);
 
-    expect(needle().style.left).toBe(left);
+    expect(needle().style.transform).toBe(turn);
     expect(screen.getByText(cents < 0 ? '−80 cents' : '+120 cents')).toBeTruthy();
+  });
+
+  it('lights the dial when the note is in tune', () => {
+    const { container } = show(2, { inTune: true });
+
+    expect(container.querySelector('.tuner-dial')?.getAttribute('data-action')).toBe('in-tune');
+    expect(needle().getAttribute('data-action')).toBe('in-tune');
   });
 
   it.each([

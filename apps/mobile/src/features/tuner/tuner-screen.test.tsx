@@ -1,12 +1,14 @@
+import { dialAngle, dialPoint } from '@missa/app-core';
 import { pseudoMessages, ptBR, textsOutsideTheCatalog } from '@missa/i18n';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { useKeepAwake } from 'expo-keep-awake';
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 import { fakeMicrophone, visibleApp } from '../../test/fake-microphone';
 import { renderApp } from '../../test/render-app';
 import { router } from '../../test/router-mock';
 import { screenTexts } from '../../test/screen-texts';
 import { items } from '../../test/secure-store-mock';
+import { DIAL_CENTER, DIAL_RADIUS } from './tuner-reading';
 import { TunerScreen } from './tuner-screen';
 
 const GUITAR = ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'];
@@ -144,12 +146,10 @@ describe('TunerScreen reading a string', () => {
 
     await microphone.play(108);
 
-    // 108 Hz fica 31,8 cents abaixo do Lá 2: o ponteiro, em 50 − 31,8 = 18,2% da escala.
+    // 108 Hz fica 31,8 cents abaixo do Lá 2: o marcador vai 31,8/50 da meia-volta para a esquerda.
     const needle = reading().getByTestId('tuner-needle', { includeHiddenElements: true });
-    expect(Number.parseFloat(String(StyleSheet.flatten(needle.props.style).left))).toBeCloseTo(
-      18.2,
-      0,
-    );
+    const expected = dialPoint(dialAngle(-31.8), DIAL_RADIUS, DIAL_CENTER);
+    expect(Number(needle.props.cx)).toBeCloseTo(expected.x, 0);
   });
 
   it('asks to loosen an A2 at 112 Hz', async () => {

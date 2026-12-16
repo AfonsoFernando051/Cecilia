@@ -155,15 +155,17 @@ export function TunerScreen({ onBack }: TunerScreenProps) {
             <Body accessibilityLiveRegion="polite">{t.tuner.starting}</Body>
           )}
         </View>
+        {mode.kind === 'instrument' && (
+          <TunerStrings
+            tuning={mode.tuning}
+            target={reading?.kind === 'note' ? reading.string : null}
+            locked={lockedString}
+            onToggle={(string) =>
+              setLockedString((current) => (current === string ? null : string))
+            }
+          />
+        )}
       </Panel>
-      {mode.kind === 'instrument' && (
-        <TunerStrings
-          tuning={mode.tuning}
-          target={reading?.kind === 'note' ? reading.string : null}
-          locked={lockedString}
-          onToggle={(string) => setLockedString((current) => (current === string ? null : string))}
-        />
-      )}
     </Screen>
   );
 }

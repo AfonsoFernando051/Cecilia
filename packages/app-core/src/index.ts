@@ -253,6 +253,15 @@ export {
   type TunerStatus,
 } from './tuner/use-tuner';
 export { useTunerAnnouncement } from './tuner/use-tuner-announcement';
+export {
+  DIAL_IN_TUNE_CENTS,
+  DIAL_SCALE_CENTS,
+  dialAngle,
+  dialPoint,
+  dialTicks,
+  type DialPoint,
+  type DialTick,
+} from './tuner/tuner-dial';
 export { useAddToPlaylist } from './playlists/use-add-to-playlist';
 export { useCreatePlaylist } from './playlists/use-create-playlist';
 export { usePlaylistEditor } from './playlists/use-playlist-editor';

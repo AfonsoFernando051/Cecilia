@@ -3,7 +3,7 @@ import { noteName, noteOfMidi, TUNINGS, type TuningId } from '@missa/chords';
 import { Pin } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
-import { Muted, Strong } from '../../ui/text';
+import { Muted, Rubric } from '../../ui/text';
 
 interface TunerStringsProps {
   readonly tuning: TuningId;
@@ -14,17 +14,32 @@ interface TunerStringsProps {
   readonly onToggle: (string: number) => void;
 }
 
-/** Alvo maior que o mínimo de 44 pt: a pessoa toca com o instrumento no colo. */
-const STRING_WIDTH = 1.5;
+/** Cravelhas de 1,25 alvo de toque: 55 px, como na web. */
+const STRING_SIZE = 1.25;
 
 /** As cordas soltas do instrumento: tocar numa fixa a medição nela; tocar de novo solta. */
 export function TunerStrings({ tuning, target, locked, onToggle }: TunerStringsProps) {
   const t = useMessages();
   const { colors, spacing, radius, fontSize, touchTarget } = useTheme();
   return (
-    <View style={{ gap: spacing[2] }}>
-      <Strong accessibilityRole="header">{t.tuner.strings}</Strong>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
+    <View
+      style={{
+        alignItems: 'center',
+        gap: spacing[3],
+        paddingTop: spacing[4],
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+      }}
+    >
+      <Rubric accessibilityRole="header">{t.tuner.strings}</Rubric>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          gap: spacing[2],
+        }}
+      >
         {TUNINGS[tuning].strings.map((midi, string) => {
           const { pitchClass, octave } = noteOfMidi(midi);
           const name = noteName(midi);
@@ -44,14 +59,14 @@ export function TunerStrings({ tuning, target, locked, onToggle }: TunerStringsP
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: spacing[1],
-                minWidth: touchTarget * STRING_WIDTH,
-                minHeight: touchTarget,
-                paddingHorizontal: spacing[3],
-                // A corda medida ganha borda grossa; a fixada, fundo e alfinete: não só cor.
+                width: touchTarget * STRING_SIZE,
+                height: touchTarget * STRING_SIZE,
+                // Cravelhas redondas. A corda medida ganha anel grosso; a fixada, fundo e
+                // alfinete: não só cor.
                 borderWidth: isTarget ? 3 : 1,
                 borderColor: isTarget || isLocked ? colors.primary : colors.input,
-                borderRadius: radius.lg,
-                backgroundColor: isLocked ? colors.secondary : colors.card,
+                borderRadius: radius.full,
+                backgroundColor: isLocked ? colors.primary : colors.card,
               }}
             >
               {isLocked && (
@@ -59,12 +74,12 @@ export function TunerStrings({ tuning, target, locked, onToggle }: TunerStringsP
                   testID="tuner-string-locked"
                   size={16}
                   strokeWidth={2}
-                  color={colors.secondaryForeground}
+                  color={colors.primaryForeground}
                 />
               )}
               <Text
                 style={{
-                  color: isLocked ? colors.secondaryForeground : colors.foreground,
+                  color: isLocked ? colors.primaryForeground : colors.foreground,
                   fontFamily: fonts.monoBold,
                   fontSize: fontSize.lg,
                 }}
@@ -75,7 +90,7 @@ export function TunerStrings({ tuning, target, locked, onToggle }: TunerStringsP
           );
         })}
       </View>
-      <Muted>{t.tuner.stringsHint}</Muted>
+      <Muted style={{ textAlign: 'center' }}>{t.tuner.stringsHint}</Muted>
     </View>
   );
 }

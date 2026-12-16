@@ -20,11 +20,16 @@ export function TunerStrings({ tuning, target, locked, onToggle }: TunerStringsP
   const titleId = useId();
   const hintId = useId();
   return (
-    <div role="group" aria-labelledby={titleId} aria-describedby={hintId} className="grid gap-2">
-      <p id={titleId} className="text-sm font-semibold">
+    <div
+      role="group"
+      aria-labelledby={titleId}
+      aria-describedby={hintId}
+      className="grid justify-items-center gap-3 border-t border-border pt-5"
+    >
+      <p id={titleId} className="rubric">
         {t.tuner.strings}
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="tuner-strings">
         {TUNINGS[tuning].strings.map((midi, string) => {
           const { pitchClass, octave } = noteOfMidi(midi);
           const name = noteName(midi);
@@ -44,7 +49,7 @@ export function TunerStrings({ tuning, target, locked, onToggle }: TunerStringsP
           );
         })}
       </div>
-      <p id={hintId} className="field-hint">
+      <p id={hintId} className="field-hint text-center">
         {t.tuner.stringsHint}
       </p>
     </div>
