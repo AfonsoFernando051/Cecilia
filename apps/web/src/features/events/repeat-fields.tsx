@@ -2,6 +2,7 @@
 
 import {
   customRepeat,
+  monthlyByOn,
   monthlyChoices,
   repeatOptions,
   useMessages,
@@ -158,7 +159,7 @@ function CustomRepeat({
               <input
                 type="radio"
                 name={`${name}-monthly`}
-                checked={values.monthlyBy === option.value}
+                checked={monthlyByOn(values.monthlyBy, date) === option.value}
                 onChange={() => set({ monthlyBy: option.value })}
               />
               {option.label}

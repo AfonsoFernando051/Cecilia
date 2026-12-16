@@ -1,6 +1,7 @@
 import {
   customRepeat,
   localDateOf,
+  monthlyByOn,
   monthlyChoices,
   repeatOptions,
   useClock,
@@ -112,7 +113,7 @@ function CustomRepeat({ date, timezone, values, errors = {}, onChange }: RepeatF
             <Radio
               key={option.value}
               label={option.label}
-              checked={values.monthlyBy === option.value}
+              checked={monthlyByOn(values.monthlyBy, date) === option.value}
               onPress={() => set({ monthlyBy: option.value })}
             />
           ))}

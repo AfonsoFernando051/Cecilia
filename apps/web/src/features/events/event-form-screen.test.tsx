@@ -430,6 +430,31 @@ describe('EventFormScreen with a repetition (BR42)', () => {
     });
   });
 
+  it('keeps the monthly choice right when the date changes after it', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<EventFormScreen />);
+    await fillFridayMass(user);
+    // 27/12/2026 é o quarto domingo do mês e também o último; 20/12, o terceiro.
+    setDate('2026-12-27');
+    await user.selectOptions(screen.getByLabelText('Repetir'), 'Personalizar…');
+    const custom = within(screen.getByRole('group', { name: 'Personalizar…' }));
+    await user.selectOptions(custom.getByLabelText('Frequência'), 'mês');
+    await user.click(custom.getByRole('radio', { name: 'No último domingo' }));
+    setDate('2026-12-20');
+
+    const third = custom.getByRole('radio', { name: 'No terceiro domingo' });
+    expect((third as HTMLInputElement).checked).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Criar evento' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const [recurrence] = await mock.client.recurrences.list(MOCK_IDS.ministries.parish);
+    expect(recurrence?.rule.pattern).toEqual({
+      frequency: 'monthly-weekday',
+      interval: 1,
+      monthWeek: 3,
+      weekday: 0,
+    });
+  });
+
   it('points at what is missing in the custom repetition', async () => {
     const user = userEvent.setup();
     await renderApp(<EventFormScreen />);
