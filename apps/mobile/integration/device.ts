@@ -119,7 +119,8 @@ export async function joinMinistry(code: string) {
 export async function signUpWithMinistry(person: Person, ministry: string) {
   await signUp(person);
   await createMinistry(ministry);
-  await screen.findByRole('button', { name: t.events.new });
+  // O ministério novo não tem eventos: o Início oferece criar o primeiro.
+  await screen.findByRole('button', { name: t.events.create });
 }
 
 export const turnOn = async (label: string) =>
