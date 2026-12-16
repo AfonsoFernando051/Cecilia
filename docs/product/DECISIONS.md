@@ -153,5 +153,8 @@ Leituras da proposta, que ele aprovou em 15/12/2026 junto com as ADR-043 e ADR-0
 - As opções e os padrões de antecedência e frequência do BR44.
 - O aviso não leva o local.
 
+## Identificador do app (16/12/2026)
+O usuário decidiu que o pacote do app passa a ser `br.com.cecilia`, no lugar de `br.com.missamusica`, antes da primeira publicação nas lojas. O identificador do iOS (`bundleIdentifier`) acompanha o do Android, porque os dois eram iguais e o aviso por push do iOS usa esse identificador (ADR-044). Os demais identificadores técnicos da decisão do nome do produto continuam: esquema e slug `missa-musica`, pacotes `@missa/*`, nomes no Fly.io e bancos locais. Impacto no [ADR-029](../architecture/ARCHITECTURE.md) e na DEM-080.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

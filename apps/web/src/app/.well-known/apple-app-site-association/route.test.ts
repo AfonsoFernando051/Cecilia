@@ -16,7 +16,7 @@ describe('apple-app-site-association', () => {
 
     expect(body.applinks.details).toEqual([
       {
-        appIDs: ['ABCDE12345.br.com.missamusica'],
+        appIDs: ['ABCDE12345.br.com.cecilia'],
         components: [{ '/': '/invite' }, { '/': '/shared-setlist' }],
       },
     ]);

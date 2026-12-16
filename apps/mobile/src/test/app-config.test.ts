@@ -39,9 +39,9 @@ describe('app.json identifiers', () => {
     expo: { android?: { package?: string }; ios?: { bundleIdentifier?: string } };
   };
 
-  it('names the Android package and the iOS bundle, which Google checks (ADR-029)', () => {
-    expect(expo.android?.package).toBe('br.com.missamusica');
-    expect(expo.ios?.bundleIdentifier).toBe('br.com.missamusica');
+  it('names the Android package and the iOS bundle after the product, which Google checks (ADR-029)', () => {
+    expect(expo.android?.package).toBe('br.com.cecilia');
+    expect(expo.ios?.bundleIdentifier).toBe('br.com.cecilia');
   });
 });
 
