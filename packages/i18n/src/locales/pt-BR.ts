@@ -270,6 +270,9 @@ export const ptBR = {
       noPassword: 'Ainda sem senha.',
       createPassword: 'Criar senha',
       changePassword: 'Trocar senha',
+      /** No app, a recuperação vai direto para o e-mail da conta. */
+      changePasswordIntro: (email: string) =>
+        `Vamos enviar para ${email} um link para você escolher a nova senha.`,
       createPasswordIntro: (email: string) =>
         `Para entrar também com ${email}. O Google continua valendo.`,
       connectGoogle: 'Conectar',
@@ -322,6 +325,8 @@ export const ptBR = {
     personalExplanation: 'Só você vê os eventos e repertórios deste espaço.',
     personalHint: 'Só você vê o que está aqui',
     inUse: 'Em uso',
+    /** No app, a aba Ministério mostra o ministério em uso. */
+    useAndOpen: 'Passa a usar este ministério no app.',
     createOrJoinMinistry: 'Criar ou entrar em um ministério',
     createOrJoin: 'Criar ou entrar em outro',
     roleAndMembers: (role: string, count: number) =>

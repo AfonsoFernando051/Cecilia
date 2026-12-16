@@ -10,6 +10,8 @@ interface BottomSheetProps {
   readonly title: string;
   readonly onClose: () => void;
   readonly closeDisabled?: boolean;
+  /** Outro nome para o botão de fechar, como "Voltar" ao desistir de uma ação. */
+  readonly closeLabel?: string;
   readonly children: ReactNode;
   readonly maxHeight?: DimensionValue;
   readonly testID?: string;
@@ -43,7 +45,7 @@ export function BottomSheet(props: BottomSheetProps) {
           <Heading>{props.title}</Heading>
           <ScrollView>{props.children}</ScrollView>
           <Button
-            label={t.common.close}
+            label={props.closeLabel ?? t.common.close}
             variant="outline"
             disabled={props.closeDisabled}
             onPress={requestClose}

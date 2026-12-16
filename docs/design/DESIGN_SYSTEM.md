@@ -101,6 +101,16 @@ Como o da web (DEM-076 e DEM-077).
 - Barra de publicação presa ao pé da tela, fora da rolagem: o estado do rascunho e o que os músicos veem ("Os músicos ainda veem a revisão 1."), "Salvar rascunho" e "Publicar repertório". Os avisos de salvar e publicar aparecem logo abaixo dela.
 - Quem só lê vê a revisão publicada no mesmo agrupamento, com o número, "Ouvir" e o tom.
 
+## Perfil (app)
+Como o da web (DEM-078), na ordem da web abaixo de 1024 px.
+- Cabeçalho: "Perfil" em rubrica, a capitular ao lado do nome, que é o título da tela, e do e-mail; os selos "Moderação" e "Administração" embaixo, lidos juntos como "Papéis na Cecília: …".
+- "Mais seções" logo depois, com o que as abas não trazem: Calendário, Downloads, Afinador, Planos e, para quem modera, Moderação. Cada linha tem o ícone num quadro `secondary` e a seta.
+- "Sua conta": "Meus ministérios", com o papel, os membros e "Em uso". A aba Ministério mostra o ministério em uso, então tocar num ministério passa a usá-lo e abre a aba; o leitor de tela avisa ("Passa a usar este ministério no app."). "Como você entra", uma linha por meio, com a situação e "Conectar", "Criar senha" ou "Trocar senha".
+- Nenhum formulário fica aberto: cada ação abre uma folha inferior. "Trocar senha" envia ali mesmo o link para o e-mail da conta, porque a recuperação do app só abre sem sessão. Ao fechar a folha, o que foi digitado é esquecido; quando dá certo, o aviso aparece sob a lista.
+- "Neste aparelho": o tema em três cartões com o pedaço de página nas cores reais do claro e do escuro, e as cores em quatro cartões com a folhinha na faixa de cada paleta, no modo em uso. Os cartões são botões de opção. Na demonstração, as ferramentas dela ficam aqui.
+- "Sair da conta" em contorno, com o ícone, e "Excluir minha conta" por último, em texto na cor de erro. A folha diz o que acontece agora, o que é apagado em 15 dias e o que fica, e como desistir; a senha só é pedida a quem tem uma, e "Voltar" fecha.
+- "Mostrar acordes" sai do Perfil: as escolhas de leitura ficam no modo músico, onde são usadas.
+
 ## Perfil (web)
 A tela separa o que é da conta do que é deste aparelho (pedido do usuário em 15/12/2026, aprovado no canvas, linha "Perfil").
 - Cabeçalho: "Perfil" em rubrica, a capitular, o nome como título da página, o e-mail e, para quem tem, os selos "Moderação" e "Administração".

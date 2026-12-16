@@ -2,7 +2,7 @@ import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { songData } from './song-data';
 
 /** Datas ainda saem do formatador em `pt-BR`; passam a seguir o idioma na última parte. */
-function dateWords(): string[] {
+export function dateWords(): string[] {
   const names = (options: Intl.DateTimeFormatOptions, count: number, dayOf: number) =>
     Array.from({ length: count }, (_, index) =>
       new Intl.DateTimeFormat('pt-BR', { ...options, timeZone: 'UTC' }).format(

@@ -24,9 +24,10 @@ const searchLibrary = async () => {
   await type(t.library.search, TITLE);
 };
 
+// No Perfil, entre as seções que as abas não trazem.
 const openModeration = async () => {
   await openTab(t.navigation.profile);
-  await press(t.navigation.moderation);
+  fireEvent.press(await screen.findByRole('link', { name: t.navigation.moderation }));
 };
 
 it('a submitted song is published by moderation, reported and taken down', async () => {
@@ -51,7 +52,7 @@ it('a submitted song is published by moderation, reported and taken down', async
   app = await reopen(app);
   await openTab(t.navigation.profile);
   await screen.findByRole('button', { name: t.account.signOut });
-  expect(screen.queryByRole('button', { name: t.navigation.moderation })).toBeNull();
+  expect(screen.queryByRole('link', { name: t.navigation.moderation })).toBeNull();
   await press(t.account.signOut);
 
   // A moderação aprova a música.
