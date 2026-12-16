@@ -71,7 +71,7 @@ it('recovers the password through the e-mail sent for the app', async () => {
   await signIn(person);
   expect(await screen.findByText(t.auth.invalidCredentials)).toBeTruthy();
   await signIn({ email: person.email, password: 'outra-senha-bem-longa' });
-  expect(await screen.findByRole('button', { name: t.events.new })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: t.events.create })).toBeTruthy();
 });
 
 it('asking to delete the account signs out, and signing in again undoes the request', async () => {

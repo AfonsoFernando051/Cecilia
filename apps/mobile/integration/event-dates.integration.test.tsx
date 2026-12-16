@@ -27,7 +27,7 @@ it('a mass on two dates has one setlist and one copy on the phone (BR39)', async
   await signUpWithMinistry(person, 'Coral do fim de semana');
 
   // A missa de um dia à noite é a mesma do dia seguinte de manhã.
-  await press(t.events.new);
+  await press(t.events.create);
   await type(t.events.title, TITLE);
   await pickDate(t.events.date, dayFromNow(5));
   await pickTime(t.events.time, '19:00');
