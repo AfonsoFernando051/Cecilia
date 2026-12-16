@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';
+import { openSection } from './open-section';
 
 // O link que a demonstração já traz da Missa das 10h da paróquia: abre depois de recarregar.
 const LINK = '/shared-setlist#code=demo-missa-das-10h-compartilhada';
@@ -61,8 +62,7 @@ for (const width of [360, 1440]) {
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
 
-    const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
-    await section.getByRole('link', { name: 'Eventos' }).click();
+    await openSection(page, 'Eventos');
     // A primeira Missa das 10h da lista é a de 6/12, a que tem repertório publicado.
     await page
       .getByRole('main')

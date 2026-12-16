@@ -86,7 +86,7 @@ A tela responde "o que vamos tocar e o que falta fazer?" sem espalhar botões (p
 - Cada música: número em dois dígitos (mono, rubrica), título e artista, "Ouvir" (abre YouTube ou Spotify; não aparece sem link), o tom compacto e as reticências com Subir, Descer, Repetir, Mudar momento (só na missa) e Remover. Subir e descer valem dentro do momento.
 - Barra de publicação no fim, presa ao pé da tela no celular: o estado do rascunho e o que os músicos veem ("Os músicos ainda veem a revisão 1."), "Salvar rascunho" e "Publicar repertório".
 - Quem só lê vê a revisão publicada no mesmo agrupamento, com o tom e "Ouvir".
-- Menus de ações: botão com `aria-expanded`, itens como botões de 44 px no toque (36 px no desktop), fecham com Esc, toque fora ou escolha e devolvem o foco ao botão; perto do fim da tela abrem para cima. O nome acessível de cada item diz a música ("Remover Envio").
+- Menus de ações: botão com `aria-expanded`, itens como botões de 44 px no toque (36 px no desktop), fecham com Esc, toque fora ou escolha e devolvem o foco ao botão, também quando a escolha abre uma janela e ela é fechada; perto do fim da tela abrem para cima. O nome acessível de cada item diz a música ("Remover Envio").
 
 ## Evento (app)
 Como o da web (DEM-076 e DEM-077).

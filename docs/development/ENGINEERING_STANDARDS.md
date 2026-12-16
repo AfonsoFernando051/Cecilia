@@ -37,6 +37,7 @@ Regras:
 
 ### Ferramentas (proposta)
 - Pacotes TS e web: Vitest, Testing Library, Playwright para E2E.
+- Jornadas da web: [`openSection`](../../apps/web/e2e/open-section.ts) troca de seção e espera a tela nova, e [`axeViolations`](../../apps/web/e2e/axe.ts) mede a acessibilidade depois que as cores assentam.
 - Mobile: Jest com `jest-expo`, React Native Testing Library.
 - Integração dos apps com o backend e o PostgreSQL de verdade: a web no navegador (`apps/web/e2e-real/`) e o mobile em Jest (`apps/mobile/integration/`), com o app inteiro montado pelas rotas, como Android, e só o que é do aparelho simulado. Essas suítes usam rede e relógio reais. E2E no aparelho a decidir.
 - Backend: Vitest com testes HTTP, chaves de teste e PostgreSQL real. A CI fornece o banco de integração.
