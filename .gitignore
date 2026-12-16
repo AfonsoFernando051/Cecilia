@@ -27,3 +27,8 @@ apps/web/AGENTS.md
 
 # Propostas locais, controle de cota e backups da Biblioteca.
 backend/.catalog-enrichment/
+
+# Firebase: a configuração do app Android e a chave da conta de serviço ficam fora do git, porque o
+# repositório é público (DEM-081). A chave é segredo do servidor (FCM_SERVICE_ACCOUNT, ADR-044).
+apps/mobile/google-services.json
+*firebase-adminsdk*.json
