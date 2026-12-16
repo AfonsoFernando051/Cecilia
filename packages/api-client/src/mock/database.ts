@@ -5,6 +5,7 @@ import type {
   Member,
   Ministry,
   MinistryEvent,
+  NotificationPreferences,
   Plan,
   Role,
   SetlistItem,
@@ -68,6 +69,8 @@ export interface MockDatabase {
   currentUserId: string | null;
   /** Contas que vincularam o Google (ADR-029). */
   googleLinked: Set<string>;
+  /** ID da conta → as escolhas dos avisos (BR44); sem entrada, os padrões. */
+  notificationPreferences: Map<string, NotificationPreferences>;
   users: User[];
   ministries: Ministry[];
   memberships: Map<string, StoredMembership>;
@@ -126,6 +129,7 @@ export function createDatabase(now: Date): MockDatabase {
   return {
     currentUserId: null,
     googleLinked: new Set(),
+    notificationPreferences: new Map(),
     users: copy([...userFixtures]),
     ministries: copy([...ministryFixtures]),
     memberships: new Map(

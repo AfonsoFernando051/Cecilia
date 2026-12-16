@@ -6,6 +6,7 @@ import type { AuthorizedRequests } from './http';
 import { createHttpLiturgyApi } from './liturgy';
 import { createHttpMinistriesApi } from './ministries';
 import { createHttpModerationApi } from './moderation';
+import { createHttpNotificationsApi } from './notifications';
 import { createHttpOfflineApi } from './offline';
 import { createHttpPlaylistsApi } from './playlists';
 import { createHttpRecurrencesApi } from './recurrences';
@@ -36,5 +37,6 @@ export function createRealApiClient(session: SessionApi & AuthorizedRequests): A
     plans: { list: unavailable, mine: unavailable },
     moderation: createHttpModerationApi(session.send),
     admin: createHttpAdminApi(session.send),
+    notifications: createHttpNotificationsApi(session.send),
   };
 }

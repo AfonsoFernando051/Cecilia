@@ -14,6 +14,7 @@ import type {
   MembershipChange,
   Ministry,
   MinistryEvent,
+  NotificationPreferences,
   Plan,
   PlanId,
   Playlist,
@@ -567,6 +568,29 @@ export interface RecurrencesApi {
   end(recurrenceId: string, fromDate: string, expectedVersion: number): Promise<RecurrenceChanged>;
 }
 
+/** Onde o aviso chega; o navegador entra numa entrega própria (ADR-044). */
+export type PushPlatform = 'android' | 'ios';
+
+export interface PushConfig {
+  /** As plataformas com serviço de push configurado no servidor. */
+  readonly channels: readonly PushPlatform[];
+}
+
+/** Os avisos por notificação push (BR44, BR45, ADR-044). */
+export interface NotificationsApi {
+  /** Quando cada aviso sai, para a conta inteira; sem escolha, os padrões. */
+  preferences(): Promise<NotificationPreferences>;
+  changePreferences(preferences: NotificationPreferences): Promise<NotificationPreferences>;
+  pushConfig(): Promise<PushConfig>;
+  /**
+   * Ativa os avisos no aparelho desta sessão, com o token do FCM ou do APNs. Sem serviço de push
+   * para a plataforma, recusa com a mensagem `push-unavailable`.
+   */
+  subscribeDevice(input: { platform: PushPlatform; token: string }): Promise<void>;
+  /** Desativa os avisos no aparelho desta sessão. */
+  unsubscribeDevice(): Promise<void>;
+}
+
 export interface ApiClient {
   readonly session: SessionApi;
   readonly ministries: MinistriesApi;
@@ -581,4 +605,5 @@ export interface ApiClient {
   readonly plans: PlansApi;
   readonly moderation: ModerationApi;
   readonly admin: AdminApi;
+  readonly notifications: NotificationsApi;
 }
