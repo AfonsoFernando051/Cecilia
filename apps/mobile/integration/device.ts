@@ -34,6 +34,12 @@ export async function openApp() {
 export const press = async (name: string | RegExp) =>
   fireEvent.press(await screen.findByRole('button', { name }));
 
+/** As ações menos usadas do evento ficam em "Mais ações do evento". */
+export async function chooseEventAction(name: string) {
+  await press(t.events.moreActions);
+  await press(name);
+}
+
 export const type = async (label: string | RegExp, value: string) =>
   fireEvent.changeText(await screen.findByLabelText(label), value);
 
@@ -119,7 +125,8 @@ export async function joinMinistry(code: string) {
 export async function signUpWithMinistry(person: Person, ministry: string) {
   await signUp(person);
   await createMinistry(ministry);
-  await screen.findByRole('button', { name: t.events.new });
+  // O ministério novo não tem eventos: o Início oferece criar o primeiro.
+  await screen.findByRole('button', { name: t.events.create });
 }
 
 export const turnOn = async (label: string) =>

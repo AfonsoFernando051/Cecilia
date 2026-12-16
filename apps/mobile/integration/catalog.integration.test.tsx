@@ -57,7 +57,7 @@ it('a submitted song is published by moderation, reported and taken down', async
   // A moderação aprova a música.
   await signIn(MODERATOR);
   await createMinistry('Coral da moderação');
-  await screen.findByRole('button', { name: t.events.new });
+  await screen.findByRole('button', { name: t.events.create });
   await openModeration();
   await fireEvent.press(await screen.findByRole('button', { name: new RegExp(TITLE) }));
   await screen.findByRole('button', { name: t.moderation.approve });
@@ -68,7 +68,7 @@ it('a submitted song is published by moderation, reported and taken down', async
 
   // A autora encontra a música publicada, com o link, e denuncia.
   await signIn(author);
-  await screen.findByRole('button', { name: t.events.new });
+  await screen.findByRole('button', { name: t.events.create });
   await searchLibrary();
   await fireEvent.press(await screen.findByRole('button', { name: new RegExp(TITLE) }));
   expect(await screen.findByRole('button', { name: /no YouTube$/ })).toBeTruthy();
@@ -81,7 +81,7 @@ it('a submitted song is published by moderation, reported and taken down', async
 
   // A moderação vê a denúncia e retira a música.
   await signIn(MODERATOR);
-  await screen.findByRole('button', { name: t.events.new });
+  await screen.findByRole('button', { name: t.events.create });
   await openModeration();
   await fireEvent.press(await screen.findByRole('button', { name: /Letra com erro/ }));
   await type(t.moderation.justification, 'Letra errada, retirada para correção');
@@ -93,7 +93,7 @@ it('a submitted song is published by moderation, reported and taken down', async
 
   // Ela some do catálogo.
   await signIn(author);
-  await screen.findByRole('button', { name: t.events.new });
+  await screen.findByRole('button', { name: t.events.create });
   await searchLibrary();
   expect(await screen.findByText(t.library.noneTitle)).toBeTruthy();
 });

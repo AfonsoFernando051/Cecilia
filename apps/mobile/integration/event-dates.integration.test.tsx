@@ -3,6 +3,7 @@ import { ptBR as t } from '@missa/i18n';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { pickDate, pickTime } from '../src/test/pickers';
 import {
+  chooseEventAction,
   newPerson,
   openApp,
   otherDevice,
@@ -27,7 +28,7 @@ it('a mass on two dates has one setlist and one copy on the phone (BR39)', async
   await signUpWithMinistry(person, 'Coral do fim de semana');
 
   // A missa de um dia à noite é a mesma do dia seguinte de manhã.
-  await press(t.events.new);
+  await press(t.events.create);
   await type(t.events.title, TITLE);
   await pickDate(t.events.date, dayFromNow(5));
   await pickTime(t.events.time, '19:00');
@@ -51,13 +52,13 @@ it('a mass on two dates has one setlist and one copy on the phone (BR39)', async
   expect(screen.getByText(SONG)).toBeTruthy();
 
   // Mais uma data, a partir da segunda.
-  await press(t.events.dates.add);
+  await chooseEventAction(t.events.dates.add);
   await pickDate(t.events.date, dayFromNow(13));
   await press(t.events.dates.confirmAdd);
   expect(await screen.findByText(t.events.dates.added)).toBeTruthy();
 
   // Sem rede e com o app reaberto, a cópia do evento é uma só e abre no modo músico.
-  await press(t.downloads.download);
+  await press(t.downloads.downloadForOffline);
   expect(await screen.findByText(/^Baixado · revisão 1/)).toBeTruthy();
   await app.unmount();
   setOnline(false);

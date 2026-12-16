@@ -4,6 +4,7 @@ import { sharePdf } from '../src/providers/share-pdf';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { pickDate, pickTime } from '../src/test/pickers';
 import {
+  chooseEventAction,
   choose,
   newPerson,
   openApp,
@@ -27,15 +28,15 @@ jest.mock('../src/providers/share-pdf', () => ({
 const dayFromNow = (days: number) =>
   new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-const openRetreat = async () =>
-  fireEvent.press(await screen.findByLabelText(/^Retiro do celular,/));
+// O único evento é o destaque do Início.
+const openRetreat = () => press(t.home.openEventNamed('Retiro do celular'));
 
 it('prepares a retreat with its own moments, plays it, edits it and cancels it', async () => {
   const person = newPerson('Retiro do celular');
   let app = await openApp();
   await signUpWithMinistry(person, 'Coral do retiro');
 
-  await press(t.events.new);
+  await press(t.events.create);
   await choose(t.events.type, t.eventTypes.retreat);
   await type(t.events.title, 'Retiro do celular');
   await pickDate(t.events.startDate, dayFromNow(10));
@@ -96,7 +97,7 @@ it('prepares a retreat with its own moments, plays it, edits it and cancels it',
   await type(t.events.location, 'Sítio fictício');
   await press(t.events.saveChanges);
   expect(await screen.findByText('Sítio fictício')).toBeTruthy();
-  await press(t.events.cancel);
+  await chooseEventAction(t.events.cancel);
   await press(t.events.confirmCancel);
   expect(await screen.findByText(t.eventStatuses.cancelled)).toBeTruthy();
 });
@@ -124,9 +125,9 @@ it('a permission given to a role reaches who has it, and the calendar is compute
 
   await signUp(musician);
   await joinMinistry(code);
-  expect(await screen.findByRole('button', { name: t.events.new })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: t.events.create })).toBeTruthy();
 
-  await press(t.calendar.title);
+  await fireEvent.press(await screen.findByRole('link', { name: t.calendar.title }));
   expect(await screen.findAllByText(t.unreviewedCalendarNote)).not.toHaveLength(0);
   await app.unmount();
 });
