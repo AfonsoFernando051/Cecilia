@@ -1,8 +1,9 @@
+import { entitlementsOf } from '@missa/domain';
 import type { PlansApi } from '../../ports';
 import type { MockContext } from '../context';
 import { copy } from '../database';
 
-/** Planos modelados sem cobrança real (RF24); todo usuário está no gratuito. */
+/** Planos sem cobrança (RF24): responde como o servidor, pela mesma regra do domínio (BR47). */
 export function createPlansApi(ctx: MockContext): PlansApi {
   return {
     async list() {
@@ -13,7 +14,7 @@ export function createPlansApi(ctx: MockContext): PlansApi {
     async mine() {
       await ctx.simulate();
       ctx.requireUser();
-      return { planId: 'free' };
+      return entitlementsOf('free');
     },
   };
 }

@@ -32,6 +32,7 @@ describe('real client', () => {
       client.liturgy.day('2026-12-06'),
       client.liturgy.month(2027, 1),
       client.moderation.queue(),
+      client.plans.mine(),
     ]);
 
     expect(client.session).toBe(session);
@@ -45,6 +46,7 @@ describe('real client', () => {
       '/liturgy/days/2026-12-06',
       '/liturgy/months/2027-01',
       '/moderation/queue',
+      '/me/entitlements',
     ]);
   });
 

@@ -1,4 +1,5 @@
 import type {
+  AccountEntitlements,
   ArtistSummary,
   AuditAction,
   Capability,
@@ -16,7 +17,6 @@ import type {
   MinistryEvent,
   NotificationPreferences,
   Plan,
-  PlanId,
   Arrangement,
   Playlist,
   PlaylistSummary,
@@ -420,7 +420,11 @@ export interface PlaylistsApi {
 
 export interface PlansApi {
   list(): Promise<Plan[]>;
-  mine(): Promise<{ planId: PlanId }>;
+  /**
+   * O plano da conta e o que ele libera, como o servidor decide (RF24, ADR-046). A falha desta
+   * consulta não tira acesso a nada (BR48).
+   */
+  mine(): Promise<AccountEntitlements>;
 }
 
 export interface UserSearchInput {
