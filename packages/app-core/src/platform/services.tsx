@@ -1,6 +1,6 @@
 'use client';
 
-import type { ApiClient } from '@missa/api-client';
+import type { ApiClient, PushPlatform } from '@missa/api-client';
 import type { PcmBlock } from '@missa/chords';
 import type { OfflineStore } from '@missa/sync';
 import { createContext, use, type ReactNode } from 'react';
@@ -48,6 +48,38 @@ export interface AppVisibility {
   isVisible(): boolean;
   /** Avisa a cada mudança; devolve o cancelamento. */
   subscribe(listener: () => void): () => void;
+}
+
+/** Por que o aparelho não deu o token dos avisos (BR45). */
+export type PushDeviceFailure =
+  /** A pessoa recusou; ainda dá para pedir de novo. */
+  | 'denied'
+  /** O sistema não pergunta mais: só as configurações do aparelho liberam. */
+  | 'blocked'
+  | 'unsupported';
+
+export type PushDeviceRegistration =
+  | { readonly ok: true; readonly token: string }
+  | { readonly ok: false; readonly failure: PushDeviceFailure };
+
+/** As notificações do aparelho, para os avisos do servidor (ADR-044). */
+export interface PushDevice {
+  /** O serviço que entrega os avisos a este aparelho: o FCM no Android, o APNs no iOS. */
+  readonly platform: PushPlatform;
+  /**
+   * Pede a permissão do sistema, se preciso, e dá o token nativo do aparelho. Só pelo gesto da
+   * pessoa em "Ativar neste aparelho", nunca sozinho (BR45).
+   */
+  register(): Promise<PushDeviceRegistration>;
+  /** O token, sem perguntar nada; `null` sem a permissão. Renova a inscrição ao abrir o app. */
+  currentToken(): Promise<string | null>;
+  /**
+   * Avisa quando a pessoa toca num aviso, com o evento dele, inclusive o toque que abriu o app.
+   * Devolve o cancelamento.
+   */
+  onOpenEvent(listener: (eventId: string) => void): () => void;
+  /** Abre as configurações do app, quando o sistema não pergunta mais. */
+  readonly openSettings?: (() => Promise<void>) | undefined;
 }
 
 /** Portas que cada plataforma fornece na sua raiz de composição. */
@@ -99,6 +131,8 @@ export interface PlatformServices {
   readonly appVisibility?: AppVisibility | undefined;
   /** Quadros da tela. Sem eles, a rolagem automática não aparece. */
   readonly frames?: FrameScheduler | undefined;
+  /** Notificações do aparelho. Sem elas, o Perfil não oferece ativar os avisos aqui. */
+  readonly pushDevice?: PushDevice | undefined;
 }
 
 const ServicesContext = createContext<PlatformServices | null>(null);
@@ -133,6 +167,7 @@ export const useNetworkStatus = () => useServices().network;
 export const useMicrophone = () => useServices().microphone;
 export const useFrames = () => useServices().frames;
 export const useAppVisibility = () => useServices().appVisibility;
+export const usePushDevice = () => useServices().pushDevice;
 
 export function useMessages(): Messages {
   // Sem provedor, como num componente de apresentação mostrado sozinho, vale o português.
