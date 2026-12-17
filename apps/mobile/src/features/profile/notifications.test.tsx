@@ -1,3 +1,4 @@
+import { ApiError } from '@missa/api-client';
 import { DEFAULT_NOTIFICATION_PREFERENCES } from '@missa/domain';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { fakePushDevice, withAndroidPush } from '../../test/fake-push-device';
@@ -5,6 +6,18 @@ import { renderApp } from '../../test/render-app';
 import { ProfileScreen } from './profile-screen';
 
 const switchOf = (name: string) => screen.getByRole('switch', { name });
+const findReminders = () =>
+  screen.findByRole('switch', { name: 'Lembrar de publicar o repertório' });
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+  return { promise, resolve, reject };
+}
 
 describe('Notificações no Perfil (BR44)', () => {
   afterEach(() => jest.restoreAllMocks());
@@ -13,7 +26,7 @@ describe('Notificações no Perfil (BR44)', () => {
     await renderApp(<ProfileScreen />);
 
     expect(await screen.findByRole('header', { name: 'Notificações' })).toBeTruthy();
-    expect(switchOf('Lembrar de publicar o repertório').props.value).toBe(true);
+    expect((await findReminders()).props.value).toBe(true);
     expect(screen.getByLabelText('Começar a lembrar: 3 dias antes')).toBeTruthy();
     expect(screen.getByLabelText('Repetir: Todo dia')).toBeTruthy();
     expect(switchOf('Avisar antes do início').props.value).toBe(true);
@@ -22,9 +35,7 @@ describe('Notificações no Perfil (BR44)', () => {
 
   it('turns a reminder off for the whole account and hides its choices', async () => {
     const { mock } = await renderApp(<ProfileScreen />);
-    await screen.findByRole('header', { name: 'Notificações' });
-
-    await fireEvent(switchOf('Lembrar de publicar o repertório'), 'valueChange', false);
+    await fireEvent(await findReminders(), 'valueChange', false);
 
     expect(screen.queryByLabelText(/^Começar a lembrar/)).toBeNull();
     await waitFor(async () =>
@@ -34,9 +45,7 @@ describe('Notificações no Perfil (BR44)', () => {
 
   it('changes when the reminders go out', async () => {
     const { mock } = await renderApp(<ProfileScreen />);
-    await screen.findByRole('header', { name: 'Notificações' });
-
-    await fireEvent.press(screen.getByLabelText('Começar a lembrar: 3 dias antes'));
+    await fireEvent.press(await screen.findByLabelText('Começar a lembrar: 3 dias antes'));
     await fireEvent.press(screen.getByText('7 dias antes'));
     await fireEvent.press(screen.getByLabelText('Repetir: Todo dia'));
     await fireEvent.press(screen.getByText('Uma vez'));
@@ -53,11 +62,30 @@ describe('Notificações no Perfil (BR44)', () => {
   });
 
   it('goes back to what was saved and explains when saving fails', async () => {
-    const { mock } = await renderApp(<ProfileScreen />);
+    const initialRead = deferred<typeof DEFAULT_NOTIFICATION_PREFERENCES>();
+    const { mock } = await renderApp(<ProfileScreen />, {
+      setup: async ({ client }) => {
+        jest.spyOn(client.notifications, 'preferences').mockReturnValueOnce(initialRead.promise);
+      },
+    });
     await screen.findByRole('header', { name: 'Notificações' });
-    mock.controls.set({ failNext: 'server' });
+    expect(screen.queryByRole('switch', { name: 'Avisar antes do início' })).toBeNull();
+    initialRead.resolve(DEFAULT_NOTIFICATION_PREFERENCES);
+    const startReminder = await screen.findByRole('switch', { name: 'Avisar antes do início' });
+    const save = deferred<typeof DEFAULT_NOTIFICATION_PREFERENCES>();
+    const change = jest
+      .spyOn(mock.client.notifications, 'changePreferences')
+      .mockReturnValueOnce(save.promise);
 
-    await fireEvent(switchOf('Avisar antes do início'), 'valueChange', false);
+    await fireEvent(startReminder, 'valueChange', false);
+
+    expect(change).toHaveBeenCalledTimes(1);
+    expect(change).toHaveBeenCalledWith({
+      ...DEFAULT_NOTIFICATION_PREFERENCES,
+      start: { ...DEFAULT_NOTIFICATION_PREFERENCES.start, enabled: false },
+    });
+    await waitFor(() => expect(switchOf('Avisar antes do início').props.value).toBe(false));
+    save.reject(new ApiError('server'));
 
     expect(
       await screen.findByText('Não foi possível salvar a escolha. Tente de novo.'),
