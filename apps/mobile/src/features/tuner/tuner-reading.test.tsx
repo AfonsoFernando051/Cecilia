@@ -1,10 +1,10 @@
-import { describeTunerReading } from '@missa/app-core';
+import { describeTunerReading, dialAngle, dialPoint } from '@missa/app-core';
 import type { TunerMode } from '@missa/chords';
 import { nativeTheme } from '@missa/design-tokens';
 import { ptBR } from '@missa/i18n';
 import { render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '../../theme/theme';
-import { TunerReadingView } from './tuner-reading';
+import { DIAL_CENTER, DIAL_RADIUS, TunerReadingView } from './tuner-reading';
 
 const guitar: TunerMode = { kind: 'instrument', tuning: 'guitar', lockedString: null };
 const A2 = 45;
@@ -25,26 +25,27 @@ function show(cents: number, { inTune = false, sounding = true } = {}) {
 
 // O ponteiro fica escondido do leitor de tela: a leitura já diz tudo em texto.
 const needle = () => screen.getByTestId('tuner-needle', { includeHiddenElements: true });
+/** Onde o marcador está no arco, no sistema de coordenadas do mostrador. */
+const markerAt = (cents: number) => dialPoint(dialAngle(cents), DIAL_RADIUS, DIAL_CENTER);
 
 describe('TunerReadingView', () => {
-  it.each([
-    [0, '50%'],
-    [-25, '25%'],
-    [12.5, '62.5%'],
-    [50, '100%'],
-  ])('puts the needle of %d cents at %s of the scale', async (cents, left) => {
-    await show(cents, { inTune: cents === 0 });
+  it.each([[0], [-25], [12.5], [50]])(
+    'puts the marker of %d cents on its place of the dial',
+    async (cents) => {
+      await show(cents, { inTune: cents === 0 });
 
-    expect(needle()).toHaveStyle({ left });
-  });
+      expect(Number(needle().props.cx)).toBeCloseTo(markerAt(cents).x);
+      expect(Number(needle().props.cy)).toBeCloseTo(markerAt(cents).y);
+    },
+  );
 
   it.each([
-    [-80, '0%', '−80 cents'],
-    [120, '100%', '+120 cents'],
-  ])('keeps the needle at the end of the scale beyond 50 cents (%d)', async (cents, left, text) => {
+    [-80, -50, '−80 cents'],
+    [120, 50, '+120 cents'],
+  ])('keeps the marker at the end of the dial beyond 50 cents (%d)', async (cents, end, text) => {
     await show(cents);
 
-    expect(needle()).toHaveStyle({ left });
+    expect(Number(needle().props.cx)).toBeCloseTo(markerAt(end).x);
     expect(screen.getByText(text)).toBeTruthy();
   });
 
@@ -66,10 +67,10 @@ describe('TunerReadingView', () => {
     },
   );
 
-  it('marks the tuned note with the success color, on the needle and on the action', async () => {
+  it('marks the tuned note with the success color, on the note and on the action', async () => {
     await show(2, { inTune: true });
 
-    expect(needle()).toHaveStyle({ backgroundColor: colors.success });
+    expect(screen.getByText('A2')).toHaveStyle({ color: colors.success });
     expect(screen.getByText('Afinado')).toHaveStyle({ color: colors.success });
   });
 

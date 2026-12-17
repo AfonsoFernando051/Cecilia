@@ -48,6 +48,7 @@ test('110 Hz on the guitar reads A2 in tune, and nothing goes to the network whi
     await expect(reading.getByText('A2', { exact: true })).toBeVisible();
     await expect(reading.getByText('Afinado')).toBeVisible();
     await expect(reading.getByText(/^[+−]?[0-2] cents?$/)).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('tuner-in-tune.png') });
 
     // Daqui em diante, só a afinação: tocar, trocar de instrumento e de referência.
     const loaded = requests.length;

@@ -113,7 +113,7 @@ export function TunerScreen() {
         {t.common.back}
       </a>
       <PageHeader title={t.tuner.title} description={<p>{t.tuner.privacy}</p>} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="tuner-settings">
         <SelectField
           label={t.tuner.instrument}
           value={choice}
@@ -138,31 +138,35 @@ export function TunerScreen() {
           ))}
         </SelectField>
       </div>
-      <section aria-label={t.tuner.reading} className="panel grid gap-4 p-4 sm:p-6">
-        {description && reading ? (
-          <TunerReadingView
-            description={description}
-            cents={reading.kind === 'note' ? reading.cents : 0}
+      <div className="tuner-stage grid gap-6">
+        <section aria-label={t.tuner.reading}>
+          {description && reading ? (
+            <TunerReadingView
+              description={description}
+              cents={reading.kind === 'note' ? reading.cents : 0}
+            />
+          ) : status.kind === 'failed' ? (
+            <MicrophoneProblem failure={status.failure} retry={retry} openSettings={openSettings} />
+          ) : status.kind === 'unavailable' ? (
+            <MicrophoneProblem failure="unsupported" retry={retry} openSettings={null} />
+          ) : (
+            // Abrindo, ou voltando de segundo plano: o microfone liga de novo sozinho.
+            <p role="status" className="tuner-prompt">
+              {t.tuner.starting}
+            </p>
+          )}
+        </section>
+        {mode.kind === 'instrument' && (
+          <TunerStrings
+            tuning={mode.tuning}
+            target={reading?.kind === 'note' ? reading.string : null}
+            locked={lockedString}
+            onToggle={(string) =>
+              setLockedString((current) => (current === string ? null : string))
+            }
           />
-        ) : status.kind === 'failed' ? (
-          <MicrophoneProblem failure={status.failure} retry={retry} openSettings={openSettings} />
-        ) : status.kind === 'unavailable' ? (
-          <MicrophoneProblem failure="unsupported" retry={retry} openSettings={null} />
-        ) : (
-          // Abrindo, ou voltando de segundo plano: o microfone liga de novo sozinho.
-          <p role="status" className="tuner-prompt">
-            {t.tuner.starting}
-          </p>
         )}
-      </section>
-      {mode.kind === 'instrument' && (
-        <TunerStrings
-          tuning={mode.tuning}
-          target={reading?.kind === 'note' ? reading.string : null}
-          locked={lockedString}
-          onToggle={(string) => setLockedString((current) => (current === string ? null : string))}
-        />
-      )}
+      </div>
       <p aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
       </p>
