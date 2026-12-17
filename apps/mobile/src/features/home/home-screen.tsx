@@ -22,6 +22,7 @@ import { CalendarPage } from '../events/calendar-page';
 import { EventList } from '../events/event-list';
 import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-scope';
 import { FeaturedEvent } from './featured-event';
+import { FirstStepsCard } from './first-steps-card';
 import { HomeShortcuts } from './home-shortcuts';
 
 const MAX_NEXT = 4;
@@ -74,6 +75,7 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
           )}
         </View>
       )}
+      <FirstStepsCard />
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       {events.data && (
