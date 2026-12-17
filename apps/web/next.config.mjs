@@ -9,6 +9,9 @@ import { URL } from 'node:url';
  */
 function apiRewrites() {
   const mode = process.env.NEXT_PUBLIC_API_MODE || 'demo';
+  if (process.env.NEXT_OUTPUT === 'standalone' && mode !== 'real') {
+    throw new Error('Publicação recusada. Use NEXT_PUBLIC_API_MODE=real.');
+  }
   if (mode === 'demo') return [];
   if (mode !== 'real') {
     throw new Error(`NEXT_PUBLIC_API_MODE inválido: "${mode}". Use "demo" ou "real".`);
@@ -19,8 +22,19 @@ function apiRewrites() {
       'Modo real: defina API_PROXY_TARGET com o endereço do backend (ex.: http://127.0.0.1:3001).',
     );
   }
+  const proxy = new URL(target);
+  if (
+    !['https:', 'http:'].includes(proxy.protocol) ||
+    proxy.username ||
+    proxy.password ||
+    proxy.pathname !== '/' ||
+    proxy.search ||
+    proxy.hash
+  ) {
+    throw new Error('API_PROXY_TARGET deve ser uma origem HTTP ou HTTPS sem credenciais.');
+  }
   // Mesma origem para web e API: os cookies de sessão não precisam de CORS.
-  return [{ source: '/api/v1/:path*', destination: `${new URL(target).origin}/api/v1/:path*` }];
+  return [{ source: '/api/v1/:path*', destination: `${proxy.origin}/api/v1/:path*` }];
 }
 
 /**

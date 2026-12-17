@@ -1,0 +1,87 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+
+function run(args, env) {
+  return spawnSync(process.execPath, args, {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, ...env },
+  });
+}
+const web = {
+  NEXT_OUTPUT: 'standalone',
+  NEXT_PUBLIC_API_MODE: 'real',
+  API_PROXY_TARGET: 'http://api.internal:3001',
+};
+for (const change of [
+  { NEXT_PUBLIC_API_MODE: '' },
+  { NEXT_PUBLIC_API_MODE: 'demo' },
+  ...['file:///tmp', 'http://key:secret@host', 'https://host/path', 'https://host/?secret'].map(
+    (API_PROXY_TARGET) => ({ API_PROXY_TARGET }),
+  ),
+]) {
+  test('refuses unsafe standalone config ' + Object.keys(change)[0], () => {
+    const result = run(['apps/web/next.config.mjs'], { ...web, ...change });
+    assert.notEqual(result.status, 0);
+    assert.doesNotMatch(result.stderr, /secret/);
+  });
+}
+test('allows internal HTTP proxy and local demo', () => {
+  for (const env of [web, {}]) assert.equal(run(['apps/web/next.config.mjs'], env).status, 0);
+});
+const mobile = {
+  EXPO_PUBLIC_API_MODE: 'real',
+  EXPO_PUBLIC_API_URL: 'https://app.example.org/api/v1',
+  EXPO_PUBLIC_OFFLINE_DOWNLOADS: 'true',
+};
+for (const [component, env] of [
+  ['web', web],
+  ['mobile', mobile],
+]) {
+  test(component + ' preflight distinguishes release configuration from defaults', () => {
+    const args = ['tooling/release/check.mjs', component];
+    assert.equal(run(args, env).status, 0);
+    assert.equal(run(args, {}).status, 1);
+  });
+}
+test('rejects mobile cleartext, local, credentials and disabled offline', () => {
+  for (const change of [
+    { EXPO_PUBLIC_OFFLINE_DOWNLOADS: '' },
+    ...[
+      'http://app.example.org/api/v1',
+      'https://localhost/api/v1',
+      'https://key:secret@example.org/api/v1',
+      'https://app.example.org/',
+    ].map((EXPO_PUBLIC_API_URL) => ({ EXPO_PUBLIC_API_URL })),
+  ]) {
+    const result = run(['tooling/release/check.mjs', 'mobile'], { ...mobile, ...change });
+    assert.equal(result.status, 1);
+    assert.doesNotMatch(result.stderr, /secret/);
+  }
+});
+test('API preflight rejects incomplete settings without exposing values', () => {
+  const r = run(['tooling/release/check.mjs', 'api'], { DATABASE_URL: 'secret' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /Configuração inválida/);
+  assert.doesNotMatch(r.stderr, /secret/);
+});
+test('API checks the real production schema and recovery origin', async () => {
+  const { generateKeyPairSync } = await import('node:crypto');
+  const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const env = {
+    DATABASE_URL: 'postgresql://db.internal/app',
+    AUTH_ISSUER: 'https://api.example.org',
+    AUTH_AUDIENCE: 'app',
+    AUTH_SIGNING_KEY: JSON.stringify(privateKey.export({ format: 'jwk' })),
+    WEB_ORIGINS: 'https://app.example.org',
+    PASSWORD_RESET_URL: 'https://app.example.org/reset-password',
+    SMTP_URL: 'smtps://smtp.example.org:465',
+    MAIL_FROM: 'test@example.org',
+  };
+  const args = ['tooling/release/check.mjs', 'api'];
+  assert.equal(run(args, env).status, 0);
+  assert.equal(
+    run(args, { ...env, PASSWORD_RESET_URL: 'https://other.example.org/reset-password' }).status,
+    1,
+  );
+});
