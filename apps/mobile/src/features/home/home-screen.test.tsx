@@ -1,7 +1,7 @@
 import { ApiError } from '@missa/api-client';
 import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { themes } from '@missa/design-tokens';
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { publishSongsIn, signedInMock, weekendMass } from '../../test/weekend-mass';
@@ -214,5 +214,41 @@ describe('HomeScreen', () => {
 
     expect(await screen.findByRole('header', { name: 'Missa jovem' })).toBeTruthy();
     expect(screen.queryByText('Ensaio geral')).toBeNull();
+  });
+});
+
+describe('Primeiros passos', () => {
+  const register = ({ client }: MockApiClient) =>
+    client.session.signUp({
+      displayName: 'Pessoa do Guia',
+      email: 'guia@exemplo.invalid',
+      password: '12345678',
+    });
+
+  async function pressGuide(name: string) {
+    const button = await screen.findByRole('button', { name });
+    await act(async () => {
+      await fireEvent.press(button);
+    });
+  }
+
+  it('keeps the group path dismissed across mounts and resumes at ministry creation', async () => {
+    const first = await renderApp(<HomeScreen />, { setup: register });
+    await pressGuide('Preparar com um ministério');
+    await pressGuide('Dispensar guia');
+    await first.unmount();
+
+    await renderApp(<HomeScreen />, { mock: first.mock });
+    await pressGuide('Retomar primeiros passos');
+    await pressGuide('Ir para criação de ministério');
+    expect(router.push).toHaveBeenCalledWith('/join');
+  });
+
+  it('starts the personal path directly at event creation', async () => {
+    await renderApp(<HomeScreen />, { setup: register });
+    await pressGuide('Preparar um evento pessoal');
+    await pressGuide('Ir para criação de evento');
+    expect(router.push).toHaveBeenCalledWith('/events/new');
+    expect(screen.queryByRole('button', { name: 'Ir para criação de ministério' })).toBeNull();
   });
 });
