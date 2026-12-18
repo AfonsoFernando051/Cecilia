@@ -1,4 +1,6 @@
-import { useMessages, usePreferences, useSong } from '@missa/app-core';
+import { shapeKey } from '@missa/chords';
+import { CapoControl } from '../../ui/capo-control';
+import { useSongArrangement, useMessages, usePreferences, useSong } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 import { resolveDisplayKey } from '@missa/domain';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -84,6 +86,7 @@ function Stage({
   const { autoScroll, sheetProps } = useSheetAutoScroll(songId);
   const { song, latest } = detail;
   const personalKeyId = `song:${songId}`;
+  const { capo, setCapo } = useSongArrangement(songId, latest.originalKey);
   const display = resolveDisplayKey({
     eventKey: latest.originalKey,
     personalKey: preferences.personalKeys[personalKeyId] ?? null,
@@ -119,11 +122,12 @@ function Stage({
         }}
       >
         <Title>{song.title}</Title>
+        {!focused && <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />}
         {rehearsing && <ListenLinks links={song.links} />}
         <ChordSheet
           source={latest.chordPro}
           originalKey={latest.originalKey}
-          displayKey={display.key}
+          displayKey={shapeKey(display.key, capo)}
           showChords={preferences.showChords}
           showDiagrams={preferences.showChordDiagrams}
           showRiffs={preferences.showRiffs}

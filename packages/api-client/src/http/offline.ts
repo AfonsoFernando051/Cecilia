@@ -1,7 +1,16 @@
 import type { OfflineApi, OfflineManifestDto } from '../ports';
 import { requester, type Send } from './http';
 import { ApiError } from '../errors';
-import { dictionaryOf, integer, listOf, nullable, oneOf, record, text } from './responses';
+import {
+  parseArrangement,
+  dictionaryOf,
+  integer,
+  listOf,
+  nullable,
+  oneOf,
+  record,
+  text,
+} from './responses';
 import { parseLinks, parseMoment } from './songs';
 
 const SHA_256 = /^[0-9a-f]{64}$/;
@@ -39,6 +48,9 @@ function parseManifest(value: unknown): OfflineManifestDto {
         songTitle: text(item.songTitle),
         originalKey: text(item.originalKey),
         eventKey: text(item.eventKey),
+        ...(item.capo !== undefined && {
+          capo: parseArrangement({ key: item.eventKey, capo: item.capo }).capo,
+        }),
         moment: nullable(parseMoment)(item.moment),
         momentName: nullable(text)(item.momentName),
         links: parseLinks(item.links),

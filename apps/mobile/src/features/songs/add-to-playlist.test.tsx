@@ -61,3 +61,22 @@ describe('adding a song to a playlist from its page (BR33)', () => {
     expect(screen.queryByRole('button', { name: 'Adicionar à playlist' })).toBeNull();
   });
 });
+
+it('displays G shapes for A with capo 2 and saves both choices', async () => {
+  const { mock } = await open('Capo');
+  await fireEvent.press(screen.getByLabelText('Subir meio tom'));
+  await fireEvent.press(screen.getByLabelText('Subir meio tom'));
+  await fireEvent.press(screen.getByText('Sem capotraste'));
+  await fireEvent.press(screen.getByText('2ª casa'));
+  expect(screen.getByText('D/F#')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Adicionar à playlist'));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Capo' }));
+
+  await screen.findByText('Adicionada a "Capo".');
+  const [playlist] = await mock.client.playlists.list();
+  if (!playlist) throw new Error('Missing playlist');
+  const saved = await mock.client.playlists.get(playlist.id);
+  expect(saved.songs[0]?.arrangement).toEqual({ key: 'A', capo: 2 });
+  const pkg = await mock.client.playlists.offlinePackage(playlist.id);
+  expect(pkg.manifest.items[0]).toMatchObject({ eventKey: 'A', capo: 2 });
+});

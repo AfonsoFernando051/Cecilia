@@ -1,12 +1,13 @@
-import type { PlaylistSong } from '@missa/domain';
+import type { Arrangement, PlaylistSong } from '@missa/domain';
 
-/** A playlist como está gravada: as músicas são só os IDs, na ordem (BR33). */
+/** A playlist como está gravada: IDs em ordem e ajustes por música (BR33). */
 export interface StoredPlaylist {
   readonly id: string;
   readonly ownerId: string;
   readonly name: string;
   readonly revision: number;
   readonly songIds: readonly string[];
+  readonly arrangements?: Readonly<Record<string, Arrangement>>;
   readonly updatedAt: string;
 }
 
@@ -28,7 +29,11 @@ export interface PlaylistRepository {
   /** Grava nome e músicas e sobe a revisão em um. */
   replace(
     playlistId: string,
-    change: { name: string; songIds: readonly string[] },
+    change: {
+      arrangements?: StoredPlaylist['arrangements'];
+      name: string;
+      songIds: readonly string[];
+    },
     now: Date,
   ): Promise<StoredPlaylist>;
   delete(playlistId: string): Promise<void>;

@@ -3,7 +3,7 @@ import { act } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { AUTO_SCROLL_SPEEDS, DEFAULT_AUTO_SCROLL_SPEED } from '../musician/auto-scroll';
 import { renderCoreHook } from '../test/render-core-hook';
-import { usePreferences } from './preferences';
+import { useSongArrangement, usePreferences } from './preferences';
 
 describe('usePreferences', () => {
   it('starts at 18 px with chords and a dark musician theme', async () => {
@@ -73,4 +73,19 @@ describe('usePreferences', () => {
 
     expect(result.current).toMatchObject({ showChords: false, stageTheme: 'light' });
   });
+});
+
+it('keeps capo and sound key together between library and stage, isolated by song', async () => {
+  const { result } = await renderCoreHook(() => ({
+    song: useSongArrangement('a', 'G'),
+    other: useSongArrangement('b', 'G'),
+    preferences: usePreferences(),
+  }));
+  act(() => result.current.song.setReadingKey('A'));
+  act(() => result.current.song.setCapo(2));
+  expect(result.current.preferences.personalKeys['song:a']).toBe('A');
+  expect(result.current.song.capo).toBe(2);
+  expect(result.current.other.capo).toBe(0);
+  act(() => result.current.song.setCapo(0));
+  expect(result.current.song.readingKey).toBe('A');
 });

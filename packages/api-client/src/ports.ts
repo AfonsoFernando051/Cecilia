@@ -17,6 +17,7 @@ import type {
   NotificationPreferences,
   Plan,
   PlanId,
+  Arrangement,
   Playlist,
   PlaylistSummary,
   PlatformRole,
@@ -369,6 +370,7 @@ export interface OfflineManifestDto {
     readonly songTitle: string;
     readonly originalKey: string;
     readonly eventKey: string;
+    readonly capo?: number;
     readonly moment: LiturgicalMoment | null;
     /** Nome livre do momento do retiro (ADR-025). */
     readonly momentName: string | null;
@@ -403,8 +405,13 @@ export interface PlaylistsApi {
   create(input: { name: string }): Promise<Playlist>;
   /** Troca nome e músicas de uma vez; `conflict` se a revisão não é a atual. */
   save(playlistId: string, input: SavePlaylistInput): Promise<Playlist>;
-  /** Põe a música no fim; se já estava, nada muda. Recusa com `validation` acima de 200. */
-  addSong(playlistId: string, songId: string): Promise<Playlist>;
+  /** Adiciona sem repetir. Se a música já existe, atualiza apenas o ajuste enviado. */
+  addSong(
+    playlistId: string,
+    songId: string,
+    arrangement?: Arrangement,
+    revision?: number,
+  ): Promise<Playlist>;
   remove(playlistId: string): Promise<void>;
   /** O pacote para uso sem rede, como o do repertório de um evento (BR36). */
   offlinePackage(playlistId: string): Promise<OfflinePackageDto>;

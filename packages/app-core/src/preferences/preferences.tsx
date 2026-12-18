@@ -21,6 +21,8 @@ export interface ReadingPreferences {
 }
 
 interface PreferencesValue extends ReadingPreferences {
+  readonly capos: Readonly<Record<string, number>>;
+  setCapo: (songId: string, fret: number) => void;
   readonly fontSize: number;
   changeFontSize(step: -1 | 1): void;
   setShowChords(show: boolean): void;
@@ -36,6 +38,7 @@ const DEFAULT_FONT_INDEX = 2;
 const PreferencesContext = createContext<PreferencesValue | null>(null);
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
+  const [capos, setCapos] = useState<Record<string, number>>({});
   const [state, setState] = useState<ReadingPreferences>({
     fontSizeIndex: DEFAULT_FONT_INDEX,
     showChords: true,
@@ -48,6 +51,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const value: PreferencesValue = {
     ...state,
+    capos,
+    setCapo: (id, fret) => setCapos((current) => ({ ...current, [id]: fret })),
     fontSize: musicianFontSizes[state.fontSizeIndex] ?? musicianFontSizes[DEFAULT_FONT_INDEX],
     changeFontSize: (step) =>
       setState((s) => ({
@@ -75,4 +80,17 @@ export function usePreferences(): PreferencesValue {
   const value = use(PreferencesContext);
   if (!value) throw new Error('PreferencesProvider ausente');
   return value;
+}
+
+/** A Biblioteca e seu modo músico compartilham o ajuste de leitura da sessão. */
+export function useSongArrangement(songId: string, originalKey: string) {
+  const preferences = usePreferences();
+  const id = `song:${songId}`;
+  return {
+    readingKey: preferences.personalKeys[id] ?? originalKey,
+    setReadingKey: (key: string) =>
+      preferences.setPersonalKey(id, key === originalKey ? null : key),
+    capo: preferences.capos[id] ?? 0,
+    setCapo: (fret: number) => preferences.setCapo(id, fret),
+  };
 }

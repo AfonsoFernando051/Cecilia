@@ -5,6 +5,8 @@ import type { PlaylistRepository, StoredPlaylist } from '../application/ports';
 
 const COLUMNS = `playlist.id, playlist.owner_id AS "ownerId", playlist.name, playlist.revision,
   playlist.updated_at AS "updatedAt",
+  (SELECT COALESCE(jsonb_object_agg(song_id, jsonb_build_object('key', sound_key, 'capo', capo)), '{}'::jsonb)
+   FROM playlist_songs WHERE playlist_id = playlist.id AND sound_key IS NOT NULL) AS arrangements,
   COALESCE(ARRAY(SELECT song_id FROM playlist_songs WHERE playlist_id = playlist.id
                  ORDER BY position), '{}') AS "songIds"`;
 
@@ -15,6 +17,7 @@ interface Row {
   revision: number;
   updatedAt: Date;
   songIds: string[];
+  arrangements: NonNullable<StoredPlaylist['arrangements']>;
 }
 
 const toStored = (row: Row): StoredPlaylist => ({ ...row, updatedAt: row.updatedAt.toISOString() });
@@ -68,22 +71,26 @@ export class PostgresPlaylists implements PlaylistRepository {
 
   async replace(
     playlistId: string,
-    change: { name: string; songIds: readonly string[] },
+    change: {
+      arrangements?: StoredPlaylist['arrangements'];
+      name: string;
+      songIds: readonly string[];
+    },
     now: Date,
   ): Promise<StoredPlaylist> {
     await this.db.query('DELETE FROM playlist_songs WHERE playlist_id = $1', [playlistId]);
     await this.db.query(
-      `INSERT INTO playlist_songs (playlist_id, song_id, position)
-       SELECT $1, song_id, position - 1
+      `INSERT INTO playlist_songs (playlist_id, song_id, position, sound_key, capo)
+       SELECT $1, song_id, position - 1, $3::jsonb -> song_id::text ->> 'key',
+              ($3::jsonb -> song_id::text ->> 'capo')::smallint
        FROM unnest($2::uuid[]) WITH ORDINALITY AS entry (song_id, position)`,
-      [playlistId, [...change.songIds]],
+      [playlistId, [...change.songIds], JSON.stringify(change.arrangements ?? {})],
     );
     const { rows } = await this.db.query<Row>(
       `UPDATE playlists playlist SET name = $2, revision = revision + 1, updated_at = $3
        WHERE playlist.id = $1
-       RETURNING playlist.id, playlist.owner_id AS "ownerId", playlist.name, playlist.revision,
-                 playlist.updated_at AS "updatedAt", $4::uuid[] AS "songIds"`,
-      [playlistId, change.name, now, [...change.songIds]],
+       RETURNING ${COLUMNS}`,
+      [playlistId, change.name, now],
     );
     if (!rows[0]) throw new Error('Playlist could not be updated');
     return toStored(rows[0]);

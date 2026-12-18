@@ -1,6 +1,8 @@
 'use client';
 
-import { useMessages, usePreferences, useSong } from '@missa/app-core';
+import { shapeKey } from '@missa/chords';
+import { CapoControl } from '../../components/capo-control';
+import { useSongArrangement, useMessages, usePreferences, useSong } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 import { resolveDisplayKey } from '@missa/domain';
 import { useState } from 'react';
@@ -90,6 +92,7 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
   const preferenceKey = `song:${songId}`;
   // A música aberta da Biblioteca volta para ela, mesmo depois do modo músico e do afinador.
   const library = useLibraryBack();
+  const { capo, setCapo } = useSongArrangement(songId, latest.originalKey);
   const display = resolveDisplayKey({
     eventKey: latest.originalKey,
     personalKey: preferences.personalKeys[preferenceKey] ?? null,
@@ -115,11 +118,12 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
         className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-4 px-4 py-5"
       >
         <h1>{song.title}</h1>
+        {!focused && <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />}
         {rehearsing && <ListenLinks links={song.links} />}
         <TransposedChordSheet
           source={latest.chordPro}
           originalKey={latest.originalKey}
-          displayKey={display.key}
+          displayKey={shapeKey(display.key, capo)}
           showChords={preferences.showChords}
           showDiagrams={preferences.showChordDiagrams}
           showRiffs={preferences.showRiffs}

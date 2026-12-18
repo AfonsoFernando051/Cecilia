@@ -1,7 +1,12 @@
 'use client';
 
 import { isApiError, queryKeys } from '@missa/api-client';
-import { movePlaylistSong, removePlaylistSong, type Playlist } from '@missa/domain';
+import {
+  movePlaylistSong,
+  removePlaylistSong,
+  type Arrangement,
+  type Playlist,
+} from '@missa/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useDownloads } from '../downloads/downloads';
@@ -26,6 +31,7 @@ export function usePlaylistEditor(playlistId: string) {
 
   const store = (saved: Playlist) => {
     queryClient.setQueryData(queryKeys.playlist(playlistId), saved);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.offlinePlaylist(playlistId) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.playlists, exact: true });
   };
 
@@ -77,6 +83,8 @@ export function usePlaylistEditor(playlistId: string) {
     moveSong: (songId: string, offset: -1 | 1) =>
       save({ songIds: movePlaylistSong(songIds(), songId, offset) }),
     removeSong: (songId: string) => save({ songIds: removePlaylistSong(songIds(), songId) }),
+    arrange: (songId: string, arrangement: Arrangement) =>
+      run(() => api.playlists.addSong(playlistId, songId, arrangement, playlist?.revision)),
     addSong: (songId: string) => run(() => api.playlists.addSong(playlistId, songId)),
     /** Exclui no servidor e apaga a cópia deste aparelho, se houver (BR36). */
     delete: async (): Promise<boolean> => {

@@ -1,4 +1,5 @@
 import {
+  isArrangement,
   appendPlaylistSong,
   checkPlaylistSongs,
   offlineValidUntil,
@@ -58,7 +59,10 @@ export function createPlaylistsApi(ctx: MockContext): PlaylistsApi {
       const found = current.get(id);
       if (!found) return [];
       const { songId, songVersionId, title, artist, originalKey } = found;
-      return [{ songId, songVersionId, title, artist, originalKey }];
+      const arrangement = stored.arrangements?.[id];
+      return [
+        { songId, songVersionId, title, artist, originalKey, ...(arrangement && { arrangement }) },
+      ];
     });
     return copy({ id: stored.id, name: stored.name, revision: stored.revision, songs });
   };
@@ -75,6 +79,10 @@ export function createPlaylistsApi(ctx: MockContext): PlaylistsApi {
   };
 
   const replace = (stored: StoredPlaylist, name: string, songIds: readonly string[]) => {
+    if (stored.arrangements)
+      stored.arrangements = Object.fromEntries(
+        Object.entries(stored.arrangements).filter(([id]) => songIds.includes(id)),
+      );
     stored.name = name;
     stored.songIds = [...songIds];
     stored.revision += 1;
@@ -138,13 +146,24 @@ export function createPlaylistsApi(ctx: MockContext): PlaylistsApi {
       if (!same) replace(stored, name, checked.value);
       return view(stored);
     },
-    async addSong(playlistId, songId) {
+    async addSong(playlistId, songId, arrangement, revision) {
       await ctx.simulate();
       const stored = own(playlistId);
+      if (revision !== undefined && revision !== stored.revision)
+        throw new ApiError('conflict', 'stale-playlist');
+      if (arrangement && !isArrangement(arrangement)) throw refuse('invalid-arrangement');
       requirePublished([songId]);
       const appended = appendPlaylistSong(stored.songIds, songId);
       if (!appended.ok) throw refuse('too-many-songs');
-      if (appended.value !== stored.songIds) replace(stored, stored.name, appended.value);
+      const previous = stored.arrangements?.[songId];
+      if (
+        appended.value !== stored.songIds ||
+        (arrangement && (previous?.key !== arrangement.key || previous.capo !== arrangement.capo))
+      ) {
+        if (arrangement)
+          stored.arrangements = { ...stored.arrangements, [songId]: { ...arrangement } };
+        replace(stored, stored.name, appended.value);
+      }
       return view(stored);
     },
     async remove(playlistId) {
@@ -169,7 +188,8 @@ export function createPlaylistsApi(ctx: MockContext): PlaylistsApi {
             hash: mockHash(found.chordPro),
             songTitle: found.title,
             originalKey: found.originalKey,
-            eventKey: found.originalKey,
+            eventKey: stored.arrangements?.[songId]?.key ?? found.originalKey,
+            ...(stored.arrangements?.[songId] && { capo: stored.arrangements[songId].capo }),
             moment: null,
             momentName: null,
             links: ctx.db().songs.find(({ song }) => song.id === songId)?.song.links ?? {

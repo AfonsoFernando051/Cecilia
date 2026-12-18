@@ -86,6 +86,46 @@ describe('playlists (BR33)', () => {
     ).toEqual([second.songId, first.songId]);
   });
 
+  it('stores sound key and capo per song, including after reorder and in downloads', async () => {
+    const { token } = await account();
+    const { songId } = await publishedSong();
+    const second = await publishedSong();
+    const { id } = await created(token);
+    const put = (key: string, capo: number) =>
+      api.request(`/playlists/${id}/songs`, token, {
+        body: { songId, arrangement: { key, capo } },
+      });
+    const other = await created(token);
+    await add(token, other.id, songId);
+    const first = await put('A', 2);
+    expect(first.status).toBe(200);
+    expect(((await first.json()) as Playlist).songs[0]?.arrangement).toEqual({ key: 'A', capo: 2 });
+    expect(((await (await put('A', 2)).json()) as Playlist).revision).toBe(2);
+    for (const [key, capo] of [
+      ['H', 0],
+      ['D', -1],
+      ['D', 13],
+      ['D', 1.5],
+    ] as const)
+      expect((await put(key, capo)).status).toBe(400);
+    await add(token, id, second.songId);
+    await save(token, id, { name: 'Teste', songIds: [second.songId, songId], revision: 3 });
+    const snapshot = (await (
+      await api.request(`/playlists/${id}/offline-manifest`, token)
+    ).json()) as OfflinePackageDto;
+    expect(snapshot.manifest.items[1]).toMatchObject({ eventKey: 'A', capo: 2 });
+    const updated = (await (await put('D', 0)).json()) as Playlist;
+    const stale = await api.request(`/playlists/${id}/songs`, token, {
+      body: { songId, arrangement: { key: 'C', capo: 1 }, revision: 2 },
+    });
+    expect(stale.status).toBe(409);
+    const independent = (await (await get(token, other.id)).json()) as Playlist;
+    expect(independent.songs[0]?.arrangement).toBeUndefined();
+    expect(updated.revision).toBe(5);
+    expect(updated.songs).toHaveLength(2);
+    expect(updated.songs[1]?.arrangement).toEqual({ key: 'D', capo: 0 });
+  });
+
   it('appends a song once, and the repeat changes nothing', async () => {
     const { token } = await account();
     const song = await publishedSong();

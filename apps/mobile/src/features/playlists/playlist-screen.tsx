@@ -1,4 +1,12 @@
-import { useMessages, usePlaylistEditor } from '@missa/app-core';
+import { shapeKey } from '@missa/chords';
+import { CapoControl } from '../../ui/capo-control';
+import { KeyStepper } from '../../ui/key-stepper';
+import {
+  useArrangementEditor,
+  type ArrangementEditorProps,
+  useMessages,
+  usePlaylistEditor,
+} from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -113,9 +121,12 @@ export function PlaylistScreen({ playlistId }: { readonly playlistId: string }) 
         <Panel key={song.songId}>
           <View testID="playlist-song" style={{ gap: spacing[2] }}>
             <Strong testID="playlist-song-title">{song.title}</Strong>
-            <Muted>
-              {song.artist} · {t.playlists.keyOf(song.originalKey)}
-            </Muted>
+            <ArrangementEditor
+              key={playlist.revision}
+              song={song}
+              pending={editor.pending}
+              save={editor.arrange}
+            />
             <Button
               label={t.playlists.playFrom(song.title)}
               accessibilityLabel={t.playlists.playFrom(song.title)}
@@ -161,5 +172,41 @@ export function PlaylistScreen({ playlistId }: { readonly playlistId: string }) 
         onAdd={(songId) => void editor.addSong(songId)}
       />
     </Screen>
+  );
+}
+
+function ArrangementEditor(props: ArrangementEditorProps) {
+  const t = useMessages();
+  const { song } = props;
+  const { draft, start, cancel, changeKey, changeCapo, submit } = useArrangementEditor(props);
+  const { spacing } = useTheme();
+  if (!draft)
+    return (
+      <>
+        <Muted>
+          {song.artist} ·{' '}
+          {song.arrangement?.capo
+            ? t.capo.summary(
+                song.arrangement.key,
+                song.arrangement.capo,
+                shapeKey(song.arrangement.key, song.arrangement.capo),
+              )
+            : t.playlists.keyOf(song.arrangement?.key ?? song.originalKey)}
+        </Muted>
+        <Button label={t.capo.edit} variant="ghost" onPress={start} />
+      </>
+    );
+  return (
+    <View style={{ gap: spacing[2] }}>
+      <KeyStepper
+        label={t.capo.sound}
+        value={draft.key}
+        originalKey={props.song.originalKey}
+        onChange={changeKey}
+      />
+      <CapoControl soundKey={draft.key} value={draft.capo} onChange={changeCapo} />
+      <Button label={t.capo.save} disabled={props.pending} onPress={() => void submit()} />
+      <Button label={t.playlists.cancel} variant="ghost" onPress={cancel} />
+    </View>
   );
 }

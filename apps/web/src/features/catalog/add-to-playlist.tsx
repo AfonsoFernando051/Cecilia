@@ -1,5 +1,7 @@
 'use client';
 
+import type { Arrangement } from '@missa/domain';
+import { shapeKey } from '@missa/chords';
 import { useAddToPlaylist, useMessages } from '@missa/app-core';
 import { useState, type FormEvent } from 'react';
 import { ErrorState, LoadingState } from '../../components/states';
@@ -15,9 +17,18 @@ import {
 import { TextField } from '../../components/ui/field';
 
 /** Escolhe uma playlist da conta, ou cria uma, para receber a música (BR33). */
-export function AddToPlaylist({ songId }: { readonly songId: string }) {
+export function AddToPlaylist({
+  songId,
+  arrangement,
+}: {
+  readonly songId: string;
+  arrangement: Arrangement;
+}) {
   const t = useMessages();
-  const { playlists, addedTo, failure, pending, addTo, createAndAdd } = useAddToPlaylist(songId);
+  const { playlists, addedTo, failure, pending, addTo, createAndAdd } = useAddToPlaylist(
+    songId,
+    arrangement,
+  );
   const [name, setName] = useState('');
 
   const submit = (event: FormEvent) => {
@@ -32,7 +43,17 @@ export function AddToPlaylist({ songId }: { readonly songId: string }) {
       </DialogTrigger>
       <DialogContent>
         <DialogTitle className="text-xl">{t.playlists.addToPlaylistTitle}</DialogTitle>
-        <DialogDescription>{t.playlists.chooseOrCreate}</DialogDescription>
+        <DialogDescription>
+          {t.playlists.chooseOrCreate}{' '}
+          {arrangement.capo
+            ? t.capo.summary(
+                arrangement.key,
+                arrangement.capo,
+                shapeKey(arrangement.key, arrangement.capo),
+              )
+            : t.playlists.keyOf(arrangement.key) + ' · ' + t.capo.none}
+          . {t.capo.notice}
+        </DialogDescription>
         <div className="mt-4 grid gap-4">
           {playlists.isPending && <LoadingState label={t.playlists.loading} />}
           {playlists.isError && <ErrorState error={playlists.error} />}

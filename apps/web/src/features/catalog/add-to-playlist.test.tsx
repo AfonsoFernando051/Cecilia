@@ -2,6 +2,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { inChordSheet, chordDiagramsRegion } from '../../test/chord-sheet-queries';
 import { renderApp } from '../../test/render-app';
 import { SongScreen } from './song-screen';
 
@@ -64,4 +65,22 @@ describe('adding a song to a playlist from its page (BR33)', () => {
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByRole('button', { name: 'Adicionar à playlist' })).toBeNull();
   });
+});
+
+it('displays G shapes for A with capo 2 and saves both choices', async () => {
+  const { user, mock } = await open('Capo');
+  await user.selectOptions(screen.getByLabelText('Tom para leitura'), 'A');
+  await user.selectOptions(screen.getByLabelText('Capotraste'), '2');
+  expect(inChordSheet().getByText('D/F#')).toBeTruthy();
+  expect(chordDiagramsRegion()?.textContent).toContain('D/F#');
+  await user.click(screen.getByRole('button', { name: 'Adicionar à playlist' }));
+  await user.click(await screen.findByRole('button', { name: /Capo/ }));
+
+  await screen.findByText('Adicionada a "Capo".');
+  const [playlist] = await mock.client.playlists.list();
+  if (!playlist) throw new Error('Missing playlist');
+  const saved = await mock.client.playlists.get(playlist.id);
+  expect(saved.songs[0]?.arrangement).toEqual({ key: 'A', capo: 2 });
+  const pkg = await mock.client.playlists.offlinePackage(playlist.id);
+  expect(pkg.manifest.items[0]).toMatchObject({ eventKey: 'A', capo: 2 });
 });

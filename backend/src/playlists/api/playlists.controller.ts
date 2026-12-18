@@ -24,7 +24,11 @@ const saveSchema = z.strictObject({
   songIds: z.array(z.uuid()).max(MAX_BODY_SONGS),
   revision: z.int().min(1),
 });
-const addSongSchema = z.strictObject({ songId: z.uuid() });
+const addSongSchema = z.strictObject({
+  songId: z.uuid().transform((id) => id.toLowerCase()),
+  arrangement: z.strictObject({ key: z.string().max(3), capo: z.int() }).optional(),
+  revision: z.int().positive().optional(),
+});
 
 /** Playlists pessoais (BR33, ADR-037): toda rota é da conta autenticada. */
 @Controller('playlists')
@@ -63,9 +67,10 @@ export class PlaylistsController {
   addSong(
     @CurrentUser() user: User,
     @Param('playlistId', ParseUUIDPipe) playlistId: string,
-    @Body({ schema: addSongSchema }) { songId }: z.infer<typeof addSongSchema>,
+    @Body({ schema: addSongSchema })
+    { songId, arrangement, revision }: z.infer<typeof addSongSchema>,
   ) {
-    return this.playlists.addSong(user.id, playlistId, songId);
+    return this.playlists.addSong(user.id, playlistId, songId, arrangement, revision);
   }
 
   @Delete(':playlistId')

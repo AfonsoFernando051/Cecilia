@@ -1,8 +1,10 @@
 import type { SongDetail } from '@missa/api-client';
-import { useSong, useMessages } from '@missa/app-core';
+import { shapeKey } from '@missa/chords';
+import { CapoControl } from '../../ui/capo-control';
+import { useSongArrangement, useSong, useMessages } from '@missa/app-core';
 
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { ChordSheet } from '../../ui/chord-sheet';
@@ -35,7 +37,10 @@ function SongDetails({ detail }: { detail: SongDetail }) {
   const t = useMessages();
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
   const router = useRouter();
-  const [readingKey, setReadingKey] = useState(latest.originalKey);
+  const { capo, setCapo, readingKey, setReadingKey } = useSongArrangement(
+    song.id,
+    latest.originalKey,
+  );
 
   return (
     <Screen title={song.title} eyebrow={song.artist} back>
@@ -86,7 +91,9 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           onPress={() => router.push(`/play/song/${encodeURIComponent(song.id)}`)}
         />
       )}
-      {song.status === 'published' && <AddToPlaylist songId={song.id} />}
+      {song.status === 'published' && (
+        <AddToPlaylist songId={song.id} arrangement={{ key: readingKey, capo }} />
+      )}
       <ListenLinks links={song.links} />
       <KeyStepper
         label={t.song.readingKey}
@@ -94,12 +101,13 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         originalKey={latest.originalKey}
         onChange={setReadingKey}
       />
+      <CapoControl soundKey={readingKey} value={capo} onChange={setCapo} />
       <Muted>{t.song.readingKeyHint(latest.originalKey)}</Muted>
       <Panel>
         <ChordSheet
           source={latest.chordPro}
           originalKey={latest.originalKey}
-          displayKey={readingKey}
+          displayKey={shapeKey(readingKey, capo)}
           showDiagrams
         />
       </Panel>

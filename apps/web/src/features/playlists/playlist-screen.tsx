@@ -1,6 +1,14 @@
 'use client';
 
-import { usePlaylistEditor, useMessages } from '@missa/app-core';
+import { shapeKey } from '@missa/chords';
+import { CapoControl } from '../../components/capo-control';
+import { KeyStepper } from '../../components/key-stepper';
+import {
+  useArrangementEditor,
+  type ArrangementEditorProps,
+  usePlaylistEditor,
+  useMessages,
+} from '@missa/app-core';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -141,9 +149,12 @@ export function PlaylistScreen({ playlistId }: { readonly playlistId: string }) 
                   <h2 className="text-base">
                     <Link href={`/songs/${song.songId}`}>{song.title}</Link>
                   </h2>
-                  <p className="text-sm text-muted-foreground">
-                    {song.artist} · {t.playlists.keyOf(song.originalKey)}
-                  </p>
+                  <ArrangementEditor
+                    key={playlist.revision}
+                    song={song}
+                    pending={editor.pending}
+                    save={editor.arrange}
+                  />
                 </div>
                 <div className="flex flex-wrap items-center gap-1">
                   <ButtonLink
@@ -193,5 +204,48 @@ export function PlaylistScreen({ playlistId }: { readonly playlistId: string }) 
         onAdd={(songId) => void editor.addSong(songId)}
       />
     </>
+  );
+}
+
+function ArrangementEditor(props: ArrangementEditorProps) {
+  const t = useMessages();
+  const { song } = props;
+  const { draft, start, cancel, changeKey, changeCapo, submit } = useArrangementEditor(props);
+  if (!draft)
+    return (
+      <>
+        <p className="text-sm text-muted-foreground">
+          {song.artist} ·{' '}
+          {song.arrangement?.capo
+            ? t.capo.summary(
+                song.arrangement.key,
+                song.arrangement.capo,
+                shapeKey(song.arrangement.key, song.arrangement.capo),
+              )
+            : t.playlists.keyOf(song.arrangement?.key ?? song.originalKey)}
+        </p>
+        <Button size="sm" variant="ghost" onClick={start}>
+          {t.capo.edit}
+        </Button>
+      </>
+    );
+  return (
+    <div className="grid justify-items-start gap-2 py-2">
+      <KeyStepper
+        label={t.capo.sound}
+        value={draft.key}
+        originalKey={props.song.originalKey}
+        onChange={changeKey}
+      />
+      <CapoControl soundKey={draft.key} value={draft.capo} onChange={changeCapo} />
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" disabled={props.pending} onClick={() => void submit()}>
+          {t.capo.save}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={cancel}>
+          {t.playlists.cancel}
+        </Button>
+      </div>
+    </div>
   );
 }
