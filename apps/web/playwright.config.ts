@@ -4,7 +4,16 @@ const url = 'http://127.0.0.1:3100';
 
 export default defineConfig({
   testDir: './e2e',
-  use: { baseURL: url },
+  // As demais jornadas começam em um navegador que já viu o tour.
+  use: {
+    baseURL: url,
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: url, localStorage: [{ name: '@app:onboarding:home:v1', value: 'seen' }] },
+      ],
+    },
+  },
   webServer: {
     command: 'pnpm exec next start --hostname 127.0.0.1 --port 3100',
     url,

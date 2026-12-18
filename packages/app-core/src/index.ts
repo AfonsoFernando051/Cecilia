@@ -267,6 +267,3 @@ export { useCreatePlaylist } from './playlists/use-create-playlist';
 export { usePlaylistEditor } from './playlists/use-playlist-editor';
 export { usePlaylist, usePlaylists } from './playlists/use-playlists';
 export { useApplyPlaylist } from './setlists/use-apply-playlist';
-
-export { useFirstSteps } from './first-steps/use-first-steps';
-export type { FirstStepsStore } from './first-steps/progress';

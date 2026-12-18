@@ -1,6 +1,6 @@
 # Guia de uso do Cecília
 
-[Guia de primeiros passos na web e no app](../development/FIRST_STEPS.md).
+[Tour do Início na web e no app](../development/FIRST_STEPS.md).
 
 Este guia acompanha o modo real na web e no app. Na [demonstração](../../README.md#executar-os-apps), os dados são fictícios e podem desaparecer ao recarregar.
 

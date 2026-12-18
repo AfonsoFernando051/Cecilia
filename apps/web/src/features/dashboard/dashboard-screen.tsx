@@ -19,7 +19,7 @@ import { CalendarPage } from '../events/calendar-page';
 import { EventList } from '../events/event-row';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 import { FeaturedEvent } from './featured-event';
-import { FirstStepsCard } from './first-steps-card';
+import { HomeTour } from './home-tour';
 import { HomeShortcuts } from './home-shortcuts';
 
 const MAX_NEXT = 4;
@@ -42,7 +42,6 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
         canCreate={canCreate}
         offersNewEvent={canCreate && !empty}
       />
-      <FirstStepsCard />
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_15rem]">
         <div className="grid min-w-0 content-start gap-8">
           {events.isPending && <LoadingState />}
@@ -57,7 +56,10 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
             />
           )}
         </div>
-        <HomeShortcuts />
+        <div className="grid content-start gap-3">
+          <HomeShortcuts />
+          <HomeTour />
+        </div>
       </div>
     </>
   );
