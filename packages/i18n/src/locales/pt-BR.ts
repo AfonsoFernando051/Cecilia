@@ -1679,6 +1679,18 @@ export const ptBR = {
     minuteOption: (value: string) => `${value} minutos`,
     useTime: (time: string) => `Usar ${time}`,
   },
+  homeTour: {
+    step: (current: number, total: number) => `Passo ${current} de ${total}`,
+    skip: 'Pular',
+    back: 'Voltar',
+    next: 'Próximo',
+    finish: 'Concluir',
+    replay: 'Rever tour',
+    ministry:
+      'Escolha seu ministério ou espaço pessoal. Em Eventos, abra uma celebração ou ensaio para ver o repertório. Se puder editar, monte a lista de músicas ali.',
+    search:
+      'Abra a biblioteca para buscar cifras pelo título. Você pode usar as músicas da biblioteca no repertório da celebração.',
+  },
   firstSteps: {
     title: 'Primeiros passos',
     choose: 'Por onde você quer começar?',

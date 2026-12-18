@@ -1,8 +1,8 @@
 import { useMessages } from '@missa/app-core';
 import { useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { createContext, useContext, useEffect, useState, type ReactNode, type Ref } from 'react';
+import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/theme';
 import { Button } from './button';
@@ -46,9 +46,10 @@ interface ScreenProps {
   /** Outro caminho de volta, quando a tela não está na pilha do roteador; sem ele, `router.back`. */
   readonly onBack?: (() => void) | undefined;
   readonly children: ReactNode;
+  readonly scrollRef?: Ref<ScrollViewInstance>;
 }
 
-export function Screen({ title, eyebrow, header, back, onBack, children }: ScreenProps) {
+export function Screen({ title, eyebrow, header, back, onBack, children, scrollRef }: ScreenProps) {
   const t = useMessages();
   const { colors, spacing } = useTheme();
   const router = useRouter();
@@ -60,6 +61,7 @@ export function Screen({ title, eyebrow, header, back, onBack, children }: Scree
       style={{ flex: 1, backgroundColor: colors.background }}
     >
       <ScrollView
+        ref={scrollRef}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           width: '100%',

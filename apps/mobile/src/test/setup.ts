@@ -11,6 +11,9 @@ jest.mock('expo-router', () => ({
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
 
 jest.mock('expo-secure-store', () => require('./secure-store-mock'));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 
 // O aparelho de teste está sempre em rede; os testes sem rede trocam este módulo.
 jest.mock('expo-network', () => require('./network-mock'));
