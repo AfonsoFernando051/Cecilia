@@ -1,9 +1,16 @@
-import type { User } from '@missa/domain';
+import { isArrangement, type User } from '@missa/domain';
 import { ApiError } from '../errors';
 import type { AccountDeletion, SignInMethods } from '../ports';
 
 /** A resposta é entrada externa: confere o formato antes de confiar nos tipos. */
 const unexpected = () => new ApiError('server', 'unexpected_response');
+
+export function parseArrangement(value: unknown) {
+  const data = record(value);
+  const arrangement = { key: text(data.key), capo: integer(data.capo) };
+  if (!isArrangement(arrangement)) throw unexpected();
+  return arrangement;
+}
 
 export function record(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || !value) throw unexpected();

@@ -1,3 +1,4 @@
+import { shapeKey } from '@missa/chords';
 import {
   formatInstant,
   type PlayableSetlist,
@@ -265,9 +266,11 @@ function Stage({
   const item = manifest.items[navigation.index];
   if (!item) return null;
 
+  const preferenceKey =
+    item.capo === undefined ? item.itemKey : `${item.itemKey}:${item.eventKey}:${item.capo}`;
   const display = resolveDisplayKey({
     eventKey: item.eventKey,
-    personalKey: preferences.personalKeys[item.itemKey] ?? null,
+    personalKey: preferences.personalKeys[preferenceKey] ?? null,
   });
   const playlist = place.kind === 'playlist';
   const home =
@@ -286,15 +289,23 @@ function Stage({
       <Badge
         label={
           playlist
-            ? t.musician.songOriginalKey(item.eventKey)
+            ? item.capo === undefined
+              ? t.musician.songOriginalKey(item.eventKey)
+              : t.capo.savedKey(item.eventKey)
             : t.musician.personalKey(item.eventKey)
         }
         tone="warning"
       />
       <Button
-        label={playlist ? t.musician.backToOriginalKey : t.musician.backToEventKey}
+        label={
+          playlist
+            ? item.capo === undefined
+              ? t.musician.backToOriginalKey
+              : t.capo.reset
+            : t.musician.backToEventKey
+        }
         variant="ghost"
-        onPress={() => preferences.setPersonalKey(item.itemKey, null)}
+        onPress={() => preferences.setPersonalKey(preferenceKey, null)}
       />
     </View>
   );
@@ -325,11 +336,14 @@ function Stage({
       >
         <Title>{item.songTitle}</Title>
         {!focused && <SourceStatus place={place} setlist={setlist} />}
+        {!!item.capo && (
+          <Muted>{t.capo.summary(display.key, item.capo, shapeKey(display.key, item.capo))}</Muted>
+        )}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <ChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}
-          displayKey={display.key}
+          displayKey={shapeKey(display.key, item.capo ?? 0)}
           showChords={preferences.showChords}
           showDiagrams={preferences.showChordDiagrams}
           showRiffs={preferences.showRiffs}
@@ -349,7 +363,7 @@ function Stage({
               value={display.key}
               originalKey={item.eventKey}
               onChange={(key) =>
-                preferences.setPersonalKey(item.itemKey, key === item.eventKey ? null : key)
+                preferences.setPersonalKey(preferenceKey, key === item.eventKey ? null : key)
               }
             />
           }

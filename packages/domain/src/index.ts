@@ -218,7 +218,8 @@ export {
   removePlaylistSong,
 } from './playlists/playlist-rules';
 export { playlistToSetlistItems } from './playlists/to-setlist-items';
-export type { Playlist, PlaylistSong, PlaylistSummary } from './playlists/types';
+export { MAX_CAPO, isArrangement } from './playlists/types';
+export type { Arrangement, Playlist, PlaylistSong, PlaylistSummary } from './playlists/types';
 export {
   DEFAULT_NOTIFICATION_PREFERENCES,
   dueReminder,

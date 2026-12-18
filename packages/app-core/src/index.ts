@@ -203,7 +203,11 @@ export {
   type DeviceRemindersState,
 } from './notifications/use-device-reminders';
 export { useDeviceReminderRenewal } from './notifications/use-device-reminder-renewal';
-export { usePreferences, type ReadingPreferences } from './preferences/preferences';
+export {
+  useSongArrangement,
+  usePreferences,
+  type ReadingPreferences,
+} from './preferences/preferences';
 export { MockControlsProvider, useMockControls, useMockSettings } from './demo/mock-controls';
 export { useAccess, type Access } from './session/use-access';
 export { useSignOut } from './session/use-sign-out';
@@ -264,6 +268,11 @@ export {
 } from './tuner/tuner-dial';
 export { useAddToPlaylist } from './playlists/use-add-to-playlist';
 export { useCreatePlaylist } from './playlists/use-create-playlist';
+export {
+  capoFrets,
+  useArrangementEditor,
+  type ArrangementEditorProps,
+} from './playlists/use-arrangement';
 export { usePlaylistEditor } from './playlists/use-playlist-editor';
 export { usePlaylist, usePlaylists } from './playlists/use-playlists';
 export { useApplyPlaylist } from './setlists/use-apply-playlist';

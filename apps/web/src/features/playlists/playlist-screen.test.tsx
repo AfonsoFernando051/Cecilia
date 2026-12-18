@@ -179,3 +179,16 @@ describe('PlaylistScreen (BR33, BR35)', () => {
     expect(screen.queryByRole('heading', { level: 1, name: 'Ensaio de sábado' })).toBeNull();
   });
 });
+
+it('edits the capo of an existing item without duplicating it', async () => {
+  const { mock } = await renderApp(<Screen />, { setup: (mock) => withSongs(mock, [MORNING]) });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Tom e capotraste' }));
+  await user.selectOptions(screen.getByLabelText('Capotraste'), '2');
+  await user.click(screen.getByRole('button', { name: 'Salvar ajuste' }));
+  await waitFor(async () =>
+    expect((await mock.client.playlists.get(playlistId)).songs.map((s) => s.arrangement)).toEqual([
+      { key: 'G', capo: 2 },
+    ]),
+  );
+});

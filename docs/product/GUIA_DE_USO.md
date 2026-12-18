@@ -52,6 +52,15 @@ Crie uma lista com nome de 1 a 80 caracteres, adicione músicas publicadas e org
 
 Ao usar uma playlist em evento de lista livre, as músicas entram na ordem escolhida, com a versão publicada atual e o tom original. Salve o rascunho e publique quando estiver pronto. Alterar ou apagar a playlist depois não altera o evento.
 
+### Escolha o tom e o capotraste
+
+1. Abra uma música na **Biblioteca** e escolha em **Tom para leitura** o tom em que você quer cantar.
+2. Selecione **Sem capotraste** ou uma casa de 1 a 12. Para cantar em Ré (D) usando posições de Dó (C), por exemplo, escolha D e coloque o capotraste na 2ª casa. O acorde D aparece como C e A/C# aparece como G/B. Leia os diagramas a partir do capotraste.
+3. Toque em **Adicionar à playlist**. Confira o ajuste e escolha a lista ou crie uma. Se a música já estiver nela, essa ação substitui o ajuste anterior e preserva a posição.
+4. Para editar depois, abra **Playlists**, escolha a lista e toque em **Tom e capotraste** na música. Selecione o novo tom ou retire o capotraste e toque em **Salvar ajuste**. Use **Cancelar** para descartar.
+
+Cada playlist pode ter um ajuste diferente para a mesma música. Use **Tocar a partir de** para ler com o ajuste salvo. No modo músico da playlist, a mudança de tom durante a execução é pessoal e temporária. Se já tinha uma cópia baixada, atualize-a antes de tocar sem rede. A transposição afeta acordes e diagramas. Números de casas escritos em tablaturas, riffs e texto livre permanecem como foram cadastrados.
+
 ## Leia e ensaie
 
 - Ajuste fonte, tema e visibilidade dos acordes. O tom pessoal muda sua leitura. Restaure o tom do evento para voltar ao combinado com a equipe.

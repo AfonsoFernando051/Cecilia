@@ -1,4 +1,5 @@
 import type {
+  Arrangement,
   EventRecurrence,
   Invitation,
   LiturgicalDay,
@@ -40,6 +41,7 @@ export interface StoredSetlistShare {
 
 /** Uma playlist como o servidor a guarda: as músicas são só os IDs, na ordem (BR33). */
 export interface StoredPlaylist {
+  arrangements?: Record<string, Arrangement>;
   id: string;
   ownerId: string;
   name: string;

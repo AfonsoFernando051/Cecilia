@@ -26,7 +26,7 @@ A tabela reúne conceitos de produto e estruturas persistidas. Planos, direitos 
 | events | id, ministry_id, type, title, starts_at, timezone, location, location_id (opcional), region, status, version, end_date e end_time (só retiro, ADR-025), series_id (a primeira data do mesmo evento; nulo nela e no evento de uma data só, ADR-040), recurrence_id (a repetição de onde a ocorrência veio; nulo no evento avulso e sempre que há series_id), recurrence_date (a data local que a regra deu; única por repetição) e recurrence_detached (editada só nesta data), ADR-043 |
 | event_recurrences | id, ministry_id, type (missa, ensaio, louvor e adoração ou resenha/fraternidade), title, timezone, location, location_id, start_time, starts_on, frequency, repeat_interval (1 a 99), weekdays, month_day, month_week e weekday (cada um só na frequência que o usa), until_date ou occurrence_count (1 a 500), generated_until, complete, ended_at, created_by, version (ADR-043) |
 | playlists | id, owner_id (conta), name (1 a 80), revision (≥ 1), created_at, updated_at (ADR-037) |
-| playlist_songs | playlist_id (apaga em cascata), song_id, position (0 a 199, única por playlist); chave primária (playlist_id, song_id) (ADR-037) |
+| playlist_songs | playlist_id (apaga em cascata), song_id, position (0 a 199, única por playlist), sound_key e capo (ambos nulos ou tom e casa de 0 a 12). Chave primária (playlist_id, song_id) (ADR-037) |
 | setlists | id, event_id (a primeira data do evento, ADR-040), published_revision_id |
 | setlist_revisions | id, setlist_id, revision, state, created_by |
 | setlist_items | id, revision_id, song_version_id, position, event_key, liturgical_moment, moment_name (retiro, ADR-025) |

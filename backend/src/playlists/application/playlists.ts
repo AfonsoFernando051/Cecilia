@@ -1,5 +1,7 @@
 import {
   appendPlaylistSong,
+  isArrangement,
+  type Arrangement,
   checkPlaylistSongs,
   PLAYLISTS_PER_ACCOUNT_MAX,
   playlistName,
@@ -79,21 +81,44 @@ export class Playlists {
         stored.songIds.length === songIds.length &&
         stored.songIds.every((songId, index) => songId === songIds[index]);
       if (unchanged) return this.view(stored);
-      return this.view(await playlists.replace(playlistId, { name, songIds }, clock.now()));
+      return this.view(
+        await playlists.replace(
+          playlistId,
+          { name, songIds, arrangements: stored.arrangements },
+          clock.now(),
+        ),
+      );
     });
   }
 
-  addSong(userId: string, playlistId: string, songId: string): Promise<Playlist> {
+  addSong(
+    userId: string,
+    playlistId: string,
+    songId: string,
+    arrangement?: Arrangement,
+    revision?: number,
+  ): Promise<Playlist> {
     const { playlists, clock, transactions } = this.deps;
     return transactions.run(async () => {
       const stored = requireFound(await playlists.find(playlistId, userId, 'write'));
+      if (revision !== undefined && revision !== stored.revision)
+        throw new ApplicationError('conflict', 'stale-playlist');
+      if (arrangement && !isArrangement(arrangement)) throw invalid('invalid-arrangement');
       await this.requirePublished([songId]);
       const appended = appendPlaylistSong(stored.songIds, songId);
       if (!appended.ok) throw invalid('too-many-songs');
-      if (appended.value === stored.songIds) return this.view(stored);
+      const previous = stored.arrangements?.[songId];
+      if (
+        appended.value === stored.songIds &&
+        (!arrangement || (previous?.key === arrangement.key && previous.capo === arrangement.capo))
+      )
+        return this.view(stored);
+      const arrangements = arrangement
+        ? { ...stored.arrangements, [songId]: arrangement }
+        : stored.arrangements;
       const saved = await playlists.replace(
         playlistId,
-        { name: stored.name, songIds: appended.value },
+        { name: stored.name, songIds: appended.value, arrangements },
         clock.now(),
       );
       return this.view(saved);
@@ -135,7 +160,9 @@ export class Playlists {
     const current = await this.deps.catalog.current(stored.songIds);
     const songs = stored.songIds.flatMap((songId): PlaylistSong[] => {
       const found = current.get(songId);
-      return found ? [found] : [];
+      if (!found) return [];
+      const arrangement = stored.arrangements?.[songId];
+      return [arrangement ? { ...found, arrangement } : found];
     });
     return { id: stored.id, name: stored.name, revision: stored.revision, songs };
   }

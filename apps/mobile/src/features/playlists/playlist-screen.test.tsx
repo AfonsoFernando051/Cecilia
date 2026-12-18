@@ -150,3 +150,16 @@ describe('PlaylistScreen (BR33, BR35)', () => {
     expect(screen.queryByText('Ensaio de sábado')).toBeNull();
   });
 });
+
+it('edits the capo of an existing item without duplicating it', async () => {
+  const { mock } = await renderApp(<Screen />, { setup: (mock) => withSongs(mock, [MORNING]) });
+  await fireEvent.press(await screen.findByText('Tom e capotraste'));
+  await fireEvent.press(screen.getByText('Sem capotraste'));
+  await fireEvent.press(screen.getByText('2ª casa'));
+  await fireEvent.press(screen.getByText('Salvar ajuste'));
+  await waitFor(async () =>
+    expect((await mock.client.playlists.get(playlistId)).songs.map((s) => s.arrangement)).toEqual([
+      { key: 'G', capo: 2 },
+    ]),
+  );
+});

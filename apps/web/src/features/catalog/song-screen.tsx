@@ -1,11 +1,13 @@
 'use client';
 
-import { useSong, useMessages } from '@missa/app-core';
+import { shapeKey } from '@missa/chords';
+import { CapoControl } from '../../components/capo-control';
+import { useSongArrangement, useSong, useMessages } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 
 import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { KeyStepper } from '../../components/key-stepper';
 import { PageHeader } from '../../components/page-header';
@@ -28,7 +30,10 @@ export function SongScreen({ songId }: { songId: string }) {
 function SongDetails({ detail }: { detail: SongDetail }) {
   const t = useMessages();
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
-  const [readingKey, setReadingKey] = useState(latest.originalKey);
+  const { capo, setCapo, readingKey, setReadingKey } = useSongArrangement(
+    song.id,
+    latest.originalKey,
+  );
   const library = useLibraryBack();
 
   return (
@@ -52,7 +57,9 @@ function SongDetails({ detail }: { detail: SongDetail }) {
                   {t.song.openMusicianMode}
                 </ButtonLink>
               )}
-              {song.status === 'published' && <AddToPlaylist songId={song.id} />}
+              {song.status === 'published' && (
+                <AddToPlaylist songId={song.id} arrangement={{ key: readingKey, capo }} />
+              )}
               {canPropose && (
                 <ButtonLink variant="outline" href={`/songs/${song.id}/new-version`}>
                   {t.song.proposeVersion}
@@ -118,13 +125,14 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           originalKey={latest.originalKey}
           onChange={setReadingKey}
         />
+        <CapoControl soundKey={readingKey} value={capo} onChange={setCapo} />
         <p className="text-sm text-muted-foreground">{t.song.readingKeyHint(latest.originalKey)}</p>
       </div>
       <div className="panel p-4">
         <TransposedChordSheet
           source={latest.chordPro}
           originalKey={latest.originalKey}
-          displayKey={readingKey}
+          displayKey={shapeKey(readingKey, capo)}
           showDiagrams
         />
       </div>

@@ -151,3 +151,14 @@ describe('MusicianScreen on a playlist (BR35)', () => {
     await waitFor(() => expect(screen.getByText('Playlist não encontrada')).toBeTruthy());
   });
 });
+
+it('plays the saved sound key using the positions below the capo', async () => {
+  await renderApp(<Screen />, {
+    setup: async (mock) => {
+      await withSongs(mock, [MORNING]);
+      await mock.client.playlists.addSong(playlistId, MORNING, { key: 'A', capo: 2 });
+    },
+  });
+  expect(await screen.findByText('Tom A · Capotraste na 2ª casa · Toque em G')).toBeTruthy();
+  expect(inChordSheet().getByText('D/F#')).toBeTruthy();
+});

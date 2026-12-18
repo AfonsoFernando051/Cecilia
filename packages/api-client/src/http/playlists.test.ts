@@ -134,3 +134,11 @@ describe('playlists over HTTP', () => {
     await expect(api.get('p1')).rejects.toMatchObject({ message: 'unexpected_response' });
   });
 });
+
+it('sends the selected arrangement and revision and reads it back', async () => {
+  const arrangement = { key: 'Am', capo: 3 };
+  const body = { ...playlist, songs: [{ ...song, arrangement }] };
+  const { api, server } = setup({ 'POST /playlists/p1/songs': { status: 200, body } });
+  expect(await api.addSong('p1', 's1', arrangement, 2)).toEqual(body);
+  expect(server.calls[0]?.body).toEqual({ songId: 's1', arrangement, revision: 2 });
+});

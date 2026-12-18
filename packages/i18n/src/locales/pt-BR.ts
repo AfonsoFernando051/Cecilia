@@ -1679,6 +1679,19 @@ export const ptBR = {
     minuteOption: (value: string) => `${value} minutos`,
     useTime: (time: string) => `Usar ${time}`,
   },
+  capo: {
+    label: 'Capotraste',
+    none: 'Sem capotraste',
+    fret: (n: number) => `${n}ª casa`,
+    summary: (key: string, capo: number, shape: string) =>
+      `Tom ${key} · Capotraste na ${capo}ª casa · Toque em ${shape}`,
+    edit: 'Tom e capotraste',
+    save: 'Salvar ajuste',
+    sound: 'Tom que soa',
+    notice: 'Se a música já estiver na playlist, o ajuste será atualizado.',
+    savedKey: (key: string) => `Tom da playlist: ${key}`,
+    reset: 'Voltar ao tom da playlist',
+  },
   homeTour: {
     step: (current: number, total: number) => `Passo ${current} de ${total}`,
     skip: 'Pular',

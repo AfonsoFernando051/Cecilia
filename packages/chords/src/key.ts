@@ -57,3 +57,9 @@ export function semitonesBetween(from: MusicalKey, to: MusicalKey): number {
 export function listKeys(mode: KeyMode): MusicalKey[] {
   return Array.from({ length: 12 }, (_, tonic) => ({ tonic, mode }));
 }
+
+/** Posições do instrumento para manter o tom que soa com capotraste. */
+export function shapeKey(soundKey: string, capo: number): string {
+  const key = parseKey(soundKey);
+  return key && capo % 12 !== 0 ? formatKey(transposeKey(key, -capo)) : soundKey;
+}

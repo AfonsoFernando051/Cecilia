@@ -2,7 +2,7 @@ import type { Playlist, PlaylistSong, PlaylistSummary } from '@missa/domain';
 import type { PlaylistsApi } from '../ports';
 import { requester, type Send } from './http';
 import { parsePackage } from './offline';
-import { integer, listOf, record, text } from './responses';
+import { parseArrangement, integer, listOf, record, text } from './responses';
 
 function parseSong(value: unknown): PlaylistSong {
   const song = record(value);
@@ -12,6 +12,7 @@ function parseSong(value: unknown): PlaylistSong {
     title: text(song.title),
     artist: text(song.artist),
     originalKey: text(song.originalKey),
+    ...(song.arrangement !== undefined && { arrangement: parseArrangement(song.arrangement) }),
   };
 }
 
@@ -49,10 +50,10 @@ export function createHttpPlaylistsApi(send: Send): PlaylistsApi {
         method: 'PUT',
         body: { name, songIds, revision },
       }),
-    addSong: (playlistId, songId) =>
+    addSong: (playlistId, songId, arrangement, revision) =>
       ask(`${playlistPath(playlistId)}/songs`, parsePlaylist, {
         method: 'POST',
-        body: { songId },
+        body: { songId, arrangement, revision },
       }),
     remove: (playlistId) =>
       ask(playlistPath(playlistId), () => undefined, { method: 'DELETE' }, 204),

@@ -1,5 +1,6 @@
 'use client';
 
+import { shapeKey } from '@missa/chords';
 import { CloudOff } from 'lucide-react';
 import { momentTitle, resolveDisplayKey } from '@missa/domain';
 import type { OfflineKind } from '@missa/sync';
@@ -304,9 +305,11 @@ function Player({
   const item = manifest.items[navigation.index];
   if (!item) return null;
 
+  const preferenceKey =
+    item.capo === undefined ? item.itemKey : `${item.itemKey}:${item.eventKey}:${item.capo}`;
   const display = resolveDisplayKey({
     eventKey: item.eventKey,
-    personalKey: preferences.personalKeys[item.itemKey] ?? null,
+    personalKey: preferences.personalKeys[preferenceKey] ?? null,
   });
   // O afinador volta para a mesma música, online ou pelas cópias do aparelho.
   const position = navigation.index + 1;
@@ -353,11 +356,14 @@ function Player({
       >
         <h1>{item.songTitle}</h1>
         {!focused && <StatusBar place={place} setlist={setlist} />}
+        {!!item.capo && (
+          <p>{t.capo.summary(display.key, item.capo, shapeKey(display.key, item.capo))}</p>
+        )}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <TransposedChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}
-          displayKey={display.key}
+          displayKey={shapeKey(display.key, item.capo ?? 0)}
           showChords={preferences.showChords}
           showDiagrams={preferences.showChordDiagrams}
           showRiffs={preferences.showRiffs}
@@ -371,7 +377,7 @@ function Player({
           displayKey={display.key}
           referenceKey={item.eventKey}
           onKeyChange={(key) =>
-            preferences.setPersonalKey(item.itemKey, key === item.eventKey ? null : key)
+            preferences.setPersonalKey(preferenceKey, key === item.eventKey ? null : key)
           }
           onFocus={() => setFocused(true)}
           autoScroll={autoScroll}
@@ -387,15 +393,21 @@ function Player({
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <span className="badge badge-warning">
                   {playlist
-                    ? t.musician.songOriginalKey(item.eventKey)
+                    ? item.capo === undefined
+                      ? t.musician.songOriginalKey(item.eventKey)
+                      : t.capo.savedKey(item.eventKey)
                     : t.musician.personalKey(item.eventKey)}
                 </span>
                 <Button
                   variant="link"
                   size="sm"
-                  onClick={() => preferences.setPersonalKey(item.itemKey, null)}
+                  onClick={() => preferences.setPersonalKey(preferenceKey, null)}
                 >
-                  {playlist ? t.musician.backToOriginalKey : t.musician.backToEventKey}
+                  {playlist
+                    ? item.capo === undefined
+                      ? t.musician.backToOriginalKey
+                      : t.capo.reset
+                    : t.musician.backToEventKey}
                 </Button>
               </div>
             )
