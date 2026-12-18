@@ -1,0 +1,74 @@
+diff --git a/dist/index.d.mts b/dist/index.d.mts
+index 8b9d6e7f2d9d921de60098f8a9ac905db71e5365..8582ef5f7c6a32983430753782004fefcede1020 100644
+--- a/dist/index.d.mts
++++ b/dist/index.d.mts
+@@ -1,4 +1,4 @@
+-import { ViewStyle, Animated, NativeMethods, LayoutRectangle, ScrollView } from 'react-native';
++import { ViewStyle, Animated, NativeMethods, LayoutRectangle, ScrollViewInstance } from 'react-native';
+ import * as React$1 from 'react';
+ import React__default, { PropsWithChildren } from 'react';
+ import { Emitter } from 'mitt';
+@@ -64,7 +64,7 @@ interface CopilotContextType {
+     registerStep: (step: Step) => void;
+     unregisterStep: (stepName: string) => void;
+     currentStep: Step | undefined;
+-    start: (fromStep?: string, suppliedScrollView?: ScrollView | null) => Promise<void>;
++    start: (fromStep?: string, suppliedScrollView?: ScrollViewInstance | null) => Promise<void>;
+     stop: () => Promise<void>;
+     goToNext: () => Promise<void>;
+     goToNth: (n: number) => Promise<void>;
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 8b9d6e7f2d9d921de60098f8a9ac905db71e5365..8582ef5f7c6a32983430753782004fefcede1020 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,4 +1,4 @@
+-import { ViewStyle, Animated, NativeMethods, LayoutRectangle, ScrollView } from 'react-native';
++import { ViewStyle, Animated, NativeMethods, LayoutRectangle, ScrollViewInstance } from 'react-native';
+ import * as React$1 from 'react';
+ import React__default, { PropsWithChildren } from 'react';
+ import { Emitter } from 'mitt';
+@@ -64,7 +64,7 @@ interface CopilotContextType {
+     registerStep: (step: Step) => void;
+     unregisterStep: (stepName: string) => void;
+     currentStep: Step | undefined;
+-    start: (fromStep?: string, suppliedScrollView?: ScrollView | null) => Promise<void>;
++    start: (fromStep?: string, suppliedScrollView?: ScrollViewInstance | null) => Promise<void>;
+     stop: () => Promise<void>;
+     goToNext: () => Promise<void>;
+     goToNth: (n: number) => Promise<void>;
+diff --git a/dist/index.js b/dist/index.js
+index 3aff2e2030b4f2df810d090d3250b865cf446f02..2859a1a3acdcf53cd5e624ef8996b88d0ef90b95 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -931,10 +931,10 @@ var CopilotProvider = (_a) => {
+       setCurrentStepState(step);
+       copilotEvents.emit("stepChange", step);
+       if (scrollView != null) {
+-        const nodeHandle = (0, import_react_native7.findNodeHandle)(scrollView);
+-        if (nodeHandle) {
++        const scrollContent = scrollView.getInnerViewRef();
++        if (scrollContent) {
+           (_a2 = step == null ? void 0 : step.wrapperRef.current) == null ? void 0 : _a2.measureLayout(
+-            nodeHandle,
++            scrollContent,
+             (_x, y, _w, h) => {
+               const yOffset = y > 0 ? y - h / 2 : 0;
+               scrollView.scrollTo({ y: yOffset, animated: false });
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 5a1e0a81b152e5a1e37f66637c0fd3b23d26abc6..2ec11bded7a5e5400b8d1b521742de7376765e71 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -939,10 +939,10 @@ var CopilotProvider = (_a) => {
+       setCurrentStepState(step);
+       copilotEvents.emit("stepChange", step);
+       if (scrollView != null) {
+-        const nodeHandle = findNodeHandle(scrollView);
+-        if (nodeHandle) {
++        const scrollContent = scrollView.getInnerViewRef();
++        if (scrollContent) {
+           (_a2 = step == null ? void 0 : step.wrapperRef.current) == null ? void 0 : _a2.measureLayout(
+-            nodeHandle,
++            scrollContent,
+             (_x, y, _w, h) => {
+               const yOffset = y > 0 ? y - h / 2 : 0;
+               scrollView.scrollTo({ y: yOffset, animated: false });

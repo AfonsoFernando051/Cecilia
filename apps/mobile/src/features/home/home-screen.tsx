@@ -11,7 +11,9 @@ import {
 import { homeAgenda, type HomeAgenda, type MinistryEvent } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { useRef } from 'react';
+import { Pressable, View, type ScrollViewInstance } from 'react-native';
+import { CopilotProvider, CopilotStep, walkthroughable } from 'react-native-copilot';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { Screen } from '../../ui/screen';
@@ -22,15 +24,29 @@ import { CalendarPage } from '../events/calendar-page';
 import { EventList } from '../events/event-list';
 import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-scope';
 import { FeaturedEvent } from './featured-event';
-import { FirstStepsCard } from './first-steps-card';
+import { HomeTourTooltip } from './home-tour-tooltip';
+import { useHomeTour } from './use-home-tour';
 import { HomeShortcuts } from './home-shortcuts';
 
 const MAX_NEXT = 4;
+const TourView = walkthroughable(View);
+const HiddenStepNumber = () => null;
 
 export function HomeScreen() {
   const t = useMessages();
+  const { colors } = useTheme();
   return (
-    <MinistryScope title={t.navigation.home}>{(scope) => <HomeContent {...scope} />}</MinistryScope>
+    <CopilotProvider
+      overlay="svg"
+      tooltipComponent={HomeTourTooltip}
+      stepNumberComponent={HiddenStepNumber}
+      tooltipStyle={{ backgroundColor: colors.card }}
+      arrowColor={colors.card}
+    >
+      <MinistryScope title={t.navigation.home}>
+        {(scope) => <HomeContent {...scope} />}
+      </MinistryScope>
+    </CopilotProvider>
   );
 }
 
@@ -44,18 +60,27 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
   const events = useMinistryEvents(ministry.ministry.id);
   const phases = useEventsByPhase(events.data);
   const agenda = homeAgenda(phases, MAX_NEXT);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const tour = useHomeTour(scroll);
   const canCreate = can('manage_events');
   const empty = events.isSuccess && agenda.featured === null;
 
   return (
-    <Screen title={user ? t.home.greeting(user.displayName.split(' ')[0] ?? '') : t.home.hello}>
+    <Screen
+      scrollRef={scroll}
+      title={user ? t.home.greeting(user.displayName.split(' ')[0] ?? '') : t.home.hello}
+    >
       {ministry.ministry.kind === 'group' && <Muted>{t.home.yourRole(ministry.roleName)}</Muted>}
-      <SelectField
-        label={t.navigation.currentMinistry}
-        value={ministry.ministry.id}
-        options={ministries.map((m) => ({ value: m.ministry.id, label: m.ministry.name }))}
-        onChange={select}
-      />
+      <CopilotStep name="ministry" order={1} text={t.homeTour.ministry}>
+        <TourView collapsable={false} onLayout={tour.layoutMinistry}>
+          <SelectField
+            label={t.navigation.currentMinistry}
+            value={ministry.ministry.id}
+            options={ministries.map((m) => ({ value: m.ministry.id, label: m.ministry.name }))}
+            onChange={select}
+          />
+        </TourView>
+      </CopilotStep>
       {canCreate && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
           {/* Sem eventos, criar é a ação do estado vazio, e não se repete aqui. */}
@@ -75,13 +100,13 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
           )}
         </View>
       )}
-      <FirstStepsCard />
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       {events.data && (
         <Agenda agenda={agenda} happeningNow={phases.inProgress.length > 0} canCreate={canCreate} />
       )}
-      <HomeShortcuts />
+      <HomeShortcuts onSearchLayout={tour.layoutSearch} />
+      <Button label={t.homeTour.replay} variant="ghost" onPress={tour.replay} />
     </Screen>
   );
 }
