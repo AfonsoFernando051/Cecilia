@@ -21,7 +21,16 @@ process.env.E2E_MAIL_OUTBOX ??= mkdtempSync(join(tmpdir(), 'missa-mail-'));
 export default defineConfig({
   testDir: './e2e-real',
   outputDir: './test-results/real',
-  use: { baseURL: web },
+  // As demais jornadas começam em um navegador que já viu o tour.
+  use: {
+    baseURL: web,
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: web, localStorage: [{ name: '@app:onboarding:home:v1', value: 'seen' }] },
+      ],
+    },
+  },
   // Cadastro e entrada passam por um backend de verdade (hash da senha, PostgreSQL), e o
   // Firefox e o WebKit da CI passam dos 5 s padrão: sem isso o teste falha por lentidão.
   expect: { timeout: 15_000 },

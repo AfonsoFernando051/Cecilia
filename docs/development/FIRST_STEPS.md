@@ -1,46 +1,48 @@
-# Guia de primeiros passos
+# Tour do Início
 
 ## Web
 
-O cartão **Primeiros passos** aparece na página inicial da web. A pessoa pode escolher um caminho, dispensar o cartão ou retomar o último caminho pelo botão **Retomar primeiros passos** na mesma página.
+Ao entrar no **Início** pela primeira vez, o tour destaca dois controles da página.
 
-| Caminho | Etapas |
-| --- | --- |
-| Preparar com um ministério | Abrir o formulário de ministério, criar um evento no ministério e adicionar e salvar músicas no repertório do evento |
-| Preparar um evento pessoal | Abrir o formulário no espaço pessoal e adicionar e salvar músicas no repertório do evento |
+1. **Ministério em uso** permite alternar entre o espaço pessoal e os ministérios. Em **Eventos**, abra uma celebração ou ensaio para consultar o repertório. Quem tem permissão pode editá-lo.
+2. **Buscar músicas** abre a biblioteca de cifras. Use o título para encontrar uma música e escolha as músicas da celebração no repertório do evento.
 
-Após criar um evento, o aplicativo leva à página do evento, onde a seção **Repertório** já permite adicionar músicas. Ao retornar à página inicial, o guia oferece o atalho para essa página até que haja músicas salvas. Um rascunho salvo basta para concluir. A publicação para o ministério continua sendo uma ação separada. A pessoa pode trocar de caminho a qualquer momento. Links de convite continuam levando ao fluxo normal de entrada.
+Use **Próximo** e **Voltar** para navegar. **Pular**, **Concluir** e a tecla **Esc** fecham o tour. Para vê-lo novamente desde o começo, selecione **Rever tour** abaixo dos atalhos do Início. O tour não cria ministérios, eventos ou repertórios. Essas ações continuam disponíveis nas respectivas telas.
 
-## Como o progresso é determinado
+### Persistência e reset
 
-- O `app-core` compartilha a seleção do próximo passo. A web usa suas próprias telas e as traduções de `@missa/i18n`.
-- As etapas são inferidas de dados do servidor. Abrir um formulário, fechar antes de salvar ou adicionar uma música sem salvar não avança o guia.
-- O caminho em grupo usa o ministério ativo se ele permitir criar eventos. Caso contrário, procura um ministério gerenciável ou oferece criar um. O caminho pessoal seleciona o espaço pessoal antes de abrir a criação de evento. Quando já existem eventos, o guia escolhe o primeiro evento não cancelado pela data inicial. A série é usada para localizar repertórios compartilhados entre datas.
-- O servidor continua validando acesso e alterações. O guia consulta o direito de edição antes de oferecer o atalho de repertório. Uma falha de consulta permite tentar carregar novamente.
-- O estado local guarda a escolha e a preferência de visibilidade por ID de conta. A web usa `localStorage`. Os dados de domínio podem ser reconhecidos em outro aparelho. A escolha e a visibilidade independem entre dispositivos e podem ser apagadas ao limpar os dados locais.
+A web grava apenas o valor `seen` na chave `@app:onboarding:home:v1` do `localStorage` ao fechar o tour. A preferência vale para todas as contas no mesmo perfil de navegador e origem. Homologação, produção e o aplicativo nativo mantêm registros independentes. Recarregar antes de terminar a primeira exibição permite que ela comece novamente. Rever preserva a preferência anterior.
 
-## Reproduzir
+Se o navegador bloquear a leitura, a abertura manual continua disponível. Se bloquear apenas a escrita, a dispensa dura enquanto a aplicação permanecer em memória. O marcador antigo `missa.first-steps.<id>` pertence ao cartão removido e é ignorado. Quem já usou o cartão verá o novo tour uma vez.
 
-Com um banco PostgreSQL descartável em `TEST_DATABASE_URL`, rode da raiz:
+Para simular o primeiro acesso, execute no console da página de teste. A sessão e os downloads são preservados.
 
-```sh
-pnpm --filter @missa/app-core test first-steps
-pnpm --filter @missa/web test dashboard-screen event-form-screen personal-space
-pnpm --filter @missa/web test:e2e:real first-steps
-pnpm deps:check
+```js
+localStorage.removeItem('@app:onboarding:home:v1');
+location.reload();
 ```
 
-Para aceite manual, entre com uma conta nova no navegador, escolha o caminho em grupo, dispense, feche a página, reabra e retome. Crie um ministério, um evento e salve uma música. Volte para o início e confira a conclusão. Repita em uma conta nova no espaço pessoal. Percorra o cartão com teclado no navegador.
+Ao publicar uma revisão que deva aparecer novamente, incremente o sufixo em `apps/web/src/providers/home-tour-storage.ts` e atualize as expectativas e os estados iniciais do Playwright.
 
-## Validação histórica da primeira versão em 17/12/2026
+### Implementação e testes
 
-- Regras de progresso no pacote compartilhado. 3 testes passaram.
-- Regressão web de início, formulário e espaço pessoal. 50 testes passaram.
-- Regressão mobile dos mesmos fluxos. 50 testes passaram.
-- Web com Playwright, API e PostgreSQL locais. Os 2 caminhos passaram, incluindo recarregar após dispensar, criar o evento, salvar o repertório e verificar a conclusão.
-- Mobile com Expo Router em testes, API e PostgreSQL locais. Os 2 caminhos passaram, incluindo remontar o app após dispensar e concluir o repertório.
-- Lint, typecheck e regras entre módulos passaram. O build web foi exercitado pelo Playwright e o Expo completou a exportação Android.
-- A validação mobile foi automatizada. A instalação em aparelho físico e o aceite com TalkBack e VoiceOver estão pendentes.
+O componente `HomeTour` usa o elemento nativo `dialog` e os textos `homeTour` compartilhados com o mobile. O atributo `data-home-tour` identifica o seletor visível e o atalho da biblioteca. O módulo `tour-position.ts` mede os alvos, acompanha rolagem e mudanças de tamanho e posiciona o painel acima ou abaixo do destaque. Não há nova dependência nem consulta à API para acompanhar progresso.
+
+Com PostgreSQL descartável em `TEST_DATABASE_URL` e os navegadores do Playwright instalados, execute na raiz do projeto.
+
+```sh
+pnpm --filter @missa/web test
+pnpm --filter @missa/web lint
+pnpm --filter @missa/web typecheck
+pnpm deps:check
+pnpm --filter @missa/web test:e2e:real home-tour --browser=all
+```
+
+As jornadas do tour começam sem armazenamento. As demais simulam um navegador que já dispensou a versão atual. Confira a posição dos destaques, o indicador de passo, o foco do teclado e o retorno a **Rever tour** após Esc. Teste também ampliar o texto, girar o celular e trocar de ministério depois de fechar o tour.
+
+### Validação web em 18/12/2026
+
+Passaram 908 testes web, 676 de app-core e 16 de i18n, além do lint, da checagem de tipos e da verificação de dependências. O Playwright compilou o Next.js em modo real e executou seis jornadas com API e PostgreSQL locais. Chromium, Firefox e WebKit passaram nos dois cenários, com larguras de 390 e 1440 px, redimensionamento durante o tour, verificação de foco, axe, persistência depois de recarregar, criação de evento e salvamento do repertório em espaço pessoal e ministério. A máquina usou uma instalação local do WebKit com ICU 74. O teste em celulares físicos e com leitores de tela permanece manual.
 
 ## Tour no app Android e iOS
 

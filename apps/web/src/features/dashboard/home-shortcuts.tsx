@@ -35,6 +35,7 @@ export function HomeShortcuts() {
           <li key={href} className="grid">
             <Link
               href={href}
+              data-home-tour={href === '/songs' ? 'search' : undefined}
               className="panel flex flex-col items-start gap-2 p-3 text-sm font-semibold no-underline hover:bg-accent xl:flex-row xl:items-center xl:gap-3"
             >
               <Icon aria-hidden size={20} strokeWidth={1.75} className="shrink-0 text-primary" />

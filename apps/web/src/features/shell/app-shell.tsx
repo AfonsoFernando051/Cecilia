@@ -66,6 +66,7 @@ function MinistrySwitcher() {
         {t.navigation.currentMinistry}
       </label>
       <select
+        data-home-tour="ministry"
         id={id}
         value={active?.ministry.id ?? ''}
         onChange={(e) => select(e.currentTarget.value)}
