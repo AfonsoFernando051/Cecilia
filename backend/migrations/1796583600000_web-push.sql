@@ -8,6 +8,8 @@ ALTER TABLE push_subscriptions
   ADD CONSTRAINT push_subscriptions_platform_check
     CHECK (platform IN ('android', 'ios', 'web')),
   ALTER COLUMN token DROP NOT NULL,
+  -- O serviço de push recusou o endereço ou o token: a inscrição espera a renovação do aparelho.
+  ADD COLUMN expired_at timestamptz,
   ADD COLUMN endpoint text CHECK (char_length(endpoint) BETWEEN 1 AND 2048),
   -- Base64url sem preenchimento: o ponto P-256 não comprimido (65 octetos) e o segredo (16).
   ADD COLUMN p256dh text CHECK (p256dh ~ '^[A-Za-z0-9_-]{87}$'),
@@ -25,7 +27,7 @@ ALTER TABLE push_subscriptions
 
 -- Down Migration
 
-DELETE FROM push_subscriptions WHERE platform = 'web';
+DELETE FROM push_subscriptions WHERE platform = 'web' OR expired_at IS NOT NULL;
 
 ALTER TABLE push_subscriptions
   DROP CONSTRAINT push_subscriptions_endpoint_key,
@@ -33,6 +35,7 @@ ALTER TABLE push_subscriptions
   DROP COLUMN auth,
   DROP COLUMN p256dh,
   DROP COLUMN endpoint,
+  DROP COLUMN expired_at,
   ALTER COLUMN token SET NOT NULL,
   DROP CONSTRAINT push_subscriptions_platform_check,
   ADD CONSTRAINT push_subscriptions_platform_check CHECK (platform IN ('android', 'ios'));

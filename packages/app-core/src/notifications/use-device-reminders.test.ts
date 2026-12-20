@@ -45,11 +45,13 @@ const fakeBrowser = (refusal: ReturnType<NonNullable<PushDevice['refusal']>> = n
 /** O servidor com o canal do Android, que a demonstração não tem. */
 function serverWithPush(mock: MockApiClient, config: PushConfig) {
   const devices: DeviceSubscription[] = [];
+  const expired = { value: false };
   let refuse: ApiError | null = null;
   const notifications: NotificationsApi = {
     ...mock.client.notifications,
     pushConfig: () => Promise.resolve(config),
-    deviceActive: () => Promise.resolve(devices.length > 0),
+    deviceStatus: () =>
+      Promise.resolve({ active: devices.length > 0 && !expired.value, expired: expired.value }),
     subscribeDevice: (input) => {
       if (refuse) return Promise.reject(refuse);
       devices.splice(0, devices.length, input);
@@ -64,6 +66,7 @@ function serverWithPush(mock: MockApiClient, config: PushConfig) {
   return {
     api: { ...mock.client, notifications },
     devices,
+    expired,
     refuseNext: (error: ApiError) => {
       refuse = error;
     },
@@ -118,6 +121,39 @@ describe('useDeviceReminders (BR45)', () => {
     expect(asked).toEqual([ANDROID_ONLY]);
     expect(server.devices).toEqual([phone]);
     expect(result.current.state).toBe('on');
+    expect(result.current.notice).toBeNull();
+  });
+
+  it('shows as off, to turn on again, a device whose address the push service dropped', async () => {
+    const { result } = await open({
+      before: (server) => {
+        server.devices.push(phone);
+        server.expired.value = true;
+      },
+    });
+
+    expect(result.current.state).toBe('off');
+  });
+
+  it('makes the browser forget the subscription after the server turned it off', async () => {
+    const forgotten: number[] = [];
+    const { device } = fakeBrowser();
+    const { result, server } = await open({
+      device: {
+        ...device,
+        forget: () => {
+          forgotten.push(server.devices.length);
+          return Promise.reject(new Error('o navegador falhou'));
+        },
+      },
+      config: WITH_BROWSERS,
+      before: ({ devices }) => devices.push(browser),
+    });
+
+    await act(() => result.current.deactivate());
+
+    expect(forgotten).toEqual([0]);
+    expect(result.current.state).toBe('off');
     expect(result.current.notice).toBeNull();
   });
 

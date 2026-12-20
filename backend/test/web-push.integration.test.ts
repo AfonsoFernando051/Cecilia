@@ -1,5 +1,7 @@
 /** Os avisos no navegador por Web Push (ADR-044, BR44, BR45), com o PostgreSQL de verdade. */
 import { randomUUID } from 'node:crypto';
+import { inspect } from 'node:util';
+import { Logger } from '@nestjs/common';
 import { DEFAULT_NOTIFICATION_PREFERENCES, localDateOf } from '@missa/domain';
 import { decodeProtectedHeader, importJWK, jwtVerify } from 'jose';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -167,6 +169,7 @@ describe('Web Push with a local push service', () => {
       ]);
       expect(await (await harness.request('/push/subscriptions/current', token)).json()).toEqual({
         active: true,
+        expired: false,
       });
       expect(harness.get(Metrics).render()).toMatch(
         /cecilia_push_subscriptions_total\{channel="web",result="active"\} [1-9]/,
@@ -216,6 +219,55 @@ describe('Web Push with a local push service', () => {
       expect((await subscriptionsOf(harness, userId)).map(({ sessionId }) => sessionId)).toEqual([
         sessionOf(second),
       ]);
+    });
+
+    const renew = (token: string, body: object) =>
+      harness.request('/push/subscriptions/current', token, { method: 'PUT', body: { ...body } });
+
+    it('renews the address of a browser that is on, and turns on none that is off', async () => {
+      const { token, userId } = await fixtures.account();
+      const off = await renew(token, service.browser().subscription);
+      expect([off.status, await off.json()]).toEqual([200, { active: false }]);
+      expect(await subscriptionsOf(harness, userId)).toEqual([]);
+
+      await subscribe(harness, token, service.browser().subscription);
+      const { subscription } = service.browser();
+      const on = await renew(token, subscription);
+
+      expect([on.status, await on.json()]).toEqual([200, { active: true }]);
+      expect((await subscriptionsOf(harness, userId)).map(({ endpoint }) => endpoint)).toEqual([
+        subscription.endpoint,
+      ]);
+    });
+
+    it('accepts two tabs turning the browser on at the same time', async () => {
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const { token, userId } = await fixtures.account();
+        const [first, second] = [service.browser(), service.browser()];
+
+        const responses = await Promise.all([
+          subscribe(harness, token, first.subscription),
+          subscribe(harness, token, second.subscription),
+          subscribe(harness, token, second.subscription),
+        ]);
+
+        expect(responses.map(({ status }) => status)).toEqual([204, 204, 204]);
+        expect(await subscriptionsOf(harness, userId)).toHaveLength(1);
+      }
+    });
+
+    it('stays off when the person turns it off during a renewal', async () => {
+      for (let attempt = 0; attempt < 15; attempt += 1) {
+        const { token, userId } = await fixtures.account();
+        await subscribe(harness, token, service.browser().subscription);
+
+        await Promise.all([
+          renew(token, service.browser().subscription),
+          harness.request('/push/subscriptions/current', token, { method: 'DELETE' }),
+        ]);
+
+        expect(await subscriptionsOf(harness, userId)).toEqual([]);
+      }
     });
 
     it('refuses a push service that a test did not give, such as another local port', async () => {
@@ -512,7 +564,7 @@ describe('Web Push with a local push service', () => {
       expect(await receivedBy(browser, 1)).toHaveLength(1);
     });
 
-    it('drops the subscriptions the push service says are gone, and keeps one after a failure', async () => {
+    it('stops sending to the subscriptions the push service says are gone, and keeps one after a failure', async () => {
       const subject = `account-${randomUUID()}`;
       const sessions = [
         await harness.signToken(subject),
@@ -533,11 +585,70 @@ describe('Web Push with a local push service', () => {
 
       await round();
 
+      const stateOf = async (token: string) =>
+        (await harness.request('/push/subscriptions/current', token)).json();
       await vi.waitFor(async () =>
-        expect(await subscriptionsOf(harness, userId)).toEqual([
-          expect.objectContaining({ endpoint: failing.subscription.endpoint, lastUsedAt: null }),
+        expect(await Promise.all(sessions.map(stateOf))).toEqual([
+          { active: false, expired: true },
+          { active: false, expired: true },
+          { active: true, expired: false },
         ]),
       );
+      const attempts = [gone, missing, failing].map((browser) => browser.messages().length);
+
+      await insertEvent(ministry.id, userId, { startsInMs: DAY_MS });
+      await round();
+      await vi.waitFor(() => expect(failing.messages()).toHaveLength((attempts[2] ?? 0) + 1));
+      expect([gone, missing].map((browser) => browser.messages().length)).toEqual(
+        attempts.slice(0, 2),
+      );
+    });
+
+    it('receives again after the renewal of an address that was gone, without the person', async () => {
+      const { token, userId, ministry, browser } = await memberWithBrowser();
+      browser.answer(410);
+      await insertEvent(ministry.id, userId, { startsInMs: DAY_MS });
+      await round();
+      await vi.waitFor(async () =>
+        expect(
+          await (await harness.request('/push/subscriptions/current', token)).json(),
+        ).toMatchObject({ expired: true }),
+      );
+
+      const renewed = service.browser();
+      await harness.request('/push/subscriptions/current', token, {
+        method: 'PUT',
+        body: { ...renewed.subscription },
+      });
+      const eventId = await insertEvent(ministry.id, userId, { startsInMs: DAY_MS });
+      await round();
+
+      expect((await receivedBy(renewed, 1))[0]?.payload).toMatchObject({ eventId });
+    });
+
+    it('never writes the address or the keys of the browser to the application log', async () => {
+      const written: unknown[] = [];
+      const methods = ['log', 'warn', 'error', 'debug', 'verbose', 'fatal'] as const;
+      const spies = methods.map((method) =>
+        vi.spyOn(Logger.prototype, method).mockImplementation((...parts: unknown[]) => {
+          written.push(...parts);
+        }),
+      );
+      try {
+        const { userId, ministry, browser } = await memberWithBrowser();
+        browser.answer(500);
+        await insertEvent(ministry.id, userId, { startsInMs: DAY_MS });
+        await round();
+        await vi.waitFor(() => expect(browser.messages()).toHaveLength(1));
+
+        const { endpoint, keys } = browser.subscription;
+        const log = inspect(written, { depth: 6 });
+        expect(log).not.toContain(new URL(endpoint).pathname);
+        expect(log).not.toContain(keys.p256dh);
+        expect(log).not.toContain(keys.auth);
+      } finally {
+        for (const spy of spies) spy.mockRestore();
+      }
     });
   });
 });

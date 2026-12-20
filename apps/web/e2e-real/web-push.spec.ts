@@ -104,10 +104,11 @@ test('this browser is turned on by the person, renewed on opening and off after 
   // Ao abrir de novo, a web manda a inscrição, que pode ter mudado, sem perguntar nada.
   const renewed = page.waitForResponse(
     (response) =>
-      response.url().endsWith('/push/subscriptions') && response.request().method() === 'POST',
+      response.url().endsWith('/push/subscriptions/current') &&
+      response.request().method() === 'PUT',
   );
   await page.reload();
-  expect((await renewed).status()).toBe(204);
+  expect(await (await renewed).json()).toEqual({ active: true });
   await expect(deactivate(page)).toBeVisible();
   expect(await timesAsked(page)).toBe(1);
 
@@ -171,6 +172,20 @@ test('the service worker of the offline entry shows the reminder and opens the e
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length),
   ).toBe(1);
 
+  const [worker] = context.serviceWorkers();
+  if (!worker) throw new Error('Faltou o service worker.');
+  // O Chromium sem janela não mostra notificações: o teste guarda o que o worker pede para mostrar.
+  await worker.evaluate(() => {
+    const scope = globalThis as unknown as {
+      shown: object[];
+      registration: { showNotification(title: string, options: object): Promise<void> };
+    };
+    scope.shown = [];
+    scope.registration.showNotification = async (title, options) => {
+      scope.shown.push({ title, ...options });
+    };
+  });
+
   const eventId = crypto.randomUUID();
   await devtools.send('ServiceWorker.deliverPushMessage', {
     origin,
@@ -183,30 +198,20 @@ test('the service worker of the offline entry shows the reminder and opens the e
     }),
   });
 
-  const shown = () =>
-    page.evaluate(async () => {
-      const worker = await navigator.serviceWorker.ready;
-      return (await worker.getNotifications()).map(({ title, body, tag, data }) => ({
-        title,
-        body,
-        tag,
-        data: data as unknown,
-      }));
-    });
+  const shown = () => worker.evaluate(() => (globalThis as unknown as { shown: object[] }).shown);
   await expect.poll(shown).toEqual([
-    {
+    expect.objectContaining({
       title: 'Missa das 10h (fictícia)',
       body: 'Começa em 1 hora.',
+      icon: '/icon.png',
       tag: `start:${eventId}`,
       data: { eventId },
-    },
+    }),
   ]);
   const icon = await page.request.get('/icon.png');
   expect(icon.headers()['content-type']).toContain('image/png');
 
   // O clique não se simula: aqui o worker pede à aba o que pediria no clique.
-  const [worker] = context.serviceWorkers();
-  if (!worker) throw new Error('Faltou o service worker.');
   await worker.evaluate(async (id) => {
     const scope = globalThis as unknown as {
       clients: { matchAll(options: object): Promise<{ postMessage(message: unknown): void }[]> };

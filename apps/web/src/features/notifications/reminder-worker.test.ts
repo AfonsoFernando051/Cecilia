@@ -133,19 +133,30 @@ describe('reminders in the service worker (BR45)', () => {
     expect(openWindow).not.toHaveBeenCalled();
   });
 
-  it('reuses an open tab and asks it to open the event', async () => {
-    const open = tab('/calendar');
-    const { click, openWindow } = worker([open]);
+  it.each(['/', '/events', '/calendar', '/songs?q=luz'])(
+    'reuses a tab at %s, where nothing is being written, and asks it to open the event',
+    async (path) => {
+      const open = tab(path);
+      const { click, openWindow } = worker([open]);
 
-    await click({ eventId: 'e1' });
+      await click({ eventId: 'e1' });
 
-    expect(open.focus).toHaveBeenCalled();
-    expect(open.messages).toEqual([{ type: 'open-event', eventId: 'e1' }]);
-    expect(openWindow).not.toHaveBeenCalled();
-  });
+      expect(open.focus).toHaveBeenCalled();
+      expect(open.messages).toEqual([{ type: 'open-event', eventId: 'e1' }]);
+      expect(openWindow).not.toHaveBeenCalled();
+    },
+  );
 
-  it('never takes the musician mode away from who is playing', async () => {
-    const playing = tab('/play/e9');
+  it.each([
+    ['the musician mode', '/play/e9'],
+    ['the musician mode of a song', '/play/song/s1'],
+    ['a chord sheet being written', '/songs/new'],
+    ['a new version being written', '/songs/s1/new-version'],
+    ['another event, whose setlist may have unsaved changes', '/events/e9'],
+    ['an event being created', '/events/new'],
+    ['a form of the account', '/profile'],
+  ])('leaves %s alone and opens another tab', async (_case, path) => {
+    const playing = tab(path);
     const { click, openWindow } = worker([playing]);
 
     await click({ eventId: 'e1' });

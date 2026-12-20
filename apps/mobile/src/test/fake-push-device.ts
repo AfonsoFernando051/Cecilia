@@ -29,7 +29,9 @@ export function withAndroidPush(mock: MockApiClient) {
   jest
     .spyOn(api, 'pushConfig')
     .mockResolvedValue({ channels: ['android'], webPushPublicKey: null });
-  jest.spyOn(api, 'deviceActive').mockImplementation(() => Promise.resolve(devices.length > 0));
+  jest
+    .spyOn(api, 'deviceStatus')
+    .mockImplementation(() => Promise.resolve({ active: devices.length > 0, expired: false }));
   jest.spyOn(api, 'subscribeDevice').mockImplementation((input) => {
     devices.splice(0, devices.length, input);
     return Promise.resolve();

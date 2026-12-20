@@ -3,9 +3,17 @@ import { createInMemoryOfflineStore } from '@missa/sync';
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useDownloads } from '../downloads/downloads';
+import type { PushDevice } from '../platform/services';
 import { renderCoreHook } from '../test/render-core-hook';
 import { useSession } from './session';
 import { useSignOut } from './use-sign-out';
+
+const silentPushDevice: PushDevice = {
+  platform: 'web',
+  register: () => Promise.resolve({ ok: false, failure: 'failed' }),
+  currentSubscription: () => Promise.resolve(null),
+  onOpenEvent: () => () => undefined,
+};
 
 const hook = () => ({ session: useSession(), downloads: useDownloads(), out: useSignOut() });
 
@@ -24,6 +32,33 @@ describe('useSignOut', () => {
     expect(done).toBe(true);
     await waitFor(() => expect(result.current.session.status).toBe('signed-out'));
     expect(result.current.downloads.states).toEqual({});
+  });
+
+  it('makes this browser forget the reminders of the account, only after leaving it', async () => {
+    const order: string[] = [];
+    const { result, mock } = await renderCoreHook(hook, {
+      services: {
+        pushDevice: {
+          ...silentPushDevice,
+          forget: () => {
+            order.push('forget');
+            return Promise.reject(new Error('o navegador falhou'));
+          },
+        },
+      },
+    });
+    await waitFor(() => expect(result.current.session.status).toBe('signed-in'));
+    const { signOut } = mock.client.session;
+    mock.client.session.signOut = async () => {
+      order.push('sign-out');
+      await signOut();
+    };
+
+    await act(async () => {
+      expect(await result.current.out.signOut()).toBe(true);
+    });
+
+    expect(order).toEqual(['sign-out', 'forget']);
   });
 
   it('does not restore a download whose server response arrives after logout', async () => {

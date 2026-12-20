@@ -1,7 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
-import type { NewPushSubscription, PushSubscriptionRepository } from '../application/ports';
+import type {
+  DeviceState,
+  NewPushSubscription,
+  PushSubscriptionRepository,
+} from '../application/ports';
 
 type BrowserSubscription = Extract<NewPushSubscription, { platform: 'web' }>;
 
@@ -9,8 +13,28 @@ type BrowserSubscription = Extract<NewPushSubscription, { platform: 'web' }>;
 export class PostgresPushSubscriptions implements PushSubscriptionRepository {
   constructor(@Inject(Database) private readonly db: Queryable) {}
 
-  /** Dois comandos: o caso de uso os põe numa transação. */
+  /** Vários comandos, como os de `renew` e `removeOfSession`: o caso de uso os põe numa transação. */
   async register(subscription: NewPushSubscription): Promise<void> {
+    await this.lockSession(subscription.sessionId);
+    await this.replace(subscription);
+  }
+
+  async renew(subscription: NewPushSubscription): Promise<boolean> {
+    await this.lockSession(subscription.sessionId);
+    if ((await this.deviceState(subscription.sessionId)) === null) return false;
+    await this.replace(subscription);
+    return true;
+  }
+
+  /**
+   * Uma mudança por vez em cada sessão: duas abas que ativam juntas não se atropelam, e a
+   * renovação em andamento não desfaz o "Desativar" da pessoa.
+   */
+  private async lockSession(sessionId: string): Promise<void> {
+    await this.db.query('SELECT 1 FROM auth_sessions WHERE id = $1 FOR NO KEY UPDATE', [sessionId]);
+  }
+
+  private async replace(subscription: NewPushSubscription): Promise<void> {
     if (subscription.platform === 'web') return this.registerBrowser(subscription);
     const { id, userId, sessionId, platform, token } = subscription;
     await this.db.query(
@@ -24,7 +48,7 @@ export class PostgresPushSubscriptions implements PushSubscriptionRepository {
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (platform, token) DO UPDATE SET
          id = EXCLUDED.id, user_id = EXCLUDED.user_id, session_id = EXCLUDED.session_id,
-         created_at = now(), last_used_at = NULL`,
+         created_at = now(), last_used_at = NULL, expired_at = NULL`,
       [id, userId, sessionId, platform, token],
     );
   }
@@ -42,20 +66,24 @@ export class PostgresPushSubscriptions implements PushSubscriptionRepository {
        VALUES ($1, $2, $3, 'web', $4, $5, $6)
        ON CONFLICT (endpoint) DO UPDATE SET
          id = EXCLUDED.id, user_id = EXCLUDED.user_id, session_id = EXCLUDED.session_id,
-         p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, created_at = now(), last_used_at = NULL`,
+         p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, created_at = now(), last_used_at = NULL,
+         expired_at = NULL`,
       [id, userId, sessionId, endpoint, keys.p256dh, keys.auth],
     );
   }
 
-  async hasDevice(sessionId: string): Promise<boolean> {
-    const { rowCount } = await this.db.query(
-      'SELECT 1 FROM push_subscriptions WHERE session_id = $1',
+  async deviceState(sessionId: string): Promise<DeviceState | null> {
+    const { rows } = await this.db.query<{ expired: boolean }>(
+      'SELECT expired_at IS NOT NULL AS expired FROM push_subscriptions WHERE session_id = $1',
       [sessionId],
     );
-    return rowCount === 1;
+    const [device] = rows;
+    if (!device) return null;
+    return device.expired ? 'expired' : 'active';
   }
 
   async removeOfSession(sessionId: string): Promise<void> {
+    await this.lockSession(sessionId);
     await this.db.query('DELETE FROM push_subscriptions WHERE session_id = $1', [sessionId]);
   }
 
@@ -69,8 +97,10 @@ export class PostgresPushSubscriptions implements PushSubscriptionRepository {
     );
   }
 
-  async remove(subscriptionId: string): Promise<void> {
-    await this.db.query('DELETE FROM push_subscriptions WHERE id = $1', [subscriptionId]);
+  async markExpired(subscriptionId: string): Promise<void> {
+    await this.db.query('UPDATE push_subscriptions SET expired_at = now() WHERE id = $1', [
+      subscriptionId,
+    ]);
   }
 
   async markUsed(subscriptionId: string): Promise<void> {

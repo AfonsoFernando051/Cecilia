@@ -127,7 +127,7 @@ describe('ReminderDispatch', () => {
     expect(channels.sent).toEqual([]);
   });
 
-  it('removes a device whose token is no longer valid and records a successful send', async () => {
+  it('marks the device whose token is no longer valid and records a successful send', async () => {
     const { subscriptions, channels, dispatch } = setUp(before(2 * DAY), [
       { ...ana, devices: [phone, tablet] },
     ]);
@@ -137,7 +137,7 @@ describe('ReminderDispatch', () => {
 
     const report = await dispatch.run();
 
-    expect(subscriptions.subscriptions.map(({ id }) => id)).toEqual(['subscription-1']);
+    expect([...subscriptions.expired]).toEqual(['subscription-2']);
     expect(subscriptions.used).toEqual(['subscription-1']);
     expect(report.outcomes).toEqual([
       { platform: 'android', kind: 'setlist', result: 'sent' },
@@ -214,7 +214,7 @@ describe('ReminderDispatch', () => {
     expect(channels.sent.map(({ device }) => device.platform)).toEqual(['android']);
   });
 
-  it('removes a browser subscription the push service says is gone, keeping the others', async () => {
+  it('marks a browser subscription the push service says is gone, keeping the others', async () => {
     const otherBrowser = { ...browser, id: 'subscription-5', endpoint: `${browser.endpoint}-2` };
     const { subscriptions, channels, dispatch } = setUp(
       before(2 * DAY),
@@ -228,7 +228,7 @@ describe('ReminderDispatch', () => {
 
     const report = await dispatch.run();
 
-    expect(subscriptions.subscriptions.map(({ id }) => id)).toEqual(['subscription-5']);
+    expect([...subscriptions.expired]).toEqual([browser.id]);
     expect(subscriptions.used).toEqual([]);
     expect(report.outcomes).toEqual([
       { platform: 'web', kind: 'setlist', result: 'gone' },

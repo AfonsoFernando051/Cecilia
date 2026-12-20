@@ -28,7 +28,7 @@ flowchart TD
   FCM --> X{Resposta}
   WP --> X
   X -- aceito --> U[Marca last_used_at]
-  X -- endereço não vale mais --> A[Apaga a inscrição]
+  X -- endereço não vale mais --> A[Marca como vencida e espera a renovação]
   X -- outra falha --> M[Mantém para o próximo aviso]
 ```
 

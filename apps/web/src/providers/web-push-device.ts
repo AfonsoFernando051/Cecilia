@@ -89,14 +89,21 @@ export function createWebPushDevice(): PushDevice {
         return failure('failed');
       }
     },
-    async currentSubscription({ webPushPublicKey }) {
+    async currentSubscription({ webPushPublicKey }, { expired }) {
       if (!supported() || Notification.permission !== 'granted') return null;
       if (!webPushPublicKey) throw new Error('web-push-key-missing');
       const worker = await appWorker();
       const current = await worker.pushManager.getSubscription();
-      return current && keyOf(current) === webPushPublicKey
+      return current && !expired && keyOf(current) === webPushPublicKey
         ? addressOf(current)
         : replaceSubscription(worker, current, webPushPublicKey);
+    },
+    async forget() {
+      if (!supported()) return;
+      const worker = await navigator.serviceWorker.getRegistration();
+      if (!worker) return;
+      for (const reminder of await worker.getNotifications()) reminder.close();
+      await (await worker.pushManager.getSubscription())?.unsubscribe();
     },
     onOpenEvent(listener) {
       if (!supported()) return () => undefined;

@@ -121,8 +121,61 @@ describe('PushSubscriptions', () => {
       token: 't1',
     });
 
-    expect(await devices.current('session-1')).toEqual({ active: true });
-    expect(await devices.current('session-2')).toEqual({ active: false });
+    expect(await devices.current('session-1')).toEqual({ active: true, expired: false });
+    expect(await devices.current('session-2')).toEqual({ active: false, expired: false });
+  });
+
+  it('tells that the address of the device is no longer valid, for the client to renew it', async () => {
+    const { subscriptions, devices } = setUp(['web']);
+    await devices.subscribe({ userId: 'ana', sessionId: 'session-1', ...browser });
+
+    await subscriptions.markExpired('subscription-1');
+
+    expect(await devices.current('session-1')).toEqual({ active: false, expired: true });
+  });
+
+  it('renews the address of a session that is still turned on, in one transaction', async () => {
+    const { subscriptions, transactions, metrics, devices } = setUp(['web']);
+    await devices.subscribe({ userId: 'ana', sessionId: 'session-1', ...browser });
+    await subscriptions.markExpired('subscription-1');
+    const endpoint = 'https://fcm.googleapis.com/fcm/send/browser-2';
+
+    const renewed = await devices.renew({
+      userId: 'ana',
+      sessionId: 'session-1',
+      ...browser,
+      endpoint,
+    });
+
+    expect(renewed).toEqual({ active: true });
+    expect(subscriptions.subscriptions).toEqual([
+      expect.objectContaining({ sessionId: 'session-1', endpoint }),
+    ]);
+    expect(await devices.current('session-1')).toEqual({ active: true, expired: false });
+    expect(transactions.committed).toBe(2);
+    expect(metrics.recorded).toHaveLength(2);
+  });
+
+  it('never turns on, by a renewal, a session the person turned off', async () => {
+    const { subscriptions, metrics, devices } = setUp(['web']);
+
+    const renewed = await devices.renew({ userId: 'ana', sessionId: 'session-1', ...browser });
+
+    expect(renewed).toEqual({ active: false });
+    expect(subscriptions.subscriptions).toEqual([]);
+    expect(metrics.recorded).toEqual([]);
+  });
+
+  it('refuses in a renewal the same addresses it refuses in the activation', async () => {
+    const { channels, devices } = setUp(['web']);
+    await devices.subscribe({ userId: 'ana', sessionId: 'session-1', ...browser });
+    channels.refused.add(browser.endpoint);
+
+    const refusal = await refusalOf(
+      devices.renew({ userId: 'ana', sessionId: 'session-1', ...browser }),
+    );
+
+    expect(refusal).toEqual({ kind: 'invalid', code: 'invalid-push-subscription' });
   });
 
   it('turns off only the device of the current session', async () => {

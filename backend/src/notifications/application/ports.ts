@@ -35,19 +35,27 @@ export type NewPushSubscription = {
   readonly sessionId: string;
 } & PushAddress;
 
+/** O aparelho da sessão recebe os avisos, ou perdeu o endereço e espera o novo. */
+export type DeviceState = 'active' | 'expired';
+
 export interface PushSubscriptionRepository {
   /**
    * Liga o aparelho à sessão, no lugar do que ela tinha. O mesmo token ou o mesmo endereço do
    * navegador, numa sessão anterior ou de outra conta, passa para esta: o aparelho é um só.
    */
   register(subscription: NewPushSubscription): Promise<void>;
-  /** A sessão tem um aparelho inscrito. */
-  hasDevice(sessionId: string): Promise<boolean>;
+  /** Troca o endereço da sessão que ainda tem inscrição; `false`, sem gravar nada, se não tem. */
+  renew(subscription: NewPushSubscription): Promise<boolean>;
+  /** `null` quando a sessão não tem aparelho inscrito. */
+  deviceState(sessionId: string): Promise<DeviceState | null>;
   removeOfSession(sessionId: string): Promise<void>;
   /** Apaga as inscrições das sessões encerradas ou vencidas: sair desfaz a ativação (BR45). */
   removeOfEndedSessions(): Promise<void>;
-  /** O serviço de push disse que o token ou o endereço não vale mais. */
-  remove(subscriptionId: string): Promise<void>;
+  /**
+   * O serviço de push disse que o token ou o endereço não vale mais. A inscrição fica, sem receber
+   * nada: a pessoa não desativou os avisos, e a próxima abertura dá o endereço novo (BR45).
+   */
+  markExpired(subscriptionId: string): Promise<void>;
   markUsed(subscriptionId: string): Promise<void>;
 }
 
@@ -107,7 +115,7 @@ export interface NoticeEvent {
   readonly timezone: string;
 }
 
-/** `gone`: o token ou o endereço não vale mais, e a inscrição é apagada. */
+/** `gone`: o token ou o endereço não vale mais, e a inscrição espera o novo. */
 export type DeliveryResult = 'sent' | 'gone' | 'failed';
 
 export interface PushChannels {

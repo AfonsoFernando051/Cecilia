@@ -17,6 +17,16 @@ const subscription: WebPushAddress = {
   keys: browser.keys,
 };
 
+/** A chave do exemplo da RFC 8291 com um bit trocado: um ponto fora da curva, sempre o mesmo. */
+const OFF_CURVE = (() => {
+  const point = Buffer.from(
+    'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
+    'base64url',
+  );
+  point[40] = (point[40] ?? 0) ^ 1;
+  return point.toString('base64url');
+})();
+
 const event = {
   id: '3f0b8c1e-2a4d-4c6e-9b1a-7d5e3c2f1a0b',
   title: 'Missa das 17h',
@@ -263,10 +273,7 @@ describe('WebPushSender', () => {
 
     it.each([
       ['an unknown push service', { endpoint: 'https://push.example.com/x' }],
-      [
-        'a key off the P-256 curve',
-        { keys: { ...browser.keys, p256dh: `${browser.keys.p256dh.slice(0, -2)}AA` } },
-      ],
+      ['a key off the P-256 curve', { keys: { ...browser.keys, p256dh: OFF_CURVE } }],
       ['a short authentication secret', { keys: { ...browser.keys, auth: 'AAAA' } }],
     ])('refuses %s', (_case, change) => {
       expect(push.accepts({ ...subscription, ...change })).toBe(false);

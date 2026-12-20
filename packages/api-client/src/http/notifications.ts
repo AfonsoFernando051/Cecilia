@@ -62,7 +62,17 @@ export function createHttpNotificationsApi(send: Send): NotificationsApi {
       const sent = await send('/push/subscriptions', { method: 'POST', body: subscription });
       expectStatus(sent, 204);
     },
-    deviceActive: () => request('/push/subscriptions/current', (body) => flag(record(body).active)),
+    renewDevice: (subscription) =>
+      request('/push/subscriptions/current', (body) => flag(record(body).active), {
+        method: 'PUT',
+        body: subscription,
+      }),
+    deviceStatus: () =>
+      request('/push/subscriptions/current', (body) => {
+        const { active, expired } = record(body);
+        // Um servidor anterior à renovação não manda `expired`.
+        return { active: flag(active), expired: optional(flag)(expired) ?? false };
+      }),
     async unsubscribeDevice() {
       expectStatus(await send('/push/subscriptions/current', { method: 'DELETE' }), 204);
     },

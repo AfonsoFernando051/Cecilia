@@ -107,7 +107,7 @@ describe('createExpoPushDevice, when the person activates it (BR45)', () => {
 
 describe('createExpoPushDevice, when the app opens', () => {
   it('gives the token without asking, and keeps the channel in place', async () => {
-    await expect(open().currentSubscription(config)).resolves.toEqual({
+    await expect(open().currentSubscription(config, { expired: false })).resolves.toEqual({
       platform: 'android',
       token: 'token-fcm-do-aparelho',
     });
@@ -118,14 +118,16 @@ describe('createExpoPushDevice, when the app opens', () => {
   it('gives no token once the permission was withdrawn in the settings', async () => {
     notificationsDevice.permission = NOTIFICATION_PERMISSIONS.denied;
 
-    await expect(open().currentSubscription(config)).resolves.toBeNull();
+    await expect(open().currentSubscription(config, { expired: false })).resolves.toBeNull();
     expect(requestPermissionsAsync).not.toHaveBeenCalled();
   });
 
   it('fails, instead of saying there is no permission, when the system gives no token', async () => {
     notificationsDevice.tokenError = new Error('SERVICE_NOT_AVAILABLE');
 
-    await expect(open().currentSubscription(config)).rejects.toThrow('SERVICE_NOT_AVAILABLE');
+    await expect(open().currentSubscription(config, { expired: false })).rejects.toThrow(
+      'SERVICE_NOT_AVAILABLE',
+    );
   });
 
   it('shows a reminder that arrives while the app is open', async () => {

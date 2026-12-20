@@ -50,7 +50,7 @@ describe('notifications over HTTP (ADR-044)', () => {
       channels: ['android'],
       webPushPublicKey: null,
     });
-    await expect(api.deviceActive()).resolves.toBe(true);
+    await expect(api.deviceStatus()).resolves.toEqual({ active: true, expired: false });
     await api.subscribeDevice({ platform: 'android', token: 'fcm-token' });
     await api.unsubscribeDevice();
 
@@ -60,6 +60,21 @@ describe('notifications over HTTP (ADR-044)', () => {
       ['POST /push/subscriptions', { platform: 'android', token: 'fcm-token' }],
       ['DELETE /push/subscriptions/current', undefined],
     ]);
+  });
+
+  it('renews the address of this device and tells whether it is still on', async () => {
+    const { server, api } = setup({
+      'GET /push/subscriptions/current': { status: 200, body: { active: false, expired: true } },
+      'PUT /push/subscriptions/current': { status: 200, body: { active: true } },
+    });
+
+    await expect(api.deviceStatus()).resolves.toEqual({ active: false, expired: true });
+    await expect(api.renewDevice({ platform: 'android', token: 'novo' })).resolves.toBe(true);
+
+    expect(server.calls.at(-1)).toMatchObject({
+      route: 'PUT /push/subscriptions/current',
+      body: { platform: 'android', token: 'novo' },
+    });
   });
 
   it('activates a browser with the address and the keys of its subscription', async () => {

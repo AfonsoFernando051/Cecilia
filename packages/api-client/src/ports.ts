@@ -602,6 +602,13 @@ export interface PushConfig {
   readonly webPushPublicKey: string | null;
 }
 
+export interface DeviceReminderStatus {
+  /** O aparelho desta sessão recebe os avisos; numa sessão nova, nunca (BR45). */
+  readonly active: boolean;
+  /** A pessoa o ativou, mas o serviço de push deixou de aceitar o endereço: falta renová-lo. */
+  readonly expired: boolean;
+}
+
 /** Os avisos por notificação push (BR44, BR45, ADR-044). */
 export interface NotificationsApi {
   /** Quando cada aviso sai, para a conta inteira; sem escolha, os padrões. */
@@ -613,10 +620,14 @@ export interface NotificationsApi {
    * recusa com a mensagem `push-unavailable`.
    */
   subscribeDevice(subscription: DeviceSubscription): Promise<void>;
+  /**
+   * Dá o endereço novo do aparelho que a pessoa já ativou nesta sessão; `false` se ela o desativou
+   * nesse meio-tempo. Nunca ativa.
+   */
+  renewDevice(subscription: DeviceSubscription): Promise<boolean>;
   /** Desativa os avisos no aparelho desta sessão. */
   unsubscribeDevice(): Promise<void>;
-  /** Se o aparelho desta sessão recebe os avisos; numa sessão nova, nunca (BR45). */
-  deviceActive(): Promise<boolean>;
+  deviceStatus(): Promise<DeviceReminderStatus>;
 }
 
 export interface ApiClient {

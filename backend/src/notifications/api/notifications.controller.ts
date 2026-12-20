@@ -38,7 +38,10 @@ export class NotificationsController {
     return this.devices.config();
   }
 
-  /** Ativa os avisos no aparelho ou navegador desta sessão, ou renova a inscrição dele. */
+  /**
+   * Ativa os avisos no aparelho ou navegador desta sessão. Os apps anteriores ao Web Push também
+   * renovam por aqui.
+   */
   @Post('push/subscriptions')
   @HttpCode(204)
   subscribe(
@@ -54,6 +57,20 @@ export class NotificationsController {
   @Header('Cache-Control', 'no-store')
   current(@CurrentSession() sessionId: string) {
     return this.devices.current(sessionId);
+  }
+
+  /**
+   * O endereço novo do aparelho ou navegador já ativado nesta sessão. Se a pessoa o desativou
+   * nesse meio-tempo, nada muda, e a resposta o diz.
+   */
+  @Put('push/subscriptions/current')
+  @Header('Cache-Control', 'no-store')
+  renew(
+    @CurrentUser() user: User,
+    @CurrentSession() sessionId: string,
+    @Body({ schema: subscriptionSchema }) subscription: SubscriptionBody,
+  ) {
+    return this.devices.renew({ userId: user.id, sessionId, ...subscription });
   }
 
   @Delete('push/subscriptions/current')

@@ -2,6 +2,7 @@ import type { NotificationPreferences } from '@missa/domain';
 import type {
   Delivery,
   DeliveryLog,
+  DeviceState,
   DeliveryResult,
   DeviceOfRecipient,
   NewPushSubscription,
@@ -45,6 +46,7 @@ export class InMemoryPreferences implements NotificationPreferencesRepository {
 export class InMemorySubscriptions implements PushSubscriptionRepository {
   readonly subscriptions: NewPushSubscription[] = [];
   readonly used: string[] = [];
+  readonly expired = new Set<string>();
   endedSessionsCleared = 0;
 
   register(subscription: NewPushSubscription) {
@@ -55,8 +57,16 @@ export class InMemorySubscriptions implements PushSubscriptionRepository {
     return Promise.resolve();
   }
 
-  hasDevice(sessionId: string) {
-    return Promise.resolve(this.subscriptions.some((other) => other.sessionId === sessionId));
+  async renew(subscription: NewPushSubscription) {
+    if ((await this.deviceState(subscription.sessionId)) === null) return false;
+    await this.register(subscription);
+    return true;
+  }
+
+  deviceState(sessionId: string): Promise<DeviceState | null> {
+    const device = this.subscriptions.find((other) => other.sessionId === sessionId);
+    if (!device) return Promise.resolve(null);
+    return Promise.resolve(this.expired.has(device.id) ? 'expired' : 'active');
   }
 
   removeOfSession(sessionId: string) {
@@ -68,8 +78,9 @@ export class InMemorySubscriptions implements PushSubscriptionRepository {
     return Promise.resolve();
   }
 
-  remove(subscriptionId: string) {
-    return this.keep(({ id }) => id !== subscriptionId);
+  markExpired(subscriptionId: string) {
+    this.expired.add(subscriptionId);
+    return Promise.resolve();
   }
 
   markUsed(subscriptionId: string) {

@@ -102,7 +102,8 @@ self.addEventListener('fetch', (event) => {
 
 // Os avisos do servidor por Web Push (BR45, ADR-044) chegam a este mesmo worker: a web só tem um.
 
-const playPrefix = '/play/';
+/** As telas em que nada se perde ao sair: as outras podem ter texto ou repertório não salvo. */
+const idlePaths = ['/', '/events', '/calendar', '/songs', '/downloads'];
 
 /** O aviso decifrado pelo navegador; `null` se não tem o formato que o servidor manda. */
 function reminderOf(data) {
@@ -132,14 +133,14 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
-/** Volta a uma aba do app, sem tirar ninguém do modo músico; sem aba, abre uma. */
+/** Volta a uma aba do app, sem tirar ninguém do modo músico nem do que escreve; ou abre outra. */
 async function openEvent(eventId) {
   // Só o identificador vem do aviso: o endereço é sempre do app.
   const path = eventId ? `/events/${encodeURIComponent(eventId)}` : '/events';
   const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   const pathOf = (tab) => new URL(tab.url).pathname;
   const there = tabs.find((tab) => pathOf(tab) === path);
-  const free = eventId && tabs.find((tab) => !pathOf(tab).startsWith(playPrefix));
+  const free = eventId && tabs.find((tab) => idlePaths.includes(pathOf(tab)));
   const tab = there ?? free;
   if (tab) {
     try {

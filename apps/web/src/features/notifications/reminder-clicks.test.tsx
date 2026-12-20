@@ -24,8 +24,8 @@ describe('ReminderClicks (BR45)', () => {
     renderRealApp(<ReminderClicks />, { send }, { pushDevice: device });
 
     await waitFor(() =>
-      expect(send).toHaveBeenCalledWith('/push/subscriptions', {
-        method: 'POST',
+      expect(send).toHaveBeenCalledWith('/push/subscriptions/current', {
+        method: 'PUT',
         body: browserSubscription,
       }),
     );

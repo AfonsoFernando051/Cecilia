@@ -76,8 +76,19 @@ export interface PushDevice {
    * pessoa em "Ativar neste aparelho", nunca sozinho (BR45). O navegador usa a chave do servidor.
    */
   register(config: PushConfig): Promise<PushDeviceRegistration>;
-  /** O endereço, sem perguntar nada; `null` sem a permissão. Renova a inscrição ao abrir o app. */
-  currentSubscription(config: PushConfig): Promise<DeviceSubscription | null>;
+  /**
+   * O endereço, sem perguntar nada; `null` sem a permissão. Renova a inscrição ao abrir o app. Com
+   * `expired`, o serviço de push já não aceita o que este aparelho tinha.
+   */
+  currentSubscription(
+    config: PushConfig,
+    options: { readonly expired: boolean },
+  ): Promise<DeviceSubscription | null>;
+  /**
+   * Só o navegador: desfaz a inscrição que ele guarda e tira da tela os avisos, depois de a pessoa
+   * desativá-los ou sair. Um aviso já a caminho não aparece para quem usar o navegador depois.
+   */
+  readonly forget?: (() => Promise<void>) | undefined;
   /**
    * Avisa quando a pessoa toca num aviso, com o evento dele, inclusive o toque que abriu o app.
    * Devolve o cancelamento.

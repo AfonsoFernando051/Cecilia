@@ -102,7 +102,7 @@ export class ReminderDispatch {
 
   private async deliver(device: DeviceOfRecipient, notice: ReminderNotice) {
     const result = await this.deps.channels.send(device, notice);
-    if (result === 'gone') await this.deps.subscriptions.remove(device.id);
+    if (result === 'gone') await this.deps.subscriptions.markExpired(device.id);
     if (result === 'sent') await this.deps.subscriptions.markUsed(device.id);
     return result;
   }

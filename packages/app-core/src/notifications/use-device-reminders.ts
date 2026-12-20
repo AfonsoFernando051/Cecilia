@@ -52,7 +52,8 @@ export function useDeviceReminders() {
     queryFn: async (): Promise<DeviceStatus> => {
       const config = await api.notifications.pushConfig();
       if (!device || !reaches(config, device)) return UNAVAILABLE;
-      return { config, active: await api.notifications.deviceActive() };
+      const { active } = await api.notifications.deviceStatus();
+      return { config, active };
     },
   });
   const [pending, setPending] = useState(false);
@@ -95,6 +96,8 @@ export function useDeviceReminders() {
     run(async () => {
       await api.notifications.unsubscribeDevice();
       settle({ config, active: false });
+      // O servidor já não envia; se o navegador falhar aqui, nada muda para a pessoa.
+      await device?.forget?.().catch(() => undefined);
       return null;
     });
 

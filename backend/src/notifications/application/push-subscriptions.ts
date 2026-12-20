@@ -2,6 +2,7 @@ import { ApplicationError } from '../../kernel/application/errors';
 import type { Ids, Transactions } from '../../kernel/application/ports';
 import type {
   NativePushPlatform,
+  NewPushSubscription,
   PushAddress,
   PushChannels,
   PushSubscriptionMetrics,
@@ -47,6 +48,25 @@ export class PushSubscriptions {
   }
 
   async subscribe(activation: DeviceActivation): Promise<void> {
+    const subscription = this.accepted(activation);
+    await this.deps.transactions.run(() => this.deps.subscriptions.register(subscription));
+    this.deps.metrics.subscription(activation.platform, 'active');
+  }
+
+  /**
+   * O endereço novo de um aparelho que a pessoa já ativou. Uma sessão que ela desativou, talvez
+   * noutra aba, continua desativada: renovar nunca ativa (BR45).
+   */
+  async renew(activation: DeviceActivation): Promise<{ active: boolean }> {
+    const subscription = this.accepted(activation);
+    const active = await this.deps.transactions.run(() =>
+      this.deps.subscriptions.renew(subscription),
+    );
+    if (active) this.deps.metrics.subscription(activation.platform, 'active');
+    return { active };
+  }
+
+  private accepted(activation: DeviceActivation): NewPushSubscription {
     const { channels, metrics } = this.deps;
     const { platform } = activation;
     if (!channels.enabled().includes(platform)) {
@@ -57,17 +77,19 @@ export class PushSubscriptions {
       metrics.subscription(platform, 'refused');
       throw new ApplicationError('invalid', 'invalid-push-subscription');
     }
-    const subscription = { id: this.deps.ids.next(), ...activation };
-    await this.deps.transactions.run(() => this.deps.subscriptions.register(subscription));
-    metrics.subscription(platform, 'active');
+    return { id: this.deps.ids.next(), ...activation };
   }
 
-  /** Se o aparelho desta sessão recebe os avisos: uma sessão nova nunca recebe (BR45). */
-  async current(sessionId: string): Promise<{ active: boolean }> {
-    return { active: await this.deps.subscriptions.hasDevice(sessionId) };
+  /**
+   * Se o aparelho desta sessão recebe os avisos: uma sessão nova nunca recebe (BR45). `expired`: a
+   * pessoa o ativou, mas o endereço dele deixou de valer, e falta renová-lo.
+   */
+  async current(sessionId: string): Promise<{ active: boolean; expired: boolean }> {
+    const state = await this.deps.subscriptions.deviceState(sessionId);
+    return { active: state === 'active', expired: state === 'expired' };
   }
 
   unsubscribe(sessionId: string): Promise<void> {
-    return this.deps.subscriptions.removeOfSession(sessionId);
+    return this.deps.transactions.run(() => this.deps.subscriptions.removeOfSession(sessionId));
   }
 }

@@ -22,6 +22,9 @@ sequenceDiagram
 
 - A permissão só é pedida pelo clique. Recusar não afeta mais nada.
 - Ao abrir a web, o navegador ativo manda a inscrição de novo, porque ela pode ter mudado. Se a permissão foi retirada, a web o desativa. Nada é perguntado.
+- Renovar nunca ativa: se a pessoa desativou os avisos nesse meio-tempo, talvez em outra aba, o servidor ignora o endereço.
+- Desativar e sair também desfazem a inscrição guardada no navegador e tiram os avisos da tela.
+- Entrar com outra conta encerra a sessão que o navegador tinha, e os avisos da conta anterior param.
 - A inscrição é da sessão. Sair, trocar a senha ou excluir a conta a desfaz.
 
 ## Receber e abrir
@@ -29,8 +32,8 @@ sequenceDiagram
 O service worker é o mesmo da entrada sem internet (`/offline-worker.js`), registrado uma vez só. Ele mostra a notificação; um aviso novo do mesmo evento e tipo substitui o anterior. No clique:
 
 1. se uma aba já está no evento, volta a ela;
-2. senão, reaproveita uma aba do app, que navega para o evento sem recarregar;
-3. uma aba no modo músico não é interrompida: o evento abre em outra;
+2. senão, reaproveita uma aba no Início, em Eventos, no Calendário, na Biblioteca ou em Downloads, que navega para o evento sem recarregar;
+3. nas outras telas, abre uma aba nova: elas podem ter texto ou repertório não salvo, ou estar no modo músico;
 4. sem aba, abre uma.
 
 A tela do evento confere a sessão e o acesso como sempre. Do aviso só vem o identificador do evento: o endereço é montado pelo service worker, então o aviso não leva a outro site.
@@ -77,7 +80,7 @@ Essas situações vêm da documentação dos navegadores. Nenhum foi conferido n
 |---|---|
 | `cecilia_push_deliveries_total{channel="web"}` | Envios por tipo e resultado. `sent` é aceito pelo serviço, não lido pela pessoa |
 | `cecilia_push_subscriptions_total{channel="web"}` | Pedidos de inscrição: `active`, `refused` (endereço ou chaves recusados) e `unavailable` |
-| `cecilia_push_subscriptions_expired_total{channel="web"}` | Inscrições apagadas porque o serviço disse que não valem mais |
+| `cecilia_push_subscriptions_expired_total{channel="web"}` | Inscrições que o serviço disse que não valem mais; esperam a renovação |
 
 Muitos `failed` com `Web push refused with status 403` no log costumam indicar par VAPID trocado.
 
@@ -110,6 +113,8 @@ cd apps/web && npx playwright test -c playwright.real.config.ts web-push.spec.ts
 
 - **iPhone e iPad:** a web precisa virar um app instalável (manifesto, nome, ícones e tela própria). É uma decisão de produto, porque muda como a web se apresenta.
 - **Chaves na homologação:** gravar segredos na Fly depende de autorização.
-- Se o navegador trocar a inscrição com a web fechada (`pushsubscriptionchange`), os avisos só voltam quando a pessoa abrir a web.
+- Se o navegador trocar ou perder a inscrição com a web fechada (`pushsubscriptionchange`), os avisos param e voltam quando a pessoa abrir a web. Ela não precisa ativar de novo.
+- O service worker novo só assume quando todas as abas antigas fecham. Na primeira publicação, quem ativar com a web já aberta só vê os avisos depois de fechá-la e abri-la.
+- Os avisos saem um por vez, com até 10 segundos de espera por navegador. Com um serviço de push fora do ar e muitas inscrições, os de 15 minutos antes podem atrasar (DEM-103).
 - Não há silêncio por ministério nem horário de não perturbar.
 - A política de privacidade precisa citar os serviços de push dos navegadores (RNF02).

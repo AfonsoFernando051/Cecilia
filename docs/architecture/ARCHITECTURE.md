@@ -1337,7 +1337,7 @@ OpenAPI 0.32.0.
 - A sessão encerrada não é apagada, só marcada (`revoked_at`). Por isso a consulta da rodada só considera aparelhos de sessões ativas, e a rodada apaga no início as inscrições de sessões encerradas ou vencidas. A mesma regra cobre sair, a sessão encerrada pelo servidor, a troca de senha e a exclusão da conta, sem o módulo de identidade conhecer o de avisos.
 - A rodada só grava o envio se algum aparelho da pessoa pode recebê-lo, e pula o que ela já recebeu sem tentar gravar de novo. O relógio da rodada é o do banco, o mesmo que gravou a criação do evento.
 - No Android, a mensagem vai ao canal `reminders`, com `ttl` até o início do evento (sem rede, o aviso expira nele) e `tag` por evento e tipo, para um lembrete novo substituir o anterior na bandeja. Os dados levam só `eventId` e `kind`.
-- O token de acesso do Google sai de uma asserção JWT assinada com a chave da conta de serviço (RS256, `jose`) e é renovado 5 minutos antes de vencer. Um `401` do FCM pede um token novo uma vez. `404` ou `UNREGISTERED` apagam a inscrição; outro erro a mantém.
+- O token de acesso do Google sai de uma asserção JWT assinada com a chave da conta de serviço (RS256, `jose`) e é renovado 5 minutos antes de vencer. Um `401` do FCM pede um token novo uma vez. `404` ou `UNREGISTERED` marcam a inscrição como vencida; outro erro a mantém.
 - `FCM_SERVICE_ACCOUNT` é o JSON da chave numa linha. O `project_id` dela decide o projeto do envio, e uma chave que não é de conta de serviço impede a API de subir.
 - A métrica `cecilia_push_deliveries_total` conta os envios por tipo e resultado. A rodada usa a rotina periódica comum do `kernel` (`PeriodicRounds`), que pula o tique enquanto a rodada anterior não termina. As rotinas de hora em hora (exclusão de contas e repetições) passaram a usá-la; antes, enfileiravam as rodadas.
 - No cliente HTTP, o `503` chega como `ApiError` do tipo `server`, com a mensagem `push-unavailable`, como os demais `503` da API. A demonstração guarda as preferências e não tem canal de push.
@@ -1355,9 +1355,12 @@ OpenAPI 0.32.0.
 - O aviso leva título, corpo, `eventId` e `kind`, sem endereço: quem monta `/events/{id}` é o service worker. O `Topic` é um resumo do evento e do tipo, para um lembrete novo substituir o que ainda não foi entregue.
 - `cecilia_push_deliveries_total` ganhou o canal, e há duas métricas novas para as inscrições.
 - A porta `PushDevice` do `app-core` é a mesma do app: dá o endereço deste aparelho, seja o token ou a inscrição, e recebe a configuração do servidor. O navegador diz de antemão quando está bloqueado ou não tem suporte.
-- Os ouvintes `push` e `notificationclick` ficam no `offline-worker.js`. Um segundo service worker disputaria o escopo com a entrada offline (ADR-020). O clique não toma uma aba que está no modo músico.
-- Ativar sempre faz uma inscrição nova, porque o serviço de push pode ter encerrado a antiga sem o navegador saber. A renovação, ao abrir, só troca a inscrição se a chave do servidor mudou.
-- Sem `pushsubscriptionchange`: a inscrição trocada com a web fechada volta a valer quando a pessoa a abre.
+- Os ouvintes `push` e `notificationclick` ficam no `offline-worker.js`. Um segundo service worker disputaria o escopo com a entrada offline (ADR-020). O clique só reaproveita uma aba em que nada se perde (Início, Eventos, Calendário, Biblioteca e Downloads); nas outras, que podem ter texto não salvo ou estar no modo músico, abre uma aba nova.
+- Ativar sempre faz uma inscrição nova, porque o serviço de push pode ter encerrado a antiga sem o navegador saber. A renovação, ao abrir, só troca a inscrição se a chave do servidor mudou ou se o serviço de push recusou o endereço.
+- Um endereço recusado (404 ou 410) marca a inscrição como vencida (`expired_at`), em vez de apagá-la: a pessoa não desativou os avisos, e a próxima abertura dá o endereço novo. A regra vale também para o app.
+- Renovar (`PUT /push/subscriptions/current`) é diferente de ativar (`POST /push/subscriptions`): só vale para a sessão que ainda tem inscrição. As mudanças de uma sessão entram em fila pela linha dela no banco. Sem isso, a renovação de uma aba desfaria o "Desativar" de outra.
+- Entrar numa conta encerra a sessão que o cookie do navegador tinha. Antes ela continuava valendo no servidor, e os avisos dela chegariam a quem entrou.
+- Sem `pushsubscriptionchange`: a inscrição trocada ou perdida com a web fechada volta a valer quando a pessoa a abre.
 
 ## ADR-045 — Repertório em PowerPoint, escrito sem biblioteca (DEM-084)
 **Aceita** em 2026-12-16, a pedido do usuário, que perguntou se dava para exportar o repertório em PowerPoint além do PDF. Escolhas dele: vale para toda música da biblioteca, como o PDF (BR05); com cifra ou somente letra; fundo preto e texto branco; a forma de gerar o arquivo, a critério da implementação. Regra em BR46; requisito RF45.

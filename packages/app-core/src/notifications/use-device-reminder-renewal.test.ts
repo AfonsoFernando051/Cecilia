@@ -11,28 +11,31 @@ const renewed: DeviceSubscription = { platform: 'android', token: 'token-novo' }
 
 function setUp({
   active,
+  expired = false,
   subscription,
   signedIn = true,
   channels = ['android'],
 }: {
   active: boolean;
+  expired?: boolean;
   /** `Error`: o sistema não deu o endereço desta vez. */
   subscription: DeviceSubscription | null | Error;
   signedIn?: boolean;
   channels?: PushConfig['channels'];
 }) {
   const calls: string[] = [];
-  const subscribed: DeviceSubscription[] = [];
-  const askedWith: PushConfig[] = [];
+  const renewedWith: DeviceSubscription[] = [];
+  const askedWith: unknown[] = [];
+  let given: Promise<void> = Promise.resolve();
   const device: PushDevice = {
     platform: 'android',
     register: () => Promise.reject(new Error('a renovação nunca pede a permissão')),
-    currentSubscription: (given) => {
+    currentSubscription: async (...options) => {
       calls.push('currentSubscription');
-      askedWith.push(given);
-      return subscription instanceof Error
-        ? Promise.reject(subscription)
-        : Promise.resolve(subscription);
+      askedWith.push(options);
+      await given;
+      if (subscription instanceof Error) throw subscription;
+      return subscription;
     },
     onOpenEvent: () => () => undefined,
   };
@@ -48,13 +51,14 @@ function setUp({
     const notifications: NotificationsApi = {
       ...mock.client.notifications,
       pushConfig: () => Promise.resolve({ ...config, channels }),
-      deviceActive: () => {
-        calls.push('deviceActive');
-        return Promise.resolve(active);
+      deviceStatus: () => {
+        calls.push('deviceStatus');
+        return Promise.resolve({ active, expired });
       },
-      subscribeDevice: (input) => {
-        subscribed.push(input);
-        return Promise.resolve();
+      subscribeDevice: () => Promise.reject(new Error('só o gesto da pessoa ativa')),
+      renewDevice: (input) => {
+        renewedWith.push(input);
+        return Promise.resolve(true);
       },
       unsubscribeDevice: () => {
         calls.push('unsubscribe');
@@ -69,31 +73,65 @@ function setUp({
       setup,
       ...(signedIn ? {} : { userId: null }),
     });
-  return { render, calls, subscribed, askedWith };
+  /** O navegador demora a dar o endereço, até o teste liberar. */
+  const hold = () => {
+    let release = () => {};
+    given = new Promise((resolve) => {
+      release = resolve;
+    });
+    return () => release();
+  };
+  return { render, calls, renewedWith, askedWith, hold };
 }
 
 describe('useDeviceReminderRenewal (BR45)', () => {
   it('sends again the address of a device active in this session, which may have changed', async () => {
-    const { render, subscribed, askedWith } = setUp({ active: true, subscription: renewed });
+    const { render, renewedWith, askedWith } = setUp({ active: true, subscription: renewed });
 
     await render();
 
-    await waitFor(() => expect(subscribed).toEqual([renewed]));
+    await waitFor(() => expect(renewedWith).toEqual([renewed]));
     // O navegador se inscreve de novo se a chave do servidor mudou.
-    expect(askedWith).toEqual([config]);
+    expect(askedWith).toEqual([[config, { expired: false }]]);
+  });
+
+  it('asks for a new address when the push service dropped the old one, and turns it on again', async () => {
+    const { render, renewedWith, askedWith } = setUp({
+      active: false,
+      expired: true,
+      subscription: renewed,
+    });
+
+    await render();
+
+    await waitFor(() => expect(renewedWith).toEqual([renewed]));
+    expect(askedWith).toEqual([[config, { expired: true }]]);
+  });
+
+  it('gives up when the account left while the browser was giving the address', async () => {
+    const { render, calls, renewedWith, hold } = setUp({ active: true, subscription: renewed });
+    const release = hold();
+    const { unmount } = await render();
+    await waitFor(() => expect(calls).toContain('currentSubscription'));
+
+    unmount();
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(renewedWith).toEqual([]);
   });
 
   it('turns the device off when the permission was withdrawn', async () => {
-    const { render, calls, subscribed } = setUp({ active: true, subscription: null });
+    const { render, calls, renewedWith } = setUp({ active: true, subscription: null });
 
     await render();
 
     await waitFor(() => expect(calls).toContain('unsubscribe'));
-    expect(subscribed).toEqual([]);
+    expect(renewedWith).toEqual([]);
   });
 
   it('keeps the device when the system fails to give the address this time', async () => {
-    const { render, calls, subscribed } = setUp({
+    const { render, calls, renewedWith } = setUp({
       active: true,
       subscription: new Error('SERVICE_NOT_AVAILABLE'),
     });
@@ -103,7 +141,7 @@ describe('useDeviceReminderRenewal (BR45)', () => {
     await waitFor(() => expect(calls).toContain('currentSubscription'));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(calls).not.toContain('unsubscribe');
-    expect(subscribed).toEqual([]);
+    expect(renewedWith).toEqual([]);
   });
 
   it('keeps the device while the server has no push service for it', async () => {
@@ -111,18 +149,18 @@ describe('useDeviceReminderRenewal (BR45)', () => {
 
     await render();
 
-    await waitFor(() => expect(calls).toEqual(['deviceActive']));
+    await waitFor(() => expect(calls).toEqual(['deviceStatus']));
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(calls).toEqual(['deviceActive']);
+    expect(calls).toEqual(['deviceStatus']);
   });
 
   it('leaves alone a device that is not active in this session', async () => {
-    const { render, calls, subscribed } = setUp({ active: false, subscription: renewed });
+    const { render, calls, renewedWith } = setUp({ active: false, subscription: renewed });
 
     await render();
 
-    await waitFor(() => expect(calls).toEqual(['deviceActive']));
-    expect(subscribed).toEqual([]);
+    await waitFor(() => expect(calls).toEqual(['deviceStatus']));
+    expect(renewedWith).toEqual([]);
   });
 
   it('does nothing without a signed-in account', async () => {

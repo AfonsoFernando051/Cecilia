@@ -222,8 +222,9 @@ const defaults: Record<string, { status: number; body: unknown }> = {
     },
   },
   'GET /push/config': { status: 200, body: { channels: ['android'], webPushPublicKey: 'AQID' } },
-  'GET /push/subscriptions/current': { status: 200, body: { active: false } },
+  'GET /push/subscriptions/current': { status: 200, body: { active: false, expired: false } },
   'POST /push/subscriptions': { status: 204, body: undefined },
+  'PUT /push/subscriptions/current': { status: 200, body: { active: true } },
   'DELETE /push/subscriptions/current': { status: 204, body: undefined },
 };
 

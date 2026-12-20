@@ -70,7 +70,7 @@ export class PostgresReminderCandidates implements ReminderCandidates {
                   ORDER BY subscription.created_at) AS list
          FROM push_subscriptions subscription
          JOIN auth_sessions session ON session.id = subscription.session_id
-         WHERE subscription.user_id = member.user_id
+         WHERE subscription.user_id = member.user_id AND subscription.expired_at IS NULL
            AND session.revoked_at IS NULL AND session.expires_at > $1
        ) devices
        CROSS JOIN LATERAL (

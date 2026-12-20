@@ -37,6 +37,7 @@ function browser({
   current = null,
   subscribe = async () => subscription('nova'),
   worker = true,
+  shown = [],
 }: {
   permission?: NotificationPermission;
   answer?: NotificationPermission;
@@ -44,6 +45,8 @@ function browser({
   subscribe?: (options: PushSubscriptionOptionsInit) => Promise<FakeSubscription>;
   /** `false`: o build não instalou o service worker, como no `next dev`. */
   worker?: boolean;
+  /** As notificações ainda na tela. */
+  shown?: readonly { close: () => void }[];
 } = {}) {
   const requestPermission = vi.fn(async () => {
     notification.permission = answer;
@@ -54,7 +57,7 @@ function browser({
     getSubscription: vi.fn(async () => current),
     subscribe: vi.fn(subscribe),
   };
-  const registration = { pushManager };
+  const registration = { pushManager, getNotifications: vi.fn(async () => shown) };
   const messages = new EventTarget();
   const register = vi.fn();
   vi.stubGlobal('Notification', notification);
@@ -139,7 +142,7 @@ describe('createWebPushDevice (BR45, ADR-044)', () => {
 
     expect(device.refusal?.()).toBe('unsupported');
     await expect(device.register(config)).resolves.toEqual({ ok: false, failure: 'unsupported' });
-    await expect(device.currentSubscription(config)).resolves.toBeNull();
+    await expect(device.currentSubscription(config, { expired: false })).resolves.toBeNull();
     expect(device.onOpenEvent(() => undefined)).toBeTypeOf('function');
   });
 
@@ -167,9 +170,9 @@ describe('createWebPushDevice (BR45, ADR-044)', () => {
       current: subscription('atual'),
     });
 
-    await expect(createWebPushDevice().currentSubscription(config)).resolves.toEqual(
-      addressOf('atual'),
-    );
+    await expect(
+      createWebPushDevice().currentSubscription(config, { expired: false }),
+    ).resolves.toEqual(addressOf('atual'));
     expect(requestPermission).not.toHaveBeenCalled();
     expect(pushManager.subscribe).not.toHaveBeenCalled();
   });
@@ -178,18 +181,18 @@ describe('createWebPushDevice (BR45, ADR-044)', () => {
     const old = subscription('antiga', [9, 9, 9]);
     browser({ permission: 'granted', current: old });
 
-    await expect(createWebPushDevice().currentSubscription(config)).resolves.toEqual(
-      addressOf('nova'),
-    );
+    await expect(
+      createWebPushDevice().currentSubscription(config, { expired: false }),
+    ).resolves.toEqual(addressOf('nova'));
     expect(old.unsubscribe).toHaveBeenCalled();
   });
 
   it('subscribes again when the browser lost the subscription', async () => {
     browser({ permission: 'granted' });
 
-    await expect(createWebPushDevice().currentSubscription(config)).resolves.toEqual(
-      addressOf('nova'),
-    );
+    await expect(
+      createWebPushDevice().currentSubscription(config, { expired: false }),
+    ).resolves.toEqual(addressOf('nova'));
   });
 
   it.each(['default', 'denied'] as const)(
@@ -197,10 +200,39 @@ describe('createWebPushDevice (BR45, ADR-044)', () => {
     async (permission) => {
       const { requestPermission } = browser({ permission, current: subscription('atual') });
 
-      await expect(createWebPushDevice().currentSubscription(config)).resolves.toBeNull();
+      await expect(
+        createWebPushDevice().currentSubscription(config, { expired: false }),
+      ).resolves.toBeNull();
       expect(requestPermission).not.toHaveBeenCalled();
     },
   );
+
+  it('subscribes again when the push service dropped the address the browser still has', async () => {
+    const old = subscription('morta');
+    browser({ permission: 'granted', current: old });
+
+    await expect(
+      createWebPushDevice().currentSubscription(config, { expired: true }),
+    ).resolves.toEqual(addressOf('nova'));
+    expect(old.unsubscribe).toHaveBeenCalled();
+  });
+
+  it('forgets the subscription and the reminders still on screen', async () => {
+    const current = subscription('atual');
+    const shown = [{ close: vi.fn() }, { close: vi.fn() }];
+    browser({ permission: 'granted', current, shown });
+
+    await createWebPushDevice().forget?.();
+
+    expect(current.unsubscribe).toHaveBeenCalled();
+    for (const reminder of shown) expect(reminder.close).toHaveBeenCalled();
+  });
+
+  it('has nothing to forget without the service worker', async () => {
+    browser({ worker: false });
+
+    await expect(createWebPushDevice().forget?.()).resolves.toBeUndefined();
+  });
 
   it('opens the event the service worker asks for, until it is told to stop', () => {
     const { send } = browser();
