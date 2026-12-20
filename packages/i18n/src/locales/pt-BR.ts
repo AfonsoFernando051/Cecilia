@@ -869,6 +869,8 @@ export const ptBR = {
     demo: 'Demonstração',
   },
   navigation: {
+    /** Grupos da barra lateral. */
+    groups: { ministry: 'Ministério', songs: 'Músicas', account: 'Conta', admin: 'Administração' },
     home: 'Início',
     playlists: 'Playlists',
     ministry: 'Ministério',
