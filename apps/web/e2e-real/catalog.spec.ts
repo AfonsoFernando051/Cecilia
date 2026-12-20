@@ -67,6 +67,10 @@ for (const { width, theme } of [
     await expect(picker.getByText('Indicada para o momento')).toBeVisible();
     await picker.getByRole('button', { name: `Escolher ${SONG}` }).click();
     await expect(page.getByLabel(`Tom de ${SONG}`)).toBeVisible();
+    await page.getByLabel(`Tom de ${SONG}`).selectOption('D');
+    await page.getByLabel(`Capotraste de ${SONG}`).selectOption('2');
+    const adjustment = 'Tom D · Capotraste na 2ª casa · Toque em C';
+    await expect(page.getByText(adjustment)).toBeVisible();
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await expect(page.getByText('Rascunho salvo.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Publicar repertório' })).toBeEnabled();
@@ -84,6 +88,8 @@ for (const { width, theme } of [
     await expect(page.getByRole('heading', { level: 1, name: SONG })).toBeVisible();
     await expect(page.getByText('Lendo do servidor')).toBeVisible();
     await expect(page.getByText(/simulado/i)).toHaveCount(0);
+    await expect(page.getByText(adjustment)).toBeVisible();
+    await expect(page.locator('.chord-sheet').getByText('C', { exact: true })).toBeVisible();
     await check(page, 'musician', width);
 
     // Quem entra por convite lê a publicação, mas não edita.
@@ -99,6 +105,7 @@ for (const { width, theme } of [
     await guest.page.goto(eventUrl);
     await expect(guest.page.getByText('Publicado: revisão 1')).toBeVisible();
     await expect(guest.page.getByRole('button', { name: 'Salvar rascunho' })).toHaveCount(0);
+    await expect(guest.page.getByText(adjustment)).toBeVisible();
     await guest.context.close();
 
     // Uma cifra enviada fica pendente: a moderação decide.

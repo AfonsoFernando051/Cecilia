@@ -6,10 +6,12 @@ import { Muted } from './text';
 import { OptionSheet } from './option-sheet';
 
 export function CapoControl({
+  accessibleLabel,
   soundKey,
   value,
   onChange,
 }: {
+  accessibleLabel?: string;
   soundKey: string;
   value: number;
   onChange: (fret: number) => void;
@@ -22,13 +24,13 @@ export function CapoControl({
     <>
       <Button
         label={label(value)}
-        accessibilityLabel={t.label + ' · ' + label(value)}
+        accessibilityLabel={(accessibleLabel ?? t.label) + ' · ' + label(value)}
         variant="outline"
         onPress={() => setOpen(true)}
       />
       {summary && <Muted accessibilityLiveRegion="polite">{summary}</Muted>}
       <OptionSheet
-        title={t.label}
+        title={accessibleLabel ?? t.label}
         visible={open}
         value={String(value)}
         options={capoFrets.map((n) => ({ value: String(n), label: label(n) }))}

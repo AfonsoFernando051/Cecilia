@@ -19,6 +19,7 @@ export type SetlistDraftAction =
   | { readonly type: 'move'; readonly itemKey: string; readonly offset: -1 | 1 }
   /** Na missa agrupada por momento: troca de lugar com a música vizinha do mesmo momento. */
   | { readonly type: 'move-in-moment'; readonly itemKey: string; readonly offset: -1 | 1 }
+  | { readonly type: 'set-capo'; readonly itemKey: string; readonly capo: number }
   | { readonly type: 'set-key'; readonly itemKey: string; readonly key: string }
   | {
       readonly type: 'set-moment';
@@ -148,6 +149,8 @@ export function setlistDraftReducer(draft: SetlistDraft, action: SetlistDraftAct
       return moveItem(draft, action.itemKey, action.offset);
     case 'move-in-moment':
       return moveInMoment(draft, action.itemKey, action.offset);
+    case 'set-capo':
+      return updateItem(draft, action.itemKey, (item) => ({ ...item, capo: action.capo }));
     case 'set-key':
       return updateItem(draft, action.itemKey, (item) => ({ ...item, eventKey: action.key }));
     case 'set-moment':
@@ -186,7 +189,8 @@ const sameItem = (a: SetlistItem, b: SetlistItem | undefined) =>
   a.songVersionId === b.songVersionId &&
   a.moment === b.moment &&
   a.momentName === b.momentName &&
-  a.eventKey === b.eventKey;
+  a.eventKey === b.eventKey &&
+  (a.capo ?? 0) === (b.capo ?? 0);
 
 export function hasUnpublishedChanges(
   draft: SetlistDraft,

@@ -1,5 +1,5 @@
 import type { PublishedVersionSummary, SongListing } from '@missa/api-client';
-import { artistKey, normalizeSearchText } from '@missa/domain';
+import { artistCredit, artistKey, normalizeSearchText } from '@missa/domain';
 import type {
   ArtistSummary,
   CatalogSong,
@@ -35,7 +35,7 @@ const PROPOSED_TAGS = `CASE WHEN version.proposed_moments IS NULL THEN NULL
 const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.revision,
   version.chordpro AS "chordPro", version.original_key AS "originalKey", version.status,
   version.rejection_reason AS "rejectionReason", version.created_at AS "createdAt",
-  version.proposed_youtube_url AS "proposedYoutube",
+  version.proposed_artists AS "proposedArtists", version.proposed_youtube_url AS "proposedYoutube",
   version.proposed_spotify_url AS "proposedSpotify", ${PROPOSED_TAGS}`;
 
 /** A maior revisão publicada: a mesma que `splitVersions` entrega como atual. */
@@ -65,12 +65,13 @@ type ListingRow = SongRow & { readonly current: PublishedVersionSummary | null }
 
 type VersionRow = Omit<
   SongVersion,
-  'createdAt' | 'rejectionReason' | 'proposedLinks' | 'proposedTags'
+  'createdAt' | 'rejectionReason' | 'proposedLinks' | 'proposedTags' | 'proposedArtists'
 > & {
   readonly createdAt: Date;
   readonly rejectionReason: string | null;
   readonly proposedYoutube: string | null;
   readonly proposedSpotify: string | null;
+  readonly proposedArtists: string[] | null;
   readonly proposedTags: SongTagging | null;
 };
 
@@ -93,6 +94,7 @@ function toVersion({
   rejectionReason,
   proposedYoutube,
   proposedSpotify,
+  proposedArtists,
   proposedTags,
   ...version
 }: VersionRow): SongVersion {
@@ -103,6 +105,7 @@ function toVersion({
     ...(proposedYoutube || proposedSpotify
       ? { proposedLinks: { youtube: proposedYoutube, spotify: proposedSpotify } }
       : {}),
+    ...(proposedArtists ? { proposedArtists } : {}),
     ...(proposedTags ? { proposedTags } : {}),
   };
 }
@@ -174,18 +177,33 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
 
   async insertSong(song: NewSong): Promise<CatalogSong> {
     const created = await this.insertSongRow(song);
-    const artistIds = await this.artistIds(song.artists);
-    await this.db.query(
-      `INSERT INTO song_artists (song_id, artist_id, position)
-       SELECT $1::uuid, id, position - 1 FROM unnest($2::uuid[]) WITH ORDINALITY AS credit(id, position)`,
-      [created.id, artistIds],
-    );
+    await this.linkArtists(created.id, song.artists);
     const { rows } = await this.db.query<SongRow>(
       `SELECT ${SONG_COLUMNS} FROM songs WHERE id = $1`,
       [created.id],
     );
     if (!rows[0]) throw new Error('Created song could not be loaded');
     return toSong(rows[0]);
+  }
+
+  async saveSongArtists(song: CatalogSong, names: readonly string[]): Promise<void> {
+    const credit = artistCredit(names);
+    await this.db.query('DELETE FROM song_artists WHERE song_id = $1', [song.id]);
+    await this.linkArtists(song.id, names);
+    await this.db.query('UPDATE songs SET artist = $2, search_text = $3 WHERE id = $1', [
+      song.id,
+      credit,
+      normalizeSearchText(`${song.title} ${credit}`),
+    ]);
+  }
+
+  private async linkArtists(songId: string, names: readonly string[]): Promise<void> {
+    const artistIds = await this.artistIds(names);
+    await this.db.query(
+      `INSERT INTO song_artists (song_id, artist_id, position)
+       SELECT $1::uuid, id, position - 1 FROM unnest($2::uuid[]) WITH ORDINALITY AS credit(id, position)`,
+      [songId, artistIds],
+    );
   }
 
   /** Acha o artista pela chave do nome ou o cria; devolve os ids na ordem dos nomes. */
@@ -231,8 +249,8 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
     const { rows } = await this.db.query<VersionRow>(
       `INSERT INTO song_versions AS version (song_id, revision, chordpro, original_key,
          created_by, proposed_youtube_url, proposed_spotify_url, proposed_moments,
-         proposed_seasons, proposed_themes)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         proposed_seasons, proposed_themes, proposed_artists)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING ${VERSION_COLUMNS}`,
       [
         version.songId,
@@ -245,6 +263,7 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
         version.tags?.moments ?? null,
         version.tags?.seasons ?? null,
         version.tags?.themes ?? null,
+        version.artists ?? null,
       ],
     );
     if (!rows[0]) throw new Error('Created version could not be loaded');

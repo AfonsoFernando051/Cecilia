@@ -1,3 +1,4 @@
+import { shapeKey } from '@missa/chords';
 import type { SharedSetlistDto } from '@missa/api-client';
 import {
   formatInstant,
@@ -97,8 +98,10 @@ function SharedSetlistDetails({
                 style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing[2] }}
               >
                 <Strong style={{ flex: 1 }}>{item.songTitle}</Strong>
-                <Muted style={{ fontFamily: fonts.mono }}>
-                  {t.sharedSetlist.keyOf(item.eventKey)}
+                <Muted style={{ flexShrink: 1, fontFamily: fonts.mono }}>
+                  {item.capo
+                    ? t.capo.summary(item.eventKey, item.capo, shapeKey(item.eventKey, item.capo))
+                    : t.sharedSetlist.keyOf(item.eventKey)}
                 </Muted>
               </View>
             </View>

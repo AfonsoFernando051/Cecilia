@@ -75,6 +75,17 @@ describe('SetlistSection for editors', () => {
     expect(screen.getByText('Alterações não publicadas')).toBeTruthy();
   });
 
+  it('saves a capo-only edit in the draft', async () => {
+    const { mock } = await sunday();
+    await ready();
+    await press('Capotraste de Luz da Manhã · Sem capotraste');
+    await fireEvent.press(screen.getByRole('radio', { name: '2ª casa' }));
+    await fireEvent.press(button('Salvar rascunho'));
+    expect(await screen.findByText('Rascunho salvo.')).toBeTruthy();
+    const state = await mock.client.setlists.get(events.sundayMass);
+    expect(state.draft.items[0]).toMatchObject({ eventKey: 'G', capo: 2 });
+    expect(state.published?.items[0]?.capo ?? 0).toBe(0);
+  });
   it('saves a key change without changing the publication', async () => {
     const { mock } = await sunday();
     await ready();

@@ -48,6 +48,7 @@ const submissionSchema = z.strictObject({
 });
 const proposalSchema = z.strictObject({
   links: songLinksSchema.optional(),
+  artists: z.array(name).min(1).max(MAX_SONG_ARTISTS).optional(),
   tags: songTagsSchema.optional(),
   ...sheetFields,
 });

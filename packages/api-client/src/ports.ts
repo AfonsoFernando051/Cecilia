@@ -214,6 +214,7 @@ export interface SongDetail {
 }
 
 export interface VersionProposal {
+  readonly artists?: readonly string[];
   readonly chordPro: string;
   readonly originalKey: string;
   /** Só valem na música quando a moderação aprova a versão; um serviço vazio não a altera (BR19). */
@@ -492,6 +493,7 @@ export interface SharedSetlistItem {
   readonly songTitle: string;
   readonly originalKey: string;
   readonly eventKey: string;
+  readonly capo?: number;
   readonly moment: LiturgicalMoment | null;
   readonly momentName: string | null;
   readonly links: SongLinks;

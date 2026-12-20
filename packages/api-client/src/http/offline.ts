@@ -2,7 +2,7 @@ import type { OfflineApi, OfflineManifestDto } from '../ports';
 import { requester, type Send } from './http';
 import { ApiError } from '../errors';
 import {
-  parseArrangement,
+  optionalCapo,
   dictionaryOf,
   integer,
   listOf,
@@ -48,9 +48,7 @@ function parseManifest(value: unknown): OfflineManifestDto {
         songTitle: text(item.songTitle),
         originalKey: text(item.originalKey),
         eventKey: text(item.eventKey),
-        ...(item.capo !== undefined && {
-          capo: parseArrangement({ key: item.eventKey, capo: item.capo }).capo,
-        }),
+        ...optionalCapo(item),
         moment: nullable(parseMoment)(item.moment),
         momentName: nullable(text)(item.momentName),
         links: parseLinks(item.links),

@@ -6,7 +6,7 @@ import type { SetlistRepository, StoredDraft } from '../application/ports';
 
 const ITEM_COLUMNS = `item_key AS "itemKey", song_id AS "songId",
   song_version_id AS "songVersionId", moment, moment_name AS "momentName",
-  event_key AS "eventKey"`;
+  event_key AS "eventKey", capo`;
 
 const DRAFT_QUERY = `SELECT draft_version AS "draftVersion",
   ARRAY(SELECT row_to_json(item) FROM (
@@ -28,13 +28,22 @@ type RevisionRow = Omit<SetlistRevision, 'items' | 'publishedAt'> & {
   items: SetlistItem[] | null;
 };
 
+// Mantém o formato original dos itens sem capotraste.
+function readItems(rows: SetlistItem[] | null | undefined): SetlistItem[] {
+  return (rows ?? []).map(({ capo, ...item }) => (capo ? { ...item, capo } : item));
+}
+
 function toDraft(row?: DraftRow): StoredDraft {
-  return { draftVersion: row?.draftVersion ?? 1, draft: { items: row?.items ?? [] } };
+  return { draftVersion: row?.draftVersion ?? 1, draft: { items: readItems(row?.items) } };
 }
 
 function toRevision(row?: RevisionRow | null): SetlistRevision | null {
   if (!row) return null;
-  return { ...row, publishedAt: new Date(row.publishedAt).toISOString(), items: row.items ?? [] };
+  return {
+    ...row,
+    publishedAt: new Date(row.publishedAt).toISOString(),
+    items: readItems(row.items),
+  };
 }
 
 async function insertItems(
@@ -48,8 +57,8 @@ async function insertItems(
     await db.query(
       `INSERT INTO ${table}
          (${ownerColumn}, position, item_key, song_id, song_version_id, moment, event_key,
-          moment_name)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          moment_name, capo)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [
         ownerId,
         position,
@@ -59,6 +68,7 @@ async function insertItems(
         item.moment,
         item.eventKey,
         item.momentName,
+        item.capo ?? 0,
       ],
     );
   }

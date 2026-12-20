@@ -11,6 +11,7 @@ import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
 import { ActionSheetButton } from '../../ui/action-sheet';
+import { CapoControl } from '../../ui/capo-control';
 import { KeyStepper } from '../../ui/key-stepper';
 import { ListenSheet } from '../../ui/listen-sheet';
 import { OptionSheet } from '../../ui/option-sheet';
@@ -119,6 +120,12 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
           value={item.eventKey}
           originalKey={originalKey}
           onChange={(key) => dispatch({ type: 'set-key', itemKey, key })}
+        />
+        <CapoControl
+          accessibleLabel={t.setlist.capoOf(title)}
+          soundKey={item.eventKey}
+          value={item.capo ?? 0}
+          onChange={(capo) => dispatch({ type: 'set-capo', itemKey, capo })}
         />
         <ActionSheetButton
           label={t.setlist.itemActions(title)}

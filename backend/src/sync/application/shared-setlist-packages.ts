@@ -33,6 +33,7 @@ export class SharedSetlistPackages {
           songTitle: content.songTitle,
           originalKey: content.originalKey,
           eventKey: item.eventKey,
+          ...(item.capo ? { capo: item.capo } : {}),
           moment: item.moment,
           momentName: item.momentName,
           links: content.links,

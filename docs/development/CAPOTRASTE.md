@@ -1,4 +1,36 @@
-# Tom e capotraste na playlist
+# Tom e capotraste em playlists e repertórios de eventos
+
+## Repertórios de eventos
+
+Na web e no mobile, quem edita o repertório escolhe o tom e a casa por ocorrência. Salvar altera o rascunho. Publicar cria uma revisão com esses valores. A leitura compartilhada, o modo músico e os pacotes de download usam a revisão publicada. Uma preferência pessoal muda apenas a leitura individual. As exportações com acordes usam as posições para o capotraste indicado.
+
+O campo `eventKey` mantém o tom que deve soar. O campo `capo` aceita inteiros de 0 a 12. Zero ou ausência no envio do rascunho significa sem capotraste. Um cliente antigo pode apagar o ajuste ao salvar. Atualize os editores antes de usar a opção. Aplique `1796576400000_setlist-capo.sql` antes da API e depois atualize os clientes. As linhas existentes recebem zero. Para reverter, volte os clientes e a API primeiro. Faça backup antes do Down, que apaga as casas gravadas nas duas tabelas.
+
+### Como conferir
+
+1. Adicione a mesma música duas vezes. Use D nas duas, com casa 2 na primeira e sem capotraste na segunda. Salve, reabra e confira os dois itens.
+2. Publique. Em outra conta sem ajuste pessoal, confira posições de C e D respectivamente. Verifique o link compartilhado e a exportação com acordes.
+3. Remova o capotraste e salve. Confira que o link mantém a versão anterior até a nova publicação.
+4. Atualize o download, encerre o app, ative o modo avião e reabra o repertório. Esse teste físico segue pendente.
+
+### Validação local dos eventos
+
+As suítes relacionadas passaram com 149 testes web, 122 mobile, 24 de domínio, 42 do cliente HTTP, 41 do app-core, 72 unitários do backend e 105 de integração com PostgreSQL. O Playwright passou nos seis cenários de catálogo com API local (Chromium, Firefox e WebKit a 390 e 1440 px). TypeScript, lint, dependências, formatação dos arquivos TypeScript e build do backend passaram. A exportação Expo de Android e iOS passou sem bytecode.
+
+Para repetir, use um banco descartável em `TEST_DATABASE_URL` e execute as integrações e o Playwright em sequência.
+
+```sh
+pnpm --filter @missa/domain test setlist
+pnpm --filter @missa/api-client test setlist offline sharing
+pnpm --filter @missa/app-core test setlist --maxWorkers=3
+pnpm --filter @missa/backend test setlist offline
+pnpm --filter @missa/backend test:integration setlist offline
+pnpm --filter @missa/web test setlist musician offline --maxWorkers=2
+pnpm --filter @missa/web test:e2e:real catalog.spec --browser=all
+(cd apps/mobile && NODE_OPTIONS=--max-old-space-size=4096 pnpm exec jest --runInBand --forceExit 'setlist|musician|offline')
+```
+
+## Playlists
 
 Veja o [passo a passo](../product/GUIA_DE_USO.md#escolha-o-tom-e-o-capotraste) e o [contrato da playlist](../architecture/ARCHITECTURE.md#adr-037--playlists-pessoais-com-modo-músico-e-cópia-offline-dem-053).
 

@@ -44,10 +44,19 @@ function linkErrors(
 
 /** Cifra, declaração de direitos e links, se vierem: o que toda submissão, nova ou não, precisa. */
 export function validateVersionProposal(
-  draft: Pick<SongSubmissionFields, 'chordPro' | 'authorized' | 'youtube' | 'spotify'>,
+  draft: Pick<SongSubmissionFields, 'chordPro' | 'authorized' | 'youtube' | 'spotify'> & {
+    artists?: readonly string[];
+  },
   t: Messages,
 ): SongSubmissionErrors {
   const errors: SongSubmissionErrors = {};
+  if (draft.artists) {
+    const names = cleanArtistNames(draft.artists);
+    if (names.length === 0) errors.artists = t.submission.missingArtist;
+    else if (artistCredit(names).length > MAX_ARTIST_CREDIT_LENGTH) {
+      errors.artists = t.submission.artistsTooLong;
+    }
+  }
   const sheet = chordProError(draft.chordPro, t);
   if (sheet) errors.chordPro = sheet;
   if (!draft.authorized) errors.authorized = t.submission.missingAuthorization;
@@ -60,10 +69,5 @@ export function validateSongSubmission(
 ): SongSubmissionErrors {
   const errors: SongSubmissionErrors = {};
   if (!draft.title.trim()) errors.title = t.submission.missingTitle;
-  const names = cleanArtistNames(draft.artists);
-  if (names.length === 0) errors.artists = t.submission.missingArtist;
-  else if (artistCredit(names).length > MAX_ARTIST_CREDIT_LENGTH) {
-    errors.artists = t.submission.artistsTooLong;
-  }
   return { ...errors, ...validateVersionProposal(draft, t) };
 }

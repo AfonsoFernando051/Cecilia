@@ -20,7 +20,7 @@ Para tocar sozinho, entre no **espaço pessoal**. Você pode criar eventos e pub
 
 1. Crie um evento no espaço desejado. Confira título, tipo, data, horário, fuso e local. As sugestões de locais vêm do próprio ministério.
 2. Escolha a estrutura conforme a tabela abaixo. Para repetir o mesmo programa, acrescente datas ao evento.
-3. Abra o repertório e escolha músicas da Biblioteca. Confira a versão, ajuste a ordem e defina o tom de cada item. A mesma música pode aparecer em dois momentos com tons diferentes.
+3. Abra o repertório e escolha músicas da Biblioteca. Confira a versão, ajuste a ordem e defina o tom em que a equipe vai cantar. Ao lado do tom, escolha **Sem capotraste** ou uma casa de 1 a 12. Com **D** e **2ª casa**, a cifra mostra posições de **C** e soa em **D**. Se repetir a música, ajuste cada ocorrência separadamente.
 4. Salve o rascunho. Publique com uma conta que tenha essa permissão. Confira a revisão com outra pessoa da equipe. Se alterar o rascunho, publique novamente para distribuir a mudança.
 5. Antes de sair para o evento, peça a cada músico que confira a revisão baixada no próprio aparelho.
 
@@ -89,7 +89,9 @@ Use material que você possa compartilhar. No editor, preencha os dados da músi
 
 Ao importar um PDF, use um arquivo com texto selecionável. Confira artistas, título e alinhamento antes de enviar. Uma digitalização só com imagens não fornece o texto necessário ao importador.
 
-A submissão aguarda moderação. Quem enviou ou quem modera pode propor nova versão, incluindo links e marcações. Essas propostas passam a valer após aprovação. Para corrigir links ou marcações diretamente, a moderação usa a análise do caso. Se encontrar conteúdo problemático, use a denúncia da música para encaminhá-lo à revisão.
+A submissão aguarda moderação. Quem enviou ou quem modera pode abrir a música e escolher **Propor nova versão**. O título fica fixo. Em **Artista ou autor**, corrija o nome ou escolha uma sugestão. Use **Adicionar artista** ou remova campos extras para ajustar os créditos. Deixe de um a cinco nomes na ordem desejada, com até 200 caracteres no crédito completo. Confira a cifra, os links e as marcações e envie para moderação.
+
+A moderação vê **Artistas propostos** quando há mudança. Até a aprovação, a Biblioteca mantém o crédito antigo. Uma recusa também o preserva. A aprovação atualiza a busca e os vínculos dessa música com os artistas, sem renomeá-los nas outras músicas. Para corrigir links ou marcações diretamente, a moderação usa a análise do caso. Se encontrar conteúdo problemático, use a denúncia da música para encaminhá-lo à revisão.
 
 ## Exporte para PDF ou PowerPoint
 

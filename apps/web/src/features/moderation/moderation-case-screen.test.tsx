@@ -230,7 +230,7 @@ describe('links under review', () => {
   });
 });
 
-describe('tags proposed with a version', () => {
+describe('artists and tags proposed with a version', () => {
   it('shows them apart, as valid only if the moderator approves', async () => {
     await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, {
       ...asModerator,
@@ -239,6 +239,7 @@ describe('tags proposed with a version', () => {
         await api.client.songs.proposeVersion(songs.morningLight, {
           chordPro: '[G]Proposta fictícia',
           originalKey: 'G',
+          artists: ['Dupla Nova', 'Outra voz'],
           tags: { moments: [], seasons: [], themes: ['adoration'] },
         });
         await api.controls.signInAs(users.carla);
@@ -248,5 +249,7 @@ describe('tags proposed with a version', () => {
     const proposal = await screen.findByRole('region', { name: 'Marcações propostas' });
     expect(within(proposal).getByText('Categorias indicadas: Adoração')).toBeTruthy();
     expect(within(proposal).getByText(/só valem na música se você aprovar/)).toBeTruthy();
+    expect(screen.getByText('Artistas propostos')).toBeTruthy();
+    expect(screen.getByText('Dupla Nova / Outra voz')).toBeTruthy();
   });
 });

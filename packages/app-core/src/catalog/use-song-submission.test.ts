@@ -122,19 +122,31 @@ describe('useSongSubmission for a new song', () => {
 describe('useSongSubmission for a new version', () => {
   const target = { kind: 'new-version', songId: songs.morningLight } as const;
 
-  it('proposes the version, ignoring title and artist, and refreshes the song', async () => {
+  it('proposes the version, keeping the title and proposing artists, and refreshes the song', async () => {
     const { result } = await renderCoreHook(() => ({
       song: useSong(songs.morningLight),
       form: useSongSubmission(target),
     }));
     await waitFor(() => expect(result.current.song.data?.canPropose).toBe(true));
 
+    const empty = await act(() => result.current.form.submit({ ...draft, artists: [] }));
+    expect(empty).toBeNull();
+    expect(result.current.form.errors.artists).toBeTruthy();
     const id = await act(() =>
-      result.current.form.submit({ ...draft, title: '', artists: [], originalKey: 'A' }),
+      result.current.form.submit({
+        ...draft,
+        title: '',
+        artists: ['Dupla Nova', 'Outra voz'],
+        originalKey: 'A',
+      }),
     );
 
     expect(id).toBe(songs.morningLight);
     await waitFor(() => expect(result.current.song.data?.proposed?.originalKey).toBe('A'));
+    expect(result.current.song.data?.proposed?.proposedArtists).toEqual([
+      'Dupla Nova',
+      'Outra voz',
+    ]);
   });
 
   it('proposes the moments, seasons and categories along with the version', async () => {

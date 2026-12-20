@@ -40,6 +40,7 @@ export function NewVersionScreen({ songId }: { songId: string }) {
           target={{ kind: 'new-version', songId }}
           initial={{
             ...EMPTY_DRAFT,
+            artists: song.artists.length ? song.artists.map(({ name }) => name) : [song.artist],
             originalKey: latest.originalKey,
             chordPro: latest.chordPro,
             // Sem mudança, a versão não propõe marcações novas (BR21).

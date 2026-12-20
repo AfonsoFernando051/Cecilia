@@ -233,6 +233,16 @@ describe('hasUnpublishedChanges', () => {
     expect(hasUnpublishedChanges({ items: [item('a'), item('b')] }, published)).toBe(false);
   });
 
+  it('detects capo-only edits per occurrence and restores no capo', () => {
+    const draft = { items: published.items };
+    const changed = setlistDraftReducer(draft, { type: 'set-capo', itemKey: 'a', capo: 2 });
+    expect(changed.items[0]).toMatchObject({ capo: 2, eventKey: 'G' });
+    expect(changed.items[1]).toEqual(draft.items[1]);
+    expect(hasUnpublishedChanges(changed, published)).toBe(true);
+    const cleared = setlistDraftReducer(changed, { type: 'set-capo', itemKey: 'a', capo: 0 });
+    expect(hasUnpublishedChanges(cleared, published)).toBe(false);
+  });
+
   it('detects order, key and song changes', () => {
     expect(hasUnpublishedChanges({ items: [item('b'), item('a')] }, published)).toBe(true);
     expect(

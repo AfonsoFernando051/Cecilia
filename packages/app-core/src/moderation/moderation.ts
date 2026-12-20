@@ -56,8 +56,8 @@ export function useModerationActions(songId: string) {
       await action();
       // A decisão muda a fila, o caso, a música e o catálogo.
       await Promise.all(
-        [queryKeys.moderation, queryKeys.song(songId), ['songs']].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
+        [queryKeys.moderation, queryKeys.song(songId), ['songs'], ['artists'], ['artist']].map(
+          (queryKey) => queryClient.invalidateQueries({ queryKey }),
         ),
       );
       return true;

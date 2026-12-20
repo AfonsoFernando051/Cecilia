@@ -49,6 +49,7 @@ export interface SongVersion {
    * Um serviço sem link aqui não muda o link que a música já tem.
    */
   readonly proposedLinks?: SongLinks;
+  readonly proposedArtists?: readonly string[];
   /**
    * Momentos, tempos e categorias propostos com a versão: substituem os da música só quando a
    * moderação aprova (BR21). Ausente quando a versão não propôs mudar as marcações.

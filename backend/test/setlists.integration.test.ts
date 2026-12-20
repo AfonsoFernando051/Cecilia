@@ -125,6 +125,26 @@ describe('reading a setlist', () => {
 });
 
 describe('editing the draft', () => {
+  it('publishes independent capo choices and preserves them until republished', async () => {
+    const { admin, event, song, guest } = await setup();
+    const items = [{ ...item(song, 'one', 'D'), capo: 2 }, item(song, 'two', 'G')];
+    for (const capo of [-1, 1.5, 13])
+      expect((await save(admin.token, event.id, 1, [{ ...item(song, 'one'), capo }])).status).toBe(
+        400,
+      );
+    expect((await save(admin.token, event.id, 1, items)).status).toBe(200);
+    expect((await read(admin.token, event.id)).draft.items).toEqual(items);
+    await publish(admin.token, event.id);
+    const cleared = [{ ...item(song, 'one', 'D'), capo: 0 }, items[1]];
+    expect((await save(admin.token, event.id, 2, cleared)).status).toBe(200);
+    expect((await read(guest.token, event.id)).published?.items).toEqual(items);
+    const pkg = await api.request(`/events/${event.id}/offline-manifest`, guest.token);
+    expect(await pkg.json()).toMatchObject({
+      manifest: { items: [{ eventKey: 'D', capo: 2 }, { eventKey: 'G' }] },
+    });
+    await publish(admin.token, event.id);
+    expect((await read(guest.token, event.id)).published?.items[0]?.capo ?? 0).toBe(0);
+  });
   it('keeps order, repetitions and the key of each item', async () => {
     const { admin, event, song } = await setup();
     const other = await publishedSong();

@@ -39,6 +39,18 @@ export function cleanArtistNames(names: readonly string[]): string[] {
   return clean;
 }
 
+/** Ausência preserva o crédito atual. A ordem dos nomes faz parte da proposta. */
+export function proposedArtistNames(
+  current: readonly ArtistRef[],
+  names?: readonly string[],
+): string[] | null {
+  if (!names) return null;
+  const cleaned = cleanArtistNames(names);
+  return cleaned.length === current.length && cleaned.every((name, i) => name === current[i]?.name)
+    ? null
+    : cleaned;
+}
+
 /** Os artistas de um crédito escrito à mão: separados por "/" ou ";", até o limite da música. */
 export function splitArtistCredit(credit: string): string[] {
   return cleanArtistNames(credit.split(/[/;]/)).slice(0, MAX_SONG_ARTISTS);

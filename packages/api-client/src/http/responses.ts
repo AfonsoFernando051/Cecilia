@@ -5,6 +5,11 @@ import type { AccountDeletion, SignInMethods } from '../ports';
 /** A resposta é entrada externa: confere o formato antes de confiar nos tipos. */
 const unexpected = () => new ApiError('server', 'unexpected_response');
 
+export function optionalCapo(item: Record<string, unknown>): { capo?: number } {
+  if (item.capo === undefined) return {};
+  return { capo: parseArrangement({ key: item.eventKey, capo: item.capo }).capo };
+}
+
 export function parseArrangement(value: unknown) {
   const data = record(value);
   const arrangement = { key: text(data.key), capo: integer(data.capo) };

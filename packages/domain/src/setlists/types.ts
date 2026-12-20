@@ -10,6 +10,8 @@ export interface SetlistItem {
   readonly momentName: string | null;
   /** Tom do evento para este item (nome da tonalidade, ex.: "G", "F#m"). */
   readonly eventKey: string;
+  /** Ausente ou zero para tocar sem capotraste. */
+  readonly capo?: number | undefined;
 }
 
 export interface SetlistDraft {

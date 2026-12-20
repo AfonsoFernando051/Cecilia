@@ -58,6 +58,8 @@ export class CatalogReview {
     const version = versions.find((candidate) => candidate.id === versionId);
     if (!version) throw new Error('Reviewed version is not part of the entry');
     await this.songRepository.saveVersionStatus(version);
+    if (version.status === 'published' && version.proposedArtists)
+      await this.songRepository.saveSongArtists(song, version.proposedArtists);
     await this.songRepository.saveSongStatus(song);
   }
 

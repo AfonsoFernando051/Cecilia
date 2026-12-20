@@ -1,4 +1,5 @@
 import {
+  artistCredit,
   changeSongLinks,
   changeSongTags,
   reviewVersion,
@@ -10,6 +11,7 @@ import {
   type SongReport,
   type User,
 } from '@missa/domain';
+import { resolveArtists } from './artist-credit';
 import { ApiError } from '../../errors';
 import type { ModerationApi, ModerationReport, ModerationSubmission } from '../../ports';
 import type { MockContext } from '../context';
@@ -140,7 +142,21 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
           result.error,
         );
       }
-      save(result.value);
+      const names = result.value.versions.find(
+        (v) => v.id === versionId && v.status === 'published',
+      )?.proposedArtists;
+      save(
+        names
+          ? {
+              ...result.value,
+              song: {
+                ...result.value.song,
+                artist: artistCredit(names),
+                artists: resolveArtists(ctx, names),
+              },
+            }
+          : result.value,
+      );
       record(
         user,
         decision.kind === 'approve' ? 'version-approved' : 'version-rejected',
