@@ -6,6 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
+import { chromiumLaunch } from './e2e-real/chromium-launch';
 import { SWITCH_CONTROL_PORT } from './e2e-real/network';
 
 const WEB_PORT = 3200;
@@ -24,6 +25,7 @@ export default defineConfig({
   // As demais jornadas começam em um navegador que já viu o tour.
   use: {
     baseURL: web,
+    launchOptions: chromiumLaunch('chromium'),
     storageState: {
       cookies: [],
       origins: [

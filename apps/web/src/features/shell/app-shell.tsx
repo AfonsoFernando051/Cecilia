@@ -27,6 +27,7 @@ import {
   useMessages,
 } from '@missa/app-core';
 import type { MinistryEvent } from '@missa/domain';
+import { markOnboardingSeen } from '../../providers/onboarding-storage';
 import { cn } from '../../lib/utils';
 import { useLibraryBack } from '../catalog/library-location';
 import { CalendarPage } from '../events/calendar-page';
@@ -352,6 +353,11 @@ function ShellError({ error, onRetry }: { error: unknown; onRetry: () => void })
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useMessages();
   const access = useAccessGuard();
+  // Quem entrou por cadastro direto ou convite também já passou do primeiro acesso (BR52).
+  useEffect(() => {
+    if (access.state === 'ready') markOnboardingSeen();
+  }, [access.state]);
+
   // Os avisos e as ferramentas da demonstração só existem sobre dados fictícios.
   const demo = useApiMode() === 'demo';
 

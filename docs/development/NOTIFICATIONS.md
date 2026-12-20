@@ -41,7 +41,7 @@ flowchart TD
 | Plataforma | Preferências | Ativação | Entrega | Homologação |
 |---|---|---|---|---|
 | Android | No Perfil | Neste aparelho | FCM | Conferida no Galaxy A34 contra um servidor descartável; falta conferir pela homologação |
-| Web | No Perfil | Neste navegador | Web Push | Falta: chaves VAPID na homologação e navegadores reais |
+| Web | No Perfil | Neste navegador | Web Push | Homologação com VAPID. Inscrição e remoção validadas no Chrome. Entrega externa pendente |
 | iOS | No Perfil do app | Sem efeito: o canal está desligado | APNs não implementado; depende da conta de desenvolvedor da Apple | Não |
 
 ## Onde está o código

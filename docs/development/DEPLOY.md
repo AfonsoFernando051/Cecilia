@@ -64,7 +64,7 @@ Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/abo
 
    Sem ela, `GET /push/config` responde sem o Android e o app não oferece ativar os avisos. Uma chave que não é de conta de serviço impede a API de subir. Guarde o arquivo fora do repositório, legível só por você (`chmod 600`), e apague no Firebase as chaves que não usa.
 
-   Para os avisos no navegador ([Web Push](WEB_PUSH.md)), gere um par VAPID e grave as três variáveis juntas. O `import` lê o par sem mostrá-lo nem deixá-lo no histórico. Ainda não foi feito na homologação.
+   Para os avisos no navegador ([Web Push](WEB_PUSH.md)), gere um par VAPID e grave as três variáveis juntas. O `import` lê o par sem mostrá-lo nem deixá-lo no histórico. A homologação já recebeu as três variáveis em 20/12/2026. Não repita a geração nesse ambiente. O contato é `https://cecilia-homolog.fly.dev`. Com sessão autenticada, confira se `GET /api/v1/push/config` devolve `webPushPublicKey` preenchida e teste a ativação e a desativação no Perfil.
 
    ```sh
    { pnpm --silent --filter @missa/backend push:keygen; echo "WEB_PUSH_SUBJECT=mailto:<contato>"; } \

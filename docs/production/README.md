@@ -1,6 +1,8 @@
 # Cecília · preparação para produção
 
-[Ensaio isolado da Frente 2](FRONT_2_ACCEPTANCE.md) sobre 03804fa, incluindo os quatro trabalhos locais ainda fora da develop.
+[Frente 2 em 20/12/2026 · web de homologação e testes](WEB_ACCEPTANCE_2026-12-20.md)
+
+Histórico de 16/12 · [Ensaio isolado da Frente 2](FRONT_2_ACCEPTANCE.md) sobre 03804fa, incluindo os quatro trabalhos locais ainda fora da develop.
 
 **Atualização sobre `a22ae46`** — [Frente 1 e verificações de publicação](RELEASE_READINESS.md). A limpeza transacional de notificações foi corrigida e testada localmente. Conferir dados residuais históricos e o prazo antes do aceite. Os resultados abaixo mantêm a referência à revisão originalmente auditada.
 

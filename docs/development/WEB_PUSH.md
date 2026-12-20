@@ -112,9 +112,9 @@ cd apps/web && npx playwright test -c playwright.real.config.ts web-push.spec.ts
 ## Limites e pendências
 
 - **iPhone e iPad:** a web precisa virar um app instalável (manifesto, nome, ícones e tela própria). É uma decisão de produto, porque muda como a web se apresenta.
-- **Chaves na homologação:** gravar segredos na Fly depende de autorização.
+- **Homologação em 20/12/2026.** VAPID configurado e inscrição real confirmada no Chrome. Falta validar a chegada de um aviso com a aba fechada. Veja o [registro do ensaio](../production/WEB_ACCEPTANCE_2026-12-20.md).
 - Se o navegador trocar ou perder a inscrição com a web fechada (`pushsubscriptionchange`), os avisos param e voltam quando a pessoa abrir a web. Ela não precisa ativar de novo.
 - O service worker novo só assume quando todas as abas antigas fecham. Na primeira publicação, quem ativar com a web já aberta só vê os avisos depois de fechá-la e abri-la.
 - Os avisos saem um por vez, com até 10 segundos de espera por navegador. Com um serviço de push fora do ar e muitas inscrições, os de 15 minutos antes podem atrasar (DEM-103).
 - Não há silêncio por ministério nem horário de não perturbar.
-- A política de privacidade precisa citar os serviços de push dos navegadores (RNF02).
+- O [rascunho de privacidade](../production/PRIVACY_POLICY.md) inclui os serviços de push dos navegadores. Revisão e publicação pendentes.
