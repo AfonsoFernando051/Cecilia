@@ -157,9 +157,9 @@ describe('push reminders on Android', () => {
     const current = async (sessionToken: string) =>
       (await harness.request('/push/subscriptions/current', sessionToken)).json();
 
-    expect(await current(token)).toEqual({ active: false });
+    expect(await current(token)).toEqual({ active: false, expired: false });
     await subscribe(token, `device-${randomUUID()}`);
-    expect(await current(token)).toEqual({ active: true });
+    expect(await current(token)).toEqual({ active: true, expired: false });
     const response = await harness.request('/push/subscriptions/current', token);
     expect(response.headers.get('cache-control')).toBe('no-store');
   });
