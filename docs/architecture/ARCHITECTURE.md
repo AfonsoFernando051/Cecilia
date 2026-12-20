@@ -1256,7 +1256,7 @@ Assim, nenhuma edição pergunta o alcance no meio do caminho. O calendário mar
 - A regra só muda para a frente. Datas passadas não são alteradas.
 
 ## ADR-044 — Lembretes por notificação push (DEM-072)
-**Aceita** em 2026-12-15: proposta e aprovada pelo usuário no mesmo dia, a pedido dele. Em 16/12/2026 o servidor e o canal do Android foram implementados; o APNs e o Web Push ainda não (veja "Implementação"). São dois avisos:
+**Aceita** em 2026-12-15: proposta e aprovada pelo usuário no mesmo dia, a pedido dele. Em 16/12/2026 o servidor e o canal do Android foram implementados, e em 20/12/2026, o Web Push; o APNs ainda não (veja "Implementação"). São dois avisos:
 - lembrar de terminar e publicar o repertório do próximo evento, a partir da antecedência e na frequência escolhidas no Perfil;
 - avisar que um evento vai começar, como às 16h para a missa das 17h.
 
@@ -1347,6 +1347,17 @@ OpenAPI 0.32.0.
 - O toque num aviso abre `/events/{id}` só com as rotas da conta montadas. O toque que abriu o app vale uma vez: se a pessoa estava fora da conta, o evento abre depois de entrar.
 - Com o app aberto, quem monta a notificação é o `expo-notifications`, sem a `tag` do FCM: um aviso novo não substitui o anterior na bandeja. Em segundo plano e com o app fechado, o sistema substitui. Visto no aparelho em 16/12/2026; não foi corrigido.
 - O ícone pequeno do Android é a silhueta branca do logotipo (`assets/notification-icon.png`), tirada do ícone adaptativo, com o dourado dele na cor do aviso.
+
+**Implementação do Web Push (20/12/2026, DEM-090).** Operação, navegadores e testes em [WEB_PUSH.md](../development/WEB_PUSH.md). O que o código decidiu além do texto acima:
+- A migração `1796583600000_web-push` acrescenta `endpoint`, `p256dh` e `auth` a `push_subscriptions`. O app tem token; o navegador, endereço e chaves; nunca os dois. O endereço é único, para o mesmo navegador não receber em dobro.
+- O endereço vem do navegador, e o servidor faz um pedido a ele. Contra SSRF, uma lista fechada de serviços de push (Google, Mozilla, Microsoft e Apple) é conferida na inscrição e a cada envio. Nenhuma variável de ambiente a afrouxa; os testes trocam a porta.
+- `GET /push/config` (OpenAPI 0.35.0) dá a chave pública em `webPushPublicKey` e não põe `web` em `channels`: os apps já instalados recusam a resposta com uma plataforma que não conhecem, e deixariam de oferecer a ativação.
+- O aviso leva título, corpo, `eventId` e `kind`, sem endereço: quem monta `/events/{id}` é o service worker. O `Topic` é um resumo do evento e do tipo, para um lembrete novo substituir o que ainda não foi entregue.
+- `cecilia_push_deliveries_total` ganhou o canal, e há duas métricas novas para as inscrições.
+- A porta `PushDevice` do `app-core` é a mesma do app: dá o endereço deste aparelho, seja o token ou a inscrição, e recebe a configuração do servidor. O navegador diz de antemão quando está bloqueado ou não tem suporte.
+- Os ouvintes `push` e `notificationclick` ficam no `offline-worker.js`. Um segundo service worker disputaria o escopo com a entrada offline (ADR-020). O clique não toma uma aba que está no modo músico.
+- Ativar sempre faz uma inscrição nova, porque o serviço de push pode ter encerrado a antiga sem o navegador saber. A renovação, ao abrir, só troca a inscrição se a chave do servidor mudou.
+- Sem `pushsubscriptionchange`: a inscrição trocada com a web fechada volta a valer quando a pessoa a abre.
 
 ## ADR-045 — Repertório em PowerPoint, escrito sem biblioteca (DEM-084)
 **Aceita** em 2026-12-16, a pedido do usuário, que perguntou se dava para exportar o repertório em PowerPoint além do PDF. Escolhas dele: vale para toda música da biblioteca, como o PDF (BR05); com cifra ou somente letra; fundo preto e texto branco; a forma de gerar o arquivo, a critério da implementação. Regra em BR46; requisito RF45.

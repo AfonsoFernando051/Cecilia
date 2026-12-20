@@ -110,7 +110,12 @@ O Cecília pode lembrar de publicar o repertório e avisar quando um evento vai 
 
 Cada escolha é salva na hora, e a tela confirma com **Escolha salva na sua conta**. Se aparecer um erro, confira a conexão, veja o que a tela mostra e escolha de novo.
 
-As escolhas valem para a conta, no app e na web. O aviso só chega aos aparelhos onde você o ativou: no app, em **Avisos neste aparelho**, no Perfil.
+As escolhas valem para a conta, no app e na web. O aviso só chega aos aparelhos onde você o ativou:
+
+- no app, em **Perfil** → **Avisos neste aparelho**;
+- na web, em **Perfil** → **Avisos neste navegador**, com **Ativar neste navegador**. O navegador pergunta se o Cecília pode enviar notificações: permita.
+
+Se você bloqueou as notificações do site, clique no ícone ao lado do endereço, permita e tente de novo. No iPhone e no iPad, a web ainda não recebe avisos. Sair da conta desativa os avisos naquele aparelho.
 
 ## Como relatar uma falha
 
