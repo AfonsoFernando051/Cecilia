@@ -50,7 +50,10 @@ test('one link admits many people, each one after confirming, until it is revoke
   await existing.goto(link);
   await expect(existing.getByText(INVITED)).toBeVisible();
   await expect(existing.getByText('Seu papel será Músicos.')).toBeVisible();
-  for (const width of [360, 1280]) await check(existing, 'invitation', width);
+  for (const width of [360, 1280]) {
+    await existing.setViewportSize({ width, height: 900 });
+    await check(existing, 'invitation', width);
+  }
   await existing.getByRole('button', { name: 'Agora não' }).click();
   await expectActiveSpace(existing, 'Meu espaço');
 
