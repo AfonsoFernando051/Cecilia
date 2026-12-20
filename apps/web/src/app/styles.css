@@ -226,6 +226,32 @@
       font-size: 2.875rem;
     }
   }
+  /* Painel da marca no acesso: marinho e dourado do ícone, em qualquer paleta e modo. */
+  .brand-panel {
+    --brand-gold: #e9b748;
+    --brand-gold-soft: #f3d48a;
+    --brand-muted: #aeb8cc;
+    background: #13213e;
+    color: #f4efe3;
+  }
+  .brand-panel .medallion {
+    border-radius: 999px;
+    box-shadow:
+      0 0 0 6px #13213e,
+      0 0 0 7px rgb(233 183 72 / 0.5);
+  }
+  .brand-panel .organ {
+    position: absolute;
+    right: 2.5rem;
+    bottom: -0.375rem;
+    align-items: flex-end;
+    gap: 0.625rem;
+  }
+  .brand-panel .organ > span {
+    width: 1.375rem;
+    border: 1.5px solid rgb(233 183 72 / 0.28);
+    border-radius: 11px 11px 3px 3px;
+  }
   /* Fita do marcador do missal: aponta o que está acontecendo agora. */
   .ribbon {
     position: absolute;

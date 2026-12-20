@@ -172,6 +172,14 @@ export const ptBR = {
   },
   auth: {
     enterTitle: 'Entrar',
+    /** Texto alternativo do medalhão, o ícone completo do aplicativo. */
+    iconDescription: 'Ícone do Cecília: Santa Cecília ao órgão',
+    highlightsLabel: 'O que o Cecília faz',
+    highlights: [
+      { title: 'Repertório de cada celebração', text: 'Monte, publique e avise o ministério.' },
+      { title: 'Cifras no tom certo', text: 'Tom e capotraste ajustados para você.' },
+      { title: 'Funciona sem internet', text: 'Baixe antes da missa e toque no altar.' },
+    ],
     entering: 'Entrando…',
     demoAccounts: 'Contas de demonstração',
     enterAs: (name: string) => `Entrar como ${name}`,
@@ -849,6 +857,7 @@ export const ptBR = {
     simulated: 'Simulado',
     cancel: 'Cancelar',
     appName: 'Cecília',
+    appTagline: 'Do ensaio ao altar, o repertório do seu ministério.',
     email: 'E-mail',
     password: 'Senha',
     saving: 'Salvando…',
