@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 import { MusicianScreen } from '../features/musician/musician-screen';
 import { SetlistSection } from '../features/setlists/setlist-section';
 import { fakeApi, publishedSetlist } from './fake-api';
+import { fakeFrames, measureSheet } from './fake-frames';
 import { renderApp } from './render-app';
 import { renderRealApp } from './render-real-app';
 
@@ -27,15 +28,20 @@ describe('with the plan out of reach (BR48)', () => {
   });
 
   it('still opens the musician mode and scrolls by itself', async () => {
+    const screenFrames = fakeFrames();
     await renderApp(<MusicianScreen eventId={MOCK_IDS.events.sundayMass} />, {
+      frames: screenFrames.frames,
       setup: async ({ client }) => {
         client.plans.mine = () => Promise.reject(new ApiError('server'));
       },
     });
     await screen.findByText('Luz da Manhã');
 
-    await fireEvent.press(screen.getByLabelText('Rolar automaticamente'));
+    const sheet = await measureSheet();
 
-    expect(screen.getByLabelText('Pausar rolagem')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Rolar automaticamente'));
+    await screenFrames.advance(30);
+
+    expect(sheet.scrolled()).toBeGreaterThan(0);
   });
 });
