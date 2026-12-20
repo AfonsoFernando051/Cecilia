@@ -1129,6 +1129,7 @@ export const ptBR = {
     proposalTitle: 'Nova versão em moderação',
     proposalNotice: (key: string) =>
       `A versão publicada continua valendo até a análise. Sua proposta, no tom ${key}:`,
+    readingAdjustments: 'Ajustes de leitura',
     readingKey: 'Tom para leitura',
     readingKeyHint: (original: string) => `Muda apenas a sua leitura. Tom original: ${original}.`,
     openMusicianMode: 'Abrir no modo músico',

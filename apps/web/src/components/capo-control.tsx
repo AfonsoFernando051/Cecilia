@@ -53,8 +53,12 @@ export function CapoControl({
   return (
     <div className={cn('grid gap-1', variant === 'chip' && 'justify-items-start')}>
       <Dialog>
-        <div className="flex flex-wrap items-center gap-2">
-          {variant === 'field' && <span className="text-sm font-semibold">{t.label}</span>}
+        <div className="grid justify-items-start gap-1">
+          {variant === 'field' && (
+            <span aria-hidden="true" className="text-sm font-semibold">
+              {t.label}
+            </span>
+          )}
           <DialogTrigger asChild>
             <button
               type="button"

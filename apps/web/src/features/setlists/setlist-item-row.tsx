@@ -178,6 +178,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
         />
         <CapoControl
           accessibleLabel={t.setlist.capoOf(title)}
+          variant="chip"
           soundKey={item.eventKey}
           value={item.capo ?? 0}
           onChange={(capo) => dispatch({ type: 'set-capo', itemKey, capo })}
