@@ -38,7 +38,7 @@ sequenceDiagram
   Core-->>Tela: plano e o que ele libera
 ```
 
-- **Regra**: `packages/domain/src/plans/entitlements.ts`. `ENTITLEMENTS` só lista o que o app já oferece.
+- **Regra**: `packages/domain/src/plans/entitlements.ts`. `ENTITLEMENTS` só lista o que o app já oferece. Uma ressalva: o app compilado sem `EXPO_PUBLIC_OFFLINE_DOWNLOADS=true` esconde Downloads, e Planos continua listando o acesso offline; a versão publicada exige a variável.
 - **Servidor**: módulo `backend/src/entitlements`. `FreePlanForEveryAccount` é a fonte do plano enquanto não há assinatura.
 - **Contrato**: `PlansApi.mine()` no `api-client`. O adaptador HTTP recusa um plano desconhecido e ignora um direito desconhecido, para o servidor ganhar direitos novos sem quebrar os apps instalados.
 - **Telas**: `apps/web/src/features/plans` e `apps/mobile/src/features/plans`, com textos de `@missa/i18n`.
@@ -80,6 +80,7 @@ Depois dessas decisões, e com um ADR novo:
 2. Definir em `entitlementsOf` o que cada plano libera. Os testes do domínio exigem que o gratuito mantenha a jornada essencial e o offline (BR14).
 3. No recurso restrito, o módulo dono declara a porta na própria `application`, e a composição a liga a `Entitlements`. O servidor recusa com `403 entitlement-required`.
 4. No cliente, o direito só orienta a tela. Sem resposta, vale como liberado, e quem recusa é o servidor.
+5. Atualizar os apps antes de pôr alguém num plano novo. O app instalado que recebe um plano desconhecido mostra "Algo deu errado" em Planos; o resto segue igual.
 
 ## Testes
 
@@ -94,6 +95,6 @@ pnpm --filter @missa/mobile exec jest src/features/plans
 
 Nenhum plano pago foi validado, porque nenhum existe.
 
-## Reverter
+## Publicar e reverter
 
-A entrega não tem migração nem dado. Voltar à versão anterior da API deixa a rota em 404, e a tela de Planos mostra o erro; o resto do app segue igual.
+Publique a API antes da web e do app. A entrega não tem migração nem dado. Sem a rota (API antiga ou revertida), a resposta é 404, e a tela de Planos diz "Não encontrado", como se o plano tivesse sido retirado; o resto do app segue igual.

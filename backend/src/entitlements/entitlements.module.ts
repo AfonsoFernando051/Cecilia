@@ -12,6 +12,5 @@ import { FreePlanForEveryAccount } from './infrastructure/free-plan-for-every-ac
       useFactory: () => new Entitlements(new FreePlanForEveryAccount()),
     },
   ],
-  exports: [Entitlements],
 })
 export class EntitlementsModule {}

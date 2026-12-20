@@ -13,7 +13,7 @@ describe('entitlementsOf (BR47)', () => {
   });
 
   // "Organização em escala" e "personalização", do PRD, entram quando houver recurso definido.
-  it('names only what the app already offers, promising nothing else', () => {
+  it('lists the essential entitlements and the ones released by decision, no others', () => {
     expect(ENTITLEMENTS).toEqual([...ESSENTIAL, ...RELEASED_BY_DECISION]);
   });
 

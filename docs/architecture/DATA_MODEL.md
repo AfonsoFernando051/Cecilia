@@ -1,6 +1,6 @@
 # Modelo de dados conceitual
 
-A tabela reúne conceitos de produto e estruturas persistidas. Planos, direitos por plano e assinaturas representam escopo futuro. Para consultar colunas, restrições e índices efetivos, use as [migrações do backend](../../backend/migrations). O ADR-036 retirou o registro de autorizações por versão.
+A tabela reúne conceitos de produto e estruturas persistidas. As tabelas de planos, direitos e assinaturas representam escopo futuro; hoje o servidor responde o plano sem guardá-lo (ADR-046). Para consultar colunas, restrições e índices efetivos, use as [migrações do backend](../../backend/migrations). O ADR-036 retirou o registro de autorizações por versão.
 
 | Entidade | Campos essenciais |
 |---|---|

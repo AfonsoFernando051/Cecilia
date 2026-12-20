@@ -4318,7 +4318,8 @@ components:
       enum: [free, premium]
       description: >-
         Planos da estrutura freemium do PRD. Só `free` está em uso; `premium` não tem preço,
-        direitos próprios nem cobrança (ADR-046).
+        direitos próprios nem cobrança (ADR-046). Um valor novo aqui exige atualizar antes os
+        apps: os instalados mostram erro na tela de Planos diante de um plano desconhecido.
     Entitlement:
       type: string
       enum: [core_journey, public_catalog, liturgy, offline, export, auto_scroll]

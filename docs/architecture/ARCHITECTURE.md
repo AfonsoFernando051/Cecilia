@@ -1393,5 +1393,5 @@ OpenAPI 0.32.0.
 
 **Limites.**
 - O plano não fica no aparelho: sem rede, a tela de Planos mostra o erro, e o resto do app segue igual.
-- `premium` existe só como tipo; não tem nome comercial, preço nem lista própria de direitos.
+- `premium` existe no código e ninguém está nele. O nome que a tela mostraria é provisório, e não há preço nem lista própria de direitos.
 - A organização em escala e a personalização, propostas no PRD, ficam fora da lista de direitos até terem recurso definido: a tela não mostra o que o app não oferece. O cliente ignora direito desconhecido, e por isso acrescentá-las depois não quebra os apps instalados.

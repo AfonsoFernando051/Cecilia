@@ -30,7 +30,7 @@ describe('plan and entitlements of the account (RF24, ADR-046)', () => {
     expect(await response.json()).toEqual(FREE_WITH_EVERYTHING);
   });
 
-  it('blocks nothing for anyone, whatever the role in a ministry or on the platform', async () => {
+  it('answers the same plan, whatever the role in a ministry or on the platform', async () => {
     const { admin, guest } = await fixtures.ministryWith('Músicos');
     const platformAdmin = await fixtures.account();
     await harness.database.query(
