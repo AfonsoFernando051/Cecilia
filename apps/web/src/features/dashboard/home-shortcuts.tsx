@@ -26,7 +26,7 @@ export function HomeShortcuts() {
     },
     { href: '/tuner', label: t.navigation.tuner, icon: AudioLines, available: tunerEnabled() },
     // Só depende do navegador: aparece em qualquer modo.
-    { href: '/warmup', label: t.warmup.title, icon: Mic, available: true },
+    { href: '/vocal', label: t.warmup.title, icon: Mic, available: true },
   ].filter((shortcut) => shortcut.available);
 
   return (

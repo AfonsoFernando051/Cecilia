@@ -77,7 +77,7 @@ describe('WarmupPlayer', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Voz aquecida' })).toBeTruthy();
     expect(screen.getByText('3 min · 4 exercícios')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Mais exercícios' }).getAttribute('href')).toBe(
-      '/warmup',
+      '/vocal',
     );
   });
 });

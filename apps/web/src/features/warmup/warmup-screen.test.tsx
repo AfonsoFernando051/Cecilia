@@ -10,10 +10,10 @@ describe('WarmupScreen', () => {
   it('offers the routines with how long each one takes', async () => {
     await renderApp(<WarmupScreen />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Aquecimento vocal' })).toBeTruthy();
-    const routines = screen.getByRole('list', { name: 'Rotinas' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Treino vocal' })).toBeTruthy();
+    const routines = screen.getByRole('list', { name: 'Aquecimento' });
     const before = within(routines).getByRole('link', { name: /Antes do evento/ });
-    expect(before.getAttribute('href')).toBe('/warmup/before-event');
+    expect(before.getAttribute('href')).toBe('/vocal/before-event');
     expect(before.textContent).toContain('8 min');
     expect(within(routines).getByRole('link', { name: /Rápido/ }).textContent).toContain('3 min');
     expect(within(routines).getByRole('link', { name: /Completo/ }).textContent).toContain(
@@ -30,7 +30,7 @@ describe('WarmupScreen', () => {
       within(exercises)
         .getByRole('link', { name: /Sirene/ })
         .getAttribute('href'),
-    ).toBe('/warmup/siren');
+    ).toBe('/vocal/siren');
   });
 
   it('turns off the suggestion before the events, in this browser', async () => {

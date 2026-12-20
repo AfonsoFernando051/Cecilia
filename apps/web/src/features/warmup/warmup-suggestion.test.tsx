@@ -27,7 +27,7 @@ describe('WarmupSuggestion', () => {
     expect(screen.getByText('Começa em 48 min')).toBeTruthy();
     expect(screen.getByText('Aqueça a voz para Missa vespertina')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Começar aquecimento' }).getAttribute('href')).toBe(
-      '/warmup/before-event?event=mass',
+      '/vocal/before-event?event=mass',
     );
   });
 

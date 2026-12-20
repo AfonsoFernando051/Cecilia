@@ -97,7 +97,7 @@ describe('AppShell', () => {
       'Playlists',
       'Downloads',
       'Afinador',
-      'Aquecimento',
+      'Treino vocal',
     ]);
     expect(group('Conta')).toEqual(['Perfil', 'Planos']);
     expect(group('Administração')).toEqual(['Moderação', 'Usuários']);
@@ -217,7 +217,7 @@ describe('AppShell in real mode', () => {
       playlists,
       'Downloads',
       'Afinador',
-      'Aquecimento',
+      'Treino vocal',
       profile,
       // O plano da conta vem do servidor (ADR-046).
       'Planos',

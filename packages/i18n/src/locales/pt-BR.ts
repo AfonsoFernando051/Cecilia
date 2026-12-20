@@ -872,7 +872,7 @@ export const ptBR = {
     demo: 'Demonstração',
   },
   navigation: {
-    warmup: 'Aquecimento',
+    warmup: 'Treino vocal',
     /** Grupos da barra lateral. */
     groups: {
       ministry: 'Ministério',
@@ -1492,12 +1492,12 @@ export const ptBR = {
     position: (item: number, total: number) => `${item} de ${total}`,
   },
   /** Playlists pessoais (BR33 a BR36, ADR-037). */
-  /** Aquecimento vocal: rotinas, exercícios livres e a sugestão antes do evento. */
+  /** Treino vocal: o aquecimento (rotinas), os exercícios livres e a sugestão antes do evento. */
   warmup: {
-    title: 'Aquecimento vocal',
+    title: 'Treino vocal',
     eyebrow: 'Para quem canta',
     intro: 'Sem esforço nem dor: se incomodar, pare e descanse a voz.',
-    routinesTitle: 'Rotinas',
+    routinesTitle: 'Aquecimento',
     exercisesTitle: 'Exercícios livres',
     minutes: (minutes: number) => `${minutes} min`,
     routines: {

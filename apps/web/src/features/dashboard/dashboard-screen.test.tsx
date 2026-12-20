@@ -179,7 +179,7 @@ describe('DashboardScreen', () => {
       ['Buscar músicas', '/songs'],
       ['Downloads', '/downloads'],
       ['Afinador', '/tuner'],
-      ['Aquecimento vocal', '/warmup'],
+      ['Treino vocal', '/vocal'],
     ]);
   });
 
@@ -191,7 +191,7 @@ describe('DashboardScreen', () => {
     const suggestion = await featured('Sugestão de aquecimento');
     expect(
       within(suggestion).getByRole('link', { name: 'Começar aquecimento' }).getAttribute('href'),
-    ).toMatch(/^\/warmup\/before-event\?event=/);
+    ).toMatch(/^\/vocal\/before-event\?event=/);
     unmount();
 
     await renderApp(<DashboardScreen />, { clock: DURING_THE_MASS });

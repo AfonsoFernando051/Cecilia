@@ -201,7 +201,7 @@ function WarmupDone({
       </p>
       <div className="grid w-full gap-2">
         {eventId && <ButtonLink href={`/events/${eventId}`}>{t.openEvent}</ButtonLink>}
-        <ButtonLink variant={eventId ? 'outline' : 'default'} href="/warmup">
+        <ButtonLink variant={eventId ? 'outline' : 'default'} href="/vocal">
           {t.moreExercises}
         </ButtonLink>
       </div>

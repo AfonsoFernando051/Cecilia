@@ -50,7 +50,7 @@ export function WarmupSuggestion({ events }: { events: readonly MinistryEvent[] 
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <ButtonLink href={`/warmup/before-event?event=${encodeURIComponent(event.id)}`}>
+        <ButtonLink href={`/vocal/before-event?event=${encodeURIComponent(event.id)}`}>
           <Play aria-hidden size={18} strokeWidth={1.75} />
           {t.suggestion.start}
         </ButtonLink>

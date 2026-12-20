@@ -51,7 +51,7 @@ export function WarmupScreen() {
         <ul aria-labelledby={routinesId} className="grid gap-2">
           {ROUTINES.map((routine) => (
             <li key={routine}>
-              <Link href={`/warmup/${routine}`} className="warmup-routine">
+              <Link href={`/vocal/${routine}`} className="warmup-routine">
                 <span className="warmup-minutes font-mono">
                   {t.minutes(routineSeconds(routine) / 60)}
                 </span>
@@ -77,7 +77,7 @@ export function WarmupScreen() {
             const Icon = EXERCISE_ICONS[exercise];
             return (
               <li key={exercise}>
-                <Link href={`/warmup/${exercise}`} className="warmup-exercise">
+                <Link href={`/vocal/${exercise}`} className="warmup-exercise">
                   <span aria-hidden className="warmup-exercise-icon">
                     <Icon size={20} strokeWidth={1.75} />
                   </span>

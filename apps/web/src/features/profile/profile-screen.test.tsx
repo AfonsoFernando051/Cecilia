@@ -77,7 +77,7 @@ describe('ProfileScreen', () => {
       'Calendário',
       'Downloads',
       'Afinador',
-      'Aquecimento',
+      'Treino vocal',
       'Planos',
     ]);
     expect(within(sections).getByRole('link', { name: 'Afinador' }).getAttribute('href')).toBe(
