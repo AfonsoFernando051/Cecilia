@@ -1,9 +1,9 @@
 import { ApplicationError } from '../../kernel/application/errors';
 import type { Ids, Transactions } from '../../kernel/application/ports';
 import type {
+  NativePushPlatform,
   PushAddress,
   PushChannels,
-  PushPlatform,
   PushSubscriptionMetrics,
   PushSubscriptionRepository,
 } from './ports';
@@ -22,7 +22,11 @@ export type DeviceActivation = {
 } & PushAddress;
 
 export interface PushConfig {
-  readonly channels: readonly PushPlatform[];
+  /**
+   * As plataformas do app com serviço de push. O navegador fica de fora, e se guia pela chave: os
+   * apps já instalados recusam uma plataforma que não conhecem.
+   */
+  readonly channels: readonly NativePushPlatform[];
   /** A chave pública VAPID; `null` com o canal do navegador desligado. */
   readonly webPushPublicKey: string | null;
 }
@@ -36,7 +40,10 @@ export class PushSubscriptions {
 
   config(): PushConfig {
     const { channels } = this.deps;
-    return { channels: channels.enabled(), webPushPublicKey: channels.webPushPublicKey() };
+    return {
+      channels: channels.enabled().filter((platform) => platform !== 'web'),
+      webPushPublicKey: channels.webPushPublicKey(),
+    };
   }
 
   async subscribe(activation: DeviceActivation): Promise<void> {

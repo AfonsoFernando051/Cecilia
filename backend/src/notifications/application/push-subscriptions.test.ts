@@ -35,9 +35,10 @@ describe('PushSubscriptions', () => {
     expect(setUp().devices.config()).toEqual({ channels: ['android'], webPushPublicKey: null });
   });
 
-  it('gives the browser the public VAPID key when the web channel is on', () => {
+  // Os apps já instalados recusam uma plataforma que não conhecem: a chave basta ao navegador.
+  it('gives the browser the public VAPID key, and not a platform unknown to installed apps', () => {
     expect(setUp(['android', 'web']).devices.config()).toEqual({
-      channels: ['android', 'web'],
+      channels: ['android'],
       webPushPublicKey: WEB_PUSH_PUBLIC_KEY,
     });
   });

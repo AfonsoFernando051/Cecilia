@@ -143,7 +143,7 @@ describe('Web Push with a local push service', () => {
       const { token } = await fixtures.account();
 
       expect(await (await harness.request('/push/config', token)).json()).toEqual({
-        channels: ['web'],
+        channels: [],
         webPushPublicKey: vapid.publicKey,
       });
     });
