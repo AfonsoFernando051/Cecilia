@@ -26,7 +26,7 @@ export function createNotificationsApi(ctx: MockContext): NotificationsApi {
     async pushConfig() {
       await ctx.simulate();
       ctx.requireUser();
-      return { channels: [] };
+      return { channels: [], webPushPublicKey: null };
     },
     async subscribeDevice() {
       await ctx.simulate();

@@ -971,6 +971,22 @@ export const ptBR = {
       unsupported: 'Este aparelho não recebe notificações.',
       failed: 'Não foi possível mudar os avisos neste aparelho. Tente de novo.',
     },
+    /** O mesmo bloco na web, em que a permissão é do site e quem a guarda é o navegador. */
+    browser: {
+      title: 'Avisos neste navegador',
+      on: 'Os avisos chegam a este navegador enquanto você estiver nesta conta.',
+      off: 'Os avisos não chegam a este navegador. Ao ativar, ele pode pedir a sua permissão.',
+      activate: 'Ativar neste navegador',
+      deactivate: 'Desativar neste navegador',
+      activating: 'Ativando os avisos',
+      unavailable: 'Os avisos por notificação ainda não estão disponíveis.',
+      denied: 'Sem a permissão de notificações, os avisos não chegam. Você pode tentar de novo.',
+      blocked:
+        'As notificações do Cecília estão bloqueadas neste navegador. Clique no ícone ao lado do endereço do site, permita as notificações e tente de novo.',
+      unsupported:
+        'Este navegador não recebe notificações. Você pode ativar os avisos em outro navegador ou no aplicativo.',
+      failed: 'Não foi possível mudar os avisos neste navegador. Tente de novo.',
+    },
     /** O nome do canal nas configurações de notificação do Android. */
     channelName: 'Lembretes',
   },

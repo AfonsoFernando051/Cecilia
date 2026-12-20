@@ -1,4 +1,4 @@
-import { ApiError } from '@missa/api-client';
+import { ApiError, type DeviceSubscription } from '@missa/api-client';
 import { DEFAULT_NOTIFICATION_PREFERENCES } from '@missa/domain';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { fakePushDevice, withAndroidPush } from '../../test/fake-push-device';
@@ -109,7 +109,7 @@ describe('Avisos neste aparelho (BR45)', () => {
 
   it('asks for the permission only on the tap, then shows the device on', async () => {
     const device = fakePushDevice();
-    let devices: Array<{ platform: string; token: string }> = [];
+    let devices: DeviceSubscription[] = [];
     await renderApp(<ProfileScreen />, {
       pushDevice: device,
       setup: async (mock) => {
@@ -132,7 +132,7 @@ describe('Avisos neste aparelho (BR45)', () => {
   });
 
   it('turns the device off', async () => {
-    let devices: Array<{ platform: string; token: string }> = [];
+    let devices: DeviceSubscription[] = [];
     await renderApp(<ProfileScreen />, {
       pushDevice: fakePushDevice(),
       setup: async (mock) => {

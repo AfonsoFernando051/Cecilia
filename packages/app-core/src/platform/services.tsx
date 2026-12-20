@@ -1,6 +1,6 @@
 'use client';
 
-import type { ApiClient, PushPlatform } from '@missa/api-client';
+import type { ApiClient, DeviceSubscription, PushConfig, PushPlatform } from '@missa/api-client';
 import type { PcmBlock } from '@missa/chords';
 import type { OfflineStore } from '@missa/sync';
 import { createContext, use, type ReactNode } from 'react';
@@ -50,29 +50,34 @@ export interface AppVisibility {
   subscribe(listener: () => void): () => void;
 }
 
-/** Por que o aparelho não deu o token dos avisos (BR45). */
+/** Por que o aparelho ou o navegador não recebe os avisos (BR45). */
 export type PushDeviceFailure =
   /** A pessoa recusou; ainda dá para pedir de novo. */
   | 'denied'
-  /** O sistema não pergunta mais: só as configurações do aparelho liberam. */
+  /** O sistema não pergunta mais: só as configurações do aparelho ou do site liberam. */
   | 'blocked'
-  | 'unsupported';
+  | 'unsupported'
+  /** O serviço de push não respondeu desta vez. */
+  | 'failed';
 
 export type PushDeviceRegistration =
-  | { readonly ok: true; readonly token: string }
+  | { readonly ok: true; readonly subscription: DeviceSubscription }
   | { readonly ok: false; readonly failure: PushDeviceFailure };
 
-/** As notificações do aparelho, para os avisos do servidor (ADR-044). */
+/** As notificações do aparelho ou do navegador, para os avisos do servidor (ADR-044). */
 export interface PushDevice {
-  /** O serviço que entrega os avisos a este aparelho: o FCM no Android, o APNs no iOS. */
+  /** O serviço que entrega os avisos aqui: o FCM no Android, o APNs no iOS, o do navegador. */
   readonly platform: PushPlatform;
+  /** Só o navegador: o que já impede ativar, sem perguntar nada. `null` quando dá para tentar. */
+  readonly refusal?:
+    (() => Extract<PushDeviceFailure, 'blocked' | 'unsupported'> | null) | undefined;
   /**
-   * Pede a permissão do sistema, se preciso, e dá o token nativo do aparelho. Só pelo gesto da
-   * pessoa em "Ativar neste aparelho", nunca sozinho (BR45).
+   * Pede a permissão do sistema, se preciso, e dá o endereço deste aparelho. Só pelo gesto da
+   * pessoa em "Ativar neste aparelho", nunca sozinho (BR45). O navegador usa a chave do servidor.
    */
-  register(): Promise<PushDeviceRegistration>;
-  /** O token, sem perguntar nada; `null` sem a permissão. Renova a inscrição ao abrir o app. */
-  currentToken(): Promise<string | null>;
+  register(config: PushConfig): Promise<PushDeviceRegistration>;
+  /** O endereço, sem perguntar nada; `null` sem a permissão. Renova a inscrição ao abrir o app. */
+  currentSubscription(config: PushConfig): Promise<DeviceSubscription | null>;
   /**
    * Avisa quando a pessoa toca num aviso, com o evento dele, inclusive o toque que abriu o app.
    * Devolve o cancelamento.

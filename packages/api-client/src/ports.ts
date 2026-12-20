@@ -581,12 +581,25 @@ export interface RecurrencesApi {
   end(recurrenceId: string, fromDate: string, expectedVersion: number): Promise<RecurrenceChanged>;
 }
 
-/** Onde o aviso chega; o navegador entra numa entrega própria (ADR-044). */
-export type PushPlatform = 'android' | 'ios';
+/** As plataformas do app, em que o aparelho dá um token do FCM ou do APNs. */
+export type NativePushPlatform = 'android' | 'ios';
+/** Onde o aviso chega (ADR-044). */
+export type PushPlatform = NativePushPlatform | 'web';
+
+/** O endereço deste aparelho: o token do app, ou a inscrição do navegador e as chaves dela. */
+export type DeviceSubscription =
+  | { readonly platform: NativePushPlatform; readonly token: string }
+  | {
+      readonly platform: 'web';
+      readonly endpoint: string;
+      readonly keys: { readonly p256dh: string; readonly auth: string };
+    };
 
 export interface PushConfig {
-  /** As plataformas com serviço de push configurado no servidor. */
-  readonly channels: readonly PushPlatform[];
+  /** As plataformas do app com serviço de push configurado no servidor. */
+  readonly channels: readonly NativePushPlatform[];
+  /** A chave pública VAPID, com que o navegador se inscreve; `null` sem Web Push no servidor. */
+  readonly webPushPublicKey: string | null;
 }
 
 /** Os avisos por notificação push (BR44, BR45, ADR-044). */
@@ -596,10 +609,10 @@ export interface NotificationsApi {
   changePreferences(preferences: NotificationPreferences): Promise<NotificationPreferences>;
   pushConfig(): Promise<PushConfig>;
   /**
-   * Ativa os avisos no aparelho desta sessão, com o token do FCM ou do APNs. Sem serviço de push
-   * para a plataforma, recusa com a mensagem `push-unavailable`.
+   * Ativa os avisos no aparelho ou navegador desta sessão. Sem serviço de push para a plataforma,
+   * recusa com a mensagem `push-unavailable`.
    */
-  subscribeDevice(input: { platform: PushPlatform; token: string }): Promise<void>;
+  subscribeDevice(subscription: DeviceSubscription): Promise<void>;
   /** Desativa os avisos no aparelho desta sessão. */
   unsubscribeDevice(): Promise<void>;
   /** Se o aparelho desta sessão recebe os avisos; numa sessão nova, nunca (BR45). */

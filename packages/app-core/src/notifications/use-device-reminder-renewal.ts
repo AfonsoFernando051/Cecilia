@@ -5,10 +5,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useApi, usePushDevice } from '../platform/services';
 import { useSession } from '../session/session';
+import { reaches } from './use-device-reminders';
 
 /**
- * Ao abrir o app com uma conta, confere o aparelho ativado nesta sessão (BR45): manda de novo o
- * token, que o sistema pode ter trocado, ou desativa o aparelho se a permissão foi retirada nas
+ * Ao abrir o app com uma conta, confere o aparelho ou navegador ativado nesta sessão (BR45): manda
+ * de novo o endereço dele, que pode ter mudado, ou o desativa se a permissão foi retirada nas
  * configurações. Nunca pede a permissão. Sem rede, fica para a próxima abertura.
  */
 export function useDeviceReminderRenewal(): void {
@@ -22,11 +23,13 @@ export function useDeviceReminderRenewal(): void {
     let current = true;
     const renew = async () => {
       if (!(await api.notifications.deviceActive())) return;
-      // Sem o token desta vez (o serviço do sistema fora do ar), fica para a próxima abertura.
-      const token = await device.currentToken().catch(() => undefined);
-      if (!current || token === undefined) return;
-      if (token) {
-        await api.notifications.subscribeDevice({ platform: device.platform, token });
+      const config = await api.notifications.pushConfig();
+      if (!reaches(config, device)) return;
+      // Sem o endereço desta vez (o serviço de push fora do ar), fica para a próxima abertura.
+      const subscription = await device.currentSubscription(config).catch(() => undefined);
+      if (!current || subscription === undefined) return;
+      if (subscription) {
+        await api.notifications.subscribeDevice(subscription);
         return;
       }
       await api.notifications.unsubscribeDevice();

@@ -40,13 +40,16 @@ describe('notifications over HTTP (ADR-044)', () => {
 
   it('reads the channels and activates and turns off this device', async () => {
     const { server, api } = setup({
-      'GET /push/config': { status: 200, body: { channels: ['android'] } },
+      'GET /push/config': { status: 200, body: { channels: ['android'], webPushPublicKey: null } },
       'GET /push/subscriptions/current': { status: 200, body: { active: true } },
       'POST /push/subscriptions': { status: 204 },
       'DELETE /push/subscriptions/current': { status: 204 },
     });
 
-    await expect(api.pushConfig()).resolves.toEqual({ channels: ['android'] });
+    await expect(api.pushConfig()).resolves.toEqual({
+      channels: ['android'],
+      webPushPublicKey: null,
+    });
     await expect(api.deviceActive()).resolves.toBe(true);
     await api.subscribeDevice({ platform: 'android', token: 'fcm-token' });
     await api.unsubscribeDevice();
@@ -57,6 +60,32 @@ describe('notifications over HTTP (ADR-044)', () => {
       ['POST /push/subscriptions', { platform: 'android', token: 'fcm-token' }],
       ['DELETE /push/subscriptions/current', undefined],
     ]);
+  });
+
+  it('activates a browser with the address and the keys of its subscription', async () => {
+    const { server, api } = setup({
+      'GET /push/config': { status: 200, body: { channels: [], webPushPublicKey: 'chave-vapid' } },
+      'POST /push/subscriptions': { status: 204 },
+    });
+    const browser = {
+      platform: 'web',
+      endpoint: 'https://push.example.test/inscricao',
+      keys: { p256dh: 'ponto', auth: 'segredo' },
+    } as const;
+
+    await expect(api.pushConfig()).resolves.toEqual({
+      channels: [],
+      webPushPublicKey: 'chave-vapid',
+    });
+    await api.subscribeDevice(browser);
+
+    expect(server.calls.at(-1)?.body).toEqual(browser);
+  });
+
+  it('keeps the browser without reminders while the server does not know them', async () => {
+    const { api } = setup({ 'GET /push/config': { status: 200, body: { channels: [] } } });
+
+    await expect(api.pushConfig()).resolves.toEqual({ channels: [], webPushPublicKey: null });
   });
 
   it('tells when the server has no push service for the platform', async () => {

@@ -24,7 +24,10 @@ describe('notifications in the demonstration', () => {
   });
 
   it('has no push service: a device cannot be activated', async () => {
-    expect(await api.notifications.pushConfig()).toEqual({ channels: [] });
+    expect(await api.notifications.pushConfig()).toEqual({
+      channels: [],
+      webPushPublicKey: null,
+    });
     expect(await api.notifications.deviceActive()).toBe(false);
     await expect(
       api.notifications.subscribeDevice({ platform: 'android', token: 't' }),
