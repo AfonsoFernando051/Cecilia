@@ -32,16 +32,16 @@ export function useInvitation(onJoined: () => void) {
     ...acceptance
   } = useMutation({
     mutationFn: (value: string) => api.ministries.acceptInvitation(value),
-    onSuccess: async (ministry) => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.ministries });
-      enter(ministry);
-    },
+    onSuccess: (ministry) => enter(ministry),
     onSettled: () => {
       joining.current = false;
     },
   });
 
-  const enter = (ministry: Ministry) => {
+  const enter = async (ministry: Ministry) => {
+    // Uma leitura pedida antes de entrar, e ainda a caminho, traria a lista sem este ministério.
+    await queryClient.cancelQueries({ queryKey: queryKeys.ministries });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.ministries });
     select(ministry.id);
     onJoined();
   };
@@ -60,9 +60,8 @@ export function useInvitation(onJoined: () => void) {
     if (!preview.alreadyMember) return accept(code);
     // Quem já participa só muda de espaço: não há o que aceitar. Pode ter entrado por outro
     // aparelho, e a lista daqui ainda não o saber.
-    void queryClient.invalidateQueries({ queryKey: queryKeys.ministries }).then(() => {
+    void enter(preview.ministry).finally(() => {
       joining.current = false;
-      enter(preview.ministry);
     });
   };
 

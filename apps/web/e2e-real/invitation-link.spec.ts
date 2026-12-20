@@ -45,7 +45,8 @@ test('one link admits many people, each one after confirming, until it is revoke
   await expect(page.getByRole('list', { name: 'Convites' })).toContainText('não vence');
 
   // Quem já tem conta vê o convite e pode deixar para depois: nada muda.
-  const existing = await browser.newPage({ baseURL });
+  const existingContext = await browser.newContext({ baseURL });
+  const existing = await existingContext.newPage();
   await signUp(existing, 'Músico', `existing-link-${unique}@example.test`);
   await existing.goto(link);
   await expect(existing.getByText(INVITED)).toBeVisible();
@@ -63,7 +64,7 @@ test('one link admits many people, each one after confirming, until it is revoke
   await expectActiveSpace(existing, 'Coro do convite');
   await existing.goto(link);
   await expect(existing.getByText('Você já participa de Coro do convite.')).toBeVisible();
-  await existing.close();
+  await existingContext.close();
 
   // Quem ainda não tem conta cria uma, e o convite espera.
   const guest = await browser.newPage({ baseURL });

@@ -52,7 +52,7 @@ describe('ministries over HTTP', () => {
   });
 
   it('still opens the ministry when the API went back to the version without the creation date', async () => {
-    const { createdAt: _createdAt, ...old } = invitation;
+    const old = { ...invitation, createdAt: undefined };
     const { api } = setup({
       'GET /ministries/m1': { status: 200, body: { ...detail, invitations: [old] } },
     });

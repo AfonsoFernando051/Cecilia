@@ -59,6 +59,39 @@ describe('useInvitation (BR49)', () => {
     expect(result.current.mine.active?.ministry.id).toBe(ministries.parish);
   });
 
+  it('does not settle for a list of ministries asked before joining', async () => {
+    let answerOld = () => {};
+    const onJoined = vi.fn();
+    const { result } = await renderCoreHook(
+      () => ({ invitation: useInvitation(onJoined), mine: useActiveMinistry() }),
+      {
+        userId: null,
+        setup: async (mock) => {
+          await asNewcomer.setup(mock);
+          const { listMine } = mock.client.ministries;
+          const before = await listMine();
+          // A primeira leitura demora e só chega depois de a pessoa entrar.
+          vi.spyOn(mock.client.ministries, 'listMine')
+            .mockImplementationOnce(
+              () =>
+                new Promise((resolve) => {
+                  answerOld = () => resolve(before);
+                }),
+            )
+            .mockImplementation(listMine);
+        },
+      },
+    );
+    act(() => result.current.invitation.open(PENDING));
+    await waitFor(() => expect(result.current.invitation.preview).not.toBeNull());
+
+    act(() => result.current.invitation.join());
+    setTimeout(() => answerOld(), 100);
+
+    await waitFor(() => expect(onJoined).toHaveBeenCalledOnce());
+    expect(result.current.mine.active?.ministry.id).toBe(ministries.parish);
+  });
+
   it('sends one request when the person confirms twice', async () => {
     const { result, mock, onJoined } = await opened();
     const accept = vi.spyOn(mock.client.ministries, 'acceptInvitation');
