@@ -1,10 +1,10 @@
 import { queryKeys } from '@missa/api-client';
 import {
   describeError,
-  describeInvitationError,
   useActiveMinistry,
   useApi,
   useApiMode,
+  useInvitation,
   useMessages,
 } from '@missa/app-core';
 import { useQueryClient } from '@tanstack/react-query';
@@ -15,8 +15,7 @@ import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { Heading, Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
-
-type Form = 'create' | 'join';
+import { InvitationDecision } from './invitation-decision';
 
 const DEMO_INVITATION_CODE = 'invitation-pending';
 
@@ -30,33 +29,32 @@ export function JoinMinistryScreen() {
   const demo = useApiMode() === 'demo';
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
-  const [error, setError] = useState<{ form: Form; message: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  const enter = async (form: Form, action: () => Promise<{ id: string }>) => {
+  const leave = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/ministry');
+  };
+  const invitation = useInvitation(leave);
+
+  const create = async () => {
+    if (!name.trim()) {
+      setError(t.joining.missingMinistryName);
+      return;
+    }
     setPending(true);
     setError(null);
     try {
-      const joined = await action();
-      select(joined.id);
+      const created = await api.ministries.create({ name });
+      select(created.id);
       await queryClient.invalidateQueries({ queryKey: queryKeys.ministries });
-      if (router.canGoBack()) router.back();
-      else router.replace('/ministry');
+      leave();
     } catch (caught) {
-      const message =
-        form === 'join' ? describeInvitationError(caught, t) : describeError(caught, t).message;
-      setError({ form, message });
+      setError(describeError(caught, t).message);
     } finally {
       setPending(false);
     }
-  };
-
-  const create = () => {
-    if (!name.trim()) {
-      setError({ form: 'create', message: t.joining.missingMinistryName });
-      return;
-    }
-    void enter('create', () => api.ministries.create({ name }));
   };
 
   return (
@@ -68,26 +66,38 @@ export function JoinMinistryScreen() {
           label={t.joining.ministryName}
           value={name}
           onChangeText={setName}
-          error={error?.form === 'create' ? error.message : null}
+          error={error}
         />
-        <Button label={t.joining.createMinistry} disabled={pending} onPress={create} />
+        <Button label={t.joining.createMinistry} disabled={pending} onPress={() => void create()} />
       </Panel>
       <Panel>
         <Heading>{t.joining.joinTitle}</Heading>
-        {demo && <Muted>{`${t.joining.tryTheCode} ${DEMO_INVITATION_CODE}.`}</Muted>}
-        <TextField
-          label={t.joining.invitationCode}
-          value={code}
-          onChangeText={setCode}
-          autoCapitalize="none"
-          error={error?.form === 'join' ? error.message : null}
-        />
-        <Button
-          label={t.joining.joinMinistry}
-          variant="outline"
-          disabled={pending || !code.trim()}
-          onPress={() => void enter('join', () => api.ministries.acceptInvitation(code.trim()))}
-        />
+        {invitation.preview ? (
+          <InvitationDecision
+            preview={invitation.preview}
+            pending={invitation.pending}
+            error={invitation.error}
+            onJoin={invitation.join}
+            onDismiss={invitation.dismiss}
+          />
+        ) : (
+          <>
+            {demo && <Muted>{`${t.joining.tryTheCode} ${DEMO_INVITATION_CODE}.`}</Muted>}
+            <TextField
+              label={t.joining.invitationCode}
+              value={code}
+              onChangeText={setCode}
+              autoCapitalize="none"
+              error={invitation.error}
+            />
+            <Button
+              label={t.joining.seeInvitation}
+              variant="outline"
+              disabled={invitation.pending || !code.trim()}
+              onPress={() => invitation.open(code.trim())}
+            />
+          </>
+        )}
       </Panel>
     </Screen>
   );

@@ -122,12 +122,22 @@ describe('MinistryScreen', () => {
     expect(within(list).getByText('Válido')).toBeTruthy();
     expect(within(list).getByText('Expirado')).toBeTruthy();
     expect(within(list).getByText('Revogado')).toBeTruthy();
+    // O link não vence; só o convite antigo, de quando havia prazo, mostra um (BR13).
+    expect(within(list).getAllByText(/não vence$/)).toHaveLength(2);
+    expect(within(list).getAllByText(/vence .*20 de nov/)).toHaveLength(1);
     // O código é segredo: depois de criado, nem o ID nem o código aparecem na lista (BR13).
     expect(within(list).queryByText('invitation-pending')).toBeNull();
     await user.click(within(list).getByRole('button', { name: /Revogar convite para Músicos/ }));
 
     await waitFor(() => expect(within(list).queryByText('Válido')).toBeNull());
     expect(await screen.findByText('Convite revogado.')).toBeTruthy();
+  });
+
+  it('says that the link serves many people and does not expire, before creating it', async () => {
+    await open();
+    await invitations();
+
+    expect(screen.getByText(/serve para várias pessoas e não vence/)).toBeTruthy();
   });
 
   it('creates an invitation and shows its code only then', async () => {

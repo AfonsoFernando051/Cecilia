@@ -159,5 +159,8 @@ O usuário decidiu que o pacote do app passa a ser `br.com.cecilia`, no lugar de
 ## Repertório em PowerPoint (16/12/2026)
 O usuário perguntou se dava para exportar o repertório em PowerPoint, além do PDF, e pediu a implementação. Escolhas dele: vale para toda música da biblioteca, como o PDF (BR05); a pessoa escolhe com cifra ou somente letra; fundo preto com texto branco, sem as cores da marca; e a forma de gerar o arquivo ficou a critério da implementação. Ver BR46 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-045](../architecture/ARCHITECTURE.md). Como a rolagem automática e o PDF, o PowerPoint fica liberado para todos enquanto não há planos (DEM-022). Leituras da implementação, a confirmar com ele: a capa e o slide de abertura de cada música, os limites de 6 linhas de letra e 12 de cifra por slide e o botão único "Exportar", que pergunta o arquivo depois da fonte.
 
+## Convite como link de grupo (20/12/2026)
+O usuário pediu que o convite enviado não expire por pessoa, "da mesma maneira que funciona link para entrar em grupo de whatsapp", e que quem o recebe confirme se quer entrar no ministério. O link passa a servir para várias pessoas, sem prazo, até ser revogado. Ver BR13 e BR49 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o ADR-047.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

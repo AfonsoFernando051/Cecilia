@@ -1,10 +1,10 @@
 import type { Messages } from '@missa/i18n';
-import { isApiError } from '@missa/api-client';
+import { isApiError, type ApiError } from '@missa/api-client';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, passwordProblem } from '@missa/domain';
 import { describeError } from '../errors/describe-error';
 import { IdentityProviderError } from './identity-provider';
 
-const hasKind = (error: unknown, ...kinds: string[]) =>
+const hasKind = (error: unknown, ...kinds: string[]): error is ApiError =>
   isApiError(error) && kinds.includes(error.kind);
 
 /** Nas telas de acesso não há conteúdo baixado a oferecer. */
@@ -67,10 +67,11 @@ export const describeResetError = (error: unknown, t: Messages): string =>
     ? t.auth.invalidResetLink
     : describeAccessError(error, t);
 
-export const describeInvitationError = (error: unknown, t: Messages): string =>
-  hasKind(error, 'conflict', 'not_found')
-    ? t.auth.invalidInvitation
-    : describeError(error, t).message;
+/** `left`: a pessoa saiu do ministério depois de o link ser criado (BR13). */
+export function describeInvitationError(error: unknown, t: Messages): string {
+  if (!hasKind(error, 'conflict', 'not_found')) return describeError(error, t).message;
+  return error.message === 'left' ? t.auth.invitationBeforeLeaving : t.auth.invalidInvitation;
+}
 
 /** Códigos com que a API recusa o vínculo com o Google (ADR-029) além dos da entrada. */
 const LINK_REFUSALS = [

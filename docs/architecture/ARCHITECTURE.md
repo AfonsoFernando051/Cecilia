@@ -995,10 +995,10 @@ e está disponível no modo real.
 
 ## Links de convite de ministério
 
-A jornada de convite usa o mesmo aceite autenticado de uso único (RF03, BR13). O link
-compartilhado aponta para `/invite#code=…`. O fragmento mantém o código fora do pedido
-HTTP da página. A tela preserva o convite enquanto a pessoa entra ou cria uma conta e
-só tenta o aceite com uma sessão autenticada. Em aparelhos com associação de domínio
+A jornada de convite usa o mesmo aceite autenticado do código digitado (RF03, BR13, ADR-047).
+O link compartilhado aponta para `/invite#code=…`. O fragmento mantém o código fora do pedido
+HTTP da página. A tela preserva o convite enquanto a pessoa entra ou cria uma conta. Com uma
+sessão, mostra o ministério e o papel, e só entra quando a pessoa confirma (BR49). Em aparelhos com associação de domínio
 verificada, o mesmo endereço pode abrir a tela nativa. Nos demais, a web atende o convite.
 
 ## Transferência de eventos entre ministérios
@@ -1372,3 +1372,27 @@ OpenAPI 0.32.0.
 - Sem ZIP64: até 65 535 partes e 4 GiB, muito acima de um repertório.
 - Sem anotações do apresentador, transições ou imagem de fundo.
 - No aparelho, o arquivo vai para a folha de compartilhamento; abrir depende de um app que leia PowerPoint.
+
+## ADR-047 — Convite como link de grupo, com confirmação (DEM-100, DEM-101)
+
+**Estado.** Decidido pelo usuário em 20/12/2026: o convite não vence nem se gasta por pessoa, como o link de um grupo de mensagens, e quem o recebe confirma antes de entrar. Substitui, na BR13, o prazo e o uso único. Os detalhes abaixo são da implementação.
+
+**Decisão.**
+- **Link reutilizável.** Aceitar não muda o convite. Ele vale até `manage_members` o revogar. `expires_at` passa a aceitar nulo, que é "não vence".
+- **Um papel por link**, como antes. O papel é escolhido ao gerar, e a tela avisa que qualquer pessoa com o link entra com ele.
+- **Código só como hash.** Um link perdido não é mostrado de novo: gera-se outro. Podem existir vários ao mesmo tempo, e a lista diz quando cada um foi criado.
+- **Quem saiu não volta sozinho.** Com uso único, o código de quem foi removido já estava gasto. Com o link de grupo, remover alguém não adiantaria. `ministry_members.left_at` guarda a remoção, e só um link criado depois dela readmite a pessoa (`409 left`). Os dois instantes vêm de `clock_timestamp()`: `now()` é o início da transação, antes da espera pela trava.
+- **Ver antes de entrar.** `POST /invitations/preview` responde o ministério, o papel e se a conta já participa, com as mesmas recusas do aceite. É `POST`, com o código no corpo, para ele não ficar em endereços nem em logs. Não revela mais do que o aceite já revelava a quem tem o código.
+
+**Apps já instalados.** Eles exigem uma data em `expiresAt` e recusariam o detalhe inteiro do ministério com um nulo. Para eles, a API responde `9999-12-31T23:59:59.000Z` no link que não vence, e o cliente novo lê essa data como "sem prazo". Eles continuam aceitando o convite sem perguntar, até serem atualizados.
+
+**Alternativas.**
+- Contar usos ou limitar pessoas por link: ninguém pediu, e a revogação já o encerra.
+- Revogar os links ao remover alguém: mataria, sem aviso, o link que está no grupo da equipe.
+- Guardar o código para mostrá-lo de novo: quem lesse o banco entraria em qualquer ministério.
+
+**Impacto.** Migração `1796587200000_group-invitation-links`. OpenAPI 0.37.0, com a rota nova e `createdAt` no convite. Publique a API antes da web e do app: eles usam os dois. Os convites já criados mantêm o prazo, e o que ainda vale passa a servir para mais de uma pessoa até lá.
+
+**Limites.**
+- Um link com papel de coordenação dá todas as permissões a quem o tiver. A tela avisa, mas não impede.
+- Quem foi removido antes desta entrega não tem a data da saída guardada e pode voltar com um link que ainda valha.

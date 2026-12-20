@@ -1,7 +1,10 @@
-import { expect, test } from '@playwright/test';
-import { expectActiveSpace, PASSWORD, signUp } from './journeys';
+import { expect, test, type Page } from '@playwright/test';
+import { check, expectActiveSpace, PASSWORD, signUp } from './journeys';
 
-test('accepts a ministry invite from a signed-in session and after signing up', async ({
+const INVITED = 'Você recebeu um convite para entrar em Coro do convite.';
+const confirm = (page: Page) => page.getByRole('button', { name: 'Entrar no ministério' }).click();
+
+test('one link admits many people, each one after confirming, until it is revoked', async ({
   page,
   browser,
   baseURL,
@@ -29,7 +32,7 @@ test('accepts a ministry invite from a signed-in session and after signing up', 
     return input.inputValue();
   }
 
-  const existingLink = await issue();
+  const link = await issue();
   await expect(page.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
     'href',
     /^https:\/\/wa.me/,
@@ -38,16 +41,29 @@ test('accepts a ministry invite from a signed-in session and after signing up', 
     'href',
     /^https:\/\/t.me/,
   );
+  await expect(page.getByRole('list', { name: 'Convites' })).toContainText('não vence');
+
+  // Quem já tem conta vê o convite e pode deixar para depois: nada muda.
   const existing = await browser.newPage({ baseURL });
   await signUp(existing, 'Músico', `existing-link-${unique}@example.test`);
-  await existing.goto(existingLink);
+  await existing.goto(link);
+  await expect(existing.getByText(INVITED)).toBeVisible();
+  await expect(existing.getByText('Seu papel será Músicos.')).toBeVisible();
+  for (const width of [360, 1280]) await check(existing, 'invitation', width);
+  await existing.getByRole('button', { name: 'Agora não' }).click();
+  await expectActiveSpace(existing, 'Meu espaço');
+
+  // O mesmo link, aberto de novo, ainda serve.
+  await existing.goto(link);
+  await confirm(existing);
   await expectActiveSpace(existing, 'Coro do convite');
+  await existing.goto(link);
+  await expect(existing.getByText('Você já participa de Coro do convite.')).toBeVisible();
   await existing.close();
 
-  const newLink = await issue();
-  expect(newLink).not.toBe(existingLink);
+  // Quem ainda não tem conta cria uma, e o convite espera.
   const guest = await browser.newPage({ baseURL });
-  await guest.goto(newLink);
+  await guest.goto(link);
   await expect(guest.getByText('Entre ou crie uma conta para aceitar o convite.')).toBeVisible();
   await guest.getByRole('button', { name: 'Criar conta' }).click();
   await guest.getByLabel('Nome').fill('Nova musicista');
@@ -55,12 +71,17 @@ test('accepts a ministry invite from a signed-in session and after signing up', 
   await guest.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await guest.getByLabel('Confirme a senha', { exact: true }).fill(PASSWORD);
   await guest.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(guest.getByText(INVITED)).toBeVisible();
+  await confirm(guest);
   await expectActiveSpace(guest, 'Coro do convite');
   await guest.close();
 
-  const other = await browser.newPage({ baseURL });
-  await signUp(other, 'Outro músico', `used-link-${unique}@example.test`);
-  await other.goto(newLink);
-  await expect(other.getByRole('main').getByRole('alert')).toContainText(/utilizado|usado/i);
-  await other.close();
+  await page.getByRole('button', { name: /^Revogar convite para Músicos/ }).click();
+  await expect(page.getByText('Convite revogado.')).toBeVisible();
+  const late = await browser.newPage({ baseURL });
+  await signUp(late, 'Outro músico', `late-link-${unique}@example.test`);
+  await late.goto(link);
+  await expect(late.getByRole('main').getByRole('alert')).toContainText('foi revogado');
+  await expect(late.getByRole('button', { name: 'Entrar no ministério' })).toHaveCount(0);
+  await late.close();
 });

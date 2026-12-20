@@ -119,6 +119,7 @@ for (const { width, theme } of [
     const guest = await otherPerson(browser, width, 'Músico E2E', `musico-${unique}@example.test`);
     await guest.page.goto('/ministries/join');
     await guest.page.getByLabel('Código do convite').fill(code);
+    await guest.page.getByRole('button', { name: 'Ver convite' }).click();
     await guest.page.getByRole('button', { name: 'Entrar no ministério' }).click();
     await expect(guest.page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await guest.page.goto(eventUrl);

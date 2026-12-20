@@ -27,7 +27,7 @@ const STATUS_TONE: Readonly<Record<InvitationStatus, BadgeTone>> = {
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** Convites de uso único com prazo (RF03, BR13). */
+/** Links que servem para várias pessoas, até serem revogados (RF03, BR13). */
 export function InvitationsSection({
   ministryId,
   detail,
@@ -55,6 +55,7 @@ export function InvitationsSection({
         options={detail.roles.map((role) => ({ value: role.id, label: role.name }))}
         onChange={setRoleId}
       />
+      <Muted>{t.ministries.invitations.linkNote}</Muted>
       <Button
         label={pending ? t.ministries.invitations.creating : t.ministries.invitations.create}
         disabled={pending}
@@ -72,15 +73,19 @@ export function InvitationsSection({
       {detail.invitations.map((invitation) => {
         const status = invitationStatus(invitation, now);
         const role = detail.roles.find((r) => r.id === invitation.roleId)?.name ?? '';
-        const expires = formatDate(invitation.expiresAt, LOCAL_TIMEZONE).toLowerCase();
+        const day = (iso: string) => formatDate(iso, LOCAL_TIMEZONE).toLowerCase();
+        const created = day(invitation.createdAt);
+        const deadline = invitation.expiresAt
+          ? t.ministries.invitations.expires(day(invitation.expiresAt))
+          : t.ministries.invitations.neverExpires;
         return (
           <Panel key={invitation.id}>
             <Strong>{t.ministries.invitations.to(role)}</Strong>
-            <Muted>{t.ministries.invitations.expires(expires)}</Muted>
+            <Muted>{`${t.ministries.invitations.createdOn(created)} · ${deadline}`}</Muted>
             <Badge label={t.ministries.invitations.status[status]} tone={STATUS_TONE[status]} />
             {status === 'valid' && (
               <Button
-                label={t.ministries.invitations.revokeNamed(role, expires)}
+                label={t.ministries.invitations.revokeNamed(role, created)}
                 variant="ghost"
                 onPress={() =>
                   void run(

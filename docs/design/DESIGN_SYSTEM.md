@@ -164,9 +164,15 @@ Todo campo de senha começa escondido e tem um botão "Mostrar"/"Ocultar" própr
 
 Telas: login/cadastro/recuperação; playlists (lista e detalhe); criar ou entrar em ministério; dashboard; ministérios/membros/convites/permissões; eventos/lista/detalhe/editor; calendário; catálogo/busca/página do artista/detalhe da música/contribuição; editor ChordPro; repertório e sugestões; modo músico; downloads; perfil/planos; moderação web e mobile.
 
-Fluxo principal: login → ministério → evento → calendário/modelo → sugestões/busca → repertório → tom → publicar → baixar → modo músico offline. Fluxos alternativos: convite expirado, sem permissão, catálogo vazio, download interrompido, revisão nova, conteúdo retirado.
+Fluxo principal: login → ministério → evento → calendário/modelo → sugestões/busca → repertório → tom → publicar → baixar → modo músico offline. Fluxos alternativos: convite revogado, sem permissão, catálogo vazio, download interrompido, revisão nova, conteúdo retirado.
 
 Ao enviar uma música nova, a Cecília abre sua ficha e indica que o envio aguarda moderação.
 Na gestão do ministério, gerar convite mostra o andamento e bloqueia novas tentativas até o
-fim da solicitação. O link fica na própria tela para compartilhar. Mudanças de papel e
+fim da solicitação. O link fica na própria tela para compartilhar, e uma nota diz que ele serve
+para várias pessoas e não vence. Cada convite da lista mostra quando foi criado. Mudanças de papel e
 permissões, remoção de membro e revogação de convite recebem uma confirmação visível.
+
+O convite aberto, por link ou por código, é uma decisão (BR49): a frase com o nome do ministério
+(`role="status"`), o papel abaixo dela, "Entrar no ministério" como ação principal e "Agora não"
+em contorno. Quem já participa vê só "Abrir o ministério". A falha aparece acima dos botões, e o
+convite continua na tela para tentar de novo.

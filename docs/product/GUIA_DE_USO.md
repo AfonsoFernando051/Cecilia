@@ -40,7 +40,7 @@ Quem gerencia eventos pode finalizar uma atividade de um dia após o início. O 
 
 ## Compartilhe com a pessoa certa
 
-- **Convite para o ministério** dá acesso conforme o papel atribuído. Tem prazo e uso único. Se expirar, for usado ou revogado, peça outro.
+- **Convite para o ministério** dá acesso conforme o papel escolhido ao gerá-lo. O mesmo link serve para várias pessoas e não vence: mande no grupo da equipe e, quando quiser encerrá-lo, toque em **Revogar**. Quem abre o link vê o ministério e o papel e escolhe **Entrar no ministério** ou **Agora não**. Quem foi removido precisa de um link novo.
 - **Link do repertório** permite a qualquer pessoa com conta e sessão ver e tocar a última publicação com internet. O destinatário vê nome, tipo, data e identificação de quem compartilhou. Local, membros e rascunho ficam privados.
 - **Cópia independente** permite ao destinatário adaptar a lista. Ele pode copiar para um evento do mesmo tipo com repertório vazio e editável ou guardar em uma playlist pessoal, com cada música uma vez.
 
