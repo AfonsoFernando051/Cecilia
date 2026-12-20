@@ -19,6 +19,13 @@ export async function signUp(page: Page, name: string, email: string) {
   await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
 }
 
+export async function openNotifications(page: Page) {
+  await page.goto('/profile');
+  await page.getByRole('link', { name: /Notificações/ }).click();
+  await expect(page).toHaveURL(/\/profile\/notifications$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Notificações' })).toBeVisible();
+}
+
 /** Sair fica no fim do Perfil no celular e na barra lateral no computador. */
 export async function signOut(page: Page) {
   const wide = (page.viewportSize()?.width ?? 0) >= 1024;

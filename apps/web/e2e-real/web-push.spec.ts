@@ -7,7 +7,7 @@
 import { createECDH, randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './accessible';
-import { PASSWORD, signOut, signUp } from './journeys';
+import { PASSWORD, openNotifications, signOut, signUp } from './journeys';
 
 const API = '/api/v1/push/subscriptions/current';
 
@@ -86,7 +86,7 @@ test('this browser is turned on by the person, renewed on opening and off after 
   await page.setViewportSize({ width: 390, height: 844 });
   await fakeBrowserPush(page, 'granted');
   await signUp(page, 'Pessoa do navegador', email);
-  await page.goto('/profile');
+  await openNotifications(page);
 
   // Nada é pedido antes do clique (BR45).
   await expect(block(page).getByRole('status')).toContainText('não chegam a este navegador');
@@ -124,7 +124,7 @@ test('this browser is turned on by the person, renewed on opening and off after 
   await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
-  await page.goto('/profile');
+  await openNotifications(page);
   await expect(activate(page)).toBeVisible();
   expect(await activeInServer(page)).toBe(false);
 });
@@ -135,7 +135,7 @@ test('a blocked site explains how to allow the notifications, and the app goes o
   await page.setViewportSize({ width: 1440, height: 900 });
   await fakeBrowserPush(page, 'denied');
   await signUp(page, 'Pessoa do bloqueio', `bloqueio-${Date.now()}@example.test`);
-  await page.goto('/profile');
+  await openNotifications(page);
 
   await expect(block(page)).toContainText('bloqueadas neste navegador');
   await check(page, 'browser-reminders-blocked', 1440);
