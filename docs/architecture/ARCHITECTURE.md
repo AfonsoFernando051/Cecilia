@@ -1177,7 +1177,7 @@ Aplique a migração antes da API e atualize a API antes dos clientes. Linhas an
 - fim: nunca, numa data ou depois de 1 a 500 ocorrências;
 - horário de início (HH:MM), fuso e local, como no evento, e a primeira data (`starts_on`).
 
-O mês que não tem o dia escolhido, como 31 em abril, fica sem ocorrência, como na RFC 5545 e no Google Agenda, e o formulário avisa. O horário local vira UTC em cada data, no fuso da regra, e por isso a hora continua certa onde há horário de verão.
+O mês que não tem o dia escolhido, como 31 em abril, fica sem ocorrência, como na RFC 5545 e no Google Agenda, e o formulário avisa. O horário local vira UTC em cada data, no fuso da regra, e por isso a hora continua certa onde há horário de verão. A hora que não existe no dia em que ele começa vale com o deslocamento de antes do salto, como na RFC 5545, e a ocorrência não muda de dia (DEM-087).
 
 **Tipos.** Missa, ensaio, louvor e adoração e resenha/fraternidade. O retiro tem vários dias e término, e a novena já é um evento de nove datas (BR41), então os dois ficam de fora.
 
@@ -1212,7 +1212,8 @@ Sem backfill.
 **Domínio.** `events/recurrence.ts` traz funções puras:
 - `checkRecurrenceRule`, que também recusa a regra sem nenhuma data em 10 anos;
 - `occurrenceDates(regra, de, até)`, em datas locais;
-- `generationHorizon` e `occurrencesDue`, com as ocorrências que já devem existir;
+- `generationHorizon` e `occurrencesDue`, com as ocorrências que já devem existir; a próxima é procurada até dez anos à frente por unidade do intervalo (DEM-089);
+- `leavesRecurrence`, que diz se a edição de "Só esta data" separa a ocorrência da regra (DEM-088);
 - `endingBefore` e `continuingFrom`, para dividir a regra numa data.
 
 `localDateOf`, `localTimeOf` e `toUtcIso` descem de `app-core` para `domain`, porque o servidor passa a converter datas locais. `app-core` monta as opções do "Repetir" e a frase "Toda semana na sexta-feira, às 17:00", com o catálogo de textos (`repeat-choice.ts`). Ele também calcula as datas previstas do calendário (`projected-occurrences.ts`): só as que passam do horizonte, porque antes dele as ocorrências já existem, e uma data remarcada ou cancelada não volta como prevista.
