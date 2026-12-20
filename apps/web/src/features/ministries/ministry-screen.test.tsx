@@ -81,6 +81,27 @@ describe('MinistryScreen', () => {
     expect(await screen.findByText(/ao menos um administrador/)).toBeTruthy();
   });
 
+  it('warns that the invitation links still work for whoever is removed, until revoked', async () => {
+    const user = userEvent.setup();
+    await open();
+    await members();
+    const warning = /Os links de convite continuam valendo/;
+
+    await user.click(screen.getByRole('button', { name: 'Remover Bruno Lima' }));
+    expect(within(await screen.findByRole('dialog')).getByText(warning)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+
+    for (const revoke of screen.getAllByRole('button', { name: /^Revogar convite/ })) {
+      await user.click(revoke);
+      await screen.findByText('Convite revogado.');
+    }
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /^Revogar convite/ })).toBeNull(),
+    );
+    await user.click(screen.getByRole('button', { name: 'Remover Bruno Lima' }));
+    expect(within(await screen.findByRole('dialog')).queryByText(warning)).toBeNull();
+  });
+
   it('removes a member after confirmation', async () => {
     const user = userEvent.setup();
     await open();

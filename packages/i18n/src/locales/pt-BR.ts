@@ -345,6 +345,9 @@ export const ptBR = {
     removeMember: 'Remover membro',
     losesAccess: (member: string) =>
       `${member} perde o acesso aos eventos e repertórios deste ministério.`,
+    /** Ao remover alguém com algum link de convite ainda valendo. */
+    linksStillWork:
+      'Os links de convite continuam valendo: quem os guardou pode entrar com outra conta. Para impedir, revogue-os em Convites e crie outros.',
     rolesTitle: 'Papéis e permissões',
     roleCapability: (role: string, capability: string) => `${role}: ${capability}`,
     invitations: {

@@ -1391,8 +1391,10 @@ OpenAPI 0.32.0.
 - Revogar os links ao remover alguém: mataria, sem aviso, o link que está no grupo da equipe.
 - Guardar o código para mostrá-lo de novo: quem lesse o banco entraria em qualquer ministério.
 
-**Impacto.** Migração `1796587200000_group-invitation-links`. OpenAPI 0.37.0, com a rota nova e `createdAt` no convite. Publique a API antes da web e do app: eles usam os dois. Os convites já criados mantêm o prazo, e o que ainda vale passa a servir para mais de uma pessoa até lá.
+**Impacto.** Migração `1796587200000_group-invitation-links`. Ela vem depois de `1796583600000_web-push` (DEM-090): aplicada antes, a outra seria recusada por chegar fora de ordem. Publique o Web Push primeiro ou renumere a que entrar por último. OpenAPI 0.37.0, com a rota nova e `createdAt` no convite. Publique a API antes da web e do app: eles usam os dois. Os convites já criados mantêm o prazo, e o que ainda vale passa a servir para mais de uma pessoa até lá.
 
 **Limites.**
 - Um link com papel de coordenação dá todas as permissões a quem o tiver. A tela avisa, mas não impede.
-- Quem foi removido antes desta entrega não tem a data da saída guardada e pode voltar com um link que ainda valha.
+- Quem foi removido antes desta entrega não tem a data da saída guardada. A migração conta a partir do dia em que roda: os links daquele dia não readmitem essas pessoas.
+- A recusa é por conta. Quem foi removido e guardou um link entra com outra conta enquanto ele valer. Ao remover, a tela avisa e manda revogar os links.
+- Mudar as permissões de um papel muda o que os links dele dão, e a tela de papéis não avisa.

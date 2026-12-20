@@ -3,7 +3,7 @@
 import { queryKeys } from '@missa/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { MockBadge } from '../../components/mock-badge';
 import { PageHeader } from '../../components/page-header';
 import { Button } from '../../components/ui/button';
@@ -34,6 +34,17 @@ export function JoinMinistryScreen() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const invitation = useInvitation(() => router.replace('/'));
+
+  // Um lado dá lugar ao outro, e o botão com o foco some: quem usa o teclado segue no que abriu.
+  const decision = useRef<HTMLElement>(null);
+  const codeField = useRef<HTMLInputElement>(null);
+  const deciding = invitation.preview !== null;
+  const wasDeciding = useRef(deciding);
+  useEffect(() => {
+    if (wasDeciding.current === deciding) return;
+    wasDeciding.current = deciding;
+    (deciding ? decision : codeField).current?.focus();
+  }, [deciding]);
 
   const create = async () => {
     setPending(true);
@@ -82,7 +93,12 @@ export function JoinMinistryScreen() {
           </Button>
         </form>
         {invitation.preview ? (
-          <section className="grid content-start gap-4" aria-labelledby={joinId}>
+          <section
+            ref={decision}
+            tabIndex={-1}
+            className="grid content-start gap-4"
+            aria-labelledby={joinId}
+          >
             <h2 id={joinId}>{t.joining.joinTitle}</h2>
             <InvitationDecision
               preview={invitation.preview}
@@ -102,6 +118,7 @@ export function JoinMinistryScreen() {
               </p>
             )}
             <TextField
+              ref={codeField}
               label={t.joining.invitationCode}
               value={code}
               onChange={(e) => setCode(e.currentTarget.value)}

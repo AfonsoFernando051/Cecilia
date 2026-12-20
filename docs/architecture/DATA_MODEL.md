@@ -12,7 +12,7 @@ A tabela reúne conceitos de produto e estruturas persistidas. Planos, direitos 
 | password_reset_tokens | token_hash, user_id, expires_at, used_at |
 | auth_attempts | bucket (hash), window_started_at, attempts |
 | ministries | id, name, created_by, kind (`group` ou `personal`; no máximo um `personal` por criador) |
-| ministry_members | ministry_id, user_id, status, role_id |
+| ministry_members | ministry_id, user_id, status, role_id, left_at |
 | ministry_roles | id, ministry_id, name |
 | role_permissions | role_id, capability |
 | invitations | id, ministry_id, role_id, token_hash, created_at, status, expires_at (nulo no link de grupo; só os convites antigos têm prazo) |

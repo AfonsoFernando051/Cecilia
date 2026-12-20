@@ -47,6 +47,7 @@ describe('MinistryScreen', () => {
     await ready();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Remover Bruno Lima' }));
+    expect(screen.getByText(/Os links de convite continuam valendo/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Remover membro' }));
     expect(await screen.findByText('Membro removido.')).toBeTruthy();
 

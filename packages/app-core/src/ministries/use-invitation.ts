@@ -56,10 +56,14 @@ export function useInvitation(onJoined: () => void) {
 
   const join = () => {
     if (!preview || code === undefined || joining.current) return;
-    // Quem já participa só muda de espaço: não há o que aceitar.
-    if (preview.alreadyMember) return enter(preview.ministry);
     joining.current = true;
-    accept(code);
+    if (!preview.alreadyMember) return accept(code);
+    // Quem já participa só muda de espaço: não há o que aceitar. Pode ter entrado por outro
+    // aparelho, e a lista daqui ainda não o saber.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.ministries }).then(() => {
+      joining.current = false;
+      enter(preview.ministry);
+    });
   };
 
   const error = acceptance.error ?? opening.error;

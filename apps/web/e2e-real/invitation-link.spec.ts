@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { check, expectActiveSpace, PASSWORD, signUp } from './journeys';
+import { check } from './accessible';
+import { expectActiveSpace, PASSWORD, signUp } from './journeys';
 
 const INVITED = 'Você recebeu um convite para entrar em Coro do convite.';
 const confirm = (page: Page) => page.getByRole('button', { name: 'Entrar no ministério' }).click();

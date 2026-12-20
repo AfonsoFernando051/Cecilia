@@ -51,6 +51,16 @@ describe('ministries over HTTP', () => {
     await expect(api.get('m1')).resolves.toEqual(detail);
   });
 
+  it('still opens the ministry when the API went back to the version without the creation date', async () => {
+    const { createdAt: _createdAt, ...old } = invitation;
+    const { api } = setup({
+      'GET /ministries/m1': { status: 200, body: { ...detail, invitations: [old] } },
+    });
+
+    // Naquela versão, todo convite vencia sete dias depois de criado.
+    await expect(api.get('m1')).resolves.toEqual(detail);
+  });
+
   it('creates a ministry sending only its name', async () => {
     const { api, server } = setup({ 'POST /ministries': { status: 201, body: ministry } });
     const form = { name: 'Coro de teste', extra: 'sobra' };

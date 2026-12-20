@@ -25,6 +25,10 @@ export function invitationStatus(invitation: Invitation, now: Date): InvitationS
   return now.getTime() >= instant(invitation.expiresAt) ? 'expired' : 'valid';
 }
 
+/** Algum link ainda deixa entrar: remover alguém não o encerra (BR13). */
+export const hasValidInvitation = (invitations: readonly Invitation[], now: Date): boolean =>
+  invitations.some((invitation) => invitationStatus(invitation, now) === 'valid');
+
 /**
  * O mesmo link serve para quantas pessoas o abrirem (BR13). Quem foi removido não volta com um
  * link que já tinha: precisa de um criado depois da saída.

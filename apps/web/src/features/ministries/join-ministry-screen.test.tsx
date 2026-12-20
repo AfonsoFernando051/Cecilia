@@ -47,6 +47,8 @@ describe('JoinMinistryScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Ver convite' }));
 
     expect(await screen.findByText(/convite para entrar em Ministério de Música/)).toBeTruthy();
+    // O botão que tinha o foco saiu da tela: quem usa o teclado segue no convite.
+    expect(document.activeElement?.textContent).toContain('convite para entrar em');
     expect((await mock.client.ministries.listMine()).map((m) => m.ministry.kind)).toEqual([
       'personal',
     ]);
@@ -67,7 +69,8 @@ describe('JoinMinistryScreen', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Agora não' }));
 
-    expect(await screen.findByLabelText('Código do convite')).toBeTruthy();
+    const code = await screen.findByLabelText('Código do convite');
+    expect(document.activeElement).toBe(code);
     expect(router.replace).not.toHaveBeenCalled();
     expect(await mock.client.ministries.listMine()).toHaveLength(1);
   });

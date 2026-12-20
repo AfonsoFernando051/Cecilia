@@ -11,8 +11,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../../components/ui/dialog';
-import type { Member } from '@missa/domain';
-import { type MinistryActions, useMessages } from '@missa/app-core';
+import { hasValidInvitation, type Member } from '@missa/domain';
+import { type MinistryActions, useClock, useMessages } from '@missa/app-core';
 
 interface MembersSectionProps {
   readonly ministryId: string;
@@ -21,7 +21,16 @@ interface MembersSectionProps {
   readonly run: MinistryActions;
 }
 
-function RemoveMember({ member, onConfirm }: { member: Member; onConfirm: () => void }) {
+function RemoveMember({
+  member,
+  linksStillWork,
+  onConfirm,
+}: {
+  member: Member;
+  /** Algum link de convite ainda vale, e remover não o encerra (BR13). */
+  linksStillWork: boolean;
+  onConfirm: () => void;
+}) {
   const t = useMessages();
   const [open, setOpen] = useState(false);
   return (
@@ -34,6 +43,7 @@ function RemoveMember({ member, onConfirm }: { member: Member; onConfirm: () => 
       <DialogContent>
         <DialogTitle className="text-xl">{t.ministries.removeMember}</DialogTitle>
         <DialogDescription>{t.ministries.losesAccess(member.displayName)}</DialogDescription>
+        {linksStillWork && <p className="notice notice-warning">{t.ministries.linksStillWork}</p>}
         <div className="flex flex-wrap gap-2">
           <Button
             variant="destructive"
@@ -55,6 +65,7 @@ function RemoveMember({ member, onConfirm }: { member: Member; onConfirm: () => 
 
 export function MembersSection({ ministryId, detail, canManage, run }: MembersSectionProps) {
   const t = useMessages();
+  const linksStillWork = hasValidInvitation(detail.invitations, useClock()());
   const active = detail.members.filter((member) => member.status === 'active');
   const roleName = (roleId: string) => detail.roles.find((r) => r.id === roleId)?.name ?? '';
 
@@ -91,6 +102,7 @@ export function MembersSection({ ministryId, detail, canManage, run }: MembersSe
                 </select>
                 <RemoveMember
                   member={member}
+                  linksStillWork={linksStillWork}
                   onConfirm={() =>
                     void run(
                       (api) =>

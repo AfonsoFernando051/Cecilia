@@ -134,6 +134,19 @@ describe('useInvitation (BR49)', () => {
     expect(result.current.mine.active?.ministry.id).toBe(ministries.parish);
     expect(accept).not.toHaveBeenCalled();
   });
+
+  it('selects the ministry the person joined on another device after this app was opened', async () => {
+    const { result, mock, onJoined } = await opened();
+    act(() => result.current.invitation.dismiss());
+    await mock.client.ministries.acceptInvitation(PENDING);
+    act(() => result.current.invitation.open(PENDING));
+    await waitFor(() => expect(result.current.invitation.preview?.alreadyMember).toBe(true));
+
+    act(() => result.current.invitation.join());
+
+    await waitFor(() => expect(onJoined).toHaveBeenCalledOnce());
+    expect(result.current.mine.active?.ministry.id).toBe(ministries.parish);
+  });
 });
 
 describe('useInvitationLink (BR49)', () => {

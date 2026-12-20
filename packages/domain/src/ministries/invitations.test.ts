@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   acceptInvitation,
+  hasValidInvitation,
   invitationStatus,
   revokeInvitation,
   type Invitation,
@@ -31,6 +32,16 @@ describe('invitationStatus (BR13)', () => {
   it('reflects revoked invitations and the ones used when they served once', () => {
     expect(invitationStatus({ ...link, status: 'revoked' }, now)).toBe('revoked');
     expect(invitationStatus({ ...link, status: 'accepted' }, now)).toBe('used');
+  });
+});
+
+describe('hasValidInvitation (BR13)', () => {
+  it('tells whether some link still lets people in', () => {
+    const closed: Invitation[] = [withDeadline, { ...link, status: 'revoked' }];
+
+    expect(hasValidInvitation([...closed, link], now)).toBe(true);
+    expect(hasValidInvitation(closed, now)).toBe(false);
+    expect(hasValidInvitation([], now)).toBe(false);
   });
 });
 

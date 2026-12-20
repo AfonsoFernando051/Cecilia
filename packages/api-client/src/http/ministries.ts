@@ -45,6 +45,12 @@ function parseMember(value: unknown): Member {
   };
 }
 
+const SINGLE_USE_VALIDITY_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** A API anterior aos links de grupo não diz a criação; nela, todo convite valia sete dias. */
+const creationFrom = (deadline: string): string =>
+  new Date(new Date(deadline).getTime() - SINGLE_USE_VALIDITY_MS).toISOString();
+
 function parseInvitation(value: unknown): Invitation {
   const { id, ministryId, roleId, status, createdAt, expiresAt } = record(value);
   const deadline = text(expiresAt);
@@ -53,7 +59,7 @@ function parseInvitation(value: unknown): Invitation {
     ministryId: text(ministryId),
     roleId: text(roleId),
     status: oneOf(['pending', 'accepted', 'revoked'], status),
-    createdAt: text(createdAt),
+    createdAt: createdAt === undefined ? creationFrom(deadline) : text(createdAt),
     expiresAt: deadline === NO_DEADLINE ? null : deadline,
   };
 }
