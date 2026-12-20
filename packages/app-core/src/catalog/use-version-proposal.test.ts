@@ -9,7 +9,8 @@ import { useVersionProposal } from './use-version-proposal';
 const { songs, users } = MOCK_IDS;
 const proposal = {
   title: '',
-  artists: [],
+  // O formulário começa com os artistas da música, e ao menos um é obrigatório.
+  artists: ['Artista fictício'],
   originalKey: 'G',
   chordPro: '[G]Nova letra fictícia',
   moments: [],
