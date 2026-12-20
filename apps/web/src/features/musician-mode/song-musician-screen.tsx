@@ -128,6 +128,7 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
           showDiagrams={preferences.showChordDiagrams}
           showRiffs={preferences.showRiffs}
           fontSize={preferences.fontSize}
+          chordPreview
         />
       </main>
       {focused ? (

@@ -530,6 +530,27 @@
     background:
       radial-gradient(closest-side, var(--mm-background) 88%, transparent 89%),
       conic-gradient(var(--mm-primary) var(--progress, 0%), var(--mm-border) 0);
+  /* Modo músico: o desenho do acorde sob o mouse, sobre a cifra. */
+  .chord-preview-anchor {
+    position: relative;
+    cursor: help;
+  }
+  .chord-preview {
+    position: absolute;
+    bottom: calc(100% + 0.375rem);
+    left: 50%;
+    z-index: 30;
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    transform: translateX(-50%);
+    border: 1px solid var(--mm-border);
+    border-radius: 12px;
+    padding: 0.5rem 0.75rem;
+    background: var(--mm-card);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+    pointer-events: none;
+    white-space: nowrap;
   }
   /* Fita do marcador do missal: aponta o que está acontecendo agora. */
   .ribbon {

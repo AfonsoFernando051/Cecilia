@@ -6,7 +6,7 @@ const SCALE = 1.2;
 const MARKER_RADIUS = 2.4;
 const MUTED_ARM = 2.4;
 
-function DiagramFigure({ diagram, label }: { diagram: ChordDiagram; label: string }) {
+export function DiagramFigure({ diagram, label }: { diagram: ChordDiagram; label: string }) {
   const layout = chordDiagramLayout(diagram);
   return (
     <svg
