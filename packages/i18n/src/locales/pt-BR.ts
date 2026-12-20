@@ -126,7 +126,7 @@ export const ptBR = {
   } satisfies Record<SuggestionReason, string>,
   entitlements: {
     core_journey: 'Preparar e publicar repertórios',
-    public_catalog: 'Biblioteca pública de cifras autorizadas',
+    public_catalog: 'Biblioteca pública de cifras',
     liturgy: 'Calendário litúrgico e sugestões',
     offline: 'Acesso offline ao repertório baixado',
     export: 'Exportação do repertório em PDF e PowerPoint',
@@ -168,10 +168,6 @@ export const ptBR = {
     rateLimited: {
       title: 'Muitas tentativas',
       message: 'Aguarde alguns minutos antes de tentar de novo.',
-    },
-    unavailable: {
-      title: 'Ainda não disponível',
-      message: 'Este recurso ainda não está ligado à API.',
     },
   },
   auth: {

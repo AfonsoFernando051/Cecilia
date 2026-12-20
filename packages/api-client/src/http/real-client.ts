@@ -14,10 +14,7 @@ import { createHttpSharingApi } from './sharing';
 import { createHttpSetlistsApi } from './setlists';
 import { createHttpSongsApi } from './songs';
 
-/**
- * Cliente do modo real (ADR-013). Uma área ainda não ligada recusa de forma explícita, sem
- * recorrer a dados fictícios.
- */
+/** Cliente do modo real (ADR-013): toda área fala com o servidor, sem dados fictícios. */
 export function createRealApiClient(session: SessionApi & AuthorizedRequests): ApiClient {
   return {
     session,
