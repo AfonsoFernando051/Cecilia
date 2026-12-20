@@ -9,12 +9,13 @@
 | Entender publicação e sincronização | [Fluxos e diagramas](architecture/VISAO_TECNICA.md) | [Modelo conceitual](architecture/DATA_MODEL.md) e [decisões técnicas](architecture/ARCHITECTURE.md) |
 | Desenhar uma tela | [Design system](design/DESIGN_SYSTEM.md) | [Estudo do afinador](design/TUNER_STUDY.md) e [requisitos](product/REQUIREMENTS.md) |
 | Diagnosticar falhas e receber alertas | [Observabilidade](development/OBSERVABILIDADE.md) | [Painel Grafana](../tooling/observability/cecilia-grafana.json) e [estudo de custos e limites](development/ESTUDO_OBSERVABILIDADE.md) |
+| Entender planos e direitos de acesso | [Planos e direitos](development/ENTITLEMENTS.md) | [RF24](product/REQUIREMENTS.md) e [PRD](product/PRD.md) |
 | Homologar uma versão | [Deploy](development/DEPLOY.md) e [aceite offline](development/OFFLINE_ACCEPTANCE.md) | [Branches e releases](development/GIT_FLOW.md) |
 | Ver o que falta para o lançamento | [Roadmap](development/ROADMAP.md) e [backlog](BACKLOG.md) | [Critérios do PRD](product/PRD.md#critério-de-lançamento) |
 
 ## Como interpretar as referências
 
-O [PRD](product/PRD.md) orienta o escopo aprovado. As [decisões de produto](product/DECISIONS.md) registram a evolução das escolhas. Uma proposta ou meta pode continuar em aberto mesmo que já exista uma tela, como ocorre com os planos na demonstração.
+O [PRD](product/PRD.md) orienta o escopo aprovado. As [decisões de produto](product/DECISIONS.md) registram a evolução das escolhas. Uma proposta ou meta pode continuar em aberto mesmo que já exista uma tela, como ocorre com os recursos Premium do PRD.
 
 - **RF** identifica o que uma pessoa deve conseguir fazer. **RNF** identifica qualidades verificáveis, como segurança e desempenho.
 - **BR** identifica uma regra de negócio. **ADR** registra uma escolha de arquitetura e suas consequências. Confira se uma decisão posterior substituiu a anterior.

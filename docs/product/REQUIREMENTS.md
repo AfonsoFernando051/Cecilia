@@ -26,7 +26,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF21 | Leitura offline | Após reiniciar sem rede, abre repertório baixado, navega e transpõe localmente |
 | RF22 | Reconexão | Detecta revisão nova, atualiza atomicamente e mantém última cópia válida em caso de falha |
 | RF23 | Gestão local | Usuário remove downloads; logout limpa dados privados da conta |
-| RF24 | Planos e direitos | API diferencia direitos free/premium sem confiar no cliente; cobrança real pendente |
+| RF24 | Planos e direitos | API diferencia direitos free/premium sem confiar no cliente; hoje toda conta está no gratuito, com tudo liberado, e a tela de Planos mostra isso (BR47, BR48); cobrança real pendente |
 | RF25 | Administração de catálogo | Moderador revisa versões, evidências e denúncias com auditoria |
 | RF26 | Privacidade | Usuário solicita exclusão de conta; tratamento e retenção documentados |
 | RF27 | Links da música e Modo ensaio | Quem envia a música ou a moderação informa os links; a pessoa ouve no YouTube ou no Spotify pela Biblioteca, pelo editor de repertório e, com o Modo ensaio ligado, pelo modo músico; sem rede, a cifra continua utilizável (BR19) |
