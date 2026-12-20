@@ -53,7 +53,8 @@ export class PostgresMemberships implements MembershipRepository {
       case 'revoke-member':
         await this.db.query(
           // Remover vale também para quem ainda podia voltar (ADR-022).
-          `UPDATE ministry_members SET status = 'revoked', awaiting_return = false
+          `UPDATE ministry_members
+           SET status = 'revoked', awaiting_return = false, left_at = clock_timestamp()
            WHERE ministry_id = $1 AND id = $2`,
           [ministryId, change.memberId],
         );
@@ -68,11 +69,20 @@ export class PostgresMemberships implements MembershipRepository {
     }
   }
 
+  async leftAt(ministryId: string, userId: string): Promise<string | null> {
+    const { rows } = await this.db.query<{ leftAt: Date | null }>(
+      `SELECT left_at AS "leftAt" FROM ministry_members WHERE ministry_id = $1 AND user_id = $2`,
+      [ministryId, userId],
+    );
+    return rows[0]?.leftAt?.toISOString() ?? null;
+  }
+
   async admit(ministryId: string, userId: string, roleId: string): Promise<void> {
     await this.db.query(
       `INSERT INTO ministry_members (ministry_id, user_id, role_id) VALUES ($1, $2, $3)
        ON CONFLICT (ministry_id, user_id)
-       DO UPDATE SET role_id = EXCLUDED.role_id, status = 'active', awaiting_return = false
+       DO UPDATE SET role_id = EXCLUDED.role_id, status = 'active', awaiting_return = false,
+                     left_at = NULL
        WHERE ministry_members.status = 'revoked'`,
       [ministryId, userId, roleId],
     );

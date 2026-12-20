@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import type { Harness } from './harness';
 
-export type IssuedInvitation = Invitation & { readonly code: string };
+/** Como a API responde: sempre com uma data, que os apps já instalados exigem (ADR-047). */
+export type IssuedInvitation = Invitation & { readonly expiresAt: string; readonly code: string };
 
 export const roleNamed = (found: MinistryDetail, name: string) => {
   const role = found.roles.find((candidate) => candidate.name === name);
@@ -69,5 +70,12 @@ export function ministryFixtures(harness: () => Harness) {
     };
   }
 
-  return { account, createMinistry, detail, invite, accept, ministryWith };
+  const preview = (token: string, code: string) =>
+    harness().request('/invitations/preview', token, { body: { code } });
+
+  /** Gera um link para o papel e devolve a resposta da API. */
+  const issue = async (token: string, ministryId: string, roleId: string) =>
+    (await (await invite(token, ministryId, roleId)).json()) as IssuedInvitation;
+
+  return { account, createMinistry, detail, invite, issue, preview, accept, ministryWith };
 }

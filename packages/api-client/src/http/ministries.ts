@@ -7,9 +7,16 @@ import {
   type Ministry,
   type Role,
 } from '@missa/domain';
-import type { IssuedInvitation, MinistriesApi, MinistryDetail, MinistrySummary } from '../ports';
+import { NO_DEADLINE } from '../invitation-deadline';
+import type {
+  InvitationPreview,
+  IssuedInvitation,
+  MinistriesApi,
+  MinistryDetail,
+  MinistrySummary,
+} from '../ports';
 import { requester, type Send } from './http';
-import { integer, listOf, oneOf, record, text } from './responses';
+import { flag, integer, listOf, oneOf, record, text } from './responses';
 
 const capabilities = listOf((value) => oneOf(CAPABILITIES, value));
 
@@ -39,13 +46,15 @@ function parseMember(value: unknown): Member {
 }
 
 function parseInvitation(value: unknown): Invitation {
-  const { id, ministryId, roleId, status, expiresAt } = record(value);
+  const { id, ministryId, roleId, status, createdAt, expiresAt } = record(value);
+  const deadline = text(expiresAt);
   return {
     id: text(id),
     ministryId: text(ministryId),
     roleId: text(roleId),
     status: oneOf(['pending', 'accepted', 'revoked'], status),
-    expiresAt: text(expiresAt),
+    createdAt: text(createdAt),
+    expiresAt: deadline === NO_DEADLINE ? null : deadline,
   };
 }
 
@@ -53,6 +62,15 @@ const parseIssuedInvitation = (value: unknown): IssuedInvitation => ({
   ...parseInvitation(value),
   code: text(record(value).code),
 });
+
+function parsePreview(value: unknown): InvitationPreview {
+  const { ministry, roleName, alreadyMember } = record(value);
+  return {
+    ministry: parseMinistry(ministry),
+    roleName: text(roleName),
+    alreadyMember: flag(alreadyMember),
+  };
+}
 
 function parseSummary(value: unknown): MinistrySummary {
   const summary = record(value);
@@ -119,6 +137,8 @@ export function createHttpMinistriesApi(send: Send): MinistriesApi {
         parseInvitation,
         { method: 'POST' },
       ),
+    previewInvitation: (code) =>
+      ask('/invitations/preview', parsePreview, { method: 'POST', body: { code } }),
     acceptInvitation: (code) =>
       ask('/invitations/accept', parseMinistry, { method: 'POST', body: { code } }),
   };

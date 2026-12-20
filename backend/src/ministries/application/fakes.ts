@@ -47,6 +47,7 @@ export const twoMembers = (): MembershipState => ({
 
 export class InMemoryMemberships implements MembershipRepository {
   readonly saved: MembershipChange[] = [];
+  private readonly removals = new Map<string, string>();
   /** Roda quando alguém trava o ministério, para simular quem chegou antes. */
   onLock: () => Promise<void> = () => Promise.resolve();
 
@@ -76,6 +77,21 @@ export class InMemoryMemberships implements MembershipRepository {
     return Promise.resolve();
   }
 
+  /** Remove alguém num instante escolhido pelo teste. */
+  remove(userId: string, at: Date): void {
+    this.removals.set(userId, at.toISOString());
+    this.state = {
+      ...this.state,
+      members: this.state.members.map((member) =>
+        member.userId === userId ? { ...member, status: 'revoked' as const } : member,
+      ),
+    };
+  }
+
+  leftAt(_ministryId: string, userId: string): Promise<string | null> {
+    return Promise.resolve(this.removals.get(userId) ?? null);
+  }
+
   admit(_ministryId: string, userId: string, roleId: string): Promise<void> {
     const others = this.state.members.filter((member) => member.userId !== userId);
     const current = this.state.members.find((member) => member.userId === userId);
@@ -100,17 +116,24 @@ export class InMemoryMemberships implements MembershipRepository {
 type StoredInvitation = Invitation & { readonly codeHash: string };
 
 /** O convite como sai do banco: o hash do código nunca sai. */
-const withoutHash = ({ id, ministryId, roleId, status, expiresAt }: StoredInvitation) => ({
+const withoutHash = ({
   id,
   ministryId,
   roleId,
   status,
+  createdAt,
+  expiresAt,
+}: StoredInvitation) => ({
+  id,
+  ministryId,
+  roleId,
+  status,
+  createdAt,
   expiresAt,
 });
 
 export class InMemoryInvitations implements InvitationRepository {
   readonly stored: StoredInvitation[] = [];
-  readonly acceptedBy = new Map<string, string>();
 
   constructor(public clock: Date) {}
 
@@ -125,13 +148,13 @@ export class InMemoryInvitations implements InvitationRepository {
   }
 
   insert(invitation: NewInvitation): Promise<Invitation> {
-    const days = invitation.validityDays * 86_400_000;
     const created = {
       id: `invitation-${this.stored.length + 1}`,
       ministryId: invitation.ministryId,
       roleId: invitation.roleId,
       status: 'pending' as const,
-      expiresAt: new Date(this.clock.getTime() + days).toISOString(),
+      createdAt: this.clock.toISOString(),
+      expiresAt: null,
       codeHash: invitation.codeHash,
     };
     this.stored.push(created);
@@ -139,24 +162,23 @@ export class InMemoryInvitations implements InvitationRepository {
   }
 
   markRevoked(invitationId: string): Promise<void> {
-    this.update(invitationId, 'revoked');
+    this.update(invitationId, { status: 'revoked' });
     return Promise.resolve();
   }
 
-  markAccepted(invitationId: string, userId: string): Promise<void> {
-    this.update(invitationId, 'accepted');
-    this.acceptedBy.set(invitationId, userId);
-    return Promise.resolve();
+  /** Como os convites criados antes dos links de grupo, que prometeram um prazo. */
+  giveDeadline(invitationId: string, deadline: Date): void {
+    this.update(invitationId, { expiresAt: deadline.toISOString() });
   }
 
   now(): Promise<Date> {
     return Promise.resolve(this.clock);
   }
 
-  private update(invitationId: string, status: Invitation['status']) {
+  private update(invitationId: string, change: Partial<StoredInvitation>) {
     const index = this.stored.findIndex((invitation) => invitation.id === invitationId);
     const current = this.stored[index];
-    if (current) this.stored[index] = { ...current, status };
+    if (current) this.stored[index] = { ...current, ...change };
   }
 }
 

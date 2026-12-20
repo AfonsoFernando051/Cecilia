@@ -135,6 +135,7 @@ export {
   invitationStatus,
   revokeInvitation,
   type Invitation,
+  type InvitationRefusal,
   type InvitationStatus,
 } from './ministries/invitations';
 export {

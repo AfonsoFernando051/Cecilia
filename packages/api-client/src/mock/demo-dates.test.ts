@@ -33,7 +33,7 @@ describe('demo dates', () => {
     },
   );
 
-  it('keeps one invitation still valid and another expired', async () => {
+  it('keeps one link still valid and an old invitation expired', async () => {
     const mock = await serverAt('2027-03-10T12:00:00.000Z');
 
     await mock.controls.signInAs(users.bruno);
@@ -43,7 +43,8 @@ describe('demo dates', () => {
     await mock.controls.signInAs(users.ana);
     const detail = await mock.client.ministries.get(ministries.parish);
     const pending = detail.invitations.find((i) => i.id === 'invitation-pending');
-    expect(pending && pending.expiresAt > '2027-03-10T12:00:00.000Z').toBe(true);
+    expect(pending).toMatchObject({ status: 'pending', expiresAt: null });
+    expect(pending && pending.createdAt < '2027-03-10T12:00:00.000Z').toBe(true);
   });
 
   it('shifts again from the current day after a reset', async () => {

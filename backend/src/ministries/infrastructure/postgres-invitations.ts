@@ -6,14 +6,19 @@ import type { InvitationFilter, InvitationRepository, NewInvitation } from '../a
 
 /** Sem `token_hash`: o hash nunca sai do banco. */
 const INVITATION_COLUMNS = `id, ministry_id AS "ministryId", role_id AS "roleId",
-  status, expires_at AS "expiresAt"`;
+  status, created_at AS "createdAt", expires_at AS "expiresAt"`;
 
-interface InvitationRow extends Omit<Invitation, 'expiresAt'> {
-  readonly expiresAt: Date;
+interface InvitationRow extends Omit<Invitation, 'createdAt' | 'expiresAt'> {
+  readonly createdAt: Date;
+  readonly expiresAt: Date | null;
 }
 
-function toInvitation({ expiresAt, ...invitation }: InvitationRow): Invitation {
-  return { ...invitation, expiresAt: expiresAt.toISOString() };
+function toInvitation({ createdAt, expiresAt, ...invitation }: InvitationRow): Invitation {
+  return {
+    ...invitation,
+    createdAt: createdAt.toISOString(),
+    expiresAt: expiresAt?.toISOString() ?? null,
+  };
 }
 
 function condition(filter: InvitationFilter): { where: string; values: string[] } {
@@ -42,16 +47,11 @@ export class PostgresInvitations implements InvitationRepository {
 
   async insert(invitation: NewInvitation): Promise<Invitation> {
     const { rows } = await this.db.query<InvitationRow>(
-      `INSERT INTO invitations (ministry_id, role_id, token_hash, created_by, expires_at)
-       VALUES ($1, $2, $3, $4, now() + make_interval(days => $5))
+      // clock_timestamp(): now() é o início da transação, antes da espera pela trava (BR13).
+      `INSERT INTO invitations (ministry_id, role_id, token_hash, created_by, created_at)
+       VALUES ($1, $2, $3, $4, clock_timestamp())
        RETURNING ${INVITATION_COLUMNS}`,
-      [
-        invitation.ministryId,
-        invitation.roleId,
-        invitation.codeHash,
-        invitation.createdBy,
-        invitation.validityDays,
-      ],
+      [invitation.ministryId, invitation.roleId, invitation.codeHash, invitation.createdBy],
     );
     if (!rows[0]) throw new Error('Created invitation could not be loaded');
     return toInvitation(rows[0]);
@@ -59,14 +59,6 @@ export class PostgresInvitations implements InvitationRepository {
 
   async markRevoked(invitationId: string): Promise<void> {
     await this.db.query("UPDATE invitations SET status = 'revoked' WHERE id = $1", [invitationId]);
-  }
-
-  async markAccepted(invitationId: string, userId: string): Promise<void> {
-    await this.db.query(
-      `UPDATE invitations SET status = 'accepted', accepted_by = $2, accepted_at = now()
-       WHERE id = $1`,
-      [invitationId, userId],
-    );
   }
 
   async now(): Promise<Date> {

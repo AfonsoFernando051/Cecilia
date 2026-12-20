@@ -25,7 +25,6 @@ describe('Memberships', () => {
       roleId: 'role-music',
       codeHash: 'hash(code)',
       createdBy: COORDINATOR,
-      validityDays: 7,
     });
     transactions = new RecordingTransactions();
     useCase = new Memberships(memberships, invitations, transactions);

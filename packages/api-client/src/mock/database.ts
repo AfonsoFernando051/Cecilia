@@ -29,6 +29,8 @@ export interface StoredMembership {
   roles: Role[];
   members: Member[];
   invitations: Invitation[];
+  /** Conta → quando foi removida do ministério (BR13). */
+  leftAt: Map<string, string>;
 }
 
 export interface StoredSetlistShare {
@@ -142,8 +144,10 @@ export function createDatabase(now: Date): MockDatabase {
           members: copy([...m.members]),
           invitations: m.invitations.map((invitation) => ({
             ...invitation,
-            expiresAt: shifted(invitation.expiresAt),
+            createdAt: shifted(invitation.createdAt),
+            expiresAt: invitation.expiresAt && shifted(invitation.expiresAt),
           })),
+          leftAt: new Map(),
         },
       ]),
     ),

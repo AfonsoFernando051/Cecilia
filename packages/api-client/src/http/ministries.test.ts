@@ -17,6 +17,7 @@ const invitation = {
   ministryId: 'm1',
   roleId: 'r1',
   status: 'pending',
+  createdAt: '2027-01-03T12:00:00.000Z',
   expiresAt: '2027-01-10T12:00:00.000Z',
 };
 const summary = {
@@ -109,6 +110,29 @@ describe('ministries over HTTP', () => {
 
     expect(server.calls[0]?.body).toEqual({ roleId: 'r1' });
     expect(server.calls[2]?.body).toEqual({ code: 'codigo-de-uso-unico' });
+  });
+
+  it('reads the link with no deadline, which the API sends as the last day of 9999', async () => {
+    const link = { ...invitation, expiresAt: '9999-12-31T23:59:59.000Z' };
+    const { api } = setup({
+      'GET /ministries/m1': { status: 200, body: { ...detail, invitations: [link, invitation] } },
+      'POST /ministries/m1/invitations': { status: 201, body: { ...link, code: 'codigo' } },
+    });
+
+    const { invitations } = await api.get('m1');
+
+    expect(invitations.map(({ expiresAt }) => expiresAt)).toEqual([null, invitation.expiresAt]);
+    await expect(api.createInvitation('m1', 'r1')).resolves.toMatchObject({ expiresAt: null });
+  });
+
+  it('previews an invitation with the code in the body, never in the address (BR49)', async () => {
+    const preview = { ministry, roleName: 'Músicos', alreadyMember: false };
+    const { api, server } = setup({
+      'POST /invitations/preview': { status: 200, body: preview },
+    });
+
+    await expect(api.previewInvitation('codigo')).resolves.toEqual(preview);
+    expect(server.calls[0]?.body).toEqual({ code: 'codigo' });
   });
 
   it('keeps the identifiers inside their segment of the path', async () => {
