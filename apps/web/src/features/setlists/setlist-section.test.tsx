@@ -83,16 +83,58 @@ describe('SetlistSection for editors', () => {
         .getAllByRole('link', { name: song })
         .map((link) => link.getAttribute('href'));
 
-    expect(addressOf('Luz da Manhã')).toEqual([`/play/${events.sundayMass}?item=1`]);
-    expect(addressOf('Perdão, Senhor (exemplo)')).toEqual([`/play/${events.sundayMass}?item=2`]);
+    expect(addressOf('Luz da Manhã')).toEqual([`/play/${events.sundayMass}?itemKey=sm-1`]);
+    expect(addressOf('Perdão, Senhor (exemplo)')).toEqual([
+      `/play/${events.sundayMass}?itemKey=sm-2`,
+    ]);
 
     // A cópia só está no rascunho: os músicos não a veem, e ela abre na Biblioteca.
     await itemMenu(user, 'Luz da Manhã');
     await user.click(screen.getByRole('button', { name: 'Repetir Luz da Manhã' }));
     expect(addressOf('Luz da Manhã')).toEqual([
-      `/play/${events.sundayMass}?item=1`,
+      `/play/${events.sundayMass}?itemKey=sm-1`,
       `/songs/${songs.morningLight}`,
     ]);
+  });
+
+  it('tells where the title leads, to whoever cannot see the screen', async () => {
+    const user = userEvent.setup();
+    await renderSunday();
+    await waitFor(async () => expect(titles(await list())[0]).toBe('Luz da Manhã'));
+    await itemMenu(user, 'Luz da Manhã');
+    await user.click(screen.getByRole('button', { name: 'Repetir Luz da Manhã' }));
+
+    const [published, onlyInDraft] = screen.getAllByRole('link', { name: 'Luz da Manhã' });
+
+    expect(published?.title).toBe('Abrir no modo músico');
+    expect(onlyInDraft?.title).toBe('Abrir na Biblioteca');
+  });
+
+  it('asks before leaving the event with changes that were not saved', async () => {
+    const user = userEvent.setup();
+    await renderSunday();
+    await user.selectOptions(await screen.findByLabelText('Tom de Luz da Manhã'), 'A');
+
+    await user.click(screen.getByRole('link', { name: 'Luz da Manhã' }));
+
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Sair do evento sem salvar?' }),
+    );
+    expect(dialog.getByRole('link', { name: 'Sair sem salvar' }).getAttribute('href')).toBe(
+      `/play/${events.sundayMass}?itemKey=sm-1`,
+    );
+    await user.click(dialog.getByRole('button', { name: 'Voltar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // "Ver na Biblioteca" também sai da tela.
+    await itemMenu(user, 'Luz da Manhã');
+    await user.click(screen.getByRole('button', { name: 'Ver Luz da Manhã na Biblioteca' }));
+    expect(
+      within(await screen.findByRole('dialog', { name: 'Sair do evento sem salvar?' }))
+        .getByRole('link', { name: 'Sair sem salvar' })
+        .getAttribute('href'),
+    ).toBe(`/songs/${songs.morningLight}`);
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('still opens the song in the library, from its menu', async () => {
@@ -403,7 +445,9 @@ describe('SetlistSection for musicians', () => {
 
     const song = await screen.findByRole('link', { name: 'Perdão, Senhor (exemplo)' });
 
-    expect(song.getAttribute('href')).toBe(`/play/${events.sundayMass}?event=another-date&item=2`);
+    expect(song.getAttribute('href')).toBe(
+      `/play/${events.sundayMass}?event=another-date&itemKey=sm-2`,
+    );
   });
 
   it('explains that nothing was published yet', async () => {

@@ -19,7 +19,7 @@ import { Badge } from '../../ui/badge';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Heading, Muted } from '../../ui/text';
 import { PublishedSetlist } from './published-setlist';
-import { SongPathProvider } from './song-path';
+import { SongNavigationProvider } from './song-navigation';
 import { SetlistEditor } from './setlist-editor';
 import { SetlistPlaylistReuse } from './setlist-playlist-reuse';
 import { SetlistSharedReuse } from './setlist-shared-reuse';
@@ -149,7 +149,7 @@ export function SetlistSection({
   useApplySharedSetlist(editor, eventType, sharedCode);
 
   return (
-    <SongPathProvider published={server?.published ?? null} setlistId={setlistId}>
+    <SongNavigationProvider published={server?.published ?? null} setlistId={setlistId}>
       <View style={{ gap: spacing[3] }}>
         <View
           style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}
@@ -199,6 +199,6 @@ export function SetlistSection({
           <EmptyState title={t.setlist.awaitingTitle} message={t.setlist.awaitingMessage} />
         )}
       </View>
-    </SongPathProvider>
+    </SongNavigationProvider>
   );
 }

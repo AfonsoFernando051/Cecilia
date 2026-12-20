@@ -7,7 +7,6 @@ import {
   type SetlistItem,
 } from '@missa/domain';
 import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, LibraryBig, Trash2 } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
@@ -16,7 +15,7 @@ import { CapoControl } from '../../ui/capo-control';
 import { KeyStepper } from '../../ui/key-stepper';
 import { ListenSheet } from '../../ui/listen-sheet';
 import { OptionSheet } from '../../ui/option-sheet';
-import { librarySongPath } from './song-path';
+import { useSongNavigation } from './song-navigation';
 import { SongTitle, titleOf } from './song-title';
 
 const NO_MOMENT = 'none';
@@ -88,7 +87,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
   const { item, position, isFirst, isLast, lookup, dispatch, massMoment = false } = props;
   const { spacing } = useTheme();
   const createItemKey = useCreateItemKey();
-  const router = useRouter();
+  const { openInLibrary } = useSongNavigation();
   const [changingMoment, setChangingMoment] = useState(false);
   const title = titleOf(lookup, t);
   const { itemKey } = item;
@@ -170,7 +169,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
                     label: t.setlist.actions.openInLibrary,
                     accessibilityLabel: t.setlist.openInLibrary(title),
                     icon: LibraryBig,
-                    onSelect: () => router.push(librarySongPath(item.songId)),
+                    onSelect: () => openInLibrary(item),
                   },
                 ]
               : []),

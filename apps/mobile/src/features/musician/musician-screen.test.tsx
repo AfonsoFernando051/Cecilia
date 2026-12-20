@@ -240,6 +240,40 @@ describe('MusicianScreen with a copy kept on the device (DEM-006, BR12)', () => 
     expect(screen.getByText('Cópia baixada')).toBeTruthy();
   });
 
+  it('opens the chosen song, and not the one in its place in the copy (RF46)', async () => {
+    await renderApp(<MusicianScreen eventId={events.sundayMass} initialItemKey="sm-2" />, {
+      offlineStore: await storeKeptUntil(events.sundayMass, valid),
+    });
+
+    expect(await screen.findByText('Perdão, Senhor (exemplo)')).toBeTruthy();
+    expect(screen.queryByText(/não está/)).toBeNull();
+  });
+
+  it('says that the chosen song is not in the copy, without network to read it', async () => {
+    await renderApp(<MusicianScreen eventId={events.sundayMass} initialItemKey="sm-2" />, {
+      offlineStore: await storeKeptUntil(events.sundayMass, valid),
+      setup: contentUnreachable,
+    });
+
+    expect(await screen.findByText('Canção da cópia')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'A música escolhida não está na cópia baixada. O modo músico abriu na primeira.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('says that the chosen song left the setlist', async () => {
+    await renderApp(<MusicianScreen eventId={events.sundayMass} initialItemKey="gone" />);
+
+    expect(await first()).toBeTruthy();
+    expect(
+      screen.getByText(
+        'A música escolhida não está neste repertório. O modo músico abriu na primeira.',
+      ),
+    ).toBeTruthy();
+  });
+
   it('blocks a copy past its validity when there is no network, until it is renewed', async () => {
     await renderApp(<MusicianScreen eventId={events.sundayMass} />, {
       offlineStore: await storeKeptUntil(events.sundayMass, expired),

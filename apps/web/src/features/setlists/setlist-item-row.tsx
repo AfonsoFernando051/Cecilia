@@ -9,7 +9,6 @@ import {
 } from '@missa/domain';
 import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, LibraryBig, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ActionMenu, ActionMenuItem } from '../../components/action-menu';
 import { CapoControl } from '../../components/capo-control';
@@ -19,7 +18,7 @@ import { Button } from '../../components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '../../components/ui/dialog';
 import { SelectField } from '../../components/ui/field';
 import { type SongLookup, useCreateItemKey, useMessages } from '@missa/app-core';
-import { librarySongPath, useSongPath } from './song-path';
+import { useSongNavigation } from './song-navigation';
 
 const NO_MOMENT = '';
 
@@ -35,16 +34,22 @@ export function SongHeading({
   as?: 'h3' | 'h4';
 }) {
   const t = useMessages();
-  const songPath = useSongPath();
+  const { destinationOf, onLeave } = useSongNavigation();
   if (lookup.status === 'loading')
     return <Heading className="text-base">{t.setlist.loadingSong}</Heading>;
   if (lookup.status === 'unavailable') {
     return <Heading className="text-base text-destructive">{t.setlist.withdrawn}</Heading>;
   }
+  const destination = destinationOf(item);
   return (
     <div className="grid min-w-0">
       <Heading className="text-base leading-snug font-bold">
-        <Link href={songPath(item)} className="inline-flex min-h-6 items-center text-foreground">
+        <Link
+          href={destination.path}
+          title={destination.hint}
+          onClick={(click) => onLeave(destination.path, click)}
+          className="inline-flex min-h-6 items-center text-foreground"
+        >
           {lookup.detail.song.title}
         </Link>
       </Heading>
@@ -150,7 +155,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
   const title = titleOf(lookup, t);
   const { itemKey } = item;
   const createItemKey = useCreateItemKey();
-  const router = useRouter();
+  const { openInLibrary } = useSongNavigation();
   const [changingMoment, setChangingMoment] = useState(false);
   const move = massMoment ? 'move-in-moment' : 'move';
 
@@ -214,7 +219,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
             <ActionMenuItem
               icon={<LibraryBig aria-hidden />}
               aria-label={t.setlist.openInLibrary(title)}
-              onSelect={() => router.push(librarySongPath(item.songId))}
+              onSelect={() => openInLibrary(item)}
             >
               {t.setlist.actions.openInLibrary}
             </ActionMenuItem>

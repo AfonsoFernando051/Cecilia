@@ -80,9 +80,11 @@ describe('SetlistSection for editors', () => {
     await sunday();
     await ready();
 
-    await fireEvent.press(screen.getByRole('link', { name: /^Perdão, Senhor/ }));
+    const song = screen.getByRole('link', { name: /^Perdão, Senhor/ });
+    expect(song.props.accessibilityHint).toBe('Abrir no modo músico');
+    await fireEvent.press(song);
 
-    expect(router.push).toHaveBeenLastCalledWith(`/play/${events.sundayMass}?item=2`);
+    expect(router.push).toHaveBeenLastCalledWith(`/play/${events.sundayMass}?itemKey=sm-2`);
   });
 
   it('opens in the library the song that is only in the draft', async () => {

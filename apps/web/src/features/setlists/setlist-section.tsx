@@ -23,7 +23,7 @@ import { ActionMenu, ActionMenuItem } from '../../components/action-menu';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '../../components/ui/dialog';
 import { PublishedSetlist } from './published-setlist';
-import { SongPathProvider } from './song-path';
+import { SongNavigationProvider } from './song-navigation';
 import { SetlistEditor } from './setlist-editor';
 import { SetlistPlaylistReuse } from './setlist-playlist-reuse';
 import { SetlistSharedReuse } from './setlist-shared-reuse';
@@ -182,7 +182,12 @@ export function SetlistSection({
   useApplySharedSetlist(editor, eventType, sharedCode);
 
   return (
-    <SongPathProvider published={server?.published ?? null} setlistId={setlistId} eventId={eventId}>
+    <SongNavigationProvider
+      published={server?.published ?? null}
+      setlistId={setlistId}
+      eventId={eventId}
+      unsaved={isDirty}
+    >
       <section className="grid gap-4" aria-labelledby="setlist-title">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h2 id="setlist-title">{t.setlist.title}</h2>
@@ -238,6 +243,6 @@ export function SetlistSection({
           <EmptyState title={t.setlist.awaitingTitle} message={t.setlist.awaitingMessage} />
         )}
       </section>
-    </SongPathProvider>
+    </SongNavigationProvider>
   );
 }

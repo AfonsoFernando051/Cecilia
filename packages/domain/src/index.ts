@@ -155,7 +155,7 @@ export {
 export { MINISTRY_KINDS, type Ministry, type MinistryKind, type User } from './ministries/types';
 export type { Entitlement, Plan, PlanId } from './plans/types';
 export { checkDraftItems, type SetlistVersionReference } from './setlists/check-draft-items';
-export { publishedPosition } from './setlists/published-position';
+export { isItemPublished } from './setlists/is-item-published';
 export {
   checkMomentNames,
   groupByMassMoment,

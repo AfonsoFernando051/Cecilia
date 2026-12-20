@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { useDownloads } from '../downloads/downloads';
 import { renderCoreHook } from '../test/render-core-hook';
 import { TEST_NOW } from '../test/wrapper';
+import { openingItem } from './opening-item';
 import { useItemIndex } from './use-item-index';
 import { usePlayableSetlist } from './use-playable-setlist';
 
@@ -34,6 +35,23 @@ describe('useItemIndex', () => {
   it('clamps an out of range starting item', () => {
     expect(renderHook(() => useItemIndex(2, 99)).result.current.index).toBe(1);
     expect(renderHook(() => useItemIndex(0, 1)).result.current.index).toBe(0);
+  });
+});
+
+describe('openingItem (RF46)', () => {
+  const items = [{ itemKey: 'a' }, { itemKey: 'b' }];
+
+  it('opens the chosen song wherever it is in the setlist that was opened', () => {
+    expect(openingItem(items, { itemKey: 'b' })).toEqual({ position: 2, missing: false });
+  });
+
+  it('says when the chosen song is not there, instead of opening the one in its place', () => {
+    expect(openingItem(items, { itemKey: 'x' })).toEqual({ position: 1, missing: true });
+  });
+
+  it('keeps the position when no song was chosen', () => {
+    expect(openingItem(items, { position: 2 })).toEqual({ position: 2, missing: false });
+    expect(openingItem(items, {})).toEqual({ position: 1, missing: false });
   });
 });
 
@@ -86,14 +104,18 @@ describe('usePlayableSetlist', () => {
       }).then(() => store);
     };
     /** Uma cópia que o servidor reconhece: a que ele próprio entrega, com a validade escolhida. */
-    const serverCopyUntil = async (validUntil: string) => {
+    const serverCopyUntil = async (validUntil: string, { without = '' } = {}) => {
       const server = createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
       await server.controls.signInAs(MOCK_IDS.users.ana);
       const { manifest, payloads } = await server.client.offline.manifest(events.sundayMass);
       const store = createInMemoryOfflineStore();
       await installRevision({
         store,
-        manifest: { ...manifest, validUntil },
+        manifest: {
+          ...manifest,
+          validUntil,
+          items: manifest.items.filter(({ itemKey }) => itemKey !== without),
+        },
         payloads,
         hash: mockHash,
         downloadedAt: TEST_NOW,
@@ -109,6 +131,64 @@ describe('usePlayableSetlist', () => {
     // O relógio do teste marca TEST_NOW.
     const valid = '2026-12-07T12:00:00.000Z';
     const expired = new Date(new Date(TEST_NOW).getTime() - 1).toISOString();
+
+    describe('when the copy does not have the chosen song (RF46)', () => {
+      const openAt = (itemKey: string) => () =>
+        usePlayableSetlist(events.sundayMass, 'event', itemKey);
+
+      it('reads the server, which has the song the coordination added later', async () => {
+        const store = await serverCopyUntil(valid, { without: 'sm-2' });
+
+        const { result } = await renderCoreHook(openAt('sm-2'), {
+          services: { openOfflineStore: () => store },
+        });
+
+        await waitFor(() =>
+          expect(result.current).toMatchObject({
+            status: 'ready',
+            source: 'online',
+            updateAvailable: true,
+          }),
+        );
+      });
+
+      it('plays the copy without network, which is better than nothing', async () => {
+        const store = await serverCopyUntil(valid, { without: 'sm-2' });
+
+        const { result } = await renderCoreHook(openAt('sm-2'), {
+          services: { openOfflineStore: () => store },
+          setup: contentUnreachable,
+        });
+
+        await waitFor(() =>
+          expect(result.current).toMatchObject({ status: 'ready', source: 'local' }),
+        );
+      });
+
+      it('keeps the copy when the server does not have the song either', async () => {
+        const store = await serverCopyUntil(valid);
+
+        const { result } = await renderCoreHook(openAt('nowhere'), {
+          services: { openOfflineStore: () => store },
+        });
+
+        await waitFor(() =>
+          expect(result.current).toMatchObject({ status: 'ready', source: 'local' }),
+        );
+      });
+
+      it('prefers the copy that has the song', async () => {
+        const store = await serverCopyUntil(valid);
+
+        const { result } = await renderCoreHook(openAt('sm-2'), {
+          services: { openOfflineStore: () => store },
+        });
+
+        await waitFor(() =>
+          expect(result.current).toMatchObject({ status: 'ready', source: 'local' }),
+        );
+      });
+    });
 
     it('drops a previously loaded server response when reconnection revokes a copy', async () => {
       const store = await serverCopyUntil(valid);
