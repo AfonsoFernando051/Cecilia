@@ -144,7 +144,7 @@ Decisão de 2026-12-06, ao seguir a DEM-010. Substitui o trecho do ADR-009 em qu
 
 **Ligado.** Identidade, ministérios (membros, papéis e convites), eventos (com os locais), catálogo de músicas (busca, leitura, envio, nova versão e denúncia), repertórios (rascunho, publicação e leitura), sugestões por momento, a leitura online do pacote de uma revisão publicada, que alimenta o modo músico, e a moderação do catálogo (fila, caso, aprovação com evidência, recusa, retirada e arquivamento de denúncias). Os adaptadores HTTP ficam em `api-client`, sem dependência nova, e conferem o formato de cada resposta.
 
-**Não ligado.** Calendário litúrgico (dia e mês) e planos. (Os downloads foram ligados na DEM-021: na web sempre, no mobile com `EXPO_PUBLIC_OFFLINE_DOWNLOADS`.) No modo real essas áreas somem da navegação e das telas; um endereço aberto direto responde "Ainda não disponível". Nada fictício aparece para uma conta real. `useFeatures` em `app-core` diz o que a fonte de dados atende, para ligar uma área por vez.
+**Não ligado.** Calendário litúrgico (dia e mês) e planos. (Os downloads foram ligados na DEM-021: na web sempre, no mobile com `EXPO_PUBLIC_OFFLINE_DOWNLOADS`.) No modo real essas áreas somem da navegação e das telas; um endereço aberto direto responde "Ainda não disponível". Nada fictício aparece para uma conta real. `useFeatures` em `app-core` diz o que a fonte de dados atende, para ligar uma área por vez. (O calendário foi ligado pelo ADR-023, e os planos, pelo ADR-046.)
 
 **Requisições em nome da conta.** Cada adaptador de sessão envia as requisições privadas: no app, com o token de acesso; na web, com os cookies e `X-CSRF-Token` nas escritas. Um 401 renova o acesso uma vez e repete o pedido, o que é seguro porque a recusa acontece antes de qualquer efeito. Se a renovação for recusada, a sessão avisa (`onEnded`) e o app volta à tela de entrada sem os dados da conta.
 
@@ -1394,4 +1394,4 @@ OpenAPI 0.32.0.
 **Limites.**
 - O plano não fica no aparelho: sem rede, a tela de Planos mostra o erro, e o resto do app segue igual.
 - `premium` existe só como tipo; não tem nome comercial, preço nem lista própria de direitos.
-- `advanced_organization` e `personalization` vêm do PRD sem recurso definido; a tela os mostra com os nomes do PRD.
+- A organização em escala e a personalização, propostas no PRD, ficam fora da lista de direitos até terem recurso definido: a tela não mostra o que o app não oferece. O cliente ignora direito desconhecido, e por isso acrescentá-las depois não quebra os apps instalados.

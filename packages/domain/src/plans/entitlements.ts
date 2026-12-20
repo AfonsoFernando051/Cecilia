@@ -3,7 +3,10 @@ export const PLAN_IDS = ['free', 'premium'] as const;
 /** Planos da estrutura freemium do PRD; só o gratuito está em uso (BR47). */
 export type PlanId = (typeof PLAN_IDS)[number];
 
-/** Benefícios propostos no PRD; limites e preços ainda não foram decididos. */
+/**
+ * O que um plano pode liberar, só com o que o app já oferece. O PRD propõe ainda organização em
+ * escala e personalização, que entram quando houver recurso definido.
+ */
 export const ENTITLEMENTS = [
   'core_journey',
   'public_catalog',
@@ -11,8 +14,6 @@ export const ENTITLEMENTS = [
   'offline',
   'export',
   'auto_scroll',
-  'advanced_organization',
-  'personalization',
 ] as const;
 
 export type Entitlement = (typeof ENTITLEMENTS)[number];

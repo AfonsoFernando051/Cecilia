@@ -12,6 +12,11 @@ describe('entitlementsOf (BR47)', () => {
     expect(new Set(ENTITLEMENTS).size).toBe(ENTITLEMENTS.length);
   });
 
+  // "Organização em escala" e "personalização", do PRD, entram quando houver recurso definido.
+  it('names only what the app already offers, promising nothing else', () => {
+    expect(ENTITLEMENTS).toEqual([...ESSENTIAL, ...RELEASED_BY_DECISION]);
+  });
+
   it('gives the free plan every entitlement while there is no commercial decision', () => {
     expect(entitlementsOf('free')).toEqual({ planId: 'free', entitlements: ENTITLEMENTS });
   });

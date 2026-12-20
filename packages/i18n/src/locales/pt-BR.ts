@@ -131,8 +131,6 @@ export const ptBR = {
     offline: 'Acesso offline ao repertório baixado',
     export: 'Exportação do repertório em PDF e PowerPoint',
     auto_scroll: 'Rolagem automática no modo músico',
-    advanced_organization: 'Organização em escala',
-    personalization: 'Personalização avançada',
   } satisfies Record<Entitlement, string>,
   /** O que as telas dizem de um calendário que ninguém conferiu ainda (ADR-023). */
   unreviewedCalendarNote:

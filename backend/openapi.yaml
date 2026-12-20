@@ -4321,17 +4321,7 @@ components:
         direitos próprios nem cobrança (ADR-046).
     Entitlement:
       type: string
-      enum:
-        [
-          core_journey,
-          public_catalog,
-          liturgy,
-          offline,
-          export,
-          auto_scroll,
-          advanced_organization,
-          personalization,
-        ]
+      enum: [core_journey, public_catalog, liturgy, offline, export, auto_scroll]
       description: >-
         Direito de acesso. Pode ganhar valores novos sem mudar a versão principal: o cliente
         ignora o que não conhece.
