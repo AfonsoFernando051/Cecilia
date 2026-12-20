@@ -29,21 +29,27 @@ export class NotificationsController {
     return this.settings.change(user.id, preferences);
   }
 
-  /** Os canais ligados, para o app saber se oferece "Ativar neste aparelho". */
+  /**
+   * Os canais ligados, para o app saber se oferece "Ativar neste aparelho", e a chave pública
+   * VAPID, com que o navegador se inscreve.
+   */
   @Get('push/config')
   config() {
     return this.devices.config();
   }
 
-  /** Ativa os avisos no aparelho desta sessão, ou renova o token dele. */
+  /**
+   * Ativa os avisos no aparelho ou navegador desta sessão. Os apps anteriores ao Web Push também
+   * renovam por aqui.
+   */
   @Post('push/subscriptions')
   @HttpCode(204)
   subscribe(
     @CurrentUser() user: User,
     @CurrentSession() sessionId: string,
-    @Body({ schema: subscriptionSchema }) { platform, token }: SubscriptionBody,
+    @Body({ schema: subscriptionSchema }) subscription: SubscriptionBody,
   ) {
-    return this.devices.subscribe({ userId: user.id, sessionId, platform, token });
+    return this.devices.subscribe({ userId: user.id, sessionId, ...subscription });
   }
 
   /** Se o aparelho desta sessão recebe os avisos, para o Perfil mostrar o estado certo. */
@@ -51,6 +57,20 @@ export class NotificationsController {
   @Header('Cache-Control', 'no-store')
   current(@CurrentSession() sessionId: string) {
     return this.devices.current(sessionId);
+  }
+
+  /**
+   * O endereço novo do aparelho ou navegador já ativado nesta sessão. Se a pessoa o desativou
+   * nesse meio-tempo, nada muda, e a resposta o diz.
+   */
+  @Put('push/subscriptions/current')
+  @Header('Cache-Control', 'no-store')
+  renew(
+    @CurrentUser() user: User,
+    @CurrentSession() sessionId: string,
+    @Body({ schema: subscriptionSchema }) subscription: SubscriptionBody,
+  ) {
+    return this.devices.renew({ userId: user.id, sessionId, ...subscription });
   }
 
   @Delete('push/subscriptions/current')

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readEnvironment } from '../src/config';
+import { generateVapidKeys } from '../src/notifications/infrastructure/vapid-keys';
 
 const signingKey = JSON.stringify({ kty: 'EC', crv: 'P-256', x: 'x', y: 'y', d: 'd' });
 
@@ -160,6 +161,69 @@ describe('readEnvironment', () => {
     ])('refuses %s, naming only the variable', (_case, value) => {
       expect(problemWith({ FCM_SERVICE_ACCOUNT: value })).toThrow(/FCM_SERVICE_ACCOUNT/);
       expect(problemWith({ FCM_SERVICE_ACCOUNT: value })).not.toThrow(/segredo-da-chave/);
+    });
+
+    describe('Web Push', () => {
+      const vapid = generateVapidKeys();
+      const webPush = {
+        WEB_PUSH_PUBLIC_KEY: vapid.publicKey,
+        WEB_PUSH_PRIVATE_KEY: vapid.privateKey,
+        WEB_PUSH_SUBJECT: 'mailto:avisos@cecilia.test',
+      };
+
+      it('reads the VAPID pair and the contact of the server', () => {
+        expect(problemWith(webPush)().push).toEqual({
+          webPush: {
+            publicKey: vapid.publicKey,
+            privateKey: vapid.privateKey,
+            subject: 'mailto:avisos@cecilia.test',
+          },
+        });
+      });
+
+      it('keeps the web channel off without the three variables, next to the Android one', () => {
+        const config = problemWith({ FCM_SERVICE_ACCOUNT: JSON.stringify(serviceAccount) })();
+
+        expect(config.push).not.toHaveProperty('webPush');
+      });
+
+      it('accepts a contact page over HTTPS and padded base64url keys', () => {
+        const config = problemWith({
+          ...webPush,
+          WEB_PUSH_PUBLIC_KEY: `${vapid.publicKey}=`,
+          WEB_PUSH_SUBJECT: 'https://cecilia.test/contato',
+        })();
+
+        expect(config.push?.webPush).toMatchObject({
+          publicKey: vapid.publicKey,
+          subject: 'https://cecilia.test/contato',
+        });
+      });
+
+      it.each(['WEB_PUSH_PUBLIC_KEY', 'WEB_PUSH_PRIVATE_KEY', 'WEB_PUSH_SUBJECT'] as const)(
+        'refuses the pair without %s, naming it',
+        (name) => {
+          expect(problemWith({ ...webPush, [name]: undefined })).toThrow(new RegExp(name));
+        },
+      );
+
+      it.each([
+        ['a public key that is not a P-256 point', { WEB_PUSH_PUBLIC_KEY: 'AAAA' }],
+        ['a private key of another size', { WEB_PUSH_PRIVATE_KEY: 'AAAA' }],
+        ['a contact that is not mailto: or https:', { WEB_PUSH_SUBJECT: 'avisos@cecilia.test' }],
+        ['a contact over plain HTTP', { WEB_PUSH_SUBJECT: 'http://cecilia.test/contato' }],
+      ])('refuses %s', (_case, change) => {
+        expect(problemWith({ ...webPush, ...change })).toThrow(/WEB_PUSH_/);
+      });
+
+      it('refuses keys of two different pairs, without showing them', () => {
+        const other = generateVapidKeys();
+        const mixed = problemWith({ ...webPush, WEB_PUSH_PUBLIC_KEY: other.publicKey });
+
+        expect(mixed).toThrow(/WEB_PUSH_PRIVATE_KEY/);
+        expect(mixed).not.toThrow(new RegExp(vapid.privateKey));
+        expect(mixed).not.toThrow(new RegExp(other.publicKey));
+      });
     });
   });
 });

@@ -10,6 +10,7 @@ import type {
   DeliveryResult,
   DeviceOfRecipient,
   PushChannels,
+  PushPlatform,
   PushSubscriptionRepository,
   ReminderCandidates,
   ReminderNotice,
@@ -29,11 +30,13 @@ export interface ReminderDispatchDependencies {
 }
 
 export interface DeliveryOutcome {
+  /** O canal do envio: o FCM, o APNs ou o Web Push. */
+  readonly platform: PushPlatform;
   readonly kind: ReminderKind;
   readonly result: DeliveryResult;
 }
 
-/** Só o tipo e o resultado de cada envio: nada da pessoa, do aparelho ou do evento (BR45). */
+/** Só o canal, o tipo e o resultado de cada envio: nada da pessoa, do aparelho ou do evento (BR45). */
 export interface DispatchReport {
   readonly outcomes: readonly DeliveryOutcome[];
 }
@@ -88,14 +91,18 @@ export class ReminderDispatch {
     const notice = noticeOf(kind, recipient, preferences);
     const outcomes: DeliveryOutcome[] = [];
     for (const device of devices) {
-      outcomes.push({ kind, result: await this.deliver(device, notice) });
+      outcomes.push({
+        platform: device.platform,
+        kind,
+        result: await this.deliver(device, notice),
+      });
     }
     return outcomes;
   }
 
   private async deliver(device: DeviceOfRecipient, notice: ReminderNotice) {
     const result = await this.deps.channels.send(device, notice);
-    if (result === 'gone') await this.deps.subscriptions.remove(device.id);
+    if (result === 'gone') await this.deps.subscriptions.markExpired(device.id);
     if (result === 'sent') await this.deps.subscriptions.markUsed(device.id);
     return result;
   }

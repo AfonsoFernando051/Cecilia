@@ -196,6 +196,8 @@ describe('AppShell in real mode', () => {
       'Downloads',
       'Afinador',
       profile,
+      // O plano da conta vem do servidor (ADR-046).
+      'Planos',
     ];
     // A moderação só entra na barra lateral, e só para quem é moderador.
     expect(links(screen.getByRole('navigation', { name: 'Principal' }))).toEqual([

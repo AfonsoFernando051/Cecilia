@@ -6,8 +6,6 @@ export type ApiErrorKind =
   | 'conflict'
   | 'validation'
   | 'rate_limited'
-  /** O recurso ainda não está ligado à API real. */
-  | 'unavailable'
   | 'server';
 
 /** Erro padronizado da API; espelha o futuro Problem Details do backend. */

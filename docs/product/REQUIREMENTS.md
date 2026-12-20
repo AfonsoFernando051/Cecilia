@@ -26,7 +26,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF21 | Leitura offline | Após reiniciar sem rede, abre repertório baixado, navega e transpõe localmente |
 | RF22 | Reconexão | Detecta revisão nova, atualiza atomicamente e mantém última cópia válida em caso de falha |
 | RF23 | Gestão local | Usuário remove downloads; logout limpa dados privados da conta |
-| RF24 | Planos e direitos | API diferencia direitos free/premium sem confiar no cliente; cobrança real pendente |
+| RF24 | Planos e direitos | API diferencia direitos free/premium sem confiar no cliente; hoje toda conta está no gratuito, com tudo liberado, e a tela de Planos mostra isso (BR47, BR48); cobrança real pendente |
 | RF25 | Administração de catálogo | Moderador revisa versões, evidências e denúncias com auditoria |
 | RF26 | Privacidade | Usuário solicita exclusão de conta; tratamento e retenção documentados |
 | RF27 | Links da música e Modo ensaio | Quem envia a música ou a moderação informa os links; a pessoa ouve no YouTube ou no Spotify pela Biblioteca, pelo editor de repertório e, com o Modo ensaio ligado, pelo modo músico; sem rede, a cifra continua utilizável (BR19) |
@@ -48,6 +48,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF43 | Lembrete de publicar o repertório | Com a antecedência e a frequência escolhidas no Perfil, cada membro ativo recebe uma notificação push enquanto o evento não tem repertório publicado. Os avisos param ao publicar, cancelar ou finalizar o evento e no início dele; um atraso do servidor gera um aviso só (BR44, BR45) |
 | RF44 | Aviso de início do evento | Cada membro ativo recebe uma notificação push na antecedência escolhida no Perfil, por exemplo às 16h para a missa das 17h. No Perfil, a pessoa liga e desliga cada aviso e ativa ou desativa o aparelho; a permissão só é pedida por esse gesto, e sair da conta para os avisos naquele aparelho (BR44, BR45) |
 | RF45 | Repertório em PowerPoint | No repertório do evento, o botão "Exportar" oferece o rascunho salvo a quem pode editá-lo e a revisão publicada aos membros; depois, PDF para imprimir ou PowerPoint para projetar, com cifra ou somente letra. O PowerPoint abre no PowerPoint, no Keynote, no LibreOffice e no Google Apresentações, com fundo preto e texto branco; o servidor recusa com 403 quem não tem acesso, e sem rede o botão explica que precisa de internet (BR05, BR46) |
+| RF46 | Da música do evento ao modo músico | No repertório do evento, o título da música abre o modo músico daquele evento, já naquela música, com o tom e o capotraste publicados. A mesma música repetida abre na posição tocada. Se a cópia do aparelho é de uma revisão sem essa música, o modo músico lê do servidor; sem rede, abre na primeira e avisa, sem tocar outra no lugar. A música que só está no rascunho abre na Biblioteca, porque os músicos ainda não a veem. Na web, com o repertório editado e não salvo, a tela pergunta antes de sair. "Ver na Biblioteca", nas reticências de cada música do rascunho, continua levando à página dela (RF16, RF17) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |

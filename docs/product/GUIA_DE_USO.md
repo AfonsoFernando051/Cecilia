@@ -24,6 +24,8 @@ Para tocar sozinho, entre no **espaço pessoal**. Você pode criar eventos e pub
 4. Salve o rascunho. Publique com uma conta que tenha essa permissão. Confira a revisão com outra pessoa da equipe. Se alterar o rascunho, publique novamente para distribuir a mudança.
 5. Antes de sair para o evento, peça a cada músico que confira a revisão baixada no próprio aparelho.
 
+No repertório publicado, toque no título de uma música para abrir o modo músico já nela. Quem coordena encontra a página da música em **Ver na Biblioteca**, nas reticências ao lado do tom. A música que só está no rascunho abre direto na Biblioteca.
+
 | Tipo | Como montar |
 |---|---|
 | Missa | Distribua as músicas pelos momentos. Confira as sugestões com a coordenação. O calendário calculado ainda aguarda revisão litúrgica. |
@@ -100,6 +102,22 @@ No repertório do evento, toque em **Exportar**. Escolha a última publicação 
 Depois, escolha o arquivo e o conteúdo. O **PDF** serve para imprimir ou enviar. O **PowerPoint** serve para projetar: fundo preto, letra branca, uma capa e um slide de abertura por música. **Somente letra** mostra cada estrofe em slides de até 6 linhas, para a assembleia cantar. **Com cifra** mostra cada parte com os acordes, para a equipe. O texto continua editável, para ajustar algum slide antes da celebração.
 
 Uma música retirada mantém a posição, sem o conteúdo da cifra. Exporte de novo após uma mudança, pois o arquivo já entregue não acompanha as republicações.
+
+## Ajuste os avisos dos eventos
+
+O Cecília pode lembrar de publicar o repertório e avisar quando um evento vai começar. Os dois avisos vêm ligados. Na web, ajuste em **Perfil** → **Sua conta** → **Notificações**:
+
+- **Lembrar de publicar o repertório**: escolha quando começar (de 1 a 7 dias antes) e de quanto em quanto tempo repetir. O lembrete para quando o repertório é publicado ou o evento começa.
+- **Avisar antes do início**: escolha quanto tempo antes, de 15 minutos a 1 dia.
+
+Cada escolha é salva na hora, e a tela confirma com **Escolha salva na sua conta**. Se aparecer um erro, confira a conexão, veja o que a tela mostra e escolha de novo.
+
+As escolhas valem para a conta, no app e na web. O aviso só chega aos aparelhos onde você o ativou:
+
+- no app, em **Perfil** → **Avisos neste aparelho**;
+- na web, em **Perfil** → **Avisos neste navegador**, com **Ativar neste navegador**. O navegador pergunta se o Cecília pode enviar notificações: permita.
+
+Se você bloqueou as notificações do site, clique no ícone ao lado do endereço, permita e tente de novo. No iPhone e no iPad, a web ainda não recebe avisos. Sair da conta desativa os avisos naquele aparelho.
 
 ## Como relatar uma falha
 

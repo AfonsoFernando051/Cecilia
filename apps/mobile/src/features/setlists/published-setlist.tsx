@@ -39,7 +39,7 @@ function PublishedItem({
   return (
     <ItemLine position={position} first={first}>
       {moment && <Rubric>{moment}</Rubric>}
-      <SongTitle lookup={lookup} songId={item.songId} />
+      <SongTitle lookup={lookup} item={item} />
       <View
         style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[3] }}
       >

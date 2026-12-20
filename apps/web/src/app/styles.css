@@ -469,6 +469,43 @@
     --mm-primary-foreground: var(--sample-dark-text);
   }
 
+  /*
+   * Interruptor: a escolha vale na hora, sem botão de salvar, o que a caixa de marcar não diz.
+   * O botão redondo é um fundo, e não um pseudo-elemento, que nem todo navegador desenha num
+   * campo. As quatro cores vêm de pares já conferidos no contraste dos tokens: `input` e
+   * `primary` sobre `card`, `card` sobre `input` e `primaryForeground` sobre `primary`.
+   */
+  .switch {
+    appearance: none;
+    flex: none;
+    width: 2.75rem;
+    height: 1.5rem;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background:
+      radial-gradient(circle closest-side, var(--mm-card) 90%, transparent) no-repeat left 0.1875rem
+        center / 1.125rem 1.125rem,
+      var(--mm-input);
+    cursor: pointer;
+  }
+  .switch:checked {
+    background:
+      radial-gradient(circle closest-side, var(--mm-primary-foreground) 90%, transparent) no-repeat
+        right 0.1875rem center / 1.125rem 1.125rem,
+      var(--mm-primary);
+  }
+  /* No alto contraste do sistema os fundos somem: volta a caixa de marcar do navegador. */
+  @media (forced-colors: active) {
+    .switch {
+      appearance: auto;
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+
   /* ---------- Controle de tom ---------- */
   select.key-value {
     appearance: none;

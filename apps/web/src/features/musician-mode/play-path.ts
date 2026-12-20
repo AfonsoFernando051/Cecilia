@@ -5,13 +5,19 @@ interface PlayPathOptions {
   readonly openedFrom: string;
   /** A posição da música, a partir de 1. */
   readonly item?: number;
+  /** A chave da música no repertório, que vale em qualquer revisão (RF46). */
+  readonly itemKey?: string;
 }
 
 /** O repertório no modo músico. O id dele é o mesmo em todas as datas do evento. */
-export function playPath(setlistId: string, { openedFrom, item }: PlayPathOptions): string {
+export function playPath(
+  setlistId: string,
+  { openedFrom, item, itemKey }: PlayPathOptions,
+): string {
   const query = new URLSearchParams();
   if (openedFrom !== setlistId) query.set('event', openedFrom);
   if (item !== undefined) query.set('item', String(item));
+  if (itemKey !== undefined) query.set('itemKey', itemKey);
   return query.size > 0 ? `/play/${setlistId}?${query}` : `/play/${setlistId}`;
 }
 

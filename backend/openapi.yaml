@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.34.0
+  version: 0.36.0
 servers:
   - url: /api/v1
 security:
@@ -579,6 +579,29 @@ paths:
                 $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/TooManyAttempts'
+  /me/entitlements:
+    get:
+      operationId: getMyEntitlements
+      summary: O plano e os direitos da conta da sessão (RF24, ADR-046).
+      description: >-
+        O servidor decide; o aparelho só mostra. Enquanto não há decisão comercial, toda conta
+        está no plano `free`, que libera todos os direitos (BR47). Sem preço, limite nem
+        cobrança. Um cliente deve ignorar direito que ainda não conhece, e a falha desta
+        consulta não tira acesso a nada (BR48).
+      responses:
+        '200':
+          description: Plano e direitos da conta
+          headers:
+            Cache-Control:
+              description: Sempre `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountEntitlements'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /ministries:
     get:
       operationId: listMyMinistries
@@ -2572,53 +2595,56 @@ paths:
       operationId: getPushConfig
       summary: As plataformas que recebem avisos neste servidor (ADR-044).
       description: >-
-        Um canal sem serviço de push configurado fica de fora, e a inscrição nele responde 503.
+        Um canal sem serviço de push configurado fica de fora, e a inscrição nele responde 503. O
+        navegador não aparece em `channels`, porque os apps já instalados recusam uma plataforma
+        que não conhecem: ele se guia por `webPushPublicKey`.
       responses:
         '200':
-          description: Canais ligados
+          description: Canais ligados e a chave do navegador
           content:
             application/json:
               schema:
                 type: object
-                required: [channels]
+                required: [channels, webPushPublicKey]
                 properties:
                   channels:
                     type: array
                     items:
                       $ref: '#/components/schemas/PushPlatform'
+                  webPushPublicKey:
+                    type: [string, 'null']
+                    description: >-
+                      Chave pública VAPID, em base64url, com que o navegador se inscreve; `null`
+                      sem Web Push neste servidor.
         '401':
           $ref: '#/components/responses/Unauthorized'
   /push/subscriptions:
     post:
       operationId: subscribePushDevice
-      summary: Ativa os avisos no aparelho desta sessão (BR45).
+      summary: Ativa os avisos no aparelho ou navegador desta sessão (BR45).
       description: >-
-        A inscrição pertence à sessão: a anterior dela é trocada, e o mesmo token, inscrito
-        noutra sessão, passa para esta. Sair, a sessão encerrada pelo servidor, a troca de
+        A inscrição pertence à sessão: a anterior dela é trocada, e o mesmo token ou endereço,
+        inscrito noutra sessão, passa para esta. Sair, a sessão encerrada pelo servidor, a troca de
         senha e a exclusão da conta desfazem a inscrição.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: false
-              required: [platform, token]
-              properties:
-                platform:
-                  $ref: '#/components/schemas/PushPlatform'
-                token:
-                  type: string
-                  minLength: 1
-                  maxLength: 4096
-                  description: >-
-                    Token do aparelho no FCM (Android) ou no APNs (iOS), de
-                    `getDevicePushTokenAsync`.
+              oneOf:
+                - $ref: '#/components/schemas/AppPushSubscription'
+                - $ref: '#/components/schemas/WebPushSubscription'
       responses:
         '204':
-          description: Aparelho inscrito
+          description: Aparelho ou navegador inscrito
         '400':
-          $ref: '#/components/responses/BadRequest'
+          description: >-
+            Corpo inválido, ou `invalid-push-subscription`: o endereço não é de um serviço de push
+            conhecido, ou as chaves não cifram
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '503':
@@ -2639,12 +2665,55 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [active, expired]
+                properties:
+                  active:
+                    type: boolean
+                  expired:
+                    type: boolean
+                    description: >-
+                      A pessoa o ativou, mas o serviço de push recusou o endereço. O cliente renova
+                      pelo PUT, sem perguntar nada.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: renewPushDevice
+      summary: Dá o endereço novo do aparelho já ativado nesta sessão (BR45).
+      description: >-
+        Nunca ativa: sem inscrição nesta sessão, nada é gravado, e a resposta traz `active` falso.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/AppPushSubscription'
+                - $ref: '#/components/schemas/WebPushSubscription'
+      responses:
+        '200':
+          description: Se o aparelho continua ativo
+          content:
+            application/json:
+              schema:
+                type: object
                 required: [active]
                 properties:
                   active:
                     type: boolean
+        '400':
+          description: Corpo inválido, ou `invalid-push-subscription`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '503':
+          description: Serviço de push da plataforma não configurado (push-unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     delete:
       operationId: unsubscribePushDevice
       summary: Desativa os avisos no aparelho desta sessão (BR45).
@@ -4256,7 +4325,45 @@ components:
     PushPlatform:
       type: string
       enum: [android, ios]
-      description: O navegador (Web Push) entra numa versão própria do contrato (ADR-044).
+      description: As plataformas do app; o navegador se inscreve com `platform` igual a `web`.
+    AppPushSubscription:
+      type: object
+      additionalProperties: false
+      required: [platform, token]
+      properties:
+        platform:
+          $ref: '#/components/schemas/PushPlatform'
+        token:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: >-
+            Token do aparelho no FCM (Android) ou no APNs (iOS), de `getDevicePushTokenAsync`.
+    WebPushSubscription:
+      type: object
+      description: O `PushSubscription.toJSON()` do navegador, sem `expirationTime` (ADR-044).
+      additionalProperties: false
+      required: [platform, endpoint, keys]
+      properties:
+        platform:
+          type: string
+          enum: [web]
+        endpoint:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: Endereço HTTPS num dos serviços de push dos navegadores.
+        keys:
+          type: object
+          additionalProperties: false
+          required: [p256dh, auth]
+          properties:
+            p256dh:
+              type: string
+              description: Ponto P-256 não comprimido (65 octetos), em base64url.
+            auth:
+              type: string
+              description: Segredo de autenticação (16 octetos), em base64url.
     NotificationPreferences:
       type: object
       additionalProperties: false
@@ -4290,6 +4397,31 @@ components:
               type: integer
               enum: [15, 30, 60, 120, 180, 1440]
               description: Quantos minutos antes do início. Padrão 60.
+    PlanId:
+      type: string
+      enum: [free, premium]
+      description: >-
+        Planos da estrutura freemium do PRD. Só `free` está em uso; `premium` não tem preço,
+        direitos próprios nem cobrança (ADR-046). Um valor novo aqui exige atualizar antes os
+        apps: os instalados mostram erro na tela de Planos diante de um plano desconhecido.
+    Entitlement:
+      type: string
+      enum: [core_journey, public_catalog, liturgy, offline, export, auto_scroll]
+      description: >-
+        Direito de acesso. Pode ganhar valores novos sem mudar a versão principal: o cliente
+        ignora o que não conhece.
+    AccountEntitlements:
+      type: object
+      additionalProperties: false
+      required: [planId, entitlements]
+      properties:
+        planId:
+          $ref: '#/components/schemas/PlanId'
+        entitlements:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Entitlement'
     Error:
       type: object
       required: [statusCode, message]

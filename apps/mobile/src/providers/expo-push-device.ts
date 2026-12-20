@@ -82,16 +82,16 @@ export function createExpoPushDevice({ os, messages }: ExpoPushDeviceDependencie
       const refused = await allow();
       if (refused) return refused;
       try {
-        return { ok: true, token: await token() };
+        return { ok: true, subscription: { platform: os, token: await token() } };
       } catch {
         // Sem o Google Play ou sem o serviço de push: o aparelho não recebe avisos.
         return { ok: false, failure: 'unsupported' };
       }
     },
-    async currentToken() {
+    async currentSubscription() {
       await prepareChannel();
       if (!(await getPermissionsAsync()).granted) return null;
-      return token();
+      return { platform: os, token: await token() };
     },
     onOpenEvent(listener) {
       let active = true;

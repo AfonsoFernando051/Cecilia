@@ -64,6 +64,8 @@ describe('ProfileScreen', () => {
     });
 
     await screen.findByRole('heading', { level: 1, name: 'Ana Ribeiro' });
+    // As notificações também carregam; aqui só interessa a lista dos ministérios.
+    await screen.findByRole('switch', { name: 'Lembrar de publicar o repertório' });
     expect(screen.getByRole('status', { name: 'Carregando' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Criar ou entrar/ })).toBeNull();
   });

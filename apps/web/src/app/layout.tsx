@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { paletteScript } from '../features/appearance/palette-script';
 import { CopyNotices } from '../features/downloads/copy-notices';
+import { ReminderClicks } from '../features/notifications/reminder-clicks';
 import { AppProviders } from '../providers/app-providers';
 import './styles.css';
 
@@ -26,6 +27,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           {t.navigation.skipToContent}
         </a>
         <AppProviders nonce={nonce}>
+          <ReminderClicks />
           <CopyNotices />
           {children}
         </AppProviders>

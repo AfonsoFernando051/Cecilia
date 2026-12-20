@@ -12,6 +12,7 @@ import {
   type PlayableSetlist,
   useDownloads,
   useMockSettings,
+  openingItem,
   usePlayableSetlist,
   usePreferences,
   useSharedPlayableSetlist,
@@ -44,6 +45,8 @@ interface MusicianScreenProps {
   /** A data do evento para onde a saída volta, quando não é a primeira (BR39). */
   readonly openedFrom?: string;
   readonly initialItem?: number;
+  /** A música tocada no repertório do evento (RF46); vale mais que a posição. */
+  readonly initialItemKey?: string;
   readonly fromOfflineCopies?: boolean;
 }
 
@@ -67,14 +70,16 @@ export function MusicianScreen({
   kind = 'event',
   openedFrom = eventId,
   initialItem = 1,
+  initialItemKey,
   fromOfflineCopies = false,
 }: MusicianScreenProps) {
-  const setlist = usePlayableSetlist(eventId, kind);
+  const setlist = usePlayableSetlist(eventId, kind, initialItemKey);
   return (
     <MusicianStage
       setlist={setlist}
       place={{ kind, id: eventId, openedFrom, fromOfflineCopies }}
       initialItem={initialItem}
+      initialItemKey={initialItemKey}
     />
   );
 }
@@ -106,10 +111,12 @@ function MusicianStage({
   setlist,
   place,
   initialItem,
+  initialItemKey,
 }: {
   setlist: PlayableSetlist;
   place: Place;
   initialItem: number;
+  initialItemKey?: string | undefined;
 }) {
   const t = useMessages();
   const downloadsConnected = useFeatures().downloads;
@@ -120,10 +127,15 @@ function MusicianStage({
   const notFound = setlist.status === 'not-published';
 
   if (setlist.status === 'ready' && setlist.revision.manifest.items.length > 0) {
+    const opening = openingItem(setlist.revision.manifest.items, {
+      itemKey: initialItemKey,
+      position: initialItem,
+    });
     return (
       <Player
         place={place}
-        initialItem={initialItem}
+        initialItem={opening.position}
+        chosenMissing={opening.missing}
         setlist={setlist}
         rehearsing={rehearsing}
         onRehearsingChange={setRehearsing}
@@ -285,12 +297,15 @@ function StatusBar({ place, setlist }: { place: Place; setlist: ReadySetlist }) 
 function Player({
   place,
   initialItem,
+  chosenMissing,
   setlist,
   rehearsing,
   onRehearsingChange,
 }: {
   place: Place;
   initialItem: number;
+  /** A música escolhida no evento não está nesta lista, e a primeira abriu no lugar. */
+  chosenMissing: boolean;
   setlist: ReadySetlist;
   rehearsing: boolean;
   onRehearsingChange: (rehearsing: boolean) => void;
@@ -356,6 +371,11 @@ function Player({
       >
         <h1>{item.songTitle}</h1>
         {!focused && <StatusBar place={place} setlist={setlist} />}
+        {chosenMissing && navigation.isFirst && (
+          <p role="status" className="notice notice-warning">
+            {setlist.source === 'local' ? t.musician.songNotInCopy : t.musician.songNotInSetlist}
+          </p>
+        )}
         {!!item.capo && (
           <p>{t.capo.summary(display.key, item.capo, shapeKey(display.key, item.capo))}</p>
         )}

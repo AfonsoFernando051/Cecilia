@@ -29,7 +29,7 @@ O perfil grava alterações de conta em sequência. O cenário real testa os pad
 
 ### Planos e permissões
 
-O endpoint de conta requer autenticação, responde com cache desativado e usa o plano fornecido pelo servidor. A fonte atual sempre retorna gratuito e libera os oito direitos. Os testes incluem sessão ausente, token inválido e perfis distintos. O plano não substitui a autorização por ministério. Não foi implementada cobrança nem validado um plano pago. A ADR-046 está proposta na branch de origem.
+O endpoint de conta requer autenticação, responde com cache desativado e usa o plano fornecido pelo servidor. A fonte atual sempre retorna gratuito e libera os oito direitos (seis desde 20/12/2026: saíram os dois sem recurso definido). Os testes incluem sessão ausente, token inválido e perfis distintos. O plano não substitui a autorização por ministério. Não foi implementada cobrança nem validado um plano pago. A ADR-046 está proposta na branch de origem.
 
 ### Recorrências e séries
 

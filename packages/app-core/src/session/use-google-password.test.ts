@@ -62,7 +62,7 @@ describe('useGooglePassword (ADR-038)', () => {
       'O Google não confirmou sua conta. Tente de novo.',
     ],
     [
-      new ApiError('unavailable', 'google_sign_in_unavailable'),
+      new ApiError('server', 'google_sign_in_unavailable'),
       'A entrada com Google está indisponível. Use e-mail e senha.',
     ],
     [new ApiError('rate_limited'), 'Muitas tentativas. Aguarde alguns minutos.'],

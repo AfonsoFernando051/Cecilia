@@ -7,7 +7,6 @@ import type {
   Ministry,
   MinistryEvent,
   NotificationPreferences,
-  Plan,
   Role,
   SetlistItem,
   SetlistRevision,
@@ -21,7 +20,6 @@ import { eventFixtures, setlistFixtures } from './fixtures/events';
 import { reportFixtures } from './fixtures/reports';
 import { liturgyFixtures } from './fixtures/liturgy';
 import { membershipFixtures, ministryFixtures, userFixtures } from './fixtures/people';
-import { planFixtures } from './fixtures/plans';
 import { songFixtures, type SongFixture } from './fixtures/songs';
 import { findOrCreateLocation, type StoredLocation } from './locations';
 
@@ -95,7 +93,6 @@ export interface MockDatabase {
   playlists: StoredPlaylist[];
   /** Links de repertório (BR40); o servidor real guarda só o hash do código (ADR-041). */
   setlistShares: StoredSetlistShare[];
-  plans: readonly Plan[];
   reports: SongReport[];
   audit: AuditEntry[];
   /** Código secreto → ID do convite. O servidor real guarda só o hash (BR13). */
@@ -185,7 +182,6 @@ export function createDatabase(now: Date): MockDatabase {
         createdAt: '2026-11-29T15:00:00.000Z',
       },
     ],
-    plans: planFixtures,
     reports: copy([...reportFixtures]),
     audit: [],
     linkFill: null,

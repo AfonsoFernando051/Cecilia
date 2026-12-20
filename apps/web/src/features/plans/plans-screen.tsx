@@ -1,22 +1,19 @@
 'use client';
 
-import { queryKeys } from '@missa/api-client';
-
-import { useQuery } from '@tanstack/react-query';
+import { useMessages, useMyPlan } from '@missa/app-core';
+import type { AccountEntitlements } from '@missa/domain';
 import { Check } from 'lucide-react';
 import { useId } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
-import { useApi, useMessages } from '@missa/app-core';
-import type { Plan } from '@missa/domain';
 
-function PlanSection({ plan, current }: { plan: Plan; current: boolean }) {
+function PlanSection({ plan }: { plan: AccountEntitlements }) {
   const t = useMessages();
   const id = useId();
   return (
-    <section className="panel grid content-start gap-3 p-4" aria-labelledby={id}>
-      <h2 id={id}>{plan.name}</h2>
-      {current && <span className="badge badge-success justify-self-start">{t.plans.yours}</span>}
+    <section className="panel grid max-w-xl content-start gap-3 p-4" aria-labelledby={id}>
+      <h2 id={id}>{t.plans.names[plan.planId]}</h2>
+      <span className="badge badge-success justify-self-start">{t.plans.yours}</span>
       <ul className="grid gap-2">
         {plan.entitlements.map((entitlement) => (
           <li key={entitlement} className="flex items-start gap-2">
@@ -29,23 +26,21 @@ function PlanSection({ plan, current }: { plan: Plan; current: boolean }) {
   );
 }
 
-/** Planos modelados sem cobrança nem preços (RF24, PRD). */
+/** O plano da conta, como o servidor responde, sem preço nem compra (RF24, BR48). */
 export function PlansScreen() {
   const t = useMessages();
-  const api = useApi();
-  const plans = useQuery({ queryKey: queryKeys.plans, queryFn: () => api.plans.list() });
-  const mine = useQuery({ queryKey: queryKeys.myPlan, queryFn: () => api.plans.mine() });
+  const { plan, loading, error, retry } = useMyPlan();
 
   return (
     <>
-      <PageHeader title={t.navigation.plans} description={<p>{t.plans.undefinedYet}</p>} />
-      {plans.isPending && <LoadingState />}
-      {plans.isError && <ErrorState error={plans.error} onRetry={() => void plans.refetch()} />}
-      <div className="grid gap-4 md:grid-cols-2">
-        {plans.data?.map((plan) => (
-          <PlanSection key={plan.id} plan={plan} current={mine.data?.planId === plan.id} />
-        ))}
-      </div>
+      <PageHeader title={t.navigation.plans} description={<p>{t.plans.intro}</p>} />
+      {loading && <LoadingState />}
+      {error !== null && (
+        <ErrorState error={error} onRetry={retry}>
+          {plan === null && <p>{t.plans.unknown}</p>}
+        </ErrorState>
+      )}
+      {plan && <PlanSection plan={plan} />}
     </>
   );
 }

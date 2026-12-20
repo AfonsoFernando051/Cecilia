@@ -30,6 +30,9 @@ for (const { width, theme } of [
       .getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' })
       .getByRole('link', { name: 'Perfil' })
       .click();
+    // Os avisos, acima das cores, ainda empurram a página enquanto carregam.
+    await expect(page.getByRole('heading', { name: 'Avisos neste navegador' })).toBeVisible();
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await page.getByRole('radio', { name: theme === 'light' ? 'Claro' : 'Escuro' }).check();
 
     for (const palette of PALETTES) {

@@ -1,34 +1,39 @@
-import { queryKeys } from '@missa/api-client';
-import { useApi, useMessages } from '@missa/app-core';
-
-import { useQuery } from '@tanstack/react-query';
+import { useMessages, useMyPlan } from '@missa/app-core';
+import type { AccountEntitlements } from '@missa/domain';
 import { Badge } from '../../ui/badge';
 import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Body, Heading, Muted } from '../../ui/text';
 
-/** Planos modelados sem cobrança nem preços (RF24, PRD). */
+function PlanPanel({ plan }: { plan: AccountEntitlements }) {
+  const t = useMessages();
+  return (
+    <Panel>
+      <Heading>{t.plans.names[plan.planId]}</Heading>
+      <Badge label={t.plans.yours} tone="success" />
+      {plan.entitlements.map((entitlement) => (
+        <Body key={entitlement}>• {t.entitlements[entitlement]}</Body>
+      ))}
+    </Panel>
+  );
+}
+
+/** O plano da conta, como o servidor responde, sem preço nem compra (RF24, BR48). */
 export function PlansScreen() {
   const t = useMessages();
-  const api = useApi();
-  const plans = useQuery({ queryKey: queryKeys.plans, queryFn: () => api.plans.list() });
-  const mine = useQuery({ queryKey: queryKeys.myPlan, queryFn: () => api.plans.mine() });
+  const { plan, loading, error, retry } = useMyPlan();
 
   return (
     <Screen title={t.navigation.plans} back>
-      <Muted>{t.plans.undefinedYet}</Muted>
-      {plans.isPending && <LoadingState />}
-      {plans.isError && <ErrorState error={plans.error} onRetry={() => void plans.refetch()} />}
-      {plans.data?.map((plan) => (
-        <Panel key={plan.id}>
-          <Heading>{plan.name}</Heading>
-          {mine.data?.planId === plan.id && <Badge label={t.plans.yours} tone="success" />}
-          {plan.entitlements.map((entitlement) => (
-            <Body key={entitlement}>• {t.entitlements[entitlement]}</Body>
-          ))}
-        </Panel>
-      ))}
+      <Muted>{t.plans.intro}</Muted>
+      {loading && <LoadingState />}
+      {error !== null && (
+        <ErrorState error={error} onRetry={retry}>
+          {plan === null && <Body>{t.plans.unknown}</Body>}
+        </ErrorState>
+      )}
+      {plan && <PlanPanel plan={plan} />}
     </Screen>
   );
 }

@@ -52,7 +52,6 @@ describe('shared texts in another language', () => {
       'conflict',
       'validation',
       'rate_limited',
-      'unavailable',
       'server',
     ] as const;
     const errors = [

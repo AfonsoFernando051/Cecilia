@@ -322,25 +322,21 @@ describe('syncCopies (RF22, BR12, ADR-004)', () => {
   });
 
   describe('anything that is not a clear answer keeps the copy (ADR-004)', () => {
-    it.each([
-      'network',
-      'server',
-      'unauthorized',
-      'rate_limited',
-      'unavailable',
-      'not_found',
-    ] as const)('keeps the copy untouched when the call fails with %s', async (kind) => {
-      await keep(store, packageOf('e1', 1, [1]), OLD_VALIDITY);
-      server.answers.set('e1', new ApiError(kind));
+    it.each(['network', 'server', 'unauthorized', 'rate_limited', 'not_found'] as const)(
+      'keeps the copy untouched when the call fails with %s',
+      async (kind) => {
+        await keep(store, packageOf('e1', 1, [1]), OLD_VALIDITY);
+        server.answers.set('e1', new ApiError(kind));
 
-      await sync();
+        await sync();
 
-      expect(await store.read('e1')).toMatchObject({
-        manifest: { revision: 1, validUntil: OLD_VALIDITY },
-      });
-      expect(events.e1).toBeUndefined();
-      expect(notices).toEqual([]);
-    });
+        expect(await store.read('e1')).toMatchObject({
+          manifest: { revision: 1, validUntil: OLD_VALIDITY },
+        });
+        expect(events.e1).toBeUndefined();
+        expect(notices).toEqual([]);
+      },
+    );
 
     it('keeps the copy when the server answers something the app does not understand', async () => {
       await keep(store, packageOf('e1', 1, [1]));

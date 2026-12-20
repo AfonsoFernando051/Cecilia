@@ -1,4 +1,9 @@
-import { ApiError, type NotificationsApi, type PushPlatform } from '@missa/api-client';
+import {
+  ApiError,
+  type DeviceSubscription,
+  type NotificationsApi,
+  type PushConfig,
+} from '@missa/api-client';
 import type { MockApiClient } from '@missa/api-client/mock';
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -6,33 +11,47 @@ import type { PushDevice, PushDeviceRegistration } from '../platform/services';
 import { renderCoreHook } from '../test/render-core-hook';
 import { useDeviceReminders } from './use-device-reminders';
 
+const phone: DeviceSubscription = { platform: 'android', token: 'token-fcm' };
+const browser: DeviceSubscription = {
+  platform: 'web',
+  endpoint: 'https://push.example.test/inscricao',
+  keys: { p256dh: 'ponto', auth: 'segredo' },
+};
+const ANDROID_ONLY: PushConfig = { channels: ['android'], webPushPublicKey: null };
+const WITH_BROWSERS: PushConfig = { channels: ['android'], webPushPublicKey: 'chave-vapid' };
+
 /** O aparelho: responde ao pedido de permissão como o teste mandar. */
-function fakeDevice(answer: PushDeviceRegistration = { ok: true, token: 'token-fcm' }) {
-  const asked: string[] = [];
+function fakeDevice(answer: PushDeviceRegistration = { ok: true, subscription: phone }) {
+  const asked: PushConfig[] = [];
   const device: PushDevice = {
     platform: 'android',
-    register: () => {
-      asked.push('permission');
+    register: (config) => {
+      asked.push(config);
       return Promise.resolve(answer);
     },
-    currentToken: () => Promise.resolve(answer.ok ? answer.token : null),
+    currentSubscription: () => Promise.resolve(answer.ok ? answer.subscription : null),
     onOpenEvent: () => () => undefined,
     openSettings: () => Promise.resolve(),
   };
   return { device, asked };
 }
 
+/** O navegador, que diz de antemão quando não dá para ativar. */
+const fakeBrowser = (refusal: ReturnType<NonNullable<PushDevice['refusal']>> = null) => {
+  const { device, asked } = fakeDevice({ ok: true, subscription: browser });
+  return { device: { ...device, platform: 'web', refusal: () => refusal } as const, asked };
+};
+
 /** O servidor com o canal do Android, que a demonstração não tem. */
-function serverWithPush(
-  mock: MockApiClient,
-  { channels = ['android'] }: { channels?: readonly PushPlatform[] } = {},
-) {
-  const devices: Array<{ platform: PushPlatform; token: string }> = [];
+function serverWithPush(mock: MockApiClient, config: PushConfig) {
+  const devices: DeviceSubscription[] = [];
+  const expired = { value: false };
   let refuse: ApiError | null = null;
   const notifications: NotificationsApi = {
     ...mock.client.notifications,
-    pushConfig: () => Promise.resolve({ channels }),
-    deviceActive: () => Promise.resolve(devices.length > 0),
+    pushConfig: () => Promise.resolve(config),
+    deviceStatus: () =>
+      Promise.resolve({ active: devices.length > 0 && !expired.value, expired: expired.value }),
     subscribeDevice: (input) => {
       if (refuse) return Promise.reject(refuse);
       devices.splice(0, devices.length, input);
@@ -47,6 +66,7 @@ function serverWithPush(
   return {
     api: { ...mock.client, notifications },
     devices,
+    expired,
     refuseNext: (error: ApiError) => {
       refuse = error;
     },
@@ -55,18 +75,18 @@ function serverWithPush(
 
 async function open({
   device = fakeDevice().device,
-  channels,
+  config = ANDROID_ONLY,
   before,
 }: {
   /** `null`: a plataforma não tem notificações. */
   device?: PushDevice | null;
-  channels?: readonly PushPlatform[];
+  config?: PushConfig;
   before?: (server: ReturnType<typeof serverWithPush>) => void;
 } = {}) {
   let server: ReturnType<typeof serverWithPush> | undefined;
   const rendered = await renderCoreHook(useDeviceReminders, {
     setup: (mock) => {
-      server = serverWithPush(mock, channels ? { channels } : {});
+      server = serverWithPush(mock, config);
       before?.(server);
     },
     services: {
@@ -98,15 +118,62 @@ describe('useDeviceReminders (BR45)', () => {
 
     await act(() => result.current.activate());
 
-    expect(asked).toEqual(['permission']);
-    expect(server.devices).toEqual([{ platform: 'android', token: 'token-fcm' }]);
+    expect(asked).toEqual([ANDROID_ONLY]);
+    expect(server.devices).toEqual([phone]);
     expect(result.current.state).toBe('on');
     expect(result.current.notice).toBeNull();
   });
 
+  it('shows as off, to turn on again, a device whose address the push service dropped', async () => {
+    const { result } = await open({
+      before: (server) => {
+        server.devices.push(phone);
+        server.expired.value = true;
+      },
+    });
+
+    expect(result.current.state).toBe('off');
+  });
+
+  it('makes the browser forget the subscription after the server turned it off', async () => {
+    const forgotten: number[] = [];
+    const { device } = fakeBrowser();
+    const { result, server } = await open({
+      device: {
+        ...device,
+        forget: () => {
+          forgotten.push(server.devices.length);
+          return Promise.reject(new Error('o navegador falhou'));
+        },
+      },
+      config: WITH_BROWSERS,
+      before: ({ devices }) => devices.push(browser),
+    });
+
+    await act(() => result.current.deactivate());
+
+    expect(forgotten).toEqual([0]);
+    expect(result.current.state).toBe('off');
+    expect(result.current.notice).toBeNull();
+  });
+
+  it('turns off without waiting for a browser that never answers', async () => {
+    const { device } = fakeBrowser();
+    const { result } = await open({
+      device: { ...device, forget: () => new Promise<void>(() => undefined) },
+      config: WITH_BROWSERS,
+      before: ({ devices }) => devices.push(browser),
+    });
+
+    act(() => void result.current.deactivate());
+
+    await waitFor(() => expect(result.current.state).toBe('off'));
+    await waitFor(() => expect(result.current.pending).toBe(false));
+  });
+
   it('shows a device already active in this session', async () => {
     const { result } = await open({
-      before: (server) => server.devices.push({ platform: 'android', token: 'token-fcm' }),
+      before: (server) => server.devices.push(phone),
     });
 
     expect(result.current.state).toBe('on');
@@ -154,7 +221,10 @@ describe('useDeviceReminders (BR45)', () => {
 
   it('is unavailable when the server has no push service for this device', async () => {
     const { device, asked } = fakeDevice();
-    const { result } = await open({ device, channels: [] });
+    const { result } = await open({
+      device,
+      config: { channels: [], webPushPublicKey: 'chave-vapid' },
+    });
 
     expect(result.current.state).toBe('unavailable');
     await act(() => result.current.activate());
@@ -190,6 +260,53 @@ describe('useDeviceReminders (BR45)', () => {
     await act(() => result.current.deactivate());
 
     expect(result.current.state).toBe('on');
+    expect(result.current.notice).toMatch(/Não foi possível mudar/);
+  });
+
+  it('activates a browser with the key of the server', async () => {
+    const { device, asked } = fakeBrowser();
+    const { result, server } = await open({ device, config: WITH_BROWSERS });
+
+    await act(() => result.current.activate());
+
+    expect(asked).toEqual([WITH_BROWSERS]);
+    expect(server.devices).toEqual([browser]);
+    expect(result.current.state).toBe('on');
+  });
+
+  it('is unavailable in a browser when the server does not send to browsers', async () => {
+    const { result } = await open({ device: fakeBrowser().device });
+
+    expect(result.current.state).toBe('unavailable');
+  });
+
+  it('says from the start that the browser cannot receive reminders', async () => {
+    const { device } = fakeBrowser('unsupported');
+    const { result } = await open({ device, config: WITH_BROWSERS });
+
+    expect(result.current.state).toBe('unsupported');
+  });
+
+  it('explains from the start how to unblock the browser, and still lets the person try', async () => {
+    const { device, asked } = fakeBrowser('blocked');
+    const { result } = await open({ device, config: WITH_BROWSERS });
+
+    expect(result.current.state).toBe('off');
+    expect(result.current.hint).toMatch(/bloqueadas neste navegador/);
+    expect(result.current.notice).toBeNull();
+    expect(result.current.openSettings).toBeNull();
+
+    await act(() => result.current.activate());
+    expect(asked).toEqual([WITH_BROWSERS]);
+  });
+
+  it('explains when the push service of the browser fails this time', async () => {
+    const { device } = fakeDevice({ ok: false, failure: 'failed' });
+    const { result, server } = await open({ device });
+
+    await act(() => result.current.activate());
+
+    expect(server.devices).toEqual([]);
     expect(result.current.notice).toMatch(/Não foi possível mudar/);
   });
 });

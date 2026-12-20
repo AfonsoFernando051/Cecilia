@@ -17,6 +17,7 @@ import {
   type FrameScheduler,
   type MicrophoneSource,
   type PlatformServices,
+  type PushDevice,
 } from '@missa/app-core';
 import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { ThemeProvider } from 'next-themes';
@@ -31,6 +32,7 @@ import { browserFrames } from './browser-frames';
 import { browserMicrophone } from './browser-microphone';
 import { downloadFile } from './download-file';
 import { createGoogleIdentityServices } from './google-identity-services';
+import { createWebPushDevice } from './web-push-device';
 import { interfaceMessages, songTagsNote, type Messages } from '@missa/i18n';
 
 interface AppProvidersProps {
@@ -56,6 +58,8 @@ interface AppProvidersProps {
   readonly appVisibility?: AppVisibility;
   /** Quadros da tela para a rolagem automática; os testes os avançam à mão. */
   readonly frames?: FrameScheduler;
+  /** Substitui as notificações deste navegador (ADR-044), em testes. */
+  readonly pushDevice?: PushDevice;
 }
 
 /** Mesma origem da web: a reescrita do Next ou o proxy encaminham para o backend. */
@@ -118,6 +122,7 @@ export function AppProviders({
   microphone = browserMicrophone,
   appVisibility = browserVisibility,
   frames = browserFrames,
+  pushDevice,
 }: AppProvidersProps) {
   const [composition] = useState(() => {
     const server = mode === 'demo' ? (mock ?? createDemoServer()) : null;
@@ -142,6 +147,8 @@ export function AppProviders({
       microphone,
       appVisibility,
       frames,
+      // A demonstração não tem serviço de push nem service worker.
+      pushDevice: pushDevice ?? (mode === 'real' ? createWebPushDevice() : undefined),
     };
     return {
       services,

@@ -40,7 +40,16 @@ export function EmptyState({ title, message, action }: EmptyStateProps) {
 const ICONS = { offline: CloudOff, forbidden: Lock, error: TriangleAlert } as const;
 
 /** Mostra erro, ausência de rede ou de permissão de forma distinguível (DESIGN_SYSTEM). */
-export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+/** `children` é anunciado junto com o erro: o que a pessoa precisa saber sobre a falha. */
+export function ErrorState({
+  error,
+  onRetry,
+  children,
+}: {
+  error: unknown;
+  onRetry?: () => void;
+  children?: ReactNode;
+}) {
   const t = useMessages();
   const { kind, title, message } = useErrorDescription(error);
   const Icon = ICONS[kind];
@@ -54,6 +63,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
         {title}
       </p>
       <p>{message}</p>
+      {children}
       {onRetry && kind !== 'forbidden' && (
         <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>
           {t.common.tryAgain}

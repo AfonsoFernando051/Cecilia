@@ -144,7 +144,7 @@ Decisão de 2026-12-06, ao seguir a DEM-010. Substitui o trecho do ADR-009 em qu
 
 **Ligado.** Identidade, ministérios (membros, papéis e convites), eventos (com os locais), catálogo de músicas (busca, leitura, envio, nova versão e denúncia), repertórios (rascunho, publicação e leitura), sugestões por momento, a leitura online do pacote de uma revisão publicada, que alimenta o modo músico, e a moderação do catálogo (fila, caso, aprovação com evidência, recusa, retirada e arquivamento de denúncias). Os adaptadores HTTP ficam em `api-client`, sem dependência nova, e conferem o formato de cada resposta.
 
-**Não ligado.** Calendário litúrgico (dia e mês) e planos. (Os downloads foram ligados na DEM-021: na web sempre, no mobile com `EXPO_PUBLIC_OFFLINE_DOWNLOADS`.) No modo real essas áreas somem da navegação e das telas; um endereço aberto direto responde "Ainda não disponível". Nada fictício aparece para uma conta real. `useFeatures` em `app-core` diz o que a fonte de dados atende, para ligar uma área por vez.
+**Não ligado.** Calendário litúrgico (dia e mês) e planos. (Os downloads foram ligados na DEM-021: na web sempre, no mobile com `EXPO_PUBLIC_OFFLINE_DOWNLOADS`.) No modo real essas áreas somem da navegação e das telas; um endereço aberto direto responde "Ainda não disponível". Nada fictício aparece para uma conta real. `useFeatures` em `app-core` diz o que a fonte de dados atende, para ligar uma área por vez. (O calendário foi ligado pelo ADR-023, e os planos, pelo ADR-046.)
 
 **Requisições em nome da conta.** Cada adaptador de sessão envia as requisições privadas: no app, com o token de acesso; na web, com os cookies e `X-CSRF-Token` nas escritas. Um 401 renova o acesso uma vez e repete o pedido, o que é seguro porque a recusa acontece antes de qualquer efeito. Se a renovação for recusada, a sessão avisa (`onEnded`) e o app volta à tela de entrada sem os dados da conta.
 
@@ -1257,7 +1257,7 @@ Assim, nenhuma edição pergunta o alcance no meio do caminho. O calendário mar
 - A regra só muda para a frente. Datas passadas não são alteradas.
 
 ## ADR-044 — Lembretes por notificação push (DEM-072)
-**Aceita** em 2026-12-15: proposta e aprovada pelo usuário no mesmo dia, a pedido dele. Em 16/12/2026 o servidor e o canal do Android foram implementados; o APNs e o Web Push ainda não (veja "Implementação"). São dois avisos:
+**Aceita** em 2026-12-15: proposta e aprovada pelo usuário no mesmo dia, a pedido dele. Em 16/12/2026 o servidor e o canal do Android foram implementados, e em 20/12/2026, o Web Push; o APNs ainda não (veja "Implementação"). São dois avisos:
 - lembrar de terminar e publicar o repertório do próximo evento, a partir da antecedência e na frequência escolhidas no Perfil;
 - avisar que um evento vai começar, como às 16h para a missa das 17h.
 
@@ -1338,7 +1338,7 @@ OpenAPI 0.32.0.
 - A sessão encerrada não é apagada, só marcada (`revoked_at`). Por isso a consulta da rodada só considera aparelhos de sessões ativas, e a rodada apaga no início as inscrições de sessões encerradas ou vencidas. A mesma regra cobre sair, a sessão encerrada pelo servidor, a troca de senha e a exclusão da conta, sem o módulo de identidade conhecer o de avisos.
 - A rodada só grava o envio se algum aparelho da pessoa pode recebê-lo, e pula o que ela já recebeu sem tentar gravar de novo. O relógio da rodada é o do banco, o mesmo que gravou a criação do evento.
 - No Android, a mensagem vai ao canal `reminders`, com `ttl` até o início do evento (sem rede, o aviso expira nele) e `tag` por evento e tipo, para um lembrete novo substituir o anterior na bandeja. Os dados levam só `eventId` e `kind`.
-- O token de acesso do Google sai de uma asserção JWT assinada com a chave da conta de serviço (RS256, `jose`) e é renovado 5 minutos antes de vencer. Um `401` do FCM pede um token novo uma vez. `404` ou `UNREGISTERED` apagam a inscrição; outro erro a mantém.
+- O token de acesso do Google sai de uma asserção JWT assinada com a chave da conta de serviço (RS256, `jose`) e é renovado 5 minutos antes de vencer. Um `401` do FCM pede um token novo uma vez. `404` ou `UNREGISTERED` marcam a inscrição como vencida; outro erro a mantém.
 - `FCM_SERVICE_ACCOUNT` é o JSON da chave numa linha. O `project_id` dela decide o projeto do envio, e uma chave que não é de conta de serviço impede a API de subir.
 - A métrica `cecilia_push_deliveries_total` conta os envios por tipo e resultado. A rodada usa a rotina periódica comum do `kernel` (`PeriodicRounds`), que pula o tique enquanto a rodada anterior não termina. As rotinas de hora em hora (exclusão de contas e repetições) passaram a usá-la; antes, enfileiravam as rodadas.
 - No cliente HTTP, o `503` chega como `ApiError` do tipo `server`, com a mensagem `push-unavailable`, como os demais `503` da API. A demonstração guarda as preferências e não tem canal de push.
@@ -1348,6 +1348,20 @@ OpenAPI 0.32.0.
 - O toque num aviso abre `/events/{id}` só com as rotas da conta montadas. O toque que abriu o app vale uma vez: se a pessoa estava fora da conta, o evento abre depois de entrar.
 - Com o app aberto, quem monta a notificação é o `expo-notifications`, sem a `tag` do FCM: um aviso novo não substitui o anterior na bandeja. Em segundo plano e com o app fechado, o sistema substitui. Visto no aparelho em 16/12/2026; não foi corrigido.
 - O ícone pequeno do Android é a silhueta branca do logotipo (`assets/notification-icon.png`), tirada do ícone adaptativo, com o dourado dele na cor do aviso.
+
+**Implementação do Web Push (20/12/2026, DEM-090).** Operação, navegadores e testes em [WEB_PUSH.md](../development/WEB_PUSH.md). O que o código decidiu além do texto acima:
+- A migração `1796583600000_web-push` acrescenta `endpoint`, `p256dh` e `auth` a `push_subscriptions`. O app tem token; o navegador, endereço e chaves; nunca os dois. O endereço é único, para o mesmo navegador não receber em dobro.
+- O endereço vem do navegador, e o servidor faz um pedido a ele. Contra SSRF, uma lista fechada de serviços de push (Google, Mozilla, Microsoft e Apple) é conferida na inscrição e a cada envio. Nenhuma variável de ambiente a afrouxa; os testes trocam a porta.
+- `GET /push/config` (OpenAPI 0.35.0) dá a chave pública em `webPushPublicKey` e não põe `web` em `channels`: os apps já instalados recusam a resposta com uma plataforma que não conhecem, e deixariam de oferecer a ativação.
+- O aviso leva título, corpo, `eventId` e `kind`, sem endereço: quem monta `/events/{id}` é o service worker. O `Topic` é um resumo do evento e do tipo, para um lembrete novo substituir o que ainda não foi entregue.
+- `cecilia_push_deliveries_total` ganhou o canal, e há duas métricas novas para as inscrições.
+- A porta `PushDevice` do `app-core` é a mesma do app: dá o endereço deste aparelho, seja o token ou a inscrição, e recebe a configuração do servidor. O navegador diz de antemão quando está bloqueado ou não tem suporte.
+- Os ouvintes `push` e `notificationclick` ficam no `offline-worker.js`. Um segundo service worker disputaria o escopo com a entrada offline (ADR-020). O clique só reaproveita uma aba em que nada se perde (Início, Eventos, Calendário, Biblioteca e Downloads); nas outras, que podem ter texto não salvo ou estar no modo músico, abre uma aba nova.
+- Ativar sempre faz uma inscrição nova, porque o serviço de push pode ter encerrado a antiga sem o navegador saber. A renovação, ao abrir, só troca a inscrição se a chave do servidor mudou ou se o serviço de push recusou o endereço.
+- Um endereço recusado (404 ou 410) marca a inscrição como vencida (`expired_at`), em vez de apagá-la: a pessoa não desativou os avisos, e a próxima abertura dá o endereço novo. A regra vale também para o app.
+- Renovar (`PUT /push/subscriptions/current`) é diferente de ativar (`POST /push/subscriptions`): só vale para a sessão que ainda tem inscrição. As mudanças de uma sessão entram em fila pela linha dela no banco. Sem isso, a renovação de uma aba desfaria o "Desativar" de outra.
+- Entrar numa conta encerra a sessão que o cookie do navegador tinha. Antes ela continuava valendo no servidor, e os avisos dela chegariam a quem entrou.
+- Sem `pushsubscriptionchange`: a inscrição trocada ou perdida com a web fechada volta a valer quando a pessoa a abre.
 
 ## ADR-045 — Repertório em PowerPoint, escrito sem biblioteca (DEM-084)
 **Aceita** em 2026-12-16, a pedido do usuário, que perguntou se dava para exportar o repertório em PowerPoint além do PDF. Escolhas dele: vale para toda música da biblioteca, como o PDF (BR05); com cifra ou somente letra; fundo preto e texto branco; a forma de gerar o arquivo, a critério da implementação. Regra em BR46; requisito RF45.
@@ -1373,3 +1387,26 @@ OpenAPI 0.32.0.
 - Sem ZIP64: até 65 535 partes e 4 GiB, muito acima de um repertório.
 - Sem anotações do apresentador, transições ou imagem de fundo.
 - No aparelho, o arquivo vai para a folha de compartilhamento; abrir depende de um app que leia PowerPoint.
+
+## ADR-046 — Plano e direitos da conta decididos no servidor, sem cobrança (DEM-022, DEM-027)
+**Proposta** em 2026-12-16, para o usuário aprovar no pull request. O PRD aprova o freemium e pede direitos modelados mesmo sem cobrança; o RF24 pede que a API os diferencie sem confiar no cliente. Hoje nada disso existe no servidor: o cliente real responde "indisponível" para os planos, as telas somem no modo real, e só a demonstração mostra planos, com uma lista própria que contradiz as decisões (põe a exportação e a rolagem automática só num "Premium (proposta)", quando as duas valem para todos). Não há decisão de preço, limite, recurso Premium, período de avaliação, titular nem cobrança. Regras em BR47 e BR48; estado e evolução em [ENTITLEMENTS.md](../development/ENTITLEMENTS.md). Substitui o trecho do [ADR-013](#adr-013--modo-real-ministérios-e-eventos-pela-api-dem-010) que deixava os planos fora do modo real.
+
+**Decisão.**
+- **Regra no domínio.** `packages/domain/src/plans` ganha a lista `ENTITLEMENTS` e `entitlementsOf(planId)`: o que cada plano libera. Enquanto não houver decisão comercial, todo plano libera todos os direitos (BR47). O servidor e a demonstração usam a mesma função.
+- **Servidor como autoridade.** Módulo `entitlements` no backend, com `GET /me/entitlements`: exige sessão, responde `{ planId, entitlements }` da conta da sessão e `Cache-Control: no-store`. O caso de uso `Entitlements` pede o plano da conta à porta `AccountPlans` e aplica `entitlementsOf`. O adaptador de hoje, `FreePlanForEveryAccount`, responde `free` para toda conta, sem tabela: ninguém tem assinatura.
+- **Sem verificação nos outros módulos, por ora.** Nenhum recurso está restrito por decisão. Uma verificação que sempre passa acoplaria a exportação, o pacote offline e as demais rotas a este módulo e criaria um caminho de recusa que não dá para testar sem inventar um plano. Quando uma decisão restringir um recurso, o módulo dono dele declara a porta na própria `application` e a composição a liga a `Entitlements` (como `MinistryAuthorization` em eventos), com recusa `forbidden` e código `entitlement-required`.
+- **Clientes.** `PlansApi.mine()` devolve `{ planId, entitlements }`; sai `PlansApi.list()`, porque não há outro plano a oferecer. O adaptador HTTP confere o plano e ignora direitos que esta versão do app ainda não conhece. A demonstração responde `entitlementsOf('free')`. O `app-core` ganha `useMyPlan()`, usado pelas telas de Planos da web e do app, e `useFeatures().plans` passa a valer também no modo real. Nomes de plano e de direito vêm de `@missa/i18n`.
+- **Falha não tira acesso (BR48).** Nada no cliente consulta o plano para liberar um recurso. Se a consulta falhar ou faltar rede, só a tela de Planos avisa e oferece tentar de novo. Quando houver restrição no cliente, a falta de resposta conta como liberado; quem recusa é o servidor.
+
+**Alternativas.**
+- Tabelas `plans`, `entitlements` e `subscriptions` já agora: toda conta teria a mesma linha; ficam para quando houver cobrança e titular decididos.
+- Manter a regra no cliente: o aparelho seria a autoridade, o que o RF24 proíbe.
+- Rota `GET /plans` com o catálogo: só listaria o gratuito, e mostrar um Premium sem decisão prometeria recurso pago.
+- Direitos por ministério: depende de quem será o titular da assinatura, ainda sem decisão. `GET /me/entitlements` já constava da [API inicial](#api-inicial).
+
+**Impacto.** OpenAPI 0.36.0, só com a rota nova. Sem migração e sem dependência nova. A demonstração deixa de mostrar o "Premium (proposta)". A tela de Planos aparece no modo real, pelo Perfil e pela barra lateral.
+
+**Limites.**
+- O plano não fica no aparelho: sem rede, a tela de Planos mostra o erro, e o resto do app segue igual.
+- `premium` existe no código e ninguém está nele. O nome que a tela mostraria é provisório, e não há preço nem lista própria de direitos.
+- A organização em escala e a personalização, propostas no PRD, ficam fora da lista de direitos até terem recurso definido: a tela não mostra o que o app não oferece. O cliente ignora direito desconhecido, e por isso acrescentá-las depois não quebra os apps instalados.

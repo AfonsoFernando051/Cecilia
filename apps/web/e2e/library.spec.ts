@@ -97,6 +97,8 @@ for (const { width, theme } of [
     await page.getByRole('link', { name: /^Ver todas as \d+ músicas$/ }).click();
     await page.getByRole('button', { name: 'Próxima página' }).click();
     await expect(page.getByText(/Página 2 de 2/)).toBeVisible();
+    // A página muda antes dos dados. O total só reaparece quando sai a lista anterior.
+    await expect(page.getByText(/^[\d.]+ músicas$/)).toBeVisible();
     const second = results.getByRole('link').first();
     const title = await second.locator('span span').first().innerText();
     await second.click();
