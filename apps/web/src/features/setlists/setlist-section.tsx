@@ -23,6 +23,7 @@ import { ActionMenu, ActionMenuItem } from '../../components/action-menu';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '../../components/ui/dialog';
 import { PublishedSetlist } from './published-setlist';
+import { SongPathProvider } from './song-path';
 import { SetlistEditor } from './setlist-editor';
 import { SetlistPlaylistReuse } from './setlist-playlist-reuse';
 import { SetlistSharedReuse } from './setlist-shared-reuse';
@@ -181,60 +182,62 @@ export function SetlistSection({
   useApplySharedSetlist(editor, eventType, sharedCode);
 
   return (
-    <section className="grid gap-4" aria-labelledby="setlist-title">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 id="setlist-title">{t.setlist.title}</h2>
-        {server && <PublicationStatus editor={editor} />}
-        {exporter && (
-          <div className="ms-auto">
-            <SetlistFileExport exporter={exporter} busy={editor.pending} />
-          </div>
+    <SongPathProvider published={server?.published ?? null} setlistId={setlistId} eventId={eventId}>
+      <section className="grid gap-4" aria-labelledby="setlist-title">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h2 id="setlist-title">{t.setlist.title}</h2>
+          {server && <PublicationStatus editor={editor} />}
+          {exporter && (
+            <div className="ms-auto">
+              <SetlistFileExport exporter={exporter} busy={editor.pending} />
+            </div>
+          )}
+        </div>
+        {shared && server && (
+          <p className="text-sm text-muted-foreground">
+            {t.events.dates.sharedSetlist}
+            {server.canEdit && ` ${t.events.dates.sharedSetlistEditing}`}
+          </p>
         )}
-      </div>
-      {shared && server && (
-        <p className="text-sm text-muted-foreground">
-          {t.events.dates.sharedSetlist}
-          {server.canEdit && ` ${t.events.dates.sharedSetlistEditing}`}
-        </p>
-      )}
-      {exporter?.offline && <p>{t.setlist.exportOffline}</p>}
-      {exporter?.error && <p role="alert">{exporter.error}</p>}
-      {query.isPending && <LoadingState label={t.setlist.loading} />}
-      {!server && query.isError && (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-      )}
-      {reuseMinistryId && editor.canReuse && (
-        <SetlistReuse
-          ministryId={reuseMinistryId}
-          setlistId={setlistId}
-          eventType={eventType}
-          editor={editor}
-        />
-      )}
-      {editor.canReuse && eventAcceptsPlaylist(eventType) && (
-        <SetlistPlaylistReuse editor={editor} />
-      )}
-      {editor.canReuse && <SetlistSharedReuse editor={editor} eventType={eventType} />}
-      {applied.refused && editor.canReuse && (
-        <p role="status" className="notice notice-warning">
-          {t.playlists.eventForm.typeNotice}
-        </p>
-      )}
-      {server?.canEdit && (
-        <SetlistEditor
-          editor={editor}
-          eventType={eventType}
-          date={date}
-          day={day.data ?? null}
-          alone={alone}
-        />
-      )}
-      {server && !server.canEdit && server.published && (
-        <PublishedSetlist revision={server.published} eventType={eventType} />
-      )}
-      {server && !server.canEdit && !server.published && (
-        <EmptyState title={t.setlist.awaitingTitle} message={t.setlist.awaitingMessage} />
-      )}
-    </section>
+        {exporter?.offline && <p>{t.setlist.exportOffline}</p>}
+        {exporter?.error && <p role="alert">{exporter.error}</p>}
+        {query.isPending && <LoadingState label={t.setlist.loading} />}
+        {!server && query.isError && (
+          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+        )}
+        {reuseMinistryId && editor.canReuse && (
+          <SetlistReuse
+            ministryId={reuseMinistryId}
+            setlistId={setlistId}
+            eventType={eventType}
+            editor={editor}
+          />
+        )}
+        {editor.canReuse && eventAcceptsPlaylist(eventType) && (
+          <SetlistPlaylistReuse editor={editor} />
+        )}
+        {editor.canReuse && <SetlistSharedReuse editor={editor} eventType={eventType} />}
+        {applied.refused && editor.canReuse && (
+          <p role="status" className="notice notice-warning">
+            {t.playlists.eventForm.typeNotice}
+          </p>
+        )}
+        {server?.canEdit && (
+          <SetlistEditor
+            editor={editor}
+            eventType={eventType}
+            date={date}
+            day={day.data ?? null}
+            alone={alone}
+          />
+        )}
+        {server && !server.canEdit && server.published && (
+          <PublishedSetlist revision={server.published} eventType={eventType} />
+        )}
+        {server && !server.canEdit && !server.published && (
+          <EmptyState title={t.setlist.awaitingTitle} message={t.setlist.awaitingMessage} />
+        )}
+      </section>
+    </SongPathProvider>
   );
 }

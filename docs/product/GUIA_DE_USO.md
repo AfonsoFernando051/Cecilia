@@ -24,6 +24,8 @@ Para tocar sozinho, entre no **espaço pessoal**. Você pode criar eventos e pub
 4. Salve o rascunho. Publique com uma conta que tenha essa permissão. Confira a revisão com outra pessoa da equipe. Se alterar o rascunho, publique novamente para distribuir a mudança.
 5. Antes de sair para o evento, peça a cada músico que confira a revisão baixada no próprio aparelho.
 
+No repertório publicado, toque no título de uma música para abrir o modo músico já nela. Quem coordena encontra a página da música em **Ver na Biblioteca**, nas reticências ao lado do tom. A música que só está no rascunho abre direto na Biblioteca.
+
 | Tipo | Como montar |
 |---|---|
 | Missa | Distribua as músicas pelos momentos. Confira as sugestões com a coordenação. O calendário calculado ainda aguarda revisão litúrgica. |

@@ -7,8 +7,9 @@ import {
   type SetlistDraftAction,
   type SetlistItem,
 } from '@missa/domain';
-import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, LibraryBig, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ActionMenu, ActionMenuItem } from '../../components/action-menu';
 import { CapoControl } from '../../components/capo-control';
@@ -18,20 +19,23 @@ import { Button } from '../../components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '../../components/ui/dialog';
 import { SelectField } from '../../components/ui/field';
 import { type SongLookup, useCreateItemKey, useMessages } from '@missa/app-core';
+import { librarySongPath, useSongPath } from './song-path';
 
 const NO_MOMENT = '';
 
+/** O título leva ao modo músico do evento, naquela música (RF46). */
 export function SongHeading({
   lookup,
-  songId,
+  item,
   as: Heading = 'h3',
 }: {
   lookup: SongLookup;
-  songId: string;
+  item: SetlistItem;
   /** `h4` quando o momento (da missa ou do retiro) já é o `h3`. */
   as?: 'h3' | 'h4';
 }) {
   const t = useMessages();
+  const songPath = useSongPath();
   if (lookup.status === 'loading')
     return <Heading className="text-base">{t.setlist.loadingSong}</Heading>;
   if (lookup.status === 'unavailable') {
@@ -40,10 +44,7 @@ export function SongHeading({
   return (
     <div className="grid min-w-0">
       <Heading className="text-base leading-snug font-bold">
-        <Link
-          href={`/songs/${songId}`}
-          className="inline-flex min-h-6 items-center text-foreground"
-        >
+        <Link href={songPath(item)} className="inline-flex min-h-6 items-center text-foreground">
           {lookup.detail.song.title}
         </Link>
       </Heading>
@@ -149,6 +150,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
   const title = titleOf(lookup, t);
   const { itemKey } = item;
   const createItemKey = useCreateItemKey();
+  const router = useRouter();
   const [changingMoment, setChangingMoment] = useState(false);
   const move = massMoment ? 'move-in-moment' : 'move';
 
@@ -156,7 +158,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
       <ItemNumber position={position} />
       <div className="min-w-[10rem] flex-1">
-        <SongHeading lookup={lookup} songId={item.songId} as={props.headingLevel} />
+        <SongHeading lookup={lookup} item={item} as={props.headingLevel} />
       </div>
       <div className="ms-10 flex flex-wrap items-center gap-2 sm:ms-0">
         {lookup.status === 'ready' && (
@@ -206,6 +208,15 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
               onSelect={() => setChangingMoment(true)}
             >
               {t.setlist.actions.changeMoment}
+            </ActionMenuItem>
+          )}
+          {lookup.status === 'ready' && (
+            <ActionMenuItem
+              icon={<LibraryBig aria-hidden />}
+              aria-label={t.setlist.openInLibrary(title)}
+              onSelect={() => router.push(librarySongPath(item.songId))}
+            >
+              {t.setlist.actions.openInLibrary}
             </ActionMenuItem>
           )}
           <ActionMenuItem

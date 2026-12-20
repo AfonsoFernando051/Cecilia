@@ -2,6 +2,7 @@ import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { SetlistSection } from './setlist-section';
 
@@ -71,6 +72,39 @@ describe('SetlistSection for editors', () => {
     expect(screen.getByText('Alterações não publicadas')).toBeTruthy();
     expect(screen.getByText('Publicado: revisão 1')).toBeTruthy();
     expect(screen.getByText(/Os músicos ainda veem a revisão 1\./)).toBeTruthy();
+  });
+
+  it('opens a published song in the musician mode of the event, at that song (RF46)', async () => {
+    const user = userEvent.setup();
+    await renderSunday();
+    await waitFor(async () => expect(titles(await list())[0]).toBe('Luz da Manhã'));
+    const addressOf = (song: string) =>
+      within(screen.getByRole('region', { name: 'Repertório' }))
+        .getAllByRole('link', { name: song })
+        .map((link) => link.getAttribute('href'));
+
+    expect(addressOf('Luz da Manhã')).toEqual([`/play/${events.sundayMass}?item=1`]);
+    expect(addressOf('Perdão, Senhor (exemplo)')).toEqual([`/play/${events.sundayMass}?item=2`]);
+
+    // A cópia só está no rascunho: os músicos não a veem, e ela abre na Biblioteca.
+    await itemMenu(user, 'Luz da Manhã');
+    await user.click(screen.getByRole('button', { name: 'Repetir Luz da Manhã' }));
+    expect(addressOf('Luz da Manhã')).toEqual([
+      `/play/${events.sundayMass}?item=1`,
+      `/songs/${songs.morningLight}`,
+    ]);
+  });
+
+  it('still opens the song in the library, from its menu', async () => {
+    const user = userEvent.setup();
+    await renderSunday();
+    await screen.findByLabelText('Tom de Luz da Manhã');
+
+    await itemMenu(user, 'Luz da Manhã');
+
+    await user.click(screen.getByRole('button', { name: 'Ver Luz da Manhã na Biblioteca' }));
+
+    expect(router.push).toHaveBeenCalledExactlyOnceWith(`/songs/${songs.morningLight}`);
   });
 
   it('saves a capo-only edit in the draft', async () => {
@@ -354,6 +388,22 @@ describe('SetlistSection for musicians', () => {
     expect(screen.queryByRole('button', { name: 'Salvar rascunho' })).toBeNull();
     expect(screen.queryByLabelText('Tom de Luz da Manhã')).toBeNull();
     expect(screen.queryByText('Alterações não publicadas')).toBeNull();
+  });
+
+  it('opens the musician mode of the date the person came from (RF46, BR39)', async () => {
+    await renderApp(
+      <SetlistSection
+        eventId="another-date"
+        setlistId={events.sundayMass}
+        eventType="mass"
+        date="2026-12-13"
+      />,
+      { userId: users.bruno },
+    );
+
+    const song = await screen.findByRole('link', { name: 'Perdão, Senhor (exemplo)' });
+
+    expect(song.getAttribute('href')).toBe(`/play/${events.sundayMass}?event=another-date&item=2`);
   });
 
   it('explains that nothing was published yet', async () => {

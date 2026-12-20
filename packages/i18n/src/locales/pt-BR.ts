@@ -1280,6 +1280,7 @@ export const ptBR = {
     withdrawn: 'Conteúdo retirado',
     /** Quando o título ainda não é conhecido, em "Subir música". */
     unnamedSong: 'música',
+    openInLibrary: (song: string) => `Ver ${song} na Biblioteca`,
     moment: 'Momento',
     momentOf: (song: string) => `Momento de ${song}`,
     noMoment: 'Sem momento',
@@ -1294,6 +1295,7 @@ export const ptBR = {
     itemActions: (song: string) => `Mais ações de ${song}`,
     /** Rótulos visíveis no menu de cada música; o nome acessível leva o título. */
     actions: {
+      openInLibrary: 'Ver na Biblioteca',
       moveUp: 'Subir',
       moveDown: 'Descer',
       repeat: 'Repetir',

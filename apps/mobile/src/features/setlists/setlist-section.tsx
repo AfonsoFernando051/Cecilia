@@ -19,6 +19,7 @@ import { Badge } from '../../ui/badge';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Heading, Muted } from '../../ui/text';
 import { PublishedSetlist } from './published-setlist';
+import { SongPathProvider } from './song-path';
 import { SetlistEditor } from './setlist-editor';
 import { SetlistPlaylistReuse } from './setlist-playlist-reuse';
 import { SetlistSharedReuse } from './setlist-shared-reuse';
@@ -148,54 +149,56 @@ export function SetlistSection({
   useApplySharedSetlist(editor, eventType, sharedCode);
 
   return (
-    <View style={{ gap: spacing[3] }}>
-      <View
-        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}
-      >
-        <Heading>{t.setlist.title}</Heading>
-        {server && <PublicationStatus editor={editor} />}
+    <SongPathProvider published={server?.published ?? null} setlistId={setlistId}>
+      <View style={{ gap: spacing[3] }}>
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}
+        >
+          <Heading>{t.setlist.title}</Heading>
+          {server && <PublicationStatus editor={editor} />}
+        </View>
+        {exporter && <SetlistFileExport exporter={exporter} busy={editor.pending} />}
+        {shared && server && (
+          <Muted>
+            {t.events.dates.sharedSetlist}
+            {server.canEdit && ` ${t.events.dates.sharedSetlistEditing}`}
+          </Muted>
+        )}
+        {query.isPending && <LoadingState label={t.setlist.loading} />}
+        {!server && query.isError && (
+          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+        )}
+        {reuseMinistryId && editor.canReuse && (
+          <SetlistReuse
+            ministryId={reuseMinistryId}
+            setlistId={setlistId}
+            eventType={eventType}
+            editor={editor}
+          />
+        )}
+        {editor.canReuse && eventAcceptsPlaylist(eventType) && (
+          <SetlistPlaylistReuse editor={editor} />
+        )}
+        {editor.canReuse && <SetlistSharedReuse editor={editor} eventType={eventType} />}
+        {applied.refused && editor.canReuse && (
+          <Muted accessibilityRole="alert">{t.playlists.eventForm.typeNotice}</Muted>
+        )}
+        {server?.canEdit && (
+          <SetlistEditor
+            editor={editor}
+            eventType={eventType}
+            date={date}
+            day={day.data ?? null}
+            alone={alone}
+          />
+        )}
+        {server && !server.canEdit && server.published && (
+          <PublishedSetlist revision={server.published} eventType={eventType} />
+        )}
+        {server && !server.canEdit && !server.published && (
+          <EmptyState title={t.setlist.awaitingTitle} message={t.setlist.awaitingMessage} />
+        )}
       </View>
-      {exporter && <SetlistFileExport exporter={exporter} busy={editor.pending} />}
-      {shared && server && (
-        <Muted>
-          {t.events.dates.sharedSetlist}
-          {server.canEdit && ` ${t.events.dates.sharedSetlistEditing}`}
-        </Muted>
-      )}
-      {query.isPending && <LoadingState label={t.setlist.loading} />}
-      {!server && query.isError && (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-      )}
-      {reuseMinistryId && editor.canReuse && (
-        <SetlistReuse
-          ministryId={reuseMinistryId}
-          setlistId={setlistId}
-          eventType={eventType}
-          editor={editor}
-        />
-      )}
-      {editor.canReuse && eventAcceptsPlaylist(eventType) && (
-        <SetlistPlaylistReuse editor={editor} />
-      )}
-      {editor.canReuse && <SetlistSharedReuse editor={editor} eventType={eventType} />}
-      {applied.refused && editor.canReuse && (
-        <Muted accessibilityRole="alert">{t.playlists.eventForm.typeNotice}</Muted>
-      )}
-      {server?.canEdit && (
-        <SetlistEditor
-          editor={editor}
-          eventType={eventType}
-          date={date}
-          day={day.data ?? null}
-          alone={alone}
-        />
-      )}
-      {server && !server.canEdit && server.published && (
-        <PublishedSetlist revision={server.published} eventType={eventType} />
-      )}
-      {server && !server.canEdit && !server.published && (
-        <EmptyState title={t.setlist.awaitingTitle} message={t.setlist.awaitingMessage} />
-      )}
-    </View>
+    </SongPathProvider>
   );
 }

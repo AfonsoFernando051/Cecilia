@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
 import { Alert } from 'react-native';
 import { fakeApi, publishedSetlist } from '../../test/fake-api';
 import { renderApp } from '../../test/render-app';
+import { router } from '../../test/router-mock';
 import { renderRealApp } from '../../test/render-real-app';
 import { scrollingContent } from '../../test/scrolling-content';
 import { Screen } from '../../ui/screen';
@@ -75,6 +76,35 @@ describe('SetlistSection for editors', () => {
     expect(screen.getByText('Alterações não publicadas')).toBeTruthy();
   });
 
+  it('opens a published song in the musician mode of the event, at that song (RF46)', async () => {
+    await sunday();
+    await ready();
+
+    await fireEvent.press(screen.getByRole('link', { name: /^Perdão, Senhor/ }));
+
+    expect(router.push).toHaveBeenLastCalledWith(`/play/${events.sundayMass}?item=2`);
+  });
+
+  it('opens in the library the song that is only in the draft', async () => {
+    await sunday();
+    await ready();
+    await chooseFor('Luz da Manhã', 'Repetir Luz da Manhã');
+
+    const [, copy] = screen.getAllByRole('link', { name: /^Luz da Manhã/ });
+    await fireEvent.press(copy as never);
+
+    expect(router.push).toHaveBeenLastCalledWith(`/songs/${songs.morningLight}`);
+  });
+
+  it('still opens a published song in the library, from its menu', async () => {
+    await sunday();
+    await ready();
+
+    await chooseFor('Luz da Manhã', 'Ver Luz da Manhã na Biblioteca');
+
+    expect(router.push).toHaveBeenLastCalledWith(`/songs/${songs.morningLight}`);
+  });
+
   it('saves a capo-only edit in the draft', async () => {
     const { mock } = await sunday();
     await ready();
@@ -133,6 +163,7 @@ describe('SetlistSection for editors', () => {
       ['Descer Luz da Manhã', true],
       ['Repetir Luz da Manhã', false],
       ['Mudar momento de Luz da Manhã', false],
+      ['Ver Luz da Manhã na Biblioteca', false],
       ['Remover Luz da Manhã', false],
       ['Fechar', false],
     ]);
