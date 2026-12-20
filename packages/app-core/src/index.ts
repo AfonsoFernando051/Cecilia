@@ -241,7 +241,7 @@ export {
   invitationLink,
   invitationShareLinks,
 } from './ministries/invitation-link';
-export { useAcceptInvitationLink } from './ministries/use-accept-invitation-link';
+export { useInvitation, useInvitationLink } from './ministries/use-invitation';
 
 export { useIssueMinistryInvitation } from './ministries/use-issue-ministry-invitation';
 export { useEventTransfer } from './events/use-event-transfer';

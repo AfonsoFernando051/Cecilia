@@ -14,6 +14,12 @@ const newUser = () =>
       }),
   });
 
+/** Digita o código e abre o convite. */
+async function see(code: string) {
+  await fireEvent.changeText(screen.getByLabelText('Código do convite'), code);
+  await fireEvent.press(screen.getByRole('button', { name: 'Ver convite' }));
+}
+
 describe('JoinMinistryScreen', () => {
   it('creates a ministry without asking for a community', async () => {
     const { mock } = await newUser();
@@ -30,10 +36,12 @@ describe('JoinMinistryScreen', () => {
     );
   });
 
-  it('joins with an invitation code', async () => {
+  it('shows the ministry of the code and joins only when the person confirms (BR49)', async () => {
     const { mock } = await newUser();
 
-    await fireEvent.changeText(screen.getByLabelText('Código do convite'), 'invitation-pending');
+    await see('invitation-pending');
+    expect(await screen.findByText(/convite para entrar em Ministério de Música/)).toBeTruthy();
+    expect(await mock.client.ministries.listMine()).toHaveLength(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar no ministério' }));
 
     await waitFor(() => expect(router.back).toHaveBeenCalled());
@@ -43,12 +51,23 @@ describe('JoinMinistryScreen', () => {
     ]);
   });
 
+  it('goes back to the code when the person says not now', async () => {
+    const { mock } = await newUser();
+    await see('invitation-pending');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Agora não' }));
+
+    expect(await screen.findByLabelText('Código do convite')).toBeTruthy();
+    expect(router.back).not.toHaveBeenCalled();
+    expect(await mock.client.ministries.listMine()).toHaveLength(1);
+  });
+
   it('opens the ministry tab when the join screen has no previous route', async () => {
     router.canGoBack.mockReturnValueOnce(false);
     await newUser();
 
-    await fireEvent.changeText(screen.getByLabelText('Código do convite'), 'invitation-pending');
-    await fireEvent.press(screen.getByRole('button', { name: 'Entrar no ministério' }));
+    await see('invitation-pending');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Entrar no ministério' }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/ministry'));
     expect(router.back).not.toHaveBeenCalled();
@@ -57,8 +76,7 @@ describe('JoinMinistryScreen', () => {
   it('explains an expired invitation', async () => {
     await newUser();
 
-    await fireEvent.changeText(screen.getByLabelText('Código do convite'), 'invitation-expired');
-    await fireEvent.press(screen.getByRole('button', { name: 'Entrar no ministério' }));
+    await see('invitation-expired');
 
     expect(await screen.findByText(/expirou, foi revogado ou já foi usado/)).toBeTruthy();
   });

@@ -134,9 +134,11 @@ export {
 } from './liturgy/types';
 export {
   acceptInvitation,
+  hasValidInvitation,
   invitationStatus,
   revokeInvitation,
   type Invitation,
+  type InvitationRefusal,
   type InvitationStatus,
 } from './ministries/invitations';
 export {

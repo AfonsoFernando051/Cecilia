@@ -115,6 +115,14 @@ export interface IssuedInvitation extends Invitation {
   readonly code: string;
 }
 
+/** O que um convite válido oferece, para a pessoa decidir antes de entrar (BR49). */
+export interface InvitationPreview {
+  readonly ministry: Ministry;
+  readonly roleName: string;
+  /** Quem já participa mantém o papel que tem. */
+  readonly alreadyMember: boolean;
+}
+
 export interface MinistriesApi {
   listMine(): Promise<MinistrySummary[]>;
   get(ministryId: string): Promise<MinistryDetail>;
@@ -124,6 +132,8 @@ export interface MinistriesApi {
   applyChange(ministryId: string, change: MembershipChange): Promise<MinistryDetail>;
   createInvitation(ministryId: string, roleId: string): Promise<IssuedInvitation>;
   revokeInvitation(ministryId: string, invitationId: string): Promise<Invitation>;
+  /** Mostra o convite sem entrar no ministério. */
+  previewInvitation(code: string): Promise<InvitationPreview>;
   acceptInvitation(code: string): Promise<Ministry>;
 }
 

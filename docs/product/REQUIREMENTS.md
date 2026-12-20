@@ -5,7 +5,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 |---|---|---|
 | RF01 | Cadastro, login, recuperação e logout; também com Google (web, Android e iOS), que pode ser vinculado a uma conta existente. A conta criada pelo Google cria uma senha no Perfil, confirmando com o Google, e passa a entrar também com o e-mail dela e essa senha (ADR-038) | Usuário autenticado acessa sua conta; sessão inválida não acessa API protegida |
 | RF02 | Criar e alternar ministérios | Usuário cria um ministério informando só o nome, participa de dois e alterna sem misturar dados. Toda conta nova já abre no espaço pessoal (“Meu espaço”), sem escolha obrigatória; criar ou entrar em ministério fica na área “Ministério” (BR20) |
-| RF03 | Convites com expiração e revogação | Convite válido permite ingresso uma vez; expirado/revogado falha |
+| RF03 | Convites por link de grupo, com confirmação e revogação | O mesmo link serve para várias pessoas, e cada uma só entra depois de confirmar; revogado, ou anterior à saída da pessoa, falha (BR13, BR49) |
 | RF04 | Permissões configuráveis | Administrador concede ou retira capacidades; API aplica mudança |
 | RF05 | Catálogo público autenticado | Qualquer usuário cadastrado pesquisa cifras publicadas sem integrar ministério |
 | RF06 | Pesquisa e filtros | Busca por título, artista e categoria litúrgica, inclusive Resenha/Fraternidade, que não aparece em nenhuma outra categoria (BR29); resultados paginados. O artista aparece como resultado da busca e tem página com as suas músicas publicadas, aberta também pelo nome na tela da música |

@@ -23,7 +23,7 @@ Cada caso supõe os dados acima. Registrar separadamente em web, Android e iOS. 
 | ID | Papel e passos | Resultado verificável |
 |---|---|---|
 | P0-01 | S cadastra, sai, entra, cria ensaio em Meu espaço, adiciona duas músicas e publica. | Espaço pessoal disponível sem convite ou seleção obrigatória de grupo. Não aceita membros. A revisão volta após novo login. |
-| P0-02 | C gera convite, M aceita uma vez. Tentar reutilizar com S. Repetir com códigos expirado e revogado em ambiente de teste. | Só a aceitação válida cria associação. O convite não concede privilégios além do papel atribuído. |
+| P0-02 | C gera convite, M abre, escolhe "Agora não", abre de novo e confirma. S entra com o mesmo link. C remove S, que tenta voltar com ele. Repetir com o convite revogado. | Só a aceitação válida cria associação. O convite não concede privilégios além do papel atribuído. |
 | P0-03 | C inclui duas músicas, repete uma em outro tom, reordena e publica. E altera o rascunho. M recarrega e depois C republica. | M vê primeiro a revisão 1, depois a 2. Posições, repetições e tons se mantêm. O rascunho não substitui a publicação. |
 | P0-04 | E tenta publicar. C remove a capacidade de edição de E com a tela aberta. E tenta salvar novamente. | Publicação recusada para E. A nova tentativa de edição também é recusada pelo servidor. Nenhuma alteração persistida indevidamente. |
 | P0-05 | D alterna entre as opções disponíveis e abre uma referência de teste de A sem compartilhamento. G e R repetem. | Eventos, locais e repertórios privados de A não são mostrados. Papel global não confere acesso ao ministério. |

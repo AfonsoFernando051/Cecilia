@@ -1,12 +1,13 @@
 'use client';
 
-import { invitationCodeFromFragment, useAcceptInvitationLink, useMessages } from '@missa/app-core';
+import { invitationCodeFromFragment, useInvitationLink, useMessages } from '@missa/app-core';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '../../components/ui/button';
 import { AuthFrame } from '../auth/auth-frame';
 import { SignInScreen, SignUpScreen } from '../auth/auth-screens';
 import { useLocationFragment } from '../session/use-location-fragment';
+import { InvitationDecision } from './invitation-decision';
 
 export function InvitationLanding() {
   const fragment = useLocationFragment();
@@ -24,9 +25,10 @@ function InvitationFlow({ code }: { code: string | null }) {
   const t = useMessages();
   const router = useRouter();
   const [creating, setCreating] = useState(false);
-  const result = useAcceptInvitationLink(code, () => router.replace('/'));
+  const leave = () => router.replace('/');
+  const invitation = useInvitationLink(code, leave);
 
-  if (code && result.status === 'signed-out') {
+  if (code && invitation.status === 'signed-out') {
     return creating ? (
       <SignUpScreen onSignIn={() => setCreating(false)} />
     ) : (
@@ -34,14 +36,28 @@ function InvitationFlow({ code }: { code: string | null }) {
     );
   }
 
+  if (invitation.preview) {
+    return (
+      <AuthFrame title={t.joining.receivedLink}>
+        <InvitationDecision
+          preview={invitation.preview}
+          pending={invitation.pending}
+          error={invitation.error}
+          onJoin={invitation.join}
+          onDismiss={leave}
+        />
+      </AuthFrame>
+    );
+  }
+
   const error = !code
     ? t.joining.invalidLink
-    : (result.error ?? (result.status === 'error' ? t.joining.sessionFailure : null));
+    : (invitation.error ?? (invitation.status === 'error' ? t.joining.sessionFailure : null));
   return (
     <AuthFrame title={t.joining.receivedLink}>
-      <p role={error ? 'alert' : 'status'}>{error ?? t.joining.acceptingLink}</p>
+      <p role={error ? 'alert' : 'status'}>{error ?? t.joining.openingLink}</p>
       {error && code && (
-        <Button variant="outline" onClick={result.retry}>
+        <Button variant="outline" onClick={invitation.retry}>
           {t.joining.retryLink}
         </Button>
       )}

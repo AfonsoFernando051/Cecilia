@@ -219,6 +219,8 @@ export const ptBR = {
     invalidResetLink: 'Este link não é mais válido. Peça um novo em "Esqueci a senha".',
     invalidInvitation:
       'Este convite não é válido: ele expirou, foi revogado ou já foi usado. Peça um novo à coordenação.',
+    invitationBeforeLeaving:
+      'Este convite é de antes da sua saída do ministério. Peça um novo à coordenação.',
     google: {
       failed: 'Não foi possível continuar com Google. Tente de novo ou use e-mail e senha.',
       play_services: 'Atualize ou ative o Google Play Services para continuar com Google.',
@@ -338,6 +340,9 @@ export const ptBR = {
     removeMember: 'Remover membro',
     losesAccess: (member: string) =>
       `${member} perde o acesso aos eventos e repertórios deste ministério.`,
+    /** Ao remover alguém com algum link de convite ainda valendo. */
+    linksStillWork:
+      'Os links de convite continuam valendo: quem os guardou pode entrar com outra conta. Para impedir, revogue-os em Convites e crie outros.',
     rolesTitle: 'Papéis e permissões',
     roleCapability: (role: string, capability: string) => `${role}: ${capability}`,
     invitations: {
@@ -362,9 +367,14 @@ export const ptBR = {
       createdBeforeCode: 'Convite criado. Compartilhe o código',
       createdAfterCode: 'agora: ele não será mostrado de novo.',
       to: (role: string) => `Convite para ${role}`,
+      /** Vale para o link que está sendo criado, antes e depois de gerá-lo. */
+      linkNote:
+        'O mesmo link serve para várias pessoas e não vence. Quem o abrir e confirmar entra com este papel, até você revogá-lo.',
+      createdOn: (date: string) => `criado ${date}`,
+      neverExpires: 'não vence',
       expires: (date: string) => `vence ${date}`,
       revoke: 'Revogar',
-      revokeNamed: (role: string, date: string) => `Revogar convite para ${role}, vence ${date}`,
+      revokeNamed: (role: string, date: string) => `Revogar convite para ${role}, criado ${date}`,
       status: {
         valid: 'Válido',
         expired: 'Expirado',
@@ -884,14 +894,23 @@ export const ptBR = {
     joinTitle: 'Entrar com convite',
     receivedLink: 'Convite de ministério',
     signInForLink: 'Entre ou crie uma conta para aceitar o convite.',
-    acceptingLink: 'Aceitando convite…',
+    openingLink: 'Abrindo convite…',
+    invitedTo: (ministry: string) => `Você recebeu um convite para entrar em ${ministry}.`,
+    invitedAs: (role: string) => `Seu papel será ${role}.`,
+    /** Quem abre o convite de um ministério em que já está. */
+    alreadyMember: (ministry: string) => `Você já participa de ${ministry}.`,
+    openMinistry: 'Abrir o ministério',
+    notNow: 'Agora não',
     invalidLink: 'Este link de convite está incompleto ou inválido.',
     sessionFailure: 'Não foi possível verificar a sessão.',
     retryLink: 'Tentar novamente',
     /** Seguido do código de demonstração. */
     tryTheCode: 'Para testar, use o código',
     invitationCode: 'Código do convite',
+    /** Abre o convite digitado, para a pessoa confirmar depois. */
+    seeInvitation: 'Ver convite',
     joinMinistry: 'Entrar no ministério',
+    joiningMinistry: 'Entrando…',
   },
   profile: {
     title: 'Perfil',

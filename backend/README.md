@@ -23,8 +23,9 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | GET | `/api/v1/ministries/{ministryId}` | Membros, papéis e, para quem gerencia membros, convites |
 | PATCH | `/api/v1/ministries/{ministryId}/members/{memberId}` | Troca o papel ou remove um membro |
 | PUT | `/api/v1/ministries/{ministryId}/roles/{roleId}/capabilities` | Define o que um papel pode fazer |
-| POST | `/api/v1/ministries/{ministryId}/invitations` | Cria um convite de uso único e devolve o código uma vez |
-| POST | `/api/v1/ministries/{ministryId}/invitations/{invitationId}/revoke` | Revoga um convite pendente |
+| POST | `/api/v1/ministries/{ministryId}/invitations` | Cria um link de convite, sem prazo e para várias pessoas, e devolve o código uma vez |
+| POST | `/api/v1/ministries/{ministryId}/invitations/{invitationId}/revoke` | Revoga um convite que ainda vale |
+| POST | `/api/v1/invitations/preview` | Mostra o ministério e o papel do convite, antes de entrar |
 | POST | `/api/v1/invitations/accept` | Entra no ministério com o código |
 | GET, POST | `/api/v1/ministries/{ministryId}/events` | Lista e cria eventos, em uma ou mais datas (`otherDates`) |
 | GET | `/api/v1/ministries/{ministryId}/locations` | Filtro `search`. Locais já usados pelo ministério, para o campo "Local"; exige gerenciar eventos |
@@ -74,7 +75,7 @@ UPDATE users SET is_admin = true WHERE email = 'pessoa@exemplo.invalid';
 
 Só quem tem o papel de moderação pode decidir sobre uma submissão, inclusive a própria (BR22). A aprovação deixou de exigir registro de autorização por música (ADR-036).
 
-As mudanças de membros e convites exigem a capacidade `manage_members` e entram em fila por ministério, para que duas ações simultâneas não deixem o ministério sem administrador nem usem um código duas vezes.
+As mudanças de membros e convites exigem a capacidade `manage_members` e entram em fila por ministério, para que duas ações simultâneas não deixem o ministério sem administrador nem readmitam, por um link antigo, quem acabou de ser removido.
 
 ## Registro de requisições
 

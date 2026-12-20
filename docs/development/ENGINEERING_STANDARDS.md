@@ -29,7 +29,7 @@ Regras:
 |---|---|---|
 | Transposição | C/G, F#m7, Bb9, G7M, baixo invertido, ida e volta de 12 semitons, letra intacta, ChordPro malformado | ADR-003, RF18 |
 | Autorização | acesso cruzado entre ministérios, capacidade revogada, último administrador | RNF01, BR02, BR03 |
-| Convites | válido uma única vez, expirado, revogado | RF03, BR13 |
+| Convites | válido para várias pessoas, expirado, revogado, de quem saiu depois de ele ser criado | RF03, BR13 |
 | Repertório | ordem, repetição, tom por item, tom pessoal, revisão publicada imutável, concorrência | RF14–16, RF19, BR06, BR10 |
 | Offline | download interrompido, hash inválido, troca atômica, cópia anterior preservada, logout limpa dados | ADR-004, RF20–23 |
 | Liturgia | Advento, Quaresma, Páscoa, solenidades, transferências, ausência de sugestão | ADR-005, BR08, BR09, BR15 |

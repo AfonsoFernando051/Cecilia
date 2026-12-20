@@ -118,6 +118,8 @@ export async function createMinistry(name: string) {
 export async function joinMinistry(code: string) {
   await openJoinMinistry();
   await type(t.joining.invitationCode, code);
+  await press(t.joining.seeInvitation);
+  // Entra só depois de ver o ministério e confirmar (BR49).
   await press(t.joining.joinMinistry);
   await openTab(t.navigation.home);
 }

@@ -70,6 +70,7 @@ export async function publishSetlistAndInvite(
 export async function joinMinistry(musician: Page, code: string) {
   await musician.goto('/ministries/join');
   await musician.getByLabel('Código do convite').fill(code);
+  await musician.getByRole('button', { name: 'Ver convite' }).click();
   await musician.getByRole('button', { name: 'Entrar no ministério' }).click();
   await expect(musician.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
 }

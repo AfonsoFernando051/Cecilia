@@ -39,14 +39,40 @@ describe('JoinMinistryScreen', () => {
     ]);
   });
 
-  it('joins a ministry with an invitation code', async () => {
+  it('shows the ministry of the code and joins only when the person confirms (BR49)', async () => {
     const user = userEvent.setup();
-    await newUser();
+    const { mock } = await newUser();
 
     await user.type(screen.getByLabelText('Código do convite'), 'invitation-pending');
+    await user.click(screen.getByRole('button', { name: 'Ver convite' }));
+
+    expect(await screen.findByText(/convite para entrar em Ministério de Música/)).toBeTruthy();
+    // O botão que tinha o foco saiu da tela: quem usa o teclado segue no convite.
+    expect(document.activeElement?.textContent).toContain('convite para entrar em');
+    expect((await mock.client.ministries.listMine()).map((m) => m.ministry.kind)).toEqual([
+      'personal',
+    ]);
     await user.click(screen.getByRole('button', { name: 'Entrar no ministério' }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
+    expect((await mock.client.ministries.listMine()).map((m) => m.ministry.kind)).toEqual([
+      'group',
+      'personal',
+    ]);
+  });
+
+  it('goes back to the code when the person says not now', async () => {
+    const user = userEvent.setup();
+    const { mock } = await newUser();
+    await user.type(screen.getByLabelText('Código do convite'), 'invitation-pending');
+    await user.click(screen.getByRole('button', { name: 'Ver convite' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Agora não' }));
+
+    const code = await screen.findByLabelText('Código do convite');
+    expect(document.activeElement).toBe(code);
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(await mock.client.ministries.listMine()).toHaveLength(1);
   });
 
   it('explains when an invitation expired', async () => {
@@ -54,7 +80,7 @@ describe('JoinMinistryScreen', () => {
     await newUser();
 
     await user.type(screen.getByLabelText('Código do convite'), 'invitation-expired');
-    await user.click(screen.getByRole('button', { name: 'Entrar no ministério' }));
+    await user.click(screen.getByRole('button', { name: 'Ver convite' }));
 
     expect(await screen.findByText(/expirou, foi revogado ou já foi usado/)).toBeTruthy();
   });

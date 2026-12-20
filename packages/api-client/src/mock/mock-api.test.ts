@@ -92,7 +92,7 @@ describe('ministries', () => {
     await expectApiError(api.ministries.get(MOCK_IDS.ministries.parish), 'forbidden');
   });
 
-  it('creates, revokes and accepts invitations once', async () => {
+  it('creates and revokes invitations, which then admit nobody', async () => {
     const invitation = await api.ministries.createInvitation(
       MOCK_IDS.ministries.parish,
       MOCK_IDS.roles.parishMusicians,
@@ -108,7 +108,7 @@ describe('ministries', () => {
     await expectApiError(api.ministries.acceptInvitation(invitation.code), 'conflict');
   });
 
-  it('issues a one-time code that is not the invitation id and is never listed (BR13)', async () => {
+  it('issues a code that is shown once, is not the invitation id and is never listed (BR13)', async () => {
     const issued = await api.ministries.createInvitation(
       MOCK_IDS.ministries.parish,
       MOCK_IDS.roles.parishMusicians,

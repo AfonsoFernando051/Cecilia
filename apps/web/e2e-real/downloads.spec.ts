@@ -212,6 +212,7 @@ for (const { width, theme } of [
     await signUp(page, 'Músico E2E', musician);
     await page.goto('/ministries/join');
     await page.getByLabel('Código do convite').fill(code);
+    await page.getByRole('button', { name: 'Ver convite' }).click();
     await page.getByRole('button', { name: 'Entrar no ministério' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await page.goto('/downloads');

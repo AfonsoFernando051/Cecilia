@@ -49,7 +49,7 @@ Após validar a reabertura offline no candidato, acrescentar “Baixe uma playli
 - O [ícone fonte](../../apps/mobile/assets/icon.png) tem 1024 × 1024, RGB. Conferir o asset catalog final no Archive. Preparar capturas da família iPhone grande e de iPad de 13 polegadas em dimensões aceitas pelo [App Store Connect](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/). Não escalar uma moldura Android.
 - Produzir quatro telas reais por família. **Início** com ensaio sintético, **Biblioteca** com conteúdo próprio autorizado, **Evento** com ordem e tons e **Modo músico** com leitura ampliada. No iPad, conferir também a paisagem antes de escolher a captura. Evitar fotos de pessoas, conteúdo protegido, identificadores, códigos, e-mails e locais reais.
 - Publicar URL de suporte com contato e política revisada em HTTPS, preencher classificação etária, direitos de conteúdo e declarações de privacidade. Declarar recursos de acessibilidade apenas após a [verificação correspondente](ACCESSIBILITY.md).
-- Nas notas privadas para revisão, descrever em qual conta abrir o ensaio e incluir acesso funcional somente no campo seguro. Usar conta sem privilégios globais e outra descartável para exclusão. Manter o backend acessível durante a revisão e evitar dependência de um convite de uso único.
+- Nas notas privadas para revisão, descrever em qual conta abrir o ensaio e incluir acesso funcional somente no campo seguro. Usar conta sem privilégios globais e outra descartável para exclusão. Manter o backend acessível durante a revisão e evitar dependência de um convite, que a coordenação pode revogar.
 
 **Texto sugerido para a equipe de revisão**
 

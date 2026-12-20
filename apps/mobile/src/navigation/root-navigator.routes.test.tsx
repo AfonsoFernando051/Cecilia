@@ -121,8 +121,12 @@ describe('the real router', () => {
     expect(await screen.findByText('code=test-code')).toBeTruthy();
   });
 
-  it('accepts the incoming link after signing in from the invite screen', async () => {
-    const send = fakeApi({ 'POST /invitations/accept': { status: 200, body: realMinistry } });
+  it('shows the incoming link after signing in, and joins only when confirmed (BR49)', async () => {
+    const preview = { ministry: realMinistry, roleName: 'Músicos', alreadyMember: false };
+    const send = fakeApi({
+      'POST /invitations/preview': { status: 200, body: preview },
+      'POST /invitations/accept': { status: 200, body: realMinistry },
+    });
     const session = fakeSession({ me: async () => null, send });
     await openApp('/invite#code=mobile-invite', session, InvitationRoute);
     expect(await screen.findByText('Entre ou crie uma conta para aceitar o convite.')).toBeTruthy();
@@ -130,6 +134,11 @@ describe('the real router', () => {
     await fireEvent.changeText(screen.getByLabelText('E-mail'), 'musicista@example.test');
     await fireEvent.changeText(screen.getByLabelText('Senha'), 'senha-de-teste');
     await fireEvent.press(screen.getByRole('button', { name: /^Entrar$/ }));
+
+    const join = await screen.findByRole('button', { name: 'Entrar no ministério' });
+    expect(screen.getByText(/convite para entrar em Coro real/)).toBeTruthy();
+    expect(send.mock.calls.filter(([path]) => path === '/invitations/accept')).toEqual([]);
+    await fireEvent.press(join);
 
     expect(await screen.findByText('tela (tabs)/index')).toBeTruthy();
     expect(send.mock.calls.filter(([path]) => path === '/invitations/accept')).toEqual([
