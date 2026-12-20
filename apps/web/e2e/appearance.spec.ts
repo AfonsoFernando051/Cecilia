@@ -31,9 +31,8 @@ for (const { width, theme } of [
       .getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' })
       .getByRole('link', { name: 'Perfil' })
       .click();
-    // Os avisos, acima das cores, ainda empurram a página enquanto carregam.
-    await expect(page.getByRole('heading', { name: 'Avisos neste navegador' })).toBeVisible();
-    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    await page.getByRole('link', { name: /Aparência/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Aparência' })).toBeVisible();
     await page.getByRole('radio', { name: theme === 'light' ? 'Claro' : 'Escuro' }).check();
 
     for (const palette of PALETTES) {
@@ -61,15 +60,15 @@ for (const { app, stage, appBackground, stageBackground, toggle } of [
   {
     app: 'light',
     stage: 'dark',
-    appBackground: 'rgb(255, 255, 255)',
-    stageBackground: 'rgb(22, 23, 24)',
+    appBackground: 'rgb(248, 245, 238)',
+    stageBackground: 'rgb(16, 27, 51)',
     toggle: false,
   },
   {
     app: 'dark',
     stage: 'light',
-    appBackground: 'rgb(22, 23, 24)',
-    stageBackground: 'rgb(255, 255, 255)',
+    appBackground: 'rgb(16, 27, 51)',
+    stageBackground: 'rgb(248, 245, 238)',
     toggle: true,
   },
 ] as const) {

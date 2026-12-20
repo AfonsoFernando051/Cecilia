@@ -122,7 +122,9 @@ function Choices({ preferences, onChange }: ChoicesProps) {
           name={text.minutesBefore}
           onChoose={(leadMinutes) => changeStart({ leadMinutes })}
         />
-        <p className="reminder-summary">{text.startSummary(text.minutesBefore(start.leadMinutes))}</p>
+        <p className="reminder-summary">
+          {text.startSummary(text.minutesBefore(start.leadMinutes))}
+        </p>
       </Reminder>
     </div>
   );

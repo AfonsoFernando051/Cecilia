@@ -276,7 +276,7 @@
     background: var(--mm-key-changed);
     color: var(--mm-key-changed-foreground);
   }
-  .capo-dialog {
+  .dialog-content.capo-dialog {
     justify-items: stretch;
   }
   .capo-neck {

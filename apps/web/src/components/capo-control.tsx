@@ -49,6 +49,7 @@ export function CapoControl({
   const summary = value > 0 ? t.summary(soundKey, value, shapeKey(soundKey, value)) : null;
   const suggestions = openShapeCapos(soundKey, SUGGESTION_MAX_FRET);
   const active = value > 0;
+  const chipText = active ? t.short(value) : t.noneShort;
 
   return (
     <div className={cn('grid gap-1', variant === 'chip' && 'justify-items-start')}>
@@ -62,11 +63,12 @@ export function CapoControl({
           <DialogTrigger asChild>
             <button
               type="button"
-              aria-label={t.button(accessibleLabel ?? t.label, label(value))}
+              // O nome falado traz o texto que se vê, depois do nome do controle (WCAG 2.5.3).
+              aria-label={`${t.buttonPrefix(accessibleLabel ?? t.label)}${chipText}`}
               data-active={active}
               className="capo-chip"
             >
-              {active ? t.short(value) : t.noneShort}
+              {chipText}
               <ChevronDown aria-hidden="true" size={16} strokeWidth={1.75} />
             </button>
           </DialogTrigger>
@@ -83,7 +85,11 @@ export function CapoControl({
             {capoFrets.map((fret) => (
               <label
                 key={fret}
-                className={cn('capo-fret', fret === 0 && 'capo-open', MARKED_FRETS.has(fret) && 'capo-marked')}
+                className={cn(
+                  'capo-fret',
+                  fret === 0 && 'capo-open',
+                  MARKED_FRETS.has(fret) && 'capo-marked',
+                )}
               >
                 <input
                   type="radio"

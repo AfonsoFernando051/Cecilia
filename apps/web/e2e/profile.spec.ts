@@ -75,6 +75,8 @@ test('the whole card chooses the theme and the colors, by touch or by keyboard',
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'light' });
   await openProfile(page, 390);
+  await page.getByRole('link', { name: /Aparência/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Aparência' })).toBeVisible();
   const card = (name: string) => page.locator('label').filter({ hasText: name });
   const option = (name: string) => page.getByRole('radio', { name });
 
@@ -85,8 +87,8 @@ test('the whole card chooses the theme and the colors, by touch or by keyboard',
 
   // O Tab entra no grupo pelo cartão escolhido, com o foco à vista, e as setas mudam a escolha. Só
   // depois do Tab: o WebKit não dá `:focus-visible` a um botão de opção alcançado pelas setas. O
-  // Tab sai do último controle de "Sua conta", nas notificações.
-  await page.getByRole('combobox', { name: 'Quando avisar' }).focus();
+  // Tab sai do caminho de volta ao Perfil, no topo da tela.
+  await page.getByRole('link', { name: 'Voltar para Perfil' }).focus();
   await page.keyboard.press('Tab');
   await expect(option('Escuro')).toBeFocused();
   await expect(card('Escuro')).toHaveCSS('outline-style', 'solid');
@@ -112,35 +114,47 @@ for (const { width, theme } of [
     const navigation = page.getByRole('navigation', {
       name: width >= SIDEBAR_WIDTH ? 'Principal' : 'Seções',
     });
-    const notifications = page.getByRole('region', { name: 'Notificações' });
+    const openNotifications = async () => {
+      await page.getByRole('link', { name: /Notificações/ }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Notificações' })).toBeVisible();
+    };
+    await openNotifications();
+    const notifications = page.getByRole('region', { name: 'Sua conta' });
     const setlist = notifications.getByRole('switch', { name: 'Lembrar de publicar o repertório' });
-    const start = notifications.getByRole('combobox', { name: 'Quando avisar' });
+    const start = notifications.getByRole('radiogroup', { name: 'Quando avisar' });
     const saved = notifications.getByRole('status');
     await expect(notifications).toContainText('Valem para a conta, em todos os aparelhos');
     await expect(setlist).toBeChecked();
 
     // Pelo teclado: o Tab chega ao interruptor com o foco à vista, e o espaço o desliga.
-    await page.getByRole('link', { name: 'Trocar senha' }).focus();
+    await setlist.focus();
+    await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
     await expect(setlist).toBeFocused();
     await expect(setlist).toHaveCSS('outline-style', 'solid');
     await page.keyboard.press('Space');
     await expect(setlist).not.toBeChecked();
-    await expect(notifications.getByRole('combobox', { name: 'Começar a lembrar' })).toHaveCount(0);
+    await expect(notifications.getByRole('radiogroup', { name: 'Começar a lembrar' })).toHaveCount(
+      0,
+    );
     await expect(saved).toHaveText('Escolha salva na sua conta.');
 
-    await start.selectOption({ label: '30 minutos antes' });
+    await start.getByText('30 minutos antes').click();
     await expect(saved).toHaveText('Escolha salva na sua conta.');
+    await expect(notifications).toContainText('Você recebe um aviso 30 minutos antes do início.');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
     expect(await axeViolations(page)).toEqual([]);
 
-    // Sai do Perfil pela navegação e volta: a escolha é a que o servidor guardou.
+    // Sai do Perfil pela navegação e volta: a escolha é a que o servidor guardou. No celular, a
+    // tela das notificações troca a barra inferior pelo caminho de volta ao Perfil.
+    if (width < SIDEBAR_WIDTH) await page.getByRole('link', { name: 'Voltar para Perfil' }).click();
     await navigation.getByRole('link', { name: 'Início' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await navigation.getByRole('link', { name: 'Perfil' }).click();
+    await openNotifications();
     await expect(setlist).not.toBeChecked();
-    await expect(start.locator('option:checked')).toHaveText('30 minutos antes');
+    await expect(start.getByRole('radio', { name: '30 minutos antes' })).toBeChecked();
   });
 }

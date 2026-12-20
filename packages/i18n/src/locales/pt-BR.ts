@@ -176,7 +176,10 @@ export const ptBR = {
     iconDescription: 'Ícone do Cecília: Santa Cecília ao órgão',
     highlightsLabel: 'O que o Cecília faz',
     highlights: {
-      setlists: { title: 'Repertório de cada celebração', text: 'Monte, publique e avise o ministério.' },
+      setlists: {
+        title: 'Repertório de cada celebração',
+        text: 'Monte, publique e avise o ministério.',
+      },
       keys: { title: 'Cifras no tom certo', text: 'Tom e capotraste ajustados para você.' },
       offline: { title: 'Funciona sem internet', text: 'Baixe antes da missa e toque no altar.' },
     },
@@ -870,7 +873,12 @@ export const ptBR = {
   },
   navigation: {
     /** Grupos da barra lateral. */
-    groups: { ministry: 'Ministério', songs: 'Músicas', account: 'Conta', admin: 'Administração' },
+    groups: {
+      ministry: 'Ministério',
+      songs: 'Para tocar',
+      account: 'Conta',
+      admin: 'Administração',
+    },
     home: 'Início',
     playlists: 'Playlists',
     ministry: 'Ministério',
@@ -1757,7 +1765,7 @@ export const ptBR = {
     /** Rótulo curto do botão, em listas: "Capo 2". */
     short: (n: number) => `Capo ${n}`,
     noneShort: 'Sem capo',
-    button: (label: string, value: string) => `${label}: ${value}`,
+    buttonPrefix: (label: string) => `${label}: `,
     soundsIn: (key: string) => `A música continua soando em ${key}.`,
     soundsLabel: 'Soa em',
     playsLabel: 'Você toca',

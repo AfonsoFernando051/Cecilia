@@ -81,7 +81,7 @@ describe('AppShell', () => {
     expect(await within(sidebar).findByRole('link', { name: /Ensaio geral/ })).toBeTruthy();
   });
 
-  it('groups the sidebar: the ministry, the songs, the account and the administration', async () => {
+  it('groups the sidebar: the ministry, what to play, the account and the administration', async () => {
     await renderApp(<AppShell>conteúdo</AppShell>, { userId: MOCK_IDS.users.carla });
     await screen.findByText('conteúdo');
 
@@ -92,7 +92,7 @@ describe('AppShell', () => {
         .map((link) => link.textContent);
 
     expect(group('Ministério')).toEqual(['Início', 'Eventos', 'Calendário', 'Ministério']);
-    expect(group('Músicas')).toEqual(['Biblioteca', 'Playlists', 'Downloads', 'Afinador']);
+    expect(group('Para tocar')).toEqual(['Biblioteca', 'Playlists', 'Downloads', 'Afinador']);
     expect(group('Conta')).toEqual(['Perfil', 'Planos']);
     expect(group('Administração')).toEqual(['Moderação', 'Usuários']);
   });

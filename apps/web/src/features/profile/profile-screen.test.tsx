@@ -95,11 +95,15 @@ describe('ProfileScreen', () => {
     const settings = await screen.findByRole('list', { name: 'Avisos e aparência' });
 
     expect(
-      within(settings).getByRole('link', { name: /Notificações/ }).getAttribute('href'),
+      within(settings)
+        .getByRole('link', { name: /Notificações/ })
+        .getAttribute('href'),
     ).toBe('/profile/notifications');
-    expect(within(settings).getByRole('link', { name: /Aparência/ }).getAttribute('href')).toBe(
-      '/profile/appearance',
-    );
+    expect(
+      within(settings)
+        .getByRole('link', { name: /Aparência/ })
+        .getAttribute('href'),
+    ).toBe('/profile/appearance');
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByRole('group', { name: 'Cores' })).toBeNull();
   });

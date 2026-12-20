@@ -4,7 +4,13 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { CapoControl } from './capo-control';
 
-function Harness({ initial = 0, onChange = vi.fn() }: { initial?: number; onChange?: (n: number) => void }) {
+function Harness({
+  initial = 0,
+  onChange = vi.fn(),
+}: {
+  initial?: number;
+  onChange?: (n: number) => void;
+}) {
   const [capo, setCapo] = useState(initial);
   return (
     <CapoControl
@@ -23,9 +29,9 @@ describe('CapoControl', () => {
   it('shows the chosen fret in a compact button instead of a long list', () => {
     render(<Harness initial={2} />);
 
-    expect(screen.getByRole('button', { name: 'Capotraste de Abba: 2ª casa' }).textContent).toContain(
-      'Capo 2',
-    );
+    expect(
+      screen.getByRole('button', { name: 'Capotraste de Abba: Capo 2' }).textContent,
+    ).toContain('Capo 2');
     expect(screen.queryByRole('combobox')).toBeNull();
   });
 
@@ -34,7 +40,7 @@ describe('CapoControl', () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
 
-    await user.click(screen.getByRole('button', { name: 'Capotraste de Abba: Sem capotraste' }));
+    await user.click(screen.getByRole('button', { name: 'Capotraste de Abba: Sem capo' }));
     const dialog = screen.getByRole('dialog', { name: 'Capotraste' });
     expect(within(dialog).getByText('A música continua soando em E.')).toBeTruthy();
     await user.click(within(dialog).getByRole('radio', { name: '2ª casa' }));

@@ -121,7 +121,9 @@ describe('Notificações no Perfil da web (BR44)', () => {
     await choose(user, 'Quando avisar', '1 hora antes');
 
     expect(
-      screen.getByText('Você recebe o primeiro aviso 3 dias antes e depois todo dia, até publicar.'),
+      screen.getByText(
+        'Você recebe o primeiro aviso 3 dias antes e depois todo dia, até publicar.',
+      ),
     ).toBeTruthy();
     expect(screen.getByText('Você recebe um aviso 1 hora antes do início.')).toBeTruthy();
 

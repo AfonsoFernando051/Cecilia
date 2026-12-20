@@ -44,12 +44,7 @@ export function LogoMark({ size = 28, className }: { size?: number; className?: 
           fill="var(--mm-logo-mark)"
         />
       ))}
-      <path
-        d="M8 20.9h12"
-        stroke="var(--mm-logo-mark)"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-      />
+      <path d="M8 20.9h12" stroke="var(--mm-logo-mark)" strokeWidth="1.3" strokeLinecap="round" />
     </svg>
   );
 }
