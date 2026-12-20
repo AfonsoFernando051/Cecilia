@@ -30,6 +30,9 @@ describe('LiturgicalDaySummary', () => {
     render(<LiturgicalDaySummary day={computed} />);
 
     expect(screen.getByText(/Calculado e ainda não revisado/)).toBeTruthy();
+    // O detalhe fica guardado: abre-se quem quiser saber por quê.
+    const why = screen.getByText(/Não inclui datas nem transferências/).closest('details');
+    expect(why?.open).toBe(false);
     expect(screen.getByText(/passa para domingo/)).toBeTruthy();
     expect(screen.queryByText('Calendário fictício')).toBeNull();
   });

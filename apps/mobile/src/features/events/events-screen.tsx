@@ -65,7 +65,10 @@ function EventsContent({ ministry, can }: MinistryScopeValue) {
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       <InProgressEvents events={shownNow} />
       {nothingAhead && type === 'all' && (
-        <EmptyState title={t.events.noneTitle} message={t.events.noneMessage} />
+        <EmptyState
+          title={t.events.noneTitle}
+          message={can('manage_events') ? t.events.noneMessage : t.home.waitForEvents}
+        />
       )}
       {nothingAhead && type !== 'all' && (
         <EmptyState

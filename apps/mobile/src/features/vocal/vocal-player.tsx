@@ -1,6 +1,7 @@
 import { useMessages } from '@missa/app-core';
 import {
   exerciseNotes,
+  isWarmupRoutine,
   routineSeconds,
   stepsOf,
   type VoiceRange,
@@ -40,7 +41,9 @@ export function VocalPlayer({ id, eventId }: PlayerProps) {
   const steps = stepsOf(id);
   const [index, setIndex] = useState(0);
   const [remaining, setRemaining] = useState(steps[0]?.seconds ?? 0);
-  const [running, setRunning] = useState(true);
+  // O tempo só corre quando a pessoa começa: ela lê o exercício e se prepara antes.
+  const [running, setRunning] = useState(false);
+  const [started, setStarted] = useState(false);
   const done = index >= steps.length;
 
   useEffect(() => {
@@ -60,7 +63,7 @@ export function VocalPlayer({ id, eventId }: PlayerProps) {
 
   const current = steps[index];
   return (
-    <Screen title={t.title} eyebrow={t.eyebrow} back>
+    <Screen title={t.title} eyebrow={isWarmupRoutine(id) ? t.routines[id].title : t.eyebrow} back>
       {done || !current ? (
         <VocalDone id={id} exercises={steps.length} eventId={eventId} />
       ) : (
@@ -71,7 +74,11 @@ export function VocalPlayer({ id, eventId }: PlayerProps) {
           remaining={remaining}
           elapsed={current.seconds - remaining}
           running={running}
-          onToggle={() => setRunning((value) => !value)}
+          started={started}
+          onToggle={() => {
+            setStarted(true);
+            setRunning((value) => !value);
+          }}
           onSkip={() => goTo(index + 1)}
         />
       )}
@@ -86,13 +93,14 @@ interface ExerciseStepProps {
   readonly remaining: number;
   readonly elapsed: number;
   readonly running: boolean;
+  readonly started: boolean;
   readonly onToggle: () => void;
   readonly onSkip: () => void;
 }
 
 function ExerciseStep(props: ExerciseStepProps) {
   const t = useMessages().warmup;
-  const { exercise, position, total, remaining, elapsed, running } = props;
+  const { exercise, position, total, remaining, elapsed, running, started } = props;
   const { colors, spacing, radius } = useTheme();
   const settings = useVocalSettings();
   const player = useNotePlayer();
@@ -194,7 +202,7 @@ function ExerciseStep(props: ExerciseStepProps) {
           onPress={() => player.play(notes, NOTE_SECONDS)}
         />
         <Button
-          label={running ? t.pause : t.resume}
+          label={running ? t.pause : started ? t.resume : t.start}
           icon={running ? Pause : Play}
           onPress={props.onToggle}
         />

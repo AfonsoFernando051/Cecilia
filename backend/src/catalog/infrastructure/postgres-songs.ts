@@ -1,5 +1,5 @@
 import type { PublishedVersionSummary, SongListing } from '@missa/api-client';
-import { artistCredit, artistKey, normalizeSearchText } from '@missa/domain';
+import { artistCredit, artistKey, escapeRegExp, normalizeSearchText } from '@missa/domain';
 import type {
   ArtistSummary,
   CatalogSong,
@@ -290,10 +290,16 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
       `SELECT count(*)::integer AS total FROM songs WHERE ${where}`,
       filters,
     );
+    // O melhor encontro primeiro, como em `sortBySearchMatch` (RF06): o texto começa pelo termo,
+    // uma palavra começa por ele, ou ele está dentro de uma palavra ("senhor" em "monsenhor").
+    const wordStart = `(^|[^[:alnum:]])${escapeRegExp(normalizeSearchText(search.query))}`;
     const { rows } = await this.db.query<ListingRow>(
       `SELECT ${SONG_COLUMNS}, ${CURRENT_VERSION} FROM songs WHERE ${where}
-       ORDER BY search_text, id LIMIT $6 OFFSET $7`,
-      [...filters, search.limit, search.offset],
+       ORDER BY CASE WHEN search_text LIKE $1 || '%' THEN 0
+                     WHEN search_text ~ $8 THEN 1 ELSE 2 END,
+                search_text, id
+       LIMIT $6 OFFSET $7`,
+      [...filters, search.limit, search.offset, wordStart],
     );
     return { items: rows.map(toListing), total: counted.rows[0]?.total ?? 0 };
   }

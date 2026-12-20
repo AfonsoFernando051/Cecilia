@@ -11,6 +11,7 @@ import {
   findArtists,
   MAX_SONG_ARTISTS,
   normalizeSearchText,
+  sortBySearchMatch,
   normalizeSongTags,
   proposedSongTags,
   SONG_THEMES,
@@ -72,10 +73,15 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       ctx.requireUser();
       const pageSize = Math.min(Math.max(1, input.pageSize), MAX_PAGE_SIZE);
       const page = Math.max(1, input.page);
-      const found = publishedSongs()
+      const matching = publishedSongs()
         .filter((entry) => matches(entry.song, input))
-        .sort((a, b) => a.song.title.localeCompare(b.song.title, 'pt-BR'))
-        .map((entry) => listingOf(entry.song, entry.versions));
+        .sort((a, b) => a.song.title.localeCompare(b.song.title, 'pt-BR'));
+      // Com texto, o melhor encontro vem antes, como na API (RF06).
+      const found = sortBySearchMatch(
+        matching,
+        (entry) => `${entry.song.title} ${entry.song.artist}`,
+        input.query,
+      ).map((entry) => listingOf(entry.song, entry.versions));
       const result: Page<SongListing> = {
         items: found.slice((page - 1) * pageSize, page * pageSize),
         page,

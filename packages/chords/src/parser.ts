@@ -155,6 +155,27 @@ function parseLyricsLine(text: string, lineNumber: number, builder: SongBuilder)
   return { kind: 'lyrics', segments };
 }
 
+/**
+ * Linha de acordes escrita sem colchetes, como se copia de uma cifra ("F#m E/G# A"): todas as
+ * palavras são acordes. Uma palavra só fica como letra, porque "A" e "E" também são palavras.
+ */
+function parseBareChordLine(text: string): Line | null {
+  if (text.includes('[')) return null;
+  const parts = text.split(/(\s+)/).filter((part) => part !== '');
+  const words = parts.filter((part) => part.trim() !== '');
+  if (words.length < 2 || !words.every((word) => parseChord(word) !== null)) return null;
+  const segments: Segment[] = [];
+  const leading = parts[0]?.trim() === '' ? (parts.shift() ?? '') : '';
+  if (leading) segments.push({ chord: null, lyric: leading });
+  for (let index = 0; index < parts.length; index += 2) {
+    const word = parts[index] ?? '';
+    const chord = parseChord(word);
+    if (chord)
+      segments.push({ chord: { kind: 'chord', text: word, chord }, lyric: parts[index + 1] ?? '' });
+  }
+  return { kind: 'lyrics', segments };
+}
+
 function applyDirective(directive: Directive, lineNumber: number, builder: SongBuilder): void {
   const { name, value } = directive;
   const metadataField = METADATA_DIRECTIVES[name];
@@ -179,7 +200,8 @@ function parseLine(rawLine: string, lineNumber: number, builder: SongBuilder): v
     applyDirective(parseDirective(trimmed), lineNumber, builder);
   } else {
     if (trimmed.startsWith('{')) builder.report('malformed-directive', 'error', lineNumber);
-    builder.addLine(parseLyricsLine(rawLine, lineNumber, builder), lineNumber);
+    const line = parseBareChordLine(rawLine) ?? parseLyricsLine(rawLine, lineNumber, builder);
+    builder.addLine(line, lineNumber);
   }
 }
 

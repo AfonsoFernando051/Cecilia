@@ -10,6 +10,12 @@ import { renderRealApp } from '../../test/render-real-app';
 import { RecoverScreen, ResetPasswordScreen, SignInScreen, SignUpScreen } from './auth-screens';
 
 describe('SignInScreen', () => {
+  it('keeps the colors of the Cecília icon, whatever palette was chosen in this browser', async () => {
+    await renderApp(<SignInScreen />, { userId: null });
+
+    expect(screen.getByRole('main').getAttribute('data-palette')).toBe('cecilia');
+  });
+
   it('signs in with a demo account and goes to the dashboard', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<SignInScreen />, { userId: null });
@@ -166,6 +172,16 @@ describe('SignUpScreen', () => {
 });
 
 describe('RecoverScreen', () => {
+  it('says what will be sent and for how long the link lasts', async () => {
+    await renderApp(<RecoverScreen />, { userId: null });
+
+    expect(
+      screen.getByText(
+        'Digite o e-mail da sua conta. Enviaremos um link para criar uma nova senha, válido por 30 minutos.',
+      ),
+    ).toBeTruthy();
+  });
+
   it('confirms the simulated recovery request', async () => {
     const user = userEvent.setup();
     await renderApp(<RecoverScreen />, { userId: null });
@@ -272,7 +288,7 @@ describe('access screens in real mode', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar instruções' }));
 
     expect((await screen.findByRole('status')).textContent).toBe(
-      'Se houver uma conta com este e-mail, ela receberá as instruções.',
+      'Se houver uma conta com este e-mail, ela receberá as instruções. Não chegou em alguns minutos? Confira a caixa de spam e as promoções, ou envie de novo.',
     );
     expect(screen.queryByText(/simulad/i)).toBeNull();
   });

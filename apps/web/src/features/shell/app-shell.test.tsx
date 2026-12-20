@@ -150,9 +150,21 @@ describe('AppShell', () => {
     await screen.findByText('conteúdo');
 
     expect(screen.queryByRole('navigation', { name: 'Seções' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Voltar para Eventos' }).getAttribute('href')).toBe(
-      '/events',
-    );
+    // Um no topo do celular e outro acima do conteúdo no computador.
+    const ways = screen.getAllByRole('link', { name: 'Voltar para Eventos' });
+    expect(ways).toHaveLength(2);
+    expect(ways.every((link) => link.getAttribute('href') === '/events')).toBe(true);
+  });
+
+  it('offers the way back on wide screens too, as in a playlist or a profile screen', async () => {
+    setLocation('/profile/appearance');
+    await renderApp(<AppShell>conteúdo</AppShell>);
+    await screen.findByText('conteúdo');
+
+    const desktop = screen.getByTestId('desktop-parent');
+    expect(
+      within(desktop).getByRole('link', { name: 'Voltar para Perfil' }).getAttribute('href'),
+    ).toBe('/profile');
   });
 
   it('marks the demonstration as using fictitious data', async () => {
@@ -238,17 +250,18 @@ describe('AppShell in real mode', () => {
     expect(screen.queryByRole('button', { name: 'Ferramentas da demonstração' })).toBeNull();
   });
 
-  it('adds the users tab to the sidebar and to the bottom bar of administrators', async () => {
+  it('adds the users section to the sidebar of administrators, leaving the bottom bar short', async () => {
     renderRealApp(<AppShell>conteúdo</AppShell>, {
       me: async () => ({ ...account, isAdmin: true }),
     });
 
     await screen.findByText('conteúdo');
-    for (const name of ['Principal', 'Seções']) {
-      const navigation = screen.getByRole('navigation', { name });
-      const link = within(navigation).getByRole('link', { name: 'Usuários' });
-      expect(link.getAttribute('href')).toBe('/admin');
-    }
+    const sidebar = screen.getByRole('navigation', { name: 'Principal' });
+    expect(within(sidebar).getByRole('link', { name: 'Usuários' }).getAttribute('href')).toBe(
+      '/admin',
+    );
+    const bar = screen.getByRole('navigation', { name: 'Seções' });
+    expect(within(bar).queryByRole('link', { name: 'Usuários' })).toBeNull();
   });
 
   it('does not offer the users tab to who is not an administrator', async () => {

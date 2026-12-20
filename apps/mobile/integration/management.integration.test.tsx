@@ -134,6 +134,6 @@ it('a permission given to a role reaches who has it, and the calendar is compute
   expect(await screen.findByRole('button', { name: t.events.create })).toBeTruthy();
 
   await fireEvent.press(await screen.findByRole('link', { name: t.calendar.title }));
-  expect(await screen.findAllByText(t.unreviewedCalendarNote)).not.toHaveLength(0);
+  expect(await screen.findAllByText(new RegExp(t.unreviewedCalendar.summary))).not.toHaveLength(0);
   await app.unmount();
 });

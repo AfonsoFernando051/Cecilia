@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { MockBadge } from '../../components/mock-badge';
+import { UnreviewedCalendarNote } from '../liturgy/unreviewed-calendar-note';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
@@ -39,9 +40,11 @@ function DayCell({
   eventCount,
   projectedCount,
   selected,
+  today,
   onSelect,
 }: {
   date: string;
+  today: boolean;
   day: LiturgicalDay | undefined;
   eventCount: number;
   projectedCount: number;
@@ -55,6 +58,7 @@ function DayCell({
       t.calendar.celebrationAndColor(day.celebration, t.liturgicalColors[day.color].toLowerCase()),
     eventCount > 0 && t.calendar.eventCount(eventCount),
     projectedCount > 0 && t.calendar.projectedCount(projectedCount),
+    today && t.calendar.today,
   ]
     .filter(Boolean)
     .join(', ');
@@ -64,9 +68,10 @@ function DayCell({
       className="calendar-cell grid cursor-pointer content-start justify-items-start gap-1"
       aria-label={label}
       aria-pressed={selected}
+      aria-current={today ? 'date' : undefined}
       onClick={onSelect}
     >
-      <span className="text-sm font-semibold">{dayNumber(date)}</span>
+      <span className={today ? 'calendar-today' : 'text-sm font-semibold'}>{dayNumber(date)}</span>
       {day && <LiturgicalColorMark color={day.color} />}
       {eventCount > 0 && <span aria-hidden className="h-1 w-5 rounded-full bg-primary" />}
       {projectedCount > 0 && (
@@ -103,6 +108,10 @@ function ProjectedList({ occurrences }: { occurrences: readonly ProjectedOccurre
   );
 }
 
+/** A data de hoje no fuso do aparelho, como as células: AAAA-MM-DD. */
+const localDate = (now: Date) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
 export function CalendarScreen() {
   return <MinistryScope>{(scope) => <CalendarContent {...scope} />}</MinistryScope>;
 }
@@ -117,6 +126,7 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
     month: now.getMonth() + 1,
   });
   const [selected, setSelected] = useState<string | null>(null);
+  const today = localDate(now);
   const liturgy = useQuery({
     queryKey: queryKeys.liturgyMonth(month.year, month.month),
     queryFn: () => api.liturgy.month(month.year, month.month),
@@ -155,7 +165,7 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
               {t.calendar.demoData}
             </p>
           ) : (
-            <p>{t.unreviewedCalendarNote}</p>
+            <UnreviewedCalendarNote />
           )
         }
       />
@@ -168,7 +178,19 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
         >
           <ChevronLeft aria-hidden strokeWidth={1.75} />
         </Button>
-        <h2 aria-live="polite">{monthLabel(month, t)}</h2>
+        <div className="flex flex-wrap items-center justify-center gap-x-3">
+          <h2 aria-live="polite">{monthLabel(month, t)}</h2>
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => {
+              setMonth({ year: now.getFullYear(), month: now.getMonth() + 1 });
+              setSelected(today);
+            }}
+          >
+            {t.calendar.goToToday}
+          </Button>
+        </div>
         <Button
           variant="outline"
           size="icon"
@@ -199,6 +221,7 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
               eventCount={eventsOn(date).length}
               projectedCount={projectedOn(date).length}
               selected={selected === date}
+              today={today === date}
               onSelect={() => setSelected(date)}
             />
           ),

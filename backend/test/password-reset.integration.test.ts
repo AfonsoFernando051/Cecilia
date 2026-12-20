@@ -171,7 +171,12 @@ describe('failed delivery', () => {
       const response = await postJson(broken, '/auth/password-reset', { email });
 
       expect(response.status).toBe(202);
-      await vi.waitFor(() => expect(errors).toHaveBeenCalledWith('Password reset delivery failed'));
+      // O código do erro diz o porquê (aqui, um arquivo no lugar do diretório), sem dados.
+      await vi.waitFor(() =>
+        expect(errors).toHaveBeenCalledWith(
+          expect.stringMatching(/^Password reset delivery failed \(E[A-Z]+\)$/),
+        ),
+      );
       expect(JSON.stringify(errors.mock.calls)).not.toContain(email);
       expect(JSON.stringify(errors.mock.calls)).not.toContain('token=');
     } finally {

@@ -133,8 +133,13 @@ export const ptBR = {
     auto_scroll: 'Rolagem automática no modo músico',
   } satisfies Record<Entitlement, string>,
   /** O que as telas dizem de um calendário que ninguém conferiu ainda (ADR-023). */
-  unreviewedCalendarNote:
-    'Calculado e ainda não revisado. Não inclui datas nem transferências próprias do Brasil ou da diocese: o domingo celebrado pode ser outro.',
+  /** O aviso do calendário calculado: a linha curta, sempre à vista, e o porquê, ao abrir. */
+  unreviewedCalendar: {
+    summary: 'Calculado e ainda não revisado',
+    detail:
+      'Não inclui datas nem transferências próprias do Brasil ou da diocese: o domingo celebrado pode ser outro.',
+    more: 'Por quê?',
+  },
 
   /** Erros da API, ditos a quem usa. */
   errors: {
@@ -196,7 +201,11 @@ export const ptBR = {
     showPassword: (field: string) => `Mostrar: ${field}`,
     hidePassword: (field: string) => `Ocultar: ${field}`,
     recoverTitle: 'Recuperar senha',
+    recoverIntro: (minutes: number) =>
+      `Digite o e-mail da sua conta. Enviaremos um link para criar uma nova senha, válido por ${minutes} minutos.`,
     sendInstructions: 'Enviar instruções',
+    instructionsNotArrived:
+      'Não chegou em alguns minutos? Confira a caixa de spam e as promoções, ou envie de novo.',
     instructionsSent: 'Se houver uma conta com este e-mail, ela receberá as instruções.',
     sendingSimulated: 'Envio simulado: nenhum e-mail é enviado na demonstração.',
     backToSignIn: 'Voltar para o login',
@@ -523,7 +532,7 @@ export const ptBR = {
     typeFilter: 'Tipo',
     allTypes: 'Todos',
     noneTitle: 'Nenhum evento agendado',
-    noneMessage: 'Ajuste o filtro ou crie um evento.',
+    noneMessage: 'Crie o próximo evento para montar o repertório.',
     /** Filtro de tipo sem resultado; o tipo vem do catálogo (`eventTypes`). */
     noneOfType: (type: string) => `Nenhum evento do tipo ${type}`,
     noneUpcomingOfType: (type: string) => `Nenhum evento agendado do tipo ${type}`,
@@ -1442,7 +1451,6 @@ export const ptBR = {
     songNotInCopy: 'A música escolhida não está na cópia baixada. O modo músico abriu na primeira.',
     songNotInSetlist:
       'A música escolhida não está neste repertório. O modo músico abriu na primeira.',
-    reading: 'Lendo do servidor',
     readingSimulated: 'Lendo do servidor (simulado)',
     revision: (revision: number) => `Revisão ${revision}`,
     updateRevision: 'Atualizar para a revisão nova',
@@ -1623,6 +1631,7 @@ export const ptBR = {
     resume: 'Continuar',
     skip: 'Pular',
     exit: 'Sair do aquecimento',
+    start: 'Começar',
     doneTitle: 'Voz aquecida',
     doneSummary: (minutes: number, exercises: number) =>
       `${minutes} min · ${exercises === 1 ? '1 exercício' : `${exercises} exercícios`}`,
@@ -1866,6 +1875,8 @@ export const ptBR = {
     /** Atalho do modo músico e das cópias para o afinador. */
     open: 'Abrir o afinador',
     starting: 'Abrindo o microfone…',
+    /** Enquanto o navegador ou o aparelho pede a permissão, fora da página. */
+    startingHint: 'Se o navegador perguntar, permita o uso do microfone para esta página.',
     privacy:
       'O microfone é usado só no afinador, para reconhecer a nota do seu instrumento. O som é analisado no aparelho e nunca é gravado nem enviado.',
     /** Chaves de `MicrophoneFailure`, de `@missa/app-core`. */
@@ -1963,6 +1974,9 @@ export const ptBR = {
   },
   calendar: {
     title: 'Calendário litúrgico',
+    /** Fim do nome da célula de hoje: "20 de dezembro, …, hoje"; a data vem antes, como nas outras. */
+    today: 'hoje',
+    goToToday: 'Ir para hoje',
     demoData: 'Dados de demonstração; a fonte oficial ainda não foi definida.',
     loading: 'Carregando o calendário',
     weekdays: {

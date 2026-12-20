@@ -5,12 +5,16 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useGoogleWeb } from './google-web';
 import { GoogleWebButton } from './google-web-button';
+import { destinationAfterAuth } from '../../providers/onboarding-storage';
 
 /**
  * "Continuar com Google" nas telas de entrada e de cadastro (ADR-029). O primeiro acesso
  * cria a conta, então o mesmo botão serve às duas. Não aparece sem o client ID.
  */
-export function GoogleSignInOption({ stayOnPage = false }: { stayOnPage?: boolean } = {}) {
+export function GoogleSignInOption({
+  stayOnPage = false,
+  purpose = 'sign-in',
+}: { stayOnPage?: boolean; purpose?: 'sign-in' | 'sign-up' } = {}) {
   const t = useMessages();
   const router = useRouter();
   const session = useSession();
@@ -21,7 +25,7 @@ export function GoogleSignInOption({ stayOnPage = false }: { stayOnPage?: boolea
     setError(null);
     try {
       await session.signInWithGoogleCredential(idToken);
-      if (!stayOnPage) router.replace('/');
+      if (!stayOnPage) router.replace(destinationAfterAuth());
     } catch (caught) {
       setError(describeGoogleSignInError(caught, t));
     }
@@ -33,6 +37,7 @@ export function GoogleSignInOption({ stayOnPage = false }: { stayOnPage?: boolea
       <GoogleWebButton
         onCredential={(idToken) => void enter(idToken)}
         onFailure={() => setError(t.auth.google.failed)}
+        purpose={purpose}
       />
       {error && (
         <p role="alert" className="notice notice-danger">

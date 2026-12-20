@@ -1,4 +1,4 @@
-import { normalizeSearchText } from './search';
+import { normalizeSearchText, SEARCH_MATCH_ORDER, searchMatch } from './search';
 
 /** Quantos artistas uma música pode ter (ADR-030). */
 export const MAX_SONG_ARTISTS = 5;
@@ -62,14 +62,23 @@ export function artistCredit(names: readonly string[]): string {
 }
 
 /**
- * Os artistas cujo nome contém o texto buscado, sem caixa nem acentos (RF06), em ordem de
- * nome. Sem texto, todos.
+ * Os artistas com uma palavra do nome começando pelo texto buscado, sem caixa nem acentos
+ * (RF06): primeiro os que começam por ele, depois em ordem de nome. "senhor" não acha
+ * "Monsenhor". Sem texto, todos.
  */
 export function findArtists(artists: readonly ArtistSummary[], query: string): ArtistSummary[] {
   const term = artistKey(query);
   return artists
-    .map((artist) => ({ artist, key: artistKey(artist.name) }))
-    .filter(({ key }) => key.includes(term))
-    .sort((a, b) => a.key.localeCompare(b.key) || a.artist.name.localeCompare(b.artist.name))
+    .map((artist) => {
+      const key = artistKey(artist.name);
+      return { artist, key, match: searchMatch(key, term) };
+    })
+    .filter(({ match }) => match === 'start' || match === 'word')
+    .sort(
+      (a, b) =>
+        SEARCH_MATCH_ORDER[a.match ?? 'inside'] - SEARCH_MATCH_ORDER[b.match ?? 'inside'] ||
+        a.key.localeCompare(b.key) ||
+        a.artist.name.localeCompare(b.artist.name),
+    )
     .map(({ artist }) => artist);
 }

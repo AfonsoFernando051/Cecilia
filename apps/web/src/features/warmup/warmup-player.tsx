@@ -3,6 +3,7 @@
 import { useMessages } from '@missa/app-core';
 import {
   exerciseNotes,
+  isWarmupRoutine,
   routineSeconds,
   stepsOf,
   type VoiceRange,
@@ -40,7 +41,9 @@ export function WarmupPlayer({ id, eventId }: PlayerProps) {
   const steps = stepsOf(id);
   const [index, setIndex] = useState(0);
   const [remaining, setRemaining] = useState(steps[0]?.seconds ?? 0);
-  const [running, setRunning] = useState(true);
+  // O tempo só corre quando a pessoa começa: ela lê o exercício e se prepara antes.
+  const [running, setRunning] = useState(false);
+  const [started, setStarted] = useState(false);
   const done = index >= steps.length;
 
   useEffect(() => {
@@ -64,19 +67,27 @@ export function WarmupPlayer({ id, eventId }: PlayerProps) {
 
   return (
     <ExerciseStep
+      routine={isWarmupRoutine(id) ? id : null}
+      started={started}
       exercise={current.exercise}
       position={index + 1}
       total={steps.length}
       remaining={remaining}
       elapsed={current.seconds - remaining}
       running={running}
-      onToggle={() => setRunning((value) => !value)}
+      onToggle={() => {
+        setStarted(true);
+        setRunning((value) => !value);
+      }}
       onSkip={() => goTo(index + 1)}
     />
   );
 }
 
 interface ExerciseStepProps {
+  /** A rotina em andamento; nula num exercício avulso, que já dá nome ao título. */
+  readonly routine: WarmupRoutine | null;
+  readonly started: boolean;
   readonly exercise: WarmupExercise;
   readonly position: number;
   readonly total: number;
@@ -89,7 +100,7 @@ interface ExerciseStepProps {
 
 function ExerciseStep(props: ExerciseStepProps) {
   const t = useMessages().warmup;
-  const { exercise, position, total, remaining, elapsed, running } = props;
+  const { routine, started, exercise, position, total, remaining, elapsed, running } = props;
   const settings = useWarmupSettings();
   const player = useNotePlayer();
   const voiceGroup = useId();
@@ -101,6 +112,7 @@ function ExerciseStep(props: ExerciseStepProps) {
   return (
     <div className="mx-auto grid w-full max-w-md gap-6 text-center">
       <div className="grid gap-2">
+        {routine && <p className="rubric">{t.routines[routine].title}</p>}
         <p className="text-sm text-muted-foreground">{t.step(position, total)}</p>
         <div aria-hidden className="flex gap-1">
           {Array.from({ length: total }, (_, step) => (
@@ -166,7 +178,7 @@ function ExerciseStep(props: ExerciseStepProps) {
           ) : (
             <Play aria-hidden size={18} strokeWidth={1.75} />
           )}
-          {running ? t.pause : t.resume}
+          {running ? t.pause : started ? t.resume : t.start}
         </Button>
         <Button variant="outline" onClick={props.onSkip}>
           {t.skip}

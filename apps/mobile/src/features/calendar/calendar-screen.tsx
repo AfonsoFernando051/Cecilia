@@ -33,6 +33,7 @@ import type { CalendarTone } from '../events/calendar-page';
 import { EventList } from '../events/event-list';
 import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-scope';
 import { LiturgicalColorMark, LiturgicalDaySummary } from './liturgical-day';
+import { UnreviewedCalendarNote } from './unreviewed-calendar-note';
 
 const WEEK = 7;
 
@@ -42,9 +43,11 @@ function DayCell({
   eventCount,
   projectedCount,
   selected,
+  today,
   onSelect,
 }: {
   date: string;
+  today: boolean;
   day: LiturgicalDay | undefined;
   eventCount: number;
   projectedCount: number;
@@ -59,6 +62,7 @@ function DayCell({
       t.calendar.celebrationAndColor(day.celebration, t.liturgicalColors[day.color].toLowerCase()),
     eventCount > 0 && t.calendar.eventCount(eventCount),
     projectedCount > 0 && t.calendar.projectedCount(projectedCount),
+    today && t.calendar.today,
   ]
     .filter(Boolean)
     .join(', ');
@@ -79,7 +83,21 @@ function DayCell({
         borderRadius: 8,
       }}
     >
-      <Strong>{Number(date.slice(-2))}</Strong>
+      {/* Hoje: o número num círculo na cor da paleta. */}
+      <View
+        style={{
+          minWidth: 26,
+          height: 26,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: 13,
+          backgroundColor: today ? colors.primary : 'transparent',
+        }}
+      >
+        <Strong style={today ? { color: colors.primaryForeground } : undefined}>
+          {Number(date.slice(-2))}
+        </Strong>
+      </View>
       {day && <LiturgicalColorMark color={day.color} />}
       {eventCount > 0 && (
         <View style={{ width: 16, height: 3, borderRadius: 2, backgroundColor: colors.primary }} />
@@ -160,6 +178,7 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
     month: now.getMonth() + 1,
   });
   const [selected, setSelected] = useState<string | null>(null);
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const liturgy = useQuery({
     queryKey: queryKeys.liturgyMonth(month.year, month.month),
     queryFn: () => api.liturgy.month(month.year, month.month),
@@ -187,11 +206,7 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
 
   return (
     <Screen title={t.calendar.title} eyebrow={ministry.ministry.name} back>
-      {demo ? (
-        <Badge label={t.liturgy.mockCalendar} tone="mock" />
-      ) : (
-        <Muted>{t.unreviewedCalendarNote}</Muted>
-      )}
+      {demo ? <Badge label={t.liturgy.mockCalendar} tone="mock" /> : <UnreviewedCalendarNote />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
         <Button
           label={t.pickers.previousMonth}
@@ -207,6 +222,16 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
           icon={ChevronRight}
           iconOnly
           onPress={() => move(1)}
+        />
+      </View>
+      <View style={{ alignSelf: 'center' }}>
+        <Button
+          label={t.calendar.goToToday}
+          variant="ghost"
+          onPress={() => {
+            setMonth({ year: now.getFullYear(), month: now.getMonth() + 1 });
+            setSelected(today);
+          }}
         />
       </View>
       {liturgy.isError && (
@@ -233,6 +258,7 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
                   eventCount={eventsOn(date).length}
                   projectedCount={projectedOn(date).length}
                   selected={selected === date}
+                  today={today === date}
                   onSelect={() => setSelected(date)}
                 />
               ),

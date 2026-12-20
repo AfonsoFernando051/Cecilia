@@ -20,7 +20,14 @@ export {
   type SongLinks,
   type SongLinksError,
 } from './catalog/media-links';
-export { normalizeSearchText } from './catalog/search';
+export {
+  escapeRegExp,
+  normalizeSearchText,
+  SEARCH_MATCH_ORDER,
+  searchMatch,
+  sortBySearchMatch,
+  type SearchMatch,
+} from './catalog/search';
 export { findLookalikes, type Lookalike } from './catalog/lookalikes';
 export {
   artistCredit,
@@ -99,6 +106,7 @@ export {
   normalizeEmail,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  PASSWORD_RESET_VALID_MINUTES,
   passwordProblem,
   type PasswordProblem,
 } from './identity/credentials';
@@ -264,6 +272,7 @@ export {
   type WarmupRoutine,
   type WarmupStep,
   type WarmupSuggestionOptions,
+  isWarmupRoutine,
 } from './warmup/warmup';
 export {
   ONBOARDING_CHOICES,

@@ -21,6 +21,17 @@ const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 const stage = () => screen.getByTestId('stage');
 
 describe('MusicianScreen', () => {
+  it('lets each musician put a capo on the reading, without changing the key that sounds', async () => {
+    await open();
+    await first();
+
+    await press('Capotraste · Sem capotraste');
+    await fireEvent.press(screen.getByRole('radio', { name: '2ª casa' }));
+
+    expect(await screen.findByText('Tom G · Capotraste na 2ª casa · Toque em F')).toBeTruthy();
+    expect(screen.getAllByText('C/E').length).toBeGreaterThan(0);
+  });
+
   it('shows the first published item with position, moment, key and revision', async () => {
     await open();
     await first();

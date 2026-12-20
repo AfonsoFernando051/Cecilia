@@ -1,7 +1,7 @@
 'use client';
 
 import { demoUsers } from '@missa/api-client/mock';
-import { PASSWORD_MIN_LENGTH } from '@missa/domain';
+import { PASSWORD_MIN_LENGTH, PASSWORD_RESET_VALID_MINUTES } from '@missa/domain';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -229,7 +229,7 @@ export function SignUpScreen({ onSignIn }: { onSignIn?: () => void } = {}) {
           {pending ? t.auth.creatingAccount : t.auth.createAccount}
         </Button>
       </form>
-      <GoogleSignInOption stayOnPage={Boolean(onSignIn)} />
+      <GoogleSignInOption stayOnPage={Boolean(onSignIn)} purpose="sign-up" />
       <p className="text-sm">
         {t.auth.haveAccount}{' '}
         {onSignIn ? (
@@ -268,6 +268,9 @@ export function RecoverScreen() {
 
   return (
     <AuthFrame title={t.auth.recoverTitle}>
+      <p className="text-sm text-muted-foreground">
+        {t.auth.recoverIntro(PASSWORD_RESET_VALID_MINUTES)}
+      </p>
       <form ref={formRef} className="grid gap-4" onSubmit={onSubmit} noValidate>
         <TextField
           label={t.common.email}
@@ -285,7 +288,7 @@ export function RecoverScreen() {
       {sent && (
         <StatusMessage>
           {t.auth.instructionsSent}
-          {demo && ` ${t.auth.sendingSimulated}`}
+          {demo ? ` ${t.auth.sendingSimulated}` : ` ${t.auth.instructionsNotArrived}`}
         </StatusMessage>
       )}
       <p className="text-sm">

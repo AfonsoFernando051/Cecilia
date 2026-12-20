@@ -29,9 +29,21 @@ describe('VocalPlayer', () => {
     expect(screen.getByText('Este exercício não usa a voz.')).toBeTruthy();
   });
 
+  it('waits for the person to start, naming the routine', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+    await show('quick');
+
+    await act(async () => jest.advanceTimersByTime(5_000));
+
+    expect(timer().props.children).toBe('0:45');
+    expect(screen.getByRole('button', { name: 'Começar' })).toBeTruthy();
+    expect(screen.getByText('Rápido')).toBeTruthy();
+  });
+
   it('counts the time down, pauses, and goes to the next step by itself', async () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate'] });
     await show('quick');
+    await fireEvent.press(screen.getByRole('button', { name: 'Começar' }));
 
     await act(async () => jest.advanceTimersByTime(5_000));
     expect(timer().props.children).toBe('0:40');

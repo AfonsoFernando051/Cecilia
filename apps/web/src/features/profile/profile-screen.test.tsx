@@ -93,6 +93,10 @@ describe('ProfileScreen', () => {
     expect(within(sections).getByRole('link', { name: 'Moderação' }).getAttribute('href')).toBe(
       '/moderation',
     );
+    // Administração fica aqui, e não na barra inferior, que já tem seis abas.
+    expect(within(sections).getByRole('link', { name: 'Usuários' }).getAttribute('href')).toBe(
+      '/admin',
+    );
   });
 
   it('leads to the notifications and to the appearance, each on a screen of its own', async () => {

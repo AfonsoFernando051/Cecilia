@@ -88,6 +88,14 @@ describe('ProfileScreen', () => {
     expect(router.push).toHaveBeenCalledWith('/moderation');
   });
 
+  it('leads administrators to the users, which stay out of the tab bar', async () => {
+    await renderApp(<ProfileScreen />, { userId: MOCK_IDS.users.carla });
+
+    await fireEvent.press(await screen.findByRole('link', { name: 'Usuários' }));
+
+    expect(router.push).toHaveBeenCalledWith('/users');
+  });
+
   it('chooses the theme and the colors of this device, and remembers both', async () => {
     const first = await renderApp(<ProfileScreen />);
     expect(await screen.findByRole('radio', { name: 'Do sistema', checked: true })).toBeTruthy();

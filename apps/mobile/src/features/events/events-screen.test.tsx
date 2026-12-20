@@ -2,7 +2,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { themes } from '@missa/design-tokens';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
-import { fakeApi } from '../../test/fake-api';
+import { fakeApi, realMinistry } from '../../test/fake-api';
 import { renderApp } from '../../test/render-app';
 import { renderRealApp } from '../../test/render-real-app';
 import { EventsScreen } from './events-screen';
@@ -79,7 +79,28 @@ describe('EventsScreen', () => {
     });
 
     expect(await screen.findByText('Nenhum evento agendado')).toBeTruthy();
+    expect(screen.getByText('Crie o próximo evento para montar o repertório.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Limpar filtro' })).toBeNull();
+  });
+
+  it('tells who cannot create events that they appear when the coordination creates them', async () => {
+    const ministry = {
+      ministry: realMinistry,
+      roleName: 'Músicos',
+      capabilities: [],
+      memberCount: 3,
+    };
+    await renderRealApp(<EventsScreen />, {
+      send: fakeApi({
+        'GET /ministries': { status: 200, body: [ministry] },
+        'GET /ministries/m1/events': { status: 200, body: [] },
+      }),
+    });
+
+    expect(await screen.findByText('Nenhum evento agendado')).toBeTruthy();
+    expect(
+      screen.getByText('Quando a coordenação criar um evento, ele aparece aqui.'),
+    ).toBeTruthy();
   });
 
   it('shows the offline state with retry', async () => {

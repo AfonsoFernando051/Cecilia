@@ -7,13 +7,14 @@ import { libraryHref } from './library-filters';
 import { THEME_ICONS } from './theme-icons';
 
 // As cores litúrgicas têm sentido próprio e não entram aqui: a diferença vem do ícone, do
-// destaque da Missa e do tom neutro de Resenha/Fraternidade, que é de fora da liturgia.
+// destaque da Missa e do tom neutro de Resenha/Fraternidade, que é de fora da liturgia. A Missa
+// se destaca pelo contorno e pelo ícone: preenchida, parecia já escolhida.
 const SURFACE: Partial<Record<SongTheme, string>> = {
-  mass: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+  mass: 'border-2 border-primary bg-card hover:bg-accent',
 };
 const PLAIN = 'border border-border bg-card hover:bg-accent';
 const ICON_TILE: Partial<Record<SongTheme, string>> = {
-  mass: 'bg-primary-foreground text-primary',
+  mass: 'bg-primary text-primary-foreground',
   fellowship: 'bg-muted text-foreground',
 };
 const TINTED = 'bg-secondary text-secondary-foreground';

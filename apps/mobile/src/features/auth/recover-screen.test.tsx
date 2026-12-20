@@ -10,6 +10,15 @@ const request = async (email: string) => {
 };
 
 describe('RecoverScreen', () => {
+  it('says what will be sent and for how long the link lasts', async () => {
+    await renderApp(<RecoverScreen />, { userId: null });
+    expect(
+      screen.getByText(
+        'Digite o e-mail da sua conta. Enviaremos um link para criar uma nova senha, válido por 30 minutos.',
+      ),
+    ).toBeTruthy();
+  });
+
   it('confirms the request and says nothing is really sent', async () => {
     await renderApp(<RecoverScreen />, { userId: null });
 
@@ -51,7 +60,9 @@ describe('RecoverScreen in real mode', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar instruções' }));
 
     expect(
-      await screen.findByText('Se houver uma conta com este e-mail, ela receberá as instruções.'),
+      await screen.findByText(
+        'Se houver uma conta com este e-mail, ela receberá as instruções. Não chegou em alguns minutos? Confira a caixa de spam e as promoções, ou envie de novo.',
+      ),
     ).toBeTruthy();
     expect(screen.queryByText(/simulad/i)).toBeNull();
     expect(session.requestPasswordReset).toHaveBeenCalledWith('real@exemplo.invalid');

@@ -151,9 +151,11 @@ export function TunerScreen() {
             <MicrophoneProblem failure="unsupported" retry={retry} openSettings={null} />
           ) : (
             // Abrindo, ou voltando de segundo plano: o microfone liga de novo sozinho.
-            <p role="status" className="tuner-prompt">
-              {t.tuner.starting}
-            </p>
+            // O pedido de permissão do navegador fica fora da página: a tela diz o que esperar.
+            <div role="status" className="grid gap-1 text-center">
+              <p className="tuner-prompt">{t.tuner.starting}</p>
+              <p className="text-sm text-muted-foreground">{t.tuner.startingHint}</p>
+            </div>
           )}
         </section>
         {mode.kind === 'instrument' && (

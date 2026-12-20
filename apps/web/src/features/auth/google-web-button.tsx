@@ -21,8 +21,9 @@ export function GoogleWebButton(request: GoogleButtonRequest) {
     return google.renderButton(host.current, {
       onCredential: (idToken) => latest.current.onCredential(idToken),
       onFailure: () => latest.current.onFailure(),
+      ...(request.purpose ? { purpose: request.purpose } : {}),
     });
-  }, [google]);
+  }, [google, request.purpose]);
 
   if (!google) return null;
   // O quadro do Google é claro: com o esquema escuro da página em volta, o navegador pintaria um

@@ -4,6 +4,7 @@ import { useTheme } from '../../theme/theme';
 import { Badge } from '../../ui/badge';
 import { Muted, Strong } from '../../ui/text';
 import { useMessages } from '@missa/app-core';
+import { UnreviewedCalendarNote } from './unreviewed-calendar-note';
 
 export function LiturgicalColorMark({ color }: { color: LiturgicalColorName }) {
   const { colors } = useTheme();
@@ -48,7 +49,7 @@ export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
         </Muted>
       </View>
       {day.notice && <Muted>{day.notice}</Muted>}
-      {!day.source.isMock && !day.source.reviewed && <Muted>{t.unreviewedCalendarNote}</Muted>}
+      {!day.source.isMock && !day.source.reviewed && <UnreviewedCalendarNote />}
     </View>
   );
 }

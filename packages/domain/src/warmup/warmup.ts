@@ -53,16 +53,17 @@ export const WARMUP_ROUTINES: Readonly<Record<WarmupRoutine, readonly WarmupStep
 /** Um exercício avulso, fora das rotinas. */
 const SINGLE_EXERCISE_SECONDS = 60;
 
-const isRoutine = (id: string): id is WarmupRoutine => Object.hasOwn(WARMUP_ROUTINES, id);
+export const isWarmupRoutine = (id: string): id is WarmupRoutine =>
+  Object.hasOwn(WARMUP_ROUTINES, id);
 const isExercise = (id: string): id is WarmupExercise =>
   (WARMUP_EXERCISES as readonly string[]).includes(id);
 
 /** O endereço `/warmup/<id>` abre uma rotina ou um exercício avulso. */
 export const isWarmupId = (id: string): id is WarmupRoutine | WarmupExercise =>
-  isRoutine(id) || isExercise(id);
+  isWarmupRoutine(id) || isExercise(id);
 
 export function stepsOf(id: WarmupRoutine | WarmupExercise): readonly WarmupStep[] {
-  return isRoutine(id) ? WARMUP_ROUTINES[id] : [step(id, SINGLE_EXERCISE_SECONDS)];
+  return isWarmupRoutine(id) ? WARMUP_ROUTINES[id] : [step(id, SINGLE_EXERCISE_SECONDS)];
 }
 
 export const routineSeconds = (id: WarmupRoutine | WarmupExercise) =>

@@ -259,7 +259,8 @@ describe('musician mode in real mode', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Caminho da API' })).toBeTruthy();
     expect(screen.getByText(/Revisão 1/)).toBeTruthy();
-    expect(screen.getByText('Lendo do servidor')).toBeTruthy();
+    // Ler do servidor é o normal: o selo só aparece para a cópia baixada.
+    expect(screen.queryByText(/Lendo do servidor/)).toBeNull();
     expect(shownText()).not.toMatch(demoWording);
   });
 

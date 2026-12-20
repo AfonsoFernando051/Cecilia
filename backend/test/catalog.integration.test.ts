@@ -199,6 +199,18 @@ describe('searching the public catalog', () => {
     expect(page.total).toBe(2);
   });
 
+  it('puts first what starts with the term, then a word that starts with it, then pieces of words', async () => {
+    const { token } = await account();
+    const marker = `marcador${randomUUID().slice(0, 8)}`;
+    const inside = await published(token, `Zé x${marker}`);
+    const word = await published(token, `Ave ${marker}`);
+    const start = await published(token, `${marker} final`);
+
+    const found = await search(token, { query: marker });
+
+    expect(found.items.map((song) => song.id)).toEqual([start.id, word.id, inside.id]);
+  });
+
   it('says the original key and revision of the published version, not of a proposal', async () => {
     const { token } = await account();
     const marker = randomUUID();

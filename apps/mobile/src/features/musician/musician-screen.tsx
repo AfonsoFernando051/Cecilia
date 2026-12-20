@@ -23,6 +23,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeScope, useTheme } from '../../theme/theme';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
+import { CapoControl } from '../../ui/capo-control';
 import { ChordSheet } from '../../ui/chord-sheet';
 import { KeyStepper } from '../../ui/key-stepper';
 import { Screen } from '../../ui/screen';
@@ -222,16 +223,12 @@ function SourceStatus({ place, setlist }: { place: Place; setlist: ReadySetlist 
       <Muted>
         {manifest.eventTitle} · {t.musician.revision(manifest.revision)}
       </Muted>
-      <Badge
-        label={
-          setlist.source === 'local'
-            ? t.musician.localCopy
-            : demo
-              ? t.musician.readingSimulated
-              : t.musician.reading
-        }
-        tone={setlist.source === 'local' ? 'success' : 'neutral'}
-      />
+      {/* Ler do servidor é o normal e não tem selo; a cópia baixada, sim. */}
+      {setlist.source === 'local' ? (
+        <Badge label={t.musician.localCopy} tone="success" />
+      ) : (
+        demo && <Badge label={t.musician.readingSimulated} tone="neutral" />
+      )}
       {demo && <SimulatedOffline />}
       {setlist.copyExpired && download && (
         <>
@@ -287,6 +284,10 @@ function Stage({
     eventKey: item.eventKey,
     personalKey: preferences.personalKeys[preferenceKey] ?? null,
   });
+  // Cada músico põe o capotraste na sua leitura; sem escolha, vale o do repertório.
+  const readingCapoId = `reading:${preferenceKey}`;
+  const capo = preferences.capos[readingCapoId] ?? item.capo ?? 0;
+  const setReadingCapo = (fret: number) => preferences.setCapo(readingCapoId, fret);
   const playlist = place.kind === 'playlist';
   const home =
     place.kind === 'shared' ? '/' : playlist ? `/playlists/${place.id}` : `/events/${place.id}`;
@@ -356,14 +357,12 @@ function Stage({
             {setlist.source === 'local' ? t.musician.songNotInCopy : t.musician.songNotInSetlist}
           </Body>
         )}
-        {!!item.capo && (
-          <Muted>{t.capo.summary(display.key, item.capo, shapeKey(display.key, item.capo))}</Muted>
-        )}
+        {!focused && <CapoControl soundKey={display.key} value={capo} onChange={setReadingCapo} />}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <ChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}
-          displayKey={shapeKey(display.key, item.capo ?? 0)}
+          displayKey={shapeKey(display.key, capo)}
           showChords={preferences.showChords}
           showDiagrams={preferences.showChordDiagrams}
           showRiffs={preferences.showRiffs}

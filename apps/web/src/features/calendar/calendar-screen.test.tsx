@@ -21,6 +21,20 @@ describe('CalendarScreen', () => {
     expect(screen.getByText('Calendário fictício')).toBeTruthy();
   });
 
+  it('marks today and comes back to it from another month', async () => {
+    await renderApp(<CalendarScreen />);
+    const today = await screen.findByRole('button', { name: /^30 de novembro,.*hoje$/ });
+    expect(today.getAttribute('aria-current')).toBe('date');
+
+    const user = await openDecember();
+    await user.click(screen.getByRole('button', { name: 'Ir para hoje' }));
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Novembro de 2026' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /^30 de novembro,.*hoje$/ }).getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
   it('explains the markers of the grid', async () => {
     await renderApp(<CalendarScreen />);
 

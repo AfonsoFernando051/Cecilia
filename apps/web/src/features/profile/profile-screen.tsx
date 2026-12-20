@@ -46,7 +46,7 @@ function Settings() {
   const { theme } = useTheme();
   const themeName = theme === 'light' || theme === 'dark' ? theme : 'system';
   return (
-    <ul aria-label={t.profile.settingsList} className="panel divided max-w-2xl overflow-hidden">
+    <ul aria-label={t.profile.settingsList} className="panel divided overflow-hidden">
       <LinkRow
         href="/profile/notifications"
         icon={Bell}

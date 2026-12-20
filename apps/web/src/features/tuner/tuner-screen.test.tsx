@@ -42,6 +42,9 @@ describe('TunerScreen opening', () => {
       screen.getByText(/O som é analisado no aparelho e nunca é gravado nem enviado/),
     ).toBeTruthy();
     expect(reading().getByText('Abrindo o microfone…')).toBeTruthy();
+    expect(
+      reading().getByText('Se o navegador perguntar, permita o uso do microfone para esta página.'),
+    ).toBeTruthy();
   });
 
   it('starts with the guitar and its strings, asking for a string', async () => {

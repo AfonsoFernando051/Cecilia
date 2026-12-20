@@ -1,6 +1,7 @@
 import { ApplicationError } from '../../kernel/application/errors';
 import type { ErrorLog, Transactions } from '../../kernel/application/ports';
 import type { AttemptLimiter } from './attempt-limiter';
+import { describeDeliveryFailure } from './delivery-failure';
 import type {
   Mailer,
   PasswordHasher,
@@ -31,8 +32,10 @@ export class PasswordResets {
   /** Não diz se a conta existe: procura e envia depois de já ter respondido. */
   async request(email: string, address: string): Promise<void> {
     await this.deps.attempts.passwordReset(address, email);
-    // O erro pode conter o endereço ou o link, então só o fato é registrado.
-    void this.deliver(email).catch(() => this.deps.errors.error('Password reset delivery failed'));
+    // O erro pode conter o endereço ou o link: só o fato e os códigos são registrados.
+    void this.deliver(email).catch((error: unknown) =>
+      this.deps.errors.error(describeDeliveryFailure('Password reset delivery failed', error)),
+    );
   }
 
   /** Troca a senha e encerra todas as sessões da conta. */

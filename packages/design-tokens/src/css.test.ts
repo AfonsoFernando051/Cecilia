@@ -41,6 +41,20 @@ describe('themeStylesheet', () => {
     },
   );
 
+  it('lets a container fix the default palette, as the sign-in screens do, over the chosen one', () => {
+    const root = '[data-palette="cecilia"]';
+    const css = themeStylesheet();
+
+    expect(block(`${root},${root} .light`)).toContain(
+      `--mm-primary:${themes.cecilia.light.primary};`,
+    );
+    expect(block(`${root}.dark,.dark ${root},${root} .dark`)).toContain(
+      `--mm-primary:${themes.cecilia.dark.primary};`,
+    );
+    // Depois das outras paletas: num container, a regra que o alcança direto vale sobre a herdada.
+    expect(css.lastIndexOf(root)).toBeGreaterThan(css.lastIndexOf('[data-palette="teal"]'));
+  });
+
   it('tells the browser which color scheme each theme uses', () => {
     expect(block(':root,.light')).toContain('color-scheme:light;');
     expect(block('.dark')).toContain('color-scheme:dark;');
