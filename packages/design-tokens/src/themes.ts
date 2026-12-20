@@ -46,10 +46,10 @@ export interface Palette {
 }
 
 /** Paletas que a pessoa pode escolher, na ordem em que aparecem. */
-export const paletteNames = ['orange', 'green', 'teal', 'classic'] as const;
+export const paletteNames = ['cecilia', 'orange', 'green', 'teal', 'classic'] as const;
 export type PaletteName = (typeof paletteNames)[number];
 
-export const defaultPaletteName: PaletteName = 'orange';
+export const defaultPaletteName: PaletteName = 'cecilia';
 
 export const isPaletteName = (value: unknown): value is PaletteName =>
   paletteNames.some((name) => name === value);
@@ -185,6 +185,77 @@ function accentThemes(light: LightAccent, dark: DarkAccent): Record<ThemeName, P
   };
 }
 
+/**
+ * Identidade Cecília: o marinho e o dourado do ícone (Santa Cecília ao órgão). No claro, fundo
+ * marfim e destaque marinho, com o dourado só como detalhe; no escuro, fundo marinho e destaque
+ * dourado. A marca é igual nos dois modos.
+ */
+const ceciliaLight = {
+  background: '#F8F5EE',
+  foreground: '#13213E',
+  card: '#FFFFFF',
+  primary: '#1F3A68',
+  primaryForeground: '#FFFFFF',
+  secondary: '#E8ECF4',
+  secondaryForeground: '#1F3A68',
+  muted: '#EFEBE1',
+  mutedForeground: '#56607A',
+  accent: '#EFEBE1',
+  accentForeground: '#13213E',
+  destructive: '#B42318',
+  destructiveForeground: '#FFFFFF',
+  border: '#E3DDCF',
+  input: '#7F879A',
+  ring: '#1F3A68',
+  gold: '#D9A532',
+  chord: '#7A5200',
+  rubric: '#A33A22',
+  keyChanged: '#F6ECD2',
+  keyChangedForeground: '#6B4800',
+  success: '#1F7A3E',
+  warning: '#8A5300',
+  liturgicalViolet: '#6B4FA0',
+  liturgicalRose: '#C2577F',
+  liturgicalWhite: '#FFFFFF',
+  liturgicalGreen: '#3E7A52',
+  liturgicalRed: '#B42318',
+  logoBackground: '#13213E',
+  logoMark: '#E9B748',
+};
+
+const ceciliaDark = {
+  background: '#101B33',
+  foreground: '#F4EFE3',
+  card: '#172647',
+  primary: '#E9B748',
+  primaryForeground: '#101B33',
+  secondary: '#33301F',
+  secondaryForeground: '#F6E2AE',
+  muted: '#1E2F53',
+  mutedForeground: '#AEB8CC',
+  accent: '#1E2F53',
+  accentForeground: '#F4EFE3',
+  destructive: '#F2836F',
+  destructiveForeground: '#101B33',
+  border: '#26395F',
+  input: '#7381A0',
+  ring: '#E9B748',
+  gold: '#E9B748',
+  chord: '#F0C35E',
+  rubric: '#F0907A',
+  keyChanged: '#3A3320',
+  keyChangedForeground: '#F3D48A',
+  success: '#7FD1A3',
+  warning: '#E0B160',
+  liturgicalViolet: '#B59BE0',
+  liturgicalRose: '#E58FB0',
+  liturgicalWhite: '#F4EFE3',
+  liturgicalGreen: '#7FBF95',
+  liturgicalRed: '#F2836F',
+  logoBackground: '#13213E',
+  logoMark: '#E9B748',
+};
+
 const classicLight = {
   background: '#F7F7F2',
   foreground: '#19221E',
@@ -252,6 +323,7 @@ const classicDark = {
 };
 
 export const themes: Readonly<Record<PaletteName, Readonly<Record<ThemeName, Palette>>>> = {
+  cecilia: { light: withHover(ceciliaLight, 'light'), dark: withHover(ceciliaDark, 'dark') },
   orange: accentThemes(
     { primary: '#C2410C', tint: '#FDEEE5', onTint: '#9A3412', detail: '#EA580C' },
     {

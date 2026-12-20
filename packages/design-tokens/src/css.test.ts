@@ -23,11 +23,11 @@ describe('themeStylesheet', () => {
       ?.slice(selector.length);
 
   it('declares the default palette on :root and .light, and its dark mode on .dark', () => {
-    expect(block(':root,.light')).toContain(`--mm-primary:${themes.orange.light.primary};`);
-    expect(block('.dark')).toContain(`--mm-primary:${themes.orange.dark.primary};`);
+    expect(block(':root,.light')).toContain(`--mm-primary:${themes.cecilia.light.primary};`);
+    expect(block('.dark')).toContain(`--mm-primary:${themes.cecilia.dark.primary};`);
   });
 
-  it.each(['green', 'teal', 'classic'] as const)(
+  it.each(['orange', 'green', 'teal', 'classic'] as const)(
     'lets data-palette="%s" on the page win over the default, in any light or dark container',
     (name) => {
       const root = `[data-palette="${name}"]`;
@@ -47,7 +47,8 @@ describe('themeStylesheet', () => {
   });
 
   it.each([
-    ['orange', ':root'],
+    ['cecilia', ':root'],
+    ['orange', '[data-palette="orange"]'],
     ['green', '[data-palette="green"]'],
     ['teal', '[data-palette="teal"]'],
     ['classic', '[data-palette="classic"]'],

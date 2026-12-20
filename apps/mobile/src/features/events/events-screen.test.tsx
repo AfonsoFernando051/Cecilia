@@ -98,7 +98,7 @@ describe('EventsScreen', () => {
 
     const row = await screen.findByLabelText(/^Missa das 10h,.*6 de dezembro.*Em andamento$/);
     expect(screen.getByText('Em andamento')).toBeTruthy();
-    expect(row).toHaveStyle({ borderColor: themes.orange.light.primary });
+    expect(row).toHaveStyle({ borderColor: themes.cecilia.light.primary });
     expect(screen.getAllByLabelText(/6 de dezembro/)).toHaveLength(1);
   });
 });

@@ -929,6 +929,7 @@ export const ptBR = {
     themes: { system: 'Do sistema', light: 'Claro', dark: 'Escuro' },
     colors: 'Cores',
     palettes: {
+      cecilia: 'Cecília',
       orange: 'Laranja quente',
       green: 'Verde vivo',
       teal: 'Azul-petróleo',

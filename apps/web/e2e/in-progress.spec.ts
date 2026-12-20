@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
-const PALETTES = ['orange', 'green', 'teal', 'classic'];
+const PALETTES = ['cecilia', 'orange', 'green', 'teal', 'classic'];
 
 for (const { width, scheme } of [
   { width: 390, scheme: 'light' },

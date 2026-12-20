@@ -8,10 +8,11 @@ const signIn = async (page: Page) => {
   await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
 };
 const PALETTES = [
+  { label: 'Laranja quente', name: 'orange', light: '#C2410C', dark: '#FF8A4C' },
   { label: 'Verde vivo', name: 'green', light: '#157347', dark: '#4ACB8B' },
   { label: 'Azul-petróleo', name: 'teal', light: '#0B6E8A', dark: '#4FC3E0' },
   { label: 'Clássico', name: 'classic', light: '#243B32', dark: '#A8C8B4' },
-  { label: 'Laranja quente', name: 'orange', light: '#C2410C', dark: '#FF8A4C' },
+  { label: 'Cecília', name: 'cecilia', light: '#1F3A68', dark: '#E9B748' },
 ];
 
 for (const { width, theme } of [
