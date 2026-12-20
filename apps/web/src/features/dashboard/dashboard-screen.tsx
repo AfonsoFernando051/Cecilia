@@ -21,6 +21,7 @@ import { MinistryScope, type MinistryContextValue } from '../ministries/ministry
 import { FeaturedEvent } from './featured-event';
 import { HomeTour } from './home-tour';
 import { HomeShortcuts } from './home-shortcuts';
+import { WarmupSuggestion } from '../warmup/warmup-suggestion';
 
 const MAX_NEXT = 4;
 
@@ -48,6 +49,7 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
           {events.isError && (
             <ErrorState error={events.error} onRetry={() => void events.refetch()} />
           )}
+          {events.data && <WarmupSuggestion events={events.data} />}
           {events.data && (
             <Agenda
               agenda={agenda}

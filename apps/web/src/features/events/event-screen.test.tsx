@@ -507,3 +507,26 @@ describe('EventScreen of an occurrence of a repetition (BR42, BR43)', () => {
     expect(screen.queryByRole('button', { name: 'Mais ações do evento' })).toBeNull();
   });
 });
+
+describe('EventScreen and the vocal warm-up', () => {
+  it('invites to warm up the voice in the hour before the event, and not after it starts', async () => {
+    let startsAt = '';
+    let now = new Date(TEST_NOW);
+    const { unmount } = await renderApp(<EventScreen eventId={events.rehearsal} />, {
+      setup: async (mock) => {
+        startsAt = (await mock.client.events.get(events.rehearsal)).startsAt;
+        now = new Date(Date.parse(startsAt) - 30 * 60_000);
+      },
+      clock: () => now,
+    });
+
+    const suggestion = await screen.findByRole('region', { name: 'Sugestão de aquecimento' });
+    expect(within(suggestion).getByText('Começa em 30 min')).toBeTruthy();
+    unmount();
+
+    now = new Date(Date.parse(startsAt) + 60_000);
+    await renderApp(<EventScreen eventId={events.rehearsal} />, { clock: () => now });
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('region', { name: 'Sugestão de aquecimento' })).toBeNull();
+  });
+});

@@ -179,7 +179,24 @@ describe('DashboardScreen', () => {
       ['Buscar músicas', '/songs'],
       ['Downloads', '/downloads'],
       ['Afinador', '/tuner'],
+      ['Aquecimento vocal', '/warmup'],
     ]);
+  });
+
+  it('invites to warm up the voice in the hour before the mass, and not during it', async () => {
+    const { unmount } = await renderApp(<DashboardScreen />, {
+      clock: () => new Date('2026-12-06T12:40:00.000Z'),
+    });
+
+    const suggestion = await featured('Sugestão de aquecimento');
+    expect(
+      within(suggestion).getByRole('link', { name: 'Começar aquecimento' }).getAttribute('href'),
+    ).toMatch(/^\/warmup\/before-event\?event=/);
+    unmount();
+
+    await renderApp(<DashboardScreen />, { clock: DURING_THE_MASS });
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('region', { name: 'Sugestão de aquecimento' })).toBeNull();
   });
 
   it('follows the ministry chosen in the selector', async () => {

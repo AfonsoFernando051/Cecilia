@@ -92,7 +92,13 @@ describe('AppShell', () => {
         .map((link) => link.textContent);
 
     expect(group('Ministério')).toEqual(['Início', 'Eventos', 'Calendário', 'Ministério']);
-    expect(group('Para tocar')).toEqual(['Biblioteca', 'Playlists', 'Downloads', 'Afinador']);
+    expect(group('Para tocar')).toEqual([
+      'Biblioteca',
+      'Playlists',
+      'Downloads',
+      'Afinador',
+      'Aquecimento',
+    ]);
     expect(group('Conta')).toEqual(['Perfil', 'Planos']);
     expect(group('Administração')).toEqual(['Moderação', 'Usuários']);
   });
@@ -211,6 +217,7 @@ describe('AppShell in real mode', () => {
       playlists,
       'Downloads',
       'Afinador',
+      'Aquecimento',
       profile,
       // O plano da conta vem do servidor (ADR-046).
       'Planos',

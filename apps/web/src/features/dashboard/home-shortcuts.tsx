@@ -1,7 +1,7 @@
 'use client';
 
 import { useFeatures, useMessages } from '@missa/app-core';
-import { AudioLines, CalendarDays, Download, Search } from 'lucide-react';
+import { AudioLines, CalendarDays, Download, Mic, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
 import { tunerEnabled } from '../tuner/tuner-enabled';
@@ -25,6 +25,8 @@ export function HomeShortcuts() {
       available: features.downloads,
     },
     { href: '/tuner', label: t.navigation.tuner, icon: AudioLines, available: tunerEnabled() },
+    // Só depende do navegador: aparece em qualquer modo.
+    { href: '/warmup', label: t.warmup.title, icon: Mic, available: true },
   ].filter((shortcut) => shortcut.available);
 
   return (

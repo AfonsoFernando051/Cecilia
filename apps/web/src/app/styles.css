@@ -462,6 +462,75 @@
   .round-action:hover {
     background: var(--mm-accent);
   }
+  /* Aquecimento vocal. */
+  .warmup-suggestion {
+    display: grid;
+    gap: 0.875rem;
+    border: 1px solid var(--mm-primary);
+    border-radius: 1rem;
+    padding: 1rem;
+    background: var(--mm-card);
+  }
+  .warmup-suggestion-icon,
+  .warmup-exercise-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 12px;
+    background: var(--mm-secondary);
+    color: var(--mm-primary);
+  }
+  .warmup-routine,
+  .warmup-exercise {
+    min-height: 2.75rem;
+    border: 1px solid var(--mm-border);
+    border-radius: 14px;
+    background: var(--mm-card);
+    color: var(--mm-foreground);
+    text-decoration: none;
+  }
+  .warmup-routine {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.875rem;
+  }
+  .warmup-exercise {
+    display: grid;
+    height: 100%;
+    align-content: start;
+    gap: 0.375rem;
+    padding: 0.75rem;
+  }
+  .warmup-routine:hover,
+  .warmup-exercise:hover {
+    background: var(--mm-accent);
+  }
+  .warmup-minutes {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.25rem;
+    border-radius: 12px;
+    background: var(--mm-secondary);
+    color: var(--mm-chord);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .warmup-ring {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 10.5rem;
+    height: 10.5rem;
+    border-radius: 999px;
+    background:
+      radial-gradient(closest-side, var(--mm-background) 88%, transparent 89%),
+      conic-gradient(var(--mm-primary) var(--progress, 0%), var(--mm-border) 0);
+  }
   /* Fita do marcador do missal: aponta o que está acontecendo agora. */
   .ribbon {
     position: absolute;

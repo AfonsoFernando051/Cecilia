@@ -61,6 +61,7 @@ import { EndRecurrenceDialog } from './end-recurrence-dialog';
 import { EventDates } from './event-dates';
 import { FinishEventDialog } from './finish-event-dialog';
 import { TransferEventDialog } from './transfer-event';
+import { WarmupSuggestion } from '../warmup/warmup-suggestion';
 
 export function EventScreen({
   eventId,
@@ -398,6 +399,7 @@ function EventDetails({
         {manages && finishing.canFinish && (
           <FinishBanner event={event} onFinish={() => void finishing.finish()} />
         )}
+        <WarmupSuggestion events={[event]} />
       </div>
       {features.setlists && (
         <SetlistSection

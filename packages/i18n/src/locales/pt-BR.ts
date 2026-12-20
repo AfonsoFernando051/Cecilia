@@ -872,6 +872,7 @@ export const ptBR = {
     demo: 'Demonstração',
   },
   navigation: {
+    warmup: 'Aquecimento',
     /** Grupos da barra lateral. */
     groups: {
       ministry: 'Ministério',
@@ -1491,6 +1492,84 @@ export const ptBR = {
     position: (item: number, total: number) => `${item} de ${total}`,
   },
   /** Playlists pessoais (BR33 a BR36, ADR-037). */
+  /** Aquecimento vocal: rotinas, exercícios livres e a sugestão antes do evento. */
+  warmup: {
+    title: 'Aquecimento vocal',
+    eyebrow: 'Para quem canta',
+    intro: 'Sem esforço nem dor: se incomodar, pare e descanse a voz.',
+    routinesTitle: 'Rotinas',
+    exercisesTitle: 'Exercícios livres',
+    minutes: (minutes: number) => `${minutes} min`,
+    routines: {
+      'before-event': { title: 'Antes do evento', text: 'Respiração, lábios, sirene e escalas' },
+      quick: { title: 'Rápido', text: 'Quando falta pouco tempo' },
+      full: { title: 'Completo', text: 'Para ensaios e dias sem pressa' },
+    },
+    exercises: {
+      breathing: {
+        title: 'Respiração',
+        short: 'Inspirar, segurar e soltar',
+        instruction: 'Inspire pelo nariz em 4 tempos, segure 4 e solte o ar em “sss” por 8.',
+      },
+      relaxation: {
+        title: 'Relaxamento',
+        short: 'Pescoço, ombros e mandíbula',
+        instruction:
+          'Gire os ombros para trás, incline a cabeça devagar para cada lado e solte a mandíbula.',
+      },
+      'lip-trill': {
+        title: 'Vibração de lábios',
+        short: 'Lábios em “brrr” nas notas',
+        instruction:
+          'Lábios soltos e ar contínuo: faça “brrr” seguindo as notas. A cada repetição, meio tom acima.',
+      },
+      siren: {
+        title: 'Sirene',
+        short: 'Do grave ao agudo, leve',
+        instruction: 'Com “uuu”, deslize do grave ao agudo e volte, sem forçar no alto.',
+      },
+      scales: {
+        title: 'Escalas',
+        short: 'Dó a Sol, subindo meio tom',
+        instruction:
+          'Cante “má, mé, mi, mó, mu” de Dó a Sol e volte. A cada repetição, meio tom acima.',
+      },
+      articulation: {
+        title: 'Articulação',
+        short: 'Trava-línguas cantado',
+        instruction:
+          'Cante “o rato roeu a roupa do rei de Roma” nas notas, articulando cada sílaba.',
+      },
+    },
+    voice: 'Sua voz',
+    voices: { low: 'Grave', medium: 'Média', high: 'Aguda' },
+    voiceStarts: { low: 'Começa em Dó 3', medium: 'Começa em Sol 3', high: 'Começa em Dó 4' },
+    noVoice: 'Este exercício não usa a voz.',
+    step: (current: number, total: number) => `Passo ${current} de ${total}`,
+    timeLeft: 'Tempo que falta',
+    listen: 'Ouvir as notas',
+    listenShort: 'Ouvir',
+    pause: 'Pausar',
+    resume: 'Continuar',
+    skip: 'Pular',
+    exit: 'Sair do aquecimento',
+    doneTitle: 'Voz aquecida',
+    doneSummary: (minutes: number, exercises: number) =>
+      `${minutes} min · ${exercises === 1 ? '1 exercício' : `${exercises} exercícios`}`,
+    doneTip: 'Beba água e poupe a voz até cantar.',
+    moreExercises: 'Mais exercícios',
+    openEvent: 'Abrir o evento',
+    suggestion: {
+      label: 'Sugestão de aquecimento',
+      startsIn: (minutes: number) => `Começa em ${minutes} min`,
+      title: (event: string) => `Aqueça a voz para ${event}`,
+      routine: (minutes: number) => `${minutes} min · respiração, lábios, sirene e escalas`,
+      start: 'Começar aquecimento',
+      dismiss: 'Agora não',
+    },
+    suggestToggle: 'Sugerir antes dos eventos',
+    suggestToggleNote: 'Uma hora antes de cada evento do ministério, até ele começar.',
+  },
   playlists: {
     title: 'Playlists',
     intro:

@@ -1,0 +1,125 @@
+import type { MinistryEvent } from '../events/types';
+
+/**
+ * Aquecimento vocal: rotinas curtas para quem canta, antes do evento ou a qualquer hora. O texto
+ * de cada exercício fica no catálogo de textos; aqui ficam a ordem, o tempo e as notas.
+ */
+export const WARMUP_EXERCISES = [
+  'breathing',
+  'relaxation',
+  'lip-trill',
+  'siren',
+  'scales',
+  'articulation',
+] as const;
+export type WarmupExercise = (typeof WARMUP_EXERCISES)[number];
+
+export type WarmupRoutine = 'before-event' | 'quick' | 'full';
+export type VoiceRange = 'low' | 'medium' | 'high';
+
+export interface WarmupStep {
+  readonly exercise: WarmupExercise;
+  readonly seconds: number;
+}
+
+const step = (exercise: WarmupExercise, seconds: number): WarmupStep => ({ exercise, seconds });
+
+/** Toda rotina começa pelo corpo e pelo ar, antes de usar a voz. */
+export const WARMUP_ROUTINES: Readonly<Record<WarmupRoutine, readonly WarmupStep[]>> = {
+  'before-event': [
+    step('breathing', 60),
+    step('relaxation', 60),
+    step('lip-trill', 90),
+    step('siren', 60),
+    step('scales', 120),
+    step('articulation', 90),
+  ],
+  quick: [
+    step('breathing', 45),
+    step('lip-trill', 60),
+    step('siren', 45),
+    step('articulation', 30),
+  ],
+  full: [
+    step('breathing', 120),
+    step('relaxation', 120),
+    step('lip-trill', 150),
+    step('siren', 120),
+    step('scales', 240),
+    step('articulation', 150),
+  ],
+};
+
+/** Um exercício avulso, fora das rotinas. */
+const SINGLE_EXERCISE_SECONDS = 60;
+
+const isRoutine = (id: string): id is WarmupRoutine => Object.hasOwn(WARMUP_ROUTINES, id);
+const isExercise = (id: string): id is WarmupExercise =>
+  (WARMUP_EXERCISES as readonly string[]).includes(id);
+
+/** O endereço `/warmup/<id>` abre uma rotina ou um exercício avulso. */
+export const isWarmupId = (id: string): id is WarmupRoutine | WarmupExercise =>
+  isRoutine(id) || isExercise(id);
+
+export function stepsOf(id: WarmupRoutine | WarmupExercise): readonly WarmupStep[] {
+  return isRoutine(id) ? WARMUP_ROUTINES[id] : [step(id, SINGLE_EXERCISE_SECONDS)];
+}
+
+export const routineSeconds = (id: WarmupRoutine | WarmupExercise) =>
+  stepsOf(id).reduce((total, current) => total + current.seconds, 0);
+
+/** Nota MIDI onde cada voz começa: Dó 3, Sol 3 e Dó 4. */
+const START_NOTE: Readonly<Record<VoiceRange, number>> = { low: 48, medium: 55, high: 60 };
+
+/** Intervalos, em semitons, que cada exercício canta; sem notas, o exercício não usa a voz. */
+const PATTERNS: Readonly<Record<WarmupExercise, readonly number[]>> = {
+  breathing: [],
+  relaxation: [],
+  'lip-trill': [0, 2, 4, 5, 7, 5, 4, 2, 0],
+  siren: [0, 7, 12, 7, 0],
+  scales: [0, 2, 4, 5, 7, 5, 4, 2, 0],
+  articulation: [0, 4, 7, 4, 0],
+};
+
+/** As notas da repetição: o padrão do exercício, meio tom acima a cada vez. */
+export function exerciseNotes(
+  exercise: WarmupExercise,
+  voice: VoiceRange,
+  repetition: number,
+): number[] {
+  const start = START_NOTE[voice] + repetition;
+  return PATTERNS[exercise].map((interval) => start + interval);
+}
+
+/** A sugestão aparece a partir desta antecedência e some quando o evento começa. */
+export const WARMUP_LEAD_MINUTES = 60;
+const MINUTE = 60_000;
+
+export interface WarmupSuggestionOptions {
+  /** A pessoa quer a sugestão antes dos eventos. */
+  readonly enabled: boolean;
+  /** Eventos em que a pessoa tocou em "Agora não". */
+  readonly dismissed: readonly string[];
+}
+
+/**
+ * O evento para o qual sugerir o aquecimento: o primeiro que começa dentro da próxima hora e
+ * ainda não começou. Evento cancelado ou dispensado não conta.
+ */
+export function warmupSuggestion(
+  events: readonly MinistryEvent[],
+  now: Date,
+  { enabled, dismissed }: WarmupSuggestionOptions,
+): MinistryEvent | null {
+  if (!enabled) return null;
+  const candidates = events.filter((event) => {
+    const untilStart = Date.parse(event.startsAt) - now.getTime();
+    return (
+      event.status === 'scheduled' &&
+      !dismissed.includes(event.id) &&
+      untilStart > 0 &&
+      untilStart <= WARMUP_LEAD_MINUTES * MINUTE
+    );
+  });
+  return [...candidates].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0] ?? null;
+}

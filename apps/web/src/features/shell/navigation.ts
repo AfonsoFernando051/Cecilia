@@ -11,6 +11,7 @@ import {
   House,
   ListMusic,
   ListPlus,
+  Mic,
   Music,
   ShieldCheck,
   Users,
@@ -57,6 +58,7 @@ export function sidebarItems(ministryId: string | undefined, t: Messages): reado
     { href: '/downloads', label: t.navigation.downloads, icon: Download },
     // Sem conta e sem servidor: aparece em qualquer modo (ADR-033).
     ...(tunerEnabled() ? [{ href: '/tuner', label: t.navigation.tuner, icon: AudioLines }] : []),
+    { href: '/warmup', label: t.navigation.warmup, icon: Mic },
     profile,
     { href: '/plans', label: t.navigation.plans, icon: Gem },
   ];
@@ -67,7 +69,7 @@ export type SidebarGroupName = 'ministry' | 'songs' | 'account' | 'admin';
 const GROUP_ORDER: readonly SidebarGroupName[] = ['ministry', 'songs', 'account', 'admin'];
 
 function groupOf(href: string): SidebarGroupName {
-  if (['/songs', '/playlists', '/downloads', '/tuner'].includes(href)) return 'songs';
+  if (['/songs', '/playlists', '/downloads', '/tuner', '/warmup'].includes(href)) return 'songs';
   if (['/profile', '/plans'].includes(href)) return 'account';
   if (['/moderation', '/admin'].includes(href)) return 'admin';
   return 'ministry';
@@ -137,6 +139,7 @@ const DETAIL_ROUTES: ReadonlyArray<{
   { pattern: /^\/events\/.+/, href: '/events', label: (t) => t.navigation.events },
   { pattern: /^\/songs\/.+/, href: '/songs', label: (t) => t.navigation.library },
   { pattern: /^\/playlists\/.+/, href: '/playlists', label: (t) => t.navigation.playlists },
+  { pattern: /^\/warmup\/.+/, href: '/warmup', label: (t) => t.navigation.warmup },
   { pattern: /^\/profile\/.+/, href: '/profile', label: (t) => t.navigation.profile },
   { pattern: /^\/moderation\/.+/, href: '/moderation', label: (t) => t.navigation.moderation },
   { pattern: /^\/ministries\/[^/]+\/.+/, href: '/ministries', label: (t) => t.navigation.ministry },
