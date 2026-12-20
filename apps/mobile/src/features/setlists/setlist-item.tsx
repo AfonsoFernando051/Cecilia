@@ -6,7 +6,7 @@ import {
   type SetlistDraftAction,
   type SetlistItem,
 } from '@missa/domain';
-import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, Trash2 } from 'lucide-react-native';
+import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, LibraryBig, Trash2 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
@@ -15,6 +15,7 @@ import { CapoControl } from '../../ui/capo-control';
 import { KeyStepper } from '../../ui/key-stepper';
 import { ListenSheet } from '../../ui/listen-sheet';
 import { OptionSheet } from '../../ui/option-sheet';
+import { useSongNavigation } from './song-navigation';
 import { SongTitle, titleOf } from './song-title';
 
 const NO_MOMENT = 'none';
@@ -86,6 +87,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
   const { item, position, isFirst, isLast, lookup, dispatch, massMoment = false } = props;
   const { spacing } = useTheme();
   const createItemKey = useCreateItemKey();
+  const { openInLibrary } = useSongNavigation();
   const [changingMoment, setChangingMoment] = useState(false);
   const title = titleOf(lookup, t);
   const { itemKey } = item;
@@ -108,7 +110,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
 
   return (
     <ItemLine position={position} first={isFirst}>
-      <SongTitle lookup={lookup} songId={item.songId} />
+      <SongTitle lookup={lookup} item={item} />
       <View
         style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}
       >
@@ -158,6 +160,16 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
                     accessibilityLabel: t.setlist.changeMomentOf(title),
                     icon: ArrowRightLeft,
                     onSelect: () => setChangingMoment(true),
+                  },
+                ]
+              : []),
+            ...(lookup.status === 'ready'
+              ? [
+                  {
+                    label: t.setlist.actions.openInLibrary,
+                    accessibilityLabel: t.setlist.openInLibrary(title),
+                    icon: LibraryBig,
+                    onSelect: () => openInLibrary(item),
                   },
                 ]
               : []),

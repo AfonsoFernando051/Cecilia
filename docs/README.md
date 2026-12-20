@@ -10,7 +10,7 @@
 | Desenhar uma tela | [Design system](design/DESIGN_SYSTEM.md) | [Estudo do afinador](design/TUNER_STUDY.md) e [requisitos](product/REQUIREMENTS.md) |
 | Diagnosticar falhas e receber alertas | [Observabilidade](development/OBSERVABILIDADE.md) | [Painel Grafana](../tooling/observability/cecilia-grafana.json) e [estudo de custos e limites](development/ESTUDO_OBSERVABILIDADE.md) |
 | Entender ou operar os avisos por notificação | [Notificações](development/NOTIFICATIONS.md) e [Web Push](development/WEB_PUSH.md) | [BR44 e BR45](product/BUSINESS_RULES.md) e [ADR-044](architecture/ARCHITECTURE.md) |
-| Homologar uma versão | [Deploy](development/DEPLOY.md) e [aceite offline](development/OFFLINE_ACCEPTANCE.md) | [Branches e releases](development/GIT_FLOW.md) |
+| Homologar uma versão | [Deploy](development/DEPLOY.md), [aceite offline](development/OFFLINE_ACCEPTANCE.md) e [aceite dos eventos recorrentes](development/RECURRING_EVENTS_ACCEPTANCE.md) | [Branches e releases](development/GIT_FLOW.md) |
 | Ver o que falta para o lançamento | [Roadmap](development/ROADMAP.md) e [backlog](BACKLOG.md) | [Critérios do PRD](product/PRD.md#critério-de-lançamento) |
 
 ## Como interpretar as referências

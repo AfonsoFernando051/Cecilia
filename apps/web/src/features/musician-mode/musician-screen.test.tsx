@@ -133,6 +133,16 @@ describe('MusicianScreen', () => {
     expect(sheet()?.className).toContain('chords-hidden');
   });
 
+  // Um "Aa" parecia mudar só o tamanho da letra (DEM-097).
+  it('marks the settings with a gear, since they go beyond the text size', async () => {
+    await open();
+    await title('Luz da Manhã');
+
+    const button = screen.getByRole('button', { name: 'Ajustes de leitura' });
+
+    expect(button.querySelector('svg.lucide-settings')).toBeTruthy();
+  });
+
   it('draws the chords above the sheet and hides them with their own switch', async () => {
     const user = userEvent.setup();
     await open();
@@ -308,6 +318,40 @@ describe('MusicianScreen with a copy kept on the device (DEM-006, BR12)', () => 
 
     expect(await title('Canção da cópia')).toBeTruthy();
     expect(screen.getByText('Cópia baixada')).toBeTruthy();
+  });
+
+  it('opens the chosen song, and not the one in its place in the copy (RF46)', async () => {
+    renderApp(<MusicianScreen eventId={events.sundayMass} initialItemKey="sm-2" />, {
+      offlineStore: await storeKeptUntil(events.sundayMass, valid),
+    });
+
+    expect(await title('Perdão, Senhor (exemplo)')).toBeTruthy();
+    expect(screen.queryByText(/não está/)).toBeNull();
+  });
+
+  it('says that the chosen song is not in the copy, without network to read it', async () => {
+    renderApp(<MusicianScreen eventId={events.sundayMass} initialItemKey="sm-2" />, {
+      offlineStore: await storeKeptUntil(events.sundayMass, valid),
+      setup: contentUnreachable,
+    });
+
+    expect(await title('Canção da cópia')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'A música escolhida não está na cópia baixada. O modo músico abriu na primeira.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('says that the chosen song left the setlist', async () => {
+    await renderApp(<MusicianScreen eventId={events.sundayMass} initialItemKey="gone" />);
+
+    expect(await title('Luz da Manhã')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'A música escolhida não está neste repertório. O modo músico abriu na primeira.',
+      ),
+    ).toBeTruthy();
   });
 
   it('blocks a copy past its validity when there is no network, until it is renewed', async () => {

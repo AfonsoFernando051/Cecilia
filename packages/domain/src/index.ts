@@ -59,6 +59,7 @@ export {
   endingBefore,
   generationHorizon,
   isRecurringEventType,
+  detachesFromRule,
   MONTH_WEEKS,
   occurrenceDates,
   occurrencesDue,
@@ -70,6 +71,7 @@ export {
   type EventRecurrence,
   type MonthWeek,
   type Occurrence,
+  type OccurrenceEdit,
   type RecurrenceEnd,
   type RecurrenceError,
   type RecurrencePattern,
@@ -155,6 +157,7 @@ export {
 export { MINISTRY_KINDS, type Ministry, type MinistryKind, type User } from './ministries/types';
 export type { Entitlement, Plan, PlanId } from './plans/types';
 export { checkDraftItems, type SetlistVersionReference } from './setlists/check-draft-items';
+export { isItemPublished } from './setlists/is-item-published';
 export {
   checkMomentNames,
   groupByMassMoment,

@@ -68,6 +68,7 @@ export function Button(props: ButtonProps) {
     >
       {Icon && (
         <Icon
+          testID="button-icon"
           size={20}
           strokeWidth={1.75}
           color={selected ? colors.secondaryForeground : tone.foreground}

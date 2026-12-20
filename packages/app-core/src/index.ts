@@ -176,6 +176,7 @@ export {
   type PlayableRevision,
   type PlayableSetlist,
 } from './musician/use-playable-setlist';
+export { openingItem } from './musician/opening-item';
 export { readApiMode, type ApiMode } from './platform/api-mode';
 export { useFeatures, type Features } from './platform/features';
 export { AppCoreProvider } from './platform/app-core-provider';

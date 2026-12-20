@@ -7,6 +7,7 @@ import {
   useFeatures,
   useItemIndex,
   useMockSettings,
+  openingItem,
   usePlayableSetlist,
   usePreferences,
   useSharedPlayableSetlist,
@@ -42,6 +43,8 @@ interface MusicianScreenProps {
   readonly eventId: string;
   readonly kind?: OfflineKind;
   readonly initialItem?: number;
+  /** A música tocada no repertório do evento (RF46); vale mais que a posição. */
+  readonly initialItemKey?: string;
   readonly onExit?: (() => void) | undefined;
   /**
    * Abre o afinador fora da pilha do roteador, com o item em tela (a partir de 1) para voltar a
@@ -65,15 +68,17 @@ export function MusicianScreen({
   eventId,
   kind = 'event',
   initialItem = 1,
+  initialItemKey,
   onExit,
   onOpenTuner,
 }: MusicianScreenProps) {
-  const setlist = usePlayableSetlist(eventId, kind);
+  const setlist = usePlayableSetlist(eventId, kind, initialItemKey);
   return (
     <MusicianStage
       setlist={setlist}
       place={{ kind, id: eventId }}
       initialItem={initialItem}
+      initialItemKey={initialItemKey}
       onExit={onExit}
       onOpenTuner={onOpenTuner}
     />
@@ -92,12 +97,14 @@ function MusicianStage({
   setlist,
   place,
   initialItem,
+  initialItemKey,
   onExit,
   onOpenTuner,
 }: {
   setlist: PlayableSetlist;
   place: Place;
   initialItem: number;
+  initialItemKey?: string | undefined;
   onExit?: (() => void) | undefined;
   onOpenTuner?: ((item: number) => void) | undefined;
 }) {
@@ -111,11 +118,16 @@ function MusicianStage({
   useKeepAwake();
 
   if (setlist.status === 'ready' && setlist.revision.manifest.items.length > 0) {
+    const opening = openingItem(setlist.revision.manifest.items, {
+      itemKey: initialItemKey,
+      position: initialItem,
+    });
     return (
       <ThemeScope name={preferences.stageTheme}>
         <Stage
           place={place}
-          initialItem={initialItem}
+          initialItem={opening.position}
+          chosenMissing={opening.missing}
           setlist={setlist}
           onExit={onExit}
           onOpenTuner={onOpenTuner}
@@ -237,6 +249,7 @@ function SourceStatus({ place, setlist }: { place: Place; setlist: ReadySetlist 
 function Stage({
   place,
   initialItem,
+  chosenMissing,
   setlist,
   onExit,
   onOpenTuner,
@@ -245,6 +258,8 @@ function Stage({
 }: {
   place: Place;
   initialItem: number;
+  /** A música escolhida no evento não está nesta lista, e a primeira abriu no lugar. */
+  chosenMissing: boolean;
   setlist: ReadySetlist;
   onExit?: (() => void) | undefined;
   onOpenTuner?: ((item: number) => void) | undefined;
@@ -336,6 +351,11 @@ function Stage({
       >
         <Title>{item.songTitle}</Title>
         {!focused && <SourceStatus place={place} setlist={setlist} />}
+        {chosenMissing && navigation.isFirst && (
+          <Body accessibilityRole="alert">
+            {setlist.source === 'local' ? t.musician.songNotInCopy : t.musician.songNotInSetlist}
+          </Body>
+        )}
         {!!item.capo && (
           <Muted>{t.capo.summary(display.key, item.capo, shapeKey(display.key, item.capo))}</Muted>
         )}

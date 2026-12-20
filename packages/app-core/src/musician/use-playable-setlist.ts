@@ -43,8 +43,14 @@ export type PlayableSetlist =
  * abre: lê-se do servidor, e sem rede o acesso fica bloqueado até renovar (DEM-006, BR12).
  * `eventId` é o id do evento ou, com `kind` igual a `playlist`, o da playlist (ADR-037); nela,
  * `not-published` quer dizer que a playlist não existe para esta conta.
+ * Com `wantedItem`, a chave da música escolhida (RF46), uma cópia que não a tem dá lugar ao
+ * servidor, se ele responder com ela.
  */
-export function usePlayableSetlist(eventId: string, kind: OfflineKind = 'event'): PlayableSetlist {
+export function usePlayableSetlist(
+  eventId: string,
+  kind: OfflineKind = 'event',
+  wantedItem?: string,
+): PlayableSetlist {
   const api = useApi();
   const clock = useClock();
   const downloads = useDownloads();
@@ -83,7 +89,12 @@ export function usePlayableSetlist(eventId: string, kind: OfflineKind = 'event')
   // Uma nova tentativa sem rede não pode reabrir um arquivo cuja remoção falhou.
   const copy = kept ? local.data : null;
   const copyExpired = !!copy && !isValidAt(copy.manifest.validUntil, clock());
-  if (copy && !copyExpired) {
+  const hasWanted = (revision: PlayableRevision) =>
+    wantedItem === undefined ||
+    revision.manifest.items.some(({ itemKey }) => itemKey === wantedItem);
+  const copyLacksWanted = !!copy && !hasWanted(copy);
+  if (copyLacksWanted && online.isPending) return { status: 'loading' };
+  if (copy && !copyExpired && !(copyLacksWanted && online.data && hasWanted(online.data))) {
     return {
       status: 'ready',
       revision: copy,
@@ -98,7 +109,8 @@ export function usePlayableSetlist(eventId: string, kind: OfflineKind = 'event')
       status: 'ready',
       revision: online.data,
       source: 'online',
-      updateAvailable: false,
+      // Há cópia, mas o servidor foi lido por ela não ter a música: oferece atualizá-la.
+      updateAvailable: copyLacksWanted && !copyExpired,
       copyExpired,
     };
   }

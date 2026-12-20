@@ -1297,6 +1297,15 @@ export const ptBR = {
     withdrawn: 'Conteúdo retirado',
     /** Quando o título ainda não é conhecido, em "Subir música". */
     unnamedSong: 'música',
+    openInLibrary: (song: string) => `Ver na Biblioteca: ${song}`,
+    /** Aonde o título da música leva, para o leitor de tela. */
+    titleOpensMusician: 'Abrir no modo músico',
+    titleOpensLibrary: 'Abrir na Biblioteca',
+    /** Ao tocar numa música com o repertório editado e não salvo. */
+    leaveUnsavedTitle: 'Sair do evento sem salvar?',
+    leaveUnsavedMessage:
+      'O que você mudou no repertório ainda não foi salvo e pode se perder. Salve o rascunho antes de sair.',
+    leaveUnsaved: 'Sair sem salvar',
     moment: 'Momento',
     momentOf: (song: string) => `Momento de ${song}`,
     noMoment: 'Sem momento',
@@ -1311,6 +1320,7 @@ export const ptBR = {
     itemActions: (song: string) => `Mais ações de ${song}`,
     /** Rótulos visíveis no menu de cada música; o nome acessível leva o título. */
     actions: {
+      openInLibrary: 'Ver na Biblioteca',
       moveUp: 'Subir',
       moveDown: 'Descer',
       repeat: 'Repetir',
@@ -1380,6 +1390,10 @@ export const ptBR = {
     backToCopies: 'Voltar às cópias',
     offline: 'Sem conexão',
     localCopy: 'Cópia baixada',
+    /** A música tocada no evento não está na lista que abriu. */
+    songNotInCopy: 'A música escolhida não está na cópia baixada. O modo músico abriu na primeira.',
+    songNotInSetlist:
+      'A música escolhida não está neste repertório. O modo músico abriu na primeira.',
     reading: 'Lendo do servidor',
     readingSimulated: 'Lendo do servidor (simulado)',
     revision: (revision: number) => `Revisão ${revision}`,

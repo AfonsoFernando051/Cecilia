@@ -6,6 +6,7 @@ import {
   datesOfEvent,
   isEventEditable,
   isEventFinished,
+  detachesFromRule,
   seriesIdOf,
   type EventType,
   type MinistryEvent,
@@ -171,9 +172,10 @@ export function createEventsApi(ctx: MockContext): EventsApi {
         fields.location === event.location
           ? event.location
           : placeEvent(eventId, event.ministryId, fields.location);
-      // A ocorrência editada à parte deixa de receber as mudanças da regra (BR43).
+      // A ocorrência que muda de título, horário ou local deixa de receber as mudanças da regra.
       const occurrence = ctx.db().occurrences.get(eventId);
-      if (occurrence) occurrence.detached = true;
+      if (occurrence && detachesFromRule(event, { ...fields, location }))
+        occurrence.detached = true;
       if (fields.title !== event.title) {
         for (const date of others) {
           replace({ ...date, title: fields.title, version: date.version + 1 });

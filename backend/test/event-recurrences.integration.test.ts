@@ -15,11 +15,21 @@ import { AccountDeletions } from '../src/identity/application/account-deletions'
 import { signUp } from './auth-fixtures';
 import { startHarness, type Harness } from './harness';
 import { errorMessage, ministryFixtures } from './ministry-fixtures';
+import {
+  changeBody,
+  recurrenceFixtures,
+  recurringMass,
+  type ChangedRecurrence,
+  type CreatedRecurrence,
+} from './recurrence-fixtures';
 import { item, setlistFixtures } from './setlist-fixtures';
 
 let api: Harness;
 const { account, ministryWith, createMinistry } = ministryFixtures(() => api);
 const { publishedSong, save, publish } = setlistFixtures(() => api);
+const { create, created, change, end, occurrencesOf, recurrencesOf, events } = recurrenceFixtures(
+  () => api,
+);
 
 beforeAll(async () => {
   api = await startHarness();
@@ -45,86 +55,25 @@ const weekly: RecurrenceRule = {
   pattern: { frequency: 'weekly', interval: 1, weekdays: [start.weekday as 0] },
   end: { kind: 'never' },
 };
-const recurring = {
-  type: 'mass',
-  title: 'Missa semanal (fictícia)',
-  location: 'Capela de teste',
-  timezone: ZONE,
-  startTime: '19:00',
-  rule: weekly,
-};
-
-interface Created {
-  readonly recurrence: EventRecurrence;
-  readonly firstOccurrence: MinistryEvent;
-}
-
-interface Changed {
-  readonly recurrence: EventRecurrence;
-  readonly releasedCount: number;
-}
-
-const create = (token: string, ministryId: string, body: Record<string, unknown> = recurring) =>
-  api.request(`/ministries/${ministryId}/recurrences`, token, { body });
-
-const versioned = (recurrence: EventRecurrence) => ({ 'if-match': `"${recurrence.version}"` });
-
-/** "Esta e as seguintes", com o que a regra já tem e as mudanças dadas. */
-const changeBody = (recurrence: EventRecurrence, body: Record<string, unknown>) => ({
-  title: recurrence.title,
-  location: recurrence.location,
-  timezone: recurrence.timezone,
-  startTime: recurrence.startTime,
-  pattern: recurrence.rule.pattern,
-  end: recurrence.rule.end,
-  ...body,
-});
-
-const change = (token: string, recurrence: EventRecurrence, body: Record<string, unknown>) =>
-  api.request(`/recurrences/${recurrence.id}/changes`, token, {
-    body: changeBody(recurrence, body),
-    headers: versioned(recurrence),
-  });
+const recurring = recurringMass(weekly);
 
 const dayBefore = (date: string) =>
   new Date(Date.parse(`${date}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
-
-const end = (token: string, recurrence: EventRecurrence, fromDate: string) =>
-  api.request(`/recurrences/${recurrence.id}/end`, token, {
-    body: { fromDate },
-    headers: versioned(recurrence),
-  });
-
-const events = async (token: string, ministryId: string) =>
-  (await (await api.request(`/ministries/${ministryId}/events`, token)).json()) as MinistryEvent[];
-
-const recurrencesOf = async (token: string, ministryId: string) =>
-  (await (
-    await api.request(`/ministries/${ministryId}/recurrences`, token)
-  ).json()) as EventRecurrence[];
-
-const occurrencesOf = async (token: string, ministryId: string, recurrenceId: string) =>
-  (await events(token, ministryId)).filter((event) => event.recurrenceId === recurrenceId);
 
 const dateOf = (event: MinistryEvent) => localDateOf(event.startsAt, ZONE);
 
 /** Ministério com a coordenação, um músico e a missa semanal já criada. */
 async function weeklyMass() {
   const context = await ministryWith('Músicos');
-  const response = await create(context.admin.token, context.ministry.id);
-  expect(response.status).toBe(201);
-  const created = (await response.json()) as Created;
-  const occurrences = await occurrencesOf(
-    context.admin.token,
-    context.ministry.id,
-    created.recurrence.id,
-  );
+  const { admin, ministry } = context;
+  const { recurrence, firstOccurrence } = await created(admin.token, ministry.id, recurring);
+  const occurrences = await occurrencesOf(admin.token, ministry.id, recurrence.id);
   const nth = (index: number) => {
     const found = occurrences[index];
     if (!found) throw new Error(`Faltou a ocorrência ${index}.`);
     return found;
   };
-  return { ...context, ...created, occurrences, nth };
+  return { ...context, recurrence, firstOccurrence, occurrences, nth };
 }
 
 describe('creating a recurring event (BR42)', () => {
@@ -136,7 +85,7 @@ describe('creating a recurring event (BR42)', () => {
     expect(firstOccurrence).toMatchObject({
       recurrenceId: recurrence.id,
       type: 'mass',
-      title: 'Missa semanal (fictícia)',
+      title: recurring.title,
       location: 'Capela de teste',
       startsAt: toUtcIso(start.date, '19:00', ZONE),
       status: 'scheduled',
@@ -160,7 +109,7 @@ describe('creating a recurring event (BR42)', () => {
 
     expect(await recurrencesOf(guest.token, ministry.id)).toEqual([recurrence]);
     expect((await api.request(`/recurrences/${recurrence.id}`, guest.token)).status).toBe(200);
-    expect((await create(guest.token, ministry.id)).status).toBe(403);
+    expect((await create(guest.token, ministry.id, recurring)).status).toBe(403);
   });
 
   it('keeps the recurrences of a ministry away from other accounts', async () => {
@@ -177,11 +126,11 @@ describe('creating a recurring event (BR42)', () => {
   it('does not pass 30 active recurrences when many are created at once', async () => {
     const { admin, ministry } = await ministryWith('Músicos');
     for (let n = 0; n < 25; n += 1) {
-      expect((await create(admin.token, ministry.id)).status).toBe(201);
+      expect((await create(admin.token, ministry.id, recurring)).status).toBe(201);
     }
 
     const responses = await Promise.all(
-      Array.from({ length: 10 }, () => create(admin.token, ministry.id)),
+      Array.from({ length: 10 }, () => create(admin.token, ministry.id, recurring)),
     );
 
     expect(responses.filter(({ status }) => status === 201)).toHaveLength(5);
@@ -219,7 +168,7 @@ describe('changing a recurrence from a date on (BR43)', () => {
     });
 
     expect(response.status).toBe(200);
-    const changed = (await response.json()) as Changed;
+    const changed = (await response.json()) as ChangedRecurrence;
     expect(changed.releasedCount).toBe(0);
     const [first] = await occurrencesOf(admin.token, ministry.id, recurrence.id);
     expect(first).toMatchObject({ id: nth(0).id, startsAt: nth(0).startsAt });
@@ -254,7 +203,7 @@ describe('changing a recurrence from a date on (BR43)', () => {
     });
 
     expect(response.status).toBe(200);
-    const changed = (await response.json()) as Changed;
+    const changed = (await response.json()) as ChangedRecurrence;
     expect(changed.releasedCount).toBe(2);
     const all = await events(admin.token, ministry.id);
     const byId = (id: string) => all.find((event) => event.id === id);
@@ -294,7 +243,7 @@ describe('changing a recurrence from a date on (BR43)', () => {
 
     const changed = (await (
       await change(admin.token, recurrence, { fromDate: dateOf(nth(1)), title: 'Missa nova' })
-    ).json()) as Changed;
+    ).json()) as ChangedRecurrence;
 
     const following = await occurrencesOf(admin.token, ministry.id, changed.recurrence.id);
     expect(following.find(({ id }) => id === nth(1).id)?.title).toBe('Missa nova');
@@ -342,7 +291,7 @@ describe('ending a recurrence (BR43)', () => {
     const response = await end(admin.token, recurrence, dateOf(nth(2)));
 
     expect(response.status).toBe(200);
-    const ended = (await response.json()) as Changed;
+    const ended = (await response.json()) as ChangedRecurrence;
     expect(ended.releasedCount).toBe(1);
     expect(ended.recurrence.endedAt).not.toBeNull();
     const all = await events(admin.token, ministry.id);
@@ -416,7 +365,7 @@ describe('deleting the account (ADR-028)', () => {
     const space = (await (
       await api.request('/me/personal-space', token, { method: 'PUT' })
     ).json()) as { id: string };
-    expect((await create(token, space.id)).status).toBe(201);
+    expect((await create(token, space.id, recurring)).status).toBe(201);
     const deletion = await api.request('/me/deletion', token, {
       body: { password: person.password },
     });
@@ -441,7 +390,9 @@ describe('deleting the account (ADR-028)', () => {
     const space = (await (
       await api.request('/me/personal-space', token, { method: 'PUT' })
     ).json()) as { id: string };
-    const { recurrence } = (await (await create(token, space.id)).json()) as Created;
+    const { recurrence } = (await (
+      await create(token, space.id, recurring)
+    ).json()) as CreatedRecurrence;
     await api.request('/me/deletion', token, { body: { password: person.password } });
     await api.database.query(
       "UPDATE account_deletions SET purge_after = now() - interval '1 second' WHERE user_id = $1",
