@@ -23,7 +23,7 @@ export function NotificationsSection() {
       <Heading>{text.title}</Heading>
       <Muted>{text.accountNote}</Muted>
       {preferences ? (
-        <Choices preferences={preferences} onChange={(next) => void change(next)} />
+        <Choices preferences={preferences} onChange={change} />
       ) : unknown ? (
         <View style={{ gap: 8 }}>
           <AlertMessage>{text.loadFailed}</AlertMessage>

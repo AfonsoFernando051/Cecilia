@@ -123,7 +123,7 @@ describe('Conectar o Google', () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    const notice = screen.getByRole('status');
+    const notice = within(await methods()).getByRole('status');
     expect(notice.textContent).toBe('Conta Google conectada. Agora você também entra com ela.');
     // O botão que abriu o diálogo saiu da tela: o foco vai para o aviso, e não se perde.
     await waitFor(() => expect(document.activeElement).toBe(notice));
@@ -264,7 +264,7 @@ describe('Criar senha na conta do Google', () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    const notice = screen.getByRole('status');
+    const notice = within(await methods()).getByRole('status');
     expect(notice.textContent).toBe(
       'Senha criada. Agora você também entra com real@exemplo.invalid e essa senha.',
     );

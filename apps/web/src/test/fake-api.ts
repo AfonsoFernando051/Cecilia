@@ -213,6 +213,14 @@ const defaults: Record<string, { status: number; body: unknown }> = {
   'POST /ministries/m1/events': { status: 201, body: realEvent },
   'GET /events/e1': { status: 200, body: realEvent },
   'POST /events/e1/cancel': { status: 200, body: { ...realEvent, status: 'cancelled' } },
+  // Conta que nunca escolheu: o servidor responde os padrões (BR44).
+  'GET /me/notification-preferences': {
+    status: 200,
+    body: {
+      setlist: { enabled: true, leadDays: 3, repeatHours: 24 },
+      start: { enabled: true, leadMinutes: 60 },
+    },
+  },
 };
 
 export function fakeApi(replies: Partial<typeof defaults> = {}) {

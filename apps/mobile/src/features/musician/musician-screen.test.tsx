@@ -1,7 +1,7 @@
 import { ApiError } from '@missa/api-client';
 import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { nativeTheme } from '@missa/design-tokens';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { View } from 'react-native';
 import { fakeFrames, measureSheet } from '../../test/fake-frames';
@@ -83,6 +83,16 @@ describe('MusicianScreen', () => {
 
     expect(screen.queryByText(/Tom pessoal/)).toBeNull();
     expect(screen.getByText('D/F#')).toBeTruthy();
+  });
+
+  // Um "Aa" parecia mudar só o tamanho da letra (DEM-097).
+  it('marks the settings with a gear, since they go beyond the text size', async () => {
+    await open();
+    await first();
+
+    const button = within(screen.getByRole('button', { name: 'Ajustes de leitura' }));
+    const icon = button.getByTestId('button-icon', { includeHiddenElements: true });
+    expect(icon).toHaveProp('className', expect.stringMatching(/(^| )lucide-settings( |$)/));
   });
 
   it('adjusts the text size and hides the chords', async () => {

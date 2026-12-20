@@ -953,6 +953,7 @@ export const ptBR = {
             ? '1 hora antes'
             : `${minutes / 60} horas antes`
           : `${minutes} minutos antes`,
+    saved: 'Escolha salva na sua conta.',
     saveFailed: 'Não foi possível salvar a escolha. Tente de novo.',
     loadFailed: 'Não foi possível carregar as notificações.',
     device: {
