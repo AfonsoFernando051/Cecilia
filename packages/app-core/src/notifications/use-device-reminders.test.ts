@@ -242,7 +242,8 @@ describe('useDeviceReminders (BR45)', () => {
     const { result } = await open({ device, config: WITH_BROWSERS });
 
     expect(result.current.state).toBe('off');
-    expect(result.current.notice).toMatch(/bloqueadas neste navegador/);
+    expect(result.current.hint).toMatch(/bloqueadas neste navegador/);
+    expect(result.current.notice).toBeNull();
     expect(result.current.openSettings).toBeNull();
 
     await act(() => result.current.activate());

@@ -221,6 +221,10 @@ const defaults: Record<string, { status: number; body: unknown }> = {
       start: { enabled: true, leadMinutes: 60 },
     },
   },
+  'GET /push/config': { status: 200, body: { channels: ['android'], webPushPublicKey: 'AQID' } },
+  'GET /push/subscriptions/current': { status: 200, body: { active: false } },
+  'POST /push/subscriptions': { status: 204, body: undefined },
+  'DELETE /push/subscriptions/current': { status: 204, body: undefined },
 };
 
 export function fakeApi(replies: Partial<typeof defaults> = {}) {

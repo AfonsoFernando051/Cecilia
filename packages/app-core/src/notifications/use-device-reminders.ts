@@ -100,16 +100,17 @@ export function useDeviceReminders() {
 
   const refusal = device?.refusal?.() ?? null;
   const state = stateOf(device !== undefined, status.data, status.isError, refusal);
-  const shown = problem ?? (state === 'off' ? refusal : null);
+  const explain = (reason: Problem) =>
+    noticeOf(reason, device?.platform === 'web' ? texts.browser : texts.device);
   return {
     state,
     pending,
     activate,
     deactivate,
-    /** Por que a última mudança não aconteceu, ou o que já impede o navegador de ativar. */
-    notice: shown
-      ? noticeOf(shown, device?.platform === 'web' ? texts.browser : texts.device)
-      : null,
+    /** Por que a última mudança não aconteceu. */
+    notice: problem ? explain(problem) : null,
+    /** O que já impede o navegador de ativar, antes de a pessoa tentar. */
+    hint: !problem && state === 'off' && refusal ? explain(refusal) : null,
     /** Só quando o sistema não pergunta mais e a plataforma abre as configurações. */
     openSettings: problem === 'blocked' ? (device?.openSettings ?? null) : null,
   };
