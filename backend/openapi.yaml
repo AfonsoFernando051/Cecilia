@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.34.0
+  version: 0.35.0
 servers:
   - url: /api/v1
 security:
@@ -2572,53 +2572,56 @@ paths:
       operationId: getPushConfig
       summary: As plataformas que recebem avisos neste servidor (ADR-044).
       description: >-
-        Um canal sem serviço de push configurado fica de fora, e a inscrição nele responde 503.
+        Um canal sem serviço de push configurado fica de fora, e a inscrição nele responde 503. O
+        navegador não aparece em `channels`, porque os apps já instalados recusam uma plataforma
+        que não conhecem: ele se guia por `webPushPublicKey`.
       responses:
         '200':
-          description: Canais ligados
+          description: Canais ligados e a chave do navegador
           content:
             application/json:
               schema:
                 type: object
-                required: [channels]
+                required: [channels, webPushPublicKey]
                 properties:
                   channels:
                     type: array
                     items:
                       $ref: '#/components/schemas/PushPlatform'
+                  webPushPublicKey:
+                    type: [string, 'null']
+                    description: >-
+                      Chave pública VAPID, em base64url, com que o navegador se inscreve; `null`
+                      sem Web Push neste servidor.
         '401':
           $ref: '#/components/responses/Unauthorized'
   /push/subscriptions:
     post:
       operationId: subscribePushDevice
-      summary: Ativa os avisos no aparelho desta sessão (BR45).
+      summary: Ativa os avisos no aparelho ou navegador desta sessão (BR45).
       description: >-
-        A inscrição pertence à sessão: a anterior dela é trocada, e o mesmo token, inscrito
-        noutra sessão, passa para esta. Sair, a sessão encerrada pelo servidor, a troca de
+        A inscrição pertence à sessão: a anterior dela é trocada, e o mesmo token ou endereço,
+        inscrito noutra sessão, passa para esta. Sair, a sessão encerrada pelo servidor, a troca de
         senha e a exclusão da conta desfazem a inscrição.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: false
-              required: [platform, token]
-              properties:
-                platform:
-                  $ref: '#/components/schemas/PushPlatform'
-                token:
-                  type: string
-                  minLength: 1
-                  maxLength: 4096
-                  description: >-
-                    Token do aparelho no FCM (Android) ou no APNs (iOS), de
-                    `getDevicePushTokenAsync`.
+              oneOf:
+                - $ref: '#/components/schemas/AppPushSubscription'
+                - $ref: '#/components/schemas/WebPushSubscription'
       responses:
         '204':
-          description: Aparelho inscrito
+          description: Aparelho ou navegador inscrito
         '400':
-          $ref: '#/components/responses/BadRequest'
+          description: >-
+            Corpo inválido, ou `invalid-push-subscription`: o endereço não é de um serviço de push
+            conhecido, ou as chaves não cifram
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '503':
@@ -4256,7 +4259,45 @@ components:
     PushPlatform:
       type: string
       enum: [android, ios]
-      description: O navegador (Web Push) entra numa versão própria do contrato (ADR-044).
+      description: As plataformas do app; o navegador se inscreve com `platform` igual a `web`.
+    AppPushSubscription:
+      type: object
+      additionalProperties: false
+      required: [platform, token]
+      properties:
+        platform:
+          $ref: '#/components/schemas/PushPlatform'
+        token:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: >-
+            Token do aparelho no FCM (Android) ou no APNs (iOS), de `getDevicePushTokenAsync`.
+    WebPushSubscription:
+      type: object
+      description: O `PushSubscription.toJSON()` do navegador, sem `expirationTime` (ADR-044).
+      additionalProperties: false
+      required: [platform, endpoint, keys]
+      properties:
+        platform:
+          type: string
+          enum: [web]
+        endpoint:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: Endereço HTTPS num dos serviços de push dos navegadores.
+        keys:
+          type: object
+          additionalProperties: false
+          required: [p256dh, auth]
+          properties:
+            p256dh:
+              type: string
+              description: Ponto P-256 não comprimido (65 octetos), em base64url.
+            auth:
+              type: string
+              description: Segredo de autenticação (16 octetos), em base64url.
     NotificationPreferences:
       type: object
       additionalProperties: false

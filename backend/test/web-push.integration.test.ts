@@ -307,7 +307,6 @@ describe('Web Push with a local push service', () => {
         body: expect.stringContaining('O repertório de Missa das 17h de '),
         eventId,
         kind: 'setlist',
-        url: `/events/${eventId}`,
       });
       const headers = message?.headers ?? {};
       expect(headers['content-encoding']).toBe('aes128gcm');

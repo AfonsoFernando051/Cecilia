@@ -46,13 +46,12 @@ interface VapidToken {
   readonly renewAt: number;
 }
 
-/** O que o service worker recebe: mostra o título e o corpo e, no toque, abre `url`. */
+/** O que o service worker recebe: mostra o título e o corpo e, no toque, abre o evento. */
 interface PushPayload {
   readonly title: string;
   readonly body: string;
   readonly eventId: string;
   readonly kind: ReminderNotice['kind'];
-  readonly url: string;
 }
 
 /** Um aviso novo do mesmo evento e tipo substitui o pendente; o serviço não vê qual é o evento. */
@@ -135,7 +134,7 @@ export class WebPushSender {
   private payloadOf(notice: ReminderNotice): PushPayload {
     const { id: eventId } = notice.event;
     const { title, body } = reminderText(notice, this.options.texts);
-    return { title, body, eventId, kind: notice.kind, url: `/events/${eventId}` };
+    return { title, body, eventId, kind: notice.kind };
   }
 
   /** `vapid t=<JWT>, k=<chave pública>`, um JWT por serviço de push, reaproveitado. */

@@ -81,7 +81,7 @@ async function verify(token: string, audience: string) {
 }
 
 describe('WebPushSender', () => {
-  it('sends only the title, the day and time, the reason and the event page, encrypted for the browser', async () => {
+  it('sends only the title, the day and time, the reason and the event, encrypted for the browser', async () => {
     const service = fakePushService();
 
     expect(await sender(service).send(subscription, start)).toBe('sent');
@@ -94,7 +94,6 @@ describe('WebPushSender', () => {
       body: 'Sábado, 19 de dezembro, às 17h',
       eventId: event.id,
       kind: 'start',
-      url: `/events/${event.id}`,
     });
     expect(headersOf(exchange).get('content-encoding')).toBe('aes128gcm');
     expect(headersOf(exchange).get('content-type')).toBe('application/octet-stream');
