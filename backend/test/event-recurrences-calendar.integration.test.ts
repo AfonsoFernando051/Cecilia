@@ -205,7 +205,7 @@ describe('the occurrences beyond the 90 days', () => {
     expect(datesOf(await occurrences())).toEqual(['2027-12-25', '2028-12-25']);
   });
 
-  it('keeps a rule every eleven years alive after the first date (DEM-086)', async () => {
+  it('keeps a rule every eleven years alive after the first date (DEM-089)', async () => {
     setClock('2026-12-31T12:00:00.000Z');
     const { admin, ministry, recurrence, dates, occurrences } = await generated({
       startsOn: '2027-01-01',
