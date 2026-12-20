@@ -244,6 +244,21 @@ function LibraryParentLink({ label }: { label: string }) {
   return <ParentLink href={useLibraryBack()} label={label} />;
 }
 
+/**
+ * No computador, o caminho de volta das telas de detalhe fica acima do conteúdo; no celular ele
+ * está no topo da tela. A música da Biblioteca traz o seu, que volta à busca de onde saiu.
+ */
+function DesktopParent() {
+  const t = useMessages();
+  const parent = detailParent(usePathname());
+  if (!parent || parent.href === '/songs') return null;
+  return (
+    <div data-testid="desktop-parent" className="mb-2 hidden lg:flex">
+      <ParentLink href={parent.href} label={parent.label(t)} />
+    </div>
+  );
+}
+
 function MobileHeader() {
   const t = useMessages();
   const parent = detailParent(usePathname());
@@ -271,10 +286,9 @@ function BottomBar() {
   const pathname = usePathname();
   const { active } = useActiveMinistry();
   const features = useFeatures();
-  const isAdmin = useIsAdmin();
   if (detailParent(pathname)) return null;
-  const bottom = bottomItems(active?.ministry.id, t);
-  const items = availableItems(isAdmin ? [...bottom, usersItem(t)] : bottom, features);
+  // A administração fica no Perfil, com as outras seções que não cabem aqui.
+  const items = availableItems(bottomItems(active?.ministry.id, t), features);
   return (
     <nav
       aria-label={t.navigation.sections}
@@ -382,6 +396,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <MobileHeader />
           {/* Espaço inferior para a barra fixa no celular. */}
           <main id="content" className="min-w-0 px-4 pt-5 pb-24 md:px-8 md:pt-8 lg:pb-10">
+            <DesktopParent />
             {children}
           </main>
         </div>

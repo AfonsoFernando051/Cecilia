@@ -1,6 +1,7 @@
 'use client';
 
 import { useApiMode, useMessages } from '@missa/app-core';
+import { defaultPaletteName } from '@missa/design-tokens';
 import { CalendarDays, CloudDownload, Music } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { LogoMark } from '../../components/brand/logo-mark';
@@ -15,13 +16,19 @@ const ORGAN_PIPES = [70, 110, 150, 176, 140, 100, 70] as const;
  * Moldura das telas de acesso. O painel da marca traz o ícone completo do aplicativo (Santa
  * Cecília ao órgão) no marinho e dourado do ícone, em qualquer paleta: é a identidade do
  * produto, não um destaque escolhido. No celular ele fica acima do formulário, compacto; no
- * computador, ao lado, com o que o app faz.
+ * computador, ao lado, com o que o app faz. O formulário também fica na paleta Cecília, mesmo
+ * que outra tenha sido escolhida neste navegador.
  */
 export function AuthFrame({ title, children }: { title: string; children: ReactNode }) {
   const t = useMessages();
   const demo = useApiMode() === 'demo';
   return (
-    <main id="content" className="min-h-screen lg:grid lg:grid-cols-2">
+    // A paleta escolhida vale depois de entrar; o acesso fica na identidade do produto.
+    <main
+      id="content"
+      data-palette={defaultPaletteName}
+      className="min-h-screen bg-background text-foreground lg:grid lg:grid-cols-2"
+    >
       <section className="brand-panel relative flex flex-col items-center gap-4 overflow-hidden px-6 pt-10 pb-8 text-center lg:items-start lg:justify-center lg:gap-7 lg:px-16 lg:text-start">
         <div aria-hidden="true" className="organ hidden lg:flex">
           {ORGAN_PIPES.map((height, index) => (

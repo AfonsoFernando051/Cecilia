@@ -19,6 +19,22 @@ describe('CalendarScreen', () => {
     expect(router.push).toHaveBeenCalledWith('/events/new?date=2026-12-06');
   });
 
+  it('marks today and comes back to it from another month', async () => {
+    await renderApp(<CalendarScreen />);
+    expect(await screen.findByLabelText(/^30 de novembro,.*hoje$/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }));
+    expect(await screen.findByText('Dezembro de 2026')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ir para hoje' }));
+
+    expect(await screen.findByText('Novembro de 2026')).toBeTruthy();
+    expect(screen.getByLabelText(/^30 de novembro,.*hoje$/).props.accessibilityState).toMatchObject(
+      {
+        selected: true,
+      },
+    );
+  });
+
   it('tells the event of the day that is happening now', async () => {
     await renderApp(<CalendarScreen />, { clock: () => new Date('2026-12-06T13:30:00.000Z') });
     expect(await screen.findByText('Dezembro de 2026')).toBeTruthy();

@@ -115,6 +115,8 @@ export function ChordDiagrams({ song }: { song: Song }) {
   return (
     <ScrollView
       horizontal
+      // No Android a barra fica à vista: a faixa continua além da tela.
+      persistentScrollbar
       accessibilityLabel={t.chordDiagrams.title}
       contentContainerStyle={{ gap: spacing[4] }}
     >

@@ -8,6 +8,7 @@ import type { User } from '@missa/domain';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { ErrorLog, Transactions } from '../../kernel/application/ports';
 import type { AttemptLimiter } from './attempt-limiter';
+import { describeDeliveryFailure } from './delivery-failure';
 import type {
   AccountDeletionRepository,
   AccountMemberships,
@@ -63,8 +64,8 @@ export class AccountDeletions {
       return purgeAfter;
     });
     // O pedido já vale: o aviso não segura a resposta. O erro pode conter o endereço.
-    void this.notify(user.email).catch(() =>
-      this.deps.errors.error('Account deletion notice failed'),
+    void this.notify(user.email).catch((error: unknown) =>
+      this.deps.errors.error(describeDeliveryFailure('Account deletion notice failed', error)),
     );
     return purgeAfter;
   }

@@ -41,6 +41,19 @@ describe('Google Identity Services', () => {
     );
   });
 
+  it('says "sign up with Google" on the sign up screen, when Google does not show the account', async () => {
+    const { api } = fakeApi();
+    const web = createGoogleIdentityServices(CLIENT_ID, { load: async () => api });
+
+    web.renderButton(document.createElement('div'), { ...request(), purpose: 'sign-up' });
+    await settle();
+
+    expect(api.renderButton).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ text: 'signup_with' }),
+    );
+  });
+
   it('hands the token over, and ignores an answer without one', async () => {
     const { api, answer } = fakeApi();
     const web = createGoogleIdentityServices(CLIENT_ID, { load: async () => api });

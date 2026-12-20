@@ -1,5 +1,7 @@
 /** Regras de cadastro, usadas pelo servidor e pelos formulários dos apps (ADR-009). */
 export const PASSWORD_MIN_LENGTH = 8;
+/** Por quanto tempo vale o link de redefinição de senha. */
+export const PASSWORD_RESET_VALID_MINUTES = 30;
 /** Limita o custo do hash de uma entrada enorme. */
 export const PASSWORD_MAX_LENGTH = 128;
 export const EMAIL_MAX_LENGTH = 254;

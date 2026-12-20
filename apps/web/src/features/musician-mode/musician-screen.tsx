@@ -4,6 +4,7 @@ import { shapeKey } from '@missa/chords';
 import { CloudOff } from 'lucide-react';
 import { momentTitle, resolveDisplayKey } from '@missa/domain';
 import type { OfflineKind } from '@missa/sync';
+import { CapoControl } from '../../components/capo-control';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink, buttonVariants } from '../../components/ui/button';
@@ -269,13 +270,12 @@ function StatusBar({ place, setlist }: { place: Place; setlist: ReadySetlist }) 
       {place.kind === 'shared' && <span className="badge">{t.sharedSetlist.musicianTag}</span>}
       <span>{manifest.eventTitle}</span>
       <span>· {t.musician.revision(manifest.revision)}</span>
-      <span className={setlist.source === 'local' ? 'badge badge-success' : 'badge'}>
-        {setlist.source === 'local'
-          ? t.musician.localCopy
-          : demo
-            ? t.musician.readingSimulated
-            : t.musician.reading}
-      </span>
+      {/* Ler do servidor é o normal e não tem selo; a cópia baixada, sim. */}
+      {setlist.source === 'local' ? (
+        <span className="badge badge-success">{t.musician.localCopy}</span>
+      ) : (
+        demo && <span className="badge">{t.musician.readingSimulated}</span>
+      )}
       {demo && <SimulatedOffline />}
       {setlist.copyExpired && download && (
         <>
@@ -326,6 +326,10 @@ function Player({
     eventKey: item.eventKey,
     personalKey: preferences.personalKeys[preferenceKey] ?? null,
   });
+  // Cada músico põe o capotraste na sua leitura; sem escolha, vale o do repertório.
+  const readingCapoId = `reading:${preferenceKey}`;
+  const capo = preferences.capos[readingCapoId] ?? item.capo ?? 0;
+  const setReadingCapo = (fret: number) => preferences.setCapo(readingCapoId, fret);
   // O afinador volta para a mesma música, online ou pelas cópias do aparelho.
   const position = navigation.index + 1;
   const playlist = place.kind === 'playlist';
@@ -376,14 +380,12 @@ function Player({
             {setlist.source === 'local' ? t.musician.songNotInCopy : t.musician.songNotInSetlist}
           </p>
         )}
-        {!!item.capo && (
-          <p>{t.capo.summary(display.key, item.capo, shapeKey(display.key, item.capo))}</p>
-        )}
+        {!focused && <CapoControl soundKey={display.key} value={capo} onChange={setReadingCapo} />}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <TransposedChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}
-          displayKey={shapeKey(display.key, item.capo ?? 0)}
+          displayKey={shapeKey(display.key, capo)}
           showChords={preferences.showChords}
           showDiagrams={preferences.showChordDiagrams}
           showRiffs={preferences.showRiffs}

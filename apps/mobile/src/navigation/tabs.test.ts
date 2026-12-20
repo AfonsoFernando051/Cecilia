@@ -32,15 +32,14 @@ describe('visibleTabs', () => {
 });
 
 describe('visibleTabs for platform administrators', () => {
-  it('adds the users tab after the profile', () => {
-    expect(visibleTabs(features, true).map((tab) => tab.name)).toEqual([
+  it('keeps the bar with six tabs: the users are reached from the profile', () => {
+    expect(visibleTabs(features).map((tab) => tab.name)).toEqual([
       'index',
       'events',
       'songs',
       'playlists',
       'ministry',
       'profile',
-      'users',
     ]);
   });
 });

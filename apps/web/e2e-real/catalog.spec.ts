@@ -87,7 +87,7 @@ for (const { width, theme } of [
     await page.context().clearCookies({ name: 'mm_access' });
     await page.getByRole('link', { name: 'Abrir modo músico' }).click();
     await expect(page.getByRole('heading', { level: 1, name: SONG })).toBeVisible();
-    await expect(page.getByText('Lendo do servidor')).toBeVisible();
+    await expect(page.getByText(/Lendo do servidor/)).toHaveCount(0);
     await expect(page.getByText(/simulado/i)).toHaveCount(0);
     await expect(page.getByText(adjustment)).toBeVisible();
     await expect(page.locator('.chord-sheet').getByText('C', { exact: true })).toBeVisible();

@@ -30,9 +30,22 @@ describe('WarmupPlayer', () => {
     expect(screen.getByText('Este exercício não usa a voz.')).toBeTruthy();
   });
 
-  it('counts the time down and goes to the next step by itself', async () => {
+  it('waits for the person to start, naming the routine', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await show('quick');
+
+    act(() => vi.advanceTimersByTime(10_000));
+
+    expect(screen.getByRole('timer').textContent).toBe('0:45');
+    expect(screen.getByRole('button', { name: 'Começar' })).toBeTruthy();
+    expect(screen.getByText('Rápido')).toBeTruthy();
+  });
+
+  it('counts the time down and goes to the next step by itself', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await show('quick');
+    await user.click(screen.getByRole('button', { name: 'Começar' }));
 
     act(() => vi.advanceTimersByTime(45_000));
 
@@ -56,6 +69,7 @@ describe('WarmupPlayer', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await show('siren');
+    await user.click(screen.getByRole('button', { name: 'Começar' }));
 
     await user.click(screen.getByRole('button', { name: 'Pausar' }));
     act(() => vi.advanceTimersByTime(10_000));

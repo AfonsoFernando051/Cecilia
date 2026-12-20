@@ -2,6 +2,7 @@
 
 import { type LiturgicalColorName, type LiturgicalDay } from '@missa/domain';
 import { MockBadge } from '../../components/mock-badge';
+import { UnreviewedCalendarNote } from './unreviewed-calendar-note';
 import { useMessages } from '@missa/app-core';
 
 const MARK_CLASS: Readonly<Record<LiturgicalColorName, string>> = {
@@ -36,9 +37,7 @@ export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
         )}
       </p>
       {day.notice && <p className="text-sm">{day.notice}</p>}
-      {!day.source.isMock && !day.source.reviewed && (
-        <p className="text-sm text-muted-foreground">{t.unreviewedCalendarNote}</p>
-      )}
+      {!day.source.isMock && !day.source.reviewed && <UnreviewedCalendarNote />}
     </div>
   );
 }

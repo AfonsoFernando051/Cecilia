@@ -1,4 +1,4 @@
-import { useFeatures, useIsModerator, useMessages } from '@missa/app-core';
+import { useFeatures, useIsAdmin, useIsModerator, useMessages } from '@missa/app-core';
 import { useRouter, type Href } from 'expo-router';
 import {
   AudioLines,
@@ -6,6 +6,7 @@ import {
   Download,
   Gem,
   ShieldCheck,
+  Users,
   type LucideIcon,
 } from 'lucide-react-native';
 import { View } from 'react-native';
@@ -18,6 +19,7 @@ export function MoreSections() {
   const router = useRouter();
   const features = useFeatures();
   const isModerator = useIsModerator();
+  const isAdmin = useIsAdmin();
   const sections: ReadonlyArray<{
     href: Href;
     label: string;
@@ -45,6 +47,8 @@ export function MoreSections() {
       icon: ShieldCheck,
       available: isModerator && features.moderation,
     },
+    // Fora das abas, que ficam em seis (BR24).
+    { href: '/users', label: t.navigation.users, icon: Users, available: isAdmin },
   ];
   return (
     <View style={{ gap: 12 }}>

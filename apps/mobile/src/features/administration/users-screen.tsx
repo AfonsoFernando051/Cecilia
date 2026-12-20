@@ -1,6 +1,7 @@
 import { useMessages, useSession, useUserAdministration } from '@missa/app-core';
 import type { UserAdministration } from '@missa/app-core';
 import { PLATFORM_ROLES, type User } from '@missa/domain';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '../../ui/button';
 import { Panel } from '../../ui/panel';
@@ -15,8 +16,10 @@ import { RoleButton } from './role-button';
 /** Busca de contas e papéis globais, só para quem administra a plataforma (BR24). */
 export function UsersScreen() {
   const t = useMessages();
+  const router = useRouter();
+  // Sem aba própria, chega-se aqui pelo Perfil: o caminho de volta leva a ele.
   return (
-    <Screen title={t.navigation.users}>
+    <Screen title={t.navigation.users} back onBack={() => router.navigate('/profile')}>
       <Muted>{t.administration.description}</Muted>
       <AdminOnly>
         <LinkFillPanel />

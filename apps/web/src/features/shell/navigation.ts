@@ -113,19 +113,28 @@ export const moderationItem = (t: Messages): NavItem => ({
   icon: ShieldCheck,
 });
 
-/** Acrescentado só para administradores da plataforma, na barra lateral e na inferior. */
+/** Acrescentado só para administradores da plataforma, na barra lateral e no Perfil. */
 export const usersItem = (t: Messages): NavItem => ({
   href: '/admin',
   label: t.navigation.users,
   icon: Users,
 });
 
-/** O que só a barra lateral traz: abaixo de 1024 px, chega-se a estas seções pelo Perfil. */
-export function itemsBeyondTheBar(isModerator: boolean, t: Messages): readonly NavItem[] {
+/**
+ * O que só a barra lateral traz: abaixo de 1024 px, chega-se a estas seções pelo Perfil. A
+ * administração fica aqui também: na barra inferior, uma sétima aba apertava as outras.
+ */
+export function itemsBeyondTheBar(
+  isModerator: boolean,
+  t: Messages,
+  isAdmin = false,
+): readonly NavItem[] {
   const inTheBar = new Set(bottomItems(undefined, t).map(({ href }) => href));
-  return [...sidebarItems(undefined, t), ...(isModerator ? [moderationItem(t)] : [])].filter(
-    ({ href }) => !inTheBar.has(href),
-  );
+  return [
+    ...sidebarItems(undefined, t),
+    ...(isModerator ? [moderationItem(t)] : []),
+    ...(isAdmin ? [usersItem(t)] : []),
+  ].filter(({ href }) => !inTheBar.has(href));
 }
 
 export const isCurrent = (pathname: string, href: string) =>

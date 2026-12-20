@@ -8,7 +8,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF03 | Convites por link de grupo, com confirmação e revogação | O mesmo link serve para várias pessoas, e cada uma só entra depois de confirmar; revogado, ou anterior à saída da pessoa, falha (BR13, BR49) |
 | RF04 | Permissões configuráveis | Administrador concede ou retira capacidades; API aplica mudança |
 | RF05 | Catálogo público autenticado | Qualquer usuário cadastrado pesquisa cifras publicadas sem integrar ministério |
-| RF06 | Pesquisa e filtros | Busca por título, artista e categoria litúrgica, inclusive Resenha/Fraternidade, que não aparece em nenhuma outra categoria (BR29); resultados paginados. O artista aparece como resultado da busca e tem página com as suas músicas publicadas, aberta também pelo nome na tela da música |
+| RF06 | Pesquisa e filtros | Busca por título, artista e categoria litúrgica, inclusive Resenha/Fraternidade, que não aparece em nenhuma outra categoria (BR29); resultados paginados, primeiro o que começa pelo termo, depois uma palavra que começa por ele e, por último, o termo dentro de uma palavra ("senhor" em "monsenhor"). Artistas aparecem só quando uma palavra do nome começa pelo termo. O artista aparece como resultado da busca e tem página com as suas músicas publicadas, aberta também pelo nome na tela da música |
 | RF07 | Cadastro e edição ChordPro | Editor valida sintaxe, mostra prévia e permite propor correções de artistas sem alterar a versão anterior |
 | RF08 | Moderação e direitos | Submissão não aparece no catálogo antes de aprovação pela moderação, inclusive de quem a enviou (BR22) |
 | RF09 | Denúncia e retirada | Moderador retira publicação e impede novos downloads |

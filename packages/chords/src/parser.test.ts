@@ -61,6 +61,27 @@ describe('parseChordPro lyrics', () => {
     expect(segmentsOf(line).map(chordText)).toEqual(['G', 'D/F#', 'Em']);
   });
 
+  it('reads a line of bare chords, written without brackets, as chords', () => {
+    const [line] = lyricLines('F#m E/G# Asus4 A Bm7/9 C#sus4 C#');
+
+    expect(segmentsOf(line).map(chordText)).toEqual([
+      'F#m',
+      'E/G#',
+      'Asus4',
+      'A',
+      'Bm7/9',
+      'C#sus4',
+      'C#',
+    ]);
+    expect(segmentsOf(line).every((segment) => segment.lyric.trim() === '')).toBe(true);
+  });
+
+  it('keeps as lyrics a short line that is also a word, or a line with any other word', () => {
+    expect(segmentsOf(lyricLines('E')[0]).map(chordText)).toEqual([null]);
+    expect(segmentsOf(lyricLines('A Deus')[0]).map(chordText)).toEqual([null]);
+    expect(segmentsOf(lyricLines('Em Ti')[0]).map(chordText)).toEqual([null]);
+  });
+
   it('keeps the lyric text intact when chords are removed', () => {
     const source = '  [F#m7]Canto  novo, [Bb9]canto  [G7M]simples  ';
     const [line] = lyricLines(source);

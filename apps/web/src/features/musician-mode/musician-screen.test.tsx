@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeFrames, fakePage } from '../../test/fake-page-scroll';
 import { renderApp } from '../../test/render-app';
+import { chooseCapo } from '../../test/choose-capo';
 import { chordDiagramsRegion, inChordSheet } from '../../test/chord-sheet-queries';
 import { storeKeptUntil } from '../../test/offline-copy';
 import { DownloadControl } from '../downloads/download-control';
@@ -49,6 +50,18 @@ describe('MusicianScreen', () => {
     expect(tuner.searchParams.get('back')).toBe(
       `/play/${events.sundayMass}?event=${events.nextSundayMass}&item=1`,
     );
+  });
+
+  it('lets each musician put a capo on the reading, without changing the key that sounds', async () => {
+    const user = userEvent.setup();
+    await open();
+    await title('Luz da Manhã');
+
+    await chooseCapo(user, 'Capotraste', 2);
+
+    expect(inChordSheet().getByText('C/E')).toBeTruthy();
+    expect((screen.getByLabelText('Tom') as HTMLSelectElement).value).toBe('G');
+    expect(screen.getByText('Tom G · Capotraste na 2ª casa · Toque em F')).toBeTruthy();
   });
 
   it('navigates with buttons and arrow keys within the edges', async () => {

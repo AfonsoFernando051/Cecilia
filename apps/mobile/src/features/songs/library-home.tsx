@@ -113,7 +113,7 @@ function CategoryGrid({ onOpen }: { onOpen: (theme: SongTheme) => void }) {
           const Icon = THEME_ICONS[theme];
           const mass = theme === 'mass';
           const tile = mass
-            ? { background: colors.primaryForeground, foreground: colors.primary }
+            ? { background: colors.primary, foreground: colors.primaryForeground }
             : theme === 'fellowship'
               ? { background: colors.muted, foreground: colors.foreground }
               : { background: colors.secondary, foreground: colors.secondaryForeground };
@@ -133,11 +133,11 @@ function CategoryGrid({ onOpen }: { onOpen: (theme: SongTheme) => void }) {
                 gap: spacing[3],
                 minHeight: 72,
                 padding: spacing[3],
-                borderWidth: mass ? 0 : 1,
-                borderColor: colors.border,
+                // A Missa se destaca pelo contorno e pelo ícone: preenchida, parecia já escolhida.
+                borderWidth: mass ? 2 : 1,
+                borderColor: mass ? colors.primary : colors.border,
                 borderRadius: radius.xxl,
-                backgroundColor: mass ? colors.primary : pressed ? colors.accent : colors.card,
-                opacity: mass && pressed ? 0.85 : 1,
+                backgroundColor: pressed ? colors.accent : colors.card,
               })}
             >
               <View
@@ -155,7 +155,7 @@ function CategoryGrid({ onOpen }: { onOpen: (theme: SongTheme) => void }) {
               <Text
                 style={{
                   flex: mass ? 1 : 0,
-                  color: mass ? colors.primaryForeground : colors.foreground,
+                  color: colors.foreground,
                   fontFamily: fonts.bold,
                   fontSize: mass ? fontSize.md : fontSize.sm,
                 }}

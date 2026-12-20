@@ -5,10 +5,12 @@ import {
   useApiMode,
   useMessages,
 } from '@missa/app-core';
+import { PASSWORD_RESET_VALID_MINUTES } from '@missa/domain';
 import { useRef, useState } from 'react';
 import type { TextInputInstance } from 'react-native';
 import { Button } from '../../ui/button';
 import { StatusMessage } from '../../ui/states';
+import { Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { useFocusFirstInvalid } from '../../ui/use-focus-first-invalid';
 import { AuthFrame } from './auth-frame';
@@ -43,6 +45,7 @@ export function RecoverScreen() {
 
   return (
     <AuthFrame title={t.auth.recoverTitle} back>
+      <Muted>{t.auth.recoverIntro(PASSWORD_RESET_VALID_MINUTES)}</Muted>
       <TextField
         ref={emailField}
         label={t.common.email}
@@ -56,7 +59,7 @@ export function RecoverScreen() {
       <Button label={t.auth.sendInstructions} disabled={pending} onPress={request} />
       {sent && (
         <StatusMessage>
-          {demo ? `${t.auth.instructionsSent} ${t.auth.sendingSimulated}` : t.auth.instructionsSent}
+          {`${t.auth.instructionsSent} ${demo ? t.auth.sendingSimulated : t.auth.instructionsNotArrived}`}
         </StatusMessage>
       )}
     </AuthFrame>

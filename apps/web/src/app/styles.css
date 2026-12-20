@@ -908,6 +908,21 @@
     overscroll-behavior-x: contain;
     padding-block-end: 0.25rem;
   }
+  /* A faixa some nas bordas onde ainda há desenhos para ver: rolar mostra o resto. Sem rolagem,
+     a linha do tempo fica inativa e nada some. */
+  @supports (animation-timeline: scroll()) {
+    .chord-diagrams {
+      mask-image: linear-gradient(
+        to right,
+        transparent 0,
+        #000 var(--strip-fade-start),
+        #000 calc(100% - var(--strip-fade-end)),
+        transparent 100%
+      );
+      animation: chord-strip-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
   .chord-sheet .rubric {
     font-family: var(--font-sans);
   }
@@ -1292,4 +1307,42 @@
 .onboarding .onboarding-outline:hover {
   background: rgb(244 239 227 / 0.1);
   color: #f4efe3;
+}
+/* O dia de hoje no calendário: o número num círculo na cor da paleta. */
+.calendar-today {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--mm-primary);
+  color: var(--mm-primary-foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+@property --strip-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --strip-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes chord-strip-fade {
+  0% {
+    --strip-fade-start: 0px;
+    --strip-fade-end: 3rem;
+  }
+  8%,
+  92% {
+    --strip-fade-start: 3rem;
+    --strip-fade-end: 3rem;
+  }
+  100% {
+    --strip-fade-start: 3rem;
+    --strip-fade-end: 0px;
+  }
 }

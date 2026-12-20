@@ -63,7 +63,7 @@ it('recovers the password through the e-mail sent for the app', async () => {
   await press(t.auth.forgotPassword);
   await type(t.common.email, person.email);
   await press(t.auth.sendInstructions);
-  expect(await screen.findByText(t.auth.instructionsSent)).toBeTruthy();
+  expect(await screen.findByText(new RegExp(`^${t.auth.instructionsSent}`))).toBeTruthy();
   await waitFor(() => expect(resetTokenFor(person.email)).toBeTruthy());
   await resetThroughTheLink(resetTokenFor(person.email) ?? '', 'outra-senha-bem-longa');
   await press(t.common.back);

@@ -7,7 +7,7 @@ describe('pseudo-language used to find text written outside the catalog', () => 
 
   it('marks every text and leaves the original untouched', () => {
     expect(pseudo.moments.entrance).toBe('⟦Entrada⟧');
-    expect(pseudo.unreviewedCalendarNote.startsWith('⟦Calculado')).toBe(true);
+    expect(pseudo.unreviewedCalendar.summary.startsWith('⟦Calculado')).toBe(true);
     expect(ptBR.moments.entrance).toBe('Entrada');
   });
 

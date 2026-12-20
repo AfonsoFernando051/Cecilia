@@ -9,7 +9,7 @@ import {
   usePlaylistEditor,
   useMessages,
 } from '@missa/app-core';
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Play, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -161,8 +161,9 @@ export function PlaylistScreen({ playlistId }: { readonly playlistId: string }) 
                     variant="ghost"
                     size="sm"
                     href={`/play/playlist/${playlist.id}?item=${index + 1}`}
+                    aria-label={t.playlists.playFrom(song.title)}
                   >
-                    {t.playlists.playFrom(song.title)}
+                    <Play aria-hidden size={16} />
                   </ButtonLink>
                   <Button
                     variant="ghost"
