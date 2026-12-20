@@ -28,7 +28,7 @@ export function NotificationsSection() {
     saveStatus === 'saving' ? t.common.saving : saveStatus === 'saved' ? text.saved : null;
 
   const body = preferences ? (
-    <Choices preferences={preferences} onChange={(next) => void change(next)} />
+    <Choices preferences={preferences} onChange={change} />
   ) : unknown ? (
     <div role="alert" className="notice notice-danger grid justify-items-start gap-3">
       <p>{text.loadFailed}</p>
@@ -47,18 +47,16 @@ export function NotificationsSection() {
         {text.accountNote}
       </p>
       {body}
-      {/* "Salvando…" abre o aviso; o leitor de tela ouve quando ele muda para "salva". */}
-      {progress && (
-        <p
-          role="status"
-          className={cn(
-            'text-sm font-semibold',
-            saveStatus === 'saved' ? 'text-success' : 'text-muted-foreground',
-          )}
-        >
-          {progress}
-        </p>
-      )}
+      {/* Sempre na tela: o leitor de tela só anuncia mudanças de uma região que já existia. */}
+      <p
+        role="status"
+        className={cn(
+          'text-sm font-semibold empty:-mt-3',
+          saveStatus === 'saved' ? 'text-success' : 'text-muted-foreground',
+        )}
+      >
+        {progress}
+      </p>
       {error && (
         <p role="alert" className="notice notice-danger text-sm">
           {error}

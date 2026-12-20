@@ -1,8 +1,15 @@
 import { ApiError } from '@missa/api-client';
-import type { MockApiClient } from '@missa/api-client/mock';
 import { DEFAULT_NOTIFICATION_PREFERENCES, type NotificationPreferences } from '@missa/domain';
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import {
+  answered,
+  failed,
+  holdSaves,
+  next,
+  withoutEither,
+  withoutSetlist,
+} from '../test/held-saves';
 import { renderCoreHook } from '../test/render-core-hook';
 import { useNotificationPreferences } from './use-notification-preferences';
 
@@ -11,60 +18,6 @@ const loaded = async (options: Parameters<typeof renderCoreHook>[1] = {}) => {
   await waitFor(() => expect(rendered.result.current.preferences).not.toBeNull());
   return rendered;
 };
-
-const withoutSetlist = {
-  ...DEFAULT_NOTIFICATION_PREFERENCES,
-  setlist: { ...DEFAULT_NOTIFICATION_PREFERENCES.setlist, enabled: false },
-};
-
-const withoutEither = {
-  ...withoutSetlist,
-  start: { ...withoutSetlist.start, enabled: false },
-};
-
-interface HeldSave {
-  readonly body: NotificationPreferences;
-  /** O servidor grava agora e responde. */
-  readonly answer: () => Promise<void>;
-  /** A resposta não chega, como numa queda da rede. */
-  readonly fail: () => void;
-}
-
-/** Segura cada salvamento até o teste mandar o servidor responder, como numa rede lenta. */
-function holdSaves(mock: MockApiClient): HeldSave[] {
-  const store = mock.client.notifications.changePreferences;
-  const held: HeldSave[] = [];
-  mock.client.notifications.changePreferences = (body) =>
-    new Promise((resolve, reject) => {
-      held.push({
-        body,
-        answer: async () => resolve(await store(body)),
-        fail: () => reject(new ApiError('network')),
-      });
-    });
-  return held;
-}
-
-type Rendered = Awaited<ReturnType<typeof loaded>>;
-
-/**
- * Responde primeiro o pedido mais novo, como a rede às vezes faz, até a tela parar de salvar.
- * `fails` diz quais pedidos não têm resposta.
- */
-async function answerNewestFirst(
-  { result }: Rendered,
-  held: HeldSave[],
-  fails: (body: NotificationPreferences) => boolean,
-) {
-  for (;;) {
-    await waitFor(() =>
-      expect(held.length > 0 || result.current.saveStatus !== 'saving').toBe(true),
-    );
-    const save = held.pop();
-    if (!save) return;
-    await act(async () => (fails(save.body) ? save.fail() : save.answer()));
-  }
-}
 
 describe('useNotificationPreferences (BR44)', () => {
   it('shows the defaults of an account that never chose', async () => {
@@ -77,36 +30,34 @@ describe('useNotificationPreferences (BR44)', () => {
   it('saves a choice for the whole account', async () => {
     const { result, mock } = await loaded();
 
-    await act(() => result.current.change(withoutSetlist));
+    act(() => result.current.change(withoutSetlist));
 
+    await waitFor(() => expect(result.current.saveStatus).toBe('saved'));
     expect(result.current.preferences).toEqual(withoutSetlist);
     expect(await mock.client.notifications.preferences()).toEqual(withoutSetlist);
-    expect(result.current.saveStatus).toBe('saved');
     expect(result.current.error).toBeNull();
   });
 
   it('shows the choice at once, and says it is saving until the server answers', async () => {
-    const { result } = await loaded();
-    let saving: Promise<void> = Promise.resolve();
+    const { result, mock } = await loaded();
+    const held = holdSaves(mock);
 
-    act(() => {
-      saving = result.current.change(withoutSetlist);
-    });
+    act(() => result.current.change(withoutSetlist));
 
+    await waitFor(() => expect(result.current.saveStatus).toBe('saving'));
     expect(result.current.preferences).toEqual(withoutSetlist);
-    expect(result.current.saveStatus).toBe('saving');
-    await act(() => saving);
-    expect(result.current.saveStatus).toBe('saved');
+    await next(held, answered);
+    await waitFor(() => expect(result.current.saveStatus).toBe('saved'));
   });
 
   it('goes back to what was saved and explains when saving fails', async () => {
     const { result, mock } = await loaded();
     mock.controls.set({ failNext: 'server' });
 
-    await act(() => result.current.change(withoutSetlist));
+    act(() => result.current.change(withoutSetlist));
 
+    await waitFor(() => expect(result.current.saveStatus).toBe('failed'));
     expect(result.current.preferences).toEqual(DEFAULT_NOTIFICATION_PREFERENCES);
-    expect(result.current.saveStatus).toBe('failed');
     expect(result.current.error).toBe('Não foi possível salvar a escolha. Tente de novo.');
   });
 
@@ -114,15 +65,41 @@ describe('useNotificationPreferences (BR44)', () => {
     const { result, mock } = await loaded();
     mock.controls.set({ offline: true });
 
-    await act(() => result.current.change(withoutSetlist));
+    act(() => result.current.change(withoutSetlist));
 
+    await waitFor(() => expect(result.current.saveStatus).toBe('failed'));
     expect(result.current.preferences).toEqual(DEFAULT_NOTIFICATION_PREFERENCES);
-    expect(result.current.saveStatus).toBe('failed');
+  });
+
+  it('reads again after a failure, because the server may have kept the choice', async () => {
+    const { result, mock } = await loaded();
+    const store = mock.client.notifications.changePreferences;
+    mock.client.notifications.changePreferences = async (body) => {
+      await store(body);
+      throw new ApiError('network');
+    };
+
+    act(() => result.current.change(withoutSetlist));
+
+    await waitFor(() => expect(result.current.saveStatus).toBe('failed'));
+    await waitFor(() => expect(result.current.preferences).toEqual(withoutSetlist));
+  });
+
+  it('reports a failure that did not come from the API too', async () => {
+    const { result, mock } = await loaded();
+    mock.client.notifications.changePreferences = () => Promise.reject(new TypeError('storage'));
+
+    act(() => result.current.change(withoutSetlist));
+
+    await waitFor(() => expect(result.current.saveStatus).toBe('failed'));
+    expect(result.current.preferences).toEqual(DEFAULT_NOTIFICATION_PREFERENCES);
   });
 
   it('says when it could not read the preferences', async () => {
     const { result } = await renderCoreHook(useNotificationPreferences, {
-      setup: (mock) => mock.controls.set({ failNext: 'server' }),
+      setup: ({ client }) => {
+        client.notifications.preferences = () => Promise.reject(new ApiError('server'));
+      },
     });
 
     await waitFor(() => expect(result.current.unknown).toBe(true));
@@ -131,43 +108,68 @@ describe('useNotificationPreferences (BR44)', () => {
 });
 
 describe('two choices in a row (DEM-096)', () => {
-  it('keeps the last choice when the server answers out of order', async () => {
+  /** A primeira escolha já saiu quando a segunda é feita. */
+  const twoChoices = async () => {
     const rendered = await loaded();
-    const { result, mock } = rendered;
-    const held = holdSaves(mock);
+    const held = holdSaves(rendered.mock);
+    act(() => rendered.result.current.change(withoutSetlist));
+    await waitFor(() => expect(held).toHaveLength(1));
+    act(() => rendered.result.current.change(withoutEither));
+    await waitFor(() => expect(rendered.result.current.preferences).toEqual(withoutEither));
+    return { ...rendered, held };
+  };
 
-    act(() => void result.current.change(withoutSetlist));
-    act(() => void result.current.change(withoutEither));
-    await answerNewestFirst(rendered, held, () => false);
+  it('sends the second only after the server answers the first', async () => {
+    const { result, mock, held } = await twoChoices();
+    expect(held.map(({ body }) => body)).toEqual([withoutSetlist]);
 
-    expect(result.current.saveStatus).toBe('saved');
+    await next(held, answered);
+
+    await waitFor(() => expect(held.map(({ body }) => body)).toEqual([withoutEither]));
+    expect(result.current.saveStatus).toBe('saving');
+    expect(result.current.preferences).toEqual(withoutEither);
+    await next(held, answered);
+    await waitFor(() => expect(result.current.saveStatus).toBe('saved'));
     expect(await mock.client.notifications.preferences()).toEqual(withoutEither);
     expect(result.current.preferences).toEqual(withoutEither);
   });
 
-  it('shows what the server kept when an earlier save fails after a later one', async () => {
-    const rendered = await loaded();
-    const { result, mock } = rendered;
-    const held = holdSaves(mock);
+  it('still sends the second when the first fails', async () => {
+    const { result, mock, held } = await twoChoices();
 
-    act(() => void result.current.change(withoutSetlist));
-    act(() => void result.current.change(withoutEither));
-    await answerNewestFirst(rendered, held, (body) => body === withoutSetlist);
+    await next(held, failed);
+    await next(held, answered);
 
-    expect(result.current.preferences).toEqual(await mock.client.notifications.preferences());
+    await waitFor(() => expect(result.current.saveStatus).toBe('saved'));
+    expect(result.current.error).toBeNull();
+    expect(result.current.preferences).toEqual(withoutEither);
+    expect(await mock.client.notifications.preferences()).toEqual(withoutEither);
   });
 
-  it('goes back to what the server kept when the last of them fails', async () => {
-    const rendered = await loaded();
-    const { result, mock } = rendered;
-    const held = holdSaves(mock);
+  it('goes back to the first when the second fails', async () => {
+    const { result, mock, held } = await twoChoices();
 
-    act(() => void result.current.change(withoutSetlist));
-    act(() => void result.current.change(withoutEither));
-    await answerNewestFirst(rendered, held, (body) => body === withoutEither);
+    await next(held, answered);
+    await next(held, failed);
 
-    expect(result.current.saveStatus).toBe('failed');
-    expect(result.current.preferences).toEqual(await mock.client.notifications.preferences());
+    await waitFor(() => expect(result.current.saveStatus).toBe('failed'));
+    expect(result.current.preferences).toEqual(withoutSetlist);
+    expect(await mock.client.notifications.preferences()).toEqual(withoutSetlist);
     expect(result.current.error).toBe('Não foi possível salvar a escolha. Tente de novo.');
+  });
+
+  it('ignores a reading that started before the choice and ends after it', async () => {
+    const { result, mock } = await loaded();
+    const readings: ((value: NotificationPreferences) => void)[] = [];
+    mock.client.notifications.preferences = () =>
+      new Promise((resolve) => void readings.push(resolve));
+    act(() => result.current.retry());
+    await waitFor(() => expect(readings).toHaveLength(1));
+
+    act(() => result.current.change(withoutSetlist));
+    await waitFor(() => expect(result.current.saveStatus).toBe('saved'));
+    await act(async () => readings[0]?.(DEFAULT_NOTIFICATION_PREFERENCES));
+
+    expect(result.current.preferences).toEqual(withoutSetlist);
   });
 });

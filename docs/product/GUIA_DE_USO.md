@@ -108,7 +108,7 @@ O Cecília pode lembrar de publicar o repertório e avisar quando um evento vai 
 - **Lembrar de publicar o repertório**: escolha quando começar (de 1 a 7 dias antes) e de quanto em quanto tempo repetir. O lembrete para quando o repertório é publicado ou o evento começa.
 - **Avisar antes do início**: escolha quanto tempo antes, de 15 minutos a 1 dia.
 
-Cada escolha é salva na hora, e a tela confirma com **Escolha salva na sua conta**. Se aparecer um erro, vale a escolha anterior, que a tela volta a mostrar. Confira a conexão e escolha de novo.
+Cada escolha é salva na hora, e a tela confirma com **Escolha salva na sua conta**. Se aparecer um erro, confira a conexão, veja o que a tela mostra e escolha de novo.
 
 As escolhas valem para a conta, no app e na web. O aviso só chega aos aparelhos onde você o ativou: no app, em **Avisos neste aparelho**, no Perfil.
 

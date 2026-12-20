@@ -140,7 +140,7 @@ describe('Notificações no Perfil da web (BR44)', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(SAVE_FAILED);
     expect(switchOf(START).checked).toBe(true);
     expect(chosen('Quando avisar')).toBe('1 hora antes');
-    expect(within(await section()).queryByRole('status')).toBeNull();
+    expect((await status()).textContent).toBe('');
     mock.controls.set({ offline: false });
     expect(await mock.client.notifications.preferences()).toEqual(DEFAULT_NOTIFICATION_PREFERENCES);
   });
@@ -158,10 +158,56 @@ describe('Notificações no Perfil da web (BR44)', () => {
     expect(screen.queryByRole('switch')).toBeNull();
   });
 
+  it('gives the focus back to the switch when the choices under it go away (RNF04)', async () => {
+    const user = userEvent.setup();
+    let refuse: () => void = () => undefined;
+    await renderApp(<NotificationsSection />, {
+      setup: async ({ client }) => {
+        await client.notifications.changePreferences({
+          ...DEFAULT_NOTIFICATION_PREFERENCES,
+          setlist: { ...DEFAULT_NOTIFICATION_PREFERENCES.setlist, enabled: false },
+        });
+        client.notifications.changePreferences = () =>
+          new Promise((_, reject) => {
+            refuse = () => reject(new ApiError('network'));
+          });
+      },
+    });
+    await ready();
+    await user.click(switchOf(SETLIST));
+    await user.tab();
+    expect(document.activeElement).toBe(await screen.findByLabelText('Começar a lembrar'));
+
+    refuse();
+
+    expect(await screen.findByText(SAVE_FAILED)).toBeTruthy();
+    expect(screen.queryByLabelText('Começar a lembrar')).toBeNull();
+    expect(document.activeElement).toBe(switchOf(SETLIST));
+  });
+
+  it('keeps the place of the announcement before there is something to say (RNF04)', async () => {
+    const user = userEvent.setup();
+    await renderApp(<NotificationsSection />);
+    await ready();
+    const status = screen.getByRole('status');
+    expect(status.textContent).toBe('');
+
+    await user.click(switchOf(START));
+
+    await waitFor(() => expect(status.textContent).toBe('Escolha salva na sua conta.'));
+    expect(status.isConnected).toBe(true);
+  });
+
   it('says when it could not read the choices, and tries again', async () => {
     const user = userEvent.setup();
     await renderApp(<NotificationsSection />, {
-      setup: async (mock) => mock.controls.set({ failNext: 'network' }),
+      setup: async ({ client }) => {
+        const read = client.notifications.preferences;
+        client.notifications.preferences = () => {
+          client.notifications.preferences = read;
+          return Promise.reject(new ApiError('network'));
+        };
+      },
     });
 
     const alert = await screen.findByRole('alert');

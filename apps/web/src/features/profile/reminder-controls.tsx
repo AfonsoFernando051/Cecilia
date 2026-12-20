@@ -1,7 +1,7 @@
 'use client';
 
 import type { LucideIcon } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { SelectField } from '../../components/ui/field';
 import { IconTile } from './icon-tile';
 
@@ -24,6 +24,15 @@ export function Reminder({ icon: Icon, title, note, on, onToggle, children }: Re
   const id = useId();
   const titleId = `${id}-title`;
   const noteId = note ? `${id}-note` : undefined;
+  const toggle = useRef<HTMLInputElement>(null);
+  const focusInChoices = useRef(false);
+
+  // O salvamento recusado desliga o aviso e tira as escolhas da tela: o foco não some com elas.
+  useEffect(() => {
+    if (!on && focusInChoices.current) toggle.current?.focus();
+    if (!on) focusInChoices.current = false;
+  }, [on]);
+
   return (
     <div role="group" aria-labelledby={titleId} className="grid gap-3 px-3.5 py-3">
       <label className="flex min-h-12 cursor-pointer items-center gap-3 font-normal">
@@ -41,6 +50,7 @@ export function Reminder({ icon: Icon, title, note, on, onToggle, children }: Re
           )}
         </span>
         <input
+          ref={toggle}
           type="checkbox"
           role="switch"
           className="switch"
@@ -51,7 +61,15 @@ export function Reminder({ icon: Icon, title, note, on, onToggle, children }: Re
         />
       </label>
       {on && (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(11rem,100%),1fr))] gap-3">
+        <div
+          className="grid grid-cols-[repeat(auto-fit,minmax(min(11rem,100%),1fr))] gap-3"
+          onFocus={() => {
+            focusInChoices.current = true;
+          }}
+          onBlur={() => {
+            focusInChoices.current = false;
+          }}
+        >
           {children}
         </div>
       )}

@@ -50,7 +50,7 @@ test('the reminder choices are the account’s, and a failed save is not shown a
     'Não foi possível salvar a escolha. Tente de novo.',
   );
   await expect(setlist).toBeChecked();
-  await expect(status).toHaveCount(0);
+  await expect(status).toHaveText('');
   await restoreApi(context);
 
   // Noutra sessão, como noutro aparelho, as escolhas são as mesmas.
