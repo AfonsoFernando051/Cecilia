@@ -107,7 +107,8 @@ export function createWebPushDevice(): PushDevice {
         : replaceSubscription(worker, current, webPushPublicKey);
     },
     async forget() {
-      if (!supported()) return;
+      // Sem a permissão não há inscrição nem aviso: retirá-la já desfaz os dois.
+      if (!supported() || Notification.permission !== 'granted') return;
       const worker = await navigator.serviceWorker.getRegistration();
       if (!worker) return;
       // Um não espera o outro: há navegador que nunca responde a um deles.

@@ -232,15 +232,32 @@ describe('createWebPushDevice (BR45, ADR-044)', () => {
 
   it('forgets the subscription even when the browser never lists the reminders', async () => {
     const current = subscription('atual');
-    browser({ current, getNotifications: () => new Promise(() => undefined) });
+    browser({
+      permission: 'granted',
+      current,
+      getNotifications: () => new Promise(() => undefined),
+    });
 
     void createWebPushDevice().forget?.();
 
     await vi.waitFor(() => expect(current.unsubscribe).toHaveBeenCalled());
   });
 
+  it.each(['default', 'denied'] as const)(
+    'does not touch the push service of a browser whose permission is %s',
+    async (permission) => {
+      const getNotifications = vi.fn(async () => []);
+      const { pushManager } = browser({ permission, getNotifications });
+
+      await createWebPushDevice().forget?.();
+
+      expect(getNotifications).not.toHaveBeenCalled();
+      expect(pushManager.getSubscription).not.toHaveBeenCalled();
+    },
+  );
+
   it('has nothing to forget without the service worker', async () => {
-    browser({ worker: false });
+    browser({ permission: 'granted', worker: false });
 
     await expect(createWebPushDevice().forget?.()).resolves.toBeUndefined();
   });
