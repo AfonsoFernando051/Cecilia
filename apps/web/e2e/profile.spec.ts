@@ -84,8 +84,9 @@ test('the whole card chooses the theme and the colors, by touch or by keyboard',
   await expect(page.locator('html')).toHaveClass(/dark/);
 
   // O Tab entra no grupo pelo cartão escolhido, com o foco à vista, e as setas mudam a escolha. Só
-  // depois do Tab: o WebKit não dá `:focus-visible` a um botão de opção alcançado pelas setas.
-  await page.getByRole('link', { name: 'Trocar senha' }).focus();
+  // depois do Tab: o WebKit não dá `:focus-visible` a um botão de opção alcançado pelas setas. O
+  // Tab sai do último controle de "Sua conta", nas notificações.
+  await page.getByRole('combobox', { name: 'Quando avisar' }).focus();
   await page.keyboard.press('Tab');
   await expect(option('Escuro')).toBeFocused();
   await expect(card('Escuro')).toHaveCSS('outline-style', 'solid');
@@ -97,3 +98,49 @@ test('the whole card chooses the theme and the colors, by touch or by keyboard',
   await expect(option('Verde vivo')).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'green');
 });
+
+for (const { width, theme } of [
+  { width: 390, theme: 'light' },
+  { width: 1440, theme: 'dark' },
+] as const) {
+  test(`a reminder choice is kept for the account, at ${width}px in ${theme} mode`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: theme });
+    await openProfile(page, width);
+    const navigation = page.getByRole('navigation', {
+      name: width >= SIDEBAR_WIDTH ? 'Principal' : 'Seções',
+    });
+    const notifications = page.getByRole('region', { name: 'Notificações' });
+    const setlist = notifications.getByRole('switch', { name: 'Lembrar de publicar o repertório' });
+    const start = notifications.getByRole('combobox', { name: 'Quando avisar' });
+    const saved = notifications.getByRole('status');
+    await expect(notifications).toContainText('Valem para a conta, em todos os aparelhos');
+    await expect(setlist).toBeChecked();
+
+    // Pelo teclado: o Tab chega ao interruptor com o foco à vista, e o espaço o desliga.
+    await page.getByRole('link', { name: 'Trocar senha' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(setlist).toBeFocused();
+    await expect(setlist).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Space');
+    await expect(setlist).not.toBeChecked();
+    await expect(notifications.getByRole('combobox', { name: 'Começar a lembrar' })).toHaveCount(0);
+    await expect(saved).toHaveText('Escolha salva na sua conta.');
+
+    await start.selectOption({ label: '30 minutos antes' });
+    await expect(saved).toHaveText('Escolha salva na sua conta.');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    expect(await axeViolations(page)).toEqual([]);
+
+    // Sai do Perfil pela navegação e volta: a escolha é a que o servidor guardou.
+    await navigation.getByRole('link', { name: 'Início' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
+    await navigation.getByRole('link', { name: 'Perfil' }).click();
+    await expect(setlist).not.toBeChecked();
+    await expect(start.locator('option:checked')).toHaveText('30 minutos antes');
+  });
+}
