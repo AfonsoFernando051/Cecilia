@@ -5,7 +5,7 @@ import {
   checkEventPeriod,
   isEventEditable,
   isEventFinished,
-  leavesRecurrence,
+  detachesFromRule,
   seriesIdOf,
 } from '@missa/domain';
 import type { MinistryEvent } from '@missa/domain';
@@ -151,7 +151,7 @@ export class Events {
       }
       const updated = await this.deps.events.updateScheduled(eventId, event.version, {
         ...linked,
-        leavesRecurrence: leavesRecurrence(event, linked),
+        detachesFromRule: detachesFromRule(event, linked),
       });
       if (updated) {
         if (renamed) await this.deps.events.renameOtherDates(updated);

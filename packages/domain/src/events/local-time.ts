@@ -50,7 +50,8 @@ const MS_PER_DAY = 86_400_000;
 /**
  * Converte data e hora locais do fuso do evento para ISO UTC, como a RFC 5545: a hora que
  * acontece duas vezes, quando o horário de verão termina, é a primeira; a que não existe, quando
- * ele começa, vale com o deslocamento de antes do salto e cai logo depois dele, no mesmo dia.
+ * ele começa, vale com o deslocamento de antes do salto e cai logo depois dele. Só muda de dia
+ * onde o salto cruza a meia-noite, como em Nuuk.
  */
 export function toUtcIso(date: string, time: string, timezone: string): string | null {
   const dateMatch = DATE_PATTERN.exec(date);
@@ -62,6 +63,7 @@ export function toUtcIso(date: string, time: string, timezone: string): string |
   // Um dia antes e um depois ficam dos dois lados de qualquer mudança de horário daquela data.
   const before = offsetMs(new Date(wallClock - MS_PER_DAY), timezone);
   const after = offsetMs(new Date(wallClock + MS_PER_DAY), timezone);
+  if (before === after) return new Date(wallClock - before).toISOString();
   const shows = (utc: number) => utc + offsetMs(new Date(utc), timezone) === wallClock;
   const instants = [wallClock - before, wallClock - after].filter(shows);
   const utc = instants.length > 0 ? Math.min(...instants) : wallClock - before;

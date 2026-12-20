@@ -43,6 +43,14 @@ describe('toUtcIso', () => {
     },
   );
 
+  it('changes the date only where the jump crosses midnight, as in Nuuk', () => {
+    const utc = toUtcIso('2027-03-27', '23:30', 'America/Godthab');
+
+    expect(utc).toBe('2027-03-28T01:30:00.000Z');
+    expect(localDateOf(utc ?? '', 'America/Godthab')).toBe('2027-03-28');
+    expect(localTimeOf(utc ?? '', 'America/Godthab')).toBe('00:30');
+  });
+
   it('returns null for invalid input', () => {
     expect(toUtcIso('', '10:00', 'America/Sao_Paulo')).toBeNull();
     expect(toUtcIso('2026-12-06', '25:99', 'America/Sao_Paulo')).toBeNull();

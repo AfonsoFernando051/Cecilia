@@ -7,6 +7,7 @@ import type { SetlistState } from '@missa/api-client';
 import type { EventRecurrence, MinistryEvent } from '@missa/domain';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EventRecurrences } from '../src/events/application/recurrences';
+import { PostgresOccurrences } from '../src/events/infrastructure/postgres-occurrences';
 import { startHarness, type Harness } from './harness';
 import { errorMessage, ministryFixtures } from './ministry-fixtures';
 import { recurrenceFixtures, recurringMass, type ChangedRecurrence } from './recurrence-fixtures';
@@ -211,7 +212,30 @@ describe('this and the following dates (BR43)', () => {
     expect(after.at(-1)?.recurrenceDate).toBe('2027-03-05');
   });
 
-  it('changes nothing when the new rule has no date, inside one transaction', async () => {
+  it('undoes everything when the change fails halfway', async () => {
+    const { admin, ministry, recurrence, all } = await fridayMasses();
+    const before = await all();
+    const places = async () =>
+      (await api.request(`/ministries/${ministry.id}/locations`, admin.token)).json();
+    const placesBefore = await places();
+    // A última gravação da mudança, depois do local novo, do fim da regra antiga e da regra nova.
+    vi.spyOn(api.get(PostgresOccurrences), 'insertMissing').mockRejectedValueOnce(
+      new Error('falha simulada'),
+    );
+
+    const response = await change(admin.token, recurrence, {
+      fromDate: '2027-01-15',
+      startTime: '20:30',
+      location: 'Lugar que não pode ficar (fictício)',
+    });
+
+    expect(response.status).toBe(500);
+    expect(await all()).toEqual(before);
+    expect(await recurrencesOf(admin.token, ministry.id)).toEqual([recurrence]);
+    expect(await places()).toEqual(placesBefore);
+  });
+
+  it('refuses a new rule without any date, changing nothing', async () => {
     const { admin, ministry, recurrence, all } = await fridayMasses();
     const before = await all();
 

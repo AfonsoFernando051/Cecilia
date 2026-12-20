@@ -25,6 +25,17 @@ export const recurringMass = (rule: RecurrenceRule, extra: Record<string, unknow
   ...extra,
 });
 
+/** "Esta e as seguintes", com o que a regra já tem e as mudanças dadas. */
+export const changeBody = (recurrence: EventRecurrence, body: Record<string, unknown>) => ({
+  title: recurrence.title,
+  location: recurrence.location,
+  timezone: recurrence.timezone,
+  startTime: recurrence.startTime,
+  pattern: recurrence.rule.pattern,
+  end: recurrence.rule.end,
+  ...body,
+});
+
 /** Repetições pela própria API (ADR-043). `harness` é lido a cada uso: nasce no `beforeAll`. */
 export function recurrenceFixtures(harness: () => Harness) {
   const create = (token: string, ministryId: string, body: Record<string, unknown>) =>
@@ -40,18 +51,9 @@ export function recurrenceFixtures(harness: () => Harness) {
     return (await response.json()) as CreatedRecurrence;
   }
 
-  /** "Esta e as seguintes", com o que a regra já tem e as mudanças dadas. */
   const change = (token: string, recurrence: EventRecurrence, body: Record<string, unknown>) =>
     harness().request(`/recurrences/${recurrence.id}/changes`, token, {
-      body: {
-        title: recurrence.title,
-        location: recurrence.location,
-        timezone: recurrence.timezone,
-        startTime: recurrence.startTime,
-        pattern: recurrence.rule.pattern,
-        end: recurrence.rule.end,
-        ...body,
-      },
+      body: changeBody(recurrence, body),
       headers: { 'if-match': `"${recurrence.version}"` },
     });
 

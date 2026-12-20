@@ -1,6 +1,6 @@
 # Aceite dos eventos recorrentes (DEM-071)
 
-Auditoria e homologação da repetição de eventos (RF42, BR42, BR43, [ADR-043](../architecture/ARCHITECTURE.md)) em 20/12/2026, na branch `test/recurring-events-acceptance`, sobre a `develop` 581dbfe. Este documento diz o que foi executado em cada camada. Teste de unidade, mock ou bundle exportado não homologa plataforma.
+Auditoria e homologação da repetição de eventos (RF42, BR42, BR43, [ADR-043](../architecture/ARCHITECTURE.md)) entre 16 e 20/12/2026, na branch `test/recurring-events-acceptance`, sobre a `develop` 24705f6. Este documento diz o que foi executado em cada camada. Teste de unidade, mock ou bundle exportado não homologa plataforma.
 
 ## O que está aprovado
 
@@ -23,33 +23,40 @@ Fora do escopo, por não estarem aprovados: feriados ou exceções automáticas,
 
 ## Matriz de cenários
 
-✅ passou · ⬜ não executado · — não se aplica à camada. "Web" é a jornada em navegador contra a API real ou a demonstração; "App" é o app com as telas e rotas de verdade, no ambiente de teste do Android, contra a API real.
+✅ passou · ⬜ a camada tem a função, mas nenhum teste dela percorre o cenário com uma repetição · — não se aplica à camada. "Web" é a jornada em navegador contra a API real ou a demonstração; "App" é o app com as telas e rotas de verdade, no ambiente de teste do Android, contra a API real.
 
 | Cenário | Domínio | API + PostgreSQL | Web | App |
 |---|:-:|:-:|:-:|:-:|
-| Diária | ✅ | ✅ | — | ✅ |
-| Semanal, com um ou mais dias | ✅ | ✅ | ✅ | — |
-| Mensal por dia e por posição (primeiro e último domingo) | ✅ | ✅ | — | — |
-| Anual | ✅ | ✅ | — | — |
-| Intervalos (a cada 2, 3 ou 11) | ✅ | ✅ | — | — |
+| Diária | ✅ | ✅ | ⬜ | ✅ |
+| Semanal, num só dia | ✅ | ✅ | ✅ | ⬜ |
+| Semanal, em mais de um dia | ✅ | ✅ | ⬜ | ⬜ |
+| Mensal por dia e em cada posição (do primeiro ao último domingo) | ✅ | ✅ | ⬜ | ⬜ |
+| Anual | ✅ | ✅ | ⬜ | ⬜ |
+| Intervalos (a cada 2, 3 ou 11) | ✅ | ✅ | ⬜ | ⬜ |
 | Meses de 28, 29, 30 e 31 dias e ano bissexto | ✅ | ✅ | — | — |
 | Virada de mês e de ano | ✅ | ✅ | — | — |
-| Fim numa data, depois de N vezes e sem fim | ✅ | ✅ | — | — |
+| Fim numa data, depois de N vezes e sem fim | ✅ | ✅ | ⬜ | ⬜ |
 | Fuso diferente do servidor e horário de verão | ✅ | ✅ | — | — |
-| Janela de 90 dias, próxima ocorrência distante e previstas no calendário | ✅ | ✅ | ✅ | — |
+| Janela de 90 dias e próxima ocorrência distante | ✅ | ✅ | — | — |
+| Datas previstas no calendário | ✅ | — | ✅ | ⬜ |
 | Rotina repetida ou em paralelo, sem duplicar | — | ✅ | — | — |
-| "Só esta data" | ✅ | ✅ | ✅ | — |
-| "Esta e as seguintes", com horário e local | ✅ | ✅ | ✅ | ✅ |
-| "Encerrar a repetição" | ✅ | ✅ | ✅ | — |
-| Cancelar e finalizar uma ocorrência | — | ✅ | — | — |
+| "Só esta data" | ✅ | ✅ | ✅ | ⬜ |
+| "Esta e as seguintes", com outro horário | ✅ | ✅ | ✅ | ✅ |
+| "Esta e as seguintes", com outro local | ✅ | ✅ | ⬜ | ⬜ |
+| "Encerrar a repetição" | ✅ | ✅ | ✅ | ⬜ |
+| Cancelar e finalizar uma ocorrência | — | ✅ | ⬜ | ⬜ |
 | Passado, ocorrência em andamento e repertório preservados | ✅ | ✅ | — | — |
-| Mudanças ao mesmo tempo (`If-Match`, transação) | — | ✅ | — | — |
-| Publicar e revisar cada data à parte | — | ✅ | ✅ | ✅ |
-| Cópia offline por data | — | ✅ | — | ✅ |
-| PDF e PowerPoint por data | — | ✅ | — | — |
-| Link compartilhado por data | — | ✅ | — | — |
+| Mudanças ao mesmo tempo (`If-Match`) | — | ✅ | — | — |
+| Falha no meio da mudança desfaz tudo (transação) | — | ✅ | — | — |
+| Publicar cada data à parte | — | ✅ | ✅ | ✅ |
+| Nova revisão numa só data | — | ✅ | ⬜ | ⬜ |
+| Cópia offline por data | — | ✅ | ⬜ | ✅ |
+| PDF e PowerPoint por data | — | ✅ | ⬜ | ⬜ |
+| Link compartilhado por data | — | ✅ | ⬜ | ⬜ |
 | Lembrete de publicar por data (BR44) | — | ✅ | — | — |
-| Permissão (403) e isolamento entre ministérios | — | ✅ | — | — |
+| Permissão (403) e isolamento entre ministérios | — | ✅ | ⬜ | ⬜ |
+
+O ⬜ da web e do app é falta de jornada, não falha conhecida: os componentes têm testes de unidade, e a regra é do servidor.
 
 Aplicar uma playlist copia as músicas para o rascunho local e o salva como qualquer rascunho (BR34). Não há regra própria da repetição; o caso é coberto pelos testes do `app-core`.
 

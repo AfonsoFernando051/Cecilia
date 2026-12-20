@@ -6,7 +6,7 @@ import {
   datesOfEvent,
   isEventEditable,
   isEventFinished,
-  leavesRecurrence,
+  detachesFromRule,
   seriesIdOf,
   type EventType,
   type MinistryEvent,
@@ -174,7 +174,7 @@ export function createEventsApi(ctx: MockContext): EventsApi {
           : placeEvent(eventId, event.ministryId, fields.location);
       // A ocorrência que muda de título, horário ou local deixa de receber as mudanças da regra.
       const occurrence = ctx.db().occurrences.get(eventId);
-      if (occurrence && leavesRecurrence(event, { ...fields, location }))
+      if (occurrence && detachesFromRule(event, { ...fields, location }))
         occurrence.detached = true;
       if (fields.title !== event.title) {
         for (const date of others) {

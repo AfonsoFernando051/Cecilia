@@ -154,7 +154,7 @@ export class PostgresEvents implements EventRepository {
         fields.locationId,
         fields.endDate,
         fields.endTime,
-        fields.leavesRecurrence,
+        fields.detachesFromRule,
       ],
     );
     return updated ?? null;

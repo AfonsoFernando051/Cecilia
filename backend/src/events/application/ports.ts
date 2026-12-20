@@ -28,10 +28,10 @@ export interface NewEvent extends EventFields {
 export type Linked<Fields extends EventFields> = Fields & { readonly locationId: string | null };
 
 /**
- * A edição de um evento. `leavesRecurrence` marca a ocorrência cujo título, horário ou local
+ * A edição de um evento. `detachesFromRule` marca a ocorrência cujo título, horário ou local
  * mudou em "Só esta data": ela deixa de seguir as mudanças da regra (BR43).
  */
-export type EventChange = Linked<EventFields> & { readonly leavesRecurrence: boolean };
+export type EventChange = Linked<EventFields> & { readonly detachesFromRule: boolean };
 
 export interface EventLocation {
   readonly id: string;

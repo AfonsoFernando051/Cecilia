@@ -311,7 +311,7 @@ export type OccurrenceEdit = Pick<MinistryEvent, 'title' | 'startsAt' | 'timezon
  * A ocorrência editada em "Só esta data" deixa de seguir as mudanças da regra quando muda o
  * título, o horário ou o local; salva sem mudança, continua nela (BR43, ADR-043).
  */
-export function leavesRecurrence(
+export function detachesFromRule(
   occurrence: OccurrenceEdit & Pick<MinistryEvent, 'recurrenceId'>,
   edit: OccurrenceEdit,
 ): boolean {

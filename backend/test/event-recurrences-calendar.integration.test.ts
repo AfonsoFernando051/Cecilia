@@ -93,17 +93,47 @@ describe('the dates of the occurrences', () => {
     expect(dates).toHaveLength(13);
   });
 
-  it('repeats on the first and on the last sunday of the month', async () => {
+  it.each([
+    ['first', 1, ['2027-01-03', '2027-02-07', '2027-03-07']],
+    ['second', 2, ['2027-01-10', '2027-02-14', '2027-03-14']],
+    ['third', 3, ['2027-01-17', '2027-02-21', '2027-03-21']],
+    ['fourth', 4, ['2027-01-24', '2027-02-28', '2027-03-28']],
+    ['last', -1, ['2027-01-31', '2027-02-28', '2027-03-28']],
+  ] as const)('repeats on the %s sunday of the month', async (_position, monthWeek, expected) => {
     setClock('2027-01-01T12:00:00.000Z');
-    const sundays = (monthWeek: 1 | -1) =>
-      generated({
-        startsOn: '2027-01-01',
-        pattern: { frequency: 'monthly-weekday', interval: 1, monthWeek, weekday: SUNDAY },
-        end: never,
-      });
 
-    expect((await sundays(1)).dates).toEqual(['2027-01-03', '2027-02-07', '2027-03-07']);
-    expect((await sundays(-1)).dates).toEqual(['2027-01-31', '2027-02-28', '2027-03-28']);
+    const { dates } = await generated({
+      startsOn: '2027-01-01',
+      pattern: { frequency: 'monthly-weekday', interval: 1, monthWeek, weekday: SUNDAY },
+      end: never,
+    });
+
+    expect(dates).toEqual(expected);
+  });
+
+  it('repeats on two days of the week, and keeps both in the rule', async () => {
+    setClock('2027-01-01T12:00:00.000Z');
+
+    const { recurrence, dates } = await generated({
+      startsOn: '2027-01-01',
+      pattern: { frequency: 'weekly', interval: 1, weekdays: [SUNDAY, FRIDAY] },
+      end: { kind: 'count', count: 5 },
+    });
+
+    expect(recurrence.rule.pattern).toMatchObject({ weekdays: [SUNDAY, FRIDAY] });
+    expect(dates).toEqual(['2027-01-01', '2027-01-03', '2027-01-08', '2027-01-10', '2027-01-15']);
+  });
+
+  it('repeats on the same day every three months', async () => {
+    setClock('2027-01-01T12:00:00.000Z');
+
+    const { dates } = await generated({
+      startsOn: '2027-01-01',
+      pattern: { frequency: 'monthly-day', interval: 3, monthDay: 1 },
+      end: { kind: 'until', until: '2027-04-01' },
+    });
+
+    expect(dates).toEqual(['2027-01-01', '2027-04-01']);
   });
 
   it('repeats every other friday', async () => {
@@ -272,9 +302,14 @@ describe('the time zone of the recurrence', () => {
       { timezone: 'America/Santiago', startTime: '00:30' },
     );
 
-    for (const event of (await occurrences()).slice(0, 3)) {
-      expect(localDateOf(event.startsAt, 'America/Santiago')).toBe(event.recurrenceDate);
-    }
+    const first = (await occurrences()).slice(0, 3);
+    // No dia 5 o relógio salta da meia-noite para 1h: 00:30 não existe, e vale 01:30.
+    expect(first.map(({ recurrenceDate, startsAt }) => [recurrenceDate, startsAt])).toEqual([
+      ['2027-09-04', '2027-09-04T04:30:00.000Z'],
+      ['2027-09-05', '2027-09-05T04:30:00.000Z'],
+      ['2027-09-06', '2027-09-06T03:30:00.000Z'],
+    ]);
+    expect(localDateOf(first[1]?.startsAt ?? '', 'America/Santiago')).toBe('2027-09-05');
   });
 });
 

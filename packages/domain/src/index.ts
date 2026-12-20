@@ -59,7 +59,7 @@ export {
   endingBefore,
   generationHorizon,
   isRecurringEventType,
-  leavesRecurrence,
+  detachesFromRule,
   MONTH_WEEKS,
   occurrenceDates,
   occurrencesDue,

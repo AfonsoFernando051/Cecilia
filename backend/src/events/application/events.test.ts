@@ -236,7 +236,7 @@ describe('Events', () => {
     await useCase.update(MANAGER, scheduled.id, etagOf(scheduled), changes);
 
     // Um evento avulso não tem regra a deixar.
-    expect(events.updates).toEqual([{ ...changes, locationId: null, leavesRecurrence: false }]);
+    expect(events.updates).toEqual([{ ...changes, locationId: null, detachesFromRule: false }]);
     expect(transactions.opened).toBe(1);
   });
 
@@ -646,13 +646,13 @@ describe('the same event on several dates (BR39)', () => {
         ...change,
       });
 
-      expect(events.updates.at(-1)?.leavesRecurrence).toBe(true);
+      expect(events.updates.at(-1)?.detachesFromRule).toBe(true);
     });
 
     it('goes on following the recurrence when saved without changes (BR43)', async () => {
       await useCase.update(MANAGER, occurrence.id, etagOf(occurrence), unchanged);
 
-      expect(events.updates.at(-1)?.leavesRecurrence).toBe(false);
+      expect(events.updates.at(-1)?.detachesFromRule).toBe(false);
     });
   });
 
