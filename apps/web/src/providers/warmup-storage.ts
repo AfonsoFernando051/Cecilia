@@ -1,41 +1,19 @@
-import type { VoiceRange } from '@missa/domain';
+import { DEFAULT_VOCAL_SETTINGS, readVocalSettings, type VocalSettings } from '@missa/domain';
 
-/** Preferências do aquecimento vocal neste navegador: não acompanham a conta. */
-export interface WarmupSettings {
-  readonly suggest: boolean;
-  readonly voice: VoiceRange;
-  /** Eventos em que a pessoa tocou em "Agora não"; os mais recentes ficam. */
-  readonly dismissed: readonly string[];
-}
+/** Escolhas do Treino vocal neste navegador: não acompanham a conta. */
+export type WarmupSettings = VocalSettings;
+export const DEFAULT_WARMUP_SETTINGS = DEFAULT_VOCAL_SETTINGS;
 
 const KEY = '@app:warmup:v1';
-const MAX_DISMISSED = 30;
-export const DEFAULT_WARMUP_SETTINGS: WarmupSettings = {
-  suggest: true,
-  voice: 'medium',
-  dismissed: [],
-};
 
 let memory: WarmupSettings = DEFAULT_WARMUP_SETTINGS;
 let cached: { raw: string | null; value: WarmupSettings } | null = null;
 const listeners = new Set<() => void>();
 
-const isVoice = (value: unknown): value is VoiceRange =>
-  value === 'low' || value === 'medium' || value === 'high';
-
 function parse(raw: string | null): WarmupSettings {
   if (raw === null) return DEFAULT_WARMUP_SETTINGS;
   try {
-    const stored: unknown = JSON.parse(raw);
-    if (typeof stored !== 'object' || stored === null) return DEFAULT_WARMUP_SETTINGS;
-    const { suggest, voice, dismissed } = stored as Record<string, unknown>;
-    return {
-      suggest: typeof suggest === 'boolean' ? suggest : DEFAULT_WARMUP_SETTINGS.suggest,
-      voice: isVoice(voice) ? voice : DEFAULT_WARMUP_SETTINGS.voice,
-      dismissed: Array.isArray(dismissed)
-        ? dismissed.filter((id): id is string => typeof id === 'string')
-        : [],
-    };
+    return readVocalSettings(JSON.parse(raw));
   } catch {
     return DEFAULT_WARMUP_SETTINGS;
   }
@@ -54,8 +32,7 @@ export function readWarmupSettings(): WarmupSettings {
 }
 
 export function writeWarmupSettings(change: Partial<WarmupSettings>) {
-  const next = { ...readWarmupSettings(), ...change };
-  const value = { ...next, dismissed: next.dismissed.slice(-MAX_DISMISSED) };
+  const value = readVocalSettings({ ...readWarmupSettings(), ...change });
   memory = value;
   try {
     localStorage.setItem(KEY, JSON.stringify(value));

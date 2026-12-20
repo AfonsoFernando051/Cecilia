@@ -123,3 +123,35 @@ export function warmupSuggestion(
   });
   return [...candidates].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0] ?? null;
 }
+
+/** Escolhas do Treino vocal no aparelho: não acompanham a conta. */
+export interface VocalSettings {
+  /** Sugerir o aquecimento antes dos eventos. */
+  readonly suggest: boolean;
+  readonly voice: VoiceRange;
+  /** Eventos em que a pessoa tocou em "Agora não"; os mais recentes ficam. */
+  readonly dismissed: readonly string[];
+}
+
+export const DEFAULT_VOCAL_SETTINGS: VocalSettings = {
+  suggest: true,
+  voice: 'medium',
+  dismissed: [],
+};
+
+const MAX_DISMISSED = 30;
+const isVoice = (value: unknown): value is VoiceRange =>
+  value === 'low' || value === 'medium' || value === 'high';
+
+/** Lê o que o aparelho guardou: escolhas que não se reconhecem voltam ao padrão. */
+export function readVocalSettings(stored: unknown): VocalSettings {
+  if (typeof stored !== 'object' || stored === null) return DEFAULT_VOCAL_SETTINGS;
+  const { suggest, voice, dismissed } = stored as Record<string, unknown>;
+  return {
+    suggest: typeof suggest === 'boolean' ? suggest : DEFAULT_VOCAL_SETTINGS.suggest,
+    voice: isVoice(voice) ? voice : DEFAULT_VOCAL_SETTINGS.voice,
+    dismissed: Array.isArray(dismissed)
+      ? dismissed.filter((id): id is string => typeof id === 'string').slice(-MAX_DISMISSED)
+      : [],
+  };
+}

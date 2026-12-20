@@ -177,7 +177,7 @@ describe('HomeScreen', () => {
     expect(await featured()).toBeTruthy();
   });
 
-  it('offers the shortcuts with their names, the tuner for anyone (ADR-033)', async () => {
+  it('offers the shortcuts with their names', async () => {
     await renderApp(<HomeScreen />, { userId: MOCK_IDS.users.bruno });
 
     const shortcuts = await screen.findByTestId('home-shortcuts');
@@ -187,15 +187,44 @@ describe('HomeScreen', () => {
       'Calendário litúrgico',
       'Buscar músicas',
       'Downloads',
-      'Afinador',
     ]);
     for (const link of links) await fireEvent.press(link);
     expect(router.push.mock.calls.map(([path]) => path)).toEqual([
       '/calendar',
       '/songs',
       '/downloads',
-      '/tuner',
     ]);
+  });
+
+  it('brings the tools, vocal training and tuner, for anyone, without a tab of their own', async () => {
+    await renderApp(<HomeScreen />, { userId: MOCK_IDS.users.bruno });
+
+    const tools = await screen.findByTestId('home-tools');
+    expect(within(tools).getByRole('header', { name: 'Ferramentas' })).toBeTruthy();
+    const links = within(tools).getAllByRole('link');
+    expect(links.map((link) => link.props.accessibilityLabel)).toEqual([
+      'Treino vocal',
+      'Afinador',
+    ]);
+    for (const link of links) await fireEvent.press(link);
+    expect(router.push.mock.calls.map(([path]) => path)).toEqual(['/vocal', '/tuner']);
+  });
+
+  it('invites to warm up the voice in the hour before the mass, and not during it', async () => {
+    const { unmount } = await renderApp(<HomeScreen />, {
+      clock: () => new Date('2026-12-06T12:40:00.000Z'),
+    });
+
+    const suggestion = await screen.findByTestId('vocal-suggestion');
+    await fireEvent.press(within(suggestion).getByRole('button', { name: 'Começar aquecimento' }));
+    expect(router.push).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/vocal\/before-event\?event=/),
+    );
+    await unmount();
+
+    await renderApp(<HomeScreen />, { clock: DURING_THE_MASS });
+    await featured();
+    expect(screen.queryByTestId('vocal-suggestion')).toBeNull();
   });
 
   it('identifies the group only by the ministry and tells the role', async () => {

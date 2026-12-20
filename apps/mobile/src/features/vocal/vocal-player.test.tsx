@@ -1,0 +1,70 @@
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { renderApp } from '../../test/render-app';
+import { NotePlayerProvider, type NotePlayer } from './note-player';
+import { VocalPlayer } from './vocal-player';
+
+const fakePlayer = () => {
+  const play = jest.fn<() => void, Parameters<NotePlayer['play']>>(() => () => undefined);
+  return { player: { play }, play };
+};
+
+const show = (id: Parameters<typeof VocalPlayer>[0]['id'], player = fakePlayer().player) =>
+  renderApp(
+    <NotePlayerProvider player={player}>
+      <VocalPlayer id={id} />
+    </NotePlayerProvider>,
+  );
+
+const timer = () => screen.getByTestId('vocal-timer');
+
+describe('VocalPlayer', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('starts the routine at the first step, breathing, with its time', async () => {
+    await show('before-event');
+
+    expect(screen.getByText('Passo 1 de 6')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Respiração' })).toBeTruthy();
+    expect(timer().props.children).toBe('1:00');
+    expect(screen.getByText('Este exercício não usa a voz.')).toBeTruthy();
+  });
+
+  it('counts the time down, pauses, and goes to the next step by itself', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+    await show('quick');
+
+    await act(async () => jest.advanceTimersByTime(5_000));
+    expect(timer().props.children).toBe('0:40');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Pausar' }));
+    await act(async () => jest.advanceTimersByTime(10_000));
+    expect(timer().props.children).toBe('0:40');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    await act(async () => jest.advanceTimersByTime(40_000));
+    expect(screen.getByText('Passo 2 de 4')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Vibração de lábios' })).toBeTruthy();
+  });
+
+  it('plays the notes of the exercise from the start of the chosen voice', async () => {
+    const { player, play } = fakePlayer();
+    await show('scales', player);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Grave' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ouvir as notas' }));
+
+    expect(play).toHaveBeenCalledWith([48, 50, 52, 53, 55, 53, 52, 50, 48], expect.any(Number));
+    expect(screen.getByText('Começa em Dó 3')).toBeTruthy();
+  });
+
+  it('says the voice is warm at the end, with how long it took', async () => {
+    await show('quick');
+
+    for (let step = 0; step < 4; step += 1) {
+      await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
+    }
+
+    expect(screen.getByRole('header', { name: 'Voz aquecida' })).toBeTruthy();
+    expect(screen.getByText('3 min · 4 exercícios')).toBeTruthy();
+  });
+});

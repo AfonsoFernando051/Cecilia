@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { MinistryEvent } from '../events/types';
 import {
+  DEFAULT_VOCAL_SETTINGS,
   WARMUP_ROUTINES,
   exerciseNotes,
   isWarmupId,
   routineSeconds,
+  readVocalSettings,
   stepsOf,
   warmupSuggestion,
 } from './warmup';
@@ -89,5 +91,29 @@ describe('exerciseNotes', () => {
   it('has no notes for exercises without singing', () => {
     expect(exerciseNotes('breathing', 'medium', 0)).toEqual([]);
     expect(exerciseNotes('relaxation', 'medium', 0)).toEqual([]);
+  });
+});
+
+describe('readVocalSettings', () => {
+  it('starts suggesting, with the medium voice and nothing dismissed', () => {
+    expect(readVocalSettings(undefined)).toEqual(DEFAULT_VOCAL_SETTINGS);
+    expect(DEFAULT_VOCAL_SETTINGS).toEqual({ suggest: true, voice: 'medium', dismissed: [] });
+  });
+
+  it('keeps the valid choices of a stored value and drops the rest', () => {
+    expect(readVocalSettings({ suggest: false, voice: 'low', dismissed: ['a', 3] })).toEqual({
+      suggest: false,
+      voice: 'low',
+      dismissed: ['a'],
+    });
+    expect(readVocalSettings({ suggest: 'yes', voice: 'bass' })).toEqual(DEFAULT_VOCAL_SETTINGS);
+    expect(readVocalSettings('grave')).toEqual(DEFAULT_VOCAL_SETTINGS);
+  });
+
+  it('remembers only the most recent dismissed events', () => {
+    const many = Array.from({ length: 40 }, (_, i) => `event-${i}`);
+    const read = readVocalSettings({ dismissed: many });
+    expect(read.dismissed).toHaveLength(30);
+    expect(read.dismissed.at(-1)).toBe('event-39');
   });
 });

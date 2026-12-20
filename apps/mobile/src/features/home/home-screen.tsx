@@ -26,7 +26,8 @@ import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-sco
 import { FeaturedEvent } from './featured-event';
 import { HomeTourTooltip } from './home-tour-tooltip';
 import { useHomeTour } from './use-home-tour';
-import { HomeShortcuts } from './home-shortcuts';
+import { HomeShortcuts, HomeTools } from './home-shortcuts';
+import { VocalSuggestion } from '../vocal/vocal-suggestion';
 
 const MAX_NEXT = 4;
 const TourView = walkthroughable(View);
@@ -102,9 +103,11 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
       )}
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
+      {events.data && <VocalSuggestion events={events.data} />}
       {events.data && (
         <Agenda agenda={agenda} happeningNow={phases.inProgress.length > 0} canCreate={canCreate} />
       )}
+      <HomeTools />
       <HomeShortcuts onSearchLayout={tour.layoutSearch} />
       <Button label={t.homeTour.replay} variant="ghost" onPress={tour.replay} />
     </Screen>

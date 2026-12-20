@@ -21,6 +21,8 @@ import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { useState, type ReactNode } from 'react';
 import { Linking, Platform } from 'react-native';
 import { ReferenceA4StoreProvider } from '../features/tuner/reference-a4';
+import { NotePlayerProvider } from '../features/vocal/note-player';
+import { VocalSettingsProvider } from '../features/vocal/vocal-settings';
 import { ThemeProvider } from '../theme/theme';
 import { readApiUrl } from './api-url';
 import { createAppStateVisibility } from './app-state-visibility';
@@ -36,6 +38,8 @@ import { onMobileCopySync } from './mobile-copy-sync';
 import { createSqliteOfflineStore } from './sqlite-offline-store';
 import { createSecureAppearanceStore } from './secure-appearance-store';
 import { createSecureReferenceA4Store } from './secure-reference-a4-store';
+import { createSecureVocalSettingsStore } from './secure-vocal-settings-store';
+import { createExpoNotePlayer } from './expo-note-player';
 import { createSecureIdentityStore } from './secure-identity-store';
 import { shareFile } from './share-file';
 import { createSecureSecretStore } from './secure-secret-store';
@@ -170,6 +174,8 @@ type Composition = ReturnType<typeof compose> | { readonly problem: string };
 export function MobileProviders({ children, ...options }: MobileProvidersProps) {
   const [appearanceStore] = useState(createSecureAppearanceStore);
   const [referenceA4Store] = useState(createSecureReferenceA4Store);
+  const [vocalSettingsStore] = useState(createSecureVocalSettingsStore);
+  const [notePlayer] = useState(createExpoNotePlayer);
   const [composition] = useState<Composition>(() => {
     try {
       return compose(options);
@@ -189,7 +195,11 @@ export function MobileProviders({ children, ...options }: MobileProvidersProps) 
 
   const app = (
     <AppCoreProvider services={{ ...composition.services, messages: options.messages }}>
-      <ReferenceA4StoreProvider store={referenceA4Store}>{children}</ReferenceA4StoreProvider>
+      <ReferenceA4StoreProvider store={referenceA4Store}>
+        <VocalSettingsProvider store={vocalSettingsStore}>
+          <NotePlayerProvider player={notePlayer}>{children}</NotePlayerProvider>
+        </VocalSettingsProvider>
+      </ReferenceA4StoreProvider>
     </AppCoreProvider>
   );
   return (

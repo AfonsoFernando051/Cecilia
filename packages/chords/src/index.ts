@@ -25,6 +25,7 @@ export {
 } from './diagram/chord-diagram';
 export { songChordDiagrams, type SongChordDiagram } from './diagram/song-chord-diagrams';
 export { openShapeCapos } from './capo';
+export { notesWav } from './tone/notes-wav';
 export {
   shapeKey,
   formatKey,
