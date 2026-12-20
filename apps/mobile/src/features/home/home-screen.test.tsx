@@ -177,7 +177,7 @@ describe('HomeScreen', () => {
     expect(await featured()).toBeTruthy();
   });
 
-  it('offers the shortcuts with their names', async () => {
+  it('offers the shortcuts with their names, the tuner and vocal training for anyone', async () => {
     await renderApp(<HomeScreen />, { userId: MOCK_IDS.users.bruno });
 
     const shortcuts = await screen.findByTestId('home-shortcuts');
@@ -187,27 +187,18 @@ describe('HomeScreen', () => {
       'Calendário litúrgico',
       'Buscar músicas',
       'Downloads',
+      'Afinador',
+      'Treino vocal',
     ]);
     for (const link of links) await fireEvent.press(link);
     expect(router.push.mock.calls.map(([path]) => path)).toEqual([
       '/calendar',
       '/songs',
       '/downloads',
+      '/tuner',
+      '/vocal',
     ]);
-  });
-
-  it('brings the tools, vocal training and tuner, for anyone, without a tab of their own', async () => {
-    await renderApp(<HomeScreen />, { userId: MOCK_IDS.users.bruno });
-
-    const tools = await screen.findByTestId('home-tools');
-    expect(within(tools).getByRole('header', { name: 'Ferramentas' })).toBeTruthy();
-    const links = within(tools).getAllByRole('link');
-    expect(links.map((link) => link.props.accessibilityLabel)).toEqual([
-      'Treino vocal',
-      'Afinador',
-    ]);
-    for (const link of links) await fireEvent.press(link);
-    expect(router.push.mock.calls.map(([path]) => path)).toEqual(['/vocal', '/tuner']);
+    expect(screen.queryByTestId('home-tools')).toBeNull();
   });
 
   it('invites to warm up the voice in the hour before the mass, and not during it', async () => {

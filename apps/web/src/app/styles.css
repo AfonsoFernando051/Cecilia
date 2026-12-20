@@ -530,6 +530,7 @@
     background:
       radial-gradient(closest-side, var(--mm-background) 88%, transparent 89%),
       conic-gradient(var(--mm-primary) var(--progress, 0%), var(--mm-border) 0);
+  }
   /* Modo músico: o desenho do acorde sob o mouse, sobre a cifra. */
   .chord-preview-anchor {
     position: relative;
