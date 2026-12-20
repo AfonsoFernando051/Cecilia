@@ -354,3 +354,19 @@ describe('auto scroll in the musician mode (BR38)', () => {
     expect(scrolled()).toBeLessThanOrEqual(30);
   });
 });
+
+describe('the chord diagram on hover, in the musician mode', () => {
+  it('shows the diagram of a chord of the sheet under the mouse', async () => {
+    const { user } = await open();
+    await title('Luz da Manhã');
+
+    const chord = inChordSheet().getAllByText('D/F#')[0];
+    if (!chord) throw new Error('acorde não encontrado');
+    await user.hover(chord);
+
+    const tooltip = screen.getByRole('tooltip', { hidden: true });
+    expect(within(tooltip).getByRole('img', { hidden: true, name: /^D\/F#:/ })).toBeTruthy();
+    await user.unhover(chord);
+    expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
+  });
+});

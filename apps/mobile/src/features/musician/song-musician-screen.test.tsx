@@ -348,3 +348,15 @@ describe('auto scroll in the musician mode (BR38)', () => {
     expect(scrolled()).toBeLessThanOrEqual(30);
   });
 });
+
+describe('the chord diagram on tap, in the musician mode', () => {
+  it('opens the diagram of a chord of the sheet', async () => {
+    await open();
+    await ready();
+
+    await fireEvent.press(screen.getByText('D/F#'));
+
+    expect(screen.getByRole('header', { name: 'Acorde D/F#' })).toBeTruthy();
+    expect(screen.getAllByRole('image', { name: /^D\/F#:/ }).length).toBeGreaterThan(0);
+  });
+});

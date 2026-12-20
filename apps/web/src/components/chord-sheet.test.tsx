@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { TransposedChordSheet } from './chord-sheet';
 
@@ -95,5 +96,41 @@ describe('TransposedChordSheet layout', () => {
 
     const words = [...container.querySelectorAll('.chord-word')].map((w) => w.textContent);
     expect(words).toEqual(['claEmrear ', 'o ', 'dia']);
+  });
+});
+
+describe('the chord diagram on hover, in the musician mode', () => {
+  const diagram = (name: RegExp) => screen.queryByRole('img', { hidden: true, name });
+
+  it('shows the diagram of the chord under the mouse, and hides it when the mouse leaves', async () => {
+    const user = userEvent.setup();
+    render(<TransposedChordSheet source={source} originalKey="G" displayKey="G" chordPreview />);
+    expect(diagram(/^G:/)).toBeNull();
+
+    const chord = screen.getByText('G');
+    await user.hover(chord);
+    expect(diagram(/^G:/)).toBeTruthy();
+    expect(screen.getByRole('tooltip', { hidden: true }).textContent).toContain('G');
+
+    await user.unhover(chord);
+    expect(diagram(/^G:/)).toBeNull();
+  });
+
+  it('follows the key shown on the sheet', async () => {
+    const user = userEvent.setup();
+    render(<TransposedChordSheet source={source} originalKey="G" displayKey="A" chordPreview />);
+
+    await user.hover(screen.getByText('E/G#'));
+
+    expect(diagram(/^E\/G#:/)).toBeTruthy();
+  });
+
+  it('keeps the sheet as it is outside the musician mode', async () => {
+    const user = userEvent.setup();
+    render(<TransposedChordSheet source={source} originalKey="G" displayKey="G" />);
+
+    await user.hover(screen.getByText('G'));
+
+    expect(diagram(/^G:/)).toBeNull();
   });
 });

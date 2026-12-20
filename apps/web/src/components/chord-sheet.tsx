@@ -1,4 +1,6 @@
+import { describeChordDiagram, useMessages } from '@missa/app-core';
 import {
+  chordDiagram,
   parseChordPro,
   parseKey,
   toWords,
@@ -8,14 +10,16 @@ import {
   type Segment,
   type Song,
 } from '@missa/chords';
-import type { CSSProperties } from 'react';
-import { ChordDiagrams } from './chord-diagrams';
+import { useState, type CSSProperties } from 'react';
+import { ChordDiagrams, DiagramFigure } from './chord-diagrams';
 
 interface ChordSheetProps {
   readonly song: Song;
   readonly showChords?: boolean;
   /** Tamanho da fonte em px (modo músico). */
   readonly fontSize?: number;
+  /** Modo músico: o desenho do acorde aparece com o mouse sobre ele. */
+  readonly chordPreview?: boolean;
 }
 
 type LyricsLine = Extract<Line, { kind: 'lyrics' }>;
@@ -42,8 +46,47 @@ function reservesWidth(segment: Segment, next: Segment | undefined): boolean {
   return next === undefined ? segment.lyric.trim() === '' : next.chord !== null;
 }
 
+/**
+ * O acorde com o desenho dele ao passar o mouse, no modo músico. É ajuda visual: o leitor de tela
+ * já ouve a linha inteira, e a faixa de desenhos acima da cifra descreve cada acorde.
+ */
+function ChordWithPreview({ segment }: { segment: Segment }) {
+  const t = useMessages();
+  const [open, setOpen] = useState(false);
+  const chord = segment.chord;
+  const diagram = chord?.kind === 'chord' ? chordDiagram(chord.chord) : null;
+  if (!chord) return null;
+  if (!diagram) return <span>{chord.text}</span>;
+  return (
+    <span
+      className="chord-preview-anchor"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      {chord.text}
+      {open && (
+        <span role="tooltip" className="chord-preview">
+          <span className="chord-diagram-name font-mono font-bold text-chord">{chord.text}</span>
+          <DiagramFigure
+            diagram={diagram}
+            label={describeChordDiagram({ name: chord.text, diagram }, t)}
+          />
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** Cada palavra é indivisível; a linha quebra só entre palavras, sem separar acorde e sílaba. */
-function LyricsRow({ line, showChords }: { line: LyricsLine; showChords: boolean }) {
+function LyricsRow({
+  line,
+  showChords,
+  chordPreview,
+}: {
+  line: LyricsLine;
+  showChords: boolean;
+  chordPreview: boolean;
+}) {
   const words = toWords(line.segments);
   const segments = words.flat();
   const hasChords = segments.some((segment) => segment.chord !== null);
@@ -65,7 +108,12 @@ function LyricsRow({ line, showChords }: { line: LyricsLine; showChords: boolean
                         : 'chord-symbol'
                     }
                   >
-                    {segment.chord && <span>{segment.chord.text}</span>}
+                    {segment.chord &&
+                      (chordPreview ? (
+                        <ChordWithPreview segment={segment} />
+                      ) : (
+                        <span>{segment.chord.text}</span>
+                      ))}
                   </span>
                 )}
                 <span className="chord-lyric">{segment.lyric}</span>
@@ -79,7 +127,12 @@ function LyricsRow({ line, showChords }: { line: LyricsLine; showChords: boolean
 }
 
 /** Renderiza a AST como no design: acorde sobre a sílaba, sem depender de espaços da fonte. */
-export function ChordSheet({ song, showChords = true, fontSize }: ChordSheetProps) {
+export function ChordSheet({
+  song,
+  showChords = true,
+  fontSize,
+  chordPreview = false,
+}: ChordSheetProps) {
   const style = fontSize ? ({ '--sheet-font-size': `${fontSize}px` } as CSSProperties) : undefined;
   return (
     <div className={showChords ? 'chord-sheet' : 'chord-sheet chords-hidden'} style={style}>
@@ -98,7 +151,14 @@ export function ChordSheet({ song, showChords = true, fontSize }: ChordSheetProp
                 </p>
               );
             }
-            return <LyricsRow key={lineIndex} line={line} showChords={showChords} />;
+            return (
+              <LyricsRow
+                key={lineIndex}
+                line={line}
+                showChords={showChords}
+                chordPreview={chordPreview && showChords}
+              />
+            );
           })}
         </div>
       ))}

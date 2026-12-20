@@ -388,6 +388,7 @@ function Player({
           showDiagrams={preferences.showChordDiagrams}
           showRiffs={preferences.showRiffs}
           fontSize={preferences.fontSize}
+          chordPreview
         />
       </main>
       {focused ? (

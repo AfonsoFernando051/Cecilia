@@ -1172,6 +1172,9 @@ export const ptBR = {
   /** Desenhos dos acordes no violão, acima da cifra. Cordas numeradas da mais aguda (1) à mais grave (6). */
   chordDiagrams: {
     title: 'Acordes da música',
+    /** Folha do desenho de um acorde tocado na cifra, no modo músico do app. */
+    sheetTitle: (name: string) => `Acorde ${name}`,
+    show: (name: string) => `Ver o desenho de ${name}`,
     diagram: (name: string, parts: readonly string[]) => `${name}: ${parts.join(', ')}`,
     fromFret: (fret: number) => `a partir da casa ${fret}`,
     barre: (fret: number, from: number, to: number) =>
@@ -1875,10 +1878,6 @@ export const ptBR = {
       'Abra a biblioteca para buscar cifras pelo título. Você pode usar as músicas da biblioteca no repertório da celebração.',
   },
   home: {
-    /** As ferramentas do aparelho, no Início do app (BR50). */
-    tools: 'Ferramentas',
-    vocalDetail: 'Aquecimento e exercícios de canto',
-    tunerDetail: 'Afine o instrumento pelo microfone',
     greeting: (name: string) => `Olá, ${name}`,
     hello: 'Olá',
     ministryAndRole: (ministry: string, role: string) => `${ministry} · seu papel: ${role}`,

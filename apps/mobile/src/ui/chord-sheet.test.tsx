@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { ThemeProvider } from '../theme/theme';
 import { ChordSheet } from './chord-sheet';
 
@@ -72,5 +72,49 @@ describe('ChordSheet with riffs (BR37)', () => {
     await renderSheet({ source: withRiff, showDiagrams: true, showRiffs: false });
 
     expect(drawn()).toEqual(['G', 'D', 'D/F#']);
+  });
+});
+
+describe('the chord diagram on tap, in the musician mode', () => {
+  it('opens the diagram of the chord touched, and closes it', async () => {
+    await renderSheet({ chordPreview: true });
+
+    await fireEvent.press(screen.getByText('D/F#'));
+
+    const sheet = screen.getByTestId('chord-preview');
+    expect(within(sheet).getByRole('header', { name: 'Acorde D/F#' })).toBeTruthy();
+    expect(within(sheet).getByRole('image', { name: /^D\/F#:/ })).toBeTruthy();
+
+    await fireEvent.press(within(sheet).getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByTestId('chord-preview')).toBeNull();
+  });
+
+  it('follows the key shown on the sheet', async () => {
+    await renderSheet({ chordPreview: true, displayKey: 'A' });
+
+    await fireEvent.press(screen.getByText('E/G#'));
+
+    expect(screen.getByRole('image', { name: /^E\/G#:/ })).toBeTruthy();
+  });
+
+  it('offers each diagram to the screen reader as an action of the line', async () => {
+    await renderSheet({ chordPreview: true });
+    const line = screen.getByLabelText('G, Luz que, D/F#, nasce');
+
+    expect(line.props.accessibilityActions).toEqual([
+      { name: 'chord-0', label: 'Ver o desenho de G' },
+      { name: 'chord-1', label: 'Ver o desenho de D/F#' },
+    ]);
+    await fireEvent(line, 'accessibilityAction', { nativeEvent: { actionName: 'chord-1' } });
+
+    expect(screen.getByRole('header', { name: 'Acorde D/F#' })).toBeTruthy();
+  });
+
+  it('keeps the chords as text outside the musician mode', async () => {
+    await renderSheet();
+
+    await fireEvent.press(screen.getByText('D/F#'));
+
+    expect(screen.queryByTestId('chord-preview')).toBeNull();
   });
 });
