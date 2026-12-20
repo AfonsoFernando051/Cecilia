@@ -37,7 +37,7 @@ describe('Notificações no Perfil (BR44)', () => {
     const { mock } = await renderApp(<ProfileScreen />);
     await fireEvent(await findReminders(), 'valueChange', false);
 
-    expect(screen.queryByLabelText(/^Começar a lembrar/)).toBeNull();
+    await waitFor(() => expect(screen.queryByLabelText(/^Começar a lembrar/)).toBeNull());
     await waitFor(async () =>
       expect((await mock.client.notifications.preferences()).setlist.enabled).toBe(false),
     );
