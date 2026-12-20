@@ -1,5 +1,8 @@
+import { ApiError } from '@missa/api-client';
 import { ptBR } from '@missa/i18n';
 import { fireEvent, screen } from '@testing-library/react-native';
+import { useQueryClient } from '@tanstack/react-query';
+import { Text } from 'react-native';
 import { renderApp } from '../../test/render-app';
 import { PlansScreen } from './plans-screen';
 
@@ -33,5 +36,26 @@ describe('PlansScreen (RF24, BR48)', () => {
 
     expect(await screen.findByRole('header', { name: 'Gratuito' })).toBeTruthy();
     expect(screen.queryByText('Algo deu errado')).toBeNull();
+  });
+
+  it('keeps showing the known plan when reading it again fails', async () => {
+    const Reread = () => {
+      const queryClient = useQueryClient();
+      return <Text onPress={() => void queryClient.invalidateQueries()}>Ler de novo</Text>;
+    };
+    const { mock } = await renderApp(
+      <>
+        <PlansScreen />
+        <Reread />
+      </>,
+    );
+    await screen.findByRole('header', { name: 'Gratuito' });
+    mock.client.plans.mine = () => Promise.reject(new ApiError('server'));
+
+    await fireEvent.press(screen.getByText('Ler de novo'));
+
+    expect(await screen.findByText('Algo deu errado')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Gratuito' })).toBeTruthy();
+    expect(screen.queryByText(/Enquanto o plano não aparece/)).toBeNull();
   });
 });

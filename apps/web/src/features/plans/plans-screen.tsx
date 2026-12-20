@@ -36,10 +36,9 @@ export function PlansScreen() {
       <PageHeader title={t.navigation.plans} description={<p>{t.plans.intro}</p>} />
       {loading && <LoadingState />}
       {error !== null && (
-        <>
-          <ErrorState error={error} onRetry={retry} />
-          <p className="text-muted-foreground">{t.plans.unknown}</p>
-        </>
+        <ErrorState error={error} onRetry={retry}>
+          {plan === null && <p>{t.plans.unknown}</p>}
+        </ErrorState>
       )}
       {plan && <PlanSection plan={plan} />}
     </>

@@ -29,10 +29,9 @@ export function PlansScreen() {
       <Muted>{t.plans.intro}</Muted>
       {loading && <LoadingState />}
       {error !== null && (
-        <>
-          <ErrorState error={error} onRetry={retry} />
-          <Muted>{t.plans.unknown}</Muted>
-        </>
+        <ErrorState error={error} onRetry={retry}>
+          {plan === null && <Body>{t.plans.unknown}</Body>}
+        </ErrorState>
       )}
       {plan && <PlanPanel plan={plan} />}
     </Screen>
