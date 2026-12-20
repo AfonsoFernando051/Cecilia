@@ -122,6 +122,7 @@ export function useSetlistEditor(eventId: string) {
           moment: item.moment,
           momentName: item.momentName,
           eventKey: item.eventKey,
+          ...(item.capo ? { capo: item.capo } : {}),
         }));
         setLocal((current) => current ?? { draft: { items }, baseVersion: server.draftVersion });
         return 'reused';

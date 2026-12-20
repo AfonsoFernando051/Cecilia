@@ -5,7 +5,7 @@ import {
   useModerationCase,
   useMessages,
 } from '@missa/app-core';
-import { type SongTagging, type SongVersion } from '@missa/domain';
+import { artistCredit, type SongTagging, type SongVersion } from '@missa/domain';
 import { useState } from 'react';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
@@ -108,6 +108,12 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
           displayKey={version.originalKey}
         />
       </Panel>
+      {version.proposedArtists && (
+        <>
+          <Heading>{t.moderation.proposedArtists}</Heading>
+          <Body>{artistCredit(version.proposedArtists)}</Body>
+        </>
+      )}
       {version.proposedTags && <ProposedTags tags={version.proposedTags} />}
       {version.proposedLinks && (
         <>

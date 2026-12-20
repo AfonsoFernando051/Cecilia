@@ -73,6 +73,17 @@ describe('SetlistSection for editors', () => {
     expect(screen.getByText(/Os músicos ainda veem a revisão 1\./)).toBeTruthy();
   });
 
+  it('saves a capo-only edit in the draft', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderSunday();
+    await list();
+    await user.selectOptions(await screen.findByLabelText('Capotraste de Luz da Manhã'), '2');
+    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    expect(await screen.findByText('Rascunho salvo.')).toBeTruthy();
+    const state = await mock.client.setlists.get(events.sundayMass);
+    expect(state.draft.items[0]).toMatchObject({ eventKey: 'G', capo: 2 });
+    expect(state.published?.items[0]?.capo ?? 0).toBe(0);
+  });
   it('saves a key change in the draft without changing the publication', async () => {
     const user = userEvent.setup();
     const { mock } = await renderSunday();

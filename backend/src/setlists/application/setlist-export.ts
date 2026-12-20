@@ -1,5 +1,12 @@
 import type { SetlistExportContent, SetlistExportSource } from '@missa/api-client';
-import { parseChordPro, parseKey, transposeSong, type Line, type Song } from '@missa/chords';
+import {
+  shapeKey,
+  parseChordPro,
+  parseKey,
+  transposeSong,
+  type Line,
+  type Song,
+} from '@missa/chords';
 import {
   hasSavedSetlistDraft,
   seriesIdOf,
@@ -97,7 +104,7 @@ function prepareItem(
     return { item, title, key: null, usesOriginalKey: false, song: lyricsOnly(song) };
   }
   const from = parseKey(content.originalKey);
-  const to = parseKey(item.eventKey);
+  const to = parseKey(shapeKey(item.eventKey, item.capo ?? 0));
   const canUseEventKey = from && to;
   const key = canUseEventKey ? item.eventKey : content.originalKey;
   return {

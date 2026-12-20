@@ -746,6 +746,7 @@ export const ptBR = {
     underReview: 'Em análise',
     proposedLinks: 'Links propostos',
     proposedLinksHint: 'Vieram com esta versão e só valem na música se você aprovar.',
+    proposedArtists: 'Artistas propostos',
     proposedTags: 'Marcações propostas',
     proposedTagsHint: 'Vieram com esta versão e só valem na música se você aprovar.',
     versionAndKey: (revision: number, key: string) => `Versão ${revision} · tom ${key}`,
@@ -1160,7 +1161,7 @@ export const ptBR = {
     versionLinksHint:
       'Em branco, o link atual não muda. O novo link só vale na música quando a moderação aprovar esta versão.',
     versionTagsHint:
-      'As marcações vêm como estão hoje e só mudam na música quando a moderação aprovar esta versão.',
+      'Os artistas e as marcações vêm como estão hoje e só mudam na música quando a moderação aprovar esta versão.',
     declaration: 'Declaro que tenho autorização para compartilhar esta letra e cifra.',
     shortDeclaration: 'Declaro que tenho autorização para compartilhar',
     submit: 'Enviar para moderação',
@@ -1283,6 +1284,7 @@ export const ptBR = {
     momentOf: (song: string) => `Momento de ${song}`,
     noMoment: 'Sem momento',
     key: 'Tom',
+    capoOf: (song: string) => `Capotraste de ${song}`,
     keyNamed: (key: string) => `Tom ${key}`,
     keyOf: (song: string) => `Tom de ${song}`,
     moveUp: (song: string) => `Subir ${song}`,

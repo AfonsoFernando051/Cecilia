@@ -21,7 +21,7 @@ export type SongTarget =
   { readonly kind: 'new' } | { readonly kind: 'new-version'; readonly songId: string };
 
 /**
- * O que a pessoa preenche; numa nova versão, título e artistas não contam, e as marcações e os
+ * O que a pessoa preenche; numa nova versão, só o título fica fixo, e as marcações e os
  * links só valem quando a moderação a aprova (BR19, BR21).
  */
 export interface SongDraft {
@@ -83,6 +83,7 @@ export function useSongSubmission(target: SongTarget) {
       if (!links.ok) return null;
       const { moments, seasons, themes } = draft;
       await api.songs.proposeVersion(target.songId, {
+        artists: cleanArtistNames(draft.artists),
         chordPro: draft.chordPro,
         originalKey: draft.originalKey,
         links: links.value,

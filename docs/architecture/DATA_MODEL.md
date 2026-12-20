@@ -19,7 +19,7 @@ A tabela reúne conceitos de produto e estruturas persistidas. Planos, direitos 
 | songs | id, title, authors, artist, status, youtube_url, spotify_url (ADR-026) |
 | artists | id, name, search_key (único) (ADR-030) |
 | song_artists | song_id e artist_id (chave primária composta), position (0 a 4, única por música) (ADR-030) |
-| song_versions | id, song_id, chordpro, original_key, revision, status, proposed_youtube_url, proposed_spotify_url (ADR-034), proposed_moments, proposed_seasons, proposed_themes (ADR-039) |
+| song_versions | id, song_id, chordpro, original_key, revision, status, proposed_youtube_url, proposed_spotify_url (ADR-034), proposed_moments, proposed_seasons, proposed_themes (ADR-039), proposed_artists (text[] opcional com os nomes na ordem proposta) |
 | song_tags | song_id, moment, season, celebration |
 | moderation_cases | id, version_id, status, reviewer_id, reason |
 | locations | id, ministry_id, name, search_key (única por ministério) |
@@ -29,7 +29,7 @@ A tabela reúne conceitos de produto e estruturas persistidas. Planos, direitos 
 | playlist_songs | playlist_id (apaga em cascata), song_id, position (0 a 199, única por playlist), sound_key e capo (ambos nulos ou tom e casa de 0 a 12). Chave primária (playlist_id, song_id) (ADR-037) |
 | setlists | id, event_id (a primeira data do evento, ADR-040), published_revision_id |
 | setlist_revisions | id, setlist_id, revision, state, created_by |
-| setlist_items | id, revision_id, song_version_id, position, event_key, liturgical_moment, moment_name (retiro, ADR-025) |
+| setlist_draft_items e setlist_revision_items | Cada ocorrência guarda a versão da música, posição, momento, event_key (tom de execução) e capo (smallint obrigatório de 0 a 12, padrão 0) |
 | setlist_shares | id, event_id (apaga em cascata), ministry_id (o do evento ao gerar; apaga em cascata), code_hash (SHA-256 em hexadecimal, único), created_by (fica nulo se a conta for apagada), created_at (ADR-041) |
 | liturgical_days | id, date, region, celebration, season, color, source_version |
 | user_preferences | user_id, theme, font_size, show_chords |
@@ -65,4 +65,4 @@ erDiagram
     }
 ```
 
-O banco admite registros sem vínculos. Para um novo envio, a aplicação exige de um a cinco artistas distintos e grava os vínculos com a música e a primeira versão na mesma transação. [ADR-030](ARCHITECTURE.md#adr-030--tabela-de-artistas) · [Migração](../../backend/migrations/1796511600000_artists.sql)
+A aprovação de uma versão com novos créditos substitui os vínculos em `song_artists` e atualiza `songs.artist` e `songs.search_text` na transação de revisão. A identidade de cada artista continua compartilhada por nome normalizado. O banco admite registros sem vínculos. Para um novo envio, a aplicação exige de um a cinco artistas distintos e grava os vínculos com a música e a primeira versão na mesma transação. [ADR-030](ARCHITECTURE.md#adr-030--tabela-de-artistas) · [Migração](../../backend/migrations/1796511600000_artists.sql)

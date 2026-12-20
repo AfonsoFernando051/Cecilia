@@ -208,13 +208,14 @@ describe('links under review', () => {
   });
 });
 
-describe('tags proposed with a version', () => {
+describe('artists and tags proposed with a version', () => {
   it('shows them apart, as valid only if the moderator approves', async () => {
     const mock = createMockApiClient({ latencyMs: 0 });
     await mock.controls.signInAs(users.ana);
     await mock.client.songs.proposeVersion(songs.morningLight, {
       chordPro: '[G]Proposta fictícia',
       originalKey: 'G',
+      artists: ['Dupla Nova', 'Outra voz'],
       tags: { moments: [], seasons: [], themes: ['adoration'] },
     });
     await mock.controls.signInAs(users.carla);
@@ -224,5 +225,7 @@ describe('tags proposed with a version', () => {
     expect(await screen.findByText('Marcações propostas')).toBeTruthy();
     expect(screen.getByText('Categorias indicadas: Adoração')).toBeTruthy();
     expect(screen.getAllByText(/só valem na música se você aprovar/)).toHaveLength(1);
+    expect(screen.getByText('Artistas propostos')).toBeTruthy();
+    expect(screen.getByText('Dupla Nova / Outra voz')).toBeTruthy();
   });
 });

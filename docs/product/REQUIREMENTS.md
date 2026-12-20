@@ -9,7 +9,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF04 | Permissões configuráveis | Administrador concede ou retira capacidades; API aplica mudança |
 | RF05 | Catálogo público autenticado | Qualquer usuário cadastrado pesquisa cifras publicadas sem integrar ministério |
 | RF06 | Pesquisa e filtros | Busca por título, artista e categoria litúrgica, inclusive Resenha/Fraternidade, que não aparece em nenhuma outra categoria (BR29); resultados paginados. O artista aparece como resultado da busca e tem página com as suas músicas publicadas, aberta também pelo nome na tela da música |
-| RF07 | Cadastro e edição ChordPro | Editor valida sintaxe e mostra prévia; versão anterior preservada |
+| RF07 | Cadastro e edição ChordPro | Editor valida sintaxe, mostra prévia e permite propor correções de artistas sem alterar a versão anterior |
 | RF08 | Moderação e direitos | Submissão não aparece no catálogo antes de aprovação pela moderação, inclusive de quem a enviou (BR22) |
 | RF09 | Denúncia e retirada | Moderador retira publicação e impede novos downloads |
 | RF10 | Eventos | Criar, editar, transferir, cancelar e consultar eventos com tipo, data, fuso e local; o campo “Local” sugere os locais já usados pelo ministério e aceita um novo. Uma transferência autorizada mantém o ID e o repertório e muda a lista em que o evento aparece |
@@ -17,7 +17,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF12 | Calendário litúrgico | Exibe celebração, tempo e cor conforme data, região e fonte versionada. Nos eventos, só a missa mostra o dia litúrgico (BR32) |
 | RF13 | Sugestões musicais | Recomenda somente cifras publicadas adequadas ao momento e contexto; explica motivo e permite escolha manual |
 | RF14 | Repertório ordenado | Adicionar, remover, repetir e reordenar itens; ordem persistida |
-| RF15 | Tonalidade por item | Alterar tom de um item não altera música original nem outros eventos |
+| RF15 | Tom e capotraste por item | Salvar no rascunho e publicar o tom e o capotraste de cada ocorrência na web e no mobile, preservando a música original, as outras ocorrências e os demais eventos |
 | RF16 | Publicação do repertório | Membros autorizados veem revisão publicada; rascunho não substitui publicação |
 | RF17 | Modo músico | Navegar entre itens, ajustar fonte, tema e visibilidade de acordes |
 | RF18 | Transposição | Preserva sufixos, transpõe baixos invertidos e mantém letra intacta |

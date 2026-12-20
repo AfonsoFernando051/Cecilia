@@ -2,7 +2,17 @@ import { EVENT_TYPES } from '@missa/domain';
 import type { SetlistShareStatus, SetlistSharingApi, SharedSetlistDto } from '../ports';
 import { requester, type Send } from './http';
 import { instant, sha256 } from './offline';
-import { dictionaryOf, flag, integer, listOf, nullable, oneOf, record, text } from './responses';
+import {
+  dictionaryOf,
+  optionalCapo,
+  flag,
+  integer,
+  listOf,
+  nullable,
+  oneOf,
+  record,
+  text,
+} from './responses';
 import { parseLinks, parseMoment } from './songs';
 
 function parseStatus(value: unknown): SetlistShareStatus {
@@ -40,6 +50,7 @@ function parseShared(value: unknown): SharedSetlistDto {
         songTitle: text(item.songTitle),
         originalKey: text(item.originalKey),
         eventKey: text(item.eventKey),
+        ...optionalCapo(item),
         moment: nullable(parseMoment)(item.moment),
         momentName: nullable(text)(item.momentName),
         links: parseLinks(item.links),

@@ -1,5 +1,6 @@
 'use client';
 
+import { shapeKey } from '@missa/chords';
 import {
   groupByMassMoment,
   momentTitle,
@@ -27,6 +28,9 @@ function PublishedItem({
   showMoment: boolean;
 }) {
   const t = useMessages();
+  const capoSummary = item.capo
+    ? t.capo.summary(item.eventKey, item.capo, shapeKey(item.eventKey, item.capo))
+    : null;
   const moment = showMoment ? momentTitle(item, t.moments) : null;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
@@ -35,13 +39,17 @@ function PublishedItem({
         {moment && <p className="rubric">{moment}</p>}
         <SongHeading lookup={lookup} songId={item.songId} as={headingLevel} />
       </div>
-      <div className="ms-10 flex items-center gap-3 sm:ms-0">
+      <div className="ms-10 flex flex-wrap items-center gap-3 sm:ms-0">
         {lookup.status === 'ready' && (
           <ListenMenu links={lookup.detail.song.links} songTitle={titleOf(lookup, t)} />
         )}
         <span className="font-mono font-bold text-chord">
-          <span className="sr-only">{t.setlist.key} </span>
-          {item.eventKey}
+          {capoSummary ?? (
+            <>
+              <span className="sr-only">{t.setlist.key} </span>
+              {item.eventKey}
+            </>
+          )}
         </span>
       </div>
     </li>

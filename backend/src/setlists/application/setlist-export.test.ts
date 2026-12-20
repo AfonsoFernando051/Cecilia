@@ -71,6 +71,18 @@ function setup({ chordPro = '[C/G]Trecho fictício' } = {}) {
 }
 
 describe('setlist export', () => {
+  it('keeps the sounding key and exports the shapes for the capo', async () => {
+    const { useCase, drafts } = setup();
+    drafts.readDraft.mockResolvedValueOnce({
+      draft: { items: [{ ...draftItem, capo: 2 }] },
+      draftVersion: 2,
+    });
+    const file = await useCase.prepare('owner', event.id, 'draft');
+    expect(file.items[0]).toMatchObject({
+      key: 'D',
+      song: { sections: [{ lines: [{ segments: [{ chord: { text: 'C/G' } }] }] }] },
+    });
+  });
   it('uses the saved draft and applies the event key', async () => {
     const { useCase, access } = setup();
     const pdf = await useCase.prepare('owner', event.id, 'draft');

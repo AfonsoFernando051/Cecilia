@@ -14,7 +14,7 @@ const declare = () =>
   );
 
 describe('NewVersionScreen', () => {
-  it('starts from the current version and does not ask for title or artist', async () => {
+  it('starts from the current version and keeps the title fixed', async () => {
     await renderApp(<NewVersionScreen songId={songs.morningLight} />);
 
     expect((await sheet()).props.value).toContain('Luz da ma[D/F#]nhã');
@@ -32,6 +32,24 @@ describe('NewVersionScreen', () => {
     }
     expect(screen.getByLabelText('Adoração').props.value).toBe(false);
     expect(screen.getByText(/só mudam na música quando a moderação aprovar/)).toBeTruthy();
+  });
+
+  it('prefills and proposes the ordered artist credits', async () => {
+    const { mock } = await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    await sheet();
+    const field = screen.getByLabelText('Artista ou autor');
+    expect(field.props.value).toBeTruthy();
+    await fireEvent.changeText(field, 'Novo coral');
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar artista' }));
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor 2'), 'Outra voz');
+    await declare();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    const detail = await mock.client.songs.get(songs.morningLight);
+    expect(detail.proposed?.proposedArtists).toEqual(['Novo coral', 'Outra voz']);
+    expect(detail.song.artist).not.toContain('Novo coral');
   });
 
   it('sends the categories changed with the version, which only apply once it is approved', async () => {

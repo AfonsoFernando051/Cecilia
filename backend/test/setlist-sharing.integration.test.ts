@@ -36,18 +36,20 @@ async function codeOf(token: string, eventId: string): Promise<string> {
 }
 
 /** Evento com repertório publicado num ministério; `guest` toca, sem poder publicar. */
-async function publishedEvent() {
+async function publishedEvent(capo = 0) {
   const context = await ministryWith('Músicos');
   const event = await createEvent(context.admin.token, context.ministry.id);
   const song = await publishedSong();
-  expect((await save(context.admin.token, event.id, 1, [item(song, 'a', 'D')])).status).toBe(200);
+  expect(
+    (await save(context.admin.token, event.id, 1, [{ ...item(song, 'a', 'D'), capo }])).status,
+  ).toBe(200);
   expect((await publish(context.admin.token, event.id)).status).toBe(200);
   return { ...context, event, song };
 }
 
 describe('sharing a published repertoire by link (BR40, ADR-041)', () => {
   it('opens for an account of another ministry, without the place or the people', async () => {
-    const { admin, ministry, event, song } = await publishedEvent();
+    const { admin, ministry, event, song } = await publishedEvent(2);
     const stranger = await account();
     const code = await codeOf(admin.token, event.id);
 
@@ -68,6 +70,7 @@ describe('sharing a published repertoire by link (BR40, ADR-041)', () => {
         songId: song.songId,
         songVersionId: song.versionId,
         eventKey: 'D',
+        capo: 2,
       }),
     ]);
     const chordPro = shared.payloads[song.versionId] ?? '';

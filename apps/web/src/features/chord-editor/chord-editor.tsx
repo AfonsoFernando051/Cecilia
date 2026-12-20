@@ -50,7 +50,7 @@ interface ChordEditorProps {
 
 /**
  * Editor ChordPro com prévia e envio para moderação (RF07, RF08, simulado). Numa nova
- * versão, título, artista, momentos e tempos são os da música e não aparecem para edição.
+ * versão, o título fica fixo.
  */
 export function ChordEditor({ target, initial }: ChordEditorProps) {
   const t = useMessages();
@@ -97,20 +97,18 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
     <div className="grid gap-8 lg:grid-cols-2">
       <form className="grid content-start gap-4" onSubmit={onSubmit} noValidate>
         {target.kind === 'new' && (
-          <>
-            <TextField
-              label={t.editor.title}
-              value={draft.title}
-              onChange={(e) => update({ title: e.currentTarget.value })}
-              error={errors.title}
-            />
-            <ArtistFields
-              value={draft.artists}
-              onChange={(artists) => update({ artists })}
-              error={errors.artists}
-            />
-          </>
+          <TextField
+            label={t.editor.title}
+            value={draft.title}
+            onChange={(e) => update({ title: e.currentTarget.value })}
+            error={errors.title}
+          />
         )}
+        <ArtistFields
+          value={draft.artists}
+          onChange={(artists) => update({ artists })}
+          error={errors.artists}
+        />
         <SelectField
           label={t.editor.originalKey}
           value={draft.originalKey}

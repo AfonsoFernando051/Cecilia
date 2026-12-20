@@ -11,6 +11,7 @@ import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ActionMenu, ActionMenuItem } from '../../components/action-menu';
+import { CapoControl } from '../../components/capo-control';
 import { KeyStepper } from '../../components/key-stepper';
 import { ListenMenu } from '../../components/listen-menu';
 import { Button } from '../../components/ui/button';
@@ -167,6 +168,12 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
           originalKey={originalKeyOf(lookup, item)}
           size="compact"
           onChange={(key) => dispatch({ type: 'set-key', itemKey, key })}
+        />
+        <CapoControl
+          accessibleLabel={t.setlist.capoOf(title)}
+          soundKey={item.eventKey}
+          value={item.capo ?? 0}
+          onChange={(capo) => dispatch({ type: 'set-capo', itemKey, capo })}
         />
         <ActionMenu label={t.setlist.itemActions(title)}>
           <ActionMenuItem

@@ -1,3 +1,4 @@
+import { shapeKey } from '@missa/chords';
 import type { SongLookup } from '@missa/app-core';
 import { useMessages, useSongDetails } from '@missa/app-core';
 import {
@@ -31,6 +32,9 @@ function PublishedItem({
 }) {
   const t = useMessages();
   const { colors, spacing } = useTheme();
+  const capoSummary = item.capo
+    ? t.capo.summary(item.eventKey, item.capo, shapeKey(item.eventKey, item.capo))
+    : null;
   const moment = showMoment ? momentTitle(item, t.moments) : null;
   return (
     <ItemLine position={position} first={first}>
@@ -43,10 +47,10 @@ function PublishedItem({
           <ListenSheet links={lookup.detail.song.links} songTitle={titleOf(lookup, t)} />
         )}
         <Text
-          accessibilityLabel={t.setlist.keyNamed(item.eventKey)}
+          accessibilityLabel={capoSummary ?? t.setlist.keyNamed(item.eventKey)}
           style={{ color: colors.chord, fontFamily: fonts.monoBold, fontSize: 16 }}
         >
-          {item.eventKey}
+          {capoSummary ?? item.eventKey}
         </Text>
       </View>
     </ItemLine>

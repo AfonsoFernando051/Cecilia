@@ -1,6 +1,6 @@
 import {
   artistCredit,
-  artistKey,
+  proposedArtistNames,
   canProposeVersion,
   mayProposeVersion,
   canViewSong,
@@ -15,13 +15,13 @@ import {
   proposedSongTags,
   SONG_THEMES,
   splitVersions,
-  type ArtistRef,
   type ArtistSummary,
   type CatalogSong,
   type SongVersion,
   type User,
   type Viewer,
 } from '@missa/domain';
+import { resolveArtists } from './artist-credit';
 import { ApiError } from '../../errors';
 import type { Page, SongDetail, SongListing, SongSearchInput, SongsApi } from '../../ports';
 import type { MockContext } from '../context';
@@ -66,16 +66,6 @@ export function createSongsApi(ctx: MockContext): SongsApi {
     }
     return [...found.values()];
   };
-  /** O artista já cadastrado com esse nome, ou um novo (ADR-030). */
-  const artistNamed = (name: string): ArtistRef => {
-    const key = artistKey(name);
-    for (const { song } of ctx.db().songs) {
-      const known = song.artists.find((artist) => artistKey(artist.name) === key);
-      if (known) return known;
-    }
-    return { id: ctx.createId('artist'), name };
-  };
-
   return {
     async search(input) {
       await ctx.simulate();
@@ -163,6 +153,12 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       if (!input.chordPro.trim() || !input.originalKey.trim()) throw new ApiError('validation');
       const links = checkSongLinks(input.links);
       if (!links.ok) throw new ApiError('validation', links.error);
+      const artists = proposedArtistNames(entry.song.artists, input.artists);
+      if (
+        artists &&
+        (!artists.length || artists.length > MAX_SONG_ARTISTS || artistCredit(artists).length > 200)
+      )
+        throw new ApiError('validation');
       const tags = input.tags ? proposedSongTags(entry.song, input.tags) : null;
       const revision = (entry.versions[entry.versions.length - 1]?.revision ?? 0) + 1;
       const version: SongVersion = {
@@ -174,6 +170,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         createdAt: ctx.now().toISOString(),
         status: 'pending',
         ...(links.value.youtube || links.value.spotify ? { proposedLinks: links.value } : {}),
+        ...(artists ? { proposedArtists: artists } : {}),
         ...(tags ? { proposedTags: tags } : {}),
       };
       const db = ctx.db();
@@ -221,7 +218,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         seasons: [...(input.seasons ?? [])],
         themes: SONG_THEMES.filter((theme) => input.themes?.includes(theme)),
       });
-      const artists = names.map(artistNamed);
+      const artists = resolveArtists(ctx, names);
       const id = ctx.createId('song');
       const song: CatalogSong = {
         id,

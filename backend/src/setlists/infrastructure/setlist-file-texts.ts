@@ -1,3 +1,4 @@
+import { shapeKey } from '@missa/chords';
 import type { MinistryEvent, SetlistItem } from '@missa/domain';
 import { interfaceMessages } from '@missa/i18n';
 import type { SetlistExportItem } from '../application/setlist-export';
@@ -25,7 +26,9 @@ export function itemLabel(item: SetlistItem, number: number): string {
   return moment ? `${number}. ${moment}` : t.songNumber(number);
 }
 
-export function keyLine({ key, usesOriginalKey }: SetlistExportItem): string | null {
+export function keyLine({ item, key, usesOriginalKey }: SetlistExportItem): string | null {
   if (!key) return null;
+  if (item.capo && !usesOriginalKey)
+    return printable(interfaceMessages.capo.summary(key, item.capo, shapeKey(key, item.capo)));
   return usesOriginalKey ? t.originalKey(printable(key)) : t.eventKey(printable(key));
 }

@@ -1,7 +1,12 @@
 import type { ServerResponse } from 'node:http';
 import type { SetlistState } from '@missa/api-client';
 import { parseKey } from '@missa/chords';
-import { LITURGICAL_MOMENTS, MOMENT_NAME_MAX_LENGTH, normalizeMomentName } from '@missa/domain';
+import {
+  MAX_CAPO,
+  LITURGICAL_MOMENTS,
+  MOMENT_NAME_MAX_LENGTH,
+  normalizeMomentName,
+} from '@missa/domain';
 import type { User } from '@missa/domain';
 import {
   BadRequestException,
@@ -36,6 +41,7 @@ const itemSchema = z.strictObject({
     .pipe(z.string().min(1).max(MOMENT_NAME_MAX_LENGTH))
     .nullable()
     .default(null),
+  capo: z.int().min(0).max(MAX_CAPO).optional(),
   eventKey: z
     .string()
     .max(8)

@@ -1,5 +1,6 @@
 'use client';
 
+import { shapeKey } from '@missa/chords';
 import type { SharedSetlistDto } from '@missa/api-client';
 import {
   formatInstant,
@@ -91,7 +92,11 @@ function SharedSetlistDetails({
                   )}
                   <span className="font-semibold wrap-anywhere">{item.songTitle}</span>
                 </div>
-                <span className="font-mono text-sm">{t.sharedSetlist.keyOf(item.eventKey)}</span>
+                <span className="font-mono text-sm">
+                  {item.capo
+                    ? t.capo.summary(item.eventKey, item.capo, shapeKey(item.eventKey, item.capo))
+                    : t.sharedSetlist.keyOf(item.eventKey)}
+                </span>
               </li>
             ))}
           </ol>

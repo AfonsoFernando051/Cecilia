@@ -7,7 +7,7 @@ const item = {
   itemKey: 'k1',
   songId: 's1',
   songVersionId: 'v1',
-  moment: 'entrance',
+  moment: 'entrance' as const,
   momentName: null,
   eventKey: 'G',
 };
@@ -55,18 +55,25 @@ describe('setlists over HTTP', () => {
     const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body: state } });
     const draft = { items: [{ ...item, personal: 'sobra' }] };
 
-    await expect(api.saveDraft('e1', draft as never, 3)).resolves.toEqual(state);
+    await expect(api.saveDraft('e1', draft, 3)).resolves.toEqual(state);
 
     expect(server.calls[0]?.headers['if-match']).toBe('"3"');
     expect(server.calls[0]?.body).toEqual({ items: [item] });
   });
 
+  it('round trips capo independently of the event key', async () => {
+    const draft = { items: [{ ...item, capo: 2 }] };
+    const body = { ...state, draft };
+    const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });
+    expect(await api.saveDraft('e1', draft, 3)).toEqual(body);
+    expect(server.calls[0]?.body).toEqual(draft);
+  });
   it('sends and reads the free moment of a retreat song', async () => {
     const named = { ...item, moment: null, momentName: 'Adoração' };
     const body = { ...state, draft: { items: [named] }, published: null };
     const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });
 
-    await expect(api.saveDraft('e1', { items: [named] } as never, 3)).resolves.toEqual(body);
+    await expect(api.saveDraft('e1', { items: [named] }, 3)).resolves.toEqual(body);
 
     expect(server.calls[0]?.body).toEqual({ items: [named] });
   });

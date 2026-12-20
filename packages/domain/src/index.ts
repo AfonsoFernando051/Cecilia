@@ -26,6 +26,7 @@ export {
   artistCredit,
   artistKey,
   cleanArtistNames,
+  proposedArtistNames,
   findArtists,
   MAX_ARTIST_CREDIT_LENGTH,
   MAX_SONG_ARTISTS,

@@ -16,7 +16,7 @@ const checked = (group: string) =>
     .map((box) => box.closest('label')?.textContent?.trim());
 
 describe('NewVersionScreen', () => {
-  it('starts from the current version and does not ask for title or artist', async () => {
+  it('starts from the current version and keeps the title fixed', async () => {
     await renderApp(<NewVersionScreen songId={songs.morningLight} />);
 
     expect((await sheet()).value).toContain('Luz da ma[D/F#]nhã');
@@ -32,6 +32,28 @@ describe('NewVersionScreen', () => {
     expect(checked('Categorias')).toEqual(['Missa', 'Animação']);
     expect(checked('Momentos indicados')).toEqual(['Entrada']);
     expect(screen.getByText(/só mudam na música quando a moderação aprovar/)).toBeTruthy();
+  });
+
+  it('prefills and proposes the ordered artist credits', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    await sheet();
+    const field = screen.getByLabelText('Artista ou autor');
+    expect((field as HTMLInputElement).value).toBeTruthy();
+    await user.clear(field);
+    await user.type(field, 'Novo coral');
+    await user.click(screen.getByRole('button', { name: 'Adicionar artista' }));
+    await user.type(screen.getByLabelText('Artista ou autor 2'), 'Outra voz');
+    await user.click(screen.getByRole('checkbox', { name: /Declaro que tenho autorização/ }));
+
+    await user.click(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(`/songs/${songs.morningLight}`),
+    );
+    const detail = await mock.client.songs.get(songs.morningLight);
+    expect(detail.proposed?.proposedArtists).toEqual(['Novo coral', 'Outra voz']);
+    expect(detail.song.artist).not.toContain('Novo coral');
   });
 
   it('sends the categories changed with the version, which only apply once it is approved', async () => {

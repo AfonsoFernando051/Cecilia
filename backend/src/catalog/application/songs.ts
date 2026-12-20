@@ -1,6 +1,7 @@
 import type { Page, SongDetail, SongListing } from '@missa/api-client';
 import {
   artistCredit,
+  proposedArtistNames,
   canProposeVersion,
   mayProposeVersion,
   canViewSong,
@@ -63,6 +64,7 @@ export interface SheetInput {
  */
 export interface ProposalInput extends SheetInput {
   readonly links?: Partial<SongLinks> | undefined;
+  readonly artists?: readonly string[] | undefined;
   readonly tags?: SongTagging | undefined;
 }
 
@@ -223,7 +225,16 @@ export class Songs {
       if (!canProposeVersion(song, versions, viewer)) {
         throw new ApplicationError('conflict', 'version-not-allowed');
       }
+      const artists = proposedArtistNames(song.artists, sheet.artists);
+      if (
+        artists &&
+        (!artists.length ||
+          artists.length > MAX_SONG_ARTISTS ||
+          artistCredit(artists).length > MAX_CREDIT_LENGTH)
+      )
+        throw new ApplicationError('invalid', 'invalid-artists');
       return songs.insertVersion({
+        ...(artists ? { artists } : {}),
         songId,
         revision: (versions.at(-1)?.revision ?? 0) + 1,
         chordPro: sheet.chordPro,

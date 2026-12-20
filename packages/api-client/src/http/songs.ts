@@ -67,6 +67,9 @@ export function parseVersion(value: unknown): SongVersion {
     ...(version.proposedLinks === undefined
       ? {}
       : { proposedLinks: parseLinks(version.proposedLinks) }),
+    ...(version.proposedArtists === undefined
+      ? {}
+      : { proposedArtists: listOf(text)(version.proposedArtists) }),
     ...(version.proposedTags === undefined
       ? {}
       : { proposedTags: parseTagging(version.proposedTags) }),
@@ -167,13 +170,19 @@ export function createHttpSongsApi(send: Send): SongsApi {
         },
         201,
       ),
-    proposeVersion: (songId, { chordPro, originalKey, links, tags }) =>
+    proposeVersion: (songId, { chordPro, originalKey, links, tags, artists }) =>
       ask(
         `${songPath(songId)}/versions`,
         parseVersion,
         {
           method: 'POST',
-          body: { chordPro, originalKey, ...(links ? { links } : {}), ...(tags ? { tags } : {}) },
+          body: {
+            chordPro,
+            originalKey,
+            ...(artists ? { artists } : {}),
+            ...(links ? { links } : {}),
+            ...(tags ? { tags } : {}),
+          },
         },
         201,
       ),

@@ -7,7 +7,7 @@ import {
   useMessages,
 } from '@missa/app-core';
 import type { ModerationCase } from '@missa/api-client';
-import { type SongTagging, type SongVersion } from '@missa/domain';
+import { artistCredit, type SongTagging, type SongVersion } from '@missa/domain';
 import { useId, useState } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { PageHeader } from '../../components/page-header';
@@ -124,6 +124,12 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
           displayKey={version.originalKey}
         />
       </div>
+      {version.proposedArtists && (
+        <>
+          <h3>{t.moderation.proposedArtists}</h3>
+          <p>{artistCredit(version.proposedArtists)}</p>
+        </>
+      )}
       {version.proposedTags && <ProposedTags tags={version.proposedTags} />}
       {version.proposedLinks && (
         <div className="grid justify-items-start gap-1">

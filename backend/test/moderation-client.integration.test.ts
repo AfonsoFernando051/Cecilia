@@ -187,31 +187,47 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
     expect((await author.client.songs.get(submitted.id)).song.links.youtube).toBeNull();
   });
 
-  it('holds the tags proposed with a version until the moderator approves it (BR21)', async () => {
+  it('holds the artists and tags proposed with a version until the moderator approves it (BR21)', async () => {
     const author = await somebody();
     const judge = await moderator();
     const submitted = await author.client.songs.submit(sheet(unique()));
     const first = await judge.client.moderation.get(submitted.id);
     await judge.client.moderation.review(submitted.id, first.pending?.id ?? '', approve());
+    const artists = [unique(), unique()] as const;
     const tags = { moments: ['communion'], seasons: ['advent'], themes: ['mass'] } as const;
 
     const proposed = await author.client.songs.proposeVersion(submitted.id, {
       chordPro: '[D]Segunda versão fictícia',
       originalKey: 'D',
       tags,
+      artists,
     });
 
+    expect(proposed.proposedArtists).toEqual(artists);
+    expect((await author.client.songs.get(submitted.id)).song.artist).toEqual(submitted.artist);
     expect(proposed.proposedTags).toEqual(tags);
     expect((await author.client.songs.get(submitted.id)).song.tags).toMatchObject({
       moments: ['entrance'],
       seasons: [],
     });
     const pending = await judge.client.moderation.get(submitted.id);
+    expect(pending.pending?.proposedArtists).toEqual(artists);
     expect(pending.pending?.proposedTags).toEqual(tags);
 
     await judge.client.moderation.review(submitted.id, proposed.id, approve());
 
-    expect((await author.client.songs.get(submitted.id)).song.tags).toMatchObject(tags);
+    const updated = (await author.client.songs.get(submitted.id)).song;
+    expect(updated.artists.map(({ name }) => name)).toEqual(artists);
+    expect(updated.artist).toBe(artists.join(' / '));
+    const matches = await author.client.songs.search({ query: artists[1], page: 1, pageSize: 10 });
+    expect(matches.items.map(({ id }) => id)).toContain(submitted.id);
+    const byArtist = await author.client.songs.artists({
+      query: artists[0],
+      page: 1,
+      pageSize: 10,
+    });
+    expect(byArtist.items).toContainEqual({ ...updated.artists[0], songCount: 1 });
+    expect(updated.tags).toMatchObject(tags);
     const history = (await judge.client.moderation.queue()).history.filter(
       (entry) => entry.songId === submitted.id,
     );
@@ -229,6 +245,7 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
     const proposed = await author.client.songs.proposeVersion(submitted.id, {
       chordPro: '[D]Segunda versão fictícia',
       originalKey: 'D',
+      artists: [unique()],
       tags: { moments: ['entrance'], seasons: ['lent'], themes: ['mass', 'fellowship'] },
     });
     // A categoria Resenha/Fraternidade é exclusiva também na proposta (BR29).
@@ -240,11 +257,14 @@ describe.each(transports)('moderation, %s', (_, newSession) => {
     });
 
     expect((await author.client.songs.get(submitted.id)).song.tags.themes).toEqual(['mass']);
+    expect((await author.client.songs.get(submitted.id)).song.artist).toBe(submitted.artist);
     const same = await author.client.songs.proposeVersion(submitted.id, {
+      artists: [submitted.artist],
       chordPro: '[E]Terceira versão fictícia',
       originalKey: 'E',
       tags: { moments: ['entrance'], seasons: [], themes: ['mass'] },
     });
+    expect(same).not.toHaveProperty('proposedArtists');
     expect(same).not.toHaveProperty('proposedTags');
   });
 

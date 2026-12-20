@@ -27,6 +27,7 @@ export interface NewSong {
 }
 
 export interface NewVersion {
+  readonly artists?: readonly string[];
   readonly songId: string;
   readonly revision: number;
   readonly chordPro: string;
@@ -71,6 +72,7 @@ export interface SongRepository {
   publishedArtist(artistId: string): Promise<ArtistSummary | null>;
   saveSongStatus(song: CatalogSong): Promise<void>;
   /** Momentos, tempos e categorias também são da música: a moderação os corrige (BR21). */
+  saveSongArtists(song: CatalogSong, names: readonly string[]): Promise<void>;
   saveSongTags(songId: string, tags: SongTags): Promise<void>;
   /** Os links são da música, não de uma versão: podem mudar depois da publicação (BR19). */
   saveSongLinks(songId: string, links: SongLinks): Promise<void>;
