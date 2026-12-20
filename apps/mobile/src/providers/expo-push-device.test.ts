@@ -1,3 +1,4 @@
+import type { PushConfig } from '@missa/api-client';
 import { interfaceMessages } from '@missa/i18n';
 import { Linking } from 'react-native';
 import {
@@ -13,6 +14,8 @@ import {
 } from '../test/expo-notifications-mock';
 import { createExpoPushDevice } from './expo-push-device';
 
+const config: PushConfig = { channels: ['android'], webPushPublicKey: null };
+
 const open = (os: 'android' | 'ios' = 'android') =>
   createExpoPushDevice({ os, messages: interfaceMessages });
 
@@ -20,9 +23,9 @@ describe('createExpoPushDevice, when the person activates it (BR45)', () => {
   it('gives the token of an allowed device without asking again', async () => {
     const device = open();
 
-    await expect(device.register()).resolves.toEqual({
+    await expect(device.register(config)).resolves.toEqual({
       ok: true,
-      token: 'token-fcm-do-aparelho',
+      subscription: { platform: 'android', token: 'token-fcm-do-aparelho' },
     });
     expect(requestPermissionsAsync).not.toHaveBeenCalled();
   });
@@ -39,7 +42,7 @@ describe('createExpoPushDevice, when the person activates it (BR45)', () => {
       return NOTIFICATION_PERMISSIONS.granted;
     });
 
-    await open().register();
+    await open().register(config);
 
     expect(order).toEqual(['channel', 'ask']);
     expect(setNotificationChannelAsync).toHaveBeenCalledWith('reminders', {
@@ -51,24 +54,27 @@ describe('createExpoPushDevice, when the person activates it (BR45)', () => {
   it('asks the system once and gives the token when the person allows', async () => {
     notificationsDevice.permission = NOTIFICATION_PERMISSIONS.unanswered;
 
-    const result = await open().register();
+    const result = await open().register(config);
 
     expect(requestPermissionsAsync).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ ok: true, token: 'token-fcm-do-aparelho' });
+    expect(result).toEqual({
+      ok: true,
+      subscription: { platform: 'android', token: 'token-fcm-do-aparelho' },
+    });
   });
 
   it('says the person refused, and still lets them try again', async () => {
     notificationsDevice.permission = NOTIFICATION_PERMISSIONS.unanswered;
     notificationsDevice.answer = NOTIFICATION_PERMISSIONS.denied;
 
-    await expect(open().register()).resolves.toEqual({ ok: false, failure: 'denied' });
+    await expect(open().register(config)).resolves.toEqual({ ok: false, failure: 'denied' });
     expect(getDevicePushTokenAsync).not.toHaveBeenCalled();
   });
 
   it('says the system no longer asks, without opening a dialog that would not appear', async () => {
     notificationsDevice.permission = NOTIFICATION_PERMISSIONS.blocked;
 
-    await expect(open().register()).resolves.toEqual({ ok: false, failure: 'blocked' });
+    await expect(open().register(config)).resolves.toEqual({ ok: false, failure: 'blocked' });
     expect(requestPermissionsAsync).not.toHaveBeenCalled();
   });
 
@@ -78,13 +84,13 @@ describe('createExpoPushDevice, when the person activates it (BR45)', () => {
       data: { endpoint: 'x' },
     } as never);
 
-    await expect(open().register()).resolves.toEqual({ ok: false, failure: 'unsupported' });
+    await expect(open().register(config)).resolves.toEqual({ ok: false, failure: 'unsupported' });
   });
 
   it('says the device cannot receive when the system gives no token', async () => {
     notificationsDevice.tokenError = new Error('SERVICE_NOT_AVAILABLE');
 
-    await expect(open().register()).resolves.toEqual({ ok: false, failure: 'unsupported' });
+    await expect(open().register(config)).resolves.toEqual({ ok: false, failure: 'unsupported' });
   });
 
   it('names its service: FCM on Android, APNs on iOS', () => {
@@ -101,7 +107,10 @@ describe('createExpoPushDevice, when the person activates it (BR45)', () => {
 
 describe('createExpoPushDevice, when the app opens', () => {
   it('gives the token without asking, and keeps the channel in place', async () => {
-    await expect(open().currentToken()).resolves.toBe('token-fcm-do-aparelho');
+    await expect(open().currentSubscription(config, { expired: false })).resolves.toEqual({
+      platform: 'android',
+      token: 'token-fcm-do-aparelho',
+    });
     expect(requestPermissionsAsync).not.toHaveBeenCalled();
     expect(setNotificationChannelAsync).toHaveBeenCalled();
   });
@@ -109,14 +118,16 @@ describe('createExpoPushDevice, when the app opens', () => {
   it('gives no token once the permission was withdrawn in the settings', async () => {
     notificationsDevice.permission = NOTIFICATION_PERMISSIONS.denied;
 
-    await expect(open().currentToken()).resolves.toBeNull();
+    await expect(open().currentSubscription(config, { expired: false })).resolves.toBeNull();
     expect(requestPermissionsAsync).not.toHaveBeenCalled();
   });
 
   it('fails, instead of saying there is no permission, when the system gives no token', async () => {
     notificationsDevice.tokenError = new Error('SERVICE_NOT_AVAILABLE');
 
-    await expect(open().currentToken()).rejects.toThrow('SERVICE_NOT_AVAILABLE');
+    await expect(open().currentSubscription(config, { expired: false })).rejects.toThrow(
+      'SERVICE_NOT_AVAILABLE',
+    );
   });
 
   it('shows a reminder that arrives while the app is open', async () => {

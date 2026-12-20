@@ -16,7 +16,7 @@ export class ReminderSchedule implements OnApplicationBootstrap, OnModuleDestroy
 
   constructor(
     private readonly dispatch: Pick<ReminderDispatch, 'run'>,
-    private readonly metrics?: Pick<Metrics, 'job' | 'pushDelivery'>,
+    private readonly metrics?: Pick<Metrics, 'job' | 'pushDelivery' | 'pushSubscriptionExpired'>,
   ) {}
 
   onApplicationBootstrap() {
@@ -32,7 +32,11 @@ export class ReminderSchedule implements OnApplicationBootstrap, OnModuleDestroy
     return this.dispatch
       .run()
       .then(({ outcomes }) => {
-        for (const { kind, result } of outcomes) this.metrics?.pushDelivery(kind, result);
+        for (const { platform, kind, result } of outcomes) {
+          this.metrics?.pushDelivery(platform, kind, result);
+          // A rodada apaga a inscrição que o serviço de push diz não valer mais.
+          if (result === 'gone') this.metrics?.pushSubscriptionExpired(platform);
+        }
         this.metrics?.job('push_reminders', true);
       })
       .catch((error: unknown) => {

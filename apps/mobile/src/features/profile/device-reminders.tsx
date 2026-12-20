@@ -23,6 +23,8 @@ export function DeviceReminders() {
         return <LoadingState />;
       case 'unavailable':
         return <Muted>{text.unavailable}</Muted>;
+      case 'unsupported':
+        return <Muted>{text.unsupported}</Muted>;
       case 'unknown':
         return <Muted>{t.notifications.loadFailed}</Muted>;
       case 'on':

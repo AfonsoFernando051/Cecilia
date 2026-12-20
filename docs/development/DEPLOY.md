@@ -62,7 +62,16 @@ Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/abo
      FCM_SERVICE_ACCOUNT="$(jq -c . <caminho da chave>.json)"
    ```
 
-   Sem ela, `GET /push/config` responde sem canais e o app não oferece ativar os avisos. Uma chave que não é de conta de serviço impede a API de subir. Guarde o arquivo fora do repositório, legível só por você (`chmod 600`), e apague no Firebase as chaves que não usa.
+   Sem ela, `GET /push/config` responde sem o Android e o app não oferece ativar os avisos. Uma chave que não é de conta de serviço impede a API de subir. Guarde o arquivo fora do repositório, legível só por você (`chmod 600`), e apague no Firebase as chaves que não usa.
+
+   Para os avisos no navegador ([Web Push](WEB_PUSH.md)), gere um par VAPID e grave as três variáveis juntas. O `import` lê o par sem mostrá-lo nem deixá-lo no histórico. Ainda não foi feito na homologação.
+
+   ```sh
+   { pnpm --silent --filter @missa/backend push:keygen; echo "WEB_PUSH_SUBJECT=mailto:<contato>"; } \
+     | fly secrets import --stage -a cecilia-api-homolog
+   ```
+
+   Faça uma vez só: trocar o par obriga cada navegador a se inscrever de novo. A migração `1796583600000_web-push` roda no próprio deploy.
 
 ## Publicar
 

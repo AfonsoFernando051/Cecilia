@@ -99,3 +99,63 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(loadStatic(request));
   }
 });
+
+// Os avisos do servidor por Web Push (BR45, ADR-044) chegam a este mesmo worker: a web só tem um.
+
+/** As telas em que nada se perde ao sair: as outras podem ter texto ou repertório não salvo. */
+const idlePaths = ['/', '/events', '/calendar', '/songs', '/downloads'];
+
+/** O aviso decifrado pelo navegador; `null` se não tem o formato que o servidor manda. */
+function reminderOf(data) {
+  try {
+    const { title, body, eventId, kind } = data.json();
+    const texts = [title, body, eventId, kind];
+    return texts.every((text) => typeof text === 'string' && text !== '')
+      ? { title, body, eventId, kind }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+self.addEventListener('push', (event) => {
+  const reminder = reminderOf(event.data);
+  // O navegador exige mostrar algo a cada mensagem, mesmo a que este worker não entende.
+  const title = reminder?.title ?? 'Cecília';
+  const options = {
+    body: reminder?.body ?? 'Há um aviso sobre os seus eventos.',
+    lang: 'pt-BR',
+    icon: '/icon.png',
+    // Um aviso novo do mesmo evento e tipo substitui o que ainda está na tela, e avisa de novo.
+    ...(reminder && { tag: `${reminder.kind}:${reminder.eventId}`, renotify: true }),
+    data: { eventId: reminder?.eventId ?? null },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+/** Volta a uma aba do app, sem tirar ninguém do modo músico nem do que escreve; ou abre outra. */
+async function openEvent(eventId) {
+  // Só o identificador vem do aviso: o endereço é sempre do app.
+  const path = eventId ? `/events/${encodeURIComponent(eventId)}` : '/events';
+  const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const pathOf = (tab) => new URL(tab.url).pathname;
+  const there = tabs.find((tab) => pathOf(tab) === path);
+  const free = eventId && tabs.find((tab) => idlePaths.includes(pathOf(tab)));
+  const tab = there ?? free;
+  if (tab) {
+    try {
+      await tab.focus();
+      // A página navega por dentro do app e confere a sessão e o acesso como sempre.
+      if (tab !== there) tab.postMessage({ type: 'open-event', eventId });
+      return;
+    } catch {
+      // O navegador pode não deixar focar a aba: abre outra.
+    }
+  }
+  await self.clients.openWindow(path);
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(openEvent(event.notification.data?.eventId ?? null));
+});

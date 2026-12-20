@@ -5,6 +5,7 @@ import {
   checkEventPeriod,
   isEventEditable,
   isEventFinished,
+  detachesFromRule,
   seriesIdOf,
 } from '@missa/domain';
 import type { MinistryEvent } from '@missa/domain';
@@ -148,7 +149,10 @@ export class Events {
         const others = dates.filter(({ id }) => id !== eventId);
         requireValid(checkAnotherEventDate(others, fields.startsAt));
       }
-      const updated = await this.deps.events.updateScheduled(eventId, event.version, linked);
+      const updated = await this.deps.events.updateScheduled(eventId, event.version, {
+        ...linked,
+        detachesFromRule: detachesFromRule(event, linked),
+      });
       if (updated) {
         if (renamed) await this.deps.events.renameOtherDates(updated);
         return updated;

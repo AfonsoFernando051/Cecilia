@@ -59,6 +59,7 @@ export {
   endingBefore,
   generationHorizon,
   isRecurringEventType,
+  detachesFromRule,
   MONTH_WEEKS,
   occurrenceDates,
   occurrencesDue,
@@ -70,6 +71,7 @@ export {
   type EventRecurrence,
   type MonthWeek,
   type Occurrence,
+  type OccurrenceEdit,
   type RecurrenceEnd,
   type RecurrenceError,
   type RecurrencePattern,
@@ -162,6 +164,7 @@ export {
   type PlanId,
 } from './plans/entitlements';
 export { checkDraftItems, type SetlistVersionReference } from './setlists/check-draft-items';
+export { isItemPublished } from './setlists/is-item-published';
 export {
   checkMomentNames,
   groupByMassMoment,

@@ -1,5 +1,5 @@
 import { localDateOf, toUtcIso } from './local-time';
-import type { EventType } from './types';
+import type { EventType, MinistryEvent } from './types';
 
 /** 0 é domingo e 6 é sábado, como em `Date.getUTCDay`. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -246,29 +246,41 @@ export function checkRecurrenceRule(rule: RecurrenceRule): RecurrenceError | nul
     : 'recurrence-without-occurrences';
 }
 
-/**
- * As ocorrências que já devem existir como eventos: as que ainda não começaram, até 90 dias à
- * frente no fuso da regra, e sempre a próxima, para a repetição anual aparecer (ADR-043).
- */
 /** O último dia (AAAA-MM-DD) em que as ocorrências já devem existir: 90 dias depois de hoje. */
 export function generationHorizon(timezone: string, now: Date): string {
   return addDays(localDateOf(now.toISOString(), timezone), RECURRENCE_HORIZON_DAYS);
 }
 
+/**
+ * Até onde procurar a próxima ocorrência. Ela pode estar a muitos anos, como na repetição a cada
+ * 11 anos ou no 29 de fevereiro a cada 3 (12 anos depois); a volta mais longa, a do 29 de
+ * fevereiro, é de até 8 vezes o intervalo, e dez anos por unidade do intervalo a cobrem.
+ */
+function nextSearchEnd(rule: RecurrenceRule, today: string): string {
+  const from = rule.startsOn > today ? rule.startsOn : today;
+  return addDays(from, SEARCH_YEARS * 366 * rule.pattern.interval);
+}
+
+/**
+ * As ocorrências que já devem existir como eventos: as que ainda não começaram, até 90 dias à
+ * frente no fuso da regra, e sempre a próxima, para a repetição anual aparecer (ADR-043).
+ */
 export function occurrencesDue(
   { rule, startTime, timezone }: RecurringSchedule,
   now: Date,
 ): Occurrence[] {
   const today = localDateOf(now.toISOString(), timezone);
-  const upcoming = (to: string): Occurrence[] =>
-    occurrenceDates(rule, today, to).flatMap((date) => {
-      const startsAt = toUtcIso(date, startTime, timezone);
-      return startsAt && Date.parse(startsAt) > now.getTime() ? [{ date, startsAt }] : [];
-    });
-  const due = upcoming(generationHorizon(timezone, now));
+  const notStarted = (date: string): Occurrence[] => {
+    const startsAt = toUtcIso(date, startTime, timezone);
+    return startsAt && Date.parse(startsAt) > now.getTime() ? [{ date, startsAt }] : [];
+  };
+  const due = occurrenceDates(rule, today, generationHorizon(timezone, now)).flatMap(notStarted);
   if (due.length > 0) return due;
-  const next = upcoming(addDays(today, SEARCH_YEARS * 366))[0];
-  return next ? [next] : [];
+  for (const date of occurrenceDates(rule, today, nextSearchEnd(rule, today))) {
+    const [next] = notStarted(date);
+    if (next) return [next];
+  }
+  return [];
 }
 
 /** A regra encerrada na véspera de `date`: as ocorrências dali em diante deixam de ser dela. */
@@ -290,4 +302,24 @@ export function continuingFrom(rule: RecurrenceRule, date: string): RecurrenceRu
 
 export function isRecurringEventType(type: EventType): boolean {
   return (RECURRING_EVENT_TYPES as readonly EventType[]).includes(type);
+}
+
+/** O que a edição de "Só esta data" pode mudar numa ocorrência. */
+export type OccurrenceEdit = Pick<MinistryEvent, 'title' | 'startsAt' | 'timezone' | 'location'>;
+
+/**
+ * A ocorrência editada em "Só esta data" deixa de seguir as mudanças da regra quando muda o
+ * título, o horário ou o local; salva sem mudança, continua nela (BR43, ADR-043).
+ */
+export function detachesFromRule(
+  occurrence: OccurrenceEdit & Pick<MinistryEvent, 'recurrenceId'>,
+  edit: OccurrenceEdit,
+): boolean {
+  if (!occurrence.recurrenceId) return false;
+  return (
+    edit.title !== occurrence.title ||
+    Date.parse(edit.startsAt) !== Date.parse(occurrence.startsAt) ||
+    edit.timezone !== occurrence.timezone ||
+    edit.location !== occurrence.location
+  );
 }

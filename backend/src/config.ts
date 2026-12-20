@@ -4,6 +4,11 @@ import type { DynamicModule } from '@nestjs/common';
 import { z } from 'zod';
 // Direto do arquivo, não do `index.ts` do módulo: o módulo importa esta configuração (ADR-018).
 import type { AttemptLimits } from './identity/application/attempt-limiter';
+import {
+  base64urlBytes,
+  isVapidSubject,
+  vapidPublicKeyOf,
+} from './notifications/infrastructure/vapid-keys';
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
@@ -84,6 +89,11 @@ const environmentSchema = z.object({
   SPOTIFY_CLIENT_SECRET: z.string().trim().min(1).optional(),
   // Segredo: o envio dos avisos ao FCM. Sem ele, o Android não recebe avisos.
   FCM_SERVICE_ACCOUNT: fcmServiceAccount.optional(),
+  // O par VAPID do Web Push (`push:keygen`) e o contato do servidor. Sem os três, o navegador não
+  // recebe avisos; a chave privada é segredo.
+  WEB_PUSH_PUBLIC_KEY: z.string().trim().min(1).optional(),
+  WEB_PUSH_PRIVATE_KEY: z.string().trim().min(1).optional(),
+  WEB_PUSH_SUBJECT: z.string().trim().min(1).optional(),
   NODE_ENV: z.string().optional(),
   HOST: z.string().trim().min(1).default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
@@ -106,6 +116,21 @@ export interface LinkSearchSettings {
   readonly spotify?: { readonly clientId: string; readonly clientSecret: string };
 }
 
+/** O Web Push: o par VAPID, em base64url sem preenchimento, e o contato do servidor. */
+export interface WebPushSettings {
+  /** Ponto P-256 não comprimido, 65 octetos; o navegador o recebe para se inscrever. */
+  readonly publicKey: string;
+  /** Escalar P-256, 32 octetos. Segredo. */
+  readonly privateKey: string;
+  /** `mailto:` ou `https:`, para o serviço de push falar com quem envia. */
+  readonly subject: string;
+  /**
+   * Só os testes trocam os serviços de push aceitos por um servidor local, como `jwksUrl` do
+   * Google; não há variável de ambiente que afrouxe a lista.
+   */
+  readonly serviceOrigins?: readonly string[];
+}
+
 /** Os serviços de push configurados; o canal sem configuração fica desligado (ADR-044). */
 export interface PushSettings {
   readonly fcm?: {
@@ -114,6 +139,7 @@ export interface PushSettings {
     /** PEM PKCS#8. Segredo. */
     readonly privateKey: string;
   };
+  readonly webPush?: WebPushSettings;
 }
 
 export interface ApplicationConfig {
@@ -157,14 +183,47 @@ function linkSearchSettings(env: Environment): LinkSearchSettings {
   };
 }
 
-function pushSettings({ FCM_SERVICE_ACCOUNT: account }: Environment): PushSettings {
-  if (!account) return {};
+const WEB_PUSH_VARIABLES = [
+  'WEB_PUSH_PUBLIC_KEY',
+  'WEB_PUSH_PRIVATE_KEY',
+  'WEB_PUSH_SUBJECT',
+] as const;
+
+/** Os três juntos, com um par coerente; sem nenhum, o navegador fica sem avisos. */
+function webPushSettings(env: Environment): WebPushSettings | undefined {
+  const missing = WEB_PUSH_VARIABLES.filter((name) => !env[name]);
+  if (missing.length === WEB_PUSH_VARIABLES.length) return undefined;
+  if (missing.length > 0) throw invalid(missing);
+  const publicKey = base64urlBytes(env.WEB_PUSH_PUBLIC_KEY ?? '', 65);
+  if (publicKey?.[0] !== 4) throw invalid(['WEB_PUSH_PUBLIC_KEY']);
+  const privateKey = env.WEB_PUSH_PRIVATE_KEY ?? '';
+  const derived = vapidPublicKeyOf(privateKey);
+  if (!derived) throw invalid(['WEB_PUSH_PRIVATE_KEY']);
+  // Uma chave de outro par assinaria tokens que nenhum navegador inscrito aceita.
+  if (derived !== publicKey.toString('base64url')) {
+    throw invalid(['WEB_PUSH_PRIVATE_KEY', 'WEB_PUSH_PUBLIC_KEY']);
+  }
+  const subject = env.WEB_PUSH_SUBJECT ?? '';
+  if (!isVapidSubject(subject)) throw invalid(['WEB_PUSH_SUBJECT']);
   return {
-    fcm: {
-      projectId: account.project_id,
-      clientEmail: account.client_email,
-      privateKey: account.private_key,
-    },
+    publicKey: derived,
+    privateKey: Buffer.from(privateKey, 'base64url').toString('base64url'),
+    subject,
+  };
+}
+
+function pushSettings(env: Environment): PushSettings {
+  const { FCM_SERVICE_ACCOUNT: account } = env;
+  const webPush = webPushSettings(env);
+  return {
+    ...(account && {
+      fcm: {
+        projectId: account.project_id,
+        clientEmail: account.client_email,
+        privateKey: account.private_key,
+      },
+    }),
+    ...(webPush && { webPush }),
   };
 }
 

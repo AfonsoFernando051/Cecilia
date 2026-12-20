@@ -1,3 +1,4 @@
+import type { DeviceSubscription } from '@missa/api-client';
 import { act, waitFor } from '@testing-library/react-native';
 import { fakePushDevice, withAndroidPush } from '../test/fake-push-device';
 import { renderApp } from '../test/render-app';
@@ -39,7 +40,7 @@ describe('ReminderTaps (BR45)', () => {
 
   it('renews the device active in this session when the app opens', async () => {
     const device = fakePushDevice();
-    let devices: Array<{ platform: string; token: string }> = [];
+    let devices: DeviceSubscription[] = [];
     await renderApp(<ReminderTaps />, {
       pushDevice: device,
       setup: async (mock) => {

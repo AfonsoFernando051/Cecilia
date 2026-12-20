@@ -219,6 +219,19 @@ const defaults: Record<string, { status: number; body: unknown }> = {
     status: 200,
     body: { planId: 'free', entitlements: [...ENTITLEMENTS] },
   },
+  // Conta que nunca escolheu: o servidor responde os padrões (BR44).
+  'GET /me/notification-preferences': {
+    status: 200,
+    body: {
+      setlist: { enabled: true, leadDays: 3, repeatHours: 24 },
+      start: { enabled: true, leadMinutes: 60 },
+    },
+  },
+  'GET /push/config': { status: 200, body: { channels: ['android'], webPushPublicKey: 'AQID' } },
+  'GET /push/subscriptions/current': { status: 200, body: { active: false, expired: false } },
+  'POST /push/subscriptions': { status: 204, body: undefined },
+  'PUT /push/subscriptions/current': { status: 200, body: { active: true } },
+  'DELETE /push/subscriptions/current': { status: 204, body: undefined },
 };
 
 export function fakeApi(replies: Partial<typeof defaults> = {}) {

@@ -37,7 +37,7 @@ function PublishedItem({
       <ItemNumber position={position} />
       <div className="min-w-[10rem] flex-1">
         {moment && <p className="rubric">{moment}</p>}
-        <SongHeading lookup={lookup} songId={item.songId} as={headingLevel} />
+        <SongHeading lookup={lookup} item={item} as={headingLevel} />
       </div>
       <div className="ms-10 flex flex-wrap items-center gap-3 sm:ms-0">
         {lookup.status === 'ready' && (
