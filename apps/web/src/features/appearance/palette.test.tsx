@@ -21,8 +21,8 @@ describe('PaletteChoice', () => {
     await renderApp(<PaletteChoice />);
 
     expect(screen.getByRole('group', { name: 'Cores' })).toBeTruthy();
-    expect(screen.getAllByRole('radio')).toHaveLength(4);
-    expect(option('Laranja quente')).toHaveProperty('checked', true);
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
+    expect(option('Cecília')).toHaveProperty('checked', true);
   });
 
   it('applies the chosen palette to the page and remembers it', async () => {

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { PlaylistScreen } from './playlist-screen';
+import { chooseCapo } from '../../test/choose-capo';
 
 const MERCY = 'song-mercy';
 const PRESENCE = 'song-presence';
@@ -184,7 +185,7 @@ it('edits the capo of an existing item without duplicating it', async () => {
   const { mock } = await renderApp(<Screen />, { setup: (mock) => withSongs(mock, [MORNING]) });
   const user = userEvent.setup();
   await user.click(await screen.findByRole('button', { name: 'Tom e capotraste' }));
-  await user.selectOptions(screen.getByLabelText('Capotraste'), '2');
+  await chooseCapo(user, 'Capotraste', 2);
   await user.click(screen.getByRole('button', { name: 'Salvar ajuste' }));
   await waitFor(async () =>
     expect((await mock.client.playlists.get(playlistId)).songs.map((s) => s.arrangement)).toEqual([

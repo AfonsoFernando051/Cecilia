@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { LogoMark } from '../../components/brand/logo-mark';
 import { MockBadge } from '../../components/mock-badge';
 
-const HIGHLIGHT_ICONS = [CalendarDays, Music, CloudDownload] as const;
+const HIGHLIGHT_ICONS = { setlists: CalendarDays, keys: Music, offline: CloudDownload } as const;
 
 /** Alturas dos tubos do órgão que decoram o painel da marca no computador, em px. */
 const ORGAN_PIPES = [70, 110, 150, 176, 140, 100, 70] as const;
@@ -44,8 +44,9 @@ export function AuthFrame({ title, children }: { title: string; children: ReactN
           </p>
         </div>
         <ul aria-label={t.auth.highlightsLabel} className="relative hidden max-w-md gap-4 lg:grid">
-          {t.auth.highlights.map((highlight, index) => {
-            const Icon = HIGHLIGHT_ICONS[index] ?? Music;
+          {(Object.keys(HIGHLIGHT_ICONS) as Array<keyof typeof HIGHLIGHT_ICONS>).map((topic) => {
+            const Icon = HIGHLIGHT_ICONS[topic];
+            const highlight = t.auth.highlights[topic];
             return (
               <li key={highlight.title} className="flex items-start gap-3">
                 <Icon

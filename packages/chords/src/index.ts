@@ -24,6 +24,7 @@ export {
   type Finger,
 } from './diagram/chord-diagram';
 export { songChordDiagrams, type SongChordDiagram } from './diagram/song-chord-diagrams';
+export { openShapeCapos } from './capo';
 export {
   shapeKey,
   formatKey,

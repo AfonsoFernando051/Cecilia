@@ -175,11 +175,11 @@ export const ptBR = {
     /** Texto alternativo do medalhão, o ícone completo do aplicativo. */
     iconDescription: 'Ícone do Cecília: Santa Cecília ao órgão',
     highlightsLabel: 'O que o Cecília faz',
-    highlights: [
-      { title: 'Repertório de cada celebração', text: 'Monte, publique e avise o ministério.' },
-      { title: 'Cifras no tom certo', text: 'Tom e capotraste ajustados para você.' },
-      { title: 'Funciona sem internet', text: 'Baixe antes da missa e toque no altar.' },
-    ],
+    highlights: {
+      setlists: { title: 'Repertório de cada celebração', text: 'Monte, publique e avise o ministério.' },
+      keys: { title: 'Cifras no tom certo', text: 'Tom e capotraste ajustados para você.' },
+      offline: { title: 'Funciona sem internet', text: 'Baixe antes da missa e toque no altar.' },
+    },
     entering: 'Entrando…',
     demoAccounts: 'Contas de demonstração',
     enterAs: (name: string) => `Entrar como ${name}`,
@@ -1740,6 +1740,18 @@ export const ptBR = {
     label: 'Capotraste',
     none: 'Sem capotraste',
     fret: (n: number) => `${n}ª casa`,
+    /** Rótulo curto do botão, em listas: "Capo 2". */
+    short: (n: number) => `Capo ${n}`,
+    noneShort: 'Sem capo',
+    button: (label: string, value: string) => `${label}: ${value}`,
+    soundsIn: (key: string) => `A música continua soando em ${key}.`,
+    soundsLabel: 'Soa em',
+    playsLabel: 'Você toca',
+    playsShapes: (shape: string) => `Você toca as formas de ${shape}`,
+    shapesOf: (shape: string) => `formas de ${shape}`,
+    openShapes: 'Formas abertas, sem pestana',
+    neck: 'Casa do capotraste',
+    done: 'Pronto',
     summary: (key: string, capo: number, shape: string) =>
       `Tom ${key} · Capotraste na ${capo}ª casa · Toque em ${shape}`,
     edit: 'Tom e capotraste',
