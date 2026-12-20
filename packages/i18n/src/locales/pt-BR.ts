@@ -1495,6 +1495,73 @@ export const ptBR = {
     position: (item: number, total: number) => `${item} de ${total}`,
   },
   /** Playlists pessoais (BR33 a BR36, ADR-037). */
+  /** Apresentação para quem abre o app pela primeira vez (BR52). */
+  onboarding: {
+    label: 'Conheça o Cecília',
+    skip: 'Pular',
+    next: 'Próximo',
+    back: 'Voltar',
+    progress: (current: number, total: number) => `Passo ${current} de ${total}`,
+    welcome: {
+      title: 'Boas-vindas ao app do seu ministério de música',
+      text: 'Repertório, cifras no tom certo e tudo para tocar e cantar, do ensaio ao altar.',
+      start: 'Conhecer o app',
+      haveAccount: 'Já tenho conta · Entrar',
+    },
+    steps: {
+      setlists: {
+        eyebrow: 'Eventos e repertório',
+        title: 'O repertório de cada celebração',
+        text: 'A coordenação monta pelos momentos da missa e publica. O ministério todo recebe o aviso e vê na hora.',
+        features: {
+          a: 'Agenda e calendário litúrgico',
+          b: 'Momentos da missa',
+          c: 'PDF e PowerPoint',
+        },
+      },
+      chords: {
+        eyebrow: 'Cifras',
+        title: 'A cifra no seu tom',
+        text: 'Mude o tom, escolha o capotraste e veja o desenho de cada acorde. Só a sua leitura muda.',
+        features: { a: 'Biblioteca de cifras', b: 'Desenho dos acordes', c: 'Playlists' },
+      },
+      stage: {
+        eyebrow: 'Na hora de tocar',
+        title: 'Do ensaio ao altar',
+        text: 'Letra grande, rolagem automática e a tela sempre acesa. Baixe o repertório antes e toque mesmo sem internet.',
+        features: { a: 'Modo músico', b: 'Sem internet', c: 'Ouvir no ensaio' },
+      },
+      tools: {
+        eyebrow: 'Voz e instrumento',
+        title: 'Voz aquecida, instrumento afinado',
+        text: 'Uma hora antes do evento, o app convida a aquecer a voz. E o afinador ouve o seu instrumento pelo microfone.',
+        features: { a: 'Treino vocal', b: 'Afinador' },
+      },
+    },
+    start: {
+      eyebrow: 'Para começar',
+      title: 'Como você quer usar o Cecília?',
+      text: 'Dá para mudar depois: um ministério novo ou um convite entram pelo Perfil.',
+      label: 'Como começar',
+      choices: {
+        invite: {
+          title: 'Tenho um convite',
+          text: 'Entre com o link ou o código que a coordenação enviou',
+          action: 'Criar conta e usar o convite',
+        },
+        create: {
+          title: 'Criar um ministério',
+          text: 'Para quem coordena: convide músicos e cantores',
+          action: 'Criar conta e o ministério',
+        },
+        explore: {
+          title: 'Explorar sozinho',
+          text: 'Meu espaço: cifras e playlists só para você',
+          action: 'Criar conta e explorar',
+        },
+      },
+    },
+  },
   /** Treino vocal: o aquecimento (rotinas), os exercícios livres e a sugestão antes do evento. */
   warmup: {
     title: 'Treino vocal',

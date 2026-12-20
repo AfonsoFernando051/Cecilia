@@ -1,1 +1,1 @@
-export { SignInScreen as default } from '../features/auth/sign-in-screen';
+export { OnboardingGate as default } from '../features/onboarding/onboarding-gate';

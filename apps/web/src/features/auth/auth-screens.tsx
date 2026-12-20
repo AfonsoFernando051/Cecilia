@@ -30,6 +30,7 @@ import {
 } from '@missa/app-core';
 import { AuthFrame } from './auth-frame';
 import { GoogleSignInOption } from './google-sign-in-option';
+import { destinationAfterAuth } from '../../providers/onboarding-storage';
 
 const DEMO_PASSWORD = 'demonstracao';
 function useSubmit(action: () => Promise<void>, onError: (error: unknown) => string) {
@@ -84,7 +85,7 @@ export function SignInScreen({ onCreateAccount }: { onCreateAccount?: () => void
 
   const signIn = async (address: string, secret: string) => {
     await session.signIn(address, secret);
-    if (!onCreateAccount) router.replace('/');
+    if (!onCreateAccount) router.replace(destinationAfterAuth());
   };
   const sending = useSubmit(
     () => signIn(email, password),
@@ -170,7 +171,7 @@ export function SignUpScreen({ onSignIn }: { onSignIn?: () => void } = {}) {
   const sending = useSubmit(
     async () => {
       await session.signUp(form.name, form.email, form.password);
-      if (!onSignIn) router.replace('/');
+      if (!onSignIn) router.replace(destinationAfterAuth());
     },
     (caught: unknown) => describeSignUpError(caught, t),
   );

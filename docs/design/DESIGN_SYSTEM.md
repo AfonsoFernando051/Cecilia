@@ -32,6 +32,9 @@ O [original do ícone Cecília](cecilia-icon-original.png) é a referência visu
 ## Capotraste (web)
 O capotraste é um botão curto ("Sem capo", "Capo 2"), destacado com `keyChanged` quando há capotraste. Ele abre o braço do violão: a pessoa escolhe a casa (botões de opção, com as setas do teclado), vê o tom que continua soando e as formas que vai tocar, e recebe as casas até a 7ª em que a música cabe em formas abertas, sem pestana (`openShapeCapos`, em `@missa/chords`). Nas linhas do repertório só o botão aparece; na cifra, tom e capotraste ficam juntos no painel "Ajustes de leitura".
 
+## Apresentação (BR52)
+No marinho e dourado do ícone, em qualquer paleta e modo, como o acesso. Indicador de passo em texto ("Passo 2 de 6") e pontos decorativos, o ícone do passo num quadro dourado, rubrica em dourado, título, texto e as funcionalidades em pílulas. O botão principal é dourado com texto marinho; Voltar é contornado e Pular, discreto. O último passo traz as três formas de começar como botões de opção em cartão. Na web larga, o medalhão e o nome ficam à esquerda; no app e na web estreita, o medalhão só nas boas-vindas. Ao mudar de passo, o foco vai ao título novo.
+
 ## Treino vocal (web)
 `/vocal` lista o aquecimento (as rotinas), com a duração num quadro como o do tom, e os exercícios livres em cartões com ícone; o interruptor da sugestão fecha a tela. `/vocal/<rotina ou exercício>` mostra o passo, o tempo num anel no destaque da paleta, as vozes em botões de opção e Ouvir, Pausar e Pular; no fim, "Voz aquecida". A sugestão (BR50) é um cartão com borda `primary`, o tempo até o evento em rubrica e as ações "Começar aquecimento" e "Agora não".
 

@@ -26,6 +26,7 @@ import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-sco
 import { FeaturedEvent } from './featured-event';
 import { HomeTourTooltip } from './home-tour-tooltip';
 import { useHomeTour } from './use-home-tour';
+import { useFollowOnboardingChoice } from '../onboarding/use-follow-onboarding-choice';
 import { HomeShortcuts } from './home-shortcuts';
 import { VocalSuggestion } from '../vocal/vocal-suggestion';
 
@@ -63,6 +64,7 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
   const agenda = homeAgenda(phases, MAX_NEXT);
   const scroll = useRef<ScrollViewInstance>(null);
   const tour = useHomeTour(scroll);
+  useFollowOnboardingChoice();
   const canCreate = can('manage_events');
   const empty = events.isSuccess && agenda.featured === null;
 
