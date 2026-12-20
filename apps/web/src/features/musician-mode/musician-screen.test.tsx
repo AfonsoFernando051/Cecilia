@@ -133,6 +133,16 @@ describe('MusicianScreen', () => {
     expect(sheet()?.className).toContain('chords-hidden');
   });
 
+  // Um "Aa" parecia mudar só o tamanho da letra (DEM-097).
+  it('marks the settings with a gear, since they go beyond the text size', async () => {
+    await open();
+    await title('Luz da Manhã');
+
+    const button = screen.getByRole('button', { name: 'Ajustes de leitura' });
+
+    expect(button.querySelector('svg.lucide-settings')).toBeTruthy();
+  });
+
   it('draws the chords above the sheet and hides them with their own switch', async () => {
     const user = userEvent.setup();
     await open();

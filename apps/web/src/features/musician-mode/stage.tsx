@@ -9,7 +9,7 @@ import {
 import {
   AArrowDown,
   AArrowUp,
-  ALargeSmall,
+  Settings,
   AudioLines,
   ChevronLeft,
   ChevronRight,
@@ -387,7 +387,7 @@ export function ReadingSettings({
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((current) => !current)}
       >
-        <ALargeSmall aria-hidden strokeWidth={1.75} />
+        <Settings aria-hidden strokeWidth={1.75} />
       </Button>
       {open && (
         <div
