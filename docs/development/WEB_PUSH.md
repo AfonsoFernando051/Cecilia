@@ -105,7 +105,7 @@ cd apps/web && npx playwright test -c playwright.real.config.ts web-push.spec.ts
 1. Ative em Chrome, Firefox e Safari do Mac, com contas diferentes.
 2. Crie um evento para daqui a 20 minutos e escolha "15 minutos antes".
 3. Com a web aberta, em outra aba e fechada, confira o aviso e o clique.
-4. Saia da conta e confira que o próximo aviso não chega.
+4. Saia da conta e confira que a tela de entrada abre e que o próximo aviso não chega. No Safari, é o ponto a olhar: o WebKit da CI travava aqui.
 5. Bloqueie as notificações do site e confira a orientação no Perfil.
 6. Reinicie sem internet e confira que a entrada offline continua abrindo.
 
