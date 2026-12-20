@@ -237,7 +237,7 @@ describe('EventScreen', () => {
       const { unmount } = await sunday();
       await screen.findByRole('button', { name: 'Editar evento' });
       expect(screen.queryByRole('button', { name: 'Finalizar evento' })).toBeNull();
-      unmount();
+      await unmount();
 
       await startedMass(users.bruno);
       await screen.findByText('Missa em andamento');
@@ -534,5 +534,28 @@ describe('EventScreen of an occurrence of a repetition (BR42, BR43)', () => {
     expect(await screen.findByText('Toda semana na sexta-feira, às 17:00')).toBeTruthy();
     expect(screen.queryByRole('button', { name: MORE })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mudar a repetição' })).toBeNull();
+  });
+});
+
+describe('EventScreen and the vocal warm-up (BR50)', () => {
+  it('invites to warm up the voice in the hour before the event, and not after it starts', async () => {
+    let startsAt = '';
+    let now = new Date();
+    const { unmount } = await renderApp(<EventScreen eventId={MOCK_IDS.events.rehearsal} />, {
+      setup: async (mock) => {
+        startsAt = (await mock.client.events.get(MOCK_IDS.events.rehearsal)).startsAt;
+        now = new Date(Date.parse(startsAt) - 30 * 60_000);
+      },
+      clock: () => now,
+    });
+
+    const suggestion = await screen.findByTestId('vocal-suggestion');
+    expect(within(suggestion).getByText('Começa em 30 min')).toBeTruthy();
+    await unmount();
+
+    now = new Date(Date.parse(startsAt) + 60_000);
+    await renderApp(<EventScreen eventId={MOCK_IDS.events.rehearsal} />, { clock: () => now });
+    await screen.findAllByRole('header');
+    expect(screen.queryByTestId('vocal-suggestion')).toBeNull();
   });
 });

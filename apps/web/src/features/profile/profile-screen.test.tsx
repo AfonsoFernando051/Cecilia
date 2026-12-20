@@ -73,7 +73,13 @@ describe('ProfileScreen', () => {
 
     const sections = await screen.findByRole('navigation', { name: 'Mais seções' });
 
-    expect(links(sections)).toEqual(['Calendário', 'Downloads', 'Afinador', 'Planos']);
+    expect(links(sections)).toEqual([
+      'Calendário',
+      'Downloads',
+      'Afinador',
+      'Treino vocal',
+      'Planos',
+    ]);
     expect(within(sections).getByRole('link', { name: 'Afinador' }).getAttribute('href')).toBe(
       '/tuner',
     );

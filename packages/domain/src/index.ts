@@ -247,3 +247,21 @@ export {
   type SetlistRepeatHours,
   type StartLeadMinutes,
 } from './notifications/reminders';
+export {
+  DEFAULT_VOCAL_SETTINGS,
+  WARMUP_EXERCISES,
+  WARMUP_LEAD_MINUTES,
+  WARMUP_ROUTINES,
+  exerciseNotes,
+  isWarmupId,
+  readVocalSettings,
+  routineSeconds,
+  stepsOf,
+  warmupSuggestion,
+  type VocalSettings,
+  type VoiceRange,
+  type WarmupExercise,
+  type WarmupRoutine,
+  type WarmupStep,
+  type WarmupSuggestionOptions,
+} from './warmup/warmup';

@@ -62,6 +62,7 @@ import { AddEventDate } from './add-event-date';
 import { CalendarPage } from './calendar-page';
 import { EventDates } from './event-dates';
 import { TransferEvent } from './transfer-event';
+import { VocalSuggestion } from '../vocal/vocal-suggestion';
 
 export function EventScreen({
   eventId,
@@ -232,6 +233,7 @@ function EventDetails({
       {manages && finishing.canFinish && (
         <FinishBanner event={event} onFinish={() => void finishing.finish()} />
       )}
+      <VocalSuggestion events={[event]} />
       {activeRecurrence && (
         <EndRecurrence
           event={event}
