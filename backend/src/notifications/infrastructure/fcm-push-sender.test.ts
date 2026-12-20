@@ -90,7 +90,12 @@ describe('FcmPushSender', () => {
     const { payload } = await jwtVerify(
       form.get('assertion') ?? '',
       await importSPKI(keys.publicKey, 'RS256'),
-      { audience: TOKEN_URL, issuer: 'push@cecilia-teste.iam.gserviceaccount.com' },
+      {
+        audience: TOKEN_URL,
+        issuer: 'push@cecilia-teste.iam.gserviceaccount.com',
+        // O relógio do remetente é o do teste; com o de verdade, a assinatura já teria vencido.
+        currentDate: new Date(now),
+      },
     );
     expect(payload.scope).toBe('https://www.googleapis.com/auth/firebase.messaging');
   });
