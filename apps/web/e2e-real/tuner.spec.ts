@@ -4,6 +4,7 @@
  * disco) e sem rede, o /tuner abre e escuta. No Chromium o microfone toca um WAV gerado; no
  * Firefox, o tom falso do próprio navegador.
  */
+import { chromiumLaunch } from './chromium-launch';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -33,6 +34,7 @@ test('the tuner opens after restarting the browser with no network, and listens 
   writeFileSync(wav, sineWav(110));
   const launch = () =>
     playwright[browserName].launchPersistentContext(profile, {
+      ...chromiumLaunch(browserName),
       baseURL,
       viewport: { width: 390, height: 844 },
       ...(browserName === 'chromium'

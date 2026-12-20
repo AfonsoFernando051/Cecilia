@@ -35,6 +35,8 @@ Se você usar o afinador, a análise do som é feita em memória no aparelho. O 
 
 ## Integrações e avisos
 
+Ao ativar os avisos neste navegador, você permite que o Cecília guarde o endereço de entrega e as chaves da inscrição associados à sua sessão. O serviço de notificações do navegador recebe o endereço, o horário do envio e o aviso cifrado. Depois que o navegador abre o aviso, os detalhes do evento podem aparecer na tela bloqueada. Em um dispositivo compartilhado, desative os avisos em Perfil → Notificações ou retire a permissão nas configurações do navegador. As preferências de antecedência da conta também valem nos outros aparelhos.
+
 Quando a entrada com Google está disponível na web, carregar a tela com o botão pode conectar o navegador ao Google mesmo antes de você usá-lo. Se optar por entrar com Google, o Cecília valida a identidade e associa os dados necessários à conta. Pesquisas de referências musicais feitas pela administração podem enviar título e artista a YouTube e Spotify. Ao abrir um link externo, você passa a interagir com o serviço escolhido.
 
 No Android configurado para receber notificações, o Firebase Cloud Messaging do Google pode processar o identificador de entrega e informações do evento. O título e o horário podem aparecer na tela bloqueada. Você pode desativar avisos pelo perfil ou pela configuração do aparelho e ocultar prévias no sistema. [Confirmar canais da versão publicada, detalhes de navegador e iOS, se presentes.]

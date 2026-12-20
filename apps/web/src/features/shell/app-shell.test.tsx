@@ -9,6 +9,7 @@ import { renderApp } from '../../test/render-app';
 import { fakeApi } from '../../test/fake-api';
 import { account, renderRealApp } from '../../test/render-real-app';
 import { LibraryScreen } from '../catalog/library-screen';
+import { hasSeenOnboarding } from '../../providers/onboarding-storage';
 import { AppShell } from './app-shell';
 
 describe('AppShell', () => {
@@ -17,6 +18,7 @@ describe('AppShell', () => {
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sign-in'));
     expect(screen.queryByText('conteúdo')).toBeNull();
+    expect(hasSeenOnboarding()).toBe(false);
   });
 
   it('opens the app right after sign up, with no first steps to fill in', async () => {
@@ -31,6 +33,7 @@ describe('AppShell', () => {
     });
 
     expect(await screen.findByText('conteúdo')).toBeTruthy();
+    expect(hasSeenOnboarding()).toBe(true);
     expect(router.replace).not.toHaveBeenCalled();
   });
 

@@ -1,4 +1,5 @@
 /** O aparelho dos testes: abrir o app, preencher, tocar e ligar ou desligar a rede. */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createRealApiClient, createTokenSessionApi } from '@missa/api-client/http';
 import { ptBR as t } from '@missa/i18n';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -18,7 +19,11 @@ export function setOnline(value: boolean) {
   network.state = { isConnected: value, isInternetReachable: value };
 }
 
-beforeEach(() => {
+let firstLaunch = true;
+
+beforeEach(async () => {
+  await AsyncStorage.clear();
+  firstLaunch = true;
   setOnline(true);
   globalThis.fetch = (input, init) =>
     online ? nodeFetch(input, init) : Promise.reject(new TypeError('Network request failed'));
@@ -28,7 +33,14 @@ beforeEach(() => {
 export async function openApp() {
   // Não é o renderRouter do Expo: ele liga o relógio falso, e a API responde no tempo real.
   process.env.EXPO_ROUTER_IMPORT_MODE = 'sync';
-  return render(createElement(ExpoRoot, { context: getMockContext('src/app'), location: '/' }));
+  const app = await render(
+    createElement(ExpoRoot, { context: getMockContext('src/app'), location: '/' }),
+  );
+  if (firstLaunch) {
+    await press(t.onboarding.welcome.haveAccount);
+    firstLaunch = false;
+  }
+  return app;
 }
 
 export const press = async (name: string | RegExp) =>

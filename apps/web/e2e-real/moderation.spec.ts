@@ -73,6 +73,8 @@ for (const { width, theme } of [
     const context = await browser.newContext({ viewport: { width, height: 900 } });
     const judge = await context.newPage();
     await judge.goto('/sign-in');
+    await judge.getByRole('button', { name: 'Já tenho conta · Entrar' }).click();
+    await expect(judge.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
     await judge.getByLabel('E-mail').fill(MODERATOR.email);
     await judge.getByLabel('Senha', { exact: true }).fill(MODERATOR.password);
     await judge.getByRole('button', { name: 'Entrar' }).click();

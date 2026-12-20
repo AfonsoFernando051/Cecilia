@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 function run(args, env) {
@@ -84,4 +85,10 @@ test('API checks the real production schema and recovery origin', async () => {
     run(args, { ...env, PASSWORD_RESET_URL: 'https://other.example.org/reset-password' }).status,
     1,
   );
+});
+
+test('homologation ships the web tuner', () => {
+  const config = readFileSync(new URL('../../apps/web/fly.toml', import.meta.url), 'utf8');
+  const args = config.split('[build.args]')[1]?.split('[')[0];
+  assert.match(args ?? '', /^\s*NEXT_PUBLIC_TUNER\s*=\s*"on"\s*$/m);
 });

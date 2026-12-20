@@ -70,3 +70,27 @@ test('the reminder choices are the account’s, and a failed save is not shown a
   await expect(start).not.toBeChecked();
   await expect(startLead).toHaveCount(0);
 });
+
+test('reminder choices reflow and can be changed by keyboard at 320 CSS pixels', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await signUp(page, 'Pessoa do teclado', `teclado-${Date.now()}@example.test`);
+  await page.goto('/profile');
+  const link = page.getByRole('link', { name: /Notificações/ });
+  await link.press('Enter');
+  await expect(page).toHaveURL(/\/profile\/notifications$/);
+  const lead = page.getByRole('radiogroup', { name: 'Começar a lembrar' });
+  const initial = lead.getByRole('radio', { name: '3 dias antes' });
+  await expect(initial).toBeChecked();
+  const saved = savedBy(page);
+  await initial.press('ArrowRight');
+  const changed = lead.getByRole('radio', { name: '5 dias antes' });
+  await expect(changed).toBeFocused();
+  await expect(changed).toBeChecked();
+  expect((await saved).status()).toBe(200);
+  await expect(page.getByRole('region', { name: 'Sua conta' }).getByRole('status')).toHaveText(
+    'Escolha salva na sua conta.',
+  );
+  await check(page, 'notifications-keyboard', 320);
+});

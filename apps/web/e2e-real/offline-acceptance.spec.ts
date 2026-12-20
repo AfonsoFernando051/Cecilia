@@ -3,6 +3,7 @@
  * (o perfil fica em disco), reabrir sem rede, navegar e transpor. A cópia vencida é
  * bloqueada, e uma atualização que falha preserva a última cópia válida.
  */
+import { chromiumLaunch } from './chromium-launch';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -39,6 +40,7 @@ test('a downloaded setlist opens after restarting the browser with no network (D
   const profile = mkdtempSync(join(tmpdir(), 'missa-profile-'));
   const launch = () =>
     playwright[browserName].launchPersistentContext(profile, {
+      ...chromiumLaunch(browserName),
       baseURL,
       viewport: { width: 390, height: 844 },
     });
@@ -123,7 +125,11 @@ test('a revoked copy stays blocked after a failed delete and an offline browser 
 }) => {
   const unique = Date.now();
   const profile = mkdtempSync(join(tmpdir(), 'missa-revoked-'));
-  const launch = () => playwright[browserName].launchPersistentContext(profile, { baseURL });
+  const launch = () =>
+    playwright[browserName].launchPersistentContext(profile, {
+      ...chromiumLaunch(browserName),
+      baseURL,
+    });
   let device: BrowserContext | undefined;
   try {
     await signUp(coordinator, 'Coordenação', `rev-coord-${unique}@example.test`);
