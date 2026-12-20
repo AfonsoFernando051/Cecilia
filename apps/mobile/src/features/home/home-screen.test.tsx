@@ -84,8 +84,8 @@ describe('HomeScreen', () => {
     expect(within(card).getByRole('header', { name: 'Em andamento' })).toBeTruthy();
     expect(within(card).getByRole('header', { name: 'Missa das 10h' })).toBeTruthy();
     expect(card).toHaveStyle({
-      borderColor: themes.orange.light.primary,
-      backgroundColor: themes.orange.light.secondary,
+      borderColor: themes.cecilia.light.primary,
+      backgroundColor: themes.cecilia.light.secondary,
     });
     expect(within(card).getByTestId('ribbon', hidden)).toBeTruthy();
     const others = screen.getByTestId('home-ongoing');

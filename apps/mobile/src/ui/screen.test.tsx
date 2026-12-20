@@ -21,7 +21,7 @@ describe('Screen', () => {
     const lines = within(staff).getAllByTestId('staff-line', hidden);
     expect(lines).toHaveLength(5);
     for (const line of lines) {
-      expect(line).toHaveStyle({ height: 1, backgroundColor: themes.orange.light.gold });
+      expect(line).toHaveStyle({ height: 1, backgroundColor: themes.cecilia.light.gold });
     }
   });
 

@@ -2,7 +2,6 @@
 
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { SelectField } from '../../components/ui/field';
 import { IconTile } from './icon-tile';
 
 interface ReminderProps {
@@ -62,7 +61,7 @@ export function Reminder({ icon: Icon, title, note, on, onToggle, children }: Re
       </label>
       {on && (
         <div
-          className="grid grid-cols-[repeat(auto-fit,minmax(min(11rem,100%),1fr))] gap-3"
+          className="grid gap-3"
           onFocus={() => {
             focusInChoices.current = true;
           }}
@@ -86,23 +85,33 @@ interface LeadChoiceProps<Value extends number | null> {
   readonly onChoose: (value: Value) => void;
 }
 
-/** Uma escolha entre as opções fixas da regra. A lista só conhece a posição de cada uma. */
+/**
+ * Uma escolha entre as opções fixas da regra, em botões de opção à vista: cabem poucas, e ver
+ * todas de uma vez é mais rápido que abrir uma lista. As setas do teclado andam entre elas.
+ */
 export function LeadChoice<Value extends number | null>(props: LeadChoiceProps<Value>) {
   const { label, options, value, name, onChoose } = props;
+  const group = useId();
+  const labelId = `${group}-label`;
   return (
-    <SelectField
-      label={label}
-      value={String(options.indexOf(value))}
-      onChange={(event) => {
-        const picked = options[Number(event.currentTarget.value)];
-        if (picked !== undefined) onChoose(picked);
-      }}
-    >
-      {options.map((option, position) => (
-        <option key={position} value={position}>
-          {name(option)}
-        </option>
-      ))}
-    </SelectField>
+    <div role="radiogroup" aria-labelledby={labelId} className="grid gap-2">
+      <span id={labelId} className="text-sm font-semibold">
+        {label}
+      </span>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option, position) => (
+          <label key={position} className="choice-chip">
+            <input
+              type="radio"
+              name={group}
+              className="sr-only"
+              checked={option === value}
+              onChange={() => onChoose(option)}
+            />
+            {name(option)}
+          </label>
+        ))}
+      </div>
+    </div>
   );
 }

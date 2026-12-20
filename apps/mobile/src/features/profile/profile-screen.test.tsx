@@ -91,7 +91,7 @@ describe('ProfileScreen', () => {
   it('chooses the theme and the colors of this device, and remembers both', async () => {
     const first = await renderApp(<ProfileScreen />);
     expect(await screen.findByRole('radio', { name: 'Do sistema', checked: true })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Laranja quente', checked: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Cecília', checked: true })).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Escuro' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Verde vivo' }));
@@ -102,7 +102,7 @@ describe('ProfileScreen', () => {
 
     expect(await screen.findByRole('radio', { name: 'Verde vivo', checked: true })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Escuro', checked: true })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Laranja quente', checked: false })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Cecília', checked: false })).toBeTruthy();
   });
 
   it('shows each theme on a piece of page and each palette on a calendar page', async () => {
@@ -111,14 +111,14 @@ describe('ProfileScreen', () => {
 
     // "Do sistema" mostra o claro e o escuro lado a lado.
     expect(screen.getAllByTestId('page-preview', hidden)).toHaveLength(4);
-    expect(screen.getAllByTestId('calendar-page', hidden)).toHaveLength(4);
+    expect(screen.getAllByTestId('calendar-page', hidden)).toHaveLength(5);
   });
 
   it('puts the name of each palette under its calendar page, where a long word fits whole', async () => {
     await renderApp(<ProfileScreen />);
 
     // Ao lado da folhinha, "Azul-petróleo" quebrava no meio da palavra, no celular (DEM-079).
-    for (const name of ['Laranja quente', 'Verde vivo', 'Azul-petróleo', 'Clássico']) {
+    for (const name of ['Cecília', 'Laranja quente', 'Verde vivo', 'Azul-petróleo', 'Clássico']) {
       expect(await screen.findByRole('radio', { name })).toHaveStyle({ flexDirection: 'column' });
     }
   });

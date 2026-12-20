@@ -64,9 +64,7 @@ describe('ProfileScreen', () => {
     });
 
     await screen.findByRole('heading', { level: 1, name: 'Ana Ribeiro' });
-    // As notificações também carregam; aqui só interessa a lista dos ministérios.
-    await screen.findByRole('switch', { name: 'Lembrar de publicar o repertório' });
-    expect(screen.getByRole('status', { name: 'Carregando' })).toBeTruthy();
+    expect(await screen.findByRole('status', { name: 'Carregando' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Criar ou entrar/ })).toBeNull();
   });
 
@@ -91,21 +89,23 @@ describe('ProfileScreen', () => {
     );
   });
 
-  it('chooses the theme and the colors of this device', async () => {
+  it('leads to the notifications and to the appearance, each on a screen of its own', async () => {
     await renderApp(<ProfileScreen />);
 
-    const appearance = await screen.findByRole('region', { name: 'Aparência' });
+    const settings = await screen.findByRole('list', { name: 'Avisos e aparência' });
 
-    expect(within(appearance).getByRole('group', { name: 'Tema' })).toBeTruthy();
-    expect(within(appearance).getByRole('group', { name: 'Cores' })).toBeTruthy();
-  });
-
-  it('leaves the reading choices to the musician mode, where they are used', async () => {
-    await renderApp(<ProfileScreen />);
-    await screen.findByRole('region', { name: 'Aparência' });
-
-    expect(screen.queryByText(/modo músico/i)).toBeNull();
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(
+      within(settings)
+        .getByRole('link', { name: /Notificações/ })
+        .getAttribute('href'),
+    ).toBe('/profile/notifications');
+    expect(
+      within(settings)
+        .getByRole('link', { name: /Aparência/ })
+        .getAttribute('href'),
+    ).toBe('/profile/appearance');
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Cores' })).toBeNull();
   });
 
   it('signs out', async () => {

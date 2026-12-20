@@ -7,12 +7,13 @@ A pessoa escolhe a paleta e, em separado, claro, escuro ou do sistema (padrão).
 
 | Paleta | `primary` claro | `primary` escuro |
 |---|---|---|
-| Laranja quente (padrão) | #C2410C | #FF8A4C |
+| Cecília (padrão desde 20/12/2026: marinho e dourado do ícone) | #1F3A68 | #E9B748 |
+| Laranja quente | #C2410C | #FF8A4C |
 | Verde vivo | #157347 | #4ACB8B |
 | Azul-petróleo | #0B6E8A | #4FC3E0 |
 | Clássico (identidade anterior, verde e dourado) | #243B32 | #A8C8B4 |
 
-As três primeiras usam os mesmos neutros e mudam só o destaque. Os pares de texto e fundo são verificados por teste de contraste WCAG nas quatro paletas, nos dois modos. Cores litúrgicas, de erro e de sucesso não dependem da paleta escolhida; a Clássico mantém os próprios neutros, sucesso e aviso. O hover dos botões preenchidos usa `primaryHover` e `destructiveHover`, cores opacas que escurecem no claro e clareiam no escuro; transparência sobre o fundo não serve, porque reduz o contraste do texto.
+A Cecília tem neutros próprios: marfim e marinho no claro (dourado só como detalhe), marinho e dourado no escuro, com rubrica no vermelho do missal; a marca é marinho com dourado nos dois modos. Laranja, verde e azul-petróleo usam os mesmos neutros e mudam só o destaque. Os pares de texto e fundo são verificados por teste de contraste WCAG nas quatro paletas, nos dois modos. Cores litúrgicas, de erro e de sucesso não dependem da paleta escolhida; a Clássico mantém os próprios neutros, sucesso e aviso. O hover dos botões preenchidos usa `primaryHover` e `destructiveHover`, cores opacas que escurecem no claro e clareiam no escuro; transparência sobre o fundo não serve, porque reduz o contraste do texto.
 
 - No tema claro, `gold` (detalhe da paleta) nunca é cor de texto (menos de 4,5:1). Acordes usam `chord`.
 - A marca usa `logoBackground` e `logoMark`: seguem a paleta e não mudam entre claro e escuro.
@@ -24,10 +25,15 @@ As três primeiras usam os mesmos neutros e mudam só o destaque. Os pares de te
 
 ## Ícone do aplicativo
 
+A marca pequena (`LogoMark`) é o órgão do ícone: quatro tubos sobre a base, dentro do halo, em `logoMark` sobre `logoBackground`. O ícone completo, o medalhão de Santa Cecília ao órgão, aparece no painel da marca das telas de acesso ([cecilia-medalhao.webp](../../apps/web/public/brand/cecilia-medalhao.webp)), sempre em marinho e dourado, em qualquer paleta: é a identidade do produto, não um destaque escolhido. No computador, o painel fica ao lado do formulário, com o que o app faz e os tubos do órgão ao fundo; no celular, compacto, acima dele.
+
 O [original do ícone Cecília](cecilia-icon-original.png) é a referência visual. Na web, o Next.js usa [favicon.ico](../../apps/web/src/app/favicon.ico), [icon.png](../../apps/web/src/app/icon.png) e [apple-icon.png](../../apps/web/src/app/apple-icon.png). No mobile, o Expo usa [icon.png](../../apps/mobile/assets/icon.png) e configura o [ícone adaptativo do Android](../../apps/mobile/assets/adaptive-icon.png) com fundo `#13213e`. [Configuração do Expo](../../apps/mobile/app.json)
 
+## Capotraste (web)
+O capotraste é um botão curto ("Sem capo", "Capo 2"), destacado com `keyChanged` quando há capotraste. Ele abre o braço do violão: a pessoa escolhe a casa (botões de opção, com as setas do teclado), vê o tom que continua soando e as formas que vai tocar, e recebe as casas até a 7ª em que a música cabe em formas abertas, sem pestana (`openShapeCapos`, em `@missa/chords`). Nas linhas do repertório só o botão aparece; na cifra, tom e capotraste ficam juntos no painel "Ajustes de leitura".
+
 ## Navegação
-Web: barra lateral a partir de 1024 px, com seletor de ministério, seções, próximos eventos (menos no Início) e perfil. Abaixo disso, barra inferior com Início, Eventos, Biblioteca, Playlists, Ministério e Perfil (seis itens); telas de detalhe trocam a barra por um caminho de volta. Mobile: tabs equivalentes, com Playlists depois de Biblioteca (seis abas, sete para quem administra a plataforma; os rótulos curtos cabem, e a barra é o ponto a rever se vier outra aba). O Afinador fica na barra lateral e, abaixo de 1024 px, entre as outras seções do Perfil, em qualquer modo, porque não depende de conta nem de servidor; o Início tem um atalho para ele.
+Web: barra lateral a partir de 1024 px, com seletor de ministério, seções em grupos (o ministério: Início, Eventos, Calendário e Ministério; "Para tocar": Biblioteca, Playlists, Downloads e Afinador; "Conta": Perfil e Planos; "Administração", só para quem a tem), próximos eventos (menos no Início) e perfil. O Perfil leva a Notificações (`/profile/notifications`: os avisos neste navegador e, abaixo, quando cada aviso sai, em botões de opção com um resumo em texto) e a Aparência (`/profile/appearance`), telas de detalhe com caminho de volta ao Perfil. Abaixo disso, barra inferior com Início, Eventos, Biblioteca, Playlists, Ministério e Perfil (seis itens); telas de detalhe trocam a barra por um caminho de volta. Mobile: tabs equivalentes, com Playlists depois de Biblioteca (seis abas, sete para quem administra a plataforma; os rótulos curtos cabem, e a barra é o ponto a rever se vier outra aba). O Afinador fica na barra lateral e, abaixo de 1024 px, entre as outras seções do Perfil, em qualquer modo, porque não depende de conta nem de servidor; o Início tem um atalho para ele.
 
 ## Linguagem visual (web)
 Missal e cancioneiro, aprovada pelo usuário em 14/12/2026 (canvas "Cecília — proposta de identidade visual").

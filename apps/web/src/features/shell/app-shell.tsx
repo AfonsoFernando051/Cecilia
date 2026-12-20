@@ -38,6 +38,7 @@ import {
   isCurrent,
   moderationItem,
   usersItem,
+  sidebarGroups,
   sidebarItems,
 } from './navigation';
 
@@ -181,21 +182,30 @@ function Sidebar() {
         <Wordmark />
         <MinistrySwitcher />
       </div>
-      <nav aria-label={t.navigation.main}>
-        <ul className="grid gap-0.5">
-          {items.map(({ href, label, icon: Icon }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                className="nav-link"
-                aria-current={isCurrent(pathname, href) ? 'page' : undefined}
-              >
-                <Icon aria-hidden size={20} strokeWidth={1.75} />
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <nav aria-label={t.navigation.main} className="grid gap-4">
+        {sidebarGroups(items).map((group, position) => (
+          <div key={group.name} className="grid gap-1">
+            {position > 0 && (
+              <p aria-hidden className="eyebrow px-3 text-muted-foreground">
+                {t.navigation.groups[group.name]}
+              </p>
+            )}
+            <ul aria-label={t.navigation.groups[group.name]} className="grid gap-0.5">
+              {group.items.map(({ href, label, icon: Icon }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    className="nav-link"
+                    aria-current={isCurrent(pathname, href) ? 'page' : undefined}
+                  >
+                    <Icon aria-hidden size={20} strokeWidth={1.75} />
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </nav>
       {/* O Início já mostra a agenda: repeti-la aqui duplicaria o destaque. */}
       {pathname !== '/' && <SidebarEvents ministryId={active?.ministry.id} />}

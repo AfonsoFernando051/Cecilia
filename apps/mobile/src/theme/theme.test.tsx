@@ -81,7 +81,7 @@ describe('ThemeProvider', () => {
         <Probe />
       </ThemeProvider>,
     );
-    expect(shown()).toBe('system light orange');
+    expect(shown()).toBe('system light cecilia');
 
     await fireEvent.press(screen.getByRole('button', { name: 'azul' }));
 

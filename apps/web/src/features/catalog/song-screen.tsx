@@ -115,19 +115,26 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         </section>
       )}
       <ListenLinks links={song.links} />
-      <div className="grid justify-items-start gap-1">
-        <span className="text-sm font-semibold" aria-hidden>
-          {t.song.readingKey}
-        </span>
-        <KeyStepper
-          label={t.song.readingKey}
-          value={readingKey}
-          originalKey={latest.originalKey}
-          onChange={setReadingKey}
-        />
-        <CapoControl soundKey={readingKey} value={capo} onChange={setCapo} />
+      <section
+        aria-label={t.song.readingAdjustments}
+        className="panel grid gap-3 justify-self-stretch p-4 sm:max-w-xl"
+      >
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+          <div className="grid justify-items-start gap-1">
+            <span className="text-sm font-semibold" aria-hidden>
+              {t.song.readingKey}
+            </span>
+            <KeyStepper
+              label={t.song.readingKey}
+              value={readingKey}
+              originalKey={latest.originalKey}
+              onChange={setReadingKey}
+            />
+          </div>
+          <CapoControl soundKey={readingKey} value={capo} onChange={setCapo} />
+        </div>
         <p className="text-sm text-muted-foreground">{t.song.readingKeyHint(latest.originalKey)}</p>
-      </div>
+      </section>
       <div className="panel p-4">
         <TransposedChordSheet
           source={latest.chordPro}

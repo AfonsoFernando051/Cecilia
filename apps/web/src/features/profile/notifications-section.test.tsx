@@ -8,7 +8,7 @@ import { fakeApi } from '../../test/fake-api';
 import { renderApp } from '../../test/render-app';
 import { renderRealApp } from '../../test/render-real-app';
 import { NotificationsSection } from './notifications-section';
-import { ProfileScreen } from './profile-screen';
+import { NotificationsScreen } from './profile-subscreens';
 
 const SETLIST = 'Lembrar de publicar o repertório';
 const START = 'Avisar antes do início';
@@ -21,22 +21,22 @@ const ready = async () => {
   return section();
 };
 const switchOf = (name: string) => screen.getByRole<HTMLInputElement>('switch', { name });
-const choiceOf = (name: string) => screen.queryByRole<HTMLSelectElement>('combobox', { name });
+const choiceOf = (name: string) => screen.queryByRole('radiogroup', { name });
 /** O texto da opção escolhida numa lista. */
-const chosen = (name: string) => choiceOf(name)?.selectedOptions[0]?.textContent;
+const chosen = (name: string) =>
+  choiceOf(name)?.querySelector<HTMLInputElement>('input:checked')?.closest('label')?.textContent;
+const choose = async (user: ReturnType<typeof userEvent.setup>, group: string, option: string) => {
+  const choice = choiceOf(group);
+  if (!choice) throw new Error(`sem a escolha ${group}`);
+  await user.click(within(choice).getByRole('radio', { name: option }));
+};
 const status = async () => within(await section()).getByRole('status');
 
 describe('Notificações no Perfil da web (BR44)', () => {
-  it('sits in "Sua conta" and says the choices are the account’s, on every device', async () => {
-    await renderApp(<ProfileScreen />);
+  it('shows the choices of the account on the notifications screen, valid on every device', async () => {
+    await renderApp(<NotificationsScreen />);
 
-    const notifications = await section();
-    const account = screen.getByText('Sua conta');
-    const thisDevice = screen.getByText('Neste aparelho');
-    expect(account.compareDocumentPosition(notifications)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(notifications.compareDocumentPosition(thisDevice)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    const notifications = await screen.findByRole('region', { name: 'Sua conta' });
     expect(notifications.textContent).toContain(
       'Valem para a conta, em todos os aparelhos onde os avisos estiverem ativados.',
     );
@@ -57,7 +57,7 @@ describe('Notificações no Perfil da web (BR44)', () => {
     await renderApp(<NotificationsSection />);
     await ready();
     const options = (name: string) =>
-      Array.from(choiceOf(name)?.options ?? [], (option) => option.textContent);
+      Array.from(choiceOf(name)?.querySelectorAll('label') ?? [], (option) => option.textContent);
 
     expect(options('Começar a lembrar')).toEqual([
       '1 dia antes',
@@ -97,9 +97,9 @@ describe('Notificações no Perfil da web (BR44)', () => {
     const { mock } = await renderApp(<NotificationsSection />);
     await ready();
 
-    await user.selectOptions(choiceOf('Começar a lembrar') as HTMLSelectElement, '7 dias antes');
-    await user.selectOptions(choiceOf('Repetir') as HTMLSelectElement, 'Uma vez');
-    await user.selectOptions(choiceOf('Quando avisar') as HTMLSelectElement, '15 minutos antes');
+    await choose(user, 'Começar a lembrar', '7 dias antes');
+    await choose(user, 'Repetir', 'Uma vez');
+    await choose(user, 'Quando avisar', '15 minutos antes');
 
     await waitFor(async () =>
       expect(await mock.client.notifications.preferences()).toEqual({
@@ -109,6 +109,26 @@ describe('Notificações no Perfil da web (BR44)', () => {
     );
     expect(chosen('Repetir')).toBe('Uma vez');
     expect((await status()).textContent).toBe('Escolha salva na sua conta.');
+  });
+
+  it('says in a sentence when each reminder goes out', async () => {
+    const user = userEvent.setup();
+    await renderApp(<NotificationsSection />);
+    await ready();
+
+    await choose(user, 'Começar a lembrar', '3 dias antes');
+    await choose(user, 'Repetir', 'Todo dia');
+    await choose(user, 'Quando avisar', '1 hora antes');
+
+    expect(
+      screen.getByText(
+        'Você recebe o primeiro aviso 3 dias antes e depois todo dia, até publicar.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText('Você recebe um aviso 1 hora antes do início.')).toBeTruthy();
+
+    await choose(user, 'Repetir', 'Uma vez');
+    expect(screen.getByText('Você recebe um aviso 3 dias antes, uma vez só.')).toBeTruthy();
   });
 
   it('shows the choice at once and says it is saving while the server has not answered', async () => {
@@ -176,12 +196,13 @@ describe('Notificações no Perfil da web (BR44)', () => {
     await ready();
     await user.click(switchOf(SETLIST));
     await user.tab();
-    expect(document.activeElement).toBe(await screen.findByLabelText('Começar a lembrar'));
+    await screen.findByRole('radiogroup', { name: 'Começar a lembrar' });
+    expect(choiceOf('Começar a lembrar')?.contains(document.activeElement)).toBe(true);
 
     refuse();
 
     expect(await screen.findByText(SAVE_FAILED)).toBeTruthy();
-    expect(screen.queryByLabelText('Começar a lembrar')).toBeNull();
+    expect(choiceOf('Começar a lembrar')).toBeNull();
     expect(document.activeElement).toBe(switchOf(SETLIST));
   });
 
@@ -257,7 +278,7 @@ describe('Notificações no modo real', () => {
     renderRealApp(<NotificationsSection />, { send });
     await ready();
 
-    await user.selectOptions(choiceOf('Quando avisar') as HTMLSelectElement, '2 horas antes');
+    await choose(user, 'Quando avisar', '2 horas antes');
 
     await waitFor(() =>
       expect(send).toHaveBeenCalledWith('/me/notification-preferences', {

@@ -81,6 +81,22 @@ describe('AppShell', () => {
     expect(await within(sidebar).findByRole('link', { name: /Ensaio geral/ })).toBeTruthy();
   });
 
+  it('groups the sidebar: the ministry, what to play, the account and the administration', async () => {
+    await renderApp(<AppShell>conteúdo</AppShell>, { userId: MOCK_IDS.users.carla });
+    await screen.findByText('conteúdo');
+
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+    const group = (name: string) =>
+      within(within(nav).getByRole('list', { name }))
+        .getAllByRole('link')
+        .map((link) => link.textContent);
+
+    expect(group('Ministério')).toEqual(['Início', 'Eventos', 'Calendário', 'Ministério']);
+    expect(group('Para tocar')).toEqual(['Biblioteca', 'Playlists', 'Downloads', 'Afinador']);
+    expect(group('Conta')).toEqual(['Perfil', 'Planos']);
+    expect(group('Administração')).toEqual(['Moderação', 'Usuários']);
+  });
+
   it('offers the tuner in the main navigation', async () => {
     await renderApp(<AppShell>conteúdo</AppShell>);
     await screen.findByText('conteúdo');
@@ -190,9 +206,9 @@ describe('AppShell in real mode', () => {
       home,
       events,
       'Calendário',
+      ministry,
       library,
       playlists,
-      ministry,
       'Downloads',
       'Afinador',
       profile,

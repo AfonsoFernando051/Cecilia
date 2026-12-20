@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { SetlistSection } from './setlist-section';
+import { chooseCapo } from '../../test/choose-capo';
 
 const { events, users, songs } = MOCK_IDS;
 const renderSunday = (userId: string = users.ana) =>
@@ -153,7 +154,7 @@ describe('SetlistSection for editors', () => {
     const user = userEvent.setup();
     const { mock } = await renderSunday();
     await list();
-    await user.selectOptions(await screen.findByLabelText('Capotraste de Luz da Manhã'), '2');
+    await chooseCapo(user, 'Capotraste de Luz da Manhã', 2);
     await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
     expect(await screen.findByText('Rascunho salvo.')).toBeTruthy();
     const state = await mock.client.setlists.get(events.sundayMass);

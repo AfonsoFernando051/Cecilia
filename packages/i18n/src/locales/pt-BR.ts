@@ -172,6 +172,17 @@ export const ptBR = {
   },
   auth: {
     enterTitle: 'Entrar',
+    /** Texto alternativo do medalhão, o ícone completo do aplicativo. */
+    iconDescription: 'Ícone do Cecília: Santa Cecília ao órgão',
+    highlightsLabel: 'O que o Cecília faz',
+    highlights: {
+      setlists: {
+        title: 'Repertório de cada celebração',
+        text: 'Monte, publique e avise o ministério.',
+      },
+      keys: { title: 'Cifras no tom certo', text: 'Tom e capotraste ajustados para você.' },
+      offline: { title: 'Funciona sem internet', text: 'Baixe antes da missa e toque no altar.' },
+    },
     entering: 'Entrando…',
     demoAccounts: 'Contas de demonstração',
     enterAs: (name: string) => `Entrar como ${name}`,
@@ -849,6 +860,7 @@ export const ptBR = {
     simulated: 'Simulado',
     cancel: 'Cancelar',
     appName: 'Cecília',
+    appTagline: 'Do ensaio ao altar, o repertório do seu ministério.',
     email: 'E-mail',
     password: 'Senha',
     saving: 'Salvando…',
@@ -860,6 +872,13 @@ export const ptBR = {
     demo: 'Demonstração',
   },
   navigation: {
+    /** Grupos da barra lateral. */
+    groups: {
+      ministry: 'Ministério',
+      songs: 'Para tocar',
+      account: 'Conta',
+      admin: 'Administração',
+    },
     home: 'Início',
     playlists: 'Playlists',
     ministry: 'Ministério',
@@ -923,12 +942,16 @@ export const ptBR = {
       admin: 'Administração',
     },
     appearance: 'Aparência',
+    appearanceNote: 'O tema e as cores ficam guardados neste aparelho.',
+    settingsList: 'Avisos e aparência',
+    notificationsDetail: 'Repertório e início do evento',
     shortTheme: 'Tema',
     preferences: 'Preferências deste aparelho',
     theme: 'Tema do aplicativo',
     themes: { system: 'Do sistema', light: 'Claro', dark: 'Escuro' },
     colors: 'Cores',
     palettes: {
+      cecilia: 'Cecília',
       orange: 'Laranja quente',
       green: 'Verde vivo',
       teal: 'Azul-petróleo',
@@ -967,6 +990,12 @@ export const ptBR = {
             ? '1 hora antes'
             : `${minutes / 60} horas antes`
           : `${minutes} minutos antes`,
+    /** Resumo do lembrete de repertório: o primeiro aviso e a repetição, em texto corrido. */
+    setlistSummary: (lead: string, repeat: string | null) =>
+      repeat === null
+        ? `Você recebe um aviso ${lead}, uma vez só.`
+        : `Você recebe o primeiro aviso ${lead} e depois ${repeat.toLowerCase()}, até publicar.`,
+    startSummary: (lead: string) => `Você recebe um aviso ${lead} do início.`,
     saved: 'Escolha salva na sua conta.',
     saveFailed: 'Não foi possível salvar a escolha. Tente de novo.',
     loadFailed: 'Não foi possível carregar as notificações.',
@@ -1119,6 +1148,7 @@ export const ptBR = {
     proposalTitle: 'Nova versão em moderação',
     proposalNotice: (key: string) =>
       `A versão publicada continua valendo até a análise. Sua proposta, no tom ${key}:`,
+    readingAdjustments: 'Ajustes de leitura',
     readingKey: 'Tom para leitura',
     readingKeyHint: (original: string) => `Muda apenas a sua leitura. Tom original: ${original}.`,
     openMusicianMode: 'Abrir no modo músico',
@@ -1470,6 +1500,8 @@ export const ptBR = {
     nameLabel: 'Nome da playlist',
     namePlaceholder: 'Ex.: Ensaio de sábado',
     create: 'Criar playlist',
+    newPlaylist: 'Nova playlist',
+    playNamed: (name: string) => `Tocar ${name}`,
     creating: 'Criando a playlist',
     emptyTitle: 'Nenhuma playlist ainda',
     emptyMessage: 'Crie uma playlist e adicione músicas da Biblioteca.',
@@ -1730,6 +1762,18 @@ export const ptBR = {
     label: 'Capotraste',
     none: 'Sem capotraste',
     fret: (n: number) => `${n}ª casa`,
+    /** Rótulo curto do botão, em listas: "Capo 2". */
+    short: (n: number) => `Capo ${n}`,
+    noneShort: 'Sem capo',
+    buttonPrefix: (label: string) => `${label}: `,
+    soundsIn: (key: string) => `A música continua soando em ${key}.`,
+    soundsLabel: 'Soa em',
+    playsLabel: 'Você toca',
+    playsShapes: (shape: string) => `Você toca as formas de ${shape}`,
+    shapesOf: (shape: string) => `formas de ${shape}`,
+    openShapes: 'Formas abertas, sem pestana',
+    neck: 'Casa do capotraste',
+    done: 'Pronto',
     summary: (key: string, capo: number, shape: string) =>
       `Tom ${key} · Capotraste na ${capo}ª casa · Toque em ${shape}`,
     edit: 'Tom e capotraste',

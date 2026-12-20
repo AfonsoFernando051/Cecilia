@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { inChordSheet, chordDiagramsRegion } from '../../test/chord-sheet-queries';
 import { renderApp } from '../../test/render-app';
 import { SongScreen } from './song-screen';
+import { chooseCapo } from '../../test/choose-capo';
 
 const { songs } = MOCK_IDS;
 
@@ -70,7 +71,7 @@ describe('adding a song to a playlist from its page (BR33)', () => {
 it('displays G shapes for A with capo 2 and saves both choices', async () => {
   const { user, mock } = await open('Capo');
   await user.selectOptions(screen.getByLabelText('Tom para leitura'), 'A');
-  await user.selectOptions(screen.getByLabelText('Capotraste'), '2');
+  await chooseCapo(user, 'Capotraste', 2);
   expect(inChordSheet().getByText('D/F#')).toBeTruthy();
   expect(chordDiagramsRegion()?.textContent).toContain('D/F#');
   await user.click(screen.getByRole('button', { name: 'Adicionar à playlist' }));

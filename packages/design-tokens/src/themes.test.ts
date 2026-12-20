@@ -54,12 +54,12 @@ const combinations = paletteNames.flatMap((palette) =>
 );
 
 describe('palette choices', () => {
-  it('offers the three palettes of the design plus the previous one', () => {
-    expect(paletteNames).toEqual(['orange', 'green', 'teal', 'classic']);
+  it('offers the Cecília identity first, then the accent palettes and the previous one', () => {
+    expect(paletteNames).toEqual(['cecilia', 'orange', 'green', 'teal', 'classic']);
   });
 
-  it('starts with the palette the design recommends', () => {
-    expect(defaultPaletteName).toBe('orange');
+  it('starts with the Cecília identity, the colors of the app icon', () => {
+    expect(defaultPaletteName).toBe('cecilia');
   });
 
   it('recognizes only known palette names, so a stored value can be trusted', () => {
@@ -96,6 +96,24 @@ describe('themes', () => {
       });
     },
   );
+
+  it('takes the navy and gold of the app icon for the Cecília palette', () => {
+    expect(themes.cecilia.light).toMatchObject({
+      background: '#F8F5EE',
+      foreground: '#13213E',
+      primary: '#1F3A68',
+      logoBackground: '#13213E',
+      logoMark: '#E9B748',
+    });
+    expect(themes.cecilia.dark).toMatchObject({
+      background: '#101B33',
+      foreground: '#F4EFE3',
+      primary: '#E9B748',
+      gold: '#E9B748',
+      logoBackground: '#13213E',
+      logoMark: '#E9B748',
+    });
+  });
 
   it('keeps the previous identity as the classic palette', () => {
     expect(themes.classic.light).toMatchObject({
