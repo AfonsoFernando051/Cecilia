@@ -265,3 +265,11 @@ export {
   type WarmupStep,
   type WarmupSuggestionOptions,
 } from './warmup/warmup';
+export {
+  ONBOARDING_CHOICES,
+  ONBOARDING_STEPS,
+  afterOnboarding,
+  isOnboardingChoice,
+  type OnboardingChoice,
+  type OnboardingStep,
+} from './onboarding/onboarding';

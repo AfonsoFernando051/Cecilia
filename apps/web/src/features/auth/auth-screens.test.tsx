@@ -102,6 +102,21 @@ describe('SignUpScreen', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
   });
 
+  it('follows the way to start chosen in the presentation, once (BR52)', async () => {
+    localStorage.setItem('@app:onboarding:choice:v1', 'create');
+    const user = userEvent.setup();
+    await renderApp(<SignUpScreen />, { userId: null });
+
+    await user.type(screen.getByLabelText('Nome'), 'Pessoa Nova');
+    await user.type(screen.getByLabelText('E-mail'), 'nova@exemplo.invalid');
+    await user.type(screen.getByLabelText('Senha'), '12345678');
+    await user.type(screen.getByLabelText('Confirme a senha'), '12345678');
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/ministries/join'));
+    expect(localStorage.getItem('@app:onboarding:choice:v1')).toBeNull();
+  });
+
   it('says which required fields are empty, without repeating the length rule', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<SignUpScreen />, { userId: null });
