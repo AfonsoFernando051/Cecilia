@@ -193,6 +193,23 @@ describe('demo recurring events', () => {
     expect(nth(await occurrencesOf(next.id), 1).title).toBe('Missa das 17h');
   });
 
+  it('lets an occurrence saved without changes follow the changes of the rule (DEM-088)', async () => {
+    const { recurrence } = await api().recurrences.create(fridays);
+    const saved = nth(await occurrencesOf(recurrence.id), 2);
+    await api().events.update(saved.id, saved, saved.version);
+
+    const { recurrence: next } = await api().recurrences.change(
+      recurrence.id,
+      { ...fridays, ...fridays.rule, fromDate: '2027-01-15', title: 'Missa das 17h' },
+      recurrence.version,
+    );
+
+    expect(nth(await occurrencesOf(next.id), 0)).toMatchObject({
+      id: saved.id,
+      title: 'Missa das 17h',
+    });
+  });
+
   it('ends the repetition and refuses a stale, past or second change', async () => {
     const { recurrence } = await api().recurrences.create(fridays);
     const change = { ...fridays, ...fridays.rule, fromDate: '2027-01-15' };

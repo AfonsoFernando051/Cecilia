@@ -8,7 +8,7 @@ import { musicianFontSizes } from '@missa/design-tokens';
 import {
   AArrowDown,
   AArrowUp,
-  ALargeSmall,
+  Settings,
   AudioLines,
   ChevronLeft,
   ChevronRight,
@@ -79,7 +79,7 @@ export function StageTopBar(props: {
       <Button
         label={t.musician.readingSettings}
         variant="ghost"
-        icon={ALargeSmall}
+        icon={Settings}
         iconOnly
         onPress={props.onOpenSettings}
       />
