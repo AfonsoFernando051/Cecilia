@@ -368,6 +368,7 @@ function Stage({
           showDiagrams={preferences.showChordDiagrams}
           showRiffs={preferences.showRiffs}
           fontSize={preferences.fontSize}
+          chordPreview
         />
       </ScrollView>
       {focused ? (

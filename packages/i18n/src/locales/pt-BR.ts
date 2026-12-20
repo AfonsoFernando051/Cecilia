@@ -1172,6 +1172,9 @@ export const ptBR = {
   /** Desenhos dos acordes no violão, acima da cifra. Cordas numeradas da mais aguda (1) à mais grave (6). */
   chordDiagrams: {
     title: 'Acordes da música',
+    /** Folha do desenho de um acorde tocado na cifra, no modo músico do app. */
+    sheetTitle: (name: string) => `Acorde ${name}`,
+    show: (name: string) => `Ver o desenho de ${name}`,
     diagram: (name: string, parts: readonly string[]) => `${name}: ${parts.join(', ')}`,
     fromFret: (fret: number) => `a partir da casa ${fret}`,
     barre: (fret: number, from: number, to: number) =>
