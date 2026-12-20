@@ -1,7 +1,7 @@
 import { interfaceMessages } from '@missa/i18n';
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { API_CONFIG } from '../config';
-import type { ApplicationConfig } from '../config';
+import type { ApplicationConfig, WebPushSettings } from '../config';
 import { Database, DatabaseModule } from '../database/database';
 import { KernelModule } from '../kernel/kernel.module';
 import { RandomIds } from '../kernel/infrastructure/random-ids';
@@ -17,6 +17,19 @@ import { PostgresNotificationPreferences } from './infrastructure/postgres-notif
 import { PostgresPushSubscriptions } from './infrastructure/postgres-push-subscriptions';
 import { PostgresReminderCandidates } from './infrastructure/postgres-reminder-candidates';
 import { ReminderSchedule } from './infrastructure/reminder-schedule';
+import { WebPushSender } from './infrastructure/web-push-sender';
+import { knownWebPushServices, webPushServicesAt } from './infrastructure/web-push-services';
+
+/** O Web Push, com a lista de serviços de produção; só um teste dá a origem de um local. */
+function webPushSenderOf({ serviceOrigins, ...vapid }: WebPushSettings) {
+  const logger = new Logger(WebPushSender.name);
+  return new WebPushSender({
+    vapid,
+    texts: interfaceMessages,
+    services: serviceOrigins ? webPushServicesAt(serviceOrigins) : knownWebPushServices,
+    log: (message) => logger.warn(message),
+  });
+}
 
 /** Composição dos avisos por push: liga as portas aos adaptadores (ADR-018, ADR-044). */
 @Module({
@@ -35,6 +48,7 @@ import { ReminderSchedule } from './infrastructure/reminder-schedule';
           ...(push?.fcm && {
             android: new FcmPushSender({ account: push.fcm, texts: interfaceMessages }),
           }),
+          ...(push?.webPush && { web: webPushSenderOf(push.webPush) }),
         }),
     },
     {
@@ -45,13 +59,23 @@ import { ReminderSchedule } from './infrastructure/reminder-schedule';
     },
     {
       provide: PushSubscriptions,
-      inject: [PostgresPushSubscriptions, ConfiguredPushChannels, RandomIds, Database],
+      inject: [PostgresPushSubscriptions, ConfiguredPushChannels, RandomIds, Database, Metrics],
       useFactory: (
         subscriptions: PostgresPushSubscriptions,
         channels: ConfiguredPushChannels,
         ids: RandomIds,
         transactions: Database,
-      ) => new PushSubscriptions({ subscriptions, channels, ids, transactions }),
+        metrics: Metrics,
+      ) =>
+        new PushSubscriptions({
+          subscriptions,
+          channels,
+          ids,
+          transactions,
+          metrics: {
+            subscription: (platform, result) => metrics.pushSubscription(platform, result),
+          },
+        }),
     },
     {
       provide: ReminderDispatch,

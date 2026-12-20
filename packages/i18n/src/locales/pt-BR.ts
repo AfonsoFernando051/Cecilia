@@ -7,6 +7,7 @@ import type {
   LiturgicalColorName,
   LiturgicalMoment,
   LiturgicalSeason,
+  PlanId,
   SongStatus,
   SongTheme,
   SuggestionReason,
@@ -125,13 +126,11 @@ export const ptBR = {
   } satisfies Record<SuggestionReason, string>,
   entitlements: {
     core_journey: 'Preparar e publicar repertórios',
-    public_catalog: 'Biblioteca pública de cifras autorizadas',
+    public_catalog: 'Biblioteca pública de cifras',
     liturgy: 'Calendário litúrgico e sugestões',
     offline: 'Acesso offline ao repertório baixado',
-    export: 'Exportação',
-    auto_scroll: 'Rolagem automática',
-    advanced_organization: 'Organização em escala',
-    personalization: 'Personalização avançada',
+    export: 'Exportação do repertório em PDF e PowerPoint',
+    auto_scroll: 'Rolagem automática no modo músico',
   } satisfies Record<Entitlement, string>,
   /** O que as telas dizem de um calendário que ninguém conferiu ainda (ADR-023). */
   unreviewedCalendarNote:
@@ -169,10 +168,6 @@ export const ptBR = {
     rateLimited: {
       title: 'Muitas tentativas',
       message: 'Aguarde alguns minutos antes de tentar de novo.',
-    },
-    unavailable: {
-      title: 'Ainda não disponível',
-      message: 'Este recurso ainda não está ligado à API.',
     },
   },
   auth: {
@@ -972,6 +967,7 @@ export const ptBR = {
             ? '1 hora antes'
             : `${minutes / 60} horas antes`
           : `${minutes} minutos antes`,
+    saved: 'Escolha salva na sua conta.',
     saveFailed: 'Não foi possível salvar a escolha. Tente de novo.',
     loadFailed: 'Não foi possível carregar as notificações.',
     device: {
@@ -988,6 +984,22 @@ export const ptBR = {
       openSettings: 'Abrir configurações',
       unsupported: 'Este aparelho não recebe notificações.',
       failed: 'Não foi possível mudar os avisos neste aparelho. Tente de novo.',
+    },
+    /** O mesmo bloco na web, em que a permissão é do site e quem a guarda é o navegador. */
+    browser: {
+      title: 'Avisos neste navegador',
+      on: 'Os avisos chegam a este navegador enquanto você estiver nesta conta.',
+      off: 'Os avisos não chegam a este navegador. Ao ativar, ele pode pedir a sua permissão.',
+      activate: 'Ativar neste navegador',
+      deactivate: 'Desativar neste navegador',
+      activating: 'Ativando os avisos',
+      unavailable: 'Os avisos por notificação ainda não estão disponíveis.',
+      denied: 'Sem a permissão de notificações, os avisos não chegam. Você pode tentar de novo.',
+      blocked:
+        'As notificações do Cecília estão bloqueadas neste navegador. Clique no ícone ao lado do endereço do site, permita as notificações e tente de novo.',
+      unsupported:
+        'Este navegador não recebe notificações. Você pode ativar os avisos em outro navegador ou no aplicativo.',
+      failed: 'Não foi possível mudar os avisos neste navegador. Tente de novo.',
     },
     /** O nome do canal nas configurações de notificação do Android. */
     channelName: 'Lembretes',
@@ -1299,6 +1311,15 @@ export const ptBR = {
     withdrawn: 'Conteúdo retirado',
     /** Quando o título ainda não é conhecido, em "Subir música". */
     unnamedSong: 'música',
+    openInLibrary: (song: string) => `Ver na Biblioteca: ${song}`,
+    /** Aonde o título da música leva, para o leitor de tela. */
+    titleOpensMusician: 'Abrir no modo músico',
+    titleOpensLibrary: 'Abrir na Biblioteca',
+    /** Ao tocar numa música com o repertório editado e não salvo. */
+    leaveUnsavedTitle: 'Sair do evento sem salvar?',
+    leaveUnsavedMessage:
+      'O que você mudou no repertório ainda não foi salvo e pode se perder. Salve o rascunho antes de sair.',
+    leaveUnsaved: 'Sair sem salvar',
     moment: 'Momento',
     momentOf: (song: string) => `Momento de ${song}`,
     noMoment: 'Sem momento',
@@ -1313,6 +1334,7 @@ export const ptBR = {
     itemActions: (song: string) => `Mais ações de ${song}`,
     /** Rótulos visíveis no menu de cada música; o nome acessível leva o título. */
     actions: {
+      openInLibrary: 'Ver na Biblioteca',
       moveUp: 'Subir',
       moveDown: 'Descer',
       repeat: 'Repetir',
@@ -1382,6 +1404,10 @@ export const ptBR = {
     backToCopies: 'Voltar às cópias',
     offline: 'Sem conexão',
     localCopy: 'Cópia baixada',
+    /** A música tocada no evento não está na lista que abriu. */
+    songNotInCopy: 'A música escolhida não está na cópia baixada. O modo músico abriu na primeira.',
+    songNotInSetlist:
+      'A música escolhida não está neste repertório. O modo músico abriu na primeira.',
     reading: 'Lendo do servidor',
     readingSimulated: 'Lendo do servidor (simulado)',
     revision: (revision: number) => `Revisão ${revision}`,
@@ -1769,10 +1795,12 @@ export const ptBR = {
     noEvents: 'Nenhum evento nesta data.',
     createHere: 'Criar evento nesta data',
   },
+  /** A tela de Planos mostra o que o servidor diz da conta, sem preço nem compra (BR48). */
   plans: {
+    intro: 'O plano da sua conta e o que ele libera. Não há cobrança.',
     yours: 'Seu plano',
-    undefinedYet:
-      'Preços, limites e cobrança ainda não foram definidos. O acesso offline essencial é gratuito.',
+    names: { free: 'Gratuito', premium: 'Premium' } satisfies Record<PlanId, string>,
+    unknown: 'Enquanto o plano não aparece, tudo continua liberado.',
   },
   /** O que o backend escreve: o e-mail e os nomes que ele grava ou devolve. */
   server: {

@@ -17,6 +17,7 @@ import { ModerationCaseScreen } from '../features/moderation/moderation-case-scr
 import { ModerationScreen } from '../features/moderation/moderation-screen';
 import { MusicianScreen } from '../features/musician-mode/musician-screen';
 import { SetlistSection } from '../features/setlists/setlist-section';
+import { PlansScreen } from '../features/plans/plans-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
 import { CalendarScreen } from '../features/calendar/calendar-screen';
 import { fakeApi, offlinePackage, publishedSetlist, realDay, realVersion } from './fake-api';
@@ -118,12 +119,37 @@ describe('profile in real mode', () => {
     );
     expect(link('Downloads')).toBeTruthy();
     expect(link('Calendário')).toBeTruthy();
-    expect(link('Planos')).toBeNull();
+    // O plano vem do servidor (ADR-046).
+    expect(link('Planos')).toBeTruthy();
     expect(link('Moderação')).toBeTruthy();
     expect(screen.queryByText(/protótipo/i)).toBeNull();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Excluir minha conta' }));
     expect(screen.getByRole('dialog', { name: 'Excluir minha conta' })).toBeTruthy();
     expect(screen.queryByText(/exclusão é simulada/)).toBeNull();
+  });
+});
+
+describe('plans in real mode (RF24, ADR-046)', () => {
+  it('shows the plan the server gives the account, with no demonstration plan', async () => {
+    const { session } = renderRealApp(<PlansScreen />);
+
+    const free = await screen.findByRole('region', { name: 'Gratuito' });
+    expect(within(free).getByText('Seu plano')).toBeTruthy();
+    expect(within(free).getByText('Exportação do repertório em PDF e PowerPoint')).toBeTruthy();
+    expect(within(free).getByText('Rolagem automática no modo músico')).toBeTruthy();
+    expect(session.send).toHaveBeenCalledWith('/me/entitlements', undefined);
+    expect(screen.queryByText(/Premium/)).toBeNull();
+    expect(shownText()).not.toMatch(demoWording);
+  });
+
+  it('says the plan is out of reach when the server fails, keeping everything released', async () => {
+    renderRealApp(<PlansScreen />, {
+      send: fakeApi({ 'GET /me/entitlements': { status: 503, body: undefined } }),
+    });
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText('Enquanto o plano não aparece, tudo continua liberado.')).toBeTruthy();
+    expect(screen.queryByText('Ainda não disponível')).toBeNull();
   });
 });
 

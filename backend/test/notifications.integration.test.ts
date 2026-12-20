@@ -6,6 +6,7 @@ import { PostgresPushSubscriptions } from '../src/notifications/infrastructure/p
 import { PostgresReminderCandidates } from '../src/notifications/infrastructure/postgres-reminder-candidates';
 import { startHarness, type Harness } from './harness';
 import { errorMessage, ministryFixtures } from './ministry-fixtures';
+import { reminderFixtures, sessionOf } from './reminder-fixtures';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -20,11 +21,6 @@ const fcm = {
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     publicKeyEncoding: { type: 'spki', format: 'pem' },
   }).privateKey,
-};
-
-const sessionOf = (token: string) => {
-  const payload = token.split('.')[1] ?? '';
-  return (JSON.parse(Buffer.from(payload, 'base64url').toString()) as { sid: string }).sid;
 };
 
 describe('notification preferences and devices, without a push service', () => {
@@ -79,18 +75,35 @@ describe('notification preferences and devices, without a push service', () => {
   it('turns the channel off and refuses to activate a device', async () => {
     const { token } = await fixtures.account();
 
-    expect(await (await harness.request('/push/config', token)).json()).toEqual({ channels: [] });
+    expect(await (await harness.request('/push/config', token)).json()).toEqual({
+      channels: [],
+      webPushPublicKey: null,
+    });
     const refused = await harness.request('/push/subscriptions', token, {
       body: { platform: 'android', token: 'fcm-token' },
     });
     expect(refused.status).toBe(503);
     expect(await errorMessage(refused)).toBe('push-unavailable');
+    const browser = await harness.request('/push/subscriptions', token, {
+      body: {
+        platform: 'web',
+        endpoint: 'https://fcm.googleapis.com/fcm/send/browser',
+        keys: {
+          p256dh:
+            'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
+          auth: 'BTBZMqHH6r4Tts7J_aSIgg',
+        },
+      },
+    });
+    expect(browser.status).toBe(503);
+    expect(await errorMessage(browser)).toBe('push-unavailable');
   });
 });
 
 describe('push reminders on Android', () => {
   let harness: Harness;
   const fixtures = ministryFixtures(() => harness);
+  const { insertEvent, publish } = reminderFixtures(() => harness);
   beforeAll(async () => (harness = await startHarness({ push: { fcm } })));
   afterAll(() => harness.stop());
 
@@ -113,6 +126,7 @@ describe('push reminders on Android', () => {
 
     expect(await (await harness.request('/push/config', token)).json()).toEqual({
       channels: ['android'],
+      webPushPublicKey: null,
     });
     expect((await subscribe(token, `device-${userId}`)).status).toBe(204);
 
@@ -143,9 +157,9 @@ describe('push reminders on Android', () => {
     const current = async (sessionToken: string) =>
       (await harness.request('/push/subscriptions/current', sessionToken)).json();
 
-    expect(await current(token)).toEqual({ active: false });
+    expect(await current(token)).toEqual({ active: false, expired: false });
     await subscribe(token, `device-${randomUUID()}`);
-    expect(await current(token)).toEqual({ active: true });
+    expect(await current(token)).toEqual({ active: true, expired: false });
     const response = await harness.request('/push/subscriptions/current', token);
     expect(response.headers.get('cache-control')).toBe('no-store');
   });
@@ -189,49 +203,6 @@ describe('push reminders on Android', () => {
 
     expect(claims.sort()).toEqual([false, true]);
   });
-
-  async function insertEvent(
-    ministryId: string,
-    createdBy: string,
-    options: {
-      startsInMs: number;
-      status?: 'scheduled' | 'cancelled';
-      finished?: boolean;
-      seriesId?: string;
-      title?: string;
-    },
-  ) {
-    const { rows } = await harness.database.query<{ id: string }>(
-      `INSERT INTO events (ministry_id, type, title, starts_at, timezone, location, status,
-                           created_by, created_at, finished_at, series_id)
-       VALUES ($1, 'mass', $2, now() + $3 * interval '1 millisecond', 'America/Sao_Paulo',
-               'Matriz', $4, $5, now() - interval '30 days',
-               CASE WHEN $6 THEN now() END, $7)
-       RETURNING id`,
-      [
-        ministryId,
-        options.title ?? 'Missa das 17h',
-        options.startsInMs,
-        options.status ?? 'scheduled',
-        createdBy,
-        options.finished ?? false,
-        options.seriesId ?? null,
-      ],
-    );
-    const id = rows[0]?.id;
-    if (!id) throw new Error('Evento não gravado');
-    return id;
-  }
-
-  async function publish(eventId: string, userId: string) {
-    await harness.database.query('INSERT INTO setlists (event_id) VALUES ($1)', [eventId]);
-    await harness.database.query(
-      `INSERT INTO setlist_revisions (id, event_id, number, published_by, published_at,
-                                      idempotency_key)
-       VALUES ($1, $2, 1, $3, now(), $4)`,
-      [randomUUID(), eventId, userId, randomUUID()],
-    );
-  }
 
   it('lists each active member with a device, for the open events that start soon', async () => {
     const { admin, guest, ministry } = await fixtures.ministryWith('Músicos');

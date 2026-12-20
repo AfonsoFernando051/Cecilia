@@ -25,6 +25,32 @@ describe('toUtcIso', () => {
     expect(toUtcIso('2027-03-15', '17:00', 'America/New_York')).toBe('2027-03-15T21:00:00.000Z');
   });
 
+  it('takes the first of the two instants of a local time that happens twice', () => {
+    expect(toUtcIso('2027-11-07', '01:30', 'America/New_York')).toBe('2027-11-07T05:30:00.000Z');
+  });
+
+  // RFC 5545: a hora que não existe vale com o deslocamento de antes do salto, e cai depois dele.
+  it.each([
+    ['New York', '2027-03-14', '02:30', 'America/New_York', '2027-03-14T07:30:00.000Z'],
+    ['Lisbon', '2027-03-28', '01:30', 'Europe/Lisbon', '2027-03-28T01:30:00.000Z'],
+    ['Sydney', '2027-10-03', '02:30', 'Australia/Sydney', '2027-10-02T16:30:00.000Z'],
+    ['Santiago', '2027-09-05', '00:30', 'America/Santiago', '2027-09-05T04:30:00.000Z'],
+  ])(
+    'moves a time skipped by daylight saving in %s to after the jump',
+    (_, date, time, zone, utc) => {
+      expect(toUtcIso(date, time, zone)).toBe(utc);
+      expect(localDateOf(utc, zone)).toBe(date);
+    },
+  );
+
+  it('changes the date only where the jump crosses midnight, as in Nuuk', () => {
+    const utc = toUtcIso('2027-03-27', '23:30', 'America/Godthab');
+
+    expect(utc).toBe('2027-03-28T01:30:00.000Z');
+    expect(localDateOf(utc ?? '', 'America/Godthab')).toBe('2027-03-28');
+    expect(localTimeOf(utc ?? '', 'America/Godthab')).toBe('00:30');
+  });
+
   it('returns null for invalid input', () => {
     expect(toUtcIso('', '10:00', 'America/Sao_Paulo')).toBeNull();
     expect(toUtcIso('2026-12-06', '25:99', 'America/Sao_Paulo')).toBeNull();

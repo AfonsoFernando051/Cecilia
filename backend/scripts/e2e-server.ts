@@ -8,6 +8,7 @@ import { runner } from 'node-pg-migrate';
 import { Pool } from 'pg';
 import { createApp } from '../src/app';
 import { readEnvironment } from '../src/config';
+import { generateVapidKeys } from '../src/notifications/infrastructure/vapid-keys';
 import { DEFAULT_ATTEMPT_LIMITS } from '../src/identity/application/attempt-limiter';
 import { Argon2Passwords } from '../src/identity/infrastructure/argon2-passwords';
 
@@ -86,6 +87,7 @@ async function seedCatalog() {
 await seedCatalog();
 
 const { privateKey } = await generateKeyPair('ES256', { extractable: true });
+const vapid = generateVapidKeys();
 const config = readEnvironment({
   DATABASE_URL: scopedUrl.toString(),
   AUTH_ISSUER: `http://127.0.0.1:${port}`,
@@ -100,6 +102,10 @@ const config = readEnvironment({
   ...(process.env.FCM_SERVICE_ACCOUNT
     ? { FCM_SERVICE_ACCOUNT: process.env.FCM_SERVICE_ACCOUNT }
     : {}),
+  // Um par VAPID novo a cada execução: as jornadas ativam o navegador contra este servidor.
+  WEB_PUSH_PUBLIC_KEY: vapid.publicKey,
+  WEB_PUSH_PRIVATE_KEY: vapid.privateKey,
+  WEB_PUSH_SUBJECT: 'mailto:avisos@cecilia.test',
 });
 
 // A suíte inteira cria suas contas de um só endereço e passaria do limite de cadastros. Os

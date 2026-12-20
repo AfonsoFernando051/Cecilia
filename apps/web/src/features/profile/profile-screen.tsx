@@ -4,9 +4,11 @@ import { useMessages, useSession } from '@missa/app-core';
 import type { ReactNode } from 'react';
 import { LoadingState } from '../../components/states';
 import { AppearanceSection } from '../appearance/appearance-section';
+import { BrowserReminders } from './browser-reminders';
 import { LeaveAccount } from './leave-account';
 import { MoreSections } from './more-sections';
 import { MyMinistries } from './my-ministries';
+import { NotificationsSection } from './notifications-section';
 import { ProfileHeader } from './profile-header';
 import { SignInMethods } from './sign-in-methods';
 
@@ -26,9 +28,11 @@ export function ProfileScreen() {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(22rem,100%),1fr))] items-start gap-x-6 gap-y-7">
           <MyMinistries />
           <SignInMethods email={user.email} />
+          <NotificationsSection />
         </div>
       </Part>
       <Part title={t.profile.thisDevice}>
+        <BrowserReminders />
         <AppearanceSection />
       </Part>
       <LeaveAccount />

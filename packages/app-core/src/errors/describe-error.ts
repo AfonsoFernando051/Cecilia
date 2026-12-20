@@ -70,8 +70,6 @@ export function describeError(error: unknown, t: Messages): ErrorDescription {
       return failed(t.errors.validation);
     case 'rate_limited':
       return failed(t.errors.rateLimited);
-    case 'unavailable':
-      return failed(t.errors.unavailable);
     case 'server':
       if (!error.supportId) return failed(t.errors.generic);
       return failed({

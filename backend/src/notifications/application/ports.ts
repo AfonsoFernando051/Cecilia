@@ -1,7 +1,27 @@
 import type { NotificationPreferences, ReminderKind } from '@missa/domain';
 
-/** Onde o aviso chega. O navegador (Web Push) fica para uma entrega própria (ADR-044). */
-export type PushPlatform = 'android' | 'ios';
+/** Onde o aviso chega: o FCM no Android, o APNs no iOS e o Web Push no navegador (ADR-044). */
+export type PushPlatform = 'android' | 'ios' | 'web';
+/** As plataformas do app, em que o aparelho dá um token. */
+export type NativePushPlatform = Exclude<PushPlatform, 'web'>;
+
+/** As chaves da inscrição do navegador para cifrar o aviso (RFC 8291), em base64url. */
+export interface WebPushKeys {
+  /** Ponto P-256 não comprimido, 65 octetos. */
+  readonly p256dh: string;
+  /** Segredo de autenticação, 16 octetos. */
+  readonly auth: string;
+}
+
+/**
+ * Para onde o serviço de push leva o aviso: o token do FCM ou do APNs, ou o endereço e as chaves
+ * da inscrição do navegador. Nada disso vai para logs nem métricas (BR45).
+ */
+export type PushAddress =
+  | { readonly platform: NativePushPlatform; readonly token: string }
+  | { readonly platform: 'web'; readonly endpoint: string; readonly keys: WebPushKeys };
+
+export type WebPushAddress = Extract<PushAddress, { platform: 'web' }>;
 
 export interface NotificationPreferencesRepository {
   /** `null` quando a pessoa nunca mudou nada: valem os padrões. */
@@ -9,36 +29,37 @@ export interface NotificationPreferencesRepository {
   save(userId: string, preferences: NotificationPreferences): Promise<void>;
 }
 
-export interface NewPushSubscription {
+export type NewPushSubscription = {
   readonly id: string;
   readonly userId: string;
   readonly sessionId: string;
-  readonly platform: PushPlatform;
-  /** O token do FCM ou do APNs; não vai para logs nem métricas (BR45). */
-  readonly token: string;
-}
+} & PushAddress;
+
+/** O aparelho da sessão recebe os avisos, ou perdeu o endereço e espera o novo. */
+export type DeviceState = 'active' | 'expired';
 
 export interface PushSubscriptionRepository {
   /**
-   * Liga o aparelho à sessão, no lugar do que ela tinha. O mesmo token, numa sessão anterior ou de
-   * outra conta, passa para esta: o aparelho é um só.
+   * Liga o aparelho à sessão, no lugar do que ela tinha. O mesmo token ou o mesmo endereço do
+   * navegador, numa sessão anterior ou de outra conta, passa para esta: o aparelho é um só.
    */
   register(subscription: NewPushSubscription): Promise<void>;
-  /** A sessão tem um aparelho inscrito. */
-  hasDevice(sessionId: string): Promise<boolean>;
+  /** Troca o endereço da sessão que ainda tem inscrição; `false`, sem gravar nada, se não tem. */
+  renew(subscription: NewPushSubscription): Promise<boolean>;
+  /** `null` quando a sessão não tem aparelho inscrito. */
+  deviceState(sessionId: string): Promise<DeviceState | null>;
   removeOfSession(sessionId: string): Promise<void>;
   /** Apaga as inscrições das sessões encerradas ou vencidas: sair desfaz a ativação (BR45). */
   removeOfEndedSessions(): Promise<void>;
-  /** O serviço de push disse que o token não vale mais. */
-  remove(subscriptionId: string): Promise<void>;
+  /**
+   * O serviço de push disse que o token ou o endereço não vale mais. A inscrição fica, sem receber
+   * nada: a pessoa não desativou os avisos, e a próxima abertura dá o endereço novo (BR45).
+   */
+  markExpired(subscriptionId: string): Promise<void>;
   markUsed(subscriptionId: string): Promise<void>;
 }
 
-export interface DeviceOfRecipient {
-  readonly id: string;
-  readonly platform: PushPlatform;
-  readonly token: string;
-}
+export type DeviceOfRecipient = { readonly id: string } & PushAddress;
 
 export interface Delivery {
   readonly userId: string;
@@ -94,11 +115,29 @@ export interface NoticeEvent {
   readonly timezone: string;
 }
 
-/** `gone`: o token não vale mais e a inscrição é apagada. */
+/** `gone`: o token ou o endereço não vale mais, e a inscrição espera o novo. */
 export type DeliveryResult = 'sent' | 'gone' | 'failed';
 
 export interface PushChannels {
   /** As plataformas com serviço de push configurado; as demais respondem indisponível. */
   enabled(): readonly PushPlatform[];
+  /**
+   * A chave pública VAPID, que o navegador usa para se inscrever (base64url, ponto P-256 não
+   * comprimido); `null` com o canal do navegador desligado.
+   */
+  webPushPublicKey(): string | null;
+  /**
+   * O serviço da plataforma aceita entregar neste endereço. No navegador, só os serviços de push
+   * conhecidos e chaves válidas: o servidor faz POST no endereço que a pessoa mandou.
+   */
+  accepts(address: PushAddress): boolean;
   send(device: DeviceOfRecipient, notice: ReminderNotice): Promise<DeliveryResult>;
+}
+
+/** O que aconteceu com um pedido de inscrição. */
+export type SubscriptionResult = 'active' | 'refused' | 'unavailable';
+
+/** Contagens para a operação: só a plataforma e o resultado, nada da pessoa ou do aparelho (BR45). */
+export interface PushSubscriptionMetrics {
+  subscription(platform: PushPlatform, result: SubscriptionResult): void;
 }

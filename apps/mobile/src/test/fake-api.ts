@@ -1,5 +1,6 @@
 /** Respostas da API de mentira dos testes de modo real, por `MÉTODO /caminho`. */
 import type { AuthorizedRequests } from '@missa/api-client/http';
+import { ENTITLEMENTS } from '@missa/domain';
 
 export const realMinistry = { id: 'm1', name: 'Coro real', kind: 'group' };
 
@@ -220,6 +221,11 @@ const defaults: Record<string, { status: number; body: unknown }> = {
     },
   },
   'GET /push/config': { status: 200, body: { channels: [] } },
+  // Toda conta está no gratuito, com todos os direitos (BR47, ADR-046).
+  'GET /me/entitlements': {
+    status: 200,
+    body: { planId: 'free', entitlements: [...ENTITLEMENTS] },
+  },
 };
 
 export function fakeApi(replies: Partial<typeof defaults> = {}) {

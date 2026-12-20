@@ -86,12 +86,6 @@ describe('describeError', () => {
     });
   });
 
-  it('says when a feature is not connected to the real API yet', () => {
-    expect(describeError(new ApiError('unavailable'), ptBR).message).toBe(
-      'Este recurso ainda não está ligado à API.',
-    );
-  });
-
   it('falls back to a generic message for unknown errors', () => {
     expect(describeError(new Error('boom'), ptBR)).toMatchObject({
       kind: 'error',

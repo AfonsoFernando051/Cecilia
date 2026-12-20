@@ -47,6 +47,7 @@ for (const { width, theme } of [
       'Ministério',
       ...(wide ? ['Downloads', 'Afinador'] : []),
       'Perfil',
+      ...(wide ? ['Planos'] : []),
     ]);
     await expect(page.getByText(/Protótipo/)).toHaveCount(0);
     await check(page, 'home', width);

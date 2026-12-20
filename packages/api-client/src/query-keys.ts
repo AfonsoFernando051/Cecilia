@@ -43,6 +43,5 @@ export const queryKeys = {
   allAdminUsers: ['admin-users'] as const,
   adminUsers: (input: UserSearchInput) => ['admin-users', input] as const,
   linkFill: ['link-fill'] as const,
-  plans: ['plans'] as const,
   myPlan: ['plans', 'mine'] as const,
 };

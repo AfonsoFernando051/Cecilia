@@ -32,6 +32,7 @@ describe('real client', () => {
       client.liturgy.day('2026-12-06'),
       client.liturgy.month(2027, 1),
       client.moderation.queue(),
+      client.plans.mine(),
     ]);
 
     expect(client.session).toBe(session);
@@ -45,12 +46,17 @@ describe('real client', () => {
       '/liturgy/days/2026-12-06',
       '/liturgy/months/2027-01',
       '/moderation/queue',
+      '/me/entitlements',
     ]);
   });
 
-  it('refuses the areas not yet connected, instead of answering with demo data', async () => {
-    const client = createRealApiClient(fakeSession().session);
+  it('answers the plan only from the server, never with demo data (ADR-046)', async () => {
+    const session = {
+      ...fakeSession().session,
+      send: async () => ({ status: 503, body: undefined }),
+    };
+    const client = createRealApiClient(session);
 
-    await expect(client.plans.list()).rejects.toMatchObject({ kind: 'unavailable' });
+    await expect(client.plans.mine()).rejects.toMatchObject({ kind: 'server' });
   });
 });

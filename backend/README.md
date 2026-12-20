@@ -1,6 +1,6 @@
 # Backend de Cecília
 
-API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões, ministérios, membros, papéis, convites, eventos, catálogo de cifras, moderação, repertórios, compartilhamento, playlists, o pacote offline e sugestões por momento e calendário litúrgico calculado. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
+API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões, ministérios, membros, papéis, convites, eventos, catálogo de cifras, moderação, repertórios, compartilhamento, playlists, o pacote offline, sugestões por momento e calendário litúrgico calculado, e o plano e os direitos de cada conta, sem cobrança. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -16,6 +16,7 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | POST | `/api/v1/me/google` | Vincula uma conta Google à conta, com a senha e o token do Google |
 | POST | `/api/v1/me/password` | Cria a primeira senha com confirmação da conta Google vinculada |
 | POST | `/api/v1/me/deletion` | Solicita exclusão, suspende vínculos e revoga sessões |
+| GET | `/api/v1/me/entitlements` | Plano e direitos da conta. Hoje toda conta está no gratuito, com todos os direitos liberados e sem cobrança (BR47, ADR-046) |
 | GET | `/api/v1/ministries` | Lista os ministérios com associação ativa da conta |
 | PUT | `/api/v1/me/personal-space` | Cria o espaço pessoal da conta ou devolve o que já existe |
 | POST | `/api/v1/ministries` | Cria o ministério e concede a Coordenação ao criador |
@@ -121,7 +122,8 @@ Para o processo compilado, use `pnpm --filter @missa/backend build` e `pnpm --fi
 | `SMTP_URL` e `MAIL_FROM` | uma das duas formas | `smtps://usuario:senha@host:465` ou `smtp://host:587` (STARTTLS obrigatório fora de localhost) e remetente |
 | `MAIL_OUTBOX_DIR` | uma das duas formas | Só desenvolvimento: cada e-mail vira um arquivo JSON, com o link. Recusada com `NODE_ENV=production` |
 | `GOOGLE_CLIENT_ID` | não | Client ID Web do Google, para a entrada com Google no app ([configuração](../docs/development/GOOGLE_SIGN_IN.md)). Sem ele, a rota responde 503 |
-| `FCM_SERVICE_ACCOUNT` | não | Segredo. Chave JSON da conta de serviço do Firebase, numa linha, para os avisos por push no Android (ADR-044). Sem ela, `GET /push/config` responde sem canais e a inscrição de aparelho responde 503 |
+| `FCM_SERVICE_ACCOUNT` | não | Segredo. Chave JSON da conta de serviço do Firebase, numa linha, para os avisos por push no Android (ADR-044). Sem ela, `GET /push/config` responde sem o Android e a inscrição de aparelho responde 503 |
+| `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` | não | Avisos por push no navegador (ADR-044): o par VAPID (`push:keygen`) e o contato do servidor, `mailto:` ou `https:`. A chave privada é segredo. Os três juntos e com um par coerente, ou o servidor não sobe; sem nenhum, `GET /push/config` responde `webPushPublicKey: null` e a inscrição de navegador responde 503 |
 | `YOUTUBE_API_KEY` | não | Chave da API do YouTube Data, para o preenchimento de links pedido pela administração (ADR-032). Sem ela, o YouTube fica indisponível |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | não | Credenciais do app no Spotify (fluxo client credentials). Só valem as duas juntas; com uma só o servidor não sobe. Sem elas, o Spotify fica indisponível |
 | `TRUSTED_PROXIES` | não | Proxies cujo `X-Forwarded-For` é aceito (formato `trust proxy` do Express) |

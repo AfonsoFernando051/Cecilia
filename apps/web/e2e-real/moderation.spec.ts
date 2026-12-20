@@ -57,7 +57,13 @@ for (const { width, theme } of [
     // Uma música já publicada é denunciada para a moderação decidir.
     await page.goto('/songs');
     await page.getByLabel('Buscar por título ou artista').fill('comunhao');
-    await page.getByRole('link', { name: /Comunhão de Teste/ }).click();
+    // Espera a busca substituir a descoberta antes de abrir a música.
+    await expect(page).toHaveURL(/q=comunhao/);
+    await expect(page.getByText('1 música', { exact: true })).toBeVisible();
+    await page
+      .getByRole('list', { name: 'Músicas', exact: true })
+      .getByRole('link', { name: /Comunhão de Teste/ })
+      .click();
     await page.getByRole('button', { name: 'Denunciar música' }).click();
     await page.getByLabel('Motivo da denúncia').fill(`Letra com erro ${unique}`);
     await page.getByRole('button', { name: 'Enviar denúncia' }).click();

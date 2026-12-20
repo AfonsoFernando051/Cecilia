@@ -1,5 +1,6 @@
 /** Respostas da API de mentira dos testes de modo real, por `MÉTODO /caminho`. */
 import type { AuthorizedRequests } from '@missa/api-client/http';
+import { ENTITLEMENTS } from '@missa/domain';
 import { sha256Hex } from '@missa/sync';
 import { vi } from 'vitest';
 
@@ -213,6 +214,24 @@ const defaults: Record<string, { status: number; body: unknown }> = {
   'POST /ministries/m1/events': { status: 201, body: realEvent },
   'GET /events/e1': { status: 200, body: realEvent },
   'POST /events/e1/cancel': { status: 200, body: { ...realEvent, status: 'cancelled' } },
+  // Toda conta está no gratuito, com todos os direitos (BR47, ADR-046).
+  'GET /me/entitlements': {
+    status: 200,
+    body: { planId: 'free', entitlements: [...ENTITLEMENTS] },
+  },
+  // Conta que nunca escolheu: o servidor responde os padrões (BR44).
+  'GET /me/notification-preferences': {
+    status: 200,
+    body: {
+      setlist: { enabled: true, leadDays: 3, repeatHours: 24 },
+      start: { enabled: true, leadMinutes: 60 },
+    },
+  },
+  'GET /push/config': { status: 200, body: { channels: ['android'], webPushPublicKey: 'AQID' } },
+  'GET /push/subscriptions/current': { status: 200, body: { active: false, expired: false } },
+  'POST /push/subscriptions': { status: 204, body: undefined },
+  'PUT /push/subscriptions/current': { status: 200, body: { active: true } },
+  'DELETE /push/subscriptions/current': { status: 204, body: undefined },
 };
 
 export function fakeApi(replies: Partial<typeof defaults> = {}) {

@@ -90,6 +90,11 @@ for (const { width, theme } of [
     await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();
     await shot('06-published');
 
+    // O título da música abre o modo músico nela; a saída volta ao evento (RF46).
+    await page.getByRole('main').getByRole('link', { name: 'Comunhão Serena' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Comunhão Serena' })).toBeVisible();
+    await page.getByRole('link', { name: 'Sair do modo músico' }).click();
+
     await page.getByRole('link', { name: 'Abrir modo músico' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Caminho de Vigília' })).toBeVisible();
     await expect(page.getByText('Cópia baixada')).toBeVisible();

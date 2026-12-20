@@ -27,6 +27,12 @@ export interface NewEvent extends EventFields {
 /** Campos a gravar, com o vínculo ao cadastro de locais. */
 export type Linked<Fields extends EventFields> = Fields & { readonly locationId: string | null };
 
+/**
+ * A edição de um evento. `detachesFromRule` marca a ocorrência cujo título, horário ou local
+ * mudou em "Só esta data": ela deixa de seguir as mudanças da regra (BR43).
+ */
+export type EventChange = Linked<EventFields> & { readonly detachesFromRule: boolean };
+
 export interface EventLocation {
   readonly id: string;
   readonly name: string;
@@ -59,7 +65,7 @@ export interface EventRepository {
   updateScheduled(
     eventId: string,
     version: number,
-    fields: Linked<EventFields>,
+    change: EventChange,
   ): Promise<MinistryEvent | null>;
   /** Leva as datas, já travadas, para outro ministério de uma vez só. */
   moveDates(ministryId: string, moves: readonly DateMove[]): Promise<MinistryEvent[]>;

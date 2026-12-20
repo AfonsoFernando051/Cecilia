@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ApiError } from '../errors';
 import type { ApiClient } from '../ports';
 import { createMockApiClient, type MockApiClient } from './create-mock-api-client';
-import { LITURGICAL_MOMENTS, SONG_THEMES } from '@missa/domain';
+import { ENTITLEMENTS, LITURGICAL_MOMENTS, SONG_THEMES } from '@missa/domain';
 import { MOCK_IDS } from './fixtures/ids';
 
 const now = () => new Date('2026-11-30T12:00:00.000Z');
@@ -616,11 +616,14 @@ describe('offline', () => {
 });
 
 describe('plans', () => {
-  it('lists plans without prices', async () => {
-    const plans = await api.plans.list();
+  it('answers like the server: the free plan with every entitlement (BR47)', async () => {
+    expect(await api.plans.mine()).toEqual({ planId: 'free', entitlements: ENTITLEMENTS });
+  });
 
-    expect(plans.map((p) => p.id)).toEqual(['free', 'premium']);
-    expect((await api.plans.mine()).planId).toBe('free');
+  it('requires a session, like the server', async () => {
+    await api.session.signOut();
+
+    await expect(api.plans.mine()).rejects.toMatchObject({ kind: 'unauthorized' });
   });
 });
 

@@ -177,10 +177,11 @@ describe('the real router', () => {
   });
 
   it('keeps an area that is switched off out of reach for a member', async () => {
-    await openApp('/plans', fakeSession());
+    // Sem cópias no aparelho, os downloads ficam desligados (ADR-016).
+    await openApp('/downloads', fakeSession());
 
     expect(await screen.findByText('tela (tabs)/index')).toBeTruthy();
-    expect(screen.queryByText('tela plans')).toBeNull();
+    expect(screen.queryByText('tela downloads')).toBeNull();
   });
 });
 
