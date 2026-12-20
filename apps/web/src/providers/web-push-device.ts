@@ -53,6 +53,14 @@ async function replaceSubscription(
   return addressOf(await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey }));
 }
 
+async function closeReminders(worker: ServiceWorkerRegistration): Promise<void> {
+  for (const reminder of await worker.getNotifications()) reminder.close();
+}
+
+async function unsubscribe({ pushManager }: ServiceWorkerRegistration): Promise<void> {
+  await (await pushManager.getSubscription())?.unsubscribe();
+}
+
 const failure = (reason: 'denied' | 'blocked' | 'unsupported' | 'failed') =>
   ({ ok: false, failure: reason }) satisfies PushDeviceRegistration;
 
@@ -102,8 +110,8 @@ export function createWebPushDevice(): PushDevice {
       if (!supported()) return;
       const worker = await navigator.serviceWorker.getRegistration();
       if (!worker) return;
-      for (const reminder of await worker.getNotifications()) reminder.close();
-      await (await worker.pushManager.getSubscription())?.unsubscribe();
+      // Um não espera o outro: há navegador que nunca responde a um deles.
+      await Promise.all([closeReminders(worker), unsubscribe(worker)]);
     },
     onOpenEvent(listener) {
       if (!supported()) return () => undefined;

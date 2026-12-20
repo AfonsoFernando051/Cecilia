@@ -38,6 +38,7 @@ function browser({
   subscribe = async () => subscription('nova'),
   worker = true,
   shown = [],
+  getNotifications = async () => shown,
 }: {
   permission?: NotificationPermission;
   answer?: NotificationPermission;
@@ -47,6 +48,7 @@ function browser({
   worker?: boolean;
   /** As notificações ainda na tela. */
   shown?: readonly { close: () => void }[];
+  getNotifications?: () => Promise<readonly { close: () => void }[]>;
 } = {}) {
   const requestPermission = vi.fn(async () => {
     notification.permission = answer;
@@ -57,7 +59,7 @@ function browser({
     getSubscription: vi.fn(async () => current),
     subscribe: vi.fn(subscribe),
   };
-  const registration = { pushManager, getNotifications: vi.fn(async () => shown) };
+  const registration = { pushManager, getNotifications };
   const messages = new EventTarget();
   const register = vi.fn();
   vi.stubGlobal('Notification', notification);
@@ -226,6 +228,15 @@ describe('createWebPushDevice (BR45, ADR-044)', () => {
 
     expect(current.unsubscribe).toHaveBeenCalled();
     for (const reminder of shown) expect(reminder.close).toHaveBeenCalled();
+  });
+
+  it('forgets the subscription even when the browser never lists the reminders', async () => {
+    const current = subscription('atual');
+    browser({ current, getNotifications: () => new Promise(() => undefined) });
+
+    void createWebPushDevice().forget?.();
+
+    await vi.waitFor(() => expect(current.unsubscribe).toHaveBeenCalled());
   });
 
   it('has nothing to forget without the service worker', async () => {

@@ -7,8 +7,8 @@ import { useDownloads } from '../downloads/downloads';
 import { useSession } from './session';
 
 /**
- * Sair da conta: apaga os downloads dela, encerra a sessão e faz o navegador esquecer os avisos. Na web, sair exige a API,
- * porque o cookie não pode ser apagado pela página; a falha é mostrada.
+ * Sair da conta: apaga os downloads dela, encerra a sessão e faz o navegador esquecer os avisos.
+ * Na web, sair exige a API, porque o cookie não pode ser apagado pela página; a falha é mostrada.
  */
 export function useSignOut() {
   const t = useMessages();
@@ -25,8 +25,9 @@ export function useSignOut() {
     try {
       await downloads.clearAll();
       await session.signOut();
-      // O servidor já desfez a ativação; uma falha do navegador aqui não impede sair.
-      await device?.forget?.().catch(() => undefined);
+      // O servidor já desfez a ativação. O navegador pode falhar ou nunca responder, e nem por isso
+      // prende a pessoa aqui.
+      void device?.forget?.().catch(() => undefined);
       return true;
     } catch (caught) {
       if (!isApiError(caught)) throw caught;

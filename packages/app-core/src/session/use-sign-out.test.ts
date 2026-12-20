@@ -61,6 +61,25 @@ describe('useSignOut', () => {
     expect(order).toEqual(['sign-out', 'forget']);
   });
 
+  it('does not hold whoever leaves when the browser never answers', async () => {
+    const { result } = await renderCoreHook(hook, {
+      services: {
+        pushDevice: { ...silentPushDevice, forget: () => new Promise<void>(() => undefined) },
+      },
+    });
+    await waitFor(() => expect(result.current.session.status).toBe('signed-in'));
+    let done = false;
+
+    act(() => {
+      void result.current.out.signOut().then((left) => {
+        done = left;
+      });
+    });
+
+    await waitFor(() => expect(done).toBe(true));
+    expect(result.current.out.pending).toBe(false);
+  });
+
   it('does not restore a download whose server response arrives after logout', async () => {
     const store = createInMemoryOfflineStore();
     const { result, mock } = await renderCoreHook(hook, {

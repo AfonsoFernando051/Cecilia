@@ -87,6 +87,7 @@ export interface PushDevice {
   /**
    * Só o navegador: desfaz a inscrição que ele guarda e tira da tela os avisos, depois de a pessoa
    * desativá-los ou sair. Um aviso já a caminho não aparece para quem usar o navegador depois.
+   * Pode nunca terminar: não faça a pessoa esperar.
    */
   readonly forget?: (() => Promise<void>) | undefined;
   /**

@@ -96,8 +96,8 @@ export function useDeviceReminders() {
     run(async () => {
       await api.notifications.unsubscribeDevice();
       settle({ config, active: false });
-      // O servidor já não envia; se o navegador falhar aqui, nada muda para a pessoa.
-      await device?.forget?.().catch(() => undefined);
+      // O servidor já não envia; se o navegador falhar ou não responder, nada muda para a pessoa.
+      void device?.forget?.().catch(() => undefined);
       return null;
     });
 

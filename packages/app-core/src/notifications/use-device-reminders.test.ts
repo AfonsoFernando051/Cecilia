@@ -157,6 +157,20 @@ describe('useDeviceReminders (BR45)', () => {
     expect(result.current.notice).toBeNull();
   });
 
+  it('turns off without waiting for a browser that never answers', async () => {
+    const { device } = fakeBrowser();
+    const { result } = await open({
+      device: { ...device, forget: () => new Promise<void>(() => undefined) },
+      config: WITH_BROWSERS,
+      before: ({ devices }) => devices.push(browser),
+    });
+
+    act(() => void result.current.deactivate());
+
+    await waitFor(() => expect(result.current.state).toBe('off'));
+    await waitFor(() => expect(result.current.pending).toBe(false));
+  });
+
   it('shows a device already active in this session', async () => {
     const { result } = await open({
       before: (server) => server.devices.push(phone),
