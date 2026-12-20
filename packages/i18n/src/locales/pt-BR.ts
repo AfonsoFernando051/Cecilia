@@ -1280,7 +1280,7 @@ export const ptBR = {
     withdrawn: 'Conteúdo retirado',
     /** Quando o título ainda não é conhecido, em "Subir música". */
     unnamedSong: 'música',
-    openInLibrary: (song: string) => `Ver ${song} na Biblioteca`,
+    openInLibrary: (song: string) => `Ver na Biblioteca: ${song}`,
     /** Aonde o título da música leva, para o leitor de tela. */
     titleOpensMusician: 'Abrir no modo músico',
     titleOpensLibrary: 'Abrir na Biblioteca',

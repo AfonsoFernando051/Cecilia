@@ -128,7 +128,7 @@ describe('SetlistSection for editors', () => {
 
     // "Ver na Biblioteca" também sai da tela.
     await itemMenu(user, 'Luz da Manhã');
-    await user.click(screen.getByRole('button', { name: 'Ver Luz da Manhã na Biblioteca' }));
+    await user.click(screen.getByRole('button', { name: 'Ver na Biblioteca: Luz da Manhã' }));
     expect(
       within(await screen.findByRole('dialog', { name: 'Sair do evento sem salvar?' }))
         .getByRole('link', { name: 'Sair sem salvar' })
@@ -144,7 +144,7 @@ describe('SetlistSection for editors', () => {
 
     await itemMenu(user, 'Luz da Manhã');
 
-    await user.click(screen.getByRole('button', { name: 'Ver Luz da Manhã na Biblioteca' }));
+    await user.click(screen.getByRole('button', { name: 'Ver na Biblioteca: Luz da Manhã' }));
 
     expect(router.push).toHaveBeenCalledExactlyOnceWith(`/songs/${songs.morningLight}`);
   });

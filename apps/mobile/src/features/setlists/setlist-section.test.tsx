@@ -102,7 +102,7 @@ describe('SetlistSection for editors', () => {
     await sunday();
     await ready();
 
-    await chooseFor('Luz da Manhã', 'Ver Luz da Manhã na Biblioteca');
+    await chooseFor('Luz da Manhã', 'Ver na Biblioteca: Luz da Manhã');
 
     expect(router.push).toHaveBeenLastCalledWith(`/songs/${songs.morningLight}`);
   });
@@ -165,7 +165,7 @@ describe('SetlistSection for editors', () => {
       ['Descer Luz da Manhã', true],
       ['Repetir Luz da Manhã', false],
       ['Mudar momento de Luz da Manhã', false],
-      ['Ver Luz da Manhã na Biblioteca', false],
+      ['Ver na Biblioteca: Luz da Manhã', false],
       ['Remover Luz da Manhã', false],
       ['Fechar', false],
     ]);
