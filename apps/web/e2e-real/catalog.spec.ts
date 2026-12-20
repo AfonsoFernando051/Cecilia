@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { changeCapo } from './capo';
 import { check } from './accessible';
 
 const PASSWORD = 'senha-do-teste-e2e';
@@ -68,9 +69,9 @@ for (const { width, theme } of [
     await picker.getByRole('button', { name: `Escolher ${SONG}` }).click();
     await expect(page.getByLabel(`Tom de ${SONG}`)).toBeVisible();
     await page.getByLabel(`Tom de ${SONG}`).selectOption('D');
-    await page.getByLabel(`Capotraste de ${SONG}`).selectOption('2');
+    await changeCapo(page, 0, 2, 'C', `Capotraste de ${SONG}`);
+    await expect(page.getByLabel(`Tom de ${SONG}`)).toHaveValue('D');
     const adjustment = 'Tom D · Capotraste na 2ª casa · Toque em C';
-    await expect(page.getByText(adjustment)).toBeVisible();
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await expect(page.getByText('Rascunho salvo.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Publicar repertório' })).toBeEnabled();

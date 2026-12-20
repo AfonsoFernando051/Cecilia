@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './accessible';
-import { PASSWORD, signOut, signUp } from './journeys';
+import { PASSWORD, openNotifications, signOut, signUp } from './journeys';
 import { cutApi, restoreApi } from './network';
 
 const savedBy = (page: Page) =>
@@ -21,20 +21,24 @@ test('the reminder choices are the account’s, and a failed save is not shown a
   const email = `avisos-${Date.now()}@example.test`;
   await page.setViewportSize({ width: 390, height: 844 });
   await signUp(page, 'Pessoa dos avisos', email);
-  await page.goto('/profile');
-  const notifications = page.getByRole('region', { name: 'Notificações' });
+  await openNotifications(page);
+  const notifications = page.getByRole('region', { name: 'Sua conta', exact: true });
   const setlist = notifications.getByRole('switch', { name: 'Lembrar de publicar o repertório' });
   const start = notifications.getByRole('switch', { name: 'Avisar antes do início' });
-  const lead = notifications.getByRole('combobox', { name: 'Começar a lembrar' });
+  const lead = notifications.getByRole('radiogroup', { name: 'Começar a lembrar' });
+  const sevenDays = lead.getByRole('radio', { name: '7 dias antes', exact: true });
+  const startLead = notifications.getByRole('radiogroup', { name: 'Quando avisar' });
   const status = notifications.getByRole('status');
 
   // Conta nova: os padrões da regra, vindos do servidor.
   await expect(setlist).toBeChecked();
-  await expect(lead.locator('option:checked')).toHaveText('3 dias antes');
+  await expect(lead.getByRole('radio', { name: '3 dias antes', exact: true })).toBeChecked();
   await expect(start).toBeChecked();
+  await expect(startLead.getByRole('radio', { name: '1 hora antes', exact: true })).toBeChecked();
 
   let saving = savedBy(page);
-  await lead.selectOption({ label: '7 dias antes' });
+  await lead.getByText('7 dias antes', { exact: true }).click();
+  await expect(sevenDays).toBeChecked();
   expect((await saving).status()).toBe(200);
   await expect(status).toHaveText('Escolha salva na sua conta.');
   saving = savedBy(page);
@@ -50,6 +54,7 @@ test('the reminder choices are the account’s, and a failed save is not shown a
     'Não foi possível salvar a escolha. Tente de novo.',
   );
   await expect(setlist).toBeChecked();
+  await expect(sevenDays).toBeChecked();
   await expect(status).toHaveText('');
   await restoreApi(context);
 
@@ -59,9 +64,9 @@ test('the reminder choices are the account’s, and a failed save is not shown a
   await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
-  await page.goto('/profile');
+  await openNotifications(page);
   await expect(setlist).toBeChecked();
-  await expect(lead.locator('option:checked')).toHaveText('7 dias antes');
+  await expect(sevenDays).toBeChecked();
   await expect(start).not.toBeChecked();
-  await expect(notifications.getByRole('combobox', { name: 'Quando avisar' })).toHaveCount(0);
+  await expect(startLead).toHaveCount(0);
 });

@@ -41,11 +41,10 @@ for (const { width, theme } of [
     await expect(menu().getByRole('link')).toHaveText([
       'Início',
       'Eventos',
-      ...(wide ? ['Calendário'] : []),
+      ...(wide ? ['Calendário', 'Ministério'] : []),
       'Biblioteca',
       'Playlists',
-      'Ministério',
-      ...(wide ? ['Downloads', 'Afinador'] : []),
+      ...(wide ? ['Downloads', 'Afinador', 'Treino vocal'] : ['Ministério']),
       'Perfil',
       ...(wide ? ['Planos'] : []),
     ]);

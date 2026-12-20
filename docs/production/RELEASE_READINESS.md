@@ -1,5 +1,36 @@
 # Frente 1 · verificações antes da publicação
 
+## Frente 1 · regressão das jornadas web em 20/12/2026
+
+As [falhas da CI em 5eba6e0](https://github.com/AfonsoFernando051/Cecilia/actions/runs/50656246118) foram reproduzidas após integrar o PR #104 na base `322a20f`. No Chromium local, sete dos nove casos selecionados falharam antes da correção. Passaram a jornada de ministério a 390 px e a entrega simulada ao service worker.
+
+| Jornada | Causa observada | O que o teste exige |
+|---|---|---|
+| [Playlist](../../apps/web/e2e-real/capo.spec.ts) e [repertório](../../apps/web/e2e-real/catalog.spec.ts) | O controle virou um botão com diálogo. O nome da playlist também aparece no atalho de reprodução. | Distinguir a playlist com uma música do atalho de reprodução. Abrir o diálogo pelo nome acessível, conferir a seleção prévia, tocar a casa, conferir o rádio, o tom e as posições e fechar com **Pronto**. Em D com casa 2, tocar em C. Remover o capo mantém D após recarga. Conferir também a publicação pelo músico e pelo convidado. |
+| [Ministério](../../apps/web/e2e-real/ministry.spec.ts) | A lista de links de desktop esperava Ministério após Playlists e omitia Treino vocal. | Comparar a lista completa na ordem exibida a 390 e 1440 px, preservando as jornadas de criação, convite e permissões. |
+| [Preferências](../../apps/web/e2e-real/notification-preferences.spec.ts) | As preferências passaram para **Perfil → Notificações → Sua conta** e a antecedência agora usa grupos de opções. | Acessar o link, confirmar rota e título, conferir 3 dias e 1 hora como padrões, mudança para 7 dias, respostas de gravação, reversão e aviso em falha de rede, persistência em nova sessão. |
+| [Web Push](../../apps/web/e2e-real/web-push.spec.ts) | Dois cenários buscavam os avisos na raiz do Perfil. | Abrir a mesma tela pela interface. Conferir consentimento, bloqueio, renovação ao recarregar, desativação e saída da conta. |
+
+### Resultado local
+
+A primeira rodada depois da adaptação passou em sete casos e expôs o link ambíguo da playlist e o seletor antigo de antecedência. Depois das duas correções, os nove cenários passaram no Chromium em 1,6 minuto, com Next em modo real, API e PostgreSQL locais. ESLint das jornadas, TypeScript web, Prettier e `git diff --check` passaram.
+
+### Reprodução
+
+Na raiz, com as dependências e os navegadores do Playwright instalados, defina `TEST_DATABASE_URL` somente para um PostgreSQL descartável. O comando compila o Next em modo real e inicia a API e o proxy locais. Execute uma rodada por vez.
+
+```sh
+pnpm --filter @missa/web test:e2e:real capo.spec catalog.spec ministry.spec notification-preferences.spec web-push.spec --reporter=list
+pnpm --filter @missa/web exec eslint e2e-real
+pnpm --filter @missa/web typecheck
+pnpm exec prettier --check apps/web/e2e-real
+pnpm --filter @missa/web test:e2e:real --browser=all --reporter=list
+```
+
+Para a matriz completa, consulte os cinco trabalhos do [workflow de CI](../../.github/workflows/ci.yml) no último commit do PR. A simulação de entrega por CDP é exclusiva do Chromium. O teste de microfone simulado já exclui WebKit. O teste local de push não envia notificações a usuários nem comprova a entrega por provedores reais. As verificações de acessibilidade com axe, largura, tempos limite e política de repetição permanecem inalteradas.
+
+## Histórico de 16/12/2026
+
 Revisão de 16/12/2026 sobre `a22ae46`. A validação usa as dependências do repositório, Node, PostgreSQL e Playwright locais. Os testes usam identidades, chaves e músicas sintéticas. A aprovação técnica destes casos não encerra a [lista de liberação](RELEASE_CHECKLIST.md).
 
 ## Configuração por ambiente

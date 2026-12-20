@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { signUp, SONG } from './journeys';
+import { changeCapo } from './capo';
 import { check } from './accessible';
 
 test('keeps the chosen sound and capo across a playlist reload and playback', async ({ page }) => {
@@ -13,7 +14,7 @@ test('keeps the chosen sound and capo across a playlist reload and playback', as
   await page.getByRole('link', { name: new RegExp(SONG) }).click();
   await expect(page.getByRole('heading', { level: 1, name: SONG })).toBeVisible();
   await page.getByLabel('Tom para leitura').selectOption('D');
-  await page.getByLabel('Capotraste').selectOption('2');
+  await changeCapo(page, 0, 2, 'C');
   const hint = page.getByText('Tom D · Capotraste na 2ª casa · Toque em C', { exact: true });
   await expect(hint).toBeVisible();
   await page.getByRole('button', { name: 'Adicionar à playlist' }).click();
@@ -21,17 +22,22 @@ test('keeps the chosen sound and capo across a playlist reload and playback', as
   await page.getByRole('button', { name: 'Criar e adicionar' }).click();
   await expect(page.getByText('Adicionada a "Ensaio com capo".')).toBeVisible();
   await page.goto('/playlists');
-  await page.getByRole('link', { name: /Ensaio com capo/ }).click();
+  await expect(
+    page.getByRole('link', { name: 'Tocar Ensaio com capo', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Ensaio com capo 1 música', exact: true }).click();
   await page.getByRole('button', { name: 'Tom e capotraste' }).click();
   await check(page, 'capo', 390);
-  await page.getByLabel('Capotraste').selectOption('0');
+  await changeCapo(page, 2, 0, 'D');
   await page.getByRole('button', { name: 'Salvar ajuste' }).click();
   await expect(page.getByRole('button', { name: 'Tom e capotraste' })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Tom e capotraste' }).click();
-  await expect(page.getByLabel('Capotraste')).toHaveValue('0');
+  await expect(page.getByRole('button', { name: 'Capotraste: Sem capo', exact: true })).toHaveText(
+    'Sem capo',
+  );
   await expect(page.getByLabel('Tom que soa')).toHaveValue('D');
-  await page.getByLabel('Capotraste').selectOption('2');
+  await changeCapo(page, 0, 2, 'C');
   await page.getByRole('button', { name: 'Salvar ajuste' }).click();
   await expect(page.getByRole('button', { name: 'Tom e capotraste' })).toBeVisible();
   await page.getByRole('link', { name: 'Abrir no modo músico' }).click();
