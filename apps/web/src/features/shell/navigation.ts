@@ -113,6 +113,7 @@ const DETAIL_ROUTES: ReadonlyArray<{
   { pattern: /^\/events\/.+/, href: '/events', label: (t) => t.navigation.events },
   { pattern: /^\/songs\/.+/, href: '/songs', label: (t) => t.navigation.library },
   { pattern: /^\/playlists\/.+/, href: '/playlists', label: (t) => t.navigation.playlists },
+  { pattern: /^\/profile\/.+/, href: '/profile', label: (t) => t.navigation.profile },
   { pattern: /^\/moderation\/.+/, href: '/moderation', label: (t) => t.navigation.moderation },
   { pattern: /^\/ministries\/[^/]+\/.+/, href: '/ministries', label: (t) => t.navigation.ministry },
 ];

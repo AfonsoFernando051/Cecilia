@@ -6,7 +6,7 @@ import { browserSubscription, fakePushDevice } from '../../test/fake-push-device
 import { renderApp } from '../../test/render-app';
 import { renderRealApp } from '../../test/render-real-app';
 import { BrowserReminders } from './browser-reminders';
-import { ProfileScreen } from './profile-screen';
+import { NotificationsScreen } from './profile-subscreens';
 
 const ACTIVATE = 'Ativar neste navegador';
 const DEACTIVATE = 'Desativar neste navegador';
@@ -29,13 +29,12 @@ function open(
 }
 
 describe('Avisos neste navegador (BR45)', () => {
-  it('sits in "Neste aparelho", apart from the choices of the account', async () => {
-    renderRealApp(<ProfileScreen />, {}, { pushDevice: fakePushDevice().device });
+  it('opens the notifications screen, before the choices of the account', async () => {
+    renderRealApp(<NotificationsScreen />, {}, { pushDevice: fakePushDevice().device });
 
     const reminders = await section();
-    expect(screen.getByText('Neste aparelho').compareDocumentPosition(reminders)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    const account = await screen.findByRole('region', { name: 'Sua conta' });
+    expect(reminders.compareDocumentPosition(account)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('asks for nothing until the person activates it, then says it is on', async () => {

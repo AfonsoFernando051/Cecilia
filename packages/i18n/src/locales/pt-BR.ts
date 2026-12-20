@@ -932,6 +932,9 @@ export const ptBR = {
       admin: 'Administração',
     },
     appearance: 'Aparência',
+    appearanceNote: 'O tema e as cores ficam guardados neste aparelho.',
+    settingsList: 'Avisos e aparência',
+    notificationsDetail: 'Repertório e início do evento',
     shortTheme: 'Tema',
     preferences: 'Preferências deste aparelho',
     theme: 'Tema do aplicativo',
@@ -977,6 +980,12 @@ export const ptBR = {
             ? '1 hora antes'
             : `${minutes / 60} horas antes`
           : `${minutes} minutos antes`,
+    /** Resumo do lembrete de repertório: o primeiro aviso e a repetição, em texto corrido. */
+    setlistSummary: (lead: string, repeat: string | null) =>
+      repeat === null
+        ? `Você recebe um aviso ${lead}, uma vez só.`
+        : `Você recebe o primeiro aviso ${lead} e depois ${repeat.toLowerCase()}, até publicar.`,
+    startSummary: (lead: string) => `Você recebe um aviso ${lead} do início.`,
     saved: 'Escolha salva na sua conta.',
     saveFailed: 'Não foi possível salvar a escolha. Tente de novo.',
     loadFailed: 'Não foi possível carregar as notificações.',

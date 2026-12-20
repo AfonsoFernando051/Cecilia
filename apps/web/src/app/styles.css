@@ -393,6 +393,39 @@
     border-color: var(--mm-primary);
     background: var(--mm-secondary);
   }
+  /* Botão de opção à vista, para poucas opções fixas (como quando um aviso sai). */
+  .choice-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    border: 1px solid var(--mm-input);
+    border-radius: 999px;
+    padding: 0 0.875rem;
+    color: var(--mm-muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .choice-chip:hover {
+    background: var(--mm-accent);
+  }
+  .choice-chip:has(:checked) {
+    border-color: var(--mm-primary);
+    background: var(--mm-secondary);
+    color: var(--mm-secondary-foreground);
+    font-weight: 700;
+  }
+  .choice-chip:has(:focus-visible) {
+    outline: 2px solid var(--mm-ring);
+    outline-offset: 2px;
+  }
+  .reminder-summary {
+    border-radius: 10px;
+    padding: 0.5rem 0.75rem;
+    background: var(--mm-muted);
+    color: var(--mm-muted-foreground);
+    font-size: 0.8125rem;
+  }
   /* Fita do marcador do missal: aponta o que está acontecendo agora. */
   .ribbon {
     position: absolute;

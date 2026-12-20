@@ -18,7 +18,7 @@ import { LeadChoice, Reminder } from './reminder-controls';
  * Se cada aviso sai e quando, para a conta inteira, em "Sua conta" (BR44, ADR-044). Cada escolha
  * vale na hora; a linha de baixo diz se foi salva, e a recusa volta ao que o servidor tem.
  */
-export function NotificationsSection() {
+export function NotificationsSection({ title }: { title?: string } = {}) {
   const t = useMessages();
   const text = t.notifications;
   const titleId = useId();
@@ -42,7 +42,7 @@ export function NotificationsSection() {
 
   return (
     <section aria-labelledby={titleId} aria-describedby={noteId} className="grid min-w-0 gap-3">
-      <h2 id={titleId}>{text.title}</h2>
+      <h2 id={titleId}>{title ?? text.title}</h2>
       <p id={noteId} className="text-sm text-muted-foreground">
         {text.accountNote}
       </p>
@@ -102,6 +102,12 @@ function Choices({ preferences, onChange }: ChoicesProps) {
           name={text.repeats}
           onChoose={(repeatHours) => changeSetlist({ repeatHours })}
         />
+        <p className="reminder-summary">
+          {text.setlistSummary(
+            text.daysBefore(setlist.leadDays),
+            setlist.repeatHours === null ? null : text.repeats(setlist.repeatHours),
+          )}
+        </p>
       </Reminder>
       <Reminder
         icon={AlarmClock}
@@ -116,6 +122,7 @@ function Choices({ preferences, onChange }: ChoicesProps) {
           name={text.minutesBefore}
           onChoose={(leadMinutes) => changeStart({ leadMinutes })}
         />
+        <p className="reminder-summary">{text.startSummary(text.minutesBefore(start.leadMinutes))}</p>
       </Reminder>
     </div>
   );

@@ -1,20 +1,21 @@
 'use client';
 
 import { useMessages, useSession } from '@missa/app-core';
-import type { ReactNode } from 'react';
+import { Bell, Palette } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { useId, type ReactNode } from 'react';
 import { LoadingState } from '../../components/states';
-import { AppearanceSection } from '../appearance/appearance-section';
-import { BrowserReminders } from './browser-reminders';
+import { usePalette } from '../appearance/use-palette';
 import { LeaveAccount } from './leave-account';
+import { LinkRow } from './link-row';
 import { MoreSections } from './more-sections';
 import { MyMinistries } from './my-ministries';
-import { NotificationsSection } from './notifications-section';
 import { ProfileHeader } from './profile-header';
 import { SignInMethods } from './sign-in-methods';
 
 /**
- * Quem é a pessoa, e duas partes: a conta, que a acompanha onde ela entrar, e o que fica só neste
- * aparelho. O fim da tela é para sair ou excluir a conta.
+ * Quem é a pessoa e, em grupos, o que ela ajusta: a conta (ministérios e como entra) e, em
+ * telas próprias, as notificações e a aparência. O fim da tela é para sair ou excluir a conta.
  */
 export function ProfileScreen() {
   const t = useMessages();
@@ -23,20 +24,42 @@ export function ProfileScreen() {
   return (
     <div className="grid gap-9">
       <ProfileHeader user={user} />
-      <MoreSections />
       <Part title={t.profile.yourAccount}>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(22rem,100%),1fr))] items-start gap-x-6 gap-y-7">
           <MyMinistries />
           <SignInMethods email={user.email} />
-          <NotificationsSection />
         </div>
       </Part>
       <Part title={t.profile.thisDevice}>
-        <BrowserReminders />
-        <AppearanceSection />
+        <Settings />
+        <MoreSections />
       </Part>
       <LeaveAccount />
     </div>
+  );
+}
+
+/** Notificações e aparência, cada uma na sua tela; a linha diz o que está escolhido. */
+function Settings() {
+  const t = useMessages();
+  const { palette } = usePalette();
+  const { theme } = useTheme();
+  const themeName = theme === 'light' || theme === 'dark' ? theme : 'system';
+  return (
+    <ul aria-label={t.profile.settingsList} className="panel divided max-w-2xl overflow-hidden">
+      <LinkRow
+        href="/profile/notifications"
+        icon={Bell}
+        title={t.notifications.title}
+        detail={t.profile.notificationsDetail}
+      />
+      <LinkRow
+        href="/profile/appearance"
+        icon={Palette}
+        title={t.profile.appearance}
+        detail={`${t.profile.palettes[palette]} · ${t.profile.themes[themeName]}`}
+      />
+    </ul>
   );
 }
 
@@ -46,10 +69,13 @@ interface PartProps {
 }
 
 function Part({ title, children }: PartProps) {
+  const id = useId();
   return (
-    <div className="grid min-w-0 gap-3.5">
-      <p className="eyebrow">{title}</p>
+    <section aria-labelledby={id} className="grid min-w-0 gap-3.5">
+      <p id={id} className="eyebrow">
+        {title}
+      </p>
       {children}
-    </div>
+    </section>
   );
 }
