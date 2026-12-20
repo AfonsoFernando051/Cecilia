@@ -159,7 +159,6 @@ export {
   entitlementsOf,
   type AccountEntitlements,
   type Entitlement,
-  type Plan,
   type PlanId,
 } from './plans/entitlements';
 export { checkDraftItems, type SetlistVersionReference } from './setlists/check-draft-items';

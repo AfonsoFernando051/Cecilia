@@ -14,7 +14,7 @@ describe('useFeatures', () => {
       },
     });
 
-    expect(result.current).toMatchObject({ downloads: true, liturgy: true, plans: false });
+    expect(result.current).toMatchObject({ downloads: true, liturgy: true, plans: true });
   });
 
   it('has every area in the demonstration', async () => {
@@ -30,18 +30,19 @@ describe('useFeatures', () => {
     });
   });
 
-  it('has every connected area in real mode, the computed calendar included (ADR-023)', async () => {
+  it('has every connected area in real mode, the calendar and the plans included', async () => {
     const { result } = await renderCoreHook(useFeatures, {
       userId: null,
       services: realServices({ me: async () => null }).services,
     });
 
+    // O calendário é calculado (ADR-023); o plano vem de GET /me/entitlements (ADR-046).
     expect(result.current).toEqual({
       catalog: true,
       setlists: true,
       liturgy: true,
       downloads: false,
-      plans: false,
+      plans: true,
       moderation: true,
     });
   });

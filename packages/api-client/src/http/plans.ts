@@ -1,5 +1,4 @@
 import { ENTITLEMENTS, PLAN_IDS, type AccountEntitlements, type Entitlement } from '@missa/domain';
-import { ApiError } from '../errors';
 import type { PlansApi } from '../ports';
 import { requester, type Send } from './http';
 import { listOf, oneOf, record } from './responses';
@@ -23,9 +22,6 @@ function parseEntitlements(value: unknown): AccountEntitlements {
 export function createHttpPlansApi(send: Send): PlansApi {
   const request = requester(send);
   return {
-    list: async () => {
-      throw new ApiError('unavailable');
-    },
     mine: () => request('/me/entitlements', parseEntitlements),
   };
 }

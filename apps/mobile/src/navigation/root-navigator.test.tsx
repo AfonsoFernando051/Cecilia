@@ -18,7 +18,8 @@ jest.mock('expo-router', () => {
   };
 });
 
-const NOT_CONNECTED = ['downloads', 'plans'];
+// Sem cópias no aparelho, os downloads ficam desligados (ADR-016).
+const NOT_CONNECTED = ['downloads'];
 
 describe('RootNavigator in real mode', () => {
   it('offers the connected areas to a member, and none of the others', async () => {
@@ -39,6 +40,8 @@ describe('RootNavigator in real mode', () => {
       'moderation/[id]',
       'join',
       'calendar',
+      // O plano da conta vem do servidor (ADR-046).
+      'plans',
       // O afinador não depende de área do servidor (BR27).
       'tuner',
     ]) {

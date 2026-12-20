@@ -616,12 +616,6 @@ describe('offline', () => {
 });
 
 describe('plans', () => {
-  it('lists plans without prices', async () => {
-    const plans = await api.plans.list();
-
-    expect(plans.map((p) => p.id)).toEqual(['free', 'premium']);
-  });
-
   it('answers like the server: the free plan with every entitlement (BR47)', async () => {
     expect(await api.plans.mine()).toEqual({ planId: 'free', entitlements: ENTITLEMENTS });
   });

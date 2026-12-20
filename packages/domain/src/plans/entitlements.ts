@@ -23,12 +23,6 @@ export interface AccountEntitlements {
   readonly entitlements: readonly Entitlement[];
 }
 
-export interface Plan {
-  readonly id: PlanId;
-  readonly name: string;
-  readonly entitlements: readonly Entitlement[];
-}
-
 /**
  * O que cada plano libera. Sem decisão comercial, nenhum recurso é restrito: todo plano libera
  * todos os direitos, e o que hoje vale para todos continua valendo (BR14, BR47).

@@ -10,6 +10,7 @@ import { ModerationCaseScreen } from '../features/moderation/moderation-case-scr
 import { ModerationScreen } from '../features/moderation/moderation-screen';
 import { MusicianScreen } from '../features/musician/musician-screen';
 import { JoinMinistryScreen } from '../features/ministry/join-ministry-screen';
+import { PlansScreen } from '../features/plans/plans-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
 import { SetlistSection } from '../features/setlists/setlist-section';
 import { LibraryScreen } from '../features/songs/library-screen';
@@ -103,9 +104,9 @@ describe('profile in real mode', () => {
     // As seções do Perfil são links; as áreas que a API não atende não aparecem.
     const link = (name: string) => screen.queryByRole('link', { name });
     expect(link('Calendário')).toBeTruthy();
-    for (const name of ['Downloads', 'Planos']) {
-      expect(link(name)).toBeNull();
-    }
+    // O plano da conta vem do servidor (ADR-046).
+    expect(link('Planos')).toBeTruthy();
+    expect(link('Downloads')).toBeNull();
     expect(link('Moderação')).toBeTruthy();
     expect(screen.queryByText(/protótipo/i)).toBeNull();
     expect(screen.queryByText('Ferramentas da demonstração')).toBeNull();
@@ -309,5 +310,29 @@ describe('calendar in real mode', () => {
       expect.stringMatching(/^\/liturgy\/months\//),
       undefined,
     );
+  });
+});
+
+describe('plans in real mode (RF24, ADR-046)', () => {
+  it('shows the plan the server gives the account, with no demonstration plan', async () => {
+    const { session } = await renderRealApp(<PlansScreen />);
+
+    expect(await screen.findByRole('header', { name: 'Gratuito' })).toBeTruthy();
+    expect(screen.getByText('Seu plano')).toBeTruthy();
+    expect(screen.getByText('• Exportação do repertório em PDF e PowerPoint')).toBeTruthy();
+    expect(screen.getByText('• Rolagem automática no modo músico')).toBeTruthy();
+    expect(session.send).toHaveBeenCalledWith('/me/entitlements', undefined);
+    expect(screen.queryByText(/Premium/)).toBeNull();
+    expect(shownText()).not.toMatch(demoWording);
+  });
+
+  it('says the plan is out of reach when the server fails, keeping everything released', async () => {
+    await renderRealApp(<PlansScreen />, {
+      send: fakeApi({ 'GET /me/entitlements': { status: 503, body: undefined } }),
+    });
+
+    expect(await screen.findByText('Algo deu errado')).toBeTruthy();
+    expect(screen.getByText('Enquanto o plano não aparece, tudo continua liberado.')).toBeTruthy();
+    expect(screen.queryByText('Ainda não disponível')).toBeNull();
   });
 });

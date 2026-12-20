@@ -16,7 +16,6 @@ import type {
   Ministry,
   MinistryEvent,
   NotificationPreferences,
-  Plan,
   Arrangement,
   Playlist,
   PlaylistSummary,
@@ -419,7 +418,6 @@ export interface PlaylistsApi {
 }
 
 export interface PlansApi {
-  list(): Promise<Plan[]>;
   /**
    * O plano da conta e o que ele libera, como o servidor decide (RF24, ADR-046). A falha desta
    * consulta não tira acesso a nada (BR48).

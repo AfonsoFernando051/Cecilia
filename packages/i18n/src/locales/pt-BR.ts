@@ -7,6 +7,7 @@ import type {
   LiturgicalColorName,
   LiturgicalMoment,
   LiturgicalSeason,
+  PlanId,
   SongStatus,
   SongTheme,
   SuggestionReason,
@@ -128,8 +129,8 @@ export const ptBR = {
     public_catalog: 'Biblioteca pública de cifras autorizadas',
     liturgy: 'Calendário litúrgico e sugestões',
     offline: 'Acesso offline ao repertório baixado',
-    export: 'Exportação',
-    auto_scroll: 'Rolagem automática',
+    export: 'Exportação do repertório em PDF e PowerPoint',
+    auto_scroll: 'Rolagem automática no modo músico',
     advanced_organization: 'Organização em escala',
     personalization: 'Personalização avançada',
   } satisfies Record<Entitlement, string>,
@@ -1750,10 +1751,12 @@ export const ptBR = {
     noEvents: 'Nenhum evento nesta data.',
     createHere: 'Criar evento nesta data',
   },
+  /** A tela de Planos mostra o que o servidor diz da conta, sem preço nem compra (BR48). */
   plans: {
+    intro: 'O plano da sua conta e o que ele libera. Não há cobrança.',
     yours: 'Seu plano',
-    undefinedYet:
-      'Preços, limites e cobrança ainda não foram definidos. O acesso offline essencial é gratuito.',
+    names: { free: 'Gratuito', premium: 'Premium' } satisfies Record<PlanId, string>,
+    unknown: 'Enquanto o plano não aparece, tudo continua liberado.',
   },
   /** O que o backend escreve: o e-mail e os nomes que ele grava ou devolve. */
   server: {

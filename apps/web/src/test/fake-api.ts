@@ -1,5 +1,6 @@
 /** Respostas da API de mentira dos testes de modo real, por `MÉTODO /caminho`. */
 import type { AuthorizedRequests } from '@missa/api-client/http';
+import { ENTITLEMENTS } from '@missa/domain';
 import { sha256Hex } from '@missa/sync';
 import { vi } from 'vitest';
 
@@ -213,6 +214,11 @@ const defaults: Record<string, { status: number; body: unknown }> = {
   'POST /ministries/m1/events': { status: 201, body: realEvent },
   'GET /events/e1': { status: 200, body: realEvent },
   'POST /events/e1/cancel': { status: 200, body: { ...realEvent, status: 'cancelled' } },
+  // Toda conta está no gratuito, com todos os direitos (BR47, ADR-046).
+  'GET /me/entitlements': {
+    status: 200,
+    body: { planId: 'free', entitlements: [...ENTITLEMENTS] },
+  },
 };
 
 export function fakeApi(replies: Partial<typeof defaults> = {}) {

@@ -50,9 +50,13 @@ describe('real client', () => {
     ]);
   });
 
-  it('refuses the areas not yet connected, instead of answering with demo data', async () => {
-    const client = createRealApiClient(fakeSession().session);
+  it('answers the plan only from the server, never with demo data (ADR-046)', async () => {
+    const session = {
+      ...fakeSession().session,
+      send: async () => ({ status: 503, body: undefined }),
+    };
+    const client = createRealApiClient(session);
 
-    await expect(client.plans.list()).rejects.toMatchObject({ kind: 'unavailable' });
+    await expect(client.plans.mine()).rejects.toMatchObject({ kind: 'server' });
   });
 });
