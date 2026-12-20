@@ -36,6 +36,12 @@ export function withAndroidPush(mock: MockApiClient) {
     devices.splice(0, devices.length, input);
     return Promise.resolve();
   });
+  // Como no servidor: renova o aparelho ativado e nunca ativa outro (BR45).
+  jest.spyOn(api, 'renewDevice').mockImplementation((input) => {
+    if (devices.length === 0) return Promise.resolve(false);
+    devices.splice(0, devices.length, input);
+    return Promise.resolve(true);
+  });
   jest.spyOn(api, 'unsubscribeDevice').mockImplementation(() => {
     devices.splice(0);
     return Promise.resolve();
