@@ -1492,6 +1492,8 @@ export const ptBR = {
     nameLabel: 'Nome da playlist',
     namePlaceholder: 'Ex.: Ensaio de sábado',
     create: 'Criar playlist',
+    newPlaylist: 'Nova playlist',
+    playNamed: (name: string) => `Tocar ${name}`,
     creating: 'Criando a playlist',
     emptyTitle: 'Nenhuma playlist ainda',
     emptyMessage: 'Crie uma playlist e adicione músicas da Biblioteca.',

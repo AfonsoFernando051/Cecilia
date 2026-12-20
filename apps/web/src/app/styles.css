@@ -426,6 +426,42 @@
     color: var(--mm-muted-foreground);
     font-size: 0.8125rem;
   }
+  /* Capa da playlist: os tubos do órgão da marca. */
+  .playlist-cover {
+    display: inline-flex;
+    flex: none;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 4px;
+    width: 3.5rem;
+    height: 3.5rem;
+    border: 1px solid var(--mm-border);
+    border-radius: 12px;
+    padding-bottom: 8px;
+    background: var(--mm-secondary);
+  }
+  .playlist-cover > span {
+    width: 6px;
+    max-height: 70%;
+    border-radius: 3px 3px 1px 1px;
+    background: var(--mm-gold);
+  }
+  .playlist-cover > span:nth-child(even) {
+    opacity: 0.6;
+  }
+  .round-action {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--mm-border);
+    border-radius: 999px;
+    color: var(--mm-primary);
+  }
+  .round-action:hover {
+    background: var(--mm-accent);
+  }
   /* Fita do marcador do missal: aponta o que está acontecendo agora. */
   .ribbon {
     position: absolute;
