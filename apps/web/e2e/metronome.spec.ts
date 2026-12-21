@@ -12,8 +12,10 @@ test('the metronome keeps the beat on the screen and learns the tempo from taps 
     page
       .locator('.metronome-beat')
       .evaluateAll((all) => all.findIndex((b) => 'now' in (b as HTMLElement).dataset));
-  await expect.poll(beatNow).toBe(2);
-  await expect.poll(beatNow).toBe(0);
+  // Olha bem mais rápido que a batida: de segundo em segundo, o padrão, pularia sempre a mesma.
+  const often = { intervals: [50] };
+  await expect.poll(beatNow, often).toBe(2);
+  await expect.poll(beatNow, often).toBe(0);
   await page.getByRole('button', { name: 'Parar' }).click();
   await expect(now).toHaveCount(0);
 
