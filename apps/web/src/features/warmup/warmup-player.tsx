@@ -11,17 +11,20 @@ import {
   VOCAL_TEMPOS,
   isWarmupRoutine,
   routineSeconds,
+  stepsOf,
   type VoiceRange,
-  type WarmupExercise,
+  type VocalExercise,
   type WarmupRoutine,
+  type WarmupStep,
 } from '@missa/domain';
 import { CircleCheck, Droplet, Pause, Play, SkipForward, Volume2 } from 'lucide-react';
-import { useId } from 'react';
+import type { ReactNode } from 'react';
 import { Button, ButtonLink } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
+import { Choices } from './choices';
+import { EXERCISE_ICONS } from './exercise-icons';
 import { useNotePlayer } from './note-player';
-import { EXERCISE_ICONS } from './warmup-screen';
 import { useWarmupSettings } from './use-warmup-settings';
 
 const VOICES: readonly VoiceRange[] = ['low', 'medium', 'high'];
@@ -30,34 +33,53 @@ const clockText = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 interface PlayerProps {
-  readonly id: WarmupRoutine | WarmupExercise;
+  readonly id: WarmupRoutine | VocalExercise;
   /** Evento de onde a pessoa veio, para voltar a ele ao terminar. */
   readonly eventId?: string | undefined;
 }
 
-/**
- * Uma rotina ou um exercício, passo a passo: o tempo corre sozinho e passa ao próximo, e o
- * som guia cada tom na altura da voz escolhida. "Ouvir" toca o exemplo antes de começar.
- */
+/** Uma rotina ou um exercício avulso. */
 export function WarmupPlayer({ id, eventId }: PlayerProps) {
-  const { voice, tempo } = useWarmupSettings();
-  const session = useWarmupSession({ id, voice, tempo, player: useNotePlayer() });
-  useWakeLock(session.running);
-
-  if (!session.step) return <WarmupDone id={id} exercises={session.total} eventId={eventId} />;
+  const t = useMessages().warmup;
   return (
-    <ExerciseStep routine={isWarmupRoutine(id) ? id : null} session={session} step={session.step} />
+    <VocalSession
+      steps={stepsOf(id)}
+      heading={isWarmupRoutine(id) ? t.routines[id].title : null}
+      done={({ total }) => <WarmupDone id={id} exercises={total} eventId={eventId} />}
+    />
   );
 }
 
+interface VocalSessionProps {
+  readonly steps: readonly WarmupStep[];
+  /** Semitons de extensão já conquistados na trilha. */
+  readonly stretch?: number;
+  /** A rotina ou a trilha; nulo num exercício avulso, que já dá nome ao título. */
+  readonly heading: string | null;
+  /** A tela do fim. */
+  readonly done: (session: WarmupSessionController) => ReactNode;
+}
+
+/**
+ * Os passos, um a um: o tempo corre sozinho e passa ao próximo, e o som guia cada tom na altura
+ * da voz escolhida. "Ouvir" toca o exemplo antes de começar.
+ */
+export function VocalSession({ steps, stretch = 0, heading, done }: VocalSessionProps) {
+  const { voice, tempo } = useWarmupSettings();
+  const session = useWarmupSession({ steps, stretch, voice, tempo, player: useNotePlayer() });
+  useWakeLock(session.running);
+
+  if (!session.step) return done(session);
+  return <ExerciseStep heading={heading} session={session} step={session.step} />;
+}
+
 interface ExerciseStepProps {
-  /** A rotina em andamento; nula num exercício avulso, que já dá nome ao título. */
-  readonly routine: WarmupRoutine | null;
+  readonly heading: string | null;
   readonly session: WarmupSessionController;
   readonly step: NonNullable<WarmupSessionController['step']>;
 }
 
-function ExerciseStep({ routine, session, step }: ExerciseStepProps) {
+function ExerciseStep({ heading, session, step }: ExerciseStepProps) {
   const t = useMessages().warmup;
   const { total, running, started } = session;
   const { exercise, position, elapsed, remaining, sung, cue } = step;
@@ -67,7 +89,7 @@ function ExerciseStep({ routine, session, step }: ExerciseStepProps) {
   return (
     <div className="mx-auto grid w-full max-w-md gap-6 text-center">
       <div className="grid gap-2">
-        {routine && <p className="rubric">{t.routines[routine].title}</p>}
+        {heading && <p className="rubric">{heading}</p>}
         <p className="text-sm text-muted-foreground">{t.step(position, total)}</p>
         <div aria-hidden className="flex gap-1">
           {Array.from({ length: total }, (_, index) => (
@@ -126,7 +148,7 @@ function ExerciseStep({ routine, session, step }: ExerciseStepProps) {
 }
 
 /** O que fazer agora, a sílaba e a nota do momento; a altura não muda, para nada pular na tela. */
-function Cue({ exercise, cue }: { exercise: WarmupExercise; cue: GuideCue }) {
+function Cue({ exercise, cue }: { exercise: VocalExercise; cue: GuideCue }) {
   const messages = useMessages();
   const t = messages.warmup;
   const note = cue.note === null ? null : noteOfMidi(cue.note);
@@ -167,60 +189,33 @@ function SoundChoices() {
   );
 }
 
-interface ChoicesProps<T extends string> {
-  readonly label: string;
-  readonly options: readonly T[];
-  readonly nameOf: (option: T) => string;
-  readonly chosen: T;
-  readonly onChoose: (option: T) => void;
-}
-
-function Choices<T extends string>({ label, options, nameOf, chosen, onChoose }: ChoicesProps<T>) {
-  const group = useId();
-  return (
-    <div role="radiogroup" aria-labelledby={`${group}-label`} className="grid gap-1.5">
-      <p id={`${group}-label`} className="text-left text-sm font-semibold">
-        {label}
-      </p>
-      <div className="flex gap-2">
-        {options.map((option) => (
-          <label key={option} className="choice-chip flex-1 justify-center">
-            <input
-              type="radio"
-              name={group}
-              className="sr-only"
-              checked={chosen === option}
-              onChange={() => onChoose(option)}
-            />
-            {nameOf(option)}
-          </label>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function WarmupDone({
   id,
   exercises,
   eventId,
 }: {
-  id: WarmupRoutine | WarmupExercise;
+  id: WarmupRoutine | VocalExercise;
   exercises: number;
   eventId?: string | undefined;
 }) {
   const t = useMessages().warmup;
+  const coolDown = id === 'cool-down';
+  const title = coolDown
+    ? t.coolDownDoneTitle
+    : isWarmupRoutine(id)
+      ? t.doneTitle
+      : t.exerciseDoneTitle;
   return (
     <div className="mx-auto grid w-full max-w-md justify-items-center gap-5 text-center">
       <CircleCheck aria-hidden size={72} strokeWidth={1.5} className="text-success" />
       <p className="eyebrow text-success">
         {t.doneSummary(Math.round(routineSeconds(id) / 60), exercises)}
       </p>
-      <h1 className="text-3xl font-extrabold tracking-tight">{t.doneTitle}</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
       <div aria-hidden className="staff" />
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <Droplet aria-hidden size={18} strokeWidth={1.75} className="text-primary" />
-        {t.doneTip}
+        {coolDown ? t.coolDownDoneTip : t.doneTip}
       </p>
       <div className="grid w-full gap-2">
         {eventId && <ButtonLink href={`/events/${eventId}`}>{t.openEvent}</ButtonLink>}

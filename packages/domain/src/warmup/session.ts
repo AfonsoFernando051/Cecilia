@@ -8,6 +8,8 @@ export interface WarmupSession {
   readonly running: boolean;
   /** Se a pessoa já tocou em "Começar"; antes disso, o tempo espera. */
   readonly started: boolean;
+  /** Segundos em que o tempo correu, somando os passos; o que foi pulado não entra. */
+  readonly practiced: number;
 }
 
 /** `tick` é um segundo que passou; `toggle` começa, pausa ou continua; `pause` só pausa. */
@@ -19,6 +21,7 @@ export const startSession = (): WarmupSession => ({
   elapsed: 0,
   running: false,
   started: false,
+  practiced: 0,
 });
 
 function goToNext(session: WarmupSession, steps: readonly WarmupStep[]): WarmupSession {
@@ -39,5 +42,6 @@ export function nextSession(
   if (action === 'skip') return goToNext(session, steps);
   if (!session.running) return session;
   const elapsed = session.elapsed + 1;
-  return elapsed < step.seconds ? { ...session, elapsed } : goToNext(session, steps);
+  const practicing = { ...session, elapsed, practiced: session.practiced + 1 };
+  return elapsed < step.seconds ? practicing : goToNext(practicing, steps);
 }

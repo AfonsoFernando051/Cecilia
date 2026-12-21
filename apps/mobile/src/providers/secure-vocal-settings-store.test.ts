@@ -13,6 +13,7 @@ describe('createSecureVocalSettingsStore', () => {
       suggest: false,
       voice: 'low' as const,
       tempo: 'fast' as const,
+      progress: { range: { level: 1, comfortable: 2, countedOn: '2026-12-21' } },
       dismissed: ['mass'],
     };
     await createSecureVocalSettingsStore().write(settings);
@@ -36,6 +37,7 @@ describe('createSecureVocalSettingsStore', () => {
       suggest: true,
       voice: 'medium',
       tempo: 'normal',
+      progress: {},
       dismissed: ['a'],
     });
   });

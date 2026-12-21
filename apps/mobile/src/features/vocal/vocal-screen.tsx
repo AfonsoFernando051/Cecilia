@@ -1,5 +1,12 @@
 import { useMessages } from '@missa/app-core';
-import { WARMUP_EXERCISES, routineSeconds, type WarmupRoutine } from '@missa/domain';
+import {
+  NEW_TRACK,
+  VOCAL_TRACKS,
+  WARMUP_EXERCISES,
+  levelsOf,
+  routineSeconds,
+  type WarmupRoutine,
+} from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { Play } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
@@ -7,13 +14,13 @@ import { useTheme } from '../../theme/theme';
 import { Screen } from '../../ui/screen';
 import { SwitchRow } from '../../ui/switch-row';
 import { Heading, Muted, Strong } from '../../ui/text';
-import { EXERCISE_ICONS } from './exercise-icons';
+import { EXERCISE_ICONS, TRACK_ICONS } from './exercise-icons';
 import { useVocalSettings } from './vocal-settings';
 
-const ROUTINES: readonly WarmupRoutine[] = ['before-event', 'quick', 'full'];
+const ROUTINES: readonly WarmupRoutine[] = ['before-event', 'quick', 'full', 'cool-down'];
 
 /**
- * Treino vocal (BR50): o aquecimento em rotinas, os exercícios avulsos para quando a pessoa
+ * Treino vocal (BR50): o aquecimento em rotinas, as trilhas para evoluir, os exercícios avulsos para quando a pessoa
  * estiver à toa e a sugestão antes dos eventos. Fica no Início, em "Ferramentas", sem aba própria.
  */
 export function VocalScreen() {
@@ -67,6 +74,39 @@ export function VocalScreen() {
                 <Muted>{t.routines[routine].text}</Muted>
               </View>
               <Play size={18} strokeWidth={1.75} color={colors.primary} />
+            </Pressable>
+          );
+        })}
+      </View>
+      <View testID="vocal-tracks" style={{ gap: spacing[2] }}>
+        <Heading>{t.tracksTitle}</Heading>
+        <Muted>{t.tracksIntro}</Muted>
+        {VOCAL_TRACKS.map((track) => {
+          const Icon = TRACK_ICONS[track];
+          const { level } = settings.progress[track] ?? NEW_TRACK;
+          const levelText = t.track.levelOf(level + 1, levelsOf(track).length);
+          return (
+            <Pressable
+              key={track}
+              accessibilityRole="link"
+              accessibilityLabel={`${t.tracks[track].title}, ${levelText}`}
+              accessibilityHint={t.tracks[track].text}
+              onPress={() => router.push(`/vocal/${track}`)}
+              style={({ pressed }) => ({
+                ...card(pressed),
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing[3],
+                minHeight: touchTarget,
+                padding: spacing[3],
+              })}
+            >
+              <Icon size={22} strokeWidth={1.75} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Strong>{t.tracks[track].title}</Strong>
+                <Muted>{t.tracks[track].text}</Muted>
+              </View>
+              <Strong style={{ color: colors.chord, fontSize: 13 }}>{levelText}</Strong>
             </Pressable>
           );
         })}

@@ -2,41 +2,27 @@
 
 import { useMessages } from '@missa/app-core';
 import {
+  NEW_TRACK,
+  VOCAL_TRACKS,
   WARMUP_EXERCISES,
+  levelsOf,
   routineSeconds,
-  type WarmupExercise,
   type WarmupRoutine,
 } from '@missa/domain';
-import {
-  AudioWaveform,
-  Leaf,
-  Mic,
-  Play,
-  TrendingUp,
-  Type,
-  Wind,
-  type LucideIcon,
-} from 'lucide-react';
+import { Play } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
 import { PageHeader } from '../../components/page-header';
+import { EXERCISE_ICONS, TRACK_ICONS } from './exercise-icons';
 import { useWarmupSettings } from './use-warmup-settings';
 
-const ROUTINES: readonly WarmupRoutine[] = ['before-event', 'quick', 'full'];
+const ROUTINES: readonly WarmupRoutine[] = ['before-event', 'quick', 'full', 'cool-down'];
 
-export const EXERCISE_ICONS: Readonly<Record<WarmupExercise, LucideIcon>> = {
-  breathing: Wind,
-  relaxation: Leaf,
-  'lip-trill': Mic,
-  siren: AudioWaveform,
-  scales: TrendingUp,
-  articulation: Type,
-};
-
-/** Rotinas para antes do evento e exercícios avulsos para quando a pessoa estiver à toa. */
+/** Rotinas para antes e depois do evento, trilhas para evoluir e exercícios avulsos para quando a pessoa estiver à toa. */
 export function WarmupScreen() {
   const t = useMessages().warmup;
   const routinesId = useId();
+  const tracksId = useId();
   const exercisesId = useId();
   const toggleId = useId();
   const settings = useWarmupSettings();
@@ -63,6 +49,39 @@ export function WarmupScreen() {
               </Link>
             </li>
           ))}
+        </ul>
+      </section>
+      <section aria-labelledby={tracksId} className="grid gap-3">
+        <div className="grid gap-1">
+          <h2 id={tracksId} className="eyebrow text-muted-foreground">
+            {t.tracksTitle}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t.tracksIntro}</p>
+        </div>
+        <ul
+          aria-labelledby={tracksId}
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2"
+        >
+          {VOCAL_TRACKS.map((track) => {
+            const Icon = TRACK_ICONS[track];
+            const { level } = settings.progress[track] ?? NEW_TRACK;
+            return (
+              <li key={track}>
+                <Link href={`/vocal/${track}`} className="warmup-routine h-full">
+                  <span aria-hidden className="warmup-exercise-icon">
+                    <Icon size={20} strokeWidth={1.75} />
+                  </span>
+                  <span className="grid min-w-0 flex-1">
+                    <b className="text-foreground">{t.tracks[track].title}</b>
+                    <span className="text-sm text-muted-foreground">{t.tracks[track].text}</span>
+                    <span className="text-xs font-semibold text-chord">
+                      {t.track.levelOf(level + 1, levelsOf(track).length)}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </section>
       <section aria-labelledby={exercisesId} className="grid gap-3">

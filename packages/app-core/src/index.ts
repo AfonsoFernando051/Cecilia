@@ -285,6 +285,11 @@ export { usePlaylistEditor } from './playlists/use-playlist-editor';
 export { usePlaylist, usePlaylists } from './playlists/use-playlists';
 export { useApplyPlaylist } from './setlists/use-apply-playlist';
 export {
+  useTrackFeedback,
+  type TrackFeedback,
+  type TrackFeedbackOptions,
+} from './vocal/use-track-feedback';
+export {
   useWarmupSession,
   type GuideCue,
   type NotePlayer,

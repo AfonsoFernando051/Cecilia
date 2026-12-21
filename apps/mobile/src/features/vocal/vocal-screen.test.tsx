@@ -14,9 +14,19 @@ describe('VocalScreen', () => {
       'Antes do evento, 8 min',
       'Rápido, 3 min',
       'Completo, 15 min',
+      'Desaquecer, 3 min',
     ]);
     await fireEvent.press(within(routines).getByRole('link', { name: 'Antes do evento, 8 min' }));
     expect(router.push).toHaveBeenCalledWith('/vocal/before-event');
+  });
+
+  it('offers the tracks to develop the voice, with the level the person is at', async () => {
+    await renderApp(<VocalScreen />);
+
+    const tracks = screen.getByTestId('vocal-tracks');
+    expect(within(tracks).getAllByRole('link')).toHaveLength(6);
+    await fireEvent.press(within(tracks).getByRole('link', { name: 'Extensão, Nível 1 de 5' }));
+    expect(router.push).toHaveBeenCalledWith('/vocal/range');
   });
 
   it('offers each exercise on its own, for a free moment', async () => {

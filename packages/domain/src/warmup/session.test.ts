@@ -12,7 +12,13 @@ const after = (...actions: SessionAction[]): WarmupSession =>
 
 describe('nextSession', () => {
   it('waits for the person to start', () => {
-    expect(startSession()).toEqual({ index: 0, elapsed: 0, running: false, started: false });
+    expect(startSession()).toEqual({
+      index: 0,
+      elapsed: 0,
+      running: false,
+      started: false,
+      practiced: 0,
+    });
     expect(after('tick', 'tick').elapsed).toBe(0);
   });
 
@@ -33,11 +39,22 @@ describe('nextSession', () => {
       elapsed: 0,
       running: true,
       started: true,
+      practiced: 3,
     });
   });
 
   it('skips a step without starting the time', () => {
-    expect(after('skip')).toEqual({ index: 1, elapsed: 0, running: false, started: false });
+    expect(after('skip')).toEqual({
+      index: 1,
+      elapsed: 0,
+      running: false,
+      started: false,
+      practiced: 0,
+    });
+  });
+
+  it('adds up the time practiced, without what was skipped', () => {
+    expect(after('toggle', 'tick', 'skip', 'tick', 'tick').practiced).toBe(3);
   });
 
   it('ends after the last step, and stays there', () => {

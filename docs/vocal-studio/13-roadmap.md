@@ -25,11 +25,24 @@ Esforço relativo, para uma pessoa: P até 1 semana, M de 1 a 3, G mais de 3. Es
 | Testes | Unitários do som e da sessão, jornada na web, roteiro em aparelho |
 | Impacto | Uso semanal, antes de cada missa |
 
+## Fase 1b: evoluir sem microfone
+Antecipada em 21/12/2026, a pedido do usuário, que quer evolução e não só aquecimento.
+
+| | |
+|---|---|
+| Objetivo | A pessoa treina uma habilidade por vez e avança em níveis |
+| Entregas | Trilhas de extensão, afinação, sustentação, vibrato, passagem e salmo; desaquecimento (**DEM-110**) |
+| Depende de | Fase 1 |
+| Risco | Padrão inadequado para alguém; vibrato ensinado de um jeito que nem todo professor adota |
+| Aceite | Limites testados por voz e nível; **revisão profissional antes de publicar** |
+
+A fase 2 passa a dar retorno a estas trilhas, em vez de criá-las.
+
 ## Fase 2: ouvir a voz
 | | |
 |---|---|
 | Objetivo | A pessoa descobre a extensão e vê se está no tom |
-| Entregas | Análise de voz, Minha extensão, Ache a nota, Segure a nota, retorno, trilhas, percepção |
+| Entregas | Análise de voz, Minha extensão, Ache a nota, Segure a nota, retorno nas trilhas, medida do vibrato, percepção |
 | Depende de | Microfone (aprovado), textos de privacidade, SDK 59 do Expo, conjunto de vozes para validar |
 | Esforço | G |
 | Risco | Precisão com ruído; pessoa desanimar com o retorno |
@@ -59,7 +72,7 @@ Esforço relativo, para uma pessoa: P até 1 semana, M de 1 a 3, G mais de 3. Es
 | Aceite | Isolamento entre ministérios testado; retirar o aceite apaga o dado |
 
 ## Fase 5: investigar
-Gravação só no aparelho, mudança de tom de áudio próprio, vibrato, comparação com melodia. Cada item vira um estudo curto, com critério para desistir.
+Gravação só no aparelho, mudança de tom de áudio próprio, comparação com melodia. Cada item vira um estudo curto, com critério para desistir.
 
 ## Quando parar
 Se, ao fim da fase 1, menos de 1 em cada 4 pessoas do piloto aquecer com o app pela segunda vez em 14 dias, conversar com elas antes de investir na fase 2.

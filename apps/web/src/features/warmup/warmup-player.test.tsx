@@ -160,4 +160,26 @@ describe('WarmupPlayer', () => {
       '/vocal',
     );
   });
+
+  it('says the voice has rested after cooling down', async () => {
+    const user = userEvent.setup();
+    await show('cool-down');
+
+    for (let step = 0; step < 3; step += 1) {
+      await user.click(screen.getByRole('button', { name: 'Pular' }));
+    }
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Voz descansada' })).toBeTruthy();
+  });
+
+  it('leaves the sound out while the person sings an exercise without help', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await show('echo');
+    await user.click(screen.getByRole('button', { name: 'Começar' }));
+
+    act(() => vi.advanceTimersByTime(8_500));
+
+    expect(screen.getByText('Confira')).toBeTruthy();
+  });
 });
