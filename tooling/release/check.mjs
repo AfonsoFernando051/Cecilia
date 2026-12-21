@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { env } from 'node:process';
+import guard from '../../apps/mobile/release-guard.cjs';
 
 function publicUrl(value) {
   const url = new URL(value);
@@ -32,6 +33,8 @@ async function check(component) {
     case 'web':
       await import('../../apps/web/next.config.mjs');
       return env.NEXT_OUTPUT === 'standalone' && env.NEXT_PUBLIC_API_MODE === 'real';
+    case 'ios':
+      return mobile() && guard.validIosGoogleSettings(env);
     case 'mobile':
       return mobile();
     case 'api':

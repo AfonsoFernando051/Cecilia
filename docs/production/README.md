@@ -1,5 +1,7 @@
 # Cecília · preparação para produção
 
+[Atualização de 20/12/2026 · iOS, operação, privacidade e decisão de lançamento](IOS_OPERATIONS_2026-12-20.md)
+
 [Frente 3 · validação Android de 20/12/2026](ANDROID_ACCEPTANCE_2026-12-20.md)
 
 [Frente 2 em 20/12/2026 · web de homologação e testes](WEB_ACCEPTANCE_2026-12-20.md)

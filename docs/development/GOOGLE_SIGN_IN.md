@@ -1,5 +1,7 @@
 # Entrada com Google: configuração para homologação
 
+No iOS, rode `node tooling/release/check.mjs ios` na raiz com as variáveis exportadas pelo shell. A verificação não lê o arquivo `.env`. Para acesso só por e-mail, deixe os dois IDs vazios no ambiente efetivo do Expo. Um ID Web herdado de um build Android sem o ID iOS impede o empacotamento de publicação. O comando `expo export` comum da CI verifica a compilação e não substitui esta conferência. Veja o [ensaio de homologação](../production/IOS_OPERATIONS_2026-12-20.md).
+
 "Continuar com Google" existe na web, no app Android e no iOS, no modo real ([ADR-012](../architecture/ARCHITECTURE.md) e [ADR-029](../architecture/ARCHITECTURE.md)), e quem já tem conta pode vincular o Google no Perfil. É opcional: sem a configuração abaixo, o botão não aparece e o restante funciona. Nenhum passo usa client secret, e nada aqui deve entrar no repositório além de nomes de variáveis.
 
 ## 1. Identificadores do app

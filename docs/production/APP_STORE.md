@@ -1,5 +1,7 @@
 # App Store · preparação de iPhone e iPad
 
+[Atualização de 20/12/2026 · iOS, operação, privacidade e decisão de lançamento](IOS_OPERATIONS_2026-12-20.md)
+
 Revisão do repositório em 16/12/2026 · `257bc42` · pt-BR. O projeto Expo habilita iPad e iPhone. Este documento prepara a revisão. Não foi executado build nativo, envio ao TestFlight, contratação ou submissão. A [participação no programa Apple](https://developer.apple.com/programs/enroll/) pode exigir anuidade. Usar apenas recursos e acesso já disponíveis. Sem equipe habilitada, registrar bloqueio externo e parar antes do envio.
 
 ## Decisões necessárias antes do candidato

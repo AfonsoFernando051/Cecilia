@@ -44,18 +44,29 @@ test('a web update keeps open tabs working and enables the tuner offline after t
   expect(
     await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.scriptURL),
   ).toContain('release=previous');
-  const next = await context.newPage();
   await updated.close();
   await page.close();
-  // A reabertura imediata pode manter a versão anterior controlando a aba.
+  // A própria aba de verificação pode ser controlada pela versão antiga.
+  // Feche cada tentativa para liberar o último cliente antes da próxima consulta.
   await expect
     .poll(async () => {
-      await next.goto('/api/v1/health/ready');
-      const names = await shellNames(next);
-      if (names.includes(previous)) await next.goto('about:blank');
-      return names;
+      const probe = await context.newPage();
+      try {
+        await probe.goto('/api/v1/health/ready');
+        return await shellNames(probe);
+      } finally {
+        await probe.close();
+      }
     })
     .toEqual([current]);
+
+  const next = await context.newPage();
+  await next.goto('/api/v1/health/ready');
+  const active = await next.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    return registration.active?.scriptURL;
+  });
+  expect(new URL(active ?? '').searchParams.get('release')).toBe(release);
   expect(
     await next.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length),
   ).toBe(1);

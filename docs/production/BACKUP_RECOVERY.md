@@ -1,5 +1,7 @@
 # Backups e prova de restauração
 
+[Atualização de 20/12/2026 · iOS, operação, privacidade e decisão de lançamento](IOS_OPERATIONS_2026-12-20.md)
+
 O [RNF09](../product/REQUIREMENTS.md) pede cópias diárias, perda máxima pretendida de 24 horas (RPO) e serviço recuperado em até oito horas (RTO). A [DEM-006](../product/DECISIONS.md) determina expiração das cópias em até 30 dias. A equipe precisa comprovar esses prazos no ambiente escolhido antes de lançar.
 
 ## Resultado reproduzível em dados sintéticos
