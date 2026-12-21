@@ -302,3 +302,9 @@ export {
   type WarmupSessionStep,
 } from './vocal/use-warmup-session';
 export { useGiveKey, type GiveKeyController } from './musician/use-give-key';
+export {
+  useMetronome,
+  type MetronomeController,
+  type MetronomePlayer,
+  type MetronomeSound,
+} from './metronome/use-metronome';

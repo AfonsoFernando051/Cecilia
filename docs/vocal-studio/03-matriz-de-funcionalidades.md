@@ -106,7 +106,7 @@ Custo de infraestrutura: nenhum item até a fase 3 usa servidor além de campos 
 |---|---|---|---|---:|---:|---:|---:|---|---|---|---|
 | Afinador cromático | Todos | Já implementada | RF31, ADR-033 | 4 | 1 | 1 | 9,0 | — | Sim | — | Pronto |
 | Transpositor | Todos | Já implementada | RF18, `transpose-song.ts` | 5 | 1 | 1 | 11,0 | — | Sim | — | Pronto |
-| Metrônomo com subdivisão e visual | Soundcorset | Não implementada | — | 4 | 1 | 2 | 4,5 | Precisão no Hermes | Sim | 1 | Desvio até 10 ms na web |
+| Metrônomo com subdivisão e visual | Soundcorset | Parcial: visual, sem subdivisão (BR55) | — | 4 | 1 | 2 | 4,5 | Precisão no Hermes | Sim | 1 | Desvio até 10 ms na web |
 | Diapasão, bordão, acorde e escala | Riyaz, TonalEnergy | Não implementada | `tones.ts` já sintetiza | 4 | 2 | 1 | 10,0 | Laço sem emenda audível | Sim | 1 | Toca por minutos sem estalo |
 | Piano virtual | Perfect Piano | Não implementada | — | 2 | 1 | 3 | 1,7 | Duas oitavas bastam | Sim | 2 | Uso com leitor de tela |
 

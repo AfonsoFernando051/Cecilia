@@ -23,10 +23,12 @@ const file = (body: string) => () => new Response(body);
 function publishedSite(): Site {
   return {
     '/offline': html(page(['offline'])),
+    '/metronome': html(page(['metronome'])),
     '/tuner': html(page(['tuner'])),
     '/tuner-worklet.js': file('registerProcessor("tuner-capture", class {});'),
     '/_next/static/css/app.css': file('body{}'),
     '/_next/static/chunks/offline.js': file('offline()'),
+    '/_next/static/chunks/metronome.js': file('metronome()'),
     '/_next/static/chunks/tuner.js': file('tuner()'),
   };
 }
@@ -144,7 +146,7 @@ const navigate = (worker: ReturnType<typeof installableWorker>, path: string) =>
   worker.request(path, { mode: 'navigate' });
 
 describe('offline worker', () => {
-  it('keeps the offline entry and the microphone processor of the vocal training when the build has no tuner', async () => {
+  it('keeps the entry, the metronome and the microphone processor when the build has no tuner', async () => {
     const site = publishedSite();
     delete site['/tuner'];
     const worker = installableWorker(site, `release=${RELEASE}&tuner=off`);
@@ -152,29 +154,33 @@ describe('offline worker', () => {
     await worker.install();
 
     expect(worker.kept()).toEqual([
+      '/_next/static/chunks/metronome.js',
       '/_next/static/chunks/offline.js',
       '/_next/static/css/app.css',
+      '/metronome',
       '/offline',
       '/tuner-worklet.js',
     ]);
   });
 
-  it('keeps the offline entry and the tuner with their files, and nothing else', async () => {
+  it('keeps the offline entry, the metronome and the tuner with their files, and nothing else', async () => {
     const worker = installableWorker();
 
     await worker.install();
 
     expect(worker.kept()).toEqual([
+      '/_next/static/chunks/metronome.js',
       '/_next/static/chunks/offline.js',
       '/_next/static/chunks/tuner.js',
       '/_next/static/css/app.css',
+      '/metronome',
       '/offline',
       '/tuner',
       '/tuner-worklet.js',
     ]);
   });
 
-  it.each(['/offline', '/tuner', '/tuner-worklet.js'])(
+  it.each(['/offline', '/metronome', '/tuner', '/tuner-worklet.js'])(
     'installs nothing when %s is unavailable',
     async (missing) => {
       const site = publishedSite();
@@ -187,7 +193,7 @@ describe('offline worker', () => {
     },
   );
 
-  it.each(['/offline', '/tuner'])(
+  it.each(['/offline', '/metronome', '/tuner'])(
     'installs nothing when %s comes without the files of the build',
     async (broken) => {
       const site = publishedSite();
@@ -205,7 +211,7 @@ describe('offline worker', () => {
 
     await worker.install();
 
-    for (const path of ['/offline', '/tuner']) {
+    for (const path of ['/offline', '/metronome', '/tuner']) {
       expect(worker.fetch).toHaveBeenCalledWith(path, {
         cache: 'reload',
         credentials: 'omit',
@@ -223,6 +229,16 @@ describe('offline worker', () => {
 
     expect(response?.status).toBe(200);
     expect(await response?.text()).toBe(page(['tuner']));
+  });
+
+  it('opens the metronome kept on the device without network (BR55)', async () => {
+    const worker = installableWorker();
+    await worker.install();
+    worker.network.up = false;
+
+    const response = await navigate(worker, '/metronome?back=%2Foffline');
+
+    expect(await response?.text()).toBe(page(['metronome']));
   });
 
   it('prefers the tuner from the network when there is one', async () => {

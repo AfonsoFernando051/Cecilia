@@ -954,6 +954,7 @@ export const ptBR = {
     users: 'Usuários',
     ministries: 'Ministérios',
     tuner: 'Afinador',
+    metronome: 'Metrônomo',
   },
   joining: {
     createMinistry: 'Criar ministério',
@@ -2193,6 +2194,23 @@ export const ptBR = {
     typeMismatch: 'Este repertório é de outro tipo de evento e não pode ser copiado para este.',
   },
   /** Afinador (ADR-033, BR26, BR27). */
+  metronome: {
+    title: 'Metrônomo',
+    intro: 'O som é feito no aparelho e funciona sem internet. Para ao sair desta tela.',
+    open: 'Abrir o metrônomo',
+    /** A unidade ao lado do número. */
+    unit: 'bpm',
+    tempo: 'Andamento',
+    tempoOf: (bpm: number) => `${bpm} batidas por minuto`,
+    slower: (by: number) => `Diminuir ${by}`,
+    faster: (by: number) => `Aumentar ${by}`,
+    tap: 'Marcar com toques',
+    tapHint: 'Toque no botão no ritmo da música, duas vezes ou mais.',
+    beats: 'Batidas por compasso',
+    beatsOf: (beats: number) => (beats === 1 ? 'Sem acento' : String(beats)),
+    start: 'Começar',
+    stop: 'Parar',
+  },
   tuner: {
     title: 'Afinador',
     chromatic: 'Cromático',

@@ -11,7 +11,7 @@ As demandas aprovadas ou prontas para começar também estão no [backlog princi
 | 5 | DEM-108 | Microfone no Treino vocal: BR26, texto do iOS, política, inventário de dados e lojas | 2 | P | Nenhum; vai junto com a DEM-109 |
 | 6 | DEM-109 | Análise de voz em `chords/voice` e captura comum em `app-core` | 2 | M | Vozes para validar |
 | 7 | DEM-110 | Desaquecimento de 3 minutos | 1 | P | Revisão profissional antes de publicar |
-| 8 | — | Metrônomo e bordão | 1 | M | — |
+| 8 | DEM-116 | Metrônomo (feito em 21/12/2026) e bordão | 1 | M | — |
 | 9 | DEM-112 | Minha extensão, medida ou à mão | 2 | M | DEM-109 |
 | 10 | DEM-109 | Ache a nota e Segure a nota | 2 | M | DEM-109 |
 | 11 | DEM-109 | Retorno no exercício guiado | 2 | M | DEM-109 |

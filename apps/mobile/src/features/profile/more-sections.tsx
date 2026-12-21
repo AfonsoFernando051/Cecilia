@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Download,
   Gem,
+  Metronome,
   ShieldCheck,
   Users,
   type LucideIcon,
@@ -38,8 +39,9 @@ export function MoreSections() {
       icon: Download,
       available: features.downloads,
     },
-    // O afinador não depende de área do servidor: fica para todos (BR27, ADR-033).
+    // O afinador e o metrônomo não dependem do servidor: ficam para todos (BR27, BR55).
     { href: '/tuner', label: t.navigation.tuner, icon: AudioLines, available: true },
+    { href: '/metronome', label: t.navigation.metronome, icon: Metronome, available: true },
     { href: '/plans', label: t.navigation.plans, icon: Gem, available: features.plans },
     {
       href: '/moderation',

@@ -25,6 +25,7 @@ export {
 } from './diagram/chord-diagram';
 export { songChordDiagrams, type SongChordDiagram } from './diagram/song-chord-diagrams';
 export { openShapeCapos } from './capo';
+export { clickBar, clicksWav, type Pulse } from './tone/clicks';
 export { synthesizeTones, tonesFrom, tonesWav, type Tone } from './tone/tones';
 export {
   shapeKey,

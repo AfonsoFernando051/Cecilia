@@ -246,6 +246,7 @@ overrides:
   glob@<14.0.6: 14.0.8
   minimatch@10: 11.0.11
   css-select@5>css-what: 8.1.0
+  plist@<5.0.1: 5.0.1
 
 patchedDependencies:
   react-native-copilot@3.3.3: b1f0f5d73d29fe3f17125e0fe439d58d2a88bcbee3f0a36d5c454b9300e77434
@@ -6114,9 +6115,9 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  plist@3.1.1:
-    resolution: {integrity: sha512-ZIfcLJC+7E7FBFnDxm9MPmt7D+DidyQ26lewieO75AdhA2ayMtsJSES0iWzqJQbcVRSrTufQoy0DR94xHue0oA==}
-    engines: {node: '>=10.4.0'}
+  plist@5.0.1:
+    resolution: {integrity: sha512-glEmKqNrWpLJAf7VSUxAUTCQ1eh3R4lm6uOYyiSx/eLSlzh+X/Zw59cJCB5IXVTb7AAr3QKNHo1RF+ZK58MdtA==}
+    engines: {node: '>=18'}
 
   png-js@3.0.0:
     resolution: {integrity: sha512-4cXXV2NPgaYdSpa/HrA3bdB9/eJrJppUW2kCYpQkmWOY9/J0B2tKa0EsDymImaDZidoV7hnp8Qx6W6vqodDXwg==}
@@ -13286,10 +13287,9 @@ snapshots:
     dependencies:
       playwright-core: 1.65.1
 
-  plist@3.1.1:
+  plist@5.0.1:
     dependencies:
       '@xmldom/xmldom': 0.9.12
-      base64-js: 1.5.1
       xmlbuilder: 15.1.1
 
   png-js@3.0.0:
@@ -13888,7 +13888,7 @@ snapshots:
     dependencies:
       bplist-creator: 0.1.0
       bplist-parser: 0.3.1
-      plist: 3.1.1
+      plist: 5.0.1
 
   sisteransi@1.0.5: {}
 

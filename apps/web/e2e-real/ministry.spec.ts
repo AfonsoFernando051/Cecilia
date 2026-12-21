@@ -44,7 +44,7 @@ for (const { width, theme } of [
       ...(wide ? ['Calendário', 'Ministério'] : []),
       'Biblioteca',
       'Playlists',
-      ...(wide ? ['Downloads', 'Afinador', 'Treino vocal'] : ['Ministério']),
+      ...(wide ? ['Downloads', 'Afinador', 'Metrônomo', 'Treino vocal'] : ['Ministério']),
       'Perfil',
       ...(wide ? ['Planos'] : []),
     ]);

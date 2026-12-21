@@ -44,6 +44,8 @@ describe('RootNavigator in real mode', () => {
       'plans',
       // O afinador não depende de área do servidor (BR27).
       'tuner',
+      // O metrônomo também não (BR55).
+      'metronome',
     ]) {
       expect(await screen.findByText(route)).toBeTruthy();
     }

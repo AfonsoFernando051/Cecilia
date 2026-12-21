@@ -69,11 +69,14 @@ describe('OfflineEntry', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Treino vocal' })).toBeTruthy();
   });
 
-  it('offers the vocal training next to the copies of the device', async () => {
+  it('offers the vocal training and the metronome next to the copies of the device', async () => {
     setLocation('/offline', '');
     await renderApp(<OfflineEntry />);
     expect((await screen.findByRole('link', { name: 'Treino vocal' })).getAttribute('href')).toBe(
       '/offline?vocal=',
+    );
+    expect(screen.getByRole('link', { name: 'Abrir o metrônomo' }).getAttribute('href')).toBe(
+      '/metronome?back=%2Foffline',
     );
   });
 });
