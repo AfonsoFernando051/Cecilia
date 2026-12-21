@@ -2,6 +2,7 @@ import {
   describeMicrophoneFailure,
   describeVoiceResult,
   useMessages,
+  type MicrophoneFailure,
   type VoiceFeedback,
   type VoicePlace,
 } from '@missa/app-core';
@@ -22,7 +23,16 @@ const PLACE_ICONS: Readonly<Record<VoicePlace, LucideIcon>> = {
 export function VoiceControls({ voice }: { readonly voice: VoiceFeedback }) {
   const t = useMessages().warmup.ear;
   const { spacing } = useTheme();
-  if (voice.status === 'failed') return <VoiceFailure voice={voice} />;
+  if (voice.failure) {
+    return (
+      <MicrophoneNotice
+        failure={voice.failure}
+        deniedText={t.denied}
+        openSettings={voice.openSettings}
+        onRetry={voice.turnOn}
+      />
+    );
+  }
   const off = voice.status === 'off';
   return (
     <View style={{ gap: spacing[2] }}>
@@ -40,15 +50,25 @@ export function VoiceControls({ voice }: { readonly voice: VoiceFeedback }) {
   );
 }
 
-function VoiceFailure({ voice }: { readonly voice: VoiceFeedback }) {
+/** O que houve com o microfone e, quando adianta, o botão que pede de novo ou abre os ajustes. */
+export function MicrophoneNotice({
+  failure,
+  deniedText,
+  openSettings,
+  onRetry,
+}: {
+  readonly failure: MicrophoneFailure;
+  /** O que dizer a quem negou: a função sempre tem uma saída sem o microfone. */
+  readonly deniedText: string;
+  readonly openSettings: (() => Promise<void>) | null;
+  readonly onRetry: () => void;
+}) {
   const messages = useMessages();
   const { spacing } = useTheme();
-  if (!voice.failure) return null;
-  const { message, retryLabel } = describeMicrophoneFailure(voice.failure, messages);
-  const { openSettings } = voice;
+  const { message, retryLabel } = describeMicrophoneFailure(failure, messages);
   return (
     <View accessibilityRole="alert" style={{ gap: spacing[2] }}>
-      <Body>{voice.failure === 'denied' ? messages.warmup.ear.denied : message}</Body>
+      <Body>{failure === 'denied' ? deniedText : message}</Body>
       {openSettings ? (
         <Button
           label={messages.tuner.openSettings}
@@ -56,7 +76,7 @@ function VoiceFailure({ voice }: { readonly voice: VoiceFeedback }) {
           onPress={() => void openSettings()}
         />
       ) : null}
-      {retryLabel ? <Button label={retryLabel} variant="outline" onPress={voice.turnOn} /> : null}
+      {retryLabel ? <Button label={retryLabel} variant="outline" onPress={onRetry} /> : null}
     </View>
   );
 }

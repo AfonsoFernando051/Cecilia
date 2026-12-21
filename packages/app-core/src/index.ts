@@ -286,6 +286,7 @@ export { usePlaylist, usePlaylists } from './playlists/use-playlists';
 export { useApplyPlaylist } from './setlists/use-apply-playlist';
 export type { VoiceFeedback, VoicePlace } from './vocal/use-voice-feedback';
 export { describeVoiceResult, type VoiceResult, type VoiceTotals } from './vocal/voice-result';
+export { useSpanMeter, type SpanMeter } from './vocal/use-span-meter';
 export {
   useTrackFeedback,
   type TrackFeedback,

@@ -14,6 +14,7 @@ import {
   routineSeconds,
   stepsOf,
   voiceCheckOf,
+  voiceOf,
   type VoiceRange,
   type VocalExercise,
   type WarmupRoutine,
@@ -26,6 +27,7 @@ import { cn } from '../../lib/utils';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { Choices } from './choices';
 import { VoiceControls, VoiceNow } from './voice-feedback';
+import { SpanSummary } from './span-summary';
 import { EXERCISE_ICONS } from './exercise-icons';
 import { useNotePlayer } from './note-player';
 import { useWarmupSettings } from './use-warmup-settings';
@@ -76,13 +78,13 @@ export function VocalSession({
   heading,
   done,
 }: VocalSessionProps) {
-  const { voice, tempo } = useWarmupSettings();
+  const settings = useWarmupSettings();
   const session = useWarmupSession({
     steps,
     stretch,
     tolerance,
-    voice,
-    tempo,
+    voice: voiceOf(settings),
+    tempo: settings.tempo,
     player: useNotePlayer(),
   });
   useWakeLock(session.running);
@@ -192,14 +194,20 @@ function SoundChoices() {
   const settings = useWarmupSettings();
   return (
     <div className="grid gap-3">
-      <Choices
-        label={t.voice}
-        options={VOICES}
-        nameOf={(voice) => t.voices[voice]}
-        chosen={settings.voice}
-        onChoose={(voice) => settings.change({ voice })}
-      />
-      <p className="text-sm font-semibold text-chord">{t.voiceStarts[settings.voice]}</p>
+      {settings.span ? (
+        <SpanSummary span={settings.span} />
+      ) : (
+        <>
+          <Choices
+            label={t.voice}
+            options={VOICES}
+            nameOf={(voice) => t.voices[voice]}
+            chosen={settings.voice}
+            onChoose={(voice) => settings.change({ voice })}
+          />
+          <p className="text-sm font-semibold text-chord">{t.voiceStarts[settings.voice]}</p>
+        </>
+      )}
       <Choices
         label={t.tempo}
         options={VOCAL_TEMPOS}

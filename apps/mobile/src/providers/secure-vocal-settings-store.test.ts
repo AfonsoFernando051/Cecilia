@@ -13,6 +13,7 @@ describe('createSecureVocalSettingsStore', () => {
       suggest: false,
       voice: 'low' as const,
       tempo: 'fast' as const,
+      span: { lowest: 45, highest: 64 },
       progress: { range: { level: 1, comfortable: 2, countedOn: '2026-12-21' } },
       dismissed: ['mass'],
     };
@@ -36,6 +37,7 @@ describe('createSecureVocalSettingsStore', () => {
     await expect(createSecureVocalSettingsStore().read()).resolves.toEqual({
       suggest: true,
       voice: 'medium',
+      span: null,
       tempo: 'normal',
       progress: {},
       dismissed: ['a'],

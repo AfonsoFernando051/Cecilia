@@ -14,7 +14,7 @@ import {
   type GuideTone,
   type SessionAction,
   type VocalTempo,
-  type VoiceRange,
+  type Voice,
   type VocalExercise,
   type WarmupSession,
   type WarmupStep,
@@ -34,7 +34,7 @@ export interface WarmupSessionOptions {
   readonly stretch?: number;
   /** Até quantos cents de desvio a nota está no lugar, com o microfone ligado. */
   readonly tolerance?: number;
-  readonly voice: VoiceRange;
+  readonly voice: Voice;
   readonly tempo: VocalTempo;
   readonly player: NotePlayer;
 }

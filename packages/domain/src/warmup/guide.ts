@@ -5,7 +5,7 @@ import {
   isUnaided,
   type VocalExercise,
   type VocalTempo,
-  type VoiceRange,
+  type Voice,
 } from './exercises';
 
 /**
@@ -24,7 +24,7 @@ export interface GuideTone extends Tone {
 /** O exercício, a altura e o andamento escolhidos. */
 export interface GuideChoice {
   readonly exercise: VocalExercise;
-  readonly voice: VoiceRange;
+  readonly voice: Voice;
   readonly tempo: VocalTempo;
   /** Semitons de extensão já conquistados; sem isso, os limites da voz. */
   readonly stretch?: number;

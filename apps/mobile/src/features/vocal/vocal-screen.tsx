@@ -8,13 +8,14 @@ import {
   type WarmupRoutine,
 } from '@missa/domain';
 import { useRouter } from 'expo-router';
-import { Play } from 'lucide-react-native';
+import { Play, Ruler } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Screen } from '../../ui/screen';
 import { SwitchRow } from '../../ui/switch-row';
 import { Heading, Muted, Strong } from '../../ui/text';
 import { EXERCISE_ICONS, TRACK_ICONS } from './exercise-icons';
+import { useSpanText } from './span-summary';
 import { useVocalSettings } from './vocal-settings';
 
 const ROUTINES: readonly WarmupRoutine[] = ['before-event', 'quick', 'full', 'cool-down'];
@@ -27,6 +28,7 @@ export function VocalScreen() {
   const t = useMessages().warmup;
   const router = useRouter();
   const settings = useVocalSettings();
+  const spanText = useSpanText(settings.span);
   const { colors, spacing, radius, touchTarget } = useTheme();
   const card = (pressed: boolean) => ({
     borderWidth: 1,
@@ -81,6 +83,25 @@ export function VocalScreen() {
       <View testID="vocal-tracks" style={{ gap: spacing[2] }}>
         <Heading>{t.tracksTitle}</Heading>
         <Muted>{t.tracksIntro}</Muted>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`${t.span.title}, ${spanText ?? t.span.cardEmpty}`}
+          onPress={() => router.push('/vocal/span')}
+          style={({ pressed }) => ({
+            ...card(pressed),
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing[3],
+            minHeight: touchTarget,
+            padding: spacing[3],
+          })}
+        >
+          <Ruler size={22} strokeWidth={1.75} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Strong>{t.span.title}</Strong>
+            <Muted>{spanText ?? t.span.cardEmpty}</Muted>
+          </View>
+        </Pressable>
         {VOCAL_TRACKS.map((track) => {
           const Icon = TRACK_ICONS[track];
           const { level } = settings.progress[track] ?? NEW_TRACK;

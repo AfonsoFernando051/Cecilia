@@ -276,9 +276,11 @@ export {
   VOICE_FLOOR,
   WARMUP_EXERCISES,
   exerciseNotes,
+  limitsOf,
   voiceCheckOf,
   type VocalExercise,
   type VocalTempo,
+  type Voice,
   type VoiceCheck,
   type VoiceRange,
 } from './warmup/exercises';
@@ -295,7 +297,14 @@ export {
   type WarmupStep,
   type WarmupSuggestionOptions,
 } from './warmup/warmup';
-export { DEFAULT_VOCAL_SETTINGS, readVocalSettings, type VocalSettings } from './warmup/settings';
+export {
+  DEFAULT_VOCAL_SETTINGS,
+  readVocalSettings,
+  voiceOf,
+  withSpan,
+  type VocalSettings,
+} from './warmup/settings';
+export { SPAN_NOTES, checkSpan, type SpanCheck, type VocalSpan } from './warmup/span';
 export {
   VOCAL_TRACKS,
   WIDEST_TOLERANCE,

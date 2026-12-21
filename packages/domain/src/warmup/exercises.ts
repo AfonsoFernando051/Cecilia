@@ -1,3 +1,5 @@
+import type { VocalSpan } from './span';
+
 /**
  * Os exercícios do Treino vocal: as notas, a duração de cada uma e os limites de cada voz. O texto
  * fica no catálogo de textos. Padrões e limites são provisórios até a revisão de um profissional.
@@ -40,6 +42,8 @@ const EXERCISES: readonly string[] = [...WARMUP_EXERCISES, ...TRAINING_EXERCISES
 export const isVocalExercise = (id: string): id is VocalExercise => EXERCISES.includes(id);
 
 export type VoiceRange = 'low' | 'medium' | 'high';
+/** A voz de quem treina: a extensão da pessoa ou, sem ela, uma das três alturas. */
+export type Voice = VoiceRange | VocalSpan;
 /** O andamento em que o som guia o exercício. */
 export const VOCAL_TEMPOS = ['slow', 'normal', 'fast'] as const;
 export type VocalTempo = (typeof VOCAL_TEMPOS)[number];
@@ -124,6 +128,24 @@ export const VOICE_CEILING: Readonly<Record<VoiceRange, number>> = {
 /** Nota MIDI mais grave: um tom e meio abaixo do começo (Lá 2, Mi 3 e Lá 3); também provisória. */
 export const VOICE_FLOOR: Readonly<Record<VoiceRange, number>> = { low: 45, medium: 52, high: 57 };
 
+/** Do grave da pessoa até onde os exercícios começam: um tom e meio, como nas três alturas. */
+const START_ABOVE_LOWEST = 3;
+/** O maior salto dos exercícios. */
+const OCTAVE = 12;
+
+/** Onde os exercícios começam e até onde vão numa voz, em MIDI. */
+export function limitsOf(voice: Voice) {
+  if (typeof voice === 'string') {
+    return { start: START_NOTE[voice], floor: VOICE_FLOOR[voice], ceiling: VOICE_CEILING[voice] };
+  }
+  const { lowest, highest } = voice;
+  return {
+    start: Math.max(lowest, Math.min(lowest + START_ABOVE_LOWEST, highest - OCTAVE)),
+    floor: lowest,
+    ceiling: highest,
+  };
+}
+
 /** Anda de um em um até `farthest` e volta a zero, sem repetir os extremos. */
 function backAndForth(position: number, farthest: number): number {
   if (farthest <= 0) return 0;
@@ -138,15 +160,15 @@ function backAndForth(position: number, farthest: number): number {
  */
 export function exerciseNotes(
   exercise: VocalExercise,
-  voice: VoiceRange,
+  voice: Voice,
   repetition: number,
   stretch = 0,
 ): number[] {
   const { intervals, descending } = PATTERNS[exercise];
   if (intervals.length === 0) return [];
-  const start = START_NOTE[voice];
-  const highest = VOICE_CEILING[voice] + stretch - start - Math.max(...intervals);
-  const lowest = start - (VOICE_FLOOR[voice] - Math.floor(stretch / 2));
+  const { start, floor, ceiling } = limitsOf(voice);
+  const highest = ceiling + stretch - start - Math.max(...intervals);
+  const lowest = start - (floor - Math.floor(stretch / 2));
   const tonic = descending
     ? start - backAndForth(repetition, lowest)
     : start + backAndForth(repetition, highest);

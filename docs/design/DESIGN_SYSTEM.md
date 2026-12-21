@@ -202,6 +202,7 @@ convite continua na tela para tentar de novo.
 - Cabeçalho de página: a pauta fica com o título; quando as ações descem de linha, não vão parar acima dela.
 - Calendário: hoje com o número num círculo na cor da paleta e "Ir para hoje" ao lado do mês. O aviso do calendário calculado é uma linha ("Calculado e ainda não revisado · Por quê?") que abre o detalhe.
 - Modo músico: o capotraste fica sob o título, para cada músico na sua leitura (vale sobre o do repertório só para ele). Ler do servidor não tem selo; a cópia baixada, sim. A faixa de desenhos some nas bordas onde ainda há desenhos para rolar.
+- Minha extensão (`/vocal/span`): um cartão antes das trilhas mostra "Lá 2 a Mi 4" ou "Descubra em um minuto". Medir tem duas partes, cada uma com a nota do momento em destaque, a extrema até ali e um botão que só libera depois de uma nota segurada; depois, as duas notas ficam em campos para conferir antes de guardar.
 - Treino vocal: o passo espera "Começar"; a rotina aparece em rubrica acima do passo.
 - Playlist: tocar a partir de uma música é um botão com ícone, com o nome da música só para o leitor de tela.
 - Biblioteca: a Missa se destaca pelo contorno e pelo ícone, sem preencher o cartão.
