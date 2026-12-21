@@ -144,10 +144,9 @@ const navigate = (worker: ReturnType<typeof installableWorker>, path: string) =>
   worker.request(path, { mode: 'navigate' });
 
 describe('offline worker', () => {
-  it('keeps only the offline entry when the build has no tuner, even if /tuner is missing', async () => {
+  it('keeps the offline entry and the microphone processor of the vocal training when the build has no tuner', async () => {
     const site = publishedSite();
     delete site['/tuner'];
-    delete site['/tuner-worklet.js'];
     const worker = installableWorker(site, `release=${RELEASE}&tuner=off`);
 
     await worker.install();
@@ -156,6 +155,7 @@ describe('offline worker', () => {
       '/_next/static/chunks/offline.js',
       '/_next/static/css/app.css',
       '/offline',
+      '/tuner-worklet.js',
     ]);
   });
 
@@ -281,5 +281,27 @@ describe('offline worker', () => {
     await worker.activate();
 
     expect(worker.cacheNames().sort()).toEqual(['missa-offline-shell-r2', 'outro-cache']);
+  });
+
+  it('opens the vocal training kept in the offline entry when there is no network (BR50)', async () => {
+    const worker = installableWorker();
+    await worker.install();
+    const open = async (path: string) =>
+      (await worker.request(path, { mode: 'navigate' }))?.headers.get('location');
+    worker.network.up = false;
+
+    expect(await open('/vocal')).toBe(`${ORIGIN}/offline?vocal=`);
+    expect(await open('/vocal/siren')).toBe(`${ORIGIN}/offline?vocal=siren`);
+    expect(await open('/vocal/before-event?event=1')).toBe(`${ORIGIN}/offline?vocal=before-event`);
+  });
+
+  it('leaves the vocal training to the network while there is one, and keeps no page of it', async () => {
+    const worker = installableWorker({ ...publishedSite(), '/vocal': html(page(['vocal'])) });
+    await worker.install();
+
+    const answer = await worker.request('/vocal', { mode: 'navigate' });
+
+    expect(await answer?.text()).toContain('vocal.js');
+    expect(worker.kept().some((path) => path.startsWith('/vocal'))).toBe(false);
   });
 });

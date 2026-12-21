@@ -22,9 +22,10 @@ import {
 } from '@missa/domain';
 import { CircleCheck, Droplet, Pause, Play, SkipForward, Volume2 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Button, ButtonLink } from '../../components/ui/button';
+import { Button, ButtonLink, buttonVariants } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
+import { VocalLink } from './vocal-link';
 import { Choices } from './choices';
 import { VoiceControls, VoiceNow } from './voice-feedback';
 import { SpanSummary } from './span-summary';
@@ -250,9 +251,9 @@ function WarmupDone({
       </p>
       <div className="grid w-full gap-2">
         {eventId && <ButtonLink href={`/events/${eventId}`}>{t.openEvent}</ButtonLink>}
-        <ButtonLink variant={eventId ? 'outline' : 'default'} href="/vocal">
+        <VocalLink className={buttonVariants({ variant: eventId ? 'outline' : 'default' })}>
           {t.moreExercises}
-        </ButtonLink>
+        </VocalLink>
       </div>
     </div>
   );

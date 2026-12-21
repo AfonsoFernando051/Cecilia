@@ -2,7 +2,7 @@
 
 import { useMessages, useNoteName } from '@missa/app-core';
 import type { VocalSpan } from '@missa/domain';
-import Link from 'next/link';
+import { VocalLink } from './vocal-link';
 
 /** "Lá 2 a Mi 4". */
 export function SpanText({ span }: { readonly span: VocalSpan }) {
@@ -21,9 +21,9 @@ export function SpanSummary({ span }: { readonly span: VocalSpan }) {
         <SpanText span={span} />
       </b>
       .{' '}
-      <Link href="/vocal/span" className="font-semibold text-primary underline">
+      <VocalLink to="span" className="font-semibold text-primary underline">
         {t.change}
-      </Link>
+      </VocalLink>
     </p>
   );
 }

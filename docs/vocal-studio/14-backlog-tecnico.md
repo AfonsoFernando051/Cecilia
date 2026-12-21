@@ -30,6 +30,6 @@ Medir velocidade, largura e regularidade no trecho sustentado, com janela de 1.0
 
 **DEM-106, dar o tom.** No modo músico, web e app, um botão toca o acorde do tom de leitura por 2 segundos. Considera tom pessoal e capotraste: soa o que a voz canta, não a forma do violão. Funciona no repertório baixado, sem rede. Um segundo toque cala. Rótulo para leitor de tela com o tom por extenso.
 
-**DEM-107, sem rede na web.** `/vocal` e os exercícios abrem com a rede cortada e o navegador reiniciado, depois de uma visita com conexão. Nenhum dado de conta entra no cache.
+**DEM-107, sem rede na web (feito em 21/12/2026).** `/vocal` e os exercícios abrem com a rede cortada e o navegador reiniciado, depois de uma visita com conexão. Nenhum dado de conta entra no cache.
 
 **DEM-109, análise de voz.** Os testes repetem as medições da [auditoria](01-auditoria-tecnica.md): vibrato de ±60 cents a 5 dB com ao menos 85% de leitura; nenhuma leitura de ruído puro; erro por nota de até 10 cents nos sinais sintéticos. Os testes do afinador não mudam.
