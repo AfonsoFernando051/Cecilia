@@ -615,6 +615,25 @@ it('erases only the expired account notification records and tolerates a retry',
   expect(await counts(id)).toEqual({ prefs: 0, deliveries: 0, devices: 0 });
   expect(await counts(admin.session.user.id)).toEqual({ prefs: 1, deliveries: 1, devices: 1 });
   expect(await audit()).toEqual({ due: 0, residual_accounts: 0 });
+  // Reintroduzir um resíduo sintético por vez para verificar a cobertura da auditoria.
+  await api.database.query('INSERT INTO user_credentials (user_id,email) VALUES ($1,$2)', [
+    id,
+    guest.email,
+  ]);
+  expect((await audit()).residual_accounts).toBe(1);
+  await api.database.query('DELETE FROM user_credentials WHERE user_id=$1', [id]);
+  await api.database.query(
+    "INSERT INTO auth_sessions (user_id,expires_at) VALUES ($1,now()+interval '1 day')",
+    [id],
+  );
+  expect((await audit()).residual_accounts).toBe(1);
+  await api.database.query('DELETE FROM auth_sessions WHERE user_id=$1 AND revoked_at IS NULL', [
+    id,
+  ]);
+  await api.database.query('UPDATE users SET email=$2 WHERE id=$1', [id, guest.email]);
+  expect((await audit()).residual_accounts).toBe(1);
+  await api.database.query("UPDATE users SET email='' WHERE id=$1", [id]);
+  expect((await audit()).residual_accounts).toBe(0);
   await api.database.query(
     "INSERT INTO notification_deliveries (user_id,event_id,kind,due_at) VALUES ($1,$2,'start',now())",
     [id, group.id],

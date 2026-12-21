@@ -37,6 +37,7 @@ describe('DeleteAccountInfo (public page required by the stores)', () => {
     render(<DeleteAccountInfo requested />);
 
     expect(screen.getByRole('status').textContent).toMatch(/Pedido registrado/);
+    expect(screen.getByRole('status').textContent).toMatch(/15 dias para desistir/);
     // Quem acabou de pedir não precisa saber como pedir, e precisa de um caminho para sair.
     expect(screen.queryByRole('heading', { name: 'Como pedir' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Ir para o início' }).getAttribute('href')).toBe('/');

@@ -27,3 +27,8 @@ apps/mobile/ios
 # Chave da conta de serviço do Firebase (ADR-044): vai para a Fly como segredo, nunca na imagem.
 **/*firebase-adminsdk*.json
 **/google-services.json
+# Backups e propostas locais, logs e pacotes de distribuição não pertencem às imagens.
+backend/.catalog-enrichment
+**/*.log
+**/*.apk
+**/*.aab

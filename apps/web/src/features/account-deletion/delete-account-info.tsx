@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { LogoMark } from '../../components/brand/logo-mark';
 import { PageHeader } from '../../components/page-header';
 import { ButtonLink } from '../../components/ui/button';
+import { LegalLinks } from '../legal/legal-links';
 
 /**
  * Página pública sobre a exclusão de conta: as lojas pedem um endereço em que se possa pedir
@@ -64,6 +65,7 @@ export function DeleteAccountInfo({ requested }: { readonly requested: boolean }
             {t.deletionPage.signInToRequest}
           </ButtonLink>
         )}
+        <LegalLinks labels={t.legal} />
       </div>
     </main>
   );

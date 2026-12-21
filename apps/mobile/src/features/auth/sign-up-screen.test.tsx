@@ -77,3 +77,9 @@ describe('SignUpScreen password limit', () => {
     expect(session.signUp).not.toHaveBeenCalled();
   });
 });
+
+it('opens privacy information before registration', async () => {
+  await renderApp(<SignUpScreen />, { userId: null });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Privacidade e termos' }));
+  expect(screen.getByText(/em revisão/)).toBeTruthy();
+});

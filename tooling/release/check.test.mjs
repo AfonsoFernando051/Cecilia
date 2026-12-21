@@ -103,3 +103,12 @@ test('iOS preflight checks Google only when enabled and keeps the mobile checks'
     assert.equal(run(args, { ...mobile, ...change }).status, 1);
   }
 });
+
+test('keeps local catalog backups, logs and Android packages out of the Docker build context', () => {
+  const exclusions = readFileSync(new URL('../../.dockerignore', import.meta.url), 'utf8').split(
+    /\r?\n/,
+  );
+  for (const pattern of ['backend/.catalog-enrichment', '**/*.log', '**/*.apk', '**/*.aab']) {
+    assert.ok(exclusions.includes(pattern), pattern);
+  }
+});

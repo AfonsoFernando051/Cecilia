@@ -13,6 +13,7 @@ import { PasswordField } from '../../ui/password-field';
 import { Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { useFocusFirstInvalid } from '../../ui/use-focus-first-invalid';
+import { LegalInfo } from '../legal/legal-info';
 import { AuthFrame } from './auth-frame';
 import { GoogleButton } from './google-button';
 import { useSubmit } from './use-submit';
@@ -84,6 +85,7 @@ export function SignUpScreen({ onSignIn }: { onSignIn?: () => void } = {}) {
       />
       <Button label={t.auth.createAccount} disabled={pending} onPress={onSubmit} />
       <GoogleButton />
+      <LegalInfo />
       {onSignIn && <Button label={t.auth.enterTitle} variant="ghost" onPress={onSignIn} />}
     </AuthFrame>
   );

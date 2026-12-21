@@ -262,3 +262,13 @@ describe('ProfileScreen', () => {
     await waitFor(async () => expect(await mock.client.session.me()).toBeNull());
   });
 });
+
+it('shows account and copyright guidance without leaving the profile', async () => {
+  await renderApp(<ProfileScreen />);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Privacidade e termos' }));
+  expect(screen.getByText(/em revisão/)).toBeTruthy();
+  expect(screen.getByText(/microfone/)).toBeTruthy();
+  expect(screen.getByText(/Denunciar música/)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+  expect(screen.queryByText(/em revisão/)).toBeNull();
+});
