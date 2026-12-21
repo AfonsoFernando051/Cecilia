@@ -1,6 +1,6 @@
 /** Como a conta entra, no Perfil, no modo real: conectar o Google (ADR-029) e criar a senha (ADR-038). */
 import { ApiError } from '@missa/api-client';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { google, nativeError } from '../../test/google-signin-mock';
 import { renderApp } from '../../test/render-app';
 import { googleClientIds, renderRealApp } from '../../test/render-real-app';
@@ -37,10 +37,20 @@ const typePassword = async (value: string) =>
 
 describe('Conectar o Google, no Perfil', () => {
   it('says it is still checking, on a slow network', async () => {
-    await open();
+    let finish!: () => void;
+    const response = new Promise<{ password: boolean; google: boolean }>((resolve) => {
+      finish = () => resolve({ password: true, google: false });
+    });
+    await open({ signInMethods: jest.fn(() => response) });
 
     expect(screen.getByText('Conferindo como você entra')).toBeTruthy();
+    expect(googleRow()).toBeNull();
+    await act(async () => {
+      finish();
+      await response;
+    });
     expect(await screen.findByText('Google')).toBeTruthy();
+    expect(screen.queryByText('Conferindo como você entra')).toBeNull();
   });
 
   it('shows one line per way in, with no form open', async () => {

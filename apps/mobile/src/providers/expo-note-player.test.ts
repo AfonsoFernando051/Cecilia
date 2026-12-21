@@ -1,6 +1,6 @@
 import { createExpoNotePlayer } from './expo-note-player';
 
-const mockAudio = { play: jest.fn(), remove: jest.fn() };
+const mockAudio = { play: jest.fn(), pause: jest.fn(), remove: jest.fn() };
 const mockWritten: Uint8Array[] = [];
 const mockDeleted: string[] = [];
 
@@ -27,6 +27,7 @@ describe('createExpoNotePlayer', () => {
     mockWritten.length = 0;
     mockDeleted.length = 0;
     mockAudio.play.mockClear();
+    mockAudio.pause.mockClear();
     mockAudio.remove.mockClear();
   });
   afterEach(() => jest.useRealTimers());
@@ -46,13 +47,43 @@ describe('createExpoNotePlayer', () => {
   });
 
   it('stops at once when asked, only once', () => {
+    const calls: string[] = [];
+    mockAudio.pause.mockImplementationOnce(() => calls.push('pause'));
+    mockAudio.remove.mockImplementationOnce(() => calls.push('remove'));
     const stop = createExpoNotePlayer().play([{ notes: [60], seconds: 2 }]);
 
     stop();
     stop();
     jest.advanceTimersByTime(5_000);
 
+    expect(mockAudio.pause).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual(['pause', 'remove']);
     expect(mockAudio.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases the file and player when native playback fails', () => {
+    mockAudio.play.mockImplementationOnce(() => {
+      throw new Error('Audio unavailable');
+    });
+
+    const stop = createExpoNotePlayer().play([{ notes: [60], seconds: 1 }]);
+    stop();
+
+    expect(mockAudio.remove).toHaveBeenCalledTimes(1);
+    expect(mockDeleted).toHaveLength(1);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('cleans up even if the device no longer accepts pause', () => {
+    const stop = createExpoNotePlayer().play([{ notes: [60], seconds: 2 }]);
+    mockAudio.pause.mockImplementationOnce(() => {
+      throw new Error('Device unavailable');
+    });
+
+    stop();
+
+    expect(mockAudio.remove).toHaveBeenCalledTimes(1);
+    expect(mockDeleted).toHaveLength(1);
   });
 
   it('plays nothing without sounds', () => {

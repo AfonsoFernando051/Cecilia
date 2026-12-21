@@ -17,24 +17,43 @@ export function createExpoNotePlayer(): NotePlayer {
   return {
     play(tones) {
       if (tones.length === 0) return () => undefined;
-      const file = new File(Paths.cache, `vocal-notes-${createLocalId()}.wav`);
-      file.write(tonesWav(tones, SAMPLE_RATE));
-      const player = createAudioPlayer(file.uri);
-      player.play();
+      let file: File | undefined;
+      let player: ReturnType<typeof createAudioPlayer> | undefined;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       let stopped = false;
       const stop = () => {
         if (stopped) return;
         stopped = true;
         clearTimeout(timer);
-        player.remove();
         try {
-          file.delete();
+          // No Android, remove() só tira o tocador do registro do Expo.
+          try {
+            player?.pause();
+          } finally {
+            player?.remove();
+          }
+        } catch {
+          // Mesmo que o sistema já tenha liberado o tocador, remova o WAV.
+        }
+        try {
+          file?.delete();
         } catch {
           // O cache é do sistema: o que sobrar ele limpa.
         }
       };
-      const seconds = tones.reduce((total, tone) => total + tone.seconds, 0);
-      const timer = setTimeout(stop, seconds * 1000 + RELEASE_MS);
+
+      const bytes = tonesWav(tones, SAMPLE_RATE);
+      try {
+        file = new File(Paths.cache, `vocal-notes-${createLocalId()}.wav`);
+        file.write(bytes);
+        player = createAudioPlayer(file.uri);
+        player.play();
+        const seconds = tones.reduce((total, tone) => total + tone.seconds, 0);
+        timer = setTimeout(stop, seconds * 1000 + RELEASE_MS);
+      } catch {
+        // Sem armazenamento ou áudio, o exercício visual continua.
+        stop();
+      }
       return stop;
     },
   };

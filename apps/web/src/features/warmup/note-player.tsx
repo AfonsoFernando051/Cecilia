@@ -16,7 +16,12 @@ export function createBrowserNotePlayer(): NotePlayer {
     play(tones) {
       const AudioContextClass = globalThis.AudioContext as typeof AudioContext | undefined;
       if (!AudioContextClass || tones.length === 0) return silent;
-      context ??= new AudioContextClass();
+      try {
+        context ??= new AudioContextClass();
+      } catch {
+        // O dispositivo pode estar indisponível. Outra tentativa poderá abrir o contexto.
+        return silent;
+      }
       // Um navegador que recusa o som deixa o exercício seguir em silêncio.
       context.resume().catch(silent);
       const samples = synthesizeTones(tones, context.sampleRate);
