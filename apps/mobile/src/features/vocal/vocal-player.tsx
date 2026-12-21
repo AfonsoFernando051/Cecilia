@@ -12,6 +12,7 @@ import {
   routineSeconds,
   stepsOf,
   voiceCheckOf,
+  voiceOf,
   type VoiceRange,
   type VocalExercise,
   type WarmupRoutine,
@@ -28,6 +29,7 @@ import { Screen } from '../../ui/screen';
 import { Body, Muted, Strong, Title } from '../../ui/text';
 import { Choices } from './choices';
 import { VoiceControls, VoiceNow } from './voice-feedback';
+import { SpanSummary } from './span-summary';
 import { EXERCISE_ICONS } from './exercise-icons';
 import { useNotePlayer } from './note-player';
 import { useVocalSettings } from './vocal-settings';
@@ -82,13 +84,13 @@ export function VocalSession({
   done,
 }: VocalSessionProps) {
   const t = useMessages().warmup;
-  const { voice, tempo } = useVocalSettings();
+  const settings = useVocalSettings();
   const session = useWarmupSession({
     steps,
     stretch,
     tolerance,
-    voice,
-    tempo,
+    voice: voiceOf(settings),
+    tempo: settings.tempo,
     player: useNotePlayer(),
   });
 
@@ -240,16 +242,22 @@ function SoundChoices() {
   const settings = useVocalSettings();
   return (
     <View style={{ gap: spacing[2] }}>
-      <Choices
-        label={t.voice}
-        options={VOICES}
-        nameOf={(voice) => t.voices[voice]}
-        chosen={settings.voice}
-        onChoose={(voice) => settings.change({ voice })}
-      />
-      <Strong style={{ color: colors.chord, fontSize: 14, textAlign: 'center' }}>
-        {t.voiceStarts[settings.voice]}
-      </Strong>
+      {settings.span ? (
+        <SpanSummary span={settings.span} />
+      ) : (
+        <>
+          <Choices
+            label={t.voice}
+            options={VOICES}
+            nameOf={(voice) => t.voices[voice]}
+            chosen={settings.voice}
+            onChoose={(voice) => settings.change({ voice })}
+          />
+          <Strong style={{ color: colors.chord, fontSize: 14, textAlign: 'center' }}>
+            {t.voiceStarts[settings.voice]}
+          </Strong>
+        </>
+      )}
       <Choices
         label={t.tempo}
         options={VOCAL_TEMPOS}

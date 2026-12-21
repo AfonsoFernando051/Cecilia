@@ -58,7 +58,10 @@ test('says the note is in place, and nothing goes to the network while singing',
   try {
     await startListening(page, FIND_NOTE);
     const requests: string[] = [];
-    page.on('request', (request) => requests.push(request.url()));
+    page.on('request', (request) => {
+      // O ícone da aba o navegador busca quando quer; nada mais pode sair.
+      if (new URL(request.url()).pathname !== '/icon.png') requests.push(request.url());
+    });
 
     await expect(page.getByText('No lugar', { exact: true })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('1 de 1 nota no lugar.')).toBeVisible({ timeout: 10_000 });

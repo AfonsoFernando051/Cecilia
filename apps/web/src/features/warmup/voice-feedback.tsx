@@ -4,6 +4,7 @@ import {
   describeMicrophoneFailure,
   describeVoiceResult,
   useMessages,
+  type MicrophoneFailure,
   type VoiceFeedback,
   type VoicePlace,
 } from '@missa/app-core';
@@ -19,7 +20,11 @@ const PLACE_ICONS: Readonly<Record<VoicePlace, LucideIcon>> = {
 /** Antes de começar ou na pausa: ligar e desligar o microfone, e o que houve se ele não abriu. */
 export function VoiceControls({ voice }: { readonly voice: VoiceFeedback }) {
   const t = useMessages().warmup.ear;
-  if (voice.status === 'failed') return <VoiceFailure voice={voice} />;
+  if (voice.failure) {
+    return (
+      <MicrophoneNotice failure={voice.failure} deniedText={t.denied} onRetry={voice.turnOn} />
+    );
+  }
   const off = voice.status === 'off';
   return (
     <div className="grid gap-2">
@@ -39,18 +44,27 @@ export function VoiceControls({ voice }: { readonly voice: VoiceFeedback }) {
   );
 }
 
-function VoiceFailure({ voice }: { readonly voice: VoiceFeedback }) {
+/** O que houve com o microfone e, quando adianta, o botão que pede de novo. */
+export function MicrophoneNotice({
+  failure,
+  deniedText,
+  onRetry,
+}: {
+  readonly failure: MicrophoneFailure;
+  /** O que dizer a quem negou: a função sempre tem uma saída sem o microfone. */
+  readonly deniedText: string;
+  readonly onRetry: () => void;
+}) {
   const messages = useMessages();
-  if (!voice.failure) return null;
-  const { message, retryLabel } = describeMicrophoneFailure(voice.failure, messages);
-  const denied = voice.failure === 'denied';
+  const { message, retryLabel } = describeMicrophoneFailure(failure, messages);
+  const denied = failure === 'denied';
   return (
     <div role="alert" className="grid gap-2 text-sm">
-      <p>{denied ? messages.warmup.ear.denied : message}</p>
+      <p>{denied ? deniedText : message}</p>
       {denied && <p>{messages.tuner.browserPermissionHelp}</p>}
       {retryLabel && (
-        <Button variant="outline" onClick={voice.turnOn}>
-          {voice.failure === 'needs-gesture' ? messages.warmup.ear.turnOn : retryLabel}
+        <Button variant="outline" onClick={onRetry}>
+          {failure === 'needs-gesture' ? messages.warmup.ear.turnOn : retryLabel}
         </Button>
       )}
     </div>

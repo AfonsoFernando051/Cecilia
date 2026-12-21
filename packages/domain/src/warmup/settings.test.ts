@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_VOCAL_SETTINGS, readVocalSettings } from './settings';
+import { DEFAULT_VOCAL_SETTINGS, readVocalSettings, voiceOf, withSpan } from './settings';
 
 describe('readVocalSettings', () => {
   it('starts suggesting, with the medium voice, the normal tempo and nothing dismissed', () => {
@@ -10,6 +10,7 @@ describe('readVocalSettings', () => {
       tempo: 'normal',
       dismissed: [],
       progress: {},
+      span: null,
     });
   });
 
@@ -22,6 +23,7 @@ describe('readVocalSettings', () => {
       tempo: 'slow',
       dismissed: ['a'],
       progress: {},
+      span: null,
     });
     expect(readVocalSettings({ suggest: 'yes', voice: 'bass', tempo: 'presto' })).toEqual(
       DEFAULT_VOCAL_SETTINGS,
@@ -40,5 +42,24 @@ describe('readVocalSettings', () => {
     const progress = { range: { level: 1, comfortable: 2, countedOn: '2026-12-21' } };
     expect(readVocalSettings({ progress }).progress).toEqual(progress);
     expect(readVocalSettings({ progress: 'alto' }).progress).toEqual({});
+  });
+
+  it('remembers the span of the person, and starts from the voice without it', () => {
+    const span = { lowest: 45, highest: 64 };
+    const settings = readVocalSettings({ voice: 'low', span });
+    expect(settings.span).toEqual(span);
+    expect(voiceOf(settings)).toEqual(span);
+    expect(voiceOf(readVocalSettings({ voice: 'low' }))).toBe('low');
+  });
+
+  it('starts the range track again when the span changes: what was earned is inside it', () => {
+    const range = { level: 3, comfortable: 2, countedOn: '2026-12-21' };
+    const tuning = { level: 1, comfortable: 0, countedOn: null };
+    const settings = readVocalSettings({ progress: { range, tuning } });
+
+    expect(withSpan(settings, { lowest: 45, highest: 66 })).toEqual({
+      span: { lowest: 45, highest: 66 },
+      progress: { tuning },
+    });
   });
 });

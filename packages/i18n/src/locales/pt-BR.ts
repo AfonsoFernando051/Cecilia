@@ -1831,6 +1831,46 @@ export const ptBR = {
       },
       back: 'Voltar às trilhas',
     },
+    /** Minha extensão: medir com o microfone ou informar as notas, para os exercícios caberem. */
+    span: {
+      title: 'Minha extensão',
+      intro:
+        'Da nota mais grave à mais aguda que saem com conforto. Com ela, os exercícios cabem na sua voz.',
+      cardEmpty: 'Descubra em um minuto',
+      value: (lowest: string, highest: string) => `${lowest} a ${highest}`,
+      yours: 'Sua extensão',
+      change: 'Mudar a extensão',
+      measure: 'Medir com o microfone',
+      measureHint:
+        'Faça com a voz aquecida. O som é analisado no aparelho e nunca é gravado nem enviado.',
+      steps: { lowest: 'Parte 1 de 2: o grave', highest: 'Parte 2 de 2: o agudo' },
+      instructions: {
+        lowest: 'Cante “uu” e desça devagar. Segure cada nota um instante e pare antes de forçar.',
+        highest:
+          'Agora suba devagar com “uu”, leve. Segure cada nota um instante e pare antes de apertar.',
+      },
+      now: 'Agora',
+      quiet: 'Cante e segure uma nota',
+      soFar: { lowest: 'Mais grave até agora', highest: 'Mais aguda até agora' },
+      none: 'Nenhuma ainda',
+      confirm: { lowest: 'Esta é a mais grave', highest: 'Esta é a mais aguda' },
+      cancel: 'Parar de medir',
+      denied: 'Para medir, permita o uso do microfone. Você também pode informar as notas abaixo.',
+      byHand: 'Ajustar à mão',
+      byHandHint: 'Confira a medida ou informe as notas com um piano ou o afinador.',
+      lowest: 'Nota mais grave',
+      highest: 'Nota mais aguda',
+      checks: {
+        inverted: 'A nota mais aguda precisa ficar acima da mais grave.',
+        narrow:
+          'Os exercícios precisam de ao menos uma oitava. Meça de novo com a voz aquecida ou use grave, média ou aguda por enquanto.',
+      },
+      save: 'Usar esta extensão',
+      saved: 'Pronto. Os exercícios agora cabem na sua voz.',
+      restartsTrack: 'A trilha de extensão recomeça do nível 1, a partir da nova medida.',
+      remove: 'Voltar para grave, média ou aguda',
+      removed: 'Extensão apagada deste aparelho.',
+    },
     voice: 'Sua voz',
     voices: { low: 'Grave', medium: 'Média', high: 'Aguda' },
     voiceStarts: { low: 'Começa em Dó 3', medium: 'Começa em Sol 3', high: 'Começa em Dó 4' },

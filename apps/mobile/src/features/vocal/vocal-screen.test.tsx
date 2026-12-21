@@ -24,7 +24,11 @@ describe('VocalScreen', () => {
     await renderApp(<VocalScreen />);
 
     const tracks = screen.getByTestId('vocal-tracks');
-    expect(within(tracks).getAllByRole('link')).toHaveLength(6);
+    // As seis trilhas e a extensão da pessoa.
+    expect(within(tracks).getAllByRole('link')).toHaveLength(7);
+    expect(
+      within(tracks).getByRole('link', { name: 'Minha extensão, Descubra em um minuto' }),
+    ).toBeTruthy();
     await fireEvent.press(within(tracks).getByRole('link', { name: 'Extensão, Nível 1 de 5' }));
     expect(router.push).toHaveBeenCalledWith('/vocal/range');
   });

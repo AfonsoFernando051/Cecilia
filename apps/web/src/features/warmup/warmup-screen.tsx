@@ -9,11 +9,12 @@ import {
   routineSeconds,
   type WarmupRoutine,
 } from '@missa/domain';
-import { Play } from 'lucide-react';
+import { Play, Ruler } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { EXERCISE_ICONS, TRACK_ICONS } from './exercise-icons';
+import { SpanText } from './span-summary';
 import { useWarmupSettings } from './use-warmup-settings';
 
 const ROUTINES: readonly WarmupRoutine[] = ['before-event', 'quick', 'full', 'cool-down'];
@@ -58,6 +59,17 @@ export function WarmupScreen() {
           </h2>
           <p className="text-sm text-muted-foreground">{t.tracksIntro}</p>
         </div>
+        <Link href="/vocal/span" className="warmup-routine">
+          <span aria-hidden className="warmup-exercise-icon">
+            <Ruler size={20} strokeWidth={1.75} />
+          </span>
+          <span className="grid min-w-0 flex-1">
+            <b className="text-foreground">{t.span.title}</b>
+            <span className="text-sm text-muted-foreground">
+              {settings.span ? <SpanText span={settings.span} /> : t.span.cardEmpty}
+            </span>
+          </span>
+        </Link>
         <ul
           aria-labelledby={tracksId}
           className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2"
