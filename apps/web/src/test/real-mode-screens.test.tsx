@@ -21,7 +21,7 @@ import { PlansScreen } from '../features/plans/plans-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
 import { CalendarScreen } from '../features/calendar/calendar-screen';
 import { fakeApi, offlinePackage, publishedSetlist, realDay, realVersion } from './fake-api';
-import { router } from './next-navigation';
+import { router, setLocation } from './next-navigation';
 import { account, renderRealApp } from './render-real-app';
 
 const link = (name: string | RegExp) => screen.queryByRole('link', { name });
@@ -171,6 +171,27 @@ describe('library in real mode', () => {
     expect(screen.getByText('Cifras publicadas para qualquer pessoa cadastrada.')).toBeTruthy();
     expect(session.send).toHaveBeenCalledWith(expect.stringMatching(/^\/songs\?query=/), undefined);
     expect(shownText()).not.toMatch(demoWording);
+  });
+
+  it('shows the first artists among the results, and leads to all of them', async () => {
+    const user = userEvent.setup();
+    const artist = (n: number) => ({ id: `a${n}`, name: `Artista ${n}`, songCount: n });
+    window.history.replaceState(null, '', '/songs?q=artista');
+    setLocation('/songs', 'q=artista');
+    renderRealApp(<LibraryScreen />, {
+      send: fakeApi({
+        'GET /artists': {
+          status: 200,
+          body: { items: [1, 2, 3].map(artist), page: 1, pageSize: 3, total: 7 },
+        },
+      }),
+    });
+
+    const artists = await screen.findByRole('list', { name: 'Artistas' });
+    expect(within(artists).getAllByRole('listitem')).toHaveLength(3);
+    await user.click(screen.getByRole('button', { name: 'Ver os 7 artistas' }));
+
+    expect(window.location.search).toBe('?q=artista&in=artists');
   });
 
   it('opens a song with its sheet', async () => {

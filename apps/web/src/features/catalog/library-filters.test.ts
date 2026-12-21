@@ -13,7 +13,16 @@ describe('parseLibraryFilters', () => {
       season: 'lent',
       page: 3,
       all: false,
+      searchIn: 'all',
     });
+  });
+
+  it('reads whether the search shows only songs or only artists', () => {
+    expect(parse('q=luz&in=artists').searchIn).toBe('artists');
+    expect(parse('q=luz&in=songs').searchIn).toBe('songs');
+    expect(parse('q=luz&in=albums').searchIn).toBe('all');
+    // Sem texto não há artista: a escolha não vale.
+    expect(parse('in=artists').searchIn).toBe('all');
   });
 
   it('ignores values that do not exist', () => {
@@ -46,6 +55,14 @@ describe('libraryHref', () => {
 
     expect(libraryHref(filters)).toBe('/songs?q=a+barca&theme=mass&page=2');
     expect(parse(libraryHref(filters).split('?')[1] ?? '')).toEqual(filters);
+  });
+
+  it('writes the choice of songs or artists only when it is not both', () => {
+    const artists = { ...NO_FILTERS, query: 'luz', searchIn: 'artists' } as const;
+
+    expect(libraryHref(artists)).toBe('/songs?q=luz&in=artists');
+    expect(parse('q=luz&in=artists')).toEqual(artists);
+    expect(libraryHref({ ...NO_FILTERS, query: 'luz' })).toBe('/songs?q=luz');
   });
 
   it('marks the list of the whole catalog', () => {

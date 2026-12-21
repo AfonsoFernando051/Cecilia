@@ -298,6 +298,52 @@ describe('LibraryScreen: results', () => {
     expect(within(artists).getByText('3 músicas')).toBeTruthy();
   });
 
+  it('separates songs and artists, showing both first under their own titles', async () => {
+    await renderAt('q=exemplo');
+
+    const choice = await screen.findByRole('group', { name: 'Mostrar na busca' });
+    expect(within(choice).getByRole('button', { name: 'Tudo', pressed: true })).toBeTruthy();
+    expect(await within(choice).findByRole('button', { name: 'Músicas 17' })).toBeTruthy();
+    expect(await within(choice).findByRole('button', { name: 'Artistas 2' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Artistas' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Músicas' })).toBeTruthy();
+    expect(await rows('Artistas')).toHaveLength(2);
+  });
+
+  it('shows only the artists, and keeps the choice in the address', async () => {
+    const user = userEvent.setup();
+    await renderAt('q=exemplo');
+    const choice = await screen.findByRole('group', { name: 'Mostrar na busca' });
+
+    await user.click(await within(choice).findByRole('button', { name: 'Artistas 2' }));
+
+    expect(address()).toBe('/songs?q=exemplo&in=artists');
+    expect(await rows('Artistas')).toHaveLength(2);
+    expect(screen.queryByRole('list', { name: 'Músicas' })).toBeNull();
+    expect(screen.getByText('2 artistas')).toBeTruthy();
+    // A categoria é das músicas: some enquanto só os artistas estão à vista.
+    expect(screen.queryByRole('group', { name: 'Categoria' })).toBeNull();
+  });
+
+  it('shows only the songs', async () => {
+    const user = userEvent.setup();
+    await renderAt('q=exemplo');
+    const choice = await screen.findByRole('group', { name: 'Mostrar na busca' });
+
+    await user.click(await within(choice).findByRole('button', { name: 'Músicas 17' }));
+
+    expect(address()).toBe('/songs?q=exemplo&in=songs');
+    expect(await rows()).toHaveLength(10);
+    expect(screen.queryByRole('list', { name: 'Artistas' })).toBeNull();
+  });
+
+  it('offers no choice without a search, since there are no artists to show', async () => {
+    await renderAt('theme=mass');
+    await list();
+
+    expect(screen.queryByRole('group', { name: 'Mostrar na busca' })).toBeNull();
+  });
+
   it('explains when nothing is found', async () => {
     await renderAt('q=zzzz');
 

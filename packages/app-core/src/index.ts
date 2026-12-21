@@ -37,15 +37,21 @@ export {
   MAX_QUERY_LENGTH,
   NO_FILTERS,
   onlyMassMarks,
+  SEARCH_IN,
   showsResults,
   type LibraryFilters,
+  type SearchIn,
 } from './catalog/library-filters';
 export {
   LIBRARY_SELECTION_SIZE,
   useLibraryDiscovery,
   useMassMoments,
 } from './catalog/use-library-discovery';
-export { LIBRARY_PAGE_SIZE, useLibraryResults } from './catalog/use-library-results';
+export {
+  ARTIST_PREVIEW,
+  LIBRARY_PAGE_SIZE,
+  useLibraryResults,
+} from './catalog/use-library-results';
 export { TYPING_PAUSE_MS, useSearchDraft } from './catalog/use-search-draft';
 export { useSongSubmission, type SongDraft, type SongTarget } from './catalog/use-song-submission';
 export { useVersionProposal, type VersionProposalAccess } from './catalog/use-version-proposal';
