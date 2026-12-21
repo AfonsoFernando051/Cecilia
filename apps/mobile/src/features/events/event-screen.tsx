@@ -140,7 +140,8 @@ function EventDetails({
   });
   const finishing = useFinishEvent(event);
   const cancelled = event.status === 'cancelled';
-  const inProgress = !cancelled && eventPhase(event, clock()) === 'in-progress';
+  const phase = eventPhase(event, clock());
+  const inProgress = !cancelled && phase === 'in-progress';
   const manages = canManageEvents && isEventEditable(event);
   const published = setlist.data?.published ?? null;
   const words = t.events.recurrence;
@@ -225,7 +226,8 @@ function EventDetails({
       {dates.length > 1 && (
         <EventDates dates={dates} openId={event.id} added={addition.added} unsaved={unsaved} />
       )}
-      {published && features.downloads && (
+      {/* Depois do evento, a cópia sem internet não tem mais para que servir. */}
+      {published && features.downloads && phase !== 'past' && (
         <DownloadControl eventId={setlistId} publishedRevision={published.number} inline />
       )}
       {cancel.isError && <ErrorState error={cancel.error} />}

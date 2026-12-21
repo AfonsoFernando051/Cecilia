@@ -22,6 +22,8 @@ describe('CalendarScreen', () => {
   it('marks today and comes back to it from another month', async () => {
     await renderApp(<CalendarScreen />);
     expect(await screen.findByLabelText(/^30 de novembro,.*hoje$/)).toBeTruthy();
+    // Já no mês de hoje, o atalho não leva a lugar nenhum.
+    expect(screen.queryByRole('button', { name: 'Ir para hoje' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }));
     expect(await screen.findByText('Dezembro de 2026')).toBeTruthy();
 

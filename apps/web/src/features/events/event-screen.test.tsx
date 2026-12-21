@@ -85,6 +85,21 @@ describe('EventScreen', () => {
     expect(screen.queryByRole('button', { name: /Baixar para tocar sem internet/ })).toBeNull();
   });
 
+  it('offers no download of the repertoire once the event is over', async () => {
+    // Dias depois do evento encerrado: a cópia sem internet não tem mais para que servir.
+    let now = new Date(TEST_NOW);
+    const later = () => now;
+    const mock = createMockApiClient({ latencyMs: 0, now: later });
+    await mock.controls.signInAs(MOCK_IDS.users.ana);
+    now = new Date(Date.parse(TEST_NOW) + 30 * 24 * 60 * 60 * 1000);
+    await mock.client.events.finish(events.sundayMass);
+    await renderApp(<EventScreen eventId={events.sundayMass} />, { mock, clock: later });
+    await screen.findByLabelText('Tom de Luz da Manhã');
+
+    expect(screen.queryByRole('button', { name: /Baixar para tocar sem internet/ })).toBeNull();
+    expect(screen.queryByText('Repertório ainda não baixado neste aparelho.')).toBeNull();
+  });
+
   it('downloads the published revision (simulated) and shows its status', async () => {
     const user = userEvent.setup();
     await renderApp(<EventScreen eventId={events.sundayMass} />);

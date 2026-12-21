@@ -8,24 +8,34 @@ export function normalizeSearchText(text: string): string {
 }
 
 /**
- * Onde o termo aparece num texto já normalizado (RF06): no começo, no começo de uma palavra ou
- * dentro de uma palavra ("senhor" em "monsenhor"). Ordena os resultados e separa o que é ruído.
+ * Onde o termo aparece num texto já normalizado (RF06), do melhor ao pior: a palavra inteira no
+ * começo, a palavra inteira em outro lugar, o começo de uma palavra no começo do texto ("senhor"
+ * em "senhora da…"), o começo de uma palavra em outro lugar, ou dentro de uma palavra ("senhor"
+ * em "monsenhor"). Ordena os resultados e separa o que é ruído.
  */
-export type SearchMatch = 'start' | 'word' | 'inside';
+export type SearchMatch = 'word-at-start' | 'word' | 'prefix-at-start' | 'prefix' | 'inside';
+
+const BOUNDARY = '[^\\p{L}\\p{N}]';
 
 export function searchMatch(text: string, term: string): SearchMatch | null {
-  const at = text.indexOf(term);
-  if (at === -1) return null;
-  if (at === 0) return 'start';
-  const wordStart = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(term)}`, 'u');
-  return wordStart.test(text) ? 'word' : 'inside';
+  if (!text.includes(term)) return null;
+  if (term === '') return 'word-at-start';
+  const escaped = escapeRegExp(term);
+  const test = (pattern: string) => new RegExp(pattern, 'u').test(text);
+  if (test(`^${escaped}($|${BOUNDARY})`)) return 'word-at-start';
+  if (test(`${BOUNDARY}${escaped}($|${BOUNDARY})`)) return 'word';
+  if (text.startsWith(term)) return 'prefix-at-start';
+  if (test(`${BOUNDARY}${escaped}`)) return 'prefix';
+  return 'inside';
 }
 
 /** Ordem dos encontros, do melhor para o pior. */
 export const SEARCH_MATCH_ORDER: Readonly<Record<SearchMatch, number>> = {
-  start: 0,
+  'word-at-start': 0,
   word: 1,
-  inside: 2,
+  'prefix-at-start': 2,
+  prefix: 3,
+  inside: 4,
 };
 
 export function escapeRegExp(text: string): string {

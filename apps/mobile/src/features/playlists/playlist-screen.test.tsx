@@ -55,6 +55,16 @@ describe('PlaylistScreen (BR33, BR35)', () => {
     expect(router.push).toHaveBeenLastCalledWith(`/events/new?playlist=${playlistId}`);
   });
 
+  it('offers no event to who cannot create events in the ministry in use', async () => {
+    await renderApp(<Screen />, {
+      userId: MOCK_IDS.users.bruno,
+      setup: (mock) => withSongs(mock),
+    });
+
+    expect(await screen.findByLabelText('Abrir no modo músico')).toBeTruthy();
+    expect(screen.queryByLabelText('Criar evento com esta playlist')).toBeNull();
+  });
+
   it('has nothing to play or to turn into an event while it is empty', async () => {
     await renderApp(<Screen />, { setup: (mock) => withSongs(mock, []) });
 

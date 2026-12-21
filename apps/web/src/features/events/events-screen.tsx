@@ -40,21 +40,24 @@ function EventsContent({ ministry, can }: MinistryContextValue) {
         title={t.navigation.events}
         actions={can('manage_events') && <ButtonLink href="/events/new">{t.events.new}</ButtonLink>}
       />
-      <div className="mb-4 max-w-xs">
-        <SelectField
-          ref={filter}
-          label={t.events.typeFilter}
-          value={type}
-          onChange={(e) => setType(e.currentTarget.value as TypeFilter)}
-        >
-          <option value="all">{t.events.allTypes}</option>
-          {EVENT_TYPES.map((option) => (
-            <option key={option} value={option}>
-              {t.eventTypes[option]}
-            </option>
-          ))}
-        </SelectField>
-      </div>
+      {/* Filtrar só serve com mais de um tipo; escolhido um, ele fica para poder voltar a Todos. */}
+      {(type !== 'all' || new Set(events.data?.map((event) => event.type)).size > 1) && (
+        <div className="mb-4 max-w-xs">
+          <SelectField
+            ref={filter}
+            label={t.events.typeFilter}
+            value={type}
+            onChange={(e) => setType(e.currentTarget.value as TypeFilter)}
+          >
+            <option value="all">{t.events.allTypes}</option>
+            {EVENT_TYPES.map((option) => (
+              <option key={option} value={option}>
+                {t.eventTypes[option]}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      )}
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       <InProgressEvents events={shownNow} />

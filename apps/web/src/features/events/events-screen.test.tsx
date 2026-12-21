@@ -2,7 +2,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { fakeApi, realMinistry } from '../../test/fake-api';
+import { fakeApi, realEvent, realMinistry } from '../../test/fake-api';
 import { renderApp } from '../../test/render-app';
 import { renderRealApp } from '../../test/render-real-app';
 import { EventsScreen } from './events-screen';
@@ -109,6 +109,15 @@ describe('EventsScreen', () => {
     expect(await screen.findByText('Nenhum evento agendado')).toBeTruthy();
     expect(screen.getByText('Crie o próximo evento para montar o repertório.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Limpar filtro' })).toBeNull();
+  });
+
+  it('offers the type filter only when there is more than one type to choose', async () => {
+    renderRealApp(<EventsScreen />, {
+      send: fakeApi({ 'GET /ministries/m1/events': { status: 200, body: [realEvent] } }),
+    });
+
+    expect(await screen.findByText(realEvent.title)).toBeTruthy();
+    expect(screen.queryByLabelText('Tipo')).toBeNull();
   });
 
   it('tells who cannot create events that they appear when the coordination creates them', async () => {

@@ -290,16 +290,27 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
       `SELECT count(*)::integer AS total FROM songs WHERE ${where}`,
       filters,
     );
-    // O melhor encontro primeiro, como em `sortBySearchMatch` (RF06): o texto começa pelo termo,
-    // uma palavra começa por ele, ou ele está dentro de uma palavra ("senhor" em "monsenhor").
-    const wordStart = `(^|[^[:alnum:]])${escapeRegExp(normalizeSearchText(search.query))}`;
+    // O melhor encontro primeiro, como em `searchMatch` (RF06): a palavra inteira no começo, a
+    // palavra inteira em outro lugar, o começo de uma palavra no começo, o começo de uma palavra
+    // em outro lugar e, por último, o termo dentro de uma palavra ("senhor" em "monsenhor").
+    const pattern = escapeRegExp(normalizeSearchText(search.query));
+    const edge = '[^[:alnum:]]';
     const { rows } = await this.db.query<ListingRow>(
       `SELECT ${SONG_COLUMNS}, ${CURRENT_VERSION} FROM songs WHERE ${where}
-       ORDER BY CASE WHEN search_text LIKE $1 || '%' THEN 0
-                     WHEN search_text ~ $8 THEN 1 ELSE 2 END,
+       ORDER BY CASE WHEN search_text ~ $8 THEN 0
+                     WHEN search_text ~ $9 THEN 1
+                     WHEN search_text LIKE $1 || '%' THEN 2
+                     WHEN search_text ~ $10 THEN 3 ELSE 4 END,
                 search_text, id
        LIMIT $6 OFFSET $7`,
-      [...filters, search.limit, search.offset, wordStart],
+      [
+        ...filters,
+        search.limit,
+        search.offset,
+        `^${pattern}($|${edge})`,
+        `${edge}${pattern}($|${edge})`,
+        `(^|${edge})${pattern}`,
+      ],
     );
     return { items: rows.map(toListing), total: counted.rows[0]?.total ?? 0 };
   }

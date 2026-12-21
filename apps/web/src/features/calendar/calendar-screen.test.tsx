@@ -25,6 +25,8 @@ describe('CalendarScreen', () => {
     await renderApp(<CalendarScreen />);
     const today = await screen.findByRole('button', { name: /^30 de novembro,.*hoje$/ });
     expect(today.getAttribute('aria-current')).toBe('date');
+    // Já no mês de hoje, o atalho não leva a lugar nenhum.
+    expect(screen.queryByRole('button', { name: 'Ir para hoje' })).toBeNull();
 
     const user = await openDecember();
     await user.click(screen.getByRole('button', { name: 'Ir para hoje' }));
