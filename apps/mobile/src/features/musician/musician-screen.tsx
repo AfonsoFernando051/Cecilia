@@ -30,6 +30,7 @@ import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted, Title } from '../../ui/text';
 import { ListenLinks } from '../../ui/listen-links';
+import { GiveKey } from './give-key';
 import {
   FocusControls,
   ReadingSettings,
@@ -357,7 +358,19 @@ function Stage({
             {setlist.source === 'local' ? t.musician.songNotInCopy : t.musician.songNotInSetlist}
           </Body>
         )}
-        {!focused && <CapoControl soundKey={display.key} value={capo} onChange={setReadingCapo} />}
+        {!focused && (
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'flex-end',
+              gap: spacing[3],
+            }}
+          >
+            <CapoControl soundKey={display.key} value={capo} onChange={setReadingCapo} />
+            <GiveKey soundKey={display.key} />
+          </View>
+        )}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <ChordSheet
           source={payloads[item.songVersionId] ?? ''}

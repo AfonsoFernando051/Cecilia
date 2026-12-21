@@ -17,6 +17,7 @@ import { ListenLinks } from '../../ui/listen-links';
 import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Title } from '../../ui/text';
+import { GiveKey } from './give-key';
 import { FocusControls, ReadingSettings, StageBottomBar, StageTopBar } from './stage-controls';
 import { useSheetAutoScroll } from './use-sheet-auto-scroll';
 
@@ -122,7 +123,19 @@ function Stage({
         }}
       >
         <Title>{song.title}</Title>
-        {!focused && <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />}
+        {!focused && (
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'flex-end',
+              gap: spacing[3],
+            }}
+          >
+            <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />
+            <GiveKey soundKey={display.key} />
+          </View>
+        )}
         {rehearsing && <ListenLinks links={song.links} />}
         <ChordSheet
           source={latest.chordPro}

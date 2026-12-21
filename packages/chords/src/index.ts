@@ -77,3 +77,4 @@ export {
   type ExtremeReading,
 } from './voice/extreme-finder';
 export { measureHeldNote, type HeldNote, type Vibrato } from './voice/held-note';
+export { keyChord } from './key-chord';

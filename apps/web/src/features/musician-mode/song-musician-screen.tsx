@@ -20,6 +20,7 @@ import {
   StageExit,
   StageHeader,
 } from './stage';
+import { GiveKey } from './give-key';
 import { usePageAutoScroll } from './use-page-auto-scroll';
 
 /**
@@ -118,7 +119,12 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
         className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-4 px-4 py-5"
       >
         <h1>{song.title}</h1>
-        {!focused && <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />}
+        {!focused && (
+          <div className="flex flex-wrap items-end gap-3">
+            <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />
+            <GiveKey soundKey={display.key} />
+          </div>
+        )}
         {rehearsing && <ListenLinks links={song.links} />}
         <TransposedChordSheet
           source={latest.chordPro}

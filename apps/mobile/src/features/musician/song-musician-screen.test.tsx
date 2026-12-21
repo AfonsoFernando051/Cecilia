@@ -8,6 +8,7 @@ import { fakeFrames, measureSheet } from '../../test/fake-frames';
 import { linkSong, YOUTUBE } from '../../test/linked-songs';
 import { renderApp } from '../../test/render-app';
 import { router } from '../../test/router-mock';
+import { NotePlayerProvider } from '../vocal/note-player';
 import { SongMusicianScreen } from './song-musician-screen';
 
 const { songs } = MOCK_IDS;
@@ -29,6 +30,22 @@ describe('SongMusicianScreen', () => {
     expect(screen.queryByRole('button', { name: 'Próxima' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Anterior' })).toBeNull();
     expect(screen.queryByText(/^\d+ de \d+$/)).toBeNull();
+  });
+
+  it('gives the key that sounds, and stops with a second touch', async () => {
+    const stop = jest.fn();
+    const play = jest.fn(() => stop);
+    await renderApp(
+      <NotePlayerProvider player={{ play }}>
+        <SongMusicianScreen songId={songs.morningLight} />
+      </NotePlayerProvider>,
+    );
+    await ready();
+
+    await press('Dar o tom de Sol maior');
+    expect(play).toHaveBeenCalledWith([{ notes: [55, 59, 62], seconds: 2 }]);
+    await press('Parar o som');
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 
   it('says it is loading while the song is fetched', async () => {

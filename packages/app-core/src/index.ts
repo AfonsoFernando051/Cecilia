@@ -299,3 +299,4 @@ export {
   type WarmupSessionController,
   type WarmupSessionStep,
 } from './vocal/use-warmup-session';
+export { useGiveKey, type GiveKeyController } from './musician/use-give-key';
