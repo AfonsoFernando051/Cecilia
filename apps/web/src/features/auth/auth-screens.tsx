@@ -28,6 +28,7 @@ import {
   useSession,
   useMessages,
 } from '@missa/app-core';
+import { LegalLinks } from '../legal/legal-links';
 import { AuthFrame } from './auth-frame';
 import { GoogleSignInOption } from './google-sign-in-option';
 import { destinationAfterAuth } from '../../providers/onboarding-storage';
@@ -230,6 +231,7 @@ export function SignUpScreen({ onSignIn }: { onSignIn?: () => void } = {}) {
         </Button>
       </form>
       <GoogleSignInOption stayOnPage={Boolean(onSignIn)} />
+      <LegalLinks labels={t.legal} />
       <p className="text-sm">
         {t.auth.haveAccount}{' '}
         {onSignIn ? (

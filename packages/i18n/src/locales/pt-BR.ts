@@ -1044,11 +1044,37 @@ export const ptBR = {
     channelName: 'Lembretes',
   },
   /** A página pública sobre a exclusão de conta (ADR-022). */
+  legal: {
+    title: 'Privacidade e termos',
+    review:
+      'Os documentos estão em revisão. Estas orientações explicam como o Cecília funciona hoje.',
+    privacy: {
+      title: 'Privacidade',
+      intro:
+        'Seu perfil contém nome e e-mail. A participação em ministérios e eventos pode revelar informações sobre sua religião. Confira quem tem acesso antes de compartilhar um repertório.',
+      detail:
+        'O afinador usa o microfone para identificar notas no aparelho. O áudio captado não é gravado. Você pode revogar a permissão nas configurações do aparelho ou do navegador.',
+    },
+    terms: {
+      title: 'Termos de uso',
+      intro:
+        'Use sua própria conta e mantenha a senha em segredo. As ações disponíveis em cada ministério dependem das permissões atribuídas a você.',
+      detail:
+        'Ao compartilhar convites e repertórios, confira os destinatários. Arquivos exportados podem continuar com quem os recebeu mesmo depois de você excluir a conta.',
+    },
+    copyright: {
+      title: 'Direitos autorais',
+      intro:
+        'Antes de enviar uma música, compartilhar uma cifra ou distribuir arquivos, confira se você tem autorização para esse uso.',
+      detail:
+        'Para sinalizar um problema no catálogo, abra a música, escolha “Denunciar música” e informe o motivo. Evite incluir dados pessoais no relato.',
+    },
+  },
   deletionPage: {
     pageTitle: 'Excluir conta',
     title: 'Excluir sua conta',
     requested: (days: number) =>
-      `Pedido registrado. Seus dados serão apagados em ${days} dias. Se você entrar de novo antes disso, o pedido é cancelado.`,
+      `Pedido registrado. Você tem ${days} dias para desistir. Entrar de novo nesse prazo cancela o pedido. Depois, a exclusão é processada automaticamente.`,
     howTitle: 'Como pedir',
     how: 'Entre na sua conta, abra o Perfil e escolha “Excluir minha conta”. No aplicativo, o caminho é o mesmo.',
     /** Antes e depois do link "Esqueci a senha". */

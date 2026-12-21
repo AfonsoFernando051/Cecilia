@@ -70,7 +70,7 @@ psql -X -v ON_ERROR_STOP=1 -f backend/scripts/retention-audit.sql
 psql -X -v ON_ERROR_STOP=1 -f backend/scripts/catalog-duplicates.sql
 ~~~
 
-- **Retenção** — `due` conta pedidos vencidos ainda não processados. Se persistirem após a rodada, conferir o processo e a métrica de falhas de account_purge. `residual_accounts` conta titulares já eliminados com vínculos de notificação. O esperado é zero. Se positivo, investigar antes de promover e planejar saneamento controlado. A correção se aplica aos processamentos futuros. Não executa limpeza retroativa, nem verifica cópias de segurança ou aparelhos.
+- **Retenção** — `due` conta pedidos vencidos ainda não processados. Se persistirem após a rodada, conferir o processo e a métrica de falhas de account_purge. `residual_accounts` conta contas marcadas como purgadas com dados de identificação divergentes, privilégios, credenciais, vínculos Google, tokens de redefinição, sessões sem revogação ou dados de notificações. O esperado é zero. Se positivo, investigar antes de promover e planejar saneamento controlado. A correção se aplica aos processamentos futuros. Não executa limpeza retroativa, nem verifica cópias de segurança ou aparelhos.
 - **Catálogo** — DEM-057 agrupa publicadas por título e artista em campos separados, normalizando caixa, marcas diacríticas latinas e espaços. Retorna total publicado, grupos repetidos, músicas afetadas e tamanho do maior grupo repetido. O [teste](../../backend/test/catalog-duplicates.integration.test.ts) obteve 4, 1, 3 e 3, respectivamente. Um título em outro tom pode ser legítimo. Não unir versões nem alterar referências automaticamente. Os 59 grupos históricos do backlog não foram medidos de novo em dados reais.
 
 ## Firefox e afinador offline

@@ -1,5 +1,7 @@
 # Auditoria defensiva de preparação
 
+[Frente 2 · segurança, retenção e orientações de privacidade em 21/12/2026](SECURITY_PRIVACY_2026-12-21.md)
+
 **16/12/2026 · revisão 257bc42.** Revisão de código, configuração, dependências e testes existentes de isolamento. Os ensaios com escrita usaram PostgreSQL descartável em loopback. As únicas chamadas de operação à homologação foram de leitura, descritas na [conferência das sondas](OBSERVABILITY_CHECK.md). Sem análise de contas ou dados de produção.
 
 ## Evidência coletada

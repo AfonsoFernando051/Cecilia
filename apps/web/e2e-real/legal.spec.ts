@@ -1,0 +1,26 @@
+import { expect, test } from '@playwright/test';
+import { check } from './accessible';
+
+for (const [path, title, detail] of [
+  ['/privacy', 'Privacidade', 'microfone'],
+  ['/terms', 'Termos de uso', 'conta'],
+  ['/copyright', 'Direitos autorais', 'Denunciar música'],
+] as const) {
+  test(`${path} is accessible without a session and distinguishes guidance from approved policies`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await expect(page.getByRole('main')).toContainText('em revisão');
+    await expect(page.getByRole('main')).toContainText(detail);
+    await check(page, path.slice(1), 320);
+    await page.getByRole('link', { name: 'Excluir sua conta' }).click();
+    await expect(page).toHaveURL(/\/delete-account$/);
+    await expect(page.getByRole('link', { name: title, exact: true })).toHaveAttribute(
+      'href',
+      path,
+    );
+  });
+}
