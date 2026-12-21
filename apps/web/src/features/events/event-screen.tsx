@@ -301,7 +301,8 @@ function EventDetails({
   });
   const finishing = useFinishEvent(event);
   const cancelled = event.status === 'cancelled';
-  const inProgress = !cancelled && eventPhase(event, clock()) === 'in-progress';
+  const phase = eventPhase(event, clock());
+  const inProgress = !cancelled && phase === 'in-progress';
   const manages = canManageEvents && isEventEditable(event);
   const published = setlist.data?.published ?? null;
   const eyebrow = ministryName ?? active?.ministry.name;
@@ -388,7 +389,8 @@ function EventDetails({
           {dates.length > 1 && (
             <EventDates dates={dates} openId={eventId} added={addition.added} unsaved={unsaved} />
           )}
-          {published && features.downloads && (
+          {/* Depois do evento, a cópia sem internet não tem mais para que servir. */}
+          {published && features.downloads && phase !== 'past' && (
             <DownloadControl eventId={setlistId} publishedRevision={published.number} inline />
           )}
           {/* A pauta: cinco linhas no dourado da paleta, no lugar do traço. */}

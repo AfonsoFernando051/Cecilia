@@ -54,13 +54,16 @@ function EventsContent({ ministry, can }: MinistryScopeValue) {
       {can('manage_events') && (
         <Button label={t.events.new} onPress={() => router.push('/events/new')} />
       )}
-      <SelectField
-        ref={filter}
-        label={t.events.typeFilter}
-        value={type}
-        options={FILTERS}
-        onChange={setType}
-      />
+      {/* Filtrar só serve com mais de um tipo; escolhido um, ele fica para poder voltar a Todos. */}
+      {(type !== 'all' || new Set(events.data?.map((event) => event.type)).size > 1) && (
+        <SelectField
+          ref={filter}
+          label={t.events.typeFilter}
+          value={type}
+          options={FILTERS}
+          onChange={setType}
+        />
+      )}
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       <InProgressEvents events={shownNow} />

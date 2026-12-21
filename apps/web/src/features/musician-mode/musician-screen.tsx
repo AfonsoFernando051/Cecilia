@@ -268,8 +268,10 @@ function StatusBar({ place, setlist }: { place: Place; setlist: ReadySetlist }) 
         <span className="badge">{t.playlists.musician.playlistTag}</span>
       )}
       {place.kind === 'shared' && <span className="badge">{t.sharedSetlist.musicianTag}</span>}
-      <span>{manifest.eventTitle}</span>
-      <span>· {t.musician.revision(manifest.revision)}</span>
+      {/* Numa linha só: com o espaço da grade entre os dois, sobrava um vão antes do ponto. */}
+      <span>
+        <span>{manifest.eventTitle}</span> · <span>{t.musician.revision(manifest.revision)}</span>
+      </span>
       {/* Ler do servidor é o normal e não tem selo; a cópia baixada, sim. */}
       {setlist.source === 'local' ? (
         <span className="badge badge-success">{t.musician.localCopy}</span>

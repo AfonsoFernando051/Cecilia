@@ -205,3 +205,4 @@ convite continua na tela para tentar de novo.
 - Treino vocal: o passo espera "Começar"; a rotina aparece em rubrica acima do passo.
 - Playlist: tocar a partir de uma música é um botão com ícone, com o nome da música só para o leitor de tela.
 - Biblioteca: a Missa se destaca pelo contorno e pelo ícone, sem preencher o cartão.
+- Segunda rodada (20/12/2026): "Criar evento com esta playlist" só para quem cria eventos no ministério em uso; atalhos do Início numa linha a partir de 640 px; evento encerrado não oferece baixar o repertório; "Ir para hoje" só fora de hoje e o aviso do calendário calculado uma vez por página; o filtro de tipo de evento só com mais de um tipo.

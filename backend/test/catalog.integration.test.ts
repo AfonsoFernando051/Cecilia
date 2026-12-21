@@ -199,16 +199,25 @@ describe('searching the public catalog', () => {
     expect(page.total).toBe(2);
   });
 
-  it('puts first what starts with the term, then a word that starts with it, then pieces of words', async () => {
+  it('puts the whole word first, then the start of a word, then pieces of words', async () => {
     const { token } = await account();
     const marker = `marcador${randomUUID().slice(0, 8)}`;
     const inside = await published(token, `Zé x${marker}`);
+    const prefix = await published(token, `Ave ${marker}a`);
+    const prefixAtStart = await published(token, `${marker}a final`);
     const word = await published(token, `Ave ${marker}`);
     const start = await published(token, `${marker} final`);
 
     const found = await search(token, { query: marker });
 
-    expect(found.items.map((song) => song.id)).toEqual([start.id, word.id, inside.id]);
+    // A palavra inteira vem antes da que só começa pelo termo ("senhor" antes de "senhora").
+    expect(found.items.map((song) => song.id)).toEqual([
+      start.id,
+      word.id,
+      prefixAtStart.id,
+      prefix.id,
+      inside.id,
+    ]);
   });
 
   it('says the original key and revision of the published version, not of a proposal', async () => {

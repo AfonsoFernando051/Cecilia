@@ -311,6 +311,11 @@ describe('calendar in real mode', () => {
       expect.stringMatching(/^\/liturgy\/months\//),
       undefined,
     );
+
+    // O dia escolhido não repete o aviso, que já está no topo da tela.
+    await fireEvent.press(screen.getByLabelText(/Batismo do Senhor/));
+    expect(await screen.findByText('Batismo do Senhor')).toBeTruthy();
+    expect(screen.getAllByText(/Calculado e ainda não revisado/)).toHaveLength(1);
   });
 });
 

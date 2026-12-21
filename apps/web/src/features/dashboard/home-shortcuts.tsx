@@ -32,7 +32,9 @@ export function HomeShortcuts() {
   return (
     <nav aria-labelledby={headingId} className="grid content-start gap-3">
       <h2 id={headingId}>{t.home.shortcuts}</h2>
-      <ul className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-1">
+      {/* Uma linha só a partir de 640 px, quantos atalhos houver: com quatro colunas fixas, o
+          quinto ficava sozinho embaixo. */}
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] xl:grid-cols-1">
         {shortcuts.map(({ href, label, icon: Icon }) => (
           <li key={href} className="grid">
             <Link

@@ -7,6 +7,7 @@ import {
   useArrangementEditor,
   type ArrangementEditorProps,
   usePlaylistEditor,
+  useActiveMinistry,
   useMessages,
 } from '@missa/app-core';
 import { ArrowDown, ArrowUp, Play, Trash2 } from 'lucide-react';
@@ -31,6 +32,7 @@ import { PlaylistSongSearch } from './playlist-song-search';
 /** Uma playlist: músicas, ordem, modo músico, cópia offline e evento (BR33 a BR36). */
 export function PlaylistScreen({ playlistId }: { readonly playlistId: string }) {
   const t = useMessages();
+  const { can } = useActiveMinistry();
   const router = useRouter();
   const editor = usePlaylistEditor(playlistId);
   const { playlist } = editor;
@@ -61,7 +63,9 @@ export function PlaylistScreen({ playlistId }: { readonly playlistId: string }) 
             {hasSongs && (
               <ButtonLink href={`/play/playlist/${playlist.id}`}>{t.playlists.play}</ButtonLink>
             )}
-            {hasSongs && (
+            {/* Só quem cria eventos no ministério em uso: para os outros, era uma tela de "Sem
+                permissão". */}
+            {hasSongs && can('manage_events') && (
               <ButtonLink variant="outline" href={`/events/new?playlist=${playlist.id}`}>
                 {t.playlists.createEvent}
               </ButtonLink>

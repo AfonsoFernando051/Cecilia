@@ -22,9 +22,10 @@ describe('findArtists', () => {
       { id: 'b3', name: 'Senhorinhas da Paróquia', songCount: 1 },
     ];
 
+    // A palavra inteira vem antes da palavra que só começa pelo termo.
     expect(findArtists(names, 'senhor').map((artist) => artist.name)).toEqual([
-      'Senhorinhas da Paróquia',
       'Servos do Senhor',
+      'Senhorinhas da Paróquia',
     ]);
     expect(findArtists(names, 'jon').map((artist) => artist.name)).toEqual([
       'Monsenhor Jonas Abib',

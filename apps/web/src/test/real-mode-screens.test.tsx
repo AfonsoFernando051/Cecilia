@@ -1,7 +1,7 @@
 /** Telas já ligadas à API: o que ainda não está ligado some, sem erro nem dado fictício. */
 import { sha256Hex } from '@missa/sync';
 import { IDBFactory } from 'fake-indexeddb';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DashboardScreen } from '../features/dashboard/dashboard-screen';
@@ -442,5 +442,10 @@ describe('calendar in real mode', () => {
     expect(await screen.findByRole('button', { name: /Batismo do Senhor/ })).toBeTruthy();
     expect(screen.getByText(/Calculado e ainda não revisado/)).toBeTruthy();
     expect(shownText()).not.toMatch(demoWording);
+
+    // O dia escolhido não repete o aviso, que já está no topo da página.
+    fireEvent.click(screen.getByRole('button', { name: /Batismo do Senhor/ }));
+    expect(await screen.findByText('Batismo do Senhor')).toBeTruthy();
+    expect(screen.getAllByText(/Calculado e ainda não revisado/)).toHaveLength(1);
   });
 });

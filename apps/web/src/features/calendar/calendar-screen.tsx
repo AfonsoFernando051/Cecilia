@@ -126,7 +126,12 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
     month: now.getMonth() + 1,
   });
   const [selected, setSelected] = useState<string | null>(null);
+  // "Ir para hoje" só quando leva a outro lugar: outro mês, ou outro dia escolhido.
   const today = localDate(now);
+  const awayFromToday =
+    month.year !== now.getFullYear() ||
+    month.month !== now.getMonth() + 1 ||
+    (selected !== null && selected !== today);
   const liturgy = useQuery({
     queryKey: queryKeys.liturgyMonth(month.year, month.month),
     queryFn: () => api.liturgy.month(month.year, month.month),
@@ -180,16 +185,18 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
         </Button>
         <div className="flex flex-wrap items-center justify-center gap-x-3">
           <h2 aria-live="polite">{monthLabel(month, t)}</h2>
-          <Button
-            variant="link"
-            size="sm"
-            onClick={() => {
-              setMonth({ year: now.getFullYear(), month: now.getMonth() + 1 });
-              setSelected(today);
-            }}
-          >
-            {t.calendar.goToToday}
-          </Button>
+          {awayFromToday && (
+            <Button
+              variant="link"
+              size="sm"
+              onClick={() => {
+                setMonth({ year: now.getFullYear(), month: now.getMonth() + 1 });
+                setSelected(today);
+              }}
+            >
+              {t.calendar.goToToday}
+            </Button>
+          )}
         </div>
         <Button
           variant="outline"
@@ -233,7 +240,7 @@ function CalendarContent({ ministry, can }: MinistryContextValue) {
           className="mt-6 grid gap-4"
           aria-label={t.calendar.detailsOf(formatDayAndMonth(selected, t))}
         >
-          <LiturgicalDaySummary day={dayOn(selected) ?? null} />
+          <LiturgicalDaySummary day={dayOn(selected) ?? null} sourceNote={false} />
           {eventsOn(selected).length > 0 ? (
             <EventList label={t.calendar.eventsOfDay} events={eventsOn(selected)} tone={toneOf} />
           ) : (

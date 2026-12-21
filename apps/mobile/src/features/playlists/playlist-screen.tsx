@@ -4,6 +4,7 @@ import { KeyStepper } from '../../ui/key-stepper';
 import {
   useArrangementEditor,
   type ArrangementEditorProps,
+  useActiveMinistry,
   useMessages,
   usePlaylistEditor,
 } from '@missa/app-core';
@@ -25,6 +26,7 @@ import { PlaylistSongSearch } from './playlist-song-search';
 /** Uma playlist: músicas, ordem, modo músico, cópia offline e evento (BR33 a BR36). */
 export function PlaylistScreen({ playlistId }: { readonly playlistId: string }) {
   const t = useMessages();
+  const { can } = useActiveMinistry();
   const router = useRouter();
   const { spacing } = useTheme();
   const editor = usePlaylistEditor(playlistId);
@@ -69,7 +71,8 @@ export function PlaylistScreen({ playlistId }: { readonly playlistId: string }) 
           onPress={() => router.push(`/play/playlist/${playlist.id}`)}
         />
       )}
-      {hasSongs && (
+      {/* Só quem cria eventos no ministério em uso: para os outros, era uma tela de "Sem permissão". */}
+      {hasSongs && can('manage_events') && (
         <Button
           label={t.playlists.createEvent}
           accessibilityLabel={t.playlists.createEvent}

@@ -63,7 +63,7 @@ export function artistCredit(names: readonly string[]): string {
 
 /**
  * Os artistas com uma palavra do nome começando pelo texto buscado, sem caixa nem acentos
- * (RF06): primeiro os que começam por ele, depois em ordem de nome. "senhor" não acha
+ * (RF06): primeiro a palavra inteira, depois o começo de palavra, e em cada grupo pelo nome. "senhor" não acha
  * "Monsenhor". Sem texto, todos.
  */
 export function findArtists(artists: readonly ArtistSummary[], query: string): ArtistSummary[] {
@@ -73,7 +73,7 @@ export function findArtists(artists: readonly ArtistSummary[], query: string): A
       const key = artistKey(artist.name);
       return { artist, key, match: searchMatch(key, term) };
     })
-    .filter(({ match }) => match === 'start' || match === 'word')
+    .filter(({ match }) => match !== null && match !== 'inside')
     .sort(
       (a, b) =>
         SEARCH_MATCH_ORDER[a.match ?? 'inside'] - SEARCH_MATCH_ORDER[b.match ?? 'inside'] ||

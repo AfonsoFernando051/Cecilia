@@ -178,7 +178,12 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
     month: now.getMonth() + 1,
   });
   const [selected, setSelected] = useState<string | null>(null);
+  // "Ir para hoje" só quando leva a outro lugar: outro mês, ou outro dia escolhido.
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const awayFromToday =
+    month.year !== now.getFullYear() ||
+    month.month !== now.getMonth() + 1 ||
+    (selected !== null && selected !== today);
   const liturgy = useQuery({
     queryKey: queryKeys.liturgyMonth(month.year, month.month),
     queryFn: () => api.liturgy.month(month.year, month.month),
@@ -224,16 +229,18 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
           onPress={() => move(1)}
         />
       </View>
-      <View style={{ alignSelf: 'center' }}>
-        <Button
-          label={t.calendar.goToToday}
-          variant="ghost"
-          onPress={() => {
-            setMonth({ year: now.getFullYear(), month: now.getMonth() + 1 });
-            setSelected(today);
-          }}
-        />
-      </View>
+      {awayFromToday && (
+        <View style={{ alignSelf: 'center' }}>
+          <Button
+            label={t.calendar.goToToday}
+            variant="ghost"
+            onPress={() => {
+              setMonth({ year: now.getFullYear(), month: now.getMonth() + 1 });
+              setSelected(today);
+            }}
+          />
+        </View>
+      )}
       {liturgy.isError && (
         <ErrorState error={liturgy.error} onRetry={() => void liturgy.refetch()} />
       )}
@@ -269,7 +276,7 @@ function CalendarContent({ ministry, can }: MinistryScopeValue) {
       <Muted>{t.calendar.weeksLegend}</Muted>
       {selected && (
         <>
-          <LiturgicalDaySummary day={dayOn(selected) ?? null} />
+          <LiturgicalDaySummary day={dayOn(selected) ?? null} sourceNote={false} />
           {eventsOn(selected).length > 0 ? (
             <EventList events={eventsOn(selected)} tone={toneOf} />
           ) : (
