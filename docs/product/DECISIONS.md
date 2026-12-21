@@ -167,7 +167,7 @@ O usuário pediu que o Treino vocal cresça para cantores de vários níveis e a
 
 Pediu também a pesquisa de mercado, a documentação e o início da implementação, e delegou a Claude as escolhas do caminho. Escolhas feitas por delegação, que ele pode rever: o teto provisório de cada voz, o formato "ouça, depois cante", a pausa quando o app sai da vista e o nome "Treino vocal" mantido na interface. No mesmo dia, pediu exercícios para evoluir a voz, não só para aquecer, com vibrato, afinação e aumento da extensão (DEM-110). Os padrões, os níveis e a regra de avanço foram propostos por Claude e valem até a revisão de um profissional da voz.
 
-Ainda em 21/12/2026, depois de testar com a própria voz, pediu para seguir com as próximas funções. Claude propôs e implementou "Dar o tom" (BR53), "Minha extensão" (BR50) e "Tom para a minha voz" (BR54), com as notas da melodia informadas por quem contribui, sem ser obrigatório, e conferidas pela moderação.
+Ainda em 21/12/2026, depois de testar com a própria voz, pediu para seguir com as próximas funções. Claude propôs e implementou "Dar o tom" (BR53), "Minha extensão" (BR50) e "Tom para a minha voz" (BR54), com as notas da melodia informadas por quem contribui, sem ser obrigatório, e conferidas pela moderação. Depois, no mesmo dia, o Treino vocal sem rede na web (DEM-107) e o metrônomo (BR55).
 
 A pesquisa e o que ainda depende dele estão em [Estúdio Vocal](../vocal-studio/README.md).
 

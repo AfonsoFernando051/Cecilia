@@ -11,6 +11,7 @@ import {
   House,
   ListMusic,
   ListPlus,
+  Metronome,
   Mic,
   Music,
   ShieldCheck,
@@ -58,6 +59,7 @@ export function sidebarItems(ministryId: string | undefined, t: Messages): reado
     { href: '/downloads', label: t.navigation.downloads, icon: Download },
     // Sem conta e sem servidor: aparece em qualquer modo (ADR-033).
     ...(tunerEnabled() ? [{ href: '/tuner', label: t.navigation.tuner, icon: AudioLines }] : []),
+    { href: '/metronome', label: t.navigation.metronome, icon: Metronome },
     { href: '/vocal', label: t.navigation.warmup, icon: Mic },
     profile,
     { href: '/plans', label: t.navigation.plans, icon: Gem },
@@ -69,7 +71,8 @@ export type SidebarGroupName = 'ministry' | 'songs' | 'account' | 'admin';
 const GROUP_ORDER: readonly SidebarGroupName[] = ['ministry', 'songs', 'account', 'admin'];
 
 function groupOf(href: string): SidebarGroupName {
-  if (['/songs', '/playlists', '/downloads', '/tuner', '/vocal'].includes(href)) return 'songs';
+  if (['/songs', '/playlists', '/downloads', '/tuner', '/metronome', '/vocal'].includes(href))
+    return 'songs';
   if (['/profile', '/plans'].includes(href)) return 'account';
   if (['/moderation', '/admin'].includes(href)) return 'admin';
   return 'ministry';

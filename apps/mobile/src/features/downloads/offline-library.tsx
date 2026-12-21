@@ -1,6 +1,6 @@
 import { formatInstant, useClock, useDownloads, useMessages } from '@missa/app-core';
 import { isValidAt, type OfflineKind } from '@missa/sync';
-import { AudioLines } from 'lucide-react-native';
+import { AudioLines, Metronome } from 'lucide-react-native';
 import { useState } from 'react';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
@@ -8,6 +8,7 @@ import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { EmptyState, LoadingState } from '../../ui/states';
 import { Muted, Strong } from '../../ui/text';
+import { MetronomeScreen } from '../metronome/metronome-screen';
 import { MusicianScreen } from '../musician/musician-screen';
 import { TunerScreen } from '../tuner/tuner-screen';
 
@@ -23,10 +24,11 @@ interface Playing {
 
 /**
  * Sem rede, a pilha do roteador não existe (o app precisa do servidor para montá-la): esta tela
- * troca entre as cópias, o modo músico e o afinador, e lembra a música para voltar a ela.
+ * troca entre as cópias, o modo músico, o afinador e o metrônomo, e lembra a música para voltar a ela.
  */
 type Showing =
   | { readonly kind: 'copies' }
+  | { readonly kind: 'metronome' }
   | { readonly kind: 'playing'; readonly playing: Playing }
   | { readonly kind: 'tuner'; readonly returnTo: Playing | null };
 
@@ -37,6 +39,7 @@ export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
   const [showing, show] = useState<Showing>({ kind: 'copies' });
   const showCopies = () => show({ kind: 'copies' });
 
+  if (showing.kind === 'metronome') return <MetronomeScreen onBack={showCopies} />;
   if (showing.kind === 'tuner') {
     const { returnTo } = showing;
     return (
@@ -74,6 +77,12 @@ export function OfflineLibrary({ onRetry }: { onRetry: () => void }) {
         variant="outline"
         icon={AudioLines}
         onPress={() => show({ kind: 'tuner', returnTo: null })}
+      />
+      <Button
+        label={t.metronome.open}
+        variant="outline"
+        icon={Metronome}
+        onPress={() => show({ kind: 'metronome' })}
       />
       {!downloads.ready && <LoadingState label={t.downloads.openingCopies} />}
       {downloads.ready && copies.length === 0 && (

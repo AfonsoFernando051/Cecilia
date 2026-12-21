@@ -14,7 +14,7 @@ import { cutNetwork, restoreNetwork, serverBackToNormal } from './network';
 
 test.afterEach(serverBackToNormal);
 
-test('the vocal training runs after restarting the browser with no network (BR50)', async ({
+test('the vocal training and the metronome run after restarting the browser with no network (BR50)', async ({
   baseURL,
   browserName,
   playwright,
@@ -63,6 +63,14 @@ test('the vocal training runs after restarting the browser with no network (BR50
     await offline.getByRole('link', { name: 'Voltar' }).click();
     await expect(offline).toHaveURL(/\/offline$/);
     await expect(offline.getByRole('link', { name: 'Treino vocal' })).toBeVisible();
+
+    // 4. O metrônomo tem documento próprio, como o afinador (BR55).
+    await offline.getByRole('link', { name: 'Abrir o metrônomo' }).click();
+    await expect(heading('Metrônomo')).toBeVisible();
+    await offline.getByRole('button', { name: 'Começar' }).click();
+    await expect(offline.locator('.metronome-beat[data-now]')).toHaveCount(1);
+    await offline.getByRole('link', { name: 'Voltar' }).click();
+    await expect(offline).toHaveURL(/\/offline$/);
   } finally {
     // O repasse é um só para a suíte inteira: não deixar cortado para o próximo teste.
     if (device) await restoreNetwork(device).catch(() => undefined);

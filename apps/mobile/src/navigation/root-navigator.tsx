@@ -42,7 +42,8 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'join' },
   // O afinador funciona no aparelho, sem área do servidor (BR27, ADR-033).
   { name: 'tuner' },
-  // O Treino vocal também (BR50).
+  // O metrônomo e o Treino vocal também (BR55, BR50).
+  { name: 'metronome' },
   { name: 'vocal/index' },
   { name: 'vocal/span' },
   { name: 'vocal/[id]' },

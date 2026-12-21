@@ -77,6 +77,7 @@ describe('ProfileScreen', () => {
       'Calendário',
       'Downloads',
       'Afinador',
+      'Metrônomo',
       'Treino vocal',
       'Planos',
     ]);

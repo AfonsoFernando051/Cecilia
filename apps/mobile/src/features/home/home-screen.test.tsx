@@ -188,6 +188,7 @@ describe('HomeScreen', () => {
       'Buscar músicas',
       'Downloads',
       'Afinador',
+      'Metrônomo',
       'Treino vocal',
     ]);
     for (const link of links) await fireEvent.press(link);
@@ -196,6 +197,7 @@ describe('HomeScreen', () => {
       '/songs',
       '/downloads',
       '/tuner',
+      '/metronome',
       '/vocal',
     ]);
     expect(screen.queryByTestId('home-tools')).toBeNull();

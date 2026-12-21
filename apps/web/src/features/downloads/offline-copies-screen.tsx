@@ -5,6 +5,7 @@ import { isValidAt, type InstalledRevision } from '@missa/sync';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, LoadingState } from '../../components/states';
 import { ButtonLink, buttonVariants } from '../../components/ui/button';
+import { metronomePath } from '../metronome/metronome-path';
 import { tunerPath } from '../tuner/back-path';
 import { offlineVocalPath } from '../warmup/vocal-link';
 import { tunerEnabled } from '../tuner/tuner-enabled';
@@ -73,6 +74,9 @@ export function OfflineCopiesScreen() {
           <>
             <a href={offlineVocalPath()} className={buttonVariants({ variant: 'outline' })}>
               {t.warmup.title}
+            </a>
+            <a href={metronomePath('/offline')} className={buttonVariants({ variant: 'outline' })}>
+              {t.metronome.open}
             </a>
             {tunerEnabled() && (
               <a href={tunerPath('/offline')} className={buttonVariants({ variant: 'outline' })}>

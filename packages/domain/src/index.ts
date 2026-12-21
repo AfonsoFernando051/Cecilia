@@ -342,3 +342,12 @@ export {
   type OnboardingChoice,
   type OnboardingStep,
 } from './onboarding/onboarding';
+export {
+  BAR_BEATS,
+  beatAt,
+  clampTempo,
+  DEFAULT_PULSE,
+  MAX_BPM,
+  MIN_BPM,
+  tempoFromTaps,
+} from './metronome/metronome';

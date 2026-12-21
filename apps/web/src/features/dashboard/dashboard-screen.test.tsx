@@ -179,6 +179,7 @@ describe('DashboardScreen', () => {
       ['Buscar músicas', '/songs'],
       ['Downloads', '/downloads'],
       ['Afinador', '/tuner'],
+      ['Metrônomo', '/metronome'],
       ['Treino vocal', '/vocal'],
     ]);
   });

@@ -68,7 +68,7 @@ const shellCachePaths = (page: Page) =>
   });
 
 /** Páginas públicas que o worker guarda além dos arquivos do build (ADR-021 e ADR-033). */
-const PUBLIC_SHELL = ['/offline', '/tuner', '/tuner-worklet.js'];
+const PUBLIC_SHELL = ['/offline', '/metronome', '/tuner', '/tuner-worklet.js'];
 
 /** Só a entrada pública, o afinador e os arquivos do build: nada de API, de conta ou de música. */
 const expectOnlyPublicShell = (paths: string[]) =>

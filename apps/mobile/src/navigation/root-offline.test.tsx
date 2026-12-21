@@ -125,6 +125,10 @@ it('opens the tuner without a connection, from the copies and from a song, and c
   await back();
   expect(await screen.findByText('Missa valid')).toBeVisible();
 
+  await fireEvent.press(screen.getByRole('button', { name: 'Abrir o metrônomo' }));
+  expect(await screen.findByRole('header', { name: 'Metrônomo' })).toBeVisible();
+  await back();
+
   await fireEvent.press(screen.getByRole('button', { name: /Abrir modo músico/ }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Próxima' }));
   expect(await screen.findByText('Segunda música')).toBeVisible();

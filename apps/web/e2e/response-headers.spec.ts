@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('every page forbids being framed and guessing its type, and keeps the address private', async ({
   request,
 }) => {
-  for (const path of ['/', '/sign-in', '/offline', '/tuner']) {
+  for (const path of ['/', '/sign-in', '/offline', '/tuner', '/metronome']) {
     const response = await request.get(path);
     const headers = response.headers();
 
@@ -18,7 +18,7 @@ test('every page forbids being framed and guessing its type, and keeps the addre
 
 test('each document authorizes its own inline scripts with a fresh nonce', async ({ request }) => {
   const nonces = new Set<string>();
-  for (const path of ['/', '/sign-in', '/offline', '/tuner', '/offline']) {
+  for (const path of ['/', '/sign-in', '/offline', '/tuner', '/metronome', '/offline']) {
     const response = await request.get(path);
     const policy = response.headers()['content-security-policy'] ?? '';
     expect(policy).toContain("frame-ancestors 'none'");
@@ -43,7 +43,7 @@ test('the browser loads the theme and offline pages without CSP violations', asy
   page.on('console', (message) => {
     if (/content security policy/i.test(message.text())) violations.push(message.text());
   });
-  for (const path of ['/sign-in', '/offline', '/tuner']) {
+  for (const path of ['/sign-in', '/offline', '/tuner', '/metronome']) {
     await page.goto(path);
     await expect(page.locator('html')).toHaveClass(/\b(light|dark)\b/);
   }

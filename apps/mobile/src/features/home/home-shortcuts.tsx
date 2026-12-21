@@ -4,6 +4,7 @@ import {
   AudioLines,
   CalendarDays,
   Download,
+  Metronome,
   Mic,
   Search,
   type LucideIcon,
@@ -34,8 +35,9 @@ export function HomeShortcuts({ onSearchLayout }: { onSearchLayout: () => void }
       icon: Download,
       available: features.downloads,
     },
-    // O afinador e o Treino vocal não dependem de área do servidor: ficam para todos (BR27, BR50).
+    // Estes não dependem de área do servidor: ficam para todos (BR27, BR50, BR55).
     { href: '/tuner', label: t.navigation.tuner, icon: AudioLines, available: true },
+    { href: '/metronome', label: t.navigation.metronome, icon: Metronome, available: true },
     { href: '/vocal', label: t.warmup.title, icon: Mic, available: true },
   ].filter((shortcut) => shortcut.available);
 

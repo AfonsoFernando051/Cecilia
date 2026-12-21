@@ -545,6 +545,20 @@
   .warmup-cue[data-part='sing'] {
     border-color: var(--mm-primary);
   }
+  /* As batidas do compasso: a que soa se enche; a primeira, acentuada, é maior. */
+  .metronome-beat {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid var(--mm-primary);
+    border-radius: 999px;
+  }
+  .metronome-beat[data-accent] {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .metronome-beat[data-now] {
+    background: var(--mm-primary);
+  }
   /* O retorno da voz: altura fixa, para nada pular; a cor só reforça o ícone e o texto. */
   .voice-now {
     display: flex;

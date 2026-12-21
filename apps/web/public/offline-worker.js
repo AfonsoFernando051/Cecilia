@@ -1,6 +1,8 @@
 /* global self, caches, fetch, Request, Response, URL */
 
 const offlinePath = '/offline';
+// O metrônomo também não depende de conta nem de servidor (BR55).
+const metronomePath = '/metronome';
 // O afinador não depende de conta nem de servidor: abre sem rede como a entrada (ADR-033).
 const tunerPath = '/tuner';
 // O processador do microfone serve ao afinador e ao Treino vocal: fica guardado sempre.
@@ -10,7 +12,9 @@ const vocalPath = '/vocal';
 const isVocal = (pathname) => pathname === vocalPath || pathname.startsWith(`${vocalPath}/`);
 // A web pode ser construída sem o afinador (`tuner=off`): aí o /tuner não existe e não é guardado.
 const tunerOn = new URL(self.location.href).searchParams.get('tuner') !== 'off';
-const documentPaths = tunerOn ? [offlinePath, tunerPath] : [offlinePath];
+const documentPaths = tunerOn
+  ? [offlinePath, metronomePath, tunerPath]
+  : [offlinePath, metronomePath];
 const staticPrefix = '/_next/static/';
 const cachePrefix = 'missa-offline-shell-';
 const release = new URL(self.location.href).searchParams.get('release');
@@ -77,7 +81,7 @@ async function navigate(request, pathname) {
       const screen = pathname.slice(vocalPath.length + 1);
       return Response.redirect(new URL(`${offlinePath}?vocal=${screen}`, self.location.origin));
     }
-    // O afinador abre a página dele, com qualquer caminho de volta; o início vai à entrada.
+    // O afinador e o metrônomo abrem a página deles, com qualquer caminho de volta; o início vai à entrada.
     const kept = documentPaths.includes(pathname) ? pathname : offlinePath;
     const document = await cache.match(kept);
     if (!document) throw error;

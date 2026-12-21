@@ -1,3 +1,5 @@
+import { wavOf } from './wav';
+
 /** Um trecho de som: as notas MIDI que soam juntas. Sem notas, é silêncio. */
 export interface Tone {
   readonly notes: readonly number[];
@@ -15,8 +17,6 @@ const FADE_SECONDS = 0.03;
 const HARMONICS = [1, 0.4, 0.2, 0.1];
 /** Amostras de um ciclo do timbre: a síntese só consulta a tabela, o que é leve no aparelho. */
 const TABLE_SIZE = 2048;
-const MAX_16_BIT = 32767;
-const HEADER_BYTES = 44;
 
 const frequencyOf = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
@@ -84,36 +84,10 @@ export function tonesFrom(tones: readonly Tone[], offset: number): readonly Tone
   });
 }
 
-function writeAscii(data: DataView, offset: number, text: string) {
-  for (let i = 0; i < text.length; i += 1) data.setUint8(offset + i, text.charCodeAt(i));
-}
-
 /**
  * Arquivo WAV (PCM mono, 16 bits) com os trechos em seguida. Serve às notas de referência do
  * Treino vocal onde não há síntese de som.
  */
 export function tonesWav(tones: readonly Tone[], sampleRate: number): Uint8Array {
-  const samples = synthesizeTones(tones, sampleRate);
-  const dataBytes = samples.length * 2;
-  const bytes = new Uint8Array(HEADER_BYTES + dataBytes);
-  const data = new DataView(bytes.buffer);
-
-  writeAscii(data, 0, 'RIFF');
-  data.setUint32(4, 36 + dataBytes, true);
-  writeAscii(data, 8, 'WAVE');
-  writeAscii(data, 12, 'fmt ');
-  data.setUint32(16, 16, true);
-  data.setUint16(20, 1, true); // PCM
-  data.setUint16(22, 1, true); // mono
-  data.setUint32(24, sampleRate, true);
-  data.setUint32(28, sampleRate * 2, true);
-  data.setUint16(32, 2, true);
-  data.setUint16(34, 16, true);
-  writeAscii(data, 36, 'data');
-  data.setUint32(40, dataBytes, true);
-
-  samples.forEach((sample, index) => {
-    data.setInt16(HEADER_BYTES + index * 2, Math.round(sample * MAX_16_BIT), true);
-  });
-  return bytes;
+  return wavOf(synthesizeTones(tones, sampleRate), sampleRate);
 }
