@@ -229,7 +229,7 @@ export function SignUpScreen({ onSignIn }: { onSignIn?: () => void } = {}) {
           {pending ? t.auth.creatingAccount : t.auth.createAccount}
         </Button>
       </form>
-      <GoogleSignInOption stayOnPage={Boolean(onSignIn)} purpose="sign-up" />
+      <GoogleSignInOption stayOnPage={Boolean(onSignIn)} />
       <p className="text-sm">
         {t.auth.haveAccount}{' '}
         {onSignIn ? (

@@ -13,8 +13,12 @@ jest.mock('react-native-copilot', () => ({
   useCopilot: () => ({ start: mockStart, copilotEvents: mockEvents }),
 }));
 
-function renderTour() {
-  return renderHook(() => useHomeTour(useRef<ScrollViewInstance>(null)));
+const LEGACY = '@app:onboarding:home:v1';
+/** O tour é de cada conta: num aparelho compartilhado, a conta nova também o vê. */
+const key = (accountId: string) => `${LEGACY}:${accountId}`;
+
+function renderTour(accountId = 'ana') {
+  return renderHook(() => useHomeTour(useRef<ScrollViewInstance>(null), accountId));
 }
 
 beforeEach(async () => {
@@ -36,11 +40,11 @@ it('waits for both layouts and records stop only once', async () => {
     stop();
   });
   expect(AsyncStorage.setItem).toHaveBeenCalledTimes(1);
-  expect(await AsyncStorage.getItem('@app:onboarding:home:v1')).toBe('seen');
+  expect(await AsyncStorage.getItem(key('ana'))).toBe('seen');
 });
 
 it('only starts on explicit replay after the version has been seen', async () => {
-  await AsyncStorage.setItem('@app:onboarding:home:v1', 'seen');
+  await AsyncStorage.setItem(key('ana'), 'seen');
   const tour = await renderTour();
   await act(() => {
     tour.result.current.layoutMinistry();
@@ -49,4 +53,28 @@ it('only starts on explicit replay after the version has been seen', async () =>
   expect(mockStart).not.toHaveBeenCalled();
   await act(() => tour.result.current.replay());
   await waitFor(() => expect(mockStart).toHaveBeenCalledTimes(1));
+});
+
+it('starts for another account on the same device', async () => {
+  await AsyncStorage.setItem(key('ana'), 'seen');
+  const tour = await renderTour('bruno');
+  await act(() => {
+    tour.result.current.layoutMinistry();
+    tour.result.current.layoutSearch();
+  });
+
+  await waitFor(() => expect(mockStart).toHaveBeenCalledTimes(1));
+});
+
+it('gives the mark of the device, from before tours were per account, to the first account', async () => {
+  await AsyncStorage.setItem(LEGACY, 'seen');
+  const tour = await renderTour();
+  await act(() => {
+    tour.result.current.layoutMinistry();
+    tour.result.current.layoutSearch();
+  });
+
+  await waitFor(async () => expect(await AsyncStorage.getItem(key('ana'))).toBe('seen'));
+  expect(mockStart).not.toHaveBeenCalled();
+  expect(await AsyncStorage.getItem(LEGACY)).toBeNull();
 });

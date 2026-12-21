@@ -7,8 +7,6 @@ export interface GoogleButtonRequest {
   readonly onCredential: (idToken: string) => void;
   /** O Google não pôde ser carregado, ou recusou. */
   readonly onFailure: () => void;
-  /** Tela de entrada ou de cadastro: muda o texto do botão. Padrão: entrada. */
-  readonly purpose?: 'sign-in' | 'sign-up';
 }
 
 /**

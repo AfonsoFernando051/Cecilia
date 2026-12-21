@@ -1,6 +1,6 @@
 'use client';
 
-import { useMessages } from '@missa/app-core';
+import { useMessages, useSession } from '@missa/app-core';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui/button';
 import { markHomeTourSeen, shouldShowHomeTour } from '../../providers/home-tour-storage';
@@ -10,6 +10,7 @@ const steps = ['ministry', 'search'] as const;
 
 export function HomeTour() {
   const t = useMessages().homeTour;
+  const accountId = useSession().user?.id ?? null;
   const [step, setStep] = useState<0 | 1 | null>(null);
   const forward = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -20,8 +21,8 @@ export function HomeTour() {
   const open = step !== null;
 
   useLayoutEffect(() => {
-    if (shouldShowHomeTour()) setStep(0);
-  }, []);
+    if (accountId && shouldShowHomeTour(accountId)) setStep(0);
+  }, [accountId]);
 
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -36,7 +37,7 @@ export function HomeTour() {
   }, [step]);
 
   function finish() {
-    markHomeTourSeen();
+    if (accountId) markHomeTourSeen(accountId);
     setStep(null);
   }
 

@@ -63,7 +63,7 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
   const phases = useEventsByPhase(events.data);
   const agenda = homeAgenda(phases, MAX_NEXT);
   const scroll = useRef<ScrollViewInstance>(null);
-  const tour = useHomeTour(scroll);
+  const tour = useHomeTour(scroll, user?.id ?? null);
   useFollowOnboardingChoice();
   const canCreate = can('manage_events');
   const empty = events.isSuccess && agenda.featured === null;
