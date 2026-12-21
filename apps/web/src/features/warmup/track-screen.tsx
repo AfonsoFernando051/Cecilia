@@ -14,10 +14,10 @@ import {
   type VocalTrack,
 } from '@missa/domain';
 import { CircleCheck, Play } from 'lucide-react';
-import Link from 'next/link';
 import { useId, useState } from 'react';
 import { PageHeader } from '../../components/page-header';
-import { Button, ButtonLink } from '../../components/ui/button';
+import { Button, buttonVariants } from '../../components/ui/button';
+import { VocalLink } from './vocal-link';
 import { Choices } from './choices';
 import { EXERCISE_ICONS } from './exercise-icons';
 import { useWarmupSettings } from './use-warmup-settings';
@@ -110,7 +110,7 @@ function TrackIntro({ track, progress, onChoose, onTrain }: TrackIntroProps) {
             const Icon = EXERCISE_ICONS[exercise];
             return (
               <li key={exercise}>
-                <Link href={`/vocal/${exercise}`} className="warmup-routine">
+                <VocalLink to={exercise} className="warmup-routine">
                   <span aria-hidden className="warmup-exercise-icon">
                     <Icon size={20} strokeWidth={1.75} />
                   </span>
@@ -120,7 +120,7 @@ function TrackIntro({ track, progress, onChoose, onTrain }: TrackIntroProps) {
                       {t.exercises[exercise].short}
                     </span>
                   </span>
-                </Link>
+                </VocalLink>
               </li>
             );
           })}
@@ -181,9 +181,11 @@ function TrackDone({ track, practiced, total, heard }: TrackDoneProps) {
       <p role="status" className={outcome ? 'text-muted-foreground' : 'sr-only'}>
         {outcome && t.outcomes[outcome]}
       </p>
-      <ButtonLink className="w-full" variant={outcome ? 'default' : 'ghost'} href="/vocal">
+      <VocalLink
+        className={buttonVariants({ variant: outcome ? 'default' : 'ghost', className: 'w-full' })}
+      >
         {t.back}
-      </ButtonLink>
+      </VocalLink>
     </div>
   );
 }

@@ -45,4 +45,35 @@ describe('OfflineEntry', () => {
       '/offline',
     );
   });
+
+  it('opens the vocal training, and moves inside the offline entry (BR50)', async () => {
+    setLocation('/offline', 'vocal=');
+    const { unmount } = await renderApp(<OfflineEntry />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Treino vocal' })).toBeTruthy();
+    const hrefOf = (name: RegExp) => screen.getByRole('link', { name }).getAttribute('href');
+    expect(hrefOf(/Sirene/)).toBe('/offline?vocal=siren');
+    expect(hrefOf(/Vibrato/)).toBe('/offline?vocal=vibrato');
+    expect(hrefOf(/Minha extensão/)).toBe('/offline?vocal=span');
+    expect(hrefOf(/Voltar/)).toBe('/offline');
+    unmount();
+
+    setLocation('/offline', 'vocal=vibrato');
+    await renderApp(<OfflineEntry />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Vibrato' })).toBeTruthy();
+    expect(hrefOf(/Voltar/)).toBe('/offline?vocal=');
+  });
+
+  it('goes to the list when the address names no exercise', async () => {
+    setLocation('/offline', 'vocal=opera');
+    await renderApp(<OfflineEntry />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Treino vocal' })).toBeTruthy();
+  });
+
+  it('offers the vocal training next to the copies of the device', async () => {
+    setLocation('/offline', '');
+    await renderApp(<OfflineEntry />);
+    expect((await screen.findByRole('link', { name: 'Treino vocal' })).getAttribute('href')).toBe(
+      '/offline?vocal=',
+    );
+  });
 });

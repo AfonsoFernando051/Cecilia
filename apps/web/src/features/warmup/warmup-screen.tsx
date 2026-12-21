@@ -10,9 +10,9 @@ import {
   type WarmupRoutine,
 } from '@missa/domain';
 import { Play, Ruler } from 'lucide-react';
-import Link from 'next/link';
 import { useId } from 'react';
 import { PageHeader } from '../../components/page-header';
+import { VocalLink } from './vocal-link';
 import { EXERCISE_ICONS, TRACK_ICONS } from './exercise-icons';
 import { SpanText } from './span-summary';
 import { useWarmupSettings } from './use-warmup-settings';
@@ -38,7 +38,7 @@ export function WarmupScreen() {
         <ul aria-labelledby={routinesId} className="grid gap-2">
           {ROUTINES.map((routine) => (
             <li key={routine}>
-              <Link href={`/vocal/${routine}`} className="warmup-routine">
+              <VocalLink to={routine} className="warmup-routine">
                 <span className="warmup-minutes font-mono">
                   {t.minutes(routineSeconds(routine) / 60)}
                 </span>
@@ -47,7 +47,7 @@ export function WarmupScreen() {
                   <span className="text-sm text-muted-foreground">{t.routines[routine].text}</span>
                 </span>
                 <Play aria-hidden size={18} strokeWidth={1.75} className="text-primary" />
-              </Link>
+              </VocalLink>
             </li>
           ))}
         </ul>
@@ -59,7 +59,7 @@ export function WarmupScreen() {
           </h2>
           <p className="text-sm text-muted-foreground">{t.tracksIntro}</p>
         </div>
-        <Link href="/vocal/span" className="warmup-routine">
+        <VocalLink to="span" className="warmup-routine">
           <span aria-hidden className="warmup-exercise-icon">
             <Ruler size={20} strokeWidth={1.75} />
           </span>
@@ -69,7 +69,7 @@ export function WarmupScreen() {
               {settings.span ? <SpanText span={settings.span} /> : t.span.cardEmpty}
             </span>
           </span>
-        </Link>
+        </VocalLink>
         <ul
           aria-labelledby={tracksId}
           className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2"
@@ -79,7 +79,7 @@ export function WarmupScreen() {
             const { level } = settings.progress[track] ?? NEW_TRACK;
             return (
               <li key={track}>
-                <Link href={`/vocal/${track}`} className="warmup-routine h-full">
+                <VocalLink to={track} className="warmup-routine h-full">
                   <span aria-hidden className="warmup-exercise-icon">
                     <Icon size={20} strokeWidth={1.75} />
                   </span>
@@ -90,7 +90,7 @@ export function WarmupScreen() {
                       {t.track.levelOf(level + 1, levelsOf(track).length)}
                     </span>
                   </span>
-                </Link>
+                </VocalLink>
               </li>
             );
           })}
@@ -108,7 +108,7 @@ export function WarmupScreen() {
             const Icon = EXERCISE_ICONS[exercise];
             return (
               <li key={exercise}>
-                <Link href={`/vocal/${exercise}`} className="warmup-exercise">
+                <VocalLink to={exercise} className="warmup-exercise">
                   <span aria-hidden className="warmup-exercise-icon">
                     <Icon size={20} strokeWidth={1.75} />
                   </span>
@@ -116,7 +116,7 @@ export function WarmupScreen() {
                   <span className="text-xs text-muted-foreground">
                     {t.exercises[exercise].short}
                   </span>
-                </Link>
+                </VocalLink>
               </li>
             );
           })}

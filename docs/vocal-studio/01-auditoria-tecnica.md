@@ -26,7 +26,7 @@ Leitura da `develop` em `74e8cfd`, de 20/12/2026, e medições próprias do dete
 | 3 | S3 | A tela apaga durante o exercício | Corrigido no PR #114 |
 | 4 | S3 | O texto diz "Dó a Sol", mas a voz média canta de Sol a Ré | Corrigido no PR #114 |
 | 5 | S3 | Na web, cada Ouvir cria um `AudioContext` que não é fechado ao fim das notas | Corrigido no PR #115 |
-| 6 | S3 | A BR50 diz que o aquecimento funciona sem conexão. Na web, `/vocal` não está entre os documentos do service worker, então não abre sem rede depois de reiniciar | Aberto, [DEM-107](14-backlog-tecnico.md) |
+| 6 | S3 | A BR50 diz que o aquecimento funciona sem conexão. Na web, `/vocal` não está entre os documentos do service worker, então não abre sem rede depois de reiniciar | Corrigido em 21/12/2026, [DEM-107](14-backlog-tecnico.md) |
 
 ## O detector com voz
 

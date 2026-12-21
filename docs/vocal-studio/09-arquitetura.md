@@ -62,7 +62,7 @@ Entradas: extensão confortável da pessoa, extensão da melodia no tom original
 - **Nas fases 0 a 2, nenhuma rota nova.** Tudo é local.
 - **Fase 3:** a extensão da melodia segue a versão da música e entra no pacote offline do repertório, com nova versão de manifesto. App antigo ignora o campo.
 - **Fase 4:** naipes seguem o repertório publicado, com `If-Match`. Áudio de parte fica fora do banco, com URL temporária.
-- **Web sem rede:** `/vocal` precisa entrar no service worker como `/tuner`, o que pede tirá-lo de trás da sessão. É mudança da ADR-021.
+- **Web sem rede:** sem rede, `/vocal` abre dentro da entrada `/offline`, já guardada, e continua atrás da sessão (ADR-021, DEM-107).
 
 ## Erros e observabilidade
 
