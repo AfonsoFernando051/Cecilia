@@ -331,6 +331,39 @@ describe('LibraryScreen: results', () => {
     expect(router.push).toHaveBeenCalledWith('/artists/artist-choir-example');
   });
 
+  it('separates songs and artists, both at first, under their own titles', async () => {
+    await renderApp(<LibraryScreen />);
+    await fireEvent.changeText(screen.getByLabelText(SEARCH), 'exemplo');
+
+    expect(await screen.findByRole('button', { name: 'Tudo', selected: true })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Músicas, 17' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Artistas, 2' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Artistas' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Músicas' })).toBeTruthy();
+  });
+
+  it('shows only the artists, without the categories, which are of the songs', async () => {
+    await renderApp(<LibraryScreen />);
+    await fireEvent.changeText(screen.getByLabelText(SEARCH), 'exemplo');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Artistas, 2' }));
+
+    expect(await screen.findByText('2 artistas')).toBeTruthy();
+    expect(screen.getByLabelText(/^Grupo Exemplo \(fictício\),/)).toBeTruthy();
+    expect(screen.queryByTestId('library-songs')).toBeNull();
+    expect(screen.queryByTestId('library-filter-theme')).toBeNull();
+  });
+
+  it('shows only the songs', async () => {
+    await renderApp(<LibraryScreen />);
+    await fireEvent.changeText(screen.getByLabelText(SEARCH), 'exemplo');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Músicas, 17' }));
+
+    expect(await screen.findByTestId('library-songs')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Coro Exemplo \(fictício\),/)).toBeNull();
+  });
+
   it('explains when nothing is found', async () => {
     await renderApp(<LibraryScreen />);
     await fireEvent.changeText(screen.getByLabelText(SEARCH), 'zzzz');

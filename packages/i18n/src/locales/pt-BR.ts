@@ -1117,6 +1117,18 @@ export const ptBR = {
     nextPageShort: 'Próxima',
     pageOf: (page: number, total: number) => `Página ${page} de ${total}`,
     artists: 'Artistas',
+    /** A escolha do que a busca mostra: músicas e artistas juntos ou separados. */
+    searchIn: {
+      label: 'Mostrar na busca',
+      all: 'Tudo',
+      songs: 'Músicas',
+      artists: 'Artistas',
+    },
+    artistsFound: (count: number) =>
+      count === 1 ? '1 artista' : `${count.toLocaleString('pt-BR')} artistas`,
+    seeAllArtists: (count: number) => `Ver os ${count.toLocaleString('pt-BR')} artistas`,
+    noArtistsTitle: 'Nenhum artista encontrado',
+    noArtistsMessage: 'Busque pelo começo de uma palavra do nome, ou veja as músicas.',
     exploreByCategory: 'Explore por categoria',
     massMoments: 'Momentos da missa',
     massSeasons: 'Tempos litúrgicos',

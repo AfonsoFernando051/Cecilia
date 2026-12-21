@@ -1346,3 +1346,52 @@
     --strip-fade-end: 0px;
   }
 }
+/* Escolha do que a busca da Biblioteca mostra: um controle segmentado, com o total de cada
+   opção. O marcado fica no fundo da paleta; os outros, no cartão. */
+.segmented {
+  display: inline-flex;
+  justify-self: start;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--mm-border);
+  border-radius: 0.875rem;
+  background: var(--mm-card);
+}
+.segmented > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--mm-muted-foreground);
+  cursor: pointer;
+}
+.segmented > button:hover {
+  color: var(--mm-foreground);
+  background: var(--mm-accent);
+}
+.segmented > button[aria-pressed='true'] {
+  background: var(--mm-primary);
+  color: var(--mm-primary-foreground);
+}
+.segmented-count {
+  min-width: 1.5rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, currentColor 16%, transparent);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+/* O sinal de artista na lista: um microfone num quadrado, para não confundir com música. */
+.artist-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.625rem;
+  background: var(--mm-secondary);
+  color: var(--mm-primary);
+}

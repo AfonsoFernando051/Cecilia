@@ -36,6 +36,19 @@ describe('changeFilters', () => {
   });
 });
 
+describe('searchIn', () => {
+  it('starts with songs and artists together', () => {
+    expect(NO_FILTERS.searchIn).toBe('all');
+  });
+
+  it('goes back to both when the search is cleared, since without text there is no artist', () => {
+    const artists = { ...NO_FILTERS, query: 'luz', searchIn: 'artists' } as const;
+
+    expect(changeFilters(artists, { query: 'paz' }).searchIn).toBe('artists');
+    expect(changeFilters(artists, { query: '' }).searchIn).toBe('all');
+  });
+});
+
 describe('showsResults', () => {
   it('keeps the discovery page while nothing is searched or filtered', () => {
     expect(showsResults(NO_FILTERS)).toBe(false);
