@@ -8,6 +8,7 @@
 | Alterar uma funcionalidade | [Mapa de manutenção e testes](development/MANUTENCAO.md) | [Padrões](development/ENGINEERING_STANDARDS.md) e [CI](../.github/workflows/ci.yml) |
 | Entender publicação e sincronização | [Fluxos e diagramas](architecture/VISAO_TECNICA.md) | [Modelo conceitual](architecture/DATA_MODEL.md) e [decisões técnicas](architecture/ARCHITECTURE.md) |
 | Desenhar uma tela | [Design system](design/DESIGN_SYSTEM.md) | [Estudo do afinador](design/TUNER_STUDY.md) e [requisitos](product/REQUIREMENTS.md) |
+| Planejar o Treino vocal | [Estúdio Vocal](vocal-studio/README.md), pesquisa e proposta | [Roadmap vocal](vocal-studio/13-roadmap.md) e [BR50](product/BUSINESS_RULES.md) |
 | Diagnosticar falhas e receber alertas | [Observabilidade](development/OBSERVABILIDADE.md) | [Painel Grafana](../tooling/observability/cecilia-grafana.json) e [estudo de custos e limites](development/ESTUDO_OBSERVABILIDADE.md) |
 | Entender planos e direitos de acesso | [Planos e direitos](development/ENTITLEMENTS.md) | [RF24](product/REQUIREMENTS.md) e [PRD](product/PRD.md) |
 | Entender ou operar os avisos por notificação | [Notificações](development/NOTIFICATIONS.md) e [Web Push](development/WEB_PUSH.md) | [BR44 e BR45](product/BUSINESS_RULES.md) e [ADR-044](architecture/ARCHITECTURE.md) |

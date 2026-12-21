@@ -1436,3 +1436,19 @@ OpenAPI 0.32.0.
 - Quem foi removido antes desta entrega não tem a data da saída guardada. A migração conta a partir do dia em que roda: os links daquele dia não readmitem essas pessoas.
 - A recusa é por conta. Quem foi removido e guardou um link entra com outra conta enquanto ele valer. Ao remover, a tela avisa e manda revogar os links.
 - Mudar as permissões de um papel muda o que os links dele dão, e a tela de papéis não avisa.
+
+## ADR-048 — Análise e som do Treino vocal (DEM-105 a DEM-109)
+**Proposta** em 2026-12-21. O uso do microfone no Treino vocal foi aprovado pelo usuário no mesmo dia; o restante aguarda revisão. Estudo completo em [Estúdio Vocal](../vocal-studio/09-arquitetura.md).
+
+**Contexto.** O afinador já detecta altura no aparelho (ADR-033). Medido com voz sintética, o detector serve para canto, mas os parâmetros do afinador não: a janela de 4.096 amostras do modo cromático perde de 22% a 100% das leituras de uma voz com vibrato, e a faixa de ±5 cents nunca aceita um vibrato comum.
+
+**Decisão proposta.**
+- Manter o MPM próprio, sem biblioteca, com janela de 1.024 amostras (2.048 abaixo de Sol 2) e portão de claridade de 0,7 para voz. O afinador não muda.
+- A análise de voz fica em `packages/chords`, separada da leitura do afinador; a captura do microfone vira um caso de uso comum em `app-core`.
+- Som sintetizado no aparelho pela mesma função na web e no app.
+- Alternar som e microfone, "ouça, depois cante", porque sem fone o app escutaria a si mesmo.
+- Nenhuma rota nova até haver a extensão da melodia. A regra `tuner-no-network` passa a cobrir as pastas do canto que usam o microfone.
+
+**Alternativas.** Rede neural (CREPE, SwiftF0): só se a validação com voz real falhar. `react-native-audio-api`: reavaliar quando houver partes com volume separado. Essentia.js e aubio: licenças AGPL e GPL.
+
+**Limites.** Nada foi medido em aparelho nem com voz real. A validação está em [Testes e validação](../vocal-studio/15-testes-e-validacao.md).
