@@ -1,5 +1,7 @@
 # Checklist de liberação do Cecília
 
+[Atualização de 20/12/2026 · iOS, operação, privacidade e decisão de lançamento](IOS_OPERATIONS_2026-12-20.md)
+
 **Atualização sobre `a22ae46`** — [Frente 1 e verificações de publicação](RELEASE_READINESS.md). A limpeza transacional de notificações foi corrigida e testada localmente. Conferir dados residuais históricos e o prazo antes do aceite. Os resultados abaixo mantêm a referência à revisão originalmente auditada.
 
 **Situação da base 257bc42 em 16/12/2026 — publicação pública pendente.** A marcação indica apenas evidência já coletada nesta revisão. Não transferir a aprovação para outro binário. A classificação abaixo organiza o trabalho e não altera o escopo aprovado.

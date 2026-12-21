@@ -40,6 +40,7 @@ Na raiz, execute somente o alvo correspondente no ambiente do componente, com as
 ~~~sh
 node tooling/release/check.mjs web
 node tooling/release/check.mjs mobile
+node tooling/release/check.mjs ios
 node tooling/release/check.mjs api
 ~~~
 
@@ -47,6 +48,7 @@ node tooling/release/check.mjs api
 |---|---|
 | Web | Exige `NEXT_OUTPUT=standalone`, `NEXT_PUBLIC_API_MODE=real` e `API_PROXY_TARGET` contendo somente uma origem HTTP ou HTTPS. A rede interna da API admite HTTP. A [configuração do Next](../../apps/web/next.config.mjs) bloqueia a distribuição standalone em demonstração mesmo sem o comando. Builds locais comuns mantêm a demonstração para desenvolvimento e testes. |
 | Mobile | Exige `EXPO_PUBLIC_API_MODE=real`, `EXPO_PUBLIC_API_URL` HTTPS com caminho /api/v1 e `EXPO_PUBLIC_OFFLINE_DOWNLOADS=true` para o candidato com downloads. A origem dos convites, quando omitida, vem da API. Deve usar HTTPS sem porta personalizada. O comando não inspeciona um binário já compilado. |
+| iOS | Aplica as verificações mobile e valida o formato dos dois IDs do Google, se a entrada estiver habilitada. Ver [ensaio do iOS](IOS_OPERATIONS_2026-12-20.md). |
 | API | Reutiliza o [esquema do servidor](../../backend/src/config.ts) em produção e tenta importar a chave privada JWK. Requer emissor HTTPS, SMTP, ausência da caixa de desenvolvimento e origem do link de recuperação em WEB_ORIGINS. Veja [variáveis](../../backend/.env.example). Execute antes de empacotar, com tsx instalado. |
 
 A [CI](../../.github/workflows/ci.yml) executa os testes com ambientes fictícios. Execute os comandos acima separadamente nas configurações reais antes de promover. Não há verificação de DNS, disponibilidade, entrega SMTP, validade de contas externas, assinatura de loja ou acesso efetivo ao banco.

@@ -92,3 +92,14 @@ test('homologation ships the web tuner', () => {
   const args = config.split('[build.args]')[1]?.split('[')[0];
   assert.match(args ?? '', /^\s*NEXT_PUBLIC_TUNER\s*=\s*"on"\s*$/m);
 });
+
+test('iOS preflight checks Google only when enabled and keeps the mobile checks', () => {
+  const args = ['tooling/release/check.mjs', 'ios'];
+  const webId = { EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: '123-web.apps.googleusercontent.com' };
+  const iosId = { EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: '123-ios.apps.googleusercontent.com' };
+  assert.equal(run(args, mobile).status, 0);
+  assert.equal(run(args, { ...mobile, ...webId, ...iosId }).status, 0);
+  for (const change of [webId, iosId, { EXPO_PUBLIC_API_URL: 'http://localhost/api/v1' }]) {
+    assert.equal(run(args, { ...mobile, ...change }).status, 1);
+  }
+});

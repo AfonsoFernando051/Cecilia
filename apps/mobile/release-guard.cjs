@@ -10,11 +10,29 @@ function isReleaseBundle(argv) {
   );
 }
 
-function assertReleaseUsesRealApi(argv, env) {
-  if (!isReleaseBundle(argv) || env.EXPO_PUBLIC_API_MODE === 'real') return;
-  throw new Error(
-    'Build de publicação recusado: ele sairia em modo demonstração. Defina EXPO_PUBLIC_API_MODE=real e EXPO_PUBLIC_API_URL (ver apps/mobile/.env.example).',
-  );
+function validIosGoogleSettings(env) {
+  const web = env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+  const ios = env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+  if (!web && !ios) return true;
+  const clientId = /^[a-zA-Z0-9-]+\.apps\.googleusercontent\.com$/;
+  return clientId.test(web) && clientId.test(ios);
 }
 
-module.exports = { assertReleaseUsesRealApi };
+function assertReleaseUsesRealApi(argv, env) {
+  if (!isReleaseBundle(argv)) return;
+  if (env.EXPO_PUBLIC_API_MODE !== 'real') {
+    throw new Error(
+      'Build de publicação recusado: ele sairia em modo demonstração. Defina EXPO_PUBLIC_API_MODE=real e EXPO_PUBLIC_API_URL (ver apps/mobile/.env.example).',
+    );
+  }
+  const ios =
+    argv.includes('--platform=ios') ||
+    argv.some((arg, index) => arg === '--platform' && argv[index + 1] === 'ios');
+  if (ios && !validIosGoogleSettings(env)) {
+    throw new Error(
+      'Para o Google no iOS, configure EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID e EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ou deixe ambos vazios para usar apenas e-mail.',
+    );
+  }
+}
+
+module.exports = { assertReleaseUsesRealApi, validIosGoogleSettings };

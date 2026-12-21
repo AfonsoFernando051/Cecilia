@@ -13,7 +13,7 @@ Base `develop` em `57f0217` (PR #106). Escopo restrito à homologação e aos te
 
 A [CI da base](https://github.com/AfonsoFernando051/Cecilia/actions/runs/50666368392) encontrou o primeiro acesso onde as jornadas esperavam o formulário. Na web, quem entrou por cadastro direto já conhece o app. A sessão pronta agora registra a apresentação vista. Isso evita que ela reapareça após sair ou pedir exclusão. A primeira entrada de outro navegador na moderação passa pelo botão de acesso existente. O aparelho de testes mobile limpa o armazenamento entre cenários e toca nesse botão apenas na primeira abertura, mantendo a sessão nas reaberturas.
 
-O teste de atualização instala uma versão anterior sem afinador, verifica as duas versões com abas abertas, fecha os clientes antigos e verifica a remoção do cache anterior, um único registro, a página e o processador de áudio sem rede. Uma reabertura imediata pode continuar sob o worker antigo. Nesse caso o teste sai do escopo do worker e tenta novamente dentro do limite da suíte.
+O teste de atualização instala uma versão anterior sem afinador, verifica as duas versões com abas abertas, fecha os clientes antigos e verifica a remoção do cache anterior, um único registro, a página e o processador de áudio sem rede. Uma reabertura imediata pode continuar sob o worker antigo. A [revisão posterior do teste](IOS_OPERATIONS_2026-12-20.md#atualização-do-cache-da-web) fecha a aba de cada tentativa e confere a versão ativa.
 
 Os testes de preferências usam teclado, verificam o foco, a gravação HTTP e o anúncio do resultado. O treino vocal verifica o acesso à Sirene. Ambos conferem largura de 320 px e acessibilidade automatizada no Chromium.
 

@@ -1,5 +1,7 @@
 # Auditoria de privacidade para o lançamento
 
+[Atualização de 20/12/2026 · iOS, operação, privacidade e decisão de lançamento](IOS_OPERATIONS_2026-12-20.md)
+
 **Atualização sobre `a22ae46`** — [Frente 1 e verificações de publicação](RELEASE_READINESS.md). A limpeza transacional de notificações foi corrigida e testada localmente. Conferir dados residuais históricos e o prazo antes do aceite. Os resultados abaixo mantêm a referência à revisão originalmente auditada.
 
 **Decisão recomendada em 16/12/2026.** Não publicar as minutas como políticas vigentes nem liberar a base real até resolver os itens de prioridade alta abaixo. A avaliação cobre a leitura do código em `257bc42`, migrações, documentação e fontes oficiais. Não houve consulta a dados pessoais, acesso a contas de terceiros ou validação de contratos, aparelhos e ambiente de produção. Os itens abaixo são recomendações para decisão e revisão jurídica, não certificação de conformidade.

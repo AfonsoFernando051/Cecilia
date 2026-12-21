@@ -123,3 +123,8 @@ describe('app links (BR40)', () => {
     expect(linkPaths(undefined)).toEqual([]);
   });
 });
+
+it('keeps secure storage without declaring unused Face ID access', () => {
+  const { expo } = require('../../app.json') as { expo: { plugins: unknown[] } };
+  expect(expo.plugins).toContainEqual(['expo-secure-store', { faceIDPermission: false }]);
+});
