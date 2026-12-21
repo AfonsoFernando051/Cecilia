@@ -1,6 +1,6 @@
 import type { MicrophoneStart } from '@missa/app-core';
 import type { PcmBlock } from '@missa/chords';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import {
   audioDevice,
   type FakeAudioStream,
@@ -229,5 +229,19 @@ describe('createExpoMicrophone, when the stream does not start', () => {
 
     await expect(start()).rejects.toThrow('something else');
     expect(streamAt(0).release).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['ios', true],
+    ['android', false],
+  ] as const)('knows whether listening silences the app (%s)', (os, silences) => {
+    const original = Platform.OS;
+    Platform.OS = os;
+    try {
+      const { silencesPlayback } = createExpoMicrophone({ whileSystemAsks: noDialogs });
+      expect(silencesPlayback).toBe(silences);
+    } finally {
+      Platform.OS = original;
+    }
   });
 });

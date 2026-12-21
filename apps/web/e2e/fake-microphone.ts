@@ -8,13 +8,16 @@ const SAMPLE_RATE = 48_000;
 /** Duração com um número inteiro de ciclos nas três notas: a repetição não tem emenda. */
 const SECONDS = 5;
 
-/** WAV mono de 16 bits com uma senoide a meia escala. */
-export function sineWav(frequency: number): Buffer {
-  const samples = SAMPLE_RATE * SECONDS;
-  const data = Buffer.alloc(samples * 2);
-  for (let index = 0; index < samples; index += 1) {
-    const value = 0.5 * Math.sin((2 * Math.PI * frequency * index) / SAMPLE_RATE);
-    data.writeInt16LE(Math.round(value * 32_767), index * 2);
+/** WAV mono de 16 bits com os trechos em seguida, de −1 a 1. */
+export function wavOf(blocks: readonly Float32Array[]): Buffer {
+  const total = blocks.reduce((sum, block) => sum + block.length, 0);
+  const data = Buffer.alloc(total * 2);
+  let index = 0;
+  for (const block of blocks) {
+    for (const value of block) {
+      data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, value)) * 32_767), index * 2);
+      index += 1;
+    }
   }
   const header = Buffer.alloc(44);
   header.write('RIFF', 0);
@@ -31,6 +34,16 @@ export function sineWav(frequency: number): Buffer {
   header.write('data', 36);
   header.writeUInt32LE(data.length, 40);
   return Buffer.concat([header, data]);
+}
+
+/** Uma senoide a meia escala. */
+export function sineWav(frequency: number): Buffer {
+  return wavOf([
+    Float32Array.from(
+      { length: SAMPLE_RATE * SECONDS },
+      (_, index) => 0.5 * Math.sin((2 * Math.PI * frequency * index) / SAMPLE_RATE),
+    ),
+  ]);
 }
 
 /** Argumentos do Chromium para o microfone tocar o WAV, com a permissão dada ou negada. */

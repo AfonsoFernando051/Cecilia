@@ -1,4 +1,5 @@
 import type { Tone } from '@missa/chords';
+import { syntheticVoice, vibratoAt } from '@missa/chords/testing';
 import {
   stepsOf,
   type VocalExercise,
@@ -9,8 +10,12 @@ import {
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ServicesProvider, type PlatformServices } from '../platform/services';
-import { fakeVisibility } from '../test/fake-microphone';
+import {
+  ServicesProvider,
+  type MicrophoneSource,
+  type PlatformServices,
+} from '../platform/services';
+import { fakeMicrophone, fakeVisibility } from '../test/fake-microphone';
 import { useWarmupSession, type NotePlayer } from './use-warmup-session';
 
 function fakePlayer() {
@@ -23,7 +28,11 @@ function fakePlayer() {
   return { player: { play }, play, stops };
 }
 
-function setup(id: WarmupRoutine | VocalExercise = 'scales', stretch?: number) {
+function setup(
+  id: WarmupRoutine | VocalExercise = 'scales',
+  stretch?: number,
+  microphone?: MicrophoneSource,
+) {
   const fake = fakePlayer();
   const visibility = fakeVisibility();
   const services = {
@@ -34,6 +43,7 @@ function setup(id: WarmupRoutine | VocalExercise = 'scales', stretch?: number) {
     hashContent: (content) => content,
     openLink: () => Promise.resolve(),
     appVisibility: visibility.port,
+    microphone,
   } satisfies PlatformServices;
   const view = renderHook(
     (choices: { voice: VoiceRange; tempo: VocalTempo }) =>
@@ -242,5 +252,148 @@ describe('useWarmupSession', () => {
 
     expect(result.current).toMatchObject({ running: false, started: true });
     expect(result.current.step?.elapsed).toBe(3);
+  });
+
+  describe('listening to the voice', () => {
+    /** Um tom das escalas dura 15 s: 6,6 s a ouvir, 1,2 s de acorde, 5,4 s a cantar e o respiro. */
+    const SING_START = 7.8;
+    const NOTE = 0.6;
+    const SCALE = [55, 57, 59, 60, 62, 60, 59, 57, 55];
+
+    async function listening(id: VocalExercise = 'scales') {
+      const microphone = fakeMicrophone();
+      const view = setup(id, undefined, microphone.source);
+      act(() => view.result.current.voice.turnOn());
+      await act(async () => microphone.last().allow());
+      return { ...view, microphone };
+    }
+
+    /** Alguém canta, em tempo real, enquanto o relógio anda. */
+    function sing(
+      microphone: ReturnType<typeof fakeMicrophone>,
+      pitchAt: (second: number) => number | null,
+      lasting: number,
+    ) {
+      const blocks = syntheticVoice({ pitchAt, seconds: lasting, blockSize: 4800 });
+      for (const block of blocks) {
+        act(() => {
+          vi.advanceTimersByTime(100);
+          microphone.last().deliver(block);
+        });
+      }
+    }
+
+    it('asks for the microphone only when the person turns it on, and lets it go', async () => {
+      const microphone = fakeMicrophone();
+      const { result } = setup('scales', undefined, microphone.source);
+      expect(result.current.voice).toMatchObject({ available: true, status: 'off' });
+      expect(microphone.start).not.toHaveBeenCalled();
+
+      act(() => result.current.voice.turnOn());
+      expect(result.current.voice.status).toBe('starting');
+      await act(async () => microphone.last().allow());
+      expect(result.current.voice.status).toBe('listening');
+
+      act(() => result.current.voice.turnOff());
+      expect(result.current.voice.status).toBe('off');
+      expect(microphone.last().stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets the microphone go at the end of the exercise', async () => {
+      const { result, microphone } = await listening();
+      act(() => result.current.skip());
+      expect(microphone.last().stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not offered without a microphone, nor where listening silences the app', () => {
+      expect(setup().result.current.voice.available).toBe(false);
+      const silencing = { ...fakeMicrophone().source, silencesPlayback: true };
+      expect(setup('scales', undefined, silencing).result.current.voice.available).toBe(false);
+    });
+
+    it('is offered only in a session with something to measure', () => {
+      const { source } = fakeMicrophone();
+      expect(setup('breathing', undefined, source).result.current.voice.available).toBe(false);
+      expect(setup('before-event', undefined, source).result.current.voice.available).toBe(true);
+    });
+
+    it('goes on without the microphone when it is refused, and says why', async () => {
+      const microphone = fakeMicrophone();
+      const { result, play } = setup('scales', undefined, microphone.source);
+      act(() => result.current.voice.turnOn());
+      await act(async () => microphone.last().refuse('denied'));
+      expect(result.current.voice).toMatchObject({ status: 'failed', failure: 'denied' });
+
+      act(() => result.current.toggle());
+
+      const sing = play.mock.lastCall?.[0].slice(-10, -1);
+      expect(sing?.every((tone) => tone.notes.length === 1)).toBe(true);
+    });
+
+    it('goes silent for the person to sing, and tells how each note was', async () => {
+      const { result, play, microphone } = await listening();
+      act(() => result.current.toggle());
+      expect(play.mock.lastCall?.[0].slice(-10).every((tone) => tone.notes.length === 0)).toBe(
+        true,
+      );
+      seconds(SING_START);
+
+      // As duas notas mais agudas saem 70 cents abaixo.
+      const flat = (midi: number) => (midi >= 60 ? midi - 0.7 : midi);
+      sing(
+        microphone,
+        (second) => {
+          const midi = SCALE[Math.floor(second / NOTE)];
+          return midi === undefined ? null : vibratoAt(flat(midi), 20)(second);
+        },
+        6,
+      );
+
+      expect(result.current.voice.last).toEqual({
+        kind: 'notes',
+        inPlace: 6,
+        heard: 9,
+        tendency: 'below',
+        octave: null,
+      });
+      expect(result.current.voice.totals).toEqual({ inPlace: 6, heard: 9 });
+    });
+
+    it('shows on the spot where the voice is, only while the person sings', async () => {
+      const { result, microphone } = await listening('straight-tone');
+      act(() => result.current.toggle());
+      sing(microphone, () => 55, 1);
+      expect(result.current.voice.place).toBeNull();
+      // 1,2 s de acorde e 3,6 s de nota para ouvir; depois, o acorde de novo.
+      seconds(5);
+
+      sing(microphone, () => 55.8, 1);
+      expect(result.current.voice.place).toBe('above');
+      sing(microphone, () => 55, 1);
+      expect(result.current.voice.place).toBe('in');
+    });
+
+    it('measures the vibrato of a held note', async () => {
+      const { result, microphone } = await listening('free-vibrato');
+      act(() => result.current.toggle());
+      // 1,2 + 4,8 + 1,2 s até a vez de cantar.
+      seconds(7.2);
+      sing(microphone, vibratoAt(55, 60, 5.5), 5.4);
+
+      const last = result.current.voice.last;
+      expect(last).toMatchObject({ kind: 'vibrato', pace: 'usual' });
+      expect(last?.kind === 'vibrato' && Math.abs(last.rate - 5.5)).toBeLessThan(0.3);
+    });
+
+    it('does not judge a key the person paused in the middle of', async () => {
+      const { result, microphone } = await listening();
+      act(() => result.current.toggle());
+      seconds(SING_START + 1);
+      act(() => result.current.toggle());
+      act(() => result.current.toggle());
+      sing(microphone, () => null, 5.5);
+
+      expect(result.current.voice.last).toBeNull();
+    });
   });
 });

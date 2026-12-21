@@ -56,6 +56,25 @@ describe('an exercise sung without help', () => {
   });
 });
 
+describe('an exercise the app listens to', () => {
+  const LISTENED = { ...SCALES, listening: true } as const;
+
+  it('stays silent while the person sings, so the microphone hears only the voice', () => {
+    const sing = guideOf(LISTENED, 0).filter((tone) => tone.part === 'sing');
+
+    expect(sing.map((tone) => tone.target)).toEqual(exerciseNotes('scales', 'medium', 0));
+    expect(sing.every((tone) => tone.notes.length === 0)).toBe(true);
+  });
+
+  it('does not play the pattern again: the result comes in its place', () => {
+    const echo = { ...LISTENED, exercise: 'echo' } as const;
+
+    expect(guideOf(echo, 0).some((tone) => tone.part === 'check')).toBe(false);
+    expect(guideSeconds(echo)).toBeLessThan(guideSeconds({ ...echo, listening: false }));
+    expect(guideSeconds(LISTENED)).toBe(guideSeconds(SCALES));
+  });
+});
+
 describe('the length of the notes', () => {
   it('follows the beats of the exercise and the tempo', () => {
     const [sung] = guideOf({ ...SCALES, exercise: 'straight-tone', tempo: 'slow' }, 0).filter(

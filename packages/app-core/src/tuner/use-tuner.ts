@@ -4,7 +4,6 @@ import {
   createTuner,
   DEFAULT_REFERENCE_A4,
   isReferenceA4,
-  type PcmBlock,
   type Tuner,
   type TunerMode,
   type TunerReading,
@@ -12,7 +11,7 @@ import {
 } from '@missa/chords';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type MicrophoneFailure, useAppVisibility, useMicrophone } from '../platform/services';
-import { useVisible } from '../platform/use-visible';
+import { type MicrophoneCapture, useMicrophoneCapture } from '../platform/use-microphone-capture';
 
 export interface TunerOptions {
   readonly mode: TunerMode;
@@ -36,12 +35,6 @@ export interface TunerController {
   /** Só com o microfone bloqueado e numa plataforma que abre as configurações. */
   readonly openSettings: (() => Promise<void>) | null;
 }
-
-type Capture =
-  | { readonly kind: 'idle' }
-  | { readonly kind: 'starting' }
-  | { readonly kind: 'listening' }
-  | { readonly kind: 'failed'; readonly failure: MicrophoneFailure };
 
 const WAITING: TunerReading = { kind: 'waiting' };
 
@@ -80,16 +73,8 @@ function useTunerSettings({ mode, referenceA4 }: TunerOptions): TunerSettings {
  * O som só passa pela análise em memória: nada é guardado nem enviado.
  */
 export function useTuner(options: TunerOptions): TunerController {
-  const microphone = useMicrophone();
-  const visibility = useAppVisibility();
-  const available = microphone !== undefined && visibility !== undefined;
-  const visible = useVisible();
   const settings = useTunerSettings(options);
-  const [capture, setCapture] = useState<Capture>({ kind: 'idle' });
   const [reading, setReading] = useState<TunerReading>(WAITING);
-  const session = useRef(0);
-  const stopCurrent = useRef<(() => void) | null>(null);
-  const refused = useRef(false);
   const tuner = useRef<Tuner | null>(null);
   const settingsRef = useRef(settings);
 
@@ -103,82 +88,26 @@ export function useTuner(options: TunerOptions): TunerController {
     restartReading();
   }, [settings, restartReading]);
 
-  const end = useCallback(() => {
-    // Um número por captura: blocos e respostas de uma captura encerrada são ignorados.
-    session.current += 1;
-    stopCurrent.current?.();
-    stopCurrent.current = null;
-  }, []);
-
-  const begin = useCallback(() => {
-    if (!microphone) return;
-    const id = (session.current += 1);
-    const isCurrent = () => session.current === id;
-    restartReading();
-    setCapture({ kind: 'starting' });
-    const onBlock = (block: PcmBlock) => {
-      if (!isCurrent() || !tuner.current) return;
+  const capture = useMicrophoneCapture({
+    enabled: true,
+    onStart: restartReading,
+    onBlock: (block) => {
+      if (!tuner.current) return;
       const next = tuner.current.push(block);
       setReading((shown) => (sameReading(shown, next) ? shown : next));
-    };
-    microphone.start(onBlock).then(
-      (result) => {
-        if (!isCurrent()) {
-          if (result.ok) result.stop();
-          return;
-        }
-        refused.current = !result.ok;
-        if (!result.ok) {
-          setCapture({ kind: 'failed', failure: result.failure });
-          return;
-        }
-        stopCurrent.current = result.stop;
-        setCapture({ kind: 'listening' });
-      },
-      // Uma captura que nem começa é tratada como falta de suporte; o tipo é o que se registra.
-      () => {
-        if (!isCurrent()) return;
-        refused.current = true;
-        setCapture({ kind: 'failed', failure: 'unsupported' });
-      },
-    );
-  }, [microphone, restartReading]);
-
-  useEffect(() => {
-    // Depois de uma recusa, só o toque da pessoa pede de novo (`retry`).
-    if (!available || !visible || refused.current) return;
-    begin();
-    return end;
-  }, [available, visible, begin, end]);
-
-  const failed = capture.kind === 'failed';
-  const retry = useCallback(() => {
-    // Só depois de uma recusa: com a captura aberta, outra deixaria o microfone ligado duas vezes.
-    if (!available || !visible || !failed) return;
-    refused.current = false;
-    begin();
-  }, [available, visible, failed, begin]);
-
-  const blocked = failed && capture.failure === 'blocked';
-  const openSettings = blocked && microphone?.openSettings ? microphone.openSettings : null;
-
-  return { status: statusOf({ available, visible, capture, reading }), retry, openSettings };
+    },
+  });
+  const { retry, openSettings } = capture;
+  return { status: statusOf(capture, reading), retry, openSettings };
 }
 
-function statusOf({
-  available,
-  visible,
-  capture,
-  reading,
-}: {
-  available: boolean;
-  visible: boolean;
-  capture: Capture;
-  reading: TunerReading;
-}): TunerStatus {
+function statusOf(
+  { available, visible, state }: MicrophoneCapture,
+  reading: TunerReading,
+): TunerStatus {
   if (!available) return { kind: 'unavailable' };
-  if (capture.kind === 'failed') return capture;
+  if (state.kind === 'failed') return state;
   if (!visible) return { kind: 'paused' };
-  if (capture.kind === 'listening') return { kind: 'listening', reading };
+  if (state.kind === 'listening') return { kind: 'listening', reading };
   return { kind: 'starting' };
 }

@@ -32,13 +32,18 @@ export type MicrophoneStart =
   | { readonly ok: true; readonly stop: () => void }
   | { readonly ok: false; readonly failure: MicrophoneFailure };
 
-/** O microfone do aparelho, só para o afinador (BR26). */
+/** O microfone do aparelho, para o afinador e o Treino vocal (BR26). */
 export interface MicrophoneSource {
   /**
    * Pede a permissão, se preciso, e passa a entregar blocos contínuos, mono, de −1 a 1. Nunca
    * grava nem guarda o som. `stop` apaga o indicador de microfone do sistema.
    */
   start(onBlock: (block: PcmBlock) => void): Promise<MicrophoneStart>;
+  /**
+   * A plataforma cala o som do app enquanto escuta, como o iOS com o `expo-audio` do SDK 58. O
+   * afinador não toca nada; o Treino vocal, que alterna som e voz, não usa o microfone aí.
+   */
+  readonly silencesPlayback?: boolean | undefined;
   /** Só no app: abre as configurações do aparelho quando a permissão foi bloqueada. */
   readonly openSettings?: (() => Promise<void>) | undefined;
 }

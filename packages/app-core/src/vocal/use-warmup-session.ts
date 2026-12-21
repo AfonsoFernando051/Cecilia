@@ -7,6 +7,8 @@ import {
   nextSession,
   repetitionAt,
   startSession,
+  voiceCheckOf,
+  WIDEST_TOLERANCE,
   type GuideChoice,
   type GuidePart,
   type GuideTone,
@@ -19,6 +21,7 @@ import {
 } from '@missa/domain';
 import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import { useVisible } from '../platform/use-visible';
+import { useVoiceFeedback, type VoiceFeedback } from './use-voice-feedback';
 
 /** Toca trechos de som em seguida; devolve como parar. Cada plataforma fornece o seu. */
 export interface NotePlayer {
@@ -29,6 +32,8 @@ export interface WarmupSessionOptions {
   readonly steps: readonly WarmupStep[];
   /** Semitons de extensão já conquistados na trilha. */
   readonly stretch?: number;
+  /** Até quantos cents de desvio a nota está no lugar, com o microfone ligado. */
+  readonly tolerance?: number;
   readonly voice: VoiceRange;
   readonly tempo: VocalTempo;
   readonly player: NotePlayer;
@@ -65,6 +70,8 @@ export interface WarmupSessionController {
   readonly skip: () => void;
   /** Antes de começar ou na pausa, toca o exemplo do tom atual uma vez. */
   readonly listen: () => void;
+  /** O microfone e o que se mediu na voz. */
+  readonly voice: VoiceFeedback;
 }
 
 const SECOND_MS = 1000;
@@ -108,6 +115,7 @@ function keyAt(choice: GuideChoice, elapsed: number, stepSeconds: number) {
 export function useWarmupSession({
   steps,
   stretch = 0,
+  tolerance = WIDEST_TOLERANCE,
   voice,
   tempo,
   player,
@@ -122,7 +130,14 @@ export function useWarmupSession({
   const visible = useVisible();
 
   const current = steps[index];
-  const choice = current ? { exercise: current.exercise, voice, tempo, stretch } : null;
+  const { follow, ...feedback } = useVoiceFeedback({
+    steps,
+    stepIndex: current ? index : null,
+    tolerance,
+  });
+  const check = current ? voiceCheckOf(current.exercise) : null;
+  const listening = check !== null && feedback.status === 'listening';
+  const choice = current ? { exercise: current.exercise, voice, tempo, stretch, listening } : null;
   const key = current && choice ? keyAt(choice, elapsed, current.seconds) : null;
   const guided = running && key !== null && key.fits;
   const repetition = key?.repetition ?? 0;
@@ -137,27 +152,33 @@ export function useWarmupSession({
     if (!visible) dispatch('pause');
   }, [visible]);
 
-  /** Toca o que falta do tom e avisa a tela a cada trecho; devolve os avisos marcados. */
+  /** Toca o que falta do tom, avisa a tela a cada trecho e ouve a voz; devolve como parar. */
   const guide = useEffectEvent(() => {
-    if (!choice || !key) return [];
+    if (!choice || !key) return () => undefined;
     const tones = guideOf(choice, key.repetition);
     play(tonesFrom(tones, key.offset));
     let start = 0;
-    return tones.flatMap((tone) => {
+    const cues = tones.flatMap((tone) => {
       const end = start + tone.seconds;
       const delay = Math.max(0, start - key.offset) * SECOND_MS;
       start = end;
       return end > key.offset ? [setTimeout(() => setCue(cueOf(tone)), delay)] : [];
     });
+    const stopFollowing =
+      check && listening ? follow(tones, Date.now() / 1000 - key.offset, check) : () => undefined;
+    return () => {
+      cues.forEach(clearTimeout);
+      stopFollowing();
+    };
   });
 
   useEffect(() => {
-    const cues = guided ? guide() : [];
+    const stopGuiding = guided ? guide() : () => undefined;
     return () => {
-      cues.forEach(clearTimeout);
+      stopGuiding();
       silence();
     };
-  }, [guided, index, repetition, voice, tempo, stretch, silence]);
+  }, [guided, index, repetition, voice, tempo, stretch, listening, silence]);
 
   const sung = choice !== null && guideSeconds(choice) > 0;
   const step = current
@@ -183,5 +204,6 @@ export function useWarmupSession({
       if (!choice || !sung || running) return;
       play(guideOf(choice, repetition).filter((tone) => tone.part === 'listen'));
     },
+    voice: feedback,
   };
 }

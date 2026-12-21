@@ -70,6 +70,7 @@ Cada playlist pode ter um ajuste diferente para a mesma música. Use **Tocar a p
 - Ligue **Rolagem automática** quando estiver pronto. Há cinco velocidades, começando na terceira. Rolar manualmente, mudar de música ou chegar ao fim interrompe a rolagem. Ligue novamente para continuar.
 - Ative o **Modo ensaio** para abrir links disponíveis do YouTube e Spotify com internet.
 - Ao abrir o afinador, permita o microfone para reconhecer a nota. O áudio é processado no aparelho e descartado. Fechar o afinador ou enviar a tela para segundo plano interrompe a captura.
+- No Treino vocal, toque em **Usar o microfone** antes de começar para saber se a nota está no lugar. O som é processado no aparelho e descartado, e o exercício funciona sem ele. No app do iPhone, essa opção ainda não existe.
 
 ## Antes de ficar sem rede
 

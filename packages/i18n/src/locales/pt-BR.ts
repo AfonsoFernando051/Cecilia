@@ -1859,6 +1859,40 @@ export const ptBR = {
       release: 'uu',
     },
     guideHint: 'Ouça o exemplo e cante quando ele se repetir.',
+    /** O microfone nos exercícios: o app ouve a voz na vez de cantar e diz o que mediu. */
+    ear: {
+      turnOn: 'Usar o microfone',
+      turnOnHint:
+        'O app ouve você cantar e diz se a nota está no lugar. O som é analisado no aparelho e nunca é gravado nem enviado.',
+      starting: 'Abrindo o microfone…',
+      listening: 'Microfone ligado. Na sua vez, cante sem o som.',
+      turnOff: 'Desligar o microfone',
+      /** O microfone negado não impede o exercício; as demais falhas são as do afinador. */
+      denied: 'Para ouvir sua voz, permita o uso do microfone. O exercício funciona sem ele.',
+      places: { below: 'Um pouco abaixo', in: 'No lugar', above: 'Um pouco acima' },
+      notes: (inPlace: number, heard: number) =>
+        `${inPlace} de ${heard} ${heard === 1 ? 'nota' : 'notas'} no lugar`,
+      octaves: { below: ', uma oitava abaixo do som', above: ', uma oitava acima do som' },
+      tendencies: {
+        below: ' As outras ficaram um pouco abaixo.',
+        above: ' As outras ficaram um pouco acima.',
+      },
+      unheard: 'Não ouvi bem. Chegue perto do aparelho ou procure um lugar silencioso.',
+      steadiness: {
+        firm: (cents: string) => `Nota firme: variou ${cents} cents.`,
+        almost: (cents: string) => `Quase firme: variou ${cents} cents.`,
+        wavering: (cents: string) => `A nota balançou: variou ${cents} cents.`,
+      },
+      vibrato: (rate: string, extent: string) =>
+        `Vibrato de ${rate} ondas por segundo, com ${extent} cents para cada lado.`,
+      paces: {
+        slow: ' Mais lento que o comum.',
+        usual: ' Está na faixa comum.',
+        fast: ' Mais rápido que o comum: relaxe.',
+      },
+      noVibrato: 'Ainda sem uma onda regular. Tudo bem: não force.',
+      decimal: (value: number) => value.toFixed(1).replace('.', ','),
+    },
     cues: {
       listen: 'Ouça',
       ready: 'Prepare-se',
@@ -2125,7 +2159,7 @@ export const ptBR = {
     /** Enquanto o navegador ou o aparelho pede a permissão, fora da página. */
     startingHint: 'Se o navegador perguntar, permita o uso do microfone para esta página.',
     privacy:
-      'O microfone é usado só no afinador, para reconhecer a nota do seu instrumento. O som é analisado no aparelho e nunca é gravado nem enviado.',
+      'No afinador, o microfone serve só para reconhecer a nota do seu instrumento. O som é analisado no aparelho e nunca é gravado nem enviado.',
     /** Chaves de `MicrophoneFailure`, de `@missa/app-core`. */
     failures: {
       denied: 'Para afinar, permita o uso do microfone.',

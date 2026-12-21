@@ -1438,17 +1438,23 @@ OpenAPI 0.32.0.
 - Mudar as permissões de um papel muda o que os links dele dão, e a tela de papéis não avisa.
 
 ## ADR-048 — Análise e som do Treino vocal (DEM-105 a DEM-109)
-**Proposta** em 2026-12-21. O uso do microfone no Treino vocal foi aprovado pelo usuário no mesmo dia; o restante aguarda revisão. Estudo completo em [Estúdio Vocal](../vocal-studio/09-arquitetura.md).
+**Proposta** em 2026-12-21. O uso do microfone no Treino vocal foi aprovado pelo usuário no mesmo dia; o restante aguarda revisão. A análise e o retorno nas trilhas foram implementados no mesmo dia (DEM-109), com validação só por voz sintética. Estudo completo em [Estúdio Vocal](../vocal-studio/09-arquitetura.md).
 
 **Contexto.** O afinador já detecta altura no aparelho (ADR-033). Medido com voz sintética, o detector serve para canto, mas os parâmetros do afinador não: a janela de 4.096 amostras do modo cromático perde de 22% a 100% das leituras de uma voz com vibrato, e a faixa de ±5 cents nunca aceita um vibrato comum.
 
 **Decisão proposta.**
-- Manter o MPM próprio, sem biblioteca, com janela de 1.024 amostras (2.048 abaixo de Sol 2) e portão de claridade de 0,7 para voz. O afinador não muda.
+- Manter o MPM próprio, sem biblioteca, com janela de 1.024 amostras e portão de claridade de 0,7 para voz. Quando a janela curta não lê, a de 2.048, com o mesmo meio, tenta: é o que alcança as notas graves. O afinador não muda.
 - A análise de voz fica em `packages/chords`, separada da leitura do afinador; a captura do microfone vira um caso de uso comum em `app-core`.
 - Som sintetizado no aparelho pela mesma função na web e no app.
 - Alternar som e microfone, "ouça, depois cante", porque sem fone o app escutaria a si mesmo.
-- Nenhuma rota nova até haver a extensão da melodia. A regra `tuner-no-network` passa a cobrir as pastas do canto que usam o microfone.
+- Nenhuma rota nova até haver a extensão da melodia. A regra `tuner-no-network` cobre também a captura e o retorno pela voz.
 
 **Alternativas.** Rede neural (CREPE, SwiftF0): só se a validação com voz real falhar. `react-native-audio-api`: reavaliar quando houver partes com volume separado. Essentia.js e aubio: licenças AGPL e GPL.
+
+**Implementação.**
+- `chords/voice`: `createVoiceReader` (altura a cada 20 ms), `assessNotes` (mediana do meio de cada nota, procurando o atraso de 0 a 400 ms que melhor explica o conjunto) e `measureHeldNote` (firmeza e vibrato, pelo ajuste de uma onda de 3,5 a 8,5 Hz). Notas de menos de 0,4 s não são julgadas.
+- `app-core`: `useMicrophoneCapture`, extraído do afinador sem mudar os testes dele; `useVoiceFeedback`, que só guarda leituras na vez de cantar e as descarta depois de medir.
+- Com voz sintética, com ruído a 5 dB e vibrato de ±60 cents: ao menos 85% de leitura e p95 abaixo de 20 cents; erro por nota abaixo de 10 cents com ruído a 15 dB; velocidade do vibrato com erro abaixo de 0,3 Hz e largura abaixo de 20%.
+- No iOS, o `AudioStream` do SDK 58 põe a sessão em `.record`, e o app não toca nada enquanto escuta. O adaptador declara `silencesPlayback`, e o Treino vocal não oferece o microfone aí (DEM-111).
 
 **Limites.** Nada foi medido em aparelho nem com voz real. A validação está em [Testes e validação](../vocal-studio/15-testes-e-validacao.md).

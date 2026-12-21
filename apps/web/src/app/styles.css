@@ -545,6 +545,18 @@
   .warmup-cue[data-part='sing'] {
     border-color: var(--mm-primary);
   }
+  /* O retorno da voz: altura fixa, para nada pular; a cor só reforça o ícone e o texto. */
+  .voice-now {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3.75rem;
+    font-weight: 600;
+  }
+  .voice-now[data-place='in'] {
+    color: var(--mm-success);
+  }
   /* Modo músico: o desenho do acorde sob o mouse, sobre a cifra. */
   .chord-preview-anchor {
     position: relative;

@@ -61,6 +61,11 @@ describe('the training tracks', () => {
     }
   });
 
+  it('ask for more precision at each level, except in the range', () => {
+    expect(levelsOf('tuning').map((level) => level.tolerance)).toEqual([50, 30, 20]);
+    expect(new Set(levelsOf('range').map((level) => level.tolerance))).toEqual(new Set([50]));
+  });
+
   it('know their own names and fall back to the closest level', () => {
     expect(isVocalTrack('range')).toBe(true);
     expect(isVocalTrack('scales')).toBe(false);

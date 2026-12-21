@@ -43,6 +43,7 @@ A fase 2 passa a dar retorno a estas trilhas, em vez de criá-las.
 |---|---|
 | Objetivo | A pessoa descobre a extensão e vê se está no tom |
 | Entregas | Análise de voz, Minha extensão, Ache a nota, Segure a nota, retorno nas trilhas, medida do vibrato, percepção |
+| Situação em 21/12/2026 | Análise de voz e retorno nas trilhas implementados na web e no Android (DEM-109), validados só com voz sintética. Faltam Minha extensão, percepção, iPhone e voz real |
 | Depende de | Microfone (aprovado), textos de privacidade, SDK 59 do Expo, conjunto de vozes para validar |
 | Esforço | G |
 | Risco | Precisão com ruído; pessoa desanimar com o retorno |

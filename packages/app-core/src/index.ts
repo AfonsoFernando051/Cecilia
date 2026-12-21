@@ -284,6 +284,8 @@ export {
 export { usePlaylistEditor } from './playlists/use-playlist-editor';
 export { usePlaylist, usePlaylists } from './playlists/use-playlists';
 export { useApplyPlaylist } from './setlists/use-apply-playlist';
+export type { VoiceFeedback, VoicePlace } from './vocal/use-voice-feedback';
+export { describeVoiceResult, type VoiceResult, type VoiceTotals } from './vocal/voice-result';
 export {
   useTrackFeedback,
   type TrackFeedback,
