@@ -50,6 +50,7 @@ export async function renderApp(
   if (setup) await setup(mock);
   const view = await render(
     <MobileProviders
+      mode="demo"
       mock={mock}
       clock={clock}
       messages={messages}
