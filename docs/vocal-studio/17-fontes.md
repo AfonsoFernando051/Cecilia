@@ -18,6 +18,10 @@ Consultadas em 21/12/2026. As fontes de cada aplicativo estão ao lado dele no [
 | [Critérios de classificação vocal em corais escolares](https://digitalcommons.utep.edu/dissertations/AAI1453815) | Trecho | Extensão é um critério entre vários |
 | [Tessitura e escolha de repertório](https://pmc.ncbi.nlm.nih.gov/articles/PMC8786980) | Trecho | Comparar a voz com o perfil da música |
 | [Campanha da Voz 2025, SBFa](https://assecom.ufersa.edu.br/wp-content/uploads/sites/24/2025/04/Campanha-da-Voz_-2025_-SBFA.pdf) | Trecho | Alteração por mais de 15 dias pede avaliação |
+| [Vibrato em cantores com treino clássico](https://pmc.ncbi.nlm.nih.gov/articles/PMC9510150) | Trecho | Velocidade de 4 a 7 Hz e largura de cerca de um semitom para cada lado |
+| [Vibrato em dois anos de conservatório, 15 cantores](https://researchers.mq.edu.au/en/publications/change-in-vibrato-rate-and-extent-during-tertiary-training-in-cla/) | Trecho | A regularidade da velocidade melhora com o treino |
+| [Dez semanas de exercícios e alcance vocal](https://scholars.uky.edu/en/publications/does-a-systematic-vocal-exercise-program-enhance-the-physiologic-/) | Trecho | O alcance aumentou em estudantes de canto lírico; não prova o mesmo para iniciantes nem para estes exercícios |
+| [Retorno visual e auditivo em adultos desafinados](https://researchconnect.buffalo.edu/en/publications/the-effect-of-visual-and-auditory-feedback-on-adult-poor-pitch-re/) | Trecho | Só o grupo com retorno visual melhorou de forma significativa |
 
 ## Áudio e licenças
 

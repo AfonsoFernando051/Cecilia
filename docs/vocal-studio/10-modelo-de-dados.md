@@ -8,6 +8,7 @@ Conceitual, sem migração. Princípio: **o que diz respeito à voz da pessoa fi
 |---|---|---|---|
 | Preferências vocais | sugerir, voz, andamento, eventos dispensados | Já existe; o andamento entra no PR #115 | 1 |
 | Extensão | grave e aguda confortáveis (MIDI), data, medida ou informada | Mesmo armazenamento das preferências | 2 |
+| Progresso nas trilhas | nível, treinos confortáveis e o último dia que contou, por trilha | Junto das preferências vocais (DEM-110) | 1b |
 | Prática | data, rotina, minutos | Lista dos últimos 90 dias | 2 |
 | Resultado do exercício | — | **Não é guardado.** Some ao sair da tela | 2 |
 

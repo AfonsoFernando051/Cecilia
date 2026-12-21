@@ -270,27 +270,50 @@ export {
   type GuideTone,
 } from './warmup/guide';
 export {
-  DEFAULT_VOCAL_SETTINGS,
-  WARMUP_EXERCISES,
-  WARMUP_LEAD_MINUTES,
+  TRAINING_EXERCISES,
   VOCAL_TEMPOS,
   VOICE_CEILING,
-  WARMUP_ROUTINES,
+  VOICE_FLOOR,
+  WARMUP_EXERCISES,
   exerciseNotes,
-  isWarmupId,
-  readVocalSettings,
-  routineSeconds,
-  stepsOf,
-  warmupSuggestion,
-  type VocalSettings,
+  type VocalExercise,
   type VocalTempo,
   type VoiceRange,
-  type WarmupExercise,
+} from './warmup/exercises';
+export {
+  WARMUP_LEAD_MINUTES,
+  WARMUP_ROUTINES,
+  isWarmupId,
+  isWarmupRoutine,
+  routineSeconds,
+  stepsOf,
+  stepsSeconds,
+  warmupSuggestion,
   type WarmupRoutine,
   type WarmupStep,
   type WarmupSuggestionOptions,
-  isWarmupRoutine,
 } from './warmup/warmup';
+export { DEFAULT_VOCAL_SETTINGS, readVocalSettings, type VocalSettings } from './warmup/settings';
+export {
+  VOCAL_TRACKS,
+  isVocalTrack,
+  levelOf,
+  levelsOf,
+  trackSeconds,
+  type TrackLevel,
+  type VocalTrack,
+} from './training/tracks';
+export {
+  NEW_TRACK,
+  SESSIONS_PER_LEVEL,
+  chooseLevel,
+  recordSession,
+  selectableLevels,
+  type SessionFeeling,
+  type SessionOutcome,
+  type TrackProgress,
+  type VocalProgress,
+} from './training/progress';
 export {
   ONBOARDING_CHOICES,
   ONBOARDING_STEPS,

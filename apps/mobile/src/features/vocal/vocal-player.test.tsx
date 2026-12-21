@@ -135,4 +135,14 @@ describe('VocalPlayer', () => {
     expect(screen.getByRole('header', { name: 'Voz aquecida' })).toBeTruthy();
     expect(screen.getByText('3 min · 4 exercícios')).toBeTruthy();
   });
+
+  it('says the voice has rested after cooling down', async () => {
+    await show('cool-down');
+
+    for (let step = 0; step < 3; step += 1) {
+      await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
+    }
+
+    expect(screen.getByRole('header', { name: 'Voz descansada' })).toBeTruthy();
+  });
 });

@@ -1,19 +1,57 @@
-import type { WarmupExercise } from '@missa/domain';
+import type { VocalExercise, VocalTrack } from '@missa/domain';
 import {
+  ArrowDownRight,
+  ArrowUpRight,
+  AudioLines,
   AudioWaveform,
+  BookOpen,
+  ChevronsUpDown,
+  Crosshair,
+  Ear,
   Leaf,
   Mic,
+  Minus,
+  MoveVertical,
+  Music,
   TrendingUp,
   Type,
   Wind,
   type LucideIcon,
 } from 'lucide-react-native';
 
-export const EXERCISE_ICONS: Readonly<Record<WarmupExercise, LucideIcon>> = {
+export const EXERCISE_ICONS: Readonly<Record<VocalExercise, LucideIcon>> = {
   breathing: Wind,
   relaxation: Leaf,
   'lip-trill': Mic,
   siren: AudioWaveform,
   scales: TrendingUp,
   articulation: Type,
+  'light-high': ArrowUpRight,
+  'low-descent': ArrowDownRight,
+  'find-note': Crosshair,
+  steps: TrendingUp,
+  thirds: Music,
+  echo: Ear,
+  leaps: ChevronsUpDown,
+  'straight-tone': Minus,
+  swell: AudioLines,
+  'long-tone': Minus,
+  'slow-wave': AudioWaveform,
+  'rising-wave': AudioWaveform,
+  'free-vibrato': AudioLines,
+  'head-descent': ArrowDownRight,
+  passage: ChevronsUpDown,
+  recitation: BookOpen,
+  'long-recitation': BookOpen,
+  melisma: Music,
+  release: Leaf,
+};
+
+export const TRACK_ICONS: Readonly<Record<VocalTrack, LucideIcon>> = {
+  range: MoveVertical,
+  tuning: Crosshair,
+  steady: Minus,
+  vibrato: AudioWaveform,
+  registers: ChevronsUpDown,
+  psalm: BookOpen,
 };

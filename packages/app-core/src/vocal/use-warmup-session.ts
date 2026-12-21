@@ -7,26 +7,17 @@ import {
   nextSession,
   repetitionAt,
   startSession,
-  stepsOf,
   type GuideChoice,
   type GuidePart,
   type GuideTone,
   type SessionAction,
   type VocalTempo,
   type VoiceRange,
-  type WarmupExercise,
-  type WarmupRoutine,
+  type VocalExercise,
   type WarmupSession,
+  type WarmupStep,
 } from '@missa/domain';
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import { useVisible } from '../platform/use-visible';
 
 /** Toca trechos de som em seguida; devolve como parar. Cada plataforma fornece o seu. */
@@ -35,20 +26,22 @@ export interface NotePlayer {
 }
 
 export interface WarmupSessionOptions {
-  readonly id: WarmupRoutine | WarmupExercise;
+  readonly steps: readonly WarmupStep[];
+  /** Semitons de extensão já conquistados na trilha. */
+  readonly stretch?: number;
   readonly voice: VoiceRange;
   readonly tempo: VocalTempo;
   readonly player: NotePlayer;
 }
 
-/** O que fazer agora e a nota do momento, em MIDI; nula no acorde e no respiro. */
+/** O que fazer agora e a nota do momento, em MIDI, mesmo sem som; nula no acorde e no respiro. */
 export interface GuideCue {
   readonly part: GuidePart;
   readonly note: number | null;
 }
 
 export interface WarmupSessionStep {
-  readonly exercise: WarmupExercise;
+  readonly exercise: VocalExercise;
   /** O número do passo, a partir de 1. */
   readonly position: number;
   readonly elapsed: number;
@@ -65,6 +58,8 @@ export interface WarmupSessionController {
   readonly total: number;
   readonly running: boolean;
   readonly started: boolean;
+  /** Segundos de prática até aqui, sem o que foi pulado. */
+  readonly practiced: number;
   /** Começa, pausa ou continua. */
   readonly toggle: () => void;
   readonly skip: () => void;
@@ -75,11 +70,7 @@ export interface WarmupSessionController {
 const SECOND_MS = 1000;
 const REST: GuideCue = { part: 'rest', note: null };
 
-/** O acorde dá o tom, mas não é a nota a cantar. */
-const cueOf = ({ part, notes }: GuideTone): GuideCue => ({
-  part,
-  note: notes.length === 1 ? (notes[0] ?? null) : null,
-});
+const cueOf = ({ part, target }: GuideTone): GuideCue => ({ part, note: target });
 
 /** Um som por vez: tocar de novo cala o anterior. */
 function useOneSound(player: NotePlayer) {
@@ -110,18 +101,18 @@ function keyAt(choice: GuideChoice, elapsed: number, stepSeconds: number) {
 }
 
 /**
- * Caso de uso de uma rotina ou de um exercício do Treino vocal (BR50), igual na web e no app: o
+ * Caso de uso de uma rotina, de um exercício ou de uma trilha do Treino vocal (BR50), igual na web e no app: o
  * tempo, os passos e o som que guia cada tom. O som para, e com ele o tempo, quando a pessoa
  * pausa ou o app sai da vista; também para ao mudar de passo, de voz ou de andamento e ao sair.
  */
 export function useWarmupSession({
-  id,
+  steps,
+  stretch = 0,
   voice,
   tempo,
   player,
 }: WarmupSessionOptions): WarmupSessionController {
-  const steps = useMemo(() => stepsOf(id), [id]);
-  const [{ index, elapsed, running, started }, dispatch] = useReducer(
+  const [{ index, elapsed, running, started, practiced }, dispatch] = useReducer(
     (current: WarmupSession, action: SessionAction) => nextSession(current, action, steps),
     undefined,
     startSession,
@@ -131,7 +122,7 @@ export function useWarmupSession({
   const visible = useVisible();
 
   const current = steps[index];
-  const choice = current ? { exercise: current.exercise, voice, tempo } : null;
+  const choice = current ? { exercise: current.exercise, voice, tempo, stretch } : null;
   const key = current && choice ? keyAt(choice, elapsed, current.seconds) : null;
   const guided = running && key !== null && key.fits;
   const repetition = key?.repetition ?? 0;
@@ -166,7 +157,7 @@ export function useWarmupSession({
       cues.forEach(clearTimeout);
       silence();
     };
-  }, [guided, index, repetition, voice, tempo, silence]);
+  }, [guided, index, repetition, voice, tempo, stretch, silence]);
 
   const sung = choice !== null && guideSeconds(choice) > 0;
   const step = current
@@ -185,6 +176,7 @@ export function useWarmupSession({
     total: steps.length,
     running,
     started,
+    practiced,
     toggle: () => dispatch('toggle'),
     skip: () => dispatch('skip'),
     listen: () => {

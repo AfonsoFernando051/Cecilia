@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { guideOf, guideSeconds, repetitionAt } from './guide';
-import { VOCAL_TEMPOS, VOICE_CEILING, exerciseNotes, stepsOf } from './warmup';
+import { VOCAL_TEMPOS, VOICE_CEILING, exerciseNotes } from './exercises';
+import { stepsOf } from './warmup';
 
 const VOICES = ['low', 'medium', 'high'] as const;
 const ROUTINES = ['before-event', 'quick', 'full'] as const;
@@ -32,6 +33,35 @@ describe('guideOf', () => {
   it('has nothing for exercises without singing', () => {
     expect(guideOf({ ...SCALES, exercise: 'breathing' }, 0)).toEqual([]);
     expect(guideSeconds({ ...SCALES, exercise: 'breathing' })).toBe(0);
+  });
+});
+
+describe('an exercise sung without help', () => {
+  const ECHO = { exercise: 'echo', voice: 'medium', tempo: 'normal' } as const;
+
+  it('stays silent while the person sings and plays the pattern afterwards, to check', () => {
+    const guide = guideOf(ECHO, 0);
+    const pattern = exerciseNotes('echo', 'medium', 0);
+    const sing = guide.filter((tone) => tone.part === 'sing');
+    const check = guide.filter((tone) => tone.part === 'check');
+
+    expect(sing.every((tone) => tone.notes.length === 0)).toBe(true);
+    expect(sing.map((tone) => tone.target)).toEqual(pattern);
+    expect(check.map((tone) => tone.notes)).toEqual(pattern.map((midi) => [midi]));
+  });
+
+  it('lasts as long as its sounds and silences', () => {
+    const seconds = guideOf(ECHO, 0).reduce((sum, tone) => sum + tone.seconds, 0);
+    expect(guideSeconds(ECHO)).toBeCloseTo(seconds, 6);
+  });
+});
+
+describe('the length of the notes', () => {
+  it('follows the beats of the exercise and the tempo', () => {
+    const [sung] = guideOf({ ...SCALES, exercise: 'straight-tone', tempo: 'slow' }, 0).filter(
+      (tone) => tone.part === 'sing',
+    );
+    expect(sung?.seconds).toBeCloseTo(4.8, 6);
   });
 });
 

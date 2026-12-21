@@ -1583,18 +1583,21 @@ export const ptBR = {
       },
     },
   },
-  /** Treino vocal: o aquecimento (rotinas), os exercícios livres e a sugestão antes do evento. */
+  /** Treino vocal: aquecimento (rotinas), trilhas para evoluir, exercícios livres e a sugestão. */
   warmup: {
     title: 'Treino vocal',
     eyebrow: 'Para quem canta',
     intro: 'Sem esforço nem dor: se incomodar, pare e descanse a voz.',
-    routinesTitle: 'Aquecimento',
+    routinesTitle: 'Aquecer e descansar',
+    tracksTitle: 'Evoluir a voz',
+    tracksIntro: 'Treinos curtos por habilidade, com a voz já aquecida. Bastam alguns por semana.',
     exercisesTitle: 'Exercícios livres',
     minutes: (minutes: number) => `${minutes} min`,
     routines: {
       'before-event': { title: 'Antes do evento', text: 'Respiração, lábios, sirene e escalas' },
       quick: { title: 'Rápido', text: 'Quando falta pouco tempo' },
       full: { title: 'Completo', text: 'Para ensaios e dias sem pressa' },
+      'cool-down': { title: 'Desaquecer', text: 'Depois de cantar, para soltar a voz' },
     },
     exercises: {
       breathing: {
@@ -1631,6 +1634,170 @@ export const ptBR = {
         instruction:
           'Cante “o rato roeu a roupa do rei de Roma” nas notas, articulando cada sílaba.',
       },
+      'light-high': {
+        title: 'Agudo leve',
+        short: 'Do grave à oitava com “nei”',
+        instruction:
+          'Cante “nei” bem leve, com volume de conversa. Se o som apertar, diminua ou pule.',
+      },
+      'low-descent': {
+        title: 'Descida ao grave',
+        short: 'Notas graves sem empurrar',
+        instruction:
+          'Desça com “uu” relaxado, sem empurrar o ar nem baixar o queixo. Se a nota sumir, pare nela.',
+      },
+      'find-note': {
+        title: 'Ache a nota',
+        short: 'Entrar direto no tom',
+        instruction:
+          'Ouça a nota inteira, imagine o som e só então cante “uu”, sem escorregar até ela.',
+      },
+      steps: {
+        title: 'Degraus',
+        short: 'Voltar sempre à primeira nota',
+        instruction:
+          'Cante “lá” saindo da primeira nota e voltando a ela, com o mesmo tom em cada volta.',
+      },
+      thirds: {
+        title: 'Terças',
+        short: 'Pular uma nota da escala',
+        instruction:
+          'Cante “lá” pulando uma nota por vez. É a distância mais comum na segunda voz.',
+      },
+      echo: {
+        title: 'Eco sem apoio',
+        short: 'Cantar sem o som e conferir',
+        instruction: 'Ouça, cante sem o som e confira quando ele voltar.',
+      },
+      leaps: {
+        title: 'Saltos',
+        short: 'Da terça à oitava',
+        instruction: 'Imagine a nota de cima antes de saltar. Chegue leve, sem escorregar.',
+      },
+      'straight-tone': {
+        title: 'Som reto',
+        short: 'Uma nota firme, sem ondular',
+        instruction:
+          'Segure “ô” com a mesma altura e o mesmo volume do começo ao fim, como uma linha.',
+      },
+      swell: {
+        title: 'Crescer e diminuir',
+        short: 'Volume que cresce e volta',
+        instruction: 'Comece baixo, cresça até a metade e diminua, sem mudar a altura da nota.',
+      },
+      'long-tone': {
+        title: 'Nota longa',
+        short: 'Fôlego para a frase inteira',
+        instruction:
+          'Solte o ar aos poucos e segure até o fim. Se faltar ar, pare antes de apertar.',
+      },
+      'slow-wave': {
+        title: 'Onda lenta',
+        short: 'Duas notas vizinhas, ligadas',
+        instruction: 'Alterne as duas notas vizinhas sem parar o som, com queixo e pescoço soltos.',
+      },
+      'rising-wave': {
+        title: 'Onda que acelera',
+        short: 'Da onda lenta ao vibrato',
+        instruction:
+          'A onda começa lenta e acelera. Deixe a voz balançar sozinha na última nota, sem sacudir a mandíbula.',
+      },
+      'free-vibrato': {
+        title: 'Reto e solto',
+        short: 'Do som reto ao vibrato',
+        instruction:
+          'Comece reto e, na metade, relaxe para o vibrato aparecer. Se não vier hoje, tudo bem: não force.',
+      },
+      'head-descent': {
+        title: 'Descida suave',
+        short: 'Do agudo ao grave, sem quebra',
+        instruction: 'Comece leve no alto e traga a mesma leveza até embaixo.',
+      },
+      passage: {
+        title: 'Passagem',
+        short: 'Uma oitava, nota por nota',
+        instruction: 'Suba e desça com “gu”. Perto da quebra, diminua o volume em vez de empurrar.',
+      },
+      recitation: {
+        title: 'Nota de recitação',
+        short: 'Texto em uma nota só',
+        instruction:
+          'Fale um verso curto cantando em uma nota só, com clareza, e termine com as duas últimas notas.',
+      },
+      'long-recitation': {
+        title: 'Recitação longa',
+        short: 'Verso inteiro em um fôlego',
+        instruction:
+          'Diga um verso mais longo na mesma nota e guarde ar para o final. Respire na pontuação.',
+      },
+      melisma: {
+        title: 'Melisma',
+        short: 'Várias notas em uma sílaba',
+        instruction: 'Cante todas as notas em um “a” só, leves e separadas, sem repetir a vogal.',
+      },
+      release: {
+        title: 'Soltar a voz',
+        short: 'Descidas leves e relaxadas',
+        instruction: 'Desça com “uu” quase suspirado, cada vez mais leve.',
+      },
+    },
+    /** As trilhas para evoluir: o que cada uma treina, os níveis e o que muda depois do treino. */
+    tracks: {
+      range: {
+        title: 'Extensão',
+        text: 'Graves e agudos com conforto',
+        goal: 'Alcançar notas novas aos poucos. O exercício avança meio tom por nível, só depois de treinos confortáveis.',
+      },
+      tuning: {
+        title: 'Afinação',
+        text: 'Achar e manter a nota',
+        goal: 'Entrar no tom certo, acertar os saltos e cantar sem apoio.',
+      },
+      steady: {
+        title: 'Sustentação',
+        text: 'Nota firme até o fim da frase',
+        goal: 'Segurar a nota com altura e volume iguais. O som reto ajuda a misturar as vozes no coral.',
+      },
+      vibrato: {
+        title: 'Vibrato',
+        text: 'Da nota reta à onda solta',
+        goal: 'Sentir a voz ondular sem tensão. O vibrato vem com o tempo; não tenha pressa.',
+      },
+      registers: {
+        title: 'Passagem',
+        text: 'Sem quebra entre grave e agudo',
+        goal: 'Ligar a voz de peito à voz de cabeça com suavidade.',
+      },
+      psalm: {
+        title: 'Salmo',
+        text: 'Recitar com clareza e fôlego',
+        goal: 'Cantar o texto em uma nota só, com boa dicção, e terminar a frase com calma.',
+      },
+    },
+    track: {
+      level: 'Nível',
+      levelName: (level: number) => `Nível ${level}`,
+      levelOf: (level: number, total: number) => `Nível ${level} de ${total}`,
+      rangeHint: 'Os próximos níveis abrem com treinos confortáveis.',
+      progress: (done: number, needed: number) =>
+        `${done} de ${needed} treinos confortáveis neste nível`,
+      warmFirst: 'Aqueça a voz antes. O tempo só começa quando você tocar em “Começar”.',
+      exercises: 'Exercícios deste nível',
+      train: (minutes: string) => `Treinar por ${minutes}`,
+      doneTitle: 'Treino feito',
+      question: 'Como a voz ficou?',
+      feelings: { comfortable: 'Confortável', hard: 'Puxado', discomfort: 'Incomodou' },
+      outcomes: {
+        counted: 'Treino contado. Volte outro dia para o próximo.',
+        'level-up': 'Você passou de nível.',
+        'top-level': 'Você está no último nível. Continue para manter a voz em forma.',
+        'already-today': 'O treino de hoje já contou. A voz também evolui no descanso.',
+        'too-short': 'Este treino foi curto e não contou para o nível.',
+        kept: 'Tudo bem. Fique neste nível até ficar confortável.',
+        eased:
+          'Descanse a voz hoje. O próximo treino volta a um nível mais leve. Se a dor ou a rouquidão continuar, procure um fonoaudiólogo ou um médico.',
+      },
+      back: 'Voltar às trilhas',
     },
     voice: 'Sua voz',
     voices: { low: 'Grave', medium: 'Média', high: 'Aguda' },
@@ -1645,9 +1812,34 @@ export const ptBR = {
       siren: 'uuu',
       scales: 'má, mé, mi, mó, mu',
       articulation: 'o rato roeu a roupa do rei de Roma',
+      'light-high': 'nei',
+      'low-descent': 'uu',
+      'find-note': 'uu',
+      steps: 'lá',
+      thirds: 'lá',
+      echo: 'lá',
+      leaps: 'lá',
+      'straight-tone': 'ô',
+      swell: 'a',
+      'long-tone': 'ô',
+      'slow-wave': 'ô',
+      'rising-wave': 'ô',
+      'free-vibrato': 'a',
+      'head-descent': 'u',
+      passage: 'gu',
+      recitation: 'um verso que você conheça',
+      'long-recitation': 'um verso que você conheça',
+      melisma: 'a',
+      release: 'uu',
     },
     guideHint: 'Ouça o exemplo e cante quando ele se repetir.',
-    cues: { listen: 'Ouça', ready: 'Prepare-se', sing: 'Cante', rest: 'Respire' },
+    cues: {
+      listen: 'Ouça',
+      ready: 'Prepare-se',
+      sing: 'Cante',
+      check: 'Confira',
+      rest: 'Respire',
+    },
     noVoice: 'Este exercício não usa a voz.',
     step: (current: number, total: number) => `Passo ${current} de ${total}`,
     timeLeft: 'Tempo que falta',
@@ -1659,6 +1851,9 @@ export const ptBR = {
     exit: 'Sair do aquecimento',
     start: 'Começar',
     doneTitle: 'Voz aquecida',
+    exerciseDoneTitle: 'Exercício feito',
+    coolDownDoneTitle: 'Voz descansada',
+    coolDownDoneTip: 'Beba água e fale pouco nos próximos minutos.',
     doneSummary: (minutes: number, exercises: number) =>
       `${minutes} min · ${exercises === 1 ? '1 exercício' : `${exercises} exercícios`}`,
     doneTip: 'Beba água e poupe a voz até cantar.',

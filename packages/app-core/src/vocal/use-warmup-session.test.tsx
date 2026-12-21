@@ -1,5 +1,11 @@
 import type { Tone } from '@missa/chords';
-import type { VocalTempo, VoiceRange, WarmupExercise, WarmupRoutine } from '@missa/domain';
+import {
+  stepsOf,
+  type VocalExercise,
+  type VocalTempo,
+  type VoiceRange,
+  type WarmupRoutine,
+} from '@missa/domain';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,7 +23,7 @@ function fakePlayer() {
   return { player: { play }, play, stops };
 }
 
-function setup(id: WarmupRoutine | WarmupExercise = 'scales') {
+function setup(id: WarmupRoutine | VocalExercise = 'scales', stretch?: number) {
   const fake = fakePlayer();
   const visibility = fakeVisibility();
   const services = {
@@ -31,7 +37,12 @@ function setup(id: WarmupRoutine | WarmupExercise = 'scales') {
   } satisfies PlatformServices;
   const view = renderHook(
     (choices: { voice: VoiceRange; tempo: VocalTempo }) =>
-      useWarmupSession({ id, ...choices, player: fake.player }),
+      useWarmupSession({
+        steps: stepsOf(id),
+        ...(stretch === undefined ? {} : { stretch }),
+        ...choices,
+        player: fake.player,
+      }),
     {
       initialProps: { voice: 'medium', tempo: 'normal' },
       wrapper: ({ children }: { children: ReactNode }) => (
@@ -71,6 +82,16 @@ describe('useWarmupSession', () => {
     });
     expect(result.current).toMatchObject({ total: 4, running: false, started: false });
     expect(play).not.toHaveBeenCalled();
+  });
+
+  it('tells how long the person practiced, without what was skipped', () => {
+    const { result } = setup('quick');
+    act(() => result.current.toggle());
+    seconds(10);
+    act(() => result.current.skip());
+    seconds(5);
+
+    expect(result.current.practiced).toBe(15);
   });
 
   it('ends without a step', () => {
@@ -121,6 +142,29 @@ describe('useWarmupSession', () => {
       expect(result.current.step?.cue).toEqual({ part: 'sing', note: 57 });
       seconds(4.8);
       expect(result.current.step?.cue).toEqual({ part: 'rest', note: null });
+    });
+
+    it('names the note to sing even when it does not sound, and lets the person check', () => {
+      const { result } = setup('echo');
+      act(() => result.current.toggle());
+
+      seconds(0.01);
+      seconds(5.4);
+      expect(result.current.step?.cue).toEqual({ part: 'sing', note: 55 });
+      seconds(3);
+      expect(result.current.step?.cue).toEqual({ part: 'check', note: 55 });
+    });
+
+    it('reaches past the ceiling only with the range already earned', () => {
+      const highestOf = (stretch?: number) => {
+        const { result, play } = setup('light-high', stretch);
+        act(() => result.current.toggle());
+        seconds(59);
+        return Math.max(...play.mock.calls.flatMap(([tones]) => tones.flatMap((t) => t.notes)));
+      };
+
+      expect(highestOf(0)).toBe(70);
+      expect(highestOf(4)).toBeGreaterThan(70);
     });
 
     it('continues from where it paused', () => {

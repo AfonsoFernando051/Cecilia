@@ -9,18 +9,22 @@ import {
   VOCAL_TEMPOS,
   isWarmupRoutine,
   routineSeconds,
+  stepsOf,
   type VoiceRange,
-  type WarmupExercise,
+  type VocalExercise,
   type WarmupRoutine,
+  type WarmupStep,
 } from '@missa/domain';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
 import { CircleCheck, Pause, Play, SkipForward, Volume2 } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { Screen } from '../../ui/screen';
 import { Body, Muted, Strong, Title } from '../../ui/text';
+import { Choices } from './choices';
 import { EXERCISE_ICONS } from './exercise-icons';
 import { useNotePlayer } from './note-player';
 import { useVocalSettings } from './vocal-settings';
@@ -31,7 +35,7 @@ const clockText = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 interface PlayerProps {
-  readonly id: WarmupRoutine | WarmupExercise;
+  readonly id: WarmupRoutine | VocalExercise;
   /** Evento de onde a pessoa veio, para voltar a ele ao terminar. */
   readonly eventId?: string | undefined;
 }
@@ -42,20 +46,38 @@ function KeepAwake() {
   return null;
 }
 
-/** Uma rotina ou um exercício, passo a passo: o tempo corre sozinho e passa ao próximo. */
+/** Uma rotina ou um exercício avulso. */
 export function VocalPlayer({ id, eventId }: PlayerProps) {
   const t = useMessages().warmup;
+  return (
+    <VocalSession
+      steps={stepsOf(id)}
+      heading={isWarmupRoutine(id) ? t.routines[id].title : t.eyebrow}
+      done={({ total }) => <VocalDone id={id} exercises={total} eventId={eventId} />}
+    />
+  );
+}
+
+interface VocalSessionProps {
+  readonly steps: readonly WarmupStep[];
+  /** Semitons de extensão já conquistados na trilha. */
+  readonly stretch?: number;
+  /** A rotina, a trilha ou para quem é o exercício avulso. */
+  readonly heading: string;
+  /** A tela do fim. */
+  readonly done: (session: WarmupSessionController) => ReactNode;
+}
+
+/** Os passos, um a um: o tempo corre sozinho e passa ao próximo, e o som guia cada tom. */
+export function VocalSession({ steps, stretch = 0, heading, done }: VocalSessionProps) {
+  const t = useMessages().warmup;
   const { voice, tempo } = useVocalSettings();
-  const session = useWarmupSession({ id, voice, tempo, player: useNotePlayer() });
+  const session = useWarmupSession({ steps, stretch, voice, tempo, player: useNotePlayer() });
 
   return (
-    <Screen title={t.title} eyebrow={isWarmupRoutine(id) ? t.routines[id].title : t.eyebrow} back>
+    <Screen title={t.title} eyebrow={heading} back>
       {session.running && <KeepAwake />}
-      {session.step ? (
-        <ExerciseStep session={session} step={session.step} />
-      ) : (
-        <VocalDone id={id} exercises={session.total} eventId={eventId} />
-      )}
+      {session.step ? <ExerciseStep session={session} step={session.step} /> : done(session)}
     </Screen>
   );
 }
@@ -160,7 +182,7 @@ function ExerciseStep({ session, step }: ExerciseStepProps) {
 const CUE_MIN_HEIGHT = 132;
 
 /** O que fazer agora, a sílaba e a nota do momento. */
-function Cue({ exercise, cue }: { exercise: WarmupExercise; cue: GuideCue }) {
+function Cue({ exercise, cue }: { exercise: VocalExercise; cue: GuideCue }) {
   const messages = useMessages();
   const t = messages.warmup;
   const { colors, spacing, radius } = useTheme();
@@ -218,45 +240,22 @@ function SoundChoices() {
   );
 }
 
-interface ChoicesProps<T extends string> {
-  readonly label: string;
-  readonly options: readonly T[];
-  readonly nameOf: (option: T) => string;
-  readonly chosen: T;
-  readonly onChoose: (option: T) => void;
-}
-
-function Choices<T extends string>({ label, options, nameOf, chosen, onChoose }: ChoicesProps<T>) {
-  const { spacing } = useTheme();
-  return (
-    <>
-      <Strong style={{ fontSize: 14 }}>{label}</Strong>
-      <View style={{ flexDirection: 'row', gap: spacing[2] }}>
-        {options.map((option) => (
-          <View key={option} style={{ flex: 1 }}>
-            <Button
-              label={nameOf(option)}
-              variant="outline"
-              selected={chosen === option}
-              onPress={() => onChoose(option)}
-            />
-          </View>
-        ))}
-      </View>
-    </>
-  );
-}
-
 function VocalDone({
   id,
   exercises,
   eventId,
 }: {
-  id: WarmupRoutine | WarmupExercise;
+  id: WarmupRoutine | VocalExercise;
   exercises: number;
   eventId?: string | undefined;
 }) {
   const t = useMessages().warmup;
+  const coolDown = id === 'cool-down';
+  const title = coolDown
+    ? t.coolDownDoneTitle
+    : isWarmupRoutine(id)
+      ? t.doneTitle
+      : t.exerciseDoneTitle;
   const router = useRouter();
   const { colors, spacing } = useTheme();
   return (
@@ -265,8 +264,8 @@ function VocalDone({
       <Strong style={{ color: colors.success, letterSpacing: 1 }}>
         {t.doneSummary(Math.round(routineSeconds(id) / 60), exercises)}
       </Strong>
-      <Title>{t.doneTitle}</Title>
-      <Muted style={{ textAlign: 'center' }}>{t.doneTip}</Muted>
+      <Title>{title}</Title>
+      <Muted style={{ textAlign: 'center' }}>{coolDown ? t.coolDownDoneTip : t.doneTip}</Muted>
       <View style={{ alignSelf: 'stretch', gap: spacing[2] }}>
         {eventId && (
           <Button label={t.openEvent} onPress={() => router.replace(`/events/${eventId}`)} />

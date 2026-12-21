@@ -165,7 +165,9 @@ O usuário pediu que o convite enviado não expire por pessoa, "da mesma maneira
 ## Evolução do Treino vocal (21/12/2026)
 O usuário pediu que o Treino vocal cresça para cantores de vários níveis e aprovou usar o microfone também nele, não só no afinador. As garantias da BR26 continuam: o som é analisado em memória, no aparelho, e nada é gravado nem enviado. A BR26 e o texto da permissão mudam junto com o primeiro recurso que usar o microfone (DEM-108), para a promessa publicada nunca ficar atrás do que o app faz.
 
-Pediu também a pesquisa de mercado, a documentação e o início da implementação, e delegou a Claude as escolhas do caminho. Escolhas feitas por delegação, que ele pode rever: o teto provisório de cada voz, o formato "ouça, depois cante", a pausa quando o app sai da vista e o nome "Treino vocal" mantido na interface. A pesquisa e o que ainda depende dele estão em [Estúdio Vocal](../vocal-studio/README.md).
+Pediu também a pesquisa de mercado, a documentação e o início da implementação, e delegou a Claude as escolhas do caminho. Escolhas feitas por delegação, que ele pode rever: o teto provisório de cada voz, o formato "ouça, depois cante", a pausa quando o app sai da vista e o nome "Treino vocal" mantido na interface. No mesmo dia, pediu exercícios para evoluir a voz, não só para aquecer, com vibrato, afinação e aumento da extensão (DEM-110). Os padrões, os níveis e a regra de avanço foram propostos por Claude e valem até a revisão de um profissional da voz.
+
+A pesquisa e o que ainda depende dele estão em [Estúdio Vocal](../vocal-studio/README.md).
 
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.
