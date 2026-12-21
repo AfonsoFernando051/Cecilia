@@ -162,5 +162,10 @@ O usuário perguntou se dava para exportar o repertório em PowerPoint, além do
 ## Convite como link de grupo (20/12/2026)
 O usuário pediu que o convite enviado não expire por pessoa, "da mesma maneira que funciona link para entrar em grupo de whatsapp", e que quem o recebe confirme se quer entrar no ministério. O link passa a servir para várias pessoas, sem prazo, até ser revogado. Ver BR13 e BR49 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o ADR-047.
 
+## Evolução do Treino vocal (21/12/2026)
+O usuário pediu que o Treino vocal cresça para cantores de vários níveis e aprovou usar o microfone também nele, não só no afinador. As garantias da BR26 continuam: o som é analisado em memória, no aparelho, e nada é gravado nem enviado. A BR26 e o texto da permissão mudam junto com o primeiro recurso que usar o microfone (DEM-108), para a promessa publicada nunca ficar atrás do que o app faz.
+
+Pediu também a pesquisa de mercado, a documentação e o início da implementação, e delegou a Claude as escolhas do caminho. Escolhas feitas por delegação, que ele pode rever: o teto provisório de cada voz, o formato "ouça, depois cante", a pausa quando o app sai da vista e o nome "Treino vocal" mantido na interface. A pesquisa e o que ainda depende dele estão em [Estúdio Vocal](../vocal-studio/README.md).
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.
