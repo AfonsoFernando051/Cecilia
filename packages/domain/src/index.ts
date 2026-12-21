@@ -256,9 +256,25 @@ export {
   type StartLeadMinutes,
 } from './notifications/reminders';
 export {
+  nextSession,
+  startSession,
+  type SessionAction,
+  type WarmupSession,
+} from './warmup/session';
+export {
+  guideOf,
+  guideSeconds,
+  repetitionAt,
+  type GuideChoice,
+  type GuidePart,
+  type GuideTone,
+} from './warmup/guide';
+export {
   DEFAULT_VOCAL_SETTINGS,
   WARMUP_EXERCISES,
   WARMUP_LEAD_MINUTES,
+  VOCAL_TEMPOS,
+  VOICE_CEILING,
   WARMUP_ROUTINES,
   exerciseNotes,
   isWarmupId,
@@ -267,6 +283,7 @@ export {
   stepsOf,
   warmupSuggestion,
   type VocalSettings,
+  type VocalTempo,
   type VoiceRange,
   type WarmupExercise,
   type WarmupRoutine,

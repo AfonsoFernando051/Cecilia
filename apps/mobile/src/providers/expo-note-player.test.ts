@@ -32,7 +32,10 @@ describe('createExpoNotePlayer', () => {
   afterEach(() => jest.useRealTimers());
 
   it('plays the notes from a WAV file in the cache and cleans up when they end', () => {
-    createExpoNotePlayer().play([60, 62], 0.5);
+    createExpoNotePlayer().play([
+      { notes: [60], seconds: 0.5 },
+      { notes: [62], seconds: 0.5 },
+    ]);
 
     expect(String.fromCharCode(...(mockWritten[0]?.slice(0, 4) ?? []))).toBe('RIFF');
     expect(mockAudio.play).toHaveBeenCalledTimes(1);
@@ -43,7 +46,7 @@ describe('createExpoNotePlayer', () => {
   });
 
   it('stops at once when asked, only once', () => {
-    const stop = createExpoNotePlayer().play([60], 2);
+    const stop = createExpoNotePlayer().play([{ notes: [60], seconds: 2 }]);
 
     stop();
     stop();
@@ -52,8 +55,8 @@ describe('createExpoNotePlayer', () => {
     expect(mockAudio.remove).toHaveBeenCalledTimes(1);
   });
 
-  it('plays nothing without notes', () => {
-    createExpoNotePlayer().play([], 1);
+  it('plays nothing without sounds', () => {
+    createExpoNotePlayer().play([]);
 
     expect(mockWritten).toHaveLength(0);
     expect(mockAudio.play).not.toHaveBeenCalled();

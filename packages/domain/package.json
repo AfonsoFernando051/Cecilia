@@ -13,7 +13,9 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@missa/chords": "workspace:*"
+  },
   "devDependencies": {
     "@missa/eslint-config": "workspace:*",
     "@missa/tsconfig": "workspace:*",

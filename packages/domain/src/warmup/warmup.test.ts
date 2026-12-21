@@ -94,19 +94,46 @@ describe('exerciseNotes', () => {
   });
 });
 
+describe('the ceiling of each voice', () => {
+  it('is reached and then the exercise comes back down, semitone by semitone', () => {
+    // Voz média: de Sol 3 (55) até a nota mais aguda chegar a Lá sustenido 4 (70).
+    const starts = Array.from({ length: 18 }, (_, i) => exerciseNotes('scales', 'medium', i)[0]);
+
+    expect(starts).toEqual([
+      55, 56, 57, 58, 59, 60, 61, 62, 63, 62, 61, 60, 59, 58, 57, 56, 55, 56,
+    ]);
+  });
+
+  it('gives the siren, which spans an octave, fewer keys to climb', () => {
+    const starts = Array.from({ length: 8 }, (_, i) => exerciseNotes('siren', 'low', i)[0]);
+
+    expect(starts).toEqual([48, 49, 50, 51, 50, 49, 48, 49]);
+  });
+});
+
 describe('readVocalSettings', () => {
-  it('starts suggesting, with the medium voice and nothing dismissed', () => {
+  it('starts suggesting, with the medium voice, the normal tempo and nothing dismissed', () => {
     expect(readVocalSettings(undefined)).toEqual(DEFAULT_VOCAL_SETTINGS);
-    expect(DEFAULT_VOCAL_SETTINGS).toEqual({ suggest: true, voice: 'medium', dismissed: [] });
+    expect(DEFAULT_VOCAL_SETTINGS).toEqual({
+      suggest: true,
+      voice: 'medium',
+      tempo: 'normal',
+      dismissed: [],
+    });
   });
 
   it('keeps the valid choices of a stored value and drops the rest', () => {
-    expect(readVocalSettings({ suggest: false, voice: 'low', dismissed: ['a', 3] })).toEqual({
+    expect(
+      readVocalSettings({ suggest: false, voice: 'low', tempo: 'slow', dismissed: ['a', 3] }),
+    ).toEqual({
       suggest: false,
       voice: 'low',
+      tempo: 'slow',
       dismissed: ['a'],
     });
-    expect(readVocalSettings({ suggest: 'yes', voice: 'bass' })).toEqual(DEFAULT_VOCAL_SETTINGS);
+    expect(readVocalSettings({ suggest: 'yes', voice: 'bass', tempo: 'presto' })).toEqual(
+      DEFAULT_VOCAL_SETTINGS,
+    );
     expect(readVocalSettings('grave')).toEqual(DEFAULT_VOCAL_SETTINGS);
   });
 

@@ -16,6 +16,9 @@ export type WarmupExercise = (typeof WARMUP_EXERCISES)[number];
 
 export type WarmupRoutine = 'before-event' | 'quick' | 'full';
 export type VoiceRange = 'low' | 'medium' | 'high';
+/** O andamento em que o som guia o exercício. */
+export const VOCAL_TEMPOS = ['slow', 'normal', 'fast'] as const;
+export type VocalTempo = (typeof VOCAL_TEMPOS)[number];
 
 export interface WarmupStep {
   readonly exercise: WarmupExercise;
@@ -82,14 +85,37 @@ const PATTERNS: Readonly<Record<WarmupExercise, readonly number[]>> = {
   articulation: [0, 4, 7, 4, 0],
 };
 
-/** As notas da repetição: o padrão do exercício, meio tom acima a cada vez. */
+/**
+ * Nota MIDI mais aguda que o aquecimento pede de cada voz: Ré♯4, Lá♯4 e Ré♯5. É o teto a que a
+ * rotina "Antes do evento" sempre chegou; provisório até a pessoa informar a própria extensão.
+ */
+export const VOICE_CEILING: Readonly<Record<VoiceRange, number>> = {
+  low: 63,
+  medium: 70,
+  high: 75,
+};
+
+/** Sobe de um em um até `highest` e volta a zero, sem repetir os extremos. */
+function upAndDown(position: number, highest: number): number {
+  if (highest <= 0) return 0;
+  const inCycle = position % (2 * highest);
+  return inCycle <= highest ? inCycle : 2 * highest - inCycle;
+}
+
+/**
+ * As notas da repetição: o padrão do exercício, meio tom acima a cada vez, até a nota mais aguda
+ * chegar ao teto da voz; então desce de volta, para nenhum exercício longo forçar o agudo.
+ */
 export function exerciseNotes(
   exercise: WarmupExercise,
   voice: VoiceRange,
   repetition: number,
 ): number[] {
-  const start = START_NOTE[voice] + repetition;
-  return PATTERNS[exercise].map((interval) => start + interval);
+  const pattern = PATTERNS[exercise];
+  if (pattern.length === 0) return [];
+  const highestShift = VOICE_CEILING[voice] - START_NOTE[voice] - Math.max(...pattern);
+  const start = START_NOTE[voice] + upAndDown(repetition, highestShift);
+  return pattern.map((interval) => start + interval);
 }
 
 /** A sugestão aparece a partir desta antecedência e some quando o evento começa. */
@@ -130,6 +156,7 @@ export interface VocalSettings {
   /** Sugerir o aquecimento antes dos eventos. */
   readonly suggest: boolean;
   readonly voice: VoiceRange;
+  readonly tempo: VocalTempo;
   /** Eventos em que a pessoa tocou em "Agora não"; os mais recentes ficam. */
   readonly dismissed: readonly string[];
 }
@@ -137,6 +164,7 @@ export interface VocalSettings {
 export const DEFAULT_VOCAL_SETTINGS: VocalSettings = {
   suggest: true,
   voice: 'medium',
+  tempo: 'normal',
   dismissed: [],
 };
 
@@ -144,13 +172,17 @@ const MAX_DISMISSED = 30;
 const isVoice = (value: unknown): value is VoiceRange =>
   value === 'low' || value === 'medium' || value === 'high';
 
+const isTempo = (value: unknown): value is VocalTempo =>
+  (VOCAL_TEMPOS as readonly unknown[]).includes(value);
+
 /** Lê o que o aparelho guardou: escolhas que não se reconhecem voltam ao padrão. */
 export function readVocalSettings(stored: unknown): VocalSettings {
   if (typeof stored !== 'object' || stored === null) return DEFAULT_VOCAL_SETTINGS;
-  const { suggest, voice, dismissed } = stored as Record<string, unknown>;
+  const { suggest, voice, tempo, dismissed } = stored as Record<string, unknown>;
   return {
     suggest: typeof suggest === 'boolean' ? suggest : DEFAULT_VOCAL_SETTINGS.suggest,
     voice: isVoice(voice) ? voice : DEFAULT_VOCAL_SETTINGS.voice,
+    tempo: isTempo(tempo) ? tempo : DEFAULT_VOCAL_SETTINGS.tempo,
     dismissed: Array.isArray(dismissed)
       ? dismissed.filter((id): id is string => typeof id === 'string').slice(-MAX_DISMISSED)
       : [],

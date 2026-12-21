@@ -1,28 +1,30 @@
 'use client';
 
-import { useMessages } from '@missa/app-core';
 import {
-  exerciseNotes,
+  useMessages,
+  useWarmupSession,
+  type GuideCue,
+  type WarmupSessionController,
+} from '@missa/app-core';
+import { noteOfMidi } from '@missa/chords';
+import {
+  VOCAL_TEMPOS,
   isWarmupRoutine,
   routineSeconds,
-  stepsOf,
   type VoiceRange,
   type WarmupExercise,
   type WarmupRoutine,
 } from '@missa/domain';
 import { CircleCheck, Droplet, Pause, Play, SkipForward, Volume2 } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
 import { Button, ButtonLink } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
+import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { useNotePlayer } from './note-player';
 import { EXERCISE_ICONS } from './warmup-screen';
 import { useWarmupSettings } from './use-warmup-settings';
 
 const VOICES: readonly VoiceRange[] = ['low', 'medium', 'high'];
-/** Quanto dura cada nota de referência, em segundos. */
-const NOTE_SECONDS = 0.6;
-/** Cada exercício cantado repete o padrão subindo meio tom; o tempo decide a repetição. */
-const SECONDS_PER_REPETITION = 15;
 
 const clockText = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -34,78 +36,31 @@ interface PlayerProps {
 }
 
 /**
- * Uma rotina ou um exercício, passo a passo: o tempo corre sozinho e passa ao próximo; "Ouvir"
- * toca as notas na altura da voz escolhida.
+ * Uma rotina ou um exercício, passo a passo: o tempo corre sozinho e passa ao próximo, e o
+ * som guia cada tom na altura da voz escolhida. "Ouvir" toca o exemplo antes de começar.
  */
 export function WarmupPlayer({ id, eventId }: PlayerProps) {
-  const steps = stepsOf(id);
-  const [index, setIndex] = useState(0);
-  const [remaining, setRemaining] = useState(steps[0]?.seconds ?? 0);
-  // O tempo só corre quando a pessoa começa: ela lê o exercício e se prepara antes.
-  const [running, setRunning] = useState(false);
-  const [started, setStarted] = useState(false);
-  const done = index >= steps.length;
+  const { voice, tempo } = useWarmupSettings();
+  const session = useWarmupSession({ id, voice, tempo, player: useNotePlayer() });
+  useWakeLock(session.running);
 
-  useEffect(() => {
-    if (!running || done) return;
-    const timer = setInterval(() => setRemaining((seconds) => seconds - 1), 1000);
-    return () => clearInterval(timer);
-  }, [running, done]);
-
-  const goTo = (next: number) => {
-    setIndex(next);
-    setRemaining(steps[next]?.seconds ?? 0);
-  };
-
-  useEffect(() => {
-    if (!done && remaining <= 0) goTo(index + 1);
-  });
-
-  if (done) return <WarmupDone id={id} exercises={steps.length} eventId={eventId} />;
-  const current = steps[index];
-  if (!current) return null;
-
+  if (!session.step) return <WarmupDone id={id} exercises={session.total} eventId={eventId} />;
   return (
-    <ExerciseStep
-      routine={isWarmupRoutine(id) ? id : null}
-      started={started}
-      exercise={current.exercise}
-      position={index + 1}
-      total={steps.length}
-      remaining={remaining}
-      elapsed={current.seconds - remaining}
-      running={running}
-      onToggle={() => {
-        setStarted(true);
-        setRunning((value) => !value);
-      }}
-      onSkip={() => goTo(index + 1)}
-    />
+    <ExerciseStep routine={isWarmupRoutine(id) ? id : null} session={session} step={session.step} />
   );
 }
 
 interface ExerciseStepProps {
   /** A rotina em andamento; nula num exercício avulso, que já dá nome ao título. */
   readonly routine: WarmupRoutine | null;
-  readonly started: boolean;
-  readonly exercise: WarmupExercise;
-  readonly position: number;
-  readonly total: number;
-  readonly remaining: number;
-  readonly elapsed: number;
-  readonly running: boolean;
-  readonly onToggle: () => void;
-  readonly onSkip: () => void;
+  readonly session: WarmupSessionController;
+  readonly step: NonNullable<WarmupSessionController['step']>;
 }
 
-function ExerciseStep(props: ExerciseStepProps) {
+function ExerciseStep({ routine, session, step }: ExerciseStepProps) {
   const t = useMessages().warmup;
-  const { routine, started, exercise, position, total, remaining, elapsed, running } = props;
-  const settings = useWarmupSettings();
-  const player = useNotePlayer();
-  const voiceGroup = useId();
-  const repetition = Math.floor(elapsed / SECONDS_PER_REPETITION);
-  const notes = exerciseNotes(exercise, settings.voice, repetition);
+  const { total, running, started } = session;
+  const { exercise, position, elapsed, remaining, sung, cue } = step;
   const Icon = EXERCISE_ICONS[exercise];
   const progress = elapsed / Math.max(1, elapsed + remaining);
 
@@ -115,12 +70,12 @@ function ExerciseStep(props: ExerciseStepProps) {
         {routine && <p className="rubric">{t.routines[routine].title}</p>}
         <p className="text-sm text-muted-foreground">{t.step(position, total)}</p>
         <div aria-hidden className="flex gap-1">
-          {Array.from({ length: total }, (_, step) => (
+          {Array.from({ length: total }, (_, index) => (
             <span
-              key={step}
+              key={index}
               className={cn(
                 'h-1 flex-1 rounded-full',
-                step < position ? 'bg-primary' : 'bg-border',
+                index < position ? 'bg-primary' : 'bg-border',
               )}
             />
           ))}
@@ -138,41 +93,22 @@ function ExerciseStep(props: ExerciseStepProps) {
         style={{ ['--progress' as string]: `${Math.round(progress * 100)}%` }}
       >
         <span role="timer" aria-label={t.timeLeft} className="font-mono text-4xl font-bold">
-          {clockText(Math.max(0, remaining))}
+          {clockText(remaining)}
         </span>
       </div>
-      {notes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t.noVoice}</p>
-      ) : (
-        <div className="grid gap-3">
-          <div role="radiogroup" aria-label={t.voice} className="flex gap-2">
-            {VOICES.map((voice) => (
-              <label key={voice} className="choice-chip flex-1 justify-center">
-                <input
-                  type="radio"
-                  name={voiceGroup}
-                  className="sr-only"
-                  checked={settings.voice === voice}
-                  onChange={() => settings.change({ voice })}
-                />
-                {t.voices[voice]}
-              </label>
-            ))}
-          </div>
-          <p className="text-sm font-semibold text-chord">{t.voiceStarts[settings.voice]}</p>
-        </div>
-      )}
+      {!sung && <p className="text-sm text-muted-foreground">{t.noVoice}</p>}
+      {sung && (cue ? <Cue exercise={exercise} cue={cue} /> : !running && <SoundChoices />)}
       <div className="grid grid-cols-3 gap-2">
         <Button
           variant="outline"
           aria-label={t.listen}
-          disabled={notes.length === 0}
-          onClick={() => player.play(notes, NOTE_SECONDS)}
+          disabled={!sung || running}
+          onClick={session.listen}
         >
           <Volume2 aria-hidden size={18} strokeWidth={1.75} />
           {t.listenShort}
         </Button>
-        <Button onClick={props.onToggle}>
+        <Button onClick={session.toggle}>
           {running ? (
             <Pause aria-hidden size={18} strokeWidth={1.75} />
           ) : (
@@ -180,10 +116,85 @@ function ExerciseStep(props: ExerciseStepProps) {
           )}
           {running ? t.pause : started ? t.resume : t.start}
         </Button>
-        <Button variant="outline" onClick={props.onSkip}>
+        <Button variant="outline" onClick={session.skip}>
           {t.skip}
           <SkipForward aria-hidden size={18} strokeWidth={1.75} />
         </Button>
+      </div>
+    </div>
+  );
+}
+
+/** O que fazer agora, a sílaba e a nota do momento; a altura não muda, para nada pular na tela. */
+function Cue({ exercise, cue }: { exercise: WarmupExercise; cue: GuideCue }) {
+  const messages = useMessages();
+  const t = messages.warmup;
+  const note = cue.note === null ? null : noteOfMidi(cue.note);
+  return (
+    <div className="warmup-cue" data-part={cue.part}>
+      <p className="eyebrow">{t.cues[cue.part]}</p>
+      <p className="text-xl font-extrabold">{t.syllables[exercise]}</p>
+      <p className="min-h-6 font-semibold text-chord">
+        {note && messages.tuner.spokenNote(note.pitchClass, note.octave)}
+      </p>
+    </div>
+  );
+}
+
+/** A voz e o andamento, para escolher antes de começar ou na pausa. */
+function SoundChoices() {
+  const t = useMessages().warmup;
+  const settings = useWarmupSettings();
+  return (
+    <div className="grid gap-3">
+      <Choices
+        label={t.voice}
+        options={VOICES}
+        nameOf={(voice) => t.voices[voice]}
+        chosen={settings.voice}
+        onChoose={(voice) => settings.change({ voice })}
+      />
+      <p className="text-sm font-semibold text-chord">{t.voiceStarts[settings.voice]}</p>
+      <Choices
+        label={t.tempo}
+        options={VOCAL_TEMPOS}
+        nameOf={(tempo) => t.tempos[tempo]}
+        chosen={settings.tempo}
+        onChoose={(tempo) => settings.change({ tempo })}
+      />
+      <p className="text-sm text-muted-foreground">{t.guideHint}</p>
+    </div>
+  );
+}
+
+interface ChoicesProps<T extends string> {
+  readonly label: string;
+  readonly options: readonly T[];
+  readonly nameOf: (option: T) => string;
+  readonly chosen: T;
+  readonly onChoose: (option: T) => void;
+}
+
+function Choices<T extends string>({ label, options, nameOf, chosen, onChoose }: ChoicesProps<T>) {
+  const group = useId();
+  return (
+    <div role="radiogroup" aria-labelledby={`${group}-label`} className="grid gap-1.5">
+      <p id={`${group}-label`} className="text-left text-sm font-semibold">
+        {label}
+      </p>
+      <div className="flex gap-2">
+        {options.map((option) => (
+          <label key={option} className="choice-chip flex-1 justify-center">
+            <input
+              type="radio"
+              name={group}
+              className="sr-only"
+              checked={chosen === option}
+              onChange={() => onChoose(option)}
+            />
+            {nameOf(option)}
+          </label>
+        ))}
       </div>
     </div>
   );

@@ -1,10 +1,10 @@
-import { notesWav } from '@missa/chords';
+import { tonesWav } from '@missa/chords';
 import { createAudioPlayer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
-import type { NotePlayer } from '../features/vocal/note-player';
+import type { NotePlayer } from '@missa/app-core';
 import { createLocalId } from './create-local-id';
 
-/** Qualidade suficiente para uma onda senoidal e um arquivo pequeno. */
+/** Qualidade suficiente para as notas de referência e um arquivo pequeno. */
 const SAMPLE_RATE = 22_050;
 /** Folga antes de soltar o tocador e apagar o arquivo, depois da última nota. */
 const RELEASE_MS = 500;
@@ -15,10 +15,10 @@ const RELEASE_MS = 500;
  */
 export function createExpoNotePlayer(): NotePlayer {
   return {
-    play(notes, secondsPerNote) {
-      if (notes.length === 0) return () => undefined;
+    play(tones) {
+      if (tones.length === 0) return () => undefined;
       const file = new File(Paths.cache, `vocal-notes-${createLocalId()}.wav`);
-      file.write(notesWav(notes, secondsPerNote, SAMPLE_RATE));
+      file.write(tonesWav(tones, SAMPLE_RATE));
       const player = createAudioPlayer(file.uri);
       player.play();
       let stopped = false;
@@ -33,7 +33,8 @@ export function createExpoNotePlayer(): NotePlayer {
           // O cache é do sistema: o que sobrar ele limpa.
         }
       };
-      const timer = setTimeout(stop, notes.length * secondsPerNote * 1000 + RELEASE_MS);
+      const seconds = tones.reduce((total, tone) => total + tone.seconds, 0);
+      const timer = setTimeout(stop, seconds * 1000 + RELEASE_MS);
       return stop;
     },
   };
