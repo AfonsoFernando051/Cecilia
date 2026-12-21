@@ -5,6 +5,7 @@ import type {
   CatalogSong,
   LiturgicalMoment,
   MediaProvider,
+  MelodyRange,
   SongLinks,
   SongTagging,
   SongTags,
@@ -32,8 +33,12 @@ const PROPOSED_TAGS = `CASE WHEN version.proposed_moments IS NULL THEN NULL
   ELSE json_build_object('moments', version.proposed_moments,
                          'seasons', version.proposed_seasons,
                          'themes', version.proposed_themes) END AS "proposedTags"`;
+/** As duas notas vêm juntas ou nenhuma (ver a migração). */
+export const MELODY = `CASE WHEN version.melody_lowest IS NULL THEN NULL
+  ELSE json_build_object('lowest', version.melody_lowest,
+                         'highest', version.melody_highest) END AS melody`;
 const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.revision,
-  version.chordpro AS "chordPro", version.original_key AS "originalKey", version.status,
+  version.chordpro AS "chordPro", version.original_key AS "originalKey", ${MELODY}, version.status,
   version.rejection_reason AS "rejectionReason", version.created_at AS "createdAt",
   version.proposed_artists AS "proposedArtists", version.proposed_youtube_url AS "proposedYoutube",
   version.proposed_spotify_url AS "proposedSpotify", ${PROPOSED_TAGS}`;
@@ -65,9 +70,10 @@ type ListingRow = SongRow & { readonly current: PublishedVersionSummary | null }
 
 type VersionRow = Omit<
   SongVersion,
-  'createdAt' | 'rejectionReason' | 'proposedLinks' | 'proposedTags' | 'proposedArtists'
+  'createdAt' | 'melody' | 'rejectionReason' | 'proposedLinks' | 'proposedTags' | 'proposedArtists'
 > & {
   readonly createdAt: Date;
+  readonly melody: MelodyRange | null;
   readonly rejectionReason: string | null;
   readonly proposedYoutube: string | null;
   readonly proposedSpotify: string | null;
@@ -91,6 +97,7 @@ function toListing({ current, ...row }: ListingRow): SongListing {
 
 function toVersion({
   createdAt,
+  melody,
   rejectionReason,
   proposedYoutube,
   proposedSpotify,
@@ -101,6 +108,7 @@ function toVersion({
   return {
     ...version,
     createdAt: createdAt.toISOString(),
+    ...(melody ? { melody } : {}),
     ...(rejectionReason ? { rejectionReason } : {}),
     ...(proposedYoutube || proposedSpotify
       ? { proposedLinks: { youtube: proposedYoutube, spotify: proposedSpotify } }
@@ -249,8 +257,9 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
     const { rows } = await this.db.query<VersionRow>(
       `INSERT INTO song_versions AS version (song_id, revision, chordpro, original_key,
          created_by, proposed_youtube_url, proposed_spotify_url, proposed_moments,
-         proposed_seasons, proposed_themes, proposed_artists)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         proposed_seasons, proposed_themes, proposed_artists, melody_lowest,
+         melody_highest)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
        RETURNING ${VERSION_COLUMNS}`,
       [
         version.songId,
@@ -264,6 +273,8 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
         version.tags?.seasons ?? null,
         version.tags?.themes ?? null,
         version.artists ?? null,
+        version.melody?.lowest ?? null,
+        version.melody?.highest ?? null,
       ],
     );
     if (!rows[0]) throw new Error('Created version could not be loaded');

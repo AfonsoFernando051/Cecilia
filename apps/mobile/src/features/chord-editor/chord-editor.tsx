@@ -28,6 +28,7 @@ import { Heading, Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { PdfImport } from '../pdf-import/pdf-import';
 import { ArtistFields } from './artist-fields';
+import { MelodyFields } from './melody-fields';
 
 const KEYS = [...listKeys('major'), ...listKeys('minor')].map((key) => {
   const name = formatKey(key);
@@ -142,6 +143,12 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
           <Muted>{t.editor.previewEmpty}</Muted>
         )}
       </Panel>
+      <MelodyFields
+        lowest={draft.melodyLowest ?? null}
+        highest={draft.melodyHighest ?? null}
+        onChange={(lowest, highest) => update({ melodyLowest: lowest, melodyHighest: highest })}
+        error={errors.melody}
+      />
       <Heading>{t.editor.themes}</Heading>
       <Muted>{t.editor.themesHint}</Muted>
       {target.kind === 'new-version' && <Muted>{t.editor.versionTagsHint}</Muted>}

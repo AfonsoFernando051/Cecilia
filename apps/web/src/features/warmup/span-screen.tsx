@@ -1,6 +1,6 @@
 'use client';
 
-import { useMessages, useSpanMeter, type SpanMeter } from '@missa/app-core';
+import { useMessages, useNoteName, useSpanMeter, type SpanMeter } from '@missa/app-core';
 import type { Extreme } from '@missa/chords';
 import { SPAN_NOTES, checkSpan, limitsOf, withSpan, type VocalSpan } from '@missa/domain';
 import { Check, Mic } from 'lucide-react';
@@ -8,7 +8,7 @@ import { useId, useState } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { Button } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
-import { SpanText, useNoteName } from './span-summary';
+import { SpanText } from './span-summary';
 import { useWarmupSettings } from './use-warmup-settings';
 import { MicrophoneNotice } from './voice-feedback';
 

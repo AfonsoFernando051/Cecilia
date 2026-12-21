@@ -33,6 +33,7 @@ export class PlaylistOfflinePackages {
           hash: digest.sha256Hex(content.chordPro),
           songTitle: content.songTitle,
           originalKey: content.originalKey,
+          ...(content.melody ? { melody: content.melody } : {}),
           eventKey: song.arrangement?.key ?? content.originalKey,
           ...(song.arrangement && { capo: song.arrangement.capo }),
           moment: null,

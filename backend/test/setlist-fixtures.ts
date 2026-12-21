@@ -31,7 +31,11 @@ export function setlistFixtures(harness: () => Harness) {
     return found;
   }
 
-  const submitSong = async (token: string, title = `Canção ${randomUUID()}`) => {
+  const submitSong = async (
+    token: string,
+    title = `Canção ${randomUUID()}`,
+    more: Record<string, unknown> = {},
+  ) => {
     const response = await harness().request('/songs/submissions', token, {
       body: {
         title,
@@ -40,6 +44,7 @@ export function setlistFixtures(harness: () => Harness) {
         originalKey: 'G',
         moments: ['entrance'],
         themes: ['mass'],
+        ...more,
       },
     });
     return (await response.json()) as CatalogSong;
@@ -49,10 +54,10 @@ export function setlistFixtures(harness: () => Harness) {
     ((await (await harness().request(`/songs/${songId}`, token)).json()) as SongDetail).latest;
 
   /** Música publicada pela API: uma conta envia, a moderação aprova (BR22). */
-  async function publishedSong(title?: string) {
+  async function publishedSong(title?: string, more?: Record<string, unknown>) {
     const judge = await moderator();
     const author = await account();
-    const song = await submitSong(author.token, title);
+    const song = await submitSong(author.token, title, more);
     const version = await versionOf(author.token, song.id);
     const response = await harness().request(
       `/moderation/submissions/${version.id}/decision`,

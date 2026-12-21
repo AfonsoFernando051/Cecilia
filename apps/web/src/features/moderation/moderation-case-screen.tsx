@@ -5,6 +5,7 @@ import {
   useModerationActions,
   useModerationCase,
   useMessages,
+  useNoteName,
 } from '@missa/app-core';
 import type { ModerationCase } from '@missa/api-client';
 import { artistCredit, type SongTagging, type SongVersion } from '@missa/domain';
@@ -111,12 +112,18 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
 
 function Sheet({ title, version }: { title: string; version: SongVersion }) {
   const t = useMessages();
+  const nameOf = useNoteName();
   return (
     <section className="grid content-start gap-2">
       <h2>{title}</h2>
       <p className="text-sm text-muted-foreground">
         {t.moderation.versionAndKey(version.revision, version.originalKey)}
       </p>
+      {version.melody && (
+        <p className="text-sm">
+          {t.melody.range(nameOf(version.melody.lowest), nameOf(version.melody.highest))}
+        </p>
+      )}
       <div className="panel p-4">
         <TransposedChordSheet
           source={version.chordPro}

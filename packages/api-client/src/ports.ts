@@ -34,6 +34,7 @@ import type {
   SongVersion,
   SuggestionReason,
   User,
+  MelodyRange,
 } from '@missa/domain';
 
 /**
@@ -226,6 +227,8 @@ export interface VersionProposal {
   readonly artists?: readonly string[];
   readonly chordPro: string;
   readonly originalKey: string;
+  /** As notas extremas da melodia, no tom original (BR54). */
+  readonly melody?: MelodyRange;
   /** Só valem na música quando a moderação aprova a versão; um serviço vazio não a altera (BR19). */
   readonly links?: Partial<SongLinks>;
   /**
@@ -241,6 +244,8 @@ export interface SongSubmission {
   readonly artists: readonly string[];
   readonly chordPro: string;
   readonly originalKey: string;
+  /** As notas extremas da melodia, no tom original (BR54). */
+  readonly melody?: MelodyRange;
   readonly moments: readonly LiturgicalMoment[];
   /** Vazio ou ausente significa adequada a qualquer tempo. */
   readonly seasons?: readonly LiturgicalSeason[];
@@ -379,6 +384,8 @@ export interface OfflineManifestDto {
     readonly hash: string;
     readonly songTitle: string;
     readonly originalKey: string;
+    /** Ausente quando ninguém informou as notas da melodia (BR54). */
+    readonly melody?: MelodyRange;
     readonly eventKey: string;
     readonly capo?: number;
     readonly moment: LiturgicalMoment | null;
@@ -504,6 +511,7 @@ export interface SharedSetlistItem {
   readonly hash: string;
   readonly songTitle: string;
   readonly originalKey: string;
+  readonly melody?: MelodyRange;
   readonly eventKey: string;
   readonly capo?: number;
   readonly moment: LiturgicalMoment | null;

@@ -1,4 +1,10 @@
-import type { MinistryEvent, Playlist, SetlistRevision, SongLinks } from '@missa/domain';
+import type {
+  MinistryEvent,
+  Playlist,
+  SetlistRevision,
+  SongLinks,
+  MelodyRange,
+} from '@missa/domain';
 
 /** O que este módulo precisa dos repertórios: a última revisão publicada e o evento dela. */
 export interface PublishedSetlists {
@@ -18,6 +24,7 @@ export interface DeliverableContent {
   readonly songTitle: string;
   readonly links: SongLinks;
   readonly originalKey: string;
+  readonly melody?: MelodyRange | null;
   readonly chordPro: string;
 }
 

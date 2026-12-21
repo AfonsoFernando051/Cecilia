@@ -120,6 +120,30 @@ describe('submitting a song', () => {
     expect((await search(other.token, { query: 'Canção de Entrada' })).total).toBe(0);
   });
 
+  it('keeps the lowest and the highest notes of the melody, when the author knows them (BR54)', async () => {
+    const { token } = await account();
+    const melody = { lowest: 57, highest: 74 };
+
+    const known = (await (await submit(token, { ...submission(), melody })).json()) as CatalogSong;
+    const unknown = (await (await submit(token, submission())).json()) as CatalogSong;
+
+    expect((await detail(token, known.id)).latest.melody).toEqual(melody);
+    expect((await detail(token, unknown.id)).latest).not.toHaveProperty('melody');
+  });
+
+  it('refuses notes that make no melody', async () => {
+    const { token } = await account();
+    for (const melody of [
+      { lowest: 74, highest: 57 },
+      { lowest: 40, highest: 80 },
+      { lowest: 10, highest: 20 },
+      { lowest: 57 },
+      { lowest: 57.5, highest: 60 },
+    ]) {
+      expect((await submit(token, { ...submission(), melody })).status).toBe(400);
+    }
+  });
+
   it('keeps the categories the author chose, once each, and none when not given', async () => {
     const { token } = await account();
 

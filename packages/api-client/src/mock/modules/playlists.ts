@@ -6,6 +6,7 @@ import {
   PLAYLISTS_PER_ACCOUNT_MAX,
   playlistItemKey,
   playlistName,
+  type MelodyRange,
   type Playlist,
   type PlaylistSong,
 } from '@missa/domain';
@@ -29,7 +30,7 @@ export function createPlaylistsApi(ctx: MockContext): PlaylistsApi {
   /** A versão publicada mais recente de cada música publicada. */
   const published = (
     songIds: readonly string[],
-  ): Map<string, PlaylistSong & { chordPro: string }> =>
+  ): Map<string, PlaylistSong & { chordPro: string; melody: MelodyRange | undefined }> =>
     new Map(
       ctx
         .db()
@@ -46,6 +47,7 @@ export function createPlaylistsApi(ctx: MockContext): PlaylistsApi {
                 title: song.title,
                 artist: song.artist,
                 originalKey: current.originalKey,
+                melody: current.melody,
                 chordPro: current.chordPro,
               },
             ] as const,
@@ -188,6 +190,7 @@ export function createPlaylistsApi(ctx: MockContext): PlaylistsApi {
             hash: mockHash(found.chordPro),
             songTitle: found.title,
             originalKey: found.originalKey,
+            ...(found.melody ? { melody: found.melody } : {}),
             eventKey: stored.arrangements?.[songId]?.key ?? found.originalKey,
             ...(stored.arrangements?.[songId] && { capo: stored.arrangements[songId].capo }),
             moment: null,

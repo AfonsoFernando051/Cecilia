@@ -429,6 +429,46 @@ export const ptBR = {
       'unclosed-section': 'seção aberta sem fechamento',
     },
   },
+  /** As notas extremas da melodia e o tom que cabe na voz de quem canta (BR54). */
+  melody: {
+    title: 'Melodia (opcional)',
+    hint: 'A nota mais grave e a mais aguda que se canta, no tom original. Ajudam cada um a achar o tom para a própria voz.',
+    lowest: 'Nota mais grave da melodia',
+    highest: 'Nota mais aguda da melodia',
+    unknown: 'Não sei',
+    range: (lowest: string, highest: string) => `Melodia de ${lowest} a ${highest}`,
+    errors: {
+      incomplete: 'Informe as duas notas da melodia ou nenhuma.',
+      inverted: 'A nota mais aguda da melodia precisa ficar acima da mais grave.',
+      'too-wide': 'As notas da melodia passam de três oitavas. Confira as duas.',
+      'out-of-range': 'Escolha notas de Dó 2 a Mi 6.',
+    },
+    myKey: {
+      open: 'Tom para a minha voz',
+      needSpan: 'Primeiro, diga até onde a sua voz vai com conforto. Leva um minuto.',
+      findSpan: 'Descobrir minha extensão',
+      yourVoice: (span: string) => `Sua voz: ${span}`,
+      needMelody: (key: string) =>
+        `Ninguém informou as notas desta melodia. Se você sabe, informe no tom ${key}. Vale só para você, nesta leitura.`,
+      use: 'Ver os tons',
+      today: (key: string) => `Hoje, em ${key}`,
+      fits: (lowest: string, highest: string) =>
+        `Você canta de ${lowest} a ${highest}. Cabe na sua voz.`,
+      passes: (lowest: string, highest: string, semitones: number) =>
+        `Você cantaria de ${lowest} a ${highest}. Passa ${semitones === 1 ? 'meio tom' : `${semitones} semitons`} do seu conforto.`,
+      suggestions: 'Tons que cabem na sua voz',
+      closest: 'Nenhum tom cabe inteiro. Estes passam menos',
+      from: (lowest: string, highest: string) => `De ${lowest} a ${highest}`,
+      guitar: (capo: number, shape: string) =>
+        capo === 0
+          ? 'Violão: formas abertas'
+          : `Violão: capotraste na ${capo}ª casa, formas de ${shape}`,
+      current: 'Tom de hoje',
+      useKey: (key: string) => `Usar ${key}`,
+      onlyYou: 'Muda só a sua leitura. O tom do evento quem muda é a coordenação.',
+      close: 'Fechar',
+    },
+  },
   submission: {
     missingTitle: 'Informe o título.',
     missingArtist: 'Informe o artista ou autor.',

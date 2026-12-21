@@ -1,4 +1,4 @@
-import type { SongLinks } from '@missa/domain';
+import type { MelodyRange, SongLinks } from '@missa/domain';
 import type { SetlistVersionReference } from '@missa/domain';
 import type { VersionReferenceRepository } from './ports';
 
@@ -6,6 +6,7 @@ export interface VersionContent {
   readonly songTitle: string;
   readonly links: SongLinks;
   readonly originalKey: string;
+  readonly melody: MelodyRange | null;
   readonly chordPro: string;
 }
 
@@ -39,9 +40,9 @@ export class CatalogReferences {
   async contents(versionIds: readonly string[]): Promise<Map<string, VersionContent>> {
     const found = await this.references.publishedContents(versionIds);
     return new Map(
-      found.map(({ versionId, songTitle, originalKey, chordPro, links }) => [
+      found.map(({ versionId, songTitle, originalKey, melody, chordPro, links }) => [
         versionId,
-        { songTitle, originalKey, chordPro, links },
+        { songTitle, originalKey, melody, chordPro, links },
       ]),
     );
   }

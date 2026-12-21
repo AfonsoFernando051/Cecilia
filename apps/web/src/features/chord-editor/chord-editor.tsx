@@ -27,6 +27,7 @@ import {
 } from '@missa/app-core';
 import { PdfImport } from '../pdf-import/pdf-import';
 import { ArtistFields } from './artist-fields';
+import { MelodyFields } from './melody-fields';
 
 const KEYS = [...listKeys('major'), ...listKeys('minor')].map(formatKey);
 
@@ -142,6 +143,12 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
             ))}
           </ul>
         )}
+        <MelodyFields
+          lowest={draft.melodyLowest ?? null}
+          highest={draft.melodyHighest ?? null}
+          onChange={(lowest, highest) => update({ melodyLowest: lowest, melodyHighest: highest })}
+          error={errors.melody}
+        />
         <TagCheckboxes
           legend={t.editor.themes}
           hint={

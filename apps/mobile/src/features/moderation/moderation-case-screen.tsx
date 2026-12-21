@@ -4,6 +4,7 @@ import {
   useModerationActions,
   useModerationCase,
   useMessages,
+  useNoteName,
 } from '@missa/app-core';
 import { artistCredit, type SongTagging, type SongVersion } from '@missa/domain';
 import { useState } from 'react';
@@ -97,10 +98,16 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
 
 function Sheet({ title, version }: { title: string; version: SongVersion }) {
   const t = useMessages();
+  const nameOf = useNoteName();
   return (
     <>
       <Heading>{title}</Heading>
       <Muted>{t.moderation.versionAndKey(version.revision, version.originalKey)}</Muted>
+      {version.melody && (
+        <Muted>
+          {t.melody.range(nameOf(version.melody.lowest), nameOf(version.melody.highest))}
+        </Muted>
+      )}
       <Panel>
         <ChordSheet
           source={version.chordPro}

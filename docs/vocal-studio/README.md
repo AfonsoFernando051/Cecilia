@@ -45,7 +45,7 @@ Estudo de 21/12/2026 para evoluir o Treino vocal, a pedido do usuário. O códig
 ### Dependem de você
 
 1. Quem revisa os exercícios e os tetos: um professor de canto ou um fonoaudiólogo?
-2. Quem informa a nota mais grave e a mais aguda de cada música: quem contribui, a moderação ou ambos?
+2. ~~Quem informa a nota mais grave e a mais aguda de cada música~~ Decidido em 21/12/2026: quem contribui, sem ser obrigatório, com conferência da moderação (BR54).
 3. A coordenação pode ver a extensão vocal de um membro que aceitar compartilhar?
 4. Gravação de voz entra no produto? Muda a promessa de que nada é gravado.
 5. O que será Premium, se algo for ([proposta](12-monetizacao.md)).

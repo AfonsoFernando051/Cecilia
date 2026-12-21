@@ -16,8 +16,8 @@ As demandas aprovadas ou prontas para começar também estão no [backlog princi
 | 10 | DEM-109 | Ache a nota e Segure a nota | 2 | M | DEM-109 |
 | 11 | DEM-109 | Retorno no exercício guiado | 2 | M | DEM-109 |
 | 12 | DEM-110 | Novos exercícios e trilhas | 2 | M | Revisão profissional antes de publicar |
-| 13 | — | Extensão da melodia na versão da música | 3 | M | Decisão 2 |
-| 14 | — | Sugerir tom e capotraste | 3 | M | Item 13 |
+| 13 | DEM-113 | Extensão da melodia na versão da música | 3 | M | Decisão 2 |
+| 14 | DEM-113 | Sugerir tom e capotraste | 3 | M | Item 13 |
 | 15 | — | Aquecer para este repertório | 3 | P | Itens 9 e 13 |
 | 16 | — | Graus e intervalos | 2 | M | — |
 | 17 | — | Treino de terça | 4 | M | Item 11 |

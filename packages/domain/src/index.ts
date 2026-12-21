@@ -304,6 +304,14 @@ export {
   withSpan,
   type VocalSettings,
 } from './warmup/settings';
+export {
+  fitInKey,
+  suggestKeys,
+  type KeySuggestion,
+  type MelodyFit,
+  type SongForVoice,
+} from './warmup/suggest-key';
+export { checkMelody, type MelodyError, type MelodyRange } from './catalog/melody';
 export { SPAN_NOTES, checkSpan, type SpanCheck, type VocalSpan } from './warmup/span';
 export {
   VOCAL_TRACKS,

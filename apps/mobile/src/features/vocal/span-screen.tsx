@@ -1,4 +1,4 @@
-import { useMessages, useSpanMeter, type SpanMeter } from '@missa/app-core';
+import { useMessages, useNoteName, useSpanMeter, type SpanMeter } from '@missa/app-core';
 import type { Extreme } from '@missa/chords';
 import { SPAN_NOTES, checkSpan, limitsOf, withSpan, type VocalSpan } from '@missa/domain';
 import { Check, Mic } from 'lucide-react-native';
@@ -10,7 +10,7 @@ import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { SelectField } from '../../ui/select-field';
 import { Body, Heading, Muted, Rubric, Strong } from '../../ui/text';
-import { useNoteName, useSpanText } from './span-summary';
+import { useSpanText } from './span-summary';
 import { useVocalSettings } from './vocal-settings';
 import { MicrophoneNotice } from './voice-feedback';
 

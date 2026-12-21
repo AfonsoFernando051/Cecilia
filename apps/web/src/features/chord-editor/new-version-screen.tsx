@@ -37,6 +37,8 @@ export function NewVersionScreen({ songId }: { songId: string }) {
             artists: song.artists.length ? song.artists.map(({ name }) => name) : [song.artist],
             originalKey: latest.originalKey,
             chordPro: latest.chordPro,
+            melodyLowest: latest.melody?.lowest ?? null,
+            melodyHighest: latest.melody?.highest ?? null,
             // Sem mudança, a versão não propõe marcações novas (BR21).
             moments: song.tags.moments,
             seasons: song.tags.seasons,

@@ -1,20 +1,10 @@
-import { useMessages } from '@missa/app-core';
-import { noteOfMidi } from '@missa/chords';
+import { useMessages, useNoteName } from '@missa/app-core';
 import type { VocalSpan } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { Strong } from '../../ui/text';
-
-/** O nome de uma nota por extenso, com a oitava: "Lá 2". */
-export function useNoteName(): (midi: number) => string {
-  const { spokenNote } = useMessages().tuner;
-  return (midi) => {
-    const { pitchClass, octave } = noteOfMidi(midi);
-    return spokenNote(pitchClass, octave);
-  };
-}
 
 /** "Lá 2 a Mi 4"; nulo sem extensão. */
 export function useSpanText(span: VocalSpan | null): string | null {

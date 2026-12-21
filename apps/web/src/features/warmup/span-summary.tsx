@@ -1,18 +1,8 @@
 'use client';
 
-import { useMessages } from '@missa/app-core';
-import { noteOfMidi } from '@missa/chords';
+import { useMessages, useNoteName } from '@missa/app-core';
 import type { VocalSpan } from '@missa/domain';
 import Link from 'next/link';
-
-/** O nome de uma nota por extenso, com a oitava: "Lá 2". */
-export function useNoteName(): (midi: number) => string {
-  const { spokenNote } = useMessages().tuner;
-  return (midi) => {
-    const { pitchClass, octave } = noteOfMidi(midi);
-    return spokenNote(pitchClass, octave);
-  };
-}
 
 /** "Lá 2 a Mi 4". */
 export function SpanText({ span }: { readonly span: VocalSpan }) {

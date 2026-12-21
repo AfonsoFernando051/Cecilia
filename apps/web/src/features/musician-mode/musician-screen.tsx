@@ -36,6 +36,7 @@ import { usePageAutoScroll } from './use-page-auto-scroll';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
 import { GiveKey } from './give-key';
+import { KeyForMyVoice } from './key-for-my-voice';
 import { playPath } from './play-path';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -387,6 +388,15 @@ function Player({
           <div className="flex flex-wrap items-end gap-3">
             <CapoControl soundKey={display.key} value={capo} onChange={setReadingCapo} />
             <GiveKey soundKey={display.key} />
+            <KeyForMyVoice
+              versionId={item.songVersionId}
+              originalKey={item.originalKey}
+              currentKey={display.key}
+              melody={item.melody}
+              onUse={(key) =>
+                preferences.setPersonalKey(preferenceKey, key === item.eventKey ? null : key)
+              }
+            />
           </div>
         )}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}

@@ -1,4 +1,4 @@
-import { isArrangement, type User } from '@missa/domain';
+import { checkMelody, isArrangement, type MelodyRange, type User } from '@missa/domain';
 import { ApiError } from '../errors';
 import type { AccountDeletion, SignInMethods } from '../ports';
 
@@ -8,6 +8,15 @@ const unexpected = () => new ApiError('server', 'unexpected_response');
 export function optionalCapo(item: Record<string, unknown>): { capo?: number } {
   if (item.capo === undefined) return {};
   return { capo: parseArrangement({ key: item.eventKey, capo: item.capo }).capo };
+}
+
+/** As notas extremas da melodia; ausentes quando ninguém informou e em servidores anteriores. */
+export function optionalMelody(item: Record<string, unknown>): { melody?: MelodyRange } {
+  if (item.melody === undefined || item.melody === null) return {};
+  const melody = record(item.melody);
+  const checked = checkMelody(integer(melody.lowest), integer(melody.highest));
+  if (!checked.ok || !checked.value) throw unexpected();
+  return { melody: checked.value };
 }
 
 export function parseArrangement(value: unknown) {

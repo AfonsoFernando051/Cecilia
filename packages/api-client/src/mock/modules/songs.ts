@@ -5,6 +5,7 @@ import {
   mayProposeVersion,
   canViewSong,
   canViewVersion,
+  checkMelody,
   checkSongLinks,
   cleanArtistNames,
   fileReport,
@@ -18,6 +19,7 @@ import {
   splitVersions,
   type ArtistSummary,
   type CatalogSong,
+  type MelodyRange,
   type SongVersion,
   type User,
   type Viewer,
@@ -49,6 +51,13 @@ function listingOf(song: CatalogSong, versions: readonly SongVersion[]): SongLis
   const latest = versions.filter((version) => version.status === 'published').at(-1);
   if (!latest) return song;
   return { ...song, current: { originalKey: latest.originalKey, revision: latest.revision } };
+}
+
+/** A mesma conferência do servidor (BR54). */
+function melodyOf({ melody }: { readonly melody?: MelodyRange }): { melody?: MelodyRange } {
+  const checked = checkMelody(melody?.lowest, melody?.highest);
+  if (!checked.ok) throw new ApiError('validation', 'invalid-melody');
+  return checked.value ? { melody: checked.value } : {};
 }
 
 export function createSongsApi(ctx: MockContext): SongsApi {
@@ -159,6 +168,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       if (!input.chordPro.trim() || !input.originalKey.trim()) throw new ApiError('validation');
       const links = checkSongLinks(input.links);
       if (!links.ok) throw new ApiError('validation', links.error);
+      const melody = melodyOf(input);
       const artists = proposedArtistNames(entry.song.artists, input.artists);
       if (
         artists &&
@@ -173,6 +183,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         revision,
         chordPro: input.chordPro,
         originalKey: input.originalKey,
+        ...melody,
         createdAt: ctx.now().toISOString(),
         status: 'pending',
         ...(links.value.youtube || links.value.spotify ? { proposedLinks: links.value } : {}),
@@ -242,6 +253,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         revision: 1,
         chordPro: input.chordPro,
         originalKey: input.originalKey,
+        ...melodyOf(input),
         createdAt: ctx.now().toISOString(),
         status: 'pending',
       };

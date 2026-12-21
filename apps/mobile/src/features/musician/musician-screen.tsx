@@ -31,6 +31,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted, Title } from '../../ui/text';
 import { ListenLinks } from '../../ui/listen-links';
 import { GiveKey } from './give-key';
+import { KeyForMyVoice } from './key-for-my-voice';
 import {
   FocusControls,
   ReadingSettings,
@@ -369,6 +370,15 @@ function Stage({
           >
             <CapoControl soundKey={display.key} value={capo} onChange={setReadingCapo} />
             <GiveKey soundKey={display.key} />
+            <KeyForMyVoice
+              versionId={item.songVersionId}
+              originalKey={item.originalKey}
+              currentKey={display.key}
+              melody={item.melody}
+              onUse={(key) =>
+                preferences.setPersonalKey(preferenceKey, key === item.eventKey ? null : key)
+              }
+            />
           </View>
         )}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}

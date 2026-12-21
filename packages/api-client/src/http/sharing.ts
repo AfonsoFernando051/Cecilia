@@ -5,6 +5,7 @@ import { instant, sha256 } from './offline';
 import {
   dictionaryOf,
   optionalCapo,
+  optionalMelody,
   flag,
   integer,
   listOf,
@@ -49,6 +50,7 @@ function parseShared(value: unknown): SharedSetlistDto {
         hash: sha256(item.hash),
         songTitle: text(item.songTitle),
         originalKey: text(item.originalKey),
+        ...optionalMelody(item),
         eventKey: text(item.eventKey),
         ...optionalCapo(item),
         moment: nullable(parseMoment)(item.moment),
