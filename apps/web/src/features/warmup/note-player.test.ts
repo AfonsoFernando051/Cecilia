@@ -61,6 +61,21 @@ describe('createBrowserNotePlayer', () => {
     expect(audio.sources[0]?.stop).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the exercise usable when the browser refuses to open an audio device', () => {
+    audio.created.mockImplementationOnce(() => {
+      throw new DOMException('Audio unavailable', 'NotSupportedError');
+    });
+    const player = createBrowserNotePlayer();
+    const tones = [{ notes: [60], seconds: 1 }];
+
+    const stop = player.play(tones);
+    expect(() => stop()).not.toThrow();
+    expect(audio.sources).toHaveLength(0);
+
+    player.play(tones);
+    expect(audio.sources[0]?.start).toHaveBeenCalledTimes(1);
+  });
+
   it('plays nothing without sounds, or in a browser without audio', () => {
     createBrowserNotePlayer().play([]);
     vi.stubGlobal('AudioContext', undefined);
