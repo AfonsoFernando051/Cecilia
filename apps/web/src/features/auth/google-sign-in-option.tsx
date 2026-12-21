@@ -11,10 +11,7 @@ import { destinationAfterAuth } from '../../providers/onboarding-storage';
  * "Continuar com Google" nas telas de entrada e de cadastro (ADR-029). O primeiro acesso
  * cria a conta, então o mesmo botão serve às duas. Não aparece sem o client ID.
  */
-export function GoogleSignInOption({
-  stayOnPage = false,
-  purpose = 'sign-in',
-}: { stayOnPage?: boolean; purpose?: 'sign-in' | 'sign-up' } = {}) {
+export function GoogleSignInOption({ stayOnPage = false }: { stayOnPage?: boolean } = {}) {
   const t = useMessages();
   const router = useRouter();
   const session = useSession();
@@ -37,7 +34,6 @@ export function GoogleSignInOption({
       <GoogleWebButton
         onCredential={(idToken) => void enter(idToken)}
         onFailure={() => setError(t.auth.google.failed)}
-        purpose={purpose}
       />
       {error && (
         <p role="alert" className="notice notice-danger">

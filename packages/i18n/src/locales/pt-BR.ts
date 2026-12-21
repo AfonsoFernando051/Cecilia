@@ -1064,6 +1064,7 @@ export const ptBR = {
     recordsKept:
       'Os registros de moderação são guardados enquanto a música estiver publicada e por mais 5 anos, mesmo depois da exclusão.',
     signInToRequest: 'Entrar para pedir a exclusão',
+    goHome: 'Ir para o início',
   },
   /** Painel só da demonstração. */
   demoTools: {

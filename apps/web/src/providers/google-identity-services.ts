@@ -20,7 +20,7 @@ export interface GoogleIdentityApi {
       type: 'standard';
       theme: 'outline';
       size: 'large';
-      text: 'continue_with' | 'signup_with';
+      text: 'continue_with';
       shape: 'rectangular';
       logo_alignment: 'left';
       locale: string;
@@ -79,10 +79,7 @@ export function createGoogleIdentityServices(
   { load = scriptLoader() }: GoogleIdentityServicesOptions = {},
 ): GoogleWeb {
   return {
-    renderButton(
-      host: HTMLElement,
-      { onCredential, onFailure, purpose = 'sign-in' }: GoogleButtonRequest,
-    ) {
+    renderButton(host: HTMLElement, { onCredential, onFailure }: GoogleButtonRequest) {
       let active = true;
       void load().then(
         (api) => {
@@ -100,9 +97,9 @@ export function createGoogleIdentityServices(
             type: 'standard',
             theme: 'outline',
             size: 'large',
-            // Com uma conta do Google aberta no navegador, o próprio Google troca o texto por
-            // "Continuar como …"; sem ela, o cadastro diz "Inscrever-se com o Google".
-            text: purpose === 'sign-up' ? 'signup_with' : 'continue_with',
+            // O mesmo texto no acesso e no cadastro: com "signup_with", o Google mostrava "Fazer
+            // login como …" na tela de criar conta. Com uma conta aberta, vira "Continuar como …".
+            text: 'continue_with',
             shape: 'rectangular',
             logo_alignment: 'left',
             locale: 'pt-BR',

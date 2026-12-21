@@ -4,7 +4,11 @@ import type { ScrollViewInstance } from 'react-native';
 import { useCopilot } from 'react-native-copilot';
 import { homeTourStorage } from '../../providers/home-tour-storage';
 
-export function useHomeTour(scroll: RefObject<ScrollViewInstance | null>) {
+/** `accountId` nulo enquanto a sessão carrega: o tour espera. */
+export function useHomeTour(
+  scroll: RefObject<ScrollViewInstance | null>,
+  accountId: string | null,
+) {
   const { start, stop, visible, copilotEvents } = useCopilot();
   const [focused, setFocused] = useState(false);
   const [ministryReady, setMinistryReady] = useState(false);
@@ -23,8 +27,9 @@ export function useHomeTour(scroll: RefObject<ScrollViewInstance | null>) {
   );
 
   useEffect(() => {
+    if (!accountId) return;
     let mounted = true;
-    void homeTourStorage.hasSeen().then(
+    void homeTourStorage.hasSeen(accountId).then(
       (seen) => {
         if (!mounted) return;
         saved.current = seen;
@@ -37,21 +42,21 @@ export function useHomeTour(scroll: RefObject<ScrollViewInstance | null>) {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [accountId]);
 
   useEffect(() => {
     function recordStop() {
       if (!running.current) return;
       running.current = false;
-      if (saved.current) return;
+      if (saved.current || !accountId) return;
       saved.current = true;
-      void homeTourStorage.markSeen().catch(() => {
+      void homeTourStorage.markSeen(accountId).catch(() => {
         saved.current = false;
       });
     }
     copilotEvents.on('stop', recordStop);
     return () => copilotEvents.off('stop', recordStop);
-  }, [copilotEvents]);
+  }, [accountId, copilotEvents]);
 
   useEffect(() => {
     if (focused || !visible) return;
