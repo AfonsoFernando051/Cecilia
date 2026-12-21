@@ -1612,7 +1612,7 @@ export const ptBR = {
         title: 'Vibração de lábios',
         short: 'Lábios em “brrr” nas notas',
         instruction:
-          'Lábios soltos e ar contínuo: faça “brrr” seguindo as notas. A cada repetição, meio tom acima.',
+          'Lábios soltos e ar contínuo: faça “brrr” seguindo as notas. O tom sobe meio tom por vez e depois desce.',
       },
       siren: {
         title: 'Sirene',
@@ -1621,9 +1621,9 @@ export const ptBR = {
       },
       scales: {
         title: 'Escalas',
-        short: 'Dó a Sol, subindo meio tom',
+        short: 'Cinco notas, subindo e voltando',
         instruction:
-          'Cante “má, mé, mi, mó, mu” de Dó a Sol e volte. A cada repetição, meio tom acima.',
+          'Cante “má, mé, mi, mó, mu” em cinco notas e volte. O tom sobe meio tom por vez e depois desce.',
       },
       articulation: {
         title: 'Articulação',

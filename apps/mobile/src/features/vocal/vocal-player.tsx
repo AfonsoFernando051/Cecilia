@@ -1,16 +1,14 @@
-import { useMessages } from '@missa/app-core';
+import { useMessages, useWarmupSession, type WarmupSessionController } from '@missa/app-core';
 import {
-  exerciseNotes,
   isWarmupRoutine,
   routineSeconds,
-  stepsOf,
   type VoiceRange,
   type WarmupExercise,
   type WarmupRoutine,
 } from '@missa/domain';
+import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
 import { CircleCheck, Pause, Play, SkipForward, Volume2 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
@@ -21,10 +19,6 @@ import { useNotePlayer } from './note-player';
 import { useVocalSettings } from './vocal-settings';
 
 const VOICES: readonly VoiceRange[] = ['low', 'medium', 'high'];
-/** Quanto dura cada nota de referência, em segundos. */
-const NOTE_SECONDS = 0.6;
-/** Cada exercício cantado repete o padrão subindo meio tom; o tempo decide a repetição. */
-const SECONDS_PER_REPETITION = 15;
 
 const clockText = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -35,77 +29,41 @@ interface PlayerProps {
   readonly eventId?: string | undefined;
 }
 
+/** A tela fica acesa só enquanto o tempo corre: quem canta não toca nela. */
+function KeepAwake() {
+  useKeepAwake();
+  return null;
+}
+
 /** Uma rotina ou um exercício, passo a passo: o tempo corre sozinho e passa ao próximo. */
 export function VocalPlayer({ id, eventId }: PlayerProps) {
   const t = useMessages().warmup;
-  const steps = stepsOf(id);
-  const [index, setIndex] = useState(0);
-  const [remaining, setRemaining] = useState(steps[0]?.seconds ?? 0);
-  // O tempo só corre quando a pessoa começa: ela lê o exercício e se prepara antes.
-  const [running, setRunning] = useState(false);
-  const [started, setStarted] = useState(false);
-  const done = index >= steps.length;
+  const { voice } = useVocalSettings();
+  const session = useWarmupSession({ id, voice, player: useNotePlayer() });
 
-  useEffect(() => {
-    if (!running || done) return;
-    const timer = setInterval(() => setRemaining((seconds) => seconds - 1), 1000);
-    return () => clearInterval(timer);
-  }, [running, done]);
-
-  const goTo = (next: number) => {
-    setIndex(next);
-    setRemaining(steps[next]?.seconds ?? 0);
-  };
-
-  useEffect(() => {
-    if (!done && remaining <= 0) goTo(index + 1);
-  });
-
-  const current = steps[index];
   return (
     <Screen title={t.title} eyebrow={isWarmupRoutine(id) ? t.routines[id].title : t.eyebrow} back>
-      {done || !current ? (
-        <VocalDone id={id} exercises={steps.length} eventId={eventId} />
+      {session.running && <KeepAwake />}
+      {session.step ? (
+        <ExerciseStep session={session} step={session.step} />
       ) : (
-        <ExerciseStep
-          exercise={current.exercise}
-          position={index + 1}
-          total={steps.length}
-          remaining={remaining}
-          elapsed={current.seconds - remaining}
-          running={running}
-          started={started}
-          onToggle={() => {
-            setStarted(true);
-            setRunning((value) => !value);
-          }}
-          onSkip={() => goTo(index + 1)}
-        />
+        <VocalDone id={id} exercises={session.total} eventId={eventId} />
       )}
     </Screen>
   );
 }
 
 interface ExerciseStepProps {
-  readonly exercise: WarmupExercise;
-  readonly position: number;
-  readonly total: number;
-  readonly remaining: number;
-  readonly elapsed: number;
-  readonly running: boolean;
-  readonly started: boolean;
-  readonly onToggle: () => void;
-  readonly onSkip: () => void;
+  readonly session: WarmupSessionController;
+  readonly step: NonNullable<WarmupSessionController['step']>;
 }
 
-function ExerciseStep(props: ExerciseStepProps) {
+function ExerciseStep({ session, step }: ExerciseStepProps) {
   const t = useMessages().warmup;
-  const { exercise, position, total, remaining, elapsed, running, started } = props;
+  const { total, running, started } = session;
+  const { exercise, position, remaining, notes } = step;
   const { colors, spacing, radius } = useTheme();
   const settings = useVocalSettings();
-  const player = useNotePlayer();
-  const repetition = Math.floor(elapsed / SECONDS_PER_REPETITION);
-  const notes = exerciseNotes(exercise, settings.voice, repetition);
   const Icon = EXERCISE_ICONS[exercise];
 
   return (
@@ -117,14 +75,14 @@ function ExerciseStep(props: ExerciseStepProps) {
           importantForAccessibility="no-hide-descendants"
           style={{ flexDirection: 'row', gap: 4 }}
         >
-          {Array.from({ length: total }, (_, step) => (
+          {Array.from({ length: total }, (_, index) => (
             <View
-              key={step}
+              key={index}
               style={{
                 flex: 1,
                 height: 4,
                 borderRadius: 2,
-                backgroundColor: step < position ? colors.primary : colors.border,
+                backgroundColor: index < position ? colors.primary : colors.border,
               }}
             />
           ))}
@@ -164,10 +122,10 @@ function ExerciseStep(props: ExerciseStepProps) {
       >
         <Strong
           testID="vocal-timer"
-          accessibilityLabel={`${t.timeLeft}: ${clockText(Math.max(0, remaining))}`}
+          accessibilityLabel={`${t.timeLeft}: ${clockText(remaining)}`}
           style={{ fontSize: 40, fontFamily: fonts.monoBold }}
         >
-          {clockText(Math.max(0, remaining))}
+          {clockText(remaining)}
         </Strong>
       </View>
       {notes.length === 0 ? (
@@ -199,14 +157,14 @@ function ExerciseStep(props: ExerciseStepProps) {
           icon={Volume2}
           variant="outline"
           disabled={notes.length === 0}
-          onPress={() => player.play(notes, NOTE_SECONDS)}
+          onPress={session.listen}
         />
         <Button
           label={running ? t.pause : started ? t.resume : t.start}
           icon={running ? Pause : Play}
-          onPress={props.onToggle}
+          onPress={session.toggle}
         />
-        <Button label={t.skip} icon={SkipForward} variant="outline" onPress={props.onSkip} />
+        <Button label={t.skip} icon={SkipForward} variant="outline" onPress={session.skip} />
       </View>
     </View>
   );

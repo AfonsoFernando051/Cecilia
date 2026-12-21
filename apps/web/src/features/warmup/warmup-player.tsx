@@ -1,28 +1,23 @@
 'use client';
 
-import { useMessages } from '@missa/app-core';
+import { useMessages, useWarmupSession, type WarmupSessionController } from '@missa/app-core';
 import {
-  exerciseNotes,
   isWarmupRoutine,
   routineSeconds,
-  stepsOf,
   type VoiceRange,
   type WarmupExercise,
   type WarmupRoutine,
 } from '@missa/domain';
 import { CircleCheck, Droplet, Pause, Play, SkipForward, Volume2 } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
 import { Button, ButtonLink } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
+import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { useNotePlayer } from './note-player';
 import { EXERCISE_ICONS } from './warmup-screen';
 import { useWarmupSettings } from './use-warmup-settings';
 
 const VOICES: readonly VoiceRange[] = ['low', 'medium', 'high'];
-/** Quanto dura cada nota de referência, em segundos. */
-const NOTE_SECONDS = 0.6;
-/** Cada exercício cantado repete o padrão subindo meio tom; o tempo decide a repetição. */
-const SECONDS_PER_REPETITION = 15;
 
 const clockText = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -38,74 +33,29 @@ interface PlayerProps {
  * toca as notas na altura da voz escolhida.
  */
 export function WarmupPlayer({ id, eventId }: PlayerProps) {
-  const steps = stepsOf(id);
-  const [index, setIndex] = useState(0);
-  const [remaining, setRemaining] = useState(steps[0]?.seconds ?? 0);
-  // O tempo só corre quando a pessoa começa: ela lê o exercício e se prepara antes.
-  const [running, setRunning] = useState(false);
-  const [started, setStarted] = useState(false);
-  const done = index >= steps.length;
+  const { voice } = useWarmupSettings();
+  const session = useWarmupSession({ id, voice, player: useNotePlayer() });
+  useWakeLock(session.running);
 
-  useEffect(() => {
-    if (!running || done) return;
-    const timer = setInterval(() => setRemaining((seconds) => seconds - 1), 1000);
-    return () => clearInterval(timer);
-  }, [running, done]);
-
-  const goTo = (next: number) => {
-    setIndex(next);
-    setRemaining(steps[next]?.seconds ?? 0);
-  };
-
-  useEffect(() => {
-    if (!done && remaining <= 0) goTo(index + 1);
-  });
-
-  if (done) return <WarmupDone id={id} exercises={steps.length} eventId={eventId} />;
-  const current = steps[index];
-  if (!current) return null;
-
+  if (!session.step) return <WarmupDone id={id} exercises={session.total} eventId={eventId} />;
   return (
-    <ExerciseStep
-      routine={isWarmupRoutine(id) ? id : null}
-      started={started}
-      exercise={current.exercise}
-      position={index + 1}
-      total={steps.length}
-      remaining={remaining}
-      elapsed={current.seconds - remaining}
-      running={running}
-      onToggle={() => {
-        setStarted(true);
-        setRunning((value) => !value);
-      }}
-      onSkip={() => goTo(index + 1)}
-    />
+    <ExerciseStep routine={isWarmupRoutine(id) ? id : null} session={session} step={session.step} />
   );
 }
 
 interface ExerciseStepProps {
   /** A rotina em andamento; nula num exercício avulso, que já dá nome ao título. */
   readonly routine: WarmupRoutine | null;
-  readonly started: boolean;
-  readonly exercise: WarmupExercise;
-  readonly position: number;
-  readonly total: number;
-  readonly remaining: number;
-  readonly elapsed: number;
-  readonly running: boolean;
-  readonly onToggle: () => void;
-  readonly onSkip: () => void;
+  readonly session: WarmupSessionController;
+  readonly step: NonNullable<WarmupSessionController['step']>;
 }
 
-function ExerciseStep(props: ExerciseStepProps) {
+function ExerciseStep({ routine, session, step }: ExerciseStepProps) {
   const t = useMessages().warmup;
-  const { routine, started, exercise, position, total, remaining, elapsed, running } = props;
+  const { total, running, started } = session;
+  const { exercise, position, elapsed, remaining, notes } = step;
   const settings = useWarmupSettings();
-  const player = useNotePlayer();
   const voiceGroup = useId();
-  const repetition = Math.floor(elapsed / SECONDS_PER_REPETITION);
-  const notes = exerciseNotes(exercise, settings.voice, repetition);
   const Icon = EXERCISE_ICONS[exercise];
   const progress = elapsed / Math.max(1, elapsed + remaining);
 
@@ -115,12 +65,12 @@ function ExerciseStep(props: ExerciseStepProps) {
         {routine && <p className="rubric">{t.routines[routine].title}</p>}
         <p className="text-sm text-muted-foreground">{t.step(position, total)}</p>
         <div aria-hidden className="flex gap-1">
-          {Array.from({ length: total }, (_, step) => (
+          {Array.from({ length: total }, (_, index) => (
             <span
-              key={step}
+              key={index}
               className={cn(
                 'h-1 flex-1 rounded-full',
-                step < position ? 'bg-primary' : 'bg-border',
+                index < position ? 'bg-primary' : 'bg-border',
               )}
             />
           ))}
@@ -138,7 +88,7 @@ function ExerciseStep(props: ExerciseStepProps) {
         style={{ ['--progress' as string]: `${Math.round(progress * 100)}%` }}
       >
         <span role="timer" aria-label={t.timeLeft} className="font-mono text-4xl font-bold">
-          {clockText(Math.max(0, remaining))}
+          {clockText(remaining)}
         </span>
       </div>
       {notes.length === 0 ? (
@@ -167,12 +117,12 @@ function ExerciseStep(props: ExerciseStepProps) {
           variant="outline"
           aria-label={t.listen}
           disabled={notes.length === 0}
-          onClick={() => player.play(notes, NOTE_SECONDS)}
+          onClick={session.listen}
         >
           <Volume2 aria-hidden size={18} strokeWidth={1.75} />
           {t.listenShort}
         </Button>
-        <Button onClick={props.onToggle}>
+        <Button onClick={session.toggle}>
           {running ? (
             <Pause aria-hidden size={18} strokeWidth={1.75} />
           ) : (
@@ -180,7 +130,7 @@ function ExerciseStep(props: ExerciseStepProps) {
           )}
           {running ? t.pause : started ? t.resume : t.start}
         </Button>
-        <Button variant="outline" onClick={props.onSkip}>
+        <Button variant="outline" onClick={session.skip}>
           {t.skip}
           <SkipForward aria-hidden size={18} strokeWidth={1.75} />
         </Button>

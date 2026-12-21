@@ -1,7 +1,7 @@
 import { notesWav } from '@missa/chords';
 import { createAudioPlayer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
-import type { NotePlayer } from '../features/vocal/note-player';
+import type { NotePlayer } from '@missa/app-core';
 import { createLocalId } from './create-local-id';
 
 /** Qualidade suficiente para uma onda senoidal e um arquivo pequeno. */

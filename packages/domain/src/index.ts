@@ -256,13 +256,22 @@ export {
   type StartLeadMinutes,
 } from './notifications/reminders';
 export {
+  nextSession,
+  startSession,
+  type SessionAction,
+  type WarmupSession,
+} from './warmup/session';
+export {
   DEFAULT_VOCAL_SETTINGS,
   WARMUP_EXERCISES,
   WARMUP_LEAD_MINUTES,
+  REFERENCE_NOTE_SECONDS,
+  VOICE_CEILING,
   WARMUP_ROUTINES,
   exerciseNotes,
   isWarmupId,
   readVocalSettings,
+  repetitionAt,
   routineSeconds,
   stepsOf,
   warmupSuggestion,

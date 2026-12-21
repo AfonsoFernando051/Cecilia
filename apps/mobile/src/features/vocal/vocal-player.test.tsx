@@ -1,6 +1,8 @@
+import type { NotePlayer } from '@missa/app-core';
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { useKeepAwake } from 'expo-keep-awake';
 import { renderApp } from '../../test/render-app';
-import { NotePlayerProvider, type NotePlayer } from './note-player';
+import { NotePlayerProvider } from './note-player';
 import { VocalPlayer } from './vocal-player';
 
 const fakePlayer = () => {
@@ -8,7 +10,10 @@ const fakePlayer = () => {
   return { player: { play }, play };
 };
 
-const show = (id: Parameters<typeof VocalPlayer>[0]['id'], player = fakePlayer().player) =>
+const show = (
+  id: Parameters<typeof VocalPlayer>[0]['id'],
+  player: NotePlayer = fakePlayer().player,
+) =>
   renderApp(
     <NotePlayerProvider player={player}>
       <VocalPlayer id={id} />
@@ -67,6 +72,27 @@ describe('VocalPlayer', () => {
 
     expect(play).toHaveBeenCalledWith([48, 50, 52, 53, 55, 53, 52, 50, 48], expect.any(Number));
     expect(screen.getByText('Começa em Dó 3')).toBeTruthy();
+  });
+
+  it('silences the reference notes when the person pauses', async () => {
+    const stop = jest.fn();
+    await show('scales', { play: () => stop });
+    await fireEvent.press(screen.getByRole('button', { name: 'Começar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ouvir as notas' }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Pausar' }));
+
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the screen on only while the time runs', async () => {
+    jest.mocked(useKeepAwake).mockClear();
+    await show('scales');
+    expect(useKeepAwake).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Começar' }));
+
+    expect(useKeepAwake).toHaveBeenCalled();
   });
 
   it('says the voice is warm at the end, with how long it took', async () => {

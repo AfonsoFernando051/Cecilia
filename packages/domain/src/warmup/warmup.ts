@@ -82,14 +82,45 @@ const PATTERNS: Readonly<Record<WarmupExercise, readonly number[]>> = {
   articulation: [0, 4, 7, 4, 0],
 };
 
-/** As notas da repetição: o padrão do exercício, meio tom acima a cada vez. */
+/**
+ * Nota MIDI mais aguda que o aquecimento pede de cada voz: Ré♯4, Lá♯4 e Ré♯5. É o teto a que a
+ * rotina "Antes do evento" sempre chegou; provisório até a pessoa informar a própria extensão.
+ */
+export const VOICE_CEILING: Readonly<Record<VoiceRange, number>> = {
+  low: 63,
+  medium: 70,
+  high: 75,
+};
+
+/** Quanto dura cada nota de referência, em segundos. */
+export const REFERENCE_NOTE_SECONDS = 0.6;
+/** Cada exercício cantado repete o padrão em outro tom; o tempo decide a repetição. */
+const SECONDS_PER_REPETITION = 15;
+
+/** A repetição, a partir de zero, em que o exercício está depois de `elapsed` segundos. */
+export const repetitionAt = (elapsed: number) => Math.floor(elapsed / SECONDS_PER_REPETITION);
+
+/** Sobe de um em um até `highest` e volta a zero, sem repetir os extremos. */
+function upAndDown(position: number, highest: number): number {
+  if (highest <= 0) return 0;
+  const inCycle = position % (2 * highest);
+  return inCycle <= highest ? inCycle : 2 * highest - inCycle;
+}
+
+/**
+ * As notas da repetição: o padrão do exercício, meio tom acima a cada vez, até a nota mais aguda
+ * chegar ao teto da voz; então desce de volta, para nenhum exercício longo forçar o agudo.
+ */
 export function exerciseNotes(
   exercise: WarmupExercise,
   voice: VoiceRange,
   repetition: number,
 ): number[] {
-  const start = START_NOTE[voice] + repetition;
-  return PATTERNS[exercise].map((interval) => start + interval);
+  const pattern = PATTERNS[exercise];
+  if (pattern.length === 0) return [];
+  const highestShift = VOICE_CEILING[voice] - START_NOTE[voice] - Math.max(...pattern);
+  const start = START_NOTE[voice] + upAndDown(repetition, highestShift);
+  return pattern.map((interval) => start + interval);
 }
 
 /** A sugestão aparece a partir desta antecedência e some quando o evento começa. */

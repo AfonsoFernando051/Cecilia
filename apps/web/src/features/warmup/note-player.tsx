@@ -1,11 +1,7 @@
 'use client';
 
+import type { NotePlayer } from '@missa/app-core';
 import { createContext, use, type ReactNode } from 'react';
-
-/** Toca notas de referência; devolve como parar. Fica atrás desta porta para os testes. */
-export interface NotePlayer {
-  play(notes: readonly number[], secondsPerNote: number): () => void;
-}
 
 const frequencyOf = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 

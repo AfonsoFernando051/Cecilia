@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { MinistryEvent } from '../events/types';
 import {
   DEFAULT_VOCAL_SETTINGS,
+  VOICE_CEILING,
   WARMUP_ROUTINES,
   exerciseNotes,
   isWarmupId,
   routineSeconds,
   readVocalSettings,
+  repetitionAt,
   stepsOf,
   warmupSuggestion,
 } from './warmup';
@@ -91,6 +93,51 @@ describe('exerciseNotes', () => {
   it('has no notes for exercises without singing', () => {
     expect(exerciseNotes('breathing', 'medium', 0)).toEqual([]);
     expect(exerciseNotes('relaxation', 'medium', 0)).toEqual([]);
+  });
+});
+
+describe('the ceiling of each voice', () => {
+  const VOICES = ['low', 'medium', 'high'] as const;
+  const ROUTINES = ['before-event', 'quick', 'full'] as const;
+
+  /** Todas as notas que uma rotina pede, repetição por repetição. */
+  const notesOf = (routine: (typeof ROUTINES)[number], voice: (typeof VOICES)[number]) =>
+    stepsOf(routine).flatMap(({ exercise, seconds }) =>
+      Array.from({ length: seconds }, (_, elapsed) =>
+        exerciseNotes(exercise, voice, repetitionAt(elapsed)),
+      ).flat(),
+    );
+
+  it('is never passed, in any routine', () => {
+    for (const voice of VOICES) {
+      for (const routine of ROUTINES) {
+        expect(Math.max(...notesOf(routine, voice))).toBeLessThanOrEqual(VOICE_CEILING[voice]);
+      }
+    }
+  });
+
+  it('is reached and then the exercise comes back down, semitone by semitone', () => {
+    // Voz média: de Sol 3 (55) até a nota mais aguda chegar a Lá sustenido 4 (70).
+    const starts = Array.from({ length: 18 }, (_, i) => exerciseNotes('scales', 'medium', i)[0]);
+
+    expect(starts).toEqual([
+      55, 56, 57, 58, 59, 60, 61, 62, 63, 62, 61, 60, 59, 58, 57, 56, 55, 56,
+    ]);
+  });
+
+  it('gives the siren, which spans an octave, fewer keys to climb', () => {
+    const starts = Array.from({ length: 8 }, (_, i) => exerciseNotes('siren', 'low', i)[0]);
+
+    expect(starts).toEqual([48, 49, 50, 51, 50, 49, 48, 49]);
+  });
+});
+
+describe('repetitionAt', () => {
+  it('counts the repetitions of a sung exercise by its elapsed time', () => {
+    expect(repetitionAt(0)).toBe(0);
+    expect(repetitionAt(14)).toBe(0);
+    expect(repetitionAt(15)).toBe(1);
+    expect(repetitionAt(239)).toBe(15);
   });
 });
 

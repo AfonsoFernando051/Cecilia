@@ -284,3 +284,9 @@ export {
 export { usePlaylistEditor } from './playlists/use-playlist-editor';
 export { usePlaylist, usePlaylists } from './playlists/use-playlists';
 export { useApplyPlaylist } from './setlists/use-apply-playlist';
+export {
+  useWarmupSession,
+  type NotePlayer,
+  type WarmupSessionController,
+  type WarmupSessionStep,
+} from './vocal/use-warmup-session';
