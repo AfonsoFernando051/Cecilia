@@ -44,6 +44,7 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'tuner' },
   // O Treino vocal também (BR50).
   { name: 'vocal/index' },
+  { name: 'vocal/span' },
   { name: 'vocal/[id]' },
 ];
 

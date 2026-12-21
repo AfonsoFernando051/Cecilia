@@ -20,6 +20,8 @@ for (const width of [320, 1440]) {
     const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
     await section.getByRole('link', { name: 'Biblioteca' }).click();
     await page.getByLabel('Buscar por título ou artista').fill('Caminho de Vigília');
+    // A busca vai para o endereço depois de uma pausa; um clique antes disso pode se perder (DEM-115).
+    await expect(page).toHaveURL(/Caminho/);
     await page.getByRole('link', { name: /Caminho de Vigília/ }).click();
     await page.getByRole('link', { name: 'Abrir no modo músico' }).click();
     await page.getByRole('button', { name: 'Tom para a minha voz' }).click();
