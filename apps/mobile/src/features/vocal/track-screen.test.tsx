@@ -1,5 +1,6 @@
 import type { NotePlayer } from '@missa/app-core';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { fakeMicrophone, visibleApp } from '../../test/fake-microphone';
 import { items } from '../../test/secure-store-mock';
 import { renderApp } from '../../test/render-app';
 import { router } from '../../test/router-mock';
@@ -79,6 +80,40 @@ describe('TrackScreen', () => {
     expect(screen.getByText('Treino contado. Volte outro dia para o próximo.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Confortável' })).toBeNull();
     expect(stored()).toMatchObject({ registers: { level: 0, comfortable: 1 } });
+  });
+
+  it('listens to the voice only if the person asks, and stops when asked', async () => {
+    const microphone = fakeMicrophone();
+    await renderApp(<TrackScreen track="tuning" />, {
+      microphone: microphone.source,
+      appVisibility: visibleApp,
+    });
+    await fireEvent.press(screen.getByRole('button', { name: /Treinar por/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
+    expect(microphone.start).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Usar o microfone' }));
+    await microphone.allow();
+    expect(screen.getByText(/Microfone ligado/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Desligar o microfone' }));
+    expect(microphone.stop()).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the settings when the microphone is blocked', async () => {
+    const microphone = fakeMicrophone();
+    await renderApp(<TrackScreen track="tuning" />, {
+      microphone: microphone.source,
+      appVisibility: visibleApp,
+    });
+    await fireEvent.press(screen.getByRole('button', { name: /Treinar por/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Usar o microfone' }));
+    await microphone.refuse('blocked');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir configurações' }));
+
+    expect(microphone.openSettings).toHaveBeenCalledTimes(1);
   });
 
   it('eases the next training when it bothered the voice', async () => {

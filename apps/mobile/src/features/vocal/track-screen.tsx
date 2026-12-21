@@ -1,4 +1,4 @@
-import { useMessages, useTrackFeedback } from '@missa/app-core';
+import { useMessages, useTrackFeedback, type VoiceTotals } from '@missa/app-core';
 import {
   NEW_TRACK,
   SESSIONS_PER_LEVEL,
@@ -48,14 +48,20 @@ export function TrackScreen({ track }: { readonly track: VocalTrack }) {
       />
     );
   }
-  const { steps, stretch } = levelOf(track, training);
+  const { steps, stretch, tolerance } = levelOf(track, training);
   return (
     <VocalSession
       steps={steps}
       stretch={stretch}
+      tolerance={tolerance}
       heading={`${t.tracks[track].title} · ${t.track.levelOf(training + 1, levelsOf(track).length)}`}
-      done={({ practiced }) => (
-        <TrackDone track={track} practiced={practiced} total={trackSeconds(track, training)} />
+      done={({ practiced, voice }) => (
+        <TrackDone
+          track={track}
+          practiced={practiced}
+          total={trackSeconds(track, training)}
+          heard={voice.totals}
+        />
       )}
     />
   );
@@ -137,11 +143,13 @@ interface TrackDoneProps {
   readonly track: VocalTrack;
   readonly practiced: number;
   readonly total: number;
+  /** As notas ouvidas pelo microfone; nenhuma sem ele. */
+  readonly heard: VoiceTotals;
 }
 
 /** O fim do treino: a pessoa diz como a voz ficou, e o nível se ajusta. */
-function TrackDone({ track, practiced, total }: TrackDoneProps) {
-  const t = useMessages().warmup.track;
+function TrackDone({ track, practiced, total, heard }: TrackDoneProps) {
+  const { track: t, ear } = useMessages().warmup;
   const router = useRouter();
   const settings = useVocalSettings();
   const { colors, spacing } = useTheme();
@@ -157,6 +165,9 @@ function TrackDone({ track, practiced, total }: TrackDoneProps) {
     <View style={{ alignItems: 'center', gap: spacing[4] }}>
       <CircleCheck size={72} strokeWidth={1.5} color={colors.success} />
       <Title>{t.doneTitle}</Title>
+      {heard.heard > 0 && (
+        <Strong style={{ color: colors.chord }}>{ear.notes(heard.inPlace, heard.heard)}</Strong>
+      )}
       <View accessibilityLiveRegion="polite">
         {outcome ? (
           <Muted style={{ textAlign: 'center' }}>{t.outcomes[outcome]}</Muted>

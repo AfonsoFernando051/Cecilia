@@ -31,7 +31,7 @@ Na web, usamos cookies para manter e proteger a sessão. Para leitura sem rede, 
 
 A cópia offline vale até sete dias desde a última conferência com o servidor. Se a equipe remover seu acesso, um aparelho desconectado pode não saber imediatamente da mudança. Apagar dados do navegador ou remover o aplicativo pode causar perda dos downloads. Arquivos exportados fora do Cecília dependem de quem os guardou.
 
-Se você usar o afinador, a análise do som é feita em memória no aparelho. O Cecília não grava o áudio em arquivo nem o envia ao servidor. Você pode recusar o microfone e continuar usando os outros recursos. A importação de PDF lê o arquivo no aparelho. Confira o conteúdo antes de enviá-lo à Biblioteca.
+Se você usar o afinador ou ligar o microfone no Treino vocal, a análise do som é feita em memória no aparelho. O Cecília não grava o áudio em arquivo nem o envia ao servidor. No Treino vocal, o que se mede da sua voz aparece na tela e não fica guardado; o nível em que você está em cada treino fica só no aparelho. Você pode recusar o microfone e continuar usando os outros recursos. A importação de PDF lê o arquivo no aparelho. Confira o conteúdo antes de enviá-lo à Biblioteca.
 
 ## Integrações e avisos
 

@@ -26,6 +26,15 @@ Gerados no próprio teste, com semente fixa: três vogais, de Mi 2 a Dó 6, a 44
 | Erro por nota | Mediana e p95 dos desvios | ≤ 5 e ≤ 15 cents |
 | Extensão | Diferença para o piano, com o cantor | ≤ 1 semitom |
 
+### Primeiro teste com a própria voz
+Por decisão do usuário, a validação começa com voz sintética, e ele testa depois com a própria voz. Não é preciso gravar nada: basta usar as trilhas com o microfone ligado, num lugar silencioso, e anotar.
+
+1. **Ache a nota:** cantar junto de um piano ou do afinador. O "No lugar" confere?
+2. Cantar de propósito meio tom abaixo. O app diz "um pouco abaixo"?
+3. **Som reto** e **Reto e solto:** a variação e a velocidade do vibrato batem com o que se ouve?
+4. Ficar em silêncio na vez de cantar. O app diz que não ouviu, e não que errou?
+5. Repetir a 1 m do aparelho e na igreja.
+
 ## Aparelhos
 Roteiro mínimo em um Android intermediário, um iPhone e Safari, Chrome e Firefox:
 

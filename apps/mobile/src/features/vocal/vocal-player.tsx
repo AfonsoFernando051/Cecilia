@@ -7,9 +7,11 @@ import {
 import { noteOfMidi } from '@missa/chords';
 import {
   VOCAL_TEMPOS,
+  WIDEST_TOLERANCE,
   isWarmupRoutine,
   routineSeconds,
   stepsOf,
+  voiceCheckOf,
   type VoiceRange,
   type VocalExercise,
   type WarmupRoutine,
@@ -25,6 +27,7 @@ import { Button } from '../../ui/button';
 import { Screen } from '../../ui/screen';
 import { Body, Muted, Strong, Title } from '../../ui/text';
 import { Choices } from './choices';
+import { VoiceControls, VoiceNow } from './voice-feedback';
 import { EXERCISE_ICONS } from './exercise-icons';
 import { useNotePlayer } from './note-player';
 import { useVocalSettings } from './vocal-settings';
@@ -62,6 +65,8 @@ interface VocalSessionProps {
   readonly steps: readonly WarmupStep[];
   /** Semitons de extensão já conquistados na trilha. */
   readonly stretch?: number;
+  /** Até quantos cents de desvio a nota está no lugar, com o microfone ligado. */
+  readonly tolerance?: number;
   /** A rotina, a trilha ou para quem é o exercício avulso. */
   readonly heading: string;
   /** A tela do fim. */
@@ -69,10 +74,23 @@ interface VocalSessionProps {
 }
 
 /** Os passos, um a um: o tempo corre sozinho e passa ao próximo, e o som guia cada tom. */
-export function VocalSession({ steps, stretch = 0, heading, done }: VocalSessionProps) {
+export function VocalSession({
+  steps,
+  stretch = 0,
+  tolerance = WIDEST_TOLERANCE,
+  heading,
+  done,
+}: VocalSessionProps) {
   const t = useMessages().warmup;
   const { voice, tempo } = useVocalSettings();
-  const session = useWarmupSession({ steps, stretch, voice, tempo, player: useNotePlayer() });
+  const session = useWarmupSession({
+    steps,
+    stretch,
+    tolerance,
+    voice,
+    tempo,
+    player: useNotePlayer(),
+  });
 
   return (
     <Screen title={t.title} eyebrow={heading} back>
@@ -158,6 +176,10 @@ function ExerciseStep({ session, step }: ExerciseStepProps) {
       </View>
       {!sung && <Muted style={{ textAlign: 'center' }}>{t.noVoice}</Muted>}
       {sung && (cue ? <Cue exercise={exercise} cue={cue} /> : !running && <SoundChoices />)}
+      {sung &&
+        voiceCheckOf(exercise) &&
+        session.voice.available &&
+        (running ? <VoiceNow voice={session.voice} /> : <VoiceControls voice={session.voice} />)}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
         <Button
           label={t.listenShort}

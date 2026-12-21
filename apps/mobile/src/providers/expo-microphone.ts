@@ -6,10 +6,10 @@ import {
   getRecordingPermissionsAsync,
   requestRecordingPermissionsAsync,
 } from 'expo-audio';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import type { AppStateVisibility } from './app-state-visibility';
 
-/** O que o afinador pede à captura (ADR-033): 48 kHz, mono, `float32` de −1 a 1. */
+/** O que a análise pede à captura (ADR-033): 48 kHz, mono, `float32` de −1 a 1. */
 const STREAM_OPTIONS = { sampleRate: 48_000, channels: 1, encoding: 'float32' } as const;
 const BUFFER_EVENT = 'audioStreamBuffer';
 
@@ -67,9 +67,10 @@ function release(stream: AudioStream) {
 }
 
 /**
- * Microfone do aparelho para o afinador (ADR-033, BR26), pelo `AudioStream` do `expo-audio`. O
+ * Microfone do aparelho para o afinador e o Treino vocal (ADR-033, ADR-048, BR26), pelo `AudioStream` do `expo-audio`. O
  * som passa em blocos PCM para a análise em memória: nada é gravado em arquivo, guardado ou
- * enviado. A permissão só é pedida quando o afinador abre o microfone.
+ * enviado. A permissão só é pedida quando a pessoa abre o afinador ou
+ * liga o microfone no Treino vocal.
  */
 export function createExpoMicrophone({ whileSystemAsks }: ExpoMicrophoneDependencies) {
   async function permission(): Promise<MicrophoneFailure | null> {
@@ -114,6 +115,8 @@ export function createExpoMicrophone({ whileSystemAsks }: ExpoMicrophoneDependen
 
   const microphone: MicrophoneSource = {
     start,
+    // iOS do SDK 58: o `AudioStream` põe a sessão em `.record`, e o app não toca nada até parar.
+    silencesPlayback: Platform.OS === 'ios',
     openSettings: () => Linking.openSettings(),
   };
   return microphone;

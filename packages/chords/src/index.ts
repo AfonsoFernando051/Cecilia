@@ -68,3 +68,6 @@ export type { TunerReading, TunerSettings } from './tuner/reading';
 export type { TunerMode } from './tuner/target';
 export { createTuner, type PcmBlock, type Tuner } from './tuner/tuner';
 export { TUNING_IDS, TUNINGS, type Tuning, type TuningId } from './tuner/tunings';
+export { createVoiceReader, type VoiceReader, type VoiceReading } from './voice/voice-reader';
+export { assessNotes, type NoteAssessment, type TargetNote } from './voice/assess-notes';
+export { measureHeldNote, type HeldNote, type Vibrato } from './voice/held-note';

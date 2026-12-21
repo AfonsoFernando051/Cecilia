@@ -1,6 +1,6 @@
 'use client';
 
-import { useMessages, useTrackFeedback } from '@missa/app-core';
+import { useMessages, useTrackFeedback, type VoiceTotals } from '@missa/app-core';
 import {
   NEW_TRACK,
   SESSIONS_PER_LEVEL,
@@ -47,14 +47,20 @@ export function TrackScreen({ track }: { readonly track: VocalTrack }) {
       />
     );
   }
-  const { steps, stretch } = levelOf(track, training);
+  const { steps, stretch, tolerance } = levelOf(track, training);
   return (
     <VocalSession
       steps={steps}
       stretch={stretch}
+      tolerance={tolerance}
       heading={`${t.tracks[track].title} · ${t.track.levelOf(training + 1, levelsOf(track).length)}`}
-      done={({ practiced }) => (
-        <TrackDone track={track} practiced={practiced} total={trackSeconds(track, training)} />
+      done={({ practiced, voice }) => (
+        <TrackDone
+          track={track}
+          practiced={practiced}
+          total={trackSeconds(track, training)}
+          heard={voice.totals}
+        />
       )}
     />
   );
@@ -135,11 +141,13 @@ interface TrackDoneProps {
   readonly track: VocalTrack;
   readonly practiced: number;
   readonly total: number;
+  /** As notas ouvidas pelo microfone; nenhuma sem ele. */
+  readonly heard: VoiceTotals;
 }
 
 /** O fim do treino: a pessoa diz como a voz ficou, e o nível se ajusta. */
-function TrackDone({ track, practiced, total }: TrackDoneProps) {
-  const t = useMessages().warmup.track;
+function TrackDone({ track, practiced, total, heard }: TrackDoneProps) {
+  const { track: t, ear } = useMessages().warmup;
   const settings = useWarmupSettings();
   const { outcome, answer } = useTrackFeedback({
     track,
@@ -155,6 +163,9 @@ function TrackDone({ track, practiced, total }: TrackDoneProps) {
       <CircleCheck aria-hidden size={72} strokeWidth={1.5} className="text-success" />
       <h1 className="text-3xl font-extrabold tracking-tight">{t.doneTitle}</h1>
       <div aria-hidden className="staff" />
+      {heard.heard > 0 && (
+        <p className="font-semibold text-chord">{ear.notes(heard.inPlace, heard.heard)}</p>
+      )}
       {!outcome && (
         <div role="group" aria-labelledby={question} className="grid w-full gap-2">
           <p id={question} className="font-semibold">

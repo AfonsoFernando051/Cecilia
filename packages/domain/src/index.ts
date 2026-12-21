@@ -276,8 +276,10 @@ export {
   VOICE_FLOOR,
   WARMUP_EXERCISES,
   exerciseNotes,
+  voiceCheckOf,
   type VocalExercise,
   type VocalTempo,
+  type VoiceCheck,
   type VoiceRange,
 } from './warmup/exercises';
 export {
@@ -296,6 +298,7 @@ export {
 export { DEFAULT_VOCAL_SETTINGS, readVocalSettings, type VocalSettings } from './warmup/settings';
 export {
   VOCAL_TRACKS,
+  WIDEST_TOLERANCE,
   isVocalTrack,
   levelOf,
   levelsOf,

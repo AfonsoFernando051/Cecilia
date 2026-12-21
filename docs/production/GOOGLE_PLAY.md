@@ -35,7 +35,7 @@ Base auditada em 16/12/2026 · `257bc42` · Android · pt-BR. **Pré-publicaçã
 >
 > Encontre músicas na Biblioteca, organize a ordem e defina o tom de cada item. Ao publicar, a coordenação disponibiliza a revisão para a equipe.
 >
-> No modo músico, ajuste o tamanho da letra, o tema e o tom de leitura. Crie playlists para estudar e abra os desenhos de acordes de violão. O afinador usa o microfone somente quando você escolhe usá-lo.
+> No modo músico, ajuste o tamanho da letra, o tema e o tom de leitura. Crie playlists para estudar e abra os desenhos de acordes de violão. O afinador e o Treino vocal usam o microfone somente quando você escolhe usá-lo.
 >
 > É preciso entrar em uma conta. Use uma conexão para consultar a Biblioteca, editar e publicar.
 

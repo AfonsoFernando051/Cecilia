@@ -3,6 +3,7 @@ import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readWarmupSettings, writeWarmupSettings } from '../../providers/warmup-storage';
+import { fakeMicrophone, visibleTab } from '../../test/fake-microphone';
 import { renderApp } from '../../test/render-app';
 import { NotePlayerProvider } from './note-player';
 import { TrackScreen } from './track-screen';
@@ -21,6 +22,15 @@ const skipAll = async (user: ReturnType<typeof userEvent.setup>, steps: number) 
   for (let step = 0; step < steps; step += 1) {
     await user.click(screen.getByRole('button', { name: 'Pular' }));
   }
+};
+
+const showListening = async (track: Parameters<typeof TrackScreen>[0]['track']) => {
+  const microphone = fakeMicrophone();
+  await renderApp(<TrackScreen track={track} />, {
+    microphone: microphone.source,
+    appVisibility: visibleTab,
+  });
+  return microphone;
 };
 
 describe('TrackScreen', () => {
@@ -88,6 +98,38 @@ describe('TrackScreen', () => {
     expect(screen.getByRole('status').textContent).toBe('Você passou de nível.');
     expect(screen.queryByRole('button', { name: 'Confortável' })).toBeNull();
     expect(readWarmupSettings().progress.registers).toMatchObject({ level: 1, comfortable: 0 });
+  });
+
+  it('listens to the voice only if the person asks, and stops when asked', async () => {
+    const user = userEvent.setup();
+    const microphone = await showListening('tuning');
+    await user.click(screen.getByRole('button', { name: /Treinar por/ }));
+    await user.click(screen.getByRole('button', { name: 'Pular' }));
+    expect(screen.getByText(/nunca é gravado nem enviado/)).toBeTruthy();
+    expect(microphone.start).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Usar o microfone' }));
+    expect(screen.getByText('Abrindo o microfone…')).toBeTruthy();
+    await microphone.allow();
+    expect(screen.getByText(/Microfone ligado/)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Desligar o microfone' }));
+    expect(microphone.stop()).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains a refused microphone and keeps the exercise going', async () => {
+    const user = userEvent.setup();
+    const microphone = await showListening('tuning');
+    await user.click(screen.getByRole('button', { name: /Treinar por/ }));
+    await user.click(screen.getByRole('button', { name: 'Pular' }));
+    await user.click(screen.getByRole('button', { name: 'Usar o microfone' }));
+
+    await microphone.refuse('denied');
+
+    expect(screen.getByRole('alert').textContent).toMatch(/O exercício funciona sem ele/);
+    expect(screen.getByRole('button', { name: 'Começar' })).toHaveProperty('disabled', false);
+    await user.click(screen.getByRole('button', { name: 'Permitir microfone' }));
+    expect(microphone.start).toHaveBeenCalledTimes(2);
   });
 
   it('eases the next training when it bothered the voice', async () => {

@@ -44,6 +44,9 @@ export type VoiceRange = 'low' | 'medium' | 'high';
 export const VOCAL_TEMPOS = ['slow', 'normal', 'fast'] as const;
 export type VocalTempo = (typeof VOCAL_TEMPOS)[number];
 
+/** O que se mede na voz: nota a nota, a firmeza de uma nota longa ou o vibrato dela. */
+export type VoiceCheck = 'notes' | 'steadiness' | 'vibrato';
+
 interface Pattern {
   /** Semitons a partir da tônica, que é sempre a nota mais grave; vazio quando não usa a voz. */
   readonly intervals: readonly number[];
@@ -53,6 +56,8 @@ interface Pattern {
   readonly descending?: true;
   /** A pessoa canta sem o som e confere depois. */
   readonly unaided?: true;
+  /** O que o microfone consegue medir; sem isso, nada. */
+  readonly check?: VoiceCheck;
 }
 
 const SILENT: Pattern = { intervals: [] };
@@ -63,33 +68,44 @@ const PATTERNS: Readonly<Record<VocalExercise, Pattern>> = {
   relaxation: SILENT,
   'lip-trill': { intervals: FIVE_NOTES },
   siren: { intervals: [0, 7, 12, 7, 0] },
-  scales: { intervals: FIVE_NOTES },
+  scales: { intervals: FIVE_NOTES, check: 'notes' },
   articulation: { intervals: [0, 4, 7, 4, 0] },
-  'light-high': { intervals: [0, 4, 7, 12, 7, 4, 0] },
-  'low-descent': { intervals: [7, 5, 4, 2, 0], beats: [1, 1, 1, 1, 2], descending: true },
-  'find-note': { intervals: [0], beats: [4] },
-  steps: { intervals: [0, 2, 0, 4, 0, 5, 0, 7, 0] },
-  thirds: { intervals: [0, 4, 2, 5, 4, 7, 0] },
-  echo: { intervals: [0, 2, 4, 2, 0], unaided: true },
-  leaps: { intervals: [0, 4, 0, 7, 0, 12, 0] },
-  'straight-tone': { intervals: [0], beats: [6] },
-  swell: { intervals: [0], beats: [8] },
-  'long-tone': { intervals: [0], beats: [10] },
-  'slow-wave': { intervals: [0, 1, 0, 1, 0, 1, 0, 1, 0], beats: [1, 1, 1, 1, 1, 1, 1, 1, 2] },
+  'light-high': { intervals: [0, 4, 7, 12, 7, 4, 0], check: 'notes' },
+  'low-descent': {
+    intervals: [7, 5, 4, 2, 0],
+    beats: [1, 1, 1, 1, 2],
+    descending: true,
+    check: 'notes',
+  },
+  'find-note': { intervals: [0], beats: [4], check: 'notes' },
+  steps: { intervals: [0, 2, 0, 4, 0, 5, 0, 7, 0], check: 'notes' },
+  thirds: { intervals: [0, 4, 2, 5, 4, 7, 0], check: 'notes' },
+  echo: { intervals: [0, 2, 4, 2, 0], unaided: true, check: 'notes' },
+  leaps: { intervals: [0, 4, 0, 7, 0, 12, 0], check: 'notes' },
+  'straight-tone': { intervals: [0], beats: [6], check: 'steadiness' },
+  swell: { intervals: [0], beats: [8], check: 'steadiness' },
+  'long-tone': { intervals: [0], beats: [10], check: 'steadiness' },
+  'slow-wave': {
+    intervals: [0, 1, 0, 1, 0, 1, 0, 1, 0],
+    beats: [1, 1, 1, 1, 1, 1, 1, 1, 2],
+    check: 'notes',
+  },
   'rising-wave': {
     intervals: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
     beats: [1, 1, 0.75, 0.75, 0.5, 0.5, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 3],
+    check: 'vibrato',
   },
-  'free-vibrato': { intervals: [0], beats: [8] },
-  'head-descent': { intervals: [12, 7, 4, 0], beats: [2, 1, 1, 2] },
-  passage: { intervals: [0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0] },
-  recitation: { intervals: [0, 2, 0], beats: [6, 1, 2] },
-  'long-recitation': { intervals: [0, 2, 4, 2, 0], beats: [10, 1, 1, 1, 2] },
+  'free-vibrato': { intervals: [0], beats: [8], check: 'vibrato' },
+  'head-descent': { intervals: [12, 7, 4, 0], beats: [2, 1, 1, 2], check: 'notes' },
+  passage: { intervals: [0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0], check: 'notes' },
+  recitation: { intervals: [0, 2, 0], beats: [6, 1, 2], check: 'notes' },
+  'long-recitation': { intervals: [0, 2, 4, 2, 0], beats: [10, 1, 1, 1, 2], check: 'notes' },
   melisma: {
     intervals: [7, 5, 4, 5, 4, 2, 4, 2, 0],
     beats: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 2],
+    check: 'notes',
   },
-  release: { intervals: [7, 5, 4, 2, 0], beats: [1, 1, 1, 1, 2], descending: true },
+  release: { intervals: [7, 5, 4, 2, 0], beats: [1, 1, 1, 1, 2], descending: true, check: 'notes' },
 };
 
 /** Nota MIDI onde cada voz começa: Dó 3, Sol 3 e Dó 4. */
@@ -145,3 +161,7 @@ export function exerciseBeats(exercise: VocalExercise): readonly number[] {
 
 /** Se a pessoa canta sem o som e confere depois. */
 export const isUnaided = (exercise: VocalExercise) => PATTERNS[exercise].unaided === true;
+
+/** O que se mede na voz de quem faz o exercício; nulo quando não há altura clara para medir. */
+export const voiceCheckOf = (exercise: VocalExercise): VoiceCheck | null =>
+  PATTERNS[exercise].check ?? null;

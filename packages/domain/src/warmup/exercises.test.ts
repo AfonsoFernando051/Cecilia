@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exerciseBeats, exerciseNotes } from './exercises';
+import { TRAINING_EXERCISES, exerciseBeats, exerciseNotes, voiceCheckOf } from './exercises';
 
 describe('exerciseNotes', () => {
   it('sings Do to Sol and back from the start note of the voice', () => {
@@ -67,6 +67,24 @@ describe('the earned range', () => {
       );
 
     expect([highest(0), highest(1), highest(4)]).toEqual([70, 71, 74]);
+  });
+});
+
+describe('voiceCheckOf', () => {
+  it('says what can be measured in each exercise', () => {
+    expect(voiceCheckOf('thirds')).toBe('notes');
+    expect(voiceCheckOf('straight-tone')).toBe('steadiness');
+    expect(voiceCheckOf('free-vibrato')).toBe('vibrato');
+  });
+
+  it('leaves out the ones without a clear pitch: air, lips, glides and tongue twisters', () => {
+    for (const exercise of ['breathing', 'lip-trill', 'siren', 'articulation'] as const) {
+      expect(voiceCheckOf(exercise)).toBeNull();
+    }
+  });
+
+  it('covers every exercise that develops the voice', () => {
+    expect(TRAINING_EXERCISES.filter((exercise) => voiceCheckOf(exercise) === null)).toEqual([]);
   });
 });
 
