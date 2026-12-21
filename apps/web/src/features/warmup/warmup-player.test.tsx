@@ -2,6 +2,7 @@ import type { NotePlayer } from '@missa/app-core';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readWarmupSettings } from '../../providers/warmup-storage';
 import { renderApp } from '../../test/render-app';
 import { NotePlayerProvider } from './note-player';
 import { WarmupPlayer } from './warmup-player';
@@ -65,7 +66,10 @@ describe('WarmupPlayer', () => {
     await user.click(screen.getByRole('radio', { name: 'Grave' }));
     await user.click(screen.getByRole('button', { name: 'Ouvir as notas' }));
 
-    expect(play).toHaveBeenCalledWith([48, 50, 52, 53, 55, 53, 52, 50, 48], expect.any(Number));
+    // O acorde do tom e depois o padrão, uma nota de cada vez.
+    expect(play.mock.lastCall?.[0].map((tone) => tone.notes)).toEqual(
+      [[48, 52, 55], 48, 50, 52, 53, 55, 53, 52, 50, 48].map((notes) => [notes].flat()),
+    );
     expect(screen.getByText('Começa em Dó 3')).toBeTruthy();
   });
 
@@ -84,12 +88,42 @@ describe('WarmupPlayer', () => {
     expect(screen.getByRole('timer').textContent).toBe('0:50');
   });
 
+  it('guides by sound once it starts: listen, then sing, with the syllable and the note', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { player, play } = fakePlayer();
+    await show('scales', player);
+    expect(screen.getByText('Ouça o exemplo e cante quando ele se repetir.')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Começar' }));
+    act(() => vi.advanceTimersByTime(1_300));
+
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Ouça')).toBeTruthy();
+    expect(screen.getByText('Sol 3')).toBeTruthy();
+    act(() => vi.advanceTimersByTime(6_600));
+    expect(screen.getByText('Cante')).toBeTruthy();
+    expect(screen.getByText('má, mé, mi, mó, mu')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ouvir as notas' })).toHaveProperty('disabled', true);
+  });
+
+  it('remembers the tempo in this browser', async () => {
+    const user = userEvent.setup();
+    const { player, play } = fakePlayer();
+    await show('scales', player);
+
+    await user.click(screen.getByRole('radio', { name: 'Lento' }));
+    await user.click(screen.getByRole('button', { name: 'Ouvir as notas' }));
+
+    expect(play.mock.lastCall?.[0].at(-1)?.seconds).toBe(0.8);
+    expect(readWarmupSettings().tempo).toBe('slow');
+  });
+
   it('silences the reference notes when the person pauses', async () => {
     const user = userEvent.setup();
     const stop = vi.fn();
     await show('scales', { play: () => stop });
     await user.click(screen.getByRole('button', { name: 'Começar' }));
-    await user.click(screen.getByRole('button', { name: 'Ouvir as notas' }));
 
     await user.click(screen.getByRole('button', { name: 'Pausar' }));
 

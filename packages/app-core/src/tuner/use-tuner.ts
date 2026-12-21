@@ -10,13 +10,9 @@ import {
   type TunerReading,
   type TunerSettings,
 } from '@missa/chords';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import {
-  type AppVisibility,
-  type MicrophoneFailure,
-  useAppVisibility,
-  useMicrophone,
-} from '../platform/services';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type MicrophoneFailure, useAppVisibility, useMicrophone } from '../platform/services';
+import { useVisible } from '../platform/use-visible';
 
 export interface TunerOptions {
   readonly mode: TunerMode;
@@ -48,8 +44,6 @@ type Capture =
   | { readonly kind: 'failed'; readonly failure: MicrophoneFailure };
 
 const WAITING: TunerReading = { kind: 'waiting' };
-const alwaysVisible = () => true;
-const noSubscription = () => () => undefined;
 
 function sameReading(first: TunerReading, second: TunerReading): boolean {
   if (first.kind === 'waiting' || second.kind === 'waiting') return first.kind === second.kind;
@@ -59,14 +53,6 @@ function sameReading(first: TunerReading, second: TunerReading): boolean {
     first.cents === second.cents &&
     first.inTune === second.inTune &&
     first.sounding === second.sounding
-  );
-}
-
-function useVisible(visibility: AppVisibility | undefined): boolean {
-  return useSyncExternalStore(
-    visibility ? visibility.subscribe : noSubscription,
-    visibility ? visibility.isVisible : alwaysVisible,
-    alwaysVisible,
   );
 }
 
@@ -97,7 +83,7 @@ export function useTuner(options: TunerOptions): TunerController {
   const microphone = useMicrophone();
   const visibility = useAppVisibility();
   const available = microphone !== undefined && visibility !== undefined;
-  const visible = useVisible(visibility);
+  const visible = useVisible();
   const settings = useTunerSettings(options);
   const [capture, setCapture] = useState<Capture>({ kind: 'idle' });
   const [reading, setReading] = useState<TunerReading>(WAITING);

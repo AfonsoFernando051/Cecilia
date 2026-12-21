@@ -1,7 +1,14 @@
 'use client';
 
-import { useMessages, useWarmupSession, type WarmupSessionController } from '@missa/app-core';
 import {
+  useMessages,
+  useWarmupSession,
+  type GuideCue,
+  type WarmupSessionController,
+} from '@missa/app-core';
+import { noteOfMidi } from '@missa/chords';
+import {
+  VOCAL_TEMPOS,
   isWarmupRoutine,
   routineSeconds,
   type VoiceRange,
@@ -29,12 +36,12 @@ interface PlayerProps {
 }
 
 /**
- * Uma rotina ou um exercício, passo a passo: o tempo corre sozinho e passa ao próximo; "Ouvir"
- * toca as notas na altura da voz escolhida.
+ * Uma rotina ou um exercício, passo a passo: o tempo corre sozinho e passa ao próximo, e o
+ * som guia cada tom na altura da voz escolhida. "Ouvir" toca o exemplo antes de começar.
  */
 export function WarmupPlayer({ id, eventId }: PlayerProps) {
-  const { voice } = useWarmupSettings();
-  const session = useWarmupSession({ id, voice, player: useNotePlayer() });
+  const { voice, tempo } = useWarmupSettings();
+  const session = useWarmupSession({ id, voice, tempo, player: useNotePlayer() });
   useWakeLock(session.running);
 
   if (!session.step) return <WarmupDone id={id} exercises={session.total} eventId={eventId} />;
@@ -53,9 +60,7 @@ interface ExerciseStepProps {
 function ExerciseStep({ routine, session, step }: ExerciseStepProps) {
   const t = useMessages().warmup;
   const { total, running, started } = session;
-  const { exercise, position, elapsed, remaining, notes } = step;
-  const settings = useWarmupSettings();
-  const voiceGroup = useId();
+  const { exercise, position, elapsed, remaining, sung, cue } = step;
   const Icon = EXERCISE_ICONS[exercise];
   const progress = elapsed / Math.max(1, elapsed + remaining);
 
@@ -91,32 +96,13 @@ function ExerciseStep({ routine, session, step }: ExerciseStepProps) {
           {clockText(remaining)}
         </span>
       </div>
-      {notes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t.noVoice}</p>
-      ) : (
-        <div className="grid gap-3">
-          <div role="radiogroup" aria-label={t.voice} className="flex gap-2">
-            {VOICES.map((voice) => (
-              <label key={voice} className="choice-chip flex-1 justify-center">
-                <input
-                  type="radio"
-                  name={voiceGroup}
-                  className="sr-only"
-                  checked={settings.voice === voice}
-                  onChange={() => settings.change({ voice })}
-                />
-                {t.voices[voice]}
-              </label>
-            ))}
-          </div>
-          <p className="text-sm font-semibold text-chord">{t.voiceStarts[settings.voice]}</p>
-        </div>
-      )}
+      {!sung && <p className="text-sm text-muted-foreground">{t.noVoice}</p>}
+      {sung && (cue ? <Cue exercise={exercise} cue={cue} /> : !running && <SoundChoices />)}
       <div className="grid grid-cols-3 gap-2">
         <Button
           variant="outline"
           aria-label={t.listen}
-          disabled={notes.length === 0}
+          disabled={!sung || running}
           onClick={session.listen}
         >
           <Volume2 aria-hidden size={18} strokeWidth={1.75} />
@@ -134,6 +120,81 @@ function ExerciseStep({ routine, session, step }: ExerciseStepProps) {
           {t.skip}
           <SkipForward aria-hidden size={18} strokeWidth={1.75} />
         </Button>
+      </div>
+    </div>
+  );
+}
+
+/** O que fazer agora, a sílaba e a nota do momento; a altura não muda, para nada pular na tela. */
+function Cue({ exercise, cue }: { exercise: WarmupExercise; cue: GuideCue }) {
+  const messages = useMessages();
+  const t = messages.warmup;
+  const note = cue.note === null ? null : noteOfMidi(cue.note);
+  return (
+    <div className="warmup-cue" data-part={cue.part}>
+      <p className="eyebrow">{t.cues[cue.part]}</p>
+      <p className="text-xl font-extrabold">{t.syllables[exercise]}</p>
+      <p className="min-h-6 font-semibold text-chord">
+        {note && messages.tuner.spokenNote(note.pitchClass, note.octave)}
+      </p>
+    </div>
+  );
+}
+
+/** A voz e o andamento, para escolher antes de começar ou na pausa. */
+function SoundChoices() {
+  const t = useMessages().warmup;
+  const settings = useWarmupSettings();
+  return (
+    <div className="grid gap-3">
+      <Choices
+        label={t.voice}
+        options={VOICES}
+        nameOf={(voice) => t.voices[voice]}
+        chosen={settings.voice}
+        onChoose={(voice) => settings.change({ voice })}
+      />
+      <p className="text-sm font-semibold text-chord">{t.voiceStarts[settings.voice]}</p>
+      <Choices
+        label={t.tempo}
+        options={VOCAL_TEMPOS}
+        nameOf={(tempo) => t.tempos[tempo]}
+        chosen={settings.tempo}
+        onChoose={(tempo) => settings.change({ tempo })}
+      />
+      <p className="text-sm text-muted-foreground">{t.guideHint}</p>
+    </div>
+  );
+}
+
+interface ChoicesProps<T extends string> {
+  readonly label: string;
+  readonly options: readonly T[];
+  readonly nameOf: (option: T) => string;
+  readonly chosen: T;
+  readonly onChoose: (option: T) => void;
+}
+
+function Choices<T extends string>({ label, options, nameOf, chosen, onChoose }: ChoicesProps<T>) {
+  const group = useId();
+  return (
+    <div role="radiogroup" aria-labelledby={`${group}-label`} className="grid gap-1.5">
+      <p id={`${group}-label`} className="text-left text-sm font-semibold">
+        {label}
+      </p>
+      <div className="flex gap-2">
+        {options.map((option) => (
+          <label key={option} className="choice-chip flex-1 justify-center">
+            <input
+              type="radio"
+              name={group}
+              className="sr-only"
+              checked={chosen === option}
+              onChange={() => onChoose(option)}
+            />
+            {nameOf(option)}
+          </label>
+        ))}
       </div>
     </div>
   );

@@ -10,8 +10,8 @@ export interface WarmupSession {
   readonly started: boolean;
 }
 
-/** `tick` é um segundo que passou; `toggle` começa, pausa ou continua. */
-export type SessionAction = 'tick' | 'toggle' | 'skip';
+/** `tick` é um segundo que passou; `toggle` começa, pausa ou continua; `pause` só pausa. */
+export type SessionAction = 'tick' | 'toggle' | 'pause' | 'skip';
 
 /** O começo de uma rotina: no primeiro passo, com o tempo parado. */
 export const startSession = (): WarmupSession => ({
@@ -35,6 +35,7 @@ export function nextSession(
   const step = steps[session.index];
   if (!step) return session;
   if (action === 'toggle') return { ...session, running: !session.running, started: true };
+  if (action === 'pause') return session.running ? { ...session, running: false } : session;
   if (action === 'skip') return goToNext(session, steps);
   if (!session.running) return session;
   const elapsed = session.elapsed + 1;

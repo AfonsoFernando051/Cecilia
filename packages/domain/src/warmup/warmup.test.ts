@@ -2,13 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { MinistryEvent } from '../events/types';
 import {
   DEFAULT_VOCAL_SETTINGS,
-  VOICE_CEILING,
   WARMUP_ROUTINES,
   exerciseNotes,
   isWarmupId,
   routineSeconds,
   readVocalSettings,
-  repetitionAt,
   stepsOf,
   warmupSuggestion,
 } from './warmup';
@@ -97,25 +95,6 @@ describe('exerciseNotes', () => {
 });
 
 describe('the ceiling of each voice', () => {
-  const VOICES = ['low', 'medium', 'high'] as const;
-  const ROUTINES = ['before-event', 'quick', 'full'] as const;
-
-  /** Todas as notas que uma rotina pede, repetição por repetição. */
-  const notesOf = (routine: (typeof ROUTINES)[number], voice: (typeof VOICES)[number]) =>
-    stepsOf(routine).flatMap(({ exercise, seconds }) =>
-      Array.from({ length: seconds }, (_, elapsed) =>
-        exerciseNotes(exercise, voice, repetitionAt(elapsed)),
-      ).flat(),
-    );
-
-  it('is never passed, in any routine', () => {
-    for (const voice of VOICES) {
-      for (const routine of ROUTINES) {
-        expect(Math.max(...notesOf(routine, voice))).toBeLessThanOrEqual(VOICE_CEILING[voice]);
-      }
-    }
-  });
-
   it('is reached and then the exercise comes back down, semitone by semitone', () => {
     // Voz média: de Sol 3 (55) até a nota mais aguda chegar a Lá sustenido 4 (70).
     const starts = Array.from({ length: 18 }, (_, i) => exerciseNotes('scales', 'medium', i)[0]);
@@ -132,28 +111,29 @@ describe('the ceiling of each voice', () => {
   });
 });
 
-describe('repetitionAt', () => {
-  it('counts the repetitions of a sung exercise by its elapsed time', () => {
-    expect(repetitionAt(0)).toBe(0);
-    expect(repetitionAt(14)).toBe(0);
-    expect(repetitionAt(15)).toBe(1);
-    expect(repetitionAt(239)).toBe(15);
-  });
-});
-
 describe('readVocalSettings', () => {
-  it('starts suggesting, with the medium voice and nothing dismissed', () => {
+  it('starts suggesting, with the medium voice, the normal tempo and nothing dismissed', () => {
     expect(readVocalSettings(undefined)).toEqual(DEFAULT_VOCAL_SETTINGS);
-    expect(DEFAULT_VOCAL_SETTINGS).toEqual({ suggest: true, voice: 'medium', dismissed: [] });
+    expect(DEFAULT_VOCAL_SETTINGS).toEqual({
+      suggest: true,
+      voice: 'medium',
+      tempo: 'normal',
+      dismissed: [],
+    });
   });
 
   it('keeps the valid choices of a stored value and drops the rest', () => {
-    expect(readVocalSettings({ suggest: false, voice: 'low', dismissed: ['a', 3] })).toEqual({
+    expect(
+      readVocalSettings({ suggest: false, voice: 'low', tempo: 'slow', dismissed: ['a', 3] }),
+    ).toEqual({
       suggest: false,
       voice: 'low',
+      tempo: 'slow',
       dismissed: ['a'],
     });
-    expect(readVocalSettings({ suggest: 'yes', voice: 'bass' })).toEqual(DEFAULT_VOCAL_SETTINGS);
+    expect(readVocalSettings({ suggest: 'yes', voice: 'bass', tempo: 'presto' })).toEqual(
+      DEFAULT_VOCAL_SETTINGS,
+    );
     expect(readVocalSettings('grave')).toEqual(DEFAULT_VOCAL_SETTINGS);
   });
 

@@ -22,6 +22,11 @@ describe('nextSession', () => {
     expect(after('toggle', 'tick', 'toggle', 'toggle', 'tick').elapsed).toBe(2);
   });
 
+  it('pauses once, whether or not it was running', () => {
+    expect(after('toggle', 'tick', 'pause')).toMatchObject({ elapsed: 1, running: false });
+    expect(after('pause')).toEqual(startSession());
+  });
+
   it('goes to the next step by itself when the time is over', () => {
     expect(after('toggle', 'tick', 'tick', 'tick')).toEqual({
       index: 1,

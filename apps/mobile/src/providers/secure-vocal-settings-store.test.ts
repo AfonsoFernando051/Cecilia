@@ -9,7 +9,12 @@ describe('createSecureVocalSettingsStore', () => {
   });
 
   it('returns what was written', async () => {
-    const settings = { suggest: false, voice: 'low' as const, dismissed: ['mass'] };
+    const settings = {
+      suggest: false,
+      voice: 'low' as const,
+      tempo: 'fast' as const,
+      dismissed: ['mass'],
+    };
     await createSecureVocalSettingsStore().write(settings);
 
     await expect(createSecureVocalSettingsStore().read()).resolves.toEqual(settings);
@@ -30,6 +35,7 @@ describe('createSecureVocalSettingsStore', () => {
     await expect(createSecureVocalSettingsStore().read()).resolves.toEqual({
       suggest: true,
       voice: 'medium',
+      tempo: 'normal',
       dismissed: ['a'],
     });
   });

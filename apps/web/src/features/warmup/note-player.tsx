@@ -1,35 +1,37 @@
 'use client';
 
 import type { NotePlayer } from '@missa/app-core';
+import { synthesizeTones } from '@missa/chords';
 import { createContext, use, type ReactNode } from 'react';
 
-const frequencyOf = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
+const silent = () => undefined;
 
-/** Notas suaves (onda senoidal) pelo Web Audio do navegador. */
-export const browserNotePlayer: NotePlayer = {
-  play(notes, secondsPerNote) {
-    const AudioContextClass = globalThis.AudioContext;
-    if (!AudioContextClass) return () => undefined;
-    const context = new AudioContextClass();
-    const start = context.currentTime + 0.05;
-    notes.forEach((midi, index) => {
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      const at = start + index * secondsPerNote;
-      oscillator.type = 'sine';
-      oscillator.frequency.value = frequencyOf(midi);
-      gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(0.25, at + 0.04);
-      gain.gain.linearRampToValueAtTime(0, at + secondsPerNote * 0.92);
-      oscillator.connect(gain).connect(context.destination);
-      oscillator.start(at);
-      oscillator.stop(at + secondsPerNote);
-    });
-    return () => void context.close();
-  },
-};
+/**
+ * As notas de referência pelo Web Audio. O contexto nasce no primeiro som, dentro do toque da
+ * pessoa, e serve a todos: o Safari não liberaria um contexto novo a cada tom, sem toque.
+ */
+export function createBrowserNotePlayer(): NotePlayer {
+  let context: AudioContext | null = null;
+  return {
+    play(tones) {
+      const AudioContextClass = globalThis.AudioContext as typeof AudioContext | undefined;
+      if (!AudioContextClass || tones.length === 0) return silent;
+      context ??= new AudioContextClass();
+      // Um navegador que recusa o som deixa o exercício seguir em silêncio.
+      context.resume().catch(silent);
+      const samples = synthesizeTones(tones, context.sampleRate);
+      const buffer = context.createBuffer(1, samples.length, context.sampleRate);
+      buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(context.destination);
+      source.start();
+      return () => source.stop();
+    },
+  };
+}
 
-const NotePlayerContext = createContext<NotePlayer>(browserNotePlayer);
+const NotePlayerContext = createContext<NotePlayer>(createBrowserNotePlayer());
 
 export function NotePlayerProvider({
   player,

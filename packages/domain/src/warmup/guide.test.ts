@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { guideOf, guideSeconds, repetitionAt } from './guide';
+import { VOCAL_TEMPOS, VOICE_CEILING, exerciseNotes, stepsOf } from './warmup';
+
+const VOICES = ['low', 'medium', 'high'] as const;
+const ROUTINES = ['before-event', 'quick', 'full'] as const;
+const SCALES = { exercise: 'scales', voice: 'medium', tempo: 'normal' } as const;
+
+describe('guideOf', () => {
+  it('gives the chord of the key and the pattern to listen, then again to sing', () => {
+    const guide = guideOf(SCALES, 0);
+    const pattern = exerciseNotes('scales', 'medium', 0).map((midi) => [midi]);
+    const notesOf = (part: string) =>
+      guide.filter((tone) => tone.part === part).map((tone) => tone.notes);
+
+    expect(notesOf('listen')).toEqual([[55, 59, 62], ...pattern]);
+    expect(notesOf('ready')).toEqual([[55, 59, 62]]);
+    expect(notesOf('sing')).toEqual(pattern);
+    expect(guide.at(-1)).toMatchObject({ part: 'rest', notes: [] });
+  });
+
+  it('moves the chord along with the key', () => {
+    expect(guideOf(SCALES, 1)[0]?.notes).toEqual([56, 60, 63]);
+  });
+
+  it('leaves at least one second to breathe before the next key', () => {
+    for (const tempo of VOCAL_TEMPOS) {
+      expect(guideOf({ ...SCALES, tempo }, 0).at(-1)?.seconds).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('has nothing for exercises without singing', () => {
+    expect(guideOf({ ...SCALES, exercise: 'breathing' }, 0)).toEqual([]);
+    expect(guideSeconds({ ...SCALES, exercise: 'breathing' })).toBe(0);
+  });
+});
+
+describe('guideSeconds', () => {
+  it('lasts whole seconds, as long as the sounds of the guide', () => {
+    for (const tempo of VOCAL_TEMPOS) {
+      const seconds = guideOf({ ...SCALES, tempo }, 0).reduce((sum, tone) => sum + tone.seconds, 0);
+
+      expect(guideSeconds({ ...SCALES, tempo })).toBeCloseTo(seconds, 6);
+      expect(Number.isInteger(guideSeconds({ ...SCALES, tempo }))).toBe(true);
+    }
+  });
+
+  it('is longer when slow and shorter when fast', () => {
+    const [slow, normal, fast] = (['slow', 'normal', 'fast'] as const).map((tempo) =>
+      guideSeconds({ ...SCALES, tempo }),
+    );
+
+    expect([slow, normal, fast]).toEqual([18, 15, 12]);
+  });
+});
+
+describe('repetitionAt', () => {
+  it('counts the repetitions of a sung exercise by its elapsed time', () => {
+    expect(repetitionAt(0, SCALES)).toBe(0);
+    expect(repetitionAt(14, SCALES)).toBe(0);
+    expect(repetitionAt(15, SCALES)).toBe(1);
+  });
+
+  it('stays at the first one when the exercise has no notes', () => {
+    expect(repetitionAt(59, { ...SCALES, exercise: 'breathing' })).toBe(0);
+  });
+});
+
+describe('the ceiling of each voice', () => {
+  it('is never passed, in any routine and tempo', () => {
+    for (const voice of VOICES) {
+      for (const tempo of VOCAL_TEMPOS) {
+        const sung = ROUTINES.flatMap(stepsOf).flatMap(({ exercise, seconds }) =>
+          Array.from({ length: seconds }, (_, elapsed) =>
+            exerciseNotes(exercise, voice, repetitionAt(elapsed, { exercise, voice, tempo })),
+          ).flat(),
+        );
+
+        expect(Math.max(...sung)).toBeLessThanOrEqual(VOICE_CEILING[voice]);
+      }
+    }
+  });
+});

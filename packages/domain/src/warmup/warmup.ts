@@ -16,6 +16,9 @@ export type WarmupExercise = (typeof WARMUP_EXERCISES)[number];
 
 export type WarmupRoutine = 'before-event' | 'quick' | 'full';
 export type VoiceRange = 'low' | 'medium' | 'high';
+/** O andamento em que o som guia o exercício. */
+export const VOCAL_TEMPOS = ['slow', 'normal', 'fast'] as const;
+export type VocalTempo = (typeof VOCAL_TEMPOS)[number];
 
 export interface WarmupStep {
   readonly exercise: WarmupExercise;
@@ -92,14 +95,6 @@ export const VOICE_CEILING: Readonly<Record<VoiceRange, number>> = {
   high: 75,
 };
 
-/** Quanto dura cada nota de referência, em segundos. */
-export const REFERENCE_NOTE_SECONDS = 0.6;
-/** Cada exercício cantado repete o padrão em outro tom; o tempo decide a repetição. */
-const SECONDS_PER_REPETITION = 15;
-
-/** A repetição, a partir de zero, em que o exercício está depois de `elapsed` segundos. */
-export const repetitionAt = (elapsed: number) => Math.floor(elapsed / SECONDS_PER_REPETITION);
-
 /** Sobe de um em um até `highest` e volta a zero, sem repetir os extremos. */
 function upAndDown(position: number, highest: number): number {
   if (highest <= 0) return 0;
@@ -161,6 +156,7 @@ export interface VocalSettings {
   /** Sugerir o aquecimento antes dos eventos. */
   readonly suggest: boolean;
   readonly voice: VoiceRange;
+  readonly tempo: VocalTempo;
   /** Eventos em que a pessoa tocou em "Agora não"; os mais recentes ficam. */
   readonly dismissed: readonly string[];
 }
@@ -168,6 +164,7 @@ export interface VocalSettings {
 export const DEFAULT_VOCAL_SETTINGS: VocalSettings = {
   suggest: true,
   voice: 'medium',
+  tempo: 'normal',
   dismissed: [],
 };
 
@@ -175,13 +172,17 @@ const MAX_DISMISSED = 30;
 const isVoice = (value: unknown): value is VoiceRange =>
   value === 'low' || value === 'medium' || value === 'high';
 
+const isTempo = (value: unknown): value is VocalTempo =>
+  (VOCAL_TEMPOS as readonly unknown[]).includes(value);
+
 /** Lê o que o aparelho guardou: escolhas que não se reconhecem voltam ao padrão. */
 export function readVocalSettings(stored: unknown): VocalSettings {
   if (typeof stored !== 'object' || stored === null) return DEFAULT_VOCAL_SETTINGS;
-  const { suggest, voice, dismissed } = stored as Record<string, unknown>;
+  const { suggest, voice, tempo, dismissed } = stored as Record<string, unknown>;
   return {
     suggest: typeof suggest === 'boolean' ? suggest : DEFAULT_VOCAL_SETTINGS.suggest,
     voice: isVoice(voice) ? voice : DEFAULT_VOCAL_SETTINGS.voice,
+    tempo: isTempo(tempo) ? tempo : DEFAULT_VOCAL_SETTINGS.tempo,
     dismissed: Array.isArray(dismissed)
       ? dismissed.filter((id): id is string => typeof id === 'string').slice(-MAX_DISMISSED)
       : [],

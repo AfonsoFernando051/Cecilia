@@ -1,5 +1,12 @@
-import { useMessages, useWarmupSession, type WarmupSessionController } from '@missa/app-core';
 import {
+  useMessages,
+  useWarmupSession,
+  type GuideCue,
+  type WarmupSessionController,
+} from '@missa/app-core';
+import { noteOfMidi } from '@missa/chords';
+import {
+  VOCAL_TEMPOS,
   isWarmupRoutine,
   routineSeconds,
   type VoiceRange,
@@ -38,8 +45,8 @@ function KeepAwake() {
 /** Uma rotina ou um exercício, passo a passo: o tempo corre sozinho e passa ao próximo. */
 export function VocalPlayer({ id, eventId }: PlayerProps) {
   const t = useMessages().warmup;
-  const { voice } = useVocalSettings();
-  const session = useWarmupSession({ id, voice, player: useNotePlayer() });
+  const { voice, tempo } = useVocalSettings();
+  const session = useWarmupSession({ id, voice, tempo, player: useNotePlayer() });
 
   return (
     <Screen title={t.title} eyebrow={isWarmupRoutine(id) ? t.routines[id].title : t.eyebrow} back>
@@ -61,9 +68,8 @@ interface ExerciseStepProps {
 function ExerciseStep({ session, step }: ExerciseStepProps) {
   const t = useMessages().warmup;
   const { total, running, started } = session;
-  const { exercise, position, remaining, notes } = step;
+  const { exercise, position, remaining, sung, cue } = step;
   const { colors, spacing, radius } = useTheme();
-  const settings = useVocalSettings();
   const Icon = EXERCISE_ICONS[exercise];
 
   return (
@@ -128,35 +134,15 @@ function ExerciseStep({ session, step }: ExerciseStepProps) {
           {clockText(remaining)}
         </Strong>
       </View>
-      {notes.length === 0 ? (
-        <Muted style={{ textAlign: 'center' }}>{t.noVoice}</Muted>
-      ) : (
-        <View style={{ gap: spacing[2] }}>
-          <Strong style={{ fontSize: 14 }}>{t.voice}</Strong>
-          <View style={{ flexDirection: 'row', gap: spacing[2] }}>
-            {VOICES.map((voice) => (
-              <View key={voice} style={{ flex: 1 }}>
-                <Button
-                  label={t.voices[voice]}
-                  variant="outline"
-                  selected={settings.voice === voice}
-                  onPress={() => settings.change({ voice })}
-                />
-              </View>
-            ))}
-          </View>
-          <Strong style={{ color: colors.chord, fontSize: 14, textAlign: 'center' }}>
-            {t.voiceStarts[settings.voice]}
-          </Strong>
-        </View>
-      )}
+      {!sung && <Muted style={{ textAlign: 'center' }}>{t.noVoice}</Muted>}
+      {sung && (cue ? <Cue exercise={exercise} cue={cue} /> : !running && <SoundChoices />)}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
         <Button
           label={t.listenShort}
           accessibilityLabel={t.listen}
           icon={Volume2}
           variant="outline"
-          disabled={notes.length === 0}
+          disabled={!sung || running}
           onPress={session.listen}
         />
         <Button
@@ -167,6 +153,97 @@ function ExerciseStep({ session, step }: ExerciseStepProps) {
         <Button label={t.skip} icon={SkipForward} variant="outline" onPress={session.skip} />
       </View>
     </View>
+  );
+}
+
+/** Altura fixa do aviso: a nota some no acorde e no respiro, e nada deve pular na tela. */
+const CUE_MIN_HEIGHT = 132;
+
+/** O que fazer agora, a sílaba e a nota do momento. */
+function Cue({ exercise, cue }: { exercise: WarmupExercise; cue: GuideCue }) {
+  const messages = useMessages();
+  const t = messages.warmup;
+  const { colors, spacing, radius } = useTheme();
+  const note = cue.note === null ? null : noteOfMidi(cue.note);
+  return (
+    <View
+      style={{
+        minHeight: CUE_MIN_HEIGHT,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: spacing[1],
+        padding: spacing[3],
+        borderWidth: 2,
+        borderRadius: radius.lg,
+        borderColor: cue.part === 'sing' ? colors.primary : colors.border,
+      }}
+    >
+      <Muted>{t.cues[cue.part]}</Muted>
+      <Strong style={{ fontSize: 20, textAlign: 'center' }}>{t.syllables[exercise]}</Strong>
+      {note && (
+        <Strong style={{ color: colors.chord }}>
+          {messages.tuner.spokenNote(note.pitchClass, note.octave)}
+        </Strong>
+      )}
+    </View>
+  );
+}
+
+/** A voz e o andamento, para escolher antes de começar ou na pausa. */
+function SoundChoices() {
+  const t = useMessages().warmup;
+  const { colors, spacing } = useTheme();
+  const settings = useVocalSettings();
+  return (
+    <View style={{ gap: spacing[2] }}>
+      <Choices
+        label={t.voice}
+        options={VOICES}
+        nameOf={(voice) => t.voices[voice]}
+        chosen={settings.voice}
+        onChoose={(voice) => settings.change({ voice })}
+      />
+      <Strong style={{ color: colors.chord, fontSize: 14, textAlign: 'center' }}>
+        {t.voiceStarts[settings.voice]}
+      </Strong>
+      <Choices
+        label={t.tempo}
+        options={VOCAL_TEMPOS}
+        nameOf={(tempo) => t.tempos[tempo]}
+        chosen={settings.tempo}
+        onChoose={(tempo) => settings.change({ tempo })}
+      />
+      <Muted style={{ textAlign: 'center' }}>{t.guideHint}</Muted>
+    </View>
+  );
+}
+
+interface ChoicesProps<T extends string> {
+  readonly label: string;
+  readonly options: readonly T[];
+  readonly nameOf: (option: T) => string;
+  readonly chosen: T;
+  readonly onChoose: (option: T) => void;
+}
+
+function Choices<T extends string>({ label, options, nameOf, chosen, onChoose }: ChoicesProps<T>) {
+  const { spacing } = useTheme();
+  return (
+    <>
+      <Strong style={{ fontSize: 14 }}>{label}</Strong>
+      <View style={{ flexDirection: 'row', gap: spacing[2] }}>
+        {options.map((option) => (
+          <View key={option} style={{ flex: 1 }}>
+            <Button
+              label={nameOf(option)}
+              variant="outline"
+              selected={chosen === option}
+              onPress={() => onChoose(option)}
+            />
+          </View>
+        ))}
+      </View>
+    </>
   );
 }
 
