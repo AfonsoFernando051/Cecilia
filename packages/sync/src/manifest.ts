@@ -1,4 +1,4 @@
-import type { LiturgicalMoment, Result, SongLinks } from '@missa/domain';
+import type { LiturgicalMoment, MelodyRange, Result, SongLinks } from '@missa/domain';
 
 /** Item do repertório com o necessário para tocar sem rede (ADR-004). */
 export interface ManifestItem {
@@ -7,6 +7,8 @@ export interface ManifestItem {
   readonly hash: string;
   readonly songTitle: string;
   readonly originalKey: string;
+  /** Ausente quando ninguém informou e nas cópias gravadas antes disso (BR54). */
+  readonly melody?: MelodyRange;
   readonly eventKey: string;
   readonly capo?: number;
   readonly moment: LiturgicalMoment | null;

@@ -21,6 +21,7 @@ import {
   StageHeader,
 } from './stage';
 import { GiveKey } from './give-key';
+import { KeyForMyVoice } from './key-for-my-voice';
 import { usePageAutoScroll } from './use-page-auto-scroll';
 
 /**
@@ -123,6 +124,15 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
           <div className="flex flex-wrap items-end gap-3">
             <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />
             <GiveKey soundKey={display.key} />
+            <KeyForMyVoice
+              versionId={latest.id}
+              originalKey={latest.originalKey}
+              currentKey={display.key}
+              melody={latest.melody}
+              onUse={(key) =>
+                preferences.setPersonalKey(preferenceKey, key === latest.originalKey ? null : key)
+              }
+            />
           </div>
         )}
         {rehearsing && <ListenLinks links={song.links} />}

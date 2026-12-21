@@ -20,7 +20,7 @@ Trocar de aparelho perde esses dados. É o preço de não os guardar no servidor
 
 | Entidade | Campos | Regras | Fase |
 |---|---|---|---|
-| `song_versions` (campos novos) | `melody_lowest`, `melody_highest`: MIDI no `original_key`; nulos | Os dois ou nenhum; menor ≤ maior; diferença até 36 semitons; passam pela moderação | 3 |
+| `song_versions` (campos novos, DEM-113) | `melody_lowest`, `melody_highest`: MIDI no `original_key`; nulos | Os dois ou nenhum; menor ≤ maior; diferença até 36 semitons; passam pela moderação | 3 |
 | `setlist_item_parts` | item, membro, parte (`lead`, `soprano`, `alto`, `tenor`, `bass`, `harmony`) | Só membro ativo; publica com a revisão | 4 |
 | `vocal_range_shares` | ministério, conta, grave, aguda, aceito em | Uma por membro e ministério; apagada ao retirar o aceite, ao sair e na exclusão da conta | 4 |
 

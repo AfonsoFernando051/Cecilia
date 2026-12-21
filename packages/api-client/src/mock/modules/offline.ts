@@ -32,6 +32,7 @@ export function deliverable(db: MockDatabase, setlistItems: readonly SetlistItem
         hash: mockHash(version.chordPro),
         songTitle,
         originalKey: version.originalKey,
+        ...(version.melody ? { melody: version.melody } : {}),
         eventKey: item.eventKey,
         ...(item.capo ? { capo: item.capo } : {}),
         moment: item.moment,

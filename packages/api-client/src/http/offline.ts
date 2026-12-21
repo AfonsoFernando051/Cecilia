@@ -3,6 +3,7 @@ import { requester, type Send } from './http';
 import { ApiError } from '../errors';
 import {
   optionalCapo,
+  optionalMelody,
   dictionaryOf,
   integer,
   listOf,
@@ -47,6 +48,7 @@ function parseManifest(value: unknown): OfflineManifestDto {
         hash: sha256(item.hash),
         songTitle: text(item.songTitle),
         originalKey: text(item.originalKey),
+        ...optionalMelody(item),
         eventKey: text(item.eventKey),
         ...optionalCapo(item),
         moment: nullable(parseMoment)(item.moment),

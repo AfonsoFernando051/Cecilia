@@ -12,7 +12,17 @@ import {
 } from '@missa/domain';
 import type { Page, PublishedVersionSummary, SongDetail, SongListing, SongsApi } from '../ports';
 import { requester, type Send } from './http';
-import { flag, integer, listOf, nullable, oneOf, optional, record, text } from './responses';
+import {
+  flag,
+  integer,
+  listOf,
+  nullable,
+  oneOf,
+  optional,
+  optionalMelody,
+  record,
+  text,
+} from './responses';
 
 export const parseMoment = (value: unknown) => oneOf(LITURGICAL_MOMENTS, value);
 const parseTheme = (value: unknown) => oneOf(SONG_THEMES, value);
@@ -59,6 +69,7 @@ export function parseVersion(value: unknown): SongVersion {
     revision: integer(version.revision),
     chordPro: text(version.chordPro),
     originalKey: text(version.originalKey),
+    ...optionalMelody(version),
     createdAt: text(version.createdAt),
     status: oneOf(['published', 'pending', 'rejected'], version.status),
     ...(version.rejectionReason === undefined
@@ -156,6 +167,7 @@ export function createHttpSongsApi(send: Send): SongsApi {
       artists,
       chordPro,
       originalKey,
+      melody,
       moments,
       seasons = [],
       themes = [],
@@ -166,11 +178,21 @@ export function createHttpSongsApi(send: Send): SongsApi {
         parseSong,
         {
           method: 'POST',
-          body: { title, artists, chordPro, originalKey, moments, seasons, themes, links },
+          body: {
+            title,
+            artists,
+            chordPro,
+            originalKey,
+            ...(melody ? { melody } : {}),
+            moments,
+            seasons,
+            themes,
+            links,
+          },
         },
         201,
       ),
-    proposeVersion: (songId, { chordPro, originalKey, links, tags, artists }) =>
+    proposeVersion: (songId, { chordPro, originalKey, melody, links, tags, artists }) =>
       ask(
         `${songPath(songId)}/versions`,
         parseVersion,
@@ -179,6 +201,7 @@ export function createHttpSongsApi(send: Send): SongsApi {
           body: {
             chordPro,
             originalKey,
+            ...(melody ? { melody } : {}),
             ...(artists ? { artists } : {}),
             ...(links ? { links } : {}),
             ...(tags ? { tags } : {}),

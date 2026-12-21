@@ -2,6 +2,7 @@
 
 import { queryKeys } from '@missa/api-client';
 import {
+  checkMelody,
   checkSongLinks,
   cleanArtistNames,
   type LiturgicalMoment,
@@ -41,7 +42,16 @@ export interface SongDraft {
    */
   readonly youtube: string;
   readonly spotify: string;
+  /** As notas extremas da melodia, em MIDI, no tom original; opcionais (BR54). */
+  readonly melodyLowest?: number | null;
+  readonly melodyHighest?: number | null;
   readonly authorized: boolean;
+}
+
+/** Já conferidas na validação; ausentes quando a pessoa não sabe. */
+function melodyOf({ melodyLowest, melodyHighest }: SongDraft) {
+  const melody = checkMelody(melodyLowest, melodyHighest);
+  return melody.ok && melody.value ? { melody: melody.value } : {};
 }
 
 /** Valida e envia uma cifra nova ou uma nova versão para moderação (RF07, RF08). */
@@ -72,6 +82,7 @@ export function useSongSubmission(target: SongTarget) {
           artists: cleanArtistNames(artists),
           chordPro,
           originalKey,
+          ...melodyOf(draft),
           moments,
           seasons,
           themes,
@@ -86,6 +97,7 @@ export function useSongSubmission(target: SongTarget) {
         artists: cleanArtistNames(draft.artists),
         chordPro: draft.chordPro,
         originalKey: draft.originalKey,
+        ...melodyOf(draft),
         links: links.value,
         tags: { moments, seasons, themes },
       });

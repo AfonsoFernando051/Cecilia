@@ -35,6 +35,7 @@ const sheetFields = {
     .string()
     .max(8)
     .refine((key) => parseKey(key) !== null, 'Unknown key'),
+  melody: z.strictObject({ lowest: z.number().int(), highest: z.number().int() }).optional(),
 };
 const name = z.string().trim().min(1).max(200);
 const submissionSchema = z.strictObject({

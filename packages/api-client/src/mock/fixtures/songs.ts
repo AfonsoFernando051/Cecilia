@@ -2,6 +2,7 @@ import type {
   CatalogSong,
   LiturgicalMoment,
   LiturgicalSeason,
+  MelodyRange,
   SongTheme,
   SongVersion,
 } from '@missa/domain';
@@ -25,6 +26,8 @@ interface SongSpec {
   /** Sem ele, o artista padrão do catálogo fictício. */
   readonly artist?: string;
   readonly key: string;
+  /** Notas fictícias, como a cifra: mostram o tom para a minha voz (BR54). */
+  readonly melody?: MelodyRange;
   readonly moments: readonly LiturgicalMoment[];
   readonly seasons?: readonly LiturgicalSeason[];
   readonly themes?: readonly SongTheme[];
@@ -76,6 +79,7 @@ function toFixture(spec: SongSpec): SongFixture {
       revision: index + 1,
       chordPro: chordPro(spec, body),
       originalKey: spec.key,
+      ...(spec.melody ? { melody: spec.melody } : {}),
       createdAt: CREATED_AT,
       status: spec.status === 'pending' ? 'pending' : 'published',
     })),
@@ -109,6 +113,7 @@ const specs: readonly SongSpec[] = [
     id: 'song-vigil-path',
     title: 'Caminho de Vigília',
     key: 'D',
+    melody: { lowest: 57, highest: 74 },
     moments: ['entrance', 'final'],
     themes: ['holy_spirit'],
     seasons: ['advent'],

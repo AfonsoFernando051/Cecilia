@@ -5,6 +5,7 @@ import type {
   LiturgicalMoment,
   LiturgicalSeason,
   MediaProvider,
+  MelodyRange,
   SongLinks,
   SongReport,
   SongTagging,
@@ -32,6 +33,7 @@ export interface NewVersion {
   readonly revision: number;
   readonly chordPro: string;
   readonly originalKey: string;
+  readonly melody: MelodyRange | null;
   readonly createdBy: string;
   /** Links propostos com a versão (BR19); um serviço vazio não muda o link da música. */
   readonly links?: SongLinks;
@@ -110,6 +112,7 @@ export interface StoredContent {
   readonly songTitle: string;
   readonly links: SongLinks;
   readonly originalKey: string;
+  readonly melody: MelodyRange | null;
   readonly chordPro: string;
 }
 

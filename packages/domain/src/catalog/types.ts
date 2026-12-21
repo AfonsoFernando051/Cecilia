@@ -2,6 +2,7 @@ import type { LiturgicalMoment, LiturgicalSeason } from '../liturgy/types';
 import type { SongLinks } from './media-links';
 import type { SongTheme } from './themes';
 import type { ArtistRef } from './artists';
+import type { MelodyRange } from './melody';
 
 export type SongStatus = 'published' | 'pending' | 'rejected' | 'removed';
 
@@ -40,6 +41,8 @@ export interface SongVersion {
   readonly revision: number;
   readonly chordPro: string;
   readonly originalKey: string;
+  /** As notas extremas da melodia, no tom original; ausente quando ninguém informou (BR54). */
+  readonly melody?: MelodyRange;
   readonly createdAt: string;
   readonly status: VersionStatus;
   /** Explicação do moderador; só quem vê a versão recusada a recebe. */

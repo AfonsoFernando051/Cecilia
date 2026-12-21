@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.36.0
+  version: 0.37.0
 servers:
   - url: /api/v1
 security:
@@ -3703,6 +3703,22 @@ components:
         spotify:
           type: [string, 'null']
           maxLength: 500
+    MelodyRange:
+      type: object
+      additionalProperties: false
+      required: [lowest, highest]
+      description: >-
+        A nota mais grave e a mais aguda da melodia, em número MIDI (Dó 4 = 60), no tom original
+        da versão (BR54). No máximo três oitavas entre as duas.
+      properties:
+        lowest:
+          type: integer
+          minimum: 36
+          maximum: 88
+        highest:
+          type: integer
+          minimum: 36
+          maximum: 88
     SongVersion:
       type: object
       required: [id, songId, revision, chordPro, originalKey, createdAt, status]
@@ -3720,6 +3736,8 @@ components:
           type: string
         originalKey:
           type: string
+        melody:
+          $ref: '#/components/schemas/MelodyRange'
         createdAt:
           type: string
           format: date-time
@@ -3836,6 +3854,8 @@ components:
         originalKey:
           type: string
           description: Tom reconhecido, por exemplo G ou F#m.
+        melody:
+          $ref: '#/components/schemas/MelodyRange'
         links:
           description: >-
             Links propostos com a versão (BR19, ADR-034). Ficam na versão e só passam para a
@@ -3888,6 +3908,8 @@ components:
         originalKey:
           type: string
           description: Tom reconhecido, por exemplo G ou F#m.
+        melody:
+          $ref: '#/components/schemas/MelodyRange'
     ReportInput:
       type: object
       additionalProperties: false
@@ -4206,6 +4228,8 @@ components:
                     type: string
                   originalKey:
                     type: string
+                  melody:
+                    $ref: '#/components/schemas/MelodyRange'
                   eventKey:
                     type: string
                   momentName:
@@ -4307,6 +4331,8 @@ components:
                 type: string
               originalKey:
                 type: string
+              melody:
+                $ref: '#/components/schemas/MelodyRange'
               eventKey:
                 type: string
               moment:

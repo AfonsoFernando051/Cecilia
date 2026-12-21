@@ -18,6 +18,7 @@ import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Title } from '../../ui/text';
 import { GiveKey } from './give-key';
+import { KeyForMyVoice } from './key-for-my-voice';
 import { FocusControls, ReadingSettings, StageBottomBar, StageTopBar } from './stage-controls';
 import { useSheetAutoScroll } from './use-sheet-auto-scroll';
 
@@ -134,6 +135,15 @@ function Stage({
           >
             <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />
             <GiveKey soundKey={display.key} />
+            <KeyForMyVoice
+              versionId={latest.id}
+              originalKey={latest.originalKey}
+              currentKey={display.key}
+              melody={latest.melody}
+              onUse={(key) =>
+                preferences.setPersonalKey(personalKeyId, key === latest.originalKey ? null : key)
+              }
+            />
           </View>
         )}
         {rehearsing && <ListenLinks links={song.links} />}

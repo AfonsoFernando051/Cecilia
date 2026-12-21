@@ -6,6 +6,7 @@ import {
   mayProposeVersion,
   canViewSong,
   canViewVersion,
+  checkMelody,
   checkSongLinks,
   cleanArtistNames,
   fileReport,
@@ -22,6 +23,7 @@ import type {
   CatalogSong,
   LiturgicalMoment,
   LiturgicalSeason,
+  MelodyRange,
   SongLinks,
   SongTagging,
   SongTheme,
@@ -56,6 +58,8 @@ export interface ArtistSearchInput {
 export interface SheetInput {
   readonly chordPro: string;
   readonly originalKey: string;
+  /** As notas extremas da melodia, no tom original (BR54). */
+  readonly melody?: MelodyRange | undefined;
 }
 
 /**
@@ -177,6 +181,8 @@ export class Songs {
     const { songs, transactions } = this.deps;
     const links = checkSongLinks(input.links);
     if (!links.ok) return Promise.reject(new ApplicationError('invalid', links.error));
+    const melody = checkMelody(input.melody?.lowest, input.melody?.highest);
+    if (!melody.ok) return Promise.reject(new ApplicationError('invalid', 'invalid-melody'));
     const artists = cleanArtistNames(input.artists);
     const credit = artistCredit(artists);
     if (
@@ -207,6 +213,7 @@ export class Songs {
         revision: 1,
         chordPro: input.chordPro,
         originalKey: input.originalKey,
+        melody: melody.value,
         createdBy: viewer.userId,
       });
       return song;
@@ -217,6 +224,8 @@ export class Songs {
     const { songs, transactions } = this.deps;
     const links = checkSongLinks(sheet.links);
     if (!links.ok) return Promise.reject(new ApplicationError('invalid', links.error));
+    const melody = checkMelody(sheet.melody?.lowest, sheet.melody?.highest);
+    if (!melody.ok) return Promise.reject(new ApplicationError('invalid', 'invalid-melody'));
     return transactions.run(async () => {
       const song = requireVisible(await songs.lock(songId), viewer);
       // Só quem enviou a música ou a moderação (BR06); o papel vem da conta, no servidor.
@@ -239,6 +248,7 @@ export class Songs {
         revision: (versions.at(-1)?.revision ?? 0) + 1,
         chordPro: sheet.chordPro,
         originalKey: sheet.originalKey,
+        melody: melody.value,
         createdBy: viewer.userId,
         links: links.value,
         tags: sheet.tags ? proposedSongTags(song, sheet.tags) : null,

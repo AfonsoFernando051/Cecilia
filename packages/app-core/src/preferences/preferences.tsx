@@ -1,6 +1,7 @@
 'use client';
 
 import { musicianFontSizes, type ThemeName } from '@missa/design-tokens';
+import type { MelodyRange } from '@missa/domain';
 import { createContext, use, useState, type ReactNode } from 'react';
 import { DEFAULT_AUTO_SCROLL_SPEED, stepAutoScrollSpeed } from '../musician/auto-scroll';
 
@@ -23,6 +24,9 @@ export interface ReadingPreferences {
 interface PreferencesValue extends ReadingPreferences {
   readonly capos: Readonly<Record<string, number>>;
   setCapo: (songId: string, fret: number) => void;
+  /** Notas da melodia que a pessoa informou só para si, no tom original de cada versão (BR54). */
+  readonly melodies: Readonly<Record<string, MelodyRange>>;
+  setMelody: (songVersionId: string, melody: MelodyRange) => void;
   readonly fontSize: number;
   changeFontSize(step: -1 | 1): void;
   setShowChords(show: boolean): void;
@@ -39,6 +43,7 @@ const PreferencesContext = createContext<PreferencesValue | null>(null);
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [capos, setCapos] = useState<Record<string, number>>({});
+  const [melodies, setMelodies] = useState<Record<string, MelodyRange>>({});
   const [state, setState] = useState<ReadingPreferences>({
     fontSizeIndex: DEFAULT_FONT_INDEX,
     showChords: true,
@@ -52,6 +57,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const value: PreferencesValue = {
     ...state,
     capos,
+    melodies,
+    setMelody: (id, melody) => setMelodies((current) => ({ ...current, [id]: melody })),
     setCapo: (id, fret) => setCapos((current) => ({ ...current, [id]: fret })),
     fontSize: musicianFontSizes[state.fontSizeIndex] ?? musicianFontSizes[DEFAULT_FONT_INDEX],
     changeFontSize: (step) =>

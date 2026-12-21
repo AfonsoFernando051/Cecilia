@@ -41,6 +41,7 @@ export class OfflinePackages {
           hash: digest.sha256Hex(content.chordPro),
           songTitle: content.songTitle,
           originalKey: content.originalKey,
+          ...(content.melody ? { melody: content.melody } : {}),
           eventKey: item.eventKey,
           ...(item.capo ? { capo: item.capo } : {}),
           moment: item.moment,
