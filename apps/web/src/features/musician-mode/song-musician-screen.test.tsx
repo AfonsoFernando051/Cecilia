@@ -8,6 +8,7 @@ import { fakeFrames, fakePage } from '../../test/fake-page-scroll';
 import { renderApp } from '../../test/render-app';
 import { chordDiagramsRegion, inChordSheet } from '../../test/chord-sheet-queries';
 import { linkSong, YOUTUBE } from '../../test/linked-songs';
+import { NotePlayerProvider } from '../warmup/note-player';
 import { SongMusicianScreen } from './song-musician-screen';
 
 const { songs, users } = MOCK_IDS;
@@ -60,6 +61,23 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
     await user.click(screen.getByRole('button', { name: 'Voltar ao tom original' }));
     expect(inChordSheet().getByText('D/F#')).toBeTruthy();
     expect(screen.queryByText(/Tom pessoal/)).toBeNull();
+  });
+
+  it('gives the key that sounds, whatever the capo and the shapes', async () => {
+    const play = vi.fn(() => () => undefined);
+    const user = userEvent.setup();
+    await renderApp(
+      <NotePlayerProvider player={{ play }}>
+        <SongMusicianScreen songId={songs.morningLight} />
+      </NotePlayerProvider>,
+    );
+    await title('Luz da Manhã');
+    await user.selectOptions(screen.getByLabelText('Tom'), 'A');
+
+    await user.click(screen.getByRole('button', { name: 'Dar o tom de Lá maior' }));
+
+    expect(play).toHaveBeenCalledWith([{ notes: [57, 61, 64], seconds: 2 }]);
+    expect(screen.getByRole('button', { name: 'Parar o som' })).toBeTruthy();
   });
 
   it('adjusts the font size and hides chords', async () => {

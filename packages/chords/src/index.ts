@@ -71,3 +71,4 @@ export { TUNING_IDS, TUNINGS, type Tuning, type TuningId } from './tuner/tunings
 export { createVoiceReader, type VoiceReader, type VoiceReading } from './voice/voice-reader';
 export { assessNotes, type NoteAssessment, type TargetNote } from './voice/assess-notes';
 export { measureHeldNote, type HeldNote, type Vibrato } from './voice/held-note';
+export { keyChord } from './key-chord';
