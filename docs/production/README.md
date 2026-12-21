@@ -1,5 +1,7 @@
 # Cecília · preparação para produção
 
+[Frente 3 · validação Android de 20/12/2026](ANDROID_ACCEPTANCE_2026-12-20.md)
+
 [Frente 2 em 20/12/2026 · web de homologação e testes](WEB_ACCEPTANCE_2026-12-20.md)
 
 Histórico de 16/12 · [Ensaio isolado da Frente 2](FRONT_2_ACCEPTANCE.md) sobre 03804fa, incluindo os quatro trabalhos locais ainda fora da develop.

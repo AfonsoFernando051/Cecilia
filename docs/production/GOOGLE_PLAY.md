@@ -1,5 +1,7 @@
 # Google Play · preparação da primeira versão
 
+[Frente 3 · validação Android de 20/12/2026](ANDROID_ACCEPTANCE_2026-12-20.md)
+
 Base auditada em 16/12/2026 · `257bc42` · Android · pt-BR. **Pré-publicação.** Este guia não registra conta criada, aplicativo enviado, assinatura verificada ou publicação aprovada. A preparação documental e os testes locais independem de uma nova inscrição. A [conta Google Play](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en) tem taxa de cadastro. Se não houver conta elegível já disponível, pare antes dessa etapa. Não assumir despesas.
 
 ## O que já existe e o que conferir

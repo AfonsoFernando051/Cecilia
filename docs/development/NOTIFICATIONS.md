@@ -40,7 +40,7 @@ flowchart TD
 
 | Plataforma | Preferências | Ativação | Entrega | Homologação |
 |---|---|---|---|---|
-| Android | No Perfil | Neste aparelho | FCM | Conferida no Galaxy A34 contra um servidor descartável; falta conferir pela homologação |
+| Android | No Perfil | Neste aparelho | FCM | Galaxy A34 com servidor descartável. [Android 16 emulado](../production/ANDROID_ACCEPTANCE_2026-12-20.md) com FCM da homologação, recebimento em segundo plano, toque e desativação verificados |
 | Web | No Perfil | Neste navegador | Web Push | Homologação com VAPID. Inscrição e remoção validadas no Chrome. Entrega externa pendente |
 | iOS | No Perfil do app | Sem efeito: o canal está desligado | APNs não implementado; depende da conta de desenvolvedor da Apple | Não |
 
