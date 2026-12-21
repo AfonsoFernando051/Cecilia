@@ -35,6 +35,7 @@ import { useItemNavigation } from './use-item-navigation';
 import { usePageAutoScroll } from './use-page-auto-scroll';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
+import { GiveKey } from './give-key';
 import { playPath } from './play-path';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -382,7 +383,12 @@ function Player({
             {setlist.source === 'local' ? t.musician.songNotInCopy : t.musician.songNotInSetlist}
           </p>
         )}
-        {!focused && <CapoControl soundKey={display.key} value={capo} onChange={setReadingCapo} />}
+        {!focused && (
+          <div className="flex flex-wrap items-end gap-3">
+            <CapoControl soundKey={display.key} value={capo} onChange={setReadingCapo} />
+            <GiveKey soundKey={display.key} />
+          </div>
+        )}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <TransposedChordSheet
           source={payloads[item.songVersionId] ?? ''}

@@ -1476,6 +1476,12 @@ export const ptBR = {
   },
   musician: {
     title: 'Modo músico',
+    /** O acorde do tom, para entrar à capela. */
+    giveKey: 'Dar o tom',
+    giveKeyOf: (tonic: number, mode: 'major' | 'minor') =>
+      `Dar o tom de ${spokenPitchClasses[tonic] ?? ''} ${mode === 'major' ? 'maior' : 'menor'}`,
+    stopKey: 'Parar o som',
+    stopKeyShort: 'Parar',
     opening: 'Abrindo o repertório',
     nothingPublishedTitle: 'Nenhum repertório publicado',
     nothingPublishedMessage: 'O modo músico usa a revisão publicada pela coordenação.',

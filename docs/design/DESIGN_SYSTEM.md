@@ -203,6 +203,7 @@ convite continua na tela para tentar de novo.
 - Calendário: hoje com o número num círculo na cor da paleta e "Ir para hoje" ao lado do mês. O aviso do calendário calculado é uma linha ("Calculado e ainda não revisado · Por quê?") que abre o detalhe.
 - Modo músico: o capotraste fica sob o título, para cada músico na sua leitura (vale sobre o do repertório só para ele). Ler do servidor não tem selo; a cópia baixada, sim. A faixa de desenhos some nas bordas onde ainda há desenhos para rolar.
 - Treino vocal: o passo espera "Começar"; a rotina aparece em rubrica acima do passo.
+- Dar o tom (BR53): botão com contorno ao lado do capotraste no modo músico, "Dar o tom", que vira "Parar" enquanto soa. O leitor de tela ouve o tom por extenso, "Dar o tom de Lá maior". Some no modo foco.
 - Playlist: tocar a partir de uma música é um botão com ícone, com o nome da música só para o leitor de tela.
 - Biblioteca: a Missa se destaca pelo contorno e pelo ícone, sem preencher o cartão.
 - Segunda rodada (20/12/2026): "Criar evento com esta playlist" só para quem cria eventos no ministério em uso; atalhos do Início numa linha a partir de 640 px; evento encerrado não oferece baixar o repertório; "Ir para hoje" só fora de hoje e o aviso do calendário calculado uma vez por página; o filtro de tipo de evento só com mais de um tipo.

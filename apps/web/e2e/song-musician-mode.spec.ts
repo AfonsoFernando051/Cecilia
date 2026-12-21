@@ -29,6 +29,11 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     await expect(sheet.getByText('D/F#')).toBeVisible();
     await expect(diagrams.getByRole('img', { name: /^D\/F#: / })).toBeVisible();
 
+    // BR53: o acorde do tom soa por dois segundos e o botão volta sozinho.
+    await stage.getByRole('button', { name: 'Dar o tom de Sol maior' }).click();
+    await expect(stage.getByRole('button', { name: 'Parar o som' })).toBeVisible();
+    await expect(stage.getByRole('button', { name: 'Dar o tom de Sol maior' })).toBeVisible();
+
     await stage.getByLabel('Tom', { exact: true }).selectOption('A');
     await expect(sheet.getByText('E/G#')).toBeVisible();
     await expect(diagrams.getByRole('img', { name: /^E\/G#: / })).toBeVisible();
