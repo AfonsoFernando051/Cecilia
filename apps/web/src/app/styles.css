@@ -531,6 +531,10 @@
       radial-gradient(closest-side, var(--mm-background) 88%, transparent 89%),
       conic-gradient(var(--mm-primary) var(--progress, 0%), var(--mm-border) 0);
   }
+  .warmup-ring[data-compact] {
+    width: 6rem;
+    height: 6rem;
+  }
   /* O que fazer agora no exercício guiado; a vez de cantar ganha o destaque da paleta. */
   .warmup-cue {
     display: grid;

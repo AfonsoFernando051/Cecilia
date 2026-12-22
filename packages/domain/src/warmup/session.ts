@@ -10,7 +10,12 @@ export interface WarmupSession {
   readonly started: boolean;
   /** Segundos em que o tempo correu, somando os passos; o que foi pulado não entra. */
   readonly practiced: number;
+  /** Passos feitos ao menos pela metade; o que foi pulado antes disso não entra. */
+  readonly exercises: number;
 }
+
+/** Se a pessoa praticou ao menos metade do previsto: menos que isso não conta como feito. */
+export const isMostlyDone = (practiced: number, total: number) => practiced * 2 >= total;
 
 /** `tick` é um segundo que passou; `toggle` começa, pausa ou continua; `pause` só pausa. */
 export type SessionAction = 'tick' | 'toggle' | 'pause' | 'skip';
@@ -22,11 +27,20 @@ export const startSession = (): WarmupSession => ({
   running: false,
   started: false,
   practiced: 0,
+  exercises: 0,
 });
 
 function goToNext(session: WarmupSession, steps: readonly WarmupStep[]): WarmupSession {
   const index = session.index + 1;
-  return { ...session, index, elapsed: 0, running: session.running && index < steps.length };
+  const done = isMostlyDone(session.elapsed, steps[session.index]?.seconds ?? Infinity);
+  const exercises = session.exercises + (done ? 1 : 0);
+  return {
+    ...session,
+    index,
+    exercises,
+    elapsed: 0,
+    running: session.running && index < steps.length,
+  };
 }
 
 /** O andamento da rotina: o tempo só corre depois de começar e passa sozinho ao próximo passo. */

@@ -48,8 +48,11 @@ export type Voice = VoiceRange | VocalSpan;
 export const VOCAL_TEMPOS = ['slow', 'normal', 'fast'] as const;
 export type VocalTempo = (typeof VOCAL_TEMPOS)[number];
 
-/** O que se mede na voz: nota a nota, a firmeza de uma nota longa ou o vibrato dela. */
-export type VoiceCheck = 'notes' | 'steadiness' | 'vibrato';
+/**
+ * O que se mede na voz: nota a nota; a firmeza de uma nota longa, em que o vibrato não conta; a nota
+ * reta, em que ele conta; ou o próprio vibrato.
+ */
+export type VoiceCheck = 'notes' | 'steadiness' | 'straight' | 'vibrato';
 
 interface Pattern {
   /** Semitons a partir da tônica, que é sempre a nota mais grave; vazio quando não usa a voz. */
@@ -86,7 +89,7 @@ const PATTERNS: Readonly<Record<VocalExercise, Pattern>> = {
   thirds: { intervals: [0, 4, 2, 5, 4, 7, 0], check: 'notes' },
   echo: { intervals: [0, 2, 4, 2, 0], unaided: true, check: 'notes' },
   leaps: { intervals: [0, 4, 0, 7, 0, 12, 0], check: 'notes' },
-  'straight-tone': { intervals: [0], beats: [6], check: 'steadiness' },
+  'straight-tone': { intervals: [0], beats: [6], check: 'straight' },
   swell: { intervals: [0], beats: [8], check: 'steadiness' },
   'long-tone': { intervals: [0], beats: [10], check: 'steadiness' },
   'slow-wave': {

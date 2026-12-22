@@ -23,12 +23,19 @@ export function SpanScreen() {
     setDraft(span);
     setNotice(null);
   };
-  const meter = useSpanMeter(change);
+  /** A medida acabou de sair e ainda não foi guardada. */
+  const [measured, setMeasured] = useState<VocalSpan | null>(null);
+  const meter = useSpanMeter((span) => {
+    change(span);
+    setMeasured(span);
+  });
   const { floor, ceiling } = limitsOf(settings.voice);
   const span = draft ?? settings.span ?? { lowest: floor, highest: ceiling };
   const keep = (next: VocalSpan | null) => {
     settings.change(withSpan(settings, next));
     setDraft(null);
+    setMeasured(null);
+    meter.cancel();
     setNotice(next ? t.saved : t.removed);
   };
 
@@ -43,8 +50,10 @@ export function SpanScreen() {
           </b>
         </p>
       )}
-      {meter.available && <Measure meter={meter} />}
-      {!meter.side && (
+      {measured && !meter.side && <Measured span={measured} />}
+      {meter.available && <Measure meter={meter} again={measured !== null} />}
+      {/* Sem microfone, as notas à mão são a saída: ficam à vista junto do aviso. */}
+      {(!meter.side || meter.failure) && (
         <ByHand
           span={span}
           onChange={change}
@@ -59,14 +68,33 @@ export function SpanScreen() {
   );
 }
 
-function Measure({ meter }: { readonly meter: SpanMeter }) {
+/** O que se mediu, com o aviso de que falta guardar. */
+function Measured({ span }: { readonly span: VocalSpan }) {
+  const t = useMessages().warmup.span;
+  const nameOf = useNoteName();
+  const describe = checkSpan(span) === 'ok' ? t.measured : t.measuredNarrow;
+  const text = describe(nameOf(span.lowest), nameOf(span.highest));
+  return (
+    <p role="status" className="panel p-4 font-semibold">
+      {text}
+    </p>
+  );
+}
+
+interface MeasureProps {
+  readonly meter: SpanMeter;
+  /** Já há uma medida à espera: guardar passa a ser a ação principal. */
+  readonly again: boolean;
+}
+
+function Measure({ meter, again }: MeasureProps) {
   const t = useMessages().warmup.span;
   if (!meter.side) {
     return (
       <div className="grid gap-2">
-        <Button onClick={meter.start}>
+        <Button variant={again ? 'outline' : 'default'} onClick={meter.start}>
           <Mic aria-hidden size={18} strokeWidth={1.75} />
-          {t.measure}
+          {again ? t.measureAgain : t.measure}
         </Button>
         <p className="text-sm text-muted-foreground">{t.measureHint}</p>
       </div>
@@ -113,6 +141,11 @@ function Searching({ meter, side }: { readonly meter: SpanMeter; readonly side: 
         <Check aria-hidden size={18} strokeWidth={1.75} />
         {t.confirm[side]}
       </Button>
+      {extreme !== null && (
+        <Button variant="outline" onClick={meter.redo}>
+          {t.redo}
+        </Button>
+      )}
     </>
   );
 }

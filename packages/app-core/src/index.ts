@@ -287,6 +287,7 @@ export { useApplyPlaylist } from './setlists/use-apply-playlist';
 export type { VoiceFeedback, VoicePlace } from './vocal/use-voice-feedback';
 export { describeVoiceResult, type VoiceResult, type VoiceTotals } from './vocal/voice-result';
 export { useMelody, type MelodyDraft } from './musician/use-melody';
+export { describeWarmupEnd, type WarmupEnd } from './vocal/warmup-end';
 export { useNoteName } from './vocal/use-note-name';
 export { useSpanMeter, type SpanMeter } from './vocal/use-span-meter';
 export {

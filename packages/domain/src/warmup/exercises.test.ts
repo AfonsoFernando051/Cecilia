@@ -73,7 +73,7 @@ describe('the earned range', () => {
 describe('voiceCheckOf', () => {
   it('says what can be measured in each exercise', () => {
     expect(voiceCheckOf('thirds')).toBe('notes');
-    expect(voiceCheckOf('straight-tone')).toBe('steadiness');
+    expect(voiceCheckOf('straight-tone')).toBe('straight');
     expect(voiceCheckOf('free-vibrato')).toBe('vibrato');
   });
 

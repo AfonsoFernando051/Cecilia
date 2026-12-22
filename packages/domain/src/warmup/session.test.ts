@@ -18,6 +18,7 @@ describe('nextSession', () => {
       running: false,
       started: false,
       practiced: 0,
+      exercises: 0,
     });
     expect(after('tick', 'tick').elapsed).toBe(0);
   });
@@ -40,6 +41,7 @@ describe('nextSession', () => {
       running: true,
       started: true,
       practiced: 3,
+      exercises: 1,
     });
   });
 
@@ -50,11 +52,18 @@ describe('nextSession', () => {
       running: false,
       started: false,
       practiced: 0,
+      exercises: 0,
     });
   });
 
   it('adds up the time practiced, without what was skipped', () => {
     expect(after('toggle', 'tick', 'skip', 'tick', 'tick').practiced).toBe(3);
+  });
+
+  it('counts the exercises done at least by half', () => {
+    expect(after('skip', 'skip').exercises).toBe(0);
+    expect(after('toggle', 'tick', 'skip').exercises).toBe(0);
+    expect(after('toggle', 'tick', 'tick', 'skip', 'skip').exercises).toBe(1);
   });
 
   it('ends after the last step, and stays there', () => {

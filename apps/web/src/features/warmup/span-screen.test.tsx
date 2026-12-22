@@ -45,10 +45,27 @@ describe('SpanScreen', () => {
     expect(field('Nota mais grave').value).toBe('45');
     expect(field('Nota mais aguda').value).toBe('64');
     expect(readWarmupSettings().span).toBeNull();
+    expect(screen.getByText(/Medimos Lá 2 a Mi 4. Ainda falta guardar/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Medir de novo' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Usar esta extensão' }));
 
     expect(readWarmupSettings().span).toEqual({ lowest: 45, highest: 64 });
     expect(screen.getByRole('status').textContent).toMatch(/cabem na sua voz/);
+  });
+
+  it('offers the notes by hand to who refused the microphone', async () => {
+    const user = userEvent.setup();
+    const microphone = fakeMicrophone();
+    await renderApp(<SpanScreen />, { microphone: microphone.source, appVisibility: visibleTab });
+    await user.click(screen.getByRole('button', { name: 'Medir com o microfone' }));
+    await microphone.refuse('denied');
+    expect(screen.getByRole('alert').textContent).toMatch(/informar as notas abaixo/);
+
+    await user.selectOptions(field('Nota mais grave'), 'Lá 2');
+    await user.click(screen.getByRole('button', { name: 'Usar esta extensão' }));
+
+    expect(readWarmupSettings().span?.lowest).toBe(45);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('takes the notes by hand, and explains a span that does not work', async () => {

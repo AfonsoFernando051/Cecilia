@@ -1,8 +1,10 @@
-import type { HeldNote, NoteAssessment } from '@missa/chords';
+import { foldOctave, type HeldNote, type NoteAssessment } from '@missa/chords';
 import type { VoiceCheck } from '@missa/domain';
 import type { Messages } from '@missa/i18n';
 
 export type VoiceSide = 'below' | 'above';
+/** Para que lado a voz saiu da nota, e se foi muito. */
+export type VoiceDrift = VoiceSide | 'far-below' | 'far-above';
 
 /** O que se mediu na voz em um tom do exercício. Mede som; não dá nota à voz. */
 export type VoiceResult =
@@ -13,20 +15,27 @@ export type VoiceResult =
       /** Só as notas que se ouviram: as outras não contam contra a pessoa. */
       readonly heard: number;
       /** Para que lado foram as que ficaram fora do lugar. */
-      readonly tendency: VoiceSide | null;
+      readonly tendency: VoiceDrift | null;
       /** A pessoa cantou em outra oitava, o que está certo. */
       readonly octave: VoiceSide | null;
+      /** Houve notas rápidas demais para medir. */
+      readonly partial: boolean;
     }
   | {
       readonly kind: 'steadiness';
       readonly wander: number;
       readonly level: 'firm' | 'almost' | 'wavering';
+      /** Largura da onda, quando foi ela que tirou a nota do reto; em cents para cada lado. */
+      readonly wave: number | null;
+      /** Para que lado a nota inteira saiu da pedida; nulo no lugar. */
+      readonly drift: VoiceDrift | null;
     }
   | {
       readonly kind: 'vibrato';
       readonly rate: number;
       readonly extent: number;
       readonly pace: 'slow' | 'usual' | 'fast';
+      readonly drift: VoiceDrift | null;
     }
   | { readonly kind: 'no-vibrato' };
 
@@ -42,6 +51,22 @@ const FIRM_CENTS = 20;
 const ALMOST_FIRM_CENTS = 40;
 /** O vibrato comum tem de 4 a 7 ondas por segundo. */
 const USUAL_RATE = { from: 4, to: 7 };
+/** Um semitom e meio: daqui em diante é outra nota, não um deslize. */
+const FAR_CENTS = 150;
+
+export function driftOf(cents: number): VoiceDrift {
+  const side = cents < 0 ? 'below' : 'above';
+  return Math.abs(cents) >= FAR_CENTS ? `far-${side}` : side;
+}
+
+/** O desvio do meio, para o lado em que ficou a maioria; nulo quando se equilibram. */
+function tendencyOf(cents: readonly number[]): VoiceDrift | null {
+  const side = sideOf(cents);
+  if (!side) return null;
+  const sameSide = cents.filter((value) => value < 0 === (side === 'below')).sort((a, b) => a - b);
+  const middle = sameSide[Math.floor(sameSide.length / 2)];
+  return middle === undefined ? null : driftOf(middle);
+}
 
 function sideOf(values: readonly number[]): VoiceSide | null {
   const balance = values.reduce((sum, value) => sum + Math.sign(value), 0);
@@ -49,7 +74,17 @@ function sideOf(values: readonly number[]): VoiceSide | null {
   return balance < 0 ? 'below' : 'above';
 }
 
-export function resultOfNotes(notes: readonly NoteAssessment[], tolerance: number): VoiceResult {
+export interface NotesContext {
+  /** Até quantos cents de desvio a nota está no lugar. */
+  readonly tolerance: number;
+  /** Quantas notas o exercício pediu, com as rápidas demais para medir. */
+  readonly asked: number;
+}
+
+export function resultOfNotes(
+  notes: readonly NoteAssessment[],
+  { tolerance, asked }: NotesContext,
+): VoiceResult {
   const heard = notes.flatMap(({ cents, octaves }) => (cents === null ? [] : [{ cents, octaves }]));
   if (heard.length === 0 || heard.length < MIN_HEARD_SHARE * notes.length) {
     return { kind: 'unheard' };
@@ -60,9 +95,10 @@ export function resultOfNotes(notes: readonly NoteAssessment[], tolerance: numbe
     kind: 'notes',
     inPlace: heard.length - out.length,
     heard: heard.length,
-    tendency: sideOf(out.map(({ cents }) => cents)),
+    tendency: tendencyOf(out.map(({ cents }) => cents)),
     octave:
       elsewhere.length * 2 > heard.length ? sideOf(elsewhere.map(({ octaves }) => octaves)) : null,
+    partial: notes.length < asked,
   };
 }
 
@@ -76,16 +112,34 @@ function paceOf(rate: number) {
   return rate <= USUAL_RATE.to ? 'usual' : 'fast';
 }
 
+export interface HeldNoteContext {
+  readonly check: Exclude<VoiceCheck, 'notes'>;
+  readonly tolerance: number;
+  /** A nota pedida, em MIDI; vale em qualquer oitava. */
+  readonly target: number;
+}
+
+/** O quanto a altura variou com a onda do vibrato junto: na nota reta, ela também conta. */
+const wanderWithWave = ({ wander, vibrato }: HeldNote) =>
+  Math.hypot(wander, (vibrato?.extent ?? 0) / Math.SQRT2);
+
 export function resultOfHeldNote(
   held: HeldNote | null,
-  check: Exclude<VoiceCheck, 'notes'>,
+  { check, tolerance, target }: HeldNoteContext,
 ): VoiceResult {
   if (!held) return { kind: 'unheard' };
-  const { wander, vibrato } = held;
-  if (check === 'steadiness') return { kind: 'steadiness', wander, level: steadinessOf(wander) };
-  return vibrato
-    ? { kind: 'vibrato', ...vibrato, pace: paceOf(vibrato.rate) }
-    : { kind: 'no-vibrato' };
+  const { cents } = foldOctave(held.center - target);
+  const drift = Math.abs(cents) > tolerance ? driftOf(cents) : null;
+  const { vibrato } = held;
+  if (check === 'vibrato') {
+    return vibrato
+      ? { kind: 'vibrato', ...vibrato, pace: paceOf(vibrato.rate), drift }
+      : { kind: 'no-vibrato' };
+  }
+  const wander = check === 'straight' ? wanderWithWave(held) : held.wander;
+  const level = steadinessOf(wander);
+  const waved = check === 'straight' && vibrato !== null && level !== 'firm';
+  return { kind: 'steadiness', wander, level, wave: waved ? vibrato.extent : null, drift };
 }
 
 export function addToTotals(totals: VoiceTotals, result: VoiceResult): VoiceTotals {
@@ -97,18 +151,25 @@ export function addToTotals(totals: VoiceTotals, result: VoiceResult): VoiceTota
 export function describeVoiceResult(result: VoiceResult, messages: Messages): string {
   const t = messages.warmup.ear;
   const whole = (value: number) => String(Math.round(value));
+  const drifted = (drift: VoiceDrift | null) => (drift ? t.heldDrift(t.drifts[drift]) : '');
   switch (result.kind) {
     case 'unheard':
       return t.unheard;
     case 'notes': {
       const octave = result.octave ? t.octaves[result.octave] : '';
-      const tendency = result.tendency ? t.tendencies[result.tendency] : '';
-      return `${t.notes(result.inPlace, result.heard)}${octave}.${tendency}`;
+      const out = result.heard - result.inPlace;
+      const tendency = result.tendency
+        ? t.tendency(t.drifts[result.tendency], out, result.heard)
+        : '';
+      const partial = result.partial ? t.partial : '';
+      return `${t.notes(result.inPlace, result.heard)}${octave}.${tendency}${partial}`;
     }
     case 'steadiness':
-      return t.steadiness[result.level](whole(result.wander));
+      return result.wave === null
+        ? t.steadiness[result.level](whole(result.wander)) + drifted(result.drift)
+        : t.waved(whole(result.wave)) + drifted(result.drift);
     case 'vibrato':
-      return `${t.vibrato(t.decimal(result.rate), whole(result.extent))}${t.paces[result.pace]}`;
+      return `${t.vibrato(t.decimal(result.rate), whole(result.extent))}${t.paces[result.pace]}${drifted(result.drift)}`;
     case 'no-vibrato':
       return t.noVibrato;
   }

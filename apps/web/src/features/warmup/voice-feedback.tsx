@@ -12,9 +12,11 @@ import { ArrowDown, ArrowUp, Check, Mic, MicOff, type LucideIcon } from 'lucide-
 import { Button } from '../../components/ui/button';
 
 const PLACE_ICONS: Readonly<Record<VoicePlace, LucideIcon>> = {
+  'far-below': ArrowDown,
   below: ArrowDown,
   in: Check,
   above: ArrowUp,
+  'far-above': ArrowUp,
 };
 
 /** Antes de começar ou na pausa: ligar e desligar o microfone, e o que houve se ele não abriu. */

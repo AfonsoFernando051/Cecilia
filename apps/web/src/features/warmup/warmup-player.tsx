@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  describeWarmupEnd,
   useMessages,
   useWarmupSession,
   type GuideCue,
@@ -11,10 +12,10 @@ import {
   VOCAL_TEMPOS,
   WIDEST_TOLERANCE,
   isWarmupRoutine,
-  routineSeconds,
   stepsOf,
   voiceCheckOf,
   voiceOf,
+  type BreathCue,
   type VoiceRange,
   type VocalExercise,
   type WarmupRoutine,
@@ -51,7 +52,7 @@ export function WarmupPlayer({ id, eventId }: PlayerProps) {
     <VocalSession
       steps={stepsOf(id)}
       heading={isWarmupRoutine(id) ? t.routines[id].title : null}
-      done={({ total }) => <WarmupDone id={id} exercises={total} eventId={eventId} />}
+      done={(session) => <WarmupDone id={id} session={session} eventId={eventId} />}
     />
   );
 }
@@ -103,12 +104,14 @@ interface ExerciseStepProps {
 function ExerciseStep({ heading, session, step }: ExerciseStepProps) {
   const t = useMessages().warmup;
   const { total, running, started } = session;
-  const { exercise, position, elapsed, remaining, sung, cue } = step;
+  const { exercise, position, elapsed, remaining, sung, cue, breath } = step;
   const Icon = EXERCISE_ICONS[exercise];
+  // Cantando, a nota e o retorno importam mais que a instrução: tudo cabe sem rolar.
+  const compact = running && sung;
   const progress = elapsed / Math.max(1, elapsed + remaining);
 
   return (
-    <div className="mx-auto grid w-full max-w-md gap-6 text-center">
+    <div className={cn('mx-auto grid w-full max-w-md text-center', compact ? 'gap-3' : 'gap-6')}>
       <div className="grid gap-2">
         {heading && <p className="rubric">{heading}</p>}
         <p className="text-sm text-muted-foreground">{t.step(position, total)}</p>
@@ -125,28 +128,44 @@ function ExerciseStep({ heading, session, step }: ExerciseStepProps) {
         </div>
       </div>
       <div className="grid justify-items-center gap-2">
-        <span aria-hidden className="warmup-exercise-icon">
-          <Icon size={22} strokeWidth={1.75} />
-        </span>
+        {!compact && (
+          <span aria-hidden className="warmup-exercise-icon">
+            <Icon size={22} strokeWidth={1.75} />
+          </span>
+        )}
         <h1 className="text-2xl font-extrabold">{t.exercises[exercise].title}</h1>
-        <p className="max-w-sm text-muted-foreground">{t.exercises[exercise].instruction}</p>
+        {!compact && (
+          <p className="max-w-sm text-muted-foreground">{t.exercises[exercise].instruction}</p>
+        )}
       </div>
       <div
         className="warmup-ring"
+        data-compact={compact || undefined}
         style={{ ['--progress' as string]: `${Math.round(progress * 100)}%` }}
       >
-        <span role="timer" aria-label={t.timeLeft} className="font-mono text-4xl font-bold">
+        <span
+          role="timer"
+          aria-label={t.timeLeft}
+          className={cn('font-mono font-bold', compact ? 'text-2xl' : 'text-4xl')}
+        >
           {clockText(remaining)}
         </span>
       </div>
-      {!sung && <p className="text-sm text-muted-foreground">{t.noVoice}</p>}
-      {sung && (cue ? <Cue exercise={exercise} cue={cue} /> : !running && <SoundChoices />)}
+      {breath && <Breath cue={breath} />}
+      {!sung && !breath && <p className="text-sm text-muted-foreground">{t.noVoice}</p>}
+      {sung &&
+        (cue ? (
+          <Cue exercise={exercise} cue={cue} />
+        ) : (
+          !running && <SoundChoices listening={session.voice.status === 'listening'} />
+        ))}
       {sung && voiceCheckOf(exercise) && session.voice.available && (
         <>
           {running ? <VoiceNow voice={session.voice} /> : <VoiceControls voice={session.voice} />}
         </>
       )}
-      <div className="grid grid-cols-3 gap-2">
+      {/* Presos ao pé da tela: quem canta precisa pausar sem rolar. */}
+      <div className="sticky bottom-0 z-10 grid grid-cols-3 gap-2 bg-background pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <Button
           variant="outline"
           aria-label={t.listen}
@@ -189,8 +208,21 @@ function Cue({ exercise, cue }: { exercise: VocalExercise; cue: GuideCue }) {
   );
 }
 
+/** A fase da respiração e a contagem dela. */
+function Breath({ cue }: { readonly cue: BreathCue }) {
+  const t = useMessages().warmup;
+  return (
+    <div className="warmup-cue" data-part={cue.part}>
+      <p className="text-xl font-extrabold">{t.breaths[cue.part]}</p>
+      <p className="min-h-10 font-mono text-4xl font-bold text-chord">
+        {cue.part !== 'free' && cue.count}
+      </p>
+    </div>
+  );
+}
+
 /** A voz e o andamento, para escolher antes de começar ou na pausa. */
-function SoundChoices() {
+function SoundChoices({ listening }: { readonly listening: boolean }) {
   const t = useMessages().warmup;
   const settings = useWarmupSettings();
   return (
@@ -216,38 +248,41 @@ function SoundChoices() {
         chosen={settings.tempo}
         onChoose={(tempo) => settings.change({ tempo })}
       />
-      <p className="text-sm text-muted-foreground">{t.guideHint}</p>
+      {/* Com o microfone, o som não se repete: o aviso dele já diz como cantar. */}
+      {!listening && <p className="text-sm text-muted-foreground">{t.guideHint}</p>}
     </div>
   );
 }
 
 function WarmupDone({
   id,
-  exercises,
+  session,
   eventId,
 }: {
   id: WarmupRoutine | VocalExercise;
-  exercises: number;
+  session: WarmupSessionController;
   eventId?: string | undefined;
 }) {
-  const t = useMessages().warmup;
-  const coolDown = id === 'cool-down';
-  const title = coolDown
-    ? t.coolDownDoneTitle
-    : isWarmupRoutine(id)
-      ? t.doneTitle
-      : t.exerciseDoneTitle;
+  const messages = useMessages();
+  const t = messages.warmup;
+  const { complete, title, tip, summary, notes } = describeWarmupEnd(id, session, messages);
   return (
     <div className="mx-auto grid w-full max-w-md justify-items-center gap-5 text-center">
-      <CircleCheck aria-hidden size={72} strokeWidth={1.5} className="text-success" />
-      <p className="eyebrow text-success">
-        {t.doneSummary(Math.round(routineSeconds(id) / 60), exercises)}
+      <CircleCheck
+        aria-hidden
+        size={72}
+        strokeWidth={1.5}
+        className={complete ? 'text-success' : 'text-muted-foreground'}
+      />
+      <p className={cn('eyebrow', complete ? 'text-success' : 'text-muted-foreground')}>
+        {summary}
       </p>
       <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
       <div aria-hidden className="staff" />
+      {notes && <p className="font-semibold text-chord">{notes}</p>}
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <Droplet aria-hidden size={18} strokeWidth={1.75} className="text-primary" />
-        {coolDown ? t.coolDownDoneTip : t.doneTip}
+        {tip}
       </p>
       <div className="grid w-full gap-2">
         {eventId && <ButtonLink href={`/events/${eventId}`}>{t.openEvent}</ButtonLink>}

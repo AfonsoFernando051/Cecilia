@@ -147,12 +147,12 @@ describe('WarmupPlayer', () => {
   });
 
   it('says the voice is warm at the end, with how long it took', async () => {
-    const user = userEvent.setup();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await show('quick');
+    await user.click(screen.getByRole('button', { name: 'Começar' }));
 
-    for (let step = 0; step < 4; step += 1) {
-      await user.click(screen.getByRole('button', { name: 'Pular' }));
-    }
+    act(() => vi.advanceTimersByTime(180_000));
 
     expect(screen.getByRole('heading', { level: 1, name: 'Voz aquecida' })).toBeTruthy();
     expect(screen.getByText('3 min · 4 exercícios')).toBeTruthy();
@@ -162,14 +162,42 @@ describe('WarmupPlayer', () => {
   });
 
   it('says the voice has rested after cooling down', async () => {
-    const user = userEvent.setup();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await show('cool-down');
+    await user.click(screen.getByRole('button', { name: 'Começar' }));
 
-    for (let step = 0; step < 3; step += 1) {
+    act(() => vi.advanceTimersByTime(180_000));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Voz descansada' })).toBeTruthy();
+  });
+
+  it('does not say the voice is warm when the routine was skipped', async () => {
+    const user = userEvent.setup();
+    await show('quick');
+
+    for (let step = 0; step < 4; step += 1) {
       await user.click(screen.getByRole('button', { name: 'Pular' }));
     }
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Voz descansada' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Você pulou a maior parte' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Menos de 1 min · 0 exercícios')).toBeTruthy();
+    expect(screen.queryByText('Voz aquecida')).toBeNull();
+  });
+
+  it('counts the breath with the person', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await show('breathing');
+    await user.click(screen.getByRole('button', { name: 'Começar' }));
+    expect(screen.getByText('Inspire')).toBeTruthy();
+
+    act(() => vi.advanceTimersByTime(4_000));
+    expect(screen.getByText('Segure')).toBeTruthy();
+    act(() => vi.advanceTimersByTime(4_000));
+    expect(screen.getByText('Solte em “sss”')).toBeTruthy();
   });
 
   it('leaves the sound out while the person sings an exercise without help', async () => {

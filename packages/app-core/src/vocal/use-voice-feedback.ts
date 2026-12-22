@@ -3,12 +3,19 @@
 import {
   assessNotes,
   createVoiceReader,
+  foldOctave,
   measureHeldNote,
   type PcmBlock,
   type TargetNote,
   type VoiceReading,
 } from '@missa/chords';
-import { voiceCheckOf, type GuideTone, type VoiceCheck, type WarmupStep } from '@missa/domain';
+import {
+  WIDEST_TOLERANCE,
+  voiceCheckOf,
+  type GuideTone,
+  type VoiceCheck,
+  type WarmupStep,
+} from '@missa/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMicrophone, type MicrophoneFailure } from '../platform/services';
 import { useMicrophoneCapture } from '../platform/use-microphone-capture';
@@ -16,12 +23,14 @@ import {
   addToTotals,
   resultOfHeldNote,
   resultOfNotes,
+  driftOf,
+  type VoiceDrift,
   type VoiceResult,
   type VoiceTotals,
 } from './voice-result';
 
 /** Onde a voz está em relação à nota do momento. */
-export type VoicePlace = 'below' | 'in' | 'above';
+export type VoicePlace = 'in' | VoiceDrift;
 
 export interface VoiceFeedback {
   /** Há microfone, o app consegue tocar com ele ligado e há o que medir nos passos. */
@@ -60,6 +69,8 @@ const TAIL_SECONDS = 0.45;
 /** Leituras que dizem onde a voz está agora. */
 const RECENT_READINGS = 8;
 const MIN_RECENT_HEARD = 4;
+/** Nota mais curta que isto é rápida demais para a tolerância dos níveis altos. */
+const QUICK_NOTE_SECONDS = 0.4;
 
 const nowInSeconds = () => Date.now() / 1000;
 
@@ -75,9 +86,15 @@ function targetsOf(tones: readonly GuideTone[], keyStart: number): TargetNote[] 
 
 function measure({ targets, readings }: Turn, check: VoiceCheck, tolerance: number): VoiceResult {
   const held = targets.at(-1);
-  if (check === 'notes' || !held) return resultOfNotes(assessNotes(readings, targets), tolerance);
+  if (check === 'notes' || !held) {
+    const quick = targets.some(({ start, end }) => end - start < QUICK_NOTE_SECONDS - 1e-6);
+    return resultOfNotes(assessNotes(readings, targets), {
+      tolerance: quick ? Math.max(tolerance, WIDEST_TOLERANCE) : tolerance,
+      asked: targets.length,
+    });
+  }
   // No vibrato e na nota firme, só a última nota é longa o bastante para medir.
-  return resultOfHeldNote(measureHeldNote(readings, held), check);
+  return resultOfHeldNote(measureHeldNote(readings, held), { check, tolerance, target: held.midi });
 }
 
 function placeOf({ targets, readings }: Turn, tolerance: number): VoicePlace | null {
@@ -89,7 +106,7 @@ function placeOf({ targets, readings }: Turn, tolerance: number): VoicePlace | n
   if (heard < MIN_RECENT_HEARD) return null;
   const cents = centsFrom(recent, target.midi);
   if (Math.abs(cents) <= tolerance) return 'in';
-  return cents < 0 ? 'below' : 'above';
+  return driftOf(cents);
 }
 
 /** O desvio do meio das leituras até a nota, na oitava mais próxima. */
@@ -98,7 +115,7 @@ function centsFrom(readings: readonly VoiceReading[], midi: number): number {
     .flatMap(({ pitch }) => (pitch === null ? [] : [pitch - midi]))
     .sort((a, b) => a - b);
   const middle = semitones[Math.floor(semitones.length / 2)] ?? 0;
-  return (middle - 12 * Math.round(middle / 12)) * 100;
+  return foldOctave(middle).cents;
 }
 
 export interface VoiceFeedbackSession extends VoiceFeedback {
@@ -154,6 +171,8 @@ export function useVoiceFeedback({
       const after = (instant: number) => Math.max(0, instant - nowInSeconds()) * 1000;
       const opening = setTimeout(() => {
         turn.current = current;
+        // O resultado do tom anterior não pode passar pelo deste.
+        setLast(null);
       }, after(first.start));
       const closing = setTimeout(
         () => {

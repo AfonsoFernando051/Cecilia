@@ -17,7 +17,7 @@ export interface NoteAssessment {
 }
 
 /** Notas mais curtas são passagem: a altura mal se firma, e o atraso pesa demais. */
-const SHORTEST_NOTE_SECONDS = 0.4;
+const SHORTEST_NOTE_SECONDS = 0.3;
 /** Fora do meio da nota ficam a entrada e a saída, que escorregam em qualquer voz. */
 const ENTRY_SHARE = 0.25;
 const EXIT_SHARE = 0.1;
@@ -28,7 +28,7 @@ const DELAYS = [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4];
 const ON_TARGET_CENTS = 50;
 
 /** O desvio em cents até a nota na oitava mais próxima. */
-function foldOctave(semitones: number) {
+export function foldOctave(semitones: number) {
   const octaves = Math.round(semitones / 12);
   return { cents: (semitones - 12 * octaves) * 100, octaves };
 }

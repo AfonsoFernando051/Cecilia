@@ -126,23 +126,47 @@ describe('VocalPlayer', () => {
   });
 
   it('says the voice is warm at the end, with how long it took', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
     await show('quick');
+    await fireEvent.press(screen.getByRole('button', { name: 'Começar' }));
 
-    for (let step = 0; step < 4; step += 1) {
-      await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
-    }
+    await act(async () => jest.advanceTimersByTime(180_000));
 
     expect(screen.getByRole('header', { name: 'Voz aquecida' })).toBeTruthy();
     expect(screen.getByText('3 min · 4 exercícios')).toBeTruthy();
   });
 
   it('says the voice has rested after cooling down', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
     await show('cool-down');
+    await fireEvent.press(screen.getByRole('button', { name: 'Começar' }));
 
-    for (let step = 0; step < 3; step += 1) {
+    await act(async () => jest.advanceTimersByTime(180_000));
+
+    expect(screen.getByRole('header', { name: 'Voz descansada' })).toBeTruthy();
+  });
+
+  it('does not say the voice is warm when the routine was skipped', async () => {
+    await show('quick');
+
+    for (let step = 0; step < 4; step += 1) {
       await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
     }
 
-    expect(screen.getByRole('header', { name: 'Voz descansada' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Você pulou a maior parte' })).toBeTruthy();
+    expect(screen.getByText('Menos de 1 min · 0 exercícios')).toBeTruthy();
+    expect(screen.queryByText('Voz aquecida')).toBeNull();
+  });
+
+  it('counts the breath with the person', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+    await show('breathing');
+    await fireEvent.press(screen.getByRole('button', { name: 'Começar' }));
+    expect(screen.getByText('Inspire')).toBeTruthy();
+
+    await act(async () => jest.advanceTimersByTime(4_000));
+    expect(screen.getByText('Segure')).toBeTruthy();
+    await act(async () => jest.advanceTimersByTime(4_000));
+    expect(screen.getByText('Solte em “sss”')).toBeTruthy();
   });
 });

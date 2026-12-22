@@ -1895,6 +1895,12 @@ export const ptBR = {
       soFar: { lowest: 'Mais grave até agora', highest: 'Mais aguda até agora' },
       none: 'Nenhuma ainda',
       confirm: { lowest: 'Esta é a mais grave', highest: 'Esta é a mais aguda' },
+      redo: 'Refazer esta parte',
+      measured: (lowest: string, highest: string) =>
+        `Medimos ${lowest} a ${highest}. Ainda falta guardar: confira as notas e toque em “Usar esta extensão”.`,
+      measuredNarrow: (lowest: string, highest: string) =>
+        `Medimos ${lowest} a ${highest}, mas ainda não dá para usar.`,
+      measureAgain: 'Medir de novo',
       cancel: 'Parar de medir',
       denied: 'Para medir, permita o uso do microfone. Você também pode informar as notas abaixo.',
       byHand: 'Ajustar à mão',
@@ -1956,14 +1962,32 @@ export const ptBR = {
       turnOff: 'Desligar o microfone',
       /** O microfone negado não impede o exercício; as demais falhas são as do afinador. */
       denied: 'Para ouvir sua voz, permita o uso do microfone. O exercício funciona sem ele.',
-      places: { below: 'Um pouco abaixo', in: 'No lugar', above: 'Um pouco acima' },
+      places: {
+        'far-below': 'Bem abaixo',
+        below: 'Um pouco abaixo',
+        in: 'No lugar',
+        above: 'Um pouco acima',
+        'far-above': 'Bem acima',
+      },
       notes: (inPlace: number, heard: number) =>
         `${inPlace} de ${heard} ${heard === 1 ? 'nota' : 'notas'} no lugar`,
       octaves: { below: ', uma oitava abaixo do som', above: ', uma oitava acima do som' },
-      tendencies: {
-        below: ' As outras ficaram um pouco abaixo.',
-        above: ' As outras ficaram um pouco acima.',
+      drifts: {
+        'far-below': 'bem abaixo',
+        below: 'um pouco abaixo',
+        above: 'um pouco acima',
+        'far-above': 'bem acima',
       },
+      /** `out` notas fora do lugar, de `heard` ouvidas. */
+      tendency: (drift: string, out: number, heard: number) => {
+        if (heard === 1) return ` Ela ficou ${drift}.`;
+        if (out === heard) return ` Elas ficaram ${drift}.`;
+        return out === 1 ? ` A outra ficou ${drift}.` : ` As outras ficaram ${drift}.`;
+      },
+      partial: ' As notas rápidas não entram na conta.',
+      heldDrift: (drift: string) => ` A nota ficou ${drift} da pedida.`,
+      waved: (extent: string) =>
+        `A nota ondulou ${extent} cents para cada lado. Aqui, tente deixá-la reta.`,
       unheard: 'Não ouvi bem. Chegue perto do aparelho ou procure um lugar silencioso.',
       steadiness: {
         firm: (cents: string) => `Nota firme: variou ${cents} cents.`,
@@ -1987,6 +2011,12 @@ export const ptBR = {
       check: 'Confira',
       rest: 'Respire',
     },
+    breaths: {
+      in: 'Inspire',
+      hold: 'Segure',
+      out: 'Solte em “sss”',
+      free: 'Respire à vontade',
+    },
     noVoice: 'Este exercício não usa a voz.',
     step: (current: number, total: number) => `Passo ${current} de ${total}`,
     timeLeft: 'Tempo que falta',
@@ -2002,8 +2032,13 @@ export const ptBR = {
     coolDownDoneTitle: 'Voz descansada',
     coolDownDoneTip: 'Beba água e fale pouco nos próximos minutos.',
     doneSummary: (minutes: number, exercises: number) =>
-      `${minutes} min · ${exercises === 1 ? '1 exercício' : `${exercises} exercícios`}`,
+      `${minutes === 0 ? 'Menos de 1 min' : `${minutes} min`} · ${exercises === 1 ? '1 exercício' : `${exercises} exercícios`}`,
     doneTip: 'Beba água e poupe a voz até cantar.',
+    /** O fim de quem pulou mais da metade: não se diz que a voz aqueceu nem descansou. */
+    shortTitle: 'Você pulou a maior parte',
+    shortTip: 'A voz ainda não aqueceu. Se puder, faça a rotina Rápido antes de cantar.',
+    coolDownShortTip: 'Beba água e fale pouco nos próximos minutos.',
+    exerciseShortTip: 'Faça o exercício de novo quando quiser.',
     moreExercises: 'Mais exercícios',
     openEvent: 'Abrir o evento',
     suggestion: {

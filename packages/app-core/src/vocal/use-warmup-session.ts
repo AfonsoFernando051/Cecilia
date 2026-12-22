@@ -2,6 +2,7 @@
 
 import { tonesFrom, type Tone } from '@missa/chords';
 import {
+  breathAt,
   guideOf,
   guideSeconds,
   nextSession,
@@ -9,6 +10,7 @@ import {
   startSession,
   voiceCheckOf,
   WIDEST_TOLERANCE,
+  type BreathCue,
   type GuideChoice,
   type GuidePart,
   type GuideTone,
@@ -55,6 +57,8 @@ export interface WarmupSessionStep {
   readonly sung: boolean;
   /** Só enquanto o tempo corre num exercício cantado. */
   readonly cue: GuideCue | null;
+  /** Só enquanto o tempo corre na respiração: a fase e a contagem. */
+  readonly breath: BreathCue | null;
 }
 
 export interface WarmupSessionController {
@@ -65,6 +69,8 @@ export interface WarmupSessionController {
   readonly started: boolean;
   /** Segundos de prática até aqui, sem o que foi pulado. */
   readonly practiced: number;
+  /** Exercícios feitos ao menos pela metade. */
+  readonly exercises: number;
   /** Começa, pausa ou continua. */
   readonly toggle: () => void;
   readonly skip: () => void;
@@ -120,7 +126,7 @@ export function useWarmupSession({
   tempo,
   player,
 }: WarmupSessionOptions): WarmupSessionController {
-  const [{ index, elapsed, running, started, practiced }, dispatch] = useReducer(
+  const [{ index, elapsed, running, started, practiced, exercises }, dispatch] = useReducer(
     (current: WarmupSession, action: SessionAction) => nextSession(current, action, steps),
     undefined,
     startSession,
@@ -188,6 +194,8 @@ export function useWarmupSession({
         elapsed,
         remaining: current.seconds - elapsed,
         sung,
+        breath:
+          running && current.exercise === 'breathing' ? breathAt(elapsed, current.seconds) : null,
         cue: !running || !sung ? null : guided ? cue : REST,
       }
     : null;
@@ -198,6 +206,7 @@ export function useWarmupSession({
     running,
     started,
     practiced,
+    exercises,
     toggle: () => dispatch('toggle'),
     skip: () => dispatch('skip'),
     listen: () => {

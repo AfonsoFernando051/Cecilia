@@ -26,13 +26,20 @@ export function SpanScreen() {
     setDraft(span);
     setNotice(null);
   };
-  const meter = useSpanMeter(change);
+  /** A medida acabou de sair e ainda não foi guardada. */
+  const [measured, setMeasured] = useState<VocalSpan | null>(null);
+  const meter = useSpanMeter((span) => {
+    change(span);
+    setMeasured(span);
+  });
   const kept = useSpanText(settings.span);
   const { floor, ceiling } = limitsOf(settings.voice);
   const span = draft ?? settings.span ?? { lowest: floor, highest: ceiling };
   const keep = (next: VocalSpan | null) => {
     settings.change(withSpan(settings, next));
     setDraft(null);
+    setMeasured(null);
+    meter.cancel();
     setNotice(next ? t.saved : t.removed);
   };
 
@@ -42,8 +49,10 @@ export function SpanScreen() {
       {kept && !meter.side ? (
         <Strong style={{ color: colors.chord }}>{`${t.yours}: ${kept}`}</Strong>
       ) : null}
-      {meter.available && <Measure meter={meter} />}
-      {!meter.side && (
+      {measured && !meter.side && <Measured span={measured} />}
+      {meter.available && <Measure meter={meter} again={measured !== null} />}
+      {/* Sem microfone, as notas à mão são a saída: ficam à vista junto do aviso. */}
+      {(!meter.side || meter.failure) && (
         <ByHand
           span={span}
           onChange={change}
@@ -58,13 +67,37 @@ export function SpanScreen() {
   );
 }
 
-function Measure({ meter }: { readonly meter: SpanMeter }) {
+/** O que se mediu, com o aviso de que falta guardar. */
+function Measured({ span }: { readonly span: VocalSpan }) {
+  const t = useMessages().warmup.span;
+  const nameOf = useNoteName();
+  const describe = checkSpan(span) === 'ok' ? t.measured : t.measuredNarrow;
+  const text = describe(nameOf(span.lowest), nameOf(span.highest));
+  return (
+    <Panel>
+      <Strong accessibilityLiveRegion="polite">{text}</Strong>
+    </Panel>
+  );
+}
+
+interface MeasureProps {
+  readonly meter: SpanMeter;
+  /** Já há uma medida à espera: guardar passa a ser a ação principal. */
+  readonly again: boolean;
+}
+
+function Measure({ meter, again }: MeasureProps) {
   const t = useMessages().warmup.span;
   const { spacing } = useTheme();
   if (!meter.side) {
     return (
       <View style={{ gap: spacing[2] }}>
-        <Button label={t.measure} icon={Mic} onPress={meter.start} />
+        <Button
+          label={again ? t.measureAgain : t.measure}
+          icon={Mic}
+          variant={again ? 'outline' : 'primary'}
+          onPress={meter.start}
+        />
         <Muted>{t.measureHint}</Muted>
       </View>
     );
@@ -118,6 +151,7 @@ function Searching({ meter, side }: { readonly meter: SpanMeter; readonly side: 
         disabled={extreme === null}
         onPress={meter.confirm}
       />
+      {extreme !== null && <Button label={t.redo} variant="outline" onPress={meter.redo} />}
     </>
   );
 }
