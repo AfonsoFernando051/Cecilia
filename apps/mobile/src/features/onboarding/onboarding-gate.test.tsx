@@ -18,7 +18,7 @@ describe('OnboardingGate (BR52)', () => {
       await screen.findByRole('header', { name: 'Boas-vindas ao app do seu ministério de música' }),
     ).toBeTruthy();
     expect(screen.getByLabelText('Ícone do Cecília: Santa Cecília ao órgão')).toBeTruthy();
-    expect(screen.getByText('Passo 1 de 6')).toBeTruthy();
+    expect(screen.getByText('Passo 1 de 9')).toBeTruthy();
   });
 
   it('walks through the main features, back and skipping to how to start', async () => {
@@ -28,9 +28,20 @@ describe('OnboardingGate (BR52)', () => {
     expect(heading()).toBe('O repertório de cada celebração');
     expect(screen.getByText('Momentos da missa')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Próximo' }));
+    expect(heading()).toBe('Todas as cifras num só lugar');
+    await fireEvent.press(screen.getByRole('button', { name: 'Próximo' }));
+    expect(heading()).toBe('As suas listas para ensaiar');
+    await fireEvent.press(screen.getByRole('button', { name: 'Próximo' }));
     expect(heading()).toBe('A cifra no seu tom');
+    await fireEvent.press(screen.getByRole('button', { name: 'Próximo' }));
+    expect(heading()).toBe('Do ensaio ao altar');
+    await fireEvent.press(screen.getByRole('button', { name: 'Próximo' }));
+    expect(heading()).toBe('Voz aquecida e em evolução');
+    await fireEvent.press(screen.getByRole('button', { name: 'Próximo' }));
+    // No app o afinador está sempre: o passo apresenta os dois.
+    expect(heading()).toBe('Instrumento afinado, tempo certo');
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
-    expect(heading()).toBe('O repertório de cada celebração');
+    expect(heading()).toBe('Voz aquecida e em evolução');
     await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
     expect(heading()).toBe('Como você quer usar o Cecília?');
   });

@@ -5,9 +5,12 @@
 export const ONBOARDING_STEPS = [
   'welcome',
   'setlists',
+  'library',
+  'playlists',
   'chords',
   'stage',
-  'tools',
+  'warmup',
+  'instrument',
   'start',
 ] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
