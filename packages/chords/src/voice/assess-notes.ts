@@ -25,7 +25,8 @@ const EXIT_SHARE = 0.1;
 const MIN_HEARD_SHARE = 0.5;
 /** A pessoa reage e o aparelho atrasa: procura-se o atraso que melhor explica o conjunto. */
 const DELAYS = [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4];
-const ON_TARGET_CENTS = 50;
+/** Até quanto dois desvios são o mesmo. */
+const ALIKE_CENTS = 50;
 
 /** O desvio em cents até a nota na oitava mais próxima. */
 export function foldOctave(semitones: number) {
@@ -50,12 +51,19 @@ function assessOne(
   return { midi, ...foldOctave(pitch - midi) };
 }
 
-/** Quanto um atraso explica o que se ouviu: primeiro as notas no lugar, depois o menor desvio. */
+/**
+ * Quanto um atraso explica o que se ouviu. Quem canta fora do tom sai para o mesmo lado em quase
+ * todas as notas; no atraso errado, cada uma é comparada com a vizinha e o desvio se espalha. Por
+ * isso contam primeiro as notas de desvio parecido e só depois a distância até a nota pedida.
+ */
 function fitOf(notes: readonly NoteAssessment[]): number {
-  return notes.reduce((fit, { cents }) => {
-    if (cents === null) return fit;
-    const off = Math.abs(cents);
-    return fit + (off <= ON_TARGET_CENTS ? 100 : 0) - off / notes.length;
+  const heard = notes.flatMap(({ cents }) => (cents === null ? [] : [cents]));
+  const center = median(heard);
+  if (center === null) return 0;
+  return heard.reduce((fit, cents) => {
+    const apart = Math.abs(cents - center);
+    const alike = apart <= ALIKE_CENTS ? 100 : 0;
+    return fit + alike - (apart + Math.abs(cents) / 2) / notes.length;
   }, 0);
 }
 
