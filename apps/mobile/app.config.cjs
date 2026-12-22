@@ -1,5 +1,6 @@
 /** Completa o app.json com o que depende do ambiente. */
 const { withOpeningLink } = require('./opening-link-plugin.cjs');
+const { withStoreSigning } = require('./store-signing-plugin.cjs');
 
 const SUFFIX = '.apps.googleusercontent.com';
 const UNCONFIGURED = 'com.googleusercontent.apps.nao-configurado';
@@ -20,19 +21,24 @@ module.exports = ({ config }) => {
   const host = invitationDomain();
   return {
     ...config,
-    ...(host && {
-      ios: {
-        ...config.ios,
-        associatedDomains: [...(config.ios?.associatedDomains ?? []), `applinks:${host}`],
-      },
-      android: {
-        ...config.android,
+    android: {
+      ...config.android,
+      ...(process.env.CECILIA_STORE_BUILD === '1' && {
+        blockedPermissions: [
+          ...(config.android?.blockedPermissions ?? []),
+          'android.permission.SYSTEM_ALERT_WINDOW',
+          'android.permission.READ_EXTERNAL_STORAGE',
+          'android.permission.WRITE_EXTERNAL_STORAGE',
+          'android.permission.USE_BIOMETRIC',
+          'android.permission.USE_FINGERPRINT',
+        ],
+      }),
+      ...(host && {
         intentFilters: [
           ...(config.android?.intentFilters ?? []),
           {
             action: 'VIEW',
             autoVerify: true,
-            // Convite e repertório compartilhado (BR40) abrem no app; o resto fica na web.
             data: [
               { scheme: 'https', host, path: '/invite' },
               { scheme: 'https', host, path: '/shared-setlist' },
@@ -40,6 +46,12 @@ module.exports = ({ config }) => {
             category: ['BROWSABLE', 'DEFAULT'],
           },
         ],
+      }),
+    },
+    ...(host && {
+      ios: {
+        ...config.ios,
+        associatedDomains: [...(config.ios?.associatedDomains ?? []), `applinks:${host}`],
       },
     }),
     plugins: [
@@ -52,6 +64,7 @@ module.exports = ({ config }) => {
         { iosUrlScheme: iosUrlScheme(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID) },
       ],
       withOpeningLink,
+      ...(process.env.CECILIA_STORE_BUILD === '1' ? [withStoreSigning] : []),
     ],
   };
 };

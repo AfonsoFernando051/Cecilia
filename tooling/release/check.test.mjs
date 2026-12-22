@@ -112,3 +112,33 @@ test('keeps local catalog backups, logs and Android packages out of the Docker b
     assert.ok(exclusions.includes(pattern), pattern);
   }
 });
+
+test('store preflight binds the release to approved origins and a fresh build number', () => {
+  const settings = {
+    ...mobile,
+    CECILIA_STORE_BUILD: '1',
+    CECILIA_STORE_API_ORIGIN: 'https://app.example.org',
+    CECILIA_STORE_WEB_ORIGIN: 'https://example.org',
+    EXPO_PUBLIC_INVITATION_ORIGIN: 'https://example.org',
+    CECILIA_LAST_BUILD: '1',
+  };
+  const args = ['tooling/release/check.mjs', 'store'];
+  assert.equal(run(args, settings).status, 0);
+  for (const change of [
+    { CECILIA_LAST_BUILD: '999999' },
+    { CECILIA_LAST_BUILD: '' },
+    { CECILIA_STORE_BUILD: '' },
+    { EXPO_PUBLIC_API_URL: 'https://another.example.org/api/v1' },
+    { EXPO_PUBLIC_INVITATION_ORIGIN: 'https://another.example.org' },
+    { EXPO_PUBLIC_OFFLINE_DOWNLOADS: 'false' },
+    {
+      CECILIA_STORE_API_ORIGIN: 'https://cecilia-homolog.fly.dev',
+      EXPO_PUBLIC_API_URL: 'https://cecilia-homolog.fly.dev/api/v1',
+    },
+    {
+      CECILIA_STORE_WEB_ORIGIN: 'https://cecilia-homolog.fly.dev',
+      EXPO_PUBLIC_INVITATION_ORIGIN: 'https://cecilia-homolog.fly.dev',
+    },
+  ])
+    assert.equal(run(args, { ...settings, ...change }).status, 1);
+});

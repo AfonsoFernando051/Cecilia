@@ -1,5 +1,7 @@
 # Cecília · preparação para produção
 
+[Frente 4 · distribuição e ensaio do build 2 em 22/12/2026](DISTRIBUTION_2026-12-22.md)
+
 [Frente 3 · recuperação, monitoramento, carga e reversão em 22/12/2026](OPERATIONS_2026-12-22.md)
 
 [Frente 2 · segurança, retenção e orientações de privacidade em 21/12/2026](SECURITY_PRIVACY_2026-12-21.md)

@@ -32,3 +32,7 @@ backend/.catalog-enrichment
 **/*.log
 **/*.apk
 **/*.aab
+
+**/*.apks
+**/*.ipa
+**/*.mobileprovision

@@ -32,3 +32,14 @@ backend/.catalog-enrichment/
 # repositório é público (DEM-081). A chave é segredo do servidor (FCM_SERVICE_ACCOUNT, ADR-044).
 apps/mobile/google-services.json
 *firebase-adminsdk*.json
+
+# Assinatura e pacotes de distribuição local
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+*.aab
+*.apk
+*.apks
+*.ipa
