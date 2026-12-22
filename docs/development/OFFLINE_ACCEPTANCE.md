@@ -37,3 +37,4 @@ Repita os passos 1 a 6 e 9 em Safari e Edge (e em Chrome Android e Safari iOS), 
 | Data | Aparelho / navegador | Versão do SO | Passos 1–10 | Quem executou | Observações |
 |------|----------------------|--------------|-------------|---------------|-------------|
 | 20/12/2026 | Pixel emulado x86_64 | Android 16 API 36 | 1–10 exercitados | Codex | Reinício completo, duas contas, revisão 1 → 2. Remoção verificada pela interface. Aceite físico pendente. |
+| 22/12/2026 | Pixel emulado x86_64 | Android 16 API 36 | 1–6 e 8–10 passaram; 7 não repetido | Claude | Revisão 1fa2054, [registro](../production/WEB_ANDROID_ACCEPTANCE_2026-12-22.md). Aceite físico pendente. |
