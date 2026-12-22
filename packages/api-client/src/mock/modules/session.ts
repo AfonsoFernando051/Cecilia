@@ -68,7 +68,11 @@ export function createSessionApi(ctx: MockContext): SessionApi {
     },
     async requestPasswordReset(email) {
       await ctx.simulate();
-      if (!normalizeEmail(email).includes('@')) throw new ApiError('validation');
+      const address = normalizeEmail(email);
+      if (!address.includes('@')) throw new ApiError('validation');
+      if (!ctx.db().users.some((user) => normalizeEmail(user.email) === address)) {
+        throw new ApiError('not_found', 'account_not_found');
+      }
     },
     async resetPassword(token, password) {
       await ctx.simulate();

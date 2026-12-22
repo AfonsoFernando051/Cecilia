@@ -190,11 +190,14 @@ describe('password reset attempts', () => {
   it('limits requests to 3 per hour for an address, with or without account', async () => {
     const { email } = await signUp(api);
 
-    for (const target of [email, unknownAddress()]) {
+    for (const [target, answer] of [
+      [email, 202],
+      [unknownAddress(), 404],
+    ] as const) {
       const statuses: number[] = [];
       for (let attempt = 0; attempt < 4; attempt += 1) statuses.push((await ask(target)).status);
 
-      expect(statuses).toEqual([202, 202, 202, 429]);
+      expect(statuses).toEqual([answer, answer, answer, 429]);
     }
   });
 

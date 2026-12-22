@@ -1,5 +1,5 @@
 import {
-  describeError,
+  describeRecoveryError,
   describeGoogleLinkError,
   findPasswordProblem,
   type InvalidPassword,
@@ -138,7 +138,7 @@ export function ChangePasswordForm({ email }: { readonly email: string }) {
   const api = useApi();
   const demo = useApiMode() === 'demo';
   const [sent, setSent] = useState(false);
-  const { pending, error, submit } = useSubmit((caught) => describeError(caught, t).message);
+  const { pending, error, submit } = useSubmit((caught) => describeRecoveryError(caught, t));
 
   const send = () =>
     void submit(async () => {

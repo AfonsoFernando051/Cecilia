@@ -221,9 +221,9 @@ export const ptBR = {
     recoverIntro: (minutes: number) =>
       `Digite o e-mail da sua conta. Enviaremos um link para criar uma nova senha, válido por ${minutes} minutos.`,
     sendInstructions: 'Enviar instruções',
-    instructionsNotArrived:
-      'Não chegou em alguns minutos? Confira a caixa de spam e as promoções, ou envie de novo.',
-    instructionsSent: 'Se houver uma conta com este e-mail, ela receberá as instruções.',
+    instructionsSent: 'Enviamos o link. Confira sua caixa de entrada.',
+    accountNotFound: 'Não encontramos uma conta com este e-mail.',
+    emailNotSent: 'Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.',
     sendingSimulated: 'Envio simulado: nenhum e-mail é enviado na demonstração.',
     backToSignIn: 'Voltar para o login',
     resetTitle: 'Redefinir senha',

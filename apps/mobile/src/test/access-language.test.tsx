@@ -66,7 +66,7 @@ describe('access and account screens in another language', () => {
     await fireEvent.changeText(screen.getByLabelText(/E-mail/), 'ana@exemplo.invalid');
     await press(/Enviar instruções/);
 
-    await expectEverythingFromTheCatalog(() => screen.getByText(/Se houver uma conta/));
+    await expectEverythingFromTheCatalog(() => screen.getByText(/Enviamos o link/));
   });
 
   it('creating or joining a ministry', async () => {

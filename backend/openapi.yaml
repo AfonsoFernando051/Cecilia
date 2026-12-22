@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.37.0
+  version: 0.38.0
 servers:
   - url: /api/v1
 security:
@@ -314,8 +314,8 @@ paths:
     post:
       operationId: requestPasswordReset
       summary: >-
-        Envia por e-mail um link de redefinição, se a conta existir. A resposta é a mesma
-        nos dois casos.
+        Envia por e-mail um link de redefinição. Só responde depois de entregá-lo ao servidor
+        de e-mail, e diz quando a conta não existe.
       security: []
       requestBody:
         required: true
@@ -331,11 +331,23 @@ paths:
                   format: email
       responses:
         '202':
-          description: Pedido aceito
+          description: Link entregue ao servidor de e-mail
         '400':
           $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Nenhuma conta tem este e-mail (account_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/TooManyAttempts'
+        '503':
+          description: O servidor de e-mail recusou ou não respondeu (email_delivery_failed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /auth/password-reset/confirm:
     post:
       operationId: confirmPasswordReset

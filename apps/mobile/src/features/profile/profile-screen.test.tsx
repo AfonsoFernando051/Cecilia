@@ -161,7 +161,7 @@ describe('ProfileScreen', () => {
     ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar instruções' }));
 
-    expect(await screen.findByText(/^Se houver uma conta com este e-mail/)).toBeTruthy();
+    expect(await screen.findByText(/^Enviamos o link/)).toBeTruthy();
     expect(reset).toHaveBeenCalledWith('ana@exemplo.invalid');
   });
 
