@@ -1,5 +1,7 @@
 # Observabilidade verificada em homologação
 
+[Frente 3 · recuperação, monitoramento, carga e reversão em 22/12/2026](OPERATIONS_2026-12-22.md)
+
 [Atualização de 20/12/2026 · iOS, operação, privacidade e decisão de lançamento](IOS_OPERATIONS_2026-12-20.md)
 
 **16/12/2026, cerca de 17h43 a 17h46 de Brasília.** Conferência somente em leitura da API de homologação v29, região gru. O código analisado é o da base `257bc42`. A versão da máquina não comprova que essa revisão esteja publicada. Não foram criados serviços, enviadas notificações, alterados painéis ou coletados logs individuais.
