@@ -72,6 +72,25 @@ describe('assessNotes', () => {
     }
   });
 
+  it.each([
+    ['a melisma', [67, 65, 64, 65, 64, 62, 64, 62, 60], 0.3],
+    ['a scale', [60, 62, 64, 65, 67, 65, 64, 62, 60], 0.6],
+    ['a descent', [67, 65, 64, 62, 60], 0.45],
+    ['a slow wave', [60, 61, 60, 61, 60, 61, 60, 61, 60], 0.6],
+  ] as const)('does not take %s sung out of tune for a late one', (_, melody, seconds) => {
+    for (const off of [80, -80]) {
+      for (const delay of [0.05, 0.15, 0.25]) {
+        const readings = sung(
+          melody.map((midi) => midi + off / 100),
+          { seconds, delay },
+        );
+        for (const cents of centsOf(readings, targetsOf(melody, seconds))) {
+          expect(Math.abs((cents ?? 999) - off)).toBeLessThan(30);
+        }
+      }
+    }
+  });
+
   it('leaves out the notes too short to be judged', () => {
     expect(assessNotes(sung([60, 62], { seconds: 0.2 }), targetsOf([60, 62], 0.2))).toEqual([]);
   });
