@@ -1,5 +1,7 @@
 # Homologação do Cecília · roteiro da versão candidata
 
+[Frente 6 · aceite de web e Android em 22/12/2026](WEB_ANDROID_ACCEPTANCE_2026-12-22.md)
+
 [Frente 3 · validação Android de 20/12/2026](ANDROID_ACCEPTANCE_2026-12-20.md)
 
 Referência em 16/12/2026 · `257bc42` · [requisitos](../product/REQUIREMENTS.md), [regras](../product/BUSINESS_RULES.md) e [critério de lançamento](../product/PRD.md#critério-de-lançamento). **Todos os casos desta matriz começam como não executados.** A existência de código, teste unitário, captura da demonstração ou export de bundle não substitui a evidência deste ensaio. Não integrar aqui alterações em andamento em outras branches. Repetir a homologação na versão candidata após a integração.
