@@ -1,4 +1,5 @@
 import {
+  describeWarmupEnd,
   useMessages,
   useWarmupSession,
   type GuideCue,
@@ -9,10 +10,10 @@ import {
   VOCAL_TEMPOS,
   WIDEST_TOLERANCE,
   isWarmupRoutine,
-  routineSeconds,
   stepsOf,
   voiceCheckOf,
   voiceOf,
+  type BreathCue,
   type VoiceRange,
   type VocalExercise,
   type WarmupRoutine,
@@ -25,7 +26,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
-import { Screen } from '../../ui/screen';
+import { Screen, useScreenFooter } from '../../ui/screen';
 import { Body, Muted, Strong, Title } from '../../ui/text';
 import { Choices } from './choices';
 import { VoiceControls, VoiceNow } from './voice-feedback';
@@ -58,7 +59,7 @@ export function VocalPlayer({ id, eventId }: PlayerProps) {
     <VocalSession
       steps={stepsOf(id)}
       heading={isWarmupRoutine(id) ? t.routines[id].title : t.eyebrow}
-      done={({ total }) => <VocalDone id={id} exercises={total} eventId={eventId} />}
+      done={(session) => <VocalDone id={id} session={session} eventId={eventId} />}
     />
   );
 }
@@ -109,13 +110,19 @@ interface ExerciseStepProps {
 
 function ExerciseStep({ session, step }: ExerciseStepProps) {
   const t = useMessages().warmup;
-  const { total, running, started } = session;
-  const { exercise, position, remaining, sung, cue } = step;
+  const { total, running } = session;
+  const { exercise, position, remaining, sung, cue, breath } = step;
   const { colors, spacing, radius } = useTheme();
   const Icon = EXERCISE_ICONS[exercise];
+  // Cantando, a nota e o retorno importam mais que a instrução: tudo cabe sem rolar.
+  const compact = running && sung;
+  const ring = compact ? 96 : 168;
+  const controls = <Controls session={session} sung={sung} />;
+  // Presos ao pé da tela: quem canta precisa pausar sem rolar.
+  const pinned = useScreenFooter(controls);
 
   return (
-    <View style={{ gap: spacing[5], alignItems: 'stretch' }}>
+    <View style={{ gap: spacing[compact ? 3 : 5], alignItems: 'stretch' }}>
       <View style={{ gap: spacing[2] }}>
         <Muted style={{ textAlign: 'center' }}>{t.step(position, total)}</Muted>
         <View
@@ -137,31 +144,35 @@ function ExerciseStep({ session, step }: ExerciseStepProps) {
         </View>
       </View>
       <View style={{ alignItems: 'center', gap: spacing[2] }}>
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: radius.lg,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.secondary,
-          }}
-        >
-          <Icon size={22} strokeWidth={1.75} color={colors.primary} />
-        </View>
+        {!compact && (
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: radius.lg,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.secondary,
+            }}
+          >
+            <Icon size={22} strokeWidth={1.75} color={colors.primary} />
+          </View>
+        )}
         <Title style={{ textAlign: 'center' }}>{t.exercises[exercise].title}</Title>
-        <Body style={{ textAlign: 'center', color: colors.mutedForeground }}>
-          {t.exercises[exercise].instruction}
-        </Body>
+        {!compact && (
+          <Body style={{ textAlign: 'center', color: colors.mutedForeground }}>
+            {t.exercises[exercise].instruction}
+          </Body>
+        )}
       </View>
       <View
         style={{
           alignSelf: 'center',
-          width: 168,
-          height: 168,
-          borderRadius: 84,
+          width: ring,
+          height: ring,
+          borderRadius: ring / 2,
           borderWidth: 8,
           borderColor: running ? colors.primary : colors.border,
           alignItems: 'center',
@@ -171,33 +182,54 @@ function ExerciseStep({ session, step }: ExerciseStepProps) {
         <Strong
           testID="vocal-timer"
           accessibilityLabel={`${t.timeLeft}: ${clockText(remaining)}`}
-          style={{ fontSize: 40, fontFamily: fonts.monoBold }}
+          style={{ fontSize: compact ? 24 : 40, fontFamily: fonts.monoBold }}
         >
           {clockText(remaining)}
         </Strong>
       </View>
-      {!sung && <Muted style={{ textAlign: 'center' }}>{t.noVoice}</Muted>}
-      {sung && (cue ? <Cue exercise={exercise} cue={cue} /> : !running && <SoundChoices />)}
+      {breath && <Breath cue={breath} />}
+      {!sung && !breath && <Muted style={{ textAlign: 'center' }}>{t.noVoice}</Muted>}
+      {sung &&
+        (cue ? (
+          <Cue exercise={exercise} cue={cue} />
+        ) : (
+          !running && <SoundChoices listening={session.voice.status === 'listening'} />
+        ))}
       {sung &&
         voiceCheckOf(exercise) &&
         session.voice.available &&
         (running ? <VoiceNow voice={session.voice} /> : <VoiceControls voice={session.voice} />)}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
-        <Button
-          label={t.listenShort}
-          accessibilityLabel={t.listen}
-          icon={Volume2}
-          variant="outline"
-          disabled={!sung || running}
-          onPress={session.listen}
-        />
-        <Button
-          label={running ? t.pause : started ? t.resume : t.start}
-          icon={running ? Pause : Play}
-          onPress={session.toggle}
-        />
-        <Button label={t.skip} icon={SkipForward} variant="outline" onPress={session.skip} />
-      </View>
+      {!pinned && controls}
+    </View>
+  );
+}
+
+interface ControlsProps {
+  readonly session: WarmupSessionController;
+  readonly sung: boolean;
+}
+
+/** Ouvir o exemplo, começar ou pausar, e pular. */
+function Controls({ session, sung }: ControlsProps) {
+  const t = useMessages().warmup;
+  const { spacing } = useTheme();
+  const { running, started } = session;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
+      <Button
+        label={t.listenShort}
+        accessibilityLabel={t.listen}
+        icon={Volume2}
+        variant="outline"
+        disabled={!sung || running}
+        onPress={session.listen}
+      />
+      <Button
+        label={running ? t.pause : started ? t.resume : t.start}
+        icon={running ? Pause : Play}
+        onPress={session.toggle}
+      />
+      <Button label={t.skip} icon={SkipForward} variant="outline" onPress={session.skip} />
     </View>
   );
 }
@@ -235,8 +267,35 @@ function Cue({ exercise, cue }: { exercise: VocalExercise; cue: GuideCue }) {
   );
 }
 
+/** A fase da respiração e a contagem dela. */
+function Breath({ cue }: { readonly cue: BreathCue }) {
+  const t = useMessages().warmup;
+  const { colors, spacing, radius } = useTheme();
+  return (
+    <View
+      style={{
+        minHeight: CUE_MIN_HEIGHT,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: spacing[1],
+        padding: spacing[3],
+        borderWidth: 2,
+        borderRadius: radius.lg,
+        borderColor: colors.border,
+      }}
+    >
+      <Strong style={{ fontSize: 20 }}>{t.breaths[cue.part]}</Strong>
+      {cue.part !== 'free' && (
+        <Strong style={{ fontSize: 40, fontFamily: fonts.monoBold, color: colors.chord }}>
+          {String(cue.count)}
+        </Strong>
+      )}
+    </View>
+  );
+}
+
 /** A voz e o andamento, para escolher antes de começar ou na pausa. */
-function SoundChoices() {
+function SoundChoices({ listening }: { readonly listening: boolean }) {
   const t = useMessages().warmup;
   const { colors, spacing } = useTheme();
   const settings = useVocalSettings();
@@ -265,37 +324,34 @@ function SoundChoices() {
         chosen={settings.tempo}
         onChoose={(tempo) => settings.change({ tempo })}
       />
-      <Muted style={{ textAlign: 'center' }}>{t.guideHint}</Muted>
+      {/* Com o microfone, o som não se repete: o aviso dele já diz como cantar. */}
+      {!listening && <Muted style={{ textAlign: 'center' }}>{t.guideHint}</Muted>}
     </View>
   );
 }
 
 function VocalDone({
   id,
-  exercises,
+  session,
   eventId,
 }: {
   id: WarmupRoutine | VocalExercise;
-  exercises: number;
+  session: WarmupSessionController;
   eventId?: string | undefined;
 }) {
-  const t = useMessages().warmup;
-  const coolDown = id === 'cool-down';
-  const title = coolDown
-    ? t.coolDownDoneTitle
-    : isWarmupRoutine(id)
-      ? t.doneTitle
-      : t.exerciseDoneTitle;
+  const messages = useMessages();
+  const t = messages.warmup;
+  const { complete, title, tip, summary, notes } = describeWarmupEnd(id, session, messages);
   const router = useRouter();
   const { colors, spacing } = useTheme();
+  const tone = complete ? colors.success : colors.mutedForeground;
   return (
     <View style={{ alignItems: 'center', gap: spacing[4] }}>
-      <CircleCheck size={72} strokeWidth={1.5} color={colors.success} />
-      <Strong style={{ color: colors.success, letterSpacing: 1 }}>
-        {t.doneSummary(Math.round(routineSeconds(id) / 60), exercises)}
-      </Strong>
+      <CircleCheck size={72} strokeWidth={1.5} color={tone} />
+      <Strong style={{ color: tone, letterSpacing: 1 }}>{summary}</Strong>
       <Title>{title}</Title>
-      <Muted style={{ textAlign: 'center' }}>{coolDown ? t.coolDownDoneTip : t.doneTip}</Muted>
+      {notes && <Strong style={{ color: colors.chord }}>{notes}</Strong>}
+      <Muted style={{ textAlign: 'center' }}>{tip}</Muted>
       <View style={{ alignSelf: 'stretch', gap: spacing[2] }}>
         {eventId && (
           <Button label={t.openEvent} onPress={() => router.replace(`/events/${eventId}`)} />

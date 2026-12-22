@@ -16,6 +16,7 @@ describe('measureHeldNote', () => {
     const held = measure(() => 60);
 
     expect(held?.wander).toBeLessThan(6);
+    expect(held?.center).toBeCloseTo(60, 1);
     expect(held?.vibrato).toBeNull();
   });
 

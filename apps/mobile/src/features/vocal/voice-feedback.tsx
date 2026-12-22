@@ -14,9 +14,11 @@ import { Button } from '../../ui/button';
 import { Body, Muted, Strong } from '../../ui/text';
 
 const PLACE_ICONS: Readonly<Record<VoicePlace, LucideIcon>> = {
+  'far-below': ArrowDown,
   below: ArrowDown,
   in: Check,
   above: ArrowUp,
+  'far-above': ArrowUp,
 };
 
 /** Antes de começar ou na pausa: ligar e desligar o microfone, e o que houve se ele não abriu. */

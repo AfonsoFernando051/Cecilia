@@ -136,6 +136,17 @@ describe('useWarmupSession', () => {
       expect(result.current.step?.cue).toBeNull();
     });
 
+    it('guides the breath by phase and count, only while the time runs', () => {
+      const { result } = setup('breathing');
+      expect(result.current.step?.breath).toBeNull();
+      act(() => result.current.toggle());
+      expect(result.current.step?.breath).toEqual({ part: 'in', count: 1 });
+      seconds(9);
+      expect(result.current.step?.breath).toEqual({ part: 'out', count: 2 });
+      act(() => result.current.toggle());
+      expect(result.current.step?.breath).toBeNull();
+    });
+
     it('says when to listen, to get ready, to sing and to rest, with the note of the moment', () => {
       const { result } = setup();
       act(() => result.current.toggle());
@@ -355,6 +366,7 @@ describe('useWarmupSession', () => {
         heard: 9,
         tendency: 'below',
         octave: null,
+        partial: false,
       });
       expect(result.current.voice.totals).toEqual({ inPlace: 6, heard: 9 });
     });
@@ -371,6 +383,40 @@ describe('useWarmupSession', () => {
       expect(result.current.voice.place).toBe('above');
       sing(microphone, () => 55, 1);
       expect(result.current.voice.place).toBe('in');
+    });
+
+    it('does not show the result of the last key while the next one is sung', async () => {
+      const { result, microphone } = await listening('find-note');
+      act(() => result.current.toggle());
+      // Cada tom dura 9 s; a vez de cantar vai de 4,8 a 7,2 s.
+      seconds(4.8);
+      sing(microphone, () => 55, 3);
+      expect(result.current.voice.last).toMatchObject({ inPlace: 1 });
+      seconds(5);
+      const tenth = () => sing(microphone, () => 59, 0.1);
+      while (result.current.step?.cue?.part !== 'sing') tenth();
+      const shown = new Set<unknown>();
+      // A vez de cantar, a cauda e a folga até o resultado sair.
+      for (let count = 0; count < 30; count += 1) {
+        tenth();
+        shown.add(result.current.voice.last);
+      }
+
+      const [during, after, ...others] = [...shown];
+      expect(during).toBeNull();
+      expect(after).toMatchObject({ inPlace: 0, tendency: 'far-above' });
+      expect(others).toEqual([]);
+    });
+
+    it('hears every note of a melisma', async () => {
+      const { result, microphone } = await listening('melisma');
+      act(() => result.current.toggle());
+      const melody = [62, 60, 59, 60, 59, 57, 59, 57, 55];
+      // 1,2 + 3,6 + 1,2 s até a vez de cantar; oito notas de 0,3 s e uma de 1,2 s.
+      seconds(6);
+      sing(microphone, (second) => melody[Math.min(8, Math.floor(second / 0.3))] ?? null, 4.2);
+
+      expect(result.current.voice.last).toMatchObject({ inPlace: 9, heard: 9, partial: false });
     });
 
     it('measures the vibrato of a held note', async () => {

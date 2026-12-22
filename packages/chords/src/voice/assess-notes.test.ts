@@ -63,6 +63,15 @@ describe('assessNotes', () => {
     expect(low?.octaves).toBe(-1);
   });
 
+  it('measures the quick notes of a melisma, even when they start late', () => {
+    const melody = [67, 65, 64, 65, 64, 62, 64, 62, 60];
+    for (const delay of [0, 0.12, 0.27]) {
+      const cents = centsOf(sung(melody, { seconds: 0.3, delay }), targetsOf(melody, 0.3));
+      expect(cents).toHaveLength(9);
+      expect(cents.every((value) => value !== null && Math.abs(value) < 30)).toBe(true);
+    }
+  });
+
   it('leaves out the notes too short to be judged', () => {
     expect(assessNotes(sung([60, 62], { seconds: 0.2 }), targetsOf([60, 62], 0.2))).toEqual([]);
   });

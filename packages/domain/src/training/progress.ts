@@ -1,3 +1,4 @@
+import { isMostlyDone } from '../warmup/session';
 import { VOCAL_TRACKS, levelsOf, type VocalTrack } from './tracks';
 
 /** Onde a pessoa está numa trilha. Fica no aparelho, como as outras escolhas do Treino vocal. */
@@ -72,7 +73,7 @@ export function recordSession(
     return { progress: eased, outcome: 'eased' };
   }
   if (feeling === 'hard') return { progress, outcome: 'kept' };
-  if (practiced * 2 < total) return { progress, outcome: 'too-short' };
+  if (!isMostlyDone(practiced, total)) return { progress, outcome: 'too-short' };
   const today = dayOf(now);
   if (progress.countedOn === today) return { progress, outcome: 'already-today' };
   return countComfortable(track, progress, today);

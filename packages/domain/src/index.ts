@@ -255,7 +255,9 @@ export {
   type SetlistRepeatHours,
   type StartLeadMinutes,
 } from './notifications/reminders';
+export { breathAt, type BreathCue, type BreathPart } from './warmup/breathing';
 export {
+  isMostlyDone,
   nextSession,
   startSession,
   type SessionAction,

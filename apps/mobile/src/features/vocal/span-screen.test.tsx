@@ -29,10 +29,23 @@ describe('SpanScreen', () => {
     await press('Esta é a mais aguda');
     expect(microphone.stop()).toHaveBeenCalledTimes(1);
 
+    expect(screen.getByText(/Medimos Lá 2 a Mi 4. Ainda falta guardar/)).toBeTruthy();
     await press('Usar esta extensão');
 
     expect(stored()).toEqual({ lowest: 45, highest: 64 });
     expect(screen.getByText('Sua extensão: Lá 2 a Mi 4')).toBeTruthy();
+  });
+
+  it('offers the notes by hand to who refused the microphone', async () => {
+    const microphone = fakeMicrophone();
+    await renderApp(<SpanScreen />, { microphone: microphone.source, appVisibility: visibleApp });
+    await press('Medir com o microfone');
+    await microphone.refuse('denied');
+
+    await press('Usar esta extensão');
+
+    expect(stored()).toEqual({ lowest: 52, highest: 70 });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('takes the place of the voice choice in the exercises', async () => {

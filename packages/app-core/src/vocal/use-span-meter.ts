@@ -27,6 +27,8 @@ export interface SpanMeter {
   readonly start: () => void;
   /** Fica com a nota extrema e passa à próxima parte; sem nota segurada, não faz nada. */
   readonly confirm: () => void;
+  /** Esquece a nota extrema desta parte: um ruído ou uma fala pode ter entrado como nota. */
+  readonly redo: () => void;
   readonly cancel: () => void;
 }
 
@@ -85,6 +87,9 @@ export function useSpanMeter(onMeasured: (span: VocalSpan) => void): SpanMeter {
         search(null);
         onMeasured({ lowest, highest: heard.extreme });
       }
+    },
+    redo: () => {
+      if (side) search(side);
     },
     cancel: () => search(null),
   };

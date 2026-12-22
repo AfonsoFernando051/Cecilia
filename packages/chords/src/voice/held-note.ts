@@ -9,6 +9,8 @@ export interface Vibrato {
 }
 
 export interface HeldNote {
+  /** O centro da nota cantada, em semitons MIDI com fração. */
+  readonly center: number;
   /** Desvio típico da altura em torno do próprio centro, em cents, sem contar o vibrato. */
   readonly wander: number;
   /** Nulo quando não há uma onda regular. */
@@ -111,6 +113,7 @@ export function measureHeldNote(
     cents: cents - average,
   }));
   return {
+    center,
     wander: spread(vibrato ? withoutWave(centered, vibrato.rate) : centered),
     vibrato,
   };
