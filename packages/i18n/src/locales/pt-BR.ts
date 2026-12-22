@@ -1111,7 +1111,7 @@ export const ptBR = {
       intro:
         'Seu perfil contém nome e e-mail. A participação em ministérios e eventos pode revelar informações sobre sua religião. Confira quem tem acesso antes de compartilhar um repertório.',
       detail:
-        'O afinador usa o microfone para identificar notas no aparelho. O áudio captado não é gravado. Você pode revogar a permissão nas configurações do aparelho ou do navegador.',
+        'O afinador e o Treino vocal usam o microfone com sua permissão para reconhecer notas no aparelho. O Cecília não grava nem envia o áudio. Você pode revogar a permissão nas configurações do aparelho ou do navegador. Se salvar sua extensão vocal, ela fica neste aparelho ou navegador e pode ser vista por quem o usar, mesmo após trocar de conta. Para apagá-la, abra “Minha extensão” no Treino vocal e escolha “Voltar para grave, média ou aguda”.',
     },
     terms: {
       title: 'Termos de uso',

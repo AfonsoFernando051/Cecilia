@@ -15,6 +15,15 @@ for (const [path, title, detail] of [
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect(page.getByRole('main')).toContainText('em revisão');
     await expect(page.getByRole('main')).toContainText(detail);
+    if (path === '/privacy') {
+      await expect(page.getByRole('main')).toContainText(
+        'afinador e o Treino vocal usam o microfone',
+      );
+      await expect(page.getByRole('main')).toContainText(/extensão vocal.*trocar de conta/);
+      await expect(page.getByRole('main')).toContainText(
+        /Minha extensão.*Voltar para grave, média ou aguda/,
+      );
+    }
     await check(page, path.slice(1), 320);
     await page.getByRole('link', { name: 'Excluir sua conta' }).click();
     await expect(page).toHaveURL(/\/delete-account$/);

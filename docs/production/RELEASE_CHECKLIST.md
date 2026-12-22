@@ -1,5 +1,7 @@
 # Checklist de liberação do Cecília
 
+[Frente 7 · auditoria de catálogo e privacidade em 22/12/2026](CATALOG_PRIVACY_2026-12-22.md)
+
 [Frente 6 · aceite de web e Android em 22/12/2026](WEB_ANDROID_ACCEPTANCE_2026-12-22.md)
 
 [Frente 5 · avaliação para piloto em 22/12/2026](PILOT_2026-12-22.md)
