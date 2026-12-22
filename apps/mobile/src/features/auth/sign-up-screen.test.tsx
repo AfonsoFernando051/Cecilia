@@ -82,4 +82,7 @@ it('opens privacy information before registration', async () => {
   await renderApp(<SignUpScreen />, { userId: null });
   await fireEvent.press(await screen.findByRole('button', { name: 'Privacidade e termos' }));
   expect(screen.getByText(/em revisão/)).toBeTruthy();
+  expect(screen.getByText(/afinador e o Treino vocal usam o microfone/)).toBeTruthy();
+  expect(screen.getByText(/extensão vocal.*trocar de conta/)).toBeTruthy();
+  expect(screen.getByText(/Minha extensão.*Voltar para grave, média ou aguda/)).toBeTruthy();
 });
