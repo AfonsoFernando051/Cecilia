@@ -171,5 +171,8 @@ Ainda em 21/12/2026, depois de testar com a própria voz, pediu para seguir com 
 
 A pesquisa e o que ainda depende dele estão em [Estúdio Vocal](../vocal-studio/README.md).
 
+## Recuperação de senha explícita (22/12/2026)
+O usuário pediu que a recuperação de senha diga quando o e-mail não tem conta e, quando tem, só mande conferir a caixa de entrada. A resposta deixa de ser a mesma nos dois casos. Quem testa endereços passa a saber quais têm conta, o que o cadastro já permitia; o limite de tentativas continua (3 por e-mail e 20 por endereço de rede, por hora).
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.

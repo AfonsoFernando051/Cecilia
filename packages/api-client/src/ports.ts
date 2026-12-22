@@ -80,6 +80,10 @@ export interface SessionApi {
    * token precisa ser da conta Google vinculada (ADR-038); as sessões continuam.
    */
   createPassword(input: { idToken: string; password: string }): Promise<void>;
+  /**
+   * Resolve quando o link saiu para o e-mail. Recusa com `not_found` se nenhuma conta o tem e com
+   * `email_delivery_failed` se o envio falhou.
+   */
   requestPasswordReset(email: string): Promise<void>;
   /** Troca a senha com o token do link recebido por e-mail; encerra todas as sessões. */
   resetPassword(token: string, password: string): Promise<void>;

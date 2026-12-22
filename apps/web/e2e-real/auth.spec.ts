@@ -87,9 +87,12 @@ for (const { width, theme } of [
     const other = await browser.newContext({ viewport: { width, height: 900 } });
     const recovery = await other.newPage();
     await recovery.goto('/recover');
+    await recovery.getByLabel('E-mail').fill(`ninguem-${email}`);
+    await recovery.getByRole('button', { name: 'Enviar instruções' }).click();
+    await expect(recovery.getByText('Não encontramos uma conta com este e-mail.')).toBeVisible();
     await recovery.getByLabel('E-mail').fill(email);
     await recovery.getByRole('button', { name: 'Enviar instruções' }).click();
-    await expect(recovery.getByText(/Se houver uma conta/)).toBeVisible();
+    await expect(recovery.getByText(/Confira sua caixa de entrada/)).toBeVisible();
     await expect.poll(() => resetLinkFor(email)).toBeTruthy();
 
     await recovery.goto(resetLinkFor(email) ?? '');

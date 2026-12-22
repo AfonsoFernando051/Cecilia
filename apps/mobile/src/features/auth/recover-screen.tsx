@@ -1,5 +1,5 @@
 import {
-  describeError,
+  describeRecoveryError,
   findRecoveryProblem,
   useApi,
   useApiMode,
@@ -16,7 +16,7 @@ import { useFocusFirstInvalid } from '../../ui/use-focus-first-invalid';
 import { AuthFrame } from './auth-frame';
 import { useSubmit } from './use-submit';
 
-/** Recuperação de senha (RF01); a resposta não revela se a conta existe. */
+/** Recuperação de senha (RF01): diz se a conta não existe ou se o envio falhou. */
 export function RecoverScreen() {
   const t = useMessages();
   const api = useApi();
@@ -26,9 +26,9 @@ export function RecoverScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const emailField = useRef<TextInputInstance>(null);
   const focusFirstInvalid = useFocusFirstInvalid([[emailField, problem]]);
-  const { pending, error, submit } = useSubmit((caught) => describeError(caught, t).message);
+  const { pending, error, submit } = useSubmit((caught) => describeRecoveryError(caught, t));
 
-  // Só a forma do endereço é conferida aqui; a resposta continua a mesma para qualquer conta.
+  // Só a forma do endereço é conferida aqui; se a conta existe, quem diz é o servidor.
   const request = () => {
     const found = findRecoveryProblem(email, t);
     setProblem(found);
@@ -59,7 +59,7 @@ export function RecoverScreen() {
       <Button label={t.auth.sendInstructions} disabled={pending} onPress={request} />
       {sent && (
         <StatusMessage>
-          {`${t.auth.instructionsSent} ${demo ? t.auth.sendingSimulated : t.auth.instructionsNotArrived}`}
+          {demo ? `${t.auth.instructionsSent} ${t.auth.sendingSimulated}` : t.auth.instructionsSent}
         </StatusMessage>
       )}
     </AuthFrame>

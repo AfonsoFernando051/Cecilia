@@ -12,9 +12,9 @@ import { PasswordField } from '../../components/ui/password-field';
 import { useFocusFirstInvalid } from '../../components/ui/use-focus-first-invalid';
 import {
   demoAccountRole,
-  describeError,
   findPasswordProblem,
   type InvalidPassword,
+  describeRecoveryError,
   describeResetError,
   describeSignInError,
   describeSignUpError,
@@ -255,10 +255,11 @@ export function RecoverScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const sending = useSubmit(
     async () => {
+      setSent(false);
       await api.session.requestPasswordReset(email.trim());
       setSent(true);
     },
-    (caught) => describeError(caught, t).message,
+    (caught) => describeRecoveryError(caught, t),
   );
   const { pending, error } = sending;
   const { formRef, onSubmit } = useCheckedSubmit(() => {
@@ -290,7 +291,7 @@ export function RecoverScreen() {
       {sent && (
         <StatusMessage>
           {t.auth.instructionsSent}
-          {demo ? ` ${t.auth.sendingSimulated}` : ` ${t.auth.instructionsNotArrived}`}
+          {demo && ` ${t.auth.sendingSimulated}`}
         </StatusMessage>
       )}
       <p className="text-sm">

@@ -77,6 +77,7 @@ export {
   describePasswordProblem,
   findPasswordProblem,
   type InvalidPassword,
+  describeRecoveryError,
   describeResetError,
   describeInvitationError,
   describeSignInError,

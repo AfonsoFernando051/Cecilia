@@ -54,9 +54,10 @@ describe('session edge cases', () => {
     );
   });
 
-  it('accepts password reset requests for valid e-mails only', async () => {
+  it('accepts password reset requests only for accounts that exist', async () => {
     await expect(api.session.requestPasswordReset('ana@exemplo.invalid')).resolves.toBeUndefined();
     await expectApiError(api.session.requestPasswordReset('invalido'), 'validation');
+    await expectApiError(api.session.requestPasswordReset('ninguem@exemplo.invalid'), 'not_found');
   });
 });
 

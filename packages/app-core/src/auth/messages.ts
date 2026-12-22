@@ -62,6 +62,13 @@ export function describeGoogleSignInError(error: unknown, t: Messages): string {
   return refusal ? t.auth.google[refusal] : describeAccessError(error, t);
 }
 
+/** O pedido do link: a conta que não existe e o envio que falhou têm cada um a sua mensagem. */
+export function describeRecoveryError(error: unknown, t: Messages): string {
+  if (hasKind(error, 'not_found')) return t.auth.accountNotFound;
+  if (isApiError(error) && error.message === 'email_delivery_failed') return t.auth.emailNotSent;
+  return describeAccessError(error, t);
+}
+
 export const describeResetError = (error: unknown, t: Messages): string =>
   isApiError(error) && error.message === 'invalid_reset_token'
     ? t.auth.invalidResetLink

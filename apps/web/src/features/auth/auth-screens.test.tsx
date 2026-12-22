@@ -220,16 +220,19 @@ describe('RecoverScreen before sending', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('gives the same answer to any well-formed address', async () => {
+  it('says when no account has the address, and nothing about the inbox', async () => {
     const user = userEvent.setup();
     await renderApp(<RecoverScreen />, { userId: null });
 
     await user.type(screen.getByLabelText('E-mail'), 'ninguem@exemplo.invalid');
     await user.click(screen.getByRole('button', { name: 'Enviar instruções' }));
 
-    expect((await screen.findByRole('status')).textContent).toMatch(
-      /Se houver uma conta com este e-mail/,
+    await waitFor(() =>
+      expect(descriptionOf(screen.getByLabelText('E-mail'))).toBe(
+        'Não encontramos uma conta com este e-mail.',
+      ),
     );
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });
 
@@ -280,6 +283,22 @@ describe('access screens in real mode', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
   });
 
+  it('says when the e-mail could not be sent, instead of sending the person to the inbox', async () => {
+    const user = userEvent.setup();
+    renderRealApp(<RecoverScreen />, {
+      me: async () => null,
+      requestPasswordReset: async () => {
+        throw new ApiError('server', 'email_delivery_failed');
+      },
+    });
+
+    await user.type(screen.getByLabelText('E-mail'), 'real@exemplo.invalid');
+    await user.click(screen.getByRole('button', { name: 'Enviar instruções' }));
+
+    expect(await screen.findByText(/Não conseguimos enviar o e-mail agora/)).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('does not claim that the recovery e-mail is simulated', async () => {
     const user = userEvent.setup();
     renderRealApp(<RecoverScreen />, { me: async () => null });
@@ -288,7 +307,7 @@ describe('access screens in real mode', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar instruções' }));
 
     expect((await screen.findByRole('status')).textContent).toBe(
-      'Se houver uma conta com este e-mail, ela receberá as instruções. Não chegou em alguns minutos? Confira a caixa de spam e as promoções, ou envie de novo.',
+      'Enviamos o link. Confira sua caixa de entrada.',
     );
     expect(screen.queryByText(/simulad/i)).toBeNull();
   });

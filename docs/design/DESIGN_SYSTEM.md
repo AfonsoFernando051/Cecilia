@@ -174,7 +174,7 @@ Os artboards de referência (`design/reference/`) não estão no repositório; t
 
 Componentes: Button, Input, Select, Dialog, EventCard, SongRow, KeySelector, ChordSheet, SetlistEditor, LiturgicalMoment, DownloadStatus, EmptyState, ErrorState, PermissionGate (apenas UX), Skeleton. Estados normal, foco, desabilitado, carregando, erro e offline. Testar leitores de tela e contraste.
 
-Formulários: o erro fica sob o campo, ligado a ele por `aria-describedby` e marcado com `aria-invalid`. O envio recusado leva o foco ao primeiro campo inválido, e o leitor de tela lê o rótulo e o erro. Campo vazio pede o dado ("Informe o e-mail."); a regra de tamanho da senha fica na dica e não se repete como erro de campo vazio. A recusa do servidor ao entrar e o aviso da recuperação de senha continuam genéricos, sem dizer se a conta existe. Na web, até o React assumir a página, os campos de texto ficam somente leitura e o botão de envio não envia, sem mudar de aparência: o que se digitasse nesse intervalo sumiria, e o envio recarregaria a página vazia.
+Formulários: o erro fica sob o campo, ligado a ele por `aria-describedby` e marcado com `aria-invalid`. O envio recusado leva o foco ao primeiro campo inválido, e o leitor de tela lê o rótulo e o erro. Campo vazio pede o dado ("Informe o e-mail."); a regra de tamanho da senha fica na dica e não se repete como erro de campo vazio. A recusa do servidor ao entrar continua genérica, sem dizer se a conta existe; a recuperação de senha diz quando não há conta com o e-mail (22/12/2026). Na web, até o React assumir a página, os campos de texto ficam somente leitura e o botão de envio não envia, sem mudar de aparência: o que se digitasse nesse intervalo sumiria, e o envio recarregaria a página vazia.
 
 Escolha de música do repertório: o título repetido na lista leva o artista ao nome do botão "Escolher". Com o mesmo título e artista, a linha "Versão n · tom X" aparece sob o artista e entra no nome; se nem isso as separa, ou a lista não os traz (as sugestões), entram a posição ("opção 1 de 2") e "Ver prévia", que abre a cifra na própria lista. Filtro de eventos sem resultado diz o que filtrou e oferece "Limpar filtro"; o estado vazio geral fica para quando não há nada.
 
@@ -198,7 +198,7 @@ em contorno. Quem já participa vê só "Abrir o ministério". A falha aparece a
 convite continua na tela para tentar de novo.
 
 ## Revisão de experiência (20/12/2026)
-- Acesso (entrar, criar conta, recuperar senha) sempre na paleta Cecília: a escolhida vale depois de entrar. Recuperar senha diz o que será enviado, por quanto tempo o link vale e o que fazer se não chegar.
+- Acesso (entrar, criar conta, recuperar senha) sempre na paleta Cecília: a escolhida vale depois de entrar. Recuperar senha diz o que será enviado, por quanto tempo o link vale e, enviado, manda conferir a caixa de entrada.
 - Cabeçalho de página: a pauta fica com o título; quando as ações descem de linha, não vão parar acima dela.
 - Calendário: hoje com o número num círculo na cor da paleta e "Ir para hoje" ao lado do mês. O aviso do calendário calculado é uma linha ("Calculado e ainda não revisado · Por quê?") que abre o detalhe.
 - Modo músico: o capotraste fica sob o título, para cada músico na sua leitura (vale sobre o do repertório só para ele). Ler do servidor não tem selo; a cópia baixada, sim. A faixa de desenhos some nas bordas onde ainda há desenhos para rolar.
