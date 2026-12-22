@@ -39,7 +39,7 @@ Custo de infraestrutura: nenhum item até a fase 3 usa servidor além de campos 
 |---|---|---|---|---:|---:|---:|---:|---|---|---|---|
 | Teste de extensão, nota grave e aguda | Sing Sharp, Singing Carrots | Não implementada | Só três vozes fixas em `warmup.ts` | 5 | 3 | 2 | 6,5 | Pedir conforto, não limite; revisão profissional | Sim | 2 | VOC-RF05 |
 | Região confortável e tessitura | — | Não implementada | — | 4 | 3 | 2 | 5,5 | Autorrelato junto da medição | Sim | 2 | A pessoa ajusta o resultado |
-| Classificação vocal indicativa | Erol | Não implementada | — | 2 | 1 | 1 | 5,0 | Tratar como dica | Sim | 2 | Ressalva sempre visível |
+| Classificação vocal indicativa | Erol | Implementada em 22/12/2026 | — | 2 | 1 | 1 | 5,0 | Tratar como dica | Sim | 2 | Ressalva sempre visível |
 | Mapa de registros | — | Necessita investigação | — | 2 | 2 | 4 | 1,5 | Sem método confiável só pela altura | Sim | — | — |
 | Evolução da extensão | Sing Sharp | Não implementada | — | 2 | 1 | 1 | 5,0 | Pode incentivar esforço | Sim | 2 | Sem meta de agudo |
 | Regiões de dificuldade | — | Não implementada | — | 3 | 2 | 3 | 2,7 | Precisa de histórico local | Sim | 5 | Explica o motivo |

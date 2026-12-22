@@ -30,8 +30,10 @@ describe('SpanScreen', () => {
     expect(microphone.stop()).toHaveBeenCalledTimes(1);
 
     expect(screen.getByText(/Medimos Lá 2 a Mi 4. Ainda falta guardar/)).toBeTruthy();
+    expect(screen.getByText(/fica entre a de baixo e a de barítono/)).toBeTruthy();
     await press('Usar esta extensão');
 
+    expect(screen.getByText(/fica entre a de baixo e a de barítono/)).toBeTruthy();
     expect(stored()).toEqual({ lowest: 45, highest: 64 });
     expect(screen.getByText('Sua extensão: Lá 2 a Mi 4')).toBeTruthy();
   });

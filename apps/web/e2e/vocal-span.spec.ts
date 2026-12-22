@@ -18,6 +18,8 @@ for (const width of [320, 1440]) {
     expect(overflow).toBe(0);
     await page.getByRole('button', { name: 'Usar esta extensão' }).click();
     await expect(page.getByText('Os exercícios agora cabem na sua voz.')).toBeVisible();
+    await expect(page.getByText(/fica entre a de baixo e a de barítono/)).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
 
     await page.getByRole('link', { name: 'Treino vocal' }).first().click();
     await page.getByRole('link', { name: /Escalas/ }).click();

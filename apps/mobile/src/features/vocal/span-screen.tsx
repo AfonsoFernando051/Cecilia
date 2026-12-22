@@ -10,7 +10,7 @@ import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { SelectField } from '../../ui/select-field';
 import { Body, Heading, Muted, Rubric, Strong } from '../../ui/text';
-import { useSpanText } from './span-summary';
+import { VoiceTypeHint, useSpanText } from './span-summary';
 import { useVocalSettings } from './vocal-settings';
 import { MicrophoneNotice } from './voice-feedback';
 
@@ -49,6 +49,7 @@ export function SpanScreen() {
       {kept && !meter.side ? (
         <Strong style={{ color: colors.chord }}>{`${t.yours}: ${kept}`}</Strong>
       ) : null}
+      {settings.span && !meter.side && !measured && <VoiceTypeHint span={settings.span} />}
       {measured && !meter.side && <Measured span={measured} />}
       {meter.available && <Measure meter={meter} again={measured !== null} />}
       {/* Sem microfone, as notas à mão são a saída: ficam à vista junto do aviso. */}
@@ -71,11 +72,16 @@ export function SpanScreen() {
 function Measured({ span }: { readonly span: VocalSpan }) {
   const t = useMessages().warmup.span;
   const nameOf = useNoteName();
-  const describe = checkSpan(span) === 'ok' ? t.measured : t.measuredNarrow;
+  const { spacing } = useTheme();
+  const usable = checkSpan(span) === 'ok';
+  const describe = usable ? t.measured : t.measuredNarrow;
   const text = describe(nameOf(span.lowest), nameOf(span.highest));
   return (
     <Panel>
-      <Strong accessibilityLiveRegion="polite">{text}</Strong>
+      <View accessibilityLiveRegion="polite" style={{ gap: spacing[1] }}>
+        <Strong>{text}</Strong>
+        {usable && <VoiceTypeHint span={span} />}
+      </View>
     </Panel>
   );
 }

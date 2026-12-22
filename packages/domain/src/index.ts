@@ -315,6 +315,7 @@ export {
 } from './warmup/suggest-key';
 export { checkMelody, type MelodyError, type MelodyRange } from './catalog/melody';
 export { SPAN_NOTES, checkSpan, type SpanCheck, type VocalSpan } from './warmup/span';
+export { voiceTypesOf, type VoiceType } from './warmup/voice-type';
 export {
   VOCAL_TRACKS,
   WIDEST_TOLERANCE,
