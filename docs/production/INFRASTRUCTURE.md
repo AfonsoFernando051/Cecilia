@@ -1,6 +1,8 @@
 # Infraestrutura para o lançamento
 
-Base analisada em 16/12/2026, commit `257bc42`. O desenho segue a [ADR-024](../architecture/ARCHITECTURE.md) e as [decisões de produto](../product/DECISIONS.md). Os arquivos existentes configuram **homologação**. Nenhum recurso de produção foi criado. O uso da Fly.io em São Paulo está aprovado no projeto, mas uma nova implantação gera cobrança e exige orçamento próprio.
+[Frente 8 · infraestrutura e preparação de publicação em 22/12/2026](INFRA_RELEASE_2026-12-22.md)
+
+Histórico da base analisada em 16/12/2026, commit `257bc42`. O desenho segue a [ADR-024](../architecture/ARCHITECTURE.md) e as [decisões de produto](../product/DECISIONS.md). Os arquivos existentes configuram **homologação**. Nenhum recurso de produção foi criado. O uso da Fly.io em São Paulo está aprovado no projeto, mas uma nova implantação gera cobrança e exige orçamento próprio.
 
 ## Fronteiras e configuração
 

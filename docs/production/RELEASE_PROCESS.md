@@ -1,16 +1,18 @@
 # Versionamento, promoção e rollback
 
+[Frente 8 · infraestrutura e preparação de publicação em 22/12/2026](INFRA_RELEASE_2026-12-22.md)
+
 [Frente 3 · recuperação, monitoramento, carga e reversão em 22/12/2026](OPERATIONS_2026-12-22.md)
 
-Este roteiro complementa o [fluxo Git](../development/GIT_FLOW.md). A [CI atual](../../.github/workflows/ci.yml) testa e constrói imagens. O [script de homologação](../../scripts/deploy-homolog.sh) publica manualmente. O procedimento de automação abaixo é uma proposta revisável, sem workflow ativo, publicação ou credencial criada.
+Este roteiro complementa o [fluxo Git](../development/GIT_FLOW.md). A [CI atual](../../.github/workflows/ci.yml) testa e constrói imagens. O [script de homologação](../../scripts/deploy-homolog.sh) publica manualmente. A [preparação de produção](INFRA_RELEASE_2026-12-22.md) gera configurações e verifica evidências sem publicar. A publicação de produção continua dependendo de autorização e execução separadas.
 
 ## Identidade da entrega
 
 Registrar em uma única ficha a tag pretendida, SHA de origem, árvore Git, versão do contrato, última migração, imagens da API e da web por digest, configuração identificada sem valores secretos, número Android, número iOS, evidências e responsável. Manter também a ficha da versão saudável anterior.
 
 - Usar a proposta SemVer do projeto. Mudança incompatível incrementa a versão principal, funcionalidade compatível incrementa a secundária e correção incrementa o último componente. Nenhuma nova tag foi criada nesta preparação.
-- A versão `0.34.0` do [OpenAPI](../../backend/openapi.yaml) em `257bc42` identifica o contrato. A rota pública continua sob `/api/v1`. A versão comercial e os números de build das lojas são controles separados.
-- Conferir o identificador `br.com.cecilia`, assinatura de distribuição e números crescentes de build no artefato efetivo. O [app.json](../../apps/mobile/app.json) dessa base não fixa `version`, `android.versionCode` ou `ios.buildNumber`. Não aprovar uma release apenas pelo sucesso do `expo export`.
+- A versão `0.37.0` do [OpenAPI](../../backend/openapi.yaml) em `b0d0b57` identifica o contrato. A rota pública continua sob `/api/v1`. A versão comercial e os números de build das lojas são controles separados.
+- Conferir o identificador `br.com.cecilia`, assinatura de distribuição e números crescentes de build no artefato efetivo. O [app.json](../../apps/mobile/app.json) em `b0d0b57` declara versão 1.0.0 e build 2 nas duas plataformas. Não aprovar uma release apenas pelo sucesso do `expo export`.
 
 Para coletar referências localmente, sem publicar, executar na raiz do checkout candidato.
 

@@ -43,3 +43,9 @@ apps/mobile/google-services.json
 *.apk
 *.apks
 *.ipa
+
+# Cópias de banco e certificados privados
+**/*.dump
+**/*.backup
+**/*.sql.gz
+**/*.pfx

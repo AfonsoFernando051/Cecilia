@@ -75,6 +75,8 @@ Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/abo
 
 ## Publicar
 
+A rotina de homologação requer Bash, Node 22 e Fly CLI. Após a API, consulta a prontidão de cada máquina listada. Depois da web, verifica página pública, saúde da API e isolamento das métricas. [Diagnóstico sem deploy e tratamento de falhas](../production/INFRA_RELEASE_2026-12-22.md#homologação).
+
 Publique a partir da `develop`, para validar antes da release ([GIT_FLOW.md](GIT_FLOW.md)).
 
 ```sh
