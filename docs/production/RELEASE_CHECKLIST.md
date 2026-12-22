@@ -1,5 +1,7 @@
 # Checklist de liberação do Cecília
 
+[Frente 5 · avaliação para piloto em 22/12/2026](PILOT_2026-12-22.md)
+
 [Frente 4 · distribuição e ensaio do build 2 em 22/12/2026](DISTRIBUTION_2026-12-22.md)
 
 [Frente 3 · recuperação, monitoramento, carga e reversão em 22/12/2026](OPERATIONS_2026-12-22.md)

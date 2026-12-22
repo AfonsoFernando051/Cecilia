@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query';
 import type { EffectCallback } from 'react';
 
 // Telas usam apenas o roteador do Expo Router; a árvore de rotas é validada pelo export.
@@ -50,4 +51,17 @@ afterEach(() => {
   const { AppState } = require('react-native');
   AppState.currentState = 'active';
   AppState.addEventListener.mockImplementation(() => ({ remove: jest.fn() }));
+});
+
+// O unmount remove os observadores, mas mantém os timers de expiração por cinco minutos.
+// Cada árvore de teste possui seu próprio cliente. Liberar os dados ao desmontá-la.
+const unmount = QueryClient.prototype.unmount;
+// Algumas suítes chamam restoreAllMocks antes do cleanup da árvore.
+QueryClient.prototype.unmount = function () {
+  unmount.call(this);
+  this.clear();
+};
+
+afterAll(() => {
+  QueryClient.prototype.unmount = unmount;
 });
