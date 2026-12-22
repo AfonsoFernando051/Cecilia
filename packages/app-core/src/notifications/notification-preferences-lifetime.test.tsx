@@ -1,11 +1,10 @@
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
 import { DEFAULT_NOTIFICATION_PREFERENCES } from '@missa/domain';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, render, waitFor } from '@testing-library/react';
 import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { useSession } from '../session/session';
-import { switchAccount } from '../session/switch-account';
+import { useSwitchAccount } from '../session/switch-account';
 import { answered, holdSaves, next, withoutEither, withoutSetlist } from '../test/held-saves';
 import { renderWrapper, TEST_NOW } from '../test/wrapper';
 import { useNotificationPreferences } from './use-notification-preferences';
@@ -19,8 +18,8 @@ async function openApp() {
   const Wrapper = renderWrapper(mock);
   const shown: {
     profile: ReturnType<typeof useNotificationPreferences> | null;
-    queryClient: QueryClient | null;
-  } = { profile: null, queryClient: null };
+    switchAccount: ReturnType<typeof useSwitchAccount> | null;
+  } = { profile: null, switchAccount: null };
   function Profile() {
     const preferences = useNotificationPreferences();
     useEffect(() => {
@@ -30,9 +29,9 @@ async function openApp() {
   }
   function App() {
     useSession();
-    const queryClient = useQueryClient();
+    const switchAccount = useSwitchAccount();
     useEffect(() => {
-      shown.queryClient = queryClient;
+      shown.switchAccount = switchAccount;
     });
     return null;
   }
@@ -60,7 +59,7 @@ async function openApp() {
     signInAs: async (userId: string) => {
       await mock.controls.signInAs(userId);
       const user = await mock.client.session.me();
-      act(() => shown.queryClient && switchAccount(shown.queryClient, user));
+      act(() => shown.switchAccount?.(user));
     },
   };
 }

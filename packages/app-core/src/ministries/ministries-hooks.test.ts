@@ -1,7 +1,7 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { ptBR } from '@missa/i18n';
 import { act, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderCoreHook } from '../test/render-core-hook';
 import { useApi } from '../platform/services';
 import { useActiveMinistry } from './active-ministry';
@@ -10,9 +10,11 @@ import { useMinistryDetail } from './use-ministry-detail';
 const { ministries, members, roles, users } = MOCK_IDS;
 
 describe('useActiveMinistry', () => {
-  it('starts on the first ministry and switches between them', async () => {
+  it('switches between the ministries', async () => {
     const { result } = await renderCoreHook(useActiveMinistry);
     await waitFor(() => expect(result.current.loaded).toBe(true));
+
+    act(() => result.current.select(ministries.parish));
     expect(result.current.active?.ministry.id).toBe(ministries.parish);
     expect(result.current.can('publish_setlists')).toBe(true);
 
@@ -20,6 +22,38 @@ describe('useActiveMinistry', () => {
 
     expect(result.current.active?.ministry.id).toBe(ministries.youth);
     expect(result.current.can('publish_setlists')).toBe(false);
+  });
+
+  it('starts on the personal space, wherever it is in the list', async () => {
+    const { result } = await renderCoreHook(() => ({ mine: useActiveMinistry(), api: useApi() }));
+    await waitFor(() => expect(result.current.mine.loaded).toBe(true));
+
+    await act(async () => {
+      await result.current.api.ministries.openPersonalSpace();
+      result.current.mine.retry();
+    });
+
+    await waitFor(() => expect(result.current.mine.active?.ministry.kind).toBe('personal'));
+    expect(result.current.mine.ministries[0]?.ministry.id).toBe(ministries.parish);
+    act(() => result.current.mine.select(ministries.youth));
+    expect(result.current.mine.active?.ministry.id).toBe(ministries.youth);
+  });
+
+  it('goes on in the ministry chosen in this visit, and tells the platform about a new choice', async () => {
+    const ministryChoice = { read: () => ministries.youth, write: vi.fn() };
+    const { result } = await renderCoreHook(useActiveMinistry, { services: { ministryChoice } });
+    await waitFor(() => expect(result.current.active?.ministry.id).toBe(ministries.youth));
+
+    act(() => result.current.select(ministries.parish));
+
+    expect(ministryChoice.write).toHaveBeenCalledWith(ministries.parish);
+  });
+
+  it('falls back to the personal space when the person left the chosen ministry', async () => {
+    const ministryChoice = { read: () => 'ministry-left', write: vi.fn() };
+    const { result } = await renderCoreHook(useActiveMinistry, { services: { ministryChoice } });
+
+    await waitFor(() => expect(result.current.active?.ministry.kind).toBe('personal'));
   });
 
   it('exposes the failure and retries', async () => {

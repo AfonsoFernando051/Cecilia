@@ -9,6 +9,16 @@ export async function expectActiveSpace(page: Page, name: string) {
   await expect(selector.locator('option:checked')).toHaveText(name);
 }
 
+/** Aba ou navegador novo abre no "Meu espaço": a pessoa escolhe o ministério no seletor. */
+export async function chooseSpace(page: Page, name: string) {
+  await expectActiveSpace(page, 'Meu espaço');
+  await page
+    .getByLabel('Ministério em uso')
+    .filter({ visible: true })
+    .selectOption({ label: name });
+  await expectActiveSpace(page, name);
+}
+
 export async function signUp(page: Page, name: string, email: string) {
   await page.goto('/sign-up');
   await page.getByLabel('Nome').fill(name);

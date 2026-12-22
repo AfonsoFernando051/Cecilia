@@ -3,12 +3,14 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';
 import { openSection } from './open-section';
+import { chooseMinistry } from './choose-ministry';
 
 async function openSundayMass(page: Page, width: number, user: RegExp) {
   await useDemoClock(page);
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/sign-in');
   await page.getByRole('button', { name: user }).click();
+  await chooseMinistry(page);
   await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
   // Meia hora depois do início da missa das 10h: ela está em andamento.
   await page.clock.setFixedTime(new Date('2026-12-06T10:30:00-03:00'));

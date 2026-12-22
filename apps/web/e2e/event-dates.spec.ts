@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';
+import { chooseMinistry } from './choose-ministry';
 
 const TITLE = 'Missa do fim de semana';
 const SATURDAY = 'Sábado, 19 de dezembro';
@@ -38,6 +39,7 @@ for (const { width, scheme } of [
     await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await chooseMinistry(page);
     await page.getByRole('link', { name: 'Novo evento' }).click();
 
     // A missa de sábado à noite é a mesma de domingo de manhã.

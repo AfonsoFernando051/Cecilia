@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { openSection } from './open-section';
 import { axeViolations } from './axe';
+import { chooseMinistry } from './choose-ministry';
 
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 
@@ -15,6 +16,7 @@ for (const width of [360, 1440]) {
     await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Bruno/ }).click();
+    await chooseMinistry(page);
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await openSection(page, 'Eventos');
     await page
@@ -84,6 +86,7 @@ test.describe('on a touch screen', () => {
     await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Bruno/ }).click();
+    await chooseMinistry(page);
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await openSection(page, 'Eventos');
     await page

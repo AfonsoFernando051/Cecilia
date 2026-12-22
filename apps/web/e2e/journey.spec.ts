@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
+import { chooseMinistry } from './choose-ministry';
 
 async function expectAccessible(page: Page) {
   const violations = await axeViolations(page);
@@ -40,6 +41,7 @@ for (const { width, theme } of [
     await expectAccessible(page);
     await shot('01-sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await chooseMinistry(page);
 
     await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Agenda a seguir' })).toBeVisible();

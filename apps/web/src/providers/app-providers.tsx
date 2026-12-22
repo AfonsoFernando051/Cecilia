@@ -32,6 +32,7 @@ import { browserFrames } from './browser-frames';
 import { browserMicrophone } from './browser-microphone';
 import { downloadFile } from './download-file';
 import { createGoogleIdentityServices } from './google-identity-services';
+import { tabMinistryChoice } from './tab-ministry-choice';
 import { createWebPushDevice } from './web-push-device';
 import { interfaceMessages, songTagsNote, type Messages } from '@missa/i18n';
 
@@ -147,6 +148,8 @@ export function AppProviders({
       microphone,
       appVisibility,
       frames,
+      // Recarregar a demonstração já a recomeça do zero.
+      ministryChoice: mode === 'real' ? tabMinistryChoice : undefined,
       // A demonstração não tem serviço de push nem service worker.
       pushDevice: pushDevice ?? (mode === 'real' ? createWebPushDevice() : undefined),
     };

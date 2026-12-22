@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';
+import { chooseMinistry } from './choose-ministry';
 
 const SIDEBAR_WIDTH = 1024;
 
@@ -10,6 +11,7 @@ async function openProfile(page: Page, width: number) {
   await useDemoClock(page);
   await page.goto('/sign-in');
   await page.getByRole('button', { name: /Carla Souza/ }).click();
+  await chooseMinistry(page);
   await page
     .getByRole('navigation', { name: width >= SIDEBAR_WIDTH ? 'Principal' : 'Seções' })
     .getByRole('link', { name: 'Perfil' })

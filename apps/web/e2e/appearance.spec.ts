@@ -1,11 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
+import { chooseMinistry } from './choose-ministry';
 
 const signIn = async (page: Page) => {
   await useDemoClock(page);
   await page.goto('/sign-in');
   await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+  await chooseMinistry(page);
 };
 const PALETTES = [
   { label: 'Laranja quente', name: 'orange', light: '#C2410C', dark: '#FF8A4C' },

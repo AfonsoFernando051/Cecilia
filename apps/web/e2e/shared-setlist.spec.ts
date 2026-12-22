@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';
 import { openSection } from './open-section';
+import { chooseMinistry } from './choose-ministry';
 
 // O link que a demonstração já traz da Missa das 10h da paróquia: abre depois de recarregar.
 const LINK = '/shared-setlist#code=demo-missa-das-10h-compartilhada';
@@ -23,6 +24,7 @@ for (const width of [360, 1440]) {
     // Quem não entrou entra ali mesmo, e o link continua valendo.
     await page.goto(LINK);
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await chooseMinistry(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Missa das 10h' })).toBeVisible();
     await expect(page.getByText(/^Compartilhado por /)).toBeVisible();
     const songs = page.getByRole('list', { name: 'Músicas do repertório' });
@@ -60,6 +62,7 @@ for (const width of [360, 1440]) {
     await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await chooseMinistry(page);
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
 
     await openSection(page, 'Eventos');

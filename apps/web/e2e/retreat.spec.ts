@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
+import { chooseMinistry } from './choose-ministry';
 
 async function choose(page: Page, moment: string, song: string) {
   const dialog = page.getByRole('dialog', { name: `Adicionar música: ${moment}` });
@@ -27,6 +28,7 @@ for (const width of [390, 1440]) {
     await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await chooseMinistry(page);
     await page.getByRole('link', { name: 'Novo evento' }).click();
     await page.getByLabel('Tipo de evento').selectOption('retreat');
     await page.getByLabel('Título').fill('Retiro de exemplo');

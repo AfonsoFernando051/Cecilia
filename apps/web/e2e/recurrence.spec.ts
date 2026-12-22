@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';
+import { chooseMinistry } from './choose-ministry';
 
 const TITLE = 'Missa de sexta';
 
@@ -39,6 +40,7 @@ for (const { width, scheme } of [
     await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await chooseMinistry(page);
     await page.getByRole('link', { name: 'Novo evento' }).click();
 
     // Toda sexta às 17h, a partir de 04/12/2026, a primeira sexta depois do relógio.

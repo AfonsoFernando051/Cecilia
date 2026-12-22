@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
+import { chooseMinistry } from './choose-ministry';
 const PALETTES = ['cecilia', 'orange', 'green', 'teal', 'classic'];
 
 for (const { width, scheme } of [
@@ -14,6 +15,7 @@ for (const { width, scheme } of [
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await chooseMinistry(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeVisible();
 
     // Meia hora depois do início da missa das 10h, sem recarregar: a demonstração datou os

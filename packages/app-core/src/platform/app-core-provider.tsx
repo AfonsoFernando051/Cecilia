@@ -38,8 +38,8 @@ export function AppCoreProvider({
   return (
     <ServicesProvider services={services}>
       <QueryClientProvider client={queryClient}>
-        <SessionEndWatcher />
         <ActiveMinistryProvider>
+          <SessionEndWatcher />
           <PreferencesProvider>
             <DownloadsProvider>{children}</DownloadsProvider>
           </PreferencesProvider>

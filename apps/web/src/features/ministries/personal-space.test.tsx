@@ -70,6 +70,13 @@ describe('the first access', () => {
     expect(screen.queryByRole('button', { name: 'Usar sozinho' })).toBeNull();
   });
 
+  it('starts in the own space whoever takes part in ministries, until another is chosen', async () => {
+    await renderApp(<DashboardScreen />, { justSignedIn: true });
+
+    expect(await screen.findByRole('link', { name: 'Criar evento' })).toBeTruthy();
+    expect(screen.queryByText(/Seu papel/)).toBeNull();
+  });
+
   it('leaves creating or joining a ministry for whenever the person wants', async () => {
     await alone(<JoinMinistryScreen />);
 
