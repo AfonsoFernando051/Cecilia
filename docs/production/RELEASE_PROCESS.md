@@ -1,5 +1,7 @@
 # Versionamento, promoção e rollback
 
+[Frente 3 · recuperação, monitoramento, carga e reversão em 22/12/2026](OPERATIONS_2026-12-22.md)
+
 Este roteiro complementa o [fluxo Git](../development/GIT_FLOW.md). A [CI atual](../../.github/workflows/ci.yml) testa e constrói imagens. O [script de homologação](../../scripts/deploy-homolog.sh) publica manualmente. O procedimento de automação abaixo é uma proposta revisável, sem workflow ativo, publicação ou credencial criada.
 
 ## Identidade da entrega
