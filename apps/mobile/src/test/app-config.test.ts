@@ -64,7 +64,7 @@ describe('app.json and the microphone of the tuner (ADR-033, BR26)', () => {
   it('asks for the microphone in Portuguese, saying what for, and never in the background', () => {
     expect(audio?.[1]).toEqual({
       microphonePermission:
-        'A Cecília usa o microfone só no afinador, para reconhecer a nota do seu instrumento. O som é analisado no aparelho e nunca é gravado nem enviado.',
+        'A Cecília usa o microfone no afinador e no Treino vocal para reconhecer as notas do instrumento ou da voz. O som é analisado no aparelho e nunca é gravado nem enviado.',
       recordAudioAndroid: true,
       enableBackgroundRecording: false,
       enableBackgroundPlayback: false,
@@ -127,4 +127,52 @@ describe('app links (BR40)', () => {
 it('keeps secure storage without declaring unused Face ID access', () => {
   const { expo } = require('../../app.json') as { expo: { plugins: unknown[] } };
   expect(expo.plugins).toContainEqual(['expo-secure-store', { faceIDPermission: false }]);
+});
+
+describe('store candidates', () => {
+  const { expo } = require('../../app.json');
+
+  it('keeps a shared explicit version and increments the build after APK 1', () => {
+    expect(expo.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(expo.android.versionCode).toBeGreaterThan(1);
+    expect(expo.ios.buildNumber).toBe(String(expo.android.versionCode));
+  });
+
+  it('omits overlay, legacy file and biometric permissions only for store builds', () => {
+    const original = process.env;
+    try {
+      process.env = {
+        ...original,
+        CECILIA_STORE_BUILD: '1',
+        EXPO_PUBLIC_INVITATION_ORIGIN: 'https://example.test',
+      };
+      const { android } = appConfig({ config: expo });
+      expect(android.blockedPermissions).toEqual(
+        expect.arrayContaining([
+          'android.permission.MODIFY_AUDIO_SETTINGS',
+          'android.permission.SYSTEM_ALERT_WINDOW',
+          'android.permission.READ_EXTERNAL_STORAGE',
+          'android.permission.WRITE_EXTERNAL_STORAGE',
+          'android.permission.USE_BIOMETRIC',
+          'android.permission.USE_FINGERPRINT',
+        ]),
+      );
+      expect(android.intentFilters[0].data[0].host).toBe('example.test');
+      expect(android.blockedPermissions).not.toContain('android.permission.RECORD_AUDIO');
+    } finally {
+      process.env = original;
+    }
+  });
+});
+
+it('leaves the store bundle unsigned for an external upload key and preserves debug builds', () => {
+  const { unsignedRelease } = require('../../store-signing-plugin.cjs');
+  const gradle =
+    'debug {\n signingConfig signingConfigs.debug\n}\nrelease {\n signingConfig signingConfigs.debug\n}';
+  const result = unsignedRelease(gradle);
+  expect(result).toBe(
+    'debug {\n signingConfig signingConfigs.debug\n}\nrelease {\n signingConfig null\n}',
+  );
+  expect(unsignedRelease(result)).toBe(result);
+  expect(() => unsignedRelease('release {}')).toThrow(/assinatura/);
 });

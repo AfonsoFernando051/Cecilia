@@ -1,5 +1,7 @@
 # App Store · preparação de iPhone e iPad
 
+[Frente 4 · distribuição e ensaio do build 2 em 22/12/2026](DISTRIBUTION_2026-12-22.md)
+
 [Atualização de 20/12/2026 · iOS, operação, privacidade e decisão de lançamento](IOS_OPERATIONS_2026-12-20.md)
 
 Revisão do repositório em 16/12/2026 · `257bc42` · pt-BR. O projeto Expo habilita iPad e iPhone. Este documento prepara a revisão. Não foi executado build nativo, envio ao TestFlight, contratação ou submissão. A [participação no programa Apple](https://developer.apple.com/programs/enroll/) pode exigir anuidade. Usar apenas recursos e acesso já disponíveis. Sem equipe habilitada, registrar bloqueio externo e parar antes do envio.
@@ -17,7 +19,7 @@ Revisão do repositório em 16/12/2026 · `257bc42` · pt-BR. O projeto Expo hab
 ## Preparação técnica
 
 1. Conferir [exigências de envio](https://developer.apple.com/support/upcoming-requirements/) no dia do upload. Na consulta, a Apple pede Xcode 26 ou posterior e SDK iOS/iPadOS 26 para o envio. O SDK de compilação é distinto da versão mínima do sistema suportado.
-2. No Mac da equipe, verificar identificador `br.com.cecilia`, Team, certificados, perfil, versão pública e número de build único. O [app.json](../../apps/mobile/app.json) habilita `supportsTablet`, mas não fixa versão nem `buildNumber`. Comparar os valores efetivos do Archive com o App Store Connect.
+2. No Mac da equipe, verificar identificador `br.com.cecilia`, Team, certificados, perfil, versão pública e número de build único. O [app.json](../../apps/mobile/app.json) habilita `supportsTablet`, e declara a versão 1.0.0 e o `buildNumber` 2. Comparar os valores efetivos do Archive com o App Store Connect.
 3. Configurar `EXPO_PUBLIC_API_MODE=real`, `EXPO_PUBLIC_API_URL` HTTPS com `/api/v1` e `EXPO_PUBLIC_OFFLINE_DOWNLOADS=true`. Conferir `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` e a URL de retorno conforme [Google](../development/GOOGLE_SIGN_IN.md). Não aceitar o esquema de fallback `nao-configurado` em candidato que anuncie Google.
 4. Definir `EXPO_PUBLIC_INVITATION_ORIGIN` com o domínio HTTPS canônico sem porta personalizada. Conferir `applinks` no Archive e `INVITATION_IOS_TEAM_ID` na web. A [rota de associação](../../apps/web/src/app/.well-known/apple-app-site-association/route.ts) exige identificador de equipe com dez caracteres alfanuméricos maiúsculos. Comparar o resultado com o application identifier assinado. O arquivo `/.well-known/apple-app-site-association` deve servir `/invite` e `/shared-setlist`. Testar a abertura fora do Safari, com o app encerrado e aberto, antes e depois do login.
 5. Em checkout isolado, gerar o projeto nativo conforme o fluxo Expo da equipe e abrir o workspace iOS no Xcode. Confirmar a descrição do microfone, a ausência de gravação em segundo plano, os [manifestos e assinaturas de SDKs](https://developer.apple.com/support/third-party-SDK-requirements/) aplicáveis e as APIs que exigem motivo declarado. Revisar criptografia e respostas de exportação com o responsável. Não assumir uma isenção.
@@ -40,7 +42,7 @@ Revisão do repositório em 16/12/2026 · `257bc42` · pt-BR. O projeto Expo hab
 >
 > Busque uma música na Biblioteca, monte uma playlist de estudo e escolha o tom de cada item no repertório. Depois da publicação, a equipe consulta a mesma revisão.
 >
-> No modo músico, ajuste a fonte, mostre ou esconda acordes e mude o tom de leitura sem alterar o combinado. Para usar o afinador, permita acesso ao microfone quando abrir a ferramenta.
+> No modo músico, ajuste a fonte, mostre ou esconda acordes e mude o tom de leitura sem alterar o combinado. Permita o microfone para reconhecer notas no afinador ou no Treino vocal.
 >
 > A entrada exige uma conta. Consultar a Biblioteca, editar e publicar requer conexão.
 

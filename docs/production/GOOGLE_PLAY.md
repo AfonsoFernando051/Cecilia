@@ -1,5 +1,7 @@
 # Google Play · preparação da primeira versão
 
+[Frente 4 · distribuição e ensaio do build 2 em 22/12/2026](DISTRIBUTION_2026-12-22.md)
+
 [Frente 3 · validação Android de 20/12/2026](ANDROID_ACCEPTANCE_2026-12-20.md)
 
 Base auditada em 16/12/2026 · `257bc42` · Android · pt-BR. **Pré-publicação.** Este guia não registra conta criada, aplicativo enviado, assinatura verificada ou publicação aprovada. A preparação documental e os testes locais independem de uma nova inscrição. A [conta Google Play](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en) tem taxa de cadastro. Se não houver conta elegível já disponível, pare antes dessa etapa. Não assumir despesas.
@@ -8,7 +10,7 @@ Base auditada em 16/12/2026 · `257bc42` · Android · pt-BR. **Pré-publicaçã
 
 | Tema | Evidência | Decisão antes do envio |
 |---|---|---|
-| Identidade | [app.json](../../apps/mobile/app.json) declara `br.com.cecilia`, esquema `missa-musica` e ícones. | Confirmar titularidade e disponibilidade do pacote na conta correta. Reservar a próxima versão e um `versionCode` superior ao último enviado. O arquivo Expo não os explicita. Verificar o manifesto gerado. |
+| Identidade | [app.json](../../apps/mobile/app.json) declara `br.com.cecilia`, esquema `missa-musica` e ícones. | Confirmar titularidade e disponibilidade do pacote na conta correta. Reservar a próxima versão e um `versionCode` superior ao último enviado. O Expo agora declara 1.0.0 (2). Verificar o manifesto gerado. |
 | Compilação | [Guia Android](../development/DEPLOY.md#build-do-app-android) descreve APK local arm64. A [guarda](../../apps/mobile/release-guard.cjs) rejeita bundle de publicação em demonstração. | O Gradle gerado não é versionado. Não inferir assinatura ou SDK a partir do APK de teste. A entrega de loja exige conferir o AAB efetivo. |
 | Login e links | [Configuração Expo](../../apps/mobile/app.config.cjs) deriva o host HTTPS. A [rota web de associação](../../apps/web/src/app/.well-known/assetlinks.json/route.ts) retorna 404 sem impressão digital válida. | Cadastrar certificados corretos para Google e links. Testar o binário distribuído pela loja, cuja assinatura pode diferir da local. |
 | Lembretes e áudio | [Plugins nativos](../../apps/mobile/app.json) incluem notificações e microfone. [ADR-044](../architecture/ARCHITECTURE.md) registra FCM e a diferença entre avisos em primeiro e segundo plano. | Confirmar ícone, permissões, cancelamento e destino do toque em instalação limpa. Não divulgar lembretes antes do aceite. |
