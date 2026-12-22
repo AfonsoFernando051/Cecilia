@@ -7,16 +7,29 @@ import {
   type OnboardingChoice,
   type OnboardingStep,
 } from '@missa/domain';
-import { CalendarDays, Mic, MonitorPlay, Music } from 'lucide-react';
+import {
+  AudioLines,
+  CalendarDays,
+  ListMusic,
+  Metronome,
+  Mic,
+  MonitorPlay,
+  Music,
+  Search,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Button } from '../../components/ui/button';
+import { tunerEnabled } from '../tuner/tuner-enabled';
 
 type FeatureStep = Exclude<OnboardingStep, 'welcome' | 'start'>;
 const STEP_ICONS = {
   setlists: CalendarDays,
+  library: Search,
+  playlists: ListMusic,
   chords: Music,
   stage: MonitorPlay,
-  tools: Mic,
+  warmup: Mic,
+  instrument: AudioLines,
 } as const;
 
 /**
@@ -141,8 +154,11 @@ function FeatureStepView({
   step: FeatureStep;
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
-  const content = useMessages().onboarding.steps[step];
-  const Icon = STEP_ICONS[step];
+  const steps = useMessages().onboarding.steps;
+  // Sem o afinador (desligado na web por configuração), o passo apresenta só o metrônomo.
+  const metronomeOnly = step === 'instrument' && !tunerEnabled();
+  const content = metronomeOnly ? steps.metronome : steps[step];
+  const Icon = metronomeOnly ? Metronome : STEP_ICONS[step];
   return (
     <div className="grid gap-4">
       <span className="onboarding-icon" aria-hidden="true">

@@ -3,7 +3,17 @@ import { ONBOARDING_STEPS, afterOnboarding, isOnboardingChoice } from './onboard
 
 describe('onboarding', () => {
   it('walks through the idea of the app and its main features, ending with how to start', () => {
-    expect(ONBOARDING_STEPS).toEqual(['welcome', 'setlists', 'chords', 'stage', 'tools', 'start']);
+    expect(ONBOARDING_STEPS).toEqual([
+      'welcome',
+      'setlists',
+      'library',
+      'playlists',
+      'chords',
+      'stage',
+      'warmup',
+      'instrument',
+      'start',
+    ]);
   });
 
   it('leads who has an invite or wants a ministry to joining or creating one, after the account', () => {

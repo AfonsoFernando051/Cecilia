@@ -1629,23 +1629,48 @@ export const ptBR = {
           c: 'PDF e PowerPoint',
         },
       },
+      library: {
+        eyebrow: 'Biblioteca',
+        title: 'Todas as cifras num só lugar',
+        text: 'Busque pelo título ou pelo artista e escolha ver músicas, artistas ou tudo junto. Filtre pelo momento da missa e pelo tempo litúrgico.',
+        features: { a: 'Músicas e artistas', b: 'Momentos e tempos', c: 'Contribuir com cifra' },
+      },
+      playlists: {
+        eyebrow: 'Playlists',
+        title: 'As suas listas para ensaiar',
+        text: 'Junte músicas da Biblioteca com o seu tom e o seu capotraste. Toque no modo músico, baixe para usar sem internet e, se você coordena, transforme em evento.',
+        features: { a: 'Listas pessoais', b: 'Sem internet', c: 'Vira evento' },
+      },
       chords: {
         eyebrow: 'Cifras',
         title: 'A cifra no seu tom',
         text: 'Mude o tom, escolha o capotraste e veja o desenho de cada acorde. Só a sua leitura muda.',
-        features: { a: 'Biblioteca de cifras', b: 'Desenho dos acordes', c: 'Playlists' },
+        features: { a: 'Tom para leitura', b: 'Capotraste', c: 'Desenho dos acordes' },
       },
       stage: {
         eyebrow: 'Na hora de tocar',
         title: 'Do ensaio ao altar',
-        text: 'Letra grande, rolagem automática e a tela sempre acesa. Baixe o repertório antes e toque mesmo sem internet.',
-        features: { a: 'Modo músico', b: 'Sem internet', c: 'Ouvir no ensaio' },
+        text: 'Letra grande, rolagem automática e a tela sempre acesa. Ajuste o capotraste ali mesmo, dê o tom para entrar à capela e ache o tom para a sua voz. Com o repertório baixado, toque sem internet.',
+        features: { a: 'Modo músico', b: 'Dar o tom', c: 'Sem internet' },
       },
-      tools: {
-        eyebrow: 'Voz e instrumento',
-        title: 'Voz aquecida, instrumento afinado',
-        text: 'Uma hora antes do evento, o app convida a aquecer a voz. E o afinador ouve o seu instrumento pelo microfone.',
-        features: { a: 'Treino vocal', b: 'Afinador' },
+      warmup: {
+        eyebrow: 'Treino vocal',
+        title: 'Voz aquecida e em evolução',
+        text: 'Aqueça com a nota tocada para acompanhar e evolua por trilhas de extensão, afinação e sustentação. O app ouve a sua voz, sem gravar, e diz se a nota está no lugar.',
+        features: { a: 'Aquecimento guiado', b: 'Trilhas para evoluir', c: 'Retorno pela voz' },
+      },
+      /** Afinador e metrônomo; sem o afinador (desligado na web por configuração), só o metrônomo. */
+      instrument: {
+        eyebrow: 'Afinador e metrônomo',
+        title: 'Instrumento afinado, tempo certo',
+        text: 'O afinador ouve pelo microfone, sem gravar nem enviar nada, e o metrônomo marca o andamento e o acento do compasso. Os dois funcionam sem internet.',
+        features: { a: 'Afinador', b: 'Metrônomo', c: 'Sem internet' },
+      },
+      metronome: {
+        eyebrow: 'Metrônomo',
+        title: 'O tempo certo da música',
+        text: 'O metrônomo marca o andamento e o acento do compasso. Dá para achar o andamento tocando no ritmo, e funciona sem internet.',
+        features: { a: 'Andamento', b: 'Marcar com toques', c: 'Sem internet' },
       },
     },
     start: {

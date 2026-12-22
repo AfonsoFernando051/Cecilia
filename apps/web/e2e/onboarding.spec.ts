@@ -17,9 +17,21 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'Conhecer o app' }).click();
     await expect(title).toHaveText('O repertório de cada celebração');
     await expect(title).toBeFocused();
-    await page.getByRole('button', { name: 'Próximo' }).click();
-    await expect(title).toHaveText('A cifra no seu tom');
-    expect(await axeViolations(page)).toEqual([]);
+    // Cada passo das funcionalidades, com a acessibilidade conferida em cada um.
+    for (const next of [
+      'Todas as cifras num só lugar',
+      'As suas listas para ensaiar',
+      'A cifra no seu tom',
+      'Do ensaio ao altar',
+      'Voz aquecida e em evolução',
+      'Instrumento afinado, tempo certo',
+    ]) {
+      await page.getByRole('button', { name: 'Próximo' }).click();
+      await expect(title).toHaveText(next);
+      expect(await axeViolations(page)).toEqual([]);
+    }
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await expect(title).toHaveText('Voz aquecida e em evolução');
     await page.getByRole('button', { name: 'Pular' }).click();
     await expect(title).toHaveText('Como você quer usar o Cecília?');
     await page.getByRole('radio', { name: /Tenho um convite/ }).check();

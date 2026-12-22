@@ -5,7 +5,15 @@ import {
   type OnboardingChoice,
   type OnboardingStep,
 } from '@missa/domain';
-import { CalendarDays, Mic, MonitorPlay, Music } from 'lucide-react-native';
+import {
+  AudioLines,
+  CalendarDays,
+  ListMusic,
+  Mic,
+  MonitorPlay,
+  Music,
+  Search,
+} from 'lucide-react-native';
 import { useEffect, useRef, useState, type Ref, type RefObject } from 'react';
 import {
   AccessibilityInfo,
@@ -24,9 +32,12 @@ import { fonts } from '../../theme/theme';
 type FeatureStep = Exclude<OnboardingStep, 'welcome' | 'start'>;
 const STEP_ICONS = {
   setlists: CalendarDays,
+  library: Search,
+  playlists: ListMusic,
   chords: Music,
   stage: MonitorPlay,
-  tools: Mic,
+  warmup: Mic,
+  instrument: AudioLines,
 } as const;
 
 /** Marinho e dourado do ícone, em qualquer tema: é a identidade do produto, como no acesso. */
