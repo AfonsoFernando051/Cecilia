@@ -1,5 +1,7 @@
 # Backups e prova de restauração
 
+[Frente 3 · recuperação, monitoramento, carga e reversão em 22/12/2026](OPERATIONS_2026-12-22.md)
+
 [Atualização de 20/12/2026 · iOS, operação, privacidade e decisão de lançamento](IOS_OPERATIONS_2026-12-20.md)
 
 O [RNF09](../product/REQUIREMENTS.md) pede cópias diárias, perda máxima pretendida de 24 horas (RPO) e serviço recuperado em até oito horas (RTO). A [DEM-006](../product/DECISIONS.md) determina expiração das cópias em até 30 dias. A equipe precisa comprovar esses prazos no ambiente escolhido antes de lançar.
@@ -27,8 +29,8 @@ Executar a partir da raiz em máquina de teste isolada, sem usuários locais nã
 1. Obter autorização específica para dados reais. Usar executor isolado, disco protegido, acesso temporário, origens conhecidas e destino **novo e vazio**. Impedir envio de e-mail, push, integrações e acesso de clientes durante o exercício.
 2. Confirmar identidade de origem e destino por inventário e conexão separada. Usar clientes PostgreSQL 18 para uma origem 18. O [pg_dump](https://www.postgresql.org/docs/18/app-pgdump.html) não atende servidores de versão principal mais nova. Tratar dumps de origem não confiável conforme o aviso de [pg_restore](https://www.postgresql.org/docs/18/app-pgrestore.html).
 3. Em cópia estável ou janela autorizada sem gravações, injetar `SOURCE_DATABASE_URL` e `RESTORE_DATABASE_URL` apenas no processo protegido. Preferir serviço PostgreSQL e arquivo de senha restrito, sem senha no URI, pois o script passa esses endereços aos processos filhos. Executar `bash backend/scripts/verify-restore.sh`. Não registrar parâmetros ou saída bruta no repositório.
-4. O [verificador](../../backend/scripts/verify-restore.sh) gera arquivo temporário, restaura sem proprietário e privilégios e compara contagens. Ele **não mantém um backup**. Alterações na origem depois da captura podem causar divergência. Um erro de restauração pode deixar dados parciais no destino. Isolar esse destino e recomeçar com outro vazio.
-5. Comparar também a lista de migrações, extensões, restrições, índices, sequências e permissões com a referência. Validar uma amostra autorizada de relacionamentos e integridade da revisão publicada. Contagens iguais não detectam substituição de conteúdo. Reaplicar controles de acesso antes de conectar qualquer cliente.
+4. O [verificador](../../backend/scripts/verify-restore.sh) gera arquivo temporário, restaura em transação única sem proprietário e privilégios e compara contagens e conteúdo das tabelas. Requer `sha256sum` no computador de teste. Ele **não mantém um backup**. Alterações na origem depois da captura podem causar divergência. Um erro SQL durante o pg_restore desfaz a transação. Uma divergência detectada depois do commit deixa o destino sem aprovação. Isolar esse destino e recomeçar com outro vazio.
+5. Comparar também a lista de migrações, extensões, restrições, índices, sequências e permissões com a referência. Validar uma amostra autorizada de relacionamentos e integridade da revisão publicada. A comparação de linhas não certifica sequências, permissões ou comportamento da aplicação. Reaplicar controles de acesso antes de conectar qualquer cliente.
 6. Seguir a [reconciliação pós-recuperação](DISASTER_RECOVERY.md). Remover o destino de ensaio, cópias transitórias e credenciais provisórias conforme autorização e registrar a evidência de descarte.
 
 ## Recuperação gerenciada e rotina

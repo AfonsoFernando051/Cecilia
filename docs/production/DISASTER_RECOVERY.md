@@ -1,5 +1,7 @@
 # Recuperação de desastre
 
+[Frente 3 · recuperação, monitoramento, carga e reversão em 22/12/2026](OPERATIONS_2026-12-22.md)
+
 Objetivo de ensaio para o Cecília. A equipe deve medir desde a interrupção até a jornada musical funcionar de novo. O [teste local de cópia](BACKUP_RECOVERY.md) cobre apenas uma parte dessa jornada.
 
 ## Escolher a ação de menor impacto
