@@ -19,7 +19,7 @@ jobs:
       - run: pnpm audit --audit-level moderate
       - run: pnpm format:check
       - run: pnpm deps:check
-      - run: node --test tooling/release/check.test.mjs
+      - run: node --test tooling/release/*.test.mjs docs/production/automation/plan.test.mjs
       # Cada suíte roda uma vez, com cobertura, e depois do build. Rodar `test` e `test:coverage`
       # juntos com o build dobrava a carga nos 4 núcleos, e testes do app estouravam o tempo.
       - run: pnpm turbo run lint typecheck build

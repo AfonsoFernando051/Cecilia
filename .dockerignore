@@ -36,3 +36,9 @@ backend/.catalog-enrichment
 **/*.apks
 **/*.ipa
 **/*.mobileprovision
+
+# Cópias de banco e certificados privados
+**/*.dump
+**/*.backup
+**/*.sql.gz
+**/*.pfx

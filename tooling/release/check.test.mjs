@@ -142,3 +142,9 @@ test('store preflight binds the release to approved origins and a fresh build nu
   ])
     assert.equal(run(args, { ...settings, ...change }).status, 1);
 });
+
+test('keeps database backups and private certificate bundles out of Docker builds', () => {
+  const exclusions = readFileSync('.dockerignore', 'utf8').split(/\r?\n/);
+  for (const pattern of ['**/*.dump', '**/*.backup', '**/*.sql.gz', '**/*.pfx'])
+    assert.ok(exclusions.includes(pattern), pattern);
+});

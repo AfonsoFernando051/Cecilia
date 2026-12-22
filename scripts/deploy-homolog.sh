@@ -3,5 +3,8 @@
 # Preparação única e conferências: docs/development/DEPLOY.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-fly deploy . --config backend/fly.toml --dockerfile backend/Dockerfile --ha=false --no-public-ips
-fly deploy . --config apps/web/fly.toml --dockerfile apps/web/Dockerfile --ha=false
+command -v node >/dev/null
+fly deploy . --app cecilia-api-homolog --config backend/fly.toml --dockerfile backend/Dockerfile --ha=false --no-public-ips
+fly checks list --app cecilia-api-homolog --json | node tooling/release/ready.mjs
+fly deploy . --app cecilia-homolog --config apps/web/fly.toml --dockerfile apps/web/Dockerfile --ha=false
+node tooling/release/smoke.mjs https://cecilia-homolog.fly.dev
