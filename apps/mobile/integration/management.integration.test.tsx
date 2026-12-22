@@ -4,6 +4,7 @@ import { shareFile } from '../src/providers/share-file';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { pickDate, pickTime } from '../src/test/pickers';
 import {
+  chooseMinistry,
   chooseEventAction,
   choose,
   newPerson,
@@ -90,6 +91,7 @@ it('prepares a retreat with its own moments, plays it, edits it and cancels it',
 
   // Reaberto, o que veio do servidor toca na ordem montada.
   app = await reopen(app);
+  await chooseMinistry('Coral do retiro');
   await openRetreat();
   await press(t.events.openMusician);
   expect(await screen.findByText(t.musician.position(1, 3))).toBeTruthy();
@@ -98,6 +100,7 @@ it('prepares a retreat with its own moments, plays it, edits it and cancels it',
   expect(await screen.findByText(/Adoração/)).toBeTruthy();
 
   await reopen(app);
+  await chooseMinistry('Coral do retiro');
   await openRetreat();
   await press(t.events.edit);
   await type(t.events.location, 'Sítio fictício');

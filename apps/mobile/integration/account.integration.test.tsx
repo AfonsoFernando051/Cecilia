@@ -6,6 +6,7 @@ import { ptBR as t } from '@missa/i18n';
 import { screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import {
+  chooseMinistry,
   newPerson,
   openApp,
   openTab,
@@ -51,7 +52,7 @@ it('creates an account and a ministry, and is still signed in after reopening th
 
   await openApp();
 
-  expect(await screen.findByText(/Coral do celular/)).toBeTruthy();
+  await chooseMinistry('Coral do celular');
 });
 
 it('recovers the password through the e-mail sent for the app', async () => {
@@ -97,5 +98,5 @@ it('asking to delete the account signs out, and signing in again undoes the requ
 
   // Entrar de novo antes do prazo cancela o pedido e devolve o ministério (ADR-022).
   await signIn(person);
-  expect(await screen.findByText(/Coral de quem sai/)).toBeTruthy();
+  await chooseMinistry('Coral de quem sai');
 });
