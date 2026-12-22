@@ -146,6 +146,14 @@ export async function signUpWithMinistry(person: Person, ministry: string) {
 export const turnOn = async (label: string) =>
   fireEvent(await screen.findByLabelText(label), 'valueChange', true);
 
+/** Entrar e reabrir o app começam no "Meu espaço": a pessoa escolhe o ministério no seletor. */
+export async function chooseMinistry(name: string) {
+  const inUse = (space: string) => `${t.navigation.currentMinistry}: ${space}`;
+  await fireEvent.press(await screen.findByLabelText(inUse(t.ministries.personalSpace)));
+  await fireEvent.press(await screen.findByText(name));
+  await screen.findByLabelText(inUse(name));
+}
+
 /** Fecha o app e abre de novo, que volta ao início; a conta continua conectada. */
 export async function reopen(app: Awaited<ReturnType<typeof openApp>>) {
   await app.unmount();
