@@ -1880,6 +1880,22 @@ export const ptBR = {
       cardEmpty: 'Descubra em um minuto',
       value: (lowest: string, highest: string) => `${lowest} a ${highest}`,
       yours: 'Sua extensão',
+      voiceTypes: {
+        bass: 'baixo',
+        baritone: 'barítono',
+        tenor: 'tenor',
+        contralto: 'contralto',
+        'mezzo-soprano': 'mezzo-soprano',
+        soprano: 'soprano',
+      },
+      /** Um tipo de voz ou os dois entre os quais ela fica; a ressalva nunca sai. */
+      voiceTypeHint: (types: readonly string[]) => {
+        const region =
+          types.length > 1
+            ? `fica entre ${types.map((type) => `a de ${type}`).join(' e ')}`
+            : `lembra a de ${types.join('')}`;
+        return `Sua região ${region}. É só uma dica: o timbre e as notas em que a voz fica mais à vontade também contam.`;
+      },
       change: 'Mudar a extensão',
       measure: 'Medir com o microfone',
       measureHint:

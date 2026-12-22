@@ -8,7 +8,7 @@ import { useId, useState } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { Button } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
-import { SpanText } from './span-summary';
+import { SpanText, VoiceTypeHint } from './span-summary';
 import { useWarmupSettings } from './use-warmup-settings';
 import { MicrophoneNotice } from './voice-feedback';
 
@@ -43,12 +43,15 @@ export function SpanScreen() {
     <div className="grid max-w-xl gap-6">
       <PageHeader title={t.title} description={<p>{t.intro}</p>} />
       {settings.span && !meter.side && (
-        <p>
-          {t.yours}:{' '}
-          <b className="text-chord">
-            <SpanText span={settings.span} />
-          </b>
-        </p>
+        <div className="grid gap-1">
+          <p>
+            {t.yours}:{' '}
+            <b className="text-chord">
+              <SpanText span={settings.span} />
+            </b>
+          </p>
+          {!measured && <VoiceTypeHint span={settings.span} />}
+        </div>
       )}
       {measured && !meter.side && <Measured span={measured} />}
       {meter.available && <Measure meter={meter} again={measured !== null} />}
@@ -72,12 +75,14 @@ export function SpanScreen() {
 function Measured({ span }: { readonly span: VocalSpan }) {
   const t = useMessages().warmup.span;
   const nameOf = useNoteName();
-  const describe = checkSpan(span) === 'ok' ? t.measured : t.measuredNarrow;
+  const usable = checkSpan(span) === 'ok';
+  const describe = usable ? t.measured : t.measuredNarrow;
   const text = describe(nameOf(span.lowest), nameOf(span.highest));
   return (
-    <p role="status" className="panel p-4 font-semibold">
-      {text}
-    </p>
+    <div role="status" className="panel grid gap-1 p-4">
+      <p className="font-semibold">{text}</p>
+      {usable && <VoiceTypeHint span={span} />}
+    </div>
   );
 }
 

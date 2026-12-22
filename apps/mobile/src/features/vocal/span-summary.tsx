@@ -1,16 +1,23 @@
 import { useMessages, useNoteName } from '@missa/app-core';
-import type { VocalSpan } from '@missa/domain';
+import { voiceTypesOf, type VocalSpan } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
-import { Strong } from '../../ui/text';
+import { Muted, Strong } from '../../ui/text';
 
 /** "Lá 2 a Mi 4"; nulo sem extensão. */
 export function useSpanText(span: VocalSpan | null): string | null {
   const t = useMessages().warmup.span;
   const nameOf = useNoteName();
   return span && t.value(nameOf(span.lowest), nameOf(span.highest));
+}
+
+/** O tipo de voz que a extensão lembra, sempre como dica. */
+export function VoiceTypeHint({ span }: { readonly span: VocalSpan }) {
+  const t = useMessages().warmup.span;
+  const text = t.voiceTypeHint(voiceTypesOf(span).map((type) => t.voiceTypes[type]));
+  return <Muted>{text}</Muted>;
 }
 
 /** No exercício, a extensão da pessoa toma o lugar da escolha entre grave, média e aguda. */

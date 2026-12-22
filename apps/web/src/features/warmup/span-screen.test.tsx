@@ -47,6 +47,7 @@ describe('SpanScreen', () => {
     expect(readWarmupSettings().span).toBeNull();
     expect(screen.getByText(/Medimos Lá 2 a Mi 4. Ainda falta guardar/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Medir de novo' })).toBeTruthy();
+    expect(screen.getByText(/fica entre a de baixo e a de barítono/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Usar esta extensão' }));
 
     expect(readWarmupSettings().span).toEqual({ lowest: 45, highest: 64 });
@@ -83,6 +84,20 @@ describe('SpanScreen', () => {
     await user.selectOptions(field('Nota mais aguda'), 'Mi 5');
     await user.click(screen.getByRole('button', { name: 'Usar esta extensão' }));
     expect(readWarmupSettings().span).toEqual({ lowest: 60, highest: 76 });
+  });
+
+  it('says which voice the kept span resembles, always as a hint', async () => {
+    writeWarmupSettings({ span: { lowest: 48, highest: 72 } });
+    await renderApp(<SpanScreen />);
+
+    expect(screen.getByText(/Sua região lembra a de tenor\./).textContent).toMatch(
+      /É só uma dica: o timbre/,
+    );
+  });
+
+  it('does not name a voice before the person has a span', async () => {
+    await renderApp(<SpanScreen />);
+    expect(screen.queryByText(/Sua região/)).toBeNull();
   });
 
   it('goes back to low, medium or high', async () => {
