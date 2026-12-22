@@ -48,6 +48,14 @@ describe('SongMusicianScreen', () => {
     expect(stop).toHaveBeenCalledTimes(1);
   });
 
+  it('names the key that sounds with the accidental on the screen', async () => {
+    await renderApp(<SongMusicianScreen songId={songs.morningLight} />);
+    await ready();
+    await press('Subir meio tom');
+
+    expect(screen.getByRole('button', { name: 'Dar o tom de Lá bemol maior' })).toBeTruthy();
+  });
+
   it('says it is loading while the song is fetched', async () => {
     let release: () => void = () => undefined;
     await renderApp(<SongMusicianScreen songId={songs.morningLight} />, {

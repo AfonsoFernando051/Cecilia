@@ -80,6 +80,14 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
     expect(screen.getByRole('button', { name: 'Parar o som' })).toBeTruthy();
   });
 
+  it('names the key that sounds with the accidental on the screen', async () => {
+    const { user } = await open();
+    await title('Luz da Manhã');
+    await user.selectOptions(screen.getByLabelText('Tom'), 'Ab');
+
+    expect(screen.getByRole('button', { name: 'Dar o tom de Lá bemol maior' })).toBeTruthy();
+  });
+
   it('adjusts the font size and hides chords', async () => {
     const { user, container } = await open();
     await title('Luz da Manhã');

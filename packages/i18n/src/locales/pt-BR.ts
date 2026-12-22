@@ -30,6 +30,23 @@ const spokenPitchClasses = [
   'Si',
 ] as const;
 
+const spokenLetters: Readonly<Record<string, string>> = {
+  C: 'Dó',
+  D: 'Ré',
+  E: 'Mi',
+  F: 'Fá',
+  G: 'Sol',
+  A: 'Lá',
+  B: 'Si',
+};
+const spokenAccidentals: Readonly<Record<string, string>> = { '#': ' sustenido', b: ' bemol' };
+
+/** Tom por extenso, com o acidente que a tela mostra: "Ab" é "Lá bemol maior". */
+function spokenKey(key: string): string {
+  const tonic = `${spokenLetters[key.charAt(0)] ?? ''}${spokenAccidentals[key.charAt(1)] ?? ''}`;
+  return `${tonic} ${key.endsWith('m') ? 'menor' : 'maior'}`;
+}
+
 /**
  * Catálogo em português, referência dos demais: o tipo `Messages` sai dele. Um idioma que
  * não tiver todos os textos não compila.
@@ -1519,8 +1536,7 @@ export const ptBR = {
     title: 'Modo músico',
     /** O acorde do tom, para entrar à capela. */
     giveKey: 'Dar o tom',
-    giveKeyOf: (tonic: number, mode: 'major' | 'minor') =>
-      `Dar o tom de ${spokenPitchClasses[tonic] ?? ''} ${mode === 'major' ? 'maior' : 'menor'}`,
+    giveKeyOf: (key: string) => `Dar o tom de ${spokenKey(key)}`,
     stopKey: 'Parar o som',
     stopKeyShort: 'Parar',
     opening: 'Abrindo o repertório',
