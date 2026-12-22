@@ -6,11 +6,15 @@ import { render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { MobileProviders } from '../providers/mobile-providers';
 
+import { InMinistry, firstMinistryOf } from './in-ministry';
+
 export const TEST_NOW = '2026-11-30T12:00:00.000Z';
 
 interface RenderAppOptions {
   /** Usuário da sessão simulada; `null` começa sem sessão. */
   readonly userId?: string | null;
+  /** Como quem acabou de entrar, no "Meu espaço", em vez de no primeiro ministério. */
+  readonly justSignedIn?: boolean;
   readonly setup?: (mock: MockApiClient) => Promise<unknown>;
   /** Relógio do aparelho; o do servidor simulado continua em `TEST_NOW`. */
   readonly clock?: () => Date;
@@ -34,6 +38,7 @@ export async function renderApp(
   ui: ReactElement,
   {
     userId = MOCK_IDS.users.ana,
+    justSignedIn = false,
     setup,
     clock = () => new Date(TEST_NOW),
     offlineStore,
@@ -47,6 +52,7 @@ export async function renderApp(
 ) {
   const mock = given ?? createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
   if (userId && !given) await mock.controls.signInAs(userId);
+  const ministryId = userId && !justSignedIn ? await firstMinistryOf(mock) : null;
   if (setup) await setup(mock);
   const view = await render(
     <MobileProviders
@@ -60,7 +66,7 @@ export async function renderApp(
       frames={frames}
       pushDevice={pushDevice}
     >
-      {ui}
+      {ministryId ? <InMinistry id={ministryId}>{ui}</InMinistry> : ui}
     </MobileProviders>,
   );
   return { mock, ...view };

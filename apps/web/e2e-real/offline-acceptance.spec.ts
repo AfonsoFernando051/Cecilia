@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type BrowserContext } from '@playwright/test';
 import {
+  chooseSpace,
   copiesOnDevice,
   joinMinistry,
   offlineShellReady,
@@ -99,6 +100,7 @@ test('a downloaded setlist opens after restarting the browser with no network (D
     const reconnected = await device.newPage();
     await tamperDownloads();
     await reconnected.goto('/downloads');
+    await chooseSpace(reconnected, 'Coro do aceite');
     await expect.poll(tamperedDownloads).toBeGreaterThan(0);
     await expect(
       reconnected.getByText(/A cópia anterior \(revisão 1\) continua disponível/),

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './accessible';
-import { offlineShellReady, signOut } from './journeys';
+import { chooseSpace, offlineShellReady, signOut } from './journeys';
 import { cutApi, cutNetwork, restoreApi, restoreNetwork, serverBackToNormal } from './network';
 
 const PASSWORD = 'senha-do-teste-e2e';
@@ -147,6 +147,7 @@ for (const { width, theme } of [
     await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();
     const another = await page.context().newPage();
     await another.goto('/downloads');
+    await chooseSpace(another, 'Coro das cópias');
     await expect(another.getByText(/Baixado · revisão 1/)).toBeVisible();
     await another.close();
 
@@ -223,8 +224,10 @@ for (const { width, theme } of [
     // Sair da conta apaga as cópias dela, e só as dela.
     await signOut(page);
     expect(total(await copiesOnDevice(page))).toBe(1);
+    // Entrar de novo começa no "Meu espaço", mesmo na aba em que o ministério estava escolhido.
     await signIn(page, coordinator);
     await page.goto('/downloads');
+    await chooseSpace(page, 'Coro das cópias');
     await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();
     await signOut(page);
     expect(total(await copiesOnDevice(page))).toBe(0);

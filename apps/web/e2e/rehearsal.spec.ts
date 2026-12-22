@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
+import { chooseMinistry } from './choose-ministry';
 const VIDEO = 'https://youtu.be/abcDEF12_-3';
 
 for (const width of [390, 1440]) {
@@ -31,6 +32,7 @@ for (const width of [390, 1440]) {
     await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await chooseMinistry(page);
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
 
     // Quem enviou a música propõe o link com uma nova versão (BR19, ADR-034); a página da
@@ -49,6 +51,7 @@ for (const width of [390, 1440]) {
     await page.getByLabel('Conta em uso').selectOption({ label: 'Carla Souza' });
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 1, name: 'Olá, Carla' })).toBeVisible();
+    await chooseMinistry(page);
     // Os dados da demonstração vivem em memória: navegar sem recarregar a página.
     if (width < 1024) await section.getByRole('link', { name: 'Perfil' }).click();
     await page.getByRole('link', { name: 'Moderação' }).click();

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { openSection } from './open-section';
+import { chooseMinistry } from './choose-ministry';
 
 const NEW_PLACE = 'Capela nova (fictícia)';
 
@@ -9,6 +10,7 @@ async function switchAccount(page: Page, name: string, firstName: string) {
   await page.getByLabel('Conta em uso').selectOption({ label: name });
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1, name: `Olá, ${firstName}` })).toBeVisible();
+  await chooseMinistry(page);
 }
 
 async function openSundayMass(page: Page) {
@@ -26,6 +28,7 @@ test('what one account changes is what another account sees', async ({ page }) =
   await useDemoClock(page);
   await page.goto('/sign-in');
   await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+  await chooseMinistry(page);
 
   await openSundayMass(page);
   await page.getByRole('link', { name: 'Editar evento' }).click();

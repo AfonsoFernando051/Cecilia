@@ -112,6 +112,15 @@ export interface FrameScheduler {
   cancel(handle: number): void;
 }
 
+/**
+ * O ministério escolhido nesta visita. Na web, sobrevive a recarregar a página, para ninguém mudar
+ * de ministério no meio do trabalho, e some ao fechar a aba.
+ */
+export interface MinistryChoice {
+  read(): string | null;
+  write(ministryId: string | null): void;
+}
+
 export interface PlatformServices {
   /** Fonte de dados: o mock em memória no modo demo; o cliente HTTP no modo real. */
   readonly api: ApiClient;
@@ -151,6 +160,8 @@ export interface PlatformServices {
   /** Microfone do afinador. Sem ele, ou sem `appVisibility`, o afinador não aparece. */
   readonly microphone?: MicrophoneSource | undefined;
   readonly appVisibility?: AppVisibility | undefined;
+  /** Sem ela, a escolha vale enquanto o app estiver aberto. */
+  readonly ministryChoice?: MinistryChoice | undefined;
   /** Quadros da tela. Sem eles, a rolagem automática não aparece. */
   readonly frames?: FrameScheduler | undefined;
   /** Notificações do aparelho. Sem elas, o Perfil não oferece ativar os avisos aqui. */
@@ -187,6 +198,7 @@ export const useOpenLink = () => useServices().openLink;
 export const useSaveFile = () => useServices().saveFile;
 export const useNetworkStatus = () => useServices().network;
 export const useMicrophone = () => useServices().microphone;
+export const useMinistryChoice = () => useServices().ministryChoice;
 export const useFrames = () => useServices().frames;
 export const useAppVisibility = () => useServices().appVisibility;
 export const usePushDevice = () => useServices().pushDevice;

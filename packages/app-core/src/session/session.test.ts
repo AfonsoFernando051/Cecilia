@@ -1,3 +1,4 @@
+import { MOCK_IDS } from '@missa/api-client/mock';
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useActiveMinistry } from '../ministries/active-ministry';
@@ -43,6 +44,23 @@ describe('useSession', () => {
 
     await waitFor(() => expect(result.current.ministry.ministries).toHaveLength(2));
     expect(result.current.session.user?.displayName).toBe('Bruno Lima');
+  });
+
+  it('starts again on the personal space after signing out', async () => {
+    const { result } = await renderCoreHook(() => ({
+      session: useSession(),
+      ministry: useActiveMinistry(),
+    }));
+    await waitFor(() => expect(result.current.ministry.active?.ministry.kind).toBe('personal'));
+    act(() => result.current.ministry.select(MOCK_IDS.ministries.parish));
+    expect(result.current.ministry.active?.ministry.kind).toBe('group');
+
+    await act(() => result.current.session.signOut());
+    await act(() =>
+      result.current.session.signIn('ana@exemplo.invalid', 'x').then(() => undefined),
+    );
+
+    await waitFor(() => expect(result.current.ministry.active?.ministry.kind).toBe('personal'));
   });
 
   it('reports an error instead of signing out when the server is unreachable', async () => {

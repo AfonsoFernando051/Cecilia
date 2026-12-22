@@ -152,7 +152,11 @@ export {
   type ModerationErrors,
 } from './moderation/moderation';
 export { useSongReport } from './moderation/use-song-report';
-export { useActiveMinistry, type ActiveMinistry } from './ministries/active-ministry';
+export {
+  useActiveMinistry,
+  useSelectMinistry,
+  type ActiveMinistry,
+} from './ministries/active-ministry';
 export { useMinistryDetail, type MinistryActions } from './ministries/use-ministry-detail';
 export { useItemIndex } from './musician/use-item-index';
 export { AUTO_SCROLL_SPEEDS } from './musician/auto-scroll';
@@ -192,6 +196,7 @@ export {
   useClock,
   useCreateId,
   type AppVisibility,
+  type MinistryChoice,
   type FrameScheduler,
   type MicrophoneFailure,
   type MicrophoneSource,

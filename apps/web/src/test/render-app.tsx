@@ -6,6 +6,8 @@ import { render, type RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { AppProviders } from '../providers/app-providers';
 
+import { InMinistry, firstMinistryOf } from './in-ministry';
+
 export const TEST_NOW = '2026-11-30T12:00:00.000Z';
 
 export interface AppRender extends RenderResult {
@@ -16,6 +18,8 @@ export interface RenderAppOptions {
   /** Usuário da sessão simulada; `null` começa sem sessão. */
   readonly userId?: string | null;
   /** Preparação do servidor simulado antes de renderizar. */
+  /** Como quem acabou de entrar, no "Meu espaço", em vez de no primeiro ministério. */
+  readonly justSignedIn?: boolean;
   readonly setup?: (mock: MockApiClient) => Promise<unknown>;
   /** Relógio do aparelho; o do servidor simulado continua em `TEST_NOW`. */
   readonly clock?: () => Date;
@@ -37,6 +41,7 @@ export async function renderApp(
   ui: ReactElement,
   {
     userId = MOCK_IDS.users.ana,
+    justSignedIn = false,
     setup,
     clock = () => new Date(TEST_NOW),
     offlineStore,
@@ -49,6 +54,7 @@ export async function renderApp(
 ): Promise<AppRender> {
   const mock = given ?? createMockApiClient({ latencyMs: 0, now: () => new Date(TEST_NOW) });
   if (userId && !given) await mock.controls.signInAs(userId);
+  const ministryId = userId && !justSignedIn ? await firstMinistryOf(mock) : null;
   if (setup) await setup(mock);
   return {
     mock,
@@ -62,7 +68,7 @@ export async function renderApp(
         {...(appVisibility ? { appVisibility } : {})}
         {...(frames ? { frames } : {})}
       >
-        {ui}
+        {ministryId ? <InMinistry id={ministryId}>{ui}</InMinistry> : ui}
       </AppProviders>,
     ),
   };

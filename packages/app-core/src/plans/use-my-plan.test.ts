@@ -1,9 +1,8 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { ENTITLEMENTS } from '@missa/domain';
 import { act, waitFor } from '@testing-library/react';
-import { useQueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { switchAccount } from '../session/switch-account';
+import { useSwitchAccount } from '../session/switch-account';
 import { renderCoreHook } from '../test/render-core-hook';
 import { useMyPlan } from './use-my-plan';
 
@@ -35,7 +34,7 @@ describe('useMyPlan (RF24, BR48)', () => {
   it('asks again for the next account, instead of keeping the plan of the previous one', async () => {
     let asked = 0;
     const { result, mock } = await renderCoreHook(
-      () => ({ plan: useMyPlan(), queryClient: useQueryClient() }),
+      () => ({ plan: useMyPlan(), switchAccount: useSwitchAccount() }),
       {
         setup: (server) => {
           const mine = server.client.plans.mine.bind(server.client.plans);
@@ -50,7 +49,7 @@ describe('useMyPlan (RF24, BR48)', () => {
     await mock.controls.signInAs(MOCK_IDS.users.bruno);
     const bruno = await mock.client.session.me();
 
-    act(() => switchAccount(result.current.queryClient, bruno));
+    act(() => result.current.switchAccount(bruno));
 
     await waitFor(() => expect(asked).toBe(2));
   });
