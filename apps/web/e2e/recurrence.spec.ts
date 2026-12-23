@@ -56,7 +56,10 @@ for (const { width, scheme } of [
       .getByLabel('Repetir', { exact: true })
       .selectOption({ label: 'Toda semana na sexta-feira' });
     await expect(main.getByRole('button', { name: 'Adicionar outra data' })).toBeHidden();
-    await main.getByRole('button', { name: 'Criar evento' }).click();
+    await expect(custom).toBeHidden();
+    // Sem o painel, a página encolhe e rola sozinha; um clique por coordenada nesse instante se
+    // perdia no Firefox da CI. O teclado envia o formulário onde quer que o botão esteja.
+    await main.getByRole('button', { name: 'Criar evento' }).press('Enter');
 
     // A primeira data abre com a regra à vista.
     await expect(main.getByRole('heading', { level: 1, name: TITLE })).toBeVisible();
