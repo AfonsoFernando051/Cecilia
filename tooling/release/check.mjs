@@ -19,7 +19,7 @@ function publicUrl(value) {
 
 function mobile() {
   const api = publicUrl(env.EXPO_PUBLIC_API_URL);
-  const invitation = publicUrl(env.EXPO_PUBLIC_INVITATION_ORIGIN || api.origin);
+  const invitation = publicUrl(env.EXPO_PUBLIC_INVITATION_ORIGIN ?? api.origin);
   return (
     env.EXPO_PUBLIC_API_MODE === 'real' &&
     env.EXPO_PUBLIC_OFFLINE_DOWNLOADS === 'true' &&

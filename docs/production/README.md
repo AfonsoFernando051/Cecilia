@@ -1,5 +1,7 @@
 # Cecília · preparação para produção
 
+[Frente 10 · reavaliação do piloto web e Android em 23/12/2026](PILOT_2026-12-23.md)
+
 [Frente 9 · monitoramento, recuperação e carga em 22/12/2026](MONITORING_RECOVERY_2026-12-22.md)
 
 [Frente 8 · infraestrutura e preparação de publicação em 22/12/2026](INFRA_RELEASE_2026-12-22.md)
@@ -40,7 +42,7 @@ Comece pela [lista de liberação](RELEASE_CHECKLIST.md). Os documentos desta pa
 | Isolamento, sessões, privacidade e logs | 161 testes passaram em 13 arquivos. O pnpm não retornou avisos conhecidos na data. | [Auditoria defensiva](SECURITY_AUDIT.md) |
 | Recuperação | Três casos passaram no PostgreSQL 17.7 descartável. Falta evidência do banco gerenciado. | [Restauração](BACKUP_RECOVERY.md) e [continuidade](DISASTER_RECOVERY.md) |
 | Operação | Quatro sondas HTTP 200. O Prometheus respondeu às oito consultas. Falta comprovar e-mail de falha e recuperação. | [Sondas e painel](OBSERVABILITY_CHECK.md) e [incidentes](INCIDENT_RESPONSE.md) |
-| Acessibilidade | 240 verificações de contraste passaram. Navegação e leitores de tela ainda exigem validação. | [Acessibilidade](ACCESSIBILITY.md) e [27 casos de homologação](ACCEPTANCE_TESTS.md) |
+| Acessibilidade | 240 verificações de contraste passaram. Navegação e leitores de tela ainda exigem validação. | [Acessibilidade](ACCESSIBILITY.md) e [28 casos de homologação](ACCEPTANCE_TESTS.md) |
 | Privacidade | Há divergência no prazo de eliminação e risco de persistência de registros de notificação. | [Auditoria](PRIVACY_AUDIT.md) e [inventário](DATA_INVENTORY.md) |
 
 ## Preparação por responsável

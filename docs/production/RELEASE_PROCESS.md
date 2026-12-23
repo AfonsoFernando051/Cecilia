@@ -1,5 +1,7 @@
 # Versionamento, promoção e rollback
 
+[Frente 10 · reavaliação do piloto web e Android em 23/12/2026](PILOT_2026-12-23.md)
+
 [Frente 8 · infraestrutura e preparação de publicação em 22/12/2026](INFRA_RELEASE_2026-12-22.md)
 
 [Frente 3 · recuperação, monitoramento, carga e reversão em 22/12/2026](OPERATIONS_2026-12-22.md)

@@ -1,5 +1,7 @@
 # Homologação do Cecília · roteiro da versão candidata
 
+[Frente 10 · reavaliação do piloto web e Android em 23/12/2026](PILOT_2026-12-23.md)
+
 [Frente 6 · aceite de web e Android em 22/12/2026](WEB_ANDROID_ACCEPTANCE_2026-12-22.md)
 
 [Frente 3 · validação Android de 20/12/2026](ANDROID_ACCEPTANCE_2026-12-20.md)

@@ -148,3 +148,13 @@ test('keeps database backups and private certificate bundles out of Docker build
   for (const pattern of ['**/*.dump', '**/*.backup', '**/*.sql.gz', '**/*.pfx'])
     assert.ok(exclusions.includes(pattern), pattern);
 });
+
+test('rejects an empty invitation origin that disables Android links in Expo', () => {
+  const args = ['tooling/release/check.mjs', 'mobile'];
+  assert.equal(run(args, { ...mobile, EXPO_PUBLIC_INVITATION_ORIGIN: '' }).status, 1);
+  assert.equal(run(args, mobile).status, 0);
+  assert.equal(
+    run(args, { ...mobile, EXPO_PUBLIC_INVITATION_ORIGIN: 'https://example.org' }).status,
+    0,
+  );
+});
