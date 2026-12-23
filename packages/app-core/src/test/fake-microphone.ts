@@ -20,7 +20,10 @@ interface Capture {
  * Microfone de mentira: cada `start` fica pendente até o teste permitir ou recusar, e os blocos
  * são entregues pelo teste. Guarda as capturas para conferir parada e blocos tardios.
  */
-export function fakeMicrophone({ withSettings = true }: { withSettings?: boolean } = {}) {
+export function fakeMicrophone({
+  withSettings = true,
+  willAsk,
+}: { withSettings?: boolean; willAsk?: MicrophoneSource['willAsk'] } = {}) {
   const captures: Capture[] = [];
   const start = vi.fn(
     (onBlock: (block: PcmBlock) => void) =>
@@ -36,7 +39,11 @@ export function fakeMicrophone({ withSettings = true }: { withSettings?: boolean
       }),
   );
   const openSettings = vi.fn(() => Promise.resolve());
-  const source: MicrophoneSource = withSettings ? { start, openSettings } : { start };
+  const source: MicrophoneSource = {
+    start,
+    ...(withSettings && { openSettings }),
+    ...(willAsk && { willAsk }),
+  };
   const last = (): Capture => {
     const capture = captures.at(-1);
     if (!capture) throw new Error('the microphone was not asked');

@@ -13,8 +13,10 @@ import { TunerScreen } from './tuner-screen';
 
 const GUITAR = ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'];
 
-async function openTuner(options: { messages?: typeof ptBR; onBack?: () => void } = {}) {
-  const microphone = fakeMicrophone();
+async function openTuner(
+  options: { messages?: typeof ptBR; onBack?: () => void; asksFirst?: boolean } = {},
+) {
+  const microphone = fakeMicrophone({ asksFirst: options.asksFirst ?? false });
   const view = await renderApp(<TunerScreen onBack={options.onBack} />, {
     microphone: microphone.source,
     appVisibility: visibleApp,
@@ -58,6 +60,21 @@ describe('TunerScreen opening', () => {
       screen.getByText(/O som é analisado no aparelho e nunca é gravado nem enviado/),
     ).toBeTruthy();
     expect(reading().getByText('Abrindo o microfone…')).toBeTruthy();
+  });
+
+  it('explains the microphone before the system asks, and opens it on the tap', async () => {
+    const { microphone } = await openTuner({ asksFirst: true });
+
+    expect(screen.getByText(/nunca é gravado nem enviado/)).toBeTruthy();
+    expect(reading().getByText(ptBR.tuner.explaining)).toBeTruthy();
+    expect(spoken()).toEqual([ptBR.tuner.explaining]);
+    expect(microphone.start).not.toHaveBeenCalled();
+
+    await fireEvent.press(reading().getByRole('button', { name: 'Permitir microfone' }));
+    expect(microphone.start).toHaveBeenCalledTimes(1);
+    await microphone.allow();
+    await microphone.play(110);
+    expect(reading().getByText('Afinado')).toBeTruthy();
   });
 
   it('starts with the guitar and its strings, asking for a string', async () => {

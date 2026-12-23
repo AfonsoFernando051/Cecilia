@@ -40,6 +40,11 @@ export interface MicrophoneSource {
    */
   start(onBlock: (block: PcmBlock) => void): Promise<MicrophoneStart>;
   /**
+   * Só no app: se `start` vai abrir a janela de permissão do sistema, para a tela explicar o uso
+   * antes dela. Consultar não pede nada.
+   */
+  readonly willAsk?: (() => Promise<boolean>) | undefined;
+  /**
    * A plataforma cala o som do app enquanto escuta, como o iOS com o `expo-audio` do SDK 58. O
    * afinador não toca nada; o Treino vocal, que alterna som e voz, não usa o microfone aí.
    */

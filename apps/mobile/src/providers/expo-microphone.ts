@@ -69,8 +69,8 @@ function release(stream: AudioStream) {
 /**
  * Microfone do aparelho para o afinador e o Treino vocal (ADR-033, ADR-048, BR26), pelo `AudioStream` do `expo-audio`. O
  * som passa em blocos PCM para a análise em memória: nada é gravado em arquivo, guardado ou
- * enviado. A permissão só é pedida quando a pessoa abre o afinador ou
- * liga o microfone no Treino vocal.
+ * enviado. A permissão só é pedida quando a pessoa a aceita no afinador
+ * ou liga o microfone no Treino vocal.
  */
 export function createExpoMicrophone({ whileSystemAsks }: ExpoMicrophoneDependencies) {
   async function permission(): Promise<MicrophoneFailure | null> {
@@ -84,6 +84,11 @@ export function createExpoMicrophone({ whileSystemAsks }: ExpoMicrophoneDependen
     const reread = await getRecordingPermissionsAsync();
     if (reread.granted) return null;
     return reread.canAskAgain ? 'denied' : 'blocked';
+  }
+
+  async function willAsk(): Promise<boolean> {
+    const { granted, canAskAgain } = await getRecordingPermissionsAsync();
+    return !granted && canAskAgain;
   }
 
   async function start(onBlock: (block: PcmBlock) => void): Promise<MicrophoneStart> {
@@ -115,6 +120,7 @@ export function createExpoMicrophone({ whileSystemAsks }: ExpoMicrophoneDependen
 
   const microphone: MicrophoneSource = {
     start,
+    willAsk,
     // iOS do SDK 58: o `AudioStream` põe a sessão em `.record`, e o app não toca nada até parar.
     silencesPlayback: Platform.OS === 'ios',
     openSettings: () => Linking.openSettings(),

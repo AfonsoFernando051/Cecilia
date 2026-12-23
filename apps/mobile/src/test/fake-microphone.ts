@@ -35,7 +35,7 @@ function sineBlocks(frequency: number, seconds: number): PcmBlock[] {
  * Microfone de mentira para as telas: cada pedido espera o teste permitir ou recusar, e o
  * teste toca uma nota pura no lugar do instrumento.
  */
-export function fakeMicrophone() {
+export function fakeMicrophone({ asksFirst = false }: { asksFirst?: boolean } = {}) {
   const captures: Capture[] = [];
   const start = jest.fn(
     (onBlock: (block: PcmBlock) => void) =>
@@ -44,7 +44,7 @@ export function fakeMicrophone() {
       ),
   );
   const openSettings = jest.fn(async () => undefined);
-  const source: MicrophoneSource = { start, openSettings };
+  const source: MicrophoneSource = { start, openSettings, willAsk: async () => asksFirst };
   const last = (): Capture => {
     const capture = captures.at(-1);
     if (!capture) throw new Error('the microphone was not asked');

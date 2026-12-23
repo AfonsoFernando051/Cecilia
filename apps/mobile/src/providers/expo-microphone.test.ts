@@ -104,6 +104,24 @@ describe('createExpoMicrophone, when it opens', () => {
   });
 });
 
+describe('createExpoMicrophone, before it opens', () => {
+  it.each([
+    ['unanswered', true],
+    ['granted', false],
+    ['blocked', false],
+  ] as const)(
+    'tells whether the system will ask when it is %s, without asking',
+    async (state, asks) => {
+      audioDevice.permission = PERMISSIONS[state];
+      const { microphone } = open();
+
+      expect(await microphone.willAsk?.()).toBe(asks);
+      expect(requestRecordingPermissionsAsync).not.toHaveBeenCalled();
+      expect(audioDevice.streams).toEqual([]);
+    },
+  );
+});
+
 describe('createExpoMicrophone, when it is not allowed', () => {
   it('says the person refused, so the tuner can ask again, and opens nothing', async () => {
     audioDevice.permission = PERMISSIONS.unanswered;

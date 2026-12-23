@@ -146,8 +146,8 @@ describe('MobileProviders and the tuner (ADR-033)', () => {
   }
 
   function Tuner() {
-    const { status } = useTuner({ mode: { kind: 'chromatic' }, referenceA4: 440 });
-    return <Text>{status.kind}</Text>;
+    const { status, retry } = useTuner({ mode: { kind: 'chromatic' }, referenceA4: 440 });
+    return <Text onPress={retry}>{status.kind}</Text>;
   }
 
   it.each([
@@ -205,6 +205,9 @@ describe('MobileProviders and the tuner (ADR-033)', () => {
         <Tuner />
       </MobileProviders>,
     );
+    const explanation = await screen.findByText('explaining');
+    expect(requestRecordingPermissionsAsync).not.toHaveBeenCalled();
+    await fireEvent.press(explanation);
 
     expect(await screen.findByText('listening')).toBeTruthy();
     await phone.moveTo('active');
