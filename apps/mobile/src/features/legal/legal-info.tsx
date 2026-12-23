@@ -19,7 +19,7 @@ export function LegalInfo() {
         >
           <View style={{ gap: 16 }}>
             <Body>{t.legal.review}</Body>
-            {[t.legal.privacy, t.legal.terms, t.legal.copyright].map((section) => (
+            {[t.legal.privacy, t.legal.terms].map((section) => (
               <View key={section.title} style={{ gap: 8 }}>
                 <Strong accessibilityRole="header">{section.title}</Strong>
                 <Body>{section.intro}</Body>

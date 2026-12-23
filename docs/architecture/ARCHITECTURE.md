@@ -18,7 +18,7 @@ ChordPro como fonte canônica; parser TypeScript compartilhado, AST com segmento
 **Rolagem automática (DEM-065, BR38).** A regra fica em `packages/app-core/src/musician/auto-scroll.ts`: as cinco velocidades em pixels por segundo na letra de 18 px, a escala pela fonte e um teto de 100 ms por passo, para a cifra não saltar depois de uma pausa da aba. `useAutoScroll` acumula as frações de pixel (o navegador arredonda passos menores que um) e pede quadros pela porta `FrameScheduler` de `PlatformServices`, como o microfone do afinador: `browserFrames` na web e `nativeFrames` no app, criados só em `providers`; sem a porta, os controles não aparecem. O alvo da rolagem é de cada cliente. A web rola a página (`usePageAutoScroll`) e para na roda do mouse, no toque e nas teclas de rolagem fora dos controles. O app rola a `ScrollView` da cifra (`useSheetAutoScroll`), medida por `onLayout` e `onContentSizeChange`, e para em `onScrollBeginDrag`. Sem dependência nova.
 
 ## ADR-004 — Offline
-Expo SQLite no mobile; IndexedDB/Dexie e service worker na web. Adaptadores de armazenamento separados. Manifesto de revisão com IDs, versões, hashes, direitos/validade e payload de cifras; baixar em staging, validar e trocar ponteiro atomicamente. Manter cópia anterior se falhar. Sincronizar ao abrir, reconectar e por ação manual. Não armazenar tokens em cache de conteúdo; mobile SecureStore e web sessão segura conforme integração. Cache segregado por conta, limpar logout. Sem edição compartilhada offline; preferências locais não precisam de resolução distribuída. Prazo de acesso offline a aprovar com licenciamento e segurança. Navegador pode remover dados; testar persistência e avisar usuário.
+Expo SQLite no mobile; IndexedDB/Dexie e service worker na web. Adaptadores de armazenamento separados. Manifesto de revisão com IDs, versões, hashes, validade e payload de cifras; baixar em staging, validar e trocar ponteiro atomicamente. Manter cópia anterior se falhar. Sincronizar ao abrir, reconectar e por ação manual. Não armazenar tokens em cache de conteúdo; mobile SecureStore e web sessão segura conforme integração. Cache segregado por conta, limpar logout. Sem edição compartilhada offline; preferências locais não precisam de resolução distribuída. Prazo de acesso offline a aprovar com licenciamento e segurança. Navegador pode remover dados; testar persistência e avisar usuário.
 
 ## ADR-005 — Liturgia
 Adaptador de fonte autorizada, importação versionada, calendário brasileiro com configurações regionais, revisão editorial. Não inventar leituras ou regras. Sugestões por filtros e pontuação explicável; testes de Advento, Quaresma, Páscoa, solenidades e transferências. Fonte ainda não escolhida.
@@ -960,7 +960,7 @@ Uso previsto:
 - Manter o registro e só liberar os usos: o usuário preferiu remover o registro inteiro.
 - Valer só para as músicas novas: exigiria manter o código que consulta os usos.
 
-**Impacto.** Migração nova que apaga dados; OpenAPI 0.25.0; nenhuma biblioteca nova. A condição de licenciamento do PRD ("nenhum catálogo protegido deve ser publicado antes de autorização verificável") continua como decisão de produto, agora fora do sistema.
+**Impacto.** Migração nova que apaga dados; OpenAPI 0.25.0; nenhuma biblioteca nova. Os direitos autorais deixaram o projeto em 23/12/2026 ([decisões](../product/DECISIONS.md)).
 
 **Limites.**
 - O sistema não guarda mais de onde veio a autorização de uma cifra nem a atribuição exigida pelo titular.

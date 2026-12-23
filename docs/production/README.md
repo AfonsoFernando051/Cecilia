@@ -28,7 +28,7 @@ Histórico de 16/12 · [Ensaio isolado da Frente 2](FRONT_2_ACCEPTANCE.md) sobre
 
 **Atualização sobre `a22ae46`** — [Frente 1 e verificações de publicação](RELEASE_READINESS.md). A limpeza transacional de notificações foi corrigida e testada localmente. Conferir dados residuais históricos e o prazo antes do aceite. Os resultados abaixo mantêm a referência à revisão originalmente auditada.
 
-**Decisão recomendada em 16/12/2026 — aguardar antes da publicação pública.** A base examinada é a [develop em 257bc42](https://github.com/AfonsoFernando051/Cecilia/commit/257bc42). A equipe pode ensaiar com contas sintéticas e materiais de uso autorizado em ambiente isolado. Não há aceite completo do candidato nas três plataformas.
+**Decisão recomendada em 16/12/2026 — aguardar antes da publicação pública.** A base examinada é a [develop em 257bc42](https://github.com/AfonsoFernando051/Cecilia/commit/257bc42). A equipe pode ensaiar com contas e conteúdos sintéticos em ambiente isolado. Não há aceite completo do candidato nas três plataformas.
 
 Comece pela [lista de liberação](RELEASE_CHECKLIST.md). Os documentos desta pasta são material de operação e revisão. Não substituem o [PRD](../product/PRD.md), as decisões aprovadas ou o [fluxo Git](../development/GIT_FLOW.md).
 
@@ -45,7 +45,7 @@ Comece pela [lista de liberação](RELEASE_CHECKLIST.md). Os documentos desta pa
 
 ## Preparação por responsável
 
-- **Produto e revisão jurídica** — preencher e revisar [privacidade](PRIVACY_POLICY.md), [termos](TERMS_OF_USE.md) e [direitos autorais](COPYRIGHT_POLICY.md). São minutas, sem publicação ou aceite presumido.
+- **Produto e revisão jurídica** — preencher e revisar [privacidade](PRIVACY_POLICY.md) e [termos](TERMS_OF_USE.md). São minutas, sem publicação ou aceite presumido.
 - **Operação e engenharia** — conferir [infraestrutura](INFRASTRUCTURE.md), [custos por cenário](COST_ESTIMATION.md), [versões, simulação e rollback](RELEASE_PROCESS.md).
 - **Distribuição** — preparar assinaturas, contas, declarações e materiais com os guias da [Google Play](GOOGLE_PLAY.md) e da [App Store](APP_STORE.md).
 - **Qualidade** — usar a mesma revisão e matriz de evidências para coordenador, músico, espaço pessoal, moderação, administração e contas sem acesso.

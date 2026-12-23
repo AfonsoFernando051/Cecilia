@@ -13,13 +13,12 @@ O ministério é a única unidade de organização do produto. O campo "Comunida
 
 ## DEM-006 — Offline, revogação e exclusão de conta
 Decidido:
-- A cópia offline vale por até 7 dias desde a última autorização online, limitada pelo menor prazo das licenças das músicas baixadas. O app mostra o vencimento e permite renovar antes da missa.
+- A cópia offline vale por até 7 dias desde a última autorização online. O app mostra o vencimento e permite renovar antes da missa.
 - A revogação é imediata na API: remover um membro ou retirar uma música bloqueia novos acessos e downloads. Cada aparelho invalida a cópia afetada na próxima conexão. Sem rede, vale o prazo já concedido. Vencido o prazo, o app bloqueia a abertura até revalidar (BR12).
 - O logout limpa os dados privados locais da conta.
 - A exclusão confirmada revoga todas as sessões e dispara a limpeza nos aparelhos quando voltarem a se conectar. O servidor elimina os dados pessoais sem motivo válido para retenção. Repertórios e eventos do ministério podem ser preservados com a autoria desvinculada, quando couber.
 
 A definir:
-- Tratamento próprio para a atribuição de obras licenciadas e para as evidências de autorização.
 - Finalidade e prazo de cada dado retido, incluindo auditoria e backups (LGPD, arts. 15, 16 e 18).
 
 Esclarecido em 06/12/2026, ao implementar a conferência da DEM-021 ([ADR-019](../architecture/ARCHITECTURE.md)):
@@ -38,25 +37,13 @@ Pendente de terceiros: confirmar com a CNBB ou a Edições CNBB quais dados pode
 Enquanto a reutilização estiver pendente, o calendário fictício continua identificado como tal e as sugestões reais são só por momento litúrgico.
 
 ## DEM-004 — Licenças do catálogo
-Decidido:
-- Começar com obras originais de autores parceiros que autorizem por escrito.
-- Para cada obra e versão, registrar quem autorizou, a evidência, a atribuição exigida, o território, o prazo e os usos concedidos.
-- Tratar separadamente publicação de letra e cifra, transposição, cópia offline e exportação em PDF, liberando cada recurso conforme a autorização registrada (Lei 9.610/1998, arts. 29 e 31).
-- O envio pelo usuário inicia a revisão; a moderação só publica depois de conferir a autorização.
-- Em obra em domínio público, conferir também a versão usada, porque tradução ou arranjo podem ter proteção própria (arts. 14 e 45).
-
-**Substituído em 13/12/2026** ([ADR-036](../architecture/ARCHITECTURE.md)): o usuário pediu que toda música da biblioteca já venha com exportar, transpor e baixar, e escolheu remover o registro inteiro. Fica o histórico abaixo.
-
-Registrado no sistema em 06/12/2026 ([ADR-014](../architecture/ARCHITECTURE.md)): a moderação preenche os campos ao aprovar, o servidor libera a cópia offline e a transposição só se concedidas e dentro do prazo, e a atribuição aparece na tela da música. Território e exportação em PDF ficam só registrados, porque o servidor não sabe o país da pessoa e o PDF ainda não existe.
-
-Pendente: obter as primeiras autorizações; tratar a obra em domínio público (versão usada); decidir o que acontece com a cifra cujo prazo vence, além da cópia offline.
+**Retirada do projeto em 23/12/2026**, a pedido do usuário: os direitos autorais serão tratados de outra maneira, fora da documentação e do sistema. Saíram o requisito RNF13, a página "Direitos autorais" da web e do app, a minuta da política e as pendências de licenciamento. A moderação e a denúncia de músicas continuam. O registro de autorização por música já tinha saído em 13/12/2026 ([ADR-036](../architecture/ARCHITECTURE.md)).
 
 ## Aprovações de 07/12/2026
 O usuário aprovou as recomendações da [pesquisa](PESQUISA_DECISOES_2026-12.md). A leitura jurídica segue sem validação por advogado.
 
 - **DEM-005 — calendário.** Calcular o calendário no próprio sistema antes da resposta da CNBB, sem textos litúrgicos. Dados próprios do Brasil só entram conferidos contra o Diretório impresso; até a revisão, o calendário se identifica como calculado e não revisado. Substitui a regra de manter só o calendário fictício.
-- **DEM-004 — músicas.** Autorizações diretas de autores agora e pedido formal à CNBB em paralelo. Os contatos são do usuário e ainda não foram feitos.
-- **DEM-006 — retenção.** Sessões revogadas na hora do pedido confirmado; nome, e-mail, senha e vínculo Google eliminados em até 15 dias, período em que o pedido pode ser desfeito; registros de acesso (data, hora, IP) por 6 meses; backups expiram em até 30 dias; evidências de autorização e de moderação enquanto a obra estiver publicada, mais 5 anos; repertórios e eventos preservados com a autoria desvinculada.
+- **DEM-006 — retenção.** Sessões revogadas na hora do pedido confirmado; nome, e-mail, senha e vínculo Google eliminados em até 15 dias, período em que o pedido pode ser desfeito; registros de acesso (data, hora, IP) por 6 meses; backups expiram em até 30 dias; repertórios e eventos preservados com a autoria desvinculada.
 - **DEM-012 — hospedagem.** Fly.io em São Paulo (`gru`), API e Postgres 18. A conta e o pagamento são do usuário.
 - **DEM-007** um ministério piloto, o mesmo que define a diocese e o repertório. **DEM-022** lançar sem cobrança. **DEM-032** exportar os valores antigos e remover a coluna. **ADR-008** opção (a) no mobile.
 
@@ -175,4 +162,4 @@ A pesquisa e o que ainda depende dele estão em [Estúdio Vocal](../vocal-studio
 O usuário pediu que a recuperação de senha diga quando o e-mail não tem conta e, quando tem, só mande conferir a caixa de entrada. A resposta deixa de ser a mesma nos dois casos. Quem testa endereços passa a saber quais têm conta, o que o cadastro já permitia; o limite de tentativas continua (3 por e-mail e 20 por endereço de rede, por hora).
 
 ## Ordem combinada
-Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.
+Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

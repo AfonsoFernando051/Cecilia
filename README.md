@@ -61,7 +61,7 @@ Os testes de integração precisam de um PostgreSQL de teste em `TEST_DATABASE_U
 `backend/` é um monólito modular em NestJS e PostgreSQL. Backend e clientes seguem a Clean Architecture ([ADR-018](docs/architecture/ARCHITECTURE.md)): regras e casos de uso não dependem de framework, banco nem HTTP, e `pnpm deps:check` verifica as camadas.
 
 ## Pendências para validação
-Licenciamento do catálogo público e offline; fonte litúrgica e região inicial; preços, limites, titular e momento de ativação da cobrança; identidade visual detalhada; versões de dependências e hospedagem. Decisões operacionais nestes documentos são propostas, não aprovações do usuário.
+Fonte litúrgica e região inicial; preços, limites, titular e momento de ativação da cobrança; identidade visual detalhada; versões de dependências e hospedagem. Decisões operacionais nestes documentos são propostas, não aprovações do usuário.
 
 ## Enriquecer a Biblioteca publicada
 

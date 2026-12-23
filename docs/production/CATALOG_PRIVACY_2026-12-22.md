@@ -62,7 +62,6 @@ ROLLBACK;
 | Responsável proposto | Evidência ainda necessária |
 | --- | --- |
 | Produto e privacidade | Identificar titular e contato sem login, público e tratamento de menores, participação religiosa, fornecedores, retenção, prazo operacional e falhas de purga. Aprovar e versionar [privacidade](PRIVACY_POLICY.md) e [termos](TERMS_OF_USE.md). |
-| Curadoria e responsável pelos direitos | Confirmar conteúdo autorizado para exibição, transposição, cópia offline, PDF e slides. Registrar escopo, responsável, data e referência restrita da evidência. Aprovar o [canal de retirada](COPYRIGHT_POLICY.md) e ensaiar resposta externa. |
 | Responsável litúrgico | Confirmar fonte, região, datas, revisão do calendário e sugestões antes de divulgar conteúdo como validado. |
 | Engenharia e QA | Repetir a consulta após o ciclo de purga, verificar aparelho compartilhado e aceite físico do Android. Conferir os textos na revisão distribuída e os caminhos sem login. |
 

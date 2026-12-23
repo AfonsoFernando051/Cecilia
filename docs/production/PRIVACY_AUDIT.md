@@ -8,7 +8,7 @@
 
 **Decisão recomendada em 16/12/2026.** Não publicar as minutas como políticas vigentes nem liberar a base real até resolver os itens de prioridade alta abaixo. A avaliação cobre a leitura do código em `257bc42`, migrações, documentação e fontes oficiais. Não houve consulta a dados pessoais, acesso a contas de terceiros ou validação de contratos, aparelhos e ambiente de produção. Os itens abaixo são recomendações para decisão e revisão jurídica, não certificação de conformidade.
 
-[Inventário](DATA_INVENTORY.md) · [Aviso de privacidade](PRIVACY_POLICY.md) · [Termos](TERMS_OF_USE.md) · [Direitos autorais](COPYRIGHT_POLICY.md)
+[Inventário](DATA_INVENTORY.md) · [Aviso de privacidade](PRIVACY_POLICY.md) · [Termos](TERMS_OF_USE.md)
 
 ## Riscos e critérios para encerrar cada item
 

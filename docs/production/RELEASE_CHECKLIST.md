@@ -24,9 +24,8 @@
 
 ## 1. Antes de usar dados ou repertórios reais
 
-- [ ] Produto e jurídico confirmaram titular, canais de contato, público, dados sensíveis, fornecedores, retenção e tratamento de menores. As três minutas estão revisadas, versionadas e acessíveis. [Pendências](PRIVACY_AUDIT.md)
+- [ ] Produto e jurídico confirmaram titular, canais de contato, público, dados sensíveis, fornecedores, retenção e tratamento de menores. As duas minutas estão revisadas, versionadas e acessíveis. [Pendências](PRIVACY_AUDIT.md)
 - [ ] Engenharia demonstrou a exclusão e o tratamento das preferências, entregas de notificações e cópias remanescentes. O prazo informado coincide com a rotina e a tolerância a falhas.
-- [ ] A equipe confirmou o uso autorizado das versões do piloto para exibição, cópia offline, transposição, PDF e slides. O processo de denúncia e retirada foi ensaiado. [Direitos](COPYRIGHT_POLICY.md)
 - [ ] Responsável litúrgico confirmou fonte, região, revisão de calendário e sugestões. Não substituir dados reais por exemplos ou remover avisos de conteúdo calculado sem validação.
 
 ## 2. Antes de congelar o candidato

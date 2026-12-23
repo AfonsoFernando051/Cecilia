@@ -1,8 +1,8 @@
 # Termos de uso do Cecília
 
-> Minuta para revisão jurídica e de produto. Não publicar antes de substituir os campos entre colchetes, confirmar as permissões de uso de conteúdo e aprovar os fluxos de atendimento. Nenhuma licença ou contratação é estabelecida por este documento de trabalho.
+> Minuta para revisão jurídica e de produto. Não publicar antes de substituir os campos entre colchetes e aprovar os fluxos de atendimento. Nenhuma contratação é estabelecida por este documento de trabalho.
 
-Versão [versão e vigência]. Serviço oferecido por [identificação e contato do responsável]. Atendimento [canal e endereço]. Consulte também o [aviso de privacidade](PRIVACY_POLICY.md) e a [política de direitos autorais](COPYRIGHT_POLICY.md).
+Versão [versão e vigência]. Serviço oferecido por [identificação e contato do responsável]. Atendimento [canal e endereço]. Consulte também o [aviso de privacidade](PRIVACY_POLICY.md).
 
 ## 1. Finalidade e conta
 
@@ -16,13 +16,9 @@ O papel concedido em um ministério determina quais informações e ações fica
 
 O convite para um ministério permite participar dele. Um link de repertório permite que outra conta consulte a publicação e faça uma cópia nas situações disponíveis, sem ingressar no grupo. O link acompanha as republicações. Confira os destinatários e use a opção de interromper o compartilhamento se o endereço circular indevidamente. As cópias feitas anteriormente podem continuar disponíveis fora do link.
 
-## 3. Biblioteca, envios e apresentações
+## 3. Biblioteca e envios
 
-Envie apenas conteúdo que possa ser utilizado para as finalidades pretendidas. Respeite autoria, créditos e limites de cada autorização. Não apresente como seu trabalho de outra pessoa. Informe erros ou suspeitas de uso indevido pelo canal de denúncia ou pelo [contato externo de direitos autorais].
-
-Uma publicação disponível na Biblioteca não significa que toda reprodução, modificação, projeção pública, distribuição de PDF ou uso de slides seja permitida. Antes de compartilhar ou executar uma obra, confira as permissões pertinentes. Uma função técnica de transposição ou exportação não amplia o alcance dessas permissões.
-
-[Após revisão jurídica, especificar modalidades de uso autorizadas por quem concede direitos, alcance territorial, prazo, versões, créditos, retirada e efeitos sobre cópias. Não presumir cessão de direitos por simples envio.]
+As cifras enviadas passam pela moderação antes de entrar na Biblioteca. Informe erros ou conteúdo indevido pelo canal de denúncia da música.
 
 ## 4. Uso e limites técnicos
 
@@ -44,4 +40,4 @@ Você pode sair da conta ou solicitar sua exclusão. Entrar de novo dentro dos 1
 
 [Definir forma de comunicação, vigência, acesso a versões anteriores e procedimento para contestar mudanças relevantes. Validar responsabilidades, solução de controvérsias e regras aplicáveis sem excluir direitos obrigatórios.]
 
-Para revisar o texto, consultar a [Lei de Direitos Autorais](https://www.planalto.gov.br/ccivil_03/leis/l9610.htm) e a [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm).
+Para revisar o texto, consultar a [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm).
