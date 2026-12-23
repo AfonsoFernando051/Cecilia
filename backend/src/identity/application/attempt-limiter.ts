@@ -1,4 +1,5 @@
 import { TooManyAttempts } from '../../kernel/application/errors';
+import { clientNetwork } from './client-network';
 import type { AttemptCounter } from './ports';
 
 export interface AttemptRule {
@@ -44,32 +45,32 @@ export class AttemptLimiter {
   ) {}
 
   async signIn(address: string, email: string): Promise<void> {
-    await this.consume('signInByAddress', address);
-    await this.consume('signInByAccountAndAddress', email, address);
+    await this.consume('signInByAddress', clientNetwork(address));
+    await this.consume('signInByAccountAndAddress', email, clientNetwork(address));
     await this.consume('signInByAccount', email);
   }
 
   /** Quem acertou a senha recomeça a contagem naquele endereço. */
   signedIn(address: string, email: string): Promise<void> {
-    return this.counter.forget(['signInByAccountAndAddress', email, address]);
+    return this.counter.forget(['signInByAccountAndAddress', email, clientNetwork(address)]);
   }
 
   /** Conta no mesmo limite por endereço do login por senha. */
   googleSignIn(address: string): Promise<void> {
-    return this.consume('signInByAddress', address);
+    return this.consume('signInByAddress', clientNetwork(address));
   }
 
   signUp(address: string): Promise<void> {
-    return this.consume('signUpByAddress', address);
+    return this.consume('signUpByAddress', clientNetwork(address));
   }
 
   async passwordReset(address: string, email: string): Promise<void> {
-    await this.consume('resetByAddress', address);
+    await this.consume('resetByAddress', clientNetwork(address));
     await this.consume('resetByEmail', email);
   }
 
   confirmPasswordReset(address: string): Promise<void> {
-    return this.consume('confirmResetByAddress', address);
+    return this.consume('confirmResetByAddress', clientNetwork(address));
   }
 
   /** `false` quando o endereço já recebeu avisos demais; o pedido em si continua valendo. */

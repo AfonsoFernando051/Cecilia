@@ -4,11 +4,11 @@ Roteiro para quem tem a conta da Fly.io. **A homologação está no ar desde 10/
 
 ## O que sobe
 
-| Peça | Onde | Acesso |
-|---|---|---|
-| Web (`cecilia-homolog`) | [apps/web/fly.toml](../../apps/web/fly.toml) | Pública. Repassa `/api/v1` à API |
-| API (`cecilia-api-homolog`) | [backend/fly.toml](../../backend/fly.toml) | Só pela rede privada |
-| Banco | Managed Postgres 18 em `gru` | Só a API |
+| Peça                        | Onde                                         | Acesso                           |
+| --------------------------- | -------------------------------------------- | -------------------------------- |
+| Web (`cecilia-homolog`)     | [apps/web/fly.toml](../../apps/web/fly.toml) | Pública. Repassa `/api/v1` à API |
+| API (`cecilia-api-homolog`) | [backend/fly.toml](../../backend/fly.toml)   | Só pela rede privada             |
+| Banco                       | Managed Postgres 18 em `gru`                 | Só a API                         |
 
 O aplicativo usa o mesmo endereço: `EXPO_PUBLIC_API_URL=https://cecilia-homolog.fly.dev/api/v1`.
 
@@ -135,15 +135,14 @@ Isso prova que os dados saem e voltam. A restauração dos backups automáticos 
 
 ## Prazos de retenção: o que falta
 
-| Prazo aprovado | Situação nesta hospedagem |
-|---|---|
-| Backups expiram em até 30 dias | Basic: 10 dias. Developer: prazo não documentado |
+| Prazo aprovado                                   | Situação nesta hospedagem                                                                                                                                                    |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backups expiram em até 30 dias                   | Basic: 10 dias. Developer: prazo não documentado                                                                                                                             |
 | Registros de acesso (data, hora, IP) por 6 meses | **Não atendido.** A API não registra IP, e a Fly.io mantém os logs por 7 dias na busca do Grafana. Precisa de um registro próprio ou de exportação de logs antes da produção |
 
 ## Pendências deste ambiente
 
 - Após o deploy da DEM-023, valide a coleta privada em 9091, importe o painel e confirme os e-mails de falha e recuperação pelo [manual de observabilidade](OBSERVABILIDADE.md). Mantenha a prontidão em `/health/ready`. A rota de alertas não controla o roteamento da Fly.
-- Antes da produção, agrupar endereços IPv6 por bloco /64 nos limites de tentativas: hoje quem tem um bloco troca de endereço e contorna os limites de cadastro e de recuperação.
 - Entrega real de e-mail, ainda não validada ([backend/README.md](../../backend/README.md)).
 - Deploy automático a partir da CI: hoje é o script, rodado à mão.
 
@@ -187,4 +186,3 @@ O build é local, sem o EAS (ADR-044): `expo prebuild` gera `apps/mobile/android
 - A chave da conta de serviço do Firebase (`*firebase-adminsdk*.json`) é segredo do servidor e também fica fora do git. Ela vai para a Fly como `FCM_SERVICE_ACCOUNT`.
 - Depois de mudar o `app.json` (pacote, ícone, `googleServicesFile`), gere a pasta de novo com `npx expo prebuild --platform android --clean`. Ela é apagada e recriada; não edite nada dentro dela à mão.
 - Em `apps/mobile/android`, com `ANDROID_HOME` apontando para o SDK: `./gradlew app:assembleRelease -PreactNativeArchitectures=arm64-v8a`.
-

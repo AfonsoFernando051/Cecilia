@@ -98,6 +98,8 @@ Limites por janela, guardados no banco, com resposta 429 e `Retry-After`:
 | Pedido de recuperação | 3 por e-mail e 20 por endereço por hora |
 | Confirmação de recuperação | 20 por endereço em 15 minutos |
 
+Em IPv6, "endereço" é o bloco /64: quem tem um bloco troca de endereço à vontade.
+
 ## Execução local
 
 A partir da raiz, com as dependências instaladas e PostgreSQL em execução:
