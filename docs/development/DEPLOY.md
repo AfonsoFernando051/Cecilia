@@ -51,7 +51,7 @@ Preços lidos na documentação em 07/12/2026 ([preços](https://docs.fly.io/abo
 
    Esses comandos ficam no histórico do terminal, com os segredos: apague as linhas depois.
 
-   A API não sobe sem SMTP. Para a entrada com Google, acrescente `GOOGLE_CLIENT_ID` ([roteiro](GOOGLE_SIGN_IN.md)); a web recebe o mesmo valor no build, por `NEXT_PUBLIC_GOOGLE_CLIENT_ID` em [apps/web/fly.toml](../../apps/web/fly.toml). O endereço da web precisa estar nas origens JavaScript autorizadas do client ID.
+   A API não sobe sem SMTP, nem com um `SMTP_URL` que tenha usuário e não tenha senha. No usuário e na senha, troque os caracteres especiais pelo código de URL (`@` vira `%40`). No Gmail, a senha é uma senha de app, escrita sem os espaços, e não a da conta. Para a entrada com Google, acrescente `GOOGLE_CLIENT_ID` ([roteiro](GOOGLE_SIGN_IN.md)); a web recebe o mesmo valor no build, por `NEXT_PUBLIC_GOOGLE_CLIENT_ID` em [apps/web/fly.toml](../../apps/web/fly.toml). O endereço da web precisa estar nas origens JavaScript autorizadas do client ID.
 
    Para o preenchimento de links pela administração ([ADR-032](../architecture/ARCHITECTURE.md)), configure `YOUTUBE_API_KEY` e, juntas, `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET`. São opcionais: sem elas, a seção “Preencher links” da área de administração informa que o serviço está indisponível. A cota diária do YouTube é do projeto Google da chave e é dividida com tudo que a usa; para a homologação não disputá-la com o script local, use chaves de projetos diferentes. Mudar um segredo reinicia a API.
 
