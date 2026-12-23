@@ -16,6 +16,13 @@ describe('pseudo-language used to find text written outside the catalog', () => 
     expect(Object.keys(pseudo.entitlements)).toEqual(Object.keys(ptBR.entitlements));
   });
 
+  it('keeps lists as lists, with each text marked', () => {
+    const [first] = pseudo.legal.privacy.sections;
+
+    expect(Array.isArray(pseudo.legal.privacy.sections)).toBe(true);
+    expect(first?.paragraphs[0]).toBe(`⟦${ptBR.legal.privacy.sections[0]?.paragraphs[0]}⟧`);
+  });
+
   it('marks what a text with values returns', () => {
     const versions = (count: number) => (count === 1 ? '1 versão' : `${count} versões`);
     const withValues = pseudoMessages({ ...ptBR, versions } as unknown as typeof ptBR);

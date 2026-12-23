@@ -5,14 +5,21 @@ for (const [path, title, detail] of [
   ['/privacy', 'Privacidade', 'microfone'],
   ['/terms', 'Termos de uso', 'conta'],
 ] as const) {
-  test(`${path} is accessible without a session and distinguishes guidance from approved policies`, async ({
+  test(`${path} is accessible without a session and says who is responsible and since when`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-    await expect(page.getByRole('main')).toContainText('em revisão');
+    const main = page.getByRole('main');
+    await expect(main).toContainText('Em vigor desde 23 de dezembro de 2026');
+    await expect(main).toContainText('Fernando Afonso de Souza Dias');
+    await expect(main).toContainText('Menores de 18 anos');
+    await expect(main.getByRole('link', { name: 'afonsofernando051@gmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:afonsofernando051@gmail.com',
+    );
     await expect(page.getByRole('main')).toContainText(detail);
     if (path === '/privacy') {
       await expect(page.getByRole('main')).toContainText(

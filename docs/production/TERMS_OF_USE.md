@@ -1,5 +1,7 @@
 # Termos de uso do Cecília
 
+> **Publicado em 23/12/2026:** o texto em vigor é o de `legal` em [pt-BR.ts](../../packages/i18n/src/locales/pt-BR.ts). Esta minuta fica como material para a revisão jurídica, que ainda não aconteceu.
+
 > Minuta para revisão jurídica e de produto. Não publicar antes de substituir os campos entre colchetes e aprovar os fluxos de atendimento. Nenhuma contratação é estabelecida por este documento de trabalho.
 
 Versão [versão e vigência]. Serviço oferecido por [identificação e contato do responsável]. Atendimento [canal e endereço]. Consulte também o [aviso de privacidade](PRIVACY_POLICY.md).

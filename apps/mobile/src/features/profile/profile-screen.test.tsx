@@ -267,10 +267,10 @@ describe('ProfileScreen', () => {
 it('shows privacy and terms guidance without leaving the profile', async () => {
   await renderApp(<ProfileScreen />);
   await fireEvent.press(await screen.findByRole('button', { name: 'Privacidade e termos' }));
-  expect(screen.getByText(/em revisão/)).toBeTruthy();
+  expect(screen.getByText(/Em vigor desde/)).toBeTruthy();
   expect(screen.getByText(/microfone/)).toBeTruthy();
   expect(screen.getByText(/mantenha a senha em segredo/)).toBeTruthy();
   expect(screen.queryByText('Direitos autorais')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
-  expect(screen.queryByText(/em revisão/)).toBeNull();
+  expect(screen.queryByText(/Em vigor desde/)).toBeNull();
 });

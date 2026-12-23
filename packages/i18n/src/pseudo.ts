@@ -6,6 +6,7 @@ function mark(value: unknown): unknown {
     const text = value as (...args: unknown[]) => unknown;
     return (...args: unknown[]) => mark(text(...args));
   }
+  if (Array.isArray(value)) return value.map(mark);
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, mark(item)]),
   );

@@ -1104,21 +1104,156 @@ export const ptBR = {
   /** A página pública sobre a exclusão de conta (ADR-022). */
   legal: {
     title: 'Privacidade e termos',
-    review:
-      'Os documentos estão em revisão. Estas orientações explicam como o Cecília funciona hoje.',
+    inForce: 'Em vigor desde 23 de dezembro de 2026.',
+    contact: 'Contato',
+    contactIntro: 'Fernando Afonso de Souza Dias',
+    contactEmail: 'afonsofernando051@gmail.com',
     privacy: {
       title: 'Privacidade',
-      intro:
-        'Seu perfil contém nome e e-mail. A participação em ministérios e eventos pode revelar informações sobre sua religião. Confira quem tem acesso antes de compartilhar um repertório.',
-      detail:
-        'O afinador e o Treino vocal usam o microfone com sua permissão para reconhecer notas no aparelho. O Cecília não grava nem envia o áudio. Você pode revogar a permissão nas configurações do aparelho ou do navegador. Se salvar sua extensão vocal, ela fica neste aparelho ou navegador e pode ser vista por quem o usar, mesmo após trocar de conta. Para apagá-la, abra “Minha extensão” no Treino vocal e escolha “Voltar para grave, média ou aguda”.',
+      sections: [
+        {
+          title: 'Quem cuida dos seus dados',
+          paragraphs: [
+            'Fernando Afonso de Souza Dias é o responsável pelo Cecília e pelas decisões sobre os seus dados pessoais. Para dúvidas e pedidos, use o contato no fim desta página.',
+          ],
+        },
+        {
+          title: 'O que usamos e para quê',
+          paragraphs: [
+            'Conta: nome, e-mail e senha, guardada de forma que ninguém consiga lê-la. Se você entra com o Google, guardamos o identificador da sua conta Google. Servem para entrar, recuperar o acesso e avisar sobre a exclusão da conta.',
+            'Ministérios e eventos: participação, funções, títulos, datas, horários, locais e repertórios. Servem para organizar a equipe e mostrar a cada pessoa o que ela pode ver.',
+            'Biblioteca: as cifras que você envia, as denúncias e as decisões da moderação. Servem para manter e corrigir as músicas.',
+            'Segurança: o endereço de rede e o e-mail contam as tentativas de acesso, para evitar abusos. Registros técnicos, como horário, operação e resultado, ajudam a encontrar falhas.',
+            'O Cecília não vende seus dados nem mostra anúncios.',
+          ],
+        },
+        {
+          title: 'Informações sobre religião',
+          paragraphs: [
+            'Participar de um ministério, de um evento ou de um repertório pode revelar sua religião. Só informe o que quiser que a equipe veja e confira quem tem acesso antes de compartilhar.',
+          ],
+        },
+        {
+          title: 'Quem pode ver',
+          paragraphs: [
+            'Os membros de um ministério veem as informações do grupo, conforme a função de cada um. O seu espaço pessoal é só seu.',
+            'As músicas aprovadas ficam na Biblioteca, para quem tem conta. A moderação vê os envios e as denúncias.',
+            'Quem tem conta e recebe um link de repertório vê as músicas, o nome, o tipo e a data do evento e o nome do ministério, ou o seu, se ele vier do espaço pessoal. Parar de compartilhar não apaga as cópias já feitas.',
+          ],
+        },
+        {
+          title: 'Serviços que usamos',
+          paragraphs: [
+            'A Fly.io hospeda o Cecília e o banco de dados, em São Paulo. O e-mail de recuperação de senha e o de exclusão da conta são enviados pelo Gmail, do Google.',
+            'A entrada com o Google e os avisos no Android usam serviços do Google. Os avisos no navegador passam pelo serviço de notificações dele. O título e o horário do evento podem aparecer na tela bloqueada.',
+            'Essas empresas podem tratar dados fora do Brasil. Links para outros sites, como YouTube e Spotify, seguem as regras deles.',
+          ],
+        },
+        {
+          title: 'Microfone',
+          paragraphs: [
+            'O afinador e o Treino vocal usam o microfone com sua permissão para reconhecer notas no aparelho. O Cecília não grava nem envia o áudio. Você pode revogar a permissão nas configurações do aparelho ou do navegador.',
+            'Se salvar sua extensão vocal, ela fica neste aparelho ou navegador e pode ser vista por quem o usar, mesmo após trocar de conta. Para apagá-la, abra “Minha extensão” no Treino vocal e escolha “Voltar para grave, média ou aguda”.',
+          ],
+        },
+        {
+          title: 'No seu aparelho',
+          paragraphs: [
+            'O navegador usa cookies só para manter e proteger sua sessão. Seu nome, seu e-mail e os repertórios baixados ficam no aparelho para funcionar sem internet. Saia da conta em aparelhos compartilhados.',
+          ],
+        },
+        {
+          title: 'Menores de 18 anos',
+          paragraphs: [
+            'Menores de 18 anos podem usar o Cecília com autorização da mãe, do pai ou de outro responsável legal. Crianças menores de 12 anos só podem usar com a conta criada e acompanhada por ele.',
+            'O responsável pode pedir para ver, corrigir ou excluir os dados do menor pelo contato no fim desta página.',
+          ],
+        },
+        {
+          title: 'Por quanto tempo guardamos',
+          paragraphs: [
+            'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists e espaço pessoal são eliminados.',
+            'Eventos e repertórios do ministério, músicas enviadas e registros da moderação podem continuar, sem o seu nome no cadastro. Cópias de segurança e registros técnicos ainda podem conter dados por algum tempo depois da exclusão.',
+          ],
+        },
+        {
+          title: 'Seus direitos',
+          paragraphs: [
+            'Você pode pedir a confirmação do uso, o acesso, a correção, a cópia ou a exclusão dos seus dados, e se opor a um uso. Podemos confirmar sua identidade antes de responder. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).',
+          ],
+        },
+        {
+          title: 'Mudanças neste aviso',
+          paragraphs: ['Se este aviso mudar, a data no início da página muda junto.'],
+        },
+      ],
     },
     terms: {
       title: 'Termos de uso',
-      intro:
-        'Use sua própria conta e mantenha a senha em segredo. As ações disponíveis em cada ministério dependem das permissões atribuídas a você.',
-      detail:
-        'Ao compartilhar convites e repertórios, confira os destinatários. Arquivos exportados podem continuar com quem os recebeu mesmo depois de você excluir a conta.',
+      sections: [
+        {
+          title: 'O serviço',
+          paragraphs: [
+            'O Cecília ajuda a organizar músicas, eventos e repertórios, sozinho ou em equipe. Ele é oferecido por Fernando Afonso de Souza Dias. Ao criar uma conta, você concorda com estes termos.',
+          ],
+        },
+        {
+          title: 'Sua conta',
+          paragraphs: [
+            'Use sua própria conta, com dados corretos, e mantenha a senha em segredo. Avise pelo contato no fim desta página se achar que alguém entrou nela.',
+          ],
+        },
+        {
+          title: 'Menores de 18 anos',
+          paragraphs: [
+            'Menores de 18 anos precisam da autorização da mãe, do pai ou de outro responsável legal, que também responde pelo uso da conta. Crianças menores de 12 anos só podem usar com a conta criada e acompanhada por ele.',
+          ],
+        },
+        {
+          title: 'Trabalho em equipe',
+          paragraphs: [
+            'As ações disponíveis em cada ministério dependem das permissões atribuídas a você. Respeite a privacidade dos outros participantes e evite colocar endereços residenciais nos eventos.',
+            'Ao compartilhar convites e repertórios, confira os destinatários. Arquivos exportados podem continuar com quem os recebeu mesmo depois de você excluir a conta.',
+          ],
+        },
+        {
+          title: 'Biblioteca',
+          paragraphs: [
+            'As cifras enviadas passam pela moderação antes de aparecer na Biblioteca e podem ser corrigidas ou retiradas. Se encontrar um erro ou conteúdo indevido, denuncie na página da música.',
+          ],
+        },
+        {
+          title: 'O que não é permitido',
+          paragraphs: [
+            'Não acesse contas ou dados de outras pessoas sem permissão, não prejudique o funcionamento do serviço e não envie conteúdo ilegal, ofensivo ou enganoso. Se discordar de uma decisão da moderação, escreva para o contato no fim desta página.',
+          ],
+        },
+        {
+          title: 'Limites do serviço',
+          paragraphs: [
+            'O calendário litúrgico e as sugestões de músicas são um apoio. Confirme com a sua comunidade antes da celebração.',
+            'O serviço pode falhar ou ficar fora do ar, e um aviso pode não chegar. Baixe o repertório e confira a agenda antes do evento. A cópia baixada vale por até 7 dias sem internet.',
+          ],
+        },
+        {
+          title: 'Preço',
+          paragraphs: [
+            'O Cecília é gratuito hoje. Se um dia houver recurso pago, você será avisado antes, e nada será cobrado sem a sua concordância.',
+          ],
+        },
+        {
+          title: 'Sair ou excluir a conta',
+          paragraphs: [
+            'Você pode excluir sua conta no Perfil quando quiser e tem 15 dias para desistir. O aviso de privacidade explica o que é eliminado.',
+          ],
+        },
+        {
+          title: 'Mudanças nestes termos',
+          paragraphs: [
+            'Se estes termos mudarem, a data no início da página muda junto. Nada aqui reduz os direitos que a lei garante a você.',
+          ],
+        },
+      ],
     },
   },
   deletionPage: {
