@@ -1,5 +1,7 @@
 # Google Play · preparação da primeira versão
 
+[Frente 10 · reavaliação do piloto web e Android em 23/12/2026](PILOT_2026-12-23.md)
+
 [Frente 4 · distribuição e ensaio do build 2 em 22/12/2026](DISTRIBUTION_2026-12-22.md)
 
 [Frente 3 · validação Android de 20/12/2026](ANDROID_ACCEPTANCE_2026-12-20.md)

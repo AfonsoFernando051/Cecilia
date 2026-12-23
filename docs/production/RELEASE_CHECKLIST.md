@@ -1,5 +1,7 @@
 # Checklist de liberação do Cecília
 
+[Frente 10 · reavaliação do piloto web e Android em 23/12/2026](PILOT_2026-12-23.md)
+
 [Frente 9 · monitoramento, recuperação e carga em 22/12/2026](MONITORING_RECOVERY_2026-12-22.md)
 
 [Frente 8 · infraestrutura e preparação de publicação em 22/12/2026](INFRA_RELEASE_2026-12-22.md)
@@ -47,7 +49,7 @@
 
 ## 3. Antes do piloto externo e da submissão
 
-- [ ] QA concluiu os [27 cenários](ACCEPTANCE_TESTS.md) e o [roteiro offline](../development/OFFLINE_ACCEPTANCE.md) com evidências por plataforma. Incluir reinício completo em modo avião, perda e retomada da rede, expiração e remoção de acesso.
+- [ ] QA concluiu os [28 cenários](ACCEPTANCE_TESTS.md) e o [roteiro offline](../development/OFFLINE_ACCEPTANCE.md) com evidências por plataforma. Incluir reinício completo em modo avião, perda e retomada da rede, expiração e remoção de acesso.
 - [x] Contraste dos pares de tokens verificado na base.
 - [ ] Validar teclado, foco, zoom, TalkBack e VoiceOver, inclusive após receber um link e abrir o modo músico. [Roteiro](ACCESSIBILITY.md)
 - [ ] Validar Chrome, Firefox, Edge e Safari reais, Android e iOS físicos. Verificar login Google, recuperação e exclusão com e-mail de teste autorizado, links e atualização da versão anterior.
