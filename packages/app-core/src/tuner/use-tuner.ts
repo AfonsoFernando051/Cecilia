@@ -22,6 +22,8 @@ export interface TunerOptions {
 export type TunerStatus =
   /** A plataforma não tem microfone ou não sabe quando o app sai da tela. */
   | { readonly kind: 'unavailable' }
+  /** O sistema vai pedir a permissão: a tela diz para quê, e `retry` a pede. */
+  | { readonly kind: 'explaining' }
   | { readonly kind: 'starting' }
   | { readonly kind: 'listening'; readonly reading: TunerReading }
   /** O app ou a aba foi para segundo plano: o microfone está desligado. */
@@ -54,6 +56,30 @@ export function useTunerAvailable(): boolean {
   return useMicrophone() !== undefined && useAppVisibility() !== undefined;
 }
 
+type Consent = 'checking' | 'explaining' | 'ready';
+
+/** Se já se pode ligar o microfone, ou se antes a pessoa precisa saber para que ele serve. */
+function useConsent() {
+  const willAsk = useMicrophone()?.willAsk;
+  const [consent, setConsent] = useState<Consent>(willAsk ? 'checking' : 'ready');
+
+  useEffect(() => {
+    if (!willAsk) return undefined;
+    let current = true;
+    const settle = (asks: boolean) => {
+      if (current) setConsent(asks ? 'explaining' : 'ready');
+    };
+    // Sem resposta, explicar é o lado seguro: a pessoa ainda liga o microfone com um toque.
+    willAsk().then(settle, () => settle(true));
+    return () => {
+      current = false;
+    };
+  }, [willAsk]);
+
+  const accept = useCallback(() => setConsent('ready'), []);
+  return { consent, accept };
+}
+
 function useTunerSettings({ mode, referenceA4 }: TunerOptions): TunerSettings {
   const tuning = mode.kind === 'instrument' ? mode.tuning : null;
   const lockedString = mode.kind === 'instrument' ? mode.lockedString : null;
@@ -69,7 +95,7 @@ function useTunerSettings({ mode, referenceA4 }: TunerOptions): TunerSettings {
 
 /**
  * Caso de uso do afinador (ADR-033, BR26, BR27). Pede o microfone só quando a tela do afinador
- * está aberta e à vista; para ao sair dela e em segundo plano, e volta sozinho ao reaparecer.
+ * está aberta e à vista, e explica o uso antes da janela do sistema; para ao sair dela e em segundo plano, e volta sozinho ao reaparecer.
  * O som só passa pela análise em memória: nada é guardado nem enviado.
  */
 export function useTuner(options: TunerOptions): TunerController {
@@ -88,8 +114,9 @@ export function useTuner(options: TunerOptions): TunerController {
     restartReading();
   }, [settings, restartReading]);
 
+  const { consent, accept } = useConsent();
   const capture = useMicrophoneCapture({
-    enabled: true,
+    enabled: consent === 'ready',
     onStart: restartReading,
     onBlock: (block) => {
       if (!tuner.current) return;
@@ -98,6 +125,9 @@ export function useTuner(options: TunerOptions): TunerController {
     },
   });
   const { retry, openSettings } = capture;
+  if (capture.available && consent === 'explaining') {
+    return { status: { kind: 'explaining' }, retry: accept, openSettings: null };
+  }
   return { status: statusOf(capture, reading), retry, openSettings };
 }
 

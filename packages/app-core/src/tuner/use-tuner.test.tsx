@@ -313,3 +313,67 @@ describe('useTuner: stopping', () => {
     expect(result.current.status).toEqual({ kind: 'listening', reading: { kind: 'waiting' } });
   });
 });
+
+describe('useTuner: before the system asks for the microphone', () => {
+  async function opened(willAsk: () => Promise<boolean>) {
+    const microphone = fakeMicrophone({ willAsk });
+    const visibility = fakeVisibility();
+    const view = renderTuner({ microphone: microphone.source, appVisibility: visibility.port });
+    await act(async () => undefined);
+    return { microphone, visibility, ...view };
+  }
+
+  it('explains first and opens the microphone only on the tap', async () => {
+    const { microphone, result } = await opened(async () => true);
+
+    expect(result.current.status).toEqual({ kind: 'explaining' });
+    expect(microphone.start).not.toHaveBeenCalled();
+
+    act(() => result.current.retry());
+    expect(microphone.start).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toEqual({ kind: 'starting' });
+    await allow(microphone);
+    expect(result.current.status.kind).toBe('listening');
+  });
+
+  it('keeps waiting for the tap after coming back from the background', async () => {
+    const { microphone, visibility, result } = await opened(async () => true);
+
+    act(() => visibility.hide());
+    act(() => visibility.show());
+
+    expect(result.current.status).toEqual({ kind: 'explaining' });
+    expect(microphone.start).not.toHaveBeenCalled();
+  });
+
+  it('opens right away when the system will not ask', async () => {
+    const { microphone } = await opened(async () => false);
+
+    expect(microphone.start).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens nothing until it knows whether the system will ask', async () => {
+    const { microphone, result } = await opened(() => new Promise<boolean>(() => undefined));
+
+    expect(result.current.status).toEqual({ kind: 'starting' });
+    expect(microphone.start).not.toHaveBeenCalled();
+  });
+
+  it('explains when it cannot tell whether the system will ask', async () => {
+    const { microphone, result } = await opened(() => Promise.reject(new Error('no answer')));
+
+    expect(result.current.status).toEqual({ kind: 'explaining' });
+    expect(microphone.start).not.toHaveBeenCalled();
+  });
+
+  it('explains a refusal after the tap, and asks again on the next one', async () => {
+    const { microphone, result } = await opened(async () => true);
+    act(() => result.current.retry());
+
+    await act(async () => microphone.last().refuse('denied'));
+
+    expect(result.current.status).toEqual({ kind: 'failed', failure: 'denied' });
+    act(() => result.current.retry());
+    expect(microphone.start).toHaveBeenCalledTimes(2);
+  });
+});

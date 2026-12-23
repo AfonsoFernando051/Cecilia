@@ -25,7 +25,7 @@ for (const [path, title, detail] of [
       await expect(page.getByRole('main')).toContainText(
         'afinador e o Treino vocal usam o microfone',
       );
-      await expect(page.getByRole('main')).toContainText(/extensão vocal.*trocar de conta/);
+      await expect(page.getByRole('main')).toContainText(/sua extensão.*trocar de conta/);
       await expect(page.getByRole('main')).toContainText(
         /Minha extensão.*Voltar para grave, média ou aguda/,
       );

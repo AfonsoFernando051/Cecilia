@@ -99,7 +99,7 @@ interface TunerScreenProps {
 
 /**
  * Afinador (RF31, ADR-033): sem conta e sem servidor (BR27). O microfone só é pedido com esta
- * tela aberta e o app à vista, e o som nunca sai do aparelho (BR26).
+ * tela aberta e o app à vista, depois de explicado, e o som nunca sai do aparelho (BR26).
  */
 export function TunerScreen({ onBack }: TunerScreenProps) {
   const t = useMessages();
@@ -113,7 +113,14 @@ export function TunerScreen({ onBack }: TunerScreenProps) {
   const description = listening ? describeTunerReading(status.reading, mode, t) : null;
   const announcement = useTunerAnnouncement(description);
   const failure = status.kind === 'failed' ? status.failure : null;
-  useSpoken(failure ? describeMicrophoneFailure(failure, t).message : announcement);
+  const explaining = status.kind === 'explaining';
+  useSpoken(
+    failure
+      ? describeMicrophoneFailure(failure, t).message
+      : explaining
+        ? t.tuner.explaining
+        : announcement,
+  );
   const reading = listening ? status.reading : null;
 
   const choose = (value: Choice) => {
@@ -147,6 +154,11 @@ export function TunerScreen({ onBack }: TunerScreenProps) {
               description={description}
               cents={reading.kind === 'note' ? reading.cents : 0}
             />
+          ) : explaining ? (
+            <>
+              <Body>{t.tuner.explaining}</Body>
+              <Button label={t.tuner.allowMicrophone} onPress={retry} />
+            </>
           ) : status.kind === 'failed' ? (
             <MicrophoneProblem failure={status.failure} retry={retry} openSettings={openSettings} />
           ) : (

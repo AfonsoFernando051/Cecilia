@@ -1152,8 +1152,9 @@ export const ptBR = {
         {
           title: 'Microfone',
           paragraphs: [
-            'O afinador e o Treino vocal usam o microfone com sua permissão para reconhecer notas no aparelho. O Cecília não grava nem envia o áudio. Você pode revogar a permissão nas configurações do aparelho ou do navegador.',
-            'Se salvar sua extensão vocal, ela fica neste aparelho ou navegador e pode ser vista por quem o usar, mesmo após trocar de conta. Para apagá-la, abra “Minha extensão” no Treino vocal e escolha “Voltar para grave, média ou aguda”.',
+            'O afinador e o Treino vocal usam o microfone, com sua permissão, só para reconhecer as notas do instrumento ou da voz. O som é analisado no próprio aparelho e descartado em seguida. O Cecília não grava nem envia o áudio. O microfone desliga quando você sai desses recursos ou deixa o app em segundo plano.',
+            'Você pode negar ou retirar a permissão nas configurações do aparelho ou do navegador. O afinador e as medições da voz param, e o resto do Cecília continua funcionando.',
+            'As escolhas do Treino vocal, como o nível de cada treino e a sua extensão, se você a salvar, ficam só neste aparelho ou navegador. Quem o usar pode vê-las, mesmo após trocar de conta. Para apagar a extensão, abra “Minha extensão” no Treino vocal e escolha “Voltar para grave, média ou aguda”.',
           ],
         },
         {
@@ -2480,6 +2481,9 @@ export const ptBR = {
     /** Atalho do modo músico e das cópias para o afinador. */
     open: 'Abrir o afinador',
     starting: 'Abrindo o microfone…',
+    /** Antes da janela de permissão do aparelho, junto do botão que a abre. */
+    explaining:
+      'Para afinar, a Cecília precisa ouvir o instrumento. O aparelho vai pedir sua permissão.',
     /** Enquanto o navegador ou o aparelho pede a permissão, fora da página. */
     startingHint: 'Se o navegador perguntar, permita o uso do microfone para esta página.',
     privacy:

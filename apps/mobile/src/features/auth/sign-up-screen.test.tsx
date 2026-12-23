@@ -85,6 +85,6 @@ it('opens privacy information before registration', async () => {
   expect(screen.getAllByText(/Menores de 18 anos/).length).toBeGreaterThan(0);
   expect(screen.getByText(/afonsofernando051@gmail\.com/)).toBeTruthy();
   expect(screen.getByText(/afinador e o Treino vocal usam o microfone/)).toBeTruthy();
-  expect(screen.getByText(/extensão vocal.*trocar de conta/)).toBeTruthy();
+  expect(screen.getByText(/sua extensão.*trocar de conta/)).toBeTruthy();
   expect(screen.getByText(/Minha extensão.*Voltar para grave, média ou aguda/)).toBeTruthy();
 });
