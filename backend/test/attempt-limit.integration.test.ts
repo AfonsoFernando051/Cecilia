@@ -140,6 +140,16 @@ describe('sign-in attempts', () => {
     expect((await from('203.0.113.2')).status).toBe(401);
   });
 
+  it('counts every IPv6 address of a /64 block as one', async () => {
+    const email = unknownAddress();
+    const from = (address: string) =>
+      login(email, undefined, { 'fly-client-ip': address }, behindPlatform);
+    for (let attempt = 1; attempt <= 5; attempt += 1) await from(`2001:db8:1:2::${attempt}`);
+
+    expect((await from('2001:db8:1:2:aaaa::1')).status).toBe(429);
+    expect((await from('2001:db8:1:3::1')).status).toBe(401);
+  });
+
   it('ignores the platform header when none is configured', async () => {
     const email = unknownAddress();
     for (let attempt = 0; attempt < 5; attempt += 1) {
