@@ -1,0 +1,137 @@
+[
+  {
+    "scenario": "catalog",
+    "concurrency": 10,
+    "requests": 30,
+    "errors": 0,
+    "p50": 28,
+    "p95": 54,
+    "p99": 55
+  },
+  {
+    "scenario": "catalog",
+    "concurrency": 50,
+    "requests": 150,
+    "errors": 0,
+    "p50": 97,
+    "p95": 156,
+    "p99": 172
+  },
+  {
+    "scenario": "catalog",
+    "concurrency": 100,
+    "requests": 300,
+    "errors": 0,
+    "p50": 151,
+    "p95": 226,
+    "p99": 257
+  },
+  {
+    "scenario": "catalog",
+    "concurrency": 250,
+    "requests": 750,
+    "errors": 0,
+    "p50": 325,
+    "p95": 579,
+    "p99": 672
+  },
+  {
+    "scenario": "catalog",
+    "concurrency": 500,
+    "requests": 1500,
+    "errors": 0,
+    "p50": 582,
+    "p95": 929,
+    "p99": 1101
+  },
+  {
+    "scenario": "setlist",
+    "concurrency": 10,
+    "requests": 30,
+    "errors": 0,
+    "p50": 22,
+    "p95": 27,
+    "p99": 27
+  },
+  {
+    "scenario": "setlist",
+    "concurrency": 50,
+    "requests": 150,
+    "errors": 0,
+    "p50": 78,
+    "p95": 113,
+    "p99": 115
+  },
+  {
+    "scenario": "setlist",
+    "concurrency": 100,
+    "requests": 300,
+    "errors": 0,
+    "p50": 146,
+    "p95": 217,
+    "p99": 222
+  },
+  {
+    "scenario": "setlist",
+    "concurrency": 250,
+    "requests": 750,
+    "errors": 0,
+    "p50": 314,
+    "p95": 476,
+    "p99": 501
+  },
+  {
+    "scenario": "setlist",
+    "concurrency": 500,
+    "requests": 1500,
+    "errors": 0,
+    "p50": 625,
+    "p95": 966,
+    "p99": 1028
+  },
+  {
+    "scenario": "download",
+    "concurrency": 10,
+    "requests": 30,
+    "errors": 0,
+    "p50": 24,
+    "p95": 34,
+    "p99": 35
+  },
+  {
+    "scenario": "download",
+    "concurrency": 50,
+    "requests": 150,
+    "errors": 0,
+    "p50": 97,
+    "p95": 119,
+    "p99": 120
+  },
+  {
+    "scenario": "download",
+    "concurrency": 100,
+    "requests": 300,
+    "errors": 0,
+    "p50": 186,
+    "p95": 233,
+    "p99": 235
+  },
+  {
+    "scenario": "download",
+    "concurrency": 250,
+    "requests": 750,
+    "errors": 0,
+    "p50": 394,
+    "p95": 529,
+    "p99": 550
+  },
+  {
+    "scenario": "download",
+    "concurrency": 500,
+    "requests": 1500,
+    "errors": 0,
+    "p50": 831,
+    "p95": 1106,
+    "p99": 1213
+  }
+]

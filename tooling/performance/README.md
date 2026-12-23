@@ -12,6 +12,7 @@ pnpm install --frozen-lockfile
 pnpm exec tsc -p tooling/performance
 backend/node_modules/.bin/eslint -c backend/eslint.config.js tooling/performance/*.ts
 bash tooling/performance/run.sh > /tmp/cecilia-medicao.json
+node tooling/release/load-report.mjs /tmp/cecilia-medicao.json
 ~~~
 
 O lançador cria um diretório temporário e um PostgreSQL novo protegido por senha aleatória, em loopback. Define a conexão de teste somente no subprocesso. Usa o [harness do backend](../../backend/test/harness.ts) para aplicar as migrações em schema isolado e servir em porta dinâmica local. Não carregue arquivos .env. Se a porta já estiver ocupada, interrompa o ensaio e aguarde o outro processo. O encerramento normal para o cluster e apaga apenas o diretório gerado. Não use rastreamento de shell com `set -x`.
@@ -23,3 +24,5 @@ A preparação cria 500 sessões distintas, um grupo fictício, 20 músicas sint
 O tempo é medido em milissegundos até consumir o corpo inteiro. Sucesso exige HTTP 200 e resposta não vazia. Erro, redirecionamento ou limite de 15 segundos interrompem a sequência ao terminar o patamar. Um arquivo vazio com saída de erro não é resultado válido. Os percentis usam posto mais próximo, sem interpolação. O ensaio mede rajadas de chegadas simultâneas, não concorrência sustentada nem pessoas por minuto. Não extrapole capacidade comercial a partir dele.
 
 [Resultados e limitações](../../docs/production/PERFORMANCE.md)
+
+O verificador aceita vários arquivos e falha se qualquer um tiver cenários ausentes ou repetidos, contagem incorreta, erros, percentis inválidos ou p95 acima de 500 ms com 100 usuários no catálogo ou repertório. Consulte os [nove ensaios da frente 9](../../docs/production/MONITORING_RECOVERY_2026-12-22.md).

@@ -1,5 +1,7 @@
 # Desempenho da jornada musical
 
+[Frente 9 · monitoramento, recuperação e carga em 22/12/2026](MONITORING_RECOVERY_2026-12-22.md)
+
 [Frente 3 · recuperação, monitoramento, carga e reversão em 22/12/2026](OPERATIONS_2026-12-22.md)
 
 **Reteste de 16/12/2026 sobre a develop em `4737fc8`.** Com 100 participantes, o p95 do repertório ficou entre **215 e 239 ms** nas três execuções após a correção. A mediana dos três p95 caiu de 406 para 228 ms (43,8%). Para o download, caiu de 317 para 225 ms (29,0%). As três operações cumpriram o limite de 500 ms no ensaio local com 100 participantes. A abertura em até dois segundos no aparelho de referência continua pendente para o [RNF03](../product/REQUIREMENTS.md).

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Teste de restauração (DEM-012): copia o banco de origem, restaura num banco vazio e compara
-# as linhas de cada tabela. Não escreve na origem. O destino precisa estar vazio.
+# as linhas de cada tabela e o estado das sequências. Não escreve na origem. O destino precisa estar vazio.
 #
 #   SOURCE_DATABASE_URL=... RESTORE_DATABASE_URL=... bash scripts/verify-restore.sh
 #
@@ -22,10 +22,12 @@ fingerprint() {
 
 tables="SELECT format('%I.%I', schemaname, tablename) FROM pg_tables
         WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1"
+sequences="SELECT format('%I.%I', schemaname, sequencename) FROM pg_sequences
+           WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1"
 
-existing=$(query "$RESTORE_DATABASE_URL" "$tables")
+existing=$(query "$RESTORE_DATABASE_URL" "($tables) UNION ALL ($sequences) LIMIT 1")
 if [ -n "$existing" ]; then
-  echo "O destino já tem tabelas; use um banco vazio." >&2
+  echo "O destino já tem tabelas ou sequências. Use um banco vazio." >&2
   exit 1
 fi
 
@@ -54,6 +56,20 @@ while read -r table; do
     divergent=1
   fi
 done <<<"$source_tables"
+
+# Uma sequência pode repetir uma chave mesmo com todas as linhas preservadas.
+# Ler o estado sem chamar nextval, que alteraria os dois bancos.
+source_sequences=$(query "$SOURCE_DATABASE_URL" "$sequences")
+while IFS= read -r sequence; do
+  [ -n "$sequence" ] || continue
+  state="SELECT last_value, is_called FROM $sequence"
+  expected=$(query "$SOURCE_DATABASE_URL" "$state")
+  restored=$(query "$RESTORE_DATABASE_URL" "$state")
+  if [ "$expected" != "$restored" ]; then
+    echo "DIVERGE: $sequence tem estado diferente" >&2
+    divergent=1
+  fi
+done <<<"$source_sequences"
 
 if [ "$divergent" -ne 0 ]; then exit 1; fi
 echo "Restauração conferida."
