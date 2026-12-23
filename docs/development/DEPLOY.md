@@ -156,7 +156,24 @@ Isso prova que os dados saem e voltam. A restauração dos backups automáticos 
 4. Dados: com a homologação parada, copie o banco dela para o de produção, ainda vazio, e compare as contagens. Contas e senhas vão junto. Apague as sessões e as inscrições de push copiadas, para a produção não avisar aparelhos da homologação.
 5. Faça a [release](GIT_FLOW.md#release) e, num checkout limpo da tag, rode `bash scripts/deploy-production.sh`. Ele recusa publicar sem tag anotada da `main` com a CI verde.
 
-O plano Developer guarda o backup por 1 dia, aceita até 20 conexões e pausa sem uso. Antes de abrir ao público, configure uma cópia diária fora dele e teste a restauração. Para voltar atrás, siga o [processo de release](../production/RELEASE_PROCESS.md).
+### Cópia diária
+
+Decisão e limites na [ADR-049](../architecture/ARCHITECTURE.md). O plano Developer guarda a cópia por 1 dia, aceita até 20 conexões e pausa sem uso.
+
+1. Gere o par de chaves no computador do usuário: `age-keygen -o ~/cecilia-backup.key`. Guarde o arquivo também fora dele. Só a chave pública, que começa com `age1`, vai para a Fly.
+2. Crie o app `appcecilia-backup`, o bucket privado dele com `fly storage create` e os segredos `DATABASE_URL` (com `fly mpg attach`) e `BACKUP_PUBLIC_KEY`.
+3. Na raiz, publique a rotina:
+
+   ```sh
+   fly machine run . --app appcecilia-backup --dockerfile ops/backup/Dockerfile \
+     --region gru --vm-size shared-cpu-1x --vm-memory 512 --schedule daily --restart no
+   ```
+
+4. Confira nos logs a linha `Cópia enviada` e teste a restauração: baixe a cópia, abra com `age --decrypt -i ~/cecilia-backup.key` e restaure com `pg_restore` 18 num banco vazio.
+
+A mesma imagem tem o `verify-restore.sh`, que copia um banco para outro vazio e compara o conteúdo. Ele serve para levar os dados da homologação: o `pg_dump` precisa ser 18.
+
+Para voltar atrás, siga o [processo de release](../production/RELEASE_PROCESS.md).
 
 ## Links de convite no app instalado
 

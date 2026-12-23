@@ -1460,3 +1460,23 @@ OpenAPI 0.32.0.
 - No iOS, o `AudioStream` do SDK 58 põe a sessão em `.record`, e o app não toca nada enquanto escuta. O adaptador declara `silencesPlayback`, e o Treino vocal não oferece o microfone aí (DEM-111).
 
 **Limites.** Nada foi medido em aparelho nem com voz real. A validação está em [Testes e validação](../vocal-studio/15-testes-e-validacao.md).
+
+## ADR-049 — Cópia diária do banco, criptografada e fora dele
+**Aceita** em 23/12/2026. O usuário escolheu a cópia automática na Fly.
+
+**Contexto.** O plano Developer do banco guarda uma cópia por 1 dia, no próprio serviço. Um erro percebido depois disso, ou a perda do cluster, não teria volta.
+
+**Decisão.**
+- Uma máquina agendada da Fly (`appcecilia-backup`) roda uma vez por dia [backup.sh](../../ops/backup/backup.sh): `pg_dump`, conferência do arquivo, criptografia com `age` e envio a um bucket privado do Tigris.
+- A máquina só conhece a chave pública. A privada fica com o usuário, fora da Fly e do repositório: sem ela, ninguém lê as cópias, nem ele.
+- As cópias com mais de 30 dias saem só depois de um envio que deu certo, dentro do prazo da DEM-006.
+
+**Alternativas.** Plano Basic do banco: guarda 10 dias, mas custa US$ 38 por mês e fica no mesmo fornecedor. Artefatos do GitHub: o repositório é público. Computador do usuário: só copia quando está ligado.
+
+**Impacto.** App e bucket novos na Fly, sem mudança na API. As ferramentas `age` e `rclone` entram só na imagem da rotina. Custo esperado perto de zero: 5 GB gratuitos no Tigris e poucos minutos de máquina por dia.
+
+**Limites.**
+- A Fly não garante o horário, e uma falha da rotina não avisa ninguém: confira a data da última cópia no bucket.
+- O bucket não fica preso a São Paulo. Por isso a cópia sai criptografada.
+- Quem pede a exclusão da conta ainda aparece nas cópias por até 30 dias. Depois de restaurar uma cópia, as exclusões feitas desde então precisam ser refeitas.
+- A Fly hospeda também as cópias: perder a conta dela é perder tudo. Baixe uma cópia de tempos em tempos.
