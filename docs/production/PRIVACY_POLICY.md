@@ -1,5 +1,7 @@
 # Aviso de privacidade do Cecília
 
+> **Publicado em 23/12/2026:** o texto em vigor é o de `legal` em [pt-BR.ts](../../packages/i18n/src/locales/pt-BR.ts). Esta minuta fica como material para a revisão jurídica, que ainda não aconteceu.
+
 > Minuta para revisão jurídica. Não publicar com campos entre colchetes ou sem conferir a versão efetivamente distribuída. O [inventário](DATA_INVENTORY.md) e a [auditoria](PRIVACY_AUDIT.md) são documentos internos. Validar fluxos de menores, hipóteses legais, prazos e contatos antes do lançamento.
 
 Vigência [data e versão]. Quem responde pelo tratamento dos seus dados é [nome ou razão social, identificação, endereço e canal de privacidade]. Para falar com a pessoa responsável pela proteção de dados, use [identificação e contato aplicáveis].

@@ -18,9 +18,22 @@ export function LegalPage({ topic }: { readonly topic: 'privacy' | 'terms' }) {
           <LogoMark />
           {t.common.appName}
         </Link>
-        <PageHeader title={text.title} description={t.legal.review} />
-        <p>{text.intro}</p>
-        <p>{text.detail}</p>
+        <PageHeader title={text.title} description={t.legal.inForce} />
+        {text.sections.map((section) => (
+          <section key={section.title} className="grid gap-2">
+            <h2>{section.title}</h2>
+            {section.paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </section>
+        ))}
+        <section className="grid justify-items-start gap-2">
+          <h2>{t.legal.contact}</h2>
+          <p>{t.legal.contactIntro}</p>
+          <a className="break-all underline" href={`mailto:${t.legal.contactEmail}`}>
+            {t.legal.contactEmail}
+          </a>
+        </section>
         <Link className="justify-self-start underline" href="/delete-account">
           {t.deletionPage.title}
         </Link>
