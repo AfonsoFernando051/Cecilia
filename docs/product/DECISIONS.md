@@ -165,10 +165,10 @@ O usuário pediu que a recuperação de senha diga quando o e-mail não tem cont
 O usuário decidiu:
 - Domínio `appcecilia.com.br`, com o plano de banco mais barato da Fly.
 - Os dados da homologação vão para a produção.
-- Aberto a todos, inclusive a menores de idade.
+- Aberto a quem tem 13 anos ou mais. No mesmo dia, ao declarar o público-alvo no Google Play, trocou a decisão anterior, que incluía crianças.
 - Fernando Afonso de Souza Dias responde pelo serviço e pelos dados, com contato em afonsofernando051@gmail.com. Os dois dados são públicos.
 
-Proposto por Claude nos textos e ainda sem revisão jurídica: menor de 18 anos usa com autorização do responsável legal, e menor de 12 só com a conta criada e acompanhada por ele. O cadastro não pergunta a idade nem registra essa autorização.
+Proposto por Claude nos textos e ainda sem revisão jurídica: quem tem de 13 a 17 anos usa com autorização do responsável legal. O cadastro não pergunta a idade nem registra essa autorização.
 
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

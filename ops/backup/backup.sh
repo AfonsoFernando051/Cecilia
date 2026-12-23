@@ -20,8 +20,8 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 name="cecilia-$(date -u +%Y%m%dT%H%M%SZ).dump"
 
-# Pelo ambiente, o endereço do banco não aparece na lista de processos.
-PGDATABASE="$DATABASE_URL" pg_dump --format=custom --no-owner --no-privileges --file="$work/$name"
+# O pg_dump só lê o endereço completo como argumento. A máquina roda apenas esta rotina.
+pg_dump --dbname="$DATABASE_URL" --format=custom --no-owner --no-privileges --file="$work/$name"
 pg_restore --list "$work/$name" >/dev/null
 age --encrypt --recipient "$BACKUP_PUBLIC_KEY" --output "$work/$name.age" "$work/$name"
 rclone copyto "$work/$name.age" "copias:$BUCKET_NAME/$name.age"

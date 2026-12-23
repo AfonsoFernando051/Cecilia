@@ -32,9 +32,13 @@ if [ -n "$existing" ]; then
 fi
 
 dump=$(mktemp)
-trap 'rm -f "$dump"' EXIT
+contents=$(mktemp)
+trap 'rm -f "$dump" "$contents"' EXIT
 pg_dump --format=custom --no-owner --no-privileges --file="$dump" "$SOURCE_DATABASE_URL"
-pg_restore --single-transaction --no-owner --no-privileges --exit-on-error --dbname="$RESTORE_DATABASE_URL" "$dump"
+# O banco gerenciado já traz extensões do provedor, que só ele pode criar ou comentar.
+managed=$(query "$RESTORE_DATABASE_URL" "SELECT string_agg(extname, '|') FROM pg_extension")
+pg_restore --list "$dump" | grep -vE " EXTENSION (- )?($managed) " >"$contents"
+pg_restore --single-transaction --no-owner --no-privileges --exit-on-error --use-list="$contents" --dbname="$RESTORE_DATABASE_URL" "$dump"
 
 # Gravações na origem depois da cópia aparecem como diferença: rode com o ambiente parado.
 divergent=0

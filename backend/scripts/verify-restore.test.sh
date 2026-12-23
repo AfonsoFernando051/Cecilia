@@ -17,7 +17,7 @@ pg_ctl -D "$work/data" -l "$work/server.log" -w \
 
 url() { echo "postgresql://postgres@127.0.0.1:$port/$1"; }
 sql() { psql -X -v ON_ERROR_STOP=1 -qtA "$(url "$1")" -c "$2"; }
-for name in source empty used short changed sequence; do createdb -h 127.0.0.1 -p "$port" -U postgres "$name"; done
+for name in source managed empty used short changed sequence; do createdb -h 127.0.0.1 -p "$port" -U postgres "$name"; done
 
 DATABASE_URL=$(url source) node node_modules/node-pg-migrate/bin/node-pg-migrate.js up >/dev/null
 sql source "INSERT INTO users (auth_issuer, auth_subject, email, display_name)
@@ -31,6 +31,12 @@ output=$(verify empty) || fail "restauração em banco vazio deveria passar"
 grep -q 'public.users 2' <<<"$output" || fail "deveria contar as linhas de public.users"
 [ "$(sql empty 'SELECT count(*) FROM users')" = 2 ] || fail "os dados deveriam estar no destino"
 echo "ok: restaura num banco vazio e confere as contagens"
+
+# No banco gerenciado, o provedor cria extensões que o dono do banco não pode alterar.
+sql managed "CREATE EXTENSION pg_trgm; CREATE ROLE dono LOGIN; ALTER DATABASE managed OWNER TO dono; ALTER SCHEMA public OWNER TO dono"
+SOURCE_DATABASE_URL=$(url source) RESTORE_DATABASE_URL=$(url managed | sed 's/postgres@/dono@/') \
+  bash scripts/verify-restore.sh >/dev/null || fail "deveria aceitar extensões que o destino já tem"
+echo "ok: aceita as extensões que o provedor já criou no destino"
 
 sql used 'CREATE SEQUENCE ja_existia_seq'
 if verify used >/dev/null 2>&1; then fail "deveria recusar um destino com sequências"; fi
@@ -49,6 +55,7 @@ echo "ok: recusa um destino que já tem tabelas"
 mkdir "$work/bin"
 cat >"$work/bin/pg_restore" <<LOSSY
 #!/usr/bin/env bash
+[ "\$1" != --list ] || exec "$bindir/pg_restore" "\$@"
 "$bindir/pg_restore" "\$@"
 psql -X -qtA "$(url short)" -c "DELETE FROM users WHERE auth_subject = 'dois'"
 LOSSY
@@ -63,6 +70,7 @@ echo "ok: falha quando uma tabela diverge"
 cat >"$work/bin/pg_restore" <<CHANGED
 #!/usr/bin/env bash
 set -e
+[ "\$1" != --list ] || exec "$bindir/pg_restore" "\$@"
 "$bindir/pg_restore" "\$@"
 psql -X -v ON_ERROR_STOP=1 -qtA "$(url changed)" -c "UPDATE users SET display_name='Valor alterado' WHERE auth_subject='dois'"
 CHANGED
@@ -78,6 +86,7 @@ sql source "CREATE SEQUENCE recovery_test; SELECT nextval('recovery_test')" >/de
 cat >"$work/bin/pg_restore" <<SEQUENCE
 #!/usr/bin/env bash
 set -e
+[ "\$1" != --list ] || exec "$bindir/pg_restore" "\$@"
 "$bindir/pg_restore" "\$@"
 psql -X -v ON_ERROR_STOP=1 -qtA "$(url sequence)" -c "SELECT setval('recovery_test',1,false)" >/dev/null
 SEQUENCE

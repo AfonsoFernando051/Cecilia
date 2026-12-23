@@ -1104,7 +1104,7 @@ export const ptBR = {
   /** A página pública sobre a exclusão de conta (ADR-022). */
   legal: {
     title: 'Privacidade e termos',
-    inForce: 'Em vigor desde 23 de dezembro de 2026.',
+    inForce: 'Em vigor desde 24 de dezembro de 2026.',
     contact: 'Contato',
     contactIntro: 'Fernando Afonso de Souza Dias',
     contactEmail: 'afonsofernando051@gmail.com',
@@ -1164,9 +1164,9 @@ export const ptBR = {
           ],
         },
         {
-          title: 'Menores de 18 anos',
+          title: 'Idade mínima',
           paragraphs: [
-            'Menores de 18 anos podem usar o Cecília com autorização da mãe, do pai ou de outro responsável legal. Crianças menores de 12 anos só podem usar com a conta criada e acompanhada por ele.',
+            'O Cecília é para quem tem 13 anos ou mais. De 13 a 17 anos, o uso depende da autorização da mãe, do pai ou de outro responsável legal.',
             'O responsável pode pedir para ver, corrigir ou excluir os dados do menor pelo contato no fim desta página.',
           ],
         },
@@ -1205,9 +1205,9 @@ export const ptBR = {
           ],
         },
         {
-          title: 'Menores de 18 anos',
+          title: 'Idade mínima',
           paragraphs: [
-            'Menores de 18 anos precisam da autorização da mãe, do pai ou de outro responsável legal, que também responde pelo uso da conta. Crianças menores de 12 anos só podem usar com a conta criada e acompanhada por ele.',
+            'O Cecília é para quem tem 13 anos ou mais. De 13 a 17 anos, é preciso ter autorização da mãe, do pai ou de outro responsável legal, que também responde pelo uso da conta.',
           ],
         },
         {
