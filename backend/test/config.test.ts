@@ -54,6 +54,21 @@ describe('readEnvironment', () => {
     expect(problemWith({ MAIL_FROM: undefined })).toThrow(/MAIL_FROM/);
   });
 
+  it('refuses an SMTP address with only half of the credentials, without repeating it', () => {
+    for (const url of [
+      'smtps://conta%40example.test:@smtp.example.test:465',
+      'smtps://conta%40example.test@smtp.example.test:465',
+      'smtps://:segredo@smtp.example.test:465',
+    ]) {
+      expect(problemWith({ SMTP_URL: url })).toThrow(/^Invalid backend configuration: SMTP_URL$/);
+    }
+  });
+
+  it('accepts an SMTP server that asks for no credentials', () => {
+    const url = 'smtp://127.0.0.1:1025';
+    expect(problemWith({ SMTP_URL: url })().mail).toMatchObject({ kind: 'smtp', url });
+  });
+
   it('accepts a local mail outbox in development only', () => {
     const local = {
       SMTP_URL: undefined,

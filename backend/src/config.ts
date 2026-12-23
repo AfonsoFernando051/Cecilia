@@ -27,6 +27,15 @@ function isSafeUrl(value: string): boolean {
 
 const safeUrl = z.url().refine(isSafeUrl);
 
+/**
+ * Usuário e senha juntos, ou nenhum dos dois. Só com o usuário a API subiria, mas o servidor de
+ * e-mail recusaria todo envio, e isso só apareceria para quem pedisse o link de redefinição.
+ */
+function hasWholeCredentials(value: string): boolean {
+  const { username, password } = new URL(value);
+  return Boolean(username) === Boolean(password);
+}
+
 const webOrigins = z
   .string()
   .transform((list) => list.split(',').map((origin) => origin.trim()))
@@ -71,7 +80,10 @@ const environmentSchema = z.object({
   AUTH_SIGNING_KEY: signingKey,
   WEB_ORIGINS: webOrigins,
   PASSWORD_RESET_URL: safeUrl,
-  SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+  SMTP_URL: z
+    .url({ protocol: /^smtps?$/ })
+    .refine(hasWholeCredentials)
+    .optional(),
   MAIL_FROM: z.string().trim().min(1).optional(),
   MAIL_OUTBOX_DIR: z.string().trim().min(1).optional(),
   TRUSTED_PROXIES: z.string().trim().min(1).optional(),
