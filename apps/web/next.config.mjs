@@ -92,5 +92,14 @@ export default {
   devIndicators: false,
   poweredByHeader: false,
   headers: async () => [{ source: '/:path*', headers: protectiveHeaders }],
+  // A sessão só vale na origem que a API conhece (WEB_ORIGINS): pelo `www`, ninguém entraria.
+  redirects: async () => [
+    {
+      source: '/:path*',
+      has: [{ type: 'host', value: 'www.appcecilia.com.br' }],
+      destination: 'https://appcecilia.com.br/:path*',
+      permanent: true,
+    },
+  ],
   rewrites: async () => rewrites,
 };

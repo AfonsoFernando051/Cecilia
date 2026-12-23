@@ -49,3 +49,15 @@ test('the browser loads the theme and offline pages without CSP violations', asy
   }
   expect(violations).toEqual([]);
 });
+
+test('the www address leads to the main one, the only the API accepts for a session', async ({
+  request,
+}) => {
+  const from = (host: string) =>
+    request.get('/invite?origem=grupo', { headers: { host }, maxRedirects: 0 });
+
+  const www = await from('www.appcecilia.com.br');
+  expect(www.status()).toBe(308);
+  expect(www.headers()['location']).toBe('https://appcecilia.com.br/invite?origem=grupo');
+  expect((await from('appcecilia.com.br')).status()).toBe(200);
+});
