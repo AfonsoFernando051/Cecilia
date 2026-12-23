@@ -147,6 +147,18 @@ Isso prova que os dados saem e voltam. A restauração dos backups automáticos 
 - Entrega real de e-mail, ainda não validada ([backend/README.md](../../backend/README.md)).
 - Deploy automático a partir da CI: hoje é o script, rodado à mão.
 
+## Produção
+
+**Ainda não criada em 23/12/2026.** Ficará em `https://appcecilia.com.br`, com os apps `appcecilia` (web, [configuração](../../apps/web/fly.production.toml)) e `appcecilia-api` ([configuração](../../backend/fly.production.toml)) e um banco próprio. Cria custo: só com o aceite do usuário.
+
+1. Crie os dois apps e o banco `appcecilia` no plano Developer, como na preparação acima, e ligue o banco à API.
+2. Grave segredos próprios. `AUTH_SIGNING_KEY` e o par VAPID são novos, nunca os da homologação. `SMTP_URL` e `MAIL_FROM` vão juntos. `GOOGLE_CLIENT_ID` é o de `NEXT_PUBLIC_GOOGLE_CLIENT_ID`. Na web, grave `INVITATION_ANDROID_SHA256`.
+3. Domínio: `fly certs add appcecilia.com.br -a appcecilia` mostra os registros `A` e `AAAA` a criar no Registro.br. Acrescente `https://appcecilia.com.br` às origens JavaScript do client ID Web do Google.
+4. Dados: com a homologação parada, copie o banco dela para o de produção, ainda vazio, e compare as contagens. Contas e senhas vão junto. Apague as sessões e as inscrições de push copiadas, para a produção não avisar aparelhos da homologação.
+5. Faça a [release](GIT_FLOW.md#release) e, num checkout limpo da tag, rode `bash scripts/deploy-production.sh`. Ele recusa publicar sem tag anotada da `main` com a CI verde.
+
+O plano Developer guarda o backup por 1 dia, aceita até 20 conexões e pausa sem uso. Antes de abrir ao público, configure uma cópia diária fora dele e teste a restauração. Para voltar atrás, siga o [processo de release](../production/RELEASE_PROCESS.md).
+
 ## Links de convite no app instalado
 
 Os convites usam `https://<host>/invite#code=…`. Se a abertura nativa não estiver associada,
