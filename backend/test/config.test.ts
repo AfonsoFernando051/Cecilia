@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readEnvironment } from '../src/config';
+import { generateVapidKeys } from '../src/notifications/infrastructure/vapid-keys';
 
 const signingKey = JSON.stringify({ kty: 'EC', crv: 'P-256', x: 'x', y: 'y', d: 'd' });
 
@@ -53,6 +54,21 @@ describe('readEnvironment', () => {
     expect(problemWith({ MAIL_FROM: undefined })).toThrow(/MAIL_FROM/);
   });
 
+  it('refuses an SMTP address with only half of the credentials, without repeating it', () => {
+    for (const url of [
+      'smtps://conta%40example.test:@smtp.example.test:465',
+      'smtps://conta%40example.test@smtp.example.test:465',
+      'smtps://:segredo@smtp.example.test:465',
+    ]) {
+      expect(problemWith({ SMTP_URL: url })).toThrow(/^Invalid backend configuration: SMTP_URL$/);
+    }
+  });
+
+  it('accepts an SMTP server that asks for no credentials', () => {
+    const url = 'smtp://127.0.0.1:1025';
+    expect(problemWith({ SMTP_URL: url })().mail).toMatchObject({ kind: 'smtp', url });
+  });
+
   it('accepts a local mail outbox in development only', () => {
     const local = {
       SMTP_URL: undefined,
@@ -101,5 +117,128 @@ describe('readEnvironment', () => {
 
   it('refuses an origin with a path', () => {
     expect(problemWith({ WEB_ORIGINS: 'https://app.example.test/app' })).toThrow(/WEB_ORIGINS/);
+  });
+
+  describe('link search keys (ADR-032)', () => {
+    it('leaves the search unavailable when no key is configured', () => {
+      expect(problemWith({})().linkSearch).toEqual({});
+      expect(problemWith({ YOUTUBE_API_KEY: '' })().linkSearch).toEqual({});
+    });
+
+    it('reads the YouTube key and the Spotify pair independently', () => {
+      expect(problemWith({ YOUTUBE_API_KEY: 'yt-key' })().linkSearch).toEqual({
+        youtubeApiKey: 'yt-key',
+      });
+      expect(
+        problemWith({ SPOTIFY_CLIENT_ID: 'id', SPOTIFY_CLIENT_SECRET: 'secret' })().linkSearch,
+      ).toEqual({ spotify: { clientId: 'id', clientSecret: 'secret' } });
+    });
+
+    it('refuses half of the Spotify pair, naming only the variable', () => {
+      expect(problemWith({ SPOTIFY_CLIENT_ID: 'id' })).toThrow(/SPOTIFY_CLIENT_SECRET/);
+      expect(problemWith({ SPOTIFY_CLIENT_SECRET: 'secret' })).toThrow(/SPOTIFY_CLIENT_ID/);
+      expect(problemWith({ SPOTIFY_CLIENT_ID: 'distinctive-id-value' })).not.toThrow(
+        /distinctive-id-value/,
+      );
+    });
+  });
+
+  describe('push reminders (ADR-044)', () => {
+    const serviceAccount = {
+      type: 'service_account',
+      project_id: 'cecilia-teste',
+      private_key_id: 'chave-1',
+      private_key: '-----BEGIN PRIVATE KEY-----\nsegredo-da-chave\n-----END PRIVATE KEY-----\n',
+      client_email: 'push@cecilia-teste.iam.gserviceaccount.com',
+      token_uri: 'https://oauth2.googleapis.com/token',
+    };
+
+    it('turns every channel off when no push service is configured', () => {
+      expect(problemWith({})().push).toEqual({});
+    });
+
+    it('reads the Firebase service account from its JSON key', () => {
+      const config = problemWith({ FCM_SERVICE_ACCOUNT: JSON.stringify(serviceAccount) })();
+
+      expect(config.push).toEqual({
+        fcm: {
+          projectId: 'cecilia-teste',
+          clientEmail: 'push@cecilia-teste.iam.gserviceaccount.com',
+          privateKey: serviceAccount.private_key,
+        },
+      });
+    });
+
+    it.each([
+      ['text that is not JSON', 'segredo-da-chave'],
+      ['a key of another kind', JSON.stringify({ ...serviceAccount, type: 'authorized_user' })],
+      ['a key without the private part', JSON.stringify({ ...serviceAccount, private_key: '' })],
+    ])('refuses %s, naming only the variable', (_case, value) => {
+      expect(problemWith({ FCM_SERVICE_ACCOUNT: value })).toThrow(/FCM_SERVICE_ACCOUNT/);
+      expect(problemWith({ FCM_SERVICE_ACCOUNT: value })).not.toThrow(/segredo-da-chave/);
+    });
+
+    describe('Web Push', () => {
+      const vapid = generateVapidKeys();
+      const webPush = {
+        WEB_PUSH_PUBLIC_KEY: vapid.publicKey,
+        WEB_PUSH_PRIVATE_KEY: vapid.privateKey,
+        WEB_PUSH_SUBJECT: 'mailto:avisos@cecilia.test',
+      };
+
+      it('reads the VAPID pair and the contact of the server', () => {
+        expect(problemWith(webPush)().push).toEqual({
+          webPush: {
+            publicKey: vapid.publicKey,
+            privateKey: vapid.privateKey,
+            subject: 'mailto:avisos@cecilia.test',
+          },
+        });
+      });
+
+      it('keeps the web channel off without the three variables, next to the Android one', () => {
+        const config = problemWith({ FCM_SERVICE_ACCOUNT: JSON.stringify(serviceAccount) })();
+
+        expect(config.push).not.toHaveProperty('webPush');
+      });
+
+      it('accepts a contact page over HTTPS and padded base64url keys', () => {
+        const config = problemWith({
+          ...webPush,
+          WEB_PUSH_PUBLIC_KEY: `${vapid.publicKey}=`,
+          WEB_PUSH_SUBJECT: 'https://cecilia.test/contato',
+        })();
+
+        expect(config.push?.webPush).toMatchObject({
+          publicKey: vapid.publicKey,
+          subject: 'https://cecilia.test/contato',
+        });
+      });
+
+      it.each(['WEB_PUSH_PUBLIC_KEY', 'WEB_PUSH_PRIVATE_KEY', 'WEB_PUSH_SUBJECT'] as const)(
+        'refuses the pair without %s, naming it',
+        (name) => {
+          expect(problemWith({ ...webPush, [name]: undefined })).toThrow(new RegExp(name));
+        },
+      );
+
+      it.each([
+        ['a public key that is not a P-256 point', { WEB_PUSH_PUBLIC_KEY: 'AAAA' }],
+        ['a private key of another size', { WEB_PUSH_PRIVATE_KEY: 'AAAA' }],
+        ['a contact that is not mailto: or https:', { WEB_PUSH_SUBJECT: 'avisos@cecilia.test' }],
+        ['a contact over plain HTTP', { WEB_PUSH_SUBJECT: 'http://cecilia.test/contato' }],
+      ])('refuses %s', (_case, change) => {
+        expect(problemWith({ ...webPush, ...change })).toThrow(/WEB_PUSH_/);
+      });
+
+      it('refuses keys of two different pairs, without showing them', () => {
+        const other = generateVapidKeys();
+        const mixed = problemWith({ ...webPush, WEB_PUSH_PUBLIC_KEY: other.publicKey });
+
+        expect(mixed).toThrow(/WEB_PUSH_PRIVATE_KEY/);
+        expect(mixed).not.toThrow(new RegExp(vapid.privateKey));
+        expect(mixed).not.toThrow(new RegExp(other.publicKey));
+      });
+    });
   });
 });

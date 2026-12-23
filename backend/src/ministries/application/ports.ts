@@ -36,9 +36,12 @@ export interface MembershipRepository {
    * entram em fila, e quem chega depois enxerga o que já foi gravado (BR02, BR13).
    */
   lock(ministryId: string): Promise<Ministry | null>;
-  load(ministryId: string): Promise<MembershipState>;
+  /** Com userId, limita os membros à conta consultada e preserva os papéis do ministério. */
+  load(ministryId: string, userId?: string): Promise<MembershipState>;
   /** Grava uma mudança já aprovada pelas regras do domínio. */
   save(ministryId: string, change: MembershipChange): Promise<void>;
+  /** Quando a pessoa foi removida, pelo mesmo relógio dos convites; `null` se não foi (BR13). */
+  leftAt(ministryId: string, userId: string): Promise<string | null>;
   /** Quem já participa mantém o papel; quem saiu volta com o papel indicado. */
   admit(ministryId: string, userId: string, roleId: string): Promise<void>;
 }
@@ -53,7 +56,6 @@ export interface NewInvitation {
   readonly roleId: string;
   readonly codeHash: string;
   readonly createdBy: string;
-  readonly validityDays: number;
 }
 
 export interface InvitationRepository {
@@ -61,8 +63,7 @@ export interface InvitationRepository {
   find(filter: InvitationFilter): Promise<Invitation[]>;
   insert(invitation: NewInvitation): Promise<Invitation>;
   markRevoked(invitationId: string): Promise<void>;
-  markAccepted(invitationId: string, userId: string): Promise<void>;
-  /** O relógio de quem grava os prazos dos convites. */
+  /** O relógio de quem grava os instantes dos convites. */
   now(): Promise<Date>;
 }
 

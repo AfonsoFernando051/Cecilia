@@ -23,11 +23,11 @@ describe('themeStylesheet', () => {
       ?.slice(selector.length);
 
   it('declares the default palette on :root and .light, and its dark mode on .dark', () => {
-    expect(block(':root,.light')).toContain(`--mm-primary:${themes.orange.light.primary};`);
-    expect(block('.dark')).toContain(`--mm-primary:${themes.orange.dark.primary};`);
+    expect(block(':root,.light')).toContain(`--mm-primary:${themes.cecilia.light.primary};`);
+    expect(block('.dark')).toContain(`--mm-primary:${themes.cecilia.dark.primary};`);
   });
 
-  it.each(['green', 'teal', 'classic'] as const)(
+  it.each(['orange', 'green', 'teal', 'classic'] as const)(
     'lets data-palette="%s" on the page win over the default, in any light or dark container',
     (name) => {
       const root = `[data-palette="${name}"]`;
@@ -41,13 +41,28 @@ describe('themeStylesheet', () => {
     },
   );
 
+  it('lets a container fix the default palette, as the sign-in screens do, over the chosen one', () => {
+    const root = '[data-palette="cecilia"]';
+    const css = themeStylesheet();
+
+    expect(block(`${root},${root} .light`)).toContain(
+      `--mm-primary:${themes.cecilia.light.primary};`,
+    );
+    expect(block(`${root}.dark,.dark ${root},${root} .dark`)).toContain(
+      `--mm-primary:${themes.cecilia.dark.primary};`,
+    );
+    // Depois das outras paletas: num container, a regra que o alcança direto vale sobre a herdada.
+    expect(css.lastIndexOf(root)).toBeGreaterThan(css.lastIndexOf('[data-palette="teal"]'));
+  });
+
   it('tells the browser which color scheme each theme uses', () => {
     expect(block(':root,.light')).toContain('color-scheme:light;');
     expect(block('.dark')).toContain('color-scheme:dark;');
   });
 
   it.each([
-    ['orange', ':root'],
+    ['cecilia', ':root'],
+    ['orange', '[data-palette="orange"]'],
     ['green', '[data-palette="green"]'],
     ['teal', '[data-palette="teal"]'],
     ['classic', '[data-palette="classic"]'],

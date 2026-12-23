@@ -1,16 +1,20 @@
-import type { Page, SongDetail } from '@missa/api-client';
+import type { Page, SongDetail, SongListing } from '@missa/api-client';
 import {
   artistCredit,
+  proposedArtistNames,
   canProposeVersion,
+  mayProposeVersion,
   canViewSong,
   canViewVersion,
+  checkMelody,
   checkSongLinks,
   cleanArtistNames,
   fileReport,
   findArtists,
   isSongAuthor,
   MAX_SONG_ARTISTS,
-  keepMassOnlyTags,
+  normalizeSongTags,
+  proposedSongTags,
   SONG_THEMES,
   splitVersions,
 } from '@missa/domain';
@@ -19,7 +23,9 @@ import type {
   CatalogSong,
   LiturgicalMoment,
   LiturgicalSeason,
+  MelodyRange,
   SongLinks,
+  SongTagging,
   SongTheme,
   SongVersion,
   Viewer,
@@ -52,6 +58,18 @@ export interface ArtistSearchInput {
 export interface SheetInput {
   readonly chordPro: string;
   readonly originalKey: string;
+  /** As notas extremas da melodia, no tom original (BR54). */
+  readonly melody?: MelodyRange | undefined;
+}
+
+/**
+ * Nova versão de uma música: pode trazer links (BR19) e marcações (BR21), que só valem quando
+ * a moderação aprova.
+ */
+export interface ProposalInput extends SheetInput {
+  readonly links?: Partial<SongLinks> | undefined;
+  readonly artists?: readonly string[] | undefined;
+  readonly tags?: SongTagging | undefined;
 }
 
 export interface SubmissionInput extends SheetInput {
@@ -88,7 +106,7 @@ export interface SongsDependencies {
 export class Songs {
   constructor(private readonly deps: SongsDependencies) {}
 
-  async search(viewer: Viewer, input: SearchInput): Promise<Page<CatalogSong>> {
+  async search(viewer: Viewer, input: SearchInput): Promise<Page<SongListing>> {
     const page = Math.max(1, input.page);
     const pageSize = Math.min(Math.max(1, input.pageSize), MAX_PAGE_SIZE);
     const found = await this.deps.songs.searchPublished({
@@ -101,7 +119,10 @@ export class Songs {
       offset: (page - 1) * pageSize,
     });
     return {
-      items: found.items.map((song) => visibleTo(song, viewer)),
+      items: found.items.map(({ current, ...song }) => ({
+        ...visibleTo(song, viewer),
+        ...(current ? { current } : {}),
+      })),
       total: found.total,
       page,
       pageSize,
@@ -160,6 +181,8 @@ export class Songs {
     const { songs, transactions } = this.deps;
     const links = checkSongLinks(input.links);
     if (!links.ok) return Promise.reject(new ApplicationError('invalid', links.error));
+    const melody = checkMelody(input.melody?.lowest, input.melody?.highest);
+    if (!melody.ok) return Promise.reject(new ApplicationError('invalid', 'invalid-melody'));
     const artists = cleanArtistNames(input.artists);
     const credit = artistCredit(artists);
     if (
@@ -170,7 +193,7 @@ export class Songs {
       return Promise.reject(new ApplicationError('invalid', 'invalid-artists'));
     }
     // Quem decide o que vale é o servidor: fora da missa não há momento nem tempo (BR23).
-    const tags = keepMassOnlyTags({
+    const tags = normalizeSongTags({
       moments: input.moments,
       seasons: input.seasons ?? [],
       // Uma vez cada, na ordem em que os apps mostram as categorias.
@@ -190,27 +213,45 @@ export class Songs {
         revision: 1,
         chordPro: input.chordPro,
         originalKey: input.originalKey,
+        melody: melody.value,
         createdBy: viewer.userId,
       });
       return song;
     });
   }
 
-  propose(viewer: Viewer, songId: string, sheet: SheetInput): Promise<SongVersion> {
+  propose(viewer: Viewer, songId: string, sheet: ProposalInput): Promise<SongVersion> {
     const { songs, transactions } = this.deps;
+    const links = checkSongLinks(sheet.links);
+    if (!links.ok) return Promise.reject(new ApplicationError('invalid', links.error));
+    const melody = checkMelody(sheet.melody?.lowest, sheet.melody?.highest);
+    if (!melody.ok) return Promise.reject(new ApplicationError('invalid', 'invalid-melody'));
     return transactions.run(async () => {
       const song = requireVisible(await songs.lock(songId), viewer);
-      if (!isSongAuthor(song, viewer)) throw new ApplicationError('forbidden');
+      // Só quem enviou a música ou a moderação (BR06); o papel vem da conta, no servidor.
+      if (!mayProposeVersion(song, viewer)) throw new ApplicationError('forbidden');
       const versions = await songs.versionsOf(songId);
       if (!canProposeVersion(song, versions, viewer)) {
         throw new ApplicationError('conflict', 'version-not-allowed');
       }
+      const artists = proposedArtistNames(song.artists, sheet.artists);
+      if (
+        artists &&
+        (!artists.length ||
+          artists.length > MAX_SONG_ARTISTS ||
+          artistCredit(artists).length > MAX_CREDIT_LENGTH)
+      )
+        throw new ApplicationError('invalid', 'invalid-artists');
       return songs.insertVersion({
+        ...(artists ? { artists } : {}),
         songId,
         revision: (versions.at(-1)?.revision ?? 0) + 1,
         chordPro: sheet.chordPro,
         originalKey: sheet.originalKey,
+        melody: melody.value,
         createdBy: viewer.userId,
+        links: links.value,
+        tags: sheet.tags ? proposedSongTags(song, sheet.tags) : null,
       });
     });
   }

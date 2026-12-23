@@ -152,8 +152,9 @@ describe('the application frame in another language', () => {
     setLocation('/events/event-sunday-mass');
     const app = await renderApp(<AppShell>{null}</AppShell>, { messages });
 
-    await expectEverythingFromTheCatalog(app, () =>
-      screen.getByRole('link', { name: /Voltar para/ }),
+    await expectEverythingFromTheCatalog(
+      app,
+      () => screen.getAllByRole('link', { name: /Voltar para/ })[0],
     );
   });
 

@@ -1,10 +1,10 @@
 import type { SongDetail } from '@missa/api-client';
-import type { CatalogSong, MinistryEvent, RightsGrant, SetlistItem } from '@missa/domain';
+import type { CatalogSong, MinistryEvent, SetlistItem } from '@missa/domain';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import type { Harness } from './harness';
 import { ministryFixtures } from './ministry-fixtures';
-import { approve } from './rights-fixtures';
+import { approve } from './approval-fixtures';
 
 export const item = (
   song: { songId: string; versionId: string },
@@ -31,7 +31,11 @@ export function setlistFixtures(harness: () => Harness) {
     return found;
   }
 
-  const submitSong = async (token: string, title = `Canção ${randomUUID()}`) => {
+  const submitSong = async (
+    token: string,
+    title = `Canção ${randomUUID()}`,
+    more: Record<string, unknown> = {},
+  ) => {
     const response = await harness().request('/songs/submissions', token, {
       body: {
         title,
@@ -40,6 +44,7 @@ export function setlistFixtures(harness: () => Harness) {
         originalKey: 'G',
         moments: ['entrance'],
         themes: ['mass'],
+        ...more,
       },
     });
     return (await response.json()) as CatalogSong;
@@ -49,15 +54,15 @@ export function setlistFixtures(harness: () => Harness) {
     ((await (await harness().request(`/songs/${songId}`, token)).json()) as SongDetail).latest;
 
   /** Música publicada pela API: uma conta envia, a moderação aprova (BR22). */
-  async function publishedSong(title?: string, change: Partial<RightsGrant> = {}) {
+  async function publishedSong(title?: string, more?: Record<string, unknown>) {
     const judge = await moderator();
     const author = await account();
-    const song = await submitSong(author.token, title);
+    const song = await submitSong(author.token, title, more);
     const version = await versionOf(author.token, song.id);
     const response = await harness().request(
       `/moderation/submissions/${version.id}/decision`,
       judge.token,
-      { body: approve(change) },
+      { body: approve() },
     );
     expect(response.status).toBe(204);
     return { judge, author, songId: song.id, versionId: version.id };

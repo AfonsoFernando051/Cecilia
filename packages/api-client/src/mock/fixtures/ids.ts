@@ -29,5 +29,8 @@ export const MOCK_IDS = {
     pending: 'song-pending',
     removed: 'song-removed',
     reported: 'song-simple-offering',
+    guitarCircle: 'song-guitar-circle',
   },
+  /** Códigos de link já gerados, com o formato dos reais: abrem mesmo depois de recarregar. */
+  sharedSetlists: { sundayMass: 'demo-missa-das-10h-compartilhada' },
 } as const;

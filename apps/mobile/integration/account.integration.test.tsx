@@ -6,6 +6,7 @@ import { ptBR as t } from '@missa/i18n';
 import { screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import {
+  chooseMinistry,
   newPerson,
   openApp,
   openTab,
@@ -51,7 +52,7 @@ it('creates an account and a ministry, and is still signed in after reopening th
 
   await openApp();
 
-  expect(await screen.findByText(/Coral do celular/)).toBeTruthy();
+  await chooseMinistry('Coral do celular');
 });
 
 it('recovers the password through the e-mail sent for the app', async () => {
@@ -63,7 +64,7 @@ it('recovers the password through the e-mail sent for the app', async () => {
   await press(t.auth.forgotPassword);
   await type(t.common.email, person.email);
   await press(t.auth.sendInstructions);
-  expect(await screen.findByText(t.auth.instructionsSent)).toBeTruthy();
+  expect(await screen.findByText(new RegExp(`^${t.auth.instructionsSent}`))).toBeTruthy();
   await waitFor(() => expect(resetTokenFor(person.email)).toBeTruthy());
   await resetThroughTheLink(resetTokenFor(person.email) ?? '', 'outra-senha-bem-longa');
   await press(t.common.back);
@@ -71,7 +72,7 @@ it('recovers the password through the e-mail sent for the app', async () => {
   await signIn(person);
   expect(await screen.findByText(t.auth.invalidCredentials)).toBeTruthy();
   await signIn({ email: person.email, password: 'outra-senha-bem-longa' });
-  expect(await screen.findByRole('button', { name: t.events.new })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: t.events.create })).toBeTruthy();
 });
 
 it('asking to delete the account signs out, and signing in again undoes the request', async () => {
@@ -97,5 +98,5 @@ it('asking to delete the account signs out, and signing in again undoes the requ
 
   // Entrar de novo antes do prazo cancela o pedido e devolve o ministério (ADR-022).
   await signIn(person);
-  expect(await screen.findByText(/Coral de quem sai/)).toBeTruthy();
+  await chooseMinistry('Coral de quem sai');
 });

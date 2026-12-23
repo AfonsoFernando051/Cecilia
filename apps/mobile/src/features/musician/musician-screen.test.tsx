@@ -1,9 +1,10 @@
 import { ApiError } from '@missa/api-client';
 import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { nativeTheme } from '@missa/design-tokens';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { View } from 'react-native';
+import { fakeFrames, measureSheet } from '../../test/fake-frames';
 import { storeKeptUntil } from '../../test/offline-copy';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
@@ -20,6 +21,17 @@ const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 const stage = () => screen.getByTestId('stage');
 
 describe('MusicianScreen', () => {
+  it('lets each musician put a capo on the reading, without changing the key that sounds', async () => {
+    await open();
+    await first();
+
+    await press('Capotraste · Sem capotraste');
+    await fireEvent.press(screen.getByRole('radio', { name: '2ª casa' }));
+
+    expect(await screen.findByText('Tom G · Capotraste na 2ª casa · Toque em F')).toBeTruthy();
+    expect(screen.getAllByText('C/E').length).toBeGreaterThan(0);
+  });
+
   it('shows the first published item with position, moment, key and revision', async () => {
     await open();
     await first();
@@ -40,6 +52,26 @@ describe('MusicianScreen', () => {
 
     expect(screen.getByText('Perdão, Senhor (exemplo)')).toBeTruthy();
     expect(screen.getByText('2 de 8')).toBeTruthy();
+  });
+
+  it('stops the auto scroll when moving to another song (BR38)', async () => {
+    const screenFrames = fakeFrames();
+    await renderApp(<MusicianScreen eventId={MOCK_IDS.events.sundayMass} />, {
+      frames: screenFrames.frames,
+    });
+    await screen.findByText('Luz da Manhã');
+    const first = await measureSheet();
+    await press('Rolar automaticamente');
+    await screenFrames.advance(30);
+    expect(first.scrolled()).toBeGreaterThan(0);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Próxima' }));
+    await screen.findByText('Perdão, Senhor (exemplo)');
+    const second = await measureSheet();
+    await screenFrames.advance(60);
+
+    expect(screen.getByLabelText('Rolar automaticamente')).toBeTruthy();
+    expect(second.scrolled()).toBe(0);
   });
 
   it('starts at the requested item', async () => {
@@ -64,9 +96,20 @@ describe('MusicianScreen', () => {
     expect(screen.getByText('D/F#')).toBeTruthy();
   });
 
+  // Um "Aa" parecia mudar só o tamanho da letra (DEM-097).
+  it('marks the settings with a gear, since they go beyond the text size', async () => {
+    await open();
+    await first();
+
+    const button = within(screen.getByRole('button', { name: 'Ajustes de leitura' }));
+    const icon = button.getByTestId('button-icon', { includeHiddenElements: true });
+    expect(icon).toHaveProp('className', expect.stringMatching(/(^| )lucide-settings( |$)/));
+  });
+
   it('adjusts the text size and hides the chords', async () => {
     await open();
     await first();
+    await press('Ajustes de leitura');
 
     await press('Aumentar fonte');
     expect(screen.getByText('D/F#')).toHaveStyle({ fontSize: 20 });
@@ -75,11 +118,24 @@ describe('MusicianScreen', () => {
     expect(screen.queryByText('D/F#')).toBeNull();
   });
 
+  it('draws the chords above the sheet and hides them with their own switch', async () => {
+    await open();
+    await first();
+    await press('Ajustes de leitura');
+
+    expect(screen.getByLabelText('Acordes da música')).toBeTruthy();
+    await fireEvent(screen.getByLabelText('Mostrar desenhos dos acordes'), 'valueChange', false);
+
+    expect(screen.queryByLabelText('Acordes da música')).toBeNull();
+    expect(screen.getByText('D/F#')).toBeTruthy();
+  });
+
   it('uses its own theme, dark by default', async () => {
     await open();
     await first();
     expect(stage()).toHaveStyle({ backgroundColor: nativeTheme('dark').colors.background });
 
+    await press('Ajustes de leitura');
     await press('Usar tema claro');
 
     expect(stage()).toHaveStyle({ backgroundColor: nativeTheme('light').colors.background });
@@ -88,6 +144,8 @@ describe('MusicianScreen', () => {
   it('colors the chord switch with the palette of the stage', async () => {
     await open();
     await first();
+
+    await press('Ajustes de leitura');
 
     expect(screen.getByLabelText('Mostrar acordes').props.onTintColor).toBe(
       nativeTheme('dark').colors.primary,
@@ -98,13 +156,14 @@ describe('MusicianScreen', () => {
     await open();
     await first();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Modo foco' }));
-    expect(screen.queryByLabelText('Aumentar fonte')).toBeNull();
+    await press('Ajustes de leitura');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar no modo foco' }));
+    expect(screen.queryByLabelText('Ajustes de leitura')).toBeNull();
     expect(screen.getByText('1 de 8')).toBeTruthy();
     expect(screen.getByText('Entrada')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Mostrar controles' }));
 
-    expect(screen.getByLabelText('Aumentar fonte')).toBeTruthy();
+    expect(screen.getByLabelText('Ajustes de leitura')).toBeTruthy();
   });
 
   it('keeps the screen awake and offers a way out', async () => {
@@ -114,6 +173,39 @@ describe('MusicianScreen', () => {
     expect(useKeepAwake).toHaveBeenCalled();
     await press('Sair do modo músico');
     expect(router.back).toHaveBeenCalled();
+  });
+
+  it('opens the tuner over the song, which stays underneath to come back to', async () => {
+    await open();
+    await first();
+
+    await press('Abrir o afinador');
+
+    // Empilhar, e não trocar: voltar do afinador devolve esta tela, na mesma música.
+    expect(router.push).toHaveBeenCalledWith('/tuner');
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('tells which song was on the stage when the tuner opens elsewhere', async () => {
+    const onOpenTuner = jest.fn();
+    await renderApp(<MusicianScreen eventId={events.sundayMass} onOpenTuner={onOpenTuner} />);
+    await first();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Próxima' }));
+    await press('Abrir o afinador');
+
+    expect(onOpenTuner).toHaveBeenCalledWith(2);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('leaves the tuner out of focus mode, with the other controls', async () => {
+    await open();
+    await first();
+
+    await press('Ajustes de leitura');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar no modo foco' }));
+
+    expect(screen.queryByLabelText('Abrir o afinador')).toBeNull();
   });
 
   it('reads the downloaded copy', async () => {
@@ -169,6 +261,40 @@ describe('MusicianScreen with a copy kept on the device (DEM-006, BR12)', () => 
     expect(screen.getByText('Cópia baixada')).toBeTruthy();
   });
 
+  it('opens the chosen song, and not the one in its place in the copy (RF46)', async () => {
+    await renderApp(<MusicianScreen eventId={events.sundayMass} initialItemKey="sm-2" />, {
+      offlineStore: await storeKeptUntil(events.sundayMass, valid),
+    });
+
+    expect(await screen.findByText('Perdão, Senhor (exemplo)')).toBeTruthy();
+    expect(screen.queryByText(/não está/)).toBeNull();
+  });
+
+  it('says that the chosen song is not in the copy, without network to read it', async () => {
+    await renderApp(<MusicianScreen eventId={events.sundayMass} initialItemKey="sm-2" />, {
+      offlineStore: await storeKeptUntil(events.sundayMass, valid),
+      setup: contentUnreachable,
+    });
+
+    expect(await screen.findByText('Canção da cópia')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'A música escolhida não está na cópia baixada. O modo músico abriu na primeira.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('says that the chosen song left the setlist', async () => {
+    await renderApp(<MusicianScreen eventId={events.sundayMass} initialItemKey="gone" />);
+
+    expect(await first()).toBeTruthy();
+    expect(
+      screen.getByText(
+        'A música escolhida não está neste repertório. O modo músico abriu na primeira.',
+      ),
+    ).toBeTruthy();
+  });
+
   it('blocks a copy past its validity when there is no network, until it is renewed', async () => {
     await renderApp(<MusicianScreen eventId={events.sundayMass} />, {
       offlineStore: await storeKeptUntil(events.sundayMass, expired),
@@ -186,8 +312,9 @@ describe('MusicianScreen with a copy kept on the device (DEM-006, BR12)', () => 
       offlineStore: await storeKeptUntil(events.sundayMass, expired),
       setup: async ({ client }) => {
         const read = client.offline.manifest.bind(client.offline);
-        client.offline.manifest = (eventId, purpose) =>
-          purpose === 'download' ? Promise.reject(new ApiError('server')) : read(eventId, purpose);
+        let asked = 0;
+        client.offline.manifest = (eventId) =>
+          (asked += 1) === 1 ? read(eventId) : Promise.reject(new ApiError('server'));
       },
     });
 

@@ -2,14 +2,25 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './accessible';
+import { expectActiveSpace, signOut } from './journeys';
 
 /** Link de redefinição entregue ao adaptador de e-mail local para este endereço. */
 function resetLinkFor(address: string): string | undefined {
   const outbox = process.env.E2E_MAIL_OUTBOX ?? '';
   return readdirSync(outbox)
-    .map((name) => JSON.parse(readFileSync(join(outbox, name), 'utf8')))
-    .find((message) => message.to === address)
+    .map(readMessage)
+    .find((message) => message?.to === address)
     ?.text.match(/https?:\/\/\S+#token=\S+/)?.[0];
+}
+
+/** Um arquivo ainda sendo escrito não é uma mensagem: a próxima leitura do teste o pega inteiro. */
+function readMessage(name: string): { to: string; text: string } | undefined {
+  try {
+    return JSON.parse(readFileSync(join(process.env.E2E_MAIL_OUTBOX ?? '', name), 'utf8'));
+  } catch (error) {
+    if (error instanceof SyntaxError) return undefined;
+    throw error;
+  }
 }
 
 async function signIn(page: Page, email: string, password: string) {
@@ -42,7 +53,7 @@ for (const { width, theme } of [
     await page.getByLabel('Confirme a senha', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await expect(accountHeading(page)).toBeVisible();
-    await expect(page.getByRole('main').getByText('Meu espaço', { exact: true })).toBeVisible();
+    await expectActiveSpace(page, 'Meu espaço');
     await check(page, 'new-account', width);
 
     // Os segredos ficam fora do alcance da página.
@@ -62,9 +73,7 @@ for (const { width, theme } of [
     await page.reload();
     await expect(accountHeading(page)).toBeVisible();
 
-    await page.goto('/profile');
-    await page.getByRole('button', { name: 'Sair da conta' }).click();
-    await expect(signInHeading(page)).toBeVisible();
+    await signOut(page);
     await page.goto('/');
     await expect(signInHeading(page)).toBeVisible();
 
@@ -78,9 +87,12 @@ for (const { width, theme } of [
     const other = await browser.newContext({ viewport: { width, height: 900 } });
     const recovery = await other.newPage();
     await recovery.goto('/recover');
+    await recovery.getByLabel('E-mail').fill(`ninguem-${email}`);
+    await recovery.getByRole('button', { name: 'Enviar instruções' }).click();
+    await expect(recovery.getByText('Não encontramos uma conta com este e-mail.')).toBeVisible();
     await recovery.getByLabel('E-mail').fill(email);
     await recovery.getByRole('button', { name: 'Enviar instruções' }).click();
-    await expect(recovery.getByText(/Se houver uma conta/)).toBeVisible();
+    await expect(recovery.getByText(/Confira sua caixa de entrada/)).toBeVisible();
     await expect.poll(() => resetLinkFor(email)).toBeTruthy();
 
     await recovery.goto(resetLinkFor(email) ?? '');

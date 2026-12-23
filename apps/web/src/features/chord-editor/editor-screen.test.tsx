@@ -2,6 +2,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { ChordEditorScreen } from './editor-screen';
 
@@ -132,7 +133,7 @@ describe('ChordEditorScreen', () => {
     expect(screen.getByText('Confirme a autorização para enviar.')).toBeTruthy();
   });
 
-  it('submits for moderation and links to the pending song', async () => {
+  it('submits for moderation and opens the pending song', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<ChordEditorScreen />);
     await fillRequired(user);
@@ -142,7 +143,9 @@ describe('ChordEditorScreen', () => {
 
     expect(await screen.findByText(/aguarda moderação/)).toBeTruthy();
     const link = screen.getByRole('link', { name: 'Ver envio' });
-    const id = link.getAttribute('href')?.split('/').pop() ?? '';
+    const href = link.getAttribute('href') ?? '';
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(href));
+    const id = href.split('/').pop() ?? '';
     expect((await mock.client.songs.get(id)).song.status).toBe('pending');
   });
 });
@@ -192,6 +195,43 @@ describe('categories of a new song', () => {
       'adoration',
       'holy_spirit',
     ]);
+  });
+});
+
+describe('Resenha/Fraternidade category of a new song', () => {
+  const box = (name: string) =>
+    within(screen.getByRole('group', { name: 'Categorias' })).getByRole('checkbox', { name });
+
+  it('replaces the other categories, hides moments and seasons, and is what is sent (BR29)', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await write('[D]Letra fictícia');
+    await fillRequired(user);
+    await user.click(box('Missa'));
+    await user.click(screen.getByRole('checkbox', { name: 'Entrada' }));
+    await user.click(box('Adoração'));
+
+    await user.click(box('Resenha/Fraternidade'));
+
+    expect((box('Missa') as HTMLInputElement).checked).toBe(false);
+    expect((box('Adoração') as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByRole('group', { name: 'Momentos indicados' })).toBeNull();
+    await user.click(submit());
+    await screen.findByText(/Envio registrado/);
+    const href = screen.getByRole('link', { name: 'Ver envio' }).getAttribute('href') ?? '';
+    const sent = await mock.client.songs.get(href.replace('/songs/', ''));
+    expect(sent.song.tags).toMatchObject({ moments: [], seasons: [], themes: ['fellowship'] });
+  });
+
+  it('is unmarked when another category is marked', async () => {
+    const user = userEvent.setup();
+    await renderApp(<ChordEditorScreen />);
+    await user.click(box('Resenha/Fraternidade'));
+
+    await user.click(box('Adoração'));
+
+    expect((box('Resenha/Fraternidade') as HTMLInputElement).checked).toBe(false);
+    expect((box('Adoração') as HTMLInputElement).checked).toBe(true);
   });
 });
 

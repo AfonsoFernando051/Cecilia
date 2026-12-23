@@ -1,4 +1,3 @@
-import type { RightsGrant } from '@missa/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ApiError } from '../errors';
 import type { ApiClient } from '../ports';
@@ -7,17 +6,7 @@ import { MOCK_IDS } from './fixtures/ids';
 
 const { songs, users } = MOCK_IDS;
 const proposal = { chordPro: '[G]Proposta fictícia', originalKey: 'G' };
-const rights: RightsGrant = {
-  grantor: 'Autor fictício, titular da obra',
-  evidence: 'Autorização fictícia por escrito',
-  attribution: 'Letra e música de Autor fictício.',
-  territory: ['BR'],
-  expiresOn: null,
-  uses: { display: true, transposition: true, offline: true, pdfExport: false },
-};
-const approve = { kind: 'approve', rights } as const;
-const approveWith = (change: Partial<RightsGrant>) =>
-  ({ kind: 'approve', rights: { ...rights, ...change } }) as const;
+const approve = { kind: 'approve' } as const;
 const reject = { kind: 'reject', reason: 'Falta a autorização' } as const;
 const pendingVersionId = `${songs.pending}-v1`;
 
@@ -96,7 +85,7 @@ describe('review', () => {
       actorName: 'Carla Souza',
       songId: songs.pending,
       versionId: pendingVersionId,
-      note: approve.rights.evidence,
+      note: 'Versão aprovada.',
       at: '2026-11-30T12:00:00.000Z',
     });
   });
@@ -136,19 +125,7 @@ describe('review', () => {
     await expectApiError(api.songs.get(songs.pending), 'not_found');
   });
 
-  it('refuses a decision without evidence or reason, or already taken', async () => {
-    await expectApiError(
-      api.moderation.review(songs.pending, pendingVersionId, approveWith({ evidence: '' })),
-      'validation',
-    );
-    await expectApiError(
-      api.moderation.review(
-        songs.pending,
-        pendingVersionId,
-        approveWith({ uses: { ...rights.uses, display: false } }),
-      ),
-      'validation',
-    );
+  it('refuses a decision already taken', async () => {
     await api.moderation.review(songs.pending, pendingVersionId, approve);
 
     await expectApiError(
@@ -237,6 +214,95 @@ describe('a song sent by a moderator', () => {
     await api.moderation.review(sent.id, `${sent.id}-v1`, approve);
     await expect(api.songs.get(sent.id)).resolves.toMatchObject({ song: { status: 'published' } });
     await expect(api.moderation.get(songs.pending)).resolves.toMatchObject({
+      ownSubmission: false,
+    });
+  });
+});
+
+describe('links proposed with a new version (BR19)', () => {
+  const links = { youtube: 'https://youtu.be/abcDEF12_-3', spotify: null };
+
+  async function proposeWithLinks() {
+    await signInAs(users.ana);
+    const created = await api.songs.proposeVersion(songs.morningLight, { ...proposal, links });
+    await signInAs(users.carla);
+    return created;
+  }
+
+  it('applies them to the song and audits it only when the moderator approves', async () => {
+    const created = await proposeWithLinks();
+    expect((await api.songs.get(songs.morningLight)).song.links.youtube).not.toBe(links.youtube);
+
+    await api.moderation.review(songs.morningLight, created.id, approve);
+
+    expect((await api.songs.get(songs.morningLight)).song.links).toEqual(links);
+    const actions = (await api.moderation.queue()).history
+      .filter((entry) => entry.songId === songs.morningLight)
+      .map((entry) => entry.action);
+    expect(actions).toEqual(expect.arrayContaining(['version-approved', 'links-changed']));
+  });
+
+  it('drops them when the moderator rejects the version', async () => {
+    const created = await proposeWithLinks();
+    const before = (await api.songs.get(songs.morningLight)).song.links;
+
+    await api.moderation.review(songs.morningLight, created.id, reject);
+
+    expect((await api.songs.get(songs.morningLight)).song.links).toEqual(before);
+  });
+});
+
+describe('tags proposed with a new version (BR21)', () => {
+  const tags = { moments: ['communion'], seasons: ['advent'], themes: ['mass'] } as const;
+
+  async function proposeWithTags() {
+    await signInAs(users.ana);
+    const created = await api.songs.proposeVersion(songs.morningLight, { ...proposal, tags });
+    await signInAs(users.carla);
+    return created;
+  }
+
+  it('applies them to the song and audits it only when the moderator approves', async () => {
+    const created = await proposeWithTags();
+
+    await api.moderation.review(songs.morningLight, created.id, approve);
+
+    expect((await api.songs.get(songs.morningLight)).song.tags).toMatchObject(tags);
+    const actions = (await api.moderation.queue()).history
+      .filter((entry) => entry.songId === songs.morningLight)
+      .map((entry) => entry.action);
+    expect(actions).toEqual(expect.arrayContaining(['version-approved', 'tags-changed']));
+  });
+
+  it('drops them when the moderator rejects the version', async () => {
+    const created = await proposeWithTags();
+    const before = (await api.songs.get(songs.morningLight)).song.tags;
+
+    await api.moderation.review(songs.morningLight, created.id, reject);
+
+    expect((await api.songs.get(songs.morningLight)).song.tags).toEqual(before);
+  });
+});
+
+describe('a version proposed by the moderation (BR06)', () => {
+  it('names who proposed it, and tells them the case is theirs', async () => {
+    const created = await api.songs.proposeVersion(songs.morningLight, proposal);
+
+    const { submissions } = await api.moderation.queue();
+
+    expect(submissions.find((item) => item.version.id === created.id)).toMatchObject({
+      kind: 'new-version',
+      authorName: 'Carla Souza',
+    });
+    await expect(api.moderation.get(songs.morningLight)).resolves.toMatchObject({
+      authorName: 'Carla Souza',
+      ownSubmission: true,
+    });
+  });
+
+  it('keeps naming who sent the song when no version waits', async () => {
+    await expect(api.moderation.get(songs.morningLight)).resolves.toMatchObject({
+      authorName: 'Ana Ribeiro',
       ownSubmission: false,
     });
   });

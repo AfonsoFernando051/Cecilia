@@ -15,6 +15,23 @@ const artists = [
 ];
 
 describe('findArtists', () => {
+  it('finds a name by the start of its words, not by a piece inside a word', () => {
+    const names = [
+      { id: 'b1', name: 'Monsenhor Jonas Abib', songCount: 92 },
+      { id: 'b2', name: 'Servos do Senhor', songCount: 3 },
+      { id: 'b3', name: 'Senhorinhas da Paróquia', songCount: 1 },
+    ];
+
+    // A palavra inteira vem antes da palavra que só começa pelo termo.
+    expect(findArtists(names, 'senhor').map((artist) => artist.name)).toEqual([
+      'Servos do Senhor',
+      'Senhorinhas da Paróquia',
+    ]);
+    expect(findArtists(names, 'jon').map((artist) => artist.name)).toEqual([
+      'Monsenhor Jonas Abib',
+    ]);
+  });
+
   it('lists every artist when there is no query, ordered by name without accents or case', () => {
     expect(findArtists(artists, '').map((artist) => artist.name)).toEqual([
       'Ágape Fictício',

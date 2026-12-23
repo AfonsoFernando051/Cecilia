@@ -1,6 +1,5 @@
 import { ptBR as t } from '@missa/i18n';
 import { fireEvent, screen } from '@testing-library/react-native';
-import { fillAuthorization } from '../src/test/authorization';
 import {
   newPerson,
   openApp,
@@ -25,9 +24,10 @@ const searchLibrary = async () => {
   await type(t.library.search, TITLE);
 };
 
+// No Perfil, entre as seções que as abas não trazem.
 const openModeration = async () => {
   await openTab(t.navigation.profile);
-  await press(t.navigation.moderation);
+  fireEvent.press(await screen.findByRole('link', { name: t.navigation.moderation }));
 };
 
 it('a submitted song is published by moderation, reported and taken down', async () => {
@@ -52,17 +52,16 @@ it('a submitted song is published by moderation, reported and taken down', async
   app = await reopen(app);
   await openTab(t.navigation.profile);
   await screen.findByRole('button', { name: t.account.signOut });
-  expect(screen.queryByRole('button', { name: t.navigation.moderation })).toBeNull();
+  expect(screen.queryByRole('link', { name: t.navigation.moderation })).toBeNull();
   await press(t.account.signOut);
 
-  // A moderação aprova, registrando a autorização.
+  // A moderação aprova a música.
   await signIn(MODERATOR);
   await createMinistry('Coral da moderação');
-  await screen.findByRole('button', { name: t.events.new });
+  await screen.findByRole('button', { name: t.events.create });
   await openModeration();
   await fireEvent.press(await screen.findByRole('button', { name: new RegExp(TITLE) }));
   await screen.findByRole('button', { name: t.moderation.approve });
-  await fillAuthorization();
   await press(t.moderation.approve);
   expect(await screen.findByText(t.moderation.approved)).toBeTruthy();
   app = await reopen(app);
@@ -70,7 +69,7 @@ it('a submitted song is published by moderation, reported and taken down', async
 
   // A autora encontra a música publicada, com o link, e denuncia.
   await signIn(author);
-  await screen.findByRole('button', { name: t.events.new });
+  await screen.findByRole('button', { name: t.events.create });
   await searchLibrary();
   await fireEvent.press(await screen.findByRole('button', { name: new RegExp(TITLE) }));
   expect(await screen.findByRole('button', { name: /no YouTube$/ })).toBeTruthy();
@@ -83,7 +82,7 @@ it('a submitted song is published by moderation, reported and taken down', async
 
   // A moderação vê a denúncia e retira a música.
   await signIn(MODERATOR);
-  await screen.findByRole('button', { name: t.events.new });
+  await screen.findByRole('button', { name: t.events.create });
   await openModeration();
   await fireEvent.press(await screen.findByRole('button', { name: /Letra com erro/ }));
   await type(t.moderation.justification, 'Letra errada, retirada para correção');
@@ -95,7 +94,7 @@ it('a submitted song is published by moderation, reported and taken down', async
 
   // Ela some do catálogo.
   await signIn(author);
-  await screen.findByRole('button', { name: t.events.new });
+  await screen.findByRole('button', { name: t.events.create });
   await searchLibrary();
   expect(await screen.findByText(t.library.noneTitle)).toBeTruthy();
 });

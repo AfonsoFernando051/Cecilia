@@ -1,7 +1,16 @@
 import { Global, Module } from '@nestjs/common';
+import { DatabaseModule } from './database/database';
 import { EventsModule, EventsOfSpace } from './events';
-import { ACCOUNT_MEMBERSHIPS, SPACE_CONTENTS, type SpaceContent } from './identity';
+import {
+  ACCOUNT_CONTENTS,
+  ACCOUNT_MEMBERSHIPS,
+  SPACE_CONTENTS,
+  type AccountContent,
+  type SpaceContent,
+} from './identity';
 import { AccountMembershipsOfMinistries, MinistriesModule } from './ministries';
+import { PostgresAccountNotifications } from './notifications';
+import { Playlists, PlaylistsModule } from './playlists';
 import { SetlistsModule, SetlistsOfSpace } from './setlists';
 
 /**
@@ -10,9 +19,18 @@ import { SetlistsModule, SetlistsOfSpace } from './setlists';
  */
 @Global()
 @Module({
-  imports: [MinistriesModule, EventsModule, SetlistsModule],
+  imports: [DatabaseModule, MinistriesModule, EventsModule, SetlistsModule, PlaylistsModule],
   providers: [
+    PostgresAccountNotifications,
     { provide: ACCOUNT_MEMBERSHIPS, useExisting: AccountMembershipsOfMinistries },
+    {
+      provide: ACCOUNT_CONTENTS,
+      inject: [Playlists, PostgresAccountNotifications],
+      useFactory: (
+        playlists: Playlists,
+        notifications: PostgresAccountNotifications,
+      ): AccountContent[] => [{ erase: (userId) => playlists.eraseOf(userId) }, notifications],
+    },
     {
       provide: SPACE_CONTENTS,
       // Os repertórios apontam para os eventos: saem antes deles.
@@ -20,6 +38,6 @@ import { SetlistsModule, SetlistsOfSpace } from './setlists';
       useFactory: (...contents: SpaceContent[]) => contents,
     },
   ],
-  exports: [ACCOUNT_MEMBERSHIPS, SPACE_CONTENTS],
+  exports: [ACCOUNT_MEMBERSHIPS, ACCOUNT_CONTENTS, SPACE_CONTENTS],
 })
 export class AccountMembershipsModule {}

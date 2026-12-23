@@ -1,16 +1,18 @@
 import { isApiError } from '@missa/api-client';
 import {
   useAccess,
+  type Access,
   useApiMode,
   useFeatures,
   useSession,
   type Features,
   useMessages,
 } from '@missa/app-core';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { View } from 'react-native';
 import { CopyNotices } from '../features/downloads/copy-notices';
 import { OfflineLibrary } from '../features/downloads/offline-library';
+import { ReminderTaps } from './reminder-taps';
 import { Screen } from '../ui/screen';
 import { ErrorState, LoadingState } from '../ui/states';
 
@@ -20,17 +22,31 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'events/new' },
   { name: 'events/[id]' },
   { name: 'events/[id]/edit' },
+  // "Mudar a repetição" a partir de uma ocorrência (BR43).
+  { name: 'events/[id]/recurrence' },
   { name: 'songs/new', area: 'catalog' },
   { name: 'songs/[id]', area: 'catalog' },
   { name: 'songs/[id]/new-version', area: 'catalog' },
   { name: 'artists/[id]', area: 'catalog' },
   { name: 'play/[eventId]', area: 'setlists' },
+  // Música avulsa da Biblioteca (BR28): não depende de evento nem de repertório.
+  { name: 'play/song/[songId]', area: 'catalog' },
+  // Playlists da conta (BR33, BR35): a partir da Biblioteca, sem evento.
+  { name: 'playlists/[id]', area: 'catalog' },
+  { name: 'play/playlist/[playlistId]', area: 'catalog' },
   { name: 'downloads', area: 'downloads' },
   { name: 'calendar', area: 'liturgy' },
   { name: 'plans', area: 'plans' },
   { name: 'moderation', area: 'moderation' },
   { name: 'moderation/[id]', area: 'moderation' },
   { name: 'join' },
+  // O afinador funciona no aparelho, sem área do servidor (BR27, ADR-033).
+  { name: 'tuner' },
+  // O metrônomo e o Treino vocal também (BR55, BR50).
+  { name: 'metronome' },
+  { name: 'vocal/index' },
+  { name: 'vocal/span' },
+  { name: 'vocal/[id]' },
 ];
 
 /** Guarda de rotas pela sessão (UX; o servidor decide o acesso). */
@@ -49,8 +65,10 @@ function AccessNavigator() {
   const features = useFeatures();
   const { status } = useSession();
   const real = useApiMode() === 'real';
+  const onInvitation = usePathname() === '/invite';
 
   if (
+    !onInvitation &&
     access.state === 'error' &&
     real &&
     features.downloads &&
@@ -61,7 +79,7 @@ function AccessNavigator() {
     return <OfflineLibrary onRetry={access.retry} />;
   }
 
-  if (access.state === 'loading' || access.state === 'error') {
+  if (!onInvitation && (access.state === 'loading' || access.state === 'error')) {
     return (
       <Screen title={t.common.appName}>
         {access.state === 'error' ? (
@@ -73,6 +91,17 @@ function AccessNavigator() {
     );
   }
 
+  return (
+    <>
+      <AccessStack access={access} features={features} />
+      {/* Depois das rotas, para o toque num aviso só navegar com elas montadas. */}
+      {access.state === 'ready' && <ReminderTaps />}
+    </>
+  );
+}
+
+/** As rotas e as guardas de cada uma. */
+function AccessStack({ access, features }: { access: Access; features: Features }) {
   // Sem destino indicado, o Expo Router escolhe sozinho entre as rotas liberadas ("recover").
   const toSignIn = access.state === 'signed-out' ? '/sign-in' : undefined;
 
@@ -92,6 +121,9 @@ function AccessNavigator() {
           </Stack.Protected>
         ))}
       </Stack.Protected>
+      {/* Links que chegam de fora: a própria tela pede a entrada sem perder o código. */}
+      <Stack.Screen name="invite" />
+      <Stack.Screen name="shared-setlist" />
     </Stack>
   );
 }

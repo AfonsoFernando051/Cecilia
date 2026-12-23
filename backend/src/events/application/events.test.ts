@@ -1,9 +1,12 @@
-import type { Capability, MinistryEvent } from '@missa/domain';
+import { seriesIdOf, type Capability, type MinistryEvent } from '@missa/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ApplicationError } from '../../kernel/application/errors';
-import { RecordingTransactions, refusalOf } from '../../kernel/application/fakes';
+import { FixedClock, RecordingTransactions, refusalOf } from '../../kernel/application/fakes';
 import { etagOf, Events } from './events';
 import type {
+  DateMove,
+  EventChange,
+  EventDate,
   EventFields,
   EventLocation,
   EventRepository,
@@ -23,6 +26,8 @@ const MANAGER = 'manager';
 const scheduled: MinistryEvent = {
   id: 'event-1',
   ministryId: MINISTRY,
+  seriesId: 'event-1',
+  createdBy: MANAGER,
   type: 'mass',
   title: 'Missa das 10h',
   startsAt: '2026-12-13T13:00:00.000Z',
@@ -32,6 +37,16 @@ const scheduled: MinistryEvent = {
   location: 'Matriz',
   status: 'scheduled',
   version: 1,
+};
+
+/** O evento como já está, salvo sem mudar nada. */
+const unchanged: EventFields = {
+  title: scheduled.title,
+  startsAt: scheduled.startsAt,
+  endDate: null,
+  endTime: null,
+  timezone: scheduled.timezone,
+  location: scheduled.location,
 };
 
 const changes: EventFields = {
@@ -44,11 +59,12 @@ const changes: EventFields = {
 };
 
 class InMemoryEvents implements EventRepository {
-  readonly updates: Linked<EventFields>[] = [];
+  readonly updates: EventChange[] = [];
+  readonly moves: DateMove[] = [];
   /** Simula outra gravação entre a leitura do caso de uso e a dele. */
   changedMeanwhile: MinistryEvent | null = null;
 
-  constructor(private readonly stored: Map<string, MinistryEvent>) {}
+  constructor(readonly stored: Map<string, MinistryEvent>) {}
 
   list(ministryId: string) {
     return Promise.resolve([...this.stored.values()].filter((e) => e.ministryId === ministryId));
@@ -58,10 +74,13 @@ class InMemoryEvents implements EventRepository {
     return Promise.resolve(this.stored.get(eventId) ?? null);
   }
 
-  insert(event: Linked<NewEvent>) {
+  insert(event: Linked<NewEvent>, createdBy: string) {
+    const id = `event-${this.stored.size + 1}`;
     const created: MinistryEvent = {
-      id: `event-${this.stored.size + 1}`,
+      id,
       ministryId: event.ministryId,
+      seriesId: id,
+      createdBy,
       type: event.type,
       title: event.title,
       startsAt: event.startsAt,
@@ -76,7 +95,7 @@ class InMemoryEvents implements EventRepository {
     return Promise.resolve(created);
   }
 
-  updateScheduled(eventId: string, version: number, fields: Linked<EventFields>) {
+  updateScheduled(eventId: string, version: number, fields: EventChange) {
     if (this.changedMeanwhile) this.stored.set(eventId, this.changedMeanwhile);
     const current = this.stored.get(eventId);
     if (!current || current.version !== version || current.status !== 'scheduled') {
@@ -88,6 +107,51 @@ class InMemoryEvents implements EventRepository {
     const updated = { ...current, ...changed, version: version + 1 };
     this.stored.set(eventId, updated);
     return Promise.resolve(updated);
+  }
+
+  insertDate(eventId: string, date: EventDate) {
+    const source = this.stored.get(eventId);
+    if (!source) return Promise.reject(new Error('Missing event'));
+    const id = `event-${this.stored.size + 1}`;
+    const fresh = { id, status: 'scheduled' as const, finishedAt: null, version: 1 };
+    const created: MinistryEvent = { ...source, ...date, ...fresh };
+    this.stored.set(id, created);
+    return Promise.resolve(created);
+  }
+
+  lockDates(seriesId: string) {
+    return Promise.resolve([...this.stored.values()].filter((e) => seriesIdOf(e) === seriesId));
+  }
+
+  async renameOtherDates(event: MinistryEvent) {
+    for (const date of await this.lockDates(seriesIdOf(event))) {
+      if (date.id === event.id) continue;
+      this.stored.set(date.id, { ...date, title: event.title, version: date.version + 1 });
+    }
+  }
+
+  moveDates(ministryId: string, moves: readonly DateMove[]) {
+    this.moves.push(...moves);
+    const moved = moves.flatMap(({ eventId }) => {
+      const current = this.stored.get(eventId);
+      return current ? [{ ...current, ministryId, version: current.version + 1 }] : [];
+    });
+    for (const event of moved) this.stored.set(event.id, event);
+    return Promise.resolve(moved);
+  }
+
+  finishScheduled(eventId: string, finishedAt: Date) {
+    const current = this.stored.get(eventId);
+    if (!current || current.status !== 'scheduled' || current.endDate !== null) {
+      return Promise.resolve(null);
+    }
+    const finished = {
+      ...current,
+      finishedAt: finishedAt.toISOString(),
+      version: current.version + 1,
+    };
+    this.stored.set(eventId, finished);
+    return Promise.resolve(finished);
   }
 
   cancelScheduled(eventId: string) {
@@ -126,12 +190,15 @@ describe('Events', () => {
   let locations: InMemoryLocations;
   let transactions: RecordingTransactions;
   let useCase: Events;
+  /** Meia hora depois do início da missa. */
+  const clock = new FixedClock(new Date('2026-12-13T13:30:00.000Z'));
 
   beforeEach(() => {
+    clock.instant = new Date('2026-12-13T13:30:00.000Z');
     events = new InMemoryEvents(new Map([[scheduled.id, scheduled]]));
     locations = new InMemoryLocations();
     transactions = new RecordingTransactions();
-    useCase = new Events({ events, locations, access, transactions });
+    useCase = new Events({ events, locations, access, transactions, clock });
   });
 
   it('requires the version the person opened before changing an event', async () => {
@@ -168,7 +235,8 @@ describe('Events', () => {
   it('keeps the current location link when the text did not change', async () => {
     await useCase.update(MANAGER, scheduled.id, etagOf(scheduled), changes);
 
-    expect(events.updates).toEqual([{ ...changes, locationId: null }]);
+    // Um evento avulso não tem regra a deixar.
+    expect(events.updates).toEqual([{ ...changes, locationId: null, detachesFromRule: false }]);
     expect(transactions.opened).toBe(1);
   });
 
@@ -196,6 +264,90 @@ describe('Events', () => {
     const first = await useCase.cancel(MANAGER, scheduled.id);
 
     expect(await useCase.cancel(MANAGER, scheduled.id)).toEqual(first);
+  });
+
+  it('reads an event behind a share link without asking for membership (ADR-041)', async () => {
+    const outsider = new Events({
+      events,
+      locations,
+      access: { ...access, requireMember: () => Promise.reject(new ApplicationError('forbidden')) },
+      transactions,
+      clock,
+    });
+
+    expect(await outsider.findBehindShareLink(scheduled.id)).toEqual(scheduled);
+    expect(await outsider.findBehindShareLink('unknown')).toBeNull();
+    expect(await refusalOf(outsider.get('stranger', scheduled.id))).toEqual({
+      kind: 'forbidden',
+      code: undefined,
+    });
+  });
+
+  describe('finishing', () => {
+    it('records when the team finished an event that already started', async () => {
+      const finished = await useCase.finish(MANAGER, scheduled.id);
+
+      expect(finished).toMatchObject({
+        finishedAt: '2026-12-13T13:30:00.000Z',
+        version: scheduled.version + 1,
+      });
+      expect(await useCase.get(MANAGER, scheduled.id)).toEqual(finished);
+    });
+
+    it('does nothing when an event is finished again', async () => {
+      const first = await useCase.finish(MANAGER, scheduled.id);
+      clock.instant = new Date('2026-12-13T16:00:00.000Z');
+
+      expect(await useCase.finish(MANAGER, scheduled.id)).toEqual(first);
+    });
+
+    it('finishes again an event that was moved to a later time', async () => {
+      await useCase.finish(MANAGER, scheduled.id);
+      events.stored.set(scheduled.id, {
+        ...scheduled,
+        startsAt: '2026-12-14T13:00:00.000Z',
+        finishedAt: '2026-12-13T13:30:00.000Z',
+      });
+      clock.instant = new Date('2026-12-14T14:00:00.000Z');
+
+      expect(await useCase.finish(MANAGER, scheduled.id)).toMatchObject({
+        finishedAt: '2026-12-14T14:00:00.000Z',
+      });
+    });
+
+    it('refuses to finish an event that has not started', async () => {
+      clock.instant = new Date('2026-12-13T12:59:00.000Z');
+
+      expect(await refusalOf(useCase.finish(MANAGER, scheduled.id))).toEqual({
+        kind: 'invalid',
+        code: 'event-not-started',
+      });
+    });
+
+    it('refuses to finish a retreat', async () => {
+      events.stored.set(scheduled.id, { ...scheduled, type: 'retreat', endDate: '2026-12-14' });
+
+      expect(await refusalOf(useCase.finish(MANAGER, scheduled.id))).toEqual({
+        kind: 'invalid',
+        code: 'event-finish-not-allowed',
+      });
+    });
+
+    it('refuses to finish a cancelled event', async () => {
+      await useCase.cancel(MANAGER, scheduled.id);
+
+      expect(await refusalOf(useCase.finish(MANAGER, scheduled.id))).toEqual({
+        kind: 'conflict',
+        code: 'event-cancelled',
+      });
+    });
+
+    it('lets only people who manage events finish them', async () => {
+      expect(await refusalOf(useCase.finish('musician', scheduled.id))).toEqual({
+        kind: 'forbidden',
+        code: undefined,
+      });
+    });
   });
 
   describe('retreat period', () => {
@@ -251,6 +403,314 @@ describe('Events', () => {
 
       expect(await refusalOf(update)).toEqual({ kind: 'invalid', code: 'end-date-not-allowed' });
       expect(events.updates).toEqual([]);
+    });
+  });
+});
+
+describe('the same event on several dates (BR39)', () => {
+  const clock = new FixedClock(new Date('2026-12-13T13:30:00.000Z'));
+  const massFields: NewEvent = {
+    ...changes,
+    ministryId: MINISTRY,
+    type: 'mass',
+    title: 'Missa do 4º Domingo',
+    startsAt: '2026-12-19T22:00:00.000Z',
+  };
+  const sunday: EventDate = { startsAt: '2026-12-20T13:00:00.000Z', endDate: null, endTime: null };
+  let events: InMemoryEvents;
+  let locations: InMemoryLocations;
+  let transactions: RecordingTransactions;
+  let useCase: Events;
+
+  beforeEach(() => {
+    clock.instant = new Date('2026-12-13T13:30:00.000Z');
+    events = new InMemoryEvents(new Map());
+    locations = new InMemoryLocations();
+    transactions = new RecordingTransactions();
+    useCase = new Events({ events, locations, access, transactions, clock });
+  });
+
+  /** Sábado à noite e domingo de manhã. */
+  const weekend = async () => {
+    const saturday = await useCase.create(MANAGER, massFields, [sunday]);
+    const dates = await useCase.list(MANAGER, MINISTRY);
+    const other = dates.find(({ id }) => id !== saturday.id);
+    if (!other) throw new Error('Missing date');
+    return { saturday, sunday: other };
+  };
+
+  describe('creating', () => {
+    it('creates every date at once and answers with the first', async () => {
+      const first = await useCase.create(MANAGER, massFields, [sunday]);
+
+      expect(first.startsAt).toBe(massFields.startsAt);
+      const dates = await useCase.list(MANAGER, MINISTRY);
+      expect(dates.map(({ startsAt }) => startsAt)).toEqual([massFields.startsAt, sunday.startsAt]);
+      expect(dates.map(seriesIdOf)).toEqual([first.id, first.id]);
+      expect(dates.map(({ title, location }) => [title, location])).toEqual([
+        ['Missa do 4º Domingo', 'Matriz'],
+        ['Missa do 4º Domingo', 'Matriz'],
+      ]);
+      expect(transactions).toMatchObject({ opened: 1, committed: 1 });
+    });
+
+    it.each([
+      ['the same date twice', massFields, [sunday, sunday], 'duplicate-event-date'],
+      ['a mass with an end', massFields, [{ ...sunday, endTime: '12:00' }], 'end-time-not-allowed'],
+      [
+        'a retreat date without its end',
+        { ...massFields, type: 'retreat' as const, endDate: '2026-12-20' },
+        [sunday],
+        'end-date-required',
+      ],
+    ])('creates nothing with %s', async (_, event, otherDates, code) => {
+      expect(await refusalOf(useCase.create(MANAGER, event, otherDates))).toEqual({
+        kind: 'invalid',
+        code,
+      });
+      expect(events.stored.size).toBe(0);
+    });
+  });
+
+  describe('adding a date later', () => {
+    const july: EventDate = { startsAt: '2027-07-09T22:00:00.000Z', endDate: null, endTime: null };
+
+    it('repeats the event, keeping who created it, even after the first date is over', async () => {
+      const first = await useCase.create(MANAGER, massFields);
+      clock.instant = new Date('2027-01-10T12:00:00.000Z');
+      await useCase.finish(MANAGER, first.id);
+
+      const added = await useCase.addDate(MANAGER, first.id, july);
+
+      expect(added).toMatchObject({
+        ...july,
+        seriesId: first.id,
+        createdBy: MANAGER,
+        title: first.title,
+        type: first.type,
+        location: first.location,
+        status: 'scheduled',
+        finishedAt: null,
+        version: 1,
+      });
+    });
+
+    it('joins the same event from any of its dates', async () => {
+      const { saturday, sunday: other } = await weekend();
+
+      expect(seriesIdOf(await useCase.addDate(MANAGER, other.id, july))).toBe(saturday.id);
+    });
+
+    it('refuses a date the event already has, unless it was cancelled', async () => {
+      const { saturday, sunday: other } = await weekend();
+
+      expect(await refusalOf(useCase.addDate(MANAGER, saturday.id, sunday))).toEqual({
+        kind: 'invalid',
+        code: 'duplicate-event-date',
+      });
+
+      await useCase.cancel(MANAGER, other.id);
+      await expect(useCase.addDate(MANAGER, saturday.id, sunday)).resolves.toMatchObject(sunday);
+    });
+
+    it('requires the end of each date of a retreat', async () => {
+      const retreat = { ...massFields, type: 'retreat' as const, endDate: '2026-12-20' };
+      const { id } = await useCase.create(MANAGER, retreat);
+
+      expect(await refusalOf(useCase.addDate(MANAGER, id, july))).toEqual({
+        kind: 'invalid',
+        code: 'end-date-required',
+      });
+      await expect(
+        useCase.addDate(MANAGER, id, { ...july, endDate: '2027-07-11', endTime: '16:00' }),
+      ).resolves.toMatchObject({ endDate: '2027-07-11', endTime: '16:00' });
+    });
+
+    it('refuses to repeat from a cancelled date', async () => {
+      const { saturday } = await weekend();
+      await useCase.cancel(MANAGER, saturday.id);
+
+      expect(await refusalOf(useCase.addDate(MANAGER, saturday.id, july))).toEqual({
+        kind: 'conflict',
+        code: 'event-cancelled',
+      });
+    });
+
+    it('lets only people who manage events add dates', async () => {
+      const { saturday } = await weekend();
+
+      expect(await refusalOf(useCase.addDate('musician', saturday.id, july))).toEqual({
+        kind: 'forbidden',
+        code: undefined,
+      });
+    });
+  });
+
+  describe('changing one of the dates', () => {
+    it('renames the whole event, even a cancelled date, and advances every version', async () => {
+      const { saturday, sunday: other } = await weekend();
+      await useCase.cancel(MANAGER, other.id);
+
+      await useCase.update(MANAGER, saturday.id, etagOf(saturday), {
+        ...massFields,
+        title: 'Missa da Vigília',
+      });
+
+      expect(await useCase.get(MANAGER, other.id)).toEqual({
+        ...other,
+        title: 'Missa da Vigília',
+        status: 'cancelled',
+        version: other.version + 2,
+      });
+    });
+
+    it('keeps time and place to the date that changed', async () => {
+      const { saturday, sunday: other } = await weekend();
+
+      await useCase.update(MANAGER, saturday.id, etagOf(saturday), {
+        ...massFields,
+        startsAt: '2026-12-19T21:00:00.000Z',
+        location: 'Capela',
+      });
+
+      expect(await useCase.get(MANAGER, other.id)).toEqual(other);
+    });
+
+    it('refuses to move a date onto another, unless the other was cancelled', async () => {
+      const { saturday, sunday: other } = await weekend();
+      const onto = { ...massFields, startsAt: sunday.startsAt };
+
+      expect(await refusalOf(useCase.update(MANAGER, saturday.id, etagOf(saturday), onto))).toEqual(
+        { kind: 'invalid', code: 'duplicate-event-date' },
+      );
+      expect(await useCase.get(MANAGER, saturday.id)).toEqual(saturday);
+
+      await useCase.cancel(MANAGER, other.id);
+      await expect(
+        useCase.update(MANAGER, saturday.id, etagOf(saturday), onto),
+      ).resolves.toMatchObject({ startsAt: sunday.startsAt });
+    });
+
+    it('cancels and finishes only that date', async () => {
+      const { saturday, sunday: other } = await weekend();
+      clock.instant = new Date('2026-12-20T14:00:00.000Z');
+
+      await useCase.cancel(MANAGER, saturday.id);
+      expect(await useCase.get(MANAGER, other.id)).toEqual(other);
+
+      await useCase.finish(MANAGER, other.id);
+      expect((await useCase.get(MANAGER, saturday.id)).finishedAt).toBeUndefined();
+    });
+  });
+
+  describe('an occurrence of a recurrence', () => {
+    const occurrence: MinistryEvent = {
+      ...scheduled,
+      id: 'occurrence-1',
+      seriesId: 'occurrence-1',
+      recurrenceId: 'recurrence-1',
+    };
+    const july: EventDate = { startsAt: '2027-07-09T22:00:00.000Z', endDate: null, endTime: null };
+
+    beforeEach(() => {
+      events.stored.set(occurrence.id, occurrence);
+    });
+
+    it('gets no other dates, because each occurrence has its own setlist (BR43)', async () => {
+      expect(await refusalOf(useCase.addDate(MANAGER, occurrence.id, july))).toEqual({
+        kind: 'conflict',
+        code: 'recurring-event',
+      });
+    });
+
+    it('does not move to another ministry while it belongs to the recurrence (BR43)', async () => {
+      expect(
+        await refusalOf(useCase.transfer(MANAGER, occurrence.id, etagOf(occurrence), 'target')),
+      ).toEqual({ kind: 'conflict', code: 'recurring-event' });
+    });
+
+    it('is changed on its own, like any other event', async () => {
+      await expect(
+        useCase.update(MANAGER, occurrence.id, etagOf(occurrence), changes),
+      ).resolves.toMatchObject({ id: occurrence.id, title: changes.title });
+    });
+
+    it.each([
+      ['title', { title: 'Missa com o bispo' }],
+      ['time', { startsAt: '2026-12-13T14:00:00.000Z' }],
+      ['time zone', { timezone: 'America/Manaus' }],
+      ['place', { location: 'Capela' }],
+    ])('leaves the changes of the recurrence when its %s changes (BR43)', async (_, change) => {
+      await useCase.update(MANAGER, occurrence.id, etagOf(occurrence), {
+        ...unchanged,
+        ...change,
+      });
+
+      expect(events.updates.at(-1)?.detachesFromRule).toBe(true);
+    });
+
+    it('goes on following the recurrence when saved without changes (BR43)', async () => {
+      await useCase.update(MANAGER, occurrence.id, etagOf(occurrence), unchanged);
+
+      expect(events.updates.at(-1)?.detachesFromRule).toBe(false);
+    });
+  });
+
+  it('transfers every date together, each with its own place', async () => {
+    const { saturday, sunday: other } = await weekend();
+    await useCase.update(MANAGER, other.id, etagOf(other), {
+      ...massFields,
+      ...sunday,
+      location: 'Capela',
+    });
+    await useCase.cancel(MANAGER, other.id);
+
+    const moved = await useCase.transfer(MANAGER, saturday.id, etagOf(saturday), 'target');
+
+    expect(moved).toMatchObject({ id: saturday.id, ministryId: 'target', version: 2 });
+    expect(await useCase.list(MANAGER, MINISTRY)).toEqual([]);
+    expect(await useCase.get(MANAGER, other.id)).toMatchObject({
+      ministryId: 'target',
+      status: 'cancelled',
+    });
+    const places = await locations.search();
+    expect(
+      events.moves.map(({ locationId }) => places.find((p) => p.id === locationId)?.name),
+    ).toEqual(['Matriz', 'Capela']);
+  });
+});
+
+describe('event transfer', () => {
+  it('requires the creator and permission in both ministries and keeps the event ID', async () => {
+    const event = { ...scheduled, createdBy: MANAGER };
+    const events = new InMemoryEvents(new Map([[event.id, event]]));
+    const useCase = new Events({
+      events,
+      locations: new InMemoryLocations(),
+      transactions: new RecordingTransactions(),
+      clock: new FixedClock(new Date('2026-12-13T13:30:00.000Z')),
+      access: {
+        requireMember: async () => {},
+        requireCapability: async (_userId, ministryId) => {
+          if (ministryId === 'denied') throw new ApplicationError('forbidden');
+        },
+      },
+    });
+    await expect(
+      useCase.transfer('another-manager', event.id, '"1"', 'target'),
+    ).rejects.toMatchObject({
+      kind: 'forbidden',
+    });
+    await expect(useCase.transfer(MANAGER, event.id, '"1"', 'denied')).rejects.toMatchObject({
+      kind: 'forbidden',
+    });
+    await expect(useCase.transfer(MANAGER, event.id, '"2"', 'target')).rejects.toMatchObject({
+      code: 'stale-event',
+    });
+    await expect(useCase.transfer(MANAGER, event.id, '"1"', 'target')).resolves.toEqual({
+      ...event,
+      ministryId: 'target',
+      version: 2,
     });
   });
 });

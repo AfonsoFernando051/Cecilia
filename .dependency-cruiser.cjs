@@ -191,6 +191,21 @@ module.exports = {
       from: { path: '^packages/app-core/src/', pathNot: '\\.test\\.tsx?$' },
       to: { path: 'node_modules/(react-dom|react-native[^/]*|next|next-themes|expo[^/]*)/' },
     },
+    {
+      name: 'tuner-no-network',
+      comment:
+        'O afinador funciona sem o servidor e o som não sai do aparelho (BR26, BR27, ADR-033, ADR-048): a captura, o retorno pela voz, o caso de uso e as telas do afinador não importam @missa/api-client, nem só os tipos.',
+      severity: 'error',
+      from: {
+        path: [
+          '^packages/app-core/src/tuner/',
+          '^packages/app-core/src/vocal/',
+          '^packages/app-core/src/platform/use-microphone-capture',
+          '^apps/[^/]+/src/features/tuner/',
+        ],
+      },
+      to: { path: '^packages/api-client/' },
+    },
     ...packageRules,
     ...backendLayerRules,
   ],

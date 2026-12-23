@@ -1,7 +1,8 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { fridayMasses } from '../../test/friday-masses';
 import { renderApp } from '../../test/render-app';
 import { CalendarScreen } from './calendar-screen';
 
@@ -18,6 +19,22 @@ describe('CalendarScreen', () => {
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Novembro de 2026' })).toBeTruthy();
     expect(screen.getByText('Calendário fictício')).toBeTruthy();
+  });
+
+  it('marks today and comes back to it from another month', async () => {
+    await renderApp(<CalendarScreen />);
+    const today = await screen.findByRole('button', { name: /^30 de novembro,.*hoje$/ });
+    expect(today.getAttribute('aria-current')).toBe('date');
+    // Já no mês de hoje, o atalho não leva a lugar nenhum.
+    expect(screen.queryByRole('button', { name: 'Ir para hoje' })).toBeNull();
+
+    const user = await openDecember();
+    await user.click(screen.getByRole('button', { name: 'Ir para hoje' }));
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Novembro de 2026' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /^30 de novembro,.*hoje$/ }).getAttribute('aria-pressed'),
+    ).toBe('true');
   });
 
   it('explains the markers of the grid', async () => {
@@ -78,5 +95,29 @@ describe('CalendarScreen', () => {
     await user.click(screen.getByRole('button', { name: /^6 de dezembro/ }));
 
     expect(screen.queryByRole('link', { name: 'Criar evento nesta data' })).toBeNull();
+  });
+
+  it('foresees the dates of a repetition after the 90 days, without a page of their own', async () => {
+    await renderApp(<CalendarScreen />, { setup: (mock) => fridayMasses(mock) });
+    const user = userEvent.setup();
+    // 90 dias depois de 30/11/2026 é 28/02/2027: as sextas de março ainda não são eventos.
+    for (const month of [
+      'Dezembro de 2026',
+      'Janeiro de 2027',
+      'Fevereiro de 2027',
+      'Março de 2027',
+    ]) {
+      await user.click(await screen.findByRole('button', { name: 'Próximo mês' }));
+      await screen.findByRole('heading', { level: 2, name: month });
+    }
+
+    await user.click(await screen.findByRole('button', { name: /^5 de março.*1 data prevista$/ }));
+
+    const foreseen = within(screen.getByRole('list', { name: 'Datas previstas' }));
+    expect(foreseen.getByText('Missa de sexta')).toBeTruthy();
+    expect(foreseen.getByText(/17:00/)).toBeTruthy();
+    expect(foreseen.getByText('Prevista')).toBeTruthy();
+    expect(foreseen.queryByRole('link')).toBeNull();
+    expect(screen.getByText('Nenhum evento nesta data.')).toBeTruthy();
   });
 });

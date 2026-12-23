@@ -41,6 +41,19 @@ describe('Google Identity Services', () => {
     );
   });
 
+  it('says "continue with Google" on every screen: on sign up, Google said "Fazer login como …"', async () => {
+    const { api } = fakeApi();
+    const web = createGoogleIdentityServices(CLIENT_ID, { load: async () => api });
+
+    web.renderButton(document.createElement('div'), request());
+    await settle();
+
+    expect(api.renderButton).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ text: 'continue_with' }),
+    );
+  });
+
   it('hands the token over, and ignores an answer without one', async () => {
     const { api, answer } = fakeApi();
     const web = createGoogleIdentityServices(CLIENT_ID, { load: async () => api });

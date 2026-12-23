@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { buildTextPdf } from '../src/test/text-pdf';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
-const SIDEBAR_WIDTH = 1024;
+import { openSection } from './open-section';
 
 /** Cifra fictícia no formato comum dos PDFs: acordes na linha de cima da letra. */
 const CHORD_SHEET = Buffer.from(
@@ -21,14 +21,11 @@ const CHORD_SHEET = Buffer.from(
   ]),
 );
 
-async function openNewChordSheet(page: Page, wide: boolean) {
+async function openNewChordSheet(page: Page) {
   await useDemoClock(page);
   await page.goto('/sign-in');
   await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
-  await page
-    .getByRole('navigation', { name: wide ? 'Principal' : 'Seções' })
-    .getByRole('link', { name: 'Biblioteca' })
-    .click();
+  await openSection(page, 'Biblioteca');
   await page.getByRole('link', { name: 'Contribuir com cifra' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Nova cifra' })).toBeVisible();
 }
@@ -40,7 +37,7 @@ for (const { width, theme } of [
   test(`imports a chord sheet from a PDF at ${width}px in ${theme} mode`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: theme });
-    await openNewChordSheet(page, width >= SIDEBAR_WIDTH);
+    await openNewChordSheet(page);
     // O campo de arquivo fica oculto no rótulo-botão: o foco do teclado aparece no rótulo.
     const button = page.locator('label').filter({ hasText: 'Importar de PDF' });
     const ring = () => button.evaluate((label) => getComputedStyle(label).boxShadow);
@@ -96,7 +93,7 @@ for (const { width, theme } of [
 
 test('explains that a file that is not a PDF cannot be read', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openNewChordSheet(page, true);
+  await openNewChordSheet(page);
 
   await page.getByLabel('Importar de PDF').setInputFiles({
     name: 'anotacoes.pdf',

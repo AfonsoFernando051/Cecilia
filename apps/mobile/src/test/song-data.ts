@@ -4,17 +4,17 @@ import { formatKey, listKeys } from '@missa/chords';
 /** O que as telas de músicas mostram e não se traduz: o acervo, as pessoas e os tons. */
 export async function songData(mock: MockApiClient): Promise<string[]> {
   const { items } = await mock.client.songs.search({ query: '', page: 1, pageSize: 100 });
-  const attributions = await Promise.all(
+  const songs = await Promise.all(
     Object.values(MOCK_IDS.songs).map((id) =>
       mock.client.songs.get(id).then(
-        (detail) => [detail.latest.attribution ?? '', detail.song.title, detail.song.artist],
+        (detail) => [detail.song.title, detail.song.artist],
         () => [],
       ),
     ),
   );
   return [
     ...items.flatMap((song) => [song.title, song.artist]),
-    ...attributions.flat(),
+    ...songs.flat(),
     ...demoUsers.map((user) => user.displayName),
     ...[...listKeys('major'), ...listKeys('minor')].map(formatKey),
     'YouTube',

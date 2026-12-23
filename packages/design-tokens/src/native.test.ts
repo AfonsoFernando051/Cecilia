@@ -8,7 +8,7 @@ describe('nativeTheme', () => {
     const theme = nativeTheme('dark');
 
     expect(theme.name).toBe('dark');
-    expect(theme.colors).toEqual(themes.orange.dark);
+    expect(theme.colors).toEqual(themes.cecilia.dark);
     expect(theme.spacing).toBe(spacing);
     expect(theme.fontFamily.mono).toBe('JetBrains Mono');
     expect(theme.radius.xxl).toBe(16);

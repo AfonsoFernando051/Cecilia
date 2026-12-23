@@ -15,6 +15,7 @@ describe('visibleTabs', () => {
       'index',
       'events',
       'songs',
+      'playlists',
       'ministry',
       'profile',
     ]);
@@ -24,6 +25,19 @@ describe('visibleTabs', () => {
     expect(visibleTabs({ ...features, catalog: false }).map((tab) => tab.name)).toEqual([
       'index',
       'events',
+      'ministry',
+      'profile',
+    ]);
+  });
+});
+
+describe('visibleTabs for platform administrators', () => {
+  it('keeps the bar with six tabs: the users are reached from the profile', () => {
+    expect(visibleTabs(features).map((tab) => tab.name)).toEqual([
+      'index',
+      'events',
+      'songs',
+      'playlists',
       'ministry',
       'profile',
     ]);

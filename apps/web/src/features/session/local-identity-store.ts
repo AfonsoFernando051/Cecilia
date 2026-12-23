@@ -8,11 +8,18 @@ function accountFrom(stored: string): User | null {
   try {
     const found: unknown = JSON.parse(stored);
     if (typeof found !== 'object' || found === null || Array.isArray(found)) return null;
-    const { id, displayName, email, isModerator } = found as Record<string, unknown>;
+    // Identidades gravadas antes de haver administradores não trazem `isAdmin`.
+    const {
+      id,
+      displayName,
+      email,
+      isModerator,
+      isAdmin = false,
+    } = found as Record<string, unknown>;
     if (typeof id !== 'string' || id === '') return null;
     if (typeof displayName !== 'string' || typeof email !== 'string') return null;
-    if (typeof isModerator !== 'boolean') return null;
-    return { id, displayName, email, isModerator };
+    if (typeof isModerator !== 'boolean' || typeof isAdmin !== 'boolean') return null;
+    return { id, displayName, email, isModerator, isAdmin };
   } catch {
     return null;
   }

@@ -5,6 +5,10 @@ import { isValidAt, type InstalledRevision } from '@missa/sync';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, LoadingState } from '../../components/states';
 import { ButtonLink, buttonVariants } from '../../components/ui/button';
+import { metronomePath } from '../metronome/metronome-path';
+import { tunerPath } from '../tuner/back-path';
+import { offlineVocalPath } from '../warmup/vocal-link';
+import { tunerEnabled } from '../tuner/tuner-enabled';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -16,9 +20,13 @@ interface OfflineCopy {
 function CopyRow({ eventId, copy, now }: OfflineCopy & { readonly now: Date }) {
   const t = useMessages();
   const valid = isValidAt(copy.validUntil, now);
+  const playlist = copy.kind === 'playlist';
   return (
     <li className="grid justify-items-start gap-2 py-4">
-      <p className="font-semibold">{copy.eventTitle}</p>
+      <p className="flex flex-wrap items-center gap-2 font-semibold">
+        {copy.eventTitle}
+        {playlist && <span className="badge">{t.playlists.musician.playlistTag}</span>}
+      </p>
       <p className="text-sm text-muted-foreground">
         {t.musician.revision(copy.revision)} ·{' '}
         {valid
@@ -26,7 +34,10 @@ function CopyRow({ eventId, copy, now }: OfflineCopy & { readonly now: Date }) {
           : t.downloads.expiredOn(formatInstant(copy.validUntil, LOCAL_TIMEZONE, t))}
       </p>
       {valid ? (
-        <a className={buttonVariants()} href={`/offline?event=${encodeURIComponent(eventId)}`}>
+        <a
+          className={buttonVariants()}
+          href={`/offline?${playlist ? 'playlist' : 'event'}=${encodeURIComponent(eventId)}`}
+        >
           {t.events.openMusician}
         </a>
       ) : (
@@ -58,6 +69,22 @@ export function OfflineCopiesScreen() {
       <PageHeader
         title={t.downloads.deviceCopies}
         description={t.downloads.deviceCopiesDescription}
+        actions={
+          // Documento inteiro, não navegação do Next: sem rede, quem responde é o service worker.
+          <>
+            <a href={offlineVocalPath()} className={buttonVariants({ variant: 'outline' })}>
+              {t.warmup.title}
+            </a>
+            <a href={metronomePath('/offline')} className={buttonVariants({ variant: 'outline' })}>
+              {t.metronome.open}
+            </a>
+            {tunerEnabled() && (
+              <a href={tunerPath('/offline')} className={buttonVariants({ variant: 'outline' })}>
+                {t.tuner.open}
+              </a>
+            )}
+          </>
+        }
       />
       {!ready && <LoadingState />}
       {ready && copies.length === 0 && (

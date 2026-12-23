@@ -212,4 +212,26 @@ describe('deleting the account (ADR-022, ADR-028)', () => {
     expect(await rows(eventsOf, group.id)).toBe(1);
     expect(await rows(ministryRows, group.id)).toBe(1);
   });
+
+  it('erases an event with several dates, whichever comes first (BR39)', async () => {
+    const { owner, space } = await usedSpace();
+    const { rows: events } = await api.database.query<{ id: string }>(
+      'SELECT id FROM events WHERE ministry_id = $1',
+      [space.id],
+    );
+    for (const startsAt of ['2026-12-05T22:00:00Z', '2027-02-06T22:00:00Z']) {
+      const added = await api.request(`/events/${events[0]?.id}/dates`, owner.token, {
+        body: { startsAt },
+      });
+      expect(added.status).toBe(201);
+    }
+    expect(await rows(eventsOf, space.id)).toBe(3);
+    expect((await askDeletion(owner.token)).status).toBe(202);
+    await expireGrace(owner.userId);
+
+    await purge();
+
+    expect(await rows(eventsOf, space.id)).toBe(0);
+    expect(await rows(ministryRows, space.id)).toBe(0);
+  });
 });

@@ -1,5 +1,6 @@
 /** Respostas da API de mentira dos testes de modo real, por `MÉTODO /caminho`. */
 import type { AuthorizedRequests } from '@missa/api-client/http';
+import { ENTITLEMENTS } from '@missa/domain';
 
 export const realMinistry = { id: 'm1', name: 'Coro real', kind: 'group' };
 
@@ -49,7 +50,6 @@ export const realVersion = {
   originalKey: 'G',
   createdAt: '2026-11-01T12:00:00.000Z',
   status: 'published',
-  attribution: 'Letra e música de Autor da API, com autorização.',
 };
 
 export const pendingSong = {
@@ -96,6 +96,14 @@ const revision = {
   items: [entry],
   publishedAt: '2026-12-01T12:00:00.000Z',
   publishedBy: 'u1',
+};
+
+/** O mesmo repertório, salvo e publicado na revisão 1. */
+export const publishedSetlist = {
+  ...emptySetlist,
+  draft: { items: [entry] },
+  draftVersion: 2,
+  published: revision,
 };
 
 const capabilities = ['manage_members', 'manage_events', 'manage_setlists', 'publish_setlists'];
@@ -161,7 +169,6 @@ const defaults: Record<string, { status: number; body: unknown }> = {
     status: 200,
     body: {
       song: pendingSong,
-      rights: null,
       authorName: 'Autora da API',
       ownSubmission: false,
       published: null,
@@ -175,10 +182,7 @@ const defaults: Record<string, { status: number; body: unknown }> = {
     status: 200,
     body: { ...emptySetlist, draft: { items: [entry] }, draftVersion: 2 },
   },
-  'POST /events/e1/setlist/publish': {
-    status: 200,
-    body: { ...emptySetlist, draft: { items: [entry] }, draftVersion: 2, published: revision },
-  },
+  'POST /events/e1/setlist/publish': { status: 200, body: publishedSetlist },
   'GET /liturgy/days/2027-01-10': { status: 200, body: realDay },
   'GET /liturgy/suggestions': { status: 200, body: [{ song: realSong, reasons: ['moment'] }] },
   'GET /events/e1/offline-manifest': {
@@ -208,6 +212,20 @@ const defaults: Record<string, { status: number; body: unknown }> = {
   'POST /ministries/m1/events': { status: 201, body: realEvent },
   'GET /events/e1': { status: 200, body: realEvent },
   'POST /events/e1/cancel': { status: 200, body: { ...realEvent, status: 'cancelled' } },
+  // Os avisos por push (ADR-044): os padrões da conta, num servidor sem o FCM.
+  'GET /me/notification-preferences': {
+    status: 200,
+    body: {
+      setlist: { enabled: true, leadDays: 3, repeatHours: 24 },
+      start: { enabled: true, leadMinutes: 60 },
+    },
+  },
+  'GET /push/config': { status: 200, body: { channels: [] } },
+  // Toda conta está no gratuito, com todos os direitos (BR47, ADR-046).
+  'GET /me/entitlements': {
+    status: 200,
+    body: { planId: 'free', entitlements: [...ENTITLEMENTS] },
+  },
 };
 
 export function fakeApi(replies: Partial<typeof defaults> = {}) {

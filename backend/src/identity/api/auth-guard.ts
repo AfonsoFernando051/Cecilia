@@ -14,6 +14,7 @@ import { ACCESS_COOKIE, readCookie, SessionCookies } from './session-cookies';
 
 interface AuthenticatedRequest extends IncomingMessage {
   authenticatedUser?: User;
+  authenticatedSessionId?: string;
 }
 
 export const Public = Reflector.createDecorator<boolean>();
@@ -54,6 +55,7 @@ export class AuthGuard implements CanActivate {
       this.cookies.requireCsrf(request, session.csrfHash);
     }
     request.authenticatedUser = session.user;
+    request.authenticatedSessionId = session.sessionId;
     return true;
   }
 }
@@ -69,11 +71,27 @@ export const CurrentUser = createParamDecorator((_data: unknown, context: Execut
   authenticatedUserOf(context),
 );
 
+/** A sessão do pedido, verificada pelo `AuthGuard`: é a ela que o aparelho se inscreve (ADR-044). */
+export const CurrentSession = createParamDecorator((_data: unknown, context: ExecutionContext) => {
+  const { authenticatedSessionId } = context.switchToHttp().getRequest<AuthenticatedRequest>();
+  if (!authenticatedSessionId) throw new UnauthorizedException();
+  return authenticatedSessionId;
+});
+
 /** Moderação é global e separada dos papéis de ministério (BR02). Recusa antes de ler a entrada. */
 @Injectable()
 export class ModeratorsOnly implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     if (!authenticatedUserOf(context).isModerator) throw new ForbiddenException();
+    return true;
+  }
+}
+
+/** Só quem administra a plataforma gere os papéis globais (BR24). Recusa antes de ler a entrada. */
+@Injectable()
+export class AdminsOnly implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    if (!authenticatedUserOf(context).isAdmin) throw new ForbiddenException();
     return true;
   }
 }

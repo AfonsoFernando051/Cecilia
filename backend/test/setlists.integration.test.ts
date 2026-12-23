@@ -1,6 +1,7 @@
 import type { SetlistState } from '@missa/api-client';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Database } from '../src/database/database';
 import { startHarness, type Harness } from './harness';
 import { errorMessage, ministryFixtures, roleNamed } from './ministry-fixtures';
 import { item, setlistFixtures } from './setlist-fixtures';
@@ -124,6 +125,26 @@ describe('reading a setlist', () => {
 });
 
 describe('editing the draft', () => {
+  it('publishes independent capo choices and preserves them until republished', async () => {
+    const { admin, event, song, guest } = await setup();
+    const items = [{ ...item(song, 'one', 'D'), capo: 2 }, item(song, 'two', 'G')];
+    for (const capo of [-1, 1.5, 13])
+      expect((await save(admin.token, event.id, 1, [{ ...item(song, 'one'), capo }])).status).toBe(
+        400,
+      );
+    expect((await save(admin.token, event.id, 1, items)).status).toBe(200);
+    expect((await read(admin.token, event.id)).draft.items).toEqual(items);
+    await publish(admin.token, event.id);
+    const cleared = [{ ...item(song, 'one', 'D'), capo: 0 }, items[1]];
+    expect((await save(admin.token, event.id, 2, cleared)).status).toBe(200);
+    expect((await read(guest.token, event.id)).published?.items).toEqual(items);
+    const pkg = await api.request(`/events/${event.id}/offline-manifest`, guest.token);
+    expect(await pkg.json()).toMatchObject({
+      manifest: { items: [{ eventKey: 'D', capo: 2 }, { eventKey: 'G' }] },
+    });
+    await publish(admin.token, event.id);
+    expect((await read(guest.token, event.id)).published?.items[0]?.capo ?? 0).toBe(0);
+  });
   it('keeps order, repetitions and the key of each item', async () => {
     const { admin, event, song } = await setup();
     const other = await publishedSong();
@@ -300,4 +321,32 @@ describe('publishing', () => {
     expect(empty.status).toBe(400);
     expect(await errorMessage(empty)).toBe('empty-setlist');
   });
+});
+
+it('reads draft and publication in one setlist query without leaking unpublished changes', async () => {
+  const { admin, guest, event, song } = await setup();
+  const original = item(song, 'a', 'D');
+  const changed = item(song, 'a', 'G');
+  expect((await save(admin.token, event.id, 1, [original])).status).toBe(200);
+  expect((await publish(admin.token, event.id)).status).toBe(200);
+  expect((await save(admin.token, event.id, 2, [changed])).status).toBe(200);
+  const query = vi.spyOn(api.get(Database), 'query');
+  try {
+    for (const user of [guest, admin]) {
+      query.mockClear();
+      const state = await read(user.token, event.id);
+      expect(state.draft.items).toEqual(user === admin ? [changed] : []);
+      expect(state.published?.items).toEqual([original]);
+      const reads = query.mock.calls.filter(([sql]) => /FROM setlist/i.test(sql));
+      expect(reads.length).toBe(1);
+      for (const [index, [sql]] of query.mock.calls.entries()) {
+        if (/FROM ministry_members /i.test(sql)) {
+          const result = await query.mock.results[index]?.value;
+          expect(result?.rowCount).toBe(1);
+        }
+      }
+    }
+  } finally {
+    query.mockRestore();
+  }
 });

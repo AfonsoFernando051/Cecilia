@@ -2,7 +2,8 @@
 import { expect, test } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
-const PALETTES = ['orange', 'green', 'teal', 'classic'];
+import { chooseMinistry } from './choose-ministry';
+const PALETTES = ['cecilia', 'orange', 'green', 'teal', 'classic'];
 
 for (const { width, scheme } of [
   { width: 390, scheme: 'light' },
@@ -14,6 +15,7 @@ for (const { width, scheme } of [
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await chooseMinistry(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeVisible();
 
     // Meia hora depois do início da missa das 10h, sem recarregar: a demonstração datou os
@@ -26,14 +28,14 @@ for (const { width, scheme } of [
     await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeVisible();
 
     const main = page.getByRole('main');
-    const now = main.getByRole('list', { name: 'Em andamento' });
-    await expect(now.getByRole('link', { name: /Missa das 10h/ })).toBeVisible();
+    const card = main.getByRole('region', { name: 'Em andamento' });
+    await expect(card.getByRole('heading', { name: 'Missa das 10h' })).toBeVisible();
 
     for (const palette of PALETTES) {
       await page.evaluate((name) => {
         document.documentElement.dataset.palette = name;
       }, palette);
-      const colors = await now.evaluate((list) => ({
+      const colors = await card.evaluate((list) => ({
         border: getComputedStyle(list).borderTopColor,
         primary: (() => {
           const probe = document.body.appendChild(document.createElement('i'));
@@ -50,6 +52,7 @@ for (const { width, scheme } of [
     await page.screenshot({ path: test.info().outputPath(`home-in-progress-${width}.png`) });
 
     await section.getByRole('link', { name: 'Eventos' }).click();
+    const now = main.getByRole('list', { name: 'Em andamento' });
     await expect(now.getByRole('link', { name: /Missa das 10h/ })).toBeVisible();
     await expect(
       main.getByRole('list', { name: 'Eventos anteriores' }).getByRole('link', {

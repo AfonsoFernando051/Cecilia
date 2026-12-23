@@ -1,5 +1,5 @@
 import { ptBR as t } from '@missa/i18n';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { screen, waitFor } from '@testing-library/react-native';
 import { pickDate, pickTime } from '../src/test/pickers';
 import {
   choose,
@@ -30,7 +30,7 @@ it('a published setlist reaches a musician, plays offline and leaves with the ac
   // A coordenação cria o ministério e o evento.
   await signUp(coordinator);
   await createMinistry('Ministério da integração');
-  await press(t.events.new);
+  await press(t.events.create);
   await type(t.events.title, 'Missa da integração');
   await pickDate(t.events.date, inAWeek);
   await pickTime(t.events.time, '19:00');
@@ -38,7 +38,7 @@ it('a published setlist reaches a musician, plays offline and leaves with the ac
   await press(t.events.create);
 
   // Monta o repertório com uma música do catálogo, salva e publica.
-  await press(t.setlist.addIn(t.moments.entrance));
+  await press(t.setlist.addSongTo(t.moments.entrance));
   await pickSong(SONG);
   await press(t.setlist.saveDraft);
   expect(await screen.findByText(t.setlist.saved)).toBeTruthy();
@@ -57,11 +57,11 @@ it('a published setlist reaches a musician, plays offline and leaves with the ac
   // O músico entra pelo convite, vê a publicação sem poder editar e baixa.
   await signUp(musician);
   await joinMinistry(code);
-  await fireEvent.press(await screen.findByLabelText(/^Missa da integração,/));
+  await press(t.home.openEventNamed('Missa da integração'));
   expect(await screen.findByText(SONG)).toBeTruthy();
   expect(screen.queryByRole('button', { name: t.events.edit })).toBeNull();
   expect(screen.queryByRole('button', { name: t.setlist.publish })).toBeNull();
-  await press(t.downloads.download);
+  await press(t.downloads.downloadForOffline);
   expect(await screen.findByText(/^Baixado · revisão 1/)).toBeTruthy();
 
   // Sem rede e com o app reaberto, a cópia abre no modo músico.

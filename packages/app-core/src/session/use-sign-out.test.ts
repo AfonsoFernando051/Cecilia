@@ -3,9 +3,17 @@ import { createInMemoryOfflineStore } from '@missa/sync';
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useDownloads } from '../downloads/downloads';
+import type { PushDevice } from '../platform/services';
 import { renderCoreHook } from '../test/render-core-hook';
 import { useSession } from './session';
 import { useSignOut } from './use-sign-out';
+
+const silentPushDevice: PushDevice = {
+  platform: 'web',
+  register: () => Promise.resolve({ ok: false, failure: 'failed' }),
+  currentSubscription: () => Promise.resolve(null),
+  onOpenEvent: () => () => undefined,
+};
 
 const hook = () => ({ session: useSession(), downloads: useDownloads(), out: useSignOut() });
 
@@ -26,6 +34,52 @@ describe('useSignOut', () => {
     expect(result.current.downloads.states).toEqual({});
   });
 
+  it('makes this browser forget the reminders of the account, only after leaving it', async () => {
+    const order: string[] = [];
+    const { result, mock } = await renderCoreHook(hook, {
+      services: {
+        pushDevice: {
+          ...silentPushDevice,
+          forget: () => {
+            order.push('forget');
+            return Promise.reject(new Error('o navegador falhou'));
+          },
+        },
+      },
+    });
+    await waitFor(() => expect(result.current.session.status).toBe('signed-in'));
+    const { signOut } = mock.client.session;
+    mock.client.session.signOut = async () => {
+      order.push('sign-out');
+      await signOut();
+    };
+
+    await act(async () => {
+      expect(await result.current.out.signOut()).toBe(true);
+    });
+
+    expect(order).toEqual(['sign-out', 'forget']);
+  });
+
+  it('does not hold whoever leaves when the browser never answers', async () => {
+    const { result } = await renderCoreHook(hook, {
+      services: {
+        pushDevice: { ...silentPushDevice, forget: () => new Promise<void>(() => undefined) },
+      },
+    });
+    await waitFor(() => expect(result.current.session.status).toBe('signed-in'));
+    let done = false;
+
+    act(() => {
+      void result.current.out.signOut().then((left) => {
+        done = left;
+      });
+    });
+
+    await waitFor(() => expect(done).toBe(true));
+    expect(result.current.out.pending).toBe(false);
+  });
+
   it('does not restore a download whose server response arrives after logout', async () => {
     const store = createInMemoryOfflineStore();
     const { result, mock } = await renderCoreHook(hook, {
@@ -33,7 +87,7 @@ describe('useSignOut', () => {
     });
     await waitFor(() => expect(result.current.downloads.ready).toBe(true));
     const eventId = MOCK_IDS.events.sundayMass;
-    const revision = await mock.client.offline.manifest(eventId, 'download');
+    const revision = await mock.client.offline.manifest(eventId);
     let release = () => {};
     mock.client.offline.manifest = () =>
       new Promise((resolve) => {

@@ -3,14 +3,19 @@ import type { ApiErrorKind } from '../errors';
 import type { ApiClient } from '../ports';
 import { createContext, type MockSettings } from './context';
 import { createDatabase, type MockDatabase } from './database';
+import { createNotificationsApi } from './modules/notifications';
+import { createAdminApi } from './modules/admin';
 import { createEventsApi } from './modules/events';
 import { createLiturgyApi } from './modules/liturgy';
 import { createMinistriesApi } from './modules/ministries';
 import { createModerationApi } from './modules/moderation';
 import { createOfflineApi } from './modules/offline';
 import { createPlansApi } from './modules/plans';
+import { createPlaylistsApi } from './modules/playlists';
+import { createRecurrencesApi } from './modules/recurrences';
 import { createSessionApi } from './modules/session';
 import { createSetlistsApi } from './modules/setlists';
+import { createSharingApi } from './modules/sharing';
 import { createSongsApi } from './modules/songs';
 
 export type { MockSettings } from './context';
@@ -72,12 +77,17 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     session: createSessionApi(ctx),
     ministries: createMinistriesApi(ctx),
     events: createEventsApi(ctx),
+    recurrences: createRecurrencesApi(ctx),
     songs: createSongsApi(ctx),
     liturgy: createLiturgyApi(ctx),
     setlists: createSetlistsApi(ctx),
     offline: createOfflineApi(ctx),
+    playlists: createPlaylistsApi(ctx),
+    sharing: createSharingApi(ctx),
     plans: createPlansApi(ctx),
     moderation: createModerationApi(ctx),
+    admin: createAdminApi(ctx),
+    notifications: createNotificationsApi(ctx),
   };
 
   const controls: MockControls = {

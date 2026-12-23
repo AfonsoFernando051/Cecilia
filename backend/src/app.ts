@@ -4,9 +4,12 @@ import type { INestApplication, NestApplicationOptions } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AccountMembershipsModule } from './account-memberships.module';
 import { CatalogModule } from './catalog';
+import { CatalogLinksModule } from './catalog-links';
 import { RuntimeConfigModule } from './config';
 import type { ApplicationConfig } from './config';
 import { DatabaseModule } from './database/database';
+import { EntitlementsModule } from './entitlements';
+import { EventOccurrencesModule } from './event-occurrences.module';
 import { EventsModule } from './events';
 import { HealthController } from './health';
 import { clientAddressFrom, IdentityModule } from './identity';
@@ -15,7 +18,9 @@ import { protectiveHeaders } from './kernel/api/response-headers';
 import { LiturgyModule } from './liturgy';
 import { MinistriesModule } from './ministries';
 import { ModerationModule } from './moderation';
-import { requestLogging, writeRequestLog } from './observability';
+import { NotificationsModule } from './notifications';
+import { PlaylistsModule } from './playlists';
+import { Metrics, ObservabilityModule, requestLogging, writeRequestLog } from './observability';
 import type { RequestLog } from './observability';
 import { SetlistsModule } from './setlists';
 import { SyncModule } from './sync';
@@ -28,6 +33,7 @@ export async function createApp(
   @Module({
     imports: [
       RuntimeConfigModule.register(config),
+      ObservabilityModule,
       DatabaseModule,
       IdentityModule,
       MinistriesModule,
@@ -35,9 +41,14 @@ export async function createApp(
       EventsModule,
       CatalogModule,
       ModerationModule,
+      CatalogLinksModule,
       SetlistsModule,
+      EventOccurrencesModule,
+      PlaylistsModule,
       SyncModule,
       LiturgyModule,
+      NotificationsModule,
+      EntitlementsModule,
     ],
     controllers: [HealthController],
   })
@@ -51,7 +62,13 @@ export async function createApp(
   }
   if (config.clientIpHeader) app.use(clientAddressFrom(config.clientIpHeader));
   // Antes das rotas: também registra recusas de autenticação e caminhos inexistentes.
-  app.use(requestLogging(requestLog));
+  const metrics = app.get(Metrics);
+  app.use(
+    requestLogging((entry) => {
+      metrics.observe(entry);
+      requestLog(entry);
+    }),
+  );
   app.use(protectiveHeaders);
   app.useGlobalPipes(new StandardSchemaValidationPipe({ maxErrorMessagesLength: 512 }));
   // Recusas dos casos de uso viram respostas HTTP só aqui, na borda (ADR-018).

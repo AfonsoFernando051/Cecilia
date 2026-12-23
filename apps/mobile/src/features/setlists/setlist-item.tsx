@@ -6,102 +6,191 @@ import {
   type SetlistDraftAction,
   type SetlistItem,
 } from '@missa/domain';
-import { ArrowDown, ArrowUp, Copy, Trash2 } from 'lucide-react-native';
-import { View } from 'react-native';
-import { useTheme } from '../../theme/theme';
-import { Button } from '../../ui/button';
+import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, LibraryBig, Trash2 } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
+import { Text, View } from 'react-native';
+import { fonts, useTheme } from '../../theme/theme';
+import { ActionSheetButton } from '../../ui/action-sheet';
+import { CapoControl } from '../../ui/capo-control';
 import { KeyStepper } from '../../ui/key-stepper';
-import { Panel } from '../../ui/panel';
-import { SelectField } from '../../ui/select-field';
-import { Muted } from '../../ui/text';
+import { ListenSheet } from '../../ui/listen-sheet';
+import { OptionSheet } from '../../ui/option-sheet';
+import { useSongNavigation } from './song-navigation';
 import { SongTitle, titleOf } from './song-title';
-import { ListenLinks } from '../../ui/listen-links';
 
 const NO_MOMENT = 'none';
 type MomentValue = LiturgicalMoment | typeof NO_MOMENT;
 
-interface SetlistItemCardProps {
+/** O número da música no repertório, em dois dígitos como na folha impressa. É desenho. */
+export function ItemNumber({ position }: { position: number }) {
+  const { colors } = useTheme();
+  return (
+    <Text
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: 28,
+        paddingTop: 12,
+        color: colors.rubric,
+        fontFamily: fonts.monoBold,
+        fontSize: 14,
+      }}
+    >
+      {String(position).padStart(2, '0')}
+    </Text>
+  );
+}
+
+/** A linha de uma música: o número e o título; embaixo, o que se faz com ela. */
+export function ItemLine({
+  position,
+  first,
+  children,
+}: {
+  position: number;
+  /** A primeira linha do grupo não tem o filete de cima. */
+  first: boolean;
+  children: ReactNode;
+}) {
+  const { colors, spacing } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        gap: spacing[2],
+        paddingVertical: spacing[2],
+        borderTopWidth: first ? 0 : 1,
+        borderTopColor: colors.border,
+      }}
+    >
+      <ItemNumber position={position} />
+      <View style={{ flex: 1, gap: spacing[1] }}>{children}</View>
+    </View>
+  );
+}
+
+interface SetlistItemRowProps {
   readonly item: SetlistItem;
   readonly position: number;
+  /** Primeira ou última do seu momento (ou da lista livre). */
   readonly isFirst: boolean;
   readonly isLast: boolean;
   readonly lookup: SongLookup;
   readonly dispatch: (action: SetlistDraftAction) => void;
-  /** No retiro a música já está sob o nome do momento: não há o que escolher. */
-  readonly inNamedMoment?: boolean;
+  /** Na missa: subir e descer ficam dentro do momento, que pode ser trocado. */
+  readonly massMoment?: boolean;
 }
 
-export function SetlistItemCard(props: SetlistItemCardProps) {
+/** Uma música do rascunho: ouvir e tom à vista; o resto atrás das reticências. */
+export function SetlistItemRow(props: SetlistItemRowProps) {
   const t = useMessages();
-  const MOMENT_OPTIONS: ReadonlyArray<{ value: MomentValue; label: string }> = [
-    { value: NO_MOMENT, label: t.setlist.noMoment },
-    ...LITURGICAL_MOMENTS.map((moment) => ({ value: moment, label: t.moments[moment] })),
-  ];
-  const { item, position, isFirst, isLast, lookup, dispatch } = props;
+  const { item, position, isFirst, isLast, lookup, dispatch, massMoment = false } = props;
   const { spacing } = useTheme();
   const createItemKey = useCreateItemKey();
+  const { openInLibrary } = useSongNavigation();
+  const [changingMoment, setChangingMoment] = useState(false);
   const title = titleOf(lookup, t);
   const { itemKey } = item;
+  const move = massMoment ? 'move-in-moment' : 'move';
   const originalKey =
     (lookup.status === 'ready'
       ? lookup.detail.versions.find((v) => v.id === item.songVersionId)?.originalKey
       : undefined) ?? item.eventKey;
+  const momentOptions: ReadonlyArray<{ value: MomentValue; label: string }> = [
+    { value: NO_MOMENT, label: t.setlist.noMoment },
+    ...LITURGICAL_MOMENTS.map((moment) => ({ value: moment, label: t.moments[moment] })),
+  ];
+  const changeMoment = (value: MomentValue) => {
+    const next = value === NO_MOMENT ? null : value;
+    if (next === item.moment) return;
+    // Vai para o fim do novo momento, na ordem da missa.
+    dispatch({ type: 'remove', itemKey });
+    dispatch({ type: 'insert-by-moment', item: { ...item, moment: next } });
+  };
 
   return (
-    <Panel>
-      <Muted>{position}.</Muted>
-      <SongTitle lookup={lookup} songId={item.songId} />
-      {lookup.status === 'ready' && (
-        <ListenLinks links={lookup.detail.song.links} songTitle={title} />
-      )}
-      {!props.inNamedMoment && (
-        <SelectField
-          label={t.setlist.momentOf(title)}
-          value={item.moment ?? NO_MOMENT}
-          options={MOMENT_OPTIONS}
-          onChange={(value) =>
-            dispatch({ type: 'set-moment', itemKey, moment: value === NO_MOMENT ? null : value })
-          }
+    <ItemLine position={position} first={isFirst}>
+      <SongTitle lookup={lookup} item={item} />
+      <View
+        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}
+      >
+        {lookup.status === 'ready' && (
+          <ListenSheet links={lookup.detail.song.links} songTitle={title} />
+        )}
+        <KeyStepper
+          label={t.setlist.keyOf(title)}
+          value={item.eventKey}
+          originalKey={originalKey}
+          onChange={(key) => dispatch({ type: 'set-key', itemKey, key })}
         />
-      )}
-      <KeyStepper
-        label={t.setlist.keyOf(title)}
-        value={item.eventKey}
-        originalKey={originalKey}
-        onChange={(key) => dispatch({ type: 'set-key', itemKey, key })}
-      />
-      <View style={{ flexDirection: 'row', gap: spacing[2] }}>
-        <Button
-          label={t.setlist.moveUp(title)}
-          variant="outline"
-          icon={ArrowUp}
-          iconOnly
-          disabled={isFirst}
-          onPress={() => dispatch({ type: 'move', itemKey, offset: -1 })}
+        <CapoControl
+          accessibleLabel={t.setlist.capoOf(title)}
+          soundKey={item.eventKey}
+          value={item.capo ?? 0}
+          onChange={(capo) => dispatch({ type: 'set-capo', itemKey, capo })}
         />
-        <Button
-          label={t.setlist.moveDown(title)}
-          variant="outline"
-          icon={ArrowDown}
-          iconOnly
-          disabled={isLast}
-          onPress={() => dispatch({ type: 'move', itemKey, offset: 1 })}
-        />
-        <Button
-          label={t.setlist.repeat(title)}
-          variant="outline"
-          icon={Copy}
-          iconOnly
-          onPress={() => dispatch({ type: 'repeat', itemKey, newItemKey: createItemKey() })}
-        />
-        <Button
-          label={t.setlist.remove(title)}
-          variant="outline"
-          icon={Trash2}
-          iconOnly
-          onPress={() => dispatch({ type: 'remove', itemKey })}
+        <ActionSheetButton
+          label={t.setlist.itemActions(title)}
+          variant="ghost"
+          actions={[
+            {
+              label: t.setlist.actions.moveUp,
+              accessibilityLabel: t.setlist.moveUp(title),
+              icon: ArrowUp,
+              disabled: isFirst,
+              onSelect: () => dispatch({ type: move, itemKey, offset: -1 }),
+            },
+            {
+              label: t.setlist.actions.moveDown,
+              accessibilityLabel: t.setlist.moveDown(title),
+              icon: ArrowDown,
+              disabled: isLast,
+              onSelect: () => dispatch({ type: move, itemKey, offset: 1 }),
+            },
+            {
+              label: t.setlist.actions.repeat,
+              accessibilityLabel: t.setlist.repeat(title),
+              icon: Copy,
+              onSelect: () => dispatch({ type: 'repeat', itemKey, newItemKey: createItemKey() }),
+            },
+            ...(massMoment
+              ? [
+                  {
+                    label: t.setlist.actions.changeMoment,
+                    accessibilityLabel: t.setlist.changeMomentOf(title),
+                    icon: ArrowRightLeft,
+                    onSelect: () => setChangingMoment(true),
+                  },
+                ]
+              : []),
+            ...(lookup.status === 'ready'
+              ? [
+                  {
+                    label: t.setlist.actions.openInLibrary,
+                    accessibilityLabel: t.setlist.openInLibrary(title),
+                    icon: LibraryBig,
+                    onSelect: () => openInLibrary(item),
+                  },
+                ]
+              : []),
+            {
+              label: t.setlist.actions.remove,
+              accessibilityLabel: t.setlist.remove(title),
+              icon: Trash2,
+              danger: true,
+              onSelect: () => dispatch({ type: 'remove', itemKey }),
+            },
+          ]}
         />
       </View>
-    </Panel>
+      <OptionSheet
+        title={t.setlist.changeMomentOf(title)}
+        visible={changingMoment}
+        value={item.moment ?? NO_MOMENT}
+        options={momentOptions}
+        onSelect={changeMoment}
+        onClose={() => setChangingMoment(false)}
+      />
+    </ItemLine>
   );
 }

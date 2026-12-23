@@ -48,12 +48,22 @@ for (const { width, theme } of [
     await page.getByRole('checkbox', { name: /Declaro que tenho autorização/ }).check();
     await check(page, 'editor', width);
     await page.getByRole('button', { name: 'Enviar para moderação' }).click();
+    // O app leva à página da música nova. O aviso também aparece no editor, e seguir antes de
+    // a página chegar colide com essa navegação (no WebKit, o `goto` seguinte era interrompido).
+    await expect(page).toHaveURL(/\/songs\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
     await expect(page.getByText(/aguarda moderação/)).toBeVisible();
 
     // Uma música já publicada é denunciada para a moderação decidir.
     await page.goto('/songs');
     await page.getByLabel('Buscar por título ou artista').fill('comunhao');
-    await page.getByRole('link', { name: /Comunhão de Teste/ }).click();
+    // Espera a busca substituir a descoberta antes de abrir a música.
+    await expect(page).toHaveURL(/q=comunhao/);
+    await expect(page.getByText('1 música', { exact: true })).toBeVisible();
+    await page
+      .getByRole('list', { name: 'Músicas', exact: true })
+      .getByRole('link', { name: /Comunhão de Teste/ })
+      .click();
     await page.getByRole('button', { name: 'Denunciar música' }).click();
     await page.getByLabel('Motivo da denúncia').fill(`Letra com erro ${unique}`);
     await page.getByRole('button', { name: 'Enviar denúncia' }).click();
@@ -63,6 +73,8 @@ for (const { width, theme } of [
     const context = await browser.newContext({ viewport: { width, height: 900 } });
     const judge = await context.newPage();
     await judge.goto('/sign-in');
+    await judge.getByRole('button', { name: 'Já tenho conta · Entrar' }).click();
+    await expect(judge.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
     await judge.getByLabel('E-mail').fill(MODERATOR.email);
     await judge.getByLabel('Senha', { exact: true }).fill(MODERATOR.password);
     await judge.getByRole('button', { name: 'Entrar' }).click();
@@ -89,28 +101,8 @@ for (const { width, theme } of [
     await expect(judge.getByText('Links salvos.')).toBeVisible();
     await expect(judge.getByRole('button', { name: 'Abrir no Spotify' })).toBeVisible();
 
-    // Sem a autorização completa, a aprovação não segue.
-    await judge.getByRole('button', { name: 'Aprovar e publicar' }).click();
-    await expect(judge.getByText('Informe a evidência da autorização.')).toBeVisible();
-    await expect(judge.getByText('Informe quem autorizou.')).toBeVisible();
-    const attribution = `Letra de Autora E2E ${unique}, com autorização.`;
-    await judge.getByLabel('Quem autorizou').fill('Autora E2E, titular da obra');
-    await judge.getByLabel('Evidência da autorização').fill(`Arquivo ${unique}`);
-    await judge.getByLabel('Atribuição exigida').fill(attribution);
-    await judge.getByLabel('Território').fill('br, pt');
-    await judge.getByLabel('Válida até').fill('2099-12-31');
-    await judge.getByRole('checkbox', { name: /exibição da letra e da cifra/ }).check();
-    await judge.getByRole('checkbox', { name: /Transposição/ }).check();
     await judge.getByRole('button', { name: 'Aprovar e publicar' }).click();
     await expect(judge.getByText('Cifra aprovada e publicada.')).toBeVisible();
-
-    // A autorização fica à vista da moderação, com o que foi concedido.
-    const recorded = judge.getByRole('region', { name: 'Autorização registrada' });
-    await expect(recorded.getByText('BR, PT')).toBeVisible();
-    await expect(recorded.getByText('Até 31/12/2099')).toBeVisible();
-    await expect(recorded.getByText('Transposição')).toBeVisible();
-    await expect(recorded.getByText('Cópia offline')).toHaveCount(0);
-    await check(judge, 'case-recorded', width);
 
     await judge.goto('/moderation');
     const reports = judge.getByRole('list', { name: 'Denúncias abertas' });
@@ -132,13 +124,19 @@ for (const { width, theme } of [
     await page.goto('/songs');
     await page.getByLabel('Buscar por título ou artista').fill(title.toLowerCase());
     // O tempo marcado no envio já serve de filtro (RF06).
-    await page.getByLabel('Categoria').selectOption({ label: 'Missa' });
-    await page.getByLabel('Tempo litúrgico').selectOption({ label: 'Advento' });
+    await page
+      .getByRole('group', { name: 'Categoria' })
+      .getByRole('button', { name: 'Missa' })
+      .click();
+    await page
+      .getByRole('group', { name: 'Tempo litúrgico' })
+      .getByRole('button', { name: 'Advento' })
+      .click();
     await page.getByRole('link', { name: new RegExp(title) }).click();
-    // Quem lê vê a atribuição que o titular exige, e não a evidência nem quem autorizou.
-    await expect(page.getByText(`Letra de Autora E2E ${unique}, com autorização.`)).toBeVisible();
-    await expect(page.getByText(`Arquivo ${unique}`)).toHaveCount(0);
-    await expect(page.getByText('Autora E2E, titular da obra')).toHaveCount(0);
+    // A moderação publica sem registrar autorização (ADR-036): a música não mostra atribuição.
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await expect(page.getByText(/com autorização/)).toHaveCount(0);
+    await expect(page.getByText(/titular da obra/)).toHaveCount(0);
     // Quem lê ouve a música, mas não troca os links.
     await expect(page.getByRole('button', { name: 'Abrir no YouTube' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Abrir no Spotify' })).toBeVisible();

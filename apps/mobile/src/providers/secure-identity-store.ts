@@ -5,7 +5,10 @@ import * as SecureStore from 'expo-secure-store';
 const KEY = 'missa.session.identity';
 const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 
-function isIdentity(value: unknown): value is User {
+/** Identidades gravadas antes de haver administradores não trazem `isAdmin`. */
+type StoredIdentity = Omit<User, 'isAdmin'> & { readonly isAdmin?: boolean };
+
+function isIdentity(value: unknown): value is StoredIdentity {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -17,16 +20,18 @@ function isIdentity(value: unknown): value is User {
     'email' in value &&
     typeof value.email === 'string' &&
     'isModerator' in value &&
-    typeof value.isModerator === 'boolean'
+    typeof value.isModerator === 'boolean' &&
+    (!('isAdmin' in value) || typeof value.isAdmin === 'boolean')
   );
 }
 
-const identityOf = ({ id, displayName, email, isModerator }: User): User => ({
+const identityOf = ({
   id,
   displayName,
   email,
   isModerator,
-});
+  isAdmin = false,
+}: StoredIdentity): User => ({ id, displayName, email, isModerator, isAdmin });
 
 /** Dados mínimos da conta, guardados em uma chave separada do segredo de renovação. */
 export function createSecureIdentityStore(): IdentityStore {

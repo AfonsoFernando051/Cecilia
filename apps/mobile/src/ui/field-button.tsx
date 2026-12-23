@@ -1,25 +1,33 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import type { Ref } from 'react';
+import { Pressable, View, type ViewInstance } from 'react-native';
 import { useTheme } from '../theme/theme';
 import { Body, Muted, Strong } from './text';
 
 interface FieldButtonProps {
   readonly label: string;
+  /** O grupo do campo, quando o rótulo se repete na tela; só o leitor de tela precisa dele. */
+  readonly group?: string | undefined;
   readonly value: string;
   readonly icon: LucideIcon;
   readonly onPress: () => void;
   readonly error?: string | null | undefined;
+  /** Para levar o leitor de tela ao campo, como depois de um envio recusado. */
+  readonly ref?: Ref<ViewInstance>;
 }
 
 /** Campo que, em vez de teclado, abre uma escolha. */
-export function FieldButton({ label, value, icon: Icon, onPress, error }: FieldButtonProps) {
+export function FieldButton(props: FieldButtonProps) {
+  const { label, group, value, icon: Icon, onPress, error, ref } = props;
   const { colors, spacing, radius, touchTarget } = useTheme();
+  const name = group ? `${group}, ${label}` : label;
   return (
     <View style={{ gap: spacing[1] }}>
       <Strong importantForAccessibility="no">{label}</Strong>
       <Pressable
+        ref={ref}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value}`}
+        accessibilityLabel={`${name}: ${value}`}
         accessibilityHint={error ?? undefined}
         onPress={onPress}
         style={{

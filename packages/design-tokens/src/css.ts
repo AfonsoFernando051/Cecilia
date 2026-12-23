@@ -30,7 +30,8 @@ const canvasRules = (root: string, palettes: Readonly<Record<ThemeName, Palette>
 
 /**
  * Folha de estilo com todas as paletas. A padrão vale em `:root`, `.light` e `.dark`; as demais,
- * quando o `<html>` tem `data-palette`. Qualquer container pode fixar o claro ou o escuro.
+ * quando o `<html>` tem `data-palette`. Qualquer container pode fixar o claro ou o escuro, e um
+ * container com `data-palette` da padrão a fixa sobre a escolhida.
  */
 export function themeStylesheet(): string {
   const standard = themes[defaultPaletteName];
@@ -44,10 +45,15 @@ export function themeStylesheet(): string {
         ...canvasRules(root, themes[name]),
       ];
     });
+  // A padrão também pode ser fixada num container, sobre a escolhida na página: as telas de acesso
+  // usam a identidade do produto antes de alguém entrar. Vem por último e alcança o container.
+  const fixed = `[data-palette="${defaultPaletteName}"]`;
   return [
     rule(':root,.light', standard.light, 'light'),
     rule('.dark', standard.dark, 'dark'),
     ...canvasRules(':root', standard),
     ...chosen,
+    rule(`${fixed},${fixed} .light`, standard.light, 'light'),
+    rule(`${fixed}.dark,.dark ${fixed},${fixed} .dark`, standard.dark, 'dark'),
   ].join('\n');
 }

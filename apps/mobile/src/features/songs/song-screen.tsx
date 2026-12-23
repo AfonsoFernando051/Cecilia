@@ -1,20 +1,22 @@
 import type { SongDetail } from '@missa/api-client';
-import { useIsModerator, useSong, useMessages } from '@missa/app-core';
+import { shapeKey } from '@missa/chords';
+import { CapoControl } from '../../ui/capo-control';
+import { useSongArrangement, useSong, useMessages } from '@missa/app-core';
 
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { ChordSheet } from '../../ui/chord-sheet';
 import { KeyStepper } from '../../ui/key-stepper';
 import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
-import { ErrorState, LoadingState } from '../../ui/states';
+import { ErrorState, LoadingState, StatusMessage } from '../../ui/states';
 import { Body, Heading, Muted } from '../../ui/text';
+import { AddToPlaylist } from './add-to-playlist';
 import { ReportSong } from './report-song';
+import { SongShare } from './song-share';
 import { ListenLinks } from '../../ui/listen-links';
-import { SongLinksEditor } from '../moderation/song-links-editor';
-import { SongTagsEditor } from '../moderation/song-tags-editor';
 
 export function SongScreen({ songId }: { songId: string }) {
   const t = useMessages();
@@ -35,12 +37,15 @@ function SongDetails({ detail }: { detail: SongDetail }) {
   const t = useMessages();
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
   const router = useRouter();
-  const [readingKey, setReadingKey] = useState(latest.originalKey);
-  const moderator = useIsModerator();
+  const { capo, setCapo, readingKey, setReadingKey } = useSongArrangement(
+    song.id,
+    latest.originalKey,
+  );
 
   return (
     <Screen title={song.title} eyebrow={song.artist} back>
       {song.status !== 'published' && <Badge label={t.songStatuses[song.status]} tone="warning" />}
+      {song.status === 'pending' && <StatusMessage>{t.editor.submitted}</StatusMessage>}
       <Muted>{song.tags.moments.map((moment) => t.moments[moment]).join(' · ')}</Muted>
       {song.tags.themes.length > 0 && (
         <Muted>{song.tags.themes.map((theme) => t.themes[theme]).join(' · ')}</Muted>
@@ -80,6 +85,15 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           </Panel>
         </>
       )}
+      {song.status === 'published' && (
+        <Button
+          label={t.song.openMusicianMode}
+          onPress={() => router.push(`/play/song/${encodeURIComponent(song.id)}`)}
+        />
+      )}
+      {song.status === 'published' && (
+        <AddToPlaylist songId={song.id} arrangement={{ key: readingKey, capo }} />
+      )}
       <ListenLinks links={song.links} />
       <KeyStepper
         label={t.song.readingKey}
@@ -87,21 +101,17 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         originalKey={latest.originalKey}
         onChange={setReadingKey}
       />
+      <CapoControl soundKey={readingKey} value={capo} onChange={setCapo} />
       <Muted>{t.song.readingKeyHint(latest.originalKey)}</Muted>
       <Panel>
         <ChordSheet
           source={latest.chordPro}
           originalKey={latest.originalKey}
-          displayKey={readingKey}
+          displayKey={shapeKey(readingKey, capo)}
+          showDiagrams
         />
       </Panel>
-      {latest.attribution && <Muted>{latest.attribution}</Muted>}
-      {moderator && song.status !== 'removed' && (
-        <>
-          <SongTagsEditor key={`tags-${song.id}`} songId={song.id} tags={song.tags} />
-          <SongLinksEditor key={song.id} songId={song.id} links={song.links} />
-        </>
-      )}
+      {song.status === 'published' && <SongShare songId={song.id} title={song.title} />}
       {song.status === 'published' && <ReportSong songId={song.id} reported={reportedByMe} />}
     </Screen>
   );

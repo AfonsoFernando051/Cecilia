@@ -24,3 +24,21 @@ apps/mobile/ios
 **/*.p8
 **/*.p12
 **/client_secret*.json
+# Chave da conta de serviço do Firebase (ADR-044): vai para a Fly como segredo, nunca na imagem.
+**/*firebase-adminsdk*.json
+**/google-services.json
+# Backups e propostas locais, logs e pacotes de distribuição não pertencem às imagens.
+backend/.catalog-enrichment
+**/*.log
+**/*.apk
+**/*.aab
+
+**/*.apks
+**/*.ipa
+**/*.mobileprovision
+
+# Cópias de banco e certificados privados
+**/*.dump
+**/*.backup
+**/*.sql.gz
+**/*.pfx

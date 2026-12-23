@@ -1,17 +1,20 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
+import { chooseMinistry } from './choose-ministry';
 
 const signIn = async (page: Page) => {
   await useDemoClock(page);
   await page.goto('/sign-in');
   await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+  await chooseMinistry(page);
 };
 const PALETTES = [
+  { label: 'Laranja quente', name: 'orange', light: '#C2410C', dark: '#FF8A4C' },
   { label: 'Verde vivo', name: 'green', light: '#157347', dark: '#4ACB8B' },
   { label: 'Azul-petróleo', name: 'teal', light: '#0B6E8A', dark: '#4FC3E0' },
   { label: 'Clássico', name: 'classic', light: '#243B32', dark: '#A8C8B4' },
-  { label: 'Laranja quente', name: 'orange', light: '#C2410C', dark: '#FF8A4C' },
+  { label: 'Cecília', name: 'cecilia', light: '#1F3A68', dark: '#E9B748' },
 ];
 
 for (const { width, theme } of [
@@ -30,7 +33,9 @@ for (const { width, theme } of [
       .getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' })
       .getByRole('link', { name: 'Perfil' })
       .click();
-    await page.getByLabel('Tema do aplicativo').selectOption(theme);
+    await page.getByRole('link', { name: /Aparência/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Aparência' })).toBeVisible();
+    await page.getByRole('radio', { name: theme === 'light' ? 'Claro' : 'Escuro' }).check();
 
     for (const palette of PALETTES) {
       await page.getByRole('radio', { name: palette.label }).check();
@@ -57,15 +62,15 @@ for (const { app, stage, appBackground, stageBackground, toggle } of [
   {
     app: 'light',
     stage: 'dark',
-    appBackground: 'rgb(255, 255, 255)',
-    stageBackground: 'rgb(22, 23, 24)',
+    appBackground: 'rgb(248, 245, 238)',
+    stageBackground: 'rgb(16, 27, 51)',
     toggle: false,
   },
   {
     app: 'dark',
     stage: 'light',
-    appBackground: 'rgb(22, 23, 24)',
-    stageBackground: 'rgb(255, 255, 255)',
+    appBackground: 'rgb(16, 27, 51)',
+    stageBackground: 'rgb(248, 245, 238)',
     toggle: true,
   },
 ] as const) {
@@ -119,7 +124,7 @@ test('keeps a long dialog inside the screen while the browser bar is showing', a
   await devtools.send('Emulation.setSmallViewportHeightDifferenceOverride', {
     difference: browserBarHeight,
   });
-  await page.getByRole('button', { name: 'Adicionar em Entrada' }).click();
+  await page.getByRole('button', { name: 'Adicionar música em Entrada' }).click();
   const dialog = page.getByRole('dialog', { name: 'Adicionar música: Entrada' });
   await expect(dialog.getByRole('button', { name: /Escolher/ }).first()).toBeVisible();
 
@@ -157,6 +162,7 @@ for (const scheme of ['light', 'dark'] as const) {
       .getByRole('link', { name: /Missa das 10h/ })
       .first()
       .click();
+    await page.getByRole('button', { name: 'Mais ações do evento' }).click();
     await page.getByRole('button', { name: 'Cancelar evento' }).click();
     const confirm = page.getByRole('dialog').locator('button.bg-destructive');
     await expectReadableHover(page, confirm);

@@ -76,7 +76,7 @@ export class PostgresAccountDeletions implements AccountDeletionRepository {
     await this.db.query('DELETE FROM user_google_links WHERE user_id = $1', [userId]);
     await this.db.query(
       `UPDATE users SET display_name = $2, email = '', auth_issuer = 'deleted',
-                        auth_subject = id::text, is_moderator = false
+                        auth_subject = id::text, is_moderator = false, is_admin = false
        WHERE id = $1`,
       [userId, ERASED_NAME],
     );

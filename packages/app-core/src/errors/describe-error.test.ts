@@ -21,11 +21,61 @@ describe('describeError', () => {
     expect(describeError(new ApiError('validation'), ptBR).title).toBe('Confira os dados');
   });
 
-  it('explains that the authorization of a song does not allow another key', () => {
-    expect(describeError(new ApiError('validation', 'transposition-not-allowed'), ptBR)).toEqual({
-      kind: 'error',
-      title: 'Tom não permitido',
-      message: 'A autorização desta música não permite mudar o tom.',
+  it.each([
+    ['invalid-playlist-name', 'O nome da playlist precisa ter de 1 a 80 caracteres.'],
+    ['playlist-limit', 'Você chegou ao limite de 50 playlists. Exclua uma para criar outra.'],
+    ['too-many-songs', 'Uma playlist tem no máximo 200 músicas.'],
+    ['song-unavailable', 'Esta música não está mais disponível na Biblioteca.'],
+  ])('tells why a playlist was refused (%s)', (code, message) => {
+    expect(describeError(new ApiError('validation', code), ptBR)).toMatchObject({
+      title: 'Playlists',
+      message,
+    });
+  });
+
+  it('tells why a repertoire could not be shared or copied (BR40)', () => {
+    expect(describeError(new ApiError('conflict', 'not-published'), ptBR)).toMatchObject({
+      title: 'Compartilhar o repertório',
+      message: 'Publique o repertório para poder compartilhá-lo.',
+    });
+    expect(describeError(new ApiError('conflict', 'event-cancelled'), ptBR).message).toBe(
+      'Um evento cancelado não pode ser compartilhado.',
+    );
+    expect(describeError(new ApiError('not_found', 'share-not-found'), ptBR).title).toBe(
+      'Este link não abre mais',
+    );
+    expect(describeError(new ApiError('validation', 'shared-type-mismatch'), ptBR).message).toBe(
+      'Este repertório é de outro tipo de evento e não pode ser copiado para este.',
+    );
+  });
+
+  it.each([
+    ['duplicate-event-date', 'O evento já tem uma data neste dia e horário.'],
+    ['too-many-event-dates', 'Um evento tem no máximo 50 datas.'],
+  ])('tells why a date of an event was refused (%s)', (code, message) => {
+    expect(describeError(new ApiError('validation', code), ptBR)).toMatchObject({
+      title: 'Confira as datas',
+      message,
+    });
+  });
+
+  it.each([
+    [
+      'validation',
+      'recurrence-without-occurrences',
+      'Esta repetição não tem nenhuma data por vir.',
+    ],
+    ['validation', 'recurrence-change-in-past', 'Só dá para mudar a repetição de hoje em diante.'],
+    [
+      'conflict',
+      'too-many-recurrences',
+      'O ministério já tem 30 repetições ativas. Encerre uma para criar outra.',
+    ],
+    ['conflict', 'stale-recurrence', 'Outra pessoa mudou esta repetição. Recarregue a tela.'],
+  ] as const)('tells why a repetition was refused (%s, %s)', (kind, code, message) => {
+    expect(describeError(new ApiError(kind, code), ptBR)).toMatchObject({
+      title: 'Confira a repetição',
+      message,
     });
   });
 
@@ -34,12 +84,6 @@ describe('describeError', () => {
       title: 'Muitas tentativas',
       message: 'Aguarde alguns minutos antes de tentar de novo.',
     });
-  });
-
-  it('says when a feature is not connected to the real API yet', () => {
-    expect(describeError(new ApiError('unavailable'), ptBR).message).toBe(
-      'Este recurso ainda não está ligado à API.',
-    );
   });
 
   it('falls back to a generic message for unknown errors', () => {
@@ -65,4 +109,11 @@ describe('describeError for session, missing and server errors', () => {
     expect(refused.title).toBe('Link não aceito');
     expect(refused.message).toBe('Use um link https de faixa do Spotify.');
   });
+});
+
+it('shows the server reference without exposing the internal message', () => {
+  const id = '189b184e-12c1-4cad-ae02-61bfb1ab14a1';
+  const description = describeError(new ApiError('server', 'private', id), ptBR);
+  expect(description.message).toContain('Código de suporte: ' + id);
+  expect(description.message).not.toContain('private');
 });

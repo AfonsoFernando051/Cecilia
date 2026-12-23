@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogSong, SongVersion, Viewer } from './types';
-import { canProposeVersion, canViewVersion, splitVersions } from './versions';
+import { canProposeVersion, canViewVersion, mayProposeVersion, splitVersions } from './versions';
 
 const song: CatalogSong = {
   id: 'song-1',
@@ -82,27 +82,43 @@ describe('splitVersions', () => {
 
 describe('canProposeVersion', () => {
   const published = [version(1, 'published')];
+  const seeded: CatalogSong = { ...song };
+  delete (seeded as { submittedBy?: string }).submittedBy;
 
-  it('allows only who submitted the song', () => {
+  it('allows who submitted the song and the moderation (BR06)', () => {
     expect(canProposeVersion(song, published, author)).toBe(true);
+    expect(canProposeVersion(song, published, moderator)).toBe(true);
     expect(canProposeVersion(song, published, stranger)).toBe(false);
-    expect(canProposeVersion(song, published, moderator)).toBe(false);
   });
 
   it('refuses while another proposal waits for moderation', () => {
-    expect(canProposeVersion(song, [...published, version(2, 'pending')], author)).toBe(false);
+    const waiting = [...published, version(2, 'pending')];
+
+    expect(canProposeVersion(song, waiting, author)).toBe(false);
+    expect(canProposeVersion(song, waiting, moderator)).toBe(false);
   });
 
   it('refuses unless the song is published', () => {
-    expect(canProposeVersion({ ...song, status: 'pending' }, published, author)).toBe(false);
-    expect(canProposeVersion({ ...song, status: 'removed' }, published, author)).toBe(false);
+    for (const status of ['pending', 'removed'] as const) {
+      expect(canProposeVersion({ ...song, status }, published, author)).toBe(false);
+      expect(canProposeVersion({ ...song, status }, published, moderator)).toBe(false);
+    }
   });
 
-  it('refuses songs without a recorded author', () => {
-    const seeded: CatalogSong = { ...song };
-    delete (seeded as { submittedBy?: string }).submittedBy;
-
+  it('leaves songs without a recorded author to the moderation', () => {
+    expect(canProposeVersion(seeded, published, moderator)).toBe(true);
     expect(canProposeVersion(seeded, published, author)).toBe(false);
+    expect(canProposeVersion(seeded, published, stranger)).toBe(false);
+  });
+});
+
+describe('mayProposeVersion', () => {
+  it('is who submitted the song or the moderation, whatever the song status', () => {
+    const waiting = { ...song, status: 'pending' as const };
+
+    expect(mayProposeVersion(waiting, author)).toBe(true);
+    expect(mayProposeVersion(waiting, moderator)).toBe(true);
+    expect(mayProposeVersion(waiting, stranger)).toBe(false);
   });
 });
 

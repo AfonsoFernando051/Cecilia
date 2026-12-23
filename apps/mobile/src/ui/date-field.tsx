@@ -8,8 +8,8 @@ import {
   useMessages,
 } from '@missa/app-core';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useState, type Ref } from 'react';
+import { Pressable, Text, View, type ViewInstance } from 'react-native';
 import { fonts, useTheme } from '../theme/theme';
 import { BottomSheet } from './bottom-sheet';
 import { Button } from './button';
@@ -26,6 +26,8 @@ const monthOf = (date: string): YearMonth => ({
 
 interface DateFieldProps {
   readonly label: string;
+  /** O grupo do campo, quando o rótulo se repete na tela. */
+  readonly group?: string | undefined;
   /** AAAA-MM-DD; vazio quando ainda não escolhida. */
   readonly value: string;
   readonly onChange: (date: string) => void;
@@ -34,6 +36,7 @@ interface DateFieldProps {
   /** Dias anteriores não podem ser escolhidos. */
   readonly minDate?: string;
   readonly error?: string | null | undefined;
+  readonly ref?: Ref<ViewInstance>;
 }
 
 export function DateField(props: DateFieldProps) {
@@ -45,7 +48,9 @@ export function DateField(props: DateFieldProps) {
   return (
     <>
       <FieldButton
+        ref={props.ref}
         label={label}
+        group={props.group}
         value={formatNumericDate(value, t) || t.pickers.chooseDate}
         icon={CalendarDays}
         error={props.error}

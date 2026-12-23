@@ -1,7 +1,7 @@
 'use client';
 
 import { PageHeader } from '../../components/page-header';
-import { ErrorState, LoadingState } from '../../components/states';
+import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { InvitationsSection } from './invitations-section';
 import { MembersSection } from './members-section';
@@ -10,7 +10,7 @@ import { useMinistryDetail, useMessages } from '@missa/app-core';
 
 export function MinistryScreen({ ministryId }: { ministryId: string }) {
   const t = useMessages();
-  const { query, failure, run } = useMinistryDetail(ministryId);
+  const { query, failure, notice, run } = useMinistryDetail(ministryId);
 
   if (query.isPending) return <LoadingState label={t.ministries.loading} />;
   if (query.isError) {
@@ -36,11 +36,16 @@ export function MinistryScreen({ ministryId }: { ministryId: string }) {
           {failure}
         </p>
       )}
+      {notice && (
+        <div className="sticky top-2 z-10 rounded-lg border bg-card px-4 py-3">
+          <StatusMessage>{notice}</StatusMessage>
+        </div>
+      )}
       <MembersSection ministryId={ministryId} detail={detail} canManage={canManage} run={run} />
       {canManage ? (
         <>
           <RolesSection ministryId={ministryId} detail={detail} run={run} />
-          <InvitationsSection ministryId={ministryId} detail={detail} run={run} />
+          <InvitationsSection key={ministryId} ministryId={ministryId} detail={detail} run={run} />
         </>
       ) : (
         <p className="text-muted-foreground">{t.ministries.onlyCoordination}</p>

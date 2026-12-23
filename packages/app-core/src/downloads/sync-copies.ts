@@ -1,4 +1,4 @@
-import type { OfflineApi } from '@missa/api-client';
+import type { OfflinePackageDto } from '@missa/api-client';
 import {
   judgeCopy,
   type DownloadEvent,
@@ -7,17 +7,21 @@ import {
   type OfflineStore,
   type StoredRevision,
 } from '@missa/sync';
-import { isAccessRevoked } from './access-revoked';
 import type { CopyNotice } from './copy-notice';
 import type { Exclusive } from './exclusive';
+import { fetchPackage, removedByServer, type CopySource } from './fetch-package';
 import { installAndReport } from './install-and-report';
 
 export interface SyncCopiesOptions {
-  readonly offline: OfflineApi;
+  /** A cópia de uma playlist é conferida pela rota das playlists (ADR-037). */
+  readonly offline: CopySource['offline'];
+  readonly playlists: CopySource['playlists'];
   readonly store: OfflineStore;
   readonly hash: HashFunction;
   readonly now: () => Date;
   readonly dispatchFor: (eventId: string) => (event: DownloadEvent) => void;
+  /** Bloqueia a leitura mesmo quando a exclusão física precisa ser repetida. */
+  readonly onEraseFailure?: (eventId: string, reason: Removal) => void;
   /** Avisa a pessoa de uma cópia apagada do aparelho (BR12). */
   readonly onRemoved: (notice: CopyNotice) => void;
   /** Eventos que não devem ser tocados agora, como um download em andamento. */
@@ -41,26 +45,29 @@ async function eraseCopy(
   copy: StoredRevision,
   reason: Removal,
 ): Promise<void> {
-  const { eventId, eventTitle } = copy.manifest;
+  const { eventId, eventTitle, kind } = copy.manifest;
   if (!(await isStillKept(options.store, eventId))) return;
   try {
     await options.store.remove(eventId);
   } catch {
+    options.onEraseFailure?.(eventId, reason);
     return;
   }
   options.dispatchFor(eventId)({ type: 'failed', reason });
-  options.onRemoved({ eventId, eventTitle, reason });
+  options.onRemoved({ eventId, eventTitle, reason, ...(kind === 'playlist' ? { kind } : {}) });
 }
 
 async function syncCopy(options: SyncCopiesOptions, copy: StoredRevision): Promise<void> {
-  const { offline, exclusive } = options;
+  const { offline, playlists, exclusive } = options;
+  const kind = copy.manifest.kind ?? 'event';
   let server;
   try {
-    // Só o que pode ficar no aparelho: é o que o servidor ainda concede (ADR-014).
-    server = await offline.manifest(copy.manifest.eventId, 'download');
+    server = await fetchPackage({ offline, playlists }, kind, copy.manifest.eventId);
   } catch (error) {
     // Sem rede, erro do servidor ou sessão vencida não provam nada: a cópia fica (ADR-004).
-    if (isAccessRevoked(error)) await exclusive(() => eraseCopy(options, copy, 'access_revoked'));
+    if (await removedByServer({ offline, playlists }, kind, copy.manifest.eventId, error)) {
+      await exclusive(() => eraseCopy(options, copy, 'access_revoked'));
+    }
     return;
   }
   await exclusive(() => apply(options, copy, server));
@@ -70,7 +77,7 @@ async function syncCopy(options: SyncCopiesOptions, copy: StoredRevision): Promi
 async function apply(
   options: SyncCopiesOptions,
   copy: StoredRevision,
-  server: Awaited<ReturnType<OfflineApi['manifest']>>,
+  server: OfflinePackageDto,
 ): Promise<void> {
   const { store, hash, now, dispatchFor } = options;
   const { eventId } = copy.manifest;

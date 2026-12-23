@@ -14,7 +14,9 @@ import {
 import { JoinMinistryScreen } from '../features/ministries/join-ministry-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
 import { DemoTools } from '../features/demo-tools/demo-tools';
+import { fakeGoogleWeb } from './fake-google';
 import { renderApp } from './render-app';
+import { account, renderRealApp } from './render-real-app';
 import { screenTexts } from './screen-texts';
 
 const messages = pseudoMessages(ptBR);
@@ -27,6 +29,9 @@ const DATA = [
   'Coordenação',
   'Músicos',
   'invitation-pending',
+  'ana.exemplo.invalid',
+  // O mês da folhinha que mostra as cores: quem o escreve é o `Intl`.
+  'dez',
 ];
 
 const submitForm = () => fireEvent.submit(document.querySelector('form') as HTMLFormElement);
@@ -57,8 +62,20 @@ describe('access and account screens in another language', () => {
     );
   });
 
-  it('sign up, with a password that is too short', async () => {
+  it('sign up, sent empty', async () => {
     await shown(<SignUpScreen />);
+    submitForm();
+
+    await expectEverythingFromTheCatalog(() =>
+      expect(document.querySelector('.field-error')).not.toBeNull(),
+    );
+  });
+
+  it('password recovery, with an address without the shape of an e-mail', async () => {
+    await shown(<RecoverScreen />);
+    fireEvent.change(document.querySelector('input') as HTMLInputElement, {
+      target: { value: 'ana.exemplo.invalid' },
+    });
     submitForm();
 
     await expectEverythingFromTheCatalog(() =>
@@ -113,6 +130,23 @@ describe('access and account screens in another language', () => {
     await user.click(await screen.findByRole('button', { name: /Excluir minha conta/ }));
 
     await expectEverythingFromTheCatalog(() => screen.getByRole('dialog'));
+  });
+
+  it.each([
+    { title: 'creating a password', button: /Criar senha/, password: false, google: true },
+    { title: 'connecting Google', button: /Conectar/, password: true, google: false },
+  ])('profile, $title', async ({ button, password, google }) => {
+    const user = userEvent.setup();
+    renderRealApp(
+      <ProfileScreen />,
+      { signInMethods: async () => ({ password, google }) },
+      { messages, google: fakeGoogleWeb().web },
+    );
+    await user.click(await screen.findByRole('button', { name: button }));
+    await waitFor(() => screen.getByRole('dialog'));
+
+    const data = [...DATA, account.displayName, account.email, 'Coro real'];
+    expect(textsOutsideTheCatalog(screenTexts(), data)).toEqual([]);
   });
 
   it.each([true, false])('how to delete the account (requested: %s)', async (requested) => {

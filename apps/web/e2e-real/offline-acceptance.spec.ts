@@ -3,11 +3,13 @@
  * (o perfil fica em disco), reabrir sem rede, navegar e transpor. A cópia vencida é
  * bloqueada, e uma atualização que falha preserva a última cópia válida.
  */
+import { chromiumLaunch } from './chromium-launch';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type BrowserContext } from '@playwright/test';
 import {
+  chooseSpace,
   copiesOnDevice,
   joinMinistry,
   offlineShellReady,
@@ -17,6 +19,7 @@ import {
 } from './journeys';
 import {
   cutNetwork,
+  forbidDownloads,
   restoreNetwork,
   serverBackToNormal,
   tamperDownloads,
@@ -38,6 +41,7 @@ test('a downloaded setlist opens after restarting the browser with no network (D
   const profile = mkdtempSync(join(tmpdir(), 'missa-profile-'));
   const launch = () =>
     playwright[browserName].launchPersistentContext(profile, {
+      ...chromiumLaunch(browserName),
       baseURL,
       viewport: { width: 390, height: 844 },
     });
@@ -96,6 +100,7 @@ test('a downloaded setlist opens after restarting the browser with no network (D
     const reconnected = await device.newPage();
     await tamperDownloads();
     await reconnected.goto('/downloads');
+    await chooseSpace(reconnected, 'Coro do aceite');
     await expect.poll(tamperedDownloads).toBeGreaterThan(0);
     await expect(
       reconnected.getByText(/A cópia anterior \(revisão 1\) continua disponível/),
@@ -108,6 +113,65 @@ test('a downloaded setlist opens after restarting the browser with no network (D
     await expect(reconnected.getByText('Cópia baixada')).toBeVisible();
   } finally {
     // O repasse é um só para a suíte inteira: não deixar cortado para o próximo teste.
+    if (device) await restoreNetwork(device).catch(() => undefined);
+    await device?.close().catch(() => undefined);
+    rmSync(profile, { recursive: true, force: true });
+  }
+});
+
+test('a revoked copy stays blocked after a failed delete and an offline browser restart', async ({
+  page: coordinator,
+  baseURL,
+  browserName,
+  playwright,
+}) => {
+  const unique = Date.now();
+  const profile = mkdtempSync(join(tmpdir(), 'missa-revoked-'));
+  const launch = () =>
+    playwright[browserName].launchPersistentContext(profile, {
+      ...chromiumLaunch(browserName),
+      baseURL,
+    });
+  let device: BrowserContext | undefined;
+  try {
+    await signUp(coordinator, 'Coordenação', `rev-coord-${unique}@example.test`);
+    const code = await publishSetlistAndInvite(coordinator, {
+      ministry: 'Coro de teste',
+      eventTitle: EVENT,
+      date: '2027-01-10',
+    });
+    device = await launch();
+    const page = await device.newPage();
+    await signUp(page, 'Músico de teste', `rev-musico-${unique}@example.test`);
+    await joinMinistry(page, code);
+    await page.goto('/downloads');
+    await page.getByRole('button', { name: 'Baixar repertório' }).click();
+    await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();
+    await offlineShellReady(page);
+
+    await page.addInitScript(() => {
+      const remove = IDBObjectStore.prototype.delete;
+      IDBObjectStore.prototype.delete = function (key) {
+        if (this.name !== 'current') return remove.call(this, key);
+        document.documentElement.dataset.deleteFailed = 'true';
+        throw new DOMException('Simulated failure', 'AbortError');
+      };
+    });
+    // No repasse, que vale para qualquer navegador: no WebKit o `page.route` não recusava.
+    await forbidDownloads();
+    await page.goto('/offline');
+    await expect(page.locator('html')).toHaveAttribute('data-delete-failed', 'true');
+    await expect(page.getByText('Nenhuma cópia neste aparelho')).toBeVisible();
+    await device.close();
+
+    device = await launch();
+    await cutNetwork(device, browserName);
+    const offline = await device.newPage();
+    await offline.goto('/');
+    await expect(offline).toHaveURL(/\/offline$/);
+    await expect(offline.getByText('Nenhuma cópia neste aparelho')).toBeVisible();
+    await expect(offline.getByRole('link', { name: 'Abrir modo músico' })).toHaveCount(0);
+  } finally {
     if (device) await restoreNetwork(device).catch(() => undefined);
     await device?.close().catch(() => undefined);
     rmSync(profile, { recursive: true, force: true });

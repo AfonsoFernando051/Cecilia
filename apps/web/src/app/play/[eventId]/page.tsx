@@ -10,13 +10,18 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ eventId: string }>;
-  searchParams: Promise<{ item?: string }>;
+  searchParams: Promise<{ item?: string; itemKey?: string; event?: string }>;
 }) {
-  const [{ eventId }, { item }] = await Promise.all([params, searchParams]);
+  const [{ eventId }, { item, itemKey, event }] = await Promise.all([params, searchParams]);
   const initialItem = Number.parseInt(item ?? '', 10);
   return (
     <RequireSession>
-      <MusicianScreen eventId={eventId} {...(Number.isNaN(initialItem) ? {} : { initialItem })} />
+      <MusicianScreen
+        eventId={eventId}
+        {...(event ? { openedFrom: event } : {})}
+        {...(Number.isNaN(initialItem) ? {} : { initialItem })}
+        {...(itemKey ? { initialItemKey: itemKey } : {})}
+      />
     </RequireSession>
   );
 }

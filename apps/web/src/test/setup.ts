@@ -15,7 +15,9 @@ if (!window.matchMedia) {
 
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
-import { router, setLocation } from './next-navigation';
+import { followHistory, router, setLocation } from './next-navigation';
+
+followHistory();
 
 // Esperas assíncronas toleram máquinas carregadas; as asserções não mudam.
 configure({ asyncUtilTimeout: 5_000 });
@@ -30,3 +32,20 @@ afterEach(() => {
   Object.values(router).forEach((fn) => fn.mockReset());
   setLocation('/');
 });
+
+// O posicionamento e o diálogo nativo são exercitados no Playwright.
+if (!window.ResizeObserver) {
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+}

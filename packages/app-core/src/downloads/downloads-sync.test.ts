@@ -29,7 +29,7 @@ async function keepServerCopy(store: OfflineStore, patch: { validUntil: string }
     now: () => new Date(TEST_NOW),
   });
   await server.controls.signInAs(MOCK_IDS.users.ana);
-  const { manifest, payloads } = await server.client.offline.manifest(eventId, 'download');
+  const { manifest, payloads } = await server.client.offline.manifest(eventId);
   await installRevision({
     store,
     manifest: { ...manifest, ...patch },
@@ -356,4 +356,24 @@ describe('syncing when the account changes meanwhile', () => {
     expect(result.current.downloads.notices).toEqual([]);
     expect(result.current.downloads.states).toEqual({});
   });
+});
+
+it.each([true, false])('reflects manual removal when content was cleared: %s', async (cleared) => {
+  const store = await deviceWithCopy();
+  const { result } = await renderOpening(
+    {
+      ...store,
+      remove: async (id) => {
+        if (cleared) await store.remove(id);
+        throw new Error('locked');
+      },
+    },
+    { setup: refuseWith('network') },
+  );
+  await waitFor(() => expect(result.current.downloads.stateOf(eventId).status).toBe('ready'));
+  await act(() => result.current.downloads.remove(eventId));
+  const state = result.current.downloads.stateOf(eventId);
+  if (cleared) expect(state).toEqual({ status: 'not_downloaded' });
+  else
+    expect(state).toMatchObject({ status: 'failed', reason: 'storage', current: { revision: 1 } });
 });

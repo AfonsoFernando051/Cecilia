@@ -1,5 +1,5 @@
 /** Telas já ligadas à API: o que ainda não está ligado some, sem erro nem dado fictício. */
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { CalendarScreen } from '../features/calendar/calendar-screen';
 import { ChordEditorScreen } from '../features/chord-editor/editor-screen';
 import { EventFormScreen } from '../features/events/event-form-screen';
@@ -10,11 +10,11 @@ import { ModerationCaseScreen } from '../features/moderation/moderation-case-scr
 import { ModerationScreen } from '../features/moderation/moderation-screen';
 import { MusicianScreen } from '../features/musician/musician-screen';
 import { JoinMinistryScreen } from '../features/ministry/join-ministry-screen';
+import { PlansScreen } from '../features/plans/plans-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
 import { SetlistSection } from '../features/setlists/setlist-section';
 import { LibraryScreen } from '../features/songs/library-screen';
 import { Screen } from '../ui/screen';
-import { AUTHORIZATION, fillAuthorization } from './authorization';
 import { fakeApi, realDay } from './fake-api';
 import { pickDate } from './pickers';
 import { account, renderRealApp } from './render-real-app';
@@ -27,10 +27,11 @@ describe('home in real mode', () => {
   it('shows the events without shortcuts to areas not connected', async () => {
     await renderRealApp(<HomeScreen />);
 
-    expect(await screen.findByLabelText(/^Missa da API,/)).toBeTruthy();
+    const featured = await screen.findByTestId('home-featured');
+    expect(within(featured).getByRole('header', { name: 'Missa da API' })).toBeTruthy();
     expect(button('Novo evento')).toBeTruthy();
-    expect(button('Calendário litúrgico')).toBeTruthy();
-    expect(button('Downloads')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Calendário litúrgico' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Downloads' })).toBeNull();
   });
 });
 
@@ -49,7 +50,8 @@ describe('event in real mode', () => {
   it('cancels the event through the API', async () => {
     const { session } = await renderRealApp(<EventScreen eventId="e1" />);
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar evento' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Mais ações do evento' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar evento' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Confirmar cancelamento' }));
 
     await waitFor(() =>
@@ -96,15 +98,20 @@ describe('profile in real mode', () => {
   it('offers only what is connected, with no word about a prototype', async () => {
     await renderRealApp(<ProfileScreen />, { me: async () => ({ ...account, isModerator: true }) });
 
-    expect(await screen.findByText('Coro real · Coordenação')).toBeTruthy();
-    expect(button('Calendário')).toBeTruthy();
-    for (const name of ['Downloads', 'Planos']) {
-      expect(button(name)).toBeNull();
-    }
-    expect(button('Moderação')).toBeTruthy();
+    expect(
+      await screen.findByRole('link', { name: /^Coro real, Coordenação · \d+ membros?, Em uso$/ }),
+    ).toBeTruthy();
+    // As seções do Perfil são links; as áreas que a API não atende não aparecem.
+    const link = (name: string) => screen.queryByRole('link', { name });
+    expect(link('Calendário')).toBeTruthy();
+    // O plano da conta vem do servidor (ADR-046).
+    expect(link('Planos')).toBeTruthy();
+    expect(link('Downloads')).toBeNull();
+    expect(link('Moderação')).toBeTruthy();
     expect(screen.queryByText(/protótipo/i)).toBeNull();
     expect(screen.queryByText('Ferramentas da demonstração')).toBeNull();
-    expect(screen.getByText('Mostrar acordes no modo músico')).toBeTruthy();
+    // As escolhas de leitura ficam no modo músico.
+    expect(screen.queryByText('Mostrar acordes no modo músico')).toBeNull();
     expect(button('Excluir minha conta')).toBeTruthy();
   });
 
@@ -142,7 +149,8 @@ describe('library in real mode', () => {
   it('lists the catalog of the API without calling it fictitious', async () => {
     const { session } = await renderRealApp(<LibraryScreen />);
 
-    expect(await screen.findByLabelText(/^Caminho da API,/)).toBeTruthy();
+    // A API de mentira devolve a mesma música a toda busca: ela aparece em cada seleção.
+    expect((await screen.findAllByLabelText(/^Caminho da API,/)).length).toBeGreaterThan(0);
     expect(screen.getByText('Cifras publicadas para qualquer pessoa cadastrada.')).toBeTruthy();
     expect(session.send).toHaveBeenCalledWith(expect.stringMatching(/^\/songs\?query=/), undefined);
     expect(shownText()).not.toMatch(demoWording);
@@ -178,7 +186,9 @@ describe('setlist in real mode', () => {
       </Screen>,
     );
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Adicionar em Entrada' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Adicionar música em Entrada' }),
+    );
     expect(await screen.findByText(/Indicada para o momento/)).toBeTruthy();
     await fireEvent.press(await screen.findByLabelText('Escolher Caminho da API'));
     await fireEvent.press(await screen.findByRole('button', { name: 'Salvar rascunho' }));
@@ -208,8 +218,8 @@ describe('setlist in real mode', () => {
       }),
     });
 
-    expect(await screen.findByRole('button', { name: 'Adicionar em Entrada' })).toBeTruthy();
-    await waitFor(() => expect(button('Adicionar em Glória')).toBeNull());
+    expect(await screen.findByRole('button', { name: 'Adicionar música em Entrada' })).toBeTruthy();
+    await waitFor(() => expect(button('Adicionar música em Glória')).toBeNull());
     expect(failure()).toBeNull();
   });
 });
@@ -220,7 +230,8 @@ describe('musician mode in real mode', () => {
 
     expect(await screen.findByText('Caminho da API')).toBeTruthy();
     expect(screen.getByText(/Revisão 1/)).toBeTruthy();
-    expect(screen.getByText('Lendo do servidor')).toBeTruthy();
+    // Ler do servidor é o normal: o selo só aparece para a cópia baixada.
+    expect(screen.queryByText(/Lendo do servidor/)).toBeNull();
     expect(shownText()).not.toMatch(demoWording);
   });
 
@@ -253,33 +264,16 @@ describe('moderation in real mode', () => {
     expect(session.send).not.toHaveBeenCalledWith('/moderation/queue', undefined);
   });
 
-  it('approves only with the whole authorization, through the API', async () => {
+  it('approves through the API', async () => {
     const { session } = await renderRealApp(<ModerationCaseScreen songId="s2" />, moderator);
     await screen.findByRole('button', { name: 'Aprovar e publicar' });
 
-    await press('Aprovar e publicar');
-    expect(screen.getByText('Informe a evidência da autorização.')).toBeTruthy();
-    expect(session.send).not.toHaveBeenCalledWith(
-      '/moderation/submissions/v2/decision',
-      expect.anything(),
-    );
-    await fillAuthorization();
     await press('Aprovar e publicar');
 
     expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
     expect(session.send).toHaveBeenCalledWith('/moderation/submissions/v2/decision', {
       method: 'POST',
-      body: {
-        kind: 'approve',
-        rights: {
-          grantor: AUTHORIZATION.grantor,
-          evidence: AUTHORIZATION.evidence,
-          attribution: AUTHORIZATION.attribution,
-          territory: ['BR'],
-          expiresOn: null,
-          uses: { display: true, transposition: false, offline: true, pdfExport: false },
-        },
-      },
+      body: { kind: 'approve' },
     });
   });
 
@@ -317,5 +311,34 @@ describe('calendar in real mode', () => {
       expect.stringMatching(/^\/liturgy\/months\//),
       undefined,
     );
+
+    // O dia escolhido não repete o aviso, que já está no topo da tela.
+    await fireEvent.press(screen.getByLabelText(/Batismo do Senhor/));
+    expect(await screen.findByText('Batismo do Senhor')).toBeTruthy();
+    expect(screen.getAllByText(/Calculado e ainda não revisado/)).toHaveLength(1);
+  });
+});
+
+describe('plans in real mode (RF24, ADR-046)', () => {
+  it('shows the plan the server gives the account, with no demonstration plan', async () => {
+    const { session } = await renderRealApp(<PlansScreen />);
+
+    expect(await screen.findByRole('header', { name: 'Gratuito' })).toBeTruthy();
+    expect(screen.getByText('Seu plano')).toBeTruthy();
+    expect(screen.getByText('• Exportação do repertório em PDF e PowerPoint')).toBeTruthy();
+    expect(screen.getByText('• Rolagem automática no modo músico')).toBeTruthy();
+    expect(session.send).toHaveBeenCalledWith('/me/entitlements', undefined);
+    expect(screen.queryByText(/Premium/)).toBeNull();
+    expect(shownText()).not.toMatch(demoWording);
+  });
+
+  it('says the plan is out of reach when the server fails, keeping everything released', async () => {
+    await renderRealApp(<PlansScreen />, {
+      send: fakeApi({ 'GET /me/entitlements': { status: 503, body: undefined } }),
+    });
+
+    expect(await screen.findByText('Algo deu errado')).toBeTruthy();
+    expect(screen.getByText('Enquanto o plano não aparece, tudo continua liberado.')).toBeTruthy();
+    expect(screen.queryByText('Ainda não disponível')).toBeNull();
   });
 });

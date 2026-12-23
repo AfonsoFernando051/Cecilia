@@ -1,4 +1,7 @@
 /** Exclusão de conta (DEM-020, ADR-022): pedido, desfazer, eliminação e aviso aos aparelhos. */
+import { readFileSync } from 'node:fs';
+import { setlistFixtures } from './setlist-fixtures';
+import { Database } from '../src/database/database';
 import { ACCOUNT_DELETION_GRACE_DAYS } from '@missa/domain';
 import type { MinistryDetail } from '@missa/api-client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -215,6 +218,39 @@ describe('signing in again within the grace period', () => {
   });
 });
 
+describe('platform administrators (BR24)', () => {
+  const administrators = async () => {
+    await api.database.query('UPDATE users SET is_admin = false');
+    const accounts = [await signUp(api), await signUp(api)] as const;
+    await api.database.query('UPDATE users SET is_admin = true WHERE id = ANY($1)', [
+      accounts.map((account) => account.session.user.id),
+    ]);
+    return accounts;
+  };
+  const ask = (account: Account) => askDeletion(account.session.accessToken, account.password);
+
+  it('keeps the last one', async () => {
+    const [first, second] = await administrators();
+
+    expect((await ask(first)).status).toBe(202);
+    const refused = await ask(second);
+
+    expect(refused.status).toBe(409);
+    expect(await errorMessage(refused)).toBe('last_platform_administrator');
+    expect(await meStatus(second.session.accessToken)).toBe(200);
+  });
+
+  it('keeps one when both ask at the same time', async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const accounts = await administrators();
+
+      const responses = await Promise.all(accounts.map(ask));
+
+      expect(responses.map((response) => response.status).sort()).toEqual([202, 409]);
+    }
+  });
+});
+
 describe('after the grace period', () => {
   it('does nothing before the date', async () => {
     const account = await signUp(api);
@@ -227,6 +263,9 @@ describe('after the grace period', () => {
 
   it('erases the personal data and keeps what belongs to the ministry without a name', async () => {
     const { admin, guest, ministryId } = await ministryOfTwo('Músicos');
+    await api.database.query('UPDATE users SET is_admin = true WHERE id = $1', [
+      guest.session.user.id,
+    ]);
     await askDeletion(guest.session.accessToken, guest.password);
     await expireGrace(guest.session.user.id);
 
@@ -236,7 +275,7 @@ describe('after the grace period', () => {
     const refused = await login(guest.email, guest.password);
     expect(refused.status).toBe(401);
     const { rows } = await api.database.query(
-      'SELECT display_name, email, auth_subject, is_moderator FROM users WHERE id = $1',
+      'SELECT display_name, email, auth_subject, is_moderator, is_admin FROM users WHERE id = $1',
       [guest.session.user.id],
     );
     expect(rows).toEqual([
@@ -245,6 +284,7 @@ describe('after the grace period', () => {
         email: '',
         auth_subject: guest.session.user.id,
         is_moderator: false,
+        is_admin: false,
       },
     ]);
     const credentials = await api.database.query(
@@ -508,5 +548,116 @@ describe('asking from the web (cookie session)', () => {
 
     expect(refused.status).toBe(403);
     expect(cleared(refused)).toEqual([]);
+  });
+});
+
+it('erases only the expired account notification records and tolerates a retry', async () => {
+  const { admin, guest, ministryId } = await ministryOfTwo('Músicos');
+  const { createEvent } = setlistFixtures(() => api);
+  const group = await createEvent(admin.session.accessToken, ministryId);
+  const space = await api.request('/me/personal-space', guest.session.accessToken, {
+    method: 'PUT',
+  });
+  const personal = await createEvent(
+    guest.session.accessToken,
+    ((await space.json()) as { id: string }).id,
+  );
+  const id = guest.session.user.id;
+  expect((await login(guest.email, guest.password)).status).toBe(200);
+  for (const user of [id, admin.session.user.id]) {
+    await api.database.query(
+      'INSERT INTO notification_preferences (user_id,setlist_enabled,setlist_lead_days,start_enabled,start_lead_minutes) VALUES ($1,true,1,true,30)',
+      [user],
+    );
+    await api.database.query(
+      "INSERT INTO notification_deliveries (user_id,event_id,kind,due_at) VALUES ($1,$2,'start',now())",
+      [user, group.id],
+    );
+    await api.database.query(
+      "INSERT INTO push_subscriptions (id,user_id,session_id,platform,token) SELECT gen_random_uuid(),user_id,id,'android',id::text FROM auth_sessions WHERE user_id=$1",
+      [user],
+    );
+  }
+  await api.database.query(
+    "INSERT INTO notification_deliveries (user_id,event_id,kind,due_at) VALUES ($1,$2,'start',now())",
+    [id, personal.id],
+  );
+  const counts = async (user: string) =>
+    (
+      await api.database.query(
+        `SELECT (SELECT count(*)::int FROM notification_preferences WHERE user_id=$1) AS prefs,
+     (SELECT count(*)::int FROM notification_deliveries WHERE user_id=$1) AS deliveries,
+     (SELECT count(*)::int FROM push_subscriptions WHERE user_id=$1) AS devices`,
+        [user],
+      )
+    ).rows[0];
+  expect(await counts(id)).toEqual({ prefs: 1, deliveries: 2, devices: 2 });
+  await askDeletion(guest.session.accessToken, guest.password);
+  await purge();
+  expect((await counts(id)).prefs).toBe(1);
+  await expireGrace(id);
+  const audit = async () =>
+    (
+      await api.database.query(
+        readFileSync(new URL('../scripts/retention-audit.sql', import.meta.url), 'utf8'),
+      )
+    ).rows[0];
+  expect((await audit()).due).toBeGreaterThan(0);
+  await expect(
+    api.get(Database).run(async () => {
+      await purge();
+      throw new Error('simulated interruption');
+    }),
+  ).rejects.toThrow('simulated interruption');
+  expect(await counts(id)).toEqual({ prefs: 1, deliveries: 2, devices: 2 });
+  await purge();
+  await purge();
+  expect(await counts(id)).toEqual({ prefs: 0, deliveries: 0, devices: 0 });
+  expect(await counts(admin.session.user.id)).toEqual({ prefs: 1, deliveries: 1, devices: 1 });
+  expect(await audit()).toEqual({ due: 0, residual_accounts: 0 });
+  // Reintroduzir um resíduo sintético por vez para verificar a cobertura da auditoria.
+  await api.database.query('INSERT INTO user_credentials (user_id,email) VALUES ($1,$2)', [
+    id,
+    guest.email,
+  ]);
+  expect((await audit()).residual_accounts).toBe(1);
+  await api.database.query('DELETE FROM user_credentials WHERE user_id=$1', [id]);
+  await api.database.query(
+    "INSERT INTO auth_sessions (user_id,expires_at) VALUES ($1,now()+interval '1 day')",
+    [id],
+  );
+  expect((await audit()).residual_accounts).toBe(1);
+  await api.database.query('DELETE FROM auth_sessions WHERE user_id=$1 AND revoked_at IS NULL', [
+    id,
+  ]);
+  await api.database.query('UPDATE users SET email=$2 WHERE id=$1', [id, guest.email]);
+  expect((await audit()).residual_accounts).toBe(1);
+  await api.database.query("UPDATE users SET email='' WHERE id=$1", [id]);
+  expect((await audit()).residual_accounts).toBe(0);
+  await api.database.query(
+    "INSERT INTO notification_deliveries (user_id,event_id,kind,due_at) VALUES ($1,$2,'start',now())",
+    [id, group.id],
+  );
+  expect((await audit()).residual_accounts).toBe(1);
+});
+
+it('refuses cancellation and allows purge at the exact database deadline', async () => {
+  const account = await signUp(api);
+  const id = account.session.user.id;
+  await askDeletion(account.session.accessToken, account.password);
+  const db = api.get(Database);
+  const deletions = api.get(AccountDeletions);
+  await db.run(async () => {
+    await db.query('UPDATE account_deletions SET purge_after=now() WHERE user_id=$1', [id]);
+    expect(await deletions.welcomeBack(id)).toBe(false);
+    await deletions.purgeDue();
+    expect(
+      (
+        await db.query(
+          'SELECT 1 FROM account_deletions WHERE user_id=$1 AND purged_at IS NOT NULL',
+          [id],
+        )
+      ).rowCount,
+    ).toBe(1);
   });
 });

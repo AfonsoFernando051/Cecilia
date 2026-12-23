@@ -1,6 +1,7 @@
 import { parseChord } from '../chord';
 import { parseKey } from '../key';
 import { NO_CHORD_ANNOTATIONS } from '../no-chord';
+import { isNamedTabStaff } from '../riffs/tab-staff';
 import type { MusicalKey } from '../types';
 import { parseSectionLabel, type SectionLabel } from './section-label';
 
@@ -35,8 +36,6 @@ const KEY_LINE = /^\s*tom\s*:\s*(\S+)/i;
 const TUNING_LINE = /^\s*(?:afina[cç][aã]o|capotraste|capo)\s*:/i;
 const CREDIT_LINE =
   /^\s*(?:(?:composi[cç][aã]o|letra e m[uú]sica|m[uú]sica|letra)\s+de|autor|autoria)\s*:\s*(\S.*)$/i;
-/** Linha da pauta de uma tablatura, como `E|--0--3--|`. */
-const TAB_STAFF_LINE = /^\s*[A-Ga-g][#b]?\s*\|[-\d\s|hpbrx/\\~().*^<>]*$/;
 /** Só números, como a contagem de tempos sob uma linha de acordes. */
 const NUMBERS_LINE = /^\s*\d+(?:\s+\d+)*\s*$/;
 /** Sílaba esticada com sublinhados, como `ca____minhar`. */
@@ -163,7 +162,7 @@ function parseKeyLine(line: string): MusicalKey | null {
 
 function classify(line: string): SheetLine {
   if (line.trim() === '') return { kind: 'empty' };
-  if (TAB_STAFF_LINE.test(line) || NUMBERS_LINE.test(line)) return { kind: 'noise' };
+  if (isNamedTabStaff(line) || NUMBERS_LINE.test(line)) return { kind: 'noise' };
   const marks = parseChordLine(line);
   if (marks) return { kind: 'chords', marks };
   const key = parseKeyLine(line);

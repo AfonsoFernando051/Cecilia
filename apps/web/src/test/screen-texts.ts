@@ -1,5 +1,5 @@
-/** Conteúdo, e não interface: a cifra, o que a pessoa digitou e o que não aparece na tela. */
-const CONTENT = 'script, style, textarea, .chord-sheet';
+/** Conteúdo, e não interface: a cifra, os nomes dos acordes desenhados, a inicial do nome da pessoa, o que ela digitou e o que não aparece na tela. */
+const CONTENT = 'script, style, textarea, .chord-sheet, .chord-diagram-name, .capital';
 
 /** Tudo o que a página mostra ou anuncia: textos e os atributos lidos por quem usa. */
 export function screenTexts(root: Element = document.body): string[] {

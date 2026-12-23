@@ -22,11 +22,11 @@ import { describeError } from '../errors/describe-error';
 import { useErrorDescription } from '../errors/use-error-description';
 import { eventTimezoneOptions } from '../events/event-draft';
 import { formatEventHours } from '../events/event-time';
+import { NO_REPEAT } from '../events/repeat-choice';
 import { useEventSubmission } from '../events/use-event-submission';
 import { useFormatEventDate } from '../events/use-format-event-date';
 import { useLocationSuggestions } from '../events/use-location-suggestions';
 import { useMinistryDetail } from '../ministries/use-ministry-detail';
-import { describeRights } from '../moderation/describe-rights';
 import { useModerationActions } from '../moderation/moderation';
 import { useSongLinksEditor } from '../moderation/use-song-links-editor';
 import { useSongReport } from '../moderation/use-song-report';
@@ -52,12 +52,10 @@ describe('shared texts in another language', () => {
       'conflict',
       'validation',
       'rate_limited',
-      'unavailable',
       'server',
     ] as const;
     const errors = [
       ...kinds.map((kind) => new ApiError(kind)),
-      new ApiError('validation', 'transposition-not-allowed'),
       new ApiError('validation', 'invalid-youtube-link'),
       new Error('boom'),
     ];
@@ -86,27 +84,12 @@ describe('shared texts in another language', () => {
     expect(texts).toEqual(texts.map(() => marked));
   });
 
-  it('describes sheets, downloads, authorizations and event times', () => {
-    const rights = describeRights(
-      {
-        grantor: 'Autor',
-        evidence: 'E-mail',
-        attribution: null,
-        territory: ['world'],
-        expiresOn: '2027-06-30',
-        uses: { display: true, transposition: true, offline: true, pdfExport: true },
-      },
-      t,
-    );
+  it('describes sheets, downloads and event times', () => {
     const texts = [
       describeDiagnostic({ code: 'unclosed-chord', severity: 'error', line: 3 }, t),
       describeDownloadFailure('storage', t),
       describeCopyNotice({ eventId: 'e', eventTitle: 'Missa', reason: 'access_revoked' }, t),
       describeCopyNotice({ eventId: 'e', eventTitle: 'Missa', reason: 'content_withdrawn' }, t),
-      rights.attribution,
-      rights.territory,
-      rights.term,
-      ...rights.uses,
       eventTimezoneOptions('America/Manaus', t)[0]?.label ?? '',
       formatEventHours('2026-12-06T22:00:00.000Z', 'America/Sao_Paulo', '16:00', t),
     ];
@@ -177,28 +160,24 @@ describe('shared texts in another language', () => {
         time: '',
         location: '',
         timezone: 'America/Sao_Paulo',
+        otherDates: [{ date: '', endDate: '', endTime: '', time: '' }],
+        repeat: NO_REPEAT,
       });
       await result.current.report.send(' ');
-      await result.current.decision.approve('versao', {
-        grantor: '',
-        evidence: '',
-        attribution: '',
-        territory: '',
-        expiresOn: '',
-        noTerm: false,
-        uses: { display: false, transposition: false, offline: false, pdfExport: false },
-      });
+      await result.current.decision.reject('versao', ' ');
       await result.current.links.save();
     });
 
+    const { otherDates = new Map(), ...eventErrors } = result.current.event.errors;
     const texts = [
       ...Object.values(result.current.song.errors),
-      ...Object.values(result.current.event.errors),
+      ...Object.values(eventErrors),
+      ...[...otherDates.values()].flatMap((date) => Object.values(date)),
       result.current.report.error,
       ...Object.values(result.current.decision.errors),
       ...Object.values(result.current.links.errors),
     ];
-    expect(texts.length).toBeGreaterThan(15);
+    expect(texts.length).toBeGreaterThan(10);
     expect(texts).toEqual(texts.map(() => marked));
   });
 

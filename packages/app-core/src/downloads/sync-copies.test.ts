@@ -55,10 +55,10 @@ function packageOf(
 /** O que o servidor responde por evento: um pacote, ou o erro que a API daria. */
 class FakeServer implements OfflineApi {
   readonly answers = new Map<string, Package | ApiError>();
-  readonly asked: { eventId: string; purpose: string | undefined }[] = [];
+  readonly asked: string[] = [];
 
-  manifest(eventId: string, purpose?: 'read' | 'download') {
-    this.asked.push({ eventId, purpose });
+  manifest(eventId: string) {
+    this.asked.push(eventId);
     const answer = this.answers.get(eventId);
     if (answer instanceof ApiError) return Promise.reject(answer);
     return answer ? Promise.resolve(answer) : Promise.reject(new ApiError('network'));
@@ -91,6 +91,10 @@ describe('syncCopies (RF22, BR12, ADR-004)', () => {
   const sync = (overrides: { skip?: (eventId: string) => boolean; store?: OfflineStore } = {}) =>
     syncCopies({
       offline: server,
+      playlists: {
+        offlinePackage: () => Promise.reject(new ApiError('network')),
+        list: () => Promise.reject(new ApiError('network')),
+      },
       store: overrides.store ?? store,
       hash: mockHash,
       now: () => NOW,
@@ -130,7 +134,7 @@ describe('syncCopies (RF22, BR12, ADR-004)', () => {
 
     await sync();
 
-    expect(server.asked).toEqual([{ eventId: 'e1', purpose: 'download' }]);
+    expect(server.asked).toEqual(['e1']);
   });
 
   describe('a newer revision', () => {
@@ -318,25 +322,21 @@ describe('syncCopies (RF22, BR12, ADR-004)', () => {
   });
 
   describe('anything that is not a clear answer keeps the copy (ADR-004)', () => {
-    it.each([
-      'network',
-      'server',
-      'unauthorized',
-      'rate_limited',
-      'unavailable',
-      'not_found',
-    ] as const)('keeps the copy untouched when the call fails with %s', async (kind) => {
-      await keep(store, packageOf('e1', 1, [1]), OLD_VALIDITY);
-      server.answers.set('e1', new ApiError(kind));
+    it.each(['network', 'server', 'unauthorized', 'rate_limited', 'not_found'] as const)(
+      'keeps the copy untouched when the call fails with %s',
+      async (kind) => {
+        await keep(store, packageOf('e1', 1, [1]), OLD_VALIDITY);
+        server.answers.set('e1', new ApiError(kind));
 
-      await sync();
+        await sync();
 
-      expect(await store.read('e1')).toMatchObject({
-        manifest: { revision: 1, validUntil: OLD_VALIDITY },
-      });
-      expect(events.e1).toBeUndefined();
-      expect(notices).toEqual([]);
-    });
+        expect(await store.read('e1')).toMatchObject({
+          manifest: { revision: 1, validUntil: OLD_VALIDITY },
+        });
+        expect(events.e1).toBeUndefined();
+        expect(notices).toEqual([]);
+      },
+    );
 
     it('keeps the copy when the server answers something the app does not understand', async () => {
       await keep(store, packageOf('e1', 1, [1]));

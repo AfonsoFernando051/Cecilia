@@ -2,7 +2,7 @@ import { createMockApiClient, MOCK_IDS, type MockApiClient } from '@missa/api-cl
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { fillAuthorization } from '../../test/authorization';
+import { SPOTIFY } from '../../test/linked-songs';
 import { renderApp } from '../../test/render-app';
 import { ModerationCaseScreen } from './moderation-case-screen';
 
@@ -35,39 +35,24 @@ async function sentByTheModerator() {
 }
 
 describe('ModerationCaseScreen', () => {
-  it('approves a new song only with the whole authorization', async () => {
+  it('approves a new song and publishes it', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);
-    const approve = await screen.findByRole('button', { name: 'Aprovar e publicar' });
 
-    await user.click(approve);
-    for (const problem of [
-      'Informe quem autorizou.',
-      'Informe a evidência da autorização.',
-      'Informe a atribuição exigida.',
-      'Informe o território: códigos de país, como BR, ou "mundo".',
-      'Informe a validade ou marque "Sem prazo definido".',
-      'Confirme que a autorização cobre a exibição da letra e da cifra.',
-    ]) {
-      expect(screen.getByText(problem)).toBeTruthy();
-    }
-
-    await fillAuthorization(user);
-    await user.click(approve);
+    await user.click(await screen.findByRole('button', { name: 'Aprovar e publicar' }));
 
     expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
     expect((await mock.client.songs.get(songs.pending)).song.status).toBe('published');
     expect(screen.queryByRole('button', { name: 'Aprovar e publicar' })).toBeNull();
   });
 
-  it('tells the moderator the song is theirs, and still asks for the authorization', async () => {
+  it('tells the moderator the song is theirs, and lets them decide', async () => {
     const { mock, id } = await sentByTheModerator();
     await renderApp(<ModerationCaseScreen songId={id} />, { mock });
 
     expect(await screen.findByText(/Você enviou esta cifra/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Aprovar e publicar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Recusar' })).toBeTruthy();
-    expect(screen.getByLabelText(/Quem autorizou/)).toBeTruthy();
   });
 
   it('shows the moments and seasons to check before approving', async () => {
@@ -120,45 +105,30 @@ describe('ModerationCaseScreen', () => {
     });
   });
 
-  it('records the territory, the term and the uses that were chosen', async () => {
-    const user = userEvent.setup();
-    const { mock } = await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);
-    await screen.findByRole('button', { name: 'Aprovar e publicar' });
-
-    await user.type(screen.getByLabelText('Quem autorizou'), 'Herdeira da autora');
-    await user.type(screen.getByLabelText('Evidência da autorização'), 'Carta 7');
-    await user.type(screen.getByLabelText('Atribuição exigida'), 'Letra de Autora fictícia.');
-    await user.type(screen.getByLabelText('Território'), 'br, pt');
-    await user.type(screen.getByLabelText('Válida até'), '2099-12-31');
-    await user.click(screen.getByRole('checkbox', { name: /exibição da letra e da cifra/ }));
-    await user.click(screen.getByRole('checkbox', { name: /Exportação em PDF/ }));
-    await user.click(screen.getByRole('button', { name: 'Aprovar e publicar' }));
-
-    expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
-    expect((await mock.client.moderation.get(songs.pending)).rights).toEqual({
-      grantor: 'Herdeira da autora',
-      evidence: 'Carta 7',
-      attribution: 'Letra de Autora fictícia.',
-      territory: ['BR', 'PT'],
-      expiresOn: '2099-12-31',
-      uses: { display: true, transposition: false, offline: false, pdfExport: true },
+  it('shows the links proposed with a version and tells they only apply once approved', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(users.ana);
+    await mock.client.songs.proposeVersion(songs.morningLight, {
+      chordPro: '[G]Proposta fictícia',
+      originalKey: 'G',
+      links: { youtube: 'https://youtu.be/abcDEF12_-3' },
     });
+    await mock.controls.signInAs(users.carla);
+
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, { mock });
+
+    expect(await screen.findByRole('heading', { name: 'Links propostos' })).toBeTruthy();
+    expect(screen.getByText(/só valem na música se você aprovar/)).toBeTruthy();
   });
 
-  it('shows the recorded authorization of a song that is already published', async () => {
-    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, asModerator);
+  it('shows no proposed links when the version brings none', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await proposeAsAuthor(mock);
 
-    const section = await screen.findByRole('region', { name: 'Autorização registrada' });
-    for (const text of [
-      'Autor fictício (demonstração)',
-      'Autorização fictícia de demonstração',
-      'Mundo todo',
-      'Sem prazo definido',
-      'Exibição da letra e da cifra',
-      'Cópia offline',
-    ]) {
-      expect(within(section).getByText(text)).toBeTruthy();
-    }
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, { mock });
+
+    await screen.findByRole('heading', { name: 'Em análise' });
+    expect(screen.queryByRole('heading', { name: 'Links propostos' })).toBeNull();
   });
 
   it('compares the published version with the proposal and rejects with a reason', async () => {
@@ -227,5 +197,59 @@ describe('links under review', () => {
 
     expect(await screen.findByText('Links salvos.')).toBeTruthy();
     expect((await mock.client.songs.get(songs.pending)).song.links.youtube).toBeNull();
+  });
+
+  it('tells the moderator what a field accepts', async () => {
+    const user = userEvent.setup();
+    await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);
+
+    await user.click(await screen.findByLabelText('Link do YouTube'));
+    await user.paste(SPOTIFY);
+    await user.click(screen.getByRole('button', { name: 'Salvar links' }));
+
+    expect(screen.getByText('Use um link https de vídeo do YouTube.')).toBeTruthy();
+  });
+
+  it('scrolls to the confirmation once the new buttons are on the page', async () => {
+    const buttonsWhenScrolled: boolean[] = [];
+    // O jsdom não rola a página: registra o que já havia nela a cada pedido de rolagem.
+    Element.prototype.scrollIntoView = function () {
+      buttonsWhenScrolled.push(!!screen.queryByRole('button', { name: 'Abrir no YouTube' }));
+    };
+    const user = userEvent.setup();
+    await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);
+
+    await user.click(await screen.findByLabelText('Link do YouTube'));
+    await user.paste(video);
+    await user.click(screen.getByRole('button', { name: 'Salvar links' }));
+    await screen.findByRole('button', { name: 'Abrir no YouTube' });
+    await screen.findByText('Links salvos.');
+
+    await waitFor(() => expect(buttonsWhenScrolled.at(-1)).toBe(true));
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+});
+
+describe('artists and tags proposed with a version', () => {
+  it('shows them apart, as valid only if the moderator approves', async () => {
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, {
+      ...asModerator,
+      setup: async (api) => {
+        await api.controls.signInAs(users.ana);
+        await api.client.songs.proposeVersion(songs.morningLight, {
+          chordPro: '[G]Proposta fictícia',
+          originalKey: 'G',
+          artists: ['Dupla Nova', 'Outra voz'],
+          tags: { moments: [], seasons: [], themes: ['adoration'] },
+        });
+        await api.controls.signInAs(users.carla);
+      },
+    });
+
+    const proposal = await screen.findByRole('region', { name: 'Marcações propostas' });
+    expect(within(proposal).getByText('Categorias indicadas: Adoração')).toBeTruthy();
+    expect(within(proposal).getByText(/só valem na música se você aprovar/)).toBeTruthy();
+    expect(screen.getByText('Artistas propostos')).toBeTruthy();
+    expect(screen.getByText('Dupla Nova / Outra voz')).toBeTruthy();
   });
 });

@@ -47,6 +47,21 @@ async function publishedEvent() {
 }
 
 describe('offline package', () => {
+  it('takes the notes of the melody along, to suggest a key without the network (BR54)', async () => {
+    const { admin, ministry } = await ministryWith('Músicos');
+    const event = await createEvent(admin.token, ministry.id);
+    const melody = { lowest: 57, highest: 74 };
+    const known = await publishedSong(undefined, { melody });
+    const unknown = await publishedSong();
+    await save(admin.token, event.id, 1, [item(known, 'a', 'D'), item(unknown, 'b', 'G')]);
+    await publish(admin.token, event.id);
+
+    const { manifest } = await downloaded(admin.token, event.id);
+
+    expect(manifest.items[0]?.melody).toEqual(melody);
+    expect(manifest.items[1]).not.toHaveProperty('melody');
+  });
+
   it('delivers the published revision with verifiable content (RF20)', async () => {
     const { guest, event, first, second, title, items } = await publishedEvent();
 

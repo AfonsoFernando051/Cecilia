@@ -135,6 +135,21 @@ describe('ministries recorded before the community was removed', () => {
     expect(groups(await read('/ministries', guest))).toMatchObject([{ memberCount: 2 }]);
   });
 
+  it('keep the deadline the old invitation promised (ADR-047)', async () => {
+    const { invitations } = (await read(`/ministries/${ids.ministry}`)) as {
+      invitations: readonly { expiresAt: string }[];
+    };
+    const days = (Date.parse(invitations[0]?.expiresAt ?? '') - Date.now()) / 86_400_000;
+    expect(Math.round(days)).toBe(7);
+
+    await api.database.query("UPDATE invitations SET expires_at = now() - interval '1 second'");
+    const late = await api.signToken('late-guest-of-old-ministry');
+    const response = await api.request('/invitations/accept', late, { body: { code: OLD_CODE } });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ message: 'expired' });
+  });
+
   it('had their stored value until it was exported, before the column was removed', async () => {
     expect(exported).toEqual([{ name: 'Coro antigo', community: 'Comunidade antiga' }]);
     const applied = await api.database.query('SELECT 1 FROM pgmigrations WHERE name = ANY($1)', [

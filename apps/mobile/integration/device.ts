@@ -1,4 +1,5 @@
 /** O aparelho dos testes: abrir o app, preencher, tocar e ligar ou desligar a rede. */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createRealApiClient, createTokenSessionApi } from '@missa/api-client/http';
 import { ptBR as t } from '@missa/i18n';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -18,7 +19,11 @@ export function setOnline(value: boolean) {
   network.state = { isConnected: value, isInternetReachable: value };
 }
 
-beforeEach(() => {
+let firstLaunch = true;
+
+beforeEach(async () => {
+  await AsyncStorage.clear();
+  firstLaunch = true;
   setOnline(true);
   globalThis.fetch = (input, init) =>
     online ? nodeFetch(input, init) : Promise.reject(new TypeError('Network request failed'));
@@ -28,11 +33,24 @@ beforeEach(() => {
 export async function openApp() {
   // Não é o renderRouter do Expo: ele liga o relógio falso, e a API responde no tempo real.
   process.env.EXPO_ROUTER_IMPORT_MODE = 'sync';
-  return render(createElement(ExpoRoot, { context: getMockContext('src/app'), location: '/' }));
+  const app = await render(
+    createElement(ExpoRoot, { context: getMockContext('src/app'), location: '/' }),
+  );
+  if (firstLaunch) {
+    await press(t.onboarding.welcome.haveAccount);
+    firstLaunch = false;
+  }
+  return app;
 }
 
 export const press = async (name: string | RegExp) =>
   fireEvent.press(await screen.findByRole('button', { name }));
+
+/** As ações menos usadas do evento ficam em "Mais ações do evento". */
+export async function chooseEventAction(name: string) {
+  await press(t.events.moreActions);
+  await press(name);
+}
 
 export const type = async (label: string | RegExp, value: string) =>
   fireEvent.changeText(await screen.findByLabelText(label), value);
@@ -112,6 +130,8 @@ export async function createMinistry(name: string) {
 export async function joinMinistry(code: string) {
   await openJoinMinistry();
   await type(t.joining.invitationCode, code);
+  await press(t.joining.seeInvitation);
+  // Entra só depois de ver o ministério e confirmar (BR49).
   await press(t.joining.joinMinistry);
   await openTab(t.navigation.home);
 }
@@ -119,11 +139,20 @@ export async function joinMinistry(code: string) {
 export async function signUpWithMinistry(person: Person, ministry: string) {
   await signUp(person);
   await createMinistry(ministry);
-  await screen.findByRole('button', { name: t.events.new });
+  // O ministério novo não tem eventos: o Início oferece criar o primeiro.
+  await screen.findByRole('button', { name: t.events.create });
 }
 
 export const turnOn = async (label: string) =>
   fireEvent(await screen.findByLabelText(label), 'valueChange', true);
+
+/** Entrar e reabrir o app começam no "Meu espaço": a pessoa escolhe o ministério no seletor. */
+export async function chooseMinistry(name: string) {
+  const inUse = (space: string) => `${t.navigation.currentMinistry}: ${space}`;
+  await fireEvent.press(await screen.findByLabelText(inUse(t.ministries.personalSpace)));
+  await fireEvent.press(await screen.findByText(name));
+  await screen.findByLabelText(inUse(name));
+}
 
 /** Fecha o app e abre de novo, que volta ao início; a conta continua conectada. */
 export async function reopen(app: Awaited<ReturnType<typeof openApp>>) {

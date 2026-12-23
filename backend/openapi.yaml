@@ -2,7 +2,8 @@ openapi: 3.1.0
 info:
   title: Cecília API
   description: >-
-    Toda resposta traz X-Request-Id, o mesmo do registro do servidor. Um ID enviado pelo
+    Toda resposta da API traz X-Support-Id, UUID gerado pelo servidor e usado nos logs.
+    X-Request-Id ecoa o ID enviado pelo cliente ou usa o UUID do servidor. O ID do
     cliente é mantido se tiver até 64 caracteres entre letras, números, ponto, hífen e
     sublinhado.
 
@@ -12,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.19.0
+  version: 0.38.0
 servers:
   - url: /api/v1
 security:
@@ -35,6 +36,32 @@ paths:
                 properties:
                   status:
                     const: ok
+  /health/operations:
+    get:
+      operationId: getOperationsHealth
+      summary: Indica alertas operacionais locais sem divulgar métricas.
+      security: []
+      responses:
+        '200':
+          description: Nenhum alerta ativo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: ok
+        '503':
+          description: Alerta operacional ativo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: unavailable
   /health/ready:
     get:
       operationId: getReadiness
@@ -287,8 +314,8 @@ paths:
     post:
       operationId: requestPasswordReset
       summary: >-
-        Envia por e-mail um link de redefinição, se a conta existir. A resposta é a mesma
-        nos dois casos.
+        Envia por e-mail um link de redefinição. Só responde depois de entregá-lo ao servidor
+        de e-mail, e diz quando a conta não existe.
       security: []
       requestBody:
         required: true
@@ -304,11 +331,23 @@ paths:
                   format: email
       responses:
         '202':
-          description: Pedido aceito
+          description: Link entregue ao servidor de e-mail
         '400':
           $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Nenhuma conta tem este e-mail (account_not_found)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/TooManyAttempts'
+        '503':
+          description: O servidor de e-mail recusou ou não respondeu (email_delivery_failed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /auth/password-reset/confirm:
     post:
       operationId: confirmPasswordReset
@@ -432,6 +471,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /me/password:
+    post:
+      operationId: createPassword
+      summary: Dá a primeira senha à conta criada pelo Google (ADR-038).
+      description: >-
+        A conta que só entra pelo Google passa a entrar também com o e-mail dela e esta
+        senha. O token de identidade precisa ser da conta Google vinculada a ela: sem ele, uma
+        sessão roubada deixaria um meio de entrada permanente. A senha segue as regras do
+        cadastro. Trocar uma senha que já existe continua sendo pela recuperação por e-mail.
+        As sessões abertas continuam. Vale o limite por endereço da entrada com Google.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [idToken, password]
+              properties:
+                idToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 8192
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+      responses:
+        '204':
+          description: Senha criada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: >-
+            Token do Google recusado (invalid_google_credential), conta Google diferente da
+            vinculada a esta conta (other_google_account) ou falta do token anti-CSRF.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: A conta já tem senha (password_already_set).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+        '503':
+          description: Google não configurado (google_sign_in_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /me/personal-space:
     put:
       operationId: openPersonalSpace
@@ -488,13 +583,37 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           description: >-
-            Única administração de um ministério em que há outras pessoas (last_administrator).
+            Única administração de um ministério em que há outras pessoas (last_administrator),
+            ou única pessoa administradora da plataforma (last_platform_administrator).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/TooManyAttempts'
+  /me/entitlements:
+    get:
+      operationId: getMyEntitlements
+      summary: O plano e os direitos da conta da sessão (RF24, ADR-046).
+      description: >-
+        O servidor decide; o aparelho só mostra. Enquanto não há decisão comercial, toda conta
+        está no plano `free`, que libera todos os direitos (BR47). Sem preço, limite nem
+        cobrança. Um cliente deve ignorar direito que ainda não conhece, e a falha desta
+        consulta não tira acesso a nada (BR48).
+      responses:
+        '200':
+          description: Plano e direitos da conta
+          headers:
+            Cache-Control:
+              description: Sempre `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountEntitlements'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /ministries:
     get:
       operationId: listMyMinistries
@@ -813,7 +932,11 @@ paths:
           $ref: '#/components/responses/NotFound'
     post:
       operationId: createEvent
-      summary: Cria uma missa, um ensaio ou um retiro. Exige manage_events.
+      summary: Cria um evento, em uma ou mais datas. Exige manage_events.
+      description: >-
+        Com `otherDates`, cria de uma vez todas as datas do mesmo evento (BR39): cada uma é um
+        evento da lista, com o mesmo `seriesId` e o mesmo repertório. Se uma data for recusada,
+        nenhuma é criada. A resposta é a primeira, a de `startsAt`.
       requestBody:
         required: true
         content:
@@ -826,6 +949,12 @@ paths:
                   properties:
                     type:
                       $ref: '#/components/schemas/EventType'
+                    otherDates:
+                      type: array
+                      maxItems: 49
+                      description: As outras datas do evento; nenhuma começa no mesmo instante que outra.
+                      items:
+                        $ref: '#/components/schemas/EventDate'
               unevaluatedProperties: false
       responses:
         '201':
@@ -858,6 +987,10 @@ paths:
     patch:
       operationId: updateEvent
       summary: Muda título, início, término, fuso e local. O tipo não muda. Exige manage_events.
+      description: >-
+        O título é do evento inteiro: mudá-lo muda também nas outras datas, cuja `version` avança
+        (BR39). Início, término, fuso e local são só desta data, que não pode começar no mesmo
+        instante que outra não cancelada (400, duplicate-event-date).
       parameters:
         - name: If-Match
           in: header
@@ -902,12 +1035,73 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-  /events/{eventId}/cancel:
+  /events/{eventId}/dates:
     parameters:
       - $ref: '#/components/parameters/EventId'
     post:
-      operationId: cancelEvent
-      summary: Cancela o evento de forma definitiva. Repetir não muda nada. Exige manage_events.
+      operationId: addEventDate
+      summary: Acrescenta uma data ao mesmo evento, com o mesmo repertório. Exige manage_events.
+      description: >-
+        A data nova nasce com o título, o tipo, o fuso, o local e o criador da data indicada
+        (BR39). Vale também depois que as outras passaram. A resposta é a data nova.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/EventDate'
+              unevaluatedProperties: false
+      responses:
+        '201':
+          $ref: '#/components/responses/TaggedEvent'
+        '400':
+          description: >-
+            Data inválida, igual a outra do evento que não foi cancelada (duplicate-event-date)
+            ou acima de 50 datas (too-many-event-dates).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            A data indicada foi cancelada (event-cancelled) ou é a ocorrência de uma repetição
+            (recurring-event, BR43).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /events/{eventId}/transfer:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: transferEvent
+      summary: Move um evento agendado, com todas as suas datas e o repertório, para outro ministério.
+      description: Exige que a pessoa seja a criadora do evento e tenha manage_events na origem e no destino.
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ministryId]
+              additionalProperties: false
+              properties:
+                ministryId:
+                  type: string
+                  format: uuid
       responses:
         '200':
           $ref: '#/components/responses/TaggedEvent'
@@ -919,6 +1113,260 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            Evento cancelado (event-cancelled) ou ocorrência de uma repetição (recurring-event,
+            BR43).
+        '412':
+          description: Versão do evento desatualizada.
+        '428':
+          description: Cabeçalho If-Match ausente.
+  /events/{eventId}/finish:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: finishEvent
+      summary: >-
+        Marca o evento de um dia como finalizado, agora; as outras datas não mudam. Repetir não
+        muda nada. Exige manage_events.
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedEvent'
+        '400':
+          description: >-
+            O evento ainda não começou (event-not-started) ou tem término próprio, como o
+            retiro (event-finish-not-allowed).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Evento cancelado (event-cancelled).
+  /events/{eventId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: cancelEvent
+      summary: >-
+        Cancela o evento de forma definitiva, só nesta data. Repetir não muda nada. Exige
+        manage_events.
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /ministries/{ministryId}/recurrences:
+    parameters:
+      - $ref: '#/components/parameters/MinistryId'
+    get:
+      operationId: listRecurrences
+      summary: Repetições que ainda valem no ministério, para qualquer membro (BR42).
+      description: >-
+        Ficam de fora as encerradas e as que já não têm ocorrências por vir. O calendário usa a
+        regra para mostrar as ocorrências previstas além dos 90 dias.
+      responses:
+        '200':
+          description: Repetições, da mais antiga à mais nova
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventRecurrence'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createRecurrence
+      summary: Cria um evento que se repete. Exige manage_events.
+      description: >-
+        Grava a regra e cria, como eventos comuns, as ocorrências dos próximos 90 dias que ainda
+        não começaram, e sempre a próxima (ADR-043). Cada ocorrência tem repertório próprio. A
+        resposta traz a regra, com a versão no ETag, e a primeira ocorrência.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/RecurrenceFields'
+                - type: object
+                  required: [type, rule]
+                  properties:
+                    type:
+                      $ref: '#/components/schemas/RecurringEventType'
+                    rule:
+                      $ref: '#/components/schemas/RecurrenceRule'
+              unevaluatedProperties: false
+      responses:
+        '201':
+          description: A regra e a primeira ocorrência
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recurrence, firstOccurrence]
+                properties:
+                  recurrence:
+                    $ref: '#/components/schemas/EventRecurrence'
+                  firstOccurrence:
+                    $ref: '#/components/schemas/Event'
+        '400':
+          description: >-
+            Dados inválidos, tipo que não se repete (event-type-not-recurring), regra inválida
+            (invalid-recurrence) ou sem ocorrência por vir (recurrence-without-occurrences).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: O ministério já tem 30 repetições ativas (too-many-recurrences).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /recurrences/{recurrenceId}:
+    parameters:
+      - $ref: '#/components/parameters/RecurrenceId'
+    get:
+      operationId: getRecurrence
+      summary: Uma repetição, também encerrada, para quem participa do ministério.
+      responses:
+        '200':
+          $ref: '#/components/responses/TaggedRecurrence'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /recurrences/{recurrenceId}/changes:
+    parameters:
+      - $ref: '#/components/parameters/RecurrenceId'
+    post:
+      operationId: changeRecurrence
+      summary: Muda a repetição de uma data em diante ("Esta e as seguintes"). Exige manage_events.
+      description: >-
+        A regra atual termina na véspera de `fromDate` e uma nova começa nela (BR43). Das
+        ocorrências que ainda não começaram, as que caem num dia da regra nova passam a ela com o
+        mesmo ID e repertório, e recebem o título, o horário e o local novos se não foram editadas
+        à parte nem canceladas. As que saem da regra são apagadas se não têm repertório nem foram
+        editadas à parte; as demais viram eventos avulsos, contados em `releasedCount`. A resposta
+        é a regra nova, com a versão dela no ETag.
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRecurrence'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/RecurrenceFields'
+                - type: object
+                  required: [fromDate, pattern, end]
+                  properties:
+                    fromDate:
+                      type: string
+                      format: date
+                      description: Data local, de hoje em diante, no fuso da regra.
+                    pattern:
+                      $ref: '#/components/schemas/RecurrencePattern'
+                    end:
+                      $ref: '#/components/schemas/RecurrenceEnd'
+              unevaluatedProperties: false
+      responses:
+        '200':
+          $ref: '#/components/responses/RecurrenceChanged'
+        '400':
+          description: >-
+            Dados inválidos, regra inválida (invalid-recurrence), sem ocorrência
+            (recurrence-without-occurrences) ou data no passado (recurrence-change-in-past).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: A repetição já foi encerrada ou trocada por outra (recurrence-ended).
+        '412':
+          description: Versão da repetição desatualizada (stale-recurrence).
+        '428':
+          description: Cabeçalho If-Match ausente.
+  /recurrences/{recurrenceId}/end:
+    parameters:
+      - $ref: '#/components/parameters/RecurrenceId'
+    post:
+      operationId: endRecurrence
+      summary: Encerra a repetição a partir de uma data ("Encerrar a repetição"). Exige manage_events.
+      description: >-
+        A regra termina na véspera de `fromDate`. Das ocorrências que ainda não começaram, as que
+        não têm repertório nem foram editadas à parte são apagadas; as demais viram eventos
+        avulsos, contados em `releasedCount` (BR43).
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRecurrence'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromDate]
+              additionalProperties: false
+              properties:
+                fromDate:
+                  type: string
+                  format: date
+      responses:
+        '200':
+          $ref: '#/components/responses/RecurrenceChanged'
+        '400':
+          description: Data inválida ou no passado (recurrence-change-in-past).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: A repetição já foi encerrada ou trocada por outra (recurrence-ended).
+        '412':
+          description: Versão da repetição desatualizada (stale-recurrence).
+        '428':
+          description: Cabeçalho If-Match ausente.
   /artists:
     get:
       operationId: searchArtists
@@ -1167,6 +1615,132 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /admin/users/search:
+    post:
+      operationId: searchUsers
+      summary: Busca contas pelo nome ou e-mail, sem diferenciar caixa e acentos.
+      description: >-
+        Só para administradores da plataforma. A busca vai no corpo para o nome e o e-mail não
+        ficarem no endereço. Quem tem algum papel vem primeiro; contas excluídas ou aguardando
+        exclusão não aparecem.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [query, page, pageSize]
+              properties:
+                query:
+                  type: string
+                  maxLength: 200
+                  description: Vazio lista todas as contas.
+                page:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000
+                pageSize:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+      responses:
+        '200':
+          description: Uma página de contas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+        '400':
+          description: Busca fora dos limites
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
+  /admin/users/{userId}/roles/{role}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: role
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [admin, moderator]
+    put:
+      operationId: setUserRole
+      summary: Concede ou retira um papel global; a mudança vale na requisição seguinte.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [granted]
+              properties:
+                granted:
+                  type: boolean
+      responses:
+        '200':
+          description: A conta como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Papel, identificador ou corpo inválido
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
+        '404':
+          description: Conta inexistente, excluída ou aguardando exclusão
+        '409':
+          description: '`last_platform_administrator`: a plataforma não pode ficar sem administrador'
+  /admin/catalog/link-fill:
+    get:
+      operationId: getLinkFill
+      summary: Andamento do preenchimento dos links do YouTube e do Spotify da Biblioteca.
+      description: >-
+        Só para administradores da plataforma (BR25, ADR-032). Informa o último pedido, quais
+        serviços têm chave no servidor e quantas músicas publicadas ainda estão sem o link de
+        cada um.
+      responses:
+        '200':
+          description: O andamento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkFillStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
+    post:
+      operationId: requestLinkFill
+      summary: Pede o preenchimento dos links das músicas que ainda não os têm.
+      description: >-
+        A busca roda em rodadas no servidor, pelas APIs oficiais, respeitando a cota de cada
+        serviço, e grava só em campo vazio, com auditoria assinada por quem pediu. Havendo um
+        pedido aberto, devolve o mesmo, sem duplicar buscas.
+      responses:
+        '202':
+          description: O pedido aberto, que segue em segundo plano
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkFillStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
+        '409':
+          description: '`link-fill-unavailable`: o servidor não tem chave de nenhum dos serviços'
   /moderation/queue:
     get:
       operationId: getModerationQueue
@@ -1213,14 +1787,11 @@ paths:
           format: uuid
     post:
       operationId: decideSubmission
-      summary: Aprova, registrando a autorização, ou recusa com motivo.
+      summary: Aprova ou recusa com motivo.
       description: >-
-        Aprovar exige a autorização completa (ADR-014): quem autorizou, a evidência, a
-        atribuição exigida, o território, o prazo e os usos concedidos. A exibição de letra e
-        cifra é a base da publicação e precisa estar confirmada. Território fora do formato
-        (invalid-territory), data que não existe (invalid-expiry) e validade já vencida
-        (expired) respondem 400 com o código, como a falta de algum campo
-        (missing-grantor, missing-evidence, missing-attribution, missing-coverage).
+        Aprovar não pede mais registro de autorização (ADR-036): toda música da biblioteca tem
+        exibição, transposição, cópia offline e PDF. O corpo de uma aprovação é só
+        `{ kind: approve }`.
       requestBody:
         required: true
         content:
@@ -1229,12 +1800,10 @@ paths:
               oneOf:
                 - type: object
                   additionalProperties: false
-                  required: [kind, rights]
+                  required: [kind]
                   properties:
                     kind:
                       const: approve
-                    rights:
-                      $ref: '#/components/schemas/RightsGrant'
                 - type: object
                   additionalProperties: false
                   required: [kind, reason]
@@ -1359,25 +1928,15 @@ paths:
     put:
       operationId: setSongTags
       summary: Troca os momentos, tempos e categorias da música, na hora e para todos; fica registrado.
-      description: Sem a categoria `mass`, os momentos e tempos enviados são descartados (BR23).
+      description: >-
+        Usada na análise da moderação (BR21). Sem a categoria `mass`, os momentos e tempos
+        enviados são descartados (BR23); com `fellowship`, só ela fica (BR29).
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: false
-              required: [moments, seasons]
-              properties:
-                moments:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/LiturgicalMoment'
-                seasons:
-                  type: array
-                  description: Vazio vale para qualquer tempo.
-                  items:
-                    $ref: '#/components/schemas/LiturgicalSeason'
+              $ref: '#/components/schemas/SongTagging'
       responses:
         '204':
           description: Gravados, ou iguais aos que já havia
@@ -1407,9 +1966,105 @@ paths:
       summary: >-
         Rascunho, última revisão publicada e permissões. Quem não edita recebe o rascunho
         vazio.
+      description: >-
+        O repertório é um só para todas as datas do evento (BR39): qualquer uma delas lê, grava e
+        publica o mesmo rascunho, com o mesmo ETag.
       responses:
         '200':
           $ref: '#/components/responses/TaggedSetlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events/{eventId}/setlist/pdf/{source}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - in: path
+        name: source
+        required: true
+        schema:
+          type: string
+          enum: [draft, published]
+    get:
+      parameters:
+        - in: query
+          name: format
+          description: Com cifra ou somente letra.
+          schema:
+            type: string
+            enum: [chords, lyrics]
+            default: chords
+      operationId: exportSetlistPdf
+      summary: Exporta o rascunho salvo ou a última revisão publicada.
+      description: >-
+        Exige acesso ao evento e, para o rascunho, manage_setlists. Inclui a cifra de toda
+        música da biblioteca; músicas retiradas do catálogo mantêm sua posição, sem cifra.
+      responses:
+        '200':
+          description: PDF do repertório
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events/{eventId}/setlist/pptx/{source}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - in: path
+        name: source
+        required: true
+        schema:
+          type: string
+          enum: [draft, published]
+    get:
+      parameters:
+        - in: query
+          name: format
+          description: Com cifra ou somente letra.
+          schema:
+            type: string
+            enum: [chords, lyrics]
+            default: chords
+      operationId: exportSetlistSlides
+      summary: Exporta o rascunho salvo ou a última revisão publicada em PowerPoint.
+      description: >-
+        As mesmas regras de acesso do PDF (ADR-045). Fundo preto e texto branco: uma capa, um
+        slide de abertura por música e a letra ou a cifra dividida em slides (BR46). Músicas
+        retiradas do catálogo mantêm sua posição, sem letra.
+      responses:
+        '200':
+          description: Apresentação do repertório
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/vnd.openxmlformats-officedocument.presentationml.presentation:
+              schema:
+                type: string
+                format: binary
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1498,6 +2153,105 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /events/{eventId}/setlist/share:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: getSetlistShare
+      summary: >-
+        Quantos links abrem o repertório publicado deste evento e se a conta pode gerar mais
+        (BR40, ADR-041). Para quem participa do ministério do evento.
+      responses:
+        '200':
+          description: Situação do compartilhamento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistShareStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createSetlistShare
+      summary: >-
+        Gera mais um link do repertório publicado; os anteriores continuam valendo. Exige
+        publish_setlists. O código só aparece nesta resposta: o banco guarda o hash dele.
+      responses:
+        '201':
+          description: Código do link, mostrado uma vez
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code]
+                properties:
+                  code:
+                    type: string
+                    pattern: '^[A-Za-z0-9_-]{32}$'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            O evento não tem repertório publicado (not-published) ou foi cancelado
+            (event-cancelled).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: stopSetlistShare
+      summary: Desativa todos os links do repertório deste evento. Exige publish_setlists.
+      responses:
+        '204':
+          description: Nenhum link do evento abre mais
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /shared-setlists/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: openSharedSetlist
+      summary: >-
+        O repertório que um link abre, para qualquer conta com sessão (BR40, ADR-041): a
+        última revisão publicada, com o nome, o tipo e a data do evento e quem compartilhou,
+        sem local nem pessoas. Músicas retiradas ficam de fora.
+      description: >-
+        Link desativado, de evento cancelado ou que mudou de ministério responde como um código
+        que nunca existiu (share-not-found). A resposta não pode ser guardada por caches.
+      responses:
+        '200':
+          description: Repertório compartilhado
+          headers:
+            Cache-Control:
+              schema:
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedSetlist'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /events/{eventId}/offline-manifest:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1507,17 +2261,16 @@ paths:
         Última revisão publicada com o conteúdo para uso offline. Músicas retiradas ficam de
         fora. A resposta não pode ser guardada por caches intermediários.
       description: >-
-        Com `purpose=download`, ficam de fora também as versões cuja autorização não concede
-        a cópia offline ou já venceu (ADR-014). Para ler, `purpose=read` (padrão), só vale a
-        exibição. `manifest.validUntil` informa até quando a cópia pode ser aberta sem nova
-        conexão.
+        Toda música da biblioteca pode ser lida e guardada no aparelho. `manifest.validUntil`
+        informa até quando a cópia pode ser aberta sem nova conexão (7 dias). O parâmetro
+        `purpose` é aceito e ignorado: versões anteriores do app ainda o enviam.
       parameters:
         - name: purpose
           in: query
+          deprecated: true
           schema:
             type: string
             enum: [read, download]
-            default: read
       responses:
         '200':
           description: Manifesto e conteúdo
@@ -1541,6 +2294,190 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /playlists:
+    get:
+      operationId: listPlaylists
+      summary: As playlists da conta, da mais recente para a mais antiga (BR33).
+      responses:
+        '200':
+          description: Playlists da conta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlaylistSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createPlaylist
+      summary: Cria uma playlist vazia, na revisão 1.
+      description: >-
+        O nome é aparado e tem de 1 a 80 caracteres (`invalid-playlist-name`). Cada conta tem no
+        máximo 50 playlists (`playlist-limit`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '201':
+          description: Playlist criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /playlists/{playlistId}:
+    parameters:
+      - $ref: '#/components/parameters/PlaylistId'
+    get:
+      operationId: getPlaylist
+      summary: A playlist, com as músicas na ordem e na versão publicada de hoje.
+      description: >-
+        Música retirada da Biblioteca não aparece (BR12). Para outra conta, a playlist não
+        existe: a resposta é 404.
+      responses:
+        '200':
+          description: Playlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: savePlaylist
+      summary: Troca o nome e as músicas, na ordem, de uma vez.
+      description: >-
+        `revision` é a que a pessoa viu; se a playlist mudou desde então, a resposta é 409
+        (`stale-playlist`). Recusas 400: `invalid-playlist-name`, `duplicate-song`,
+        `too-many-songs` (mais de 200) e `song-unavailable` (música não publicada). Sem mudança
+        real, a revisão não sobe; com mudança, sobe uma unidade.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, songIds, revision]
+              properties:
+                name:
+                  type: string
+                songIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                revision:
+                  type: integer
+                  minimum: 1
+      responses:
+        '200':
+          description: Playlist como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: A playlist mudou desde a revisão informada (stale-playlist)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: deletePlaylist
+      summary: Exclui a playlist. As cópias dela nos aparelhos somem na próxima conferência.
+      responses:
+        '204':
+          description: Excluída
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /playlists/{playlistId}/songs:
+    parameters:
+      - $ref: '#/components/parameters/PlaylistId'
+    post:
+      operationId: addPlaylistSong
+      summary: Põe uma música no fim da playlist; se já estiver nela, nada muda.
+      description: >-
+        Recusa com 400 `song-unavailable` (música não publicada) e `too-many-songs` (já são 200).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [songId]
+              properties:
+                songId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Playlist como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /playlists/{playlistId}/offline-manifest:
+    parameters:
+      - $ref: '#/components/parameters/PlaylistId'
+    get:
+      operationId: getPlaylistOfflinePackage
+      summary: A playlist com o conteúdo para uso offline (BR36).
+      description: >-
+        Mesmo formato do repertório de um evento, com `manifest.kind` igual a `playlist`; `eventId`
+        e `eventTitle` carregam o id e o nome da playlist. O `itemKey` é `<playlistId>:<songId>`.
+        Músicas retiradas ficam de fora. A resposta não pode ser guardada por caches
+        intermediários.
+      responses:
+        '200':
+          description: Manifesto e conteúdo
+          headers:
+            Cache-Control:
+              schema:
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfflinePackage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /liturgy/days/{date}:
     get:
       operationId: getLiturgicalDay
@@ -1631,6 +2568,172 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /me/notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      summary: Quando cada aviso sai, para a conta inteira (BR44, ADR-044).
+      description: Sem escolha gravada, valem os padrões.
+      responses:
+        '200':
+          description: Preferências da conta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: changeNotificationPreferences
+      summary: Troca as preferências dos avisos da conta (BR44).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferences'
+      responses:
+        '200':
+          description: Preferências gravadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /push/config:
+    get:
+      operationId: getPushConfig
+      summary: As plataformas que recebem avisos neste servidor (ADR-044).
+      description: >-
+        Um canal sem serviço de push configurado fica de fora, e a inscrição nele responde 503. O
+        navegador não aparece em `channels`, porque os apps já instalados recusam uma plataforma
+        que não conhecem: ele se guia por `webPushPublicKey`.
+      responses:
+        '200':
+          description: Canais ligados e a chave do navegador
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channels, webPushPublicKey]
+                properties:
+                  channels:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PushPlatform'
+                  webPushPublicKey:
+                    type: [string, 'null']
+                    description: >-
+                      Chave pública VAPID, em base64url, com que o navegador se inscreve; `null`
+                      sem Web Push neste servidor.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /push/subscriptions:
+    post:
+      operationId: subscribePushDevice
+      summary: Ativa os avisos no aparelho ou navegador desta sessão (BR45).
+      description: >-
+        A inscrição pertence à sessão: a anterior dela é trocada, e o mesmo token ou endereço,
+        inscrito noutra sessão, passa para esta. Sair, a sessão encerrada pelo servidor, a troca de
+        senha e a exclusão da conta desfazem a inscrição.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/AppPushSubscription'
+                - $ref: '#/components/schemas/WebPushSubscription'
+      responses:
+        '204':
+          description: Aparelho ou navegador inscrito
+        '400':
+          description: >-
+            Corpo inválido, ou `invalid-push-subscription`: o endereço não é de um serviço de push
+            conhecido, ou as chaves não cifram
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          description: Serviço de push da plataforma não configurado (push-unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /push/subscriptions/current:
+    get:
+      operationId: getCurrentPushDevice
+      summary: Se o aparelho desta sessão recebe os avisos (BR45).
+      description: Uma sessão nova nunca recebe, mesmo no aparelho que já recebia.
+      responses:
+        '200':
+          description: Estado do aparelho
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [active, expired]
+                properties:
+                  active:
+                    type: boolean
+                  expired:
+                    type: boolean
+                    description: >-
+                      A pessoa o ativou, mas o serviço de push recusou o endereço. O cliente renova
+                      pelo PUT, sem perguntar nada.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: renewPushDevice
+      summary: Dá o endereço novo do aparelho já ativado nesta sessão (BR45).
+      description: >-
+        Nunca ativa: sem inscrição nesta sessão, nada é gravado, e a resposta traz `active` falso.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/AppPushSubscription'
+                - $ref: '#/components/schemas/WebPushSubscription'
+      responses:
+        '200':
+          description: Se o aparelho continua ativo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [active]
+                properties:
+                  active:
+                    type: boolean
+        '400':
+          description: Corpo inválido, ou `invalid-push-subscription`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          description: Serviço de push da plataforma não configurado (push-unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: unsubscribePushDevice
+      summary: Desativa os avisos no aparelho desta sessão (BR45).
+      responses:
+        '204':
+          description: Aparelho sem avisos, inscrito antes ou não
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 components:
   securitySchemes:
     bearerAuth:
@@ -1706,6 +2809,27 @@ components:
       schema:
         type: string
         format: uuid
+    RecurrenceId:
+      name: recurrenceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IfMatchRecurrence:
+      name: If-Match
+      in: header
+      required: true
+      description: A versão da repetição que a pessoa abriu, como no ETag.
+      schema:
+        type: string
+    PlaylistId:
+      name: playlistId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     SongId:
       name: songId
       in: path
@@ -1734,6 +2858,34 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Event'
+    TaggedRecurrence:
+      description: Repetição com a versão atual no ETag
+      headers:
+        ETag:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EventRecurrence'
+    RecurrenceChanged:
+      description: A repetição depois da mudança, com a versão no ETag
+      headers:
+        ETag:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [recurrence, releasedCount]
+            properties:
+              recurrence:
+                $ref: '#/components/schemas/EventRecurrence'
+              releasedCount:
+                type: integer
+                minimum: 0
+                description: Quantas ocorrências saíram da repetição e ficaram como eventos avulsos.
     MinistryDetail:
       description: Ministério como a conta o vê
       content:
@@ -1868,7 +3020,7 @@ components:
           description: Validade do token de acesso, em segundos.
     User:
       type: object
-      required: [id, displayName, email, isModerator]
+      required: [id, displayName, email, isModerator, isAdmin]
       properties:
         id:
           type: string
@@ -1880,6 +3032,98 @@ components:
           format: email
         isModerator:
           type: boolean
+        isAdmin:
+          type: boolean
+          description: Administra os papéis globais da plataforma.
+    LinkFillStatus:
+      type: object
+      required: [available, request, remaining]
+      properties:
+        available:
+          type: object
+          description: Quais serviços têm chave configurada no servidor.
+          required: [youtube, spotify]
+          properties:
+            youtube:
+              type: boolean
+            spotify:
+              type: boolean
+        request:
+          description: O último pedido; nulo se nunca houve um.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/LinkFillRequest'
+        remaining:
+          type: object
+          required: [youtube, spotify]
+          properties:
+            youtube:
+              $ref: '#/components/schemas/LinkFillRemaining'
+            spotify:
+              $ref: '#/components/schemas/LinkFillRemaining'
+    LinkFillRequest:
+      type: object
+      required: [id, requestedAt, state, filled, failed, pausedUntil, completedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        requestedAt:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum: [open, completed]
+        filled:
+          type: object
+          description: Links gravados por este pedido, por serviço.
+          required: [youtube, spotify]
+          properties:
+            youtube:
+              type: integer
+            spotify:
+              type: integer
+        failed:
+          type: integer
+          description: Buscas que falharam; cada rodada tenta de novo.
+        pausedUntil:
+          type: object
+          description: Até quando o serviço pediu para esperar (cota ou limite de ritmo).
+          required: [youtube, spotify]
+          properties:
+            youtube:
+              type: [string, 'null']
+              format: date-time
+            spotify:
+              type: [string, 'null']
+              format: date-time
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+    LinkFillRemaining:
+      type: object
+      required: [withoutLink, unsearched]
+      properties:
+        withoutLink:
+          type: integer
+          description: Músicas publicadas sem o link do serviço.
+        unsearched:
+          type: integer
+          description: Entre elas, as que ainda não foram buscadas.
+    UserPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
     Ministry:
       type: object
       required: [id, name, kind]
@@ -1996,7 +3240,7 @@ components:
             $ref: '#/components/schemas/Capability'
     EventType:
       type: string
-      enum: [mass, rehearsal, retreat]
+      enum: [mass, rehearsal, retreat, praise-adoration, fellowship, novena]
     EventChanges:
       type: object
       required: [title, startsAt, timezone, location]
@@ -2035,6 +3279,194 @@ components:
             um texto igual ao atual mantém o vínculo.
           minLength: 1
           maxLength: 200
+    EventDate:
+      type: object
+      description: Quando uma data do evento começa e, no retiro, termina.
+      required: [startsAt]
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+          description: Com deslocamento ou Z; é gravado em UTC.
+        endDate:
+          type: [string, 'null']
+          format: date
+          description: Como em `EventChanges`, só no retiro.
+        endTime:
+          type: [string, 'null']
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          description: Como em `EventChanges`, só no retiro.
+    RecurringEventType:
+      type: string
+      description: Os tipos que se repetem; o retiro e a novena não (BR42).
+      enum: [mass, rehearsal, praise-adoration, fellowship]
+    Weekday:
+      type: integer
+      description: 0 é domingo e 6 é sábado.
+      minimum: 0
+      maximum: 6
+    RecurrencePattern:
+      description: >-
+        Como no "Personalizar" do Google Agenda, a cada `interval` dias, semanas, meses ou anos
+        (ADR-043). O mês sem o dia escolhido fica sem ocorrência.
+      oneOf:
+        - type: object
+          required: [frequency, interval]
+          additionalProperties: false
+          properties:
+            frequency:
+              const: daily
+            interval:
+              $ref: '#/components/schemas/RecurrenceInterval'
+        - type: object
+          required: [frequency, interval, weekdays]
+          additionalProperties: false
+          properties:
+            frequency:
+              const: weekly
+            interval:
+              $ref: '#/components/schemas/RecurrenceInterval'
+            weekdays:
+              type: array
+              minItems: 1
+              maxItems: 7
+              uniqueItems: true
+              items:
+                $ref: '#/components/schemas/Weekday'
+        - type: object
+          required: [frequency, interval, monthDay]
+          additionalProperties: false
+          properties:
+            frequency:
+              const: monthly-day
+            interval:
+              $ref: '#/components/schemas/RecurrenceInterval'
+            monthDay:
+              type: integer
+              minimum: 1
+              maximum: 31
+        - type: object
+          required: [frequency, interval, monthWeek, weekday]
+          additionalProperties: false
+          properties:
+            frequency:
+              const: monthly-weekday
+            interval:
+              $ref: '#/components/schemas/RecurrenceInterval'
+            monthWeek:
+              type: integer
+              enum: [1, 2, 3, 4, -1]
+              description: A semana do mês; -1 é a última.
+            weekday:
+              $ref: '#/components/schemas/Weekday'
+        - type: object
+          required: [frequency, interval]
+          additionalProperties: false
+          description: No dia e no mês de `startsOn`; 29 de fevereiro só nos anos bissextos.
+          properties:
+            frequency:
+              const: yearly
+            interval:
+              $ref: '#/components/schemas/RecurrenceInterval'
+    RecurrenceInterval:
+      type: integer
+      minimum: 1
+      maximum: 99
+    RecurrenceEnd:
+      oneOf:
+        - type: object
+          required: [kind]
+          additionalProperties: false
+          properties:
+            kind:
+              const: never
+        - type: object
+          required: [kind, until]
+          additionalProperties: false
+          properties:
+            kind:
+              const: until
+            until:
+              type: string
+              format: date
+              description: Último dia possível, incluído.
+        - type: object
+          required: [kind, count]
+          additionalProperties: false
+          properties:
+            kind:
+              const: count
+            count:
+              type: integer
+              minimum: 1
+              maximum: 500
+              description: Quantas ocorrências, contadas de `startsOn`.
+    RecurrenceRule:
+      type: object
+      required: [startsOn, pattern, end]
+      additionalProperties: false
+      properties:
+        startsOn:
+          type: string
+          format: date
+          description: Primeiro dia possível; só é ocorrência se combina com o padrão.
+        pattern:
+          $ref: '#/components/schemas/RecurrencePattern'
+        end:
+          $ref: '#/components/schemas/RecurrenceEnd'
+    RecurrenceFields:
+      type: object
+      required: [title, location, timezone, startTime]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        location:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Como em `EventChanges`, ligado ao local do ministério com o mesmo nome.
+        timezone:
+          type: string
+          maxLength: 64
+          description: Nome IANA do local, por exemplo America/Sao_Paulo.
+        startTime:
+          type: string
+          pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+          description: Horário de início (HH:MM) no fuso do local, em cada data.
+    EventRecurrence:
+      type: object
+      required: [id, ministryId, type, title, location, timezone, startTime, rule, endedAt, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ministryId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/RecurringEventType'
+        title:
+          type: string
+        location:
+          type: string
+        timezone:
+          type: string
+        startTime:
+          type: string
+          description: HH:MM no fuso do local.
+        rule:
+          $ref: '#/components/schemas/RecurrenceRule'
+        endedAt:
+          type: [string, 'null']
+          format: date-time
+          description: >-
+            Quando alguém a encerrou ou a trocou por outra; `null` enquanto vale. A encerrada
+            termina na véspera da mudança (`rule.end`).
+        version:
+          type: integer
+          minimum: 1
     Location:
       type: object
       required: [id, name]
@@ -2050,6 +3482,9 @@ components:
         [
           id,
           ministryId,
+          seriesId,
+          recurrenceId,
+          recurrenceDate,
           type,
           title,
           startsAt,
@@ -2058,6 +3493,7 @@ components:
           timezone,
           location,
           status,
+          finishedAt,
           version,
         ]
       properties:
@@ -2067,6 +3503,30 @@ components:
         ministryId:
           type: string
           format: uuid
+        seriesId:
+          type: string
+          format: uuid
+          description: >-
+            O que une as datas do mesmo evento (BR39): o `id` da primeira, igual em todas. No
+            evento de uma data só, o próprio `id`. Serve também para pedir o repertório e o pacote
+            offline, que são os mesmos em todas as datas.
+        recurrenceId:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            A repetição de onde a ocorrência veio (BR42, ADR-043); `null` no evento avulso. A
+            ocorrência tem repertório próprio e não ganha outras datas nem muda de ministério.
+        recurrenceDate:
+          type: [string, 'null']
+          format: date
+          description: >-
+            A data local que a repetição deu à ocorrência (BR43), a mesma depois de "Só esta data"
+            movê-la; `null` no evento avulso. "Esta e as seguintes" e "Encerrar a repetição" partem
+            dela.
+        createdBy:
+          type: string
+          format: uuid
+          description: Identificador de quem criou o evento.
         type:
           $ref: '#/components/schemas/EventType'
         title:
@@ -2088,6 +3548,12 @@ components:
         status:
           type: string
           enum: [scheduled, cancelled]
+        finishedAt:
+          type: [string, 'null']
+          format: date-time
+          description: >-
+            Quando a equipe finalizou o evento de um dia; `null` enquanto não. Sem horário de
+            término fixo, o evento fica em andamento até isso (BR18).
         version:
           type: integer
           minimum: 1
@@ -2154,6 +3620,7 @@ components:
           gospel_acclamation,
           offertory,
           holy,
+          amen,
           lamb_of_god,
           communion,
           thanksgiving,
@@ -2162,6 +3629,31 @@ components:
     LiturgicalSeason:
       type: string
       enum: [advent, christmas, ordinary, lent, triduum, easter]
+    SongTheme:
+      type: string
+      description: >-
+        Categoria da música. `mass` é a da missa, a única com momento e tempo litúrgico (BR23);
+        `fellowship` (Resenha/Fraternidade) é exclusiva (BR29).
+      enum: [mass, animation, adoration, moments, holy_spirit, our_lady, fellowship]
+    SongTagging:
+      type: object
+      additionalProperties: false
+      description: Momentos, tempos litúrgicos e categorias de uma música, sem as celebrações.
+      required: [moments, seasons, themes]
+      properties:
+        moments:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiturgicalMoment'
+        seasons:
+          type: array
+          description: Vazio vale para qualquer tempo.
+          items:
+            $ref: '#/components/schemas/LiturgicalSeason'
+        themes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SongTheme'
     Song:
       type: object
       required: [id, title, artist, artists, status, tags, links]
@@ -2198,6 +3690,11 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/LiturgicalSeason'
+            themes:
+              type: array
+              description: Ausente em respostas anteriores às categorias.
+              items:
+                $ref: '#/components/schemas/SongTheme'
             celebrations:
               type: array
               items:
@@ -2218,6 +3715,22 @@ components:
         spotify:
           type: [string, 'null']
           maxLength: 500
+    MelodyRange:
+      type: object
+      additionalProperties: false
+      required: [lowest, highest]
+      description: >-
+        A nota mais grave e a mais aguda da melodia, em número MIDI (Dó 4 = 60), no tom original
+        da versão (BR54). No máximo três oitavas entre as duas.
+      properties:
+        lowest:
+          type: integer
+          minimum: 36
+          maximum: 88
+        highest:
+          type: integer
+          minimum: 36
+          maximum: 88
     SongVersion:
       type: object
       required: [id, songId, revision, chordPro, originalKey, createdAt, status]
@@ -2235,6 +3748,8 @@ components:
           type: string
         originalKey:
           type: string
+        melody:
+          $ref: '#/components/schemas/MelodyRange'
         createdAt:
           type: string
           format: date-time
@@ -2243,93 +3758,17 @@ components:
           enum: [published, pending, rejected]
         rejectionReason:
           type: string
-        attribution:
-          type: string
+        proposedLinks:
           description: >-
-            Atribuição que o titular exige ao exibir a obra. Só em versões publicadas, e não
-            nos registros anteriores ao modelo completo.
-    RightsUses:
-      type: object
-      additionalProperties: false
-      required: [display, transposition, offline, pdfExport]
-      properties:
-        display:
-          type: boolean
-          description: Publicação da letra e da cifra; a base da aprovação.
-        transposition:
-          type: boolean
-          description: Usar a música em outro tom num repertório.
-        offline:
-          type: boolean
-          description: Guardar a cópia no aparelho.
-        pdfExport:
-          type: boolean
-          description: Exportação em PDF; ainda não existe, só é registrada.
-    RightsGrant:
-      type: object
-      additionalProperties: false
-      required: [grantor, evidence, attribution, territory, expiresOn, uses]
-      properties:
-        grantor:
-          type: string
-          description: Quem autorizou e em que condição, como "autor da obra".
-          minLength: 1
-          maxLength: 1000
-        evidence:
-          type: string
-          description: Onde está a autorização escrita; visível só à moderação.
-          minLength: 1
-          maxLength: 1000
-        attribution:
-          type: string
-          minLength: 1
-          maxLength: 1000
-        territory:
-          type: array
-          minItems: 1
+            Links propostos com a versão (BR19, ADR-034); ausente quando ela não propôs nenhum.
+            Só valem na música depois que a moderação aprova a versão.
+          $ref: '#/components/schemas/SongLinks'
+        proposedTags:
           description: >-
-            `world` sozinho, ou códigos de país ISO 3166-1 de duas letras em maiúsculas, sem
-            repetição. Só é registrado: o servidor não sabe onde a pessoa está.
-          items:
-            type: string
-        expiresOn:
-          oneOf:
-            - type: string
-              format: date
-            - type: 'null'
-          description: Último dia de validade; vazio quando a autorização não tem prazo.
-        uses:
-          $ref: '#/components/schemas/RightsUses'
-    RecordedRights:
-      type: object
-      required: [evidence, grantor, attribution, territory, expiresOn, uses]
-      description: >-
-        A autorização registrada, só para a moderação. Os campos que o modelo anterior não
-        registrava vêm vazios nos registros antigos.
-      properties:
-        evidence:
-          type: string
-        grantor:
-          oneOf:
-            - type: string
-            - type: 'null'
-        attribution:
-          oneOf:
-            - type: string
-            - type: 'null'
-        territory:
-          oneOf:
-            - type: array
-              items:
-                type: string
-            - type: 'null'
-        expiresOn:
-          oneOf:
-            - type: string
-              format: date
-            - type: 'null'
-        uses:
-          $ref: '#/components/schemas/RightsUses'
+            Momentos, tempos e categorias propostos com a versão (BR21, ADR-039); ausente quando
+            ela não propôs mudar as marcações. Só substituem os da música depois que a moderação
+            aprova a versão.
+          $ref: '#/components/schemas/SongTagging'
     SongDetail:
       type: object
       required: [song, versions, latest, proposed, rejected, canPropose, reportedByMe]
@@ -2394,13 +3833,27 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/Song'
+            $ref: '#/components/schemas/SongListing'
         page:
           type: integer
         pageSize:
           type: integer
         total:
           type: integer
+    SongListing:
+      allOf:
+        - $ref: '#/components/schemas/Song'
+        - type: object
+          properties:
+            current:
+              type: object
+              description: A versão publicada em uso; distingue cifras de mesmo nome.
+              required: [originalKey, revision]
+              properties:
+                originalKey:
+                  type: string
+                revision:
+                  type: integer
     VersionProposal:
       type: object
       additionalProperties: false
@@ -2413,6 +3866,21 @@ components:
         originalKey:
           type: string
           description: Tom reconhecido, por exemplo G ou F#m.
+        melody:
+          $ref: '#/components/schemas/MelodyRange'
+        links:
+          description: >-
+            Links propostos com a versão (BR19, ADR-034). Ficam na versão e só passam para a
+            música quando a moderação a aprova; recusada, são descartados. Um serviço vazio ou
+            ausente não muda o link que a música já tem. 400 se um link não for do serviço.
+          $ref: '#/components/schemas/SongLinks'
+        tags:
+          description: >-
+            Momentos, tempos e categorias propostos com a versão (BR21, ADR-039), já com as regras
+            da BR23 e da BR29. Ficam na versão e só substituem os da música quando a moderação a
+            aprova; recusada, são descartados. Ausentes, ou iguais aos da música, não são
+            guardados e a versão não muda as marcações.
+          $ref: '#/components/schemas/SongTagging'
     SongSubmission:
       type: object
       additionalProperties: false
@@ -2452,6 +3920,8 @@ components:
         originalKey:
           type: string
           description: Tom reconhecido, por exemplo G ou F#m.
+        melody:
+          $ref: '#/components/schemas/MelodyRange'
     ReportInput:
       type: object
       additionalProperties: false
@@ -2559,22 +4029,17 @@ components:
                 type: string
     ModerationCase:
       type: object
-      required: [song, rights, authorName, ownSubmission, published, pending, reports]
+      required: [song, authorName, ownSubmission, published, pending, reports]
       properties:
         song:
           $ref: '#/components/schemas/Song'
-        rights:
-          description: A autorização da versão em uso; vazio numa música ainda em análise.
-          oneOf:
-            - $ref: '#/components/schemas/RecordedRights'
-            - type: 'null'
         authorName:
           oneOf:
             - type: string
             - type: 'null'
         ownSubmission:
           type: boolean
-          description: Quem consulta enviou a cifra. Pode aprová-la, com a autorização registrada como em qualquer outra (BR22).
+          description: Quem consulta enviou a cifra. Pode aprová-la como qualquer outra (BR22).
         published:
           oneOf:
             - $ref: '#/components/schemas/SongVersion'
@@ -2663,6 +4128,61 @@ components:
           type: boolean
         canPublish:
           type: boolean
+    PlaylistSong:
+      type: object
+      required: [songId, songVersionId, title, artist, originalKey]
+      properties:
+        songId:
+          type: string
+          format: uuid
+        songVersionId:
+          type: string
+          format: uuid
+          description: A versão publicada mais recente da música.
+        title:
+          type: string
+        artist:
+          type: string
+        originalKey:
+          type: string
+    Playlist:
+      type: object
+      required: [id, name, revision, songs]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        revision:
+          type: integer
+          minimum: 1
+          description: Sobe uma unidade a cada mudança de nome ou de músicas.
+        songs:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/PlaylistSong'
+    PlaylistSummary:
+      type: object
+      required: [id, name, revision, songCount, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        revision:
+          type: integer
+          minimum: 1
+        songCount:
+          type: integer
+          minimum: 0
+        updatedAt:
+          type: string
+          format: date-time
     OfflinePackage:
       type: object
       required: [manifest, payloads]
@@ -2671,6 +4191,12 @@ components:
           type: object
           required: [eventId, eventTitle, revision, validUntil, items]
           properties:
+            kind:
+              type: string
+              enum: [event, playlist]
+              description: >-
+                Ausente no repertório de um evento. Na playlist vale `playlist`, e `eventId` e
+                `eventTitle` carregam o id e o nome dela (ADR-037).
             eventId:
               type: string
               format: uuid
@@ -2684,9 +4210,7 @@ components:
               format: date-time
               description: >-
                 Até quando a cópia no aparelho pode ser aberta (DEM-006): 7 dias depois do
-                pedido, limitados ao fim do dia do menor prazo entre as autorizações das músicas
-                que podem ficar no aparelho. Depois disso o app bloqueia a abertura até
-                revalidar.
+                pedido. Depois disso o app bloqueia a abertura até revalidar.
             items:
               type: array
               items:
@@ -2716,6 +4240,8 @@ components:
                     type: string
                   originalKey:
                     type: string
+                  melody:
+                    $ref: '#/components/schemas/MelodyRange'
                   eventKey:
                     type: string
                   momentName:
@@ -2732,6 +4258,208 @@ components:
           description: ChordPro por ID de versão.
           additionalProperties:
             type: string
+    SetlistShareStatus:
+      type: object
+      required: [canShare, activeLinks, sharedSince]
+      properties:
+        canShare:
+          type: boolean
+          description: A conta pode gerar e desativar links (publish_setlists).
+        activeLinks:
+          type: integer
+          minimum: 0
+        sharedSince:
+          type: [string, 'null']
+          format: date-time
+          description: Quando o link mais recente foi gerado.
+    SharedSetlist:
+      type: object
+      required: [code, source, event, revision, publishedAt, items, payloads]
+      properties:
+        code:
+          type: string
+        source:
+          type: object
+          required: [name, personal]
+          properties:
+            name:
+              type: string
+              description: O ministério ou, no espaço pessoal, o nome da pessoa.
+            personal:
+              type: boolean
+        event:
+          type: object
+          required: [title, type, startsAt, endDate, timezone]
+          properties:
+            title:
+              type: string
+            type:
+              $ref: '#/components/schemas/EventType'
+            startsAt:
+              type: string
+              format: date-time
+            endDate:
+              type: [string, 'null']
+              format: date
+            timezone:
+              type: string
+        revision:
+          type: integer
+          minimum: 1
+        publishedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              [
+                itemKey,
+                songId,
+                songVersionId,
+                hash,
+                songTitle,
+                originalKey,
+                eventKey,
+                moment,
+                momentName,
+                links,
+              ]
+            properties:
+              itemKey:
+                type: string
+              songId:
+                type: string
+                format: uuid
+              songVersionId:
+                type: string
+                format: uuid
+              hash:
+                type: string
+                description: SHA-256 em hexadecimal do ChordPro em UTF-8.
+                pattern: '^[0-9a-f]{64}$'
+              songTitle:
+                type: string
+              originalKey:
+                type: string
+              melody:
+                $ref: '#/components/schemas/MelodyRange'
+              eventKey:
+                type: string
+              moment:
+                oneOf:
+                  - $ref: '#/components/schemas/LiturgicalMoment'
+                  - type: 'null'
+              momentName:
+                type: [string, 'null']
+              links:
+                $ref: '#/components/schemas/SongLinks'
+        payloads:
+          type: object
+          description: ChordPro por ID de versão.
+          additionalProperties:
+            type: string
+    PushPlatform:
+      type: string
+      enum: [android, ios]
+      description: As plataformas do app; o navegador se inscreve com `platform` igual a `web`.
+    AppPushSubscription:
+      type: object
+      additionalProperties: false
+      required: [platform, token]
+      properties:
+        platform:
+          $ref: '#/components/schemas/PushPlatform'
+        token:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: >-
+            Token do aparelho no FCM (Android) ou no APNs (iOS), de `getDevicePushTokenAsync`.
+    WebPushSubscription:
+      type: object
+      description: O `PushSubscription.toJSON()` do navegador, sem `expirationTime` (ADR-044).
+      additionalProperties: false
+      required: [platform, endpoint, keys]
+      properties:
+        platform:
+          type: string
+          enum: [web]
+        endpoint:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: Endereço HTTPS num dos serviços de push dos navegadores.
+        keys:
+          type: object
+          additionalProperties: false
+          required: [p256dh, auth]
+          properties:
+            p256dh:
+              type: string
+              description: Ponto P-256 não comprimido (65 octetos), em base64url.
+            auth:
+              type: string
+              description: Segredo de autenticação (16 octetos), em base64url.
+    NotificationPreferences:
+      type: object
+      additionalProperties: false
+      required: [setlist, start]
+      properties:
+        setlist:
+          type: object
+          additionalProperties: false
+          required: [enabled, leadDays, repeatHours]
+          description: Lembrete de publicar o repertório, até a publicação ou o início.
+          properties:
+            enabled:
+              type: boolean
+            leadDays:
+              type: integer
+              enum: [1, 2, 3, 5, 7]
+              description: Quantos dias antes do início o lembrete começa. Padrão 3.
+            repeatHours:
+              type: [integer, 'null']
+              enum: [12, 24, 48, null]
+              description: De quanto em quanto tempo se repete; `null` é uma vez. Padrão 24.
+        start:
+          type: object
+          additionalProperties: false
+          required: [enabled, leadMinutes]
+          description: Aviso único de que o evento vai começar.
+          properties:
+            enabled:
+              type: boolean
+            leadMinutes:
+              type: integer
+              enum: [15, 30, 60, 120, 180, 1440]
+              description: Quantos minutos antes do início. Padrão 60.
+    PlanId:
+      type: string
+      enum: [free, premium]
+      description: >-
+        Planos da estrutura freemium do PRD. Só `free` está em uso; `premium` não tem preço,
+        direitos próprios nem cobrança (ADR-046). Um valor novo aqui exige atualizar antes os
+        apps: os instalados mostram erro na tela de Planos diante de um plano desconhecido.
+    Entitlement:
+      type: string
+      enum: [core_journey, public_catalog, liturgy, offline, export, auto_scroll]
+      description: >-
+        Direito de acesso. Pode ganhar valores novos sem mudar a versão principal: o cliente
+        ignora o que não conhece.
+    AccountEntitlements:
+      type: object
+      additionalProperties: false
+      required: [planId, entitlements]
+      properties:
+        planId:
+          $ref: '#/components/schemas/PlanId'
+        entitlements:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Entitlement'
     Error:
       type: object
       required: [statusCode, message]

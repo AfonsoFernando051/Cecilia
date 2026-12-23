@@ -30,4 +30,13 @@ describe('describeCopyNotice', () => {
       'Uma música de "Missa das 10h" foi retirada. A cópia foi apagada deste aparelho; baixe de novo para ter o repertório sem ela.',
     );
   });
+
+  it('says that a playlist was deleted, not that access was withdrawn', () => {
+    expect(
+      describeCopyNotice(
+        { eventId: 'p1', eventTitle: 'Ensaio', reason: 'access_revoked', kind: 'playlist' },
+        ptBR,
+      ),
+    ).toBe('A playlist "Ensaio" foi excluída. A cópia foi apagada deste aparelho.');
+  });
 });

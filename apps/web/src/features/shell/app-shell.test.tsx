@@ -1,13 +1,15 @@
 import { ApiError } from '@missa/api-client';
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { createInMemoryOfflineStore } from '@missa/sync';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { router, setLocation } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { fakeApi } from '../../test/fake-api';
 import { account, renderRealApp } from '../../test/render-real-app';
+import { LibraryScreen } from '../catalog/library-screen';
+import { hasSeenOnboarding } from '../../providers/onboarding-storage';
 import { AppShell } from './app-shell';
 
 describe('AppShell', () => {
@@ -16,6 +18,7 @@ describe('AppShell', () => {
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sign-in'));
     expect(screen.queryByText('conteúdo')).toBeNull();
+    expect(hasSeenOnboarding()).toBe(false);
   });
 
   it('opens the app right after sign up, with no first steps to fill in', async () => {
@@ -30,6 +33,7 @@ describe('AppShell', () => {
     });
 
     expect(await screen.findByText('conteúdo')).toBeTruthy();
+    expect(hasSeenOnboarding()).toBe(true);
     expect(router.replace).not.toHaveBeenCalled();
   });
 
@@ -48,7 +52,16 @@ describe('AppShell', () => {
     expect(await screen.findByText('conteúdo')).toBeTruthy();
   });
 
+  it('leaves the events to the home, which shows them in full', async () => {
+    await renderApp(<AppShell>conteúdo</AppShell>);
+    const sidebar = await screen.findByRole('complementary', { name: 'Barra lateral' });
+    await within(sidebar).findByRole('option', { name: 'Ministério de Música Exemplo' });
+
+    expect(within(sidebar).queryByRole('link', { name: /Ensaio geral/ })).toBeNull();
+  });
+
   it('shows the event happening now in the sidebar', async () => {
+    setLocation('/events');
     await renderApp(<AppShell>conteúdo</AppShell>, {
       clock: () => new Date('2026-12-06T13:30:00.000Z'),
     });
@@ -69,6 +82,38 @@ describe('AppShell', () => {
     expect(eventsLink.getAttribute('aria-current')).toBe('page');
     expect(within(sidebar).getByLabelText('Ministério em uso')).toBeTruthy();
     expect(await within(sidebar).findByRole('link', { name: /Ensaio geral/ })).toBeTruthy();
+  });
+
+  it('groups the sidebar: the ministry, what to play, the account and the administration', async () => {
+    await renderApp(<AppShell>conteúdo</AppShell>, { userId: MOCK_IDS.users.carla });
+    await screen.findByText('conteúdo');
+
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+    const group = (name: string) =>
+      within(within(nav).getByRole('list', { name }))
+        .getAllByRole('link')
+        .map((link) => link.textContent);
+
+    expect(group('Ministério')).toEqual(['Início', 'Eventos', 'Calendário', 'Ministério']);
+    expect(group('Para tocar')).toEqual([
+      'Biblioteca',
+      'Playlists',
+      'Downloads',
+      'Afinador',
+      'Metrônomo',
+      'Treino vocal',
+    ]);
+    expect(group('Conta')).toEqual(['Perfil', 'Planos']);
+    expect(group('Administração')).toEqual(['Moderação', 'Usuários']);
+  });
+
+  it('offers the tuner in the main navigation', async () => {
+    await renderApp(<AppShell>conteúdo</AppShell>);
+    await screen.findByText('conteúdo');
+
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+
+    expect(within(nav).getByRole('link', { name: 'Afinador' }).getAttribute('href')).toBe('/tuner');
   });
 
   it('adds the moderation section only for moderators', async () => {
@@ -94,7 +139,7 @@ describe('AppShell', () => {
       within(bar)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Início', 'Eventos', 'Biblioteca', 'Ministério', 'Perfil']);
+    ).toEqual(['Início', 'Eventos', 'Biblioteca', 'Playlists', 'Ministério', 'Perfil']);
     expect(within(bar).getByRole('link', { name: 'Biblioteca' }).getAttribute('aria-current')).toBe(
       'page',
     );
@@ -106,9 +151,21 @@ describe('AppShell', () => {
     await screen.findByText('conteúdo');
 
     expect(screen.queryByRole('navigation', { name: 'Seções' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Voltar para Eventos' }).getAttribute('href')).toBe(
-      '/events',
-    );
+    // Um no topo do celular e outro acima do conteúdo no computador.
+    const ways = screen.getAllByRole('link', { name: 'Voltar para Eventos' });
+    expect(ways).toHaveLength(2);
+    expect(ways.every((link) => link.getAttribute('href') === '/events')).toBe(true);
+  });
+
+  it('offers the way back on wide screens too, as in a playlist or a profile screen', async () => {
+    setLocation('/profile/appearance');
+    await renderApp(<AppShell>conteúdo</AppShell>);
+    await screen.findByText('conteúdo');
+
+    const desktop = screen.getByTestId('desktop-parent');
+    expect(
+      within(desktop).getByRole('link', { name: 'Voltar para Perfil' }).getAttribute('href'),
+    ).toBe('/profile');
   });
 
   it('marks the demonstration as using fictitious data', async () => {
@@ -159,14 +216,29 @@ describe('AppShell in real mode', () => {
       .map((link) => link.textContent);
 
   it('opens the app with the connected areas only, without demonstration notices', async () => {
+    setLocation('/events');
     renderRealApp(<AppShell>conteúdo</AppShell>, {
       me: async () => ({ ...account, isModerator: true }),
     });
 
     expect(await screen.findByText('conteúdo')).toBeTruthy();
-    const bottomBar = ['Início', 'Eventos', 'Biblioteca', 'Ministério', 'Perfil'];
-    const [home, events, library, ministry, profile] = bottomBar;
-    const connected = [home, events, 'Calendário', library, ministry, 'Downloads', profile];
+    const bottomBar = ['Início', 'Eventos', 'Biblioteca', 'Playlists', 'Ministério', 'Perfil'];
+    const [home, events, library, playlists, ministry, profile] = bottomBar;
+    const connected = [
+      home,
+      events,
+      'Calendário',
+      ministry,
+      library,
+      playlists,
+      'Downloads',
+      'Afinador',
+      'Metrônomo',
+      'Treino vocal',
+      profile,
+      // O plano da conta vem do servidor (ADR-046).
+      'Planos',
+    ];
     // A moderação só entra na barra lateral, e só para quem é moderador.
     expect(links(screen.getByRole('navigation', { name: 'Principal' }))).toEqual([
       ...connected,
@@ -178,6 +250,27 @@ describe('AppShell in real mode', () => {
     expect(await within(sidebar).findByRole('link', { name: /Missa da API/ })).toBeTruthy();
     expect(screen.queryByText(/Protótipo|Modo demonstração|dados fictícios/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ferramentas da demonstração' })).toBeNull();
+  });
+
+  it('adds the users section to the sidebar of administrators, leaving the bottom bar short', async () => {
+    renderRealApp(<AppShell>conteúdo</AppShell>, {
+      me: async () => ({ ...account, isAdmin: true }),
+    });
+
+    await screen.findByText('conteúdo');
+    const sidebar = screen.getByRole('navigation', { name: 'Principal' });
+    expect(within(sidebar).getByRole('link', { name: 'Usuários' }).getAttribute('href')).toBe(
+      '/admin',
+    );
+    const bar = screen.getByRole('navigation', { name: 'Seções' });
+    expect(within(bar).queryByRole('link', { name: 'Usuários' })).toBeNull();
+  });
+
+  it('does not offer the users tab to who is not an administrator', async () => {
+    renderRealApp(<AppShell>conteúdo</AppShell>);
+
+    await screen.findByText('conteúdo');
+    expect(screen.queryByRole('link', { name: 'Usuários' })).toBeNull();
   });
 
   it('does not offer moderation to who is not a moderator', async () => {
@@ -247,5 +340,34 @@ describe('leaving from the sidebar', () => {
       'Não foi possível sair.',
     );
     expect(router.replace).not.toHaveBeenCalledWith('/sign-in');
+  });
+
+  it('goes back to the search and page of the library the song was opened from', async () => {
+    setLocation(
+      '/songs/song-morning-light',
+      `back=${encodeURIComponent('/songs?q=a+barca&page=2')}`,
+    );
+    await renderApp(<AppShell>conteúdo</AppShell>);
+
+    const back = await screen.findByRole('link', { name: 'Voltar para Biblioteca' });
+    expect(back.getAttribute('href')).toBe('/songs?q=a+barca&page=2');
+  });
+
+  it('goes back to the whole library from a song opened directly, after a search', async () => {
+    window.history.replaceState(null, '', '/songs?q=senhor&page=2');
+    setLocation('/songs', 'q=senhor&page=2');
+    await renderApp(
+      <AppShell>
+        <LibraryScreen />
+      </AppShell>,
+    );
+    await screen.findByRole('list', { name: 'Músicas' });
+    cleanup();
+
+    setLocation('/songs/song-morning-light');
+    await renderApp(<AppShell>conteúdo</AppShell>);
+
+    const back = await screen.findByRole('link', { name: 'Voltar para Biblioteca' });
+    expect(back.getAttribute('href')).toBe('/songs');
   });
 });

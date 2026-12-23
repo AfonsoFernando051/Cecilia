@@ -1,11 +1,18 @@
 import {
+  checkAnotherEventDate,
+  checkEventDates,
+  checkEventFinish,
   checkEventPeriod,
+  datesOfEvent,
   isEventEditable,
+  isEventFinished,
+  detachesFromRule,
+  seriesIdOf,
   type EventType,
   type MinistryEvent,
 } from '@missa/domain';
 import { ApiError } from '../../errors';
-import type { EventsApi, UpdateEventInput } from '../../ports';
+import type { EventDateInput, EventsApi, UpdateEventInput } from '../../ports';
 import type { MockContext } from '../context';
 import { copy } from '../database';
 import { findOrCreateLocation, suggestLocations } from '../locations';
@@ -16,8 +23,11 @@ function validate(type: EventType, input: UpdateEventInput): void {
     !input.location.trim() ||
     Number.isNaN(new Date(input.startsAt).getTime());
   if (invalid) throw new ApiError('validation');
-  const period = checkEventPeriod({ ...input, type });
-  if (period) throw new ApiError('validation', period);
+  requireValid(checkEventPeriod({ ...input, type }));
+}
+
+function requireValid(error: string | null): void {
+  if (error) throw new ApiError('validation', error);
 }
 
 /** Só os campos editáveis, normalizados; o restante da entrada é descartado. */
@@ -56,6 +66,31 @@ export function createEventsApi(ctx: MockContext): EventsApi {
     return copy(changed);
   };
 
+  /** A ocorrência de uma repetição não ganha outras datas nem muda de ministério (BR43). */
+  const requireStandalone = (event: MinistryEvent) => {
+    if (event.recurrenceId) throw new ApiError('conflict', 'recurring-event');
+  };
+
+  /** O mesmo evento em outra data: o que não é dela vem da data de origem (BR39). */
+  const repeat = (source: MinistryEvent, date: EventDateInput): MinistryEvent => {
+    const db = ctx.db();
+    const event: MinistryEvent = {
+      ...source,
+      id: ctx.createId('event'),
+      seriesId: seriesIdOf(source),
+      startsAt: new Date(date.startsAt).toISOString(),
+      endDate: date.endDate,
+      endTime: date.endTime,
+      status: 'scheduled',
+      finishedAt: null,
+      version: 1,
+    };
+    db.events.push(event);
+    const place = db.eventLocations.get(source.id);
+    if (place) db.eventLocations.set(event.id, place);
+    return copy(event);
+  };
+
   return {
     async suggestLocations(ministryId, search) {
       await ctx.simulate();
@@ -81,27 +116,45 @@ export function createEventsApi(ctx: MockContext): EventsApi {
     async create(input) {
       await ctx.simulate();
       ctx.requireCapability(input.ministryId, 'manage_events');
-      validate(input.type, input);
+      const { otherDates = [] } = input;
+      for (const date of [input, ...otherDates]) validate(input.type, { ...input, ...date });
+      requireValid(checkEventDates([input, ...otherDates].map(({ startsAt }) => startsAt)));
       const id = ctx.createId('event');
       const fields = editableFields(input);
       const event: MinistryEvent = {
         ...fields,
         location: placeEvent(id, input.ministryId, fields.location),
         ministryId: input.ministryId,
+        createdBy: ctx.requireUser().id,
         type: input.type,
         id,
+        seriesId: id,
+        recurrenceId: null,
+        recurrenceDate: null,
         status: 'scheduled',
         version: 1,
       };
       const db = ctx.db();
       db.events.push(event);
+      // Um repertório para todas as datas, sob o id da primeira.
       db.setlists.set(event.id, {
         draft: [],
         draftVersion: 1,
         revisions: [],
         publications: new Map(),
       });
+      for (const date of otherDates) repeat(event, date);
       return copy(event);
+    },
+    async addDate(eventId, date) {
+      await ctx.simulate();
+      const event = findEvent(eventId);
+      ctx.requireCapability(event.ministryId, 'manage_events');
+      if (!isEventEditable(event)) throw new ApiError('conflict', 'event-cancelled');
+      requireStandalone(event);
+      validate(event.type, { ...event, ...date });
+      requireValid(checkAnotherEventDate(datesOfEvent(ctx.db().events, event), date.startsAt));
+      return repeat(event, date);
     },
     async update(eventId, input, expectedVersion) {
       await ctx.simulate();
@@ -110,13 +163,55 @@ export function createEventsApi(ctx: MockContext): EventsApi {
       if (!isEventEditable(event)) throw new ApiError('conflict', 'event-cancelled');
       if (expectedVersion !== event.version) throw new ApiError('conflict', 'stale-event');
       validate(event.type, input);
+      const dates = datesOfEvent(ctx.db().events, event);
+      const others = dates.filter(({ id }) => id !== eventId);
+      requireValid(checkAnotherEventDate(others, input.startsAt));
       const fields = editableFields(input);
       // Texto intocado mantém o vínculo e a grafia que o evento já mostra.
       const location =
         fields.location === event.location
           ? event.location
           : placeEvent(eventId, event.ministryId, fields.location);
+      // A ocorrência que muda de título, horário ou local deixa de receber as mudanças da regra.
+      const occurrence = ctx.db().occurrences.get(eventId);
+      if (occurrence && detachesFromRule(event, { ...fields, location }))
+        occurrence.detached = true;
+      if (fields.title !== event.title) {
+        for (const date of others) {
+          replace({ ...date, title: fields.title, version: date.version + 1 });
+        }
+      }
       return replace({ ...event, ...fields, location, version: event.version + 1 });
+    },
+    async transfer(eventId, ministryId, expectedVersion) {
+      await ctx.simulate();
+      const event = findEvent(eventId);
+      ctx.requireCapability(event.ministryId, 'manage_events');
+      if (event.createdBy !== ctx.requireUser().id)
+        throw new ApiError('forbidden', 'event-transfer-creator');
+      if (!isEventEditable(event)) throw new ApiError('conflict', 'event-cancelled');
+      if (event.version !== expectedVersion) throw new ApiError('conflict', 'stale-event');
+      requireStandalone(event);
+      if (event.ministryId === ministryId)
+        throw new ApiError('validation', 'event-transfer-same-ministry');
+      ctx.requireCapability(ministryId, 'manage_events');
+      for (const date of datesOfEvent(ctx.db().events, event)) {
+        placeEvent(date.id, ministryId, date.location);
+        replace({ ...date, ministryId, version: date.version + 1 });
+      }
+      return copy(findEvent(eventId));
+    },
+    async finish(eventId) {
+      await ctx.simulate();
+      const event = findEvent(eventId);
+      ctx.requireCapability(event.ministryId, 'manage_events');
+      if (!isEventEditable(event)) throw new ApiError('conflict', 'event-cancelled');
+      // Repetir não conta como mudança.
+      if (isEventFinished(event)) return copy(event);
+      const now = ctx.now();
+      const error = checkEventFinish(event, now);
+      if (error) throw new ApiError('validation', error);
+      return replace({ ...event, finishedAt: now.toISOString(), version: event.version + 1 });
     },
     async cancel(eventId) {
       await ctx.simulate();

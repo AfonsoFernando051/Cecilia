@@ -3,6 +3,7 @@ import { pseudoMessages, ptBR, textsOutsideTheCatalog } from '@missa/i18n';
 import { createInMemoryOfflineStore } from '@missa/sync';
 import { copyOf } from '@missa/sync/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import type { EffectCallback } from 'react';
 import TabsLayout from '../app/(tabs)/_layout';
 import { CalendarScreen } from '../features/calendar/calendar-screen';
 import { DownloadsScreen } from '../features/downloads/downloads-screen';
@@ -15,12 +16,16 @@ import { screenTexts } from './screen-texts';
 
 // As abas de verdade precisam do navegador; aqui bastam os títulos que o app dá a elas.
 jest.mock('expo-router', () => {
-  const { createElement } = require('react');
+  const { createElement, useEffect } = require('react');
   const { Text } = require('react-native');
   const Tabs = ({ children }: { children: unknown }) => children;
   Tabs.Screen = ({ options }: { options: { title: string } }) =>
     createElement(Text, null, options.title);
-  return { useRouter: () => require('./router-mock').router, Tabs };
+  return {
+    useRouter: () => require('./router-mock').router,
+    useFocusEffect: (effect: EffectCallback) => useEffect(effect, [effect]),
+    Tabs,
+  };
 });
 
 const messages = pseudoMessages(ptBR);

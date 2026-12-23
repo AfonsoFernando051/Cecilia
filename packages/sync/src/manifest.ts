@@ -1,4 +1,4 @@
-import type { LiturgicalMoment, Result, SongLinks } from '@missa/domain';
+import type { LiturgicalMoment, MelodyRange, Result, SongLinks } from '@missa/domain';
 
 /** Item do repertório com o necessário para tocar sem rede (ADR-004). */
 export interface ManifestItem {
@@ -7,7 +7,10 @@ export interface ManifestItem {
   readonly hash: string;
   readonly songTitle: string;
   readonly originalKey: string;
+  /** Ausente quando ninguém informou e nas cópias gravadas antes disso (BR54). */
+  readonly melody?: MelodyRange;
   readonly eventKey: string;
+  readonly capo?: number;
   readonly moment: LiturgicalMoment | null;
   /** Nome livre do momento do retiro; ausente nas cópias gravadas antes dele (ADR-025). */
   readonly momentName?: string | null;
@@ -15,8 +18,17 @@ export interface ManifestItem {
   readonly links?: SongLinks;
 }
 
+/** O que a cópia guarda: o repertório publicado de um evento ou uma playlist (ADR-037). */
+export type OfflineKind = 'event' | 'playlist';
+
 /** Manifesto de uma revisão publicada para uso offline (ADR-004). */
 export interface OfflineManifest {
+  /**
+   * Ausente nas cópias gravadas antes das playlists, que são de evento. Na playlist, `eventId` e
+   * `eventTitle` carregam o id e o nome dela: renomear os campos exigiria migrar as cópias
+   * guardadas nos aparelhos (ADR-037).
+   */
+  readonly kind?: OfflineKind;
   readonly eventId: string;
   readonly eventTitle: string;
   readonly revision: number;

@@ -30,6 +30,7 @@ describe('texts of the interface', () => {
 
   it('names every palette of the design', () => {
     expect(paletteNames.map((name) => ptBR.profile.palettes[name])).toEqual([
+      'Cecília',
       'Laranja quente',
       'Verde vivo',
       'Azul-petróleo',

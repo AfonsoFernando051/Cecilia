@@ -1,5 +1,5 @@
 import type { ServerResponse } from 'node:http';
-import { EVENT_TYPES } from '@missa/domain';
+import { EVENT_DATES_MAX, EVENT_TYPES } from '@missa/domain';
 import type { MinistryEvent, User } from '@missa/domain';
 import {
   Body,
@@ -18,31 +18,34 @@ import {
 import { z } from 'zod';
 import { CurrentUser } from '../../identity';
 import { etagOf, Events } from '../application/events';
+import { isTimeZone } from './time-zone';
 
-/** Nome IANA (Área/Local) reconhecido pelo ambiente; deslocamentos fixos não servem. */
-function isTimeZone(value: string): boolean {
-  if (value !== 'UTC' && !/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+$/.test(value)) return false;
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const eventFields = {
-  title: z.string().trim().min(1).max(120),
+const eventDate = {
   startsAt: z.iso.datetime({ offset: true }),
   // Ausente em clientes anteriores ao retiro.
   endDate: z.iso.date().nullable().default(null),
   // HH:MM no fuso do local.
   endTime: z.iso.time({ precision: -1 }).nullable().default(null),
+};
+const eventFields = {
+  title: z.string().trim().min(1).max(120),
+  ...eventDate,
   timezone: z.string().max(64).refine(isTimeZone, 'Invalid IANA time zone'),
   location: z.string().trim().min(1).max(200),
 };
-const createEventSchema = z.strictObject({ type: z.enum(EVENT_TYPES), ...eventFields });
+const eventDateSchema = z.strictObject(eventDate);
+const createEventSchema = z.strictObject({
+  type: z.enum(EVENT_TYPES),
+  ...eventFields,
+  // Ausente em clientes anteriores às várias datas; a primeira é a do próprio evento.
+  otherDates: z
+    .array(eventDateSchema)
+    .max(EVENT_DATES_MAX - 1)
+    .default([]),
+});
 /** O tipo não muda: ele define a estrutura do repertório. */
 const updateEventSchema = z.strictObject(eventFields);
+const transferSchema = z.strictObject({ ministryId: z.uuid() });
 const locationSearchSchema = z.strictObject({ search: z.string().max(200).default('') });
 
 @Controller()
@@ -70,7 +73,22 @@ export class EventsController {
     @Body({ schema: createEventSchema }) input: z.infer<typeof createEventSchema>,
     @Res({ passthrough: true }) response: ServerResponse,
   ) {
-    return tagged(response, await this.events.create(user.id, { ...input, ministryId }));
+    const { otherDates, ...event } = input;
+    return tagged(
+      response,
+      await this.events.create(user.id, { ...event, ministryId }, otherDates),
+    );
+  }
+
+  /** Mais uma data do mesmo evento; a resposta é a data nova. */
+  @Post('events/:eventId/dates')
+  async addDate(
+    @CurrentUser() user: User,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Body({ schema: eventDateSchema }) input: z.infer<typeof eventDateSchema>,
+    @Res({ passthrough: true }) response: ServerResponse,
+  ) {
+    return tagged(response, await this.events.addDate(user.id, eventId, input));
   }
 
   @Get('events/:eventId')
@@ -91,6 +109,31 @@ export class EventsController {
     @Res({ passthrough: true }) response: ServerResponse,
   ) {
     return tagged(response, await this.events.update(user.id, eventId, ifMatch, input));
+  }
+
+  @Post('events/:eventId/transfer')
+  @HttpCode(200)
+  async transfer(
+    @CurrentUser() user: User,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Headers('if-match') ifMatch: string | undefined,
+    @Body({ schema: transferSchema }) input: z.infer<typeof transferSchema>,
+    @Res({ passthrough: true }) response: ServerResponse,
+  ) {
+    return tagged(
+      response,
+      await this.events.transfer(user.id, eventId, ifMatch, input.ministryId),
+    );
+  }
+
+  @Post('events/:eventId/finish')
+  @HttpCode(200)
+  async finish(
+    @CurrentUser() user: User,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Res({ passthrough: true }) response: ServerResponse,
+  ) {
+    return tagged(response, await this.events.finish(user.id, eventId));
   }
 
   @Post('events/:eventId/cancel')

@@ -1,20 +1,168 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { ProfileScreen } from './profile-screen';
 
+const hidden = { includeHiddenElements: true } as const;
+const link = (name: string | RegExp) => screen.getByRole('link', { name });
+
 describe('ProfileScreen', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('shows the account and opens the other sections', async () => {
+  it('opens with the person, their e-mail and their roles on the platform', async () => {
+    await renderApp(<ProfileScreen />, { userId: MOCK_IDS.users.carla });
+
+    expect(await screen.findByRole('header', { name: 'Carla Souza' })).toBeTruthy();
+    expect(screen.getByText('carla@exemplo.invalid')).toBeTruthy();
+    const roles = screen.getByTestId('platform-roles');
+    expect(within(roles).getByText('Moderação')).toBeTruthy();
+    expect(within(roles).getByText('Administração')).toBeTruthy();
+  });
+
+  it('draws the initial of the name in place of a photo, and shows no role to a person without one', async () => {
     await renderApp(<ProfileScreen />);
-    expect(await screen.findByText('ana@exemplo.invalid')).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Planos' }));
+    expect(await screen.findByRole('header', { name: 'Ana Ribeiro' })).toBeTruthy();
+    const capital = screen.getByTestId('capital', hidden);
+    expect(within(capital).getByText('A', hidden)).toBeTruthy();
+    // É desenho: o nome já está ao lado.
+    expect(screen.queryByTestId('capital')).toBeNull();
+    expect(screen.queryByTestId('platform-roles')).toBeNull();
+  });
 
-    expect(router.push).toHaveBeenCalledWith('/plans');
+  it('lists each ministry with the role there and which one is in use', async () => {
+    await renderApp(<ProfileScreen />);
+
+    expect(
+      await screen.findByRole('link', {
+        name: 'Ministério de Música Exemplo, Coordenação · 3 membros, Em uso',
+      }),
+    ).toBeTruthy();
+    expect(link(/^Coral Jovem Exemplo, /).props.accessibilityLabel).not.toMatch(/Em uso/);
+  });
+
+  it('opens a ministry in the Ministry tab, which shows the one in use', async () => {
+    await renderApp(<ProfileScreen />);
+    const youth = await screen.findByRole('link', { name: /^Coral Jovem Exemplo, / });
+    expect(youth.props.accessibilityHint).toBe('Passa a usar este ministério no app.');
+
+    await fireEvent.press(youth);
+
+    expect(router.push).toHaveBeenCalledWith('/ministry');
+    expect(
+      await screen.findByRole('link', { name: /^Coral Jovem Exemplo, .*, Em uso$/ }),
+    ).toBeTruthy();
+  });
+
+  it('leads to creating or joining another ministry', async () => {
+    await renderApp(<ProfileScreen />);
+
+    await fireEvent.press(await screen.findByRole('link', { name: 'Criar ou entrar em outro' }));
+
+    expect(router.push).toHaveBeenCalledWith('/join');
+  });
+
+  it('brings the sections that the tabs leave out', async () => {
+    await renderApp(<ProfileScreen />);
+    await screen.findByText('ana@exemplo.invalid');
+
+    for (const [name, href] of [
+      ['Calendário', '/calendar'],
+      ['Downloads', '/downloads'],
+      ['Afinador', '/tuner'],
+      ['Metrônomo', '/metronome'],
+      ['Planos', '/plans'],
+    ] as const) {
+      await fireEvent.press(link(name));
+      expect(router.push).toHaveBeenLastCalledWith(href);
+    }
+    expect(screen.queryByRole('link', { name: 'Moderação' })).toBeNull();
+  });
+
+  it('adds the moderation area for moderators', async () => {
+    await renderApp(<ProfileScreen />, { userId: MOCK_IDS.users.carla });
+
+    await fireEvent.press(await screen.findByRole('link', { name: 'Moderação' }));
+
+    expect(router.push).toHaveBeenCalledWith('/moderation');
+  });
+
+  it('leads administrators to the users, which stay out of the tab bar', async () => {
+    await renderApp(<ProfileScreen />, { userId: MOCK_IDS.users.carla });
+
+    await fireEvent.press(await screen.findByRole('link', { name: 'Usuários' }));
+
+    expect(router.push).toHaveBeenCalledWith('/users');
+  });
+
+  it('chooses the theme and the colors of this device, and remembers both', async () => {
+    const first = await renderApp(<ProfileScreen />);
+    expect(await screen.findByRole('radio', { name: 'Do sistema', checked: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Cecília', checked: true })).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Escuro' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Verde vivo' }));
+    expect(screen.getByRole('radio', { name: 'Escuro', checked: true })).toBeTruthy();
+    await first.unmount();
+
+    await renderApp(<ProfileScreen />);
+
+    expect(await screen.findByRole('radio', { name: 'Verde vivo', checked: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Escuro', checked: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Cecília', checked: false })).toBeTruthy();
+  });
+
+  it('shows each theme on a piece of page and each palette on a calendar page', async () => {
+    await renderApp(<ProfileScreen />);
+    await screen.findByRole('radio', { name: 'Claro' });
+
+    // "Do sistema" mostra o claro e o escuro lado a lado.
+    expect(screen.getAllByTestId('page-preview', hidden)).toHaveLength(4);
+    expect(screen.getAllByTestId('calendar-page', hidden)).toHaveLength(5);
+  });
+
+  it('puts the name of each palette under its calendar page, where a long word fits whole', async () => {
+    await renderApp(<ProfileScreen />);
+
+    // Ao lado da folhinha, "Azul-petróleo" quebrava no meio da palavra, no celular (DEM-079).
+    for (const name of ['Cecília', 'Laranja quente', 'Verde vivo', 'Azul-petróleo', 'Clássico']) {
+      expect(await screen.findByRole('radio', { name })).toHaveStyle({ flexDirection: 'column' });
+    }
+  });
+
+  it('leaves the reading choices to the musician mode, where they are used', async () => {
+    await renderApp(<ProfileScreen />);
+    await screen.findByText('ana@exemplo.invalid');
+
+    expect(screen.queryByText('Mostrar acordes no modo músico')).toBeNull();
+  });
+
+  it('says how the account signs in, with no form open', async () => {
+    await renderApp(<ProfileScreen />);
+
+    expect(await screen.findByText('E-mail e senha')).toBeTruthy();
+    expect(screen.getByText('Você entra assim.')).toBeTruthy();
+    // Na demonstração não há Google.
+    expect(screen.queryByText('Google')).toBeNull();
+    expect(screen.queryByLabelText('Sua senha')).toBeNull();
+  });
+
+  it('changes the password through a link sent to the e-mail of the account', async () => {
+    const { mock } = await renderApp(<ProfileScreen />);
+    const reset = jest.spyOn(mock.client.session, 'requestPasswordReset');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Trocar senha' }));
+    expect(
+      screen.getByText(
+        'Vamos enviar para ana@exemplo.invalid um link para você escolher a nova senha.',
+      ),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar instruções' }));
+
+    expect(await screen.findByText(/^Enviamos o link/)).toBeTruthy();
+    expect(reset).toHaveBeenCalledWith('ana@exemplo.invalid');
   });
 
   it('simulates offline mode and switches the demo account', async () => {
@@ -33,48 +181,38 @@ describe('ProfileScreen', () => {
     expect(await screen.findByText('bruno@exemplo.invalid')).toBeTruthy();
   });
 
-  it('changes the colors and the light or dark mode and remembers both on the device', async () => {
-    const first = await renderApp(<ProfileScreen />);
-    await fireEvent.press(screen.getByLabelText('Cores: Laranja quente'));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Verde vivo' }));
-    await fireEvent.press(screen.getByLabelText('Tema do aplicativo: Do sistema'));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Escuro' }));
-    await first.unmount();
-
-    await renderApp(<ProfileScreen />);
-
-    expect(await screen.findByLabelText('Cores: Verde vivo')).toBeTruthy();
-    expect(screen.getByLabelText('Tema do aplicativo: Escuro')).toBeTruthy();
-  });
-
-  it('opens the moderation area only for moderators', async () => {
-    await renderApp(<ProfileScreen />, { userId: MOCK_IDS.users.carla });
-
-    await fireEvent.press(await screen.findByRole('button', { name: 'Moderação' }));
-
-    expect(router.push).toHaveBeenCalledWith('/moderation');
-  });
-
-  it('hides moderation from other people', async () => {
-    await renderApp(<ProfileScreen />);
-    await screen.findByText('ana@exemplo.invalid');
-
-    expect(screen.queryByRole('button', { name: 'Moderação' })).toBeNull();
-  });
+  const openDeletion = async () =>
+    fireEvent.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
 
   const askForDeletion = async () => {
-    await fireEvent.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
-    await fireEvent.changeText(screen.getByLabelText('Sua senha'), 'senha-qualquer');
+    await openDeletion();
+    await fireEvent.changeText(await screen.findByLabelText('Sua senha'), 'senha-qualquer');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar exclusão' }));
   };
 
-  it('deletes the account after saying what happens, and tells how to undo it', async () => {
+  it('says what happens now, later and what stays, and how to undo', async () => {
+    await renderApp(<ProfileScreen />, { userId: MOCK_IDS.users.bruno });
+
+    await openDeletion();
+
+    expect(screen.getByText('Agora: sua conta sai dos ministérios.')).toBeTruthy();
+    expect(
+      screen.getByText('Em 15 dias: seus dados pessoais e o que está no seu espaço são apagados.'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'O que fica: repertórios e eventos continuam no ministério, sem o seu nome.',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Mudou de ideia? Entre de novo em até 15 dias e o pedido é cancelado.'),
+    ).toBeTruthy();
+    expect(screen.getByText(/a exclusão é simulada/)).toBeTruthy();
+  });
+
+  it('deletes the account with the password, and tells how to undo it', async () => {
     const alert = jest.spyOn(Alert, 'alert');
     const { mock } = await renderApp(<ProfileScreen />, { userId: MOCK_IDS.users.bruno });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
-    expect(screen.getByText(/dados pessoais são apagados depois de 15 dias/)).toBeTruthy();
-    expect(screen.getByText(/a exclusão é simulada/)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
 
     await askForDeletion();
 
@@ -98,23 +236,23 @@ describe('ProfileScreen', () => {
 
   it('shows the password typed to confirm the deletion, on request', async () => {
     await renderApp(<ProfileScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
+    await openDeletion();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Mostrar: Sua senha' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Mostrar: Sua senha' }));
 
     expect(screen.getByLabelText('Sua senha').props.secureTextEntry).toBe(false);
   });
 
   it('forgets the password typed when the person gives up', async () => {
     await renderApp(<ProfileScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Excluir minha conta' }));
-    await fireEvent.changeText(screen.getByLabelText('Sua senha'), 'senha-qualquer');
+    await openDeletion();
+    await fireEvent.changeText(await screen.findByLabelText('Sua senha'), 'senha-qualquer');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
     expect(screen.queryByLabelText('Sua senha')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Excluir minha conta' }));
+    await openDeletion();
 
-    expect(screen.getByLabelText('Sua senha').props.value).toBe('');
+    expect((await screen.findByLabelText('Sua senha')).props.value).toBe('');
   });
 
   it('signs out', async () => {
@@ -124,4 +262,15 @@ describe('ProfileScreen', () => {
 
     await waitFor(async () => expect(await mock.client.session.me()).toBeNull());
   });
+});
+
+it('shows privacy and terms guidance without leaving the profile', async () => {
+  await renderApp(<ProfileScreen />);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Privacidade e termos' }));
+  expect(screen.getByText(/Em vigor desde/)).toBeTruthy();
+  expect(screen.getByText(/microfone/)).toBeTruthy();
+  expect(screen.getByText(/mantenha a senha em segredo/)).toBeTruthy();
+  expect(screen.queryByText('Direitos autorais')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+  expect(screen.queryByText(/Em vigor desde/)).toBeNull();
 });

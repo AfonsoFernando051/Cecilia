@@ -1,10 +1,10 @@
 'use client';
 
 import { EVENT_TYPES, type EventType } from '@missa/domain';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
-import { ButtonLink } from '../../components/ui/button';
+import { Button, ButtonLink } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 import { EventList, InProgressEvents } from './event-row';
@@ -25,6 +25,13 @@ function EventsContent({ ministry, can }: MinistryContextValue) {
   const shownNow = inProgress.filter(matches);
   const shown = upcoming.filter(matches);
   const shownPast = past.filter(matches);
+  const filter = useRef<HTMLSelectElement>(null);
+  const nothingAhead = events.isSuccess && shown.length === 0 && shownNow.length === 0;
+  const clearFilter = () => {
+    setType('all');
+    // O botão some com o estado vazio: o foco volta ao filtro, e não ao começo da página.
+    filter.current?.focus();
+  };
 
   return (
     <>
@@ -33,36 +40,58 @@ function EventsContent({ ministry, can }: MinistryContextValue) {
         title={t.navigation.events}
         actions={can('manage_events') && <ButtonLink href="/events/new">{t.events.new}</ButtonLink>}
       />
-      <div className="mb-4 max-w-xs">
-        <SelectField
-          label={t.events.typeFilter}
-          value={type}
-          onChange={(e) => setType(e.currentTarget.value as TypeFilter)}
-        >
-          <option value="all">{t.events.allTypes}</option>
-          {EVENT_TYPES.map((option) => (
-            <option key={option} value={option}>
-              {t.eventTypes[option]}
-            </option>
-          ))}
-        </SelectField>
-      </div>
+      {/* Filtrar só serve com mais de um tipo; escolhido um, ele fica para poder voltar a Todos. */}
+      {(type !== 'all' || new Set(events.data?.map((event) => event.type)).size > 1) && (
+        <div className="mb-4 max-w-xs">
+          <SelectField
+            ref={filter}
+            label={t.events.typeFilter}
+            value={type}
+            onChange={(e) => setType(e.currentTarget.value as TypeFilter)}
+          >
+            <option value="all">{t.events.allTypes}</option>
+            {EVENT_TYPES.map((option) => (
+              <option key={option} value={option}>
+                {t.eventTypes[option]}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      )}
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       <InProgressEvents events={shownNow} />
-      {events.isSuccess && shown.length === 0 && shownNow.length === 0 && (
-        <EmptyState title={t.events.noneTitle} message={t.events.noneMessage} />
+      {nothingAhead && type === 'all' && (
+        <EmptyState
+          title={t.events.noneTitle}
+          message={can('manage_events') ? t.events.noneMessage : t.home.waitForEvents}
+        />
+      )}
+      {nothingAhead && type !== 'all' && (
+        <EmptyState
+          title={
+            shownPast.length > 0
+              ? t.events.noneUpcomingOfType(t.eventTypes[type])
+              : t.events.noneOfType(t.eventTypes[type])
+          }
+          message={t.events.noneOfTypeMessage}
+          action={
+            <Button variant="outline" onClick={clearFilter}>
+              {t.events.clearFilter}
+            </Button>
+          }
+        />
       )}
       {shown.length > 0 && (
         <section className="grid gap-3">
           {shownNow.length > 0 && <h2>{t.events.upcoming}</h2>}
-          <EventList label={t.events.upcomingList} events={shown} />
+          <EventList label={t.events.upcomingList} events={shown} tone="next" />
         </section>
       )}
       {shownPast.length > 0 && (
         <section className="mt-10 grid gap-3">
           <h2>{t.events.past}</h2>
-          <EventList label={t.events.pastList} events={shownPast} />
+          <EventList label={t.events.pastList} events={shownPast} tone="past" />
         </section>
       )}
     </>

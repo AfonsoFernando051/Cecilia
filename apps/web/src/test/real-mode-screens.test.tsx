@@ -1,7 +1,7 @@
 /** Telas já ligadas à API: o que ainda não está ligado some, sem erro nem dado fictício. */
 import { sha256Hex } from '@missa/sync';
 import { IDBFactory } from 'fake-indexeddb';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DashboardScreen } from '../features/dashboard/dashboard-screen';
@@ -17,11 +17,11 @@ import { ModerationCaseScreen } from '../features/moderation/moderation-case-scr
 import { ModerationScreen } from '../features/moderation/moderation-screen';
 import { MusicianScreen } from '../features/musician-mode/musician-screen';
 import { SetlistSection } from '../features/setlists/setlist-section';
+import { PlansScreen } from '../features/plans/plans-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
 import { CalendarScreen } from '../features/calendar/calendar-screen';
 import { fakeApi, offlinePackage, publishedSetlist, realDay, realVersion } from './fake-api';
-import { AUTHORIZATION, fillAuthorization } from './authorization';
-import { router } from './next-navigation';
+import { router, setLocation } from './next-navigation';
 import { account, renderRealApp } from './render-real-app';
 
 const link = (name: string | RegExp) => screen.queryByRole('link', { name });
@@ -68,7 +68,8 @@ describe('event in real mode', () => {
     const user = userEvent.setup();
     const { session } = renderRealApp(<EventScreen eventId="e1" />);
 
-    await user.click(await screen.findByRole('button', { name: 'Cancelar evento' }));
+    await user.click(await screen.findByRole('button', { name: 'Mais ações do evento' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar evento' }));
     expect(screen.queryByText(/protótipo/i)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Confirmar cancelamento' }));
 
@@ -112,15 +113,43 @@ describe('profile in real mode', () => {
   it('offers only what is connected, with no word about a prototype', async () => {
     renderRealApp(<ProfileScreen />, { me: async () => ({ ...account, isModerator: true }) });
 
-    expect(await screen.findByText('Coro real · Coordenação')).toBeTruthy();
+    const ministries = await screen.findByRole('list', { name: 'Meus ministérios' });
+    expect(within(ministries).getByRole('link', { name: /Coro real/ }).textContent).toContain(
+      'Coordenação',
+    );
     expect(link('Downloads')).toBeTruthy();
     expect(link('Calendário')).toBeTruthy();
-    expect(link('Planos')).toBeNull();
+    // O plano vem do servidor (ADR-046).
+    expect(link('Planos')).toBeTruthy();
     expect(link('Moderação')).toBeTruthy();
     expect(screen.queryByText(/protótipo/i)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Excluir minha conta' })).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Excluir minha conta' }));
+    expect(screen.getByRole('dialog', { name: 'Excluir minha conta' })).toBeTruthy();
     expect(screen.queryByText(/exclusão é simulada/)).toBeNull();
-    expect(screen.getByText('Mostrar acordes no modo músico')).toBeTruthy();
+  });
+});
+
+describe('plans in real mode (RF24, ADR-046)', () => {
+  it('shows the plan the server gives the account, with no demonstration plan', async () => {
+    const { session } = renderRealApp(<PlansScreen />);
+
+    const free = await screen.findByRole('region', { name: 'Gratuito' });
+    expect(within(free).getByText('Seu plano')).toBeTruthy();
+    expect(within(free).getByText('Exportação do repertório em PDF e PowerPoint')).toBeTruthy();
+    expect(within(free).getByText('Rolagem automática no modo músico')).toBeTruthy();
+    expect(session.send).toHaveBeenCalledWith('/me/entitlements', undefined);
+    expect(screen.queryByText(/Premium/)).toBeNull();
+    expect(shownText()).not.toMatch(demoWording);
+  });
+
+  it('says the plan is out of reach when the server fails, keeping everything released', async () => {
+    renderRealApp(<PlansScreen />, {
+      send: fakeApi({ 'GET /me/entitlements': { status: 503, body: undefined } }),
+    });
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText('Enquanto o plano não aparece, tudo continua liberado.')).toBeTruthy();
+    expect(screen.queryByText('Ainda não disponível')).toBeNull();
   });
 });
 
@@ -137,10 +166,32 @@ describe('library in real mode', () => {
   it('lists the catalog of the API without calling it fictitious', async () => {
     const { session } = renderRealApp(<LibraryScreen />);
 
-    expect(await screen.findByRole('link', { name: /Caminho da API/ })).toBeTruthy();
+    const mass = await screen.findByRole('list', { name: 'Músicas de Missa' });
+    expect(within(mass).getByRole('link', { name: /Caminho da API/ })).toBeTruthy();
     expect(screen.getByText('Cifras publicadas para qualquer pessoa cadastrada.')).toBeTruthy();
     expect(session.send).toHaveBeenCalledWith(expect.stringMatching(/^\/songs\?query=/), undefined);
     expect(shownText()).not.toMatch(demoWording);
+  });
+
+  it('shows the first artists among the results, and leads to all of them', async () => {
+    const user = userEvent.setup();
+    const artist = (n: number) => ({ id: `a${n}`, name: `Artista ${n}`, songCount: n });
+    window.history.replaceState(null, '', '/songs?q=artista');
+    setLocation('/songs', 'q=artista');
+    renderRealApp(<LibraryScreen />, {
+      send: fakeApi({
+        'GET /artists': {
+          status: 200,
+          body: { items: [1, 2, 3].map(artist), page: 1, pageSize: 3, total: 7 },
+        },
+      }),
+    });
+
+    const artists = await screen.findByRole('list', { name: 'Artistas' });
+    expect(within(artists).getAllByRole('listitem')).toHaveLength(3);
+    await user.click(screen.getByRole('button', { name: 'Ver os 7 artistas' }));
+
+    expect(window.location.search).toBe('?q=artista&in=artists');
   });
 
   it('opens a song with its sheet', async () => {
@@ -148,7 +199,6 @@ describe('library in real mode', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Caminho da API' })).toBeTruthy();
     expect(screen.getByText('Autor da API')).toBeTruthy();
-    expect(screen.getByText('Letra e música de Autor da API, com autorização.')).toBeTruthy();
     expect(shownText()).not.toMatch(demoWording);
   });
 
@@ -180,7 +230,7 @@ describe('setlist in real mode', () => {
       <SetlistSection eventId="e1" eventType="mass" date="2027-01-10" />,
     );
 
-    await user.click(await screen.findByRole('button', { name: 'Adicionar em Entrada' }));
+    await user.click(await screen.findByRole('button', { name: 'Adicionar música em Entrada' }));
     const picker = await screen.findByRole('dialog', { name: 'Adicionar música: Entrada' });
     expect(
       await within(picker).findByText(/Música indicada para o momento|Indicada para o momento/),
@@ -216,9 +266,9 @@ describe('setlist in real mode', () => {
       }),
     });
 
-    expect(await screen.findByRole('button', { name: 'Adicionar em Entrada' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Adicionar música em Entrada' })).toBeTruthy();
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Adicionar em Glória' })).toBeNull(),
+      expect(screen.queryByRole('button', { name: 'Adicionar música em Glória' })).toBeNull(),
     );
     expect(failure()).toBeNull();
   });
@@ -230,7 +280,8 @@ describe('musician mode in real mode', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Caminho da API' })).toBeTruthy();
     expect(screen.getByText(/Revisão 1/)).toBeTruthy();
-    expect(screen.getByText('Lendo do servidor')).toBeTruthy();
+    // Ler do servidor é o normal: o selo só aparece para a cópia baixada.
+    expect(screen.queryByText(/Lendo do servidor/)).toBeNull();
     expect(shownText()).not.toMatch(demoWording);
   });
 
@@ -262,34 +313,16 @@ describe('moderation in real mode', () => {
     expect(session.send).not.toHaveBeenCalledWith('/moderation/queue', undefined);
   });
 
-  it('approves only with the whole authorization, through the API', async () => {
+  it('approves through the API', async () => {
     const user = userEvent.setup();
     const { session } = renderRealApp(<ModerationCaseScreen songId="s2" />, moderator);
-    const approve = await screen.findByRole('button', { name: 'Aprovar e publicar' });
 
-    await user.click(approve);
-    expect(screen.getByText('Informe a evidência da autorização.')).toBeTruthy();
-    expect(session.send).not.toHaveBeenCalledWith(
-      '/moderation/submissions/v2/decision',
-      expect.anything(),
-    );
-    await fillAuthorization(user);
-    await user.click(approve);
+    await user.click(await screen.findByRole('button', { name: 'Aprovar e publicar' }));
 
     expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
     expect(session.send).toHaveBeenCalledWith('/moderation/submissions/v2/decision', {
       method: 'POST',
-      body: {
-        kind: 'approve',
-        rights: {
-          grantor: AUTHORIZATION.grantor,
-          evidence: AUTHORIZATION.evidence,
-          attribution: AUTHORIZATION.attribution,
-          territory: ['BR'],
-          expiresOn: null,
-          uses: { display: true, transposition: false, offline: true, pdfExport: false },
-        },
-      },
+      body: { kind: 'approve' },
     });
   });
 
@@ -430,5 +463,10 @@ describe('calendar in real mode', () => {
     expect(await screen.findByRole('button', { name: /Batismo do Senhor/ })).toBeTruthy();
     expect(screen.getByText(/Calculado e ainda não revisado/)).toBeTruthy();
     expect(shownText()).not.toMatch(demoWording);
+
+    // O dia escolhido não repete o aviso, que já está no topo da página.
+    fireEvent.click(screen.getByRole('button', { name: /Batismo do Senhor/ }));
+    expect(await screen.findByText('Batismo do Senhor')).toBeTruthy();
+    expect(screen.getAllByText(/Calculado e ainda não revisado/)).toHaveLength(1);
   });
 });

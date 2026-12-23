@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
+import { chooseMinistry } from './choose-ministry';
 const PARISH_HALL = 'Salão paroquial (fictício)';
 
 for (const { width, theme } of [
@@ -13,6 +14,7 @@ for (const { width, theme } of [
     await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await chooseMinistry(page);
     await page.getByRole('link', { name: 'Novo evento' }).click();
 
     const field = page.getByRole('combobox', { name: 'Local' });

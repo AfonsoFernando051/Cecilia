@@ -1,0 +1,72 @@
+import type {
+  AppVisibility,
+  MicrophoneFailure,
+  MicrophoneSource,
+  MicrophoneStart,
+} from '@missa/app-core';
+import type { PcmBlock } from '@missa/chords';
+import { act } from '@testing-library/react';
+import { expect, vi, type Mock } from 'vitest';
+
+interface Capture {
+  readonly onBlock: (block: PcmBlock) => void;
+  readonly stop: Mock<() => void>;
+  readonly answer: (result: MicrophoneStart) => void;
+}
+
+const SAMPLE_RATE = 48_000;
+const BLOCK_SIZE = 1024;
+
+/** Senoide mono em blocos de 1.024 amostras a 48 kHz, como o adaptador entrega. */
+function sineBlocks(frequency: number, seconds: number): PcmBlock[] {
+  const total = Math.round(SAMPLE_RATE * seconds);
+  const blocks: PcmBlock[] = [];
+  for (let start = 0; start < total; start += BLOCK_SIZE) {
+    const samples = Float32Array.from(
+      { length: Math.min(BLOCK_SIZE, total - start) },
+      (_value, index) => 0.5 * Math.sin((2 * Math.PI * frequency * (start + index)) / SAMPLE_RATE),
+    );
+    blocks.push({ samples, sampleRate: SAMPLE_RATE });
+  }
+  return blocks;
+}
+
+/**
+ * Microfone de mentira para as telas: cada pedido espera o teste permitir ou recusar, e o
+ * teste toca uma nota pura no lugar do instrumento.
+ */
+export function fakeMicrophone() {
+  const captures: Capture[] = [];
+  const start = vi.fn(
+    (onBlock: (block: PcmBlock) => void) =>
+      new Promise<MicrophoneStart>((answer) =>
+        captures.push({ onBlock, stop: vi.fn<() => void>(), answer }),
+      ),
+  );
+  const source: MicrophoneSource = { start };
+  const last = (): Capture => captures.at(-1) ?? expect.fail('the microphone was not asked');
+
+  return {
+    source,
+    start,
+    allow: () =>
+      act(async () => {
+        const capture = last();
+        capture.answer({ ok: true, stop: capture.stop });
+      }),
+    refuse: (failure: MicrophoneFailure) => act(async () => last().answer({ ok: false, failure })),
+    /** Toca uma nota pura no microfone aberto. */
+    play: (frequency: number, seconds = 0.6) =>
+      act(async () => {
+        const { onBlock } = last();
+        sineBlocks(frequency, seconds).forEach(onBlock);
+      }),
+    stop: () => last().stop,
+  };
+}
+
+/** A aba sempre à vista. */
+export const visibleTab: AppVisibility = {
+  isVisible: () => true,
+  subscribe: () => () => undefined,
+};

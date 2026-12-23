@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type Harness } from './harness';
 import { errorMessage, ministryFixtures } from './ministry-fixtures';
-import { approve, rights } from './rights-fixtures';
+import { approve } from './approval-fixtures';
 
 let api: Harness;
 const { account } = ministryFixtures(() => api);
@@ -137,36 +137,64 @@ describe('the queue', () => {
   });
 });
 
+describe('a version proposed by the moderation (BR06)', () => {
+  it('is attributed to who proposed it, in the queue and in the case', async () => {
+    const { judge, song } = await songBy({ approved: true });
+    const proposer = await moderator();
+    await api.database.query("UPDATE users SET display_name = 'Moderadora teste' WHERE id = $1", [
+      proposer.userId,
+    ]);
+    const proposed = await proposal(proposer.token, song.id);
+    const caseSeenBy = async (token: string) =>
+      (await (await api.request(`/moderation/songs/${song.id}`, token)).json()) as ModerationCase;
+
+    const listed = (await queue(judge.token)).submissions.find(
+      (item) => item.version.id === proposed.id,
+    );
+
+    expect(listed).toMatchObject({ kind: 'new-version', authorName: 'Moderadora teste' });
+    expect(await caseSeenBy(proposer.token)).toMatchObject({
+      authorName: 'Moderadora teste',
+      ownSubmission: true,
+    });
+    expect(await caseSeenBy(judge.token)).toMatchObject({
+      authorName: 'Moderadora teste',
+      ownSubmission: false,
+    });
+  });
+
+  it('can be approved by who proposed it, for a song without an author', async () => {
+    const { song } = await songBy({ approved: true });
+    await api.database.query('UPDATE songs SET submitted_by = NULL WHERE id = $1', [song.id]);
+    const proposer = await moderator();
+    const reader = await account();
+    const proposed = await proposal(proposer.token, song.id);
+
+    expect((await decide(proposer.token, proposed.id, approval)).status).toBe(204);
+
+    expect((await detail(reader.token, song.id)).latest.id).toBe(proposed.id);
+  });
+});
+
 describe('deciding a submission', () => {
-  it('publishes an approved song and records the evidence and who decided', async () => {
+  it('publishes an approved song and records who decided', async () => {
     const { judge, song, first } = await songBy({ approved: false });
     const reader = await account();
 
     expect((await decide(judge.token, first.id, approval)).status).toBe(204);
 
     expect((await detail(reader.token, song.id)).song.status).toBe('published');
-    const recorded = await api.database.query(
-      'SELECT evidence_ref, offline_allowed, recorded_by FROM rights_records WHERE version_id = $1',
-      [first.id],
-    );
-    expect(recorded.rows).toEqual([
-      {
-        evidence_ref: approval.rights.evidence,
-        offline_allowed: true,
-        recorded_by: judge.userId,
-      },
-    ]);
     const entry = (await queue(judge.token)).history.find((item) => item.songId === song.id);
     expect(entry).toMatchObject({
       action: 'version-approved',
       actorName: 'Pessoa teste',
       versionId: first.id,
-      note: approval.rights.evidence,
+      note: 'Versão aprovada.',
       songTitle: song.title,
     });
   });
 
-  it('lets a moderator approve what they sent, still recording the authorization', async () => {
+  it('lets a moderator approve what they sent', async () => {
     const sender = await moderator();
     const other = await moderator();
     const song = await submitted(sender.token);
@@ -176,17 +204,15 @@ describe('deciding a submission', () => {
 
     expect((await caseSeenBy(sender.token)).ownSubmission).toBe(true);
     expect((await caseSeenBy(other.token)).ownSubmission).toBe(false);
-    expect((await decide(sender.token, latest.id, { ...approval, rights: {} })).status).toBe(400);
     expect((await decide(sender.token, latest.id, approval)).status).toBe(204);
   });
 
-  it('requires evidence and its coverage to approve, and a reason to reject', async () => {
+  it('takes only the decision to approve, and a reason to reject', async () => {
     const { judge, first } = await songBy({ approved: false });
 
     for (const body of [
-      approve({ evidence: ' ' }),
-      approve({ uses: { ...rights().uses, display: false } }),
       { kind: 'approve', evidence: 'x' },
+      { kind: 'approve', rights: {} },
       { ...rejection, reason: '' },
       { kind: 'ignore' },
     ]) {

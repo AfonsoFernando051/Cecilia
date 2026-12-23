@@ -53,7 +53,13 @@ describe('first access with Google', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
     const session = (await response.json()) as TokenSession;
     expect(session).toEqual({
-      user: { id: expect.any(String), displayName: 'Pessoa Google', email, isModerator: false },
+      user: {
+        id: expect.any(String),
+        displayName: 'Pessoa Google',
+        email,
+        isModerator: false,
+        isAdmin: false,
+      },
       accessToken: expect.any(String),
       refreshToken: expect.any(String),
       expiresIn: 900,

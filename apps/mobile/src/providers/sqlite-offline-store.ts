@@ -54,7 +54,8 @@ export function createSqliteOfflineStore(accountId: string): OfflineStore {
       ).withExclusiveTransactionAsync(async (transaction) => {
         await transaction.runAsync(
           `INSERT OR REPLACE INTO current_copies (event_id, content)
-           SELECT event_id, content FROM staged_copies WHERE event_id = ? AND revision = ?`,
+           SELECT event_id, content FROM staged_copies
+           WHERE event_id = ? AND revision = ? AND content <> ''`,
           eventId,
           revision,
         );
@@ -78,20 +79,36 @@ export function createSqliteOfflineStore(accountId: string): OfflineStore {
       const row = await (
         await database()
       ).getFirstAsync<CopyRow>('SELECT content FROM current_copies WHERE event_id = ?', eventId);
-      return row ? revisionOf(row) : null;
+      return row?.content ? revisionOf(row) : null;
     },
     async list() {
       const rows = await (
         await database()
-      ).getAllAsync<CopyRow>('SELECT content FROM current_copies');
+      ).getAllAsync<CopyRow>("SELECT content FROM current_copies WHERE content <> ''");
       return rows.map(revisionOf);
     },
     async remove(eventId) {
-      await (
-        await database()
-      ).withExclusiveTransactionAsync(async (transaction) => {
-        await transaction.runAsync('DELETE FROM current_copies WHERE event_id = ?', eventId);
-        await transaction.runAsync('DELETE FROM staged_copies WHERE event_id = ?', eventId);
+      const db = await database();
+      // O bloqueio precisa sobreviver ao rollback da limpeza e ao reinício sem rede.
+      await db.withExclusiveTransactionAsync(async (transaction) => {
+        await transaction.runAsync(
+          "UPDATE current_copies SET content = '' WHERE event_id = ?",
+          eventId,
+        );
+        await transaction.runAsync(
+          "UPDATE staged_copies SET content = '' WHERE event_id = ?",
+          eventId,
+        );
+      });
+      await db.withExclusiveTransactionAsync(async (transaction) => {
+        await transaction.runAsync(
+          "DELETE FROM current_copies WHERE event_id = ? AND content = ''",
+          eventId,
+        );
+        await transaction.runAsync(
+          "DELETE FROM staged_copies WHERE event_id = ? AND content = ''",
+          eventId,
+        );
       });
     },
     async clear() {

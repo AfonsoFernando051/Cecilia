@@ -2,7 +2,7 @@ import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { songData } from './song-data';
 
 /** Datas ainda saem do formatador em `pt-BR`; passam a seguir o idioma na última parte. */
-function dateWords(): string[] {
+export function dateWords(): string[] {
   const names = (options: Intl.DateTimeFormatOptions, count: number, dayOf: number) =>
     Array.from({ length: count }, (_, index) =>
       new Intl.DateTimeFormat('pt-BR', { ...options, timeZone: 'UTC' }).format(
@@ -11,7 +11,11 @@ function dateWords(): string[] {
     );
   const words = [...names({ month: 'long' }, 12, 0), ...names({ weekday: 'long' }, 7, 1)];
   const capitalized = words.map((word) => word.charAt(0).toUpperCase() + word.slice(1));
-  return [...words, ...capitalized, 'de', 'às'];
+  // A faixa das datas do evento mostra mês e dia da semana abreviados, sem o ponto.
+  const short = [...names({ month: 'short' }, 12, 0), ...names({ weekday: 'short' }, 7, 1)].map(
+    (word) => word.replace('.', ''),
+  );
+  return [...words, ...capitalized, ...short, 'de', 'às'];
 }
 
 /** O que as telas de eventos mostram e não se traduz: agenda, calendário e acervo. */

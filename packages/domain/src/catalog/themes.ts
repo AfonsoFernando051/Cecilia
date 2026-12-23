@@ -3,6 +3,10 @@
  * litúrgico; as demais servem sobretudo aos retiros e, ao contrário dos momentos da liturgia,
  * não dizem onde a música entra, e sim do que ela trata ou para que serve. A ordem é a que os
  * apps mostram.
+ *
+ * `fellowship` (Resenha/Fraternidade) é a música de fora da liturgia, como MPB, rock e pop, e
+ * é exclusiva: a música que a tem não tem nenhuma outra categoria, momento nem tempo litúrgico
+ * e, por isso, nunca aparece na busca por outra categoria (BR29).
  */
 export const SONG_THEMES = [
   'mass',
@@ -11,20 +15,44 @@ export const SONG_THEMES = [
   'moments',
   'holy_spirit',
   'our_lady',
+  'fellowship',
 ] as const;
 
 export type SongTheme = (typeof SONG_THEMES)[number];
 
+type TagsWithThemes = {
+  readonly moments: readonly unknown[];
+  readonly seasons: readonly unknown[];
+  readonly themes: readonly SongTheme[];
+};
+
 /**
- * Momento e tempo litúrgico só existem na música da missa: sem a categoria `mass`, saem das
- * marcas. As demais categorias ficam como estão.
+ * As regras das marcas de uma música, aplicadas de uma só vez:
+ * - com `fellowship`, ela fica só com essa categoria, sem momento nem tempo (BR29);
+ * - momento e tempo litúrgico só existem na música da missa: sem `mass`, saem das marcas (BR23).
+ * As demais categorias ficam como estão.
  */
-export function keepMassOnlyTags<
-  Tags extends {
-    readonly moments: readonly unknown[];
-    readonly seasons: readonly unknown[];
-    readonly themes: readonly SongTheme[];
-  },
->(tags: Tags): Tags {
+export function normalizeSongTags<Tags extends TagsWithThemes>(tags: Tags): Tags {
+  if (tags.themes.includes('fellowship')) {
+    return { ...tags, moments: [], seasons: [], themes: ['fellowship'] };
+  }
   return tags.themes.includes('mass') ? tags : { ...tags, moments: [], seasons: [] };
+}
+
+/**
+ * Uma edição das marcas num formulário: a categoria que acabou de ser marcada vence. Marcar
+ * `fellowship` desmarca as outras; marcar outra desmarca `fellowship`. O resto segue
+ * `normalizeSongTags`.
+ */
+export function editSongTags<Tags extends TagsWithThemes>(
+  current: Tags,
+  change: Partial<Tags>,
+): Tags {
+  const next = { ...current, ...change };
+  const fellowshipJustMarked =
+    next.themes.includes('fellowship') && !current.themes.includes('fellowship');
+  const themes = fellowshipJustMarked
+    ? ['fellowship' as const]
+    : next.themes.filter((theme) => theme !== 'fellowship' || next.themes.length === 1);
+  return normalizeSongTags({ ...next, themes });
 }

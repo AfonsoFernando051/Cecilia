@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
+import { chooseMinistry } from './choose-ministry';
 const VIDEO = 'https://youtu.be/abcDEF12_-3';
 
 for (const width of [390, 1440]) {
@@ -21,19 +22,46 @@ for (const width of [390, 1440]) {
     };
     const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
 
+    const openSong = async () => {
+      await section.getByRole('link', { name: 'Biblioteca' }).click();
+      await page.getByLabel('Buscar por título ou artista').fill('Luz da Manhã');
+      await page.getByRole('link', { name: /Luz da Manhã/ }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
+    };
+
     await useDemoClock(page);
     await page.goto('/sign-in');
-    await page.getByRole('button', { name: /Carla Souza/ }).click();
+    await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await chooseMinistry(page);
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
 
-    // A moderação grava o link na música.
-    await section.getByRole('link', { name: 'Biblioteca' }).click();
-    await page.getByRole('link', { name: /Luz da Manhã/ }).click();
-    await page.getByLabel('Link do YouTube').fill(VIDEO);
-    await page.getByRole('button', { name: 'Salvar links' }).click();
-    await expect(page.getByText('Links salvos.')).toBeVisible();
-    // Os botões surgem acima do formulário, e o aviso continua à vista.
-    await expect(page.getByText('Links salvos.')).toBeInViewport();
+    // Quem enviou a música propõe o link com uma nova versão (BR19, ADR-034); a página da
+    // música não edita link, nem para a moderação (ADR-039).
+    await openSong();
+    await expect(page.getByLabel(/Link do YouTube/)).toHaveCount(0);
+    await page.getByRole('link', { name: 'Propor nova versão' }).click();
+    await page.getByLabel('Link do YouTube (opcional)').fill(VIDEO);
+    await page.getByRole('checkbox', { name: /Declaro que tenho autorização/ }).check();
+    await page.getByRole('button', { name: 'Enviar para moderação' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Abrir no YouTube' })).toHaveCount(0);
+
+    // A moderação aprova a versão, e o link passa a valer na música.
+    await page.getByRole('button', { name: 'Ferramentas da demonstração' }).click();
+    await page.getByLabel('Conta em uso').selectOption({ label: 'Carla Souza' });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Olá, Carla' })).toBeVisible();
+    await chooseMinistry(page);
+    // Os dados da demonstração vivem em memória: navegar sem recarregar a página.
+    if (width < 1024) await section.getByRole('link', { name: 'Perfil' }).click();
+    await page.getByRole('link', { name: 'Moderação' }).click();
+    await page.getByRole('link', { name: 'Luz da Manhã' }).click();
+    await page.getByRole('button', { name: 'Aprovar e publicar' }).click();
+    await expect(page.getByText('Cifra aprovada e publicada.')).toBeVisible();
+    // A análise é tela de detalhe: em tela estreita não tem a barra de seções.
+    await page.getByRole('link', { name: 'Voltar à fila' }).click();
+
+    await openSong();
     const open = page.getByRole('button', { name: 'Abrir no YouTube' });
     await expect(open).toBeVisible();
     await check('song');
@@ -59,9 +87,11 @@ for (const width of [390, 1440]) {
     const rehearse = stage.getByRole('button', { name: 'Abrir no YouTube' });
     await expect(stage.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
     await expect(rehearse).toBeHidden();
+    await stage.getByRole('button', { name: 'Ajustes de leitura' }).click();
     await stage.getByRole('checkbox', { name: 'Modo ensaio' }).check();
     await expect(rehearse).toBeVisible();
     await check('stage');
+    await page.keyboard.press('Escape');
 
     await context.setOffline(true);
     await expect(rehearse).toBeDisabled();

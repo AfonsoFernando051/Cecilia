@@ -1,17 +1,15 @@
-import type { IssuedInvitation } from '@missa/api-client';
+import type { InvitationPreview, IssuedInvitation } from '@missa/api-client';
 import { acceptInvitation, revokeInvitation } from '@missa/domain';
 import type { Invitation, Ministry } from '@missa/domain';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
-import { requireCapability, requireGroup } from './access';
+import { activeMember, requireCapability, requireGroup } from './access';
 import type {
   InvitationCodes,
   InvitationFilter,
   InvitationRepository,
   MembershipRepository,
 } from './ports';
-
-const VALIDITY_DAYS = 7;
 
 export interface InvitationsDependencies {
   readonly memberships: MembershipRepository;
@@ -37,7 +35,6 @@ export class Invitations {
         roleId,
         codeHash: codes.hash(code),
         createdBy: userId,
-        validityDays: VALIDITY_DAYS,
       });
       return { ...invitation, code };
     });
@@ -56,20 +53,42 @@ export class Invitations {
     });
   }
 
+  /** O convite como a pessoa o vê antes de decidir; não muda nada (BR49). */
+  async preview(userId: string, code: string): Promise<InvitationPreview> {
+    const { memberships, codes } = this.deps;
+    const invitation = await this.requireInvitation({ codeHash: codes.hash(code) });
+    await this.requireAcceptable(invitation, userId);
+    const ministry = requireFound(await memberships.find(invitation.ministryId));
+    const state = await memberships.load(invitation.ministryId, userId);
+    const role = requireFound(state.roles.find(({ id }) => id === invitation.roleId));
+    return {
+      ministry,
+      roleName: role.name,
+      alreadyMember: activeMember(state, userId) !== undefined,
+    };
+  }
+
   accept(userId: string, code: string): Promise<Ministry> {
-    const { memberships, invitations, codes, transactions } = this.deps;
+    const { memberships, codes, transactions } = this.deps;
     const filter = { codeHash: codes.hash(code) };
     return transactions.run(async () => {
       const { ministryId } = await this.requireInvitation(filter);
       const ministry = requireFound(await memberships.lock(ministryId));
-      // Lido de novo depois da trava: outra pessoa pode ter usado o código enquanto isso.
+      // Lido de novo depois da trava: o convite pode ter sido revogado enquanto isso.
       const invitation = await this.requireInvitation(filter);
-      const result = acceptInvitation(invitation, await invitations.now());
-      if (!result.ok) throw new ApplicationError('conflict', result.error);
-      await invitations.markAccepted(invitation.id, userId);
+      await this.requireAcceptable(invitation, userId);
       await memberships.admit(ministryId, userId, invitation.roleId);
       return ministry;
     });
+  }
+
+  private async requireAcceptable(invitation: Invitation, userId: string): Promise<void> {
+    const { memberships, invitations } = this.deps;
+    const result = acceptInvitation(invitation, {
+      now: await invitations.now(),
+      leftAt: await memberships.leftAt(invitation.ministryId, userId),
+    });
+    if (!result.ok) throw new ApplicationError('conflict', result.error);
   }
 
   private async requireInvitation(filter: InvitationFilter): Promise<Invitation> {

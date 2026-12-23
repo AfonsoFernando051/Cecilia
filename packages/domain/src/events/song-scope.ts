@@ -1,0 +1,23 @@
+import type { SongTheme } from '../catalog/themes';
+import type { EventType } from './types';
+
+/**
+ * A categoria de música que o repertório de um evento oferece, ou `undefined` quando oferece
+ * todas. O evento de Resenha/Fraternidade só oferece as músicas dessa categoria (BR30).
+ */
+export function songThemeOfEvent(type: EventType): SongTheme | undefined {
+  return type === 'fellowship' ? 'fellowship' : undefined;
+}
+
+/**
+ * Só o evento de lista livre aceita uma playlist (BR34): a missa pede momentos e o retiro, nomes
+ * de momento, e a playlist não os tem.
+ */
+export function eventAcceptsPlaylist(type: EventType): boolean {
+  return (
+    type === 'rehearsal' ||
+    type === 'praise-adoration' ||
+    type === 'fellowship' ||
+    type === 'novena'
+  );
+}

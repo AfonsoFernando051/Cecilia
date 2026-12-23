@@ -48,3 +48,26 @@ it('keeps the last current copy if SQLite rolls back the promotion', async () =>
   await expect(store.commit('e1', 2)).rejects.toThrow('simulated disk write failure');
   expect(await store.read('e1')).toEqual(copyOf('e1', 1));
 });
+
+it('blocks a revoked copy after reopening offline even when deletion fails', async () => {
+  const store = createSqliteOfflineStore('ana');
+  await store.stage(copyOf('e1', 1));
+  await store.commit('e1', 1);
+  await store.stage(copyOf('e1', 2));
+  const [database] = databases.values();
+  if (!database) throw new Error('Expected an open SQLite file');
+  database.exec(`
+    CREATE TRIGGER reject_delete BEFORE DELETE ON current_copies
+    BEGIN SELECT RAISE(ABORT, 'simulated delete failure'); END;
+  `);
+  await expect(store.remove('e1')).rejects.toThrow('simulated delete failure');
+  closeDatabases();
+  const reopened = createSqliteOfflineStore('ana');
+  expect(await reopened.read('e1')).toBeNull();
+  expect(await reopened.list()).toEqual([]);
+  await reopened.commit('e1', 2);
+  expect(await reopened.read('e1')).toBeNull();
+  await reopened.stage(copyOf('e1', 3));
+  await reopened.commit('e1', 3);
+  expect(await reopened.read('e1')).toEqual(copyOf('e1', 3));
+});

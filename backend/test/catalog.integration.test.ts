@@ -16,7 +16,7 @@ afterAll(async () => {
   await api?.stop();
 });
 
-/** Conteúdo fictício; nunca letras protegidas. */
+/** Conteúdo fictício. */
 const sheet = '{title: Canção de teste}\n[G]Letra fictícia para [D]teste';
 const submission = (title = `Canção ${randomUUID()}`) => ({
   title,
@@ -120,6 +120,30 @@ describe('submitting a song', () => {
     expect((await search(other.token, { query: 'Canção de Entrada' })).total).toBe(0);
   });
 
+  it('keeps the lowest and the highest notes of the melody, when the author knows them (BR54)', async () => {
+    const { token } = await account();
+    const melody = { lowest: 57, highest: 74 };
+
+    const known = (await (await submit(token, { ...submission(), melody })).json()) as CatalogSong;
+    const unknown = (await (await submit(token, submission())).json()) as CatalogSong;
+
+    expect((await detail(token, known.id)).latest.melody).toEqual(melody);
+    expect((await detail(token, unknown.id)).latest).not.toHaveProperty('melody');
+  });
+
+  it('refuses notes that make no melody', async () => {
+    const { token } = await account();
+    for (const melody of [
+      { lowest: 74, highest: 57 },
+      { lowest: 40, highest: 80 },
+      { lowest: 10, highest: 20 },
+      { lowest: 57 },
+      { lowest: 57.5, highest: 60 },
+    ]) {
+      expect((await submit(token, { ...submission(), melody })).status).toBe(400);
+    }
+  });
+
   it('keeps the categories the author chose, once each, and none when not given', async () => {
     const { token } = await account();
 
@@ -161,6 +185,7 @@ describe('submitting a song', () => {
           'moments',
           'holy_spirit',
           'our_lady',
+          'fellowship',
           'animation',
         ],
       },
@@ -198,6 +223,41 @@ describe('searching the public catalog', () => {
     expect(page.total).toBe(2);
   });
 
+  it('puts the whole word first, then the start of a word, then pieces of words', async () => {
+    const { token } = await account();
+    const marker = `marcador${randomUUID().slice(0, 8)}`;
+    const inside = await published(token, `Zé x${marker}`);
+    const prefix = await published(token, `Ave ${marker}a`);
+    const prefixAtStart = await published(token, `${marker}a final`);
+    const word = await published(token, `Ave ${marker}`);
+    const start = await published(token, `${marker} final`);
+
+    const found = await search(token, { query: marker });
+
+    // A palavra inteira vem antes da que só começa pelo termo ("senhor" antes de "senhora").
+    expect(found.items.map((song) => song.id)).toEqual([
+      start.id,
+      word.id,
+      prefixAtStart.id,
+      prefix.id,
+      inside.id,
+    ]);
+  });
+
+  it('says the original key and revision of the published version, not of a proposal', async () => {
+    const { token } = await account();
+    const marker = randomUUID();
+    const { id } = (await (
+      await submit(token, { ...submission(marker), originalKey: 'D' })
+    ).json()) as CatalogSong;
+    await publish(id);
+    await propose(token, id, { chordPro: sheet, originalKey: 'E' });
+
+    const found = await search(token, { query: marker });
+
+    expect(found.items).toMatchObject([{ current: { originalKey: 'D', revision: 1 } }]);
+  });
+
   it('filters by category, alone or with the other filters', async () => {
     const { token } = await account();
     const marker = `marcador${randomUUID().slice(0, 8)}`;
@@ -224,6 +284,66 @@ describe('searching the public catalog', () => {
     );
     expect((await search(token, { query: marker })).total).toBe(2);
     expect((await api.request('/songs?theme=sertanejo', token)).status).toBe(400);
+  });
+
+  it('keeps a fellowship song out of every other category, moment and season (BR29)', async () => {
+    const { token } = await account();
+    const marker = `marcador${randomUUID().slice(0, 8)}`;
+    const response = await submit(token, {
+      ...submission(`Resenha ${marker}`),
+      moments: ['entrance'],
+      seasons: ['advent'],
+      themes: ['mass', 'adoration', 'fellowship'],
+    });
+    const sent = (await response.json()) as CatalogSong;
+    expect(sent.tags).toEqual({
+      moments: [],
+      seasons: [],
+      themes: ['fellowship'],
+      celebrations: [],
+    });
+    await publish(sent.id);
+    const mass = await published(token, `Missa ${marker}`);
+    await api.database.query("UPDATE songs SET themes = ARRAY['mass'] WHERE id = $1", [mass.id]);
+
+    expect((await search(token, { query: marker, theme: 'fellowship' })).items).toMatchObject([
+      { id: sent.id },
+    ]);
+    for (const theme of ['mass', 'animation', 'adoration', 'moments', 'holy_spirit', 'our_lady']) {
+      const found = await search(token, { query: marker, theme });
+      expect(
+        found.items.map((song) => song.id),
+        theme,
+      ).not.toContain(sent.id);
+    }
+    for (const moment of ['entrance', 'final']) {
+      const found = await search(token, { query: marker, moment });
+      expect(
+        found.items.map((song) => song.id),
+        moment,
+      ).not.toContain(sent.id);
+    }
+    expect(
+      (await search(token, { query: marker, season: 'advent' })).items.map((song) => song.id),
+    ).not.toContain(sent.id);
+  });
+
+  it('refuses at the database a fellowship song with another category, moment or season', async () => {
+    const { token } = await account();
+    const song = await published(token, `Banco ${randomUUID().slice(0, 8)}`);
+    const update = (set: string) =>
+      api.database.query(`UPDATE songs SET ${set} WHERE id = $1`, [song.id]);
+
+    await expect(update("themes = ARRAY['fellowship', 'adoration']")).rejects.toThrow();
+    await expect(
+      update("themes = ARRAY['fellowship'], moments = ARRAY['entrance']"),
+    ).rejects.toThrow();
+    await expect(
+      update("themes = ARRAY['fellowship'], seasons = ARRAY['advent']"),
+    ).rejects.toThrow();
+    await expect(
+      update("themes = ARRAY['fellowship'], moments = '{}', seasons = '{}'"),
+    ).resolves.toBeDefined();
   });
 
   it('filters the songs of the Mass by the Mass category', async () => {
@@ -337,7 +457,40 @@ describe('proposing a new version', () => {
     expect((await detail(moderator.token, song.id)).latest.status).toBe('pending');
   });
 
-  it('refuses anyone but the author, a second proposal and unpublished songs', async () => {
+  it('lets the moderation propose a version of a song someone else sent (BR06)', async () => {
+    const author = await account();
+    const moderator = await account();
+    await api.database.query('UPDATE users SET is_moderator = true WHERE id = $1', [
+      moderator.userId,
+    ]);
+    const song = await published(author.token);
+    expect((await detail(moderator.token, song.id)).canPropose).toBe(true);
+
+    const response = await propose(moderator.token, song.id);
+
+    expect(response.status).toBe(201);
+    const proposal = (await response.json()) as SongVersion;
+    expect((await detail(author.token, song.id)).proposed?.id).toBe(proposal.id);
+    expect((await detail(author.token, song.id)).canPropose).toBe(false);
+    expect((await propose(author.token, song.id)).status).toBe(409);
+  });
+
+  it('leaves a song of the initial catalog, which has no author, to the moderation', async () => {
+    const member = await account();
+    const moderator = await account();
+    await api.database.query('UPDATE users SET is_moderator = true WHERE id = $1', [
+      moderator.userId,
+    ]);
+    const song = await published(member.token);
+    await api.database.query('UPDATE songs SET submitted_by = NULL WHERE id = $1', [song.id]);
+
+    expect((await detail(member.token, song.id)).canPropose).toBe(false);
+    expect((await propose(member.token, song.id)).status).toBe(403);
+    expect((await detail(moderator.token, song.id)).canPropose).toBe(true);
+    expect((await propose(moderator.token, song.id)).status).toBe(201);
+  });
+
+  it('refuses anyone but the author or the moderation, a second proposal and unpublished songs', async () => {
     const author = await account();
     const reader = await account();
     const song = await published(author.token);

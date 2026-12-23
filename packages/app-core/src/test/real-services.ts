@@ -8,6 +8,7 @@ export const realAccount: User = {
   displayName: 'Pessoa Real',
   email: 'real@exemplo.invalid',
   isModerator: false,
+  isAdmin: false,
 };
 
 export const realMinistry = {

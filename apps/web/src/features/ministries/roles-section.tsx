@@ -31,12 +31,14 @@ export function RolesSection({
                     const capabilities = e.currentTarget.checked
                       ? [...role.capabilities, capability]
                       : role.capabilities.filter((c) => c !== capability);
-                    void run((api) =>
-                      api.ministries.applyChange(ministryId, {
-                        kind: 'set-role-capabilities',
-                        roleId: role.id,
-                        capabilities,
-                      }),
+                    void run(
+                      (api) =>
+                        api.ministries.applyChange(ministryId, {
+                          kind: 'set-role-capabilities',
+                          roleId: role.id,
+                          capabilities,
+                        }),
+                      t.ministries.capabilitiesUpdated,
                     );
                   }}
                 />

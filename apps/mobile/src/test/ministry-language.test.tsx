@@ -73,14 +73,12 @@ describe('moderation in another language', () => {
     await expectEverythingFromTheCatalog(app, text(/Área restrita/));
   });
 
-  it('a new song, approved without the authorization', async () => {
+  it('a new song, with a link that does not belong to the service', async () => {
     const app = await renderApp(<ModerationCaseScreen songId={songs.pending} />, asModerator);
-    await press(/Aprovar e publicar/);
-    await fireEvent.changeText(screen.getByLabelText(/Link do YouTube/), 'abc');
+    await fireEvent.changeText(await screen.findByLabelText(/Link do YouTube/), 'abc');
     await press(/Salvar links/);
 
     await expectEverythingFromTheCatalog(app, () => {
-      screen.getByText(/Informe quem autorizou/);
       screen.getByText(/link https de vídeo/);
     });
   });

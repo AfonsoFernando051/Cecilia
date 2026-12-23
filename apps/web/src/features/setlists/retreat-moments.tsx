@@ -144,7 +144,7 @@ function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: Moment
             isLast={index === group.items.length - 1}
             lookup={lookup(item.songId)}
             dispatch={editor.dispatch}
-            inNamedMoment
+            headingLevel="h4"
           />
         ))}
       </ol>

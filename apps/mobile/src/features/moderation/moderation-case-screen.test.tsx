@@ -1,7 +1,8 @@
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen } from '@testing-library/react-native';
-import { fillAuthorization } from '../../test/authorization';
+import { SPOTIFY, YOUTUBE } from '../../test/linked-songs';
 import { renderApp } from '../../test/render-app';
+import { scrollingContent } from '../../test/scrolling-content';
 import { ModerationCaseScreen } from './moderation-case-screen';
 
 const { songs, users } = MOCK_IDS;
@@ -26,37 +27,54 @@ async function sentByTheModerator() {
 }
 
 describe('ModerationCaseScreen', () => {
-  it('approves a new song only with the whole authorization', async () => {
+  it('approves a new song and publishes it', async () => {
     const { mock } = await open(songs.pending);
     await screen.findByRole('button', { name: 'Aprovar e publicar' });
 
-    await press('Aprovar e publicar');
-    for (const problem of [
-      'Informe quem autorizou.',
-      'Informe a evidência da autorização.',
-      'Informe a atribuição exigida.',
-      'Informe o território: códigos de país, como BR, ou "mundo".',
-      'Informe a validade ou marque "Sem prazo definido".',
-      'Confirme que a autorização cobre a exibição da letra e da cifra.',
-    ]) {
-      expect(screen.getByText(problem)).toBeTruthy();
-    }
-
-    await fillAuthorization();
     await press('Aprovar e publicar');
 
     expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
     expect((await mock.client.songs.get(songs.pending)).song.status).toBe('published');
   });
 
-  it('tells the moderator the song is theirs, and still asks for the authorization', async () => {
+  it('shows the links proposed with a version and tells they only apply once approved', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(users.ana);
+    await mock.client.songs.proposeVersion(songs.morningLight, {
+      chordPro: '[G]Proposta fictícia',
+      originalKey: 'G',
+      links: { youtube: 'https://youtu.be/abcDEF12_-3' },
+    });
+    await mock.controls.signInAs(users.carla);
+
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, { mock });
+
+    expect(await screen.findByText('Links propostos')).toBeTruthy();
+    expect(screen.getByText(/só valem na música se você aprovar/)).toBeTruthy();
+  });
+
+  it('shows no proposed links when the version brings none', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(users.ana);
+    await mock.client.songs.proposeVersion(songs.morningLight, {
+      chordPro: '[G]Proposta fictícia',
+      originalKey: 'G',
+    });
+    await mock.controls.signInAs(users.carla);
+
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, { mock });
+
+    await screen.findByText('Em análise');
+    expect(screen.queryByText('Links propostos')).toBeNull();
+  });
+
+  it('tells the moderator the song is theirs, and lets them decide', async () => {
     const { mock, id } = await sentByTheModerator();
     await renderApp(<ModerationCaseScreen songId={id} />, { mock });
 
     expect(await screen.findByText(/Você enviou esta cifra/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Aprovar e publicar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Recusar' })).toBeTruthy();
-    expect(screen.getByLabelText(/Quem autorizou/)).toBeTruthy();
   });
 
   it('shows the moments and seasons to check before approving', async () => {
@@ -105,53 +123,6 @@ describe('ModerationCaseScreen', () => {
       seasons: [],
       themes: ['adoration'],
     });
-  });
-
-  it('records the territory, the term and the uses that were chosen', async () => {
-    const { mock } = await open(songs.pending);
-    await screen.findByRole('button', { name: 'Aprovar e publicar' });
-
-    await fireEvent.changeText(screen.getByLabelText('Quem autorizou'), 'Herdeira da autora');
-    await fireEvent.changeText(screen.getByLabelText('Evidência da autorização'), 'Carta 7');
-    await fireEvent.changeText(
-      screen.getByLabelText('Atribuição exigida'),
-      'Letra de Autora fictícia.',
-    );
-    await fireEvent.changeText(screen.getByLabelText('Território'), 'br, pt');
-    await fireEvent.changeText(screen.getByLabelText('Válida até (AAAA-MM-DD)'), '2099-12-31');
-    await fireEvent(
-      screen.getByLabelText('A autorização cobre a exibição da letra e da cifra'),
-      'valueChange',
-      true,
-    );
-    await fireEvent(screen.getByLabelText('Exportação em PDF'), 'valueChange', true);
-    await press('Aprovar e publicar');
-
-    expect(await screen.findByText('Cifra aprovada e publicada.')).toBeTruthy();
-    expect((await mock.client.moderation.get(songs.pending)).rights).toEqual({
-      grantor: 'Herdeira da autora',
-      evidence: 'Carta 7',
-      attribution: 'Letra de Autora fictícia.',
-      territory: ['BR', 'PT'],
-      expiresOn: '2099-12-31',
-      uses: { display: true, transposition: false, offline: false, pdfExport: true },
-    });
-  });
-
-  it('shows the recorded authorization of a song that is already published', async () => {
-    await open(songs.morningLight);
-
-    expect(await screen.findByText('Autorização registrada')).toBeTruthy();
-    for (const text of [
-      'Autor fictício (demonstração)',
-      'Autorização fictícia de demonstração',
-      'Mundo todo',
-      'Sem prazo definido',
-      'Exibição da letra e da cifra',
-      'Cópia offline',
-    ]) {
-      expect(screen.getByText(text)).toBeTruthy();
-    }
   });
 
   it('rejects with a reason', async () => {
@@ -211,5 +182,50 @@ describe('links under review', () => {
 
     expect(await screen.findByText('Links salvos.')).toBeTruthy();
     expect((await mock.client.songs.get(songs.pending)).song.links.youtube).toBeNull();
+  });
+
+  it('says what a field accepts', async () => {
+    await open(songs.pending);
+
+    await fireEvent.changeText(await screen.findByLabelText('Link do YouTube'), SPOTIFY);
+    await press('Salvar links');
+
+    expect(screen.getByText('Use um link https de vídeo do YouTube.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Link do YouTube'), YOUTUBE);
+    expect(screen.queryByText('Use um link https de vídeo do YouTube.')).toBeNull();
+  });
+
+  it('keeps the confirmation out of the scrolling area, where it cannot be pushed away', async () => {
+    await open(songs.pending);
+
+    await fireEvent.changeText(await screen.findByLabelText('Link do YouTube'), YOUTUBE);
+    await press('Salvar links');
+    await screen.findByText('Links salvos.');
+
+    expect(scrollingContent()).not.toContain('Links salvos.');
+    await fireEvent.changeText(screen.getByLabelText('Link do Spotify'), SPOTIFY);
+    expect(screen.queryByText('Links salvos.')).toBeNull();
+  });
+});
+
+describe('artists and tags proposed with a version', () => {
+  it('shows them apart, as valid only if the moderator approves', async () => {
+    const mock = createMockApiClient({ latencyMs: 0 });
+    await mock.controls.signInAs(users.ana);
+    await mock.client.songs.proposeVersion(songs.morningLight, {
+      chordPro: '[G]Proposta fictícia',
+      originalKey: 'G',
+      artists: ['Dupla Nova', 'Outra voz'],
+      tags: { moments: [], seasons: [], themes: ['adoration'] },
+    });
+    await mock.controls.signInAs(users.carla);
+
+    await renderApp(<ModerationCaseScreen songId={songs.morningLight} />, { mock });
+
+    expect(await screen.findByText('Marcações propostas')).toBeTruthy();
+    expect(screen.getByText('Categorias indicadas: Adoração')).toBeTruthy();
+    expect(screen.getAllByText(/só valem na música se você aprovar/)).toHaveLength(1);
+    expect(screen.getByText('Artistas propostos')).toBeTruthy();
+    expect(screen.getByText('Dupla Nova / Outra voz')).toBeTruthy();
   });
 });

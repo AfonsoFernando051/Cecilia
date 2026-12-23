@@ -1,21 +1,29 @@
 import type {
+  AccountEntitlements,
   ArtistSummary,
   AuditAction,
   Capability,
   CatalogSong,
+  EventRecurrence,
   EventType,
   Invitation,
   LiturgicalDay,
   LiturgicalMoment,
   LiturgicalSeason,
   Member,
+  MediaProvider,
   MembershipChange,
   Ministry,
   MinistryEvent,
-  Plan,
-  PlanId,
+  NotificationPreferences,
+  Arrangement,
+  Playlist,
+  PlaylistSummary,
+  PlatformRole,
+  RecurrenceEnd,
+  RecurrencePattern,
+  RecurrenceRule,
   ReviewDecision,
-  RightsUses,
   Role,
   SetlistDraft,
   SetlistRevision,
@@ -26,6 +34,7 @@ import type {
   SongVersion,
   SuggestionReason,
   User,
+  MelodyRange,
 } from '@missa/domain';
 
 /**
@@ -66,6 +75,15 @@ export interface SessionApi {
    * token, que a conta Google também (ADR-029).
    */
   linkGoogle(input: { idToken: string; password: string }): Promise<void>;
+  /**
+   * Dá a primeira senha à conta criada pelo Google, para entrar também com o e-mail dela. O
+   * token precisa ser da conta Google vinculada (ADR-038); as sessões continuam.
+   */
+  createPassword(input: { idToken: string; password: string }): Promise<void>;
+  /**
+   * Resolve quando o link saiu para o e-mail. Recusa com `not_found` se nenhuma conta o tem e com
+   * `email_delivery_failed` se o envio falhou.
+   */
   requestPasswordReset(email: string): Promise<void>;
   /** Troca a senha com o token do link recebido por e-mail; encerra todas as sessões. */
   resetPassword(token: string, password: string): Promise<void>;
@@ -102,6 +120,14 @@ export interface IssuedInvitation extends Invitation {
   readonly code: string;
 }
 
+/** O que um convite válido oferece, para a pessoa decidir antes de entrar (BR49). */
+export interface InvitationPreview {
+  readonly ministry: Ministry;
+  readonly roleName: string;
+  /** Quem já participa mantém o papel que tem. */
+  readonly alreadyMember: boolean;
+}
+
 export interface MinistriesApi {
   listMine(): Promise<MinistrySummary[]>;
   get(ministryId: string): Promise<MinistryDetail>;
@@ -111,20 +137,28 @@ export interface MinistriesApi {
   applyChange(ministryId: string, change: MembershipChange): Promise<MinistryDetail>;
   createInvitation(ministryId: string, roleId: string): Promise<IssuedInvitation>;
   revokeInvitation(ministryId: string, invitationId: string): Promise<Invitation>;
+  /** Mostra o convite sem entrar no ministério. */
+  previewInvitation(code: string): Promise<InvitationPreview>;
   acceptInvitation(code: string): Promise<Ministry>;
 }
 
-export interface CreateEventInput {
-  readonly ministryId: string;
-  readonly type: EventType;
-  readonly title: string;
+/** Quando uma data do evento começa e, no retiro, termina. */
+export interface EventDateInput {
   readonly startsAt: string;
   /** Último dia (AAAA-MM-DD); obrigatório no retiro e `null` nos demais (ADR-025). */
   readonly endDate: string | null;
   /** Horário (HH:MM) do término; só o retiro aceita. */
   readonly endTime: string | null;
+}
+
+export interface CreateEventInput extends EventDateInput {
+  readonly ministryId: string;
+  readonly type: EventType;
+  readonly title: string;
   readonly timezone: string;
   readonly location: string;
+  /** As outras datas do mesmo evento, que dividem o repertório com esta (BR39). */
+  readonly otherDates?: readonly EventDateInput[];
 }
 
 /** Campos que podem mudar depois da criação; o tipo define a estrutura do repertório. */
@@ -140,13 +174,22 @@ export interface LocationSuggestion {
 }
 
 export interface EventsApi {
+  /** Leva todas as datas do evento, com o repertório. */
+  transfer(eventId: string, ministryId: string, expectedVersion: number): Promise<MinistryEvent>;
   /** Locais em uso no ministério, sem diferenciar caixa e acentos. */
   suggestLocations(ministryId: string, search: string): Promise<LocationSuggestion[]>;
   list(ministryId: string): Promise<MinistryEvent[]>;
   get(eventId: string): Promise<MinistryEvent>;
+  /** Cria o evento em todas as datas, ou em nenhuma; devolve a primeira. */
   create(input: CreateEventInput): Promise<MinistryEvent>;
+  /** O mesmo evento em mais uma data, com o mesmo repertório (BR39); devolve a data nova. */
+  addDate(eventId: string, date: EventDateInput): Promise<MinistryEvent>;
+  /** O título muda em todas as datas do evento; o resto, só nesta. */
   update(eventId: string, input: UpdateEventInput, expectedVersion: number): Promise<MinistryEvent>;
+  /** Cancela só esta data. */
   cancel(eventId: string): Promise<MinistryEvent>;
+  /** Encerra o evento de um dia que já começou; repetir não muda nada. */
+  finish(eventId: string): Promise<MinistryEvent>;
 }
 
 export interface SongSearchInput {
@@ -158,6 +201,17 @@ export interface SongSearchInput {
   readonly theme?: SongTheme;
   readonly page: number;
   readonly pageSize: number;
+}
+
+/** O que da versão publicada ajuda a escolher entre cifras de mesmo nome. */
+export interface PublishedVersionSummary {
+  readonly originalKey: string;
+  readonly revision: number;
+}
+
+export interface SongListing extends CatalogSong {
+  /** Ausente nas respostas de um servidor anterior a este campo. */
+  readonly current?: PublishedVersionSummary;
 }
 
 export interface SongDetail {
@@ -174,8 +228,18 @@ export interface SongDetail {
 }
 
 export interface VersionProposal {
+  readonly artists?: readonly string[];
   readonly chordPro: string;
   readonly originalKey: string;
+  /** As notas extremas da melodia, no tom original (BR54). */
+  readonly melody?: MelodyRange;
+  /** Só valem na música quando a moderação aprova a versão; um serviço vazio não a altera (BR19). */
+  readonly links?: Partial<SongLinks>;
+  /**
+   * Momentos, tempos e categorias que a versão propõe; só valem na música quando a moderação a
+   * aprova (BR21). Ausente, ou igual ao da música, não muda as marcações.
+   */
+  readonly tags?: SongTagging;
 }
 
 export interface SongSubmission {
@@ -184,6 +248,8 @@ export interface SongSubmission {
   readonly artists: readonly string[];
   readonly chordPro: string;
   readonly originalKey: string;
+  /** As notas extremas da melodia, no tom original (BR54). */
+  readonly melody?: MelodyRange;
   readonly moments: readonly LiturgicalMoment[];
   /** Vazio ou ausente significa adequada a qualquer tempo. */
   readonly seasons?: readonly LiturgicalSeason[];
@@ -200,7 +266,7 @@ export interface ArtistSearchInput {
 }
 
 export interface SongsApi {
-  search(input: SongSearchInput): Promise<Page<CatalogSong>>;
+  search(input: SongSearchInput): Promise<Page<SongListing>>;
   /** Artistas com música publicada, achados pelo nome e em ordem de nome (RF06). */
   artists(input: ArtistSearchInput): Promise<Page<ArtistSummary>>;
   /** Um artista com música publicada; sem ela, `not_found`. */
@@ -233,7 +299,7 @@ export interface AuditEntry {
   readonly songId: string;
   readonly songTitle: string;
   readonly versionId?: string;
-  /** Evidência de autorização ou motivo; restrito a moderadores (BR05). */
+  /** Anotação da decisão ou o motivo; restrita a moderadores. */
   readonly note: string;
 }
 
@@ -244,23 +310,8 @@ export interface ModerationQueue {
   readonly history: readonly AuditEntry[];
 }
 
-/**
- * A autorização registrada de uma versão publicada (ADR-014), só para a moderação. Os campos
- * que não eram registrados antes do modelo completo vêm vazios nos registros anteriores.
- */
-export interface RecordedRights {
-  readonly evidence: string;
-  readonly grantor: string | null;
-  readonly attribution: string | null;
-  readonly territory: readonly string[] | null;
-  readonly expiresOn: string | null;
-  readonly uses: RightsUses;
-}
-
 export interface ModerationCase {
   readonly song: CatalogSong;
-  /** Da versão em uso; `null` numa música ainda em moderação. */
-  readonly rights: RecordedRights | null;
   readonly authorName: string | null;
   /** Quem consulta enviou a cifra e, por isso, não a aprova (BR22). */
   readonly ownSubmission: boolean;
@@ -303,13 +354,29 @@ export interface SetlistState {
   readonly canPublish: boolean;
 }
 
+/** PDF para imprimir, PowerPoint para projetar (ADR-045). */
+export type SetlistExportFile = 'pdf' | 'pptx';
+/** Com cifra ou só a letra. */
+export type SetlistExportContent = 'chords' | 'lyrics';
+export type SetlistExportSource = 'draft' | 'published';
+
 export interface SetlistsApi {
+  /** Disponível quando a fonte de dados oferece exportação. */
+  exportFile?(
+    eventId: string,
+    file: SetlistExportFile,
+    source: SetlistExportSource,
+    content?: SetlistExportContent,
+  ): Promise<ArrayBuffer>;
   get(eventId: string): Promise<SetlistState>;
   saveDraft(eventId: string, draft: SetlistDraft, expectedVersion: number): Promise<SetlistState>;
   publish(eventId: string, idempotencyKey: string): Promise<SetlistState>;
 }
 
 export interface OfflineManifestDto {
+  /** Ausente nas respostas de servidores anteriores às playlists: é de evento (ADR-037). */
+  readonly kind?: 'event' | 'playlist';
+  /** Na playlist, o id dela. */
   readonly eventId: string;
   readonly eventTitle: string;
   readonly revision: number;
@@ -321,7 +388,10 @@ export interface OfflineManifestDto {
     readonly hash: string;
     readonly songTitle: string;
     readonly originalKey: string;
+    /** Ausente quando ninguém informou as notas da melodia (BR54). */
+    readonly melody?: MelodyRange;
     readonly eventKey: string;
+    readonly capo?: number;
     readonly moment: LiturgicalMoment | null;
     /** Nome livre do momento do retiro (ADR-025). */
     readonly momentName: string | null;
@@ -330,32 +400,273 @@ export interface OfflineManifestDto {
   }[];
 }
 
-/**
- * `read`: exibir a revisão publicada. `download`: guardá-la no aparelho, o que só vale para
- * as versões cuja autorização concede a cópia offline e não venceu (ADR-014).
- */
-export type OfflinePurpose = 'read' | 'download';
+export interface OfflinePackageDto {
+  readonly manifest: OfflineManifestDto;
+  readonly payloads: Readonly<Record<string, string>>;
+}
 
 export interface OfflineApi {
-  manifest(
-    eventId: string,
-    purpose?: OfflinePurpose,
-  ): Promise<{ manifest: OfflineManifestDto; payloads: Readonly<Record<string, string>> }>;
+  manifest(eventId: string): Promise<OfflinePackageDto>;
+}
+
+export interface SavePlaylistInput {
+  readonly name: string;
+  /** As músicas na ordem; sem repetir (BR33). */
+  readonly songIds: readonly string[];
+  /** A revisão que a pessoa viu; se mudou, a gravação é recusada com `conflict`. */
+  readonly revision: number;
+}
+
+/** Playlists pessoais (BR33, ADR-037): só a dona as lê ou muda; as demais contas recebem `not_found`. */
+export interface PlaylistsApi {
+  /** As da conta, da mais recente para a mais antiga. */
+  list(): Promise<PlaylistSummary[]>;
+  get(playlistId: string): Promise<Playlist>;
+  /** Cria vazia; recusa com `validation` acima de 50 playlists (BR33). */
+  create(input: { name: string }): Promise<Playlist>;
+  /** Troca nome e músicas de uma vez; `conflict` se a revisão não é a atual. */
+  save(playlistId: string, input: SavePlaylistInput): Promise<Playlist>;
+  /** Adiciona sem repetir. Se a música já existe, atualiza apenas o ajuste enviado. */
+  addSong(
+    playlistId: string,
+    songId: string,
+    arrangement?: Arrangement,
+    revision?: number,
+  ): Promise<Playlist>;
+  remove(playlistId: string): Promise<void>;
+  /** O pacote para uso sem rede, como o do repertório de um evento (BR36). */
+  offlinePackage(playlistId: string): Promise<OfflinePackageDto>;
 }
 
 export interface PlansApi {
-  list(): Promise<Plan[]>;
-  mine(): Promise<{ planId: PlanId }>;
+  /**
+   * O plano da conta e o que ele libera, como o servidor decide (RF24, ADR-046). A falha desta
+   * consulta não tira acesso a nada (BR48).
+   */
+  mine(): Promise<AccountEntitlements>;
+}
+
+export interface UserSearchInput {
+  /** Parte do nome ou do e-mail; vazio lista todas as contas. */
+  readonly query: string;
+  readonly page: number;
+  readonly pageSize: number;
+}
+
+/** Um pedido de preenchimento dos links do YouTube e do Spotify (ADR-032, BR25). */
+export interface LinkFillRequest {
+  readonly id: string;
+  readonly requestedAt: string;
+  readonly state: 'open' | 'completed';
+  /** Links gravados por este pedido. */
+  readonly filled: Readonly<Record<MediaProvider, number>>;
+  /** Buscas que falharam; cada rodada tenta de novo. */
+  readonly failed: number;
+  /** Até quando o serviço pediu para esperar (cota do dia ou limite de ritmo). */
+  readonly pausedUntil: Readonly<Record<MediaProvider, string | null>>;
+  readonly completedAt: string | null;
+}
+
+export interface LinkFillRemaining {
+  /** Músicas publicadas sem o link do serviço. */
+  readonly withoutLink: number;
+  /** Entre elas, as que ainda não foram buscadas. */
+  readonly unsearched: number;
+}
+
+export interface LinkFillStatus {
+  /** Quais serviços têm chave configurada no servidor. */
+  readonly available: Readonly<Record<MediaProvider, boolean>>;
+  /** O último pedido; `null` se nunca houve um. */
+  readonly request: LinkFillRequest | null;
+  readonly remaining: Readonly<Record<MediaProvider, LinkFillRemaining>>;
+}
+
+/** Exclusivo de administradores da plataforma (BR24); o servidor recusa os demais. */
+export interface AdminApi {
+  /** Quem tem algum papel vem primeiro; dentro de cada grupo, em ordem de nome. */
+  searchUsers(input: UserSearchInput): Promise<Page<User>>;
+  /** Concede ou retira um papel e devolve a conta como ficou. */
+  setRole(userId: string, role: PlatformRole, granted: boolean): Promise<User>;
+  /** Andamento do preenchimento de links da Biblioteca. */
+  linkFillStatus(): Promise<LinkFillStatus>;
+  /**
+   * Pede o preenchimento e devolve o andamento. Havendo um pedido aberto, devolve o mesmo.
+   * Recusa com `conflict` e `link-fill-unavailable` quando o servidor não tem chave de nenhum serviço.
+   */
+  requestLinkFill(): Promise<LinkFillStatus>;
+}
+
+/** Como está o compartilhamento do repertório de um evento por link (BR40, ADR-041). */
+export interface SetlistShareStatus {
+  /** Quem pode publicar o repertório gera e desativa os links. */
+  readonly canShare: boolean;
+  /** Links que ainda abrem o repertório; o endereço de cada um só aparece ao ser gerado. */
+  readonly activeLinks: number;
+  /** Quando o link mais recente foi gerado (ISO 8601, UTC). */
+  readonly sharedSince: string | null;
+}
+
+/** Item do repertório recebido: o da revisão publicada, com o necessário para tocar. */
+export interface SharedSetlistItem {
+  readonly itemKey: string;
+  readonly songId: string;
+  readonly songVersionId: string;
+  readonly hash: string;
+  readonly songTitle: string;
+  readonly originalKey: string;
+  readonly melody?: MelodyRange;
+  readonly eventKey: string;
+  readonly capo?: number;
+  readonly moment: LiturgicalMoment | null;
+  readonly momentName: string | null;
+  readonly links: SongLinks;
+}
+
+/**
+ * O repertório que um link abre: a última revisão publicada do evento, com quem o fez e o
+ * nome, o tipo e a data do evento, sem local nem pessoas (BR40).
+ */
+export interface SharedSetlistDto {
+  readonly code: string;
+  /** O ministério, ou o nome da pessoa quando vem de um espaço pessoal. */
+  readonly source: { readonly name: string; readonly personal: boolean };
+  readonly event: {
+    readonly title: string;
+    readonly type: EventType;
+    readonly startsAt: string;
+    readonly endDate: string | null;
+    readonly timezone: string;
+  };
+  readonly revision: number;
+  readonly publishedAt: string;
+  readonly items: readonly SharedSetlistItem[];
+  /** ChordPro por `songVersionId`. */
+  readonly payloads: Readonly<Record<string, string>>;
+}
+
+/** Compartilhar o repertório publicado de um evento por link (BR40, ADR-041). */
+export interface SetlistSharingApi {
+  status(eventId: string): Promise<SetlistShareStatus>;
+  /** Gera mais um link; os anteriores continuam valendo. Devolve o código, mostrado só agora. */
+  create(eventId: string): Promise<{ readonly code: string }>;
+  /** Desativa todos os links do evento. */
+  stop(eventId: string): Promise<void>;
+  /** Qualquer conta abre o link; link desativado ou inexistente responde `not_found`. */
+  open(code: string): Promise<SharedSetlistDto>;
+}
+
+/** O que o formulário manda ao criar um evento que se repete (BR42, ADR-043). */
+export interface CreateRecurrenceInput {
+  readonly ministryId: string;
+  readonly type: EventType;
+  readonly title: string;
+  readonly location: string;
+  readonly timezone: string;
+  /** HH:MM no fuso do local. */
+  readonly startTime: string;
+  readonly rule: RecurrenceRule;
+}
+
+/** "Esta e as seguintes": a regra nova, a partir de `fromDate` (BR43). */
+export interface ChangeRecurrenceInput {
+  readonly fromDate: string;
+  readonly title: string;
+  readonly location: string;
+  readonly timezone: string;
+  readonly startTime: string;
+  readonly pattern: RecurrencePattern;
+  readonly end: RecurrenceEnd;
+}
+
+export interface RecurrenceCreated {
+  readonly recurrence: EventRecurrence;
+  /** A primeira ocorrência, para o app abri-la. */
+  readonly firstOccurrence: MinistryEvent;
+}
+
+export interface RecurrenceChanged {
+  readonly recurrence: EventRecurrence;
+  /** Quantas ocorrências saíram da repetição e ficaram como eventos avulsos. */
+  readonly releasedCount: number;
+}
+
+export interface RecurrencesApi {
+  /** As que ainda valem, para o calendário prever as próximas datas. */
+  list(ministryId: string): Promise<EventRecurrence[]>;
+  /** Também encerrada: a ocorrência passada ainda mostra de onde veio. */
+  get(recurrenceId: string): Promise<EventRecurrence>;
+  create(input: CreateRecurrenceInput): Promise<RecurrenceCreated>;
+  change(
+    recurrenceId: string,
+    input: ChangeRecurrenceInput,
+    expectedVersion: number,
+  ): Promise<RecurrenceChanged>;
+  end(recurrenceId: string, fromDate: string, expectedVersion: number): Promise<RecurrenceChanged>;
+}
+
+/** As plataformas do app, em que o aparelho dá um token do FCM ou do APNs. */
+export type NativePushPlatform = 'android' | 'ios';
+/** Onde o aviso chega (ADR-044). */
+export type PushPlatform = NativePushPlatform | 'web';
+
+/** O endereço deste aparelho: o token do app, ou a inscrição do navegador e as chaves dela. */
+export type DeviceSubscription =
+  | { readonly platform: NativePushPlatform; readonly token: string }
+  | {
+      readonly platform: 'web';
+      readonly endpoint: string;
+      readonly keys: { readonly p256dh: string; readonly auth: string };
+    };
+
+export interface PushConfig {
+  /** As plataformas do app com serviço de push configurado no servidor. */
+  readonly channels: readonly NativePushPlatform[];
+  /** A chave pública VAPID, com que o navegador se inscreve; `null` sem Web Push no servidor. */
+  readonly webPushPublicKey: string | null;
+}
+
+export interface DeviceReminderStatus {
+  /** O aparelho desta sessão recebe os avisos; numa sessão nova, nunca (BR45). */
+  readonly active: boolean;
+  /** A pessoa o ativou, mas o serviço de push deixou de aceitar o endereço: falta renová-lo. */
+  readonly expired: boolean;
+}
+
+/** Os avisos por notificação push (BR44, BR45, ADR-044). */
+export interface NotificationsApi {
+  /** Quando cada aviso sai, para a conta inteira; sem escolha, os padrões. */
+  preferences(): Promise<NotificationPreferences>;
+  changePreferences(preferences: NotificationPreferences): Promise<NotificationPreferences>;
+  pushConfig(): Promise<PushConfig>;
+  /**
+   * Ativa os avisos no aparelho ou navegador desta sessão. Sem serviço de push para a plataforma,
+   * recusa com a mensagem `push-unavailable`.
+   */
+  subscribeDevice(subscription: DeviceSubscription): Promise<void>;
+  /**
+   * Dá o endereço novo do aparelho que a pessoa já ativou nesta sessão; `false` se ela o desativou
+   * nesse meio-tempo. Nunca ativa.
+   */
+  renewDevice(subscription: DeviceSubscription): Promise<boolean>;
+  /** Desativa os avisos no aparelho desta sessão. */
+  unsubscribeDevice(): Promise<void>;
+  deviceStatus(): Promise<DeviceReminderStatus>;
 }
 
 export interface ApiClient {
   readonly session: SessionApi;
   readonly ministries: MinistriesApi;
   readonly events: EventsApi;
+  readonly recurrences: RecurrencesApi;
   readonly songs: SongsApi;
   readonly liturgy: LiturgyApi;
   readonly setlists: SetlistsApi;
   readonly offline: OfflineApi;
+  readonly playlists: PlaylistsApi;
+  readonly sharing: SetlistSharingApi;
   readonly plans: PlansApi;
   readonly moderation: ModerationApi;
+  readonly admin: AdminApi;
+  readonly notifications: NotificationsApi;
 }

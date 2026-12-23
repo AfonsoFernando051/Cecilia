@@ -1,8 +1,8 @@
-import type { SongTags } from '@missa/domain';
+import type { SongTagging } from '@missa/domain';
 import type { Messages } from './messages';
 
 /** Para a moderação conferir e para o registro dela. Sem tempo marcado, vale para todos; sem categoria, nenhuma. */
-export function describeSongTags({ moments, seasons, themes }: SongTags, t: Messages) {
+export function describeSongTags({ moments, seasons, themes }: SongTagging, t: Messages) {
   return {
     moments: t.moderation.indicatedMoments(
       moments.map((moment) => t.moments[moment]).join(', ') || t.moderation.noMoment,
@@ -17,5 +17,5 @@ export function describeSongTags({ moments, seasons, themes }: SongTags, t: Mess
 }
 
 /** Uma linha só, para o registro da moderação. */
-export const songTagsNote = (tags: SongTags, t: Messages) =>
+export const songTagsNote = (tags: SongTagging, t: Messages) =>
   Object.values(describeSongTags(tags, t)).join(' · ');

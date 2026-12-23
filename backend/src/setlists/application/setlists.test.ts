@@ -49,49 +49,60 @@ const entrance: SetlistItem = {
   eventKey: 'G',
 };
 
-const published = (originalKey: string, transposition: boolean): SetlistVersionReference => ({
-  songId: 'song-1',
-  publishable: true,
-  originalKey,
-  permissions: { transposition },
-});
+const published = (): SetlistVersionReference => ({ songId: 'song-1', publishable: true });
 
 class InMemorySetlists implements SetlistRepository {
   draftVersion = 1;
   items: SetlistItem[] = [];
   readonly revisions: SetlistRevision[] = [];
+  /** Os repertórios que o caso de uso pediu. */
+  readonly asked = new Set<string>();
   private readonly keys = new Set<string>();
 
-  lock(): Promise<number> {
+  lock(setlistId: string): Promise<number> {
+    this.asked.add(setlistId);
     return Promise.resolve(this.draftVersion);
   }
 
-  readDraft(_eventId: string, canEdit: boolean): Promise<StoredDraft> {
+  async readState(setlistId: string, canEdit: boolean) {
+    return {
+      ...(await this.readDraft(setlistId, canEdit)),
+      published: await this.latestRevision(setlistId),
+    };
+  }
+
+  readDraft(setlistId: string, canEdit: boolean): Promise<StoredDraft> {
+    this.asked.add(setlistId);
     return Promise.resolve({
       draftVersion: this.draftVersion,
       draft: { items: canEdit ? this.items : [] },
     });
   }
 
-  draftItems(): Promise<SetlistItem[]> {
+  draftItems(setlistId: string): Promise<SetlistItem[]> {
+    this.asked.add(setlistId);
     return Promise.resolve(this.items);
   }
 
-  replaceDraft(_eventId: string, items: readonly SetlistItem[]): Promise<void> {
+  replaceDraft(setlistId: string, items: readonly SetlistItem[]): Promise<void> {
+    this.asked.add(setlistId);
     this.items = [...items];
     this.draftVersion += 1;
     return Promise.resolve();
   }
 
-  latestRevision(): Promise<SetlistRevision | null> {
+  latestRevision(setlistId: string): Promise<SetlistRevision | null> {
+    this.asked.add(setlistId);
     return Promise.resolve(this.revisions.at(-1) ?? null);
   }
 
-  wasPublished(_eventId: string, idempotencyKey: string): Promise<boolean> {
+  wasPublished(setlistId: string, idempotencyKey: string): Promise<boolean> {
+    this.asked.add(setlistId);
     return Promise.resolve(this.keys.has(idempotencyKey));
   }
 
-  insertRevision(_eventId: string, revision: SetlistRevision, key: string): Promise<void> {
+  insertRevision(setlistId: string, revision: SetlistRevision, key: string): Promise<void> {
+    this.asked.add(setlistId);
     this.revisions.push(revision);
     this.keys.add(key);
     return Promise.resolve();
@@ -142,7 +153,7 @@ describe('Setlists', () => {
   beforeEach(() => {
     lookedUp = event;
     setlists = new InMemorySetlists();
-    catalog = new InMemoryCatalog(new Map([['version-1', published('G', false)]]));
+    catalog = new InMemoryCatalog(new Map([['version-1', published()]]));
     useCase = new Setlists({
       setlists,
       events,
@@ -189,7 +200,7 @@ describe('Setlists', () => {
     });
 
     it('accepts only published content for a new item', async () => {
-      catalog.references.set('version-1', { ...published('G', false), publishable: false });
+      catalog.references.set('version-1', { ...published(), publishable: false });
 
       expect(await refusalOf(save([entrance]))).toEqual({
         kind: 'invalid',
@@ -199,15 +210,14 @@ describe('Setlists', () => {
 
     it('keeps an item already in the draft after its song is taken down', async () => {
       await save([entrance]);
-      catalog.references.set('version-1', { ...published('G', false), publishable: false });
+      catalog.references.set('version-1', { ...published(), publishable: false });
 
       await expect(save([entrance])).resolves.toMatchObject({ draft: { items: [entrance] } });
     });
 
-    it('needs the transposition granted to change the key', async () => {
-      expect(await refusalOf(save([{ ...entrance, eventKey: 'A' }]))).toEqual({
-        kind: 'invalid',
-        code: 'transposition-not-allowed',
+    it('lets any song be used in another key', async () => {
+      await expect(save([{ ...entrance, eventKey: 'A' }])).resolves.toMatchObject({
+        draft: { items: [{ eventKey: 'A' }] },
       });
     });
 
@@ -257,6 +267,22 @@ describe('Setlists', () => {
         kind: 'invalid',
         code: 'empty-setlist',
       });
+    });
+  });
+
+  describe('an event on several dates (BR39)', () => {
+    it('reads, saves and publishes one setlist, the one of the first date', async () => {
+      lookedUp = { ...event, seriesId: 'first-date' };
+
+      await save([entrance]);
+      await useCase.publish(COORDINATOR, event.id, 'key-1');
+      const state = await useCase.state(COORDINATOR, event.id);
+      const published = await useCase.published(MUSICIAN, event.id);
+
+      expect([...setlists.asked]).toEqual(['first-date']);
+      // Quem pediu continua vendo a data que abriu.
+      expect(state.eventId).toBe(event.id);
+      expect(published.event).toBe(lookedUp);
     });
   });
 

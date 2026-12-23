@@ -13,7 +13,11 @@ import {
   MockControlsProvider,
   readApiMode,
   type ApiMode,
+  type AppVisibility,
+  type FrameScheduler,
+  type MicrophoneSource,
   type PlatformServices,
+  type PushDevice,
 } from '@missa/app-core';
 import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { ThemeProvider } from 'next-themes';
@@ -23,11 +27,17 @@ import { OfflineShell } from '../features/downloads/offline-shell';
 import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-offline-store';
 import { createLocalIdentityStore } from '../features/session/local-identity-store';
 import { readCsrfToken, runExclusive } from '../features/session/web-session';
-import { browserNetwork, openInNewTab } from './browser-media';
+import { browserNetwork, browserVisibility, openInNewTab } from './browser-media';
+import { browserFrames } from './browser-frames';
+import { browserMicrophone } from './browser-microphone';
+import { downloadFile } from './download-file';
 import { createGoogleIdentityServices } from './google-identity-services';
+import { tabMinistryChoice } from './tab-ministry-choice';
+import { createWebPushDevice } from './web-push-device';
 import { interfaceMessages, songTagsNote, type Messages } from '@missa/i18n';
 
 interface AppProvidersProps {
+  readonly nonce?: string | undefined;
   readonly children: ReactNode;
   readonly clock?: () => Date;
   /** Idioma da interface (ADR-027); sem ele, pt-BR. */
@@ -44,6 +54,13 @@ interface AppProvidersProps {
   readonly google?: GoogleWeb | null | undefined;
   /** Substitui o IndexedDB, onde o modo real guarda as cópias (ADR-016), em testes. */
   readonly openOfflineStore?: (accountId: string) => OfflineStore;
+  /** Substituem o microfone e a visibilidade da aba, usados pelo afinador (ADR-033), em testes. */
+  readonly microphone?: MicrophoneSource;
+  readonly appVisibility?: AppVisibility;
+  /** Quadros da tela para a rolagem automática; os testes os avançam à mão. */
+  readonly frames?: FrameScheduler;
+  /** Substitui as notificações deste navegador (ADR-044), em testes. */
+  readonly pushDevice?: PushDevice;
 }
 
 /** Mesma origem da web: a reescrita do Next ou o proxy encaminham para o backend. */
@@ -94,6 +111,7 @@ const createDemoServer = () =>
 
 /** Raiz de composição da web: único ponto que conhece os adaptadores de dados. */
 export function AppProviders({
+  nonce,
   children,
   clock = systemClock,
   messages,
@@ -102,6 +120,10 @@ export function AppProviders({
   session,
   google,
   openOfflineStore,
+  microphone = browserMicrophone,
+  appVisibility = browserVisibility,
+  frames = browserFrames,
+  pushDevice,
 }: AppProvidersProps) {
   const [composition] = useState(() => {
     const server = mode === 'demo' ? (mock ?? createDemoServer()) : null;
@@ -120,7 +142,16 @@ export function AppProviders({
       openOfflineStore: keepsCopies,
       syncTriggers: onBrowserReconnect,
       openLink: openInNewTab,
+      saveFile: downloadFile,
       network: browserNetwork,
+      // O afinador usa o microfone de verdade também na demonstração: não há som fictício.
+      microphone,
+      appVisibility,
+      frames,
+      // Recarregar a demonstração já a recomeça do zero.
+      ministryChoice: mode === 'real' ? tabMinistryChoice : undefined,
+      // A demonstração não tem serviço de push nem service worker.
+      pushDevice: pushDevice ?? (mode === 'real' ? createWebPushDevice() : undefined),
     };
     return {
       services,
@@ -136,7 +167,7 @@ export function AppProviders({
   );
 
   return (
-    <ThemeProvider attribute="class" enableSystem defaultTheme="system">
+    <ThemeProvider nonce={nonce} attribute="class" enableSystem defaultTheme="system">
       {mode === 'real' && process.env.NODE_ENV === 'production' && <OfflineShell />}
       {/* Os controles do servidor simulado só existem na demonstração. */}
       {composition.controls ? (

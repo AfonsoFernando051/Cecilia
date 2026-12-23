@@ -2,7 +2,7 @@
 
 import type { SongDetail } from '@missa/api-client';
 import {
-  massMoments,
+  songThemeOfEvent,
   type EventType,
   type LiturgicalDay,
   type LiturgicalMoment,
@@ -19,6 +19,7 @@ import {
   useMessages,
 } from '@missa/app-core';
 import { PublishDialog } from './publish-dialog';
+import { MassMoments } from './mass-moments';
 import { RetreatMoments } from './retreat-moments';
 import { SetlistItemRow } from './setlist-item-row';
 import { SongPicker } from './song-picker';
@@ -45,53 +46,30 @@ function useNewItem() {
   });
 }
 
-function EmptyMoments({ editor, date, day }: Omit<SetlistEditorProps, 'eventType' | 'alone'>) {
-  const t = useMessages();
-  const newItem = useNewItem();
-  const used = new Set(editor.draft.items.map((item) => item.moment));
-  const missing = massMoments(day).filter((moment) => !used.has(moment));
-  if (missing.length === 0) return null;
-  return (
-    <section className="grid gap-2" aria-labelledby="moments-title">
-      <h3 id="moments-title" className="text-base">
-        {t.setlist.momentsWithoutSong}
-      </h3>
-      <ul className="flex flex-wrap gap-2">
-        {missing.map((moment) => (
-          <li key={moment}>
-            <SongPicker
-              date={date}
-              moment={moment}
-              onPick={(detail) =>
-                editor.dispatch({ type: 'insert-by-moment', item: newItem(detail, moment) })
-              }
-              trigger={
-                <Button variant="outline" size="sm" aria-label={t.setlist.addIn(t.moments[moment])}>
-                  <Plus aria-hidden size={16} />
-                  {t.moments[moment]}
-                </Button>
-              }
-            />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
+/** O que o rascunho guarda e o que os músicos veem agora (RF16). */
+function PublicationSummary({
+  editor,
+  alone,
+}: {
+  editor: SetlistEditorController;
+  alone: boolean;
+}) {
   const t = useMessages();
   const published = editor.server?.published;
+  const draft = editor.isDirty ? t.setlist.draftUnsaved : t.setlist.draftUpToDate;
+  const audience = alone
+    ? published
+      ? t.setlist.alonePublished(published.number)
+      : t.setlist.aloneNotPublished
+    : !published
+      ? t.setlist.musiciansSeeNothing
+      : editor.publicationOutdated
+        ? t.setlist.musiciansStillSee(published.number)
+        : t.setlist.musiciansSee(published.number);
   return (
-    <div className="flex flex-wrap gap-2">
-      <span className={published ? 'badge badge-success' : 'badge'}>
-        {published ? t.setlist.publishedRevision(published.number) : t.setlist.notPublished}
-      </span>
-      {editor.publicationOutdated && published && (
-        <span className="badge badge-warning">{t.setlist.unpublishedChanges}</span>
-      )}
-      {editor.isDirty && <span className="badge">{t.setlist.unsavedDraft}</span>}
-    </div>
+    <p className="min-w-[12rem] flex-1 text-sm text-muted-foreground">
+      {draft} {audience}
+    </p>
   );
 }
 
@@ -101,6 +79,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
   const demo = useApiMode() === 'demo';
   const notices = {
     saved: t.setlist.saved,
+    reused: t.setlist.reused,
     published: demo ? t.setlist.publishedSimulated : t.setlist.published,
   };
   const lookup = useSongDetails(draft.items.map((item) => item.songId));
@@ -108,10 +87,13 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
 
   return (
     <div className="grid gap-5">
-      <PublicationStatus editor={editor} />
-      {draft.items.length === 0 ? (
+      {draft.items.length === 0 && (
         <EmptyState title={t.setlist.emptyTitle} message={t.setlist.empty[eventType]} />
-      ) : eventType === 'retreat' ? null : (
+      )}
+      {eventType === 'mass' && (
+        <MassMoments editor={editor} date={date} day={day} lookup={lookup} newItem={newItem} />
+      )}
+      {eventType !== 'mass' && eventType !== 'retreat' && draft.items.length > 0 && (
         <ol aria-label={t.setlist.title} className="panel divided px-4">
           {draft.items.map((item, index) => (
             <SetlistItemRow
@@ -122,6 +104,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
               isLast={index === draft.items.length - 1}
               lookup={lookup(item.songId)}
               dispatch={editor.dispatch}
+              headingLevel="h3"
             />
           ))}
         </ol>
@@ -138,6 +121,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
           <SongPicker
             date={date}
             moment={null}
+            theme={songThemeOfEvent(eventType)}
             onPick={(detail) => editor.dispatch({ type: 'add', item: newItem(detail, null) })}
             trigger={
               <Button variant="outline">
@@ -148,7 +132,6 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
           />
         </div>
       )}
-      {eventType === 'mass' && <EmptyMoments editor={editor} date={date} day={day} />}
       {failure !== null && (
         <div className="grid justify-items-start gap-2">
           <ErrorState error={failure} />
@@ -157,7 +140,9 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
           </Button>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+      {/* No celular a barra fica presa no pé da tela, à mão no fim de uma lista longa. */}
+      <div className="flex flex-wrap items-center gap-3 border-t border-border bg-background py-3 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-4 max-lg:px-4 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] md:max-lg:-mx-8 md:max-lg:px-8 lg:pt-4">
+        <PublicationSummary editor={editor} alone={alone} />
         <Button variant="outline" disabled={pending} onClick={() => void editor.save()}>
           {t.setlist.saveDraft}
         </Button>
@@ -171,7 +156,11 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
         ) : (
           <p className="text-sm text-muted-foreground">{t.setlist.cannotPublish}</p>
         )}
-        {notice && <StatusMessage>{notices[notice]}</StatusMessage>}
+        {notice && (
+          <div className="basis-full">
+            <StatusMessage>{notices[notice]}</StatusMessage>
+          </div>
+        )}
       </div>
     </div>
   );

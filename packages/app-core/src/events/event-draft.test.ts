@@ -1,12 +1,18 @@
 import { ptBR } from '@missa/i18n';
 import { describe, expect, it } from 'vitest';
 import {
+  changeEventDate,
+  chosenDays,
   EVENT_TIMEZONES,
   eventFormValuesOf,
   eventTimezoneOptions,
   newEventValues,
+  nextDateValues,
   validateEventDraft,
+  withAnotherDate,
+  withoutDate,
 } from './event-draft';
+import { NO_REPEAT } from './repeat-choice';
 
 const valid = {
   type: 'mass',
@@ -16,6 +22,9 @@ const valid = {
   endTime: '',
   time: '10:00',
   location: 'Igreja',
+  timezone: 'America/Sao_Paulo',
+  otherDates: [],
+  repeat: NO_REPEAT,
 } as const;
 
 describe('validateEventDraft', () => {
@@ -25,7 +34,7 @@ describe('validateEventDraft', () => {
 
   it('explains every missing field', () => {
     expect(
-      validateEventDraft({ ...valid, title: ' ', date: null, time: '', location: '' }, ptBR),
+      validateEventDraft({ ...valid, title: ' ', date: '', time: '', location: '' }, ptBR),
     ).toEqual({
       title: 'Informe o título.',
       date: 'Informe a data.',
@@ -77,6 +86,102 @@ describe('validateEventDraft', () => {
   });
 });
 
+describe('validateEventDraft with several dates (BR39)', () => {
+  const sunday = { date: '2026-12-20', time: '10:00', endDate: '', endTime: '' };
+
+  it('accepts other dates, even on the same day at another time', () => {
+    const otherDates = [sunday, { ...sunday, time: '19:00' }];
+
+    expect(validateEventDraft({ ...valid, otherDates }, ptBR)).toEqual({});
+  });
+
+  it('explains what is missing in each date', () => {
+    const empty = { ...sunday, date: '', time: '' };
+
+    expect(validateEventDraft({ ...valid, otherDates: [sunday, empty] }, ptBR)).toEqual({
+      otherDates: new Map([[empty, { date: 'Informe a data.', time: 'Informe o horário.' }]]),
+    });
+  });
+
+  it('keeps each error with its date when another leaves the form, until it changes', () => {
+    const twoMissing = withAnotherDate(withAnotherDate(newEventValues('2026-12-19')));
+    const filled = changeEventDate(twoMissing, 1, 'date', '2026-12-27');
+    const { otherDates: errors } = validateEventDraft(filled, ptBR);
+
+    const errorsOf = (values: typeof filled) => values.otherDates.map((date) => errors?.get(date));
+    expect(errorsOf(filled)).toEqual([{ date: 'Informe a data.' }, undefined]);
+    expect(errorsOf(withoutDate(filled, 0))).toEqual([undefined]);
+    expect(errorsOf(changeEventDate(filled, 0, 'date', '2026-12-20'))).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('points at the date that repeats an earlier one, the first included', () => {
+    const first = { date: valid.date, time: valid.time, endDate: '', endTime: '' };
+    const repeated = { date: 'O evento já tem uma data neste dia e horário.' };
+
+    const again = { ...sunday };
+    const { otherDates } = validateEventDraft(
+      { ...valid, otherDates: [first, sunday, again] },
+      ptBR,
+    );
+
+    expect([first, sunday, again].map((date) => otherDates?.get(date))).toEqual([
+      repeated,
+      undefined,
+      repeated,
+    ]);
+  });
+
+  it('asks for the end of each date of a retreat', () => {
+    const retreat = { ...valid, type: 'retreat', endDate: '2026-12-08', endTime: '16:00' } as const;
+    const july = { date: '2027-07-09', time: '19:00', endDate: '2027-07-08', endTime: '' };
+
+    expect(
+      validateEventDraft({ ...retreat, otherDates: [july] }, ptBR).otherDates?.get(july),
+    ).toEqual({
+      endDate: 'O término não pode ser antes do início.',
+      endTime: 'Informe o horário de término.',
+    });
+  });
+});
+
+describe('the dates of the form', () => {
+  const filled = { ...newEventValues('2026-12-19'), time: '19:00', endTime: '21:00' };
+
+  it('starts another date with the times of the previous one and no day', () => {
+    const once = withAnotherDate(filled);
+    const twice = withAnotherDate(changeEventDate(once, 0, 'time', '10:00'));
+
+    expect(once.otherDates).toEqual([{ date: '', time: '19:00', endDate: '', endTime: '21:00' }]);
+    expect(twice.otherDates.map(({ time }) => time)).toEqual(['10:00', '10:00']);
+    expect(nextDateValues(filled)).toEqual(once.otherDates[0]);
+  });
+
+  it('changes and removes one date, leaving the others', () => {
+    const two = withAnotherDate(withAnotherDate(filled));
+    const changed = changeEventDate(two, 1, 'date', '2026-12-27');
+
+    expect(changed.otherDates.map(({ date }) => date)).toEqual(['', '2026-12-27']);
+    expect(withoutDate(changed, 0).otherDates.map(({ date }) => date)).toEqual(['2026-12-27']);
+    expect(changed.date).toBe('2026-12-19');
+  });
+});
+
+describe('chosenDays', () => {
+  it('lists the days filled in, once each and in order', () => {
+    const sunday = { date: '2026-12-20', time: '10:00', endDate: '', endTime: '' };
+    const otherDates = [sunday, { ...sunday, date: '' }, { ...sunday, date: '2026-12-06' }];
+    const evening = { ...sunday, time: '19:00' };
+
+    expect(
+      chosenDays({ ...newEventValues('2026-12-13'), otherDates: [...otherDates, evening] }),
+    ).toEqual(['2026-12-06', '2026-12-13', '2026-12-20']);
+    expect(chosenDays(newEventValues())).toEqual([]);
+  });
+});
+
 describe('newEventValues', () => {
   it('starts an empty mass in Brasília time', () => {
     expect(newEventValues()).toEqual({
@@ -88,6 +193,8 @@ describe('newEventValues', () => {
       time: '10:00',
       location: '',
       timezone: 'America/Sao_Paulo',
+      otherDates: [],
+      repeat: NO_REPEAT,
     });
   });
 
@@ -122,6 +229,8 @@ describe('eventFormValuesOf', () => {
       time: '22:30',
       location: 'Salão',
       timezone: 'America/Sao_Paulo',
+      otherDates: [],
+      repeat: NO_REPEAT,
     });
   });
 });

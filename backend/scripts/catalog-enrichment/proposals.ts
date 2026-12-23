@@ -77,6 +77,9 @@ export function validate(row: Proposal) {
     throw new BatchError('Informe confiança e motivo para ' + row.id);
   const themes = labels(row.categorias, SONG_THEMES, ptBR.themes);
   const moments = labels(row.momentos, LITURGICAL_MOMENTS, ptBR.moments);
+  // Resenha/Fraternidade é exclusiva (BR29): o banco recusaria a combinação depois.
+  if (themes.includes('fellowship') && (themes.length > 1 || moments.length > 0))
+    throw new BatchError('Resenha/Fraternidade não se combina com outra categoria: ' + row.id);
   if (
     row.confiança !== 'baixa' &&
     (!themes.length || themes.includes('mass') !== Boolean(moments.length))

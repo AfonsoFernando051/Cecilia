@@ -68,6 +68,13 @@ describe('the first access', () => {
     expect(screen.queryByRole('button', { name: 'Usar sozinho' })).toBeNull();
   });
 
+  it('starts in the own space whoever takes part in ministries, until another is chosen', async () => {
+    await renderApp(<HomeScreen />, { justSignedIn: true });
+
+    expect(await screen.findByRole('button', { name: 'Criar evento' })).toBeTruthy();
+    expect(screen.queryByText(/Seu papel/)).toBeNull();
+  });
+
   it('leaves creating or joining a ministry for whenever the person wants', async () => {
     await alone(<JoinMinistryScreen />);
 
@@ -81,7 +88,8 @@ describe('screens of the personal space', () => {
   it('shows no role on the home screen', async () => {
     await alone(<HomeScreen />);
 
-    expect(await screen.findByRole('button', { name: 'Novo evento' })).toBeTruthy();
+    // Sem eventos, criar é a ação do estado vazio.
+    expect(await screen.findByRole('button', { name: 'Criar evento' })).toBeTruthy();
     expect(screen.getByText('Meu espaço')).toBeTruthy();
     expect(screen.queryByText(/Seu papel/)).toBeNull();
   });
@@ -106,7 +114,9 @@ describe('screens of the personal space', () => {
     expect(await screen.findByText('Meu espaço')).toBeTruthy();
     expect(screen.queryByText(/Coordenação/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Excluir minha conta' }));
-    expect(screen.getByText(/O que está no seu espaço pessoal é apagado junto/)).toBeTruthy();
+    expect(
+      screen.getByText(/seus dados pessoais e o que está no seu espaço são apagados/),
+    ).toBeTruthy();
   });
 });
 

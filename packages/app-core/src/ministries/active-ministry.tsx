@@ -3,8 +3,8 @@
 import { queryKeys, type MinistrySummary } from '@missa/api-client';
 import type { Capability } from '@missa/domain';
 import { useQuery } from '@tanstack/react-query';
-import { createContext, use, useState, type ReactNode } from 'react';
-import { useApi, useMessages } from '../platform/services';
+import { createContext, use, useCallback, useState, type ReactNode } from 'react';
+import { useApi, useMessages, useMinistryChoice } from '../platform/services';
 import { withShownName } from './shown-name';
 
 interface ActiveMinistryState {
@@ -15,9 +15,26 @@ interface ActiveMinistryState {
 const ActiveMinistryContext = createContext<ActiveMinistryState | null>(null);
 
 export function ActiveMinistryProvider({ children }: { children: ReactNode }) {
-  const [selectedId, select] = useState<string | null>(null);
+  const choice = useMinistryChoice();
+  const [selectedId, setSelectedId] = useState<string | null>(() => choice?.read() ?? null);
+  const select = useCallback(
+    (ministryId: string | null) => {
+      choice?.write(ministryId);
+      setSelectedId(ministryId);
+    },
+    [choice],
+  );
   return <ActiveMinistryContext value={{ selectedId, select }}>{children}</ActiveMinistryContext>;
 }
+
+function useSelection(): ActiveMinistryState {
+  const state = use(ActiveMinistryContext);
+  if (!state) throw new Error('ActiveMinistryProvider ausente');
+  return state;
+}
+
+/** Só troca o ministério em uso, sem ler a lista; `null` volta ao "Meu espaço". */
+export const useSelectMinistry = () => useSelection().select;
 
 export interface ActiveMinistry {
   readonly ministries: readonly MinistrySummary[];
@@ -32,12 +49,14 @@ export interface ActiveMinistry {
   can(capability: Capability): boolean;
 }
 
-/** Ministério em uso. Alternar não mistura dados: cada consulta é escopada pelo ID (RF02). */
+/**
+ * Ministério em uso. Sem escolha, é o espaço pessoal: quem participa de vários ministérios entra
+ * sempre no "Meu espaço" (BR20). Alternar não mistura dados: cada consulta é escopada pelo ID (RF02).
+ */
 export function useActiveMinistry(): ActiveMinistry {
   const api = useApi();
   const t = useMessages();
-  const state = use(ActiveMinistryContext);
-  if (!state) throw new Error('ActiveMinistryProvider ausente');
+  const state = useSelection();
   const query = useQuery({
     queryKey: queryKeys.ministries,
     queryFn: () => api.ministries.listMine(),
@@ -46,7 +65,10 @@ export function useActiveMinistry(): ActiveMinistry {
   });
   const ministries = query.data ?? [];
   const active =
-    ministries.find((m) => m.ministry.id === state.selectedId) ?? ministries[0] ?? null;
+    ministries.find((m) => m.ministry.id === state.selectedId) ??
+    ministries.find((m) => m.ministry.kind === 'personal') ??
+    ministries[0] ??
+    null;
 
   return {
     ministries,

@@ -4,18 +4,26 @@ import { MOCK_IDS } from './ids';
 const { users, ministries, roles, members } = MOCK_IDS;
 
 export const userFixtures: readonly User[] = [
-  { id: users.ana, displayName: 'Ana Ribeiro', email: 'ana@exemplo.invalid', isModerator: false },
+  {
+    id: users.ana,
+    displayName: 'Ana Ribeiro',
+    email: 'ana@exemplo.invalid',
+    isModerator: false,
+    isAdmin: false,
+  },
   {
     id: users.bruno,
     displayName: 'Bruno Lima',
     email: 'bruno@exemplo.invalid',
     isModerator: false,
+    isAdmin: false,
   },
   {
     id: users.carla,
     displayName: 'Carla Souza',
     email: 'carla@exemplo.invalid',
     isModerator: true,
+    isAdmin: true,
   },
 ];
 
@@ -80,13 +88,16 @@ export const membershipFixtures: readonly MinistryMembership[] = [
         ministryId: ministries.parish,
         roleId: roles.parishMusicians,
         status: 'pending',
-        expiresAt: '2026-12-07T12:00:00.000Z',
+        createdAt: '2026-11-10T12:00:00.000Z',
+        expiresAt: null,
       },
       {
         id: 'invitation-expired',
         ministryId: ministries.parish,
         roleId: roles.parishMusicians,
         status: 'pending',
+        // De quando o convite tinha prazo e servia uma vez.
+        createdAt: '2026-11-13T12:00:00.000Z',
         expiresAt: '2026-11-20T12:00:00.000Z',
       },
       {
@@ -94,7 +105,8 @@ export const membershipFixtures: readonly MinistryMembership[] = [
         ministryId: ministries.parish,
         roleId: roles.parishVocal,
         status: 'revoked',
-        expiresAt: '2026-12-10T12:00:00.000Z',
+        createdAt: '2026-11-12T12:00:00.000Z',
+        expiresAt: null,
       },
     ],
   },

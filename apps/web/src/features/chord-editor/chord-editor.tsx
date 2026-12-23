@@ -2,7 +2,7 @@
 
 import { listKeys, formatKey, parseChordPro } from '@missa/chords';
 import {
-  keepMassOnlyTags,
+  editSongTags,
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
   MEDIA_REFERENCE_MAX_LENGTH,
@@ -27,6 +27,7 @@ import {
 } from '@missa/app-core';
 import { PdfImport } from '../pdf-import/pdf-import';
 import { ArtistFields } from './artist-fields';
+import { MelodyFields } from './melody-fields';
 
 const KEYS = [...listKeys('major'), ...listKeys('minor')].map(formatKey);
 
@@ -50,7 +51,7 @@ interface ChordEditorProps {
 
 /**
  * Editor ChordPro com prévia e envio para moderação (RF07, RF08, simulado). Numa nova
- * versão, título, artista, momentos e tempos são os da música e não aparecem para edição.
+ * versão, o título fica fixo.
  */
 export function ChordEditor({ target, initial }: ChordEditorProps) {
   const t = useMessages();
@@ -67,7 +68,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
   const update = (next: Partial<SongDraft>) => {
     setSubmittedId(null);
     imported.forget();
-    setDraft((current) => keepMassOnlyTags({ ...current, ...next }));
+    setDraft((current) => editSongTags(current, next));
   };
 
   const applyImport: typeof imported.apply = (sheet) => {
@@ -89,29 +90,26 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
     event.preventDefault();
     const id = await submit(draft);
     if (!id) return;
-    // Uma nova versão volta à música, onde a proposta aparece em moderação.
     if (target.kind === 'new') setSubmittedId(id);
-    else router.replace(`/songs/${id}`);
+    router.replace(`/songs/${id}`);
   };
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
       <form className="grid content-start gap-4" onSubmit={onSubmit} noValidate>
         {target.kind === 'new' && (
-          <>
-            <TextField
-              label={t.editor.title}
-              value={draft.title}
-              onChange={(e) => update({ title: e.currentTarget.value })}
-              error={errors.title}
-            />
-            <ArtistFields
-              value={draft.artists}
-              onChange={(artists) => update({ artists })}
-              error={errors.artists}
-            />
-          </>
+          <TextField
+            label={t.editor.title}
+            value={draft.title}
+            onChange={(e) => update({ title: e.currentTarget.value })}
+            error={errors.title}
+          />
         )}
+        <ArtistFields
+          value={draft.artists}
+          onChange={(artists) => update({ artists })}
+          error={errors.artists}
+        />
         <SelectField
           label={t.editor.originalKey}
           value={draft.originalKey}
@@ -145,59 +143,61 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
             ))}
           </ul>
         )}
-        {target.kind === 'new' && (
+        <MelodyFields
+          lowest={draft.melodyLowest ?? null}
+          highest={draft.melodyHighest ?? null}
+          onChange={(lowest, highest) => update({ melodyLowest: lowest, melodyHighest: highest })}
+          error={errors.melody}
+        />
+        <TagCheckboxes
+          legend={t.editor.themes}
+          hint={
+            target.kind === 'new'
+              ? t.editor.themesHint
+              : `${t.editor.themesHint} ${t.editor.versionTagsHint}`
+          }
+          options={SONG_THEMES}
+          labels={t.themes}
+          selected={draft.themes}
+          onChange={(themes) => update({ themes })}
+        />
+        {/* Momento e tempo litúrgico só existem na música da missa. */}
+        {draft.themes.includes('mass') && (
           <>
             <TagCheckboxes
-              legend={t.editor.themes}
-              hint={t.editor.themesHint}
-              options={SONG_THEMES}
-              labels={t.themes}
-              selected={draft.themes}
-              onChange={(themes) => update({ themes })}
+              legend={t.editor.moments}
+              options={LITURGICAL_MOMENTS}
+              labels={t.moments}
+              selected={draft.moments}
+              onChange={(moments) => update({ moments })}
             />
-            {/* Momento e tempo litúrgico só existem na música da missa. */}
-            {draft.themes.includes('mass') && (
-              <>
-                <TagCheckboxes
-                  legend={t.editor.moments}
-                  options={LITURGICAL_MOMENTS}
-                  labels={t.moments}
-                  selected={draft.moments}
-                  onChange={(moments) => update({ moments })}
-                />
-                <TagCheckboxes
-                  legend={t.editor.seasons}
-                  hint={t.editor.seasonsHint}
-                  options={LITURGICAL_SEASONS}
-                  labels={t.seasons}
-                  selected={draft.seasons}
-                  onChange={(seasons) => update({ seasons })}
-                />
-              </>
-            )}
-          </>
-        )}
-        {target.kind === 'new' && (
-          <>
-            <TextField
-              label={t.editor.youtube}
-              type="url"
-              hint={t.editor.linksHint}
-              maxLength={MEDIA_REFERENCE_MAX_LENGTH}
-              value={draft.youtube}
-              onChange={(e) => update({ youtube: e.currentTarget.value })}
-              error={errors.youtube}
-            />
-            <TextField
-              label={t.editor.spotify}
-              type="url"
-              maxLength={MEDIA_REFERENCE_MAX_LENGTH}
-              value={draft.spotify}
-              onChange={(e) => update({ spotify: e.currentTarget.value })}
-              error={errors.spotify}
+            <TagCheckboxes
+              legend={t.editor.seasons}
+              hint={t.editor.seasonsHint}
+              options={LITURGICAL_SEASONS}
+              labels={t.seasons}
+              selected={draft.seasons}
+              onChange={(seasons) => update({ seasons })}
             />
           </>
         )}
+        <TextField
+          label={t.editor.youtube}
+          type="url"
+          hint={target.kind === 'new' ? t.editor.linksHint : t.editor.versionLinksHint}
+          maxLength={MEDIA_REFERENCE_MAX_LENGTH}
+          value={draft.youtube}
+          onChange={(e) => update({ youtube: e.currentTarget.value })}
+          error={errors.youtube}
+        />
+        <TextField
+          label={t.editor.spotify}
+          type="url"
+          maxLength={MEDIA_REFERENCE_MAX_LENGTH}
+          value={draft.spotify}
+          onChange={(e) => update({ spotify: e.currentTarget.value })}
+          error={errors.spotify}
+        />
         <div className="grid gap-1">
           <label className="flex min-h-11 items-start gap-3 font-normal">
             <input

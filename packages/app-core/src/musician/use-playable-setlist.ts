@@ -1,12 +1,20 @@
 'use client';
 
 import { isApiError, queryKeys } from '@missa/api-client';
-import { isValidAt, type StoredRevision } from '@missa/sync';
+import { invalidatesCopy, isValidAt, type OfflineKind, type StoredRevision } from '@missa/sync';
 
-/** O que o modo músico precisa de uma revisão, lida do aparelho ou do servidor. */
-export type PlayableRevision = Pick<StoredRevision, 'manifest' | 'payloads'>;
+/**
+ * O que o modo músico precisa de uma revisão: da cópia do aparelho, do servidor ou de um
+ * repertório compartilhado (BR40), que não tem cópia nem prazo.
+ */
+export interface PlayableRevision {
+  readonly manifest: Pick<StoredRevision['manifest'], 'eventTitle' | 'revision' | 'items'>;
+  readonly payloads: Readonly<Record<string, string>>;
+}
 import { useQuery } from '@tanstack/react-query';
+import { isAccessRevoked } from '../downloads/access-revoked';
 import { useDownloads } from '../downloads/downloads';
+import { fetchPackage } from '../downloads/fetch-package';
 import { useApi, useClock } from '../platform/services';
 
 export type PlayableSetlist =
@@ -33,8 +41,16 @@ export type PlayableSetlist =
  * Prefere a cópia baixada (leitura estável e sem rede) e consulta o servidor
  * em paralelo apenas para avisar sobre revisão nova (RF21, RF22). Uma cópia vencida não
  * abre: lê-se do servidor, e sem rede o acesso fica bloqueado até renovar (DEM-006, BR12).
+ * `eventId` é o id do evento ou, com `kind` igual a `playlist`, o da playlist (ADR-037); nela,
+ * `not-published` quer dizer que a playlist não existe para esta conta.
+ * Com `wantedItem`, a chave da música escolhida (RF46), uma cópia que não a tem dá lugar ao
+ * servidor, se ele responder com ela.
  */
-export function usePlayableSetlist(eventId: string): PlayableSetlist {
+export function usePlayableSetlist(
+  eventId: string,
+  kind: OfflineKind = 'event',
+  wantedItem?: string,
+): PlayableSetlist {
   const api = useApi();
   const clock = useClock();
   const downloads = useDownloads();
@@ -54,14 +70,31 @@ export function usePlayableSetlist(eventId: string): PlayableSetlist {
     enabled: downloads.ready,
     staleTime: 0,
   });
+  const invalidated =
+    state.status === 'failed' &&
+    (invalidatesCopy(state.reason) || (state.reason === 'storage' && !state.current));
+  const packageKey =
+    kind === 'playlist' ? queryKeys.offlinePlaylist(eventId) : queryKeys.offlineManifest(eventId);
   const online = useQuery({
-    queryKey: queryKeys.offlineManifest(eventId),
-    queryFn: () => api.offline.manifest(eventId),
+    // Após a invalidação, só uma nova resposta pode autorizar a leitura.
+    queryKey: invalidated ? [...packageKey, 'revalidate'] : packageKey,
+    gcTime: 0,
+    queryFn: () => fetchPackage(api, kind, eventId),
   });
 
-  const copy = local.data;
+  // Uma negativa explícita prevalece sobre a cópia e sobre dados anteriores da consulta.
+  if (isAccessRevoked(online.error)) {
+    return { status: 'error', error: online.error, retry: () => void online.refetch() };
+  }
+  // Uma nova tentativa sem rede não pode reabrir um arquivo cuja remoção falhou.
+  const copy = kept ? local.data : null;
   const copyExpired = !!copy && !isValidAt(copy.manifest.validUntil, clock());
-  if (copy && !copyExpired) {
+  const hasWanted = (revision: PlayableRevision) =>
+    wantedItem === undefined ||
+    revision.manifest.items.some(({ itemKey }) => itemKey === wantedItem);
+  const copyLacksWanted = !!copy && !hasWanted(copy);
+  if (copyLacksWanted && online.isPending) return { status: 'loading' };
+  if (copy && !copyExpired && !(copyLacksWanted && online.data && hasWanted(online.data))) {
     return {
       status: 'ready',
       revision: copy,
@@ -76,7 +109,8 @@ export function usePlayableSetlist(eventId: string): PlayableSetlist {
       status: 'ready',
       revision: online.data,
       source: 'online',
-      updateAvailable: false,
+      // Há cópia, mas o servidor foi lido por ela não ter a música: oferece atualizá-la.
+      updateAvailable: copyLacksWanted && !copyExpired,
       copyExpired,
     };
   }

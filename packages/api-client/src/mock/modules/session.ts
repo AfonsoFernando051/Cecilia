@@ -1,6 +1,7 @@
 import {
   ACCOUNT_DELETION_GRACE_DAYS,
   leavesOthersWithoutAdmin,
+  leavesPlatformWithoutAdmin,
   passwordProblem,
   type User,
 } from '@missa/domain';
@@ -35,6 +36,7 @@ export function createSessionApi(ctx: MockContext): SessionApi {
         displayName: displayName.trim(),
         email: normalized,
         isModerator: false,
+        isAdmin: false,
       };
       db.users.push(user);
       db.currentUserId = user.id;
@@ -58,9 +60,19 @@ export function createSessionApi(ctx: MockContext): SessionApi {
       if (googleLinked.has(user.id)) throw new ApiError('conflict', 'google_already_in_account');
       googleLinked.add(user.id);
     },
+    async createPassword() {
+      await ctx.simulate();
+      ctx.requireUser();
+      // As contas da demonstração entram por senha; nenhuma foi criada pelo Google.
+      throw new ApiError('conflict', 'password_already_set');
+    },
     async requestPasswordReset(email) {
       await ctx.simulate();
-      if (!normalizeEmail(email).includes('@')) throw new ApiError('validation');
+      const address = normalizeEmail(email);
+      if (!address.includes('@')) throw new ApiError('validation');
+      if (!ctx.db().users.some((user) => normalizeEmail(user.email) === address)) {
+        throw new ApiError('not_found', 'account_not_found');
+      }
     },
     async resetPassword(token, password) {
       await ctx.simulate();
@@ -74,6 +86,11 @@ export function createSessionApi(ctx: MockContext): SessionApi {
       await ctx.simulate();
       const user = ctx.requireUser();
       const db = ctx.db();
+      const adminIds = db.users.filter((each) => each.isAdmin).map((each) => each.id);
+      const leaving = { userId: user.id, role: 'admin', granted: false } as const;
+      if (user.isAdmin && leavesPlatformWithoutAdmin(adminIds, leaving)) {
+        throw new ApiError('conflict', 'last_platform_administrator');
+      }
       const memberships = [...db.memberships.values()];
       if (memberships.some((membership) => leavesOthersWithoutAdmin(membership, user.id))) {
         throw new ApiError('conflict', 'last_administrator');

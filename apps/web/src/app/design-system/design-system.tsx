@@ -1,6 +1,15 @@
 'use client';
 
-import { formatKey, listKeys, parseChordPro, parseKey, transposeSong } from '@missa/chords';
+import { describeTunerReading, useMessages } from '@missa/app-core';
+import {
+  formatKey,
+  listKeys,
+  parseChordPro,
+  parseKey,
+  transposeSong,
+  type TunerMode,
+  type TunerReading,
+} from '@missa/chords';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { ChordSheet } from '../../components/chord-sheet';
@@ -13,12 +22,48 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../../components/ui/dialog';
+import { TunerReadingView } from '../../features/tuner/tuner-reading';
 
 const example = parseChordPro(
   '{title: Caminho da manhã}\n[C/G]A manhã abre caminho\n[Am]Seguimos juntos [F]pela estrada',
 );
 const originalKey = { tonic: 0, mode: 'major' } as const;
 const keys = listKeys('major').map(formatKey);
+
+const guitar: TunerMode = { kind: 'instrument', tuning: 'guitar', lockedString: null };
+/** Os estados da leitura do afinador, com notas MIDI e desvios fixos. */
+const tunerReadings: readonly TunerReading[] = [
+  { kind: 'note', note: 45, string: 1, cents: 2, inTune: true, sounding: true },
+  { kind: 'note', note: 40, string: 0, cents: -32, inTune: false, sounding: true },
+  { kind: 'note', note: 50, string: 2, cents: 18, inTune: false, sounding: false },
+  { kind: 'waiting' },
+];
+
+function TunerStates() {
+  const t = useMessages();
+  return (
+    <section className="panel mb-12 grid gap-5 p-4 sm:p-6" aria-labelledby="tuner-title">
+      <div className="grid gap-1">
+        <h2 id="tuner-title">Afinador</h2>
+        <p className="text-muted-foreground">
+          Afinado, abaixo, acima com o som parado e à espera. A ação vem em texto e forma, nunca só
+          na cor.
+        </p>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {tunerReadings.map((reading, index) => (
+          // Cada estado num cartão, como na tela do afinador.
+          <div key={index} className="rounded-xl border border-border p-4">
+            <TunerReadingView
+              description={describeTunerReading(reading, guitar, t)}
+              cents={reading.kind === 'note' ? reading.cents : 0}
+            />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export function DesignSystem() {
   const [key, setKey] = useState('C');
@@ -98,6 +143,7 @@ export function DesignSystem() {
             </div>
           </section>
         </div>
+        <TunerStates />
       </div>
     </main>
   );

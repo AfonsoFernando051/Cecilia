@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './accessible';
-import { offlineShellReady } from './journeys';
+import { chooseSpace, offlineShellReady, signOut } from './journeys';
 import { cutApi, cutNetwork, restoreApi, restoreNetwork, serverBackToNormal } from './network';
 
 const PASSWORD = 'senha-do-teste-e2e';
@@ -67,17 +67,14 @@ const shellCachePaths = (page: Page) =>
     return paths;
   });
 
-/** Só a entrada pública e os arquivos do build: nada de API, de conta ou de música (ADR-021). */
-const expectOnlyPublicShell = (paths: string[]) =>
-  expect(paths.every((path) => path === '/offline' || path.startsWith('/_next/static/'))).toBe(
-    true,
-  );
+/** Páginas públicas que o worker guarda além dos arquivos do build (ADR-021 e ADR-033). */
+const PUBLIC_SHELL = ['/offline', '/metronome', '/tuner', '/tuner-worklet.js'];
 
-async function leave(page: Page) {
-  await page.goto('/profile');
-  await page.getByRole('button', { name: 'Sair da conta' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
-}
+/** Só a entrada pública, o afinador e os arquivos do build: nada de API, de conta ou de música. */
+const expectOnlyPublicShell = (paths: string[]) =>
+  expect(
+    paths.filter((path) => !PUBLIC_SHELL.includes(path) && !path.startsWith('/_next/static/')),
+  ).toEqual([]);
 
 test.afterEach(serverBackToNormal);
 
@@ -112,7 +109,7 @@ for (const { width, theme } of [
       ['Entrada', SONG],
       ['Comunhão', SECOND_SONG],
     ]) {
-      await page.getByRole('button', { name: `Adicionar em ${moment}` }).click();
+      await page.getByRole('button', { name: `Adicionar música em ${moment}` }).click();
       await page
         .getByRole('dialog', { name: `Adicionar música: ${moment}` })
         .getByRole('button', { name: `Escolher ${song}` })
@@ -150,6 +147,7 @@ for (const { width, theme } of [
     await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();
     const another = await page.context().newPage();
     await another.goto('/downloads');
+    await chooseSpace(another, 'Coro das cópias');
     await expect(another.getByText(/Baixado · revisão 1/)).toBeVisible();
     await another.close();
 
@@ -176,6 +174,11 @@ for (const { width, theme } of [
       await expect(reopened.getByRole('heading', { level: 1, name: SECOND_SONG })).toBeVisible();
       await reopened.getByRole('button', { name: 'Subir meio tom' }).click();
       await expect(reopened.getByText(/Tom pessoal/)).toBeVisible();
+      // O afinador abre sem rede e volta para a mesma música (ADR-033).
+      await reopened.getByRole('link', { name: 'Abrir o afinador' }).click();
+      await expect(reopened.getByRole('heading', { level: 1, name: 'Afinador' })).toBeVisible();
+      await reopened.getByRole('link', { name: 'Voltar' }).click();
+      await expect(reopened.getByRole('heading', { level: 1, name: SECOND_SONG })).toBeVisible();
       await reopened.getByRole('link', { name: 'Sair do modo músico' }).click();
       await expect(reopened.getByText('Missa das cópias')).toBeVisible();
       await restoreNetwork(context);
@@ -210,6 +213,7 @@ for (const { width, theme } of [
     await signUp(page, 'Músico E2E', musician);
     await page.goto('/ministries/join');
     await page.getByLabel('Código do convite').fill(code);
+    await page.getByRole('button', { name: 'Ver convite' }).click();
     await page.getByRole('button', { name: 'Entrar no ministério' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await page.goto('/downloads');
@@ -218,12 +222,14 @@ for (const { width, theme } of [
     expect(total(await copiesOnDevice(page))).toBe(1);
 
     // Sair da conta apaga as cópias dela, e só as dela.
-    await leave(page);
+    await signOut(page);
     expect(total(await copiesOnDevice(page))).toBe(1);
+    // Entrar de novo começa no "Meu espaço", mesmo na aba em que o ministério estava escolhido.
     await signIn(page, coordinator);
     await page.goto('/downloads');
+    await chooseSpace(page, 'Coro das cópias');
     await expect(page.getByText(/Baixado · revisão 1/)).toBeVisible();
-    await leave(page);
+    await signOut(page);
     expect(total(await copiesOnDevice(page))).toBe(0);
     expect(await rememberedIdentity(page)).toBeNull();
     if (width === 390) {

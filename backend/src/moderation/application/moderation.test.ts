@@ -1,7 +1,6 @@
 import type {
   CatalogEntry,
   CatalogSong,
-  RightsGrant,
   SongLinks,
   SongReport,
   SongTags,
@@ -9,22 +8,16 @@ import type {
   User,
 } from '@missa/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FixedClock, RecordingTransactions, refusalOf } from '../../kernel/application/fakes';
+import { RecordingTransactions, refusalOf } from '../../kernel/application/fakes';
 import { Moderation } from './moderation';
-import type {
-  AccountNames,
-  AuditLog,
-  AuditRecord,
-  CatalogForReview,
-  RightsRecord,
-  RightsRecords,
-} from './ports';
+import type { AccountNames, AuditLog, AuditRecord, CatalogForReview } from './ports';
 
 const moderator: User = {
   id: 'mod-1',
   displayName: 'Moderação',
   email: 'm@x.test',
   isModerator: true,
+  isAdmin: false,
 };
 
 const song: CatalogSong = {
@@ -48,15 +41,6 @@ const proposed: SongVersion = {
   status: 'pending',
 };
 
-const grant: RightsGrant = {
-  grantor: 'Autor da obra',
-  evidence: 'Autorização por escrito, arquivo 12',
-  attribution: 'Autoria fictícia',
-  territory: ['BR'],
-  expiresOn: null,
-  uses: { display: true, transposition: true, offline: true, pdfExport: false },
-};
-
 class InMemoryCatalog implements CatalogForReview {
   readonly reviewed: CatalogEntry[] = [];
   readonly linked: SongLinks[] = [];
@@ -66,6 +50,10 @@ class InMemoryCatalog implements CatalogForReview {
 
   pendingVersions(): Promise<SongVersion[]> {
     return Promise.resolve([]);
+  }
+
+  creatorsOf(): Promise<Map<string, string>> {
+    return Promise.resolve(new Map());
   }
 
   songs(): Promise<Map<string, CatalogSong>> {
@@ -129,49 +117,31 @@ class RecordingAudit implements AuditLog {
   }
 }
 
-class RecordingRights implements RightsRecords {
-  readonly inserted: RightsRecord[] = [];
-
-  insert(record: RightsRecord): Promise<void> {
-    this.inserted.push(record);
-    return Promise.resolve();
-  }
-
-  find(): Promise<null> {
-    return Promise.resolve(null);
-  }
-}
-
 const accounts: AccountNames = { displayNames: () => Promise.resolve(new Map()) };
 
 describe('Moderation review', () => {
   let catalog: InMemoryCatalog;
   let audit: RecordingAudit;
-  let rights: RecordingRights;
-  let clock: FixedClock;
   let transactions: RecordingTransactions;
   let useCase: Moderation;
 
   beforeEach(() => {
     catalog = new InMemoryCatalog(new Map([[song.id, { song, versions: [proposed] }]]));
     audit = new RecordingAudit();
-    rights = new RecordingRights();
-    clock = new FixedClock(new Date('2026-12-06T12:00:00.000Z'));
     transactions = new RecordingTransactions();
     useCase = new Moderation({
       catalog,
       accounts,
       audit,
-      rights,
       transactions,
-      clock,
       removedAccountName: 'Removed account',
+      approvedNote: 'Approved.',
       describeTags: () => 'tags',
     });
   });
 
-  it('publishes a new song with its version, records who authorized it and audits', async () => {
-    await useCase.review(moderator, proposed.id, { kind: 'approve', rights: grant });
+  it('publishes a new song with its version and audits', async () => {
+    await useCase.review(moderator, proposed.id, { kind: 'approve' });
 
     expect(catalog.reviewed).toEqual([
       {
@@ -179,24 +149,162 @@ describe('Moderation review', () => {
         versions: [{ ...proposed, status: 'published' }],
       },
     ]);
-    expect(rights.inserted).toEqual([
-      { versionId: proposed.id, rights: grant, recordedBy: moderator.id },
-    ]);
     expect(audit.recorded).toEqual([
       {
         actorId: moderator.id,
         action: 'version-approved',
         songId: song.id,
         versionId: proposed.id,
-        note: grant.evidence,
+        note: 'Approved.',
       },
     ]);
   });
 
-  it('rejects with the reason, records no authorization and audits the reason', async () => {
+  describe('links proposed with a new version (BR19)', () => {
+    const YOUTUBE = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+    const published: CatalogSong = { ...song, status: 'published' };
+    const first: SongVersion = { ...proposed, id: 'version-0', revision: 1, status: 'published' };
+    const proposal: SongVersion = {
+      ...proposed,
+      id: 'version-2',
+      revision: 2,
+      proposedLinks: { youtube: YOUTUBE, spotify: null },
+    };
+
+    beforeEach(() => {
+      catalog = new InMemoryCatalog(
+        new Map([[song.id, { song: published, versions: [first, proposal] }]]),
+      );
+      useCase = new Moderation({
+        catalog,
+        accounts,
+        audit,
+        transactions,
+        removedAccountName: 'Removed account',
+        approvedNote: 'Approved.',
+        describeTags: () => 'tags',
+      });
+    });
+
+    it('saves the proposed links and audits them when the version is approved', async () => {
+      await useCase.review(moderator, proposal.id, { kind: 'approve' });
+
+      expect(catalog.linked).toEqual([{ youtube: YOUTUBE, spotify: null }]);
+      expect(audit.recorded.map(({ action }) => action)).toEqual([
+        'version-approved',
+        'links-changed',
+      ]);
+      expect(audit.recorded[1]).toMatchObject({
+        actorId: moderator.id,
+        songId: song.id,
+        versionId: proposal.id,
+        note: expect.stringContaining(YOUTUBE),
+      });
+    });
+
+    it('saves no link when the version is rejected', async () => {
+      await useCase.review(moderator, proposal.id, { kind: 'reject', reason: 'Link errado' });
+
+      expect(catalog.linked).toEqual([]);
+      expect(audit.recorded.map(({ action }) => action)).toEqual(['version-rejected']);
+    });
+
+    it('saves no link when the proposed one is already the song link', async () => {
+      catalog = new InMemoryCatalog(
+        new Map([
+          [
+            song.id,
+            {
+              song: { ...published, links: { youtube: YOUTUBE, spotify: null } },
+              versions: [first, proposal],
+            },
+          ],
+        ]),
+      );
+      useCase = new Moderation({
+        catalog,
+        accounts,
+        audit,
+        transactions,
+        removedAccountName: 'Removed account',
+        approvedNote: 'Approved.',
+        describeTags: () => 'tags',
+      });
+
+      await useCase.review(moderator, proposal.id, { kind: 'approve' });
+
+      expect(catalog.linked).toEqual([]);
+      expect(audit.recorded.map(({ action }) => action)).toEqual(['version-approved']);
+    });
+  });
+
+  describe('tags proposed with a new version (BR21)', () => {
+    const published: CatalogSong = {
+      ...song,
+      status: 'published',
+      tags: { moments: ['entrance'], seasons: [], themes: ['mass'], celebrations: ['Festa'] },
+    };
+    const first: SongVersion = { ...proposed, id: 'version-0', revision: 1, status: 'published' };
+    const proposedTags = { moments: ['communion'], seasons: ['advent'], themes: ['mass'] } as const;
+    const proposal: SongVersion = { ...proposed, id: 'version-2', revision: 2, proposedTags };
+
+    function reviewing(current: CatalogSong) {
+      catalog = new InMemoryCatalog(
+        new Map([[song.id, { song: current, versions: [first, proposal] }]]),
+      );
+      useCase = new Moderation({
+        catalog,
+        accounts,
+        audit,
+        transactions,
+        removedAccountName: 'Removed account',
+        approvedNote: 'Approved.',
+        describeTags: (tags) => `${tags.moments.join()} ${tags.seasons.join()}`,
+      });
+    }
+
+    it('saves the proposed tags and audits them when the version is approved', async () => {
+      reviewing(published);
+
+      await useCase.review(moderator, proposal.id, { kind: 'approve' });
+
+      expect(catalog.tagged).toEqual([
+        { moments: ['communion'], seasons: ['advent'], themes: ['mass'], celebrations: ['Festa'] },
+      ]);
+      expect(audit.recorded.map(({ action }) => action)).toEqual([
+        'version-approved',
+        'tags-changed',
+      ]);
+      expect(audit.recorded[1]).toMatchObject({
+        actorId: moderator.id,
+        songId: song.id,
+        versionId: proposal.id,
+        note: 'communion advent',
+      });
+    });
+
+    it('saves no tags when the version is rejected', async () => {
+      reviewing(published);
+
+      await useCase.review(moderator, proposal.id, { kind: 'reject', reason: 'Momento errado' });
+
+      expect(catalog.tagged).toEqual([]);
+      expect(audit.recorded.map(({ action }) => action)).toEqual(['version-rejected']);
+    });
+
+    it('saves no tags when the song already has the proposed ones', async () => {
+      reviewing({ ...published, tags: { ...proposedTags, celebrations: ['Festa'] } });
+
+      await useCase.review(moderator, proposal.id, { kind: 'approve' });
+
+      expect(catalog.tagged).toEqual([]);
+      expect(audit.recorded.map(({ action }) => action)).toEqual(['version-approved']);
+    });
+  });
+
+  it('rejects with the reason and audits the reason', async () => {
     await useCase.review(moderator, proposed.id, { kind: 'reject', reason: 'Letra incompleta' });
 
-    expect(rights.inserted).toEqual([]);
     expect(audit.recorded).toEqual([
       expect.objectContaining({ action: 'version-rejected', note: 'Letra incompleta' }),
     ]);
@@ -213,21 +321,10 @@ describe('Moderation review', () => {
   it('refuses to decide a version that was already decided', async () => {
     await useCase.review(moderator, proposed.id, { kind: 'reject', reason: 'Letra incompleta' });
 
-    expect(
-      await refusalOf(useCase.review(moderator, proposed.id, { kind: 'approve', rights: grant })),
-    ).toEqual({ kind: 'conflict', code: 'not-pending' });
-  });
-
-  it('judges the expiry of the authorization by the UTC date of the clock', async () => {
-    // 23h30 em Brasília do dia 6 já é dia 7 em UTC.
-    clock.instant = new Date('2026-12-07T02:30:00.000Z');
-    const endedYesterday = { ...grant, expiresOn: '2026-12-06' };
-
-    expect(
-      await refusalOf(
-        useCase.review(moderator, proposed.id, { kind: 'approve', rights: endedYesterday }),
-      ),
-    ).toEqual({ kind: 'invalid', code: 'expired' });
+    expect(await refusalOf(useCase.review(moderator, proposed.id, { kind: 'approve' }))).toEqual({
+      kind: 'conflict',
+      code: 'not-pending',
+    });
   });
 
   it('names an account that no longer exists with the text it was given', async () => {
@@ -236,20 +333,10 @@ describe('Moderation review', () => {
     expect(found.authorName).toBe('Removed account');
   });
 
-  it('lets whoever sent the song approve it, with the authorization recorded', async () => {
+  it('lets whoever sent the song approve it', async () => {
     const sender = { ...moderator, id: 'author-1' };
 
-    expect(
-      await refusalOf(
-        useCase.review(sender, proposed.id, {
-          kind: 'approve',
-          rights: { ...grant, grantor: '' },
-        }),
-      ),
-    ).toEqual({ kind: 'invalid', code: 'missing-grantor' });
-    expect(catalog.reviewed).toEqual([]);
-
-    await useCase.review(sender, proposed.id, { kind: 'approve', rights: grant });
+    await useCase.review(sender, proposed.id, { kind: 'approve' });
 
     expect(catalog.reviewed).toHaveLength(1);
   });
@@ -262,9 +349,7 @@ describe('Moderation review', () => {
   });
 
   it('answers not found for a version it does not know', async () => {
-    expect(
-      await refusalOf(useCase.review(moderator, 'unknown', { kind: 'approve', rights: grant })),
-    ).toEqual({
+    expect(await refusalOf(useCase.review(moderator, 'unknown', { kind: 'approve' }))).toEqual({
       kind: 'not-found',
       code: undefined,
     });
@@ -283,10 +368,9 @@ describe('Moderation of song links', () => {
       catalog,
       accounts,
       audit,
-      rights: new RecordingRights(),
       transactions,
-      clock: new FixedClock(new Date('2026-12-07T12:00:00Z')),
       removedAccountName: 'Removed account',
+      approvedNote: 'Approved.',
       describeTags: () => 'tags',
     });
     return { catalog, audit, useCase };
@@ -324,6 +408,63 @@ describe('Moderation of song links', () => {
     expect(await refusalOf(wrong)).toEqual({ kind: 'invalid', code: 'invalid-youtube-link' });
     expect(await refusalOf(removed)).toEqual({ kind: 'conflict', code: 'song-removed' });
   });
+
+  describe('filling only what is missing (ADR-032)', () => {
+    const spotify = 'https://open.spotify.com/track/1234567890123456789012';
+
+    it('fills the empty field, keeps the other one and records who asked', async () => {
+      const { catalog, audit, useCase } = setup({
+        links: { youtube: links.youtube, spotify: null },
+      });
+
+      const filled = await useCase.fillMissingSongLinks('admin-1', song.id, 'spotify', spotify);
+
+      expect(filled).toBe(true);
+      expect(catalog.linked).toEqual([{ youtube: links.youtube, spotify }]);
+      expect(audit.recorded).toEqual([
+        expect.objectContaining({
+          actorId: 'admin-1',
+          action: 'links-changed',
+          songId: song.id,
+          versionId: null,
+        }),
+      ]);
+    });
+
+    it('never overwrites a link someone already set', async () => {
+      const { catalog, audit, useCase } = setup({ links });
+
+      const filled = await useCase.fillMissingSongLinks(
+        'admin-1',
+        song.id,
+        'youtube',
+        'https://youtu.be/zzzzzzzzzzz',
+      );
+
+      expect(filled).toBe(false);
+      expect(catalog.linked).toEqual([]);
+      expect(audit.recorded).toEqual([]);
+    });
+
+    it('does nothing for a song that was taken down and refuses an unknown one', async () => {
+      const removed = setup({ status: 'removed' });
+      const url = 'https://youtu.be/abcDEF12_-3';
+
+      expect(await removed.useCase.fillMissingSongLinks('admin-1', song.id, 'youtube', url)).toBe(
+        false,
+      );
+      expect(removed.catalog.linked).toEqual([]);
+      expect(
+        await refusalOf(setup().useCase.fillMissingSongLinks('admin-1', 'unknown', 'youtube', url)),
+      ).toEqual({ kind: 'not-found', code: undefined });
+    });
+
+    it('refuses an address that is not of that service', async () => {
+      const wrong = setup().useCase.fillMissingSongLinks('admin-1', song.id, 'youtube', spotify);
+
+      expect(await refusalOf(wrong)).toEqual({ kind: 'invalid', code: 'invalid-youtube-link' });
+    });
+  });
 });
 
 describe('Moderation of moments and seasons', () => {
@@ -336,10 +477,9 @@ describe('Moderation of moments and seasons', () => {
       catalog,
       accounts,
       audit,
-      rights: new RecordingRights(),
       transactions: new RecordingTransactions(),
-      clock: new FixedClock(new Date('2026-12-08T12:00:00Z')),
       removedAccountName: 'Removed account',
+      approvedNote: 'Approved.',
       describeTags: ({ moments, seasons, themes }) =>
         `${moments.join()}|${seasons.join()}|${themes.join()}`,
     });

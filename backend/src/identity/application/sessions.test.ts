@@ -34,13 +34,18 @@ class InMemoryAccounts implements AccountRepository {
   onPasswordLock: () => void = () => {};
 
   insert(account: NewAccount): Promise<User> {
-    const user = { id: `user-${this.credentials.size + 1}`, ...account, isModerator: false };
+    const user = {
+      id: `user-${this.credentials.size + 1}`,
+      ...account,
+      isModerator: false,
+      isAdmin: false,
+    };
     return Promise.resolve(user);
   }
 
   insertCredential(userId: string, email: string, passwordHash: string | null) {
     if (this.credentials.has(email)) return Promise.resolve(false);
-    const user = { id: userId, displayName: 'Pessoa', email, isModerator: false };
+    const user = { id: userId, displayName: 'Pessoa', email, isModerator: false, isAdmin: false };
     this.credentials.set(email, { user, passwordHash });
     return Promise.resolve(true);
   }
@@ -73,6 +78,13 @@ class InMemoryAccounts implements AccountRepository {
     this.onPasswordLock();
     const stored = [...this.credentials.values()].find(({ user }) => user.id === userId);
     return Promise.resolve(!this.passwordChangedMeanwhile && stored?.passwordHash === passwordHash);
+  }
+
+  setFirstPassword(userId: string, passwordHash: string): Promise<boolean> {
+    const entry = [...this.credentials.entries()].find(([, { user }]) => user.id === userId);
+    if (!entry || entry[1].passwordHash !== null) return Promise.resolve(false);
+    this.credentials.set(entry[0], { ...entry[1], passwordHash });
+    return Promise.resolve(true);
   }
 }
 

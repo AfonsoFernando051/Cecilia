@@ -3,12 +3,19 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { descriptionOf } from '../../test/field-description';
 import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { renderRealApp } from '../../test/render-real-app';
 import { RecoverScreen, ResetPasswordScreen, SignInScreen, SignUpScreen } from './auth-screens';
 
 describe('SignInScreen', () => {
+  it('keeps the colors of the Cecília icon, whatever palette was chosen in this browser', async () => {
+    await renderApp(<SignInScreen />, { userId: null });
+
+    expect(screen.getByRole('main').getAttribute('data-palette')).toBe('cecilia');
+  });
+
   it('signs in with a demo account and goes to the dashboard', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<SignInScreen />, { userId: null });
@@ -32,6 +39,36 @@ describe('SignInScreen', () => {
 
     await user.click(screen.getByRole('button', { name: 'Ocultar: Senha' }));
     expect(field.getAttribute('type')).toBe('password');
+  });
+
+  it('points at the missing fields without calling the server', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<SignInScreen />, { userId: null });
+
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    const email = screen.getByLabelText('E-mail');
+    const password = screen.getByLabelText('Senha');
+    await waitFor(() => expect(document.activeElement).toBe(email));
+    expect(email.getAttribute('aria-invalid')).toBe('true');
+    expect(descriptionOf(email)).toBe('Informe o e-mail.');
+    expect(descriptionOf(password)).toBe('Informe a senha.');
+    expect(screen.queryByText('E-mail ou senha inválidos.')).toBeNull();
+    expect(await mock.client.session.me()).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('points at the password alone when only it is missing', async () => {
+    const user = userEvent.setup();
+    await renderApp(<SignInScreen />, { userId: null });
+
+    await user.type(screen.getByLabelText('E-mail'), 'pessoa@exemplo.invalid');
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    const password = screen.getByLabelText('Senha');
+    await waitFor(() => expect(document.activeElement).toBe(password));
+    expect(descriptionOf(password)).toBe('Informe a senha.');
+    expect(screen.getByLabelText('E-mail').getAttribute('aria-invalid')).toBeNull();
   });
 
   it('shows an error for unknown accounts', async () => {
@@ -71,6 +108,39 @@ describe('SignUpScreen', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
   });
 
+  it('follows the way to start chosen in the presentation, once (BR52)', async () => {
+    localStorage.setItem('@app:onboarding:choice:v1', 'create');
+    const user = userEvent.setup();
+    await renderApp(<SignUpScreen />, { userId: null });
+
+    await user.type(screen.getByLabelText('Nome'), 'Pessoa Nova');
+    await user.type(screen.getByLabelText('E-mail'), 'nova@exemplo.invalid');
+    await user.type(screen.getByLabelText('Senha'), '12345678');
+    await user.type(screen.getByLabelText('Confirme a senha'), '12345678');
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/ministries/join'));
+    expect(localStorage.getItem('@app:onboarding:choice:v1')).toBeNull();
+  });
+
+  it('says which required fields are empty, without repeating the length rule', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<SignUpScreen />, { userId: null });
+
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    const name = screen.getByLabelText('Nome');
+    await waitFor(() => expect(document.activeElement).toBe(name));
+    expect(descriptionOf(name)).toBe('Informe seu nome.');
+    expect(descriptionOf(screen.getByLabelText('E-mail'))).toBe('Informe o e-mail.');
+    expect(descriptionOf(screen.getByLabelText('Senha'))).toBe(
+      'Mínimo de 8 caracteres. Informe a senha.',
+    );
+    expect(descriptionOf(screen.getByLabelText('Confirme a senha'))).toBe('Repita a senha.');
+    expect(screen.queryByText('Use pelo menos 8 caracteres.')).toBeNull();
+    expect(await mock.client.session.me()).toBeNull();
+  });
+
   it('refuses a confirmation that differs from the password', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(<SignUpScreen />, { userId: null });
@@ -102,6 +172,16 @@ describe('SignUpScreen', () => {
 });
 
 describe('RecoverScreen', () => {
+  it('says what will be sent and for how long the link lasts', async () => {
+    await renderApp(<RecoverScreen />, { userId: null });
+
+    expect(
+      screen.getByText(
+        'Digite o e-mail da sua conta. Enviaremos um link para criar uma nova senha, válido por 30 minutos.',
+      ),
+    ).toBeTruthy();
+  });
+
   it('confirms the simulated recovery request', async () => {
     const user = userEvent.setup();
     await renderApp(<RecoverScreen />, { userId: null });
@@ -111,6 +191,48 @@ describe('RecoverScreen', () => {
 
     expect(await screen.findByRole('status')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toMatch(/simulado/);
+  });
+});
+
+describe('RecoverScreen before sending', () => {
+  it('asks for the e-mail when it is empty', async () => {
+    const user = userEvent.setup();
+    await renderApp(<RecoverScreen />, { userId: null });
+
+    await user.click(screen.getByRole('button', { name: 'Enviar instruções' }));
+
+    const email = screen.getByLabelText('E-mail');
+    await waitFor(() => expect(document.activeElement).toBe(email));
+    expect(descriptionOf(email)).toBe('Informe o e-mail.');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('explains an address without the shape of an e-mail', async () => {
+    const user = userEvent.setup();
+    await renderApp(<RecoverScreen />, { userId: null });
+
+    await user.type(screen.getByLabelText('E-mail'), 'pessoa.exemplo.invalid');
+    await user.click(screen.getByRole('button', { name: 'Enviar instruções' }));
+
+    expect(descriptionOf(screen.getByLabelText('E-mail'))).toBe(
+      'Confira o e-mail: use o formato nome@exemplo.com.',
+    );
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('says when no account has the address, and nothing about the inbox', async () => {
+    const user = userEvent.setup();
+    await renderApp(<RecoverScreen />, { userId: null });
+
+    await user.type(screen.getByLabelText('E-mail'), 'ninguem@exemplo.invalid');
+    await user.click(screen.getByRole('button', { name: 'Enviar instruções' }));
+
+    await waitFor(() =>
+      expect(descriptionOf(screen.getByLabelText('E-mail'))).toBe(
+        'Não encontramos uma conta com este e-mail.',
+      ),
+    );
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });
 
@@ -141,6 +263,8 @@ describe('access screens in real mode', () => {
       },
     });
 
+    await user.type(screen.getByLabelText('E-mail'), 'pessoa@exemplo.invalid');
+    await user.type(screen.getByLabelText('Senha'), 'qualquer-senha');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByText(/Aguarde alguns minutos/)).toBeTruthy();
@@ -159,6 +283,22 @@ describe('access screens in real mode', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
   });
 
+  it('says when the e-mail could not be sent, instead of sending the person to the inbox', async () => {
+    const user = userEvent.setup();
+    renderRealApp(<RecoverScreen />, {
+      me: async () => null,
+      requestPasswordReset: async () => {
+        throw new ApiError('server', 'email_delivery_failed');
+      },
+    });
+
+    await user.type(screen.getByLabelText('E-mail'), 'real@exemplo.invalid');
+    await user.click(screen.getByRole('button', { name: 'Enviar instruções' }));
+
+    expect(await screen.findByText(/Não conseguimos enviar o e-mail agora/)).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('does not claim that the recovery e-mail is simulated', async () => {
     const user = userEvent.setup();
     renderRealApp(<RecoverScreen />, { me: async () => null });
@@ -167,7 +307,7 @@ describe('access screens in real mode', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar instruções' }));
 
     expect((await screen.findByRole('status')).textContent).toBe(
-      'Se houver uma conta com este e-mail, ela receberá as instruções.',
+      'Enviamos o link. Confira sua caixa de entrada.',
     );
     expect(screen.queryByText(/simulad/i)).toBeNull();
   });
@@ -246,4 +386,11 @@ describe('ResetPasswordScreen', () => {
       '/recover',
     );
   });
+});
+
+it('provides public guidance before registration', async () => {
+  await renderApp(<SignUpScreen />, { userId: null });
+  expect(screen.getByRole('link', { name: 'Privacidade' }).getAttribute('href')).toBe('/privacy');
+  expect(screen.getByRole('link', { name: 'Termos de uso' }).getAttribute('href')).toBe('/terms');
+  expect(screen.queryByRole('link', { name: 'Direitos autorais' })).toBeNull();
 });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { browserNetwork, openInNewTab } from './browser-media';
+import { browserNetwork, browserVisibility, openInNewTab } from './browser-media';
 
 const URL = 'https://youtu.be/abcDEF12_-3';
 
@@ -41,6 +41,31 @@ describe('browserNetwork', () => {
 
     stop();
     window.dispatchEvent(new Event('online'));
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('browserVisibility', () => {
+  const setVisibility = (state: DocumentVisibilityState) => {
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  afterEach(() => setVisibility('visible'));
+
+  it('follows the Page Visibility of the tab and reports each change', () => {
+    const listener = vi.fn();
+    const stop = browserVisibility.subscribe(listener);
+    expect(browserVisibility.isVisible()).toBe(true);
+
+    setVisibility('hidden');
+    expect(browserVisibility.isVisible()).toBe(false);
+    setVisibility('visible');
+    expect(browserVisibility.isVisible()).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    stop();
+    setVisibility('hidden');
     expect(listener).toHaveBeenCalledTimes(2);
   });
 });

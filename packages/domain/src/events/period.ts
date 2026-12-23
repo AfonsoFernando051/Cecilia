@@ -41,9 +41,6 @@ export function eventCoversDate(event: EventPeriod, date: string): boolean {
   return date >= first && date <= (event.endDate ?? first);
 }
 
-/** Eventos de um dia não têm horário de término: valem como em andamento por duas horas (BR18). */
-const IN_PROGRESS_MS = 2 * 60 * 60 * 1000;
-
 export type EventPhase = 'upcoming' | 'in-progress' | 'past';
 
 /** Sem horário de término, o retiro vale até o fim do último dia (BR18). */
@@ -54,16 +51,33 @@ function isBeforeEnd(now: Date, endDate: string, { endTime, timezone }: EventPer
     : localDay(now, timezone) <= endDate;
 }
 
-export function eventPhase(
+type FinishError = 'event-not-started' | 'event-finish-not-allowed';
+
+/**
+ * Só o evento de um dia, agendado e já iniciado se finaliza; o retiro tem término próprio.
+ * Finalizar de novo não é erro: quem chama devolve o evento como está.
+ */
+export function checkEventFinish(
   event: EventPeriod & Pick<MinistryEvent, 'status'>,
+  now: Date,
+): FinishError | null {
+  if (event.endDate !== null || event.status !== 'scheduled') return 'event-finish-not-allowed';
+  return now.getTime() < Date.parse(event.startsAt) ? 'event-not-started' : null;
+}
+
+/** Um término anterior ao início vem de um evento remarcado depois: não vale mais. */
+export function isEventFinished(event: Pick<MinistryEvent, 'startsAt' | 'finishedAt'>): boolean {
+  return !!event.finishedAt && Date.parse(event.finishedAt) >= Date.parse(event.startsAt);
+}
+
+export function eventPhase(
+  event: EventPeriod & Pick<MinistryEvent, 'status' | 'finishedAt'>,
   now: Date,
 ): EventPhase {
   const start = Date.parse(event.startsAt);
   if (now.getTime() < start) return 'upcoming';
   const running =
-    event.endDate === null
-      ? now.getTime() < start + IN_PROGRESS_MS
-      : isBeforeEnd(now, event.endDate, event);
+    event.endDate === null ? !isEventFinished(event) : isBeforeEnd(now, event.endDate, event);
   if (!running) return 'past';
   if (event.status === 'scheduled') return 'in-progress';
   // Cancelado não está acontecendo; o retiro cancelado segue à vista até o fim do período.

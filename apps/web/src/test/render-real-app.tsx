@@ -1,6 +1,7 @@
 import type { Messages } from '@missa/i18n';
 import type { SessionApi } from '@missa/api-client';
 import type { AuthorizedRequests } from '@missa/api-client/http';
+import type { PushDevice } from '@missa/app-core';
 import type { User } from '@missa/domain';
 import { createInMemoryOfflineStore, type OfflineStore } from '@missa/sync';
 import { render } from '@testing-library/react';
@@ -15,6 +16,7 @@ export const account: User = {
   displayName: 'Pessoa Real',
   email: 'real@exemplo.invalid',
   isModerator: false,
+  isAdmin: false,
 };
 
 /** Sessão de mentira da API real; sobrescreva o que o teste precisa observar. */
@@ -27,6 +29,7 @@ export function fakeSession(overrides: Partial<SessionApi & AuthorizedRequests> 
     signInWithGoogle: vi.fn(async () => account),
     signInMethods: vi.fn(async () => ({ password: true, google: false })),
     linkGoogle: vi.fn(async () => undefined),
+    createPassword: vi.fn(async () => undefined),
     requestPasswordReset: vi.fn(async () => undefined),
     resetPassword: vi.fn(async () => undefined),
     requestAccountDeletion: vi.fn(async () => ({ purgeAfter: '2026-12-22T12:00:00.000Z' })),
@@ -46,6 +49,8 @@ export function renderRealApp(
     readonly messages?: Messages;
     /** O botão do Google, onde o ambiente tem o client ID (ADR-029). */
     readonly google?: GoogleWeb;
+    /** As notificações deste navegador. */
+    readonly pushDevice?: PushDevice;
   } = {},
 ) {
   const session = fakeSession(overrides);
@@ -60,6 +65,7 @@ export function renderRealApp(
         openOfflineStore={openOfflineStore}
         messages={device.messages}
         google={device.google}
+        {...(device.pushDevice ? { pushDevice: device.pushDevice } : {})}
       >
         {ui}
       </AppProviders>,

@@ -6,6 +6,7 @@ export const LITURGICAL_MOMENTS = [
   'gospel_acclamation',
   'offertory',
   'holy',
+  'amen',
   'lamb_of_god',
   'communion',
   'thanksgiving',

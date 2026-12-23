@@ -6,6 +6,7 @@ import { KernelModule } from '../kernel/kernel.module';
 import { ArtistsController, SongsController } from './api/songs.controller';
 import { CatalogReferences } from './application/catalog-references';
 import { CatalogReview } from './application/catalog-review';
+import { LinkGaps } from './application/link-gaps';
 import { PublishedCatalog } from './application/published-catalog';
 import { Songs } from './application/songs';
 import { PostgresReports } from './infrastructure/postgres-reports';
@@ -39,9 +40,13 @@ import { PostgresVersionReferences } from './infrastructure/postgres-version-ref
     },
     {
       provide: CatalogReferences,
-      inject: [PostgresVersionReferences, SystemClock],
-      useFactory: (references: PostgresVersionReferences, clock: SystemClock) =>
-        new CatalogReferences(references, clock),
+      inject: [PostgresVersionReferences],
+      useFactory: (references: PostgresVersionReferences) => new CatalogReferences(references),
+    },
+    {
+      provide: LinkGaps,
+      inject: [PostgresSongs],
+      useFactory: (songs: PostgresSongs) => new LinkGaps(songs),
     },
     {
       provide: PublishedCatalog,
@@ -49,6 +54,6 @@ import { PostgresVersionReferences } from './infrastructure/postgres-version-ref
       useFactory: (songs: PostgresSongs) => new PublishedCatalog(songs),
     },
   ],
-  exports: [CatalogReview, CatalogReferences, PublishedCatalog],
+  exports: [CatalogReview, CatalogReferences, PublishedCatalog, LinkGaps],
 })
 export class CatalogModule {}

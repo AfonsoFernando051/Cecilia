@@ -1,6 +1,9 @@
+import { BaseExceptionFilter } from '@nestjs/core';
+import { HttpException } from '@nestjs/common';
+import { Metrics } from '../src/observability';
 import type { Invitation } from '@missa/domain';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import { startHarness, type Harness } from './harness';
 import { ministryFixtures, roleNamed } from './ministry-fixtures';
@@ -114,6 +117,7 @@ describe('request logs', () => {
     await api.database.query(
       'ALTER TABLE ministry_members ADD CONSTRAINT test_reject CHECK (false) NOT VALID',
     );
+    const handler = vi.spyOn(BaseExceptionFilter.prototype, 'catch');
     try {
       const response = await api.request('/ministries', token, {
         body: { name: 'Coro' },
@@ -122,7 +126,9 @@ describe('request logs', () => {
       expect(response.status).toBe(500);
       const [entry] = await entriesFor(idOf(response));
       expect(entry).toMatchObject({ level: 'error', status: 500 });
+      expect(handler.mock.calls[0]?.[0] instanceof HttpException).toBe(true);
     } finally {
+      handler.mockRestore();
       await api.database.query('ALTER TABLE ministry_members DROP CONSTRAINT test_reject');
     }
   });
@@ -154,4 +160,38 @@ describe('readiness', () => {
       await offline.close();
     }
   });
+});
+
+it('isolates support IDs from client input and keeps metrics off the public API', async () => {
+  const response = await api.request('/health', undefined, {
+    headers: { 'x-request-id': 'private-value' },
+  });
+  const id = response.headers.get('x-support-id') ?? '';
+  expect(id).toMatch(UUID);
+  expect(idOf(response)).toBe('private-value');
+  expect(await entriesFor(id)).toHaveLength(1);
+  expect((await api.request('/metrics')).status).not.toBe(200);
+});
+
+it('exposes only an aggregate status to the external monitor', async () => {
+  const response = await api.request('/health/operations');
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ status: 'ok' });
+});
+
+it('signals degradation without exposing counters or changing readiness', async () => {
+  const metrics = api.get(Metrics);
+  for (let i = 0; i < 100; i++)
+    metrics.observe({
+      requestId: randomUUID(),
+      method: 'GET',
+      route: '/api/v1/songs',
+      level: 'error',
+      status: 500,
+      durationMs: 100,
+    });
+  const response = await api.request('/health/operations');
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({ status: 'unavailable' });
+  expect((await api.request('/health/ready')).status).toBe(200);
 });

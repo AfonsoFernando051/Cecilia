@@ -7,22 +7,23 @@ import {
   useMessages,
 } from '@missa/app-core';
 import {
-  massMoments,
+  songThemeOfEvent,
   type EventType,
   type LiturgicalDay,
   type LiturgicalMoment,
 } from '@missa/domain';
+import { Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
-import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { ConfirmButton } from '../../ui/confirm-dialog';
-import { useScreenNotice } from '../../ui/screen';
+import { useScreenFooter, useScreenNotice } from '../../ui/screen';
 import { EmptyState, ErrorState } from '../../ui/states';
-import { Heading, Muted } from '../../ui/text';
+import { Muted } from '../../ui/text';
 import { RetreatMoments } from './retreat-moments';
-import { SetlistItemCard } from './setlist-item';
+import { MassMoments, MomentsPanel } from './mass-moments';
+import { SetlistItemRow } from './setlist-item';
 import { SongPicker } from './song-picker';
 
 interface SetlistEditorProps {
@@ -45,22 +46,27 @@ const FREE_CHOICE = { moment: null, momentName: null } as const;
 const actionFor = ({ moment, momentName }: NonNullable<PickerTarget>) =>
   momentName ? 'add-to-named-moment' : moment ? 'insert-by-moment' : 'add';
 
-function PublicationStatus({ editor }: { editor: SetlistEditorController }) {
+/** O que o rascunho guarda e o que os músicos veem agora (RF16). */
+function PublicationSummary({
+  editor,
+  alone,
+}: {
+  editor: SetlistEditorController;
+  alone: boolean;
+}) {
   const t = useMessages();
-  const { spacing } = useTheme();
   const published = editor.server?.published;
-  return (
-    <View style={{ gap: spacing[2] }}>
-      <Badge
-        tone={published ? 'success' : 'neutral'}
-        label={published ? t.setlist.publishedRevision(published.number) : t.setlist.notPublished}
-      />
-      {editor.publicationOutdated && published && (
-        <Badge label={t.setlist.unpublishedChanges} tone="warning" />
-      )}
-      {editor.isDirty && <Badge label={t.setlist.unsavedDraft} />}
-    </View>
-  );
+  const draft = editor.isDirty ? t.setlist.draftUnsaved : t.setlist.draftUpToDate;
+  const audience = alone
+    ? published
+      ? t.setlist.alonePublished(published.number)
+      : t.setlist.aloneNotPublished
+    : !published
+      ? t.setlist.musiciansSeeNothing
+      : editor.publicationOutdated
+        ? t.setlist.musiciansStillSee(published.number)
+        : t.setlist.musiciansSee(published.number);
+  return <Muted accessibilityLiveRegion="polite">{`${draft} ${audience}`}</Muted>;
 }
 
 function PublishAction({ editor, alone }: { editor: SetlistEditorController; alone: boolean }) {
@@ -87,22 +93,43 @@ function PublishAction({ editor, alone }: { editor: SetlistEditorController; alo
   );
 }
 
+/** A barra do fim: o estado do rascunho, salvar e publicar. */
+function PublicationBar({ editor, alone }: { editor: SetlistEditorController; alone: boolean }) {
+  const t = useMessages();
+  const { spacing } = useTheme();
+  return (
+    <View style={{ gap: spacing[2] }}>
+      <PublicationSummary editor={editor} alone={alone} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
+        <Button
+          label={t.setlist.saveDraft}
+          variant="outline"
+          grow
+          disabled={editor.pending}
+          onPress={() => void editor.save()}
+        />
+        <PublishAction editor={editor} alone={alone} />
+      </View>
+    </View>
+  );
+}
+
 export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEditorProps) {
   const t = useMessages();
   const { spacing } = useTheme();
   const createItemKey = useCreateItemKey();
   const [target, setTarget] = useState<PickerTarget>(null);
-  const { draft, failure, notice, pending } = editor;
+  const { draft, failure, notice } = editor;
   const demo = useApiMode() === 'demo';
   const notices = {
     saved: t.setlist.saved,
+    reused: t.setlist.reused,
     published: demo ? t.setlist.publishedSimulated : t.setlist.published,
   };
-  // Salvar e publicar são botões no fim de uma tela longa: a confirmação não pode rolar.
+  // Salvar e publicar ficam presos ao pé da tela, à mão no fim de uma lista longa.
   useScreenNotice(notice ? notices[notice] : null);
+  const pinned = useScreenFooter(<PublicationBar editor={editor} alone={alone} />);
   const lookup = useSongDetails(draft.items.map((item) => item.songId));
-  const used = new Set(draft.items.map((item) => item.moment));
-  const missing = eventType === 'mass' ? massMoments(day).filter((m) => !used.has(m)) : [];
 
   const add = (detail: SongDetail, to: NonNullable<PickerTarget>) =>
     editor.dispatch({
@@ -119,20 +146,21 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
 
   return (
     <View style={{ gap: spacing[3] }}>
-      <PublicationStatus editor={editor} />
       {draft.items.length === 0 && (
         <EmptyState title={t.setlist.emptyTitle} message={t.setlist.empty[eventType]} />
       )}
-      {eventType === 'retreat' ? (
-        <RetreatMoments
+      {eventType === 'mass' && (
+        <MassMoments
           editor={editor}
+          day={day}
           lookup={lookup}
-          onAddSong={(momentName) => setTarget({ moment: null, momentName })}
+          onAddSong={(moment) => setTarget({ moment, momentName: null })}
         />
-      ) : (
-        <>
+      )}
+      {eventType !== 'mass' && eventType !== 'retreat' && draft.items.length > 0 && (
+        <MomentsPanel>
           {draft.items.map((item, index) => (
-            <SetlistItemCard
+            <SetlistItemRow
               key={item.itemKey}
               item={item}
               position={index + 1}
@@ -142,25 +170,24 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
               dispatch={editor.dispatch}
             />
           ))}
+        </MomentsPanel>
+      )}
+      {eventType === 'retreat' ? (
+        <RetreatMoments
+          editor={editor}
+          lookup={lookup}
+          onAddSong={(momentName) => setTarget({ moment: null, momentName })}
+        />
+      ) : (
+        <View style={{ alignSelf: 'flex-start' }}>
           <Button
             label={t.setlist.addSong}
             variant="outline"
+            icon={Plus}
             onPress={() => setTarget(FREE_CHOICE)}
           />
-        </>
+        </View>
       )}
-      {missing.length > 0 && <Heading>{t.setlist.momentsWithoutSong}</Heading>}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
-        {missing.map((moment) => (
-          <Button
-            key={moment}
-            label={t.moments[moment]}
-            accessibilityLabel={t.setlist.addIn(t.moments[moment])}
-            variant="outline"
-            onPress={() => setTarget({ moment, momentName: null })}
-          />
-        ))}
-      </View>
       {failure !== null && (
         <>
           <ErrorState error={failure} />
@@ -171,18 +198,13 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
           />
         </>
       )}
-      <Button
-        label={t.setlist.saveDraft}
-        variant="outline"
-        disabled={pending}
-        onPress={() => void editor.save()}
-      />
-      <PublishAction editor={editor} alone={alone} />
+      {!pinned && <PublicationBar editor={editor} alone={alone} />}
       {target && (
         <SongPicker
           date={date}
           moment={target.moment}
           momentName={target.momentName}
+          theme={songThemeOfEvent(eventType)}
           onPick={(detail) => add(detail, target)}
           onClose={() => setTarget(null)}
         />

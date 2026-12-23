@@ -27,7 +27,7 @@ export async function mailTo(harness: Harness, address: string): Promise<Receive
   return messages.filter((message) => message.to === address);
 }
 
-/** O envio acontece depois da resposta: espera chegar a quantidade pedida. */
+/** Espera chegar a quantidade pedida. */
 export async function waitForMail(harness: Harness, address: string, count = 1) {
   return vi.waitFor(async () => {
     const messages = await mailTo(harness, address);

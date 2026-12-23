@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkEventPeriod, eventCoversDate, eventPhase } from './period';
+import { checkEventFinish, checkEventPeriod, eventCoversDate, eventPhase } from './period';
 
 /** Sexta 11/12/2026 às 19h em São Paulo. */
 const retreat = {
@@ -86,10 +86,25 @@ describe('eventPhase', () => {
     expect(phaseAt('2026-12-11T21:59:59.000Z')).toBe('upcoming');
   });
 
-  it('has an event in progress from its start until two hours later', () => {
+  it('keeps an event in progress from its start until someone finishes it', () => {
     expect(phaseAt('2026-12-11T22:00:00.000Z')).toBe('in-progress');
-    expect(phaseAt('2026-12-11T23:59:59.000Z')).toBe('in-progress');
-    expect(phaseAt('2026-12-12T00:00:00.000Z')).toBe('past');
+    // Sem horário de término, nem horas nem dias depois ele sai sozinho.
+    expect(phaseAt('2026-12-12T03:00:00.000Z')).toBe('in-progress');
+    expect(phaseAt('2026-12-20T22:00:00.000Z')).toBe('in-progress');
+  });
+
+  it('moves a finished event to the past', () => {
+    const finishedAt = '2026-12-12T00:30:00.000Z';
+
+    expect(phaseAt('2026-12-12T00:29:00.000Z', { finishedAt: null })).toBe('in-progress');
+    expect(phaseAt('2026-12-12T00:31:00.000Z', { finishedAt })).toBe('past');
+  });
+
+  it('ignores a finish that happened before the event start', () => {
+    // O evento foi remarcado para depois do término gravado.
+    const finishedAt = '2026-12-11T20:00:00.000Z';
+
+    expect(phaseAt('2026-12-11T22:30:00.000Z', { finishedAt })).toBe('in-progress');
   });
 
   it('has a retreat in progress from its start until its local end time', () => {
@@ -112,6 +127,34 @@ describe('eventPhase', () => {
     // O retiro cancelado continua à vista entre os próximos até o fim do período.
     expect(phaseAt('2026-12-12T15:00:00.000Z', { ...retreat, status: 'cancelled' })).toBe(
       'upcoming',
+    );
+  });
+});
+
+describe('checkEventFinish', () => {
+  const scheduledMass = { ...mass, status: 'scheduled' } as const;
+  const afterStart = new Date('2026-12-11T22:30:00.000Z');
+
+  it('lets a started event of one day be finished', () => {
+    expect(checkEventFinish(scheduledMass, afterStart)).toBeNull();
+    expect(checkEventFinish(scheduledMass, new Date('2026-12-11T22:00:00.000Z'))).toBeNull();
+  });
+
+  it('refuses to finish an event that has not started', () => {
+    expect(checkEventFinish(scheduledMass, new Date('2026-12-11T21:59:00.000Z'))).toBe(
+      'event-not-started',
+    );
+  });
+
+  it('refuses a retreat, which has its own end', () => {
+    expect(checkEventFinish({ ...retreat, status: 'scheduled' }, afterStart)).toBe(
+      'event-finish-not-allowed',
+    );
+  });
+
+  it('refuses a cancelled event', () => {
+    expect(checkEventFinish({ ...scheduledMass, status: 'cancelled' }, afterStart)).toBe(
+      'event-finish-not-allowed',
     );
   });
 });

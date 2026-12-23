@@ -1,3 +1,5 @@
+import type { SetlistState } from '@missa/api-client';
+import { item, setlistFixtures } from './setlist-fixtures';
 import type { MinistryEvent } from '@missa/domain';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -5,7 +7,7 @@ import { startHarness, type Harness } from './harness';
 import { errorMessage, ministryFixtures } from './ministry-fixtures';
 
 let api: Harness;
-const { account, ministryWith } = ministryFixtures(() => api);
+const { account, ministryWith, createMinistry } = ministryFixtures(() => api);
 
 beforeAll(async () => {
   api = await startHarness();
@@ -47,6 +49,9 @@ const update = (
 const cancel = (token: string, eventId: string) =>
   api.request(`/events/${eventId}/cancel`, token, { method: 'POST' });
 
+const finish = (token: string, eventId: string) =>
+  api.request(`/events/${eventId}/finish`, token, { method: 'POST' });
+
 const read = async (token: string, eventId: string) =>
   (await (await api.request(`/events/${eventId}`, token)).json()) as MinistryEvent;
 
@@ -70,6 +75,11 @@ describe('creating and reading events', () => {
     expect(created).toEqual({
       id: expect.any(String),
       ministryId: ministry.id,
+      seriesId: created.id,
+      // Evento avulso: não veio de uma repetição (ADR-043).
+      recurrenceId: null,
+      recurrenceDate: null,
+      createdBy: admin.userId,
       type: 'mass',
       title: 'Missa das 10h',
       startsAt: '2027-01-10T13:00:00.000Z',
@@ -78,11 +88,74 @@ describe('creating and reading events', () => {
       timezone: 'America/Sao_Paulo',
       location: 'Igreja matriz (fictícia)',
       status: 'scheduled',
+      finishedAt: null,
       version: 1,
     });
     const found = await api.request(`/events/${created.id}`, admin.token);
     expect(found.headers.get('etag')).toBe('"1"');
     expect(await found.json()).toEqual(created);
+  });
+
+  it('persists a praise and adoration event without an end date or time', async () => {
+    const { admin, ministry } = await ministryWith('Músicos');
+    const response = await create(admin.token, ministry.id, {
+      ...mass,
+      type: 'praise-adoration',
+      title: 'Louvor de teste',
+    });
+
+    expect(response.status).toBe(201);
+    const created = (await response.json()) as MinistryEvent;
+    expect(await read(admin.token, created.id)).toMatchObject({
+      type: 'praise-adoration',
+      title: 'Louvor de teste',
+      endDate: null,
+      endTime: null,
+    });
+  });
+
+  it('persists a fellowship event without an end date or time (BR30)', async () => {
+    const { admin, ministry } = await ministryWith('Músicos');
+    const response = await create(admin.token, ministry.id, {
+      ...mass,
+      type: 'fellowship',
+      title: 'Resenha de teste',
+    });
+
+    expect(response.status).toBe(201);
+    const created = (await response.json()) as MinistryEvent;
+    expect(await read(admin.token, created.id)).toMatchObject({
+      type: 'fellowship',
+      title: 'Resenha de teste',
+      endDate: null,
+      endTime: null,
+    });
+  });
+
+  it('persists a novena event without an end date or time (BR41)', async () => {
+    const { admin, ministry } = await ministryWith('Músicos');
+    const response = await create(admin.token, ministry.id, {
+      ...mass,
+      type: 'novena',
+      title: 'Novena de teste',
+    });
+
+    expect(response.status).toBe(201);
+    const created = (await response.json()) as MinistryEvent;
+    expect(await read(admin.token, created.id)).toMatchObject({
+      type: 'novena',
+      title: 'Novena de teste',
+      endDate: null,
+      endTime: null,
+    });
+  });
+
+  it('refuses a type of event that does not exist', async () => {
+    const { admin, ministry } = await ministryWith('Músicos');
+
+    const response = await create(admin.token, ministry.id, { ...mass, type: 'resenha' });
+
+    expect(response.status).toBe(400);
   });
 
   it('lists the events of a ministry ordered by start, for any member', async () => {
@@ -137,9 +210,10 @@ describe('who may act on events', () => {
       create(guest.token, ministry.id),
       update(guest.token, event.id, 1),
       cancel(guest.token, event.id),
+      finish(guest.token, event.id),
     ]);
 
-    expect(attempts.map((response) => response.status)).toEqual([403, 403, 403]);
+    expect(attempts.map((response) => response.status)).toEqual([403, 403, 403, 403]);
     expect(await read(guest.token, event.id)).toEqual(event);
   });
 
@@ -153,9 +227,10 @@ describe('who may act on events', () => {
       create(stranger.token, ministry.id),
       update(stranger.token, event.id, 1),
       cancel(stranger.token, event.id),
+      finish(stranger.token, event.id),
     ]);
 
-    expect(attempts.map((response) => response.status)).toEqual([403, 403, 403, 403, 403]);
+    expect(attempts.map((response) => response.status)).toEqual([403, 403, 403, 403, 403, 403]);
     expect((await api.request(`/events/${randomUUID()}`, admin.token)).status).toBe(404);
     expect((await api.request(`/ministries/${randomUUID()}/events`, admin.token)).status).toBe(404);
     expect((await api.request('/events/nao-e-uuid', admin.token)).status).toBe(400);
@@ -171,6 +246,52 @@ describe('who may act on events', () => {
     });
 
     expect((await api.request(`/events/${event.id}`, guest.token)).status).toBe(403);
+  });
+});
+
+describe('finishing events', () => {
+  const started = { ...mass, startsAt: '2020-01-10T10:00:00-03:00' };
+
+  async function startedEvent() {
+    const context = await ministryWith('Músicos');
+    const created = await create(context.admin.token, context.ministry.id, started);
+    return { ...context, event: (await created.json()) as MinistryEvent };
+  }
+
+  it('records when a started event was finished, once', async () => {
+    const { admin, event } = await startedEvent();
+    expect(event.finishedAt).toBeNull();
+
+    const first = await finish(admin.token, event.id);
+    const finished = (await first.json()) as MinistryEvent;
+    const again = await finish(admin.token, event.id);
+
+    expect(first.status).toBe(200);
+    expect(first.headers.get('etag')).toBe('"2"');
+    expect(finished).toEqual({ ...event, finishedAt: expect.any(String), version: 2 });
+    expect(await again.json()).toEqual(finished);
+    expect(await read(admin.token, event.id)).toEqual(finished);
+  });
+
+  it('refuses an event that has not started, a retreat and a cancelled event', async () => {
+    const { admin, ministry, event } = await ministryWithEvent();
+    const retreat = await create(admin.token, ministry.id, {
+      ...started,
+      type: 'retreat',
+      endDate: '2020-01-12',
+    });
+    const { id: retreatId } = (await retreat.json()) as MinistryEvent;
+    const { admin: other, event: toCancel } = await startedEvent();
+    await cancel(other.token, toCancel.id);
+
+    const early = await finish(admin.token, event.id);
+    const withEnd = await finish(admin.token, retreatId);
+    const cancelled = await finish(other.token, toCancel.id);
+
+    expect([early.status, withEnd.status, cancelled.status]).toEqual([400, 400, 409]);
+    expect(await errorMessage(early)).toBe('event-not-started');
+    expect(await errorMessage(withEnd)).toBe('event-finish-not-allowed');
+    expect(await errorMessage(cancelled)).toBe('event-cancelled');
   });
 });
 
@@ -236,5 +357,58 @@ describe('changing events', () => {
     const edit = await update(admin.token, event.id, 2);
     expect(edit.status).toBe(409);
     expect(await errorMessage(edit)).toBe('event-cancelled');
+  });
+});
+
+describe('transferring an event', () => {
+  const transfer = (token: string, event: MinistryEvent, ministryId: string) =>
+    api.request(`/events/${event.id}/transfer`, token, {
+      method: 'POST',
+      body: { ministryId },
+      headers: { 'if-match': `"${event.version}"` },
+    });
+
+  it('moves the original event, location binding, saved draft and published revision', async () => {
+    const { admin, guest, event, ministry } = await ministryWithEvent();
+    const destination = await createMinistry(admin.token);
+    const { publishedSong, save, publish } = setlistFixtures(() => api);
+    const song = await publishedSong();
+    const path = `/events/${event.id}/setlist`;
+    const state = async () => (await (await api.request(path, admin.token)).json()) as SetlistState;
+    expect((await save(admin.token, event.id, 1, [item(song, 'published')])).status).toBe(200);
+    expect((await publish(admin.token, event.id)).status).toBe(200);
+    expect((await save(admin.token, event.id, 2, [item(song, 'saved-draft')])).status).toBe(200);
+    const before = await state();
+
+    const response = await transfer(admin.token, event, destination.id);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('etag')).toBe('"2"');
+    const moved = { ...event, ministryId: destination.id, version: 2 };
+    expect(await response.json()).toEqual(moved);
+    expect(await state()).toEqual(before);
+    expect(
+      await (await api.request(`/ministries/${ministry.id}/events`, admin.token)).json(),
+    ).toEqual([]);
+    expect(
+      await (await api.request(`/ministries/${destination.id}/events`, admin.token)).json(),
+    ).toEqual([moved]);
+    const locations = await api.request(`/ministries/${destination.id}/locations`, admin.token);
+    expect(await locations.json()).toEqual([{ id: expect.any(String), name: event.location }]);
+    expect((await api.request(path, guest.token)).status).toBe(403);
+    expect((await api.request(`${path}/pdf/published`, guest.token)).status).toBe(403);
+    expect((await transfer(admin.token, event, ministry.id)).status).toBe(412);
+  });
+
+  it('moves from a personal space but refuses an unauthorized destination', async () => {
+    const { admin, ministry } = await ministryWith('Músicos');
+    const outsider = await account();
+    const another = await createMinistry(outsider.token);
+    const response = await api.request('/me/personal-space', admin.token, { method: 'PUT' });
+    const personal = (await response.json()) as { id: string };
+    const event = (await (await create(admin.token, personal.id)).json()) as MinistryEvent;
+
+    expect((await transfer(admin.token, event, another.id)).status).toBe(403);
+    expect((await transfer(admin.token, event, personal.id)).status).toBe(400);
+    expect((await transfer(admin.token, event, ministry.id)).status).toBe(200);
   });
 });

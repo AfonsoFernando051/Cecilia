@@ -1,20 +1,11 @@
 'use client';
 
+import { shapeKey } from '@missa/chords';
+import { CloudOff } from 'lucide-react';
 import { momentTitle, resolveDisplayKey } from '@missa/domain';
-import {
-  AArrowDown,
-  AArrowUp,
-  ChevronLeft,
-  ChevronRight,
-  CloudOff,
-  Maximize,
-  Minimize,
-  Moon,
-  Sun,
-  X,
-} from 'lucide-react';
+import type { OfflineKind } from '@missa/sync';
+import { CapoControl } from '../../components/capo-control';
 import { TransposedChordSheet } from '../../components/chord-sheet';
-import { KeyStepper } from '../../components/key-stepper';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink, buttonVariants } from '../../components/ui/button';
 import {
@@ -22,47 +13,133 @@ import {
   type PlayableSetlist,
   useDownloads,
   useMockSettings,
+  openingItem,
   usePlayableSetlist,
   usePreferences,
+  useSharedPlayableSetlist,
   useApiMode,
   useFeatures,
   formatInstant,
   useMessages,
 } from '@missa/app-core';
 import { useState } from 'react';
-import { useFullscreen } from './use-fullscreen';
+import {
+  FocusControls,
+  ReadingSettings,
+  Stage,
+  StageControls,
+  StageExit,
+  StageHeader,
+} from './stage';
 import { useItemNavigation } from './use-item-navigation';
-import { useWakeLock } from './use-wake-lock';
+import { usePageAutoScroll } from './use-page-auto-scroll';
+import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
+import { GiveKey } from './give-key';
+import { KeyForMyVoice } from './key-for-my-voice';
+import { playPath } from './play-path';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 interface MusicianScreenProps {
+  /** O ID do repertório do evento ou, com `kind` igual a `playlist`, o da playlist (BR35). */
   readonly eventId: string;
+  readonly kind?: OfflineKind;
+  /** A data do evento para onde a saída volta, quando não é a primeira (BR39). */
+  readonly openedFrom?: string;
   readonly initialItem?: number;
+  /** A música tocada no repertório do evento (RF46); vale mais que a posição. */
+  readonly initialItemKey?: string;
   readonly fromOfflineCopies?: boolean;
 }
+
+/**
+ * De onde vem o que se toca: um evento ou uma playlist da conta, que podem ter cópia no
+ * aparelho, ou um repertório compartilhado por link (BR40), sempre lido do servidor.
+ */
+type Place =
+  | {
+      readonly kind: OfflineKind;
+      readonly id: string;
+      /** A data do evento para onde a saída volta, quando não é a primeira (BR39). */
+      readonly openedFrom: string;
+      readonly fromOfflineCopies: boolean;
+    }
+  | { readonly kind: 'shared'; readonly code: string; readonly onExit: () => void };
 
 /** Execução sem navegação global, com controles grandes (DESIGN_SYSTEM). */
 export function MusicianScreen({
   eventId,
+  kind = 'event',
+  openedFrom = eventId,
   initialItem = 1,
+  initialItemKey,
   fromOfflineCopies = false,
 }: MusicianScreenProps) {
+  const setlist = usePlayableSetlist(eventId, kind, initialItemKey);
+  return (
+    <MusicianStage
+      setlist={setlist}
+      place={{ kind, id: eventId, openedFrom, fromOfflineCopies }}
+      initialItem={initialItem}
+      initialItemKey={initialItemKey}
+    />
+  );
+}
+
+/**
+ * O repertório que um link abre, no modo músico (BR40). Abre na própria página do link, sem
+ * navegar: o código fica no fragmento do endereço, que a navegação interna não preserva.
+ */
+export function SharedMusicianScreen({
+  code,
+  initialItem = 1,
+  onExit,
+}: {
+  code: string;
+  initialItem?: number;
+  onExit: () => void;
+}) {
+  const setlist = useSharedPlayableSetlist(code);
+  return (
+    <MusicianStage
+      setlist={setlist}
+      place={{ kind: 'shared', code, onExit }}
+      initialItem={initialItem}
+    />
+  );
+}
+
+function MusicianStage({
+  setlist,
+  place,
+  initialItem,
+  initialItemKey,
+}: {
+  setlist: PlayableSetlist;
+  place: Place;
+  initialItem: number;
+  initialItemKey?: string | undefined;
+}) {
   const t = useMessages();
-  const setlist = usePlayableSetlist(eventId);
   const downloadsConnected = useFeatures().downloads;
   // Pessoal e só desta sessão de leitura. Fica aqui para sobreviver a uma recarga da revisão.
   const [rehearsing, setRehearsing] = useState(false);
   useWakeLock();
+  const playlist = place.kind === 'playlist';
+  const notFound = setlist.status === 'not-published';
 
   if (setlist.status === 'ready' && setlist.revision.manifest.items.length > 0) {
+    const opening = openingItem(setlist.revision.manifest.items, {
+      itemKey: initialItemKey,
+      position: initialItem,
+    });
     return (
       <Player
-        eventId={eventId}
-        initialItem={initialItem}
+        place={place}
+        initialItem={opening.position}
+        chosenMissing={opening.missing}
         setlist={setlist}
-        fromOfflineCopies={fromOfflineCopies}
         rehearsing={rehearsing}
         onRehearsingChange={setRehearsing}
       />
@@ -70,13 +147,40 @@ export function MusicianScreen({
   }
   return (
     <main id="content" className="frame grid gap-4 py-10">
-      {setlist.status === 'loading' && <LoadingState label={t.musician.opening} />}
-      {(setlist.status === 'not-published' || setlist.status === 'ready') && (
-        <EmptyState
-          title={t.musician.nothingPublishedTitle}
-          message={t.musician.nothingPublishedMessage}
-        />
+      {setlist.status === 'loading' && (
+        <LoadingState label={playlist ? t.playlists.musician.opening : t.musician.opening} />
       )}
+      {(setlist.status === 'not-published' || setlist.status === 'ready') &&
+        place.kind === 'shared' &&
+        (setlist.status === 'ready' ? (
+          <EmptyState title={t.sharedSetlist.title} message={t.sharedSetlist.empty} />
+        ) : (
+          <EmptyState
+            title={t.sharedSetlist.notFoundTitle}
+            message={t.sharedSetlist.notFoundMessage}
+          />
+        ))}
+      {(setlist.status === 'not-published' || setlist.status === 'ready') &&
+        place.kind !== 'shared' &&
+        (playlist ? (
+          <EmptyState
+            title={
+              setlist.status === 'ready'
+                ? t.playlists.musician.emptyTitle
+                : t.playlists.musician.notFoundTitle
+            }
+            message={
+              setlist.status === 'ready'
+                ? t.playlists.musician.emptyMessage
+                : t.playlists.musician.notFoundMessage
+            }
+          />
+        ) : (
+          <EmptyState
+            title={t.musician.nothingPublishedTitle}
+            message={t.musician.nothingPublishedMessage}
+          />
+        ))}
       {setlist.status === 'expired' && (
         <EmptyState
           title={t.musician.expiredCopy}
@@ -91,10 +195,16 @@ export function MusicianScreen({
       {setlist.status === 'error' && (
         <>
           <ErrorState error={setlist.error} onRetry={setlist.retry} />
-          {downloadsConnected && <p>{t.musician.downloadFirst}</p>}
+          {downloadsConnected && place.kind !== 'shared' && (
+            <p>{playlist ? t.playlists.musician.downloadFirst : t.musician.downloadFirst}</p>
+          )}
         </>
       )}
-      {fromOfflineCopies ? (
+      {place.kind === 'shared' ? (
+        <Button variant="outline" className="justify-self-start" onClick={place.onExit}>
+          {t.sharedSetlist.back}
+        </Button>
+      ) : place.fromOfflineCopies ? (
         <a
           href="/offline"
           className={buttonVariants({ variant: 'outline', className: 'justify-self-start' })}
@@ -102,12 +212,34 @@ export function MusicianScreen({
           {t.musician.backToCopies}
         </a>
       ) : (
-        <ButtonLink href={`/events/${eventId}`} variant="outline" className="justify-self-start">
-          {t.events.back}
+        <ButtonLink
+          href={playlist && notFound ? '/playlists' : leaveHref(place)}
+          variant="outline"
+          className="justify-self-start"
+        >
+          {playlist ? (notFound ? t.playlists.back : t.playlists.musician.back) : t.events.back}
         </ButtonLink>
       )}
     </main>
   );
+}
+
+/** Para onde a saída do modo músico leva: a tela da data do evento ou a da playlist. */
+const leaveHref = (place: Exclude<Place, { kind: 'shared' }>) =>
+  place.kind === 'playlist' ? `/playlists/${place.id}` : `/events/${place.openedFrom}`;
+
+/**
+ * O endereço desta música, para o afinador voltar a ela. O do repertório compartilhado é a
+ * própria página do link, que reabre o modo músico na música do fragmento.
+ */
+function hereHref(place: Place, position: number): string {
+  if (place.kind === 'shared') return `/shared-setlist#code=${place.code}&item=${position}`;
+  if (place.fromOfflineCopies) {
+    return `/offline?${place.kind}=${encodeURIComponent(place.id)}&item=${position}`;
+  }
+  return place.kind === 'playlist'
+    ? `/play/playlist/${place.id}?item=${position}`
+    : playPath(place.id, { openedFrom: place.openedFrom, item: position });
 }
 
 type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
@@ -124,33 +256,41 @@ function SimulatedOffline() {
   );
 }
 
-function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlist }) {
+function StatusBar({ place, setlist }: { place: Place; setlist: ReadySetlist }) {
   const t = useMessages();
   const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
   const { manifest }: PlayableRevision = setlist.revision;
+  // Só o que pode ter cópia no aparelho a renova; o compartilhado é lido a cada abertura.
+  const download =
+    place.kind === 'shared' ? null : () => void downloads.download(place.id, place.kind);
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-      <span>{manifest.eventTitle}</span>
-      <span>· {t.musician.revision(manifest.revision)}</span>
-      <span className={setlist.source === 'local' ? 'badge badge-success' : 'badge'}>
-        {setlist.source === 'local'
-          ? t.musician.localCopy
-          : demo
-            ? t.musician.readingSimulated
-            : t.musician.reading}
+      {place.kind === 'playlist' && (
+        <span className="badge">{t.playlists.musician.playlistTag}</span>
+      )}
+      {place.kind === 'shared' && <span className="badge">{t.sharedSetlist.musicianTag}</span>}
+      {/* Numa linha só: com o espaço da grade entre os dois, sobrava um vão antes do ponto. */}
+      <span>
+        <span>{manifest.eventTitle}</span> · <span>{t.musician.revision(manifest.revision)}</span>
       </span>
+      {/* Ler do servidor é o normal e não tem selo; a cópia baixada, sim. */}
+      {setlist.source === 'local' ? (
+        <span className="badge badge-success">{t.musician.localCopy}</span>
+      ) : (
+        demo && <span className="badge">{t.musician.readingSimulated}</span>
+      )}
       {demo && <SimulatedOffline />}
-      {setlist.copyExpired && (
+      {setlist.copyExpired && download && (
         <>
           <span className="badge badge-warning">{t.musician.expiredCopy}</span>
-          <Button variant="outline" size="sm" onClick={() => void downloads.download(eventId)}>
+          <Button variant="outline" size="sm" onClick={download}>
             {t.downloads.renew}{' '}
           </Button>
         </>
       )}
-      {setlist.updateAvailable && (
-        <Button variant="outline" size="sm" onClick={() => void downloads.download(eventId)}>
+      {setlist.updateAvailable && download && (
+        <Button variant="outline" size="sm" onClick={download}>
           {t.musician.updateRevision}
         </Button>
       )}
@@ -159,17 +299,18 @@ function StatusBar({ eventId, setlist }: { eventId: string; setlist: ReadySetlis
 }
 
 function Player({
-  eventId,
+  place,
   initialItem,
+  chosenMissing,
   setlist,
-  fromOfflineCopies,
   rehearsing,
   onRehearsingChange,
 }: {
-  eventId: string;
+  place: Place;
   initialItem: number;
+  /** A música escolhida no evento não está nesta lista, e a primeira abriu no lugar. */
+  chosenMissing: boolean;
   setlist: ReadySetlist;
-  fromOfflineCopies: boolean;
   rehearsing: boolean;
   onRehearsingChange: (rehearsing: boolean) => void;
 }) {
@@ -177,179 +318,143 @@ function Player({
   const { manifest, payloads } = setlist.revision;
   const navigation = useItemNavigation(manifest.items.length, initialItem);
   const preferences = usePreferences();
-  const fullscreen = useFullscreen();
   const [focused, setFocused] = useState(false);
+  // Outra música começa parada, no topo da leitura (BR38).
+  const autoScroll = usePageAutoScroll(String(navigation.index));
   const item = manifest.items[navigation.index];
   if (!item) return null;
 
+  const preferenceKey =
+    item.capo === undefined ? item.itemKey : `${item.itemKey}:${item.eventKey}:${item.capo}`;
   const display = resolveDisplayKey({
     eventKey: item.eventKey,
-    personalKey: preferences.personalKeys[item.itemKey] ?? null,
+    personalKey: preferences.personalKeys[preferenceKey] ?? null,
   });
-  const otherTheme = preferences.stageTheme === 'dark' ? 'light' : 'dark';
-  const ThemeIcon = otherTheme === 'light' ? Sun : Moon;
+  // Cada músico põe o capotraste na sua leitura; sem escolha, vale o do repertório.
+  const readingCapoId = `reading:${preferenceKey}`;
+  const capo = preferences.capos[readingCapoId] ?? item.capo ?? 0;
+  const setReadingCapo = (fret: number) => preferences.setCapo(readingCapoId, fret);
+  // O afinador volta para a mesma música, online ou pelas cópias do aparelho.
+  const position = navigation.index + 1;
+  const playlist = place.kind === 'playlist';
+  const fromOfflineCopies = place.kind !== 'shared' && place.fromOfflineCopies;
 
   return (
-    <div
-      data-testid="stage"
-      data-canvas={preferences.stageTheme}
-      className={`${preferences.stageTheme} flex min-h-dvh flex-col bg-background text-foreground`}
-    >
-      <header className="sticky top-0 z-10 border-b bg-background px-4 py-2">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2">
-          {fromOfflineCopies ? (
-            <a
-              href="/offline"
-              className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-              aria-label={t.musician.exit}
-            >
-              <X aria-hidden strokeWidth={1.75} />
-            </a>
+    <Stage>
+      <StageHeader
+        exit={
+          place.kind === 'shared' ? (
+            <StageExit onExit={place.onExit} />
+          ) : fromOfflineCopies ? (
+            <StageExit href="/offline" fullPageLoad />
           ) : (
-            <ButtonLink
-              href={`/events/${eventId}`}
-              variant="ghost"
-              size="icon"
-              aria-label={t.musician.exit}
-            >
-              <X aria-hidden strokeWidth={1.75} />
-            </ButtonLink>
-          )}
-          {/* Posição e momento litúrgico ficam sempre visíveis (design). */}
+            <StageExit href={leaveHref(place)} />
+          )
+        }
+        // Posição e momento litúrgico ficam sempre visíveis (design).
+        summary={
           <div className="min-w-0 text-center" aria-live="polite">
             <p className="font-mono text-base font-bold">
-              {t.musician.position(navigation.index + 1, manifest.items.length)}
+              {t.musician.position(position, manifest.items.length)}
             </p>
             {momentTitle(item, t.moments) && (
               <p className="rubric">{momentTitle(item, t.moments)}</p>
             )}
           </div>
-          {focused ? (
-            <Button variant="outline" size="sm" onClick={() => setFocused(false)}>
-              {t.musician.showControls}
-            </Button>
-          ) : (
-            <div className="flex items-center">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={otherTheme === 'light' ? t.musician.lightTheme : t.musician.darkTheme}
-                onClick={() => preferences.setStageTheme(otherTheme)}
-              >
-                <ThemeIcon aria-hidden strokeWidth={1.75} />
-              </Button>
-              {fullscreen.supported && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={fullscreen.active ? t.musician.exitFullScreen : t.musician.fullScreen}
-                  onClick={fullscreen.toggle}
-                >
-                  {fullscreen.active ? (
-                    <Minimize aria-hidden strokeWidth={1.75} />
-                  ) : (
-                    <Maximize aria-hidden strokeWidth={1.75} />
-                  )}
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-      </header>
+        }
+        tunerBackTo={hereHref(place, position)}
+        focused={focused}
+        settings={
+          <ReadingSettings
+            rehearsing={rehearsing}
+            onRehearsingChange={onRehearsingChange}
+            autoScroll={autoScroll}
+            onFocus={() => setFocused(true)}
+          />
+        }
+      />
       <main
         id="content"
         className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-4 px-4 py-5"
       >
-        {!focused && <StatusBar eventId={eventId} setlist={setlist} />}
         <h1>{item.songTitle}</h1>
+        {!focused && <StatusBar place={place} setlist={setlist} />}
+        {chosenMissing && navigation.isFirst && (
+          <p role="status" className="notice notice-warning">
+            {setlist.source === 'local' ? t.musician.songNotInCopy : t.musician.songNotInSetlist}
+          </p>
+        )}
+        {!focused && (
+          <div className="flex flex-wrap items-end gap-3">
+            <CapoControl soundKey={display.key} value={capo} onChange={setReadingCapo} />
+            <GiveKey soundKey={display.key} />
+            <KeyForMyVoice
+              versionId={item.songVersionId}
+              originalKey={item.originalKey}
+              currentKey={display.key}
+              melody={item.melody}
+              onUse={(key) =>
+                preferences.setPersonalKey(preferenceKey, key === item.eventKey ? null : key)
+              }
+            />
+          </div>
+        )}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
         <TransposedChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}
-          displayKey={display.key}
+          displayKey={shapeKey(display.key, capo)}
           showChords={preferences.showChords}
+          showDiagrams={preferences.showChordDiagrams}
+          showRiffs={preferences.showRiffs}
           fontSize={preferences.fontSize}
+          chordPreview
         />
       </main>
-      {!focused && (
-        <footer className="sticky bottom-0 border-t bg-background px-4 py-3">
-          <div className="mx-auto grid max-w-4xl gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <KeyStepper
-                label={t.musician.key}
-                value={display.key}
-                originalKey={item.eventKey}
-                onChange={(key) =>
-                  preferences.setPersonalKey(item.itemKey, key === item.eventKey ? null : key)
-                }
-              />
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label={t.musician.smallerFont}
-                  onClick={() => preferences.changeFontSize(-1)}
-                >
-                  <AArrowDown aria-hidden strokeWidth={1.75} />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label={t.musician.largerFont}
-                  onClick={() => preferences.changeFontSize(1)}
-                >
-                  <AArrowUp aria-hidden strokeWidth={1.75} />
-                </Button>
-              </div>
-              <label className="flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={preferences.showChords}
-                  onChange={(e) => preferences.setShowChords(e.currentTarget.checked)}
-                />
-                {t.musician.showChords}
-              </label>
-              <label className="flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={rehearsing}
-                  onChange={(e) => onRehearsingChange(e.currentTarget.checked)}
-                />
-                {t.musician.rehearsalMode}{' '}
-              </label>
-              <Button variant="ghost" size="sm" onClick={() => setFocused(true)}>
-                {t.musician.focusMode}
-              </Button>
-            </div>
-            {display.source === 'personal' && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="badge badge-warning">{t.musician.personalKey(item.eventKey)}</span>
+      {focused ? (
+        <FocusControls autoScroll={autoScroll} onShowControls={() => setFocused(false)} />
+      ) : (
+        <StageControls
+          displayKey={display.key}
+          referenceKey={item.eventKey}
+          onKeyChange={(key) =>
+            preferences.setPersonalKey(preferenceKey, key === item.eventKey ? null : key)
+          }
+          onFocus={() => setFocused(true)}
+          autoScroll={autoScroll}
+          navigation={{
+            label: playlist ? t.playlists.musician.items : t.musician.items,
+            isFirst: navigation.isFirst,
+            isLast: navigation.isLast,
+            previous: navigation.previous,
+            next: navigation.next,
+          }}
+          notice={
+            display.source === 'personal' && (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <span className="badge badge-warning">
+                  {playlist
+                    ? item.capo === undefined
+                      ? t.musician.songOriginalKey(item.eventKey)
+                      : t.capo.savedKey(item.eventKey)
+                    : t.musician.personalKey(item.eventKey)}
+                </span>
                 <Button
                   variant="link"
                   size="sm"
-                  onClick={() => preferences.setPersonalKey(item.itemKey, null)}
+                  onClick={() => preferences.setPersonalKey(preferenceKey, null)}
                 >
-                  {t.musician.backToEventKey}
+                  {playlist
+                    ? item.capo === undefined
+                      ? t.musician.backToOriginalKey
+                      : t.capo.reset
+                    : t.musician.backToEventKey}
                 </Button>
               </div>
-            )}
-            <nav aria-label={t.musician.items} className="grid grid-cols-2 gap-3">
-              <Button
-                variant="outline"
-                size="lg"
-                disabled={navigation.isFirst}
-                onClick={navigation.previous}
-              >
-                <ChevronLeft aria-hidden strokeWidth={1.75} />
-                {t.musician.previous}{' '}
-              </Button>
-              <Button size="lg" disabled={navigation.isLast} onClick={navigation.next}>
-                {t.musician.next} <ChevronRight aria-hidden strokeWidth={1.75} />
-              </Button>
-            </nav>
-          </div>
-        </footer>
+            )
+          }
+        />
       )}
-    </div>
+    </Stage>
   );
 }

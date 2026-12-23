@@ -97,6 +97,8 @@ export function createGoogleIdentityServices(
             type: 'standard',
             theme: 'outline',
             size: 'large',
+            // O mesmo texto no acesso e no cadastro: com "signup_with", o Google mostrava "Fazer
+            // login como …" na tela de criar conta. Com uma conta aberta, vira "Continuar como …".
             text: 'continue_with',
             shape: 'rectangular',
             logo_alignment: 'left',

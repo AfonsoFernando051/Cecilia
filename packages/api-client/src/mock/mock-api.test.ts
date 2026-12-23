@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ApiError } from '../errors';
 import type { ApiClient } from '../ports';
 import { createMockApiClient, type MockApiClient } from './create-mock-api-client';
-import { SONG_THEMES } from '@missa/domain';
+import { ENTITLEMENTS, LITURGICAL_MOMENTS, SONG_THEMES } from '@missa/domain';
 import { MOCK_IDS } from './fixtures/ids';
 
 const now = () => new Date('2026-11-30T12:00:00.000Z');
@@ -92,7 +92,7 @@ describe('ministries', () => {
     await expectApiError(api.ministries.get(MOCK_IDS.ministries.parish), 'forbidden');
   });
 
-  it('creates, revokes and accepts invitations once', async () => {
+  it('creates and revokes invitations, which then admit nobody', async () => {
     const invitation = await api.ministries.createInvitation(
       MOCK_IDS.ministries.parish,
       MOCK_IDS.roles.parishMusicians,
@@ -108,7 +108,7 @@ describe('ministries', () => {
     await expectApiError(api.ministries.acceptInvitation(invitation.code), 'conflict');
   });
 
-  it('issues a one-time code that is not the invitation id and is never listed (BR13)', async () => {
+  it('issues a code that is shown once, is not the invitation id and is never listed (BR13)', async () => {
     const issued = await api.ministries.createInvitation(
       MOCK_IDS.ministries.parish,
       MOCK_IDS.roles.parishMusicians,
@@ -265,6 +265,29 @@ describe('events', () => {
     expect(await api.events.cancel(MOCK_IDS.events.sundayMass)).toEqual(first);
   });
 
+  it('finishes a started event once: repeating it changes nothing', async () => {
+    const started = await api.events.create({
+      ministryId: MOCK_IDS.ministries.parish,
+      type: 'mass',
+      title: 'Missa em andamento',
+      startsAt: '2026-11-30T10:00:00.000Z',
+      endDate: null,
+      endTime: null,
+      timezone: 'America/Sao_Paulo',
+      location: 'Igreja matriz (fictícia)',
+    });
+
+    const first = await api.events.finish(started.id);
+
+    expect(first).toMatchObject({ finishedAt: '2026-11-30T12:00:00.000Z', version: 2 });
+    expect(await api.events.finish(started.id)).toEqual(first);
+  });
+
+  it('refuses to finish an event that has not started or was cancelled', async () => {
+    await expectApiError(api.events.finish(MOCK_IDS.events.sundayMass), 'validation');
+    await expectApiError(api.events.finish(MOCK_IDS.events.cancelledMass), 'conflict');
+  });
+
   it('treats cancellation as a change that outdates open edits', async () => {
     const before = await api.events.get(MOCK_IDS.events.sundayMass);
 
@@ -414,6 +437,46 @@ describe('songs', () => {
     expect(both.items.every((s) => s.tags.moments.includes('final'))).toBe(true);
   });
 
+  it('never returns a fellowship song under another category, moment or season (BR29)', async () => {
+    const fellowship = await api.songs.search({
+      query: '',
+      theme: 'fellowship',
+      page: 1,
+      pageSize: 50,
+    });
+    const ids = fellowship.items.map((song) => song.id);
+    expect(ids.length).toBeGreaterThan(0);
+
+    const others = SONG_THEMES.filter((theme) => theme !== 'fellowship');
+    for (const theme of others) {
+      const found = await api.songs.search({ query: '', theme, page: 1, pageSize: 50 });
+      expect(
+        found.items.some((song) => ids.includes(song.id)),
+        theme,
+      ).toBe(false);
+    }
+    for (const moment of LITURGICAL_MOMENTS) {
+      const found = await api.songs.search({ query: '', moment, page: 1, pageSize: 50 });
+      expect(
+        found.items.some((song) => ids.includes(song.id)),
+        moment,
+      ).toBe(false);
+    }
+  });
+
+  it('turns a submission with the fellowship category and others into a fellowship-only song', async () => {
+    const song = await api.songs.submit({
+      title: 'Resenha Enviada',
+      artists: ['Banda de Exemplo'],
+      originalKey: 'G',
+      chordPro: '[G]letra',
+      moments: ['entrance'],
+      seasons: ['advent'],
+      themes: ['mass', 'fellowship'],
+    });
+    expect(song.tags).toMatchObject({ moments: [], seasons: [], themes: ['fellowship'] });
+  });
+
   it('has a song for every category, so the filters show something in the demonstration', async () => {
     for (const theme of SONG_THEMES) {
       const found = await api.songs.search({ query: '', theme, page: 1, pageSize: 50 });
@@ -553,11 +616,14 @@ describe('offline', () => {
 });
 
 describe('plans', () => {
-  it('lists plans without prices', async () => {
-    const plans = await api.plans.list();
+  it('answers like the server: the free plan with every entitlement (BR47)', async () => {
+    expect(await api.plans.mine()).toEqual({ planId: 'free', entitlements: ENTITLEMENTS });
+  });
 
-    expect(plans.map((p) => p.id)).toEqual(['free', 'premium']);
-    expect((await api.plans.mine()).planId).toBe('free');
+  it('requires a session, like the server', async () => {
+    await api.session.signOut();
+
+    await expect(api.plans.mine()).rejects.toMatchObject({ kind: 'unauthorized' });
   });
 });
 

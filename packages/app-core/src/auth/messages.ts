@@ -1,10 +1,10 @@
 import type { Messages } from '@missa/i18n';
-import { isApiError } from '@missa/api-client';
+import { isApiError, type ApiError } from '@missa/api-client';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, passwordProblem } from '@missa/domain';
 import { describeError } from '../errors/describe-error';
 import { IdentityProviderError } from './identity-provider';
 
-const hasKind = (error: unknown, ...kinds: string[]) =>
+const hasKind = (error: unknown, ...kinds: string[]): error is ApiError =>
   isApiError(error) && kinds.includes(error.kind);
 
 /** Nas telas de acesso não há conteúdo baixado a oferecer. */
@@ -62,15 +62,23 @@ export function describeGoogleSignInError(error: unknown, t: Messages): string {
   return refusal ? t.auth.google[refusal] : describeAccessError(error, t);
 }
 
+/** O pedido do link: a conta que não existe e o envio que falhou têm cada um a sua mensagem. */
+export function describeRecoveryError(error: unknown, t: Messages): string {
+  if (hasKind(error, 'not_found')) return t.auth.accountNotFound;
+  if (isApiError(error) && error.message === 'email_delivery_failed') return t.auth.emailNotSent;
+  return describeAccessError(error, t);
+}
+
 export const describeResetError = (error: unknown, t: Messages): string =>
   isApiError(error) && error.message === 'invalid_reset_token'
     ? t.auth.invalidResetLink
     : describeAccessError(error, t);
 
-export const describeInvitationError = (error: unknown, t: Messages): string =>
-  hasKind(error, 'conflict', 'not_found')
-    ? t.auth.invalidInvitation
-    : describeError(error, t).message;
+/** `left`: a pessoa saiu do ministério depois de o link ser criado (BR13). */
+export function describeInvitationError(error: unknown, t: Messages): string {
+  if (!hasKind(error, 'conflict', 'not_found')) return describeError(error, t).message;
+  return error.message === 'left' ? t.auth.invitationBeforeLeaving : t.auth.invalidInvitation;
+}
 
 /** Códigos com que a API recusa o vínculo com o Google (ADR-029) além dos da entrada. */
 const LINK_REFUSALS = [
@@ -87,5 +95,22 @@ export function describeGoogleLinkError(error: unknown, t: Messages): string {
   if (error.message === 'invalid_password') return t.account.wrongPassword;
   if (error.kind === 'rate_limited') return t.account.tooManyAttempts;
   const refusal = LINK_REFUSALS.find((code) => code === error.message);
+  return refusal ? t.auth.google[refusal] : describeAccessError(error, t);
+}
+
+/** Recusas que vêm do próprio Google, iguais na entrada, no vínculo e na senha nova. */
+const GOOGLE_CREDENTIAL_REFUSALS = [
+  'invalid_google_credential',
+  'google_sign_in_unavailable',
+] as const;
+
+/** Por que a conta criada pelo Google não ganhou a senha (ADR-038). Desistir não passa por aqui. */
+export function describePasswordCreationError(error: unknown, t: Messages): string {
+  if (error instanceof IdentityProviderError) return t.auth.google[error.problem];
+  if (!isApiError(error)) return t.auth.google.failed;
+  if (error.kind === 'rate_limited') return t.account.tooManyAttempts;
+  if (error.message === 'password_already_set') return t.account.passwordAlreadySet;
+  if (error.message === 'other_google_account') return t.account.otherGoogleAccount;
+  const refusal = GOOGLE_CREDENTIAL_REFUSALS.find((code) => code === error.message);
   return refusal ? t.auth.google[refusal] : describeAccessError(error, t);
 }

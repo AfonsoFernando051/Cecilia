@@ -1,8 +1,20 @@
-import { checkEventPeriod, isEventEditable } from '@missa/domain';
+import {
+  checkAnotherEventDate,
+  checkEventDates,
+  checkEventFinish,
+  checkEventPeriod,
+  isEventEditable,
+  isEventFinished,
+  detachesFromRule,
+  seriesIdOf,
+} from '@missa/domain';
 import type { MinistryEvent } from '@missa/domain';
+import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
 import type {
+  DateMove,
+  EventDate,
   EventFields,
   EventLocation,
   EventRepository,
@@ -21,17 +33,25 @@ function refusal(current: MinistryEvent) {
     : new ApplicationError('conflict', 'event-cancelled');
 }
 
-/** Só o retiro tem término, depois do início (ADR-025). */
-function requirePeriod(event: Parameters<typeof checkEventPeriod>[0]) {
-  const error = checkEventPeriod(event);
+/** A ocorrência de uma repetição tem repertório próprio e segue a regra do ministério (BR43). */
+function requireStandalone(event: MinistryEvent) {
+  if (event.recurrenceId) throw new ApplicationError('conflict', 'recurring-event');
+}
+
+function requireValid(error: string | null) {
   if (error) throw new ApplicationError('invalid', error);
 }
+
+/** Só o retiro tem término, depois do início (ADR-025). */
+const requirePeriod = (event: Parameters<typeof checkEventPeriod>[0]) =>
+  requireValid(checkEventPeriod(event));
 
 export interface EventsDependencies {
   readonly events: EventRepository;
   readonly locations: LocationRepository;
   readonly access: MinistryAuthorization;
   readonly transactions: Transactions;
+  readonly clock: Clock;
 }
 
 export class Events {
@@ -42,10 +62,18 @@ export class Events {
     return this.deps.events.list(ministryId);
   }
 
-  async get(userId: string, eventId: string): Promise<MinistryEvent> {
-    const event = requireFound(await this.deps.events.find(eventId));
+  async get(userId: string, eventId: string, lock?: 'read' | 'write'): Promise<MinistryEvent> {
+    const event = requireFound(await this.deps.events.find(eventId, lock));
     await this.deps.access.requireMember(userId, event.ministryId);
     return event;
+  }
+
+  /**
+   * O evento sem conferir se a conta participa do ministério. Só para o repertório
+   * compartilhado, depois de validar o link, que é a autorização (ADR-041).
+   */
+  findBehindShareLink(eventId: string): Promise<MinistryEvent | null> {
+    return this.deps.events.find(eventId);
   }
 
   /** Sugestões para o campo "Local", só do ministério indicado. */
@@ -54,16 +82,48 @@ export class Events {
     return this.deps.locations.search(ministryId, search);
   }
 
-  async create(userId: string, event: NewEvent): Promise<MinistryEvent> {
+  /**
+   * Cria o evento e, com `otherDates`, as outras datas dele, que dividem o repertório (BR39). Ou
+   * entram todas ou nenhuma. Devolve a primeira.
+   */
+  async create(
+    userId: string,
+    event: NewEvent,
+    otherDates: readonly EventDate[] = [],
+  ): Promise<MinistryEvent> {
     await this.deps.access.requireCapability(userId, event.ministryId, 'manage_events');
-    requirePeriod(event);
-    // O local novo só existe se o evento for gravado.
-    return this.deps.transactions.run(async () =>
-      this.deps.events.insert(await this.atLocation(event.ministryId, event), userId),
-    );
+    const dates = [event, ...otherDates];
+    for (const date of dates) requirePeriod({ ...event, ...date });
+    requireValid(checkEventDates(dates.map(({ startsAt }) => startsAt)));
+    return this.deps.transactions.run(async () => {
+      // O local novo só existe se o evento for gravado.
+      const located = await this.atLocation(event.ministryId, event);
+      const first = await this.deps.events.insert(located, userId);
+      for (const date of otherDates) await this.deps.events.insertDate(first.id, date);
+      return first;
+    });
   }
 
-  /** Muda os campos editáveis a partir da versão que a pessoa abriu. */
+  /**
+   * O mesmo evento em mais uma data (BR39), com o repertório, o título, o fuso e o local que ele já
+   * tem. Vale também depois que as outras passaram, como no retiro que volta todo semestre.
+   */
+  async addDate(userId: string, eventId: string, date: EventDate): Promise<MinistryEvent> {
+    return this.deps.transactions.run(async () => {
+      const event = await this.manageable(userId, eventId, 'write');
+      if (!isEventEditable(event)) throw new ApplicationError('conflict', 'event-cancelled');
+      requireStandalone(event);
+      requirePeriod({ ...event, ...date });
+      const dates = await this.deps.events.lockDates(seriesIdOf(event));
+      requireValid(checkAnotherEventDate(dates, date.startsAt));
+      return this.deps.events.insertDate(eventId, date);
+    });
+  }
+
+  /**
+   * Muda os campos editáveis a partir da versão que a pessoa abriu. O título é do evento inteiro e
+   * muda em todas as datas; o resto vale só para esta (BR39).
+   */
   async update(
     userId: string,
     eventId: string,
@@ -82,8 +142,21 @@ export class Events {
         fields.location === event.location
           ? { ...fields, locationId: null }
           : await this.atLocation(event.ministryId, fields);
-      const updated = await this.deps.events.updateScheduled(eventId, event.version, linked);
-      if (updated) return updated;
+      const renamed = fields.title !== event.title;
+      if (renamed || Date.parse(fields.startsAt) !== Date.parse(event.startsAt)) {
+        // Antes de gravar esta: duas edições de datas diferentes não ficam uma esperando a outra.
+        const dates = await this.deps.events.lockDates(seriesIdOf(event));
+        const others = dates.filter(({ id }) => id !== eventId);
+        requireValid(checkAnotherEventDate(others, fields.startsAt));
+      }
+      const updated = await this.deps.events.updateScheduled(eventId, event.version, {
+        ...linked,
+        detachesFromRule: detachesFromRule(event, linked),
+      });
+      if (updated) {
+        if (renamed) await this.deps.events.renameOtherDates(updated);
+        return updated;
+      }
       // Sem linha: alguém mudou o evento entre a leitura e a gravação. A releitura acontece
       // na mesma transação, e a exceção também desfaz um local que acabou de ser criado.
       const current = await this.deps.events.find(eventId);
@@ -91,14 +164,66 @@ export class Events {
     });
   }
 
-  /** Repetir o cancelamento não muda nada. */
-  async cancel(userId: string, eventId: string): Promise<MinistryEvent> {
-    await this.manageable(userId, eventId);
-    return (await this.deps.events.cancelScheduled(eventId)) ?? this.get(userId, eventId);
+  /** Leva todas as datas do evento, com o repertório, que é um só (BR03, BR39). */
+  transfer(
+    userId: string,
+    eventId: string,
+    ifMatch: string | undefined,
+    destinationId: string,
+  ): Promise<MinistryEvent> {
+    return this.deps.transactions.run(async () => {
+      const event = await this.manageable(userId, eventId, 'write');
+      if (event.createdBy !== userId)
+        throw new ApplicationError('forbidden', 'event-transfer-creator');
+      if (ifMatch === undefined) {
+        throw new ApplicationError('precondition-required', 'precondition-required');
+      }
+      if (!isEventEditable(event) || ifMatch !== etagOf(event)) throw refusal(event);
+      requireStandalone(event);
+      if (event.ministryId === destinationId) {
+        throw new ApplicationError('invalid', 'event-transfer-same-ministry');
+      }
+      await this.deps.access.requireCapability(userId, destinationId, 'manage_events');
+      const moves: DateMove[] = [];
+      for (const date of await this.deps.events.lockDates(seriesIdOf(event))) {
+        const location = await this.deps.locations.findOrCreate(destinationId, date.location);
+        moves.push({ eventId: date.id, locationId: location.id });
+      }
+      const moved = await this.deps.events.moveDates(destinationId, moves);
+      return requireFound(moved.find(({ id }) => id === eventId));
+    });
   }
 
-  private async manageable(userId: string, eventId: string): Promise<MinistryEvent> {
-    const event = await this.get(userId, eventId);
+  /** Repetir o cancelamento não muda nada. */
+  async cancel(userId: string, eventId: string): Promise<MinistryEvent> {
+    return this.deps.transactions.run(async () => {
+      const event = await this.manageable(userId, eventId, 'write');
+      return (await this.deps.events.cancelScheduled(eventId)) ?? event;
+    });
+  }
+
+  /**
+   * Encerra o evento de um dia que já começou. Sem término fixo, a equipe diz quando acabou
+   * (BR18). Repetir não muda nada.
+   */
+  async finish(userId: string, eventId: string): Promise<MinistryEvent> {
+    return this.deps.transactions.run(async () => {
+      const event = await this.manageable(userId, eventId, 'write');
+      if (!isEventEditable(event)) throw new ApplicationError('conflict', 'event-cancelled');
+      if (isEventFinished(event)) return event;
+      const now = this.deps.clock.now();
+      const error = checkEventFinish(event, now);
+      if (error) throw new ApplicationError('invalid', error);
+      return (await this.deps.events.finishScheduled(eventId, now)) ?? event;
+    });
+  }
+
+  private async manageable(
+    userId: string,
+    eventId: string,
+    lock?: 'read' | 'write',
+  ): Promise<MinistryEvent> {
+    const event = await this.get(userId, eventId, lock);
     await this.deps.access.requireCapability(userId, event.ministryId, 'manage_events');
     return event;
   }

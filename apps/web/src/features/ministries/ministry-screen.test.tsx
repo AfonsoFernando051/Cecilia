@@ -1,7 +1,7 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../test/render-app';
 import { MinistriesScreen } from './ministries-screen';
 import { MinistryScreen } from './ministry-screen';
@@ -61,6 +61,7 @@ describe('MinistryScreen', () => {
     await members();
 
     await user.selectOptions(screen.getByLabelText('Papel de Bruno Lima'), roles.parishVocal);
+    expect(await screen.findByText('Papel atualizado.')).toBeTruthy();
 
     await waitFor(async () => {
       const detail = await mock.client.ministries.get(ministries.parish);
@@ -80,6 +81,27 @@ describe('MinistryScreen', () => {
     expect(await screen.findByText(/ao menos um administrador/)).toBeTruthy();
   });
 
+  it('warns that the invitation links still work for whoever is removed, until revoked', async () => {
+    const user = userEvent.setup();
+    await open();
+    await members();
+    const warning = /Os links de convite continuam valendo/;
+
+    await user.click(screen.getByRole('button', { name: 'Remover Bruno Lima' }));
+    expect(within(await screen.findByRole('dialog')).getByText(warning)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+
+    for (const revoke of screen.getAllByRole('button', { name: /^Revogar convite/ })) {
+      await user.click(revoke);
+      await screen.findByText('Convite revogado.');
+    }
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /^Revogar convite/ })).toBeNull(),
+    );
+    await user.click(screen.getByRole('button', { name: 'Remover Bruno Lima' }));
+    expect(within(await screen.findByRole('dialog')).queryByText(warning)).toBeNull();
+  });
+
   it('removes a member after confirmation', async () => {
     const user = userEvent.setup();
     await open();
@@ -90,6 +112,7 @@ describe('MinistryScreen', () => {
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remover membro' }),
     );
 
+    expect(await screen.findByText('Membro removido.')).toBeTruthy();
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Remover Bruno Lima' })).toBeNull(),
     );
@@ -102,6 +125,7 @@ describe('MinistryScreen', () => {
     const role = screen.getByRole('group', { name: 'Músicos' });
 
     await user.click(within(role).getByRole('checkbox', { name: 'Editar repertórios' }));
+    expect(await screen.findByText('Permissões atualizadas.')).toBeTruthy();
 
     await waitFor(async () => {
       const detail = await mock.client.ministries.get(ministries.parish);
@@ -119,11 +143,22 @@ describe('MinistryScreen', () => {
     expect(within(list).getByText('Válido')).toBeTruthy();
     expect(within(list).getByText('Expirado')).toBeTruthy();
     expect(within(list).getByText('Revogado')).toBeTruthy();
+    // O link não vence; só o convite antigo, de quando havia prazo, mostra um (BR13).
+    expect(within(list).getAllByText(/não vence$/)).toHaveLength(2);
+    expect(within(list).getAllByText(/vence .*20 de nov/)).toHaveLength(1);
     // O código é segredo: depois de criado, nem o ID nem o código aparecem na lista (BR13).
     expect(within(list).queryByText('invitation-pending')).toBeNull();
     await user.click(within(list).getByRole('button', { name: /Revogar convite para Músicos/ }));
 
     await waitFor(() => expect(within(list).queryByText('Válido')).toBeNull());
+    expect(await screen.findByText('Convite revogado.')).toBeTruthy();
+  });
+
+  it('says that the link serves many people and does not expire, before creating it', async () => {
+    await open();
+    await invitations();
+
+    expect(screen.getByText(/serve para várias pessoas e não vence/)).toBeTruthy();
   });
 
   it('creates an invitation and shows its code only then', async () => {
@@ -142,6 +177,33 @@ describe('MinistryScreen', () => {
     await expect(mock.client.ministries.acceptInvitation(code)).resolves.toMatchObject({
       id: ministries.parish,
     });
+  });
+
+  it('shows progress and prevents a second invite while one is being generated', async () => {
+    const user = userEvent.setup();
+    let release = () => {};
+    const waiting = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { mock } = await open();
+    const create = mock.client.ministries.createInvitation;
+    const issue = vi
+      .spyOn(mock.client.ministries, 'createInvitation')
+      .mockImplementation(async (...args) => {
+        await waiting;
+        return create(...args);
+      });
+    try {
+      const button = await screen.findByRole('button', { name: 'Gerar convite' });
+      await user.click(button);
+      const pending = screen.getByRole('button', { name: 'Gerando convite…' });
+      expect(pending).toHaveProperty('disabled', true);
+      await user.click(pending);
+      expect(issue).toHaveBeenCalledTimes(1);
+    } finally {
+      release();
+    }
+    expect(await screen.findByText(/Convite criado/)).toBeTruthy();
   });
 
   it('shows a read-only view to members without permission', async () => {

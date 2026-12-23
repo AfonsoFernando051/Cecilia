@@ -1,4 +1,5 @@
 import {
+  artistCredit,
   changeSongLinks,
   changeSongTags,
   reviewVersion,
@@ -6,16 +7,13 @@ import {
   takeDownSong,
   type AuditAction,
   type CatalogEntry,
+  type CatalogSong,
   type SongReport,
   type User,
 } from '@missa/domain';
+import { resolveArtists } from './artist-credit';
 import { ApiError } from '../../errors';
-import type {
-  ModerationApi,
-  ModerationReport,
-  ModerationSubmission,
-  RecordedRights,
-} from '../../ports';
+import type { ModerationApi, ModerationReport, ModerationSubmission } from '../../ports';
 import type { MockContext } from '../context';
 import { copy } from '../database';
 
@@ -36,6 +34,9 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
 
   const nameOf = (userId: string | undefined) =>
     ctx.db().users.find((user) => user.id === userId)?.displayName ?? null;
+
+  const senderOf = (versionId: string, song: CatalogSong) =>
+    ctx.db().versionCreators.get(versionId) ?? song.submittedBy;
 
   const openReports = (songId?: string): readonly SongReport[] =>
     ctx
@@ -98,7 +99,8 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
               kind: song.status === 'pending' ? ('new-song' as const) : ('new-version' as const),
               song,
               version,
-              authorName: nameOf(song.submittedBy) ?? 'Conta removida',
+              // Quem criou a versão: a moderação também propõe (BR06).
+              authorName: nameOf(senderOf(version.id, song)) ?? 'Conta removida',
             })),
         )
         // Mais antiga primeiro: é a que espera há mais tempo.
@@ -118,38 +120,60 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
       });
       const isNew = song.status === 'pending';
       const inUse = isNew ? null : (current.at(-1) ?? null);
-      const grant = inUse ? ctx.db().rights.get(inUse.id) : undefined;
-      const rights: RecordedRights | null = grant ? { ...grant, uses: { ...grant.uses } } : null;
+      const pending = isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed;
+      // Com uma versão em análise, quem a criou; sem ela, quem enviou a música (BR06, BR22).
+      const sender = pending ? senderOf(pending.id, song) : song.submittedBy;
       return copy({
         song,
-        rights,
-        authorName: nameOf(song.submittedBy),
-        ownSubmission: song.submittedBy === user.id,
+        authorName: nameOf(sender),
+        ownSubmission: sender === user.id,
         published: inUse,
-        pending: isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed,
+        pending,
         reports: openReports(songId).map(describeReport),
       });
     },
     async review(songId, versionId, decision) {
       const user = await requireModerator();
-      const result = reviewVersion(findEntry(songId), versionId, decision, {
-        today: ctx.now().toISOString().slice(0, 10),
-      });
+      const entry = findEntry(songId);
+      const result = reviewVersion(entry, versionId, decision);
       if (!result.ok) {
         throw new ApiError(
           result.error === 'not-pending' ? 'conflict' : 'validation',
           result.error,
         );
       }
-      save(result.value);
-      if (decision.kind === 'approve') ctx.db().rights.set(versionId, copy(decision.rights));
+      const names = result.value.versions.find(
+        (v) => v.id === versionId && v.status === 'published',
+      )?.proposedArtists;
+      save(
+        names
+          ? {
+              ...result.value,
+              song: {
+                ...result.value.song,
+                artist: artistCredit(names),
+                artists: resolveArtists(ctx, names),
+              },
+            }
+          : result.value,
+      );
       record(
         user,
         decision.kind === 'approve' ? 'version-approved' : 'version-rejected',
         result.value,
-        decision.kind === 'approve' ? decision.rights.evidence : decision.reason,
+        decision.kind === 'approve' ? 'Versão aprovada.' : decision.reason,
         versionId,
       );
+      // Os links que vieram com a versão só valem na música depois de aprovados (BR19).
+      const linked = changeSongLinks(entry.song, result.value.song.links);
+      if (decision.kind === 'approve' && linked.ok && linked.value) {
+        record(user, 'links-changed', result.value, linked.value.note, versionId);
+      }
+      // Assim como as marcações (BR21).
+      const tagged = changeSongTags(entry.song, result.value.song.tags);
+      if (decision.kind === 'approve' && tagged.ok && tagged.value) {
+        record(user, 'tags-changed', result.value, ctx.describeTags(tagged.value), versionId);
+      }
     },
     async takeDown(songId, reason) {
       const user = await requireModerator();

@@ -1,26 +1,25 @@
 import type {
+  Arrangement,
+  EventRecurrence,
   Invitation,
   LiturgicalDay,
   Member,
   Ministry,
   MinistryEvent,
-  Plan,
-  RightsGrant,
+  NotificationPreferences,
   Role,
   SetlistItem,
   SetlistRevision,
   SongReport,
   User,
-  VersionPermissions,
 } from '@missa/domain';
-import { permissionsOf } from '@missa/domain';
-import type { AuditEntry } from '../ports';
+import type { AuditEntry, LinkFillRequest } from '../ports';
 import { demoShift } from './demo-dates';
+import { MOCK_IDS } from './fixtures/ids';
 import { eventFixtures, setlistFixtures } from './fixtures/events';
 import { reportFixtures } from './fixtures/reports';
 import { liturgyFixtures } from './fixtures/liturgy';
 import { membershipFixtures, ministryFixtures, userFixtures } from './fixtures/people';
-import { planFixtures } from './fixtures/plans';
 import { songFixtures, type SongFixture } from './fixtures/songs';
 import { findOrCreateLocation, type StoredLocation } from './locations';
 
@@ -28,6 +27,35 @@ export interface StoredMembership {
   roles: Role[];
   members: Member[];
   invitations: Invitation[];
+  /** Conta → quando foi removida do ministério (BR13). */
+  leftAt: Map<string, string>;
+}
+
+export interface StoredSetlistShare {
+  readonly code: string;
+  readonly eventId: string;
+  /** O ministério que compartilhou: se o evento muda de ministério, o link para. */
+  readonly ministryId: string;
+  readonly createdAt: string;
+}
+
+/** Uma playlist como o servidor a guarda: as músicas são só os IDs, na ordem (BR33). */
+export interface StoredPlaylist {
+  arrangements?: Record<string, Arrangement>;
+  id: string;
+  ownerId: string;
+  name: string;
+  revision: number;
+  songIds: string[];
+  updatedAt: string;
+}
+
+/** A ocorrência de uma repetição, como `events.recurrence_*` no servidor (ADR-043). */
+export interface StoredOccurrence {
+  /** O dia da regra, no fuso dela. */
+  readonly date: string;
+  /** Editada à parte: deixa de receber as mudanças da regra (BR43). */
+  detached: boolean;
 }
 
 export interface StoredSetlist {
@@ -43,34 +71,37 @@ export interface MockDatabase {
   currentUserId: string | null;
   /** Contas que vincularam o Google (ADR-029). */
   googleLinked: Set<string>;
+  /** ID da conta → as escolhas dos avisos (BR44); sem entrada, os padrões. */
+  notificationPreferences: Map<string, NotificationPreferences>;
   users: User[];
   ministries: Ministry[];
   memberships: Map<string, StoredMembership>;
   events: MinistryEvent[];
+  recurrences: EventRecurrence[];
+  /** ID da ocorrência → o dia dela na regra. */
+  occurrences: Map<string, StoredOccurrence>;
   locations: StoredLocation[];
   /** ID do evento → ID do local. */
   eventLocations: Map<string, string>;
   songs: SongFixture[];
+  /**
+   * ID da versão → quem a criou, quando não é quem enviou a música: a moderação também propõe
+   * versões (BR06). Sem registro aqui, vale quem enviou a música.
+   */
+  versionCreators: Map<string, string>;
   liturgy: readonly LiturgicalDay[];
+  /** ID da primeira data do evento → repertório, o mesmo para todas (BR39). */
   setlists: Map<string, StoredSetlist>;
-  plans: readonly Plan[];
+  playlists: StoredPlaylist[];
+  /** Links de repertório (BR40); o servidor real guarda só o hash do código (ADR-041). */
+  setlistShares: StoredSetlistShare[];
   reports: SongReport[];
   audit: AuditEntry[];
   /** Código secreto → ID do convite. O servidor real guarda só o hash (BR13). */
   invitationCodes: Map<string, string>;
-  /** ID da versão → autorização registrada ao aprovar (ADR-014). */
-  rights: Map<string, RightsGrant>;
+  /** O último pedido de preenchimento de links (ADR-032). */
+  linkFill: LinkFillRequest | null;
 }
-
-/** A autorização das cifras fictícias de demonstração, que representam obras já autorizadas. */
-const FIXTURE_RIGHTS: RightsGrant = {
-  grantor: 'Autor fictício (demonstração)',
-  evidence: 'Autorização fictícia de demonstração',
-  attribution: 'Cifra fictícia, criada para a demonstração.',
-  territory: ['world'],
-  expiresOn: null,
-  uses: { display: true, transposition: true, offline: true, pdfExport: false },
-};
 
 /** Cópia profunda de dados JSON, para nunca expor o estado interno. */
 export const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -99,6 +130,7 @@ export function createDatabase(now: Date): MockDatabase {
   return {
     currentUserId: null,
     googleLinked: new Set(),
+    notificationPreferences: new Map(),
     users: copy([...userFixtures]),
     ministries: copy([...ministryFixtures]),
     memberships: new Map(
@@ -109,14 +141,19 @@ export function createDatabase(now: Date): MockDatabase {
           members: copy([...m.members]),
           invitations: m.invitations.map((invitation) => ({
             ...invitation,
-            expiresAt: shifted(invitation.expiresAt),
+            createdAt: shifted(invitation.createdAt),
+            expiresAt: invitation.expiresAt && shifted(invitation.expiresAt),
           })),
+          leftAt: new Map(),
         },
       ]),
     ),
     events: eventFixtures.map((event) => ({ ...event, startsAt: shifted(event.startsAt) })),
+    recurrences: [],
+    occurrences: new Map(),
     ...placesOfFixtureEvents(),
     songs: copy([...songFixtures]),
+    versionCreators: new Map(),
     liturgy: liturgyFixtures,
     setlists: new Map(
       setlistFixtures.map((s) => [
@@ -139,39 +176,22 @@ export function createDatabase(now: Date): MockDatabase {
         },
       ]),
     ),
-    plans: planFixtures,
+    playlists: [],
+    // A Missa das 10h da paróquia já tem um link, para a demonstração abrir o repertório recebido.
+    setlistShares: [
+      {
+        code: MOCK_IDS.sharedSetlists.sundayMass,
+        eventId: MOCK_IDS.events.sundayMass,
+        ministryId: MOCK_IDS.ministries.parish,
+        createdAt: '2026-11-29T15:00:00.000Z',
+      },
+    ],
     reports: copy([...reportFixtures]),
     audit: [],
+    linkFill: null,
     // Nas fixtures o código é o próprio ID, para a demonstração poder ser digitada.
     invitationCodes: new Map(
       membershipFixtures.flatMap((m) => m.invitations.map(({ id }) => [id, id] as const)),
     ),
-    rights: new Map(
-      songFixtures.flatMap(({ versions }) =>
-        versions
-          .filter((version) => version.status === 'published')
-          .map((version) => [version.id, FIXTURE_RIGHTS] as const),
-      ),
-    ),
   };
-}
-
-/** O que a autorização registrada de uma versão permite hoje, além da exibição (ADR-014). */
-export function permissionsOfVersion(
-  db: MockDatabase,
-  versionId: string,
-  today: string,
-): VersionPermissions {
-  const grant = db.rights.get(versionId);
-  return permissionsOf(
-    grant
-      ? {
-          transposition: grant.uses.transposition,
-          offline: grant.uses.offline,
-          pdfExport: grant.uses.pdfExport,
-          expiresOn: grant.expiresOn,
-        }
-      : null,
-    today,
-  );
 }

@@ -1,9 +1,7 @@
-import type { RecordedRights } from '@missa/api-client';
 import type {
   AuditAction,
   CatalogEntry,
   CatalogSong,
-  RightsGrant,
   SongLinks,
   SongReport,
   SongTags,
@@ -16,6 +14,11 @@ import type {
  */
 export interface CatalogForReview {
   pendingVersions(): Promise<SongVersion[]>;
+  /**
+   * Quem criou cada versão, que pode não ser quem enviou a música: a moderação também propõe
+   * (BR06). As versões do acervo inicial não têm autor registrado e ficam de fora.
+   */
+  creatorsOf(versionIds: readonly string[]): Promise<Map<string, string>>;
   songs(songIds: readonly string[]): Promise<Map<string, CatalogSong>>;
   openReports(songId?: string): Promise<SongReport[]>;
   closeReports(songId: string, status: 'dismissed' | 'upheld'): Promise<void>;
@@ -48,17 +51,4 @@ export interface AuditLog {
   record(entry: Omit<AuditRecord, 'id' | 'occurredAt'>): Promise<void>;
   /** Decisões mais recentes primeiro. */
   recent(): Promise<AuditRecord[]>;
-}
-
-export interface RightsRecord {
-  readonly versionId: string;
-  readonly recordedBy: string;
-  readonly rights: RightsGrant;
-}
-
-export interface RightsRecords {
-  /** Grava a autorização completa; o banco recusa um registro novo que não esteja completo. */
-  insert(record: RightsRecord): Promise<void>;
-  /** O registro de uma versão. Os campos novos são `null` nos registros anteriores ao modelo. */
-  find(versionId: string): Promise<RecordedRights | null>;
 }

@@ -1,4 +1,7 @@
+'use client';
+
 import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useHydrated } from './use-hydrated';
 
 interface FieldFrameProps {
   readonly label: string;
@@ -39,6 +42,7 @@ export function TextField({
   trailing,
   ...props
 }: FieldProps & ComponentProps<'input'> & { readonly trailing?: ReactNode }) {
+  const hydrated = useHydrated();
   return (
     <FieldFrame label={label} hint={hint} error={error}>
       {({ id, describedBy }) => {
@@ -48,6 +52,7 @@ export function TextField({
             aria-describedby={describedBy}
             aria-invalid={error ? true : undefined}
             {...props}
+            readOnly={props.readOnly || !hydrated}
           />
         );
         if (!trailing) return input;
@@ -68,6 +73,7 @@ export function TextAreaField({
   error,
   ...props
 }: FieldProps & ComponentProps<'textarea'>) {
+  const hydrated = useHydrated();
   return (
     <FieldFrame label={label} hint={hint} error={error}>
       {({ id, describedBy }) => (
@@ -76,6 +82,7 @@ export function TextAreaField({
           aria-describedby={describedBy}
           aria-invalid={error ? true : undefined}
           {...props}
+          readOnly={props.readOnly || !hydrated}
         />
       )}
     </FieldFrame>
@@ -92,7 +99,12 @@ export function SelectField({
   return (
     <FieldFrame label={label} hint={hint} error={error}>
       {({ id, describedBy }) => (
-        <select id={id} aria-describedby={describedBy} {...props}>
+        <select
+          id={id}
+          aria-describedby={describedBy}
+          aria-invalid={error ? true : undefined}
+          {...props}
+        >
           {children}
         </select>
       )}

@@ -17,6 +17,7 @@ import { CurrentUser } from '../../identity';
 import { Invitations } from '../application/invitations';
 import { Memberships } from '../application/memberships';
 import { Ministries } from '../application/ministries';
+import { datedDetail, datedInvitation } from './installed-apps';
 
 const createMinistrySchema = z.strictObject({ name: z.string().trim().min(1).max(120) });
 /** Uma mudança por pedido: trocar o papel ou remover o membro. */
@@ -28,7 +29,7 @@ const capabilitiesSchema = z.strictObject({
   capabilities: z.array(z.enum(CAPABILITIES)).max(CAPABILITIES.length),
 });
 const invitationSchema = z.strictObject({ roleId: z.uuid() });
-const acceptSchema = z.strictObject({ code: z.string().trim().min(1).max(200) });
+const codeSchema = z.strictObject({ code: z.string().trim().min(1).max(200) });
 
 @Controller('ministries')
 export class MinistriesController {
@@ -52,12 +53,12 @@ export class MinistriesController {
   }
 
   @Get(':ministryId')
-  detail(@CurrentUser() user: User, @Param('ministryId', ParseUUIDPipe) ministryId: string) {
-    return this.memberships.detail(user.id, ministryId);
+  async detail(@CurrentUser() user: User, @Param('ministryId', ParseUUIDPipe) ministryId: string) {
+    return datedDetail(await this.memberships.detail(user.id, ministryId));
   }
 
   @Patch(':ministryId/members/:memberId')
-  changeMember(
+  async changeMember(
     @CurrentUser() user: User,
     @Param('ministryId', ParseUUIDPipe) ministryId: string,
     @Param('memberId', ParseUUIDPipe) memberId: string,
@@ -67,50 +68,62 @@ export class MinistriesController {
       'roleId' in input
         ? { kind: 'assign-role', memberId, roleId: input.roleId }
         : { kind: 'revoke-member', memberId };
-    return this.memberships.change(user.id, ministryId, change);
+    return datedDetail(await this.memberships.change(user.id, ministryId, change));
   }
 
   @Put(':ministryId/roles/:roleId/capabilities')
-  setCapabilities(
+  async setCapabilities(
     @CurrentUser() user: User,
     @Param('ministryId', ParseUUIDPipe) ministryId: string,
     @Param('roleId', ParseUUIDPipe) roleId: string,
     @Body({ schema: capabilitiesSchema }) { capabilities }: z.infer<typeof capabilitiesSchema>,
   ) {
     const change: MembershipChange = { kind: 'set-role-capabilities', roleId, capabilities };
-    return this.memberships.change(user.id, ministryId, change);
+    return datedDetail(await this.memberships.change(user.id, ministryId, change));
   }
 
   @Post(':ministryId/invitations')
-  invite(
+  async invite(
     @CurrentUser() user: User,
     @Param('ministryId', ParseUUIDPipe) ministryId: string,
     @Body({ schema: invitationSchema }) { roleId }: z.infer<typeof invitationSchema>,
   ) {
-    return this.invitations.issue(user.id, ministryId, roleId);
+    return datedInvitation(await this.invitations.issue(user.id, ministryId, roleId));
   }
 
   @Post(':ministryId/invitations/:invitationId/revoke')
   @HttpCode(200)
-  revoke(
+  async revoke(
     @CurrentUser() user: User,
     @Param('ministryId', ParseUUIDPipe) ministryId: string,
     @Param('invitationId', ParseUUIDPipe) invitationId: string,
   ) {
-    return this.invitations.revoke(user.id, ministryId, invitationId);
+    return datedInvitation(await this.invitations.revoke(user.id, ministryId, invitationId));
   }
 }
 
-/** Aceitar um convite não depende de já participar: o código identifica o ministério. */
+/**
+ * Ver e aceitar um convite não dependem de já participar: o código identifica o ministério. Ele
+ * vai no corpo, também na leitura, para não ficar em endereços nem em logs (BR13, BR49).
+ */
 @Controller('invitations')
 export class InvitationsController {
   constructor(@Inject(Invitations) private readonly invitations: Invitations) {}
+
+  @Post('preview')
+  @HttpCode(200)
+  preview(
+    @CurrentUser() user: User,
+    @Body({ schema: codeSchema }) { code }: z.infer<typeof codeSchema>,
+  ) {
+    return this.invitations.preview(user.id, code);
+  }
 
   @Post('accept')
   @HttpCode(200)
   accept(
     @CurrentUser() user: User,
-    @Body({ schema: acceptSchema }) { code }: z.infer<typeof acceptSchema>,
+    @Body({ schema: codeSchema }) { code }: z.infer<typeof codeSchema>,
   ) {
     return this.invitations.accept(user.id, code);
   }

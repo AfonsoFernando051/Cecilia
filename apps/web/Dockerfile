@@ -8,6 +8,8 @@ RUN pnpm install --frozen-lockfile --filter '@missa/web...'
 ARG API_PROXY_TARGET
 # Opcional: client ID Web do Google; não é segredo (ADR-012) e vira parte do bundle.
 ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
+# `off` tira o afinador da web (rota, entradas e service worker); vazio mantém ligado.
+ARG NEXT_PUBLIC_TUNER
 ENV NEXT_PUBLIC_API_MODE=real NEXT_OUTPUT=standalone
 RUN pnpm --filter @missa/web build
 

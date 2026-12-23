@@ -39,7 +39,16 @@ export function EmptyState({
   );
 }
 
-export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+/** `children` é anunciado junto com o erro: o que a pessoa precisa saber sobre a falha. */
+export function ErrorState({
+  error,
+  onRetry,
+  children,
+}: {
+  error: unknown;
+  onRetry?: () => void;
+  children?: ReactNode;
+}) {
   const { colors, spacing, radius } = useTheme();
   const t = useMessages();
   const { kind, title, message } = useErrorDescription(error);
@@ -57,6 +66,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
     >
       <Strong>{title}</Strong>
       <Body>{message}</Body>
+      {children}
       {onRetry && kind !== 'forbidden' && (
         <Button label={t.common.tryAgain} variant="outline" onPress={onRetry} />
       )}

@@ -43,7 +43,7 @@ const revision: SetlistRevision = {
   publishedBy: 'ana',
 };
 
-const content = (n: number, offline: boolean, grantExpiresOn: string | null = null) =>
+const content = (n: number) =>
   [
     `version-${n}`,
     {
@@ -51,8 +51,6 @@ const content = (n: number, offline: boolean, grantExpiresOn: string | null = nu
       songTitle: `Canto ${n} (fictício)`,
       originalKey: 'G',
       chordPro: `[G]Texto fictício ${n}`,
-      permissions: { transposition: true, offline, pdfExport: false },
-      grantExpiresOn,
     },
   ] as const;
 
@@ -84,7 +82,7 @@ describe('OfflinePackages', () => {
   beforeEach(() => {
     setlists = new FakeSetlists();
     catalog = new FakeCatalog();
-    catalog.deliverable = new Map([content(1, true), content(2, false)]);
+    catalog.deliverable = new Map([content(1), content(2)]);
     useCase = new OfflinePackages({ setlists, catalog, digest, clock: new FixedClock(NOW) });
   });
 
@@ -101,17 +99,10 @@ describe('OfflinePackages', () => {
   });
 
   it('delivers every deliverable song for reading', async () => {
-    const reading = await useCase.of('ana', event.id, 'read');
+    const reading = await useCase.of('ana', event.id);
 
     expect(versionsIn(reading)).toEqual(['version-1', 'version-2']);
     expect(Object.keys(reading.payloads)).toEqual(['version-1', 'version-2']);
-  });
-
-  it('keeps on the device only the songs whose offline copy was granted', async () => {
-    const download = await useCase.of('ana', event.id, 'download');
-
-    expect(versionsIn(download)).toEqual(['version-1']);
-    expect(Object.keys(download.payloads)).toEqual(['version-1']);
   });
 
   it('leaves out songs that can no longer be delivered', async () => {
@@ -128,20 +119,8 @@ describe('OfflinePackages', () => {
   });
 
   it('is valid for seven days from now', async () => {
-    const { manifest } = await useCase.of('ana', event.id, 'download');
+    const { manifest } = await useCase.of('ana', event.id);
 
     expect(manifest.validUntil).toBe('2026-12-13T12:00:00.000Z');
-  });
-
-  it('is valid only until the earliest offline grant among the copied songs ends', async () => {
-    catalog.deliverable = new Map([
-      content(1, true, '2026-12-08'),
-      content(2, false, '2026-12-07'),
-    ]);
-
-    const { manifest } = await useCase.of('ana', event.id, 'read');
-
-    // O prazo da música sem cópia offline não limita a validade.
-    expect(manifest.validUntil).toBe('2026-12-08T23:59:59.999Z');
   });
 });

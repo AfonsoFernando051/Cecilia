@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
+import { chooseMinistry } from './choose-ministry';
 const SIDEBAR_WIDTH = 1024;
 
 for (const { width, theme } of [
@@ -41,6 +42,7 @@ for (const { width, theme } of [
     await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+    await chooseMinistry(page);
     await check('dashboard', 'Olá, Ana');
 
     await section('Eventos');
@@ -86,7 +88,7 @@ for (const { width, theme } of [
     await check('ministry', 'Ministério de Música Exemplo');
 
     await section('Perfil');
-    await check('profile', 'Perfil');
+    await check('profile', 'Ana Ribeiro');
     await secondary('Calendário');
     await page.getByRole('button', { name: 'Próximo mês' }).click();
     await page.getByRole('button', { name: /^6 de dezembro/ }).click();

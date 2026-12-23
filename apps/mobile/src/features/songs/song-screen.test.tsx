@@ -7,33 +7,13 @@ import { SongScreen } from './song-screen';
 const { songs, users } = MOCK_IDS;
 
 describe('categories of a song already in the library', () => {
-  async function open(userId: string) {
-    const view = await renderApp(<SongScreen songId={songs.morningLight} />, {
-      setup: (mock) => mock.controls.signInAs(userId),
+  it('are not edited on its page, not even by a moderator: that goes with a new version', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />, {
+      setup: (mock) => mock.controls.signInAs(users.carla),
     });
     await screen.findByText('Luz da Manhã');
-    return view;
-  }
 
-  it('can be changed on its page by a moderator, moments and seasons only with Mass', async () => {
-    const { mock } = await open(users.carla);
-
-    await fireEvent(screen.getByLabelText('Missa'), 'valueChange', false);
-    expect(screen.queryByLabelText('Entrada')).toBeNull();
-    await fireEvent(screen.getByLabelText('Adoração'), 'valueChange', true);
-    await fireEvent.press(screen.getByRole('button', { name: 'Salvar marcações' }));
-
-    expect(await screen.findByText('Marcações salvas.')).toBeTruthy();
-    expect((await mock.client.songs.get(songs.morningLight)).song.tags).toMatchObject({
-      moments: [],
-      seasons: [],
-      themes: ['animation', 'adoration'],
-    });
-  });
-
-  it('are not offered for editing to who is not a moderator', async () => {
-    await open(users.bruno);
-
+    expect(screen.queryByLabelText('Missa')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Salvar marcações' })).toBeNull();
   });
 });
@@ -50,18 +30,36 @@ describe('SongScreen', () => {
     expect((await mock.client.songs.get(songs.morningLight)).latest.originalKey).toBe('G');
   });
 
+  it('draws the chords of the song above the sheet, in the reading key', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+    await screen.findByText('Luz da Manhã');
+
+    expect(screen.getByLabelText(/^D\/F#: /)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Subir meio tom'));
+    expect(screen.getByLabelText(/^Eb\/G: /)).toBeTruthy();
+  });
+
+  it('opens a published song in musician mode', async () => {
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Abrir no modo músico' }));
+
+    expect(router.push).toHaveBeenCalledWith(`/play/song/${songs.morningLight}`);
+  });
+
+  it('does not offer musician mode while the song is not published', async () => {
+    await renderApp(<SongScreen songId={songs.pending} />);
+    await screen.findByText('Em moderação');
+
+    expect(screen.queryByRole('button', { name: 'Abrir no modo músico' })).toBeNull();
+  });
+
   it('opens the page of the artist', async () => {
     await renderApp(<SongScreen songId={songs.morningLight} />);
 
     await fireEvent.press(await screen.findByLabelText('Ver músicas de Grupo Exemplo (fictício)'));
 
     expect(router.push).toHaveBeenCalledWith('/artists/artist-group-example');
-  });
-
-  it('shows the attribution that the owner of the work requires', async () => {
-    await renderApp(<SongScreen songId={songs.morningLight} />);
-
-    expect(await screen.findByText('Cifra fictícia, criada para a demonstração.')).toBeTruthy();
   });
 
   it('does not reveal pending songs to other users', async () => {
@@ -76,6 +74,14 @@ describe('SongScreen', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Propor nova versão' }));
 
     expect(router.push).toHaveBeenCalledWith(`/songs/${songs.morningLight}/new-version`);
+  });
+
+  it('offers the moderation a new version of a song without an author (BR06)', async () => {
+    await renderApp(<SongScreen songId={songs.guitarCircle} />, { userId: users.carla });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Propor nova versão' }));
+
+    expect(router.push).toHaveBeenCalledWith(`/songs/${songs.guitarCircle}/new-version`);
   });
 
   it('does not offer a new version to anyone else', async () => {

@@ -27,7 +27,16 @@ describe('song screens in another language', () => {
   it('library', async () => {
     const app = await renderApp(<LibraryScreen />, { messages });
 
-    await expectEverythingFromTheCatalog(app, () => screen.getByText(/Luz da Manhã/));
+    await expectEverythingFromTheCatalog(app, () => screen.getByTestId('library-selection-mass'));
+  });
+
+  it('library results, with the search, the filters and the pages', async () => {
+    const app = await renderApp(<LibraryScreen />, { messages });
+    await press(/Ver todas as 17 músicas/);
+    await fireEvent.press(await screen.findByRole('togglebutton', { name: /^⟦Missa⟧$/ }));
+    await fireEvent.changeText(screen.getByLabelText(/Buscar por título ou artista/), 'exemplo');
+
+    await expectEverythingFromTheCatalog(app, () => screen.getByText(/Busca: exemplo/));
   });
 
   it('library without songs', async () => {

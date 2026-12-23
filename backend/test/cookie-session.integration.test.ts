@@ -210,6 +210,45 @@ describe('renewal by cookie', () => {
   });
 });
 
+describe('signing in over a session of this browser (BR45)', () => {
+  it('ends the session the browser had, which would keep receiving its reminders', async () => {
+    const first = await signedUpBrowser();
+    const second = newCredentials();
+    await call('/auth/cookie/signup', { body: second });
+
+    const response = await call('/auth/cookie/login', {
+      browser: first.browser,
+      body: { email: second.email, password: second.password },
+    });
+
+    expect(response.status).toBe(200);
+    expect(await meStatus(first.browser)).toBe(401);
+    expect(await meStatus(browserOf(response))).toBe(200);
+  });
+
+  it('ends it as well when the person signs up for another account', async () => {
+    const { browser } = await signedUpBrowser();
+
+    const response = await call('/auth/cookie/signup', { browser, body: newCredentials() });
+
+    expect(response.status).toBe(201);
+    expect(await meStatus(browser)).toBe(401);
+    expect(await meStatus(browserOf(response))).toBe(200);
+  });
+
+  it('keeps it when the sign-in is refused', async () => {
+    const { browser, email } = await signedUpBrowser();
+
+    const response = await call('/auth/cookie/login', {
+      browser,
+      body: { email, password: 'senha-errada-123' },
+    });
+
+    expect(response.status).toBe(401);
+    expect(await meStatus(browser)).toBe(200);
+  });
+});
+
 describe('logout by cookie', () => {
   it('ends the session and discards the cookies', async () => {
     const { browser } = await signedUpBrowser();

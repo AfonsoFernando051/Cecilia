@@ -1,10 +1,12 @@
 # Entrada com Google: configuração para homologação
 
+No iOS, rode `node tooling/release/check.mjs ios` na raiz com as variáveis exportadas pelo shell. A verificação não lê o arquivo `.env`. Para acesso só por e-mail, deixe os dois IDs vazios no ambiente efetivo do Expo. Um ID Web herdado de um build Android sem o ID iOS impede o empacotamento de publicação. O comando `expo export` comum da CI verifica a compilação e não substitui esta conferência. Veja o [ensaio de homologação](../production/IOS_OPERATIONS_2026-12-20.md).
+
 "Continuar com Google" existe na web, no app Android e no iOS, no modo real ([ADR-012](../architecture/ARCHITECTURE.md) e [ADR-029](../architecture/ARCHITECTURE.md)), e quem já tem conta pode vincular o Google no Perfil. É opcional: sem a configuração abaixo, o botão não aparece e o restante funciona. Nenhum passo usa client secret, e nada aqui deve entrar no repositório além de nomes de variáveis.
 
 ## 1. Identificadores do app
 
-`apps/mobile/app.json` define `expo.android.package` e `expo.ios.bundleIdentifier` como `br.com.missamusica`. Use exatamente esse valor nas credenciais: o Google o confere, e trocá-lo depois da publicação nas lojas não é possível. Um build de depuração antigo (`br.com.missamusica.dev`) deve ser desinstalado, pois um novo `prebuild` o substitui.
+`apps/mobile/app.json` define `expo.android.package` e `expo.ios.bundleIdentifier` como `br.com.cecilia`, desde 16/12/2026 (DEM-080). Use exatamente esse valor nas credenciais: o Google o confere, e trocá-lo depois da publicação nas lojas não é possível. Um cliente criado para o identificador antigo, `br.com.missamusica`, precisa receber o novo. Desinstale do aparelho o app antigo, que ficaria instalado ao lado do novo.
 
 ## 2. Google Cloud Console
 
@@ -56,9 +58,10 @@ Expo Go não serve: a biblioteca tem código nativo. Use um development build, c
 ## 5. O que validar
 
 - O build nativo compila com a biblioteca (não confirmado com o React Native 0.88).
-- O botão aparece nas telas de entrada e de cadastro, com o logotipo do Google, e o Perfil traz "Entrar com Google" para quem entra por senha.
-- Vincular: com a senha certa e uma conta Google livre, o Perfil passa a dizer "Conta Google vinculada" e, depois de sair, "Continuar com Google" entra na mesma conta (mesmo que o e-mail do Google seja outro). Senha errada, Google já usado por outra conta e conta que já tem Google mostram a mensagem própria.
-- **Web** (Chrome, Firefox e Safari): o botão do Google aparece em português, o pop-up abre na origem autorizada, entrar e vincular funcionam, e sem rede a tela avisa que não foi possível carregar o Google.
+- O botão aparece nas telas de entrada e de cadastro, com o logotipo do Google. No Perfil, quem entra por senha encontra "Entrar com Google" no app e, na web, "Conectar" em "Como você entra", que abre o formulário num diálogo.
+- Vincular: com a senha certa e uma conta Google livre, o Perfil passa a dizer "Conta Google vinculada" (na web, "Conectado") e, depois de sair, "Continuar com Google" entra na mesma conta (mesmo que o e-mail do Google seja outro). Senha errada, Google já usado por outra conta e conta que já tem Google mostram a mensagem própria.
+- Criar senha ([ADR-038](../architecture/ARCHITECTURE.md)): numa conta criada pelo Google, o Perfil mostra "Nova senha" e "Repita a nova senha" com o e-mail da conta (na web, ao tocar em "Criar senha"); escolhida a mesma conta Google, diz "Senha criada" e, depois de sair, o e-mail e a senha entram na mesma conta. Outra conta Google mostra a mensagem própria e nada muda.
+- **Web** (Chrome, Firefox e Safari): o botão do Google aparece em português, sem fundo branco em volta no tema escuro, o pop-up abre na origem autorizada, entrar, vincular e criar senha funcionam, e sem rede a tela avisa que não foi possível carregar o Google.
 - Primeiro acesso cria a conta; sair e entrar de novo volta à mesma conta.
 - Fechar a lista de contas não mostra erro.
 - Um e-mail já cadastrado por senha mostra a orientação, e a senha continua funcionando.
@@ -78,3 +81,4 @@ Expo Go não serve: a biblioteca tem código nativo. Use um development build, c
 | Na web, o botão não aparece | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` não estava definido no build, ou o navegador bloqueia `accounts.google.com` |
 | Na web, o botão aparece mas o Google mostra "origin_mismatch" ou erro 400 | o endereço da web não está nas origens JavaScript autorizadas do client ID Web |
 | "Esta conta Google já está vinculada a outra conta" | cada conta Google serve a uma só conta; entre na outra conta ou use outra conta Google |
+| "Essa não é a conta Google com que você entra" | ao criar a senha, a pessoa escolheu uma conta Google diferente da vinculada; escolha a mesma do cadastro |

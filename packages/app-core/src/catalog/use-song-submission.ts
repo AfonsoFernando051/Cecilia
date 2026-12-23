@@ -2,6 +2,7 @@
 
 import { queryKeys } from '@missa/api-client';
 import {
+  checkMelody,
   checkSongLinks,
   cleanArtistNames,
   type LiturgicalMoment,
@@ -20,7 +21,10 @@ import { useApi, useMessages } from '../platform/services';
 export type SongTarget =
   { readonly kind: 'new' } | { readonly kind: 'new-version'; readonly songId: string };
 
-/** O que a pessoa preenche; numa nova versão só cifra, tom e declaração contam. */
+/**
+ * O que a pessoa preenche; numa nova versão, só o título fica fixo, e as marcações e os
+ * links só valem quando a moderação a aprova (BR19, BR21).
+ */
 export interface SongDraft {
   readonly title: string;
   /** Um campo por artista, de 1 a 5; os em branco ficam de fora ao enviar. */
@@ -32,10 +36,22 @@ export interface SongDraft {
   readonly seasons: readonly LiturgicalSeason[];
   /** Categorias para além da missa, como Animação e Adoração; vazio significa nenhuma. */
   readonly themes: readonly SongTheme[];
-  /** Só na música nova; depois, quem troca é a moderação (BR19). */
+  /**
+   * Na música nova, valem ao publicar; numa nova versão, só quando a moderação a aprova (BR19).
+   * Em branco, o link da música não muda.
+   */
   readonly youtube: string;
   readonly spotify: string;
+  /** As notas extremas da melodia, em MIDI, no tom original; opcionais (BR54). */
+  readonly melodyLowest?: number | null;
+  readonly melodyHighest?: number | null;
   readonly authorized: boolean;
+}
+
+/** Já conferidas na validação; ausentes quando a pessoa não sabe. */
+function melodyOf({ melodyLowest, melodyHighest }: SongDraft) {
+  const melody = checkMelody(melodyLowest, melodyHighest);
+  return melody.ok && melody.value ? { melody: melody.value } : {};
 }
 
 /** Valida e envia uma cifra nova ou uma nova versão para moderação (RF07, RF08). */
@@ -66,6 +82,7 @@ export function useSongSubmission(target: SongTarget) {
           artists: cleanArtistNames(artists),
           chordPro,
           originalKey,
+          ...melodyOf(draft),
           moments,
           seasons,
           themes,
@@ -73,9 +90,16 @@ export function useSongSubmission(target: SongTarget) {
         };
         return (await api.songs.submit(song)).id;
       }
+      const links = checkSongLinks({ youtube: draft.youtube, spotify: draft.spotify });
+      if (!links.ok) return null;
+      const { moments, seasons, themes } = draft;
       await api.songs.proposeVersion(target.songId, {
+        artists: cleanArtistNames(draft.artists),
         chordPro: draft.chordPro,
         originalKey: draft.originalKey,
+        ...melodyOf(draft),
+        links: links.value,
+        tags: { moments, seasons, themes },
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.song(target.songId) });
       return target.songId;

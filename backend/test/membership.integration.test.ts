@@ -9,9 +9,8 @@ import {
 } from './ministry-fixtures';
 
 let api: Harness;
-const { account, createMinistry, detail, invite, accept, ministryWith } = ministryFixtures(
-  () => api,
-);
+const { account, createMinistry, detail, invite, issue, preview, accept, ministryWith } =
+  ministryFixtures(() => api);
 
 beforeAll(async () => {
   api = await startHarness();
@@ -82,60 +81,73 @@ describe('invitations', () => {
       ministryId: ministry.id,
       roleId,
       status: 'pending',
-      expiresAt: expect.any(String),
+      createdAt: expect.any(String),
+      // Não vence; os apps já instalados exigem uma data (ADR-047).
+      expiresAt: '9999-12-31T23:59:59.000Z',
       code: expect.stringMatching(/^[\w-]{20,}$/),
     });
-    const days = (Date.parse(issued.expiresAt) - Date.now()) / 86_400_000;
-    expect(Math.round(days)).toBe(7);
     const [listed] = (await detail(token, ministry.id)).invitations;
     expect(listed).toEqual({
       id: issued.id,
       ministryId: ministry.id,
       roleId,
       status: 'pending',
+      createdAt: issued.createdAt,
       expiresAt: issued.expiresAt,
     });
     const stored = await api.database.query('SELECT * FROM invitations WHERE id = $1', [issued.id]);
     expect(JSON.stringify(stored.rows[0])).not.toContain(issued.code);
   });
 
-  it('joins with the invited role, exactly once', async () => {
-    const { admin, guest, ministry, found } = await ministryWith('Músicos');
-    const late = await account();
-    const used = await api.database.query<{ id: string }>(
-      'SELECT id FROM invitations WHERE ministry_id = $1',
-      [ministry.id],
-    );
-
-    expect(found.members).toHaveLength(2);
-    expect(found.members.find((m) => m.userId === guest.userId)?.roleId).toBe(
-      roleNamed(found, 'Músicos'),
-    );
-    expect(used.rowCount).toBe(1);
-    expect((await detail(admin.token, ministry.id)).invitations[0]?.status).toBe('accepted');
-    const roleId = roleNamed(found, 'Músicos');
-    const issued = (await (
-      await invite(admin.token, ministry.id, roleId)
-    ).json()) as IssuedInvitation;
-    expect((await accept(late.token, issued.code)).status).toBe(200);
-    const again = await accept((await account()).token, issued.code);
-    expect(again.status).toBe(409);
-    expect(await errorMessage(again)).toBe('used');
-  });
-
-  it('lets only one of several simultaneous accounts use a code', async () => {
+  it('joins any number of people with the invited role, by the same link (BR13)', async () => {
     const admin = await account();
     const ministry = await createMinistry(admin.token);
     const roleId = roleNamed(await detail(admin.token, ministry.id), 'Músicos');
-    const issued = (await (
-      await invite(admin.token, ministry.id, roleId)
-    ).json()) as IssuedInvitation;
+    const { code } = await issue(admin.token, ministry.id, roleId);
     const guests = await Promise.all([account(), account(), account(), account()]);
 
-    const responses = await Promise.all(guests.map((guest) => accept(guest.token, issued.code)));
+    const responses = await Promise.all(guests.map((guest) => accept(guest.token, code)));
 
-    expect(responses.map((response) => response.status).sort()).toEqual([200, 409, 409, 409]);
+    expect(responses.map((response) => response.status)).toEqual([200, 200, 200, 200]);
+    const { members, invitations } = await detail(admin.token, ministry.id);
+    expect(members).toHaveLength(5);
+    for (const { userId } of guests) {
+      expect(members).toContainEqual(expect.objectContaining({ userId, roleId, status: 'active' }));
+    }
+    expect(invitations).toMatchObject([{ status: 'pending' }]);
+  });
+
+  it('admits once who opens the link twice at the same time', async () => {
+    const admin = await account();
+    const ministry = await createMinistry(admin.token);
+    const roleId = roleNamed(await detail(admin.token, ministry.id), 'Músicos');
+    const { code } = await issue(admin.token, ministry.id, roleId);
+    const guest = await account();
+
+    const responses = await Promise.all([accept(guest.token, code), accept(guest.token, code)]);
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
     expect((await detail(admin.token, ministry.id)).members).toHaveLength(2);
+  });
+
+  it('shows the ministry and the role of a link without joining (BR49)', async () => {
+    const admin = await account();
+    const ministry = await createMinistry(admin.token);
+    const roleId = roleNamed(await detail(admin.token, ministry.id), 'Músicos');
+    const { code } = await issue(admin.token, ministry.id, roleId);
+    const guest = await account();
+
+    const seen = await preview(guest.token, code);
+
+    expect(seen.status).toBe(200);
+    expect(await seen.json()).toEqual({ ministry, roleName: 'Músicos', alreadyMember: false });
+    expect((await detail(admin.token, ministry.id)).members).toHaveLength(1);
+    expect((await api.request(`/ministries/${ministry.id}`, guest.token)).status).toBe(403);
+    expect(await (await preview(admin.token, code)).json()).toMatchObject({ alreadyMember: true });
+    expect((await preview(guest.token, 'codigo-que-nao-existe-1234')).status).toBe(404);
+    expect((await api.request('/invitations/preview', undefined, { body: { code } })).status).toBe(
+      401,
+    );
   });
 
   it('refuses expired, revoked and unknown codes', async () => {
@@ -163,29 +175,34 @@ describe('invitations', () => {
       [expired.code, 'expired'],
       [revoked.code, 'revoked'],
     ] as const) {
-      const response = await accept(guest.token, code);
-      expect(response.status).toBe(409);
-      expect(await errorMessage(response)).toBe(reason);
+      for (const answer of [accept, preview]) {
+        const response = await answer(guest.token, code);
+        expect(response.status).toBe(409);
+        expect(await errorMessage(response)).toBe(reason);
+      }
     }
     expect((await accept(guest.token, 'codigo-que-nao-existe-1234')).status).toBe(404);
     expect((await detail(admin.token, ministry.id)).members).toHaveLength(1);
   });
 
-  it('refuses to revoke an invitation already used or revoked', async () => {
-    const { admin, ministry, found } = await ministryWith('Músicos');
+  it('refuses to revoke a link twice, or an invitation used when it served once', async () => {
+    const { admin, ministry, found, guest } = await ministryWith('Músicos');
     const revoke = (id: string) =>
       api.request(`/ministries/${ministry.id}/invitations/${id}/revoke`, admin.token, {
         method: 'POST',
       });
-    const used = found.invitations[0]?.id ?? '';
-    const issued = (await (
-      await invite(admin.token, ministry.id, roleNamed(found, 'Músicos'))
-    ).json()) as IssuedInvitation;
-    expect((await revoke(issued.id)).status).toBe(200);
+    const link = found.invitations[0]?.id ?? '';
+    const used = await issue(admin.token, ministry.id, roleNamed(found, 'Músicos'));
+    await api.database.query(
+      `UPDATE invitations SET status = 'accepted', accepted_by = $2, accepted_at = now()
+       WHERE id = $1`,
+      [used.id, guest.userId],
+    );
+    expect((await revoke(link)).status).toBe(200);
 
     for (const [id, reason] of [
-      [used, 'used'],
-      [issued.id, 'revoked'],
+      [used.id, 'used'],
+      [link, 'revoked'],
     ] as const) {
       const response = await revoke(id);
       expect(response.status).toBe(409);
@@ -209,18 +226,22 @@ describe('invitations', () => {
     expect(after.members).toHaveLength(2);
   });
 
-  it('brings back a removed member with the invited role', async () => {
+  it('brings back a removed member only by a link created after the removal', async () => {
     const { admin, guest, ministry, found, guestMemberId } = await ministryWith('Músicos');
+    const old = await issue(admin.token, ministry.id, roleNamed(found, 'Músicos'));
     await api.request(`/ministries/${ministry.id}/members/${guestMemberId}`, admin.token, {
       method: 'PATCH',
       body: { status: 'revoked' },
     });
     const roleId = roleNamed(found, 'Coordenação');
-    const issued = (await (
-      await invite(admin.token, ministry.id, roleId)
-    ).json()) as IssuedInvitation;
+    const issued = await issue(admin.token, ministry.id, roleId);
 
+    const refused = await accept(guest.token, old.code);
+    expect(refused.status).toBe(409);
+    expect(await errorMessage(refused)).toBe('left');
     expect((await accept(guest.token, issued.code)).status).toBe(200);
+    // De volta, é membro como os outros: o link antigo já não o recusa.
+    expect((await accept(guest.token, old.code)).status).toBe(200);
 
     expect((await detail(guest.token, ministry.id)).myCapabilities).toContain('manage_members');
   });

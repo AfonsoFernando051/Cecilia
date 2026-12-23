@@ -1,8 +1,11 @@
 'use client';
 
 import {
+  chosenDays,
   eventTimezoneOptions,
-  isIsoDate,
+  formatDayAndMonth,
+  repeats,
+  useEventDates,
   useEventSubmission,
   useFeatures,
   useLiturgicalDay,
@@ -11,13 +14,22 @@ import {
   useMessages,
 } from '@missa/app-core';
 import { isApiError } from '@missa/api-client';
-import { EVENT_TYPES, type MinistryEvent } from '@missa/domain';
+import {
+  EVENT_TYPES,
+  followsLiturgicalCalendar,
+  isRecurringEventType,
+  type MinistryEvent,
+} from '@missa/domain';
+import type { Messages } from '@missa/i18n';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField, TextField } from '../../components/ui/field';
+import { useFocusFirstInvalid } from '../../components/ui/use-focus-first-invalid';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
+import { EventDateFields, OtherDatesFields } from './event-date-fields';
 import { LocationField } from './location-field';
+import { RepeatFields } from './repeat-fields';
 
 interface EventFormProps {
   readonly target: EventTarget;
@@ -43,27 +55,31 @@ export function EventForm({
   const t = useMessages();
   const [values, setValues] = useState(initial);
   const { errors, failure, pending, submit } = useEventSubmission(target);
-  const hasDate = isIsoDate(values.date);
-  const isRetreat = values.type === 'retreat';
+  const { formRef, focusFirstInvalid } = useFocusFirstInvalid();
   const features = useFeatures();
-  const day = useLiturgicalDay(features.liturgy && hasDate ? values.date : null);
+  const liturgical = features.liturgy && followsLiturgicalCalendar(values.type);
+  const nextStep = target.kind === 'new' ? nextStepOf(values.type, t) : null;
   const conflict = isApiError(failure) && failure.kind === 'conflict';
   const ministryId = target.kind === 'new' ? target.ministryId : target.event.ministryId;
 
-  const set = (field: keyof EventFormValues) => (event: { currentTarget: { value: string } }) => {
-    const { value } = event.currentTarget;
+  const isNew = target.kind === 'new';
+  const repeating = isNew && repeats(values);
+  const change = (field: keyof Omit<EventFormValues, 'otherDates' | 'repeat'>, value: string) =>
     setValues((current) => ({ ...current, [field]: value }));
-  };
+  const set =
+    (field: 'type' | 'title' | 'timezone') => (event: { currentTarget: { value: string } }) =>
+      change(field, event.currentTarget.value);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const saved = await submit(values);
     if (saved) onSaved(saved);
+    else focusFirstInvalid();
   };
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
-      <form className="grid gap-4" onSubmit={onSubmit} noValidate>
+      <form ref={formRef} className="grid gap-4" onSubmit={onSubmit} noValidate>
         {target.kind === 'new' ? (
           <SelectField label={t.events.type} value={values.type} onChange={set('type')}>
             {EVENT_TYPES.map((type) => (
@@ -78,6 +94,10 @@ export function EventForm({
             <span className="text-muted-foreground">{t.events.typeFixed}</span>
           </p>
         )}
+        {target.kind === 'existing' && <OtherDatesNotice event={target.event} />}
+        {target.kind === 'existing' && target.event.recurrenceId && (
+          <p className="notice">{t.events.recurrence.editOnlyThis}</p>
+        )}
         <TextField
           label={t.events.title}
           value={values.title}
@@ -85,41 +105,20 @@ export function EventForm({
           error={errors.title}
           placeholder={t.events.titleExample}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label={isRetreat ? t.events.startDate : t.events.date}
-            type="date"
-            value={values.date}
-            onChange={set('date')}
-            error={errors.date}
+        <EventDateFields type={values.type} values={values} errors={errors} onChange={change} />
+        {/* O retiro e a novena não se repetem (BR42). */}
+        {isNew && isRecurringEventType(values.type) && (
+          <RepeatFields
+            date={values.date}
+            values={values.repeat}
+            errors={errors.repeat}
+            onChange={(repeat) => setValues((current) => ({ ...current, repeat }))}
           />
-          <TextField
-            label={isRetreat ? t.events.startTime : t.events.time}
-            type="time"
-            value={values.time}
-            onChange={set('time')}
-            error={errors.time}
-          />
-          {isRetreat && (
-            <TextField
-              label={t.events.endDate}
-              type="date"
-              min={values.date}
-              value={values.endDate}
-              onChange={set('endDate')}
-              error={errors.endDate}
-            />
-          )}
-          {isRetreat && (
-            <TextField
-              label={t.events.endTime}
-              type="time"
-              value={values.endTime}
-              onChange={set('endTime')}
-              error={errors.endTime}
-            />
-          )}
-        </div>
+        )}
+        {/* Cada data da repetição é um evento próprio, sem outras datas. */}
+        {isNew && !repeating && (
+          <OtherDatesFields values={values} errors={errors.otherDates} onChange={setValues} />
+        )}
         <SelectField label={t.events.timezone} value={values.timezone} onChange={set('timezone')}>
           {eventTimezoneOptions(initial.timezone, t).map((zone) => (
             <option key={zone.value} value={zone.value}>
@@ -130,7 +129,7 @@ export function EventForm({
         <LocationField
           ministryId={ministryId}
           value={values.location}
-          onChange={(location) => setValues((current) => ({ ...current, location }))}
+          onChange={(location) => change('location', location)}
           error={errors.location}
         />
         {failure !== null && <ErrorState error={failure} />}
@@ -149,26 +148,59 @@ export function EventForm({
           {secondaryAction}
         </div>
       </form>
-      {features.liturgy && (
-        <aside className="grid content-start gap-3" aria-labelledby="day-title">
-          <h2 id="day-title">{t.liturgy.day}</h2>
-          {!hasDate ? (
-            <p className="text-muted-foreground">{t.liturgy.chooseDate}</p>
-          ) : day.isPending ? (
-            <LoadingState label={t.liturgy.consulting} />
-          ) : day.isError ? (
-            <ErrorState error={day.error} />
-          ) : (
-            <LiturgicalDaySummary day={day.data ?? null} />
+      {(liturgical || nextStep) && (
+        <aside
+          className="grid content-start gap-3"
+          aria-labelledby={liturgical ? 'day-title' : undefined}
+        >
+          {/* Só a missa segue o dia litúrgico (BR32). */}
+          {liturgical && (
+            <>
+              <h2 id="day-title">{t.liturgy.day}</h2>
+              <LiturgicalDays days={chosenDays(values)} />
+            </>
           )}
-          {target.kind === 'new' && values.type === 'mass' && (
-            <p className="text-sm text-muted-foreground">{t.liturgy.massTemplate}</p>
-          )}
-          {target.kind === 'new' && isRetreat && (
-            <p className="text-sm text-muted-foreground">{t.liturgy.retreatNextStep}</p>
-          )}
+          {nextStep && <p className="text-sm text-muted-foreground">{nextStep}</p>}
         </aside>
       )}
     </div>
   );
+}
+
+/** Na edição, o que muda em todas as datas do evento e o que é só da aberta (BR39). */
+function OtherDatesNotice({ event }: { event: MinistryEvent }) {
+  const t = useMessages();
+  const { repeats } = useEventDates(event);
+  return repeats ? <p className="notice">{t.events.dates.titleForAll}</p> : null;
+}
+
+/** O dia litúrgico de cada data preenchida; com mais de uma, cada um vem sob a sua data. */
+function LiturgicalDays({ days }: { days: readonly string[] }) {
+  const t = useMessages();
+  if (days.length === 0) return <p className="text-muted-foreground">{t.liturgy.chooseDate}</p>;
+  return days.map((date) => <DayPreview key={date} date={date} named={days.length > 1} />);
+}
+
+function DayPreview({ date, named }: { date: string; named: boolean }) {
+  const t = useMessages();
+  const day = useLiturgicalDay(date);
+  return (
+    <div className="grid gap-1">
+      {named && <h3 className="text-sm font-semibold">{formatDayAndMonth(date, t)}</h3>}
+      {day.isPending ? (
+        <LoadingState label={t.liturgy.consulting} />
+      ) : day.isError ? (
+        <ErrorState error={day.error} />
+      ) : (
+        <LiturgicalDaySummary day={day.data ?? null} />
+      )}
+    </div>
+  );
+}
+
+/** O que o evento novo ganha no passo seguinte, quando não começa com a lista livre. */
+function nextStepOf(type: EventFormValues['type'], t: Messages): string | null {
+  if (type === 'mass') return t.liturgy.massTemplate;
+  if (type === 'retreat') return t.liturgy.retreatNextStep;
+  return null;
 }

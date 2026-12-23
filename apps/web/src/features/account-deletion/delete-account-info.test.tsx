@@ -33,9 +33,21 @@ describe('DeleteAccountInfo (public page required by the stores)', () => {
     expect(text).toMatch(/enquanto a música estiver publicada e por mais 5 anos/);
   });
 
-  it('confirms a request that was just made', () => {
+  it('confirms a request that was just made, and leads out of the page', () => {
     render(<DeleteAccountInfo requested />);
 
     expect(screen.getByRole('status').textContent).toMatch(/Pedido registrado/);
+    expect(screen.getByRole('status').textContent).toMatch(/15 dias para desistir/);
+    // Quem acabou de pedir não precisa saber como pedir, e precisa de um caminho para sair.
+    expect(screen.queryByRole('heading', { name: 'Como pedir' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ir para o início' }).getAttribute('href')).toBe('/');
+    expect(screen.queryByRole('link', { name: 'Entrar para pedir a exclusão' })).toBeNull();
+  });
+
+  it('keeps the colors of the Cecília icon, whatever palette the browser had', () => {
+    render(<DeleteAccountInfo requested />);
+
+    expect(screen.getByRole('main').getAttribute('data-palette')).toBe('cecilia');
+    expect(screen.getByRole('link', { name: 'Cecília' }).getAttribute('href')).toBe('/');
   });
 });

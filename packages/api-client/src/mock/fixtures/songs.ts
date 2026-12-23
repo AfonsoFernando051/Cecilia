@@ -2,6 +2,7 @@ import type {
   CatalogSong,
   LiturgicalMoment,
   LiturgicalSeason,
+  MelodyRange,
   SongTheme,
   SongVersion,
 } from '@missa/domain';
@@ -25,6 +26,8 @@ interface SongSpec {
   /** Sem ele, o artista padrão do catálogo fictício. */
   readonly artist?: string;
   readonly key: string;
+  /** Notas fictícias, como a cifra: mostram o tom para a minha voz (BR54). */
+  readonly melody?: MelodyRange;
   readonly moments: readonly LiturgicalMoment[];
   readonly seasons?: readonly LiturgicalSeason[];
   readonly themes?: readonly SongTheme[];
@@ -76,6 +79,7 @@ function toFixture(spec: SongSpec): SongFixture {
       revision: index + 1,
       chordPro: chordPro(spec, body),
       originalKey: spec.key,
+      ...(spec.melody ? { melody: spec.melody } : {}),
       createdAt: CREATED_AT,
       status: spec.status === 'pending' ? 'pending' : 'published',
     })),
@@ -109,6 +113,7 @@ const specs: readonly SongSpec[] = [
     id: 'song-vigil-path',
     title: 'Caminho de Vigília',
     key: 'D',
+    melody: { lowest: 57, highest: 74 },
     moments: ['entrance', 'final'],
     themes: ['holy_spirit'],
     seasons: ['advent'],
@@ -303,6 +308,37 @@ const specs: readonly SongSpec[] = [
       '[C]Brilha a es[C/E]trela no ca[F]minho',
       '[Dm7]os pastores [G]vão cantar',
       '[C]vem nascer o [G]meni[C]nho',
+    ],
+  },
+  {
+    id: MOCK_IDS.songs.guitarCircle,
+    title: 'Roda de Violão de Exemplo',
+    key: 'G',
+    moments: [],
+    themes: ['fellowship'],
+    // Riff e dedilhado fictícios, para o interruptor "Mostrar riffs e dedilhados" (BR37).
+    body: [
+      '{c: Intro}',
+      '[G] [Em] [C] [D]',
+      '',
+      '{c: Tab - Riff}',
+      'e|-----------------|',
+      'B|-----------------|',
+      'G|-------0-2-0-----|',
+      'D|---0-2-------2-0-|',
+      'A|-----------------|',
+      'E|-3---------------|',
+      '',
+      '[G]Canção de exemplo para a [Em]resenha',
+      '[C]sem liturgia, só a [D]amizade [G]cantando',
+      '',
+      '{c: Dedilhado - Final}',
+      'e|-------3-------3-|',
+      'B|-----0-----0-----|',
+      'G|---0-----0-------|',
+      'D|-----------------|',
+      'A|-----------------|',
+      'E|-3-------3-------|',
     ],
   },
   {

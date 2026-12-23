@@ -1,4 +1,4 @@
-import { useSession } from '@missa/app-core';
+import { useSession, useTunerAvailable } from '@missa/app-core';
 import { createMockApiClient, MOCK_IDS } from '@missa/api-client/mock';
 import { createInMemoryOfflineStore } from '@missa/sync';
 import { render, screen } from '@testing-library/react';
@@ -19,6 +19,7 @@ describe('AppProviders in real mode', () => {
       displayName: 'Pessoa da API',
       email: 'api@exemplo.invalid',
       isModerator: false,
+      isAdmin: false,
     };
     const fetch = vi.fn(async () => new Response(JSON.stringify(account), { status: 200 }));
     vi.stubGlobal('fetch', fetch);
@@ -58,6 +59,7 @@ describe('AppProviders remembering who signed in on this device', () => {
     displayName: 'Pessoa da API',
     email: 'api@exemplo.invalid',
     isModerator: false,
+    isAdmin: false,
   };
   const reachable = () =>
     vi.stubGlobal(
@@ -147,6 +149,7 @@ describe('AppProviders and an account deleted on another device (ADR-022)', () =
     displayName: 'Pessoa da API',
     email: 'api@exemplo.invalid',
     isModerator: false,
+    isAdmin: false,
   };
 
   afterEach(() => {
@@ -190,4 +193,28 @@ describe('AppProviders and an account deleted on another device (ADR-022)', () =
     expect(clear).toHaveBeenCalled();
     expect(window.localStorage.getItem('missa-identity')).toBeNull();
   });
+});
+
+describe('AppProviders and the tuner (ADR-033)', () => {
+  function TunerEntry() {
+    return <p>{useTunerAvailable() ? 'tuner available' : 'no tuner'}</p>;
+  }
+
+  it.each(['demo', 'real'] as const)(
+    'offers the tuner in %s mode, with the microphone and the visibility of the browser',
+    (mode) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(null, { status: 401 })),
+      );
+
+      render(
+        <AppProviders mode={mode}>
+          <TunerEntry />
+        </AppProviders>,
+      );
+
+      expect(screen.getByText('tuner available')).toBeTruthy();
+    },
+  );
 });

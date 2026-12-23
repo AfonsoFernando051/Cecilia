@@ -9,6 +9,9 @@ import { URL } from 'node:url';
  */
 function apiRewrites() {
   const mode = process.env.NEXT_PUBLIC_API_MODE || 'demo';
+  if (process.env.NEXT_OUTPUT === 'standalone' && mode !== 'real') {
+    throw new Error('Publicação recusada. Use NEXT_PUBLIC_API_MODE=real.');
+  }
   if (mode === 'demo') return [];
   if (mode !== 'real') {
     throw new Error(`NEXT_PUBLIC_API_MODE inválido: "${mode}". Use "demo" ou "real".`);
@@ -19,8 +22,19 @@ function apiRewrites() {
       'Modo real: defina API_PROXY_TARGET com o endereço do backend (ex.: http://127.0.0.1:3001).',
     );
   }
+  const proxy = new URL(target);
+  if (
+    !['https:', 'http:'].includes(proxy.protocol) ||
+    proxy.username ||
+    proxy.password ||
+    proxy.pathname !== '/' ||
+    proxy.search ||
+    proxy.hash
+  ) {
+    throw new Error('API_PROXY_TARGET deve ser uma origem HTTP ou HTTPS sem credenciais.');
+  }
   // Mesma origem para web e API: os cookies de sessão não precisam de CORS.
-  return [{ source: '/api/v1/:path*', destination: `${new URL(target).origin}/api/v1/:path*` }];
+  return [{ source: '/api/v1/:path*', destination: `${proxy.origin}/api/v1/:path*` }];
 }
 
 /**
@@ -42,13 +56,16 @@ const rewrites = apiRewrites();
 
 /**
  * Para toda página: sem moldura de outro site (cliques disfarçados), sem adivinhar o tipo
- * do arquivo e sem mandar a rota completa a outros sites. A política de conteúdo (CSP) fica
- * à parte: depende do script inline da paleta e do worker offline.
+ * do arquivo, sem mandar a rota completa a outros sites e com o microfone só para a própria
+ * origem, que o usa no afinador: nenhum iframe de fora, como o do Google, pode pedi-lo
+ * (ADR-033). A política de conteúdo (CSP) fica à parte: depende do script inline da paleta,
+ * do worker offline e do worklet do afinador.
  */
 const protectiveHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'microphone=(self)' },
 ];
 
 /** @type {import('next').NextConfig} */
@@ -69,7 +86,20 @@ export default {
     : {}),
   // Permite um build do modo real ao lado do build de demonstração.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // Em `next dev`, o indicador do Next fica num canto da tela e, no celular, cobre a barra de
+  // seções ou o cabeçalho: um toque em "Início" abria o menu dele. Os erros de build e de
+  // execução continuam aparecendo no painel do Next.
+  devIndicators: false,
   poweredByHeader: false,
   headers: async () => [{ source: '/:path*', headers: protectiveHeaders }],
+  // A sessão só vale na origem que a API conhece (WEB_ORIGINS): pelo `www`, ninguém entraria.
+  redirects: async () => [
+    {
+      source: '/:path*',
+      has: [{ type: 'host', value: 'www.appcecilia.com.br' }],
+      destination: 'https://appcecilia.com.br/:path*',
+      permanent: true,
+    },
+  ],
   rewrites: async () => rewrites,
 };

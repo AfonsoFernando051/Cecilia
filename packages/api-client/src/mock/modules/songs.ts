@@ -1,28 +1,32 @@
 import {
   artistCredit,
-  artistKey,
+  proposedArtistNames,
   canProposeVersion,
+  mayProposeVersion,
   canViewSong,
   canViewVersion,
+  checkMelody,
   checkSongLinks,
   cleanArtistNames,
   fileReport,
   findArtists,
-  isSongAuthor,
   MAX_SONG_ARTISTS,
   normalizeSearchText,
-  keepMassOnlyTags,
+  sortBySearchMatch,
+  normalizeSongTags,
+  proposedSongTags,
   SONG_THEMES,
   splitVersions,
-  type ArtistRef,
   type ArtistSummary,
   type CatalogSong,
+  type MelodyRange,
   type SongVersion,
   type User,
   type Viewer,
 } from '@missa/domain';
+import { resolveArtists } from './artist-credit';
 import { ApiError } from '../../errors';
-import type { Page, SongDetail, SongSearchInput, SongsApi } from '../../ports';
+import type { Page, SongDetail, SongListing, SongSearchInput, SongsApi } from '../../ports';
 import type { MockContext } from '../context';
 import { copy } from '../database';
 
@@ -43,14 +47,22 @@ function matches(song: CatalogSong, input: SongSearchInput): boolean {
   );
 }
 
+function listingOf(song: CatalogSong, versions: readonly SongVersion[]): SongListing {
+  const latest = versions.filter((version) => version.status === 'published').at(-1);
+  if (!latest) return song;
+  return { ...song, current: { originalKey: latest.originalKey, revision: latest.revision } };
+}
+
+/** A mesma conferência do servidor (BR54). */
+function melodyOf({ melody }: { readonly melody?: MelodyRange }): { melody?: MelodyRange } {
+  const checked = checkMelody(melody?.lowest, melody?.highest);
+  if (!checked.ok) throw new ApiError('validation', 'invalid-melody');
+  return checked.value ? { melody: checked.value } : {};
+}
+
 export function createSongsApi(ctx: MockContext): SongsApi {
   const findEntry = (songId: string) => ctx.db().songs.find((entry) => entry.song.id === songId);
   const publishedSongs = () => (ctx.settings().emptyCatalog ? [] : ctx.db().songs);
-  /** A versão publicada leva a atribuição que a autorização exige (DEM-004). */
-  const attributed = (version: SongVersion): SongVersion => {
-    const attribution = ctx.db().rights.get(version.id)?.attribution;
-    return version.status === 'published' && attribution ? { ...version, attribution } : version;
-  };
 
   /** Artistas com ao menos uma música publicada, com quantas têm. */
   const publishedArtists = (): ArtistSummary[] => {
@@ -64,27 +76,22 @@ export function createSongsApi(ctx: MockContext): SongsApi {
     }
     return [...found.values()];
   };
-  /** O artista já cadastrado com esse nome, ou um novo (ADR-030). */
-  const artistNamed = (name: string): ArtistRef => {
-    const key = artistKey(name);
-    for (const { song } of ctx.db().songs) {
-      const known = song.artists.find((artist) => artistKey(artist.name) === key);
-      if (known) return known;
-    }
-    return { id: ctx.createId('artist'), name };
-  };
-
   return {
     async search(input) {
       await ctx.simulate();
       ctx.requireUser();
       const pageSize = Math.min(Math.max(1, input.pageSize), MAX_PAGE_SIZE);
       const page = Math.max(1, input.page);
-      const found = publishedSongs()
-        .map((entry) => entry.song)
-        .filter((song) => matches(song, input))
-        .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-      const result: Page<CatalogSong> = {
+      const matching = publishedSongs()
+        .filter((entry) => matches(entry.song, input))
+        .sort((a, b) => a.song.title.localeCompare(b.song.title, 'pt-BR'));
+      // Com texto, o melhor encontro vem antes, como na API (RF06).
+      const found = sortBySearchMatch(
+        matching,
+        (entry) => `${entry.song.title} ${entry.song.artist}`,
+        input.query,
+      ).map((entry) => listingOf(entry.song, entry.versions));
+      const result: Page<SongListing> = {
         items: found.slice((page - 1) * pageSize, page * pageSize),
         page,
         pageSize,
@@ -123,8 +130,8 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       if (!latest) throw new ApiError('not_found');
       const detail: SongDetail = {
         song: entry.song,
-        versions: current.map(attributed),
-        latest: attributed(latest),
+        versions: current,
+        latest,
         proposed,
         canPropose: canProposeVersion(entry.song, entry.versions, viewer),
         rejected,
@@ -147,18 +154,28 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       // Retirada ou invisível responde como inexistente.
       if (!entry || !version || entry.song.status === 'removed') throw new ApiError('not_found');
       if (!canViewVersion(entry.song, version, viewer)) throw new ApiError('not_found');
-      return copy(attributed(version));
+      return copy(version);
     },
     async proposeVersion(songId, input) {
       await ctx.simulate();
       const viewer = viewerOf(ctx.requireUser());
       const entry = findEntry(songId);
       if (!entry || !canViewSong(entry.song, viewer)) throw new ApiError('not_found');
-      if (!isSongAuthor(entry.song, viewer)) throw new ApiError('forbidden');
+      if (!mayProposeVersion(entry.song, viewer)) throw new ApiError('forbidden');
       if (!canProposeVersion(entry.song, entry.versions, viewer)) {
         throw new ApiError('conflict', 'version-not-allowed');
       }
       if (!input.chordPro.trim() || !input.originalKey.trim()) throw new ApiError('validation');
+      const links = checkSongLinks(input.links);
+      if (!links.ok) throw new ApiError('validation', links.error);
+      const melody = melodyOf(input);
+      const artists = proposedArtistNames(entry.song.artists, input.artists);
+      if (
+        artists &&
+        (!artists.length || artists.length > MAX_SONG_ARTISTS || artistCredit(artists).length > 200)
+      )
+        throw new ApiError('validation');
+      const tags = input.tags ? proposedSongTags(entry.song, input.tags) : null;
       const revision = (entry.versions[entry.versions.length - 1]?.revision ?? 0) + 1;
       const version: SongVersion = {
         id: `${songId}-v${revision}`,
@@ -166,13 +183,18 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         revision,
         chordPro: input.chordPro,
         originalKey: input.originalKey,
+        ...melody,
         createdAt: ctx.now().toISOString(),
         status: 'pending',
+        ...(links.value.youtube || links.value.spotify ? { proposedLinks: links.value } : {}),
+        ...(artists ? { proposedArtists: artists } : {}),
+        ...(tags ? { proposedTags: tags } : {}),
       };
       const db = ctx.db();
       db.songs = db.songs.map((e) =>
         e.song.id === songId ? { ...e, versions: [...e.versions, version] } : e,
       );
+      db.versionCreators.set(version.id, viewer.userId);
       return copy(version);
     },
     async report(songId, reason) {
@@ -208,12 +230,12 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       if (names.length < 1 || names.length > MAX_SONG_ARTISTS || credit.length > 200) {
         throw new ApiError('validation');
       }
-      const tags = keepMassOnlyTags({
+      const tags = normalizeSongTags({
         moments: [...input.moments],
         seasons: [...(input.seasons ?? [])],
         themes: SONG_THEMES.filter((theme) => input.themes?.includes(theme)),
       });
-      const artists = names.map(artistNamed);
+      const artists = resolveArtists(ctx, names);
       const id = ctx.createId('song');
       const song: CatalogSong = {
         id,
@@ -231,6 +253,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         revision: 1,
         chordPro: input.chordPro,
         originalKey: input.originalKey,
+        ...melodyOf(input),
         createdAt: ctx.now().toISOString(),
         status: 'pending',
       };

@@ -1,0 +1,37 @@
+# API de produção (docs/development/DEPLOY.md). Sem serviço público: só a web a
+# alcança, pela rede privada. Não acrescente [http_service] sem rever CLIENT_IP_HEADER.
+app = "appcecilia-api"
+primary_region = "gru"
+
+[deploy]
+  release_command = "sh release.sh"
+
+[env]
+  HOST = "::"
+  PORT = "3001"
+  METRICS_PORT = "9091"
+  # A web repassa o cabeçalho que a Fly.io escreve com o IP de quem chamou.
+  CLIENT_IP_HEADER = "fly-client-ip"
+  # Endereço público da web.
+  AUTH_ISSUER = "https://appcecilia.com.br"
+  AUTH_AUDIENCE = "missa-apps"
+  WEB_ORIGINS = "https://appcecilia.com.br"
+  PASSWORD_RESET_URL = "https://appcecilia.com.br/reset-password"
+
+[checks.ready]
+  type = "http"
+  port = 3001
+  method = "get"
+  path = "/api/v1/health/ready"
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+# Coleta interna da Fly. Não adicionar serviço público para esta porta.
+[metrics]
+  port = 9091
+  path = "/metrics"

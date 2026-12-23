@@ -1,30 +1,52 @@
 /* global self, caches, fetch, Request, Response, URL */
 
 const offlinePath = '/offline';
+// O metrônomo também não depende de conta nem de servidor (BR55).
+const metronomePath = '/metronome';
+// O afinador não depende de conta nem de servidor: abre sem rede como a entrada (ADR-033).
+const tunerPath = '/tuner';
+// O processador do microfone serve ao afinador e ao Treino vocal: fica guardado sempre.
+const tunerWorkletPath = '/tuner-worklet.js';
+// O Treino vocal também não: sem rede, ele abre dentro da entrada, sem página própria guardada.
+const vocalPath = '/vocal';
+const isVocal = (pathname) => pathname === vocalPath || pathname.startsWith(`${vocalPath}/`);
+// A web pode ser construída sem o afinador (`tuner=off`): aí o /tuner não existe e não é guardado.
+const tunerOn = new URL(self.location.href).searchParams.get('tuner') !== 'off';
+const documentPaths = tunerOn
+  ? [offlinePath, metronomePath, tunerPath]
+  : [offlinePath, metronomePath];
 const staticPrefix = '/_next/static/';
 const cachePrefix = 'missa-offline-shell-';
 const release = new URL(self.location.href).searchParams.get('release');
 const cacheName = cachePrefix + release;
 
-async function installShell() {
-  const document = await fetch(offlinePath, {
+async function fetchDocument(path) {
+  const document = await fetch(path, {
     cache: 'reload',
     credentials: 'omit',
     redirect: 'error',
   });
   if (!document.ok || !document.headers.get('content-type')?.startsWith('text/html')) {
-    throw new Error('Offline page unavailable');
+    throw new Error(`Shell page unavailable: ${path}`);
   }
 
   const html = await document.clone().text();
-  const assets = new Set(
-    Array.from(html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g), (match) => match[1]),
+  const assets = Array.from(
+    html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g),
+    (match) => match[1],
   );
-  if (assets.size === 0) throw new Error('Offline page assets unavailable');
+  if (assets.length === 0) throw new Error(`Shell page assets unavailable: ${path}`);
+  return { path, document, assets };
+}
+
+async function installShell() {
+  const pages = await Promise.all(documentPaths.map(fetchDocument));
+  const files = new Set(pages.flatMap((page) => page.assets));
+  files.add(tunerWorkletPath);
 
   const cache = await caches.open(cacheName);
-  await cache.addAll([...assets].map((asset) => new Request(asset, { credentials: 'omit' })));
-  await cache.put(offlinePath, document);
+  await cache.addAll([...files].map((file) => new Request(file, { credentials: 'omit' })));
+  await Promise.all(pages.map((page) => cache.put(page.path, page.document)));
 }
 
 self.addEventListener('install', (event) => {
@@ -55,10 +77,16 @@ async function navigate(request, pathname) {
     return await fetch(request);
   } catch (error) {
     const cache = await caches.open(cacheName);
-    const document = await cache.match(offlinePath);
+    if (isVocal(pathname) && (await cache.match(offlinePath))) {
+      const screen = pathname.slice(vocalPath.length + 1);
+      return Response.redirect(new URL(`${offlinePath}?vocal=${screen}`, self.location.origin));
+    }
+    // O afinador e o metrônomo abrem a página deles, com qualquer caminho de volta; o início vai à entrada.
+    const kept = documentPaths.includes(pathname) ? pathname : offlinePath;
+    const document = await cache.match(kept);
     if (!document) throw error;
 
-    return pathname === offlinePath
+    return kept === pathname
       ? document
       : Response.redirect(new URL(offlinePath, self.location.origin));
   }
@@ -74,9 +102,72 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === offlinePath)) {
+  if (
+    request.mode === 'navigate' &&
+    (url.pathname === '/' || isVocal(url.pathname) || documentPaths.includes(url.pathname))
+  ) {
     event.respondWith(navigate(request, url.pathname));
-  } else if (url.pathname.startsWith(staticPrefix)) {
+  } else if (url.pathname.startsWith(staticPrefix) || url.pathname === tunerWorkletPath) {
     event.respondWith(loadStatic(request));
   }
+});
+
+// Os avisos do servidor por Web Push (BR45, ADR-044) chegam a este mesmo worker: a web só tem um.
+
+/** As telas em que nada se perde ao sair: as outras podem ter texto ou repertório não salvo. */
+const idlePaths = ['/', '/events', '/calendar', '/songs', '/downloads'];
+
+/** O aviso decifrado pelo navegador; `null` se não tem o formato que o servidor manda. */
+function reminderOf(data) {
+  try {
+    const { title, body, eventId, kind } = data.json();
+    const texts = [title, body, eventId, kind];
+    return texts.every((text) => typeof text === 'string' && text !== '')
+      ? { title, body, eventId, kind }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+self.addEventListener('push', (event) => {
+  const reminder = reminderOf(event.data);
+  // O navegador exige mostrar algo a cada mensagem, mesmo a que este worker não entende.
+  const title = reminder?.title ?? 'Cecília';
+  const options = {
+    body: reminder?.body ?? 'Há um aviso sobre os seus eventos.',
+    lang: 'pt-BR',
+    icon: '/icon.png',
+    // Um aviso novo do mesmo evento e tipo substitui o que ainda está na tela, e avisa de novo.
+    ...(reminder && { tag: `${reminder.kind}:${reminder.eventId}`, renotify: true }),
+    data: { eventId: reminder?.eventId ?? null },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+/** Volta a uma aba do app, sem tirar ninguém do modo músico nem do que escreve; ou abre outra. */
+async function openEvent(eventId) {
+  // Só o identificador vem do aviso: o endereço é sempre do app.
+  const path = eventId ? `/events/${encodeURIComponent(eventId)}` : '/events';
+  const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const pathOf = (tab) => new URL(tab.url).pathname;
+  const there = tabs.find((tab) => pathOf(tab) === path);
+  const free = eventId && tabs.find((tab) => idlePaths.includes(pathOf(tab)));
+  const tab = there ?? free;
+  if (tab) {
+    try {
+      await tab.focus();
+      // A página navega por dentro do app e confere a sessão e o acesso como sempre.
+      if (tab !== there) tab.postMessage({ type: 'open-event', eventId });
+      return;
+    } catch {
+      // O navegador pode não deixar focar a aba: abre outra.
+    }
+  }
+  await self.clients.openWindow(path);
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(openEvent(event.notification.data?.eventId ?? null));
 });

@@ -23,6 +23,8 @@ async function open(type: EventType = 'mass') {
     },
   });
   await screen.findByText('Luz da Manhã');
+  // O Modo ensaio fica nos ajustes de leitura.
+  await fireEvent.press(screen.getByRole('button', { name: 'Ajustes de leitura' }));
 }
 
 /** No ambiente de teste, `openURL` já é um mock: o histórico passa de um teste a outro. */

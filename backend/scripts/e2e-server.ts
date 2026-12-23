@@ -8,6 +8,7 @@ import { runner } from 'node-pg-migrate';
 import { Pool } from 'pg';
 import { createApp } from '../src/app';
 import { readEnvironment } from '../src/config';
+import { generateVapidKeys } from '../src/notifications/infrastructure/vapid-keys';
 import { DEFAULT_ATTEMPT_LIMITS } from '../src/identity/application/attempt-limiter';
 import { Argon2Passwords } from '../src/identity/infrastructure/argon2-passwords';
 
@@ -73,19 +74,10 @@ async function seedCatalog() {
         'INSERT INTO song_artists (song_id, artist_id, position) VALUES ($1, $2, 0)',
         [song.rows[0]?.id, artist.rows[0]?.id],
       );
-      const version = await database.query<{ id: string }>(
-        `INSERT INTO song_versions (song_id, revision, chordpro, original_key, status, created_by)
-         VALUES ($1, 1, $2, 'G', 'published', $3) RETURNING id`,
-        [song.rows[0]?.id, `{title: ${title}}\n[G]Letra fictícia de [D]teste`, moderatorId],
-      );
       await database.query(
-        `INSERT INTO rights_records
-           (version_id, evidence_ref, grantor, attribution, territory, offline_allowed,
-            transposition_allowed, recorded_by)
-         VALUES ($1, 'Autorização fictícia do teste', 'Autor fictício, titular da obra',
-                 'Letra e música de Autor fictício, usadas com autorização.', ARRAY['BR'],
-                 true, true, $2)`,
-        [version.rows[0]?.id, moderatorId],
+        `INSERT INTO song_versions (song_id, revision, chordpro, original_key, status, created_by)
+         VALUES ($1, 1, $2, 'G', 'published', $3)`,
+        [song.rows[0]?.id, `{title: ${title}}\n[G]Letra fictícia de [D]teste`, moderatorId],
       );
     }
   } finally {
@@ -95,6 +87,7 @@ async function seedCatalog() {
 await seedCatalog();
 
 const { privateKey } = await generateKeyPair('ES256', { extractable: true });
+const vapid = generateVapidKeys();
 const config = readEnvironment({
   DATABASE_URL: scopedUrl.toString(),
   AUTH_ISSUER: `http://127.0.0.1:${port}`,
@@ -105,6 +98,14 @@ const config = readEnvironment({
   MAIL_OUTBOX_DIR: outbox,
   // Opcional: só para experimentar "Continuar com o Google" na mão; os testes não o definem.
   ...(process.env.GOOGLE_CLIENT_ID ? { GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID } : {}),
+  // Opcional, como o Google: para receber no aparelho os avisos por push (ADR-044).
+  ...(process.env.FCM_SERVICE_ACCOUNT
+    ? { FCM_SERVICE_ACCOUNT: process.env.FCM_SERVICE_ACCOUNT }
+    : {}),
+  // Um par VAPID novo a cada execução: as jornadas ativam o navegador contra este servidor.
+  WEB_PUSH_PUBLIC_KEY: vapid.publicKey,
+  WEB_PUSH_PRIVATE_KEY: vapid.privateKey,
+  WEB_PUSH_SUBJECT: 'mailto:avisos@cecilia.test',
 });
 
 // A suíte inteira cria suas contas de um só endereço e passaria do limite de cadastros. Os

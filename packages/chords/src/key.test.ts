@@ -3,6 +3,7 @@ import {
   formatKey,
   listKeys,
   parseKey,
+  shapeKey,
   semitonesBetween,
   spellingForKey,
   transposeKey,
@@ -114,4 +115,12 @@ describe('listKeys', () => {
       'Bm',
     ]);
   });
+});
+
+it('subtracts the fret without changing the mode or respelling an unchanged key', () => {
+  expect(shapeKey('D', 2)).toBe('C');
+  expect(shapeKey('Cm', 3)).toBe('Am');
+  expect(shapeKey('Bb', 3)).toBe('G');
+  expect(shapeKey('C#', 0)).toBe('C#');
+  expect(shapeKey('C#', 12)).toBe('C#');
 });

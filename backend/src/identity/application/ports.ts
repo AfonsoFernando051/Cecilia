@@ -1,4 +1,4 @@
-import type { MembershipState, RefreshState, User } from '@missa/domain';
+import type { MembershipState, PlatformRole, RefreshState, User } from '@missa/domain';
 
 export interface AccountNameRepository {
   displayNames(userIds: readonly string[]): Promise<Map<string, string>>;
@@ -55,6 +55,11 @@ export interface AccountRepository {
    * redefinição em andamento faz esperar e depois recusar.
    */
   lockUnchangedPassword(userId: string, passwordHash: string): Promise<boolean>;
+  /**
+   * Grava a senha da credencial que ainda não tem senha, a de uma conta criada pelo Google
+   * (ADR-038). `false` quando ela já tem uma, inclusive por um pedido simultâneo.
+   */
+  setFirstPassword(userId: string, passwordHash: string): Promise<boolean>;
 }
 
 export type CancelOutcome = 'nothing-pending' | 'cancelled' | 'too-late';
@@ -105,6 +110,11 @@ export interface AccountMemberships {
   dissolve(ministryId: string): Promise<void>;
 }
 
+/** O que um módulo guarda em nome da conta, fora de qualquer ministério: sai com ela (ADR-037). */
+export interface AccountContent {
+  erase(userId: string): Promise<void>;
+}
+
 /** O que um módulo guarda dentro de um espaço pessoal. */
 export interface SpaceContent {
   erase(spaceId: string): Promise<void>;
@@ -116,6 +126,8 @@ export interface SessionClaims {
 }
 
 export interface ActiveSession {
+  /** A sessão em uso, a que o aparelho inscrito nos avisos pertence (ADR-044). */
+  readonly sessionId: string;
   readonly user: User;
   readonly csrfHash: string | null;
 }
@@ -228,4 +240,28 @@ export interface AccountDeletionNotice {
 export interface Mailer {
   sendPasswordReset(message: PasswordResetMessage): Promise<void>;
   sendAccountDeletionNotice(notice: AccountDeletionNotice): Promise<void>;
+}
+
+export interface PlatformRoleRecord {
+  readonly actorId: string;
+  readonly targetId: string;
+  readonly role: PlatformRole;
+  readonly granted: boolean;
+}
+
+/**
+ * Os papéis globais das contas (BR24). Contas excluídas ou aguardando exclusão não aparecem
+ * nem contam como administradoras.
+ */
+export interface PlatformRoleRepository {
+  /** Quem administra, travado até o fim da transação. */
+  lockAdminIds(): Promise<string[]>;
+  findManageable(userId: string): Promise<User | null>;
+  setRole(userId: string, role: PlatformRole, granted: boolean): Promise<User>;
+  record(change: PlatformRoleRecord): Promise<void>;
+  /**
+   * `sought` vem sem caixa nem acentos. Quem tem algum papel vem primeiro; dentro de cada
+   * grupo, em ordem de nome.
+   */
+  search(sought: string, limit: number, offset: number): Promise<{ items: User[]; total: number }>;
 }

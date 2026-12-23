@@ -1,132 +1,81 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useMessages, useSession } from '@missa/app-core';
+import { Bell, Palette } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
-import { PageHeader } from '../../components/page-header';
+import { useId, type ReactNode } from 'react';
 import { LoadingState } from '../../components/states';
-import { Button, ButtonLink } from '../../components/ui/button';
-import { SelectField } from '../../components/ui/field';
-import {
-  useActiveMinistry,
-  useApiMode,
-  useFeatures,
-  useIsModerator,
-  usePreferences,
-  useSession,
-  useSignOut,
-  useMessages,
-} from '@missa/app-core';
-import { PaletteChoice } from '../appearance/palette-choice';
-import { DeleteAccountDialog } from './delete-account-dialog';
-import { GoogleLinkSection } from './google-link-section';
+import { usePalette } from '../appearance/use-palette';
+import { LeaveAccount } from './leave-account';
+import { LinkRow } from './link-row';
+import { MoreSections } from './more-sections';
+import { MyMinistries } from './my-ministries';
+import { ProfileHeader } from './profile-header';
+import { SignInMethods } from './sign-in-methods';
 
-const SECTIONS = [
-  { href: '/calendar', name: 'calendar', area: 'liturgy' },
-  { href: '/downloads', name: 'downloads', area: 'downloads' },
-  { href: '/plans', name: 'plans', area: 'plans' },
-] as const;
-
-const MODERATION_SECTION = {
-  href: '/moderation',
-  name: 'moderation',
-  area: 'moderation',
-} as const;
-
-function ThemeChoice() {
-  const t = useMessages();
-  const { theme, setTheme } = useTheme();
-  // O tema só é conhecido no navegador; evita divergência na hidratação.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  return (
-    <SelectField
-      label={t.profile.theme}
-      value={mounted ? (theme ?? 'system') : 'system'}
-      onChange={(e) => setTheme(e.currentTarget.value)}
-    >
-      <option value="system">{t.profile.themes.system}</option>
-      <option value="light">{t.profile.themes.light}</option>
-      <option value="dark">{t.profile.themes.dark}</option>
-    </SelectField>
-  );
-}
-
+/**
+ * Quem é a pessoa e, em grupos, o que ela ajusta: a conta (ministérios e como entra) e, em
+ * telas próprias, as notificações e a aparência. O fim da tela é para sair ou excluir a conta.
+ */
 export function ProfileScreen() {
   const t = useMessages();
   const { user } = useSession();
-  const { signOut, pending, error } = useSignOut();
-  const { ministries } = useActiveMinistry();
-  const preferences = usePreferences();
-  const router = useRouter();
-  const isModerator = useIsModerator();
-  const features = useFeatures();
-  const demo = useApiMode() === 'demo';
-  const sections = [...SECTIONS, ...(isModerator ? [MODERATION_SECTION] : [])].filter(
-    (section) => features[section.area],
-  );
-
   if (!user) return <LoadingState />;
-
-  const leave = async () => {
-    if (await signOut()) router.replace('/sign-in');
-  };
-
   return (
-    <>
-      <PageHeader title={t.profile.title} />
-      <div className="grid max-w-xl gap-6">
-        <section className="panel grid gap-1 p-4" aria-label={t.profile.account}>
-          <p className="text-lg font-semibold">{user.displayName}</p>
-          <p className="text-muted-foreground">{user.email}</p>
-          <ul className="mt-2 grid gap-1 text-sm">
-            {ministries.map((m) => (
-              <li key={m.ministry.id}>
-                {m.ministry.kind === 'group'
-                  ? `${m.ministry.name} · ${m.roleName}`
-                  : m.ministry.name}
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="panel grid gap-4 p-4" aria-labelledby="preferences-title">
-          <h2 id="preferences-title">{t.profile.preferences}</h2>
-          <ThemeChoice />
-          <PaletteChoice />
-          {features.setlists && (
-            <label className="flex min-h-11 items-center gap-3">
-              <input
-                type="checkbox"
-                checked={preferences.showChords}
-                onChange={(e) => preferences.setShowChords(e.currentTarget.checked)}
-              />
-              {t.profile.showChords}
-            </label>
-          )}
-        </section>
-        <GoogleLinkSection />
-        {sections.length > 0 && (
-          <nav aria-label={t.profile.moreSections} className="flex flex-wrap gap-2">
-            {sections.map((section) => (
-              <ButtonLink key={section.href} href={section.href} variant="outline">
-                {t.navigation[section.name]}
-              </ButtonLink>
-            ))}
-          </nav>
-        )}
-        <section className="grid justify-items-start gap-3 border-t pt-4">
-          <Button variant="outline" disabled={pending} onClick={() => void leave()}>
-            {t.account.signOut}
-          </Button>
-          {error && (
-            <p role="alert" className="notice notice-danger">
-              {error}
-            </p>
-          )}
-          <DeleteAccountDialog />
-          {demo && <p className="text-sm text-muted-foreground">{t.account.deletionSimulated}</p>}
-        </section>
-      </div>
-    </>
+    <div className="grid gap-9">
+      <ProfileHeader user={user} />
+      <Part title={t.profile.yourAccount}>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(22rem,100%),1fr))] items-start gap-x-6 gap-y-7">
+          <MyMinistries />
+          <SignInMethods email={user.email} />
+        </div>
+      </Part>
+      <Part title={t.profile.thisDevice}>
+        <Settings />
+        <MoreSections />
+      </Part>
+      <LeaveAccount />
+    </div>
+  );
+}
+
+/** Notificações e aparência, cada uma na sua tela; a linha diz o que está escolhido. */
+function Settings() {
+  const t = useMessages();
+  const { palette } = usePalette();
+  const { theme } = useTheme();
+  const themeName = theme === 'light' || theme === 'dark' ? theme : 'system';
+  return (
+    <ul aria-label={t.profile.settingsList} className="panel divided overflow-hidden">
+      <LinkRow
+        href="/profile/notifications"
+        icon={Bell}
+        title={t.notifications.title}
+        detail={t.profile.notificationsDetail}
+      />
+      <LinkRow
+        href="/profile/appearance"
+        icon={Palette}
+        title={t.profile.appearance}
+        detail={`${t.profile.palettes[palette]} · ${t.profile.themes[themeName]}`}
+      />
+    </ul>
+  );
+}
+
+interface PartProps {
+  readonly title: string;
+  readonly children: ReactNode;
+}
+
+function Part({ title, children }: PartProps) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="grid min-w-0 gap-3.5">
+      <p id={id} className="eyebrow">
+        {title}
+      </p>
+      {children}
+    </section>
   );
 }

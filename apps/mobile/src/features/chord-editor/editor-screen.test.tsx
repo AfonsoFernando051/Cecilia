@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { scrollingContent } from '../../test/scrolling-content';
@@ -100,8 +100,10 @@ describe('ChordEditorScreen', () => {
     await submit();
 
     expect(await screen.findByText(/aguarda moderação/)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Ver envio' }));
-    const [path] = router.push.mock.calls.at(-1) as [string];
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/^\/songs\//)),
+    );
+    const [path] = router.replace.mock.calls.at(-1) as [string];
     const id = path.split('/').pop() ?? '';
     expect((await mock.client.songs.get(id)).song.status).toBe('pending');
   });
@@ -168,6 +170,47 @@ describe('categories of a new song', () => {
     const [path] = router.push.mock.calls.at(-1) as [string];
     const sent = await mock.client.songs.get(path.split('/').pop() ?? '');
     expect(sent.song.tags.themes).toEqual(['adoration', 'holy_spirit']);
+  });
+});
+
+describe('Resenha/Fraternidade category of a new song', () => {
+  const marked = (label: string) => screen.getByLabelText(label).props.value as boolean;
+
+  it('replaces the other categories, hides moments and seasons, and is what is sent (BR29)', async () => {
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Canção Nova');
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
+    await write('[G]Letra fictícia');
+    await fireEvent(
+      screen.getByLabelText('Declaro que tenho autorização para compartilhar'),
+      'valueChange',
+      true,
+    );
+    await fireEvent(screen.getByLabelText('Missa'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Entrada'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Adoração'), 'valueChange', true);
+
+    await fireEvent(screen.getByLabelText('Resenha/Fraternidade'), 'valueChange', true);
+
+    expect(marked('Missa')).toBe(false);
+    expect(marked('Adoração')).toBe(false);
+    expect(screen.queryByLabelText('Entrada')).toBeNull();
+    await submit();
+    await screen.findByText(/aguarda moderação/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver envio' }));
+    const [path] = router.push.mock.calls.at(-1) as [string];
+    const sent = await mock.client.songs.get(path.split('/').pop() ?? '');
+    expect(sent.song.tags).toMatchObject({ moments: [], seasons: [], themes: ['fellowship'] });
+  });
+
+  it('is unmarked when another category is marked', async () => {
+    await renderApp(<ChordEditorScreen />);
+    await fireEvent(screen.getByLabelText('Resenha/Fraternidade'), 'valueChange', true);
+
+    await fireEvent(screen.getByLabelText('Adoração'), 'valueChange', true);
+
+    expect(marked('Resenha/Fraternidade')).toBe(false);
+    expect(marked('Adoração')).toBe(true);
   });
 });
 

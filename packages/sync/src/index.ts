@@ -18,6 +18,7 @@ export {
   type HashFunction,
   type ManifestItem,
   type ManifestProblem,
+  type OfflineKind,
   type OfflineManifest,
   type Payloads,
 } from './manifest';

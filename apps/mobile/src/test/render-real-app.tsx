@@ -12,6 +12,7 @@ export const account: User = {
   displayName: 'Pessoa Real',
   email: 'real@exemplo.invalid',
   isModerator: false,
+  isAdmin: false,
 };
 
 /** Sessão de mentira da API real; sobrescreva o que o teste precisa observar. */
@@ -27,6 +28,7 @@ export function fakeSession(overrides: Partial<SessionApi & AuthorizedRequests> 
     signInWithGoogle: jest.fn(async () => account),
     signInMethods: jest.fn(async () => ({ password: true, google: false })),
     linkGoogle: jest.fn(async () => undefined),
+    createPassword: jest.fn(async () => undefined),
     send: fakeApi(),
     onEnded: () => () => undefined,
     ...overrides,

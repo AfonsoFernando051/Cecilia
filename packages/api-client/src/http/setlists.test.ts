@@ -7,7 +7,7 @@ const item = {
   itemKey: 'k1',
   songId: 's1',
   songVersionId: 'v1',
-  moment: 'entrance',
+  moment: 'entrance' as const,
   momentName: null,
   eventKey: 'G',
 };
@@ -55,18 +55,25 @@ describe('setlists over HTTP', () => {
     const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body: state } });
     const draft = { items: [{ ...item, personal: 'sobra' }] };
 
-    await expect(api.saveDraft('e1', draft as never, 3)).resolves.toEqual(state);
+    await expect(api.saveDraft('e1', draft, 3)).resolves.toEqual(state);
 
     expect(server.calls[0]?.headers['if-match']).toBe('"3"');
     expect(server.calls[0]?.body).toEqual({ items: [item] });
   });
 
+  it('round trips capo independently of the event key', async () => {
+    const draft = { items: [{ ...item, capo: 2 }] };
+    const body = { ...state, draft };
+    const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });
+    expect(await api.saveDraft('e1', draft, 3)).toEqual(body);
+    expect(server.calls[0]?.body).toEqual(draft);
+  });
   it('sends and reads the free moment of a retreat song', async () => {
     const named = { ...item, moment: null, momentName: 'Adoração' };
     const body = { ...state, draft: { items: [named] }, published: null };
     const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });
 
-    await expect(api.saveDraft('e1', { items: [named] } as never, 3)).resolves.toEqual(body);
+    await expect(api.saveDraft('e1', { items: [named] }, 3)).resolves.toEqual(body);
 
     expect(server.calls[0]?.body).toEqual({ items: [named] });
   });
@@ -101,5 +108,50 @@ describe('setlists over HTTP', () => {
     const { api } = setup({ 'GET /events/e1/setlist': { status: 200, body } });
 
     await expect(api.get('e1')).rejects.toMatchObject({ message: 'unexpected_response' });
+  });
+});
+
+describe.each([
+  { file: 'pdf', type: 'application/pdf', bytes: '%PDF-1.3' },
+  {
+    file: 'pptx',
+    type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    bytes: 'PK',
+  },
+] as const)('setlist $file', ({ file, type, bytes }) => {
+  const api = (body: () => Response) =>
+    createHttpSetlistsApi(
+      createSender(
+        {
+          baseUrl: BASE_URL,
+          fetch: async (input) =>
+            String(input).endsWith(`/setlist/${file}/draft?format=lyrics`)
+              ? body()
+              : Response.json({ message: 'setlist-export-empty' }, { status: 404 }),
+        },
+        'omit',
+      ),
+    );
+
+  it('downloads the file in bytes and preserves JSON errors', async () => {
+    const setlists = api(() => new Response(bytes, { headers: { 'content-type': type } }));
+
+    const exported = await setlists.exportFile('e1', file, 'draft', 'lyrics');
+
+    expect(new TextDecoder().decode(exported)).toBe(bytes);
+    await expect(setlists.exportFile('e1', file, 'published')).rejects.toMatchObject({
+      kind: 'not_found',
+      message: 'setlist-export-empty',
+    });
+  });
+
+  it('refuses a page of another type that answers in its place', async () => {
+    const setlists = api(
+      () => new Response('<html></html>', { headers: { 'content-type': 'text/html' } }),
+    );
+
+    await expect(setlists.exportFile('e1', file, 'draft', 'lyrics')).rejects.toMatchObject({
+      kind: 'server',
+    });
   });
 });

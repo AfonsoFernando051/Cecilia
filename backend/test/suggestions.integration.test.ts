@@ -2,7 +2,7 @@ import type { SongSuggestion, SongDetail } from '@missa/api-client';
 import type { CatalogSong, LiturgicalMoment } from '@missa/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type Harness } from './harness';
-import { approve } from './rights-fixtures';
+import { approve } from './approval-fixtures';
 import { setlistFixtures } from './setlist-fixtures';
 
 let api: Harness;
@@ -68,6 +68,16 @@ describe('song suggestions', () => {
     ]);
     expect(found.every((suggestion) => suggestion.reasons.join() === 'moment')).toBe(true);
     expect(found[0]?.song).not.toHaveProperty('submittedBy');
+  });
+
+  it('suggests a song marked for the Amen, which sits between the Holy and the Lamb of God', async () => {
+    const { judge } = await song('Amém da oração eucarística', 'amen');
+
+    const found = await suggestions(judge.token, 'amen');
+
+    expect(found.map((suggestion) => suggestion.song.title)).toEqual([
+      'Amém da oração eucarística',
+    ]);
   });
 
   it('returns nothing when no published song fits, keeping manual search (BR09)', async () => {

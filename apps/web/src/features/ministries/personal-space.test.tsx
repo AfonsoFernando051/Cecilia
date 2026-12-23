@@ -66,8 +66,15 @@ describe('the first access', () => {
   it('asks for no choice: a new account is already in its own space', async () => {
     await renderApp(<DashboardScreen />, { userId: null, setup: newAccount });
 
-    expect(await screen.findByText('Meu espaço')).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Criar evento' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Usar sozinho' })).toBeNull();
+  });
+
+  it('starts in the own space whoever takes part in ministries, until another is chosen', async () => {
+    await renderApp(<DashboardScreen />, { justSignedIn: true });
+
+    expect(await screen.findByRole('link', { name: 'Criar evento' })).toBeTruthy();
+    expect(screen.queryByText(/Seu papel/)).toBeNull();
   });
 
   it('leaves creating or joining a ministry for whenever the person wants', async () => {
@@ -81,12 +88,12 @@ describe('the first access', () => {
 });
 
 describe('screens of the personal space', () => {
-  it('shows no role on the dashboard', async () => {
+  it('shows no role on the dashboard, and leaves the name of the space to the selector', async () => {
     await alone(<DashboardScreen />);
 
-    expect(await screen.findByRole('link', { name: 'Novo evento' })).toBeTruthy();
-    expect(screen.getByText('Meu espaço')).toBeTruthy();
-    expect(screen.queryByText(/Coordenação/)).toBeNull();
+    expect(await screen.findByRole('link', { name: 'Criar evento' })).toBeTruthy();
+    expect(screen.queryByText('Meu espaço')).toBeNull();
+    expect(screen.queryByText(/Coordenação|Seu papel/)).toBeNull();
   });
 
   it('is listed without role or member count', async () => {
@@ -118,10 +125,14 @@ describe('screens of the personal space', () => {
     const user = userEvent.setup();
     await alone(<ProfileScreen />);
 
-    expect(await screen.findByText('Meu espaço')).toBeTruthy();
-    expect(screen.queryByText(/Coordenação/)).toBeNull();
+    const space = await screen.findByRole('link', { name: /Meu espaço/ });
+    expect(space.textContent).toContain('Só você vê o que está aqui');
+    expect(screen.queryByText(/Coordenação|membro/)).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Criar ou entrar em um ministério' }).getAttribute('href'),
+    ).toBe('/ministries/join');
     await user.click(screen.getByRole('button', { name: 'Excluir minha conta' }));
-    expect(screen.getByText(/O que está no seu espaço pessoal é apagado junto/)).toBeTruthy();
+    expect(screen.getByRole('dialog').textContent).toMatch(/o que está no seu espaço são apagados/);
   });
 });
 

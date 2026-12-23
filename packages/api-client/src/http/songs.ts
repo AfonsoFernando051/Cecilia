@@ -7,11 +7,22 @@ import {
   type ArtistSummary,
   type CatalogSong,
   type SongLinks,
+  type SongTagging,
   type SongVersion,
 } from '@missa/domain';
-import type { Page, SongDetail, SongsApi } from '../ports';
+import type { Page, PublishedVersionSummary, SongDetail, SongListing, SongsApi } from '../ports';
 import { requester, type Send } from './http';
-import { flag, integer, listOf, nullable, oneOf, optional, record, text } from './responses';
+import {
+  flag,
+  integer,
+  listOf,
+  nullable,
+  oneOf,
+  optional,
+  optionalMelody,
+  record,
+  text,
+} from './responses';
 
 export const parseMoment = (value: unknown) => oneOf(LITURGICAL_MOMENTS, value);
 const parseTheme = (value: unknown) => oneOf(SONG_THEMES, value);
@@ -21,6 +32,16 @@ export function parseLinks(value: unknown): SongLinks {
   if (value === undefined) return NO_LINKS;
   const links = record(value);
   return { youtube: optional(text)(links.youtube), spotify: optional(text)(links.spotify) };
+}
+
+function parseTagging(value: unknown): SongTagging {
+  const tags = record(value);
+  return {
+    moments: listOf(parseMoment)(tags.moments),
+    seasons: listOf((season) => oneOf(LITURGICAL_SEASONS, season))(tags.seasons),
+    // Respostas e cópias anteriores às categorias não trazem o campo.
+    themes: tags.themes === undefined ? [] : listOf(parseTheme)(tags.themes),
+  };
 }
 
 export function parseSong(value: unknown): CatalogSong {
@@ -35,13 +56,7 @@ export function parseSong(value: unknown): CatalogSong {
     status: oneOf(['published', 'pending', 'rejected', 'removed'], song.status),
     // Só quem enviou a música e os moderadores recebem este campo.
     ...(song.submittedBy === undefined ? {} : { submittedBy: text(song.submittedBy) }),
-    tags: {
-      moments: listOf(parseMoment)(tags.moments),
-      seasons: listOf((season) => oneOf(LITURGICAL_SEASONS, season))(tags.seasons),
-      // Respostas e cópias anteriores às categorias não trazem o campo.
-      themes: tags.themes === undefined ? [] : listOf(parseTheme)(tags.themes),
-      celebrations: listOf(text)(tags.celebrations),
-    },
+    tags: { ...parseTagging(tags), celebrations: listOf(text)(tags.celebrations) },
     links: parseLinks(song.links),
   };
 }
@@ -54,12 +69,21 @@ export function parseVersion(value: unknown): SongVersion {
     revision: integer(version.revision),
     chordPro: text(version.chordPro),
     originalKey: text(version.originalKey),
+    ...optionalMelody(version),
     createdAt: text(version.createdAt),
     status: oneOf(['published', 'pending', 'rejected'], version.status),
     ...(version.rejectionReason === undefined
       ? {}
       : { rejectionReason: text(version.rejectionReason) }),
-    ...(version.attribution === undefined ? {} : { attribution: text(version.attribution) }),
+    ...(version.proposedLinks === undefined
+      ? {}
+      : { proposedLinks: parseLinks(version.proposedLinks) }),
+    ...(version.proposedArtists === undefined
+      ? {}
+      : { proposedArtists: listOf(text)(version.proposedArtists) }),
+    ...(version.proposedTags === undefined
+      ? {}
+      : { proposedTags: parseTagging(version.proposedTags) }),
   };
 }
 
@@ -76,10 +100,21 @@ function parseDetail(value: unknown): SongDetail {
   };
 }
 
-function parsePage(value: unknown): Page<CatalogSong> {
+function parseCurrent(value: unknown): PublishedVersionSummary {
+  const current = record(value);
+  return { originalKey: text(current.originalKey), revision: integer(current.revision) };
+}
+
+function parseListing(value: unknown): SongListing {
+  const { current } = record(value);
+  const song = parseSong(value);
+  return current === undefined ? song : { ...song, current: parseCurrent(current) };
+}
+
+function parsePage(value: unknown): Page<SongListing> {
   const page = record(value);
   return {
-    items: listOf(parseSong)(page.items),
+    items: listOf(parseListing)(page.items),
     page: integer(page.page),
     pageSize: integer(page.pageSize),
     total: integer(page.total),
@@ -132,6 +167,7 @@ export function createHttpSongsApi(send: Send): SongsApi {
       artists,
       chordPro,
       originalKey,
+      melody,
       moments,
       seasons = [],
       themes = [],
@@ -142,15 +178,35 @@ export function createHttpSongsApi(send: Send): SongsApi {
         parseSong,
         {
           method: 'POST',
-          body: { title, artists, chordPro, originalKey, moments, seasons, themes, links },
+          body: {
+            title,
+            artists,
+            chordPro,
+            originalKey,
+            ...(melody ? { melody } : {}),
+            moments,
+            seasons,
+            themes,
+            links,
+          },
         },
         201,
       ),
-    proposeVersion: (songId, { chordPro, originalKey }) =>
+    proposeVersion: (songId, { chordPro, originalKey, melody, links, tags, artists }) =>
       ask(
         `${songPath(songId)}/versions`,
         parseVersion,
-        { method: 'POST', body: { chordPro, originalKey } },
+        {
+          method: 'POST',
+          body: {
+            chordPro,
+            originalKey,
+            ...(melody ? { melody } : {}),
+            ...(artists ? { artists } : {}),
+            ...(links ? { links } : {}),
+            ...(tags ? { tags } : {}),
+          },
+        },
         201,
       ),
     report: (songId, reason) =>

@@ -6,14 +6,19 @@ import { SignInScreen } from '../features/auth/sign-in-screen';
 import { SignUpScreen } from '../features/auth/sign-up-screen';
 import { JoinMinistryScreen } from '../features/ministry/join-ministry-screen';
 import { ProfileScreen } from '../features/profile/profile-screen';
+import { dateWords } from './event-data';
 import { renderApp } from './render-app';
 import { screenTexts } from './screen-texts';
 
 const messages = pseudoMessages(ptBR);
 
-/** O que as telas mostram e não se traduz: nomes, e-mails e o que a coordenação cadastrou. */
+/**
+ * O que as telas mostram e não se traduz: nomes, e-mails e o que a coordenação cadastrou. No
+ * Perfil, a capitular é a inicial do nome, e a folhinha de cada paleta tem uma data.
+ */
 const DATA = [
-  ...demoUsers.flatMap((user) => [user.displayName, user.email]),
+  ...demoUsers.flatMap((user) => [user.displayName, user.email, user.displayName.charAt(0)]),
+  ...dateWords(),
   'Ministério de Música Exemplo',
   'Coral Jovem Exemplo',
   'Coordenação',
@@ -38,11 +43,22 @@ describe('access and account screens in another language', () => {
     await expectEverythingFromTheCatalog(() => screen.getByText(/Contas de demonstração/));
   });
 
-  it('sign up, with a password that is too short', async () => {
+  it('sign up, with every field missing', async () => {
     await renderApp(<SignUpScreen />, { messages, userId: null });
     await press(/Criar conta/);
 
-    await expectEverythingFromTheCatalog(alerted);
+    // Nome, e-mail, senha e a confirmação dela.
+    await expectEverythingFromTheCatalog(() =>
+      expect(screen.queryAllByText(/Informe|Repita a senha/)).toHaveLength(4),
+    );
+  });
+
+  it('sign up, with a password that is too short', async () => {
+    await renderApp(<SignUpScreen />, { messages, userId: null });
+    await fireEvent.changeText(screen.getByLabelText('⟦Senha⟧'), '123');
+    await press(/Criar conta/);
+
+    await expectEverythingFromTheCatalog(() => screen.getByText(/Use pelo menos/));
   });
 
   it('password recovery, once the instructions were asked for', async () => {
@@ -50,7 +66,7 @@ describe('access and account screens in another language', () => {
     await fireEvent.changeText(screen.getByLabelText(/E-mail/), 'ana@exemplo.invalid');
     await press(/Enviar instruções/);
 
-    await expectEverythingFromTheCatalog(() => screen.getByText(/Se houver uma conta/));
+    await expectEverythingFromTheCatalog(() => screen.getByText(/Enviamos o link/));
   });
 
   it('creating or joining a ministry', async () => {

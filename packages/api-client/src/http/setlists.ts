@@ -1,7 +1,15 @@
 import type { SetlistItem, SetlistRevision } from '@missa/domain';
-import type { SetlistState, SetlistsApi } from '../ports';
+import type {
+  SetlistExportContent,
+  SetlistExportFile,
+  SetlistExportSource,
+  SetlistState,
+  SetlistsApi,
+} from '../ports';
+import { setlistFileTypes } from '../setlist-files';
+import { ApiError } from '../errors';
 import { requester, type Send } from './http';
-import { flag, integer, listOf, nullable, record, text } from './responses';
+import { optionalCapo, flag, integer, listOf, nullable, record, text } from './responses';
 import { parseMoment } from './songs';
 
 function parseItem(value: unknown): SetlistItem {
@@ -13,6 +21,7 @@ function parseItem(value: unknown): SetlistItem {
     moment: nullable(parseMoment)(item.moment),
     momentName: nullable(text)(item.momentName),
     eventKey: text(item.eventKey),
+    ...optionalCapo(item),
   };
 }
 
@@ -47,13 +56,31 @@ const itemBody = (item: SetlistItem) => ({
   moment: item.moment,
   momentName: item.momentName,
   eventKey: item.eventKey,
+  ...(item.capo ? { capo: item.capo } : {}),
 });
 
 const setlistPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist`;
 
-export function createHttpSetlistsApi(send: Send): SetlistsApi {
+/** Um corpo que não veio em bytes não é o arquivo pedido. */
+function parseFile(body: unknown): ArrayBuffer {
+  if (!(body instanceof ArrayBuffer)) throw new ApiError('server');
+  return body;
+}
+
+export function createHttpSetlistsApi(send: Send) {
   const ask = requester(send);
   return {
+    exportFile: (
+      eventId: string,
+      file: SetlistExportFile,
+      source: SetlistExportSource,
+      content?: SetlistExportContent,
+    ) => {
+      const query = content ? `?format=${content}` : '';
+      return ask(`${setlistPath(eventId)}/${file}/${source}${query}`, parseFile, {
+        fileType: setlistFileTypes[file],
+      });
+    },
     get: (eventId) => ask(setlistPath(eventId), parseState),
     saveDraft: (eventId, draft, expectedVersion) =>
       ask(`${setlistPath(eventId)}/draft`, parseState, {
@@ -66,5 +93,5 @@ export function createHttpSetlistsApi(send: Send): SetlistsApi {
         method: 'POST',
         headers: { 'idempotency-key': idempotencyKey },
       }),
-  };
+  } satisfies SetlistsApi;
 }

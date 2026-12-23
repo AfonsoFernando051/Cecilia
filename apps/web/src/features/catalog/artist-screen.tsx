@@ -8,12 +8,14 @@ import { useState } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
+import { fromLibrary, useLibraryBack } from './library-location';
 
 const PAGE_SIZE = 10;
 
 /** As músicas publicadas de um artista (RF06). */
 export function ArtistScreen({ artistId }: { artistId: string }) {
   const t = useMessages();
+  const library = useLibraryBack();
   const api = useApi();
   const [page, setPage] = useState(1);
   const artist = useQuery({
@@ -37,7 +39,7 @@ export function ArtistScreen({ artistId }: { artistId: string }) {
         <>
           <PageHeader title={t.artist.title} />
           <EmptyState title={t.artist.notFoundTitle} message={t.artist.notFoundMessage} />
-          <ButtonLink variant="outline" href="/songs">
+          <ButtonLink variant="outline" href={library}>
             {t.artist.backToLibrary}
           </ButtonLink>
         </>
@@ -57,7 +59,7 @@ export function ArtistScreen({ artistId }: { artistId: string }) {
         title={artist.data.name}
         description={<p>{t.artist.songCount(artist.data.songCount)}</p>}
         actions={
-          <ButtonLink variant="outline" href="/songs">
+          <ButtonLink variant="outline" href={library}>
             {t.artist.backToLibrary}
           </ButtonLink>
         }
@@ -65,7 +67,10 @@ export function ArtistScreen({ artistId }: { artistId: string }) {
       <ul aria-label={t.artist.songs} className="panel divided px-4">
         {results.data.items.map((song) => (
           <li key={song.id}>
-            <Link href={`/songs/${song.id}`} className="grid gap-0.5 py-3 no-underline">
+            <Link
+              href={fromLibrary(`/songs/${song.id}`, library)}
+              className="grid gap-0.5 py-3 no-underline"
+            >
               <span className="font-semibold">{song.title}</span>
               {song.tags.moments.length > 0 && (
                 <span className="rubric">

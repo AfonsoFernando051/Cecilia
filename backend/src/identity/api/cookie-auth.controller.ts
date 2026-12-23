@@ -49,9 +49,11 @@ export class CookieAuthController {
   async signUp(
     @Body({ schema: signUpSchema }) input: SignUpBody,
     @Ip() address: string,
+    @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: CookieResponse,
   ) {
     return this.start(
+      request,
       response,
       await this.sessions.signUp(input, { transport: 'cookie', address }),
     );
@@ -63,9 +65,11 @@ export class CookieAuthController {
   async signIn(
     @Body({ schema: loginSchema }) input: LoginBody,
     @Ip() address: string,
+    @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: CookieResponse,
   ) {
     return this.start(
+      request,
       response,
       await this.sessions.signIn(input, { transport: 'cookie', address }),
     );
@@ -78,9 +82,11 @@ export class CookieAuthController {
   async google(
     @Body({ schema: googleSchema }) { idToken }: GoogleBody,
     @Ip() address: string,
+    @Req() request: IncomingMessage,
     @Res({ passthrough: true }) response: CookieResponse,
   ) {
     return this.start(
+      request,
       response,
       await this.sessions.signInWithGoogle(idToken, { transport: 'cookie', address }),
     );
@@ -123,8 +129,18 @@ export class CookieAuthController {
     this.cookies.clear(response);
   }
 
-  private start(response: CookieResponse, { user, csrfToken, ...secrets }: OpenedSession) {
+  /**
+   * O navegador só guarda uma sessão. A que ele tinha acaba aqui, ou continuaria valendo no
+   * servidor, e os avisos dela chegariam a quem acabou de entrar (BR45).
+   */
+  private async start(
+    request: IncomingMessage,
+    response: CookieResponse,
+    { user, csrfToken, ...secrets }: OpenedSession,
+  ) {
     if (!csrfToken) throw new Error('Cookie session without CSRF token');
+    const previous = readCookie(request, REFRESH_COOKIE);
+    if (previous) await this.sessions.signOut(previous);
     this.cookies.write(response, { ...secrets, csrfToken });
     return { user };
   }

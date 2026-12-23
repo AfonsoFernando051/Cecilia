@@ -1,11 +1,13 @@
+import { Metrics, ObservabilityModule } from '../observability';
 import { interfaceMessages } from '@missa/i18n';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ACCOUNT_MEMBERSHIPS, SPACE_CONTENTS } from './account-memberships.token';
+import { ACCOUNT_CONTENTS, ACCOUNT_MEMBERSHIPS, SPACE_CONTENTS } from './account-memberships.token';
 import { API_CONFIG } from '../config';
 import type { ApplicationConfig } from '../config';
 import { Database, DatabaseModule } from '../database/database';
 import { NestErrorLog } from '../kernel/infrastructure/nest-error-log';
+import { AdminController } from './api/admin.controller';
 import { AuthGuard } from './api/auth-guard';
 import { CookieAuthController } from './api/cookie-auth.controller';
 import { MeController } from './api/me.controller';
@@ -17,8 +19,10 @@ import { AccountDirectory } from './application/account-directory';
 import { AttemptLimiter, DEFAULT_ATTEMPT_LIMITS } from './application/attempt-limiter';
 import { Authentication } from './application/authentication';
 import { GoogleLinking } from './application/google-linking';
+import { PasswordCreation } from './application/password-creation';
 import { PasswordResets } from './application/password-resets';
-import type { AccountMemberships, SpaceContent, Mailer } from './application/ports';
+import { PlatformRoles } from './application/platform-roles';
+import type { AccountContent, AccountMemberships, SpaceContent, Mailer } from './application/ports';
 import { Sessions } from './application/sessions';
 import { Argon2Passwords } from './infrastructure/argon2-passwords';
 import { JoseAccessTokens } from './infrastructure/jose-access-tokens';
@@ -31,6 +35,7 @@ import { PostgresAccountNames } from './infrastructure/postgres-account-names';
 import { PostgresAccounts } from './infrastructure/postgres-accounts';
 import { PostgresAttemptCounter } from './infrastructure/postgres-attempt-counter';
 import { PostgresPasswordResets } from './infrastructure/postgres-password-resets';
+import { PostgresPlatformRoles } from './infrastructure/postgres-platform-roles';
 import { PostgresSessions } from './infrastructure/postgres-sessions';
 import { SmtpMailer } from './infrastructure/smtp-mailer';
 
@@ -39,14 +44,21 @@ const MAILER = Symbol('Mailer');
 
 /** Composição do módulo: liga as portas da aplicação aos adaptadores (ADR-018). */
 @Module({
-  imports: [DatabaseModule],
-  controllers: [MeController, TokenAuthController, CookieAuthController, PasswordResetController],
+  imports: [ObservabilityModule, DatabaseModule],
+  controllers: [
+    MeController,
+    TokenAuthController,
+    CookieAuthController,
+    PasswordResetController,
+    AdminController,
+  ],
   providers: [
     PostgresAccountNames,
     PostgresAccountDeletions,
     PostgresAccounts,
     PostgresSessions,
     PostgresPasswordResets,
+    PostgresPlatformRoles,
     PostgresAttemptCounter,
     JoseAccessTokens,
     JoseGoogleIdentities,
@@ -64,7 +76,9 @@ const MAILER = Symbol('Mailer');
       provide: AccountDeletions,
       inject: [
         PostgresAccountDeletions,
+        PostgresPlatformRoles,
         ACCOUNT_MEMBERSHIPS,
+        ACCOUNT_CONTENTS,
         SPACE_CONTENTS,
         PostgresSessions,
         PostgresPasswordResets,
@@ -75,7 +89,9 @@ const MAILER = Symbol('Mailer');
       ],
       useFactory: (
         deletions: PostgresAccountDeletions,
+        platformRoles: PostgresPlatformRoles,
         memberships: AccountMemberships,
+        accountContents: readonly AccountContent[],
         spaceContents: readonly SpaceContent[],
         sessions: PostgresSessions,
         resets: PostgresPasswordResets,
@@ -86,7 +102,9 @@ const MAILER = Symbol('Mailer');
       ) =>
         new AccountDeletions({
           deletions,
+          platformRoles,
           memberships,
+          accountContents,
           spaceContents,
           sessions,
           resets,
@@ -99,8 +117,15 @@ const MAILER = Symbol('Mailer');
     },
     {
       provide: AccountPurgeSchedule,
-      inject: [AccountDeletions],
-      useFactory: (deletions: AccountDeletions) => new AccountPurgeSchedule(deletions),
+      inject: [AccountDeletions, Metrics],
+      useFactory: (deletions: AccountDeletions, metrics: Metrics) =>
+        new AccountPurgeSchedule(deletions, metrics),
+    },
+    {
+      provide: PlatformRoles,
+      inject: [PostgresPlatformRoles, Database],
+      useFactory: (roles: PostgresPlatformRoles, transactions: Database) =>
+        new PlatformRoles({ roles, transactions }),
     },
     {
       provide: AccountDirectory,
@@ -173,6 +198,25 @@ const MAILER = Symbol('Mailer');
         google: JoseGoogleIdentities,
         transactions: Database,
       ) => new GoogleLinking({ accounts, deletions, passwords, attempts, google, transactions }),
+    },
+    {
+      provide: PasswordCreation,
+      inject: [
+        PostgresAccounts,
+        PostgresAccountDeletions,
+        Argon2Passwords,
+        AttemptLimiter,
+        JoseGoogleIdentities,
+        Database,
+      ],
+      useFactory: (
+        accounts: PostgresAccounts,
+        deletions: PostgresAccountDeletions,
+        passwords: Argon2Passwords,
+        attempts: AttemptLimiter,
+        google: JoseGoogleIdentities,
+        transactions: Database,
+      ) => new PasswordCreation({ accounts, deletions, passwords, attempts, google, transactions }),
     },
     {
       provide: PasswordResets,

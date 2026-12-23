@@ -1,4 +1,5 @@
-import { useMessages } from '@missa/app-core';
+import { useClock, useMessages } from '@missa/app-core';
+import { hasValidInvitation } from '@missa/domain';
 import type { MinistryDetail } from '@missa/api-client';
 import type { MinistryActions } from '@missa/app-core';
 import { Panel } from '../../ui/panel';
@@ -15,6 +16,8 @@ interface MembersSectionProps {
 
 export function MembersSection({ ministryId, detail, canManage, run }: MembersSectionProps) {
   const t = useMessages();
+  // Remover alguém não encerra os links de convite (BR13).
+  const linksStillWork = hasValidInvitation(detail.invitations, useClock()());
   const roles = detail.roles.map((role) => ({ value: role.id, label: role.name }));
   return (
     <>
@@ -31,12 +34,14 @@ export function MembersSection({ ministryId, detail, canManage, run }: MembersSe
                   value={member.roleId}
                   options={roles}
                   onChange={(roleId) =>
-                    void run((api) =>
-                      api.ministries.applyChange(ministryId, {
-                        kind: 'assign-role',
-                        memberId: member.id,
-                        roleId,
-                      }),
+                    void run(
+                      (api) =>
+                        api.ministries.applyChange(ministryId, {
+                          kind: 'assign-role',
+                          memberId: member.id,
+                          roleId,
+                        }),
+                      t.ministries.roleUpdated,
                     )
                   }
                 />
@@ -44,15 +49,20 @@ export function MembersSection({ ministryId, detail, canManage, run }: MembersSe
                   label={t.ministries.removeNamed(member.displayName)}
                   variant="ghost"
                   title={t.ministries.removeMember}
-                  message={t.ministries.losesAccess(member.displayName)}
+                  message={[
+                    t.ministries.losesAccess(member.displayName),
+                    ...(linksStillWork ? [t.ministries.linksStillWork] : []),
+                  ].join(' ')}
                   confirmLabel={t.ministries.removeMember}
                   confirmVariant="destructive"
                   onConfirm={() =>
-                    void run((api) =>
-                      api.ministries.applyChange(ministryId, {
-                        kind: 'revoke-member',
-                        memberId: member.id,
-                      }),
+                    void run(
+                      (api) =>
+                        api.ministries.applyChange(ministryId, {
+                          kind: 'revoke-member',
+                          memberId: member.id,
+                        }),
+                      t.ministries.memberRemoved,
                     )
                   }
                 />

@@ -4,7 +4,19 @@ import { EventScreen } from '../../../../features/events/event-screen';
 
 export const metadata: Metadata = { title: t.events.one };
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  return <EventScreen eventId={id} />;
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ playlist?: string; shared?: string }>;
+}) {
+  const [{ id }, { playlist, shared }] = await Promise.all([params, searchParams]);
+  return (
+    <EventScreen
+      eventId={id}
+      {...(playlist ? { playlistId: playlist } : {})}
+      {...(shared ? { sharedCode: shared } : {})}
+    />
+  );
 }

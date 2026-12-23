@@ -78,3 +78,38 @@ describe('judgeCopy', () => {
     expect(judgeCopy(twice, manifestOf(3, [itemOf(1)]))).toBe('withdrawn');
   });
 });
+
+describe('judgeCopy of a playlist copy (BR36)', () => {
+  const playlist = (revision: number, items: readonly ManifestItem[]): OfflineManifest => ({
+    ...manifestOf(revision, items),
+    kind: 'playlist',
+  });
+  const copy = playlist(2, [itemOf(1), itemOf(2)]);
+
+  it('finds the copy current when nothing changed', () => {
+    expect(judgeCopy(copy, playlist(2, [itemOf(1), itemOf(2)]))).toBe('current');
+  });
+
+  it('replaces the copy when a song got a new version, though the revision is the same', () => {
+    // A playlist guarda a música, não a versão: a revisão dela não sobe com a versão nova.
+    expect(judgeCopy(copy, playlist(2, [itemOf(1), itemOf(2, 'f'.repeat(64))]))).toBe('superseded');
+  });
+
+  it('replaces the copy when a song was withdrawn, so it leaves the device', () => {
+    expect(judgeCopy(copy, playlist(2, [itemOf(1)]))).toBe('superseded');
+  });
+
+  it('replaces the copy when the server brings a song the copy lacks', () => {
+    expect(judgeCopy(copy, playlist(2, [itemOf(1), itemOf(2), itemOf(3)]))).toBe('superseded');
+  });
+
+  it('keeps a copy newer than the server', () => {
+    expect(judgeCopy(playlist(5, [itemOf(1)]), playlist(4, [itemOf(1)]))).toBe('ahead');
+  });
+
+  it('still judges an event copy as before: a missing song is a withdrawal', () => {
+    expect(judgeCopy(manifestOf(2, [itemOf(1), itemOf(2)]), manifestOf(2, [itemOf(1)]))).toBe(
+      'withdrawn',
+    );
+  });
+});

@@ -22,20 +22,22 @@ Regras:
 - Rápidos, independentes, repetíveis: sem rede real, relógio real, aleatoriedade ou ordem entre testes. Injete relógio, IDs e fontes externas.
 - Dublês apenas nas fronteiras (rede, armazenamento, tempo, autenticação). Prefira fakes em memória; não faça mock do que está sob teste.
 - Pirâmide: muitos unitários (domínio, cifras, sync), integração nas fronteiras (API, banco, armazenamento), poucos E2E nas jornadas principais.
-- Fixtures usam músicas e dados fictícios; nunca letras protegidas nem dados litúrgicos apresentados como reais.
+- Fixtures usam músicas e dados fictícios; nunca dados litúrgicos apresentados como reais.
 
 ### Casos obrigatórios por área
 | Área | Casos mínimos | Origem |
 |---|---|---|
 | Transposição | C/G, F#m7, Bb9, G7M, baixo invertido, ida e volta de 12 semitons, letra intacta, ChordPro malformado | ADR-003, RF18 |
 | Autorização | acesso cruzado entre ministérios, capacidade revogada, último administrador | RNF01, BR02, BR03 |
-| Convites | válido uma única vez, expirado, revogado | RF03, BR13 |
+| Convites | válido para várias pessoas, expirado, revogado, de quem saiu depois de ele ser criado | RF03, BR13 |
 | Repertório | ordem, repetição, tom por item, tom pessoal, revisão publicada imutável, concorrência | RF14–16, RF19, BR06, BR10 |
 | Offline | download interrompido, hash inválido, troca atômica, cópia anterior preservada, logout limpa dados | ADR-004, RF20–23 |
 | Liturgia | Advento, Quaresma, Páscoa, solenidades, transferências, ausência de sugestão | ADR-005, BR08, BR09, BR15 |
+| Afinador | senoides de B0 a C7 a 44,1 e 48 kHz (até 1 cent); harmônicos e fundamental fraca ou ausente sem erro de oitava; ruído com SNR de 20 dB (até 3 cents); silêncio, ruído puro, DC e sinal saturado sem leitura; Lá de referência; histerese da nota e da corda; afinado em ±5 e ±8 cents; permissão só com o afinador aberto; parada ao desmontar e em segundo plano; blocos tardios ignorados | ADR-033, RF31, BR26, BR27 |
 
 ### Ferramentas (proposta)
 - Pacotes TS e web: Vitest, Testing Library, Playwright para E2E.
+- Jornadas da web: [`openSection`](../../apps/web/e2e/open-section.ts) troca de seção e espera a tela nova, e [`axeViolations`](../../apps/web/e2e/axe.ts) mede a acessibilidade depois que as cores assentam.
 - Mobile: Jest com `jest-expo`, React Native Testing Library.
 - Integração dos apps com o backend e o PostgreSQL de verdade: a web no navegador (`apps/web/e2e-real/`) e o mobile em Jest (`apps/mobile/integration/`), com o app inteiro montado pelas rotas, como Android, e só o que é do aparelho simulado. Essas suítes usam rede e relógio reais. E2E no aparelho a decidir.
 - Backend: Vitest com testes HTTP, chaves de teste e PostgreSQL real. A CI fornece o banco de integração.
@@ -126,13 +128,13 @@ backend/src/<módulo>/
 - **Testes:** caso de uso novo ou alterado ganha teste unitário ao lado, com portas falsas em memória (modelo: `events/application/events.test.ts`). As portas falsas do núcleo estão em `kernel/application/fakes.ts`; as de um módulo, no `fakes.ts` da `application` dele, quando mais de um teste as usa. Teste de caracterização (código que já existia) prova que pode falhar com uma mutação no código. SQL, travas, concorrência e respostas HTTP ficam nos testes de `backend/test/`. `pnpm --filter @missa/backend test` roda os testes sem banco; `test:integration`, todos.
 
 ### Verificação automática
-`pnpm deps:check` (dependency-cruiser) roda na CI e verifica ciclos, as dependências entre pacotes, as APIs públicas dos módulos e as camadas da ADR-018: `application` sem framework nem biblioteca (`backend-application-framework-free`), só para dentro (`backend-application-inward`, `backend-application-shared-core-only`) e, do contrato, só tipos (`backend-application-contract-types-only`); `api` sem `infrastructure` e vice-versa; `chords`, `domain` e `sync` sem I/O (`pure-packages-no-io`); `app-core` sem os adaptadores de `api-client` em execução (`app-core-no-adapter-runtime`). Regra sem verificação automática, como a raiz de composição dos apps, depende de revisão.
+`pnpm deps:check` (dependency-cruiser) roda na CI e verifica ciclos, as dependências entre pacotes, as APIs públicas dos módulos e as camadas da ADR-018: `application` sem framework nem biblioteca (`backend-application-framework-free`), só para dentro (`backend-application-inward`, `backend-application-shared-core-only`) e, do contrato, só tipos (`backend-application-contract-types-only`); `api` sem `infrastructure` e vice-versa; `chords`, `domain` e `sync` sem I/O (`pure-packages-no-io`); `app-core` sem os adaptadores de `api-client` em execução (`app-core-no-adapter-runtime`); o caso de uso e as telas do afinador sem `@missa/api-client` (`tuner-no-network`, BR26 e BR27). Regra sem verificação automática, como a raiz de composição dos apps, depende de revisão.
 
 ## 5. Segurança, privacidade e conteúdo
 - Autorização no servidor, por recurso, negando por padrão; toda consulta de dados de ministério é escopada.
 - Consultas parametrizadas; segredos fora do código; tokens fora de cache de conteúdo.
 - Logs estruturados com request ID, sem tokens, segredos, letras ou cifras.
-- Sem scraping, letras protegidas ou dados litúrgicos inventados como reais.
+- Sem dados litúrgicos inventados como reais.
 
 ## 6. Contratos, dados e robustez
 - OpenAPI é o contrato; mudança incompatível exige ADR.
@@ -148,6 +150,7 @@ backend/src/<módulo>/
 
 ## 8. Entrega
 - Mudanças pequenas; separe refatoração de mudança de comportamento. Conventional Commits.
+- Branches e releases seguem o [GIT_FLOW.md](GIT_FLOW.md): pull request para a `develop`; a `main` só recebe release ou hotfix.
 - Dependência nova exige justificativa; decisão arquitetural exige ADR em `docs/architecture/`.
 - Requisito ambíguo ou pendente: pare e pergunte; não invente.
 

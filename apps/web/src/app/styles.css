@@ -53,6 +53,15 @@
   --shadow-overlay: 0 12px 32px rgb(25 34 30 / 0.14), 0 2px 8px rgb(25 34 30 / 0.08);
 }
 
+/* Seta das listas de opções: o chevron-down do Lucide no texto secundário de cada modo. */
+:root,
+.light {
+  --mm-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E5E66' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.dark {
+  --mm-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A6A6AB' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
 /* Rubrica: nome do momento litúrgico, como as rubricas de um missal. */
 @utility rubric {
   font-size: 11px;
@@ -140,6 +149,19 @@
     }
   }
 
+  /*
+   * A seta do navegador fica colada à borda direita, mais perto dela que o texto da esquerda. A do
+   * app fica à mesma distância que o texto e acompanha o claro e o escuro (--mm-select-arrow).
+   */
+  select:not([multiple]) {
+    appearance: none;
+    padding-inline-end: 2.5rem;
+    background-image: var(--mm-select-arrow);
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1.25rem 1.25rem;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
@@ -167,11 +189,428 @@
   .divided > * + * {
     border-top: 1px solid var(--mm-border);
   }
-  .gold-rule {
-    width: 2.5rem;
-    height: 2px;
-    border: 0;
+  /* Pauta: cinco linhas no dourado da paleta, sob os títulos. */
+  .staff {
+    width: 2.75rem;
+    height: 13px;
+    background: repeating-linear-gradient(to bottom, var(--mm-gold) 0 1px, transparent 1px 3px);
+  }
+  /* Capitular: a inicial do nome na moldura das letras de um missal, no lugar da foto. */
+  .capital {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    border: 1px solid var(--mm-border);
+    border-radius: 14px;
+    background: var(--mm-secondary);
+    color: var(--mm-primary);
+    font-size: 2.125rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .capital::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 1px solid var(--mm-gold);
+    border-radius: 9px;
+  }
+  @media (min-width: 640px) {
+    .capital {
+      width: 5.25rem;
+      height: 5.25rem;
+      font-size: 2.875rem;
+    }
+  }
+  /* Painel da marca no acesso: marinho e dourado do ícone, em qualquer paleta e modo. */
+  .brand-panel {
+    --brand-gold: #e9b748;
+    --brand-gold-soft: #f3d48a;
+    --brand-muted: #aeb8cc;
+    background: #13213e;
+    color: #f4efe3;
+  }
+  .brand-panel .medallion {
+    border-radius: 999px;
+    box-shadow:
+      0 0 0 6px #13213e,
+      0 0 0 7px rgb(233 183 72 / 0.5);
+  }
+  .brand-panel .organ {
+    position: absolute;
+    right: 2.5rem;
+    bottom: -0.375rem;
+    align-items: flex-end;
+    gap: 0.625rem;
+  }
+  .brand-panel .organ > span {
+    width: 1.375rem;
+    border: 1.5px solid rgb(233 183 72 / 0.28);
+    border-radius: 11px 11px 3px 3px;
+  }
+  /* Capotraste: botão curto e, no diálogo, o braço do violão com a casa escolhida. */
+  .capo-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--mm-input);
+    border-radius: 10px;
+    padding: 0 0.625rem 0 0.75rem;
+    background: var(--mm-card);
+    color: var(--mm-foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .capo-chip:hover {
+    background: var(--mm-accent);
+  }
+  .capo-chip[data-active='true'] {
+    border-color: var(--mm-primary);
+    background: var(--mm-key-changed);
+    color: var(--mm-key-changed-foreground);
+  }
+  .dialog-content.capo-dialog {
+    justify-items: stretch;
+  }
+  .capo-neck {
+    display: grid;
+    grid-template-columns: 3.25rem repeat(12, minmax(0, 1fr));
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--mm-border);
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0 9px,
+        color-mix(in srgb, var(--mm-muted-foreground) 55%, transparent) 9px 10px
+      ),
+      var(--mm-muted);
+  }
+  .capo-fret {
+    position: relative;
+    display: grid;
+    place-items: end center;
+    min-height: 4.5rem;
+    padding-bottom: 0.25rem;
+    border-inline-start: 2px solid color-mix(in srgb, var(--mm-muted-foreground) 70%, transparent);
+    cursor: pointer;
+  }
+  .capo-open {
+    border-inline-start: 0;
+    border-inline-end: 5px solid var(--mm-foreground);
+    background: var(--mm-card);
+  }
+  .capo-marked::before {
+    content: '';
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    width: 0.375rem;
+    height: 0.375rem;
+    margin-left: -0.1875rem;
+    border-radius: 999px;
+    background: var(--mm-border);
+  }
+  .capo-fret:has(:checked)::after {
+    content: '';
+    position: absolute;
+    inset: 0.25rem auto 1.5rem 50%;
+    width: 0.625rem;
+    margin-left: -0.3125rem;
+    border-radius: 6px;
+    background: var(--mm-primary);
+  }
+  .capo-open:has(:checked)::after {
+    display: none;
+  }
+  .capo-fret:has(:focus-visible) {
+    outline: 2px solid var(--mm-ring);
+    outline-offset: -2px;
+  }
+  .capo-fret-number {
+    position: relative;
+    z-index: 1;
+    border-radius: 6px;
+    padding: 0 0.125rem;
+    background: var(--mm-card);
+    color: var(--mm-muted-foreground);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .capo-fret:has(:checked) .capo-fret-number {
+    color: var(--mm-primary);
+  }
+  .capo-open .capo-fret-number {
+    align-self: center;
+    text-align: center;
+  }
+  .capo-result {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    border-radius: 12px;
+    padding: 0.75rem;
+    background: var(--mm-muted);
+    text-align: center;
+  }
+  .capo-result > span {
+    display: grid;
+  }
+  .capo-result-label {
+    color: var(--mm-muted-foreground);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .capo-suggestion {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--mm-border);
+    border-radius: 12px;
+    padding: 0.5rem 0.875rem;
+    background: var(--mm-card);
+    color: var(--mm-foreground);
+    text-align: start;
+    cursor: pointer;
+  }
+  .capo-suggestion:hover {
+    background: var(--mm-accent);
+  }
+  .capo-suggestion[data-active='true'] {
+    border-color: var(--mm-primary);
+    background: var(--mm-secondary);
+  }
+  /* Botão de opção à vista, para poucas opções fixas (como quando um aviso sai). */
+  .choice-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    border: 1px solid var(--mm-input);
+    border-radius: 999px;
+    padding: 0 0.875rem;
+    color: var(--mm-muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .choice-chip:hover {
+    background: var(--mm-accent);
+  }
+  .choice-chip:has(:checked) {
+    border-color: var(--mm-primary);
+    background: var(--mm-secondary);
+    color: var(--mm-secondary-foreground);
+    font-weight: 700;
+  }
+  .choice-chip:has(:focus-visible) {
+    outline: 2px solid var(--mm-ring);
+    outline-offset: 2px;
+  }
+  .reminder-summary {
+    border-radius: 10px;
+    padding: 0.5rem 0.75rem;
+    background: var(--mm-muted);
+    color: var(--mm-muted-foreground);
+    font-size: 0.8125rem;
+  }
+  /* Capa da playlist: os tubos do órgão da marca. */
+  .playlist-cover {
+    display: inline-flex;
+    flex: none;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 4px;
+    width: 3.5rem;
+    height: 3.5rem;
+    border: 1px solid var(--mm-border);
+    border-radius: 12px;
+    padding-bottom: 8px;
+    background: var(--mm-secondary);
+  }
+  .playlist-cover > span {
+    width: 6px;
+    max-height: 70%;
+    border-radius: 3px 3px 1px 1px;
     background: var(--mm-gold);
+  }
+  .playlist-cover > span:nth-child(even) {
+    opacity: 0.6;
+  }
+  .round-action {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--mm-border);
+    border-radius: 999px;
+    color: var(--mm-primary);
+  }
+  .round-action:hover {
+    background: var(--mm-accent);
+  }
+  /* Aquecimento vocal. */
+  .warmup-suggestion {
+    display: grid;
+    gap: 0.875rem;
+    border: 1px solid var(--mm-primary);
+    border-radius: 1rem;
+    padding: 1rem;
+    background: var(--mm-card);
+  }
+  .warmup-suggestion-icon,
+  .warmup-exercise-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 12px;
+    background: var(--mm-secondary);
+    color: var(--mm-primary);
+  }
+  .warmup-routine,
+  .warmup-exercise {
+    min-height: 2.75rem;
+    border: 1px solid var(--mm-border);
+    border-radius: 14px;
+    background: var(--mm-card);
+    color: var(--mm-foreground);
+    text-decoration: none;
+  }
+  .warmup-routine {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.875rem;
+  }
+  .warmup-exercise {
+    display: grid;
+    height: 100%;
+    align-content: start;
+    gap: 0.375rem;
+    padding: 0.75rem;
+  }
+  .warmup-routine:hover,
+  .warmup-exercise:hover {
+    background: var(--mm-accent);
+  }
+  .warmup-minutes {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.25rem;
+    border-radius: 12px;
+    background: var(--mm-secondary);
+    color: var(--mm-chord);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .warmup-ring {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 10.5rem;
+    height: 10.5rem;
+    border-radius: 999px;
+    background:
+      radial-gradient(closest-side, var(--mm-background) 88%, transparent 89%),
+      conic-gradient(var(--mm-primary) var(--progress, 0%), var(--mm-border) 0);
+  }
+  .warmup-ring[data-compact] {
+    width: 6rem;
+    height: 6rem;
+  }
+  /* O que fazer agora no exercício guiado; a vez de cantar ganha o destaque da paleta. */
+  .warmup-cue {
+    display: grid;
+    align-content: center;
+    gap: 0.375rem;
+    min-height: 9rem;
+    border: 2px solid var(--mm-border);
+    border-radius: 12px;
+    padding: 0.75rem;
+    background: var(--mm-card);
+  }
+  .warmup-cue[data-part='sing'] {
+    border-color: var(--mm-primary);
+  }
+  /* As batidas do compasso: a que soa se enche; a primeira, acentuada, é maior. */
+  .metronome-beat {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid var(--mm-primary);
+    border-radius: 999px;
+  }
+  .metronome-beat[data-accent] {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .metronome-beat[data-now] {
+    background: var(--mm-primary);
+  }
+  /* O retorno da voz: altura fixa, para nada pular; a cor só reforça o ícone e o texto. */
+  .voice-now {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3.75rem;
+    font-weight: 600;
+  }
+  .voice-now[data-place='in'] {
+    color: var(--mm-success);
+  }
+  /* Modo músico: o desenho do acorde sob o mouse, sobre a cifra. */
+  .chord-preview-anchor {
+    position: relative;
+    cursor: help;
+  }
+  .chord-preview {
+    position: absolute;
+    bottom: calc(100% + 0.375rem);
+    left: 50%;
+    z-index: 30;
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    transform: translateX(-50%);
+    border: 1px solid var(--mm-border);
+    border-radius: 12px;
+    padding: 0.5rem 0.75rem;
+    background: var(--mm-card);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  /* Fita do marcador do missal: aponta o que está acontecendo agora. */
+  .ribbon {
+    position: absolute;
+    top: -2px;
+    width: 1.375rem;
+    height: 2.875rem;
+    background: var(--mm-primary);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+    pointer-events: none;
+  }
+  .ribbon-small {
+    top: 0;
+    width: 0.75rem;
+    height: 1.5rem;
   }
   .eyebrow {
     color: var(--mm-rubric);
@@ -355,35 +794,87 @@
     font-size: 0.8125rem;
   }
 
-  /* ---------- Escolha de cores ---------- */
-  .palette-option {
+  /* ---------- Escolha em cartões ---------- */
+  .choice {
+    position: relative;
     display: flex;
-    min-height: 44px;
-    align-items: center;
-    gap: 0.5rem;
+    min-width: 0;
     border: 1px solid var(--mm-input);
-    border-radius: 10px;
-    padding: 0.5rem 0.75rem;
+    border-radius: 12px;
+    background: var(--mm-card);
+    line-height: 1.125rem;
     cursor: pointer;
   }
-  .palette-option:has(input:checked) {
+  .choice:hover {
+    background: var(--mm-accent);
+    color: var(--mm-accent-foreground);
+  }
+  .choice:has(input:checked) {
     border-color: var(--mm-primary);
     background: var(--mm-secondary);
     color: var(--mm-secondary-foreground);
   }
-  .palette-option input {
-    min-height: auto;
-    width: 1rem;
-    height: 1rem;
-    flex: none;
-    accent-color: var(--mm-primary);
+  .choice:has(input:focus-visible) {
+    outline: 2px solid var(--mm-ring);
+    outline-offset: 2px;
   }
-  .palette-swatch {
-    width: 1rem;
-    height: 1rem;
+  /* O botão de opção cobre o cartão, invisível: o cartão inteiro recebe o toque e mostra o foco. */
+  .choice input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  /* A folhinha de cada paleta nas cores dela, no modo em que a página está. */
+  .palette-sample {
+    --mm-primary: var(--sample-light);
+    --mm-primary-foreground: var(--sample-light-text);
     flex: none;
+  }
+  .dark .palette-sample {
+    --mm-primary: var(--sample-dark);
+    --mm-primary-foreground: var(--sample-dark-text);
+  }
+
+  /*
+   * Interruptor: a escolha vale na hora, sem botão de salvar, o que a caixa de marcar não diz.
+   * O botão redondo é um fundo, e não um pseudo-elemento, que nem todo navegador desenha num
+   * campo. As quatro cores vêm de pares já conferidos no contraste dos tokens: `input` e
+   * `primary` sobre `card`, `card` sobre `input` e `primaryForeground` sobre `primary`.
+   */
+  .switch {
+    appearance: none;
+    flex: none;
+    width: 2.75rem;
+    height: 1.5rem;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
     border-radius: 999px;
-    background: var(--swatch);
+    background:
+      radial-gradient(circle closest-side, var(--mm-card) 90%, transparent) no-repeat left 0.1875rem
+        center / 1.125rem 1.125rem,
+      var(--mm-input);
+    cursor: pointer;
+  }
+  .switch:checked {
+    background:
+      radial-gradient(circle closest-side, var(--mm-primary-foreground) 90%, transparent) no-repeat
+        right 0.1875rem center / 1.125rem 1.125rem,
+      var(--mm-primary);
+  }
+  /* No alto contraste do sistema os fundos somem: volta a caixa de marcar do navegador. */
+  @media (forced-colors: active) {
+    .switch {
+      appearance: auto;
+      width: 1.25rem;
+      height: 1.25rem;
+    }
   }
 
   /* ---------- Controle de tom ---------- */
@@ -455,6 +946,27 @@
     font-size: 0.875rem;
     font-style: italic;
   }
+  /* Desenhos dos acordes: faixa que rola na horizontal, sem quebrar a página. */
+  .chord-diagrams {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-block-end: 0.25rem;
+  }
+  /* A faixa some nas bordas onde ainda há desenhos para ver: rolar mostra o resto. Sem rolagem,
+     a linha do tempo fica inativa e nada some. */
+  @supports (animation-timeline: scroll()) {
+    .chord-diagrams {
+      mask-image: linear-gradient(
+        to right,
+        transparent 0,
+        #000 var(--strip-fade-start),
+        #000 calc(100% - var(--strip-fade-end)),
+        transparent 100%
+      );
+      animation: chord-strip-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
   .chord-sheet .rubric {
     font-family: var(--font-sans);
   }
@@ -479,6 +991,249 @@
   .calendar-cell[aria-pressed='true'] {
     outline: 2px solid var(--mm-ring);
     outline-offset: -2px;
+  }
+
+  /* ---------- Afinador (ADR-033) ---------- */
+  .tuner-back {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 0.25rem;
+    justify-self: start;
+    color: var(--mm-primary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  /* O cartão da leitura: um palco escuro-suave que destaca o mostrador nos dois temas. */
+  .tuner-stage {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--mm-border);
+    border-radius: 1.75rem;
+    padding: 1.5rem 1rem 1.25rem;
+    background:
+      radial-gradient(
+        120% 80% at 50% 0%,
+        color-mix(in oklab, var(--mm-primary) 12%, transparent),
+        transparent 70%
+      ),
+      var(--mm-card);
+  }
+  /* A mesma altura com ou sem nota: a tela não pula quando o som chega ou some. */
+  .tuner-reading {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.875rem;
+    text-align: center;
+  }
+  .tuner-dial {
+    position: relative;
+    width: 100%;
+    max-width: 24rem;
+  }
+  .tuner-dial-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .tuner-dial-track,
+  .tuner-dial-zone {
+    fill: none;
+    stroke-linecap: round;
+  }
+  .tuner-dial-track {
+    stroke: var(--mm-muted);
+    stroke-width: 12;
+  }
+  .tuner-dial-zone {
+    stroke: var(--mm-success);
+    stroke-width: 12;
+    opacity: 0.55;
+    transition: opacity 200ms ease;
+  }
+  .tuner-dial[data-action='in-tune'] .tuner-dial-zone {
+    opacity: 1;
+    filter: drop-shadow(0 0 8px color-mix(in oklab, var(--mm-success) 70%, transparent));
+  }
+  .tuner-dial-tick {
+    stroke: var(--mm-muted-foreground);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    opacity: 0.55;
+  }
+  .tuner-dial-tick[data-major] {
+    stroke-width: 2.5;
+    opacity: 0.9;
+  }
+  .tuner-dial-tick[data-in-tune] {
+    stroke: var(--mm-success);
+    opacity: 1;
+  }
+  .tuner-dial-sign {
+    fill: var(--mm-muted-foreground);
+    font-size: 20px;
+    font-weight: 700;
+  }
+  /* O marcador corre pelo arco; afinado, fica verde e brilha. */
+  .tuner-needle {
+    transition: transform 120ms linear;
+  }
+  .tuner-needle-line {
+    stroke: var(--mm-foreground);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .tuner-needle-dot {
+    fill: var(--mm-foreground);
+    stroke: var(--mm-card);
+    stroke-width: 4;
+  }
+  .tuner-needle[data-action='in-tune'] .tuner-needle-line {
+    stroke: var(--mm-success);
+  }
+  .tuner-needle[data-action='in-tune'] .tuner-needle-dot {
+    fill: var(--mm-success);
+    filter: drop-shadow(0 0 6px var(--mm-success));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tuner-needle,
+    .tuner-dial-zone {
+      transition: none;
+    }
+  }
+  /* A nota e o desvio no vão do arco. */
+  .tuner-dial-center {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 10%;
+    display: grid;
+    justify-items: center;
+    gap: 0.125rem;
+  }
+  .tuner-prompt {
+    padding-bottom: 1.5rem;
+    color: var(--mm-muted-foreground);
+    font-size: 1.375rem;
+    font-weight: 600;
+    text-align: center;
+  }
+  .tuner-note {
+    font-family: var(--font-mono);
+    font-size: clamp(3.75rem, 18vw, 5.5rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .tuner-dial[data-action='in-tune'] .tuner-note {
+    color: var(--mm-success);
+  }
+  .tuner-deviation {
+    color: var(--mm-muted-foreground);
+    font-family: var(--font-mono);
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  .tuner-reading[data-sounding='false'] .tuner-note,
+  .tuner-reading[data-sounding='false'] .tuner-deviation {
+    color: var(--mm-muted-foreground);
+    opacity: 0.7;
+  }
+  .tuner-action-row {
+    display: flex;
+    min-height: 2.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  /* A ação tem texto e forma (seta ou marca); a cor só reforça. */
+  .tuner-action {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 0.5rem;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    padding: 0.25rem 1.125rem;
+    background: var(--mm-key-changed);
+    color: var(--mm-key-changed-foreground);
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+  .tuner-action[data-action='in-tune'] {
+    border-color: var(--mm-success);
+    background: var(--mm-card);
+    color: var(--mm-success);
+  }
+  /* Ajustes discretos: instrumento e lá de referência lado a lado, acima do mostrador. */
+  .tuner-settings {
+    display: grid;
+    gap: 0.75rem;
+  }
+  @media (min-width: 40rem) {
+    .tuner-settings {
+      grid-template-columns: 2fr 1fr;
+    }
+  }
+  /* As cordas como cravelhas redondas, em fila, como no braço do instrumento. */
+  .tuner-strings {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.625rem;
+  }
+  .tuner-string {
+    position: relative;
+    display: inline-flex;
+    width: 3.5rem;
+    height: 3.5rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem;
+    border: 1px solid var(--mm-input);
+    border-radius: 999px;
+    background: var(--mm-card);
+    color: var(--mm-foreground);
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+  .tuner-string:hover {
+    background: var(--mm-accent);
+    color: var(--mm-accent-foreground);
+  }
+  /* A corda medida agora: anel grosso e um ponto embaixo, não só cor. */
+  .tuner-string[aria-current='true'] {
+    border: 2px solid var(--mm-primary);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--mm-primary) 22%, transparent);
+  }
+  .tuner-string[aria-current='true']::after {
+    content: '';
+    position: absolute;
+    bottom: -0.625rem;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 999px;
+    background: var(--mm-primary);
+  }
+  .tuner-string[aria-pressed='true'] {
+    border-color: var(--mm-primary);
+    background: var(--mm-primary);
+    color: var(--mm-primary-foreground);
+  }
+  .tuner-string svg {
+    position: absolute;
+    top: -0.25rem;
+    right: -0.25rem;
+    border-radius: 999px;
+    background: var(--mm-card);
+    color: var(--mm-primary);
   }
 
   /* ---------- Prévia do design system ---------- */
@@ -531,4 +1286,156 @@
       grid-template-columns: 3fr 2fr;
     }
   }
+}
+/* Apresentação (BR52): no marinho e dourado do ícone, como o acesso. Fora das camadas, para
+   valer sobre as cores das variantes do botão. */
+.onboarding .onboarding-dots > li {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgb(244 239 227 / 0.25);
+}
+.onboarding .onboarding-dots > li[data-current] {
+  width: 1.5rem;
+  background: var(--brand-gold);
+}
+.onboarding .onboarding-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 16px;
+  background: rgb(233 183 72 / 0.14);
+  color: var(--brand-gold);
+}
+.onboarding .onboarding-feature {
+  border: 1px solid rgb(233 183 72 / 0.35);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+}
+.onboarding .onboarding-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  border: 1px solid rgb(244 239 227 / 0.2);
+  border-radius: 14px;
+  padding: 0.875rem 1rem;
+  cursor: pointer;
+}
+.onboarding .onboarding-choice:has(input:checked) {
+  border-color: var(--brand-gold);
+  background: rgb(233 183 72 / 0.1);
+}
+.onboarding .onboarding-choice input {
+  margin-top: 0.25rem;
+  accent-color: var(--brand-gold);
+}
+.onboarding .onboarding-primary {
+  background: var(--brand-gold);
+  color: #13213e;
+}
+.onboarding .onboarding-primary:hover {
+  background: var(--brand-gold-soft);
+}
+.onboarding .onboarding-outline {
+  border-color: rgb(244 239 227 / 0.35);
+  background: transparent;
+  color: #f4efe3;
+}
+.onboarding .onboarding-ghost {
+  color: #f4efe3;
+}
+.onboarding .onboarding-ghost:hover,
+.onboarding .onboarding-outline:hover {
+  background: rgb(244 239 227 / 0.1);
+  color: #f4efe3;
+}
+/* O dia de hoje no calendário: o número num círculo na cor da paleta. */
+.calendar-today {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--mm-primary);
+  color: var(--mm-primary-foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+@property --strip-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --strip-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes chord-strip-fade {
+  0% {
+    --strip-fade-start: 0px;
+    --strip-fade-end: 3rem;
+  }
+  8%,
+  92% {
+    --strip-fade-start: 3rem;
+    --strip-fade-end: 3rem;
+  }
+  100% {
+    --strip-fade-start: 3rem;
+    --strip-fade-end: 0px;
+  }
+}
+/* Escolha do que a busca da Biblioteca mostra: um controle segmentado, com o total de cada
+   opção. O marcado fica no fundo da paleta; os outros, no cartão. */
+.segmented {
+  display: inline-flex;
+  justify-self: start;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--mm-border);
+  border-radius: 0.875rem;
+  background: var(--mm-card);
+}
+.segmented > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--mm-muted-foreground);
+  cursor: pointer;
+}
+.segmented > button:hover {
+  color: var(--mm-foreground);
+  background: var(--mm-accent);
+}
+.segmented > button[aria-pressed='true'] {
+  background: var(--mm-primary);
+  color: var(--mm-primary-foreground);
+}
+.segmented-count {
+  min-width: 1.5rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, currentColor 16%, transparent);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+/* O sinal de artista na lista: um microfone num quadrado, para não confundir com música. */
+.artist-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.625rem;
+  background: var(--mm-secondary);
+  color: var(--mm-primary);
 }

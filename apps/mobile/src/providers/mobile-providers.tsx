@@ -11,22 +11,39 @@ import {
   MockControlsProvider,
   readApiMode,
   type ApiMode,
+  type AppVisibility,
+  type FrameScheduler,
+  type MicrophoneSource,
   type PlatformServices,
+  type PushDevice,
 } from '@missa/app-core';
 import { sha256Hex, type OfflineStore } from '@missa/sync';
 import { useState, type ReactNode } from 'react';
 import { Linking, Platform } from 'react-native';
+import { ReferenceA4StoreProvider } from '../features/tuner/reference-a4';
+import { MetronomePlayerProvider } from '../features/metronome/metronome-player';
+import { NotePlayerProvider } from '../features/vocal/note-player';
+import { VocalSettingsProvider } from '../features/vocal/vocal-settings';
 import { ThemeProvider } from '../theme/theme';
 import { readApiUrl } from './api-url';
+import { createAppStateVisibility } from './app-state-visibility';
 import { ConfigurationProblem } from './configuration-problem';
 import { createLocalId } from './create-local-id';
 import { readGoogleClientIds } from './google-config';
+import { createExpoMicrophone } from './expo-microphone';
+import { nativeFrames } from './native-frames';
 import { createExpoNetworkStatus } from './expo-network-status';
+import { createExpoPushDevice } from './expo-push-device';
 import { createGoogleIdentity } from './google-identity';
 import { onMobileCopySync } from './mobile-copy-sync';
 import { createSqliteOfflineStore } from './sqlite-offline-store';
 import { createSecureAppearanceStore } from './secure-appearance-store';
+import { createSecureReferenceA4Store } from './secure-reference-a4-store';
+import { createSecureVocalSettingsStore } from './secure-vocal-settings-store';
+import { createExpoMetronomePlayer } from './expo-metronome-player';
+import { createExpoNotePlayer } from './expo-note-player';
 import { createSecureIdentityStore } from './secure-identity-store';
+import { shareFile } from './share-file';
 import { createSecureSecretStore } from './secure-secret-store';
 import { interfaceMessages, songTagsNote, type Messages } from '@missa/i18n';
 
@@ -46,6 +63,13 @@ interface MobileProvidersProps {
   readonly offlineDownloads?: boolean;
   /** Abre o armazenamento das cópias offline de uma conta; sem ele, em memória (ADR-016). */
   readonly openOfflineStore?: ((accountId: string) => OfflineStore) | undefined;
+  /** Substituem o microfone e o `AppState`, usados pelo afinador (ADR-033), em testes de tela. */
+  readonly microphone?: MicrophoneSource | undefined;
+  readonly appVisibility?: AppVisibility | undefined;
+  /** Quadros da tela para a rolagem automática; os testes os avançam à mão. */
+  readonly frames?: FrameScheduler | undefined;
+  /** Substitui as notificações do aparelho (ADR-044), em testes de tela do modo real. */
+  readonly pushDevice?: PushDevice | undefined;
 }
 
 type RemoteSession = SessionApi & AuthorizedRequests;
@@ -71,6 +95,15 @@ function googleIdentity(values: MobileProvidersProps['googleClientIds']) {
   return ids ? createGoogleIdentity(ids) : undefined;
 }
 
+/**
+ * O microfone do aparelho e o app à vista, pelo `AppState`. Nascem juntos porque o diálogo de
+ * permissão do microfone não pode contar como segundo plano.
+ */
+function deviceMicrophone() {
+  const { visibility, whileSystemAsks } = createAppStateVisibility();
+  return { microphone: createExpoMicrophone({ whileSystemAsks }), appVisibility: visibility };
+}
+
 /** Lança com a explicação quando falta configuração: nunca recorre ao mock. */
 function compose({
   clock = systemClock,
@@ -85,7 +118,13 @@ function compose({
   },
   offlineDownloads = process.env.EXPO_PUBLIC_OFFLINE_DOWNLOADS === 'true',
   openOfflineStore,
+  microphone,
+  appVisibility,
+  frames = nativeFrames,
+  pushDevice,
+  messages = interfaceMessages,
 }: Omit<MobileProvidersProps, 'children'>) {
+  const device = deviceMicrophone();
   const shared = {
     apiMode: mode,
     clock,
@@ -94,6 +133,12 @@ function compose({
     openOfflineStore,
     openLink: openOutside,
     network: createExpoNetworkStatus(),
+    // O afinador usa o microfone de verdade também na demonstração: não há som fictício.
+    microphone: microphone ?? device.microphone,
+    appVisibility: appVisibility ?? device.appVisibility,
+    frames,
+    // Na demonstração, só o de mentira dos testes: lá não há serviço de push (ADR-044).
+    pushDevice,
   };
   if (mode === 'demo') {
     const server =
@@ -102,7 +147,8 @@ function compose({
     const services: PlatformServices = { ...shared, api: server.client };
     return { services, controls: server.controls };
   }
-  const native = Platform.OS === 'android' || Platform.OS === 'ios';
+  const os = Platform.OS === 'android' || Platform.OS === 'ios' ? Platform.OS : null;
+  const native = os !== null;
   const localStore =
     openOfflineStore ?? (offlineDownloads && native ? createSqliteOfflineStore : undefined);
   const http = session ?? httpSession(apiUrl);
@@ -115,6 +161,8 @@ function compose({
   const services: PlatformServices = {
     ...shared,
     api: createRealApiClient(remote),
+    ...(native ? { saveFile: shareFile } : {}),
+    pushDevice: pushDevice ?? (os ? createExpoPushDevice({ os, messages }) : undefined),
     openOfflineStore: localStore,
     ...(offlineDownloads && localStore ? { syncTriggers: onMobileCopySync } : {}),
     googleIdentity: googleIdentity(googleClientIds),
@@ -127,6 +175,10 @@ type Composition = ReturnType<typeof compose> | { readonly problem: string };
 /** Raiz de composição do app: único ponto que conhece os adaptadores de dados. */
 export function MobileProviders({ children, ...options }: MobileProvidersProps) {
   const [appearanceStore] = useState(createSecureAppearanceStore);
+  const [referenceA4Store] = useState(createSecureReferenceA4Store);
+  const [vocalSettingsStore] = useState(createSecureVocalSettingsStore);
+  const [notePlayer] = useState(createExpoNotePlayer);
+  const [metronomePlayer] = useState(createExpoMetronomePlayer);
   const [composition] = useState<Composition>(() => {
     try {
       return compose(options);
@@ -146,7 +198,13 @@ export function MobileProviders({ children, ...options }: MobileProvidersProps) 
 
   const app = (
     <AppCoreProvider services={{ ...composition.services, messages: options.messages }}>
-      {children}
+      <ReferenceA4StoreProvider store={referenceA4Store}>
+        <VocalSettingsProvider store={vocalSettingsStore}>
+          <NotePlayerProvider player={notePlayer}>
+            <MetronomePlayerProvider player={metronomePlayer}>{children}</MetronomePlayerProvider>
+          </NotePlayerProvider>
+        </VocalSettingsProvider>
+      </ReferenceA4StoreProvider>
     </AppCoreProvider>
   );
   return (

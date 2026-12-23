@@ -7,16 +7,61 @@ import type {
   LiturgicalColorName,
   LiturgicalMoment,
   LiturgicalSeason,
+  PlanId,
   SongStatus,
   SongTheme,
   SuggestionReason,
   InvitationStatus,
 } from '@missa/domain';
 
+/** Nomes das notas lidos pelo leitor de tela, de Dó (0) a Si (11). */
+const spokenPitchClasses = [
+  'Dó',
+  'Dó sustenido',
+  'Ré',
+  'Ré sustenido',
+  'Mi',
+  'Fá',
+  'Fá sustenido',
+  'Sol',
+  'Sol sustenido',
+  'Lá',
+  'Lá sustenido',
+  'Si',
+] as const;
+
+const spokenLetters: Readonly<Record<string, string>> = {
+  C: 'Dó',
+  D: 'Ré',
+  E: 'Mi',
+  F: 'Fá',
+  G: 'Sol',
+  A: 'Lá',
+  B: 'Si',
+};
+const spokenAccidentals: Readonly<Record<string, string>> = { '#': ' sustenido', b: ' bemol' };
+
+/** Tom por extenso, com o acidente que a tela mostra: "Ab" é "Lá bemol maior". */
+function spokenKey(key: string): string {
+  const tonic = `${spokenLetters[key.charAt(0)] ?? ''}${spokenAccidentals[key.charAt(1)] ?? ''}`;
+  return `${tonic} ${key.endsWith('m') ? 'menor' : 'maior'}`;
+}
+
 /**
  * Catálogo em português, referência dos demais: o tipo `Messages` sai dele. Um idioma que
  * não tiver todos os textos não compila.
  */
+/** Os dias da semana nas frases da repetição, do domingo (0) ao sábado (6). */
+const ptBRWeekdays = [
+  'domingo',
+  'segunda-feira',
+  'terça-feira',
+  'quarta-feira',
+  'quinta-feira',
+  'sexta-feira',
+  'sábado',
+] as const;
+
 export const ptBR = {
   /** Idioma de datas, horas e ordenação; não é texto de tela. */
   locale: 'pt-BR',
@@ -28,6 +73,7 @@ export const ptBR = {
     gospel_acclamation: 'Aclamação ao Evangelho',
     offertory: 'Ofertório',
     holy: 'Santo',
+    amen: 'Amém',
     lamb_of_god: 'Cordeiro de Deus',
     communion: 'Comunhão',
     thanksgiving: 'Ação de graças',
@@ -41,7 +87,7 @@ export const ptBR = {
     triduum: 'Tríduo Pascal',
     easter: 'Tempo Pascal',
   } satisfies Record<LiturgicalSeason, string>,
-  /** Categorias de uma música: a missa e as dos retiros. */
+  /** Categorias de uma música: a missa, as dos retiros e a Resenha/Fraternidade. */
   themes: {
     mass: 'Missa',
     animation: 'Animação',
@@ -49,6 +95,7 @@ export const ptBR = {
     moments: 'Momentos',
     holy_spirit: 'Espírito Santo',
     our_lady: 'Nossa Senhora',
+    fellowship: 'Resenha/Fraternidade',
   } satisfies Record<SongTheme, string>,
   liturgicalColors: {
     green: 'Verde',
@@ -67,6 +114,9 @@ export const ptBR = {
     mass: 'Missa',
     rehearsal: 'Ensaio',
     retreat: 'Retiro',
+    'praise-adoration': 'Louvor/adoração',
+    fellowship: 'Resenha/Fraternidade',
+    novena: 'Novena',
   } satisfies Record<EventType, string>,
   eventStatuses: {
     scheduled: 'Agendado',
@@ -93,20 +143,24 @@ export const ptBR = {
   } satisfies Record<SuggestionReason, string>,
   entitlements: {
     core_journey: 'Preparar e publicar repertórios',
-    public_catalog: 'Biblioteca pública de cifras autorizadas',
+    public_catalog: 'Biblioteca pública de cifras',
     liturgy: 'Calendário litúrgico e sugestões',
     offline: 'Acesso offline ao repertório baixado',
-    export: 'Exportação',
-    auto_scroll: 'Rolagem automática',
-    advanced_organization: 'Organização em escala',
-    personalization: 'Personalização avançada',
+    export: 'Exportação do repertório em PDF e PowerPoint',
+    auto_scroll: 'Rolagem automática no modo músico',
   } satisfies Record<Entitlement, string>,
   /** O que as telas dizem de um calendário que ninguém conferiu ainda (ADR-023). */
-  unreviewedCalendarNote:
-    'Calculado e ainda não revisado. Não inclui datas nem transferências próprias do Brasil ou da diocese: o domingo celebrado pode ser outro.',
+  /** O aviso do calendário calculado: a linha curta, sempre à vista, e o porquê, ao abrir. */
+  unreviewedCalendar: {
+    summary: 'Calculado e ainda não revisado',
+    detail:
+      'Não inclui datas nem transferências próprias do Brasil ou da diocese: o domingo celebrado pode ser outro.',
+    more: 'Por quê?',
+  },
 
   /** Erros da API, ditos a quem usa. */
   errors: {
+    supportCode: 'Código de suporte',
     generic: {
       title: 'Algo deu errado',
       message: 'Não foi possível concluir agora. Tente de novo em instantes.',
@@ -129,10 +183,6 @@ export const ptBR = {
         'Outra pessoa alterou este conteúdo ou a regra não permite a mudança. Recarregue e tente de novo.',
     },
     linkRejectedTitle: 'Link não aceito',
-    transpositionNotAllowed: {
-      title: 'Tom não permitido',
-      message: 'A autorização desta música não permite mudar o tom.',
-    },
     validation: {
       title: 'Confira os dados',
       message: 'Há campos obrigatórios vazios ou inválidos.',
@@ -141,13 +191,20 @@ export const ptBR = {
       title: 'Muitas tentativas',
       message: 'Aguarde alguns minutos antes de tentar de novo.',
     },
-    unavailable: {
-      title: 'Ainda não disponível',
-      message: 'Este recurso ainda não está ligado à API.',
-    },
   },
   auth: {
     enterTitle: 'Entrar',
+    /** Texto alternativo do medalhão, o ícone completo do aplicativo. */
+    iconDescription: 'Ícone do Cecília: Santa Cecília ao órgão',
+    highlightsLabel: 'O que o Cecília faz',
+    highlights: {
+      setlists: {
+        title: 'Repertório de cada celebração',
+        text: 'Monte, publique e avise o ministério.',
+      },
+      keys: { title: 'Cifras no tom certo', text: 'Tom e capotraste ajustados para você.' },
+      offline: { title: 'Funciona sem internet', text: 'Baixe antes da missa e toque no altar.' },
+    },
     entering: 'Entrando…',
     demoAccounts: 'Contas de demonstração',
     enterAs: (name: string) => `Entrar como ${name}`,
@@ -161,8 +218,12 @@ export const ptBR = {
     showPassword: (field: string) => `Mostrar: ${field}`,
     hidePassword: (field: string) => `Ocultar: ${field}`,
     recoverTitle: 'Recuperar senha',
+    recoverIntro: (minutes: number) =>
+      `Digite o e-mail da sua conta. Enviaremos um link para criar uma nova senha, válido por ${minutes} minutos.`,
     sendInstructions: 'Enviar instruções',
-    instructionsSent: 'Se houver uma conta com este e-mail, ela receberá as instruções.',
+    instructionsSent: 'Enviamos o link. Confira sua caixa de entrada.',
+    accountNotFound: 'Não encontramos uma conta com este e-mail.',
+    emailNotSent: 'Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.',
     sendingSimulated: 'Envio simulado: nenhum e-mail é enviado na demonstração.',
     backToSignIn: 'Voltar para o login',
     resetTitle: 'Redefinir senha',
@@ -185,11 +246,18 @@ export const ptBR = {
     },
     invalidCredentials: 'E-mail ou senha inválidos.',
     emailTaken: 'Já existe uma conta com este e-mail.',
+    nameRequired: 'Informe seu nome.',
+    emailRequired: 'Informe o e-mail.',
+    emailInvalid: 'Confira o e-mail: use o formato nome@exemplo.com.',
+    passwordRequired: 'Informe a senha.',
+    confirmationRequired: 'Repita a senha.',
     passwordTooShort: (minimum: number) => `Use pelo menos ${minimum} caracteres.`,
     passwordTooLong: (maximum: number) => `Use no máximo ${maximum} caracteres.`,
     invalidResetLink: 'Este link não é mais válido. Peça um novo em "Esqueci a senha".',
     invalidInvitation:
       'Este convite não é válido: ele expirou, foi revogado ou já foi usado. Peça um novo à coordenação.',
+    invitationBeforeLeaving:
+      'Este convite é de antes da sua saída do ministério. Peça um novo à coordenação.',
     google: {
       failed: 'Não foi possível continuar com Google. Tente de novo ou use e-mail e senha.',
       play_services: 'Atualize ou ative o Google Play Services para continuar com Google.',
@@ -208,8 +276,46 @@ export const ptBR = {
     deleteMine: 'Excluir minha conta',
     deletionWarning: (days: number) =>
       `Sua conta sai dos ministérios agora e os dados pessoais são apagados depois de ${days} dias. Se você entrar de novo antes disso, o pedido é cancelado. Repertórios e eventos continuam no ministério, sem o seu nome. O que está no seu espaço pessoal é apagado junto.`,
+    /** O mesmo aviso em partes curtas, no diálogo da web. */
+    deletionSteps: {
+      now: { when: 'Agora:', what: 'sua conta sai dos ministérios.' },
+      later: (days: number) => ({
+        when: `Em ${days} dias:`,
+        what: 'seus dados pessoais e o que está no seu espaço são apagados.',
+      }),
+      staying: {
+        when: 'O que fica:',
+        what: 'repertórios e eventos continuam no ministério, sem o seu nome.',
+      },
+    },
+    deletionChangeOfMind: (days: number) =>
+      `Mudou de ideia? Entre de novo em até ${days} dias e o pedido é cancelado.`,
+    deletionGrace: (days: number) => `Você tem ${days} dias para desistir do pedido.`,
     yourPassword: 'Sua senha',
     googleOnlyHint: 'Se você entra só com o Google, deixe em branco.',
+    /** Uma linha por meio de entrada, no Perfil da web. */
+    signInMethods: {
+      title: 'Como você entra',
+      google: 'Google',
+      password: 'E-mail e senha',
+      inUse: 'Você entra assim.',
+      connected: 'Conectado',
+      googleAvailable: 'Entre também com ele.',
+      noPassword: 'Ainda sem senha.',
+      createPassword: 'Criar senha',
+      changePassword: 'Trocar senha',
+      /** No app, a recuperação vai direto para o e-mail da conta. */
+      changePasswordIntro: (email: string) =>
+        `Vamos enviar para ${email} um link para você escolher a nova senha.`,
+      createPasswordIntro: (email: string) =>
+        `Para entrar também com ${email}. O Google continua valendo.`,
+      connectGoogle: 'Conectar',
+      connectGoogleTitle: 'Conectar o Google',
+      connectGoogleIntro:
+        'Conecte uma conta Google para entrar também com ela. Seu e-mail, seus ministérios e o resto continuam os mesmos.',
+      googleConnected: 'Conta Google conectada. Agora você também entra com ela.',
+      notNow: 'Agora não',
+    },
     googleTitle: 'Entrar com Google',
     googleExplanation:
       'Vincule uma conta Google para entrar também com ela. Seu e-mail, seus ministérios e o resto continuam os mesmos.',
@@ -217,8 +323,18 @@ export const ptBR = {
       'Digite sua senha e escolha a conta Google. A senha confirma que a conta é sua.',
     googlePasswordRequired: 'Digite sua senha para vincular o Google.',
     googleLinkedNote: 'Conta Google vinculada. Você pode entrar com ela ou com e-mail e senha.',
-    googleOnlyNote:
-      'Você entra com o Google. Para também entrar com e-mail e senha, use “Esqueci a senha” na tela de entrada.',
+    googleOnlyNote: 'Você entra só com o Google.',
+    /** A primeira senha da conta criada pelo Google (ADR-038). */
+    passwordCreationExplanation: (email: string) =>
+      `Crie uma senha para entrar também com o e-mail ${email}. Seus ministérios e o resto continuam os mesmos.`,
+    passwordCreationConfirm:
+      'Depois, escolha a conta Google com que você entra. Ela confirma que a conta é sua.',
+    passwordCreated: (email: string) =>
+      `Senha criada. Agora você também entra com ${email} e essa senha.`,
+    passwordAlreadySet:
+      'Sua conta já tem senha. Para trocá-la, use “Esqueci a senha” na tela de entrada.',
+    otherGoogleAccount:
+      'Essa não é a conta Google com que você entra. Escolha a conta Google vinculada à sua conta.',
     googleChecking: 'Conferindo como você entra',
     googleUnknown:
       'Não foi possível conferir como você entra. Verifique a conexão e tente de novo.',
@@ -230,6 +346,8 @@ export const ptBR = {
     wrongPassword: 'Senha incorreta.',
     lastAdministrator:
       'Você é a única pessoa que administra um ministério com outros membros, contando quem pediu exclusão e ainda pode voltar. Passe a administração a alguém antes de excluir a conta.',
+    lastPlatformAdministrator:
+      'Você é a única pessoa que administra a plataforma. Torne outra pessoa administradora antes de excluir a conta.',
     tooManyAttempts: 'Muitas tentativas. Aguarde alguns minutos.',
     deletionFailed: 'Não foi possível pedir a exclusão. Verifique a conexão e tente de novo.',
     signOutFailed: 'Não foi possível sair. Verifique a conexão e tente de novo.',
@@ -239,6 +357,10 @@ export const ptBR = {
     mine: 'Meus ministérios',
     personalSpace: 'Meu espaço',
     personalExplanation: 'Só você vê os eventos e repertórios deste espaço.',
+    personalHint: 'Só você vê o que está aqui',
+    inUse: 'Em uso',
+    /** No app, a aba Ministério mostra o ministério em uso. */
+    useAndOpen: 'Passa a usar este ministério no app.',
     createOrJoinMinistry: 'Criar ou entrar em um ministério',
     createOrJoin: 'Criar ou entrar em outro',
     roleAndMembers: (role: string, count: number) =>
@@ -247,25 +369,49 @@ export const ptBR = {
     onlyCoordination: 'Somente a coordenação gerencia membros, permissões e convites.',
     members: 'Membros',
     roleOf: (member: string) => `Papel de ${member}`,
+    roleUpdated: 'Papel atualizado.',
+    capabilitiesUpdated: 'Permissões atualizadas.',
+    memberRemoved: 'Membro removido.',
     remove: 'Remover',
     removeNamed: (member: string) => `Remover ${member}`,
     removeMember: 'Remover membro',
     losesAccess: (member: string) =>
       `${member} perde o acesso aos eventos e repertórios deste ministério.`,
+    /** Ao remover alguém com algum link de convite ainda valendo. */
+    linksStillWork:
+      'Os links de convite continuam valendo: quem os guardou pode entrar com outra conta. Para impedir, revogue-os em Convites e crie outros.',
     rolesTitle: 'Papéis e permissões',
     roleCapability: (role: string, capability: string) => `${role}: ${capability}`,
     invitations: {
       title: 'Convites',
+      copyLink: 'Copiar link do convite',
+      copiedLink: 'Link copiado.',
+      copyFailed: 'Selecione o link para copiá-lo.',
+      shareLink: 'Compartilhar link do convite',
+      whatsApp: 'WhatsApp',
+      telegram: 'Telegram',
+      instagram: 'Copiar link e abrir Instagram',
+      instagramPaste: 'Cole o link na conversa do Instagram.',
+      linkMessage: 'Você recebeu um convite para entrar em um ministério na Cecília.',
+      linkLabel: 'Link do convite',
+      shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
       role: 'Papel do convite',
       create: 'Gerar convite',
+      creating: 'Gerando convite…',
+      revoked: 'Convite revogado.',
       created: 'Convite criado. Compartilhe o código agora: ele não será mostrado de novo.',
       /** A mesma frase com o código no meio, como a web a mostra. */
       createdBeforeCode: 'Convite criado. Compartilhe o código',
       createdAfterCode: 'agora: ele não será mostrado de novo.',
       to: (role: string) => `Convite para ${role}`,
+      /** Vale para o link que está sendo criado, antes e depois de gerá-lo. */
+      linkNote:
+        'O mesmo link serve para várias pessoas e não vence. Quem o abrir e confirmar entra com este papel, até você revogá-lo.',
+      createdOn: (date: string) => `criado ${date}`,
+      neverExpires: 'não vence',
       expires: (date: string) => `vence ${date}`,
       revoke: 'Revogar',
-      revokeNamed: (role: string, date: string) => `Revogar convite para ${role}, vence ${date}`,
+      revokeNamed: (role: string, date: string) => `Revogar convite para ${role}, criado ${date}`,
       status: {
         valid: 'Válido',
         expired: 'Expirado',
@@ -280,6 +426,8 @@ export const ptBR = {
     openSongIn: (song: string, service: string) => `Abrir ${song} no ${service}`,
     needsNetwork: 'A mídia precisa de internet.',
     openIn: (service: string) => `Abrir no ${service}`,
+    listen: 'Ouvir',
+    listenTo: (song: string) => `Ouvir ${song}`,
     openFailed: (service: string) => `Não foi possível abrir o ${service}. Tente de novo.`,
     invalidLink: {
       youtube: 'Use um link https de vídeo do YouTube.',
@@ -296,6 +444,46 @@ export const ptBR = {
       'invalid-key': 'tom inválido em {key}',
       'unexpected-section-end': 'fim de seção sem início correspondente',
       'unclosed-section': 'seção aberta sem fechamento',
+    },
+  },
+  /** As notas extremas da melodia e o tom que cabe na voz de quem canta (BR54). */
+  melody: {
+    title: 'Melodia (opcional)',
+    hint: 'A nota mais grave e a mais aguda que se canta, no tom original. Ajudam cada um a achar o tom para a própria voz.',
+    lowest: 'Nota mais grave da melodia',
+    highest: 'Nota mais aguda da melodia',
+    unknown: 'Não sei',
+    range: (lowest: string, highest: string) => `Melodia de ${lowest} a ${highest}`,
+    errors: {
+      incomplete: 'Informe as duas notas da melodia ou nenhuma.',
+      inverted: 'A nota mais aguda da melodia precisa ficar acima da mais grave.',
+      'too-wide': 'As notas da melodia passam de três oitavas. Confira as duas.',
+      'out-of-range': 'Escolha notas de Dó 2 a Mi 6.',
+    },
+    myKey: {
+      open: 'Tom para a minha voz',
+      needSpan: 'Primeiro, diga até onde a sua voz vai com conforto. Leva um minuto.',
+      findSpan: 'Descobrir minha extensão',
+      yourVoice: (span: string) => `Sua voz: ${span}`,
+      needMelody: (key: string) =>
+        `Ninguém informou as notas desta melodia. Se você sabe, informe no tom ${key}. Vale só para você, nesta leitura.`,
+      use: 'Ver os tons',
+      today: (key: string) => `Hoje, em ${key}`,
+      fits: (lowest: string, highest: string) =>
+        `Você canta de ${lowest} a ${highest}. Cabe na sua voz.`,
+      passes: (lowest: string, highest: string, semitones: number) =>
+        `Você cantaria de ${lowest} a ${highest}. Passa ${semitones === 1 ? 'meio tom' : `${semitones} semitons`} do seu conforto.`,
+      suggestions: 'Tons que cabem na sua voz',
+      closest: 'Nenhum tom cabe inteiro. Estes passam menos',
+      from: (lowest: string, highest: string) => `De ${lowest} a ${highest}`,
+      guitar: (capo: number, shape: string) =>
+        capo === 0
+          ? 'Violão: formas abertas'
+          : `Violão: capotraste na ${capo}ª casa, formas de ${shape}`,
+      current: 'Tom de hoje',
+      useKey: (key: string) => `Usar ${key}`,
+      onlyYou: 'Muda só a sua leitura. O tom do evento quem muda é a coordenação.',
+      close: 'Fechar',
     },
   },
   submission: {
@@ -352,6 +540,10 @@ export const ptBR = {
     openingCopies: 'Abrindo as cópias',
     simulated: 'Download simulado',
     notYet: 'Ainda não baixado.',
+    /** Na tela do evento, numa linha só com a ação de baixar. */
+    notYetHere: 'Repertório ainda não baixado neste aparelho.',
+    downloadForOffline: 'Baixar para tocar sem internet',
+    downloadForOfflineSimulated: 'Baixar para tocar sem internet (simulado)',
     downloaded: (revision: number, time: string) => `Baixado · revisão ${revision} · ${time}`,
     expiredAt: (when: string) => `Cópia vencida em ${when}`,
     newRevision: 'Nova revisão disponível',
@@ -379,8 +571,17 @@ export const ptBR = {
       `Seu acesso a "${eventTitle}" foi retirado. A cópia foi apagada deste aparelho.`,
     contentWithdrawnNotice: (eventTitle: string) =>
       `Uma música de "${eventTitle}" foi retirada. A cópia foi apagada deste aparelho; baixe de novo para ter o repertório sem ela.`,
+    playlistDeletedNotice: (name: string) =>
+      `A playlist "${name}" foi excluída. A cópia foi apagada deste aparelho.`,
   },
   events: {
+    transfer: 'Transferir evento',
+    transferDestination: 'Destino do evento',
+    transferDescription:
+      'O evento e o repertório serão movidos. O evento sairá do espaço atual e ficará disponível no destino.',
+    transferring: 'Transferindo…',
+    transferred: 'Evento transferido.',
+
     one: 'Evento',
     new: 'Novo evento',
     edit: 'Editar evento',
@@ -388,15 +589,29 @@ export const ptBR = {
     typeFilter: 'Tipo',
     allTypes: 'Todos',
     noneTitle: 'Nenhum evento agendado',
-    noneMessage: 'Ajuste o filtro ou crie um evento.',
+    noneMessage: 'Crie o próximo evento para montar o repertório.',
+    /** Filtro de tipo sem resultado; o tipo vem do catálogo (`eventTypes`). */
+    noneOfType: (type: string) => `Nenhum evento do tipo ${type}`,
+    noneUpcomingOfType: (type: string) => `Nenhum evento agendado do tipo ${type}`,
+    noneOfTypeMessage: 'Limpe o filtro para ver os outros eventos.',
+    clearFilter: 'Limpar filtro',
     upcoming: 'Próximos',
     upcomingList: 'Próximos eventos',
     past: 'Anteriores',
     pastList: 'Eventos anteriores',
     inProgress: 'Em andamento',
     openMusician: 'Abrir modo músico',
+    moreActions: 'Mais ações do evento',
+    details: 'Detalhes do evento',
+    /** Aviso do evento em andamento, para quem pode finalizá-lo. */
+    happeningSince: (time: string) =>
+      `Acontecendo desde ${time}. Quando acabar, finalize para ele ir para os anteriores.`,
     cancel: 'Cancelar evento',
     confirmCancel: 'Confirmar cancelamento',
+    finish: 'Finalizar evento',
+    confirmFinish: 'Confirmar finalização',
+    finishNote:
+      'Missas e ensaios não têm hora para acabar: o evento fica em andamento até você finalizar. Ao finalizar, ele passa para os anteriores.',
     staysCancelled: 'O evento continua na lista como cancelado.',
     cannotUndo: 'Esta ação não pode ser desfeita.',
     cannotUndoInDemo: 'Esta ação não pode ser desfeita na demonstração.',
@@ -446,6 +661,143 @@ export const ptBR = {
     locationsUnavailable: 'Sugestões indisponíveis agora. Você pode digitar o local.',
     suggestedLocations: (count: number) =>
       count === 1 ? '1 local sugerido' : `${count} locais sugeridos`,
+    /** O mesmo evento em várias datas, com um só repertório (BR39). */
+    dates: {
+      title: 'Datas deste evento',
+      add: 'Adicionar outra data',
+      addHint:
+        'Para o evento que se repete com o mesmo repertório, como a missa de sábado à noite e a de domingo de manhã.',
+      /** As datas do formulário além da primeira. */
+      ordinal: (position: number) => `${position}ª data`,
+      remove: (position: number) => `Remover a ${position}ª data`,
+      addDescription: 'O evento se repete na nova data com o mesmo título, local e repertório.',
+      confirmAdd: 'Adicionar data',
+      adding: 'Adicionando…',
+      added: 'Data adicionada.',
+      sharedSetlist: 'O repertório é o mesmo em todas as datas deste evento.',
+      sharedSetlistEditing: 'O que você mudar aqui muda em todas.',
+      /** Ao abrir outra data com o repertório editado e não salvo. */
+      unsavedTitle: 'Trocar de data sem salvar?',
+      unsavedMessage:
+        'O que você mudou no repertório ainda não foi salvo e pode se perder. Salve o rascunho para a mudança valer em todas as datas.',
+      leaveUnsaved: 'Trocar sem salvar',
+      titleForAll:
+        'Este evento tem outras datas. O título vale para todas; data, horário, fuso e local, só para esta.',
+      /** No lugar de `staysCancelled`, que fala do evento inteiro. */
+      cancelsOnlyThis:
+        'Só esta data será cancelada, e ela continua na lista como cancelada. As outras não mudam.',
+      transfersAll: 'As outras datas deste evento vão junto.',
+      /** Depois da data em destaque: "Sábado, 19 de dezembro e mais 1 data". */
+      more: (count: number) => (count === 1 ? 'e mais 1 data' : `e mais ${count} datas`),
+      refusedTitle: 'Confira as datas',
+      /** Recusas do servidor, pelo código da resposta. */
+      refusals: {
+        'duplicate-event-date': 'O evento já tem uma data neste dia e horário.',
+        'too-many-event-dates': 'Um evento tem no máximo 50 datas.',
+      } as Readonly<Record<string, string>>,
+    },
+    /** O evento que se repete: cada data é um evento próprio, com repertório próprio (BR42, BR43). */
+    recurrence: {
+      repeat: 'Repetir',
+      none: 'Não se repete',
+      custom: 'Personalizar…',
+      chooseDate: 'Escolha a data para ver as opções de repetição.',
+      ownSetlists:
+        'Cada data vira um evento, com repertório próprio. As dos próximos 90 dias já aparecem na agenda.',
+      every: 'Repetir a cada',
+      frequency: 'Frequência',
+      units: {
+        daily: (count: number) => (count === 1 ? 'dia' : 'dias'),
+        weekly: (count: number) => (count === 1 ? 'semana' : 'semanas'),
+        monthly: (count: number) => (count === 1 ? 'mês' : 'meses'),
+        yearly: (count: number) => (count === 1 ? 'ano' : 'anos'),
+      },
+      onWeekdays: 'Nos dias',
+      monthlyBy: 'No mês',
+      ends: 'Termina',
+      never: 'Nunca',
+      onDate: 'Em uma data',
+      untilDate: 'Último dia',
+      afterCount: 'Depois de algumas vezes',
+      count: 'Quantas vezes',
+      /** Do domingo (0) ao sábado (6), como a regra guarda. */
+      weekdayNames: ptBRWeekdays,
+      weekdayShort: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
+      /** "no domingo", "na sexta-feira": o sábado e o domingo são masculinos. */
+      onWeekday: (weekday: number) =>
+        `${weekday === 0 || weekday === 6 ? 'no' : 'na'} ${ptBRWeekdays[weekday] ?? ''}`,
+      /** "no primeiro domingo", "na última sexta-feira"; -1 é a última semana do mês. */
+      onPosition: (week: number, weekday: number) => {
+        const masculine = weekday === 0 || weekday === 6;
+        const ordinals = masculine
+          ? ['primeiro', 'segundo', 'terceiro', 'quarto']
+          : ['primeira', 'segunda', 'terceira', 'quarta'];
+        const position = week === -1 ? (masculine ? 'último' : 'última') : ordinals[week - 1];
+        return `${masculine ? 'no' : 'na'} ${position ?? ''} ${ptBRWeekdays[weekday] ?? ''}`;
+      },
+      /** "no domingo e na sexta-feira". */
+      list: (items: readonly string[]) =>
+        items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} e ${items.at(-1)}`,
+      daily: (interval: number) => (interval === 1 ? 'Todos os dias' : `A cada ${interval} dias`),
+      weekly: (interval: number, days: string) =>
+        interval === 1 ? `Toda semana ${days}` : `A cada ${interval} semanas ${days}`,
+      monthlyDay: (interval: number, day: number) =>
+        interval === 1 ? `Todo mês no dia ${day}` : `A cada ${interval} meses no dia ${day}`,
+      monthlyPosition: (interval: number, position: string) =>
+        interval === 1 ? `Todo mês ${position}` : `A cada ${interval} meses ${position}`,
+      yearly: (interval: number, date: string) =>
+        interval === 1 ? `Todo ano em ${date}` : `A cada ${interval} anos em ${date}`,
+      monthlyOnDay: (day: number) => `No dia ${day}`,
+      /** "Toda semana na sexta-feira, às 17:00". */
+      at: (pattern: string, time: string) => `${pattern}, às ${time}`,
+      until: (summary: string, date: string) => `${summary}, até ${date}`,
+      times: (summary: string, count: number) =>
+        `${summary}, ${count === 1 ? '1 vez' : `${count} vezes`}`,
+      invalidInterval: 'Informe de 1 a 99.',
+      missingWeekdays: 'Escolha ao menos um dia.',
+      missingUntil: 'Informe o último dia.',
+      untilBeforeStart: 'O último dia não pode ser antes do início.',
+      invalidCount: 'Informe de 1 a 500 vezes.',
+      editOnlyThis:
+        'O que você mudar aqui vale só para esta data, que deixa de seguir as mudanças da repetição.',
+      change: 'Mudar a repetição',
+      changeTitle: 'Mudar esta e as seguintes',
+      changeFrom: (date: string) =>
+        `Vale a partir de ${date}. As datas anteriores não mudam, e as que você editou à parte mantêm o título, o horário e o local.`,
+      saveChange: 'Salvar a repetição',
+      savingChange: 'Salvando…',
+      end: 'Encerrar a repetição',
+      endTitle: 'Encerrar a repetição?',
+      endFrom: (date: string) =>
+        `As datas a partir de ${date} saem da agenda. As que já têm repertório ou foram editadas à parte ficam como eventos avulsos.`,
+      confirmEnd: 'Encerrar a repetição',
+      ending: 'Encerrando…',
+      ended: 'A repetição foi encerrada.',
+      changed: 'A repetição foi mudada.',
+      /** Quantas ocorrências ficaram como eventos avulsos (BR43). */
+      released: (count: number) =>
+        count === 1
+          ? '1 data que já tinha repertório ou foi editada à parte ficou como evento avulso.'
+          : `${count} datas que já tinham repertório ou foram editadas à parte ficaram como eventos avulsos.`,
+      endedNotice: 'Esta data veio de uma repetição que já foi encerrada.',
+      /** No calendário, a data além dos 90 dias, que ainda não é um evento. */
+      projected: 'Prevista',
+      projectedHint: 'Data prevista da repetição. Ela vira um evento 90 dias antes.',
+      refusedTitle: 'Confira a repetição',
+      /** Recusas do servidor, pelo código da resposta. */
+      refusals: {
+        'invalid-recurrence': 'A repetição tem um valor inválido.',
+        'recurrence-without-occurrences': 'Esta repetição não tem nenhuma data por vir.',
+        'event-type-not-recurring': 'O retiro e a novena não se repetem.',
+        'too-many-recurrences':
+          'O ministério já tem 30 repetições ativas. Encerre uma para criar outra.',
+        'recurring-event':
+          'Esta data faz parte de uma repetição: ela não ganha outras datas nem muda de ministério.',
+        'recurrence-ended': 'Esta repetição já foi encerrada ou mudada. Recarregue a tela.',
+        'stale-recurrence': 'Outra pessoa mudou esta repetição. Recarregue a tela.',
+        'recurrence-change-in-past': 'Só dá para mudar a repetição de hoje em diante.',
+      } as Readonly<Record<string, string>>,
+    },
   },
   moderation: {
     indicatedMoments: (moments: string) => `Momentos indicados: ${moments}`,
@@ -474,37 +826,17 @@ export const ptBR = {
     backToQueue: 'Voltar à fila',
     publishedVersion: 'Versão publicada',
     underReview: 'Em análise',
+    proposedLinks: 'Links propostos',
+    proposedLinksHint: 'Vieram com esta versão e só valem na música se você aprovar.',
+    proposedArtists: 'Artistas propostos',
+    proposedTags: 'Marcações propostas',
+    proposedTagsHint: 'Vieram com esta versão e só valem na música se você aprovar.',
     versionAndKey: (revision: number, key: string) => `Versão ${revision} · tom ${key}`,
     reports: 'Denúncias',
     by: (name: string) => `Por ${name}`,
-    recorded: 'Autorização registrada',
-    grantedUses: 'Usos concedidos',
     decision: 'Decisão',
-    fields: {
-      grantor: 'Quem autorizou',
-      evidence: 'Evidência',
-      attribution: 'Atribuição exigida',
-      territory: 'Território',
-      term: 'Validade',
-    },
-    grantorHint: 'Nome e condição, como "autor da obra".',
-    evidenceOfAuthorization: 'Evidência da autorização',
-    evidenceHint: 'Onde está registrada a autorização. Visível só para moderadores.',
-    attributionHint: 'Texto que o titular exige ao exibir a obra.',
-    territoryHint: 'Códigos de país separados por vírgula, como BR, ou "mundo".',
-    validUntil: 'Válida até',
-    validUntilTyped: 'Válida até (AAAA-MM-DD)',
-    /** Sem ponto final: o app também usa o texto como nome do controle. */
-    grants: {
-      display: 'A autorização cobre a exibição da letra e da cifra',
-      transposition: 'Transposição: usar a música em outro tom',
-      offline: 'Cópia offline no aparelho',
-      pdfExport: 'Exportação em PDF',
-    },
-    grantSentence: (grant: string) => `${grant}.`,
     approve: 'Aprovar e publicar',
-    ownSubmission:
-      'Você enviou esta cifra. Ao aprovar, registre a autorização como em qualquer outra.',
+    ownSubmission: 'Você enviou esta cifra e pode aprová-la ou recusá-la.',
     approved: 'Cifra aprovada e publicada.',
     rejectionReason: 'Motivo da recusa',
     rejectionHint: 'O autor lê este texto.',
@@ -534,28 +866,57 @@ export const ptBR = {
       saved: 'Marcações salvas.',
     },
     missingReason: 'Informe o motivo.',
-    /** O registro da autorização, como a moderação o lê. */
-    rights: {
-      notRecorded: 'Não registrado',
-      worldwide: 'Mundo todo',
-      display: 'Exibição da letra e da cifra',
-      transposition: 'Transposição',
-      offline: 'Cópia offline',
-      pdfExport: 'Exportação em PDF',
-      noTerm: 'Sem prazo definido',
-      until: (date: string) => `Até ${date}`,
-    },
-    /** O que falta ao aprovar. */
-    approval: {
-      grantor: 'Informe quem autorizou.',
-      evidence: 'Informe a evidência da autorização.',
-      attribution: 'Informe a atribuição exigida.',
-      territory: 'Informe o território: códigos de país, como BR, ou "mundo".',
-      missingExpiry: 'Informe a validade ou marque "Sem prazo definido".',
-      invalidDate: 'Use a data no formato AAAA-MM-DD.',
-      expired: 'A validade já passou.',
-      display: 'Confirme que a autorização cobre a exibição da letra e da cifra.',
-    },
+  },
+
+  /** Papéis globais das contas, só para quem administra a plataforma (BR24). */
+  administration: {
+    description: 'Papéis na plataforma, separados dos papéis nos ministérios.',
+    searchLabel: 'Buscar por nome ou e-mail',
+    search: 'Buscar',
+    loading: 'Carregando as contas',
+    results: 'Contas',
+    noneTitle: 'Nenhuma conta encontrada',
+    noneMessage: 'Confira o nome ou o e-mail e busque de novo.',
+    roles: { admin: 'Administrador', moderator: 'Moderador' },
+    noRole: 'Sem papel na plataforma',
+    you: 'Você',
+    grant: { admin: 'Tornar administrador', moderator: 'Tornar moderador' },
+    remove: { admin: 'Remover administrador', moderator: 'Remover moderador' },
+    actionFor: (action: string, name: string) => `${action}: ${name}`,
+    grantAdminMessage: (name: string) =>
+      `${name} poderá conceder e retirar papéis de qualquer conta, inclusive a sua.`,
+    removeAdminMessage: (name: string) => `${name} deixará de administrar os papéis das contas.`,
+    removeOwnAdminMessage:
+      'Você deixará de ver esta área. Só outra pessoa administradora pode devolver o papel.',
+    lastAdministrator: 'Torne outra pessoa administradora antes de remover este papel.',
+    updated: (name: string) => `Papéis de ${name} atualizados.`,
+    restrictedTitle: 'Área restrita a administradores',
+    restrictedMessage: 'Só quem administra a plataforma altera os papéis das contas.',
+  },
+
+  /** Preenchimento dos links do YouTube e do Spotify pela administração (ADR-032, BR25). */
+  linkFill: {
+    title: 'Preencher links',
+    description:
+      'Busca nas APIs oficiais do YouTube e do Spotify os links das músicas publicadas que ainda não os têm. Só entra o link que confere com o título e o intérprete, e só em campo vazio. A moderação continua podendo trocar qualquer link.',
+    request: 'Preencher links',
+    requesting: 'Pedindo…',
+    requested: 'Pedido registrado. O preenchimento segue em segundo plano.',
+    loading: 'Carregando o andamento',
+    running:
+      'Preenchimento em andamento. Pode levar vários dias: os serviços limitam as buscas por dia.',
+    completed: 'O último pedido terminou. Peça de novo para buscar as músicas que sobraram.',
+    neverRequested: 'Nenhum pedido foi feito ainda.',
+    unavailableTitle: 'Sem chaves no servidor',
+    unavailable:
+      'O servidor não tem as chaves do YouTube nem do Spotify. Peça a quem opera o servidor que as configure.',
+    serviceUnavailable: 'Sem chave no servidor',
+    withoutLink: 'Sem link',
+    unsearched: 'Ainda não buscadas',
+    filled: 'Gravados neste pedido',
+    failed: 'Buscas com falha',
+    pausedUntil: (time: string) => `Em espera até ${time}`,
+    restrictedMessage: 'Só quem administra a plataforma pede o preenchimento de links.',
   },
 
   /** Palavras que se repetem pelas telas. */
@@ -565,6 +926,7 @@ export const ptBR = {
     simulated: 'Simulado',
     cancel: 'Cancelar',
     appName: 'Cecília',
+    appTagline: 'Do ensaio ao altar, o repertório do seu ministério.',
     email: 'E-mail',
     password: 'Senha',
     saving: 'Salvando…',
@@ -576,7 +938,16 @@ export const ptBR = {
     demo: 'Demonstração',
   },
   navigation: {
+    warmup: 'Treino vocal',
+    /** Grupos da barra lateral. */
+    groups: {
+      ministry: 'Ministério',
+      songs: 'Para tocar',
+      account: 'Conta',
+      admin: 'Administração',
+    },
     home: 'Início',
+    playlists: 'Playlists',
     ministry: 'Ministério',
     profile: 'Perfil',
     sidebar: 'Barra lateral',
@@ -597,7 +968,10 @@ export const ptBR = {
     downloads: 'Downloads',
     plans: 'Planos',
     moderation: 'Moderação',
+    users: 'Usuários',
     ministries: 'Ministérios',
+    tuner: 'Afinador',
+    metronome: 'Metrônomo',
   },
   joining: {
     createMinistry: 'Criar ministério',
@@ -605,19 +979,47 @@ export const ptBR = {
     ministryName: 'Nome do ministério',
     missingMinistryName: 'Informe o nome do ministério.',
     joinTitle: 'Entrar com convite',
+    receivedLink: 'Convite de ministério',
+    signInForLink: 'Entre ou crie uma conta para aceitar o convite.',
+    openingLink: 'Abrindo convite…',
+    invitedTo: (ministry: string) => `Você recebeu um convite para entrar em ${ministry}.`,
+    invitedAs: (role: string) => `Seu papel será ${role}.`,
+    /** Quem abre o convite de um ministério em que já está. */
+    alreadyMember: (ministry: string) => `Você já participa de ${ministry}.`,
+    openMinistry: 'Abrir o ministério',
+    notNow: 'Agora não',
+    invalidLink: 'Este link de convite está incompleto ou inválido.',
+    sessionFailure: 'Não foi possível verificar a sessão.',
+    retryLink: 'Tentar novamente',
     /** Seguido do código de demonstração. */
     tryTheCode: 'Para testar, use o código',
     invitationCode: 'Código do convite',
+    /** Abre o convite digitado, para a pessoa confirmar depois. */
+    seeInvitation: 'Ver convite',
     joinMinistry: 'Entrar no ministério',
+    joiningMinistry: 'Entrando…',
   },
   profile: {
     title: 'Perfil',
-    account: 'Conta',
+    /** As duas partes da tela na web: o que acompanha a pessoa e o que fica no aparelho. */
+    yourAccount: 'Sua conta',
+    thisDevice: 'Neste aparelho',
+    platformRoles: {
+      title: 'Papéis na Cecília',
+      moderator: 'Moderação',
+      admin: 'Administração',
+    },
+    appearance: 'Aparência',
+    appearanceNote: 'O tema e as cores ficam guardados neste aparelho.',
+    settingsList: 'Avisos e aparência',
+    notificationsDetail: 'Repertório e início do evento',
+    shortTheme: 'Tema',
     preferences: 'Preferências deste aparelho',
     theme: 'Tema do aplicativo',
     themes: { system: 'Do sistema', light: 'Claro', dark: 'Escuro' },
     colors: 'Cores',
     palettes: {
+      cecilia: 'Cecília',
       orange: 'Laranja quente',
       green: 'Verde vivo',
       teal: 'Azul-petróleo',
@@ -626,12 +1028,240 @@ export const ptBR = {
     showChords: 'Mostrar acordes no modo músico',
     moreSections: 'Mais seções',
   },
+  /** Os avisos por notificação push, no Perfil (BR44, BR45). */
+  notifications: {
+    title: 'Notificações',
+    accountNote: 'Valem para a conta, em todos os aparelhos onde os avisos estiverem ativados.',
+    setlist: 'Lembrar de publicar o repertório',
+    setlistNote: 'Enquanto o evento não tem repertório publicado, até ele começar.',
+    setlistLead: 'Começar a lembrar',
+    setlistRepeat: 'Repetir',
+    start: 'Avisar antes do início',
+    startLead: 'Quando avisar',
+    daysBefore: (days: number) => (days === 1 ? '1 dia antes' : `${days} dias antes`),
+    /** `null` é avisar uma vez só. */
+    repeats: (hours: number | null) =>
+      hours === null
+        ? 'Uma vez'
+        : hours === 24
+          ? 'Todo dia'
+          : hours % 24 === 0
+            ? `A cada ${hours / 24} dias`
+            : `A cada ${hours} horas`,
+    minutesBefore: (minutes: number) =>
+      minutes % 1440 === 0
+        ? minutes === 1440
+          ? '1 dia antes'
+          : `${minutes / 1440} dias antes`
+        : minutes % 60 === 0
+          ? minutes === 60
+            ? '1 hora antes'
+            : `${minutes / 60} horas antes`
+          : `${minutes} minutos antes`,
+    /** Resumo do lembrete de repertório: o primeiro aviso e a repetição, em texto corrido. */
+    setlistSummary: (lead: string, repeat: string | null) =>
+      repeat === null
+        ? `Você recebe um aviso ${lead}, uma vez só.`
+        : `Você recebe o primeiro aviso ${lead} e depois ${repeat.toLowerCase()}, até publicar.`,
+    startSummary: (lead: string) => `Você recebe um aviso ${lead} do início.`,
+    saved: 'Escolha salva na sua conta.',
+    saveFailed: 'Não foi possível salvar a escolha. Tente de novo.',
+    loadFailed: 'Não foi possível carregar as notificações.',
+    device: {
+      title: 'Avisos neste aparelho',
+      on: 'Os avisos chegam a este aparelho enquanto você estiver nesta conta.',
+      off: 'Os avisos não chegam a este aparelho.',
+      activate: 'Ativar neste aparelho',
+      deactivate: 'Desativar neste aparelho',
+      activating: 'Ativando os avisos',
+      unavailable: 'Os avisos por notificação ainda não estão disponíveis.',
+      denied: 'Sem a permissão de notificações, os avisos não chegam. Você pode tentar de novo.',
+      blocked:
+        'As notificações do Cecília estão bloqueadas neste aparelho. Libere nas configurações para receber os avisos.',
+      openSettings: 'Abrir configurações',
+      unsupported: 'Este aparelho não recebe notificações.',
+      failed: 'Não foi possível mudar os avisos neste aparelho. Tente de novo.',
+    },
+    /** O mesmo bloco na web, em que a permissão é do site e quem a guarda é o navegador. */
+    browser: {
+      title: 'Avisos neste navegador',
+      on: 'Os avisos chegam a este navegador enquanto você estiver nesta conta.',
+      off: 'Os avisos não chegam a este navegador. Ao ativar, ele pode pedir a sua permissão.',
+      activate: 'Ativar neste navegador',
+      deactivate: 'Desativar neste navegador',
+      activating: 'Ativando os avisos',
+      unavailable: 'Os avisos por notificação ainda não estão disponíveis.',
+      denied: 'Sem a permissão de notificações, os avisos não chegam. Você pode tentar de novo.',
+      blocked:
+        'As notificações do Cecília estão bloqueadas neste navegador. Clique no ícone ao lado do endereço do site, permita as notificações e tente de novo.',
+      unsupported:
+        'Este navegador não recebe notificações. Você pode ativar os avisos em outro navegador ou no aplicativo.',
+      failed: 'Não foi possível mudar os avisos neste navegador. Tente de novo.',
+    },
+    /** O nome do canal nas configurações de notificação do Android. */
+    channelName: 'Lembretes',
+  },
   /** A página pública sobre a exclusão de conta (ADR-022). */
+  legal: {
+    title: 'Privacidade e termos',
+    inForce: 'Em vigor desde 23 de dezembro de 2026.',
+    contact: 'Contato',
+    contactIntro: 'Fernando Afonso de Souza Dias',
+    contactEmail: 'afonsofernando051@gmail.com',
+    privacy: {
+      title: 'Privacidade',
+      sections: [
+        {
+          title: 'Quem cuida dos seus dados',
+          paragraphs: [
+            'Fernando Afonso de Souza Dias é o responsável pelo Cecília e pelas decisões sobre os seus dados pessoais. Para dúvidas e pedidos, use o contato no fim desta página.',
+          ],
+        },
+        {
+          title: 'O que usamos e para quê',
+          paragraphs: [
+            'Conta: nome, e-mail e senha, guardada de forma que ninguém consiga lê-la. Se você entra com o Google, guardamos o identificador da sua conta Google. Servem para entrar, recuperar o acesso e avisar sobre a exclusão da conta.',
+            'Ministérios e eventos: participação, funções, títulos, datas, horários, locais e repertórios. Servem para organizar a equipe e mostrar a cada pessoa o que ela pode ver.',
+            'Biblioteca: as cifras que você envia, as denúncias e as decisões da moderação. Servem para manter e corrigir as músicas.',
+            'Segurança: o endereço de rede e o e-mail contam as tentativas de acesso, para evitar abusos. Registros técnicos, como horário, operação e resultado, ajudam a encontrar falhas.',
+            'O Cecília não vende seus dados nem mostra anúncios.',
+          ],
+        },
+        {
+          title: 'Informações sobre religião',
+          paragraphs: [
+            'Participar de um ministério, de um evento ou de um repertório pode revelar sua religião. Só informe o que quiser que a equipe veja e confira quem tem acesso antes de compartilhar.',
+          ],
+        },
+        {
+          title: 'Quem pode ver',
+          paragraphs: [
+            'Os membros de um ministério veem as informações do grupo, conforme a função de cada um. O seu espaço pessoal é só seu.',
+            'As músicas aprovadas ficam na Biblioteca, para quem tem conta. A moderação vê os envios e as denúncias.',
+            'Quem tem conta e recebe um link de repertório vê as músicas, o nome, o tipo e a data do evento e o nome do ministério, ou o seu, se ele vier do espaço pessoal. Parar de compartilhar não apaga as cópias já feitas.',
+          ],
+        },
+        {
+          title: 'Serviços que usamos',
+          paragraphs: [
+            'A Fly.io hospeda o Cecília e o banco de dados, em São Paulo. O e-mail de recuperação de senha e o de exclusão da conta são enviados pelo Gmail, do Google.',
+            'A entrada com o Google e os avisos no Android usam serviços do Google. Os avisos no navegador passam pelo serviço de notificações dele. O título e o horário do evento podem aparecer na tela bloqueada.',
+            'Essas empresas podem tratar dados fora do Brasil. Links para outros sites, como YouTube e Spotify, seguem as regras deles.',
+          ],
+        },
+        {
+          title: 'Microfone',
+          paragraphs: [
+            'O afinador e o Treino vocal usam o microfone, com sua permissão, só para reconhecer as notas do instrumento ou da voz. O som é analisado no próprio aparelho e descartado em seguida. O Cecília não grava nem envia o áudio. O microfone desliga quando você sai desses recursos ou deixa o app em segundo plano.',
+            'Você pode negar ou retirar a permissão nas configurações do aparelho ou do navegador. O afinador e as medições da voz param, e o resto do Cecília continua funcionando.',
+            'As escolhas do Treino vocal, como o nível de cada treino e a sua extensão, se você a salvar, ficam só neste aparelho ou navegador. Quem o usar pode vê-las, mesmo após trocar de conta. Para apagar a extensão, abra “Minha extensão” no Treino vocal e escolha “Voltar para grave, média ou aguda”.',
+          ],
+        },
+        {
+          title: 'No seu aparelho',
+          paragraphs: [
+            'O navegador usa cookies só para manter e proteger sua sessão. Seu nome, seu e-mail e os repertórios baixados ficam no aparelho para funcionar sem internet. Saia da conta em aparelhos compartilhados.',
+          ],
+        },
+        {
+          title: 'Menores de 18 anos',
+          paragraphs: [
+            'Menores de 18 anos podem usar o Cecília com autorização da mãe, do pai ou de outro responsável legal. Crianças menores de 12 anos só podem usar com a conta criada e acompanhada por ele.',
+            'O responsável pode pedir para ver, corrigir ou excluir os dados do menor pelo contato no fim desta página.',
+          ],
+        },
+        {
+          title: 'Por quanto tempo guardamos',
+          paragraphs: [
+            'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists e espaço pessoal são eliminados.',
+            'Eventos e repertórios do ministério, músicas enviadas e registros da moderação podem continuar, sem o seu nome no cadastro. Cópias de segurança e registros técnicos ainda podem conter dados por algum tempo depois da exclusão.',
+          ],
+        },
+        {
+          title: 'Seus direitos',
+          paragraphs: [
+            'Você pode pedir a confirmação do uso, o acesso, a correção, a cópia ou a exclusão dos seus dados, e se opor a um uso. Podemos confirmar sua identidade antes de responder. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).',
+          ],
+        },
+        {
+          title: 'Mudanças neste aviso',
+          paragraphs: ['Se este aviso mudar, a data no início da página muda junto.'],
+        },
+      ],
+    },
+    terms: {
+      title: 'Termos de uso',
+      sections: [
+        {
+          title: 'O serviço',
+          paragraphs: [
+            'O Cecília ajuda a organizar músicas, eventos e repertórios, sozinho ou em equipe. Ele é oferecido por Fernando Afonso de Souza Dias. Ao criar uma conta, você concorda com estes termos.',
+          ],
+        },
+        {
+          title: 'Sua conta',
+          paragraphs: [
+            'Use sua própria conta, com dados corretos, e mantenha a senha em segredo. Avise pelo contato no fim desta página se achar que alguém entrou nela.',
+          ],
+        },
+        {
+          title: 'Menores de 18 anos',
+          paragraphs: [
+            'Menores de 18 anos precisam da autorização da mãe, do pai ou de outro responsável legal, que também responde pelo uso da conta. Crianças menores de 12 anos só podem usar com a conta criada e acompanhada por ele.',
+          ],
+        },
+        {
+          title: 'Trabalho em equipe',
+          paragraphs: [
+            'As ações disponíveis em cada ministério dependem das permissões atribuídas a você. Respeite a privacidade dos outros participantes e evite colocar endereços residenciais nos eventos.',
+            'Ao compartilhar convites e repertórios, confira os destinatários. Arquivos exportados podem continuar com quem os recebeu mesmo depois de você excluir a conta.',
+          ],
+        },
+        {
+          title: 'Biblioteca',
+          paragraphs: [
+            'As cifras enviadas passam pela moderação antes de aparecer na Biblioteca e podem ser corrigidas ou retiradas. Se encontrar um erro ou conteúdo indevido, denuncie na página da música.',
+          ],
+        },
+        {
+          title: 'O que não é permitido',
+          paragraphs: [
+            'Não acesse contas ou dados de outras pessoas sem permissão, não prejudique o funcionamento do serviço e não envie conteúdo ilegal, ofensivo ou enganoso. Se discordar de uma decisão da moderação, escreva para o contato no fim desta página.',
+          ],
+        },
+        {
+          title: 'Limites do serviço',
+          paragraphs: [
+            'O calendário litúrgico e as sugestões de músicas são um apoio. Confirme com a sua comunidade antes da celebração.',
+            'O serviço pode falhar ou ficar fora do ar, e um aviso pode não chegar. Baixe o repertório e confira a agenda antes do evento. A cópia baixada vale por até 7 dias sem internet.',
+          ],
+        },
+        {
+          title: 'Preço',
+          paragraphs: [
+            'O Cecília é gratuito hoje. Se um dia houver recurso pago, você será avisado antes, e nada será cobrado sem a sua concordância.',
+          ],
+        },
+        {
+          title: 'Sair ou excluir a conta',
+          paragraphs: [
+            'Você pode excluir sua conta no Perfil quando quiser e tem 15 dias para desistir. O aviso de privacidade explica o que é eliminado.',
+          ],
+        },
+        {
+          title: 'Mudanças nestes termos',
+          paragraphs: [
+            'Se estes termos mudarem, a data no início da página muda junto. Nada aqui reduz os direitos que a lei garante a você.',
+          ],
+        },
+      ],
+    },
+  },
   deletionPage: {
     pageTitle: 'Excluir conta',
     title: 'Excluir sua conta',
     requested: (days: number) =>
-      `Pedido registrado. Seus dados serão apagados em ${days} dias. Se você entrar de novo antes disso, o pedido é cancelado.`,
+      `Pedido registrado. Você tem ${days} dias para desistir. Entrar de novo nesse prazo cancela o pedido. Depois, a exclusão é processada automaticamente.`,
     howTitle: 'Como pedir',
     how: 'Entre na sua conta, abra o Perfil e escolha “Excluir minha conta”. No aplicativo, o caminho é o mesmo.',
     /** Antes e depois do link "Esqueci a senha". */
@@ -645,8 +1275,9 @@ export const ptBR = {
     contentStays:
       'Repertórios e eventos continuam no ministério, sem o seu nome. O que está no seu espaço pessoal é apagado junto.',
     recordsKept:
-      'Registros de autorização das músicas e de moderação são guardados enquanto a música estiver publicada e por mais 5 anos, mesmo depois da exclusão.',
+      'Os registros de moderação são guardados enquanto a música estiver publicada e por mais 5 anos, mesmo depois da exclusão.',
     signInToRequest: 'Entrar para pedir a exclusão',
+    goHome: 'Ir para o início',
   },
   /** Painel só da demonstração. */
   demoTools: {
@@ -694,8 +1325,44 @@ export const ptBR = {
     pages: 'Páginas',
     previousPage: 'Página anterior',
     nextPage: 'Próxima página',
+    /** Os botões das páginas no celular, que leem o nome inteiro. */
+    previousPageShort: 'Anterior',
+    nextPageShort: 'Próxima',
     pageOf: (page: number, total: number) => `Página ${page} de ${total}`,
     artists: 'Artistas',
+    /** A escolha do que a busca mostra: músicas e artistas juntos ou separados. */
+    searchIn: {
+      label: 'Mostrar na busca',
+      all: 'Tudo',
+      songs: 'Músicas',
+      artists: 'Artistas',
+    },
+    artistsFound: (count: number) =>
+      count === 1 ? '1 artista' : `${count.toLocaleString('pt-BR')} artistas`,
+    seeAllArtists: (count: number) => `Ver os ${count.toLocaleString('pt-BR')} artistas`,
+    noArtistsTitle: 'Nenhum artista encontrado',
+    noArtistsMessage: 'Busque pelo começo de uma palavra do nome, ou veja as músicas.',
+    exploreByCategory: 'Explore por categoria',
+    massMoments: 'Momentos da missa',
+    massSeasons: 'Tempos litúrgicos',
+    songsOf: (name: string) => `Músicas de ${name}`,
+    seeAll: 'Ver todas',
+    seeAllOf: (name: string) => `Ver todas de ${name}`,
+    seeCatalog: (count: number) =>
+      count === 1 ? 'Ver a única música' : `Ver todas as ${count.toLocaleString('pt-BR')} músicas`,
+    resultsTitle: 'Resultados',
+    allSongs: 'Todas as músicas',
+    found: (count: number) =>
+      count === 1 ? '1 música' : `${count.toLocaleString('pt-BR')} músicas`,
+    activeFilters: 'Filtros ativos',
+    searchFilter: (query: string) => `Busca: ${query}`,
+    removeFilter: (name: string) => `Remover filtro ${name}`,
+    clearFilters: 'Limpar filtros',
+    backToDiscovery: 'Explorar a Biblioteca',
+    originalKey: (key: string) => `Tom ${key}`,
+    /** Rótulo do tom na linha da música, sobre o tom escrito como na cifra. */
+    keyLabel: 'Tom',
+    revision: (revision: number) => `Versão ${revision}`,
   },
   /** A página de um artista: as músicas publicadas com aquele nome. */
   artist: {
@@ -717,8 +1384,40 @@ export const ptBR = {
     proposalTitle: 'Nova versão em moderação',
     proposalNotice: (key: string) =>
       `A versão publicada continua valendo até a análise. Sua proposta, no tom ${key}:`,
+    readingAdjustments: 'Ajustes de leitura',
     readingKey: 'Tom para leitura',
     readingKeyHint: (original: string) => `Muda apenas a sua leitura. Tom original: ${original}.`,
+    openMusicianMode: 'Abrir no modo músico',
+    share: {
+      title: 'Compartilhar a música',
+      linkLabel: 'Link da música',
+      note: 'Quem abrir o link precisa entrar com uma conta na Cecília.',
+      message: (title: string) => `Veja “${title}” na Cecília.`,
+      copyLink: 'Copiar link da música',
+      copiedLink: 'Link copiado.',
+      copyFailed: 'Selecione o link para copiá-lo.',
+      shareLink: 'Compartilhar link da música',
+      whatsApp: 'WhatsApp',
+      telegram: 'Telegram',
+      instagram: 'Copiar link e abrir Instagram',
+      instagramPaste: 'Cole o link na conversa do Instagram.',
+      shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
+    },
+  },
+  /** Desenhos dos acordes no violão, acima da cifra. Cordas numeradas da mais aguda (1) à mais grave (6). */
+  chordDiagrams: {
+    title: 'Acordes da música',
+    /** Folha do desenho de um acorde tocado na cifra, no modo músico do app. */
+    sheetTitle: (name: string) => `Acorde ${name}`,
+    show: (name: string) => `Ver o desenho de ${name}`,
+    diagram: (name: string, parts: readonly string[]) => `${name}: ${parts.join(', ')}`,
+    fromFret: (fret: number) => `a partir da casa ${fret}`,
+    barre: (fret: number, from: number, to: number) =>
+      `pestana na casa ${fret}, da corda ${from} à corda ${to}`,
+    muted: (string: number) => `corda ${string} abafada`,
+    open: (string: number) => `corda ${string} solta`,
+    fretted: (string: number, fret: number, finger: number) =>
+      `corda ${string} na casa ${fret} com o dedo ${finger}`,
   },
   report: {
     open: 'Denunciar música',
@@ -755,10 +1454,14 @@ export const ptBR = {
     seasonsHint: 'Sem marcar nenhum, a música vale para qualquer tempo.',
     themes: 'Categorias',
     themesHint:
-      'Marque Missa para indicar o momento e o tempo litúrgico; as outras servem a retiros e a outros momentos. É opcional.',
+      'Marque Missa para indicar o momento e o tempo litúrgico; as outras servem a retiros e a outros momentos. Resenha/Fraternidade é para músicas de fora da liturgia, como MPB, rock e pop: ao marcá-la, as outras categorias saem, e vice-versa. É opcional.',
     youtube: 'Link do YouTube (opcional)',
     spotify: 'Link do Spotify (opcional)',
     linksHint: 'Onde ouvir a música. A moderação confere junto com a cifra.',
+    versionLinksHint:
+      'Em branco, o link atual não muda. O novo link só vale na música quando a moderação aprovar esta versão.',
+    versionTagsHint:
+      'Os artistas e as marcações vêm como estão hoje e só mudam na música quando a moderação aprovar esta versão.',
     declaration: 'Declaro que tenho autorização para compartilhar esta letra e cifra.',
     shortDeclaration: 'Declaro que tenho autorização para compartilhar',
     submit: 'Enviar para moderação',
@@ -769,7 +1472,7 @@ export const ptBR = {
     pendingTitle: 'Há uma versão aguardando moderação',
     pendingMessage: 'Aguarde a análise antes de propor outra.',
     notAllowedTitle: 'Você não pode propor uma nova versão',
-    notAllowedMessage: 'Só quem enviou a música propõe novas versões.',
+    notAllowedMessage: 'Só quem enviou a música ou a moderação propõe novas versões.',
   },
 
   /** O dia litúrgico nas telas de evento. Os nomes das celebrações vêm do calendário. */
@@ -784,6 +1487,31 @@ export const ptBR = {
     noData: 'Sem dados litúrgicos para esta data.',
     mockCalendar: 'Calendário fictício',
     seasonAndColor: (season: string, color: string) => `${season} · Cor litúrgica: ${color}`,
+  },
+  setlistFile: {
+    brand: 'Cecília',
+    title: 'Repertório do evento',
+    draft: 'Rascunho salvo',
+    published: (revision: number) => `Publicado · Revisão ${revision}`,
+    period: (start: string, end: string, time: string | null) =>
+      `${start} até ${end}${time ? ` às ${time}` : ''}`,
+    cancelled: 'Evento cancelado',
+    songCount: (count: number) => (count === 1 ? '1 música' : `${count} músicas`),
+    songNumber: (number: number) => `Música ${number}`,
+    songUnavailable: 'Música indisponível',
+    originalKey: (key: string) => `Tom original · ${key}`,
+    eventKey: (key: string) => `Tom · ${key}`,
+    unavailableSheet: 'Cifra indisponível no catálogo.',
+    continued: (title: string) => `${title} · continuação`,
+    section: { none: '', verse: 'Verso', chorus: 'Refrão', bridge: 'Ponte' },
+    /** Nomes que o PowerPoint mostra no leiaute e no painel de seleção. */
+    slides: {
+      layout: 'Em branco',
+      heading: 'Título',
+      lyrics: 'Letra',
+      sheet: 'Cifra',
+      part: 'Parte',
+    },
   },
   setlist: {
     title: 'Repertório',
@@ -800,6 +1528,9 @@ export const ptBR = {
       mass: 'Comece pelos momentos abaixo ou busque no catálogo.',
       rehearsal: 'Monte a lista livre do ensaio.',
       retreat: 'Crie o primeiro momento do retiro e escolha as músicas.',
+      'praise-adoration': 'Monte a lista livre de louvor e adoração.',
+      fellowship: 'Monte a lista da resenha com músicas de fora da liturgia.',
+      novena: 'Monte a lista livre da novena.',
     } satisfies Record<EventType, string>,
     momentsWithoutSong: 'Momentos sem música',
     addIn: (moment: string) => `Adicionar em ${moment}`,
@@ -808,6 +1539,30 @@ export const ptBR = {
     addSongTitle: (moment: string) => `Adicionar música: ${moment}`,
     discardAndReload: 'Descartar e recarregar',
     saveDraft: 'Salvar rascunho',
+    reuse: 'Reaproveitar repertório',
+    reuseHint:
+      'Escolha um evento para copiar a última revisão publicada ou, se ainda não foi publicado, o rascunho salvo.',
+    reuseLoading: 'Carregando eventos',
+    reuseCopying: 'Copiando repertório…',
+    reused: 'Repertório copiado para o rascunho.',
+    reuseNoEvents: 'Nenhum outro evento deste tipo neste espaço.',
+    reuseEmptySource: 'Este evento ainda não tem músicas para copiar. Escolha outro evento.',
+    exportDraft: 'Exportar rascunho salvo',
+    exportPublished: 'Exportar revisão publicada',
+    export: 'Exportar repertório',
+    exportShort: 'Exportar',
+    /** Na web, os dois arquivos aparecem juntos; no aparelho, primeiro o arquivo, depois o conteúdo. */
+    exportFile: 'Formato do arquivo',
+    exportPdf: 'PDF',
+    exportPdfHint: 'Para imprimir ou enviar.',
+    exportSlides: 'PowerPoint',
+    exportSlidesHint: 'Para projetar: fundo preto, letra branca.',
+    exportContent: (file: string) => `Conteúdo do ${file}`,
+    exportWithChords: 'Com cifra',
+    exportLyricsOnly: 'Somente letra',
+    exporting: 'Preparando arquivo…',
+    exportError: 'Não foi possível exportar o repertório. Tente novamente.',
+    exportOffline: 'Conecte-se à internet para exportar o repertório.',
     cannotPublish: 'Seu papel permite editar, mas não pode publicar. Peça à coordenação.',
     publish: 'Publicar repertório',
     publishConfirm: 'Publicar',
@@ -825,16 +1580,45 @@ export const ptBR = {
     withdrawn: 'Conteúdo retirado',
     /** Quando o título ainda não é conhecido, em "Subir música". */
     unnamedSong: 'música',
+    openInLibrary: (song: string) => `Ver na Biblioteca: ${song}`,
+    /** Aonde o título da música leva, para o leitor de tela. */
+    titleOpensMusician: 'Abrir no modo músico',
+    titleOpensLibrary: 'Abrir na Biblioteca',
+    /** Ao tocar numa música com o repertório editado e não salvo. */
+    leaveUnsavedTitle: 'Sair do evento sem salvar?',
+    leaveUnsavedMessage:
+      'O que você mudou no repertório ainda não foi salvo e pode se perder. Salve o rascunho antes de sair.',
+    leaveUnsaved: 'Sair sem salvar',
     moment: 'Momento',
     momentOf: (song: string) => `Momento de ${song}`,
     noMoment: 'Sem momento',
     key: 'Tom',
+    capoOf: (song: string) => `Capotraste de ${song}`,
     keyNamed: (key: string) => `Tom ${key}`,
     keyOf: (song: string) => `Tom de ${song}`,
     moveUp: (song: string) => `Subir ${song}`,
     moveDown: (song: string) => `Descer ${song}`,
     repeat: (song: string) => `Repetir ${song}`,
     remove: (song: string) => `Remover ${song}`,
+    itemActions: (song: string) => `Mais ações de ${song}`,
+    /** Rótulos visíveis no menu de cada música; o nome acessível leva o título. */
+    actions: {
+      openInLibrary: 'Ver na Biblioteca',
+      moveUp: 'Subir',
+      moveDown: 'Descer',
+      repeat: 'Repetir',
+      remove: 'Remover',
+      changeMoment: 'Mudar momento',
+    },
+    changeMomentOf: (song: string) => `Mudar momento de ${song}`,
+    /** Barra de publicação: o estado do rascunho e o que os músicos veem. */
+    draftUnsaved: 'Há alterações ainda não salvas.',
+    draftUpToDate: 'Tudo salvo no rascunho.',
+    musiciansStillSee: (revision: number) => `Os músicos ainda veem a revisão ${revision}.`,
+    musiciansSee: (revision: number) => `Os músicos veem a revisão ${revision}.`,
+    musiciansSeeNothing: 'Os músicos ainda não veem este repertório.',
+    aloneNotPublished: 'Ainda não publicado.',
+    alonePublished: (revision: number) => `Revisão ${revision} publicada.`,
     newMoment: 'Novo momento',
     newMomentName: 'Nome do novo momento',
     newMomentExample: 'Ex.: Adoração',
@@ -848,9 +1632,26 @@ export const ptBR = {
     missingMomentName: 'Informe o nome do momento.',
     momentNameTaken: 'Já existe um momento com esse nome.',
   },
+  /** Cifras de mesmo título numa lista: o que as diferencia. */
+  lookalikes: {
+    byArtist: (artist: string) => `de ${artist}`,
+    version: (revision: number) => `versão ${revision}`,
+    key: (key: string) => `tom ${key}`,
+    option: (position: number, count: number) => `opção ${position} de ${count}`,
+    versionAndKey: (revision: number, key: string) => `Versão ${revision} · tom ${key}`,
+    facts: (parts: readonly string[]) => parts.join(' · '),
+    showPreview: 'Ver prévia',
+    showPreviewOf: (song: string, details: readonly string[]) =>
+      `Ver prévia de ${[song, ...details].join(', ')}`,
+    previewOf: (song: string, details: readonly string[]) =>
+      `Prévia da cifra de ${[song, ...details].join(', ')}`,
+  },
   songPicker: {
     choose: 'Escolher',
     chooseSong: (song: string) => `Escolher ${song}`,
+    /** Com o que distingue a música de outra da lista de mesmo título (`lookalikes`). */
+    chooseSongWith: (song: string, details: readonly string[]) =>
+      `Escolher ${song}, ${details.join(', ')}`,
     suggestions: 'Sugestões',
     searchingSuggestions: 'Buscando sugestões',
     noSuggestions: 'Sem sugestões para este momento. Use a busca abaixo.',
@@ -862,6 +1663,11 @@ export const ptBR = {
   },
   musician: {
     title: 'Modo músico',
+    /** O acorde do tom, para entrar à capela. */
+    giveKey: 'Dar o tom',
+    giveKeyOf: (key: string) => `Dar o tom de ${spokenKey(key)}`,
+    stopKey: 'Parar o som',
+    stopKeyShort: 'Parar',
     opening: 'Abrindo o repertório',
     nothingPublishedTitle: 'Nenhum repertório publicado',
     nothingPublishedMessage: 'O modo músico usa a revisão publicada pela coordenação.',
@@ -872,7 +1678,10 @@ export const ptBR = {
     backToCopies: 'Voltar às cópias',
     offline: 'Sem conexão',
     localCopy: 'Cópia baixada',
-    reading: 'Lendo do servidor',
+    /** A música tocada no evento não está na lista que abriu. */
+    songNotInCopy: 'A música escolhida não está na cópia baixada. O modo músico abriu na primeira.',
+    songNotInSetlist:
+      'A música escolhida não está neste repertório. O modo músico abriu na primeira.',
     readingSimulated: 'Lendo do servidor (simulado)',
     revision: (revision: number) => `Revisão ${revision}`,
     updateRevision: 'Atualizar para a revisão nova',
@@ -885,15 +1694,816 @@ export const ptBR = {
     smallerFont: 'Diminuir fonte',
     largerFont: 'Aumentar fonte',
     showChords: 'Mostrar acordes',
+    showChordDiagrams: 'Mostrar desenhos dos acordes',
+    showRiffs: 'Mostrar riffs e dedilhados',
+    autoScroll: 'Rolagem automática',
+    slowerScroll: 'Rolagem mais lenta',
+    fasterScroll: 'Rolagem mais rápida',
+    scrollSpeed: (level: number, total: number) => `Velocidade ${level} de ${total}`,
+    /** Ajustes de leitura: o que sai da barra de baixo para não cobrir a cifra. */
+    readingSettings: 'Ajustes de leitura',
+    settingsShort: 'Ajustes',
+    fontSize: 'Tamanho da letra',
+    fontSizeValue: (pixels: number) => `${pixels} px`,
+    scrollSpeedLabel: 'Velocidade da rolagem',
+    scrollSpeedValue: (level: number, total: number) => `${level} de ${total}`,
+    showSection: 'Mostrar',
+    rehearsalHint: 'YouTube e Spotify sob o título',
+    stageTheme: 'Tema do palco',
+    themeLight: 'Claro',
+    themeDark: 'Escuro',
+    enterFocus: 'Entrar no modo foco',
+    scrollShort: 'Rolar',
+    pauseShort: 'Pausar',
+    startAutoScroll: 'Rolar automaticamente',
+    pauseAutoScroll: 'Pausar rolagem',
     rehearsalMode: 'Modo ensaio',
     focusMode: 'Modo foco',
     key: 'Tom',
     personalKey: (eventKey: string) => `Tom pessoal (evento: ${eventKey})`,
     backToEventKey: 'Voltar ao tom do evento',
+    openingSong: 'Abrindo a música',
+    songNotAvailableTitle: 'Música indisponível',
+    songNotAvailableMessage: 'O modo músico da Biblioteca só abre músicas publicadas.',
+    songOriginalKey: (originalKey: string) => `Tom pessoal (original: ${originalKey})`,
+    backToOriginalKey: 'Voltar ao tom original',
+    backToSong: 'Voltar à música',
     items: 'Itens do repertório',
     previous: 'Anterior',
     next: 'Próxima',
     position: (item: number, total: number) => `${item} de ${total}`,
+  },
+  /** Playlists pessoais (BR33 a BR36, ADR-037). */
+  /** Apresentação para quem abre o app pela primeira vez (BR52). */
+  onboarding: {
+    label: 'Conheça o Cecília',
+    skip: 'Pular',
+    next: 'Próximo',
+    back: 'Voltar',
+    progress: (current: number, total: number) => `Passo ${current} de ${total}`,
+    welcome: {
+      title: 'Boas-vindas ao app do seu ministério de música',
+      text: 'Repertório, cifras no tom certo e tudo para tocar e cantar, do ensaio ao altar.',
+      start: 'Conhecer o app',
+      haveAccount: 'Já tenho conta · Entrar',
+    },
+    steps: {
+      setlists: {
+        eyebrow: 'Eventos e repertório',
+        title: 'O repertório de cada celebração',
+        text: 'A coordenação monta pelos momentos da missa e publica. O ministério todo recebe o aviso e vê na hora.',
+        features: {
+          a: 'Agenda e calendário litúrgico',
+          b: 'Momentos da missa',
+          c: 'PDF e PowerPoint',
+        },
+      },
+      library: {
+        eyebrow: 'Biblioteca',
+        title: 'Todas as cifras num só lugar',
+        text: 'Busque pelo título ou pelo artista e escolha ver músicas, artistas ou tudo junto. Filtre pelo momento da missa e pelo tempo litúrgico.',
+        features: { a: 'Músicas e artistas', b: 'Momentos e tempos', c: 'Contribuir com cifra' },
+      },
+      playlists: {
+        eyebrow: 'Playlists',
+        title: 'As suas listas para ensaiar',
+        text: 'Junte músicas da Biblioteca com o seu tom e o seu capotraste. Toque no modo músico, baixe para usar sem internet e, se você coordena, transforme em evento.',
+        features: { a: 'Listas pessoais', b: 'Sem internet', c: 'Vira evento' },
+      },
+      chords: {
+        eyebrow: 'Cifras',
+        title: 'A cifra no seu tom',
+        text: 'Mude o tom, escolha o capotraste e veja o desenho de cada acorde. Só a sua leitura muda.',
+        features: { a: 'Tom para leitura', b: 'Capotraste', c: 'Desenho dos acordes' },
+      },
+      stage: {
+        eyebrow: 'Na hora de tocar',
+        title: 'Do ensaio ao altar',
+        text: 'Letra grande, rolagem automática e a tela sempre acesa. Ajuste o capotraste ali mesmo, dê o tom para entrar à capela e ache o tom para a sua voz. Com o repertório baixado, toque sem internet.',
+        features: { a: 'Modo músico', b: 'Dar o tom', c: 'Sem internet' },
+      },
+      warmup: {
+        eyebrow: 'Treino vocal',
+        title: 'Voz aquecida e em evolução',
+        text: 'Aqueça com a nota tocada para acompanhar e evolua por trilhas de extensão, afinação e sustentação. O app ouve a sua voz, sem gravar, e diz se a nota está no lugar.',
+        features: { a: 'Aquecimento guiado', b: 'Trilhas para evoluir', c: 'Retorno pela voz' },
+      },
+      /** Afinador e metrônomo; sem o afinador (desligado na web por configuração), só o metrônomo. */
+      instrument: {
+        eyebrow: 'Afinador e metrônomo',
+        title: 'Instrumento afinado, tempo certo',
+        text: 'O afinador ouve pelo microfone, sem gravar nem enviar nada, e o metrônomo marca o andamento e o acento do compasso. Os dois funcionam sem internet.',
+        features: { a: 'Afinador', b: 'Metrônomo', c: 'Sem internet' },
+      },
+      metronome: {
+        eyebrow: 'Metrônomo',
+        title: 'O tempo certo da música',
+        text: 'O metrônomo marca o andamento e o acento do compasso. Dá para achar o andamento tocando no ritmo, e funciona sem internet.',
+        features: { a: 'Andamento', b: 'Marcar com toques', c: 'Sem internet' },
+      },
+    },
+    start: {
+      eyebrow: 'Para começar',
+      title: 'Como você quer usar o Cecília?',
+      text: 'Dá para mudar depois: um ministério novo ou um convite entram pelo Perfil.',
+      label: 'Como começar',
+      choices: {
+        invite: {
+          title: 'Tenho um convite',
+          text: 'Entre com o link ou o código que a coordenação enviou',
+          action: 'Criar conta e usar o convite',
+        },
+        create: {
+          title: 'Criar um ministério',
+          text: 'Para quem coordena: convide músicos e cantores',
+          action: 'Criar conta e o ministério',
+        },
+        explore: {
+          title: 'Explorar sozinho',
+          text: 'Meu espaço: cifras e playlists só para você',
+          action: 'Criar conta e explorar',
+        },
+      },
+    },
+  },
+  /** Treino vocal: aquecimento (rotinas), trilhas para evoluir, exercícios livres e a sugestão. */
+  warmup: {
+    title: 'Treino vocal',
+    eyebrow: 'Para quem canta',
+    intro: 'Sem esforço nem dor: se incomodar, pare e descanse a voz.',
+    routinesTitle: 'Aquecer e descansar',
+    tracksTitle: 'Evoluir a voz',
+    tracksIntro: 'Treinos curtos por habilidade, com a voz já aquecida. Bastam alguns por semana.',
+    exercisesTitle: 'Exercícios livres',
+    minutes: (minutes: number) => `${minutes} min`,
+    routines: {
+      'before-event': { title: 'Antes do evento', text: 'Respiração, lábios, sirene e escalas' },
+      quick: { title: 'Rápido', text: 'Quando falta pouco tempo' },
+      full: { title: 'Completo', text: 'Para ensaios e dias sem pressa' },
+      'cool-down': { title: 'Desaquecer', text: 'Depois de cantar, para soltar a voz' },
+    },
+    exercises: {
+      breathing: {
+        title: 'Respiração',
+        short: 'Inspirar, segurar e soltar',
+        instruction: 'Inspire pelo nariz em 4 tempos, segure 4 e solte o ar em “sss” por 8.',
+      },
+      relaxation: {
+        title: 'Relaxamento',
+        short: 'Pescoço, ombros e mandíbula',
+        instruction:
+          'Gire os ombros para trás, incline a cabeça devagar para cada lado e solte a mandíbula.',
+      },
+      'lip-trill': {
+        title: 'Vibração de lábios',
+        short: 'Lábios em “brrr” nas notas',
+        instruction:
+          'Lábios soltos e ar contínuo: faça “brrr” seguindo as notas. O tom sobe meio tom por vez e depois desce.',
+      },
+      siren: {
+        title: 'Sirene',
+        short: 'Do grave ao agudo, leve',
+        instruction: 'Com “uuu”, deslize do grave ao agudo e volte, sem forçar no alto.',
+      },
+      scales: {
+        title: 'Escalas',
+        short: 'Cinco notas, subindo e voltando',
+        instruction:
+          'Cante “má, mé, mi, mó, mu” em cinco notas e volte. O tom sobe meio tom por vez e depois desce.',
+      },
+      articulation: {
+        title: 'Articulação',
+        short: 'Trava-línguas cantado',
+        instruction:
+          'Cante “o rato roeu a roupa do rei de Roma” nas notas, articulando cada sílaba.',
+      },
+      'light-high': {
+        title: 'Agudo leve',
+        short: 'Do grave à oitava com “nei”',
+        instruction:
+          'Cante “nei” bem leve, com volume de conversa. Se o som apertar, diminua ou pule.',
+      },
+      'low-descent': {
+        title: 'Descida ao grave',
+        short: 'Notas graves sem empurrar',
+        instruction:
+          'Desça com “uu” relaxado, sem empurrar o ar nem baixar o queixo. Se a nota sumir, pare nela.',
+      },
+      'find-note': {
+        title: 'Ache a nota',
+        short: 'Entrar direto no tom',
+        instruction:
+          'Ouça a nota inteira, imagine o som e só então cante “uu”, sem escorregar até ela.',
+      },
+      steps: {
+        title: 'Degraus',
+        short: 'Voltar sempre à primeira nota',
+        instruction:
+          'Cante “lá” saindo da primeira nota e voltando a ela, com o mesmo tom em cada volta.',
+      },
+      thirds: {
+        title: 'Terças',
+        short: 'Pular uma nota da escala',
+        instruction:
+          'Cante “lá” pulando uma nota por vez. É a distância mais comum na segunda voz.',
+      },
+      echo: {
+        title: 'Eco sem apoio',
+        short: 'Cantar sem o som e conferir',
+        instruction: 'Ouça, cante sem o som e confira quando ele voltar.',
+      },
+      leaps: {
+        title: 'Saltos',
+        short: 'Da terça à oitava',
+        instruction: 'Imagine a nota de cima antes de saltar. Chegue leve, sem escorregar.',
+      },
+      'straight-tone': {
+        title: 'Som reto',
+        short: 'Uma nota firme, sem ondular',
+        instruction:
+          'Segure “ô” com a mesma altura e o mesmo volume do começo ao fim, como uma linha.',
+      },
+      swell: {
+        title: 'Crescer e diminuir',
+        short: 'Volume que cresce e volta',
+        instruction: 'Comece baixo, cresça até a metade e diminua, sem mudar a altura da nota.',
+      },
+      'long-tone': {
+        title: 'Nota longa',
+        short: 'Fôlego para a frase inteira',
+        instruction:
+          'Solte o ar aos poucos e segure até o fim. Se faltar ar, pare antes de apertar.',
+      },
+      'slow-wave': {
+        title: 'Onda lenta',
+        short: 'Duas notas vizinhas, ligadas',
+        instruction: 'Alterne as duas notas vizinhas sem parar o som, com queixo e pescoço soltos.',
+      },
+      'rising-wave': {
+        title: 'Onda que acelera',
+        short: 'Da onda lenta ao vibrato',
+        instruction:
+          'A onda começa lenta e acelera. Deixe a voz balançar sozinha na última nota, sem sacudir a mandíbula.',
+      },
+      'free-vibrato': {
+        title: 'Reto e solto',
+        short: 'Do som reto ao vibrato',
+        instruction:
+          'Comece reto e, na metade, relaxe para o vibrato aparecer. Se não vier hoje, tudo bem: não force.',
+      },
+      'head-descent': {
+        title: 'Descida suave',
+        short: 'Do agudo ao grave, sem quebra',
+        instruction: 'Comece leve no alto e traga a mesma leveza até embaixo.',
+      },
+      passage: {
+        title: 'Passagem',
+        short: 'Uma oitava, nota por nota',
+        instruction: 'Suba e desça com “gu”. Perto da quebra, diminua o volume em vez de empurrar.',
+      },
+      recitation: {
+        title: 'Nota de recitação',
+        short: 'Texto em uma nota só',
+        instruction:
+          'Fale um verso curto cantando em uma nota só, com clareza, e termine com as duas últimas notas.',
+      },
+      'long-recitation': {
+        title: 'Recitação longa',
+        short: 'Verso inteiro em um fôlego',
+        instruction:
+          'Diga um verso mais longo na mesma nota e guarde ar para o final. Respire na pontuação.',
+      },
+      melisma: {
+        title: 'Melisma',
+        short: 'Várias notas em uma sílaba',
+        instruction: 'Cante todas as notas em um “a” só, leves e separadas, sem repetir a vogal.',
+      },
+      release: {
+        title: 'Soltar a voz',
+        short: 'Descidas leves e relaxadas',
+        instruction: 'Desça com “uu” quase suspirado, cada vez mais leve.',
+      },
+    },
+    /** As trilhas para evoluir: o que cada uma treina, os níveis e o que muda depois do treino. */
+    tracks: {
+      range: {
+        title: 'Extensão',
+        text: 'Graves e agudos com conforto',
+        goal: 'Alcançar notas novas aos poucos. O exercício avança meio tom por nível, só depois de treinos confortáveis.',
+      },
+      tuning: {
+        title: 'Afinação',
+        text: 'Achar e manter a nota',
+        goal: 'Entrar no tom certo, acertar os saltos e cantar sem apoio.',
+      },
+      steady: {
+        title: 'Sustentação',
+        text: 'Nota firme até o fim da frase',
+        goal: 'Segurar a nota com altura e volume iguais. O som reto ajuda a misturar as vozes no coral.',
+      },
+      vibrato: {
+        title: 'Vibrato',
+        text: 'Da nota reta à onda solta',
+        goal: 'Sentir a voz ondular sem tensão. O vibrato vem com o tempo; não tenha pressa.',
+      },
+      registers: {
+        title: 'Passagem',
+        text: 'Sem quebra entre grave e agudo',
+        goal: 'Ligar a voz de peito à voz de cabeça com suavidade.',
+      },
+      psalm: {
+        title: 'Salmo',
+        text: 'Recitar com clareza e fôlego',
+        goal: 'Cantar o texto em uma nota só, com boa dicção, e terminar a frase com calma.',
+      },
+    },
+    track: {
+      level: 'Nível',
+      levelName: (level: number) => `Nível ${level}`,
+      levelOf: (level: number, total: number) => `Nível ${level} de ${total}`,
+      rangeHint: 'Os próximos níveis abrem com treinos confortáveis.',
+      progress: (done: number, needed: number) =>
+        `${done} de ${needed} treinos confortáveis neste nível`,
+      warmFirst: 'Aqueça a voz antes. O tempo só começa quando você tocar em “Começar”.',
+      exercises: 'Exercícios deste nível',
+      train: (minutes: string) => `Treinar por ${minutes}`,
+      doneTitle: 'Treino feito',
+      question: 'Como a voz ficou?',
+      feelings: { comfortable: 'Confortável', hard: 'Puxado', discomfort: 'Incomodou' },
+      outcomes: {
+        counted: 'Treino contado. Volte outro dia para o próximo.',
+        'level-up': 'Você passou de nível.',
+        'top-level': 'Você está no último nível. Continue para manter a voz em forma.',
+        'already-today': 'O treino de hoje já contou. A voz também evolui no descanso.',
+        'too-short': 'Este treino foi curto e não contou para o nível.',
+        kept: 'Tudo bem. Fique neste nível até ficar confortável.',
+        eased:
+          'Descanse a voz hoje. O próximo treino volta a um nível mais leve. Se a dor ou a rouquidão continuar, procure um fonoaudiólogo ou um médico.',
+      },
+      back: 'Voltar às trilhas',
+    },
+    /** Minha extensão: medir com o microfone ou informar as notas, para os exercícios caberem. */
+    span: {
+      title: 'Minha extensão',
+      intro:
+        'Da nota mais grave à mais aguda que saem com conforto. Com ela, os exercícios cabem na sua voz.',
+      cardEmpty: 'Descubra em um minuto',
+      value: (lowest: string, highest: string) => `${lowest} a ${highest}`,
+      yours: 'Sua extensão',
+      voiceTypes: {
+        bass: 'baixo',
+        baritone: 'barítono',
+        tenor: 'tenor',
+        contralto: 'contralto',
+        'mezzo-soprano': 'mezzo-soprano',
+        soprano: 'soprano',
+      },
+      /** Um tipo de voz ou os dois entre os quais ela fica; a ressalva nunca sai. */
+      voiceTypeHint: (types: readonly string[]) => {
+        const region =
+          types.length > 1
+            ? `fica entre ${types.map((type) => `a de ${type}`).join(' e ')}`
+            : `lembra a de ${types.join('')}`;
+        return `Sua região ${region}. É só uma dica: o timbre e as notas em que a voz fica mais à vontade também contam.`;
+      },
+      change: 'Mudar a extensão',
+      measure: 'Medir com o microfone',
+      measureHint:
+        'Faça com a voz aquecida. O som é analisado no aparelho e nunca é gravado nem enviado.',
+      steps: { lowest: 'Parte 1 de 2: o grave', highest: 'Parte 2 de 2: o agudo' },
+      instructions: {
+        lowest: 'Cante “uu” e desça devagar. Segure cada nota um instante e pare antes de forçar.',
+        highest:
+          'Agora suba devagar com “uu”, leve. Segure cada nota um instante e pare antes de apertar.',
+      },
+      now: 'Agora',
+      quiet: 'Cante e segure uma nota',
+      soFar: { lowest: 'Mais grave até agora', highest: 'Mais aguda até agora' },
+      none: 'Nenhuma ainda',
+      confirm: { lowest: 'Esta é a mais grave', highest: 'Esta é a mais aguda' },
+      redo: 'Refazer esta parte',
+      measured: (lowest: string, highest: string) =>
+        `Medimos ${lowest} a ${highest}. Ainda falta guardar: confira as notas e toque em “Usar esta extensão”.`,
+      measuredNarrow: (lowest: string, highest: string) =>
+        `Medimos ${lowest} a ${highest}, mas ainda não dá para usar.`,
+      measureAgain: 'Medir de novo',
+      cancel: 'Parar de medir',
+      denied: 'Para medir, permita o uso do microfone. Você também pode informar as notas abaixo.',
+      byHand: 'Ajustar à mão',
+      byHandHint: 'Confira a medida ou informe as notas com um piano ou o afinador.',
+      lowest: 'Nota mais grave',
+      highest: 'Nota mais aguda',
+      checks: {
+        inverted: 'A nota mais aguda precisa ficar acima da mais grave.',
+        narrow:
+          'Os exercícios precisam de ao menos uma oitava. Meça de novo com a voz aquecida ou use grave, média ou aguda por enquanto.',
+      },
+      save: 'Usar esta extensão',
+      saved: 'Pronto. Os exercícios agora cabem na sua voz.',
+      restartsTrack: 'A trilha de extensão recomeça do nível 1, a partir da nova medida.',
+      remove: 'Voltar para grave, média ou aguda',
+      removed: 'Extensão apagada deste aparelho.',
+    },
+    voice: 'Sua voz',
+    voices: { low: 'Grave', medium: 'Média', high: 'Aguda' },
+    voiceStarts: { low: 'Começa em Dó 3', medium: 'Começa em Sol 3', high: 'Começa em Dó 4' },
+    tempo: 'Andamento',
+    tempos: { slow: 'Lento', normal: 'Normal', fast: 'Rápido' },
+    /** O que se canta em cada exercício; vazio nos que não usam a voz. */
+    syllables: {
+      breathing: '',
+      relaxation: '',
+      'lip-trill': 'brrr',
+      siren: 'uuu',
+      scales: 'má, mé, mi, mó, mu',
+      articulation: 'o rato roeu a roupa do rei de Roma',
+      'light-high': 'nei',
+      'low-descent': 'uu',
+      'find-note': 'uu',
+      steps: 'lá',
+      thirds: 'lá',
+      echo: 'lá',
+      leaps: 'lá',
+      'straight-tone': 'ô',
+      swell: 'a',
+      'long-tone': 'ô',
+      'slow-wave': 'ô',
+      'rising-wave': 'ô',
+      'free-vibrato': 'a',
+      'head-descent': 'u',
+      passage: 'gu',
+      recitation: 'um verso que você conheça',
+      'long-recitation': 'um verso que você conheça',
+      melisma: 'a',
+      release: 'uu',
+    },
+    guideHint: 'Ouça o exemplo e cante quando ele se repetir.',
+    /** O microfone nos exercícios: o app ouve a voz na vez de cantar e diz o que mediu. */
+    ear: {
+      turnOn: 'Usar o microfone',
+      turnOnHint:
+        'O app ouve você cantar e diz se a nota está no lugar. O som é analisado no aparelho e nunca é gravado nem enviado.',
+      starting: 'Abrindo o microfone…',
+      listening: 'Microfone ligado. Na sua vez, cante sem o som.',
+      turnOff: 'Desligar o microfone',
+      /** O microfone negado não impede o exercício; as demais falhas são as do afinador. */
+      denied: 'Para ouvir sua voz, permita o uso do microfone. O exercício funciona sem ele.',
+      places: {
+        'far-below': 'Bem abaixo',
+        below: 'Um pouco abaixo',
+        in: 'No lugar',
+        above: 'Um pouco acima',
+        'far-above': 'Bem acima',
+      },
+      notes: (inPlace: number, heard: number) =>
+        `${inPlace} de ${heard} ${heard === 1 ? 'nota' : 'notas'} no lugar`,
+      octaves: { below: ', uma oitava abaixo do som', above: ', uma oitava acima do som' },
+      drifts: {
+        'far-below': 'bem abaixo',
+        below: 'um pouco abaixo',
+        above: 'um pouco acima',
+        'far-above': 'bem acima',
+      },
+      /** `out` notas fora do lugar, de `heard` ouvidas. */
+      tendency: (drift: string, out: number, heard: number) => {
+        if (heard === 1) return ` Ela ficou ${drift}.`;
+        if (out === heard) return ` Elas ficaram ${drift}.`;
+        return out === 1 ? ` A outra ficou ${drift}.` : ` As outras ficaram ${drift}.`;
+      },
+      partial: ' As notas rápidas não entram na conta.',
+      heldDrift: (drift: string) => ` A nota ficou ${drift} da pedida.`,
+      waved: (extent: string) =>
+        `A nota ondulou ${extent} cents para cada lado. Aqui, tente deixá-la reta.`,
+      unheard: 'Não ouvi bem. Chegue perto do aparelho ou procure um lugar silencioso.',
+      steadiness: {
+        firm: (cents: string) => `Nota firme: variou ${cents} cents.`,
+        almost: (cents: string) => `Quase firme: variou ${cents} cents.`,
+        wavering: (cents: string) => `A nota balançou: variou ${cents} cents.`,
+      },
+      vibrato: (rate: string, extent: string) =>
+        `Vibrato de ${rate} ondas por segundo, com ${extent} cents para cada lado.`,
+      paces: {
+        slow: ' Mais lento que o comum.',
+        usual: ' Está na faixa comum.',
+        fast: ' Mais rápido que o comum: relaxe.',
+      },
+      noVibrato: 'Ainda sem uma onda regular. Tudo bem: não force.',
+      decimal: (value: number) => value.toFixed(1).replace('.', ','),
+    },
+    cues: {
+      listen: 'Ouça',
+      ready: 'Prepare-se',
+      sing: 'Cante',
+      check: 'Confira',
+      rest: 'Respire',
+    },
+    breaths: {
+      in: 'Inspire',
+      hold: 'Segure',
+      out: 'Solte em “sss”',
+      free: 'Respire à vontade',
+    },
+    noVoice: 'Este exercício não usa a voz.',
+    step: (current: number, total: number) => `Passo ${current} de ${total}`,
+    timeLeft: 'Tempo que falta',
+    listen: 'Ouvir as notas',
+    listenShort: 'Ouvir',
+    pause: 'Pausar',
+    resume: 'Continuar',
+    skip: 'Pular',
+    exit: 'Sair do aquecimento',
+    start: 'Começar',
+    doneTitle: 'Voz aquecida',
+    exerciseDoneTitle: 'Exercício feito',
+    coolDownDoneTitle: 'Voz descansada',
+    coolDownDoneTip: 'Beba água e fale pouco nos próximos minutos.',
+    doneSummary: (minutes: number, exercises: number) =>
+      `${minutes === 0 ? 'Menos de 1 min' : `${minutes} min`} · ${exercises === 1 ? '1 exercício' : `${exercises} exercícios`}`,
+    doneTip: 'Beba água e poupe a voz até cantar.',
+    /** O fim de quem pulou mais da metade: não se diz que a voz aqueceu nem descansou. */
+    shortTitle: 'Você pulou a maior parte',
+    shortTip: 'A voz ainda não aqueceu. Se puder, faça a rotina Rápido antes de cantar.',
+    coolDownShortTip: 'Beba água e fale pouco nos próximos minutos.',
+    exerciseShortTip: 'Faça o exercício de novo quando quiser.',
+    moreExercises: 'Mais exercícios',
+    openEvent: 'Abrir o evento',
+    suggestion: {
+      label: 'Sugestão de aquecimento',
+      startsIn: (minutes: number) => `Começa em ${minutes} min`,
+      title: (event: string) => `Aqueça a voz para ${event}`,
+      routine: (minutes: number) => `${minutes} min · respiração, lábios, sirene e escalas`,
+      start: 'Começar aquecimento',
+      dismiss: 'Agora não',
+    },
+    suggestToggle: 'Sugerir antes dos eventos',
+    suggestToggleNote: 'Uma hora antes de cada evento do ministério, até ele começar.',
+  },
+  playlists: {
+    title: 'Playlists',
+    intro:
+      'Listas de músicas da Biblioteca para ensaiar, tocar ou levar para um evento. Só você as vê.',
+    loading: 'Carregando as playlists',
+    listLabel: 'Suas playlists',
+    nameLabel: 'Nome da playlist',
+    namePlaceholder: 'Ex.: Ensaio de sábado',
+    create: 'Criar playlist',
+    newPlaylist: 'Nova playlist',
+    playNamed: (name: string) => `Tocar ${name}`,
+    creating: 'Criando a playlist',
+    emptyTitle: 'Nenhuma playlist ainda',
+    emptyMessage: 'Crie uma playlist e adicione músicas da Biblioteca.',
+    songCount: (count: number) => (count === 1 ? '1 música' : `${count} músicas`),
+    keyOf: (key: string) => `Tom ${key}`,
+    back: 'Voltar às playlists',
+    rename: 'Renomear',
+    newNameLabel: 'Novo nome da playlist',
+    saveName: 'Salvar nome',
+    cancel: 'Cancelar',
+    delete: 'Excluir playlist',
+    deleteQuestion: (name: string) =>
+      `Excluir a playlist "${name}"? As músicas continuam na Biblioteca.`,
+    confirmDelete: 'Excluir',
+    play: 'Abrir no modo músico',
+    playFrom: (title: string) => `Tocar a partir de ${title}`,
+    createEvent: 'Criar evento com esta playlist',
+    songsHeading: 'Músicas',
+    songsLabel: 'Músicas da playlist',
+    noSongs: 'Esta playlist está vazia. Busque uma música abaixo para adicionar.',
+    moveUp: (title: string) => `Subir ${title}`,
+    moveDown: (title: string) => `Descer ${title}`,
+    removeSong: (title: string) => `Tirar ${title} da playlist`,
+    addHeading: 'Adicionar músicas',
+    addHint: 'Busque na Biblioteca. A música vai para o fim da lista.',
+    searchLabel: 'Buscar na Biblioteca',
+    searching: 'Buscando',
+    nothingFound: 'Nenhuma música encontrada.',
+    add: 'Adicionar',
+    addSong: (title: string) => `Adicionar ${title}`,
+    download: 'Baixar playlist',
+    downloadSimulated: 'Baixar playlist (simulado)',
+    progress: 'Baixando playlist',
+    addedSong: (title: string) => `"${title}" entrou na playlist.`,
+    alreadyIn: 'Já está na playlist',
+    limit: 'Uma playlist tem no máximo 200 músicas.',
+    /** Nas telas da música e das playlists. */
+    addToPlaylist: 'Adicionar à playlist',
+    addToPlaylistTitle: 'Adicionar a uma playlist',
+    chooseOrCreate: 'Escolha uma playlist ou crie uma nova.',
+    noPlaylistsYet: 'Você ainda não tem playlists.',
+    addedTo: (name: string) => `Adicionada a "${name}".`,
+    createAndAdd: 'Criar e adicionar',
+    stale: 'A playlist mudou em outro aparelho. Atualizamos a tela; repita a alteração.',
+    /** Recusas do servidor, pelo código da resposta. */
+    refusals: {
+      'invalid-playlist-name': 'O nome da playlist precisa ter de 1 a 80 caracteres.',
+      'playlist-limit': 'Você chegou ao limite de 50 playlists. Exclua uma para criar outra.',
+      'duplicate-song': 'A mesma música não pode aparecer duas vezes na playlist.',
+      'too-many-songs': 'Uma playlist tem no máximo 200 músicas.',
+      'song-unavailable': 'Esta música não está mais disponível na Biblioteca.',
+    } as Readonly<Record<string, string>>,
+    musician: {
+      opening: 'Abrindo a playlist',
+      emptyTitle: 'Playlist vazia',
+      emptyMessage: 'Adicione músicas à playlist para tocá-las no modo músico.',
+      notFoundTitle: 'Playlist não encontrada',
+      notFoundMessage: 'Ela pode ter sido excluída.',
+      downloadFirst: 'Baixe a playlist antes de ficar sem conexão para tocar offline.',
+      back: 'Voltar à playlist',
+      items: 'Músicas da playlist',
+      update: 'Atualizar a cópia',
+      playlistTag: 'Playlist',
+    },
+    /** Usar a playlist no repertório de um evento de lista livre (BR34). */
+    useInEvent: {
+      action: 'Usar uma playlist',
+      hint: 'As músicas entram na ordem da playlist, no tom original. Depois disso, a playlist e o evento seguem separados.',
+      loading: 'Carregando as playlists',
+      none: 'Você ainda não tem playlists com músicas.',
+      copying: 'Copiando a playlist',
+    },
+    /** Criar o evento já com a playlist, a partir da própria playlist. */
+    eventForm: {
+      fromPlaylist: (name: string) => `Playlist: ${name}`,
+      hint: 'As músicas da playlist serão copiadas para o repertório, na ordem e no tom original.',
+      typeNotice:
+        'Missa e retiro pedem momentos: use ensaio, louvor e adoração ou resenha/fraternidade.',
+      copyFailed:
+        'O evento foi criado, mas não foi possível copiar a playlist. Use "Usar uma playlist" no repertório.',
+    },
+  },
+  /** Compartilhar o repertório publicado de um evento por link (BR40). */
+  setlistShare: {
+    title: 'Compartilhar o repertório',
+    intro:
+      'Gere um link para outro ministério ver, tocar ou usar este repertório. Vai só o que foi publicado, sem local nem pessoas.',
+    loading: 'Verificando o compartilhamento',
+    create: 'Gerar link',
+    createAnother: 'Gerar outro link',
+    creating: 'Gerando o link',
+    activeLinks: (count: number) => (count === 1 ? '1 link ativo.' : `${count} links ativos.`),
+    sharedSince: (date: string) => `Compartilhado desde ${date}.`,
+    linkOnce: 'Este link aparece só agora. Copie ou envie; depois, gere outro se precisar.',
+    linkLabel: 'Link do repertório',
+    message: (title: string) => `Veja o repertório de “${title}” na Cecília.`,
+    note: 'Quem abrir o link precisa entrar com uma conta na Cecília e verá sempre a última publicação.',
+    copyLink: 'Copiar link do repertório',
+    copiedLink: 'Link copiado.',
+    copyFailed: 'Selecione o link para copiá-lo.',
+    shareLink: 'Compartilhar link do repertório',
+    whatsApp: 'WhatsApp',
+    telegram: 'Telegram',
+    instagram: 'Copiar link e abrir Instagram',
+    instagramPaste: 'Cole o link na conversa do Instagram.',
+    shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
+    stop: 'Parar de compartilhar',
+    stopQuestion: 'Os links já enviados deixam de abrir. Parar de compartilhar?',
+    confirmStop: 'Parar',
+    stopped: 'Nenhum link deste repertório abre mais.',
+    publishFirst: 'Publique o repertório para poder compartilhá-lo.',
+    /** Recusas do servidor, pelo código da resposta. */
+    refusals: {
+      'not-published': 'Publique o repertório para poder compartilhá-lo.',
+      'event-cancelled': 'Um evento cancelado não pode ser compartilhado.',
+    } as Readonly<Record<string, string>>,
+  },
+  /** O repertório que um link abre, para quem o recebeu (BR40). */
+  sharedSetlist: {
+    title: 'Repertório compartilhado',
+    receivedLink: 'Repertório recebido',
+    opening: 'Abrindo o repertório',
+    invalidLink: 'Este link de repertório está incompleto. Peça um novo a quem o enviou.',
+    notFoundTitle: 'Este link não abre mais',
+    notFoundMessage:
+      'Quem compartilhou pode ter parado de compartilhar, ou o evento foi cancelado. Peça um novo link.',
+    from: (name: string) => `Compartilhado por ${name}`,
+    fromPerson: (name: string) => `Compartilhado por ${name}, no espaço pessoal`,
+    revision: (number: number, date: string) => `Publicação ${number}, de ${date}`,
+    songsHeading: 'Músicas',
+    songsLabel: 'Músicas do repertório',
+    keyOf: (key: string) => `Tom ${key}`,
+    empty: 'As músicas deste repertório não estão mais na Biblioteca.',
+    play: 'Tocar no modo músico',
+    useHeading: 'Usar este repertório',
+    useHint:
+      'Copie para um evento seu ou guarde as músicas numa playlist. A cópia segue separada: mudanças de quem compartilhou não chegam a ela.',
+    newEvent: 'Criar evento com este repertório',
+    saveAsPlaylist: 'Salvar como playlist',
+    savingPlaylist: 'Salvando a playlist',
+    savedPlaylist: (name: string) => `Playlist “${name}” criada.`,
+    openPlaylist: 'Abrir a playlist',
+    playlistFallbackName: 'Repertório compartilhado',
+    back: 'Voltar ao repertório',
+    musicianTag: 'Compartilhado',
+    /** No formulário do evento criado a partir do link. */
+    eventForm: {
+      fromShared: (title: string) => `Repertório: ${title}`,
+      hint: 'As músicas serão copiadas para o repertório, nos tons e momentos de lá. Depois de criar, revise e publique.',
+      typeNotice: (type: string) =>
+        `O repertório é de ${type}: o evento precisa ser do mesmo tipo.`,
+      copyFailed:
+        'O evento foi criado, mas não foi possível copiar o repertório. Cole o link em "Usar um repertório compartilhado", no repertório.',
+    },
+    /** No repertório vazio de um evento, colando o link recebido. */
+    useInEvent: {
+      action: 'Usar um repertório compartilhado',
+      hint: 'Cole o link que você recebeu. Só entra o repertório de um evento do mesmo tipo.',
+      linkLabel: 'Link recebido',
+      copy: 'Copiar o repertório',
+      copying: 'Copiando o repertório',
+      invalidLink: 'Este não parece um link de repertório da Cecília.',
+    },
+    typeMismatch: 'Este repertório é de outro tipo de evento e não pode ser copiado para este.',
+  },
+  /** Afinador (ADR-033, BR26, BR27). */
+  metronome: {
+    title: 'Metrônomo',
+    intro: 'O som é feito no aparelho e funciona sem internet. Para ao sair desta tela.',
+    open: 'Abrir o metrônomo',
+    /** A unidade ao lado do número. */
+    unit: 'bpm',
+    tempo: 'Andamento',
+    tempoOf: (bpm: number) => `${bpm} batidas por minuto`,
+    slower: (by: number) => `Diminuir ${by}`,
+    faster: (by: number) => `Aumentar ${by}`,
+    tap: 'Marcar com toques',
+    tapHint: 'Toque no botão no ritmo da música, duas vezes ou mais.',
+    beats: 'Batidas por compasso',
+    beatsOf: (beats: number) => (beats === 1 ? 'Sem acento' : String(beats)),
+    start: 'Começar',
+    stop: 'Parar',
+  },
+  tuner: {
+    title: 'Afinador',
+    chromatic: 'Cromático',
+    /** Chaves de `TuningId`, de `@missa/chords`. */
+    tunings: {
+      guitar: 'Violão e guitarra',
+      'bass-4': 'Baixo de 4 cordas',
+      'bass-5': 'Baixo de 5 cordas',
+      cavaquinho: 'Cavaquinho',
+      ukulele: 'Ukulele',
+      violin: 'Violino',
+    },
+    playString: 'Toque uma corda',
+    playNote: 'Toque uma nota',
+    noSound: 'Sem som',
+    tighten: 'Aperte a corda',
+    loosen: 'Afrouxe a corda',
+    belowNote: 'Abaixo da nota',
+    aboveNote: 'Acima da nota',
+    inTune: 'Afinado',
+    /** Desvio em cents inteiros, com o sinal à vista: "−12 cents", "+1 cent", "0 cents". */
+    cents: (cents: number) => {
+      const sign = cents > 0 ? '+' : cents < 0 ? '−' : '';
+      return `${sign}${Math.abs(cents)} ${Math.abs(cents) === 1 ? 'cent' : 'cents'}`;
+    },
+    /** Nota por extenso para o leitor de tela, da classe de altura (Dó = 0) e da oitava. */
+    spokenNote: (pitchClass: number, octave: number) =>
+      `${spokenPitchClasses[pitchClass] ?? ''} ${octave}`,
+    spokenDeviation: (cents: number) => {
+      if (cents === 0) return 'na nota';
+      const amount = `${Math.abs(cents)} ${Math.abs(cents) === 1 ? 'cent' : 'cents'}`;
+      return `${amount} ${cents < 0 ? 'abaixo' : 'acima'}`;
+    },
+    /** O que o leitor de tela anuncia: "Mi 2, 12 cents abaixo. Aperte a corda." */
+    announcement: (note: string, deviation: string, action: string) =>
+      `${note}, ${deviation}. ${action}.`,
+    referenceA4: 'Lá de referência',
+    /** Opção do Lá de referência: "440 Hz". */
+    hertz: (hertz: number) => `${hertz} Hz`,
+    instrument: 'Instrumento',
+    reading: 'Leitura do afinador',
+    strings: 'Cordas',
+    stringsHint:
+      'Toque numa corda para afinar só por ela. Toque de novo para o afinador reconhecer a corda sozinho.',
+    /** Botão da corda: a nota em letras, como na tela, e por extenso. */
+    stringName: (note: string, spokenNote: string) => `${note}, ${spokenNote}`,
+    /** Atalho do modo músico e das cópias para o afinador. */
+    open: 'Abrir o afinador',
+    starting: 'Abrindo o microfone…',
+    /** Antes da janela de permissão do aparelho, junto do botão que a abre. */
+    explaining:
+      'Para afinar, a Cecília precisa ouvir o instrumento. O aparelho vai pedir sua permissão.',
+    /** Enquanto o navegador ou o aparelho pede a permissão, fora da página. */
+    startingHint: 'Se o navegador perguntar, permita o uso do microfone para esta página.',
+    privacy:
+      'No afinador, o microfone serve só para reconhecer a nota do seu instrumento. O som é analisado no aparelho e nunca é gravado nem enviado.',
+    /** Chaves de `MicrophoneFailure`, de `@missa/app-core`. */
+    failures: {
+      denied: 'Para afinar, permita o uso do microfone.',
+      blocked: 'O microfone está bloqueado para a Cecília. Libere nas configurações do aparelho.',
+      'no-microphone': 'Nenhum microfone foi encontrado neste aparelho.',
+      busy: 'O microfone está em uso por outro app. Feche-o e tente de novo.',
+      unsupported: 'Este aparelho ou navegador não permite usar o microfone aqui.',
+      'needs-gesture': 'O navegador espera um toque para ligar o microfone.',
+    },
+    /** Na web toda recusa chega como `denied`: o navegador pode não perguntar de novo. */
+    browserPermissionHelp:
+      'Se o navegador não perguntar de novo, libere o microfone para este site nas permissões do navegador, no ícone ao lado do endereço.',
+    allowMicrophone: 'Permitir microfone',
+    tryAgain: 'Tentar de novo',
+    start: 'Começar a afinar',
+    openSettings: 'Abrir configurações',
   },
   /** Escolha de data e hora no app. */
   pickers: {
@@ -917,6 +2527,43 @@ export const ptBR = {
     minuteOption: (value: string) => `${value} minutos`,
     useTime: (time: string) => `Usar ${time}`,
   },
+  capo: {
+    label: 'Capotraste',
+    none: 'Sem capotraste',
+    fret: (n: number) => `${n}ª casa`,
+    /** Rótulo curto do botão, em listas: "Capo 2". */
+    short: (n: number) => `Capo ${n}`,
+    noneShort: 'Sem capo',
+    buttonPrefix: (label: string) => `${label}: `,
+    soundsIn: (key: string) => `A música continua soando em ${key}.`,
+    soundsLabel: 'Soa em',
+    playsLabel: 'Você toca',
+    playsShapes: (shape: string) => `Você toca as formas de ${shape}`,
+    shapesOf: (shape: string) => `formas de ${shape}`,
+    openShapes: 'Formas abertas, sem pestana',
+    neck: 'Casa do capotraste',
+    done: 'Pronto',
+    summary: (key: string, capo: number, shape: string) =>
+      `Tom ${key} · Capotraste na ${capo}ª casa · Toque em ${shape}`,
+    edit: 'Tom e capotraste',
+    save: 'Salvar ajuste',
+    sound: 'Tom que soa',
+    notice: 'Se a música já estiver na playlist, o ajuste será atualizado.',
+    savedKey: (key: string) => `Tom da playlist: ${key}`,
+    reset: 'Voltar ao tom da playlist',
+  },
+  homeTour: {
+    step: (current: number, total: number) => `Passo ${current} de ${total}`,
+    skip: 'Pular',
+    back: 'Voltar',
+    next: 'Próximo',
+    finish: 'Concluir',
+    replay: 'Rever tour',
+    ministry:
+      'Escolha seu ministério ou espaço pessoal. Em Eventos, abra uma celebração ou ensaio para ver o repertório. Se puder editar, monte a lista de músicas ali.',
+    search:
+      'Abra a biblioteca para buscar cifras pelo título. Você pode usar as músicas da biblioteca no repertório da celebração.',
+  },
   home: {
     greeting: (name: string) => `Olá, ${name}`,
     hello: 'Olá',
@@ -925,9 +2572,20 @@ export const ptBR = {
     createNext: 'Crie a próxima missa, ensaio ou retiro para preparar o repertório.',
     shortcuts: 'Atalhos',
     searchSongs: 'Buscar músicas',
+    nextEvent: 'Próximo evento',
+    alsoInProgress: 'Também em andamento',
+    agenda: 'Agenda a seguir',
+    noOtherEvents: 'Nenhum outro evento agendado.',
+    allEvents: 'Ver todos os eventos',
+    openEvent: 'Abrir evento',
+    openEventNamed: (title: string) => `Abrir evento ${title}`,
+    waitForEvents: 'Quando a coordenação criar um evento, ele aparece aqui.',
   },
   calendar: {
     title: 'Calendário litúrgico',
+    /** Fim do nome da célula de hoje: "20 de dezembro, …, hoje"; a data vem antes, como nas outras. */
+    today: 'hoje',
+    goToToday: 'Ir para hoje',
     demoData: 'Dados de demonstração; a fonte oficial ainda não foi definida.',
     loading: 'Carregando o calendário',
     weekdays: {
@@ -941,17 +2599,24 @@ export const ptBR = {
     },
     celebrationAndColor: (celebration: string, color: string) => `${celebration}, cor ${color}`,
     eventCount: (count: number) => `${count} evento(s)`,
-    legend: 'O círculo mostra a cor litúrgica e o traço indica dia com evento.',
+    /** Datas de uma repetição além dos 90 dias, que ainda não são eventos (BR42). */
+    projectedCount: (count: number) =>
+      count === 1 ? '1 data prevista' : `${count} datas previstas`,
+    projectedOfDay: 'Datas previstas',
+    legend:
+      'O círculo mostra a cor litúrgica e o traço indica dia com evento; o traço vazado, data prevista de uma repetição.',
     weeksLegend: 'Semanas começam no domingo. O traço indica dia com evento.',
     detailsOf: (day: string) => `Detalhes de ${day}`,
     eventsOfDay: 'Eventos do dia',
     noEvents: 'Nenhum evento nesta data.',
     createHere: 'Criar evento nesta data',
   },
+  /** A tela de Planos mostra o que o servidor diz da conta, sem preço nem compra (BR48). */
   plans: {
+    intro: 'O plano da sua conta e o que ele libera. Não há cobrança.',
     yours: 'Seu plano',
-    undefinedYet:
-      'Preços, limites e cobrança ainda não foram definidos. O acesso offline essencial é gratuito.',
+    names: { free: 'Gratuito', premium: 'Premium' } satisfies Record<PlanId, string>,
+    unknown: 'Enquanto o plano não aparece, tudo continua liberado.',
   },
   /** O que o backend escreve: o e-mail e os nomes que ele grava ou devolve. */
   server: {
@@ -978,7 +2643,26 @@ export const ptBR = {
     musicianRole: 'Músicos',
     /** No lugar do nome de uma conta que não existe mais. */
     removedAccount: 'Conta removida',
+    /** Registro da auditoria quando a moderação aprova uma versão. */
+    versionApproved: 'Versão aprovada.',
     /** Gravado no registro vazio que a exclusão de conta deixa (ADR-022). */
     erasedAccount: 'Conta excluída',
+    /**
+     * As notificações dos avisos (BR44, BR45): só o título, o dia e a hora do evento e o motivo,
+     * sem local, músicas, membros ou nome do ministério. O dia e a hora chegam já no fuso do local.
+     */
+    reminders: {
+      setlistTitle: 'Repertório por publicar',
+      setlistBody: (event: string, when: string) =>
+        `O repertório de ${event} de ${when} ainda não foi publicado.`,
+      startTitle: (event: string, leadMinutes: number) =>
+        leadMinutes >= 1440
+          ? `${event} começa amanhã`
+          : leadMinutes >= 60
+            ? `${event} começa em ${leadMinutes / 60} ${leadMinutes === 60 ? 'hora' : 'horas'}`
+            : `${event} começa em ${leadMinutes} minutos`,
+      /** "sexta, 19 de dezembro, às 17h". */
+      when: (weekday: string, date: string, time: string) => `${weekday}, ${date}, às ${time}`,
+    },
   },
 };

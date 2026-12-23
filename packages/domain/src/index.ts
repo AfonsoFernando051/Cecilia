@@ -6,7 +6,7 @@ export type {
   VersionStatus,
   Viewer,
 } from './catalog/types';
-export { keepMassOnlyTags, SONG_THEMES, type SongTheme } from './catalog/themes';
+export { editSongTags, normalizeSongTags, SONG_THEMES, type SongTheme } from './catalog/themes';
 export { canViewSong } from './catalog/visibility';
 export {
   availableLinks,
@@ -20,11 +20,20 @@ export {
   type SongLinks,
   type SongLinksError,
 } from './catalog/media-links';
-export { normalizeSearchText } from './catalog/search';
+export {
+  escapeRegExp,
+  normalizeSearchText,
+  SEARCH_MATCH_ORDER,
+  searchMatch,
+  sortBySearchMatch,
+  type SearchMatch,
+} from './catalog/search';
+export { findLookalikes, type Lookalike } from './catalog/lookalikes';
 export {
   artistCredit,
   artistKey,
   cleanArtistNames,
+  proposedArtistNames,
   findArtists,
   MAX_ARTIST_CREDIT_LENGTH,
   MAX_SONG_ARTISTS,
@@ -32,10 +41,62 @@ export {
   type ArtistRef,
   type ArtistSummary,
 } from './catalog/artists';
-export { canProposeVersion, canViewVersion, isSongAuthor, splitVersions } from './catalog/versions';
+export {
+  canProposeVersion,
+  canViewVersion,
+  isSongAuthor,
+  mayProposeVersion,
+  splitVersions,
+} from './catalog/versions';
+export { homeAgenda, type HomeAgenda } from './events/agenda';
+export {
+  checkAnotherEventDate,
+  checkEventDates,
+  datesOfEvent,
+  EVENT_DATES_MAX,
+  groupBySeries,
+  relevantDate,
+  seriesIdOf,
+} from './events/dates';
 export { isEventEditable } from './events/editing';
+export { localDateOf, localTimeOf, toUtcIso } from './events/local-time';
+export {
+  checkRecurrenceRule,
+  continuingFrom,
+  endingBefore,
+  generationHorizon,
+  isRecurringEventType,
+  detachesFromRule,
+  MONTH_WEEKS,
+  occurrenceDates,
+  occurrencesDue,
+  RECURRENCE_COUNT_MAX,
+  RECURRENCE_HORIZON_DAYS,
+  RECURRENCE_INTERVAL_MAX,
+  RECURRENCES_PER_MINISTRY_MAX,
+  RECURRING_EVENT_TYPES,
+  type EventRecurrence,
+  type MonthWeek,
+  type Occurrence,
+  type OccurrenceEdit,
+  type RecurrenceEnd,
+  type RecurrenceError,
+  type RecurrencePattern,
+  type RecurrenceRule,
+  type RecurringSchedule,
+  type Weekday,
+} from './events/recurrence';
 export { locationKey } from './events/location-key';
-export { checkEventPeriod, eventCoversDate, eventPhase, type EventPhase } from './events/period';
+export { followsLiturgicalCalendar } from './events/liturgical-scope';
+export { eventAcceptsPlaylist, songThemeOfEvent } from './events/song-scope';
+export {
+  checkEventFinish,
+  checkEventPeriod,
+  eventCoversDate,
+  eventPhase,
+  isEventFinished,
+  type EventPhase,
+} from './events/period';
 export { EVENT_TYPES, type EventStatus, type EventType, type MinistryEvent } from './events/types';
 export { ACCOUNT_DELETION_GRACE_DAYS } from './identity/account-deletion';
 export {
@@ -45,9 +106,16 @@ export {
   normalizeEmail,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  PASSWORD_RESET_VALID_MINUTES,
   passwordProblem,
   type PasswordProblem,
 } from './identity/credentials';
+export {
+  leavesPlatformWithoutAdmin,
+  PLATFORM_ROLES,
+  type PlatformRole,
+  type PlatformRoleChange,
+} from './identity/platform-roles';
 export {
   decideRefresh,
   REFRESH_REUSE_GRACE_MS,
@@ -74,9 +142,11 @@ export {
 } from './liturgy/types';
 export {
   acceptInvitation,
+  hasValidInvitation,
   invitationStatus,
   revokeInvitation,
   type Invitation,
+  type InvitationRefusal,
   type InvitationStatus,
 } from './ministries/invitations';
 export {
@@ -95,19 +165,30 @@ export {
   type Role,
 } from './ministries/permissions';
 export { MINISTRY_KINDS, type Ministry, type MinistryKind, type User } from './ministries/types';
-export type { Entitlement, Plan, PlanId } from './plans/types';
+export {
+  ENTITLEMENTS,
+  PLAN_IDS,
+  entitlementsOf,
+  type AccountEntitlements,
+  type Entitlement,
+  type PlanId,
+} from './plans/entitlements';
 export { checkDraftItems, type SetlistVersionReference } from './setlists/check-draft-items';
+export { isItemPublished } from './setlists/is-item-published';
 export {
   checkMomentNames,
+  groupByMassMoment,
   groupByMoment,
   MOMENT_NAME_MAX_LENGTH,
   momentKey,
   momentTitle,
   normalizeMomentName,
+  type MassMomentGroup,
   type MomentGroup,
 } from './setlists/moments';
 export { resolveDisplayKey, type DisplayKey, type DisplayKeyInput } from './setlists/display-key';
 export {
+  hasSavedSetlistDraft,
   hasUnpublishedChanges,
   publishRevision,
   setlistDraftReducer,
@@ -115,6 +196,13 @@ export {
   type SetlistDraftAction,
 } from './setlists/setlist-draft';
 export type { SetlistDraft, SetlistItem, SetlistRevision } from './setlists/types';
+export {
+  canCopySharedSetlist,
+  shareRefusal,
+  sharedSetlistPlaylist,
+  type ShareRefusal,
+  type SharedSetlistSong,
+} from './setlists/sharing';
 export type { Result } from './shared/result';
 export {
   suggestSongs,
@@ -126,23 +214,12 @@ export {
   reviewVersion,
   takeDownSong,
   type CatalogEntry,
-  type Review,
   type ReviewDecision,
   type ReviewError,
 } from './moderation/review';
 export type { AuditAction } from './moderation/audit';
 export { changeSongLinks, type SongLinksChange } from './moderation/song-links';
-export { changeSongTags, type SongTagging } from './moderation/song-tags';
-export {
-  checkRights,
-  permissionsOf,
-  WORLDWIDE,
-  type RightsError,
-  type RightsGrant,
-  type RightsUses,
-  type StoredPermissions,
-  type VersionPermissions,
-} from './moderation/rights';
+export { changeSongTags, proposedSongTags, type SongTagging } from './moderation/song-tags';
 export {
   fileReport,
   type ReportError,
@@ -150,3 +227,130 @@ export {
   type ReportStatus,
   type SongReport,
 } from './moderation/reports';
+export {
+  appendPlaylistSong,
+  checkPlaylistSongs,
+  PLAYLIST_NAME_MAX,
+  PLAYLIST_SONGS_MAX,
+  movePlaylistSong,
+  PLAYLISTS_PER_ACCOUNT_MAX,
+  playlistItemKey,
+  playlistName,
+  removePlaylistSong,
+} from './playlists/playlist-rules';
+export { playlistToSetlistItems } from './playlists/to-setlist-items';
+export { MAX_CAPO, isArrangement } from './playlists/types';
+export type { Arrangement, Playlist, PlaylistSong, PlaylistSummary } from './playlists/types';
+export {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  dueReminder,
+  reminderSlots,
+  SETLIST_LEAD_DAYS,
+  SETLIST_REPEAT_HOURS,
+  START_LEAD_MINUTES,
+  type NotificationPreferences,
+  type ReminderEvent,
+  type ReminderKind,
+  type SetlistLeadDays,
+  type SetlistRepeatHours,
+  type StartLeadMinutes,
+} from './notifications/reminders';
+export { breathAt, type BreathCue, type BreathPart } from './warmup/breathing';
+export {
+  isMostlyDone,
+  nextSession,
+  startSession,
+  type SessionAction,
+  type WarmupSession,
+} from './warmup/session';
+export {
+  guideOf,
+  guideSeconds,
+  repetitionAt,
+  type GuideChoice,
+  type GuidePart,
+  type GuideTone,
+} from './warmup/guide';
+export {
+  TRAINING_EXERCISES,
+  VOCAL_TEMPOS,
+  VOICE_CEILING,
+  VOICE_FLOOR,
+  WARMUP_EXERCISES,
+  exerciseNotes,
+  limitsOf,
+  voiceCheckOf,
+  type VocalExercise,
+  type VocalTempo,
+  type Voice,
+  type VoiceCheck,
+  type VoiceRange,
+} from './warmup/exercises';
+export {
+  WARMUP_LEAD_MINUTES,
+  WARMUP_ROUTINES,
+  isWarmupId,
+  isWarmupRoutine,
+  routineSeconds,
+  stepsOf,
+  stepsSeconds,
+  warmupSuggestion,
+  type WarmupRoutine,
+  type WarmupStep,
+  type WarmupSuggestionOptions,
+} from './warmup/warmup';
+export {
+  DEFAULT_VOCAL_SETTINGS,
+  readVocalSettings,
+  voiceOf,
+  withSpan,
+  type VocalSettings,
+} from './warmup/settings';
+export {
+  fitInKey,
+  suggestKeys,
+  type KeySuggestion,
+  type MelodyFit,
+  type SongForVoice,
+} from './warmup/suggest-key';
+export { checkMelody, type MelodyError, type MelodyRange } from './catalog/melody';
+export { SPAN_NOTES, checkSpan, type SpanCheck, type VocalSpan } from './warmup/span';
+export { voiceTypesOf, type VoiceType } from './warmup/voice-type';
+export {
+  VOCAL_TRACKS,
+  WIDEST_TOLERANCE,
+  isVocalTrack,
+  levelOf,
+  levelsOf,
+  trackSeconds,
+  type TrackLevel,
+  type VocalTrack,
+} from './training/tracks';
+export {
+  NEW_TRACK,
+  SESSIONS_PER_LEVEL,
+  chooseLevel,
+  recordSession,
+  selectableLevels,
+  type SessionFeeling,
+  type SessionOutcome,
+  type TrackProgress,
+  type VocalProgress,
+} from './training/progress';
+export {
+  ONBOARDING_CHOICES,
+  ONBOARDING_STEPS,
+  afterOnboarding,
+  isOnboardingChoice,
+  type OnboardingChoice,
+  type OnboardingStep,
+} from './onboarding/onboarding';
+export {
+  BAR_BEATS,
+  beatAt,
+  clampTempo,
+  DEFAULT_PULSE,
+  MAX_BPM,
+  MIN_BPM,
+  tempoFromTaps,
+} from './metronome/metronome';

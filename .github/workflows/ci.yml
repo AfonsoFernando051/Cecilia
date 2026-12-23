@@ -2,22 +2,30 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level moderate
       - run: pnpm format:check
       - run: pnpm deps:check
-      - run: pnpm turbo run lint typecheck test test:coverage build
+      - run: node --test tooling/release/*.test.mjs docs/production/automation/plan.test.mjs ops/backup/*.test.mjs
+      # Cada suíte roda uma vez, com cobertura, e depois do build. Rodar `test` e `test:coverage`
+      # juntos com o build dobrava a carga nos 4 núcleos, e testes do app estouravam o tempo.
+      - run: pnpm turbo run lint typecheck build
+      - run: pnpm turbo run test:coverage
+      # O backend não mede cobertura; os testes de unidade dele rodam aqui.
+      - run: pnpm --filter @missa/backend test
       - name: Playwright
         run: |
           pnpm --filter @missa/web exec playwright install --with-deps chromium
@@ -40,10 +48,11 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - name: Teste de restauração de backup
@@ -85,14 +94,23 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @missa/web exec playwright install --with-deps ${{ matrix.browser }}
       - run: pnpm turbo run build --filter=@missa/web
+      # O runner não tem placa de som, e sem saída de áudio o Firefox não processa o áudio do
+      # afinador (a leitura nunca aparece). Uma saída virtual resolve; o WebKit não usa o microfone.
+      - name: Saída de áudio virtual
+        if: ${{ matrix.browser == 'firefox' }}
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=ci
       # O relator `github` anota cada falha no resumo da execução.
       - name: Demonstração
         run: pnpm --filter @missa/web test:e2e --browser=${{ matrix.browser }} --reporter=list,github
@@ -101,13 +119,25 @@ jobs:
         run: pnpm --filter @missa/web test:e2e:real --browser=${{ matrix.browser }} --reporter=list,github
         env:
           TEST_DATABASE_URL: postgresql://missa:missa@127.0.0.1:${{ job.services.postgres.ports[5432] }}/missa_test
+      # O WebKit não abre em todo computador: o retrato da página na falha fica para consulta.
+      - name: Resultados das jornadas que falharam
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: jornadas-${{ matrix.browser }}
+          path: apps/web/test-results/
+          retention-days: 7
 
   # As imagens da homologação (ADR-024) só são construídas; nada é publicado.
   images:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker build -f backend/Dockerfile .
+      # A cópia diária (ADR-049): a imagem precisa ter cada ferramenta que a rotina chama.
+      - run: |
+          docker build -t copia -f ops/backup/Dockerfile .
+          docker run --rm copia sh -c 'pg_dump --version && age --version && rclone version && bash -n /usr/local/bin/backup.sh'
       - run: >-
           docker build -f apps/web/Dockerfile
           --build-arg API_PROXY_TARGET=http://api.internal:3001 .

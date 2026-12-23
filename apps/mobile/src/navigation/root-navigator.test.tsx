@@ -11,10 +11,15 @@ jest.mock('expo-router', () => {
   Stack.Screen = ({ name }: { name: string }) => createElement(Text, null, name);
   Stack.Protected = ({ guard, children }: { guard: boolean; children: unknown }) =>
     guard ? createElement(Fragment, null, children) : null;
-  return { Stack, useRouter: () => jest.requireActual('../test/router-mock').router };
+  return {
+    Stack,
+    usePathname: () => '/',
+    useRouter: () => jest.requireActual('../test/router-mock').router,
+  };
 });
 
-const NOT_CONNECTED = ['downloads', 'plans'];
+// Sem cópias no aparelho, os downloads ficam desligados (ADR-016).
+const NOT_CONNECTED = ['downloads'];
 
 describe('RootNavigator in real mode', () => {
   it('offers the connected areas to a member, and none of the others', async () => {
@@ -29,10 +34,18 @@ describe('RootNavigator in real mode', () => {
       'songs/[id]',
       'songs/[id]/new-version',
       'play/[eventId]',
+      'playlists/[id]',
+      'play/playlist/[playlistId]',
       'moderation',
       'moderation/[id]',
       'join',
       'calendar',
+      // O plano da conta vem do servidor (ADR-046).
+      'plans',
+      // O afinador não depende de área do servidor (BR27).
+      'tuner',
+      // O metrônomo também não (BR55).
+      'metronome',
     ]) {
       expect(await screen.findByText(route)).toBeTruthy();
     }

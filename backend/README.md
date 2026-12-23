@@ -1,66 +1,93 @@
 # Backend de Cecília
 
-API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões, ministérios, membros, papéis, convites, eventos, catálogo de cifras, moderação, repertórios, o pacote offline e sugestões por momento e calendário litúrgico calculado. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
+API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões, ministérios, membros, papéis, convites, eventos, catálogo de cifras, moderação, repertórios, compartilhamento, playlists, o pacote offline, sugestões por momento e calendário litúrgico calculado, e o plano e os direitos de cada conta, sem cobrança. O [contrato OpenAPI](openapi.yaml) descreve as rotas entregues.
 
 | Método | Rota | O que faz |
 |---|---|---|
 | GET | `/api/v1/health` | Vida: o processo HTTP responde |
+| GET | `/api/v1/health/operations` | Estado agregado dos alertas locais, 200 ou 503. Não substitui a prontidão |
 | GET | `/api/v1/health/ready` | Prontidão: o banco responde; senão, 503 |
-| POST | `/api/v1/auth/cookie/signup`, `/login`, `/refresh`, `/logout` | Sessão da web, em cookies |
-| POST | `/api/v1/auth/token/signup`, `/login`, `/refresh`, `/logout` | Sessão do aplicativo, com os segredos no corpo |
-| POST | `/api/v1/auth/token/google` e `/auth/cookie/google` | Entrada com Google, no app e na web; cria a conta no primeiro acesso |
-| POST | `/api/v1/auth/password-reset` e `/password-reset/confirm` | Pede o link por e-mail e troca a senha |
+| POST | `/api/v1/auth/cookie/signup`, `/api/v1/auth/cookie/login`, `/api/v1/auth/cookie/refresh`, `/api/v1/auth/cookie/logout` | Sessão da web, em cookies |
+| POST | `/api/v1/auth/token/signup`, `/api/v1/auth/token/login`, `/api/v1/auth/token/refresh`, `/api/v1/auth/token/logout` | Sessão do aplicativo, com os segredos no corpo |
+| POST | `/api/v1/auth/token/google` e `/api/v1/auth/cookie/google` | Entrada com Google, no app e na web; cria a conta no primeiro acesso |
+| POST | `/api/v1/auth/password-reset` e `/api/v1/auth/password-reset/confirm` | Pede o link por e-mail e troca a senha |
 | GET | `/api/v1/me` | A conta da sessão |
 | GET | `/api/v1/me/sign-in-methods` | Com o que a conta entra (senha, Google) |
 | POST | `/api/v1/me/google` | Vincula uma conta Google à conta, com a senha e o token do Google |
+| POST | `/api/v1/me/password` | Cria a primeira senha com confirmação da conta Google vinculada |
+| POST | `/api/v1/me/deletion` | Solicita exclusão, suspende vínculos e revoga sessões |
+| GET | `/api/v1/me/entitlements` | Plano e direitos da conta. Hoje toda conta está no gratuito, com todos os direitos liberados e sem cobrança (BR47, ADR-046) |
 | GET | `/api/v1/ministries` | Lista os ministérios com associação ativa da conta |
 | PUT | `/api/v1/me/personal-space` | Cria o espaço pessoal da conta ou devolve o que já existe |
 | POST | `/api/v1/ministries` | Cria o ministério e concede a Coordenação ao criador |
 | GET | `/api/v1/ministries/{ministryId}` | Membros, papéis e, para quem gerencia membros, convites |
 | PATCH | `/api/v1/ministries/{ministryId}/members/{memberId}` | Troca o papel ou remove um membro |
 | PUT | `/api/v1/ministries/{ministryId}/roles/{roleId}/capabilities` | Define o que um papel pode fazer |
-| POST | `/api/v1/ministries/{ministryId}/invitations` | Cria um convite de uso único e devolve o código uma vez |
-| POST | `/api/v1/ministries/{ministryId}/invitations/{invitationId}/revoke` | Revoga um convite pendente |
+| POST | `/api/v1/ministries/{ministryId}/invitations` | Cria um link de convite, sem prazo e para várias pessoas, e devolve o código uma vez |
+| POST | `/api/v1/ministries/{ministryId}/invitations/{invitationId}/revoke` | Revoga um convite que ainda vale |
+| POST | `/api/v1/invitations/preview` | Mostra o ministério e o papel do convite, antes de entrar |
 | POST | `/api/v1/invitations/accept` | Entra no ministério com o código |
-| GET, POST | `/api/v1/ministries/{ministryId}/events` | Lista e cria eventos |
-| GET | `/api/v1/ministries/{ministryId}/locations?search=` | Locais já usados pelo ministério, para o campo "Local"; exige gerenciar eventos |
+| GET, POST | `/api/v1/ministries/{ministryId}/events` | Lista e cria eventos, em uma ou mais datas (`otherDates`) |
+| GET | `/api/v1/ministries/{ministryId}/locations` | Filtro `search`. Locais já usados pelo ministério, para o campo "Local"; exige gerenciar eventos |
 | GET, PATCH | `/api/v1/events/{eventId}` | Consulta e edita; a edição exige `If-Match` com o ETag lido |
-| POST | `/api/v1/events/{eventId}/cancel` | Cancela de forma definitiva |
+| POST | `/api/v1/events/{eventId}/dates` | Acrescenta uma data ao mesmo evento, com o mesmo repertório |
+| POST | `/api/v1/events/{eventId}/dates` | Acrescenta datas ao evento com o mesmo repertório |
+| POST | `/api/v1/events/{eventId}/transfer` | Transfere todas as datas e o repertório com `If-Match` |
+| POST | `/api/v1/events/{eventId}/finish` | Finaliza a data em andamento |
+| POST | `/api/v1/events/{eventId}/cancel` | Cancela de forma definitiva, só nesta data |
 | GET | `/api/v1/events/{eventId}/setlist` | Rascunho, revisão publicada e permissões |
 | PUT | `/api/v1/events/{eventId}/setlist/draft` | Grava o rascunho; exige `If-Match` |
 | POST | `/api/v1/events/{eventId}/setlist/publish` | Publica uma revisão; exige `Idempotency-Key` |
-| GET | `/api/v1/events/{eventId}/offline-manifest` | Revisão publicada com conteúdo e hashes SHA-256; `?purpose=download` deixa de fora as versões sem cópia offline concedida |
-| GET | `/api/v1/liturgy/days/{data}` e `/liturgy/months/{AAAA-MM}` | Calendário Romano Geral calculado, não revisado |
-| GET | `/api/v1/liturgy/suggestions?date=&moment=` | Sugestões por momento e tempo litúrgico da data |
+| GET | `/api/v1/events/{eventId}/setlist/share` | Quantos links abrem o repertório publicado e se a conta pode gerar mais (BR40) |
+| POST | `/api/v1/events/{eventId}/setlist/share` | Gera mais um link; exige `publish_setlists`; o código só aparece nesta resposta |
+| DELETE | `/api/v1/events/{eventId}/setlist/share` | Desativa todos os links do evento; exige `publish_setlists` |
+| GET | `/api/v1/shared-setlists/{code}` | O repertório que o link abre, para qualquer conta com sessão; `404 share-not-found` se não abre |
+| GET | `/api/v1/events/{eventId}/setlist/pdf/{source}` | Exporta `draft` salvo ou `published` com `format=chords` (padrão) ou `lyrics` |
+| GET, POST, DELETE | `/api/v1/events/{eventId}/setlist/share` | Consulta a situação, gera um link ou desativa todos |
+| GET | `/api/v1/shared-setlists/{code}` | Abre a última publicação compartilhada com sessão |
+| GET | `/api/v1/events/{eventId}/offline-manifest` | Revisão publicada com conteúdo e hashes SHA-256; `purpose` é aceito por compatibilidade e ignorado |
+| GET, POST | `/api/v1/playlists` | Lista ou cria playlists pessoais |
+| GET, PUT, DELETE | `/api/v1/playlists/{playlistId}` | Consulta, atualiza ou exclui a lista da conta |
+| POST | `/api/v1/playlists/{playlistId}/songs` | Adiciona música à playlist |
+| GET | `/api/v1/playlists/{playlistId}/offline-manifest` | Obtém a cópia da playlist com as versões publicadas atuais |
+| GET | `/api/v1/liturgy/days/{date}` e `/api/v1/liturgy/months/{month}` | Calendário Romano Geral calculado, não revisado |
+| GET | `/api/v1/liturgy/suggestions` | Parâmetros `date` e `moment`. Sugestões por momento e tempo litúrgico da data |
 | GET | `/api/v1/songs` | Busca no catálogo publicado por trecho, artista (`artistId`), momento, tempo litúrgico e categoria |
 | GET | `/api/v1/artists`, `/api/v1/artists/{artistId}` | Artistas com música publicada, achados pelo nome, com a contagem de músicas; um artista |
 | POST | `/api/v1/songs/submissions` | Envia uma música nova para moderação |
 | GET | `/api/v1/songs/{songId}` | Música e versão em uso |
-| GET, POST | `/api/v1/songs/{songId}/versions/{versionId}` e `/versions` | Lê uma versão; propõe outra |
+| GET | `/api/v1/songs/{songId}/versions/{versionId}` | Lê uma versão |
+| POST | `/api/v1/songs/{songId}/versions` | Propõe outra versão |
 | POST | `/api/v1/songs/{songId}/reports` | Denuncia uma música publicada |
-| GET | `/api/v1/moderation/queue` e `/moderation/songs/{songId}` | Fila e caso de moderação |
-| POST | `/api/v1/moderation/submissions/{versionId}/decision` | Aprova com a autorização registrada, ou recusa |
-| POST | `/api/v1/moderation/songs/{songId}/take-down` e `/dismiss-reports` | Retira a música ou arquiva denúncias |
+| GET | `/api/v1/moderation/queue` e `/api/v1/moderation/songs/{songId}` | Fila e caso de moderação |
+| POST | `/api/v1/moderation/submissions/{versionId}/decision` | Aprova ou recusa a versão (ADR-036) |
+| POST | `/api/v1/moderation/songs/{songId}/take-down` e `/api/v1/moderation/songs/{songId}/dismiss-reports` | Retira a música ou arquiva denúncias |
+| PUT | `/api/v1/moderation/songs/{songId}/links` e `/api/v1/moderation/songs/{songId}/tags` | Atualiza links ou marcações no caso de moderação |
+| GET, POST | `/api/v1/admin/catalog/link-fill` | Consulta ou solicita preenchimento de links |
+| POST | `/api/v1/admin/users/search` | Busca contas por nome ou e-mail (só administradores da plataforma) |
+| PUT | `/api/v1/admin/users/{userId}/roles/{role}` | Concede ou retira `admin` ou `moderator` |
 
-Não há rota para promover alguém a moderador. A promoção é feita no banco por quem administra o ambiente:
+Administradores da plataforma concedem e retiram os dois papéis pelo app (BR24, ADR-031). O **primeiro** administrador de um ambiente não tem quem o conceda e é marcado no banco por quem opera o servidor, depois de a pessoa criar a conta:
 
 ```sql
-UPDATE users SET is_moderator = true WHERE email = 'pessoa@exemplo.invalid';
+UPDATE users SET is_admin = true WHERE email = 'pessoa@exemplo.invalid';
 ```
 
-Quem envia uma cifra pode aprová-la, com a autorização registrada como em qualquer outra (BR22).
+Só quem tem o papel de moderação pode decidir sobre uma submissão, inclusive a própria (BR22). A aprovação deixou de exigir registro de autorização por música (ADR-036).
 
-As mudanças de membros e convites exigem a capacidade `manage_members` e entram em fila por ministério, para que duas ações simultâneas não deixem o ministério sem administrador nem usem um código duas vezes.
+As mudanças de membros e convites exigem a capacidade `manage_members` e entram em fila por ministério, para que duas ações simultâneas não deixem o ministério sem administrador nem readmitam, por um link antigo, quem acabou de ser removido.
 
 ## Registro de requisições
 
-Cada requisição recebe um ID, devolvido em `X-Request-Id`, e gera uma linha JSON na saída padrão com nível, método, padrão da rota, status e duração. O registro não contém URL recebida, parâmetros, cabeçalhos, corpo, tokens, códigos de convite ou conteúdo musical.
+Cada requisição recebe um UUID do servidor em `X-Support-Id` e gera uma linha JSON na saída padrão com nível, método, padrão da rota, status e duração. O registro não contém URL recebida, parâmetros, cabeçalhos, corpo, tokens, códigos de convite ou conteúdo musical.
+
+O campo `requestId` do log é o código de suporte. `X-Request-Id` continua aceitando o identificador do chamador por compatibilidade. A porta opcional `METRICS_PORT` atende só `GET /metrics`, fora do roteamento público. Para ativar o Loki opcional, configurar o painel e receber alertas, siga o [manual de observabilidade](../docs/development/OBSERVABILIDADE.md).
 
 ## Contas e sessões
 
 A API mantém as próprias contas ([ADR-009](../docs/architecture/ARCHITECTURE.md)). Senhas em Argon2id; token de acesso ES256 de 15 minutos; segredo de renovação de uso único, válido por 30 dias sem uso; link de redefinição de uso único, válido por 30 minutos. Logout encerra a sessão; trocar a senha encerra todas. Rotas privadas aceitam `Authorization: Bearer <token>` ou o cookie `mm_access`; escrever com cookie exige `Origin` permitida e `X-CSRF-Token`.
 
-O app e a web também entram com Google ([ADR-012](../docs/architecture/ARCHITECTURE.md), [ADR-029](../docs/architecture/ARCHITECTURE.md)): a API confere o token de identidade e abre a mesma sessão. A conta criada assim não tem senha até a pessoa definir uma pela recuperação. Um e-mail de outra conta nunca é vinculado na entrada: quem já tem conta entra pela senha e vincula o Google em `POST /me/google`, que pede a senha e o token e recusa um Google já usado por outra conta. Os vínculos ficam em `user_google_links` e saem com a eliminação da conta.
+O app e a web também entram com Google ([ADR-012](../docs/architecture/ARCHITECTURE.md), [ADR-029](../docs/architecture/ARCHITECTURE.md)): a API confere o token de identidade e abre a mesma sessão. A conta criada assim não tem senha até a pessoa criar uma com `POST /me/password` e confirmar a identidade Google (ADR-038), ou usar a recuperação. Um e-mail de outra conta nunca é vinculado na entrada: quem já tem conta entra pela senha e vincula o Google em `POST /me/google`, que pede a senha e o token e recusa um Google já usado por outra conta. Os vínculos ficam em `user_google_links` e saem com a eliminação da conta.
 
 Limites por janela, guardados no banco, com resposta 429 e `Retry-After`:
 
@@ -70,6 +97,8 @@ Limites por janela, guardados no banco, com resposta 429 e `Retry-After`:
 | Cadastro | 20 por endereço por hora |
 | Pedido de recuperação | 3 por e-mail e 20 por endereço por hora |
 | Confirmação de recuperação | 20 por endereço em 15 minutos |
+
+Em IPv6, "endereço" é o bloco /64: quem tem um bloco troca de endereço à vontade.
 
 ## Execução local
 
@@ -95,6 +124,10 @@ Para o processo compilado, use `pnpm --filter @missa/backend build` e `pnpm --fi
 | `SMTP_URL` e `MAIL_FROM` | uma das duas formas | `smtps://usuario:senha@host:465` ou `smtp://host:587` (STARTTLS obrigatório fora de localhost) e remetente |
 | `MAIL_OUTBOX_DIR` | uma das duas formas | Só desenvolvimento: cada e-mail vira um arquivo JSON, com o link. Recusada com `NODE_ENV=production` |
 | `GOOGLE_CLIENT_ID` | não | Client ID Web do Google, para a entrada com Google no app ([configuração](../docs/development/GOOGLE_SIGN_IN.md)). Sem ele, a rota responde 503 |
+| `FCM_SERVICE_ACCOUNT` | não | Segredo. Chave JSON da conta de serviço do Firebase, numa linha, para os avisos por push no Android (ADR-044). Sem ela, `GET /push/config` responde sem o Android e a inscrição de aparelho responde 503 |
+| `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` | não | Avisos por push no navegador (ADR-044): o par VAPID (`push:keygen`) e o contato do servidor, `mailto:` ou `https:`. A chave privada é segredo. Os três juntos e com um par coerente, ou o servidor não sobe; sem nenhum, `GET /push/config` responde `webPushPublicKey: null` e a inscrição de navegador responde 503 |
+| `YOUTUBE_API_KEY` | não | Chave da API do YouTube Data, para o preenchimento de links pedido pela administração (ADR-032). Sem ela, o YouTube fica indisponível |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | não | Credenciais do app no Spotify (fluxo client credentials). Só valem as duas juntas; com uma só o servidor não sobe. Sem elas, o Spotify fica indisponível |
 | `TRUSTED_PROXIES` | não | Proxies cujo `X-Forwarded-For` é aceito (formato `trust proxy` do Express) |
 | `CLIENT_IP_HEADER` | não | Cabeçalho da plataforma com o IP de quem chamou, como `fly-client-ip` (ver abaixo) |
 | `HOST`, `PORT` | não | Padrão `127.0.0.1:3001` |

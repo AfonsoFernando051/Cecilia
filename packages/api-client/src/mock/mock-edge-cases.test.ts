@@ -54,9 +54,10 @@ describe('session edge cases', () => {
     );
   });
 
-  it('accepts password reset requests for valid e-mails only', async () => {
+  it('accepts password reset requests only for accounts that exist', async () => {
     await expect(api.session.requestPasswordReset('ana@exemplo.invalid')).resolves.toBeUndefined();
     await expectApiError(api.session.requestPasswordReset('invalido'), 'validation');
+    await expectApiError(api.session.requestPasswordReset('ninguem@exemplo.invalid'), 'not_found');
   });
 });
 
@@ -108,6 +109,64 @@ describe('ministries edge cases', () => {
 
   it('refuses expired invitations', async () => {
     await expectApiError(api.ministries.acceptInvitation('invitation-expired'), 'conflict');
+  });
+
+  it('admits more than one person by the same link, with no deadline (BR13)', async () => {
+    const { code, expiresAt } = await api.ministries.createInvitation(
+      MOCK_IDS.ministries.parish,
+      MOCK_IDS.roles.parishMusicians,
+    );
+    const newcomer = (name: string) =>
+      api.session.signUp({
+        displayName: name,
+        email: `${name}@exemplo.invalid`,
+        password: '12345678',
+      });
+
+    expect(expiresAt).toBeNull();
+    for (const name of ['primeira', 'segunda']) {
+      await newcomer(name);
+      expect((await api.ministries.acceptInvitation(code)).id).toBe(MOCK_IDS.ministries.parish);
+    }
+  });
+
+  it('previews an invitation without joining (BR49)', async () => {
+    const role = { roleName: 'Músicos', alreadyMember: false };
+    await api.session.signUp({
+      displayName: 'Pessoa Convidada',
+      email: 'convidada@exemplo.invalid',
+      password: '12345678',
+    });
+
+    const preview = await api.ministries.previewInvitation(' invitation-pending ');
+
+    expect(preview).toMatchObject({ ministry: { id: MOCK_IDS.ministries.parish }, ...role });
+    expect((await api.ministries.listMine()).map(({ ministry }) => ministry.kind)).toEqual([
+      'personal',
+    ]);
+    await expectApiError(api.ministries.previewInvitation('invitation-expired'), 'conflict');
+    await expectApiError(api.ministries.previewInvitation('nope'), 'not_found');
+  });
+
+  it('says in the preview when the person already takes part', async () => {
+    await expect(api.ministries.previewInvitation('invitation-pending')).resolves.toMatchObject({
+      alreadyMember: true,
+    });
+  });
+
+  it('brings back who was removed only by a link created after that (BR13)', async () => {
+    const { parish } = MOCK_IDS.ministries;
+    const { parishMusicians } = MOCK_IDS.roles;
+    const old = await api.ministries.createInvitation(parish, parishMusicians);
+    const { members } = await api.ministries.get(parish);
+    const bruno = members.find((member) => member.userId === MOCK_IDS.users.bruno);
+    await api.ministries.applyChange(parish, {
+      kind: 'revoke-member',
+      memberId: bruno?.id ?? '',
+    });
+    await mock.controls.signInAs(MOCK_IDS.users.bruno);
+
+    await expectApiError(api.ministries.acceptInvitation(old.code), 'conflict');
   });
 
   it('cannot revoke an invitation twice', async () => {
@@ -296,7 +355,7 @@ describe('mock infrastructure', () => {
       MOCK_IDS.roles.parishMusicians,
     );
 
-    expect(new Date(invitation.expiresAt).getTime()).toBeGreaterThan(Date.now());
+    expect(Math.abs(new Date(invitation.createdAt).getTime() - Date.now())).toBeLessThan(60_000);
   });
 });
 
@@ -318,10 +377,21 @@ describe('Google in the demonstration (ADR-029)', () => {
     );
   });
 
+  it('has no account without a password, so it never creates one (ADR-038)', async () => {
+    await expectApiError(
+      api.session.createPassword({ idToken: 'x', password: 'senha-longa' }),
+      'conflict',
+    );
+  });
+
   it('needs a session', async () => {
     await api.session.signOut();
 
     await expectApiError(api.session.signInMethods(), 'unauthorized');
     await expectApiError(api.session.linkGoogle({ idToken: 'x', password: 'y' }), 'unauthorized');
+    await expectApiError(
+      api.session.createPassword({ idToken: 'x', password: 'senha-longa' }),
+      'unauthorized',
+    );
   });
 });

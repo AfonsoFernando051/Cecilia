@@ -16,6 +16,19 @@ export type {
 } from './types';
 export { formatChord, parseChord, transposeChord } from './chord';
 export {
+  chordDiagram,
+  DIAGRAM_FRETS,
+  type Barre,
+  type ChordDiagram,
+  type DiagramString,
+  type Finger,
+} from './diagram/chord-diagram';
+export { songChordDiagrams, type SongChordDiagram } from './diagram/song-chord-diagrams';
+export { openShapeCapos } from './capo';
+export { clickBar, clicksWav, type Pulse } from './tone/clicks';
+export { synthesizeTones, tonesFrom, tonesWav, type Tone } from './tone/tones';
+export {
+  shapeKey,
   formatKey,
   listKeys,
   parseKey,
@@ -24,6 +37,7 @@ export {
   transposeKey,
 } from './key';
 export { parseChordPro } from './parser';
+export { withoutRiffs } from './riffs/without-riffs';
 export { convertChordSheet, type ChordSheetConversion } from './sheet-import/convert-chord-sheet';
 export { layoutTextRuns, type TextRun } from './sheet-import/layout-text-runs';
 export {
@@ -34,3 +48,39 @@ export {
 } from './sheet-import/read-pdf-runs';
 export { transposeSong } from './transpose-song';
 export { toWords } from './words';
+export {
+  DEFAULT_REFERENCE_A4,
+  centsBetween,
+  describePitch,
+  frequencyOfNote,
+  isReferenceA4,
+  MAX_REFERENCE_A4,
+  MIN_REFERENCE_A4,
+  noteName,
+  noteOfMidi,
+  type TunerNote,
+} from './tuner/pitch';
+export {
+  createPitchDetector,
+  type DetectorSettings,
+  type PitchEstimate,
+} from './tuner/pitch-detector';
+export type { TunerReading, TunerSettings } from './tuner/reading';
+export type { TunerMode } from './tuner/target';
+export { createTuner, type PcmBlock, type Tuner } from './tuner/tuner';
+export { TUNING_IDS, TUNINGS, type Tuning, type TuningId } from './tuner/tunings';
+export { createVoiceReader, type VoiceReader, type VoiceReading } from './voice/voice-reader';
+export {
+  assessNotes,
+  foldOctave,
+  type NoteAssessment,
+  type TargetNote,
+} from './voice/assess-notes';
+export {
+  createExtremeFinder,
+  type Extreme,
+  type ExtremeFinder,
+  type ExtremeReading,
+} from './voice/extreme-finder';
+export { measureHeldNote, type HeldNote, type Vibrato } from './voice/held-note';
+export { keyChord } from './key-chord';

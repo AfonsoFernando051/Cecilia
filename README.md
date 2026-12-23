@@ -2,6 +2,9 @@
 Monorepo com os apps web e mobile e o backend em NestJS e PostgreSQL. Os apps têm dois modos: a demonstração, com a jornada principal navegável e dados fictícios em memória, e o modo real, em que os dados vêm da API; só os planos ainda não.
 
 ## Comece aqui
+
+[Índice da documentação](docs/README.md) · [Guia para músicos e coordenação](docs/product/GUIA_DE_USO.md) · [Diagnóstico local](docs/development/OPERACAO_LOCAL.md) · [Observabilidade e alertas](docs/development/OBSERVABILIDADE.md) · [Mapa de manutenção e testes](docs/development/MANUTENCAO.md)
+
 - [PRD](docs/product/PRD.md)
 - [Requisitos funcionais e não funcionais](docs/product/REQUIREMENTS.md)
 - [Regras de negócio](docs/product/BUSINESS_RULES.md)
@@ -13,13 +16,14 @@ Monorepo com os apps web e mobile e o backend em NestJS e PostgreSQL. Os apps t�
 - [Roadmap](docs/development/ROADMAP.md)
 - [Backlog de demandas](docs/BACKLOG.md)
 - [Padrões de engenharia](docs/development/ENGINEERING_STANDARDS.md)
+- [Branches e releases](docs/development/GIT_FLOW.md): trabalhe a partir da `develop`; a `main` guarda o que foi lançado
 - [Plano da etapa E1](docs/development/E1_PLAN.md)
 - [Instruções Claude Code](CLAUDE.md)
 - [Prompt inicial](docs/development/CLAUDE_KICKOFF.md)
 
 ## Executar os apps
 
-Com Node 22 e Corepack habilitado:
+Use Node 22.12.0 ou superior e Corepack habilitado. O [manifesto](package.json) fixa o pnpm 12.23.0. Na raiz, execute
 
 ```sh
 pnpm install --frozen-lockfile
@@ -33,7 +37,7 @@ Abra `http://localhost:3000` na web e entre com uma conta de demonstração. Par
 | Modo | Identidade, ministérios e eventos | Catálogo, repertórios, moderação, calendário, downloads e planos |
 |---|---|---|
 | `demo` (padrão) | Simulados: contas de demonstração, qualquer senha; somem ao recarregar | Fictícios, em memória |
-| `real` | Backend: cadastro, login, sessão, recuperação de senha, ministérios (membros, papéis e convites) e eventos com locais; também a entrada com Google na web e no app, e o vínculo a uma conta existente, se configurada | Biblioteca, cifras, repertórios, sugestões por momento e modo músico (lendo do servidor) vêm da API. Moderação, para contas de moderação, também. Downloads valem na web (cópias no IndexedDB) e, no mobile, com `EXPO_PUBLIC_OFFLINE_DOWNLOADS`. O calendário litúrgico vem da API, calculado e ainda não revisado, e as telas dizem isso. Os planos ainda não: somem da navegação (DEM-010, [ADR-013](docs/architecture/ARCHITECTURE.md)) |
+| `real` | Backend: cadastro, login, sessão, recuperação de senha, ministérios (membros, papéis e convites) e eventos com locais; também a entrada com Google na web e no app, e o vínculo a uma conta existente, se configurada | Biblioteca, cifras, playlists, repertórios, compartilhamento por link, sugestões por momento e modo músico (lendo do servidor) vêm da API. Moderação, para contas de moderação, e Usuários, para quem administra a plataforma, também. Downloads valem na web (cópias no IndexedDB) e, no mobile, com `EXPO_PUBLIC_OFFLINE_DOWNLOADS`. O calendário litúrgico vem da API, calculado e ainda não revisado, e as telas dizem isso. Os planos ainda não: somem da navegação (DEM-010, [ADR-013](docs/architecture/ARCHITECTURE.md)) |
 
 Uma sessão real nunca vê dados fictícios, e o modo real não recorre à demonstração quando falta configuração.
 
@@ -57,7 +61,7 @@ Os testes de integração precisam de um PostgreSQL de teste em `TEST_DATABASE_U
 `backend/` é um monólito modular em NestJS e PostgreSQL. Backend e clientes seguem a Clean Architecture ([ADR-018](docs/architecture/ARCHITECTURE.md)): regras e casos de uso não dependem de framework, banco nem HTTP, e `pnpm deps:check` verifica as camadas.
 
 ## Pendências para validação
-Licenciamento do catálogo público e offline; fonte litúrgica e região inicial; validade de cache offline; preços, limites, titular e momento de ativação da cobrança; identidade visual detalhada; versões de dependências e hospedagem. Decisões operacionais nestes documentos são propostas, não aprovações do usuário.
+Fonte litúrgica e região inicial; preços, limites, titular e momento de ativação da cobrança; identidade visual detalhada; versões de dependências e hospedagem. Decisões operacionais nestes documentos são propostas, não aprovações do usuário.
 
 ## Enriquecer a Biblioteca publicada
 

@@ -52,6 +52,51 @@ describe('proposeVersion', () => {
     expect(detail.canPropose).toBe(false);
   });
 
+  it('keeps the proposed links on the version and leaves the song as it was', async () => {
+    const before = (await api.songs.get(songs.morningLight)).song.links;
+    const links = { youtube: 'https://youtu.be/abcDEF12_-3', spotify: null };
+
+    const created = await api.songs.proposeVersion(songs.morningLight, { ...proposal, links });
+
+    expect(created.proposedLinks).toEqual(links);
+    expect((await api.songs.get(songs.morningLight)).song.links).toEqual(before);
+  });
+
+  it('keeps the proposed tags on the version and leaves the song as it was (BR21)', async () => {
+    const before = (await api.songs.get(songs.morningLight)).song.tags;
+    const tags = { moments: ['communion', 'entrance'], seasons: [], themes: ['mass'] } as const;
+
+    const created = await api.songs.proposeVersion(songs.morningLight, { ...proposal, tags });
+
+    expect(created.proposedTags).toEqual({
+      moments: ['entrance', 'communion'],
+      seasons: [],
+      themes: ['mass'],
+    });
+    expect((await api.songs.get(songs.morningLight)).song.tags).toEqual(before);
+  });
+
+  it('proposes no tags when they are the ones the song has', async () => {
+    const { moments, seasons, themes } = (await api.songs.get(songs.morningLight)).song.tags;
+
+    const created = await api.songs.proposeVersion(songs.morningLight, {
+      ...proposal,
+      tags: { moments, seasons, themes },
+    });
+
+    expect(created).not.toHaveProperty('proposedTags');
+  });
+
+  it('refuses a proposed link that is not of its service', async () => {
+    await expectApiError(
+      api.songs.proposeVersion(songs.morningLight, {
+        ...proposal,
+        links: { youtube: 'https://example.com/video' },
+      }),
+      'validation',
+    );
+  });
+
   it('hides the proposal from other users and from the catalog search', async () => {
     const created = await api.songs.proposeVersion(songs.morningLight, proposal);
 
@@ -106,10 +151,27 @@ describe('proposeVersion', () => {
     );
   });
 
-  it('refuses moderators who are not the author', async () => {
+  it('lets the moderation propose a version of a song someone else sent (BR06)', async () => {
+    await mock.controls.signInAs(users.carla);
+    expect((await api.songs.get(songs.morningLight)).canPropose).toBe(true);
+
+    const created = await api.songs.proposeVersion(songs.morningLight, proposal);
+
+    expect(created.status).toBe('pending');
+    await mock.controls.signInAs(users.ana);
+    expect((await api.songs.get(songs.morningLight)).proposed?.id).toBe(created.id);
+  });
+
+  it('leaves a song without an author to the moderation', async () => {
+    expect((await api.songs.get(songs.guitarCircle)).canPropose).toBe(false);
+    await expectApiError(api.songs.proposeVersion(songs.guitarCircle, proposal), 'forbidden');
+
     await mock.controls.signInAs(users.carla);
 
-    await expectApiError(api.songs.proposeVersion(songs.morningLight, proposal), 'forbidden');
+    expect((await api.songs.get(songs.guitarCircle)).canPropose).toBe(true);
+    await expect(api.songs.proposeVersion(songs.guitarCircle, proposal)).resolves.toMatchObject({
+      status: 'pending',
+    });
   });
 });
 

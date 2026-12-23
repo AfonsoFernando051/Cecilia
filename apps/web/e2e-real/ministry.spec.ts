@@ -37,21 +37,23 @@ for (const { width, theme } of [
     await page.getByRole('button', { name: 'Criar ministério' }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     // Os downloads estão ligados neste build (ADR-016); a barra do celular os deixa no perfil,
-    // assim como o calendário (ADR-023).
+    // assim como o calendário (ADR-023) e o afinador (ADR-033).
     await expect(menu().getByRole('link')).toHaveText([
       'Início',
       'Eventos',
-      ...(wide ? ['Calendário'] : []),
+      ...(wide ? ['Calendário', 'Ministério'] : []),
       'Biblioteca',
-      'Ministério',
-      ...(wide ? ['Downloads'] : []),
+      'Playlists',
+      ...(wide ? ['Downloads', 'Afinador', 'Metrônomo', 'Treino vocal'] : ['Ministério']),
       'Perfil',
+      ...(wide ? ['Planos'] : []),
     ]);
     await expect(page.getByText(/Protótipo/)).toHaveCount(0);
     await check(page, 'home', width);
 
     // A escrita com cookie leva o token anti-CSRF; o local novo é gravado com o evento.
-    await page.getByRole('link', { name: 'Novo evento' }).click();
+    // O ministério ainda não tem eventos: a chamada é a do estado vazio.
+    await page.getByRole('link', { name: 'Criar evento' }).click();
     await page.getByLabel('Título').fill('Missa de domingo');
     await page.getByLabel('Data').fill('2027-01-10');
     await page.getByLabel('Local').fill('Salão paroquial — Centro');
@@ -83,6 +85,16 @@ for (const { width, theme } of [
     await page.goto('/');
     await menu().getByRole('link', { name: 'Ministério' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Coro E2E' })).toBeVisible();
+    const repertoirePermission = page
+      .getByRole('group', { name: 'Músicos', exact: true })
+      .getByRole('checkbox', { name: 'Editar repertórios' });
+    await repertoirePermission.click();
+    await expect(repertoirePermission).toBeChecked();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Permissões atualizadas.' }),
+    ).toBeInViewport();
+    await repertoirePermission.click();
+    await expect(repertoirePermission).not.toBeChecked();
     await page.getByRole('button', { name: 'Gerar convite' }).click();
     const code = (await page.locator('code').first().innerText()).trim();
     await check(page, 'ministry', width);
@@ -107,6 +119,7 @@ for (const { width, theme } of [
     const guest = await otherPerson(browser, width, 'Músico E2E', `musico-${unique}@example.test`);
     await guest.page.goto('/ministries/join');
     await guest.page.getByLabel('Código do convite').fill(code);
+    await guest.page.getByRole('button', { name: 'Ver convite' }).click();
     await guest.page.getByRole('button', { name: 'Entrar no ministério' }).click();
     await expect(guest.page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
     await guest.page.goto(eventUrl);

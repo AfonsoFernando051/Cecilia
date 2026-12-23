@@ -1,7 +1,8 @@
 import { themes } from '@missa/design-tokens';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderApp } from '../../test/render-app';
 import { PaletteChoice } from './palette-choice';
 import { PALETTE_STORAGE_KEY, paletteScript } from './palette-script';
 
@@ -16,17 +17,17 @@ afterEach(() => {
 });
 
 describe('PaletteChoice', () => {
-  it('offers every palette with the recommended one selected at first', () => {
-    render(<PaletteChoice />);
+  it('offers every palette with the recommended one selected at first', async () => {
+    await renderApp(<PaletteChoice />);
 
     expect(screen.getByRole('group', { name: 'Cores' })).toBeTruthy();
-    expect(screen.getAllByRole('radio')).toHaveLength(4);
-    expect(option('Laranja quente')).toHaveProperty('checked', true);
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
+    expect(option('Cecília')).toHaveProperty('checked', true);
   });
 
   it('applies the chosen palette to the page and remembers it', async () => {
     const user = userEvent.setup();
-    render(<PaletteChoice />);
+    await renderApp(<PaletteChoice />);
 
     await user.click(option('Azul-petróleo'));
 
@@ -35,12 +36,17 @@ describe('PaletteChoice', () => {
     expect(window.localStorage.getItem(PALETTE_STORAGE_KEY)).toBe('teal');
   });
 
-  it('shows each palette with its own color', () => {
-    render(<PaletteChoice />);
+  it('shows each palette in a calendar page, with its colors in light and in dark', async () => {
+    await renderApp(<PaletteChoice />);
 
-    const swatch = option('Verde vivo').parentElement?.querySelector<HTMLElement>('[data-swatch]');
+    const sample = option('Verde vivo').parentElement?.querySelector<HTMLElement>('[data-sample]');
 
-    expect(swatch?.style.getPropertyValue('--swatch')).toBe(themes.green.light.primary);
+    expect(sample?.textContent).toBe('dez25');
+    const color = (name: string) => sample?.style.getPropertyValue(name);
+    expect(color('--sample-light')).toBe(themes.green.light.primary);
+    expect(color('--sample-light-text')).toBe(themes.green.light.primaryForeground);
+    expect(color('--sample-dark')).toBe(themes.green.dark.primary);
+    expect(color('--sample-dark-text')).toBe(themes.green.dark.primaryForeground);
   });
 
   it('still applies the palette when the browser refuses to store it', async () => {
@@ -48,7 +54,7 @@ describe('PaletteChoice', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('blocked', 'SecurityError');
     });
-    render(<PaletteChoice />);
+    await renderApp(<PaletteChoice />);
 
     await user.click(option('Verde vivo'));
 

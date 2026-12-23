@@ -67,6 +67,7 @@ describe('API v1', () => {
       displayName: 'Pessoa teste',
       email: 'claims-are-not-authority@example.test',
       isModerator: false,
+      isAdmin: false,
     });
   });
 

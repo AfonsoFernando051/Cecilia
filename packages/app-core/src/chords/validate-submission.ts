@@ -2,6 +2,7 @@ import type { Messages } from '@missa/i18n';
 import { parseChordPro } from '@missa/chords';
 import {
   artistCredit,
+  checkMelody,
   checkSongLinks,
   cleanArtistNames,
   MAX_ARTIST_CREDIT_LENGTH,
@@ -16,11 +17,15 @@ export interface SongSubmissionFields {
   /** Onde ouvir a música; em branco quando não há (BR19). */
   readonly youtube?: string;
   readonly spotify?: string;
+  /** As notas extremas da melodia, em MIDI; as duas ou nenhuma (BR54). */
+  readonly melodyLowest?: number | null;
+  readonly melodyHighest?: number | null;
   /** Declaração de autorização para compartilhar (RF08). */
   readonly authorized: boolean;
 }
 
-export type SongSubmissionErrors = Partial<Record<keyof SongSubmissionFields, string>>;
+type ErrorField = Exclude<keyof SongSubmissionFields, 'melodyLowest' | 'melodyHighest'> | 'melody';
+export type SongSubmissionErrors = Partial<Record<ErrorField, string>>;
 
 function chordProError(source: string, t: Messages): string | null {
   if (!source.trim()) return t.submission.missingSheet;
@@ -28,20 +33,11 @@ function chordProError(source: string, t: Messages): string | null {
   return broken ? t.submission.brokenSheet : null;
 }
 
-/** Cifra e declaração de direitos: o que toda submissão, nova ou não, precisa. */
-export function validateVersionProposal(
-  draft: Pick<SongSubmissionFields, 'chordPro' | 'authorized'>,
+/** Um campo de cada vez, para apontar os dois quando os dois estão errados. */
+function linkErrors(
+  draft: Pick<SongSubmissionFields, MediaProvider>,
   t: Messages,
 ): SongSubmissionErrors {
-  const errors: SongSubmissionErrors = {};
-  const sheet = chordProError(draft.chordPro, t);
-  if (sheet) errors.chordPro = sheet;
-  if (!draft.authorized) errors.authorized = t.submission.missingAuthorization;
-  return errors;
-}
-
-/** Um campo de cada vez, para apontar os dois quando os dois estão errados. */
-function linkErrors(draft: SongSubmissionFields, t: Messages): SongSubmissionErrors {
   const errors: SongSubmissionErrors = {};
   for (const provider of ['youtube', 'spotify'] satisfies MediaProvider[]) {
     if (!checkSongLinks({ [provider]: draft[provider] }).ok) {
@@ -51,16 +47,37 @@ function linkErrors(draft: SongSubmissionFields, t: Messages): SongSubmissionErr
   return errors;
 }
 
+/** Cifra, declaração de direitos e links, se vierem: o que toda submissão, nova ou não, precisa. */
+export function validateVersionProposal(
+  draft: Pick<
+    SongSubmissionFields,
+    'chordPro' | 'authorized' | 'youtube' | 'spotify' | 'melodyLowest' | 'melodyHighest'
+  > & {
+    artists?: readonly string[];
+  },
+  t: Messages,
+): SongSubmissionErrors {
+  const errors: SongSubmissionErrors = {};
+  if (draft.artists) {
+    const names = cleanArtistNames(draft.artists);
+    if (names.length === 0) errors.artists = t.submission.missingArtist;
+    else if (artistCredit(names).length > MAX_ARTIST_CREDIT_LENGTH) {
+      errors.artists = t.submission.artistsTooLong;
+    }
+  }
+  const sheet = chordProError(draft.chordPro, t);
+  if (sheet) errors.chordPro = sheet;
+  const melody = checkMelody(draft.melodyLowest, draft.melodyHighest);
+  if (!melody.ok) errors.melody = t.melody.errors[melody.error];
+  if (!draft.authorized) errors.authorized = t.submission.missingAuthorization;
+  return { ...errors, ...linkErrors(draft, t) };
+}
+
 export function validateSongSubmission(
   draft: SongSubmissionFields,
   t: Messages,
 ): SongSubmissionErrors {
   const errors: SongSubmissionErrors = {};
   if (!draft.title.trim()) errors.title = t.submission.missingTitle;
-  const names = cleanArtistNames(draft.artists);
-  if (names.length === 0) errors.artists = t.submission.missingArtist;
-  else if (artistCredit(names).length > MAX_ARTIST_CREDIT_LENGTH) {
-    errors.artists = t.submission.artistsTooLong;
-  }
-  return { ...errors, ...linkErrors(draft, t), ...validateVersionProposal(draft, t) };
+  return { ...errors, ...validateVersionProposal(draft, t) };
 }

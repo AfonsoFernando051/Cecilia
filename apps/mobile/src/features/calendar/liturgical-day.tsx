@@ -4,6 +4,7 @@ import { useTheme } from '../../theme/theme';
 import { Badge } from '../../ui/badge';
 import { Muted, Strong } from '../../ui/text';
 import { useMessages } from '@missa/app-core';
+import { UnreviewedCalendarNote } from './unreviewed-calendar-note';
 
 export function LiturgicalColorMark({ color }: { color: LiturgicalColorName }) {
   const { colors } = useTheme();
@@ -28,7 +29,16 @@ export function LiturgicalColorMark({ color }: { color: LiturgicalColorName }) {
   );
 }
 
-export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
+/**
+ * `sourceNote` desligado onde a página já diz, no topo, que o calendário é calculado (Calendário).
+ */
+export function LiturgicalDaySummary({
+  day,
+  sourceNote = true,
+}: {
+  day: LiturgicalDay | null;
+  sourceNote?: boolean;
+}) {
   const t = useMessages();
   const { spacing } = useTheme();
   if (!day) {
@@ -48,7 +58,7 @@ export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
         </Muted>
       </View>
       {day.notice && <Muted>{day.notice}</Muted>}
-      {!day.source.isMock && !day.source.reviewed && <Muted>{t.unreviewedCalendarNote}</Muted>}
+      {sourceNote && !day.source.isMock && !day.source.reviewed && <UnreviewedCalendarNote />}
     </View>
   );
 }

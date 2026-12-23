@@ -1,9 +1,30 @@
-import type { User } from '@missa/domain';
+import { checkMelody, isArrangement, type MelodyRange, type User } from '@missa/domain';
 import { ApiError } from '../errors';
 import type { AccountDeletion, SignInMethods } from '../ports';
 
 /** A resposta é entrada externa: confere o formato antes de confiar nos tipos. */
 const unexpected = () => new ApiError('server', 'unexpected_response');
+
+export function optionalCapo(item: Record<string, unknown>): { capo?: number } {
+  if (item.capo === undefined) return {};
+  return { capo: parseArrangement({ key: item.eventKey, capo: item.capo }).capo };
+}
+
+/** As notas extremas da melodia; ausentes quando ninguém informou e em servidores anteriores. */
+export function optionalMelody(item: Record<string, unknown>): { melody?: MelodyRange } {
+  if (item.melody === undefined || item.melody === null) return {};
+  const melody = record(item.melody);
+  const checked = checkMelody(integer(melody.lowest), integer(melody.highest));
+  if (!checked.ok || !checked.value) throw unexpected();
+  return { melody: checked.value };
+}
+
+export function parseArrangement(value: unknown) {
+  const data = record(value);
+  const arrangement = { key: text(data.key), capo: integer(data.capo) };
+  if (!isArrangement(arrangement)) throw unexpected();
+  return arrangement;
+}
 
 export function record(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || !value) throw unexpected();
@@ -55,9 +76,14 @@ export const listOf =
   };
 
 export function parseUser(value: unknown): User {
-  const { id, displayName, email, isModerator } = record(value);
-  if (typeof isModerator !== 'boolean') throw unexpected();
-  return { id: text(id), displayName: text(displayName), email: text(email), isModerator };
+  const { id, displayName, email, isModerator, isAdmin } = record(value);
+  return {
+    id: text(id),
+    displayName: text(displayName),
+    email: text(email),
+    isModerator: flag(isModerator),
+    isAdmin: flag(isAdmin),
+  };
 }
 
 export const parseUserEnvelope = (value: unknown): User => parseUser(record(value).user);

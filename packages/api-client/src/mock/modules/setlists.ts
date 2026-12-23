@@ -2,13 +2,14 @@ import {
   checkDraftItems,
   checkMomentNames,
   publishRevision,
+  seriesIdOf,
   type MinistryEvent,
   type SetlistVersionReference,
 } from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { SetlistState, SetlistsApi } from '../../ports';
 import type { MockContext } from '../context';
-import { copy, permissionsOfVersion, type StoredSetlist } from '../database';
+import { copy, type StoredSetlist } from '../database';
 
 export function createSetlistsApi(ctx: MockContext): SetlistsApi {
   const load = (
@@ -16,7 +17,7 @@ export function createSetlistsApi(ctx: MockContext): SetlistsApi {
   ): { ministryId: string; type: MinistryEvent['type']; setlist: StoredSetlist } => {
     const db = ctx.db();
     const event = db.events.find((e) => e.id === eventId);
-    const setlist = db.setlists.get(eventId);
+    const setlist = event && db.setlists.get(seriesIdOf(event));
     if (!event || !setlist) throw new ApiError('not_found');
     ctx.requireMembership(event.ministryId);
     return { ministryId: event.ministryId, type: event.type, setlist };
@@ -47,15 +48,12 @@ export function createSetlistsApi(ctx: MockContext): SetlistsApi {
       ctx.requireCapability(ministryId, 'manage_setlists');
       if (expectedVersion !== setlist.draftVersion) throw new ApiError('conflict', 'stale-draft');
       const db = ctx.db();
-      const today = ctx.now().toISOString().slice(0, 10);
       const references = new Map<string, SetlistVersionReference>();
       for (const { song, versions } of db.songs) {
         for (const version of versions) {
           references.set(version.id, {
             songId: song.id,
             publishable: song.status === 'published' && version.status === 'published',
-            originalKey: version.originalKey,
-            permissions: permissionsOfVersion(db, version.id, today),
           });
         }
       }

@@ -1,0 +1,134 @@
+# Guia de uso do Cecília
+
+[Tour do Início na web e no app](../development/FIRST_STEPS.md).
+
+Este guia acompanha o modo real na web e no app. Na [demonstração](../../README.md#executar-os-apps), os dados são fictícios e podem desaparecer ao recarregar.
+
+## Onde guardar as músicas
+
+| Objetivo | Onde começar | O que muda depois |
+|---|---|---|
+| Tocar uma cifra agora | Biblioteca → música → modo músico | Ao consultar de novo, você vê a versão publicada atual |
+| Estudar uma sequência | Playlist pessoal | A lista acompanha a versão publicada de cada música |
+| Combinar ordem e tons com a equipe | Repertório de evento | A publicação conserva as versões escolhidas |
+| Mostrar a lista a outra equipe | Link do repertório | O link acompanha as próximas publicações do evento |
+| Tocar sem conexão | Download de playlist ou repertório publicado | A cópia depende de nova conferência com o servidor |
+
+Para tocar sozinho, entre no **espaço pessoal**. Você pode criar eventos e publicar sem convidar ninguém. Para tocar em equipe, crie um ministério ou aceite um convite. Confira o espaço selecionado antes de criar o evento. Suas permissões podem mudar de um ministério para outro.
+
+## Prepare o primeiro repertório
+
+1. Crie um evento no espaço desejado. Confira título, tipo, data, horário, fuso e local. As sugestões de locais vêm do próprio ministério.
+2. Escolha a estrutura conforme a tabela abaixo. Para repetir o mesmo programa, acrescente datas ao evento.
+3. Abra o repertório e escolha músicas da Biblioteca. Confira a versão, ajuste a ordem e defina o tom em que a equipe vai cantar. Ao lado do tom, escolha **Sem capotraste** ou uma casa de 1 a 12. Com **D** e **2ª casa**, a cifra mostra posições de **C** e soa em **D**. Se repetir a música, ajuste cada ocorrência separadamente.
+4. Salve o rascunho. Publique com uma conta que tenha essa permissão. Confira a revisão com outra pessoa da equipe. Se alterar o rascunho, publique novamente para distribuir a mudança.
+5. Antes de sair para o evento, peça a cada músico que confira a revisão baixada no próprio aparelho.
+
+No repertório publicado, toque no título de uma música para abrir o modo músico já nela. Quem coordena encontra a página da música em **Ver na Biblioteca**, nas reticências ao lado do tom. A música que só está no rascunho abre direto na Biblioteca.
+
+| Tipo | Como montar |
+|---|---|
+| Missa | Distribua as músicas pelos momentos. Confira as sugestões com a coordenação. O calendário calculado ainda aguarda revisão litúrgica. |
+| Retiro | Informe o término e dê nomes aos momentos conforme a programação. |
+| Ensaio, louvor e adoração, resenha/fraternidade ou novena | Organize uma lista livre. Também é possível começar com uma playlist pessoal. Na novena, acrescente as datas dos nove dias ao mesmo evento. |
+
+### Repetir datas ou copiar a lista?
+
+Se sábado e domingo devem ter sempre o mesmo repertório, use **um evento com duas datas**. Cada data tem horário, fuso, local e situação próprios. Mudar o título ou republicar o repertório afeta todas as datas, inclusive as passadas. São até 50 datas por evento.
+
+Se a equipe de domingo precisa mudar o tom sem afetar sábado, crie **outro evento**. Comece com o repertório vazio e editável, reaproveite a lista e revise a cópia antes de salvar e publicar. Depois disso as edições seguem separadas.
+
+Quem gerencia eventos pode finalizar uma atividade de um dia após o início. O retiro segue o término informado. Cancelar uma data é definitivo e preserva as demais. A transferência de um evento agendado leva todas as datas e o repertório juntos. Só o criador com permissão para gerenciar eventos na origem e no destino pode transferir.
+
+## Compartilhe com a pessoa certa
+
+- **Convite para o ministério** dá acesso conforme o papel escolhido ao gerá-lo. O mesmo link serve para várias pessoas e não vence: mande no grupo da equipe e, quando quiser encerrá-lo, toque em **Revogar**. Quem abre o link vê o ministério e o papel e escolhe **Entrar no ministério** ou **Agora não**. Quem foi removido precisa de um link novo.
+- **Link do repertório** permite a qualquer pessoa com conta e sessão ver e tocar a última publicação com internet. O destinatário vê nome, tipo, data e identificação de quem compartilhou. Local, membros e rascunho ficam privados.
+- **Cópia independente** permite ao destinatário adaptar a lista. Ele pode copiar para um evento do mesmo tipo com repertório vazio e editável ou guardar em uma playlist pessoal, com cada música uma vez.
+
+Quem pode publicar usa **Gerar link** em um evento publicado e não cancelado. Copie o endereço na hora, pois ele aparece uma única vez. Gerar outro mantém os anteriores ativos. **Parar de compartilhar** desativa todos os links do evento. Cancelamento ou transferência também interrompe o acesso pelo link. Cópias já feitas seguem independentes.
+
+## Monte uma playlist
+
+Crie uma lista com nome de 1 a 80 caracteres, adicione músicas publicadas e organize a ordem. Cada conta pode ter até 50 listas de até 200 músicas distintas. Só a própria conta vê e edita suas playlists.
+
+Ao usar uma playlist em evento de lista livre, as músicas entram na ordem escolhida, com a versão publicada atual e o tom original. Salve o rascunho e publique quando estiver pronto. Alterar ou apagar a playlist depois não altera o evento.
+
+### Escolha o tom e o capotraste
+
+1. Abra uma música na **Biblioteca** e escolha em **Tom para leitura** o tom em que você quer cantar.
+2. Selecione **Sem capotraste** ou uma casa de 1 a 12. Para cantar em Ré (D) usando posições de Dó (C), por exemplo, escolha D e coloque o capotraste na 2ª casa. O acorde D aparece como C e A/C# aparece como G/B. Leia os diagramas a partir do capotraste.
+3. Toque em **Adicionar à playlist**. Confira o ajuste e escolha a lista ou crie uma. Se a música já estiver nela, essa ação substitui o ajuste anterior e preserva a posição.
+4. Para editar depois, abra **Playlists**, escolha a lista e toque em **Tom e capotraste** na música. Selecione o novo tom ou retire o capotraste e toque em **Salvar ajuste**. Use **Cancelar** para descartar.
+
+Cada playlist pode ter um ajuste diferente para a mesma música. Use **Tocar a partir de** para ler com o ajuste salvo. No modo músico da playlist, a mudança de tom durante a execução é pessoal e temporária. Se já tinha uma cópia baixada, atualize-a antes de tocar sem rede. A transposição afeta acordes e diagramas. Números de casas escritos em tablaturas, riffs e texto livre permanecem como foram cadastrados.
+
+## Leia e ensaie
+
+- Ajuste fonte, tema e visibilidade dos acordes. O tom pessoal muda sua leitura. Restaure o tom do evento para voltar ao combinado com a equipe.
+- Use os desenhos dos acordes como referência para violão em afinação padrão. Desligue **Mostrar riffs e dedilhados** para simplificar a leitura sem editar a cifra.
+- Ligue **Rolagem automática** quando estiver pronto. Há cinco velocidades, começando na terceira. Rolar manualmente, mudar de música ou chegar ao fim interrompe a rolagem. Ligue novamente para continuar.
+- Ative o **Modo ensaio** para abrir links disponíveis do YouTube e Spotify com internet.
+- Ao abrir o afinador, permita o microfone para reconhecer a nota. O áudio é processado no aparelho e descartado. Fechar o afinador ou enviar a tela para segundo plano interrompe a captura.
+- No Treino vocal, toque em **Usar o microfone** antes de começar para saber se a nota está no lugar. O som é processado no aparelho e descartado, e o exercício funciona sem ele. No app do iPhone, essa opção ainda não existe.
+- Em **Minha extensão**, meça ou informe a nota mais grave e a mais aguda que saem com conforto. Os exercícios passam a caber na sua voz.
+
+## Antes de ficar sem rede
+
+1. Com internet, abra **Downloads**, baixe a publicação ou a playlist e confira a revisão e a validade de sete dias. Para levar uma música avulsa, coloque-a em uma playlist e baixe a lista.
+2. Feche o app por completo, ative o modo avião e abra de novo. Entre pelas cópias do aparelho, passe à música seguinte e teste a transposição. Faça isso enquanto ainda pode recuperar a conexão.
+3. Se a equipe republicar, volte à rede e confira a revisão antes de tocar. Uma falha na atualização pode deixar a revisão anterior disponível até vencer. Uma retirada de conteúdo ou perda de acesso pode invalidar a cópia na conferência.
+
+Evite sair da conta ou limpar os dados do navegador antes de tocar. A saída remove dados privados locais. O [roteiro de aceite](../development/OFFLINE_ACCEPTANCE.md) registra as verificações técnicas ainda necessárias por plataforma.
+
+## Contribua com a Biblioteca
+
+Use material que você possa compartilhar. No editor, preencha os dados da música e confira a prévia. Em ChordPro, o acorde entre colchetes fica antes do trecho em que deve soar. Experimente este exemplo fictício na prévia local.
+
+~~~text
+{title: Exercício de troca}
+{key: G}
+[G]Um, dois, [C/G]três, [D]quatro.
+~~~
+
+Ao importar um PDF, use um arquivo com texto selecionável. Confira artistas, título e alinhamento antes de enviar. Uma digitalização só com imagens não fornece o texto necessário ao importador.
+
+A submissão aguarda moderação. Quem enviou ou quem modera pode abrir a música e escolher **Propor nova versão**. O título fica fixo. Em **Artista ou autor**, corrija o nome ou escolha uma sugestão. Use **Adicionar artista** ou remova campos extras para ajustar os créditos. Deixe de um a cinco nomes na ordem desejada, com até 200 caracteres no crédito completo. Confira a cifra, os links e as marcações e envie para moderação.
+
+A moderação vê **Artistas propostos** quando há mudança. Até a aprovação, a Biblioteca mantém o crédito antigo. Uma recusa também o preserva. A aprovação atualiza a busca e os vínculos dessa música com os artistas, sem renomeá-los nas outras músicas. Para corrigir links ou marcações diretamente, a moderação usa a análise do caso. Se encontrar conteúdo problemático, use a denúncia da música para encaminhá-lo à revisão.
+
+## Exporte para PDF ou PowerPoint
+
+No repertório do evento, toque em **Exportar**. Escolha a última publicação para distribuir o repertório da equipe. Para revisar uma edição em andamento, salve o rascunho antes de exportar. Essa opção exige permissão para gerenciar repertórios.
+
+Depois, escolha o arquivo e o conteúdo. O **PDF** serve para imprimir ou enviar. O **PowerPoint** serve para projetar: fundo preto, letra branca, uma capa e um slide de abertura por música. **Somente letra** mostra cada estrofe em slides de até 6 linhas, para a assembleia cantar. **Com cifra** mostra cada parte com os acordes, para a equipe. O texto continua editável, para ajustar algum slide antes da celebração.
+
+Uma música retirada mantém a posição, sem o conteúdo da cifra. Exporte de novo após uma mudança, pois o arquivo já entregue não acompanha as republicações.
+
+## Ajuste os avisos dos eventos
+
+O Cecília pode lembrar de publicar o repertório e avisar quando um evento vai começar. Os dois avisos vêm ligados. Na web, ajuste em **Perfil** → **Sua conta** → **Notificações**:
+
+- **Lembrar de publicar o repertório**: escolha quando começar (de 1 a 7 dias antes) e de quanto em quanto tempo repetir. O lembrete para quando o repertório é publicado ou o evento começa.
+- **Avisar antes do início**: escolha quanto tempo antes, de 15 minutos a 1 dia.
+
+Cada escolha é salva na hora, e a tela confirma com **Escolha salva na sua conta**. Se aparecer um erro, confira a conexão, veja o que a tela mostra e escolha de novo.
+
+As escolhas valem para a conta, no app e na web. O aviso só chega aos aparelhos onde você o ativou:
+
+- no app, em **Perfil** → **Avisos neste aparelho**;
+- na web, em **Perfil** → **Avisos neste navegador**, com **Ativar neste navegador**. O navegador pergunta se o Cecília pode enviar notificações: permita.
+
+Se você bloqueou as notificações do site, clique no ícone ao lado do endereço, permita e tente de novo. No iPhone e no iPad, a web ainda não recebe avisos. Sair da conta desativa os avisos naquele aparelho.
+
+## Como relatar uma falha
+
+Se aparecer **Código de suporte** junto de uma mensagem de erro, informe esse código, o horário, o aparelho ou navegador e qual ação falhou. Se a conexão caiu antes da resposta, o código pode não aparecer. Nunca envie senha, link de recuperação, convite, cifra ou gravação de áudio para explicar o problema.
+
+## Conta e privacidade
+
+Se já usa senha e quer entrar com Google, entre primeiro com a senha e vincule a conta Google. Se começou com Google, confirme essa identidade ao criar a primeira senha. Para trocar uma senha existente, use a recuperação por e-mail. O link abre na web, mesmo quando solicitado pelo app. Na web, as três ações ficam em **Como você entra**, no Perfil.
+
+Pedir exclusão encerra todas as sessões e suspende os vínculos com ministérios. Entrar novamente antes do prazo de eliminação desfaz o pedido. Após o prazo, a eliminação inclui o espaço pessoal e as playlists. Para apenas desconectar o aparelho, use a saída da conta.
+
+[Requisitos](REQUIREMENTS.md) · [Regras detalhadas](BUSINESS_RULES.md) · [Índice](../README.md)

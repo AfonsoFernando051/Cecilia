@@ -1,7 +1,11 @@
 import { ptBR as t } from '@missa/i18n';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { shareFile } from '../src/providers/share-file';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { pickDate, pickTime } from '../src/test/pickers';
 import {
+  chooseMinistry,
+  chooseEventAction,
   choose,
   newPerson,
   openApp,
@@ -18,18 +22,22 @@ import {
   joinMinistry,
 } from './device';
 
+jest.mock('../src/providers/share-file', () => ({
+  shareFile: jest.fn(async () => {}),
+}));
+
 const dayFromNow = (days: number) =>
   new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-const openRetreat = async () =>
-  fireEvent.press(await screen.findByLabelText(/^Retiro do celular,/));
+// O único evento é o destaque do Início.
+const openRetreat = () => press(t.home.openEventNamed('Retiro do celular'));
 
 it('prepares a retreat with its own moments, plays it, edits it and cancels it', async () => {
   const person = newPerson('Retiro do celular');
   let app = await openApp();
   await signUpWithMinistry(person, 'Coral do retiro');
 
-  await press(t.events.new);
+  await press(t.events.create);
   await choose(t.events.type, t.eventTypes.retreat);
   await type(t.events.title, 'Retiro do celular');
   await pickDate(t.events.startDate, dayFromNow(10));
@@ -56,8 +64,34 @@ it('prepares a retreat with its own moments, plays it, edits it and cancels it',
   await press(t.setlist.publishConfirm);
   expect(await screen.findByText(t.setlist.published)).toBeTruthy();
 
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  try {
+    // Um só botão "Exportar": a fonte na folha, depois o arquivo e o conteúdo (ADR-045).
+    await press(t.setlist.export);
+    await press(t.setlist.exportPublished);
+    const answer = async (title: string, option: string) => {
+      expect(alert).toHaveBeenLastCalledWith(title, undefined, expect.any(Array));
+      const chosen = alert.mock.lastCall?.[2]?.find(({ text }) => text === option);
+      expect(chosen?.onPress).toBeDefined();
+      await act(() => chosen?.onPress?.());
+    };
+    await answer(t.setlist.exportFile, t.setlist.exportSlides);
+    expect(shareFile).not.toHaveBeenCalled();
+    await answer(t.setlist.exportContent(t.setlist.exportSlides), t.setlist.exportLyricsOnly);
+    await waitFor(() =>
+      expect(shareFile).toHaveBeenCalledWith(
+        expect.any(ArrayBuffer),
+        expect.stringMatching(/-publicado-letra\.pptx$/),
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      ),
+    );
+  } finally {
+    alert.mockRestore();
+  }
+
   // Reaberto, o que veio do servidor toca na ordem montada.
   app = await reopen(app);
+  await chooseMinistry('Coral do retiro');
   await openRetreat();
   await press(t.events.openMusician);
   expect(await screen.findByText(t.musician.position(1, 3))).toBeTruthy();
@@ -66,12 +100,13 @@ it('prepares a retreat with its own moments, plays it, edits it and cancels it',
   expect(await screen.findByText(/Adoração/)).toBeTruthy();
 
   await reopen(app);
+  await chooseMinistry('Coral do retiro');
   await openRetreat();
   await press(t.events.edit);
   await type(t.events.location, 'Sítio fictício');
   await press(t.events.saveChanges);
   expect(await screen.findByText('Sítio fictício')).toBeTruthy();
-  await press(t.events.cancel);
+  await chooseEventAction(t.events.cancel);
   await press(t.events.confirmCancel);
   expect(await screen.findByText(t.eventStatuses.cancelled)).toBeTruthy();
 });
@@ -99,9 +134,9 @@ it('a permission given to a role reaches who has it, and the calendar is compute
 
   await signUp(musician);
   await joinMinistry(code);
-  expect(await screen.findByRole('button', { name: t.events.new })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: t.events.create })).toBeTruthy();
 
-  await press(t.calendar.title);
-  expect(await screen.findAllByText(t.unreviewedCalendarNote)).not.toHaveLength(0);
+  await fireEvent.press(await screen.findByRole('link', { name: t.calendar.title }));
+  expect(await screen.findAllByText(new RegExp(t.unreviewedCalendar.summary))).not.toHaveLength(0);
   await app.unmount();
 });

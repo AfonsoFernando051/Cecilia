@@ -36,6 +36,7 @@ export async function installAndReport(options: InstallAndReportOptions): Promis
       downloadedAt,
       validUntil: manifest.validUntil,
       sizeBytes: payloadBytes(payloads),
+      ...(manifest.kind ? { kind: manifest.kind } : {}),
     },
   });
 }

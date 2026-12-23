@@ -64,6 +64,82 @@ it('opens a valid downloaded setlist without a connection and returns to the cop
   expect(await screen.findByText('Missa valid')).toBeVisible();
 });
 
+it('opens a downloaded playlist without a connection, as a playlist, and returns to the copies (BR36)', async () => {
+  await createSecureIdentityStore().write(account);
+  const store = createInMemoryOfflineStore();
+  const copy = copyOf('pl1', 1);
+  await store.stage({ ...copy, manifest: { ...copy.manifest, kind: 'playlist' } });
+  await store.commit('pl1', 1);
+  const session = fakeSession({ me: unreachable, send: unreachable });
+
+  await render(
+    <MobileProviders
+      mode="real"
+      session={session}
+      clock={() => new Date('2026-12-06T12:00:00.000Z')}
+      openOfflineStore={() => store}
+    >
+      <App />
+    </MobileProviders>,
+  );
+
+  expect(await screen.findByText('Missa pl1')).toBeVisible();
+  expect(screen.getByText('Playlist')).toBeVisible();
+  await fireEvent.press(screen.getByRole('button', { name: /Abrir modo músico/ }));
+  expect(await screen.findByText('Cópia baixada')).toBeVisible();
+  expect(screen.getAllByText('Playlist').length).toBeGreaterThan(0);
+  await fireEvent.press(screen.getByRole('button', { name: 'Sair do modo músico' }));
+  expect(await screen.findByText('Missa pl1')).toBeVisible();
+});
+
+it('opens the tuner without a connection, from the copies and from a song, and comes back', async () => {
+  await createSecureIdentityStore().write(account);
+  const store = createInMemoryOfflineStore();
+  const copy = copyOf('valid', 1);
+  const [song] = copy.manifest.items;
+  if (!song) throw new Error('the copy has a song');
+  const second = {
+    ...song,
+    itemKey: 'k2',
+    songTitle: 'Segunda música',
+    moment: 'offertory' as const,
+  };
+  await store.stage({ ...copy, manifest: { ...copy.manifest, items: [song, second] } });
+  await store.commit('valid', 1);
+  const session = fakeSession({ me: unreachable, send: unreachable });
+  await render(
+    <MobileProviders
+      mode="real"
+      session={session}
+      clock={() => new Date('2026-12-06T12:00:00.000Z')}
+      openOfflineStore={() => store}
+    >
+      <App />
+    </MobileProviders>,
+  );
+  const tuner = () => screen.findByRole('header', { name: 'Afinador' });
+  const back = () => fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Abrir o afinador' }));
+  expect(await tuner()).toBeVisible();
+  await back();
+  expect(await screen.findByText('Missa valid')).toBeVisible();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Abrir o metrônomo' }));
+  expect(await screen.findByRole('header', { name: 'Metrônomo' })).toBeVisible();
+  await back();
+
+  await fireEvent.press(screen.getByRole('button', { name: /Abrir modo músico/ }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Próxima' }));
+  expect(await screen.findByText('Segunda música')).toBeVisible();
+  await fireEvent.press(screen.getByLabelText('Abrir o afinador'));
+  expect(await tuner()).toBeVisible();
+  await back();
+
+  expect(await screen.findByText('Segunda música')).toBeVisible();
+  expect(screen.getByText('2 de 2')).toBeVisible();
+});
+
 it('removes a revoked copy when the device reconnects', async () => {
   await createSecureIdentityStore().write(account);
   const store = createInMemoryOfflineStore();
@@ -95,10 +171,7 @@ it('removes a revoked copy when the device reconnects', async () => {
 
   await screen.findByText('Missa revoked');
   await waitFor(() =>
-    expect(send).toHaveBeenCalledWith(
-      '/events/revoked/offline-manifest?purpose=download',
-      undefined,
-    ),
+    expect(send).toHaveBeenCalledWith('/events/revoked/offline-manifest', undefined),
   );
   expect(onNetworkChange).toBeDefined();
   revoked = true;

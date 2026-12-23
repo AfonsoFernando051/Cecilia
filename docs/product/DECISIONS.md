@@ -13,13 +13,12 @@ O ministério é a única unidade de organização do produto. O campo "Comunida
 
 ## DEM-006 — Offline, revogação e exclusão de conta
 Decidido:
-- A cópia offline vale por até 7 dias desde a última autorização online, limitada pelo menor prazo das licenças das músicas baixadas. O app mostra o vencimento e permite renovar antes da missa.
+- A cópia offline vale por até 7 dias desde a última autorização online. O app mostra o vencimento e permite renovar antes da missa.
 - A revogação é imediata na API: remover um membro ou retirar uma música bloqueia novos acessos e downloads. Cada aparelho invalida a cópia afetada na próxima conexão. Sem rede, vale o prazo já concedido. Vencido o prazo, o app bloqueia a abertura até revalidar (BR12).
 - O logout limpa os dados privados locais da conta.
 - A exclusão confirmada revoga todas as sessões e dispara a limpeza nos aparelhos quando voltarem a se conectar. O servidor elimina os dados pessoais sem motivo válido para retenção. Repertórios e eventos do ministério podem ser preservados com a autoria desvinculada, quando couber.
 
 A definir:
-- Tratamento próprio para a atribuição de obras licenciadas e para as evidências de autorização.
 - Finalidade e prazo de cada dado retido, incluindo auditoria e backups (LGPD, arts. 15, 16 e 18).
 
 Esclarecido em 06/12/2026, ao implementar a conferência da DEM-021 ([ADR-019](../architecture/ARCHITECTURE.md)):
@@ -38,23 +37,13 @@ Pendente de terceiros: confirmar com a CNBB ou a Edições CNBB quais dados pode
 Enquanto a reutilização estiver pendente, o calendário fictício continua identificado como tal e as sugestões reais são só por momento litúrgico.
 
 ## DEM-004 — Licenças do catálogo
-Decidido:
-- Começar com obras originais de autores parceiros que autorizem por escrito.
-- Para cada obra e versão, registrar quem autorizou, a evidência, a atribuição exigida, o território, o prazo e os usos concedidos.
-- Tratar separadamente publicação de letra e cifra, transposição, cópia offline e exportação em PDF, liberando cada recurso conforme a autorização registrada (Lei 9.610/1998, arts. 29 e 31).
-- O envio pelo usuário inicia a revisão; a moderação só publica depois de conferir a autorização.
-- Em obra em domínio público, conferir também a versão usada, porque tradução ou arranjo podem ter proteção própria (arts. 14 e 45).
-
-Registrado no sistema em 06/12/2026 ([ADR-014](../architecture/ARCHITECTURE.md)): a moderação preenche os campos ao aprovar, o servidor libera a cópia offline e a transposição só se concedidas e dentro do prazo, e a atribuição aparece na tela da música. Território e exportação em PDF ficam só registrados, porque o servidor não sabe o país da pessoa e o PDF ainda não existe.
-
-Pendente: obter as primeiras autorizações; tratar a obra em domínio público (versão usada); decidir o que acontece com a cifra cujo prazo vence, além da cópia offline.
+**Retirada do projeto em 23/12/2026**, a pedido do usuário: os direitos autorais serão tratados de outra maneira, fora da documentação e do sistema. Saíram o requisito RNF13, a página "Direitos autorais" da web e do app, a minuta da política e as pendências de licenciamento. A moderação e a denúncia de músicas continuam. O registro de autorização por música já tinha saído em 13/12/2026 ([ADR-036](../architecture/ARCHITECTURE.md)).
 
 ## Aprovações de 07/12/2026
 O usuário aprovou as recomendações da [pesquisa](PESQUISA_DECISOES_2026-12.md). A leitura jurídica segue sem validação por advogado.
 
 - **DEM-005 — calendário.** Calcular o calendário no próprio sistema antes da resposta da CNBB, sem textos litúrgicos. Dados próprios do Brasil só entram conferidos contra o Diretório impresso; até a revisão, o calendário se identifica como calculado e não revisado. Substitui a regra de manter só o calendário fictício.
-- **DEM-004 — músicas.** Autorizações diretas de autores agora e pedido formal à CNBB em paralelo. Os contatos são do usuário e ainda não foram feitos.
-- **DEM-006 — retenção.** Sessões revogadas na hora do pedido confirmado; nome, e-mail, senha e vínculo Google eliminados em até 15 dias, período em que o pedido pode ser desfeito; registros de acesso (data, hora, IP) por 6 meses; backups expiram em até 30 dias; evidências de autorização e de moderação enquanto a obra estiver publicada, mais 5 anos; repertórios e eventos preservados com a autoria desvinculada.
+- **DEM-006 — retenção.** Sessões revogadas na hora do pedido confirmado; nome, e-mail, senha e vínculo Google eliminados em até 15 dias, período em que o pedido pode ser desfeito; registros de acesso (data, hora, IP) por 6 meses; backups expiram em até 30 dias; repertórios e eventos preservados com a autoria desvinculada.
 - **DEM-012 — hospedagem.** Fly.io em São Paulo (`gru`), API e Postgres 18. A conta e o pagamento são do usuário.
 - **DEM-007** um ministério piloto, o mesmo que define a diocese e o repertório. **DEM-022** lançar sem cobrança. **DEM-032** exportar os valores antigos e remover a coluna. **ADR-008** opção (a) no mobile.
 
@@ -66,6 +55,12 @@ O usuário pediu o tipo de evento "Retiro", com vários momentos como a missa, m
 
 ## Eventos em andamento (07/12/2026)
 O usuário pediu que o evento do momento não vá para os anteriores: durante duas horas a partir do início ele fica numa categoria "Em andamento", destacado com a cor escolhida nas preferências. Ver BR18 em [BUSINESS_RULES.md](BUSINESS_RULES.md). A extensão ao retiro (todo o período) e a exclusão dos cancelados são leituras da implementação.
+
+## Finalizar o evento em vez de duração fixa (12/12/2026)
+O usuário pediu que a missa dure 3 horas e, antes de isso ser feito, trocou o pedido: nada de período fixo de finalização, porque as missas acabam em momentos distintos; quem quiser finaliza. Escolhas dele: o evento sem ninguém finalizar fica em andamento até alguém finalizar, e quem pode editar o evento pode finalizá-lo. Substitui as duas horas de 07/12/2026. Ver BR18 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-035](../architecture/ARCHITECTURE.md). Leituras da implementação: o retiro não se finaliza, porque tem término próprio; os eventos que já passariam pela regra antiga entraram como finalizados na migração.
+
+## Sem permissões por música (13/12/2026)
+O usuário notou as permissões por música (exportar PDF e outras) e pediu: se a música está na biblioteca, já tem tudo isso. Escolheu remover o registro de autorização inteiro e valer para todas as músicas, as já publicadas também. Ver BR05 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-036](../architecture/ARCHITECTURE.md).
 
 ## Horário de término do retiro (07/12/2026)
 O usuário pediu que o retiro tenha também horário de término e fique em andamento nesse período. Os formulários exigem o horário; a API o aceita ausente, para os retiros já gravados, que seguem valendo até o fim do último dia. Essa tolerância é leitura da implementação.
@@ -105,5 +100,75 @@ O usuário decidiu que quem envia uma cifra não a aprova, ainda que seja da mod
 ## Momento e tempo litúrgico só na música da missa (09/12/2026)
 O usuário decidiu que esses campos só existem na música marcada com a categoria Missa, e que a moderação pode alterar categorias, momentos e tempos de uma música já inserida. Ver BR21 e BR23.
 
+## Administrador da plataforma (10/12/2026)
+O usuário pediu um perfil de administrador, com uma aba própria para pesquisar usuários e atribuir ou retirar os papéis de moderador e de administrador. Ver BR24 e ADR-031.
+
+## Momento do Amém na missa (12/12/2026)
+O usuário pediu o momento do Amém nos eventos de missa. Ele entra no modelo da missa e nas categorias de momento das músicas, entre o Santo e o Cordeiro de Deus, a posição da oração eucarística. Eventos e músicas existentes não mudam. Ver BR08.
+
+## Marcações e links só pela nova versão (14/12/2026)
+O usuário pediu que a página da música na Biblioteca deixe de editar os links do YouTube e do Spotify e as marcações, porque qualquer mudança nos dados da música deve passar por "Propor nova versão". Escolhas dele: as marcações (momentos, tempos litúrgicos e categorias) passam a ir na proposta de nova versão e só valem quando a moderação aprova, como os links; a correção direta da moderação continua, mas só na tela de análise. Substitui a parte "também na página da música" de 08/12/2026. Ver BR19 e BR21 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-039](../architecture/ARCHITECTURE.md).
+
+## Moderação propõe versão de qualquer música (15/12/2026)
+O usuário notou que "Propor nova versão" não aparecia: só quem enviou a música propunha, e as cifras importadas em lote não têm autor registrado. Ele decidiu que a moderação também propõe nova versão de qualquer música publicada, uma por vez, como quem a enviou. A proposta passa pela análise como as outras, e quem modera pode aprovar a própria versão (BR22). Consequência: uma pessoa da moderação muda sozinha a cifra, os links e as marcações de qualquer música, com registro em auditoria. A fila e a análise passam a dizer quem criou a versão, e não quem enviou a música. Ver BR06.
+
+## Rolagem automática para todos enquanto não há planos (15/12/2026)
+O usuário pediu a rolagem automática no modo músico, ligada pela pessoa (BR38). O PRD a lista entre os recursos Premium, mas o lançamento vai sem cobrança (DEM-022) e nenhum recurso Premium tem bloqueio hoje: a exportação em PDF também vale para todos. A rolagem segue o mesmo caminho e fica liberada; quando a DEM-022 modelar os direitos na API, ela é o direito `auto_scroll` que o domínio já tem, com a validação no servidor.
+
+## Evento em várias datas (15/12/2026)
+O usuário pediu para criar o mesmo evento em várias datas com o mesmo repertório. Os exemplos dele: um retiro que acontece várias vezes no ano e a missa de sábado à noite, que é a mesma de domingo de manhã. Ver BR39 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-040](../architecture/ARCHITECTURE.md). Leituras da implementação, a confirmar com ele:
+
+- O repertório é um só, e não uma cópia por data: mudar numa data muda em todas, também nas que já passaram.
+- O título vale para todas as datas; dia, horário, fuso e local são de cada uma.
+- Cancelar e finalizar valem só para a data aberta. Transferir leva todas.
+- As datas são escolhidas uma a uma, até 50, sem regra de repetição ("todo sábado").
+
+## Eventos recorrentes e lembretes (15/12/2026)
+O usuário pediu eventos que se repetem, salvos na agenda e no calendário mesmo sem repertório, um lembrete para terminar e publicar o repertório do próximo evento e um aviso de que o evento vai começar. Ver BR42 a BR45 em [BUSINESS_RULES.md](BUSINESS_RULES.md), o [ADR-043](../architecture/ARCHITECTURE.md) e o [ADR-044](../architecture/ARCHITECTURE.md). Escolhas dele:
+
+- Os avisos chegam por push enviado pelo servidor, no celular e no navegador.
+- A repetição é flexível como a do Google Agenda: a mesma pessoa toca todo primeiro domingo num lugar, toda sexta noutro e uma quarta por mês num terceiro.
+- Os dois avisos vão a todos os membros ativos do ministério.
+- No lembrete do repertório, a antecedência diz quando ele começa, e a frequência, de quanto em quanto tempo ele se repete até a publicação ou o início do evento.
+
+Leituras da proposta, que ele aprovou em 15/12/2026 junto com as ADR-043 e ADR-044:
+- Cada ocorrência tem o próprio repertório, ao contrário das várias datas (BR39).
+- As ocorrências existem como eventos até 90 dias à frente; além disso, aparecem só como previstas no calendário.
+- Mudar a repetição vale só para a frente, e as ocorrências com repertório nunca são apagadas.
+- O retiro e a novena não se repetem.
+- Os avisos valem para todos os eventos, não só para os recorrentes.
+- As opções e os padrões de antecedência e frequência do BR44.
+- O aviso não leva o local.
+
+## Identificador do app (16/12/2026)
+O usuário decidiu que o pacote do app passa a ser `br.com.cecilia`, no lugar de `br.com.missamusica`, antes da primeira publicação nas lojas. O identificador do iOS (`bundleIdentifier`) acompanha o do Android, porque os dois eram iguais e o aviso por push do iOS usa esse identificador (ADR-044). Os demais identificadores técnicos da decisão do nome do produto continuam: esquema e slug `missa-musica`, pacotes `@missa/*`, nomes no Fly.io e bancos locais. Impacto no [ADR-029](../architecture/ARCHITECTURE.md) e na DEM-080.
+
+## Repertório em PowerPoint (16/12/2026)
+O usuário perguntou se dava para exportar o repertório em PowerPoint, além do PDF, e pediu a implementação. Escolhas dele: vale para toda música da biblioteca, como o PDF (BR05); a pessoa escolhe com cifra ou somente letra; fundo preto com texto branco, sem as cores da marca; e a forma de gerar o arquivo ficou a critério da implementação. Ver BR46 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o [ADR-045](../architecture/ARCHITECTURE.md). Como a rolagem automática e o PDF, o PowerPoint fica liberado para todos enquanto não há planos (DEM-022). Leituras da implementação, a confirmar com ele: a capa e o slide de abertura de cada música, os limites de 6 linhas de letra e 12 de cifra por slide e o botão único "Exportar", que pergunta o arquivo depois da fonte.
+
+## Convite como link de grupo (20/12/2026)
+O usuário pediu que o convite enviado não expire por pessoa, "da mesma maneira que funciona link para entrar em grupo de whatsapp", e que quem o recebe confirme se quer entrar no ministério. O link passa a servir para várias pessoas, sem prazo, até ser revogado. Ver BR13 e BR49 em [BUSINESS_RULES.md](BUSINESS_RULES.md) e o ADR-047.
+
+## Evolução do Treino vocal (21/12/2026)
+O usuário pediu que o Treino vocal cresça para cantores de vários níveis e aprovou usar o microfone também nele, não só no afinador. As garantias da BR26 continuam: o som é analisado em memória, no aparelho, e nada é gravado nem enviado. A BR26 e o texto da permissão mudam junto com o primeiro recurso que usar o microfone (DEM-108), para a promessa publicada nunca ficar atrás do que o app faz.
+
+Pediu também a pesquisa de mercado, a documentação e o início da implementação, e delegou a Claude as escolhas do caminho. Escolhas feitas por delegação, que ele pode rever: o teto provisório de cada voz, o formato "ouça, depois cante", a pausa quando o app sai da vista e o nome "Treino vocal" mantido na interface. No mesmo dia, pediu exercícios para evoluir a voz, não só para aquecer, com vibrato, afinação e aumento da extensão (DEM-110). Os padrões, os níveis e a regra de avanço foram propostos por Claude e valem até a revisão de um profissional da voz.
+
+Ainda em 21/12/2026, depois de testar com a própria voz, pediu para seguir com as próximas funções. Claude propôs e implementou "Dar o tom" (BR53), "Minha extensão" (BR50) e "Tom para a minha voz" (BR54), com as notas da melodia informadas por quem contribui, sem ser obrigatório, e conferidas pela moderação. Depois, no mesmo dia, o Treino vocal sem rede na web (DEM-107) e o metrônomo (BR55).
+
+A pesquisa e o que ainda depende dele estão em [Estúdio Vocal](../vocal-studio/README.md).
+
+## Recuperação de senha explícita (22/12/2026)
+O usuário pediu que a recuperação de senha diga quando o e-mail não tem conta e, quando tem, só mande conferir a caixa de entrada. A resposta deixa de ser a mesma nos dois casos. Quem testa endereços passa a saber quais têm conta, o que o cadastro já permitia; o limite de tentativas continua (3 por e-mail e 20 por endereço de rede, por hora).
+
+## Lançamento em produção (23/12/2026)
+O usuário decidiu:
+- Domínio `appcecilia.com.br`, com o plano de banco mais barato da Fly.
+- Os dados da homologação vão para a produção.
+- Aberto a todos, inclusive a menores de idade.
+- Fernando Afonso de Souza Dias responde pelo serviço e pelos dados, com contato em afonsofernando051@gmail.com. Os dois dados são públicos.
+
+Proposto por Claude nos textos e ainda sem revisão jurídica: menor de 18 anos usa com autorização do responsável legal, e menor de 12 só com a conta criada e acompanhada por ele. O cadastro não pergunta a idade nem registra essa autorização.
+
 ## Ordem combinada
-Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter as autorizações da fonte litúrgica e das primeiras obras, antes de publicar conteúdo real.
+Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

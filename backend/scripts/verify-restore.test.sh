@@ -17,7 +17,7 @@ pg_ctl -D "$work/data" -l "$work/server.log" -w \
 
 url() { echo "postgresql://postgres@127.0.0.1:$port/$1"; }
 sql() { psql -X -v ON_ERROR_STOP=1 -qtA "$(url "$1")" -c "$2"; }
-for name in source empty used short; do createdb -h 127.0.0.1 -p "$port" -U postgres "$name"; done
+for name in source empty used short changed sequence; do createdb -h 127.0.0.1 -p "$port" -U postgres "$name"; done
 
 DATABASE_URL=$(url source) node node_modules/node-pg-migrate/bin/node-pg-migrate.js up >/dev/null
 sql source "INSERT INTO users (auth_issuer, auth_subject, email, display_name)
@@ -31,6 +31,13 @@ output=$(verify empty) || fail "restauração em banco vazio deveria passar"
 grep -q 'public.users 2' <<<"$output" || fail "deveria contar as linhas de public.users"
 [ "$(sql empty 'SELECT count(*) FROM users')" = 2 ] || fail "os dados deveriam estar no destino"
 echo "ok: restaura num banco vazio e confere as contagens"
+
+sql used 'CREATE SEQUENCE ja_existia_seq'
+if verify used >/dev/null 2>&1; then fail "deveria recusar um destino com sequências"; fi
+[ "$(sql used "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")" = 0 ] ||
+  fail "não deveria restaurar tabelas no destino com sequência"
+sql used 'DROP SEQUENCE ja_existia_seq'
+echo "ok: recusa um destino que já tem sequências"
 
 sql used 'CREATE TABLE ja_existia (id int)'
 if verify used >/dev/null 2>&1; then fail "deveria recusar um destino com tabelas"; fi
@@ -51,3 +58,31 @@ if PATH="$work/bin:$PATH" verify short >"$work/short.log" 2>&1; then
 fi
 grep -q 'public.users' "$work/short.log" || fail "deveria dizer qual tabela diverge"
 echo "ok: falha quando uma tabela diverge"
+
+# A mesma quantidade de linhas não garante que os dados foram preservados.
+cat >"$work/bin/pg_restore" <<CHANGED
+#!/usr/bin/env bash
+set -e
+"$bindir/pg_restore" "\$@"
+psql -X -v ON_ERROR_STOP=1 -qtA "$(url changed)" -c "UPDATE users SET display_name='Valor alterado' WHERE auth_subject='dois'"
+CHANGED
+if PATH="$work/bin:$PATH" verify changed >"$work/changed.log" 2>&1; then
+  fail "deveria detectar alterações sem perda de linhas"
+fi
+grep -q 'DIVERGE: public.users' "$work/changed.log" || fail "deveria apontar a tabela alterada"
+if grep -q 'Valor alterado' "$work/changed.log"; then fail "não deveria expor dados"; fi
+echo "ok: detecta alteração sem perda de linhas e preserva o sigilo"
+
+# Mesmas tabelas e mesmos dados, mas a próxima gravação reutilizaria um ID.
+sql source "CREATE SEQUENCE recovery_test; SELECT nextval('recovery_test')" >/dev/null
+cat >"$work/bin/pg_restore" <<SEQUENCE
+#!/usr/bin/env bash
+set -e
+"$bindir/pg_restore" "\$@"
+psql -X -v ON_ERROR_STOP=1 -qtA "$(url sequence)" -c "SELECT setval('recovery_test',1,false)" >/dev/null
+SEQUENCE
+if PATH="$work/bin:$PATH" verify sequence >"$work/sequence.log" 2>&1; then
+  fail "deveria detectar uma sequência reiniciada sem alterar a contagem de linhas"
+fi
+grep -q 'DIVERGE: public.recovery_test' "$work/sequence.log" || fail "deveria identificar a sequência divergente"
+echo "ok: detecta sequência com mesmo valor mas próxima chamada diferente"

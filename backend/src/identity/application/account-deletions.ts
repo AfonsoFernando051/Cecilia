@@ -1,25 +1,32 @@
 import {
   ACCOUNT_DELETION_GRACE_DAYS,
   leavesOthersWithoutAdmin,
+  leavesPlatformWithoutAdmin,
   nobodyElseStays,
 } from '@missa/domain';
 import type { User } from '@missa/domain';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { ErrorLog, Transactions } from '../../kernel/application/ports';
 import type { AttemptLimiter } from './attempt-limiter';
+import { describeDeliveryFailure } from './delivery-failure';
 import type {
   AccountDeletionRepository,
   AccountMemberships,
   Mailer,
   PasswordHasher,
   PasswordResetRepository,
+  PlatformRoleRepository,
   SessionRepository,
   SpaceContent,
+  AccountContent,
 } from './ports';
 
 export interface AccountDeletionsDependencies {
   readonly deletions: AccountDeletionRepository;
   readonly memberships: AccountMemberships;
+  readonly platformRoles: Pick<PlatformRoleRepository, 'lockAdminIds'>;
+  /** O que a conta guarda por si, como as playlists; sai antes do que está nos espaços. */
+  readonly accountContents: readonly AccountContent[];
   /** Na ordem em que podem ser apagados. */
   readonly spaceContents: readonly SpaceContent[];
   readonly sessions: Pick<SessionRepository, 'revokeAllOf'>;
@@ -46,6 +53,8 @@ export class AccountDeletions {
     await this.confirm(user, password, address);
     const { deletions, sessions, resets, transactions } = this.deps;
     const purgeAfter = await transactions.run(async () => {
+      // Antes da própria conta, na mesma ordem em que a troca de papéis trava: sem impasse.
+      await this.keepPlatformAdmin(user.id);
       await deletions.lockAccount(user.id);
       await this.leaveMinistries(user.id);
       const purgeAfter = await deletions.schedule(user.id, ACCOUNT_DELETION_GRACE_DAYS);
@@ -55,8 +64,8 @@ export class AccountDeletions {
       return purgeAfter;
     });
     // O pedido já vale: o aviso não segura a resposta. O erro pode conter o endereço.
-    void this.notify(user.email).catch(() =>
-      this.deps.errors.error('Account deletion notice failed'),
+    void this.notify(user.email).catch((error: unknown) =>
+      this.deps.errors.error(describeDeliveryFailure('Account deletion notice failed', error)),
     );
     return purgeAfter;
   }
@@ -96,6 +105,7 @@ export class AccountDeletions {
       await deletions.lockAccount(userId);
       if (!(await deletions.claimDue(userId))) return;
       await memberships.forget(userId);
+      for (const content of this.deps.accountContents) await content.erase(userId);
       await this.erasePersonalSpace(userId);
       await sessions.revokeAllOf(userId, 'account-deletion');
       await deletions.erase(userId);
@@ -109,6 +119,15 @@ export class AccountDeletions {
     if (!spaceId) return;
     for (const content of spaceContents) await content.erase(spaceId);
     await memberships.dissolve(spaceId);
+  }
+
+  private async keepPlatformAdmin(userId: string): Promise<void> {
+    const adminIds = await this.deps.platformRoles.lockAdminIds();
+    // Sem administrador nenhum, `every` diria que esta conta é a última.
+    const leaving = { userId, role: 'admin', granted: false } as const;
+    if (adminIds.includes(userId) && leavesPlatformWithoutAdmin(adminIds, leaving)) {
+      throw new ApplicationError('conflict', 'last_platform_administrator');
+    }
   }
 
   private async leaveMinistries(userId: string): Promise<void> {

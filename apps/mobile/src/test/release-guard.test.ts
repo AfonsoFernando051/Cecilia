@@ -42,3 +42,28 @@ describe('release build guard', () => {
     expect(() => assertReleaseUsesRealApi(argv, {})).not.toThrow();
   });
 });
+
+describe('optional Google sign-in in iOS releases', () => {
+  const web = { EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: '123-web.apps.googleusercontent.com' };
+  const ios = { EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: '123-ios.apps.googleusercontent.com' };
+  const release = (env: Record<string, string>, args = ['--platform', 'ios']) =>
+    assertReleaseUsesRealApi(['export:embed', ...args, '--dev=false'], {
+      EXPO_PUBLIC_API_MODE: 'real',
+      ...env,
+    });
+
+  it('allows email only, a complete pair and the Android web ID alone', () => {
+    expect(() => release({})).not.toThrow();
+    expect(() => release({ ...web, ...ios })).not.toThrow();
+    expect(() => release(web, ['--platform', 'android'])).not.toThrow();
+  });
+
+  it.each([web, ios, { ...web, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: 'secret' }])(
+    'rejects incomplete iOS settings before embedding the bundle',
+    (env) => {
+      expect(() => release(env)).toThrow(/EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID/);
+      expect(() => release(env, ['--platform=ios'])).toThrow(/EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID/);
+      expect(() => release(env)).not.toThrow(/secret/);
+    },
+  );
+});

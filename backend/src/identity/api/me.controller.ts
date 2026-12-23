@@ -2,9 +2,10 @@ import type { User } from '@missa/domain';
 import { Body, Controller, Get, Header, HttpCode, Inject, Ip, Post, Res } from '@nestjs/common';
 import { AccountDeletions } from '../application/account-deletions';
 import { GoogleLinking } from '../application/google-linking';
+import { PasswordCreation } from '../application/password-creation';
 import { CurrentUser } from './auth-guard';
-import { deletionSchema, linkGoogleSchema } from './auth-schemas';
-import type { DeletionBody, LinkGoogleBody } from './auth-schemas';
+import { createPasswordSchema, deletionSchema, linkGoogleSchema } from './auth-schemas';
+import type { CreatePasswordBody, DeletionBody, LinkGoogleBody } from './auth-schemas';
 import { SessionCookies } from './session-cookies';
 import type { CookieResponse } from './session-cookies';
 
@@ -13,6 +14,7 @@ export class MeController {
   constructor(
     @Inject(AccountDeletions) private readonly deletions: AccountDeletions,
     @Inject(GoogleLinking) private readonly googleLinking: GoogleLinking,
+    @Inject(PasswordCreation) private readonly passwordCreation: PasswordCreation,
     @Inject(SessionCookies) private readonly cookies: SessionCookies,
   ) {}
 
@@ -38,6 +40,18 @@ export class MeController {
     @Ip() address: string,
   ) {
     return this.googleLinking.link(user, { idToken, password, address });
+  }
+
+  /** Dá a primeira senha à conta criada pelo Google, que a confirma (ADR-038). */
+  @Post('password')
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  createPassword(
+    @CurrentUser() user: User,
+    @Body({ schema: createPasswordSchema }) { idToken, password }: CreatePasswordBody,
+    @Ip() address: string,
+  ) {
+    return this.passwordCreation.create(user, { idToken, password, address });
   }
 
   /** Pede a exclusão da conta; o prazo para desfazer vai na resposta (ADR-022). */

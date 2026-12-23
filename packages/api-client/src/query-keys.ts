@@ -1,16 +1,25 @@
-import type { ArtistSearchInput, SongSearchInput } from './ports';
+import type { ArtistSearchInput, SongSearchInput, UserSearchInput } from './ports';
 
 /** Chaves de cache compartilhadas pelos apps (React Query). */
 export const queryKeys = {
   me: ['me'] as const,
   /** Com o que a conta entra (ADR-029). */
   signInMethods: ['sign-in-methods'] as const,
+  /** Quando cada aviso sai, para a conta (BR44). */
+  notificationPreferences: ['notification-preferences'] as const,
+  /** Os canais de push do servidor e se o aparelho desta sessão recebe (BR45). */
+  pushDevice: ['push-device'] as const,
   ministries: ['ministries'] as const,
   ministry: (ministryId: string) => ['ministries', ministryId] as const,
   events: (ministryId: string) => ['events', ministryId] as const,
+  /** As repetições que ainda valem no ministério (BR42). */
+  recurrences: (ministryId: string) => ['recurrences', ministryId] as const,
+  recurrence: (recurrenceId: string) => ['recurrence', recurrenceId] as const,
   /** Prefixo de todas as buscas de locais do ministério. */
   locationsOf: (ministryId: string) => ['locations', ministryId] as const,
   locations: (ministryId: string, search: string) => ['locations', ministryId, search] as const,
+  /** Prefixo de todos os eventos abertos. */
+  anyEvent: ['event'] as const,
   event: (eventId: string) => ['event', eventId] as const,
   songs: (input: SongSearchInput) => ['songs', input] as const,
   artists: (input: ArtistSearchInput) => ['artists', input] as const,
@@ -20,10 +29,19 @@ export const queryKeys = {
   liturgyDay: (date: string) => ['liturgy', 'day', date] as const,
   liturgyMonth: (year: number, month: number) => ['liturgy', 'month', year, month] as const,
   suggestions: (date: string, moment: string) => ['liturgy', 'suggestions', date, moment] as const,
-  setlist: (eventId: string) => ['setlist', eventId] as const,
+  /** O repertório é um só para todas as datas do evento: a chave é `seriesIdOf` (BR39). */
+  setlist: (setlistId: string) => ['setlist', setlistId] as const,
   offlineManifest: (eventId: string) => ['offline-manifest', eventId] as const,
+  setlistShare: (eventId: string) => ['setlist-share', eventId] as const,
+  sharedSetlist: (code: string) => ['shared-setlist', code] as const,
+  playlists: ['playlists'] as const,
+  playlist: (playlistId: string) => ['playlists', playlistId] as const,
+  offlinePlaylist: (playlistId: string) => ['offline-playlist', playlistId] as const,
   moderation: ['moderation'] as const,
   moderationCase: (songId: string) => ['moderation', songId] as const,
-  plans: ['plans'] as const,
+  /** Prefixo de todas as buscas de contas. */
+  allAdminUsers: ['admin-users'] as const,
+  adminUsers: (input: UserSearchInput) => ['admin-users', input] as const,
+  linkFill: ['link-fill'] as const,
   myPlan: ['plans', 'mine'] as const,
 };

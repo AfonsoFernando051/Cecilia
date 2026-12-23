@@ -1,6 +1,7 @@
 import { createMockApiClient, MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { pseudoMessages, ptBR, textsOutsideTheCatalog } from '@missa/i18n';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { DownloadsScreen } from '../features/downloads/downloads-screen';
 import { EventEditScreen } from '../features/events/event-edit-screen';
 import { EventFormScreen } from '../features/events/event-form-screen';
 import { EventScreen } from '../features/events/event-screen';
@@ -9,6 +10,7 @@ import { MusicianScreen } from '../features/musician/musician-screen';
 import { eventData } from './event-data';
 import { renderApp, TEST_NOW } from './render-app';
 import { screenTexts } from './screen-texts';
+import { publishSongsIn, signedInMock, weekendMass } from './weekend-mass';
 
 const messages = pseudoMessages(ptBR);
 const { events, ministries, users } = MOCK_IDS;
@@ -42,6 +44,42 @@ describe('event screens in another language', () => {
     await expectEverythingFromTheCatalog(app, text(/Informe o título/));
   });
 
+  it('a new event on several dates, with two of them missing (BR39)', async () => {
+    const app = await renderApp(<EventFormScreen initialDate="2026-12-06" />, { messages });
+    await screen.findByText(/Cor litúrgica/);
+    await press(/Adicionar outra data/);
+    await press(/Adicionar outra data/);
+    await press(/Criar evento/);
+
+    await expectEverythingFromTheCatalog(app, text(/3ª data/));
+  });
+
+  it('an event on several dates: its page, another date, the edition and the downloads', async () => {
+    const mock = await signedInMock();
+    const [saturday, sunday] = await weekendMass(mock);
+    await publishSongsIn(mock, saturday);
+    await mock.client.events.cancel(sunday.id);
+    await mock.client.events.addDate(saturday.id, {
+      startsAt: '2027-12-19T13:00:00.000Z',
+      endDate: null,
+      endTime: null,
+    });
+    const page = await renderApp(<EventScreen eventId={saturday.id} />, { messages, mock });
+    await expectEverythingFromTheCatalog(page, text(/Datas deste evento/));
+
+    await press(/Mais ações do evento/);
+    await press(/Adicionar outra data/);
+    await expectEverythingFromTheCatalog(page, text(/O evento se repete na nova data/));
+    await page.unmount();
+
+    const edition = await renderApp(<EventEditScreen eventId={saturday.id} />, { messages, mock });
+    await expectEverythingFromTheCatalog(edition, text(/Este evento tem outras datas/));
+    await edition.unmount();
+
+    const downloads = await renderApp(<DownloadsScreen />, { messages, mock });
+    await expectEverythingFromTheCatalog(downloads, text(/e mais 1 data/));
+  });
+
   it('the calendar to pick a date', async () => {
     const app = await renderApp(<EventFormScreen />, { messages });
     await press(/Data⟧:/);
@@ -70,10 +108,12 @@ describe('event screens in another language', () => {
     await expectEverythingFromTheCatalog(app, text(/Salvar alterações|Evento cancelado/));
   });
 
-  it('an event with its repertoire, being cancelled', async () => {
+  it('an event with its repertoire, its menu and being cancelled', async () => {
     const app = await renderApp(<EventScreen eventId={events.sundayMass} />, { messages });
     await expectEverythingFromTheCatalog(app, text(/Salvar rascunho/));
 
+    await press(/Mais ações do evento/);
+    await expectEverythingFromTheCatalog(app, text(/Cancelar evento/));
     await press(/Cancelar evento/);
 
     await expectEverythingFromTheCatalog(app, text(/Confirmar cancelamento/));
@@ -81,10 +121,21 @@ describe('event screens in another language', () => {
 
   it('choosing a song for a moment', async () => {
     const app = await renderApp(<EventScreen eventId={events.nextSundayMass} />, { messages });
-    await press(/Adicionar em/);
+    await press(/Adicionar música em/);
 
     await expectEverythingFromTheCatalog(app, () =>
       expect(screen.getAllByRole('button', { name: /Escolher/ }).length).toBeGreaterThan(0),
+    );
+  });
+
+  it('the menu of a song in the repertoire, and its moments', async () => {
+    const app = await renderApp(<EventScreen eventId={events.sundayMass} />, { messages });
+    await press(/Mais ações de/);
+    await expectEverythingFromTheCatalog(app, text(/Mudar momento/));
+
+    await press(/Mudar momento/);
+    await expectEverythingFromTheCatalog(app, () =>
+      expect(screen.getAllByRole('radio').length).toBeGreaterThan(1),
     );
   });
 
@@ -122,16 +173,18 @@ describe('event screens in another language', () => {
       messages,
       userId: users.bruno,
     });
-    await press(/Baixar repertório/);
+    await press(/Baixar para tocar/);
 
     await expectEverythingFromTheCatalog(app, text(/Vale até/));
   });
 
   it('musician mode, with the controls and without them', async () => {
     const app = await renderApp(<MusicianScreen eventId={events.sundayMass} />, { messages });
+    await expectEverythingFromTheCatalog(app, text(/Lendo do servidor|Cópia baixada/));
+    await press(/Ajustes de leitura/);
     await expectEverythingFromTheCatalog(app, text(/Modo ensaio/));
 
-    await press(/Modo foco/);
+    await press(/Entrar no modo foco/);
 
     await expectEverythingFromTheCatalog(app, () =>
       screen.getByRole('button', { name: /Mostrar controles/ }),

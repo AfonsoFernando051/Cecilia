@@ -157,20 +157,6 @@ describe('songs over HTTP', () => {
     await expect(api.getVersion('s1', 'v1')).resolves.toEqual(version);
   });
 
-  it('keeps the attribution that the owner of the work requires', async () => {
-    const attributed = { ...version, attribution: 'Letra de Autora fictícia.' };
-    const { api } = setup({
-      'GET /songs/s1': {
-        status: 200,
-        body: { ...detail, versions: [attributed], latest: attributed },
-      },
-    });
-
-    await expect(api.get('s1')).resolves.toMatchObject({
-      latest: { attribution: 'Letra de Autora fictícia.' },
-    });
-  });
-
   it('keeps the proposal and the refusal that the API shows to the author', async () => {
     const proposed = { ...version, id: 'v2', revision: 2, status: 'pending' };
     const rejected = {
@@ -279,6 +265,59 @@ describe('songs over HTTP', () => {
     ]);
   });
 
+  it('sends the links proposed with a version and reads them back', async () => {
+    const links = { youtube: 'https://youtu.be/abcDEF12_-3', spotify: null };
+    const { api, server } = setup({
+      'POST /songs/s1/versions': {
+        status: 201,
+        body: { ...version, status: 'pending', proposedLinks: links },
+      },
+    });
+
+    await expect(
+      api.proposeVersion('s1', { chordPro: '[A]Luz', originalKey: 'A', links }),
+    ).resolves.toMatchObject({ proposedLinks: links });
+
+    expect(server.calls.map((call) => call.body)).toEqual([
+      { chordPro: '[A]Luz', originalKey: 'A', links },
+    ]);
+  });
+
+  it('sends the tags proposed with a version and reads them back', async () => {
+    const tags = { moments: ['communion'], seasons: ['advent'], themes: ['mass'] } as const;
+    const { api, server } = setup({
+      'POST /songs/s1/versions': {
+        status: 201,
+        body: { ...version, status: 'pending', proposedTags: tags },
+      },
+      'GET /songs/s1/versions/v1': { status: 200, body: version },
+    });
+
+    await expect(
+      api.proposeVersion('s1', { chordPro: '[A]Luz', originalKey: 'A', tags }),
+    ).resolves.toMatchObject({ proposedTags: tags });
+    expect(await api.getVersion('s1', 'v1')).not.toHaveProperty('proposedTags');
+
+    expect(server.calls[0]?.body).toEqual({ chordPro: '[A]Luz', originalKey: 'A', tags });
+  });
+
+  it('refuses a proposed tag the app does not know', async () => {
+    const { api } = setup({
+      'POST /songs/s1/versions': {
+        status: 201,
+        body: {
+          ...version,
+          status: 'pending',
+          proposedTags: { moments: ['nope'], seasons: [], themes: [] },
+        },
+      },
+    });
+
+    await expect(
+      api.proposeVersion('s1', { chordPro: '[A]Luz', originalKey: 'A' }),
+    ).rejects.toThrow();
+  });
+
   it.each([
     [404, 'not_found', 'Not Found'],
     [403, 'forbidden', 'Forbidden'],
@@ -308,5 +347,25 @@ describe('songs over HTTP', () => {
     await expect(api.search({ query: '', page: 1, pageSize: 20 })).rejects.toMatchObject({
       message: 'unexpected_response',
     });
+  });
+});
+
+describe('the published version in a search result', () => {
+  const route = 'GET /songs?query=&page=1&pageSize=5';
+  const search = (item: object) =>
+    setup({
+      [route]: { status: 200, body: { items: [item], page: 1, pageSize: 5, total: 1 } },
+    }).api.search({ query: '', page: 1, pageSize: 5 });
+
+  it('reads the original key and the revision', async () => {
+    const found = await search({ ...song, current: { originalKey: 'G', revision: 2 } });
+
+    expect(found.items[0]?.current).toEqual({ originalKey: 'G', revision: 2 });
+  });
+
+  it('accepts a server that does not send it', async () => {
+    const found = await search(song);
+
+    expect(found.items[0]).not.toHaveProperty('current');
   });
 });

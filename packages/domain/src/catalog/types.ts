@@ -2,6 +2,7 @@ import type { LiturgicalMoment, LiturgicalSeason } from '../liturgy/types';
 import type { SongLinks } from './media-links';
 import type { SongTheme } from './themes';
 import type { ArtistRef } from './artists';
+import type { MelodyRange } from './melody';
 
 export type SongStatus = 'published' | 'pending' | 'rejected' | 'removed';
 
@@ -13,6 +14,9 @@ export interface SongTags {
   readonly themes: readonly SongTheme[];
   readonly celebrations: readonly string[];
 }
+
+/** O que se marca numa música. Celebrações ficam de fora: não há fonte aprovada (DEM-005). */
+export type SongTagging = Pick<SongTags, 'moments' | 'seasons' | 'themes'>;
 
 export interface CatalogSong {
   readonly id: string;
@@ -37,12 +41,23 @@ export interface SongVersion {
   readonly revision: number;
   readonly chordPro: string;
   readonly originalKey: string;
+  /** As notas extremas da melodia, no tom original; ausente quando ninguém informou (BR54). */
+  readonly melody?: MelodyRange;
   readonly createdAt: string;
   readonly status: VersionStatus;
   /** Explicação do moderador; só quem vê a versão recusada a recebe. */
   readonly rejectionReason?: string;
-  /** Atribuição que o titular exige ao exibir a obra (DEM-004); só em versões publicadas. */
-  readonly attribution?: string;
+  /**
+   * Links propostos junto com a versão: só valem na música quando a moderação aprova (BR19).
+   * Um serviço sem link aqui não muda o link que a música já tem.
+   */
+  readonly proposedLinks?: SongLinks;
+  readonly proposedArtists?: readonly string[];
+  /**
+   * Momentos, tempos e categorias propostos com a versão: substituem os da música só quando a
+   * moderação aprova (BR21). Ausente quando a versão não propôs mudar as marcações.
+   */
+  readonly proposedTags?: SongTagging;
 }
 
 export interface Viewer {

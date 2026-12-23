@@ -2,6 +2,7 @@
 
 import { type LiturgicalColorName, type LiturgicalDay } from '@missa/domain';
 import { MockBadge } from '../../components/mock-badge';
+import { UnreviewedCalendarNote } from './unreviewed-calendar-note';
 import { useMessages } from '@missa/app-core';
 
 const MARK_CLASS: Readonly<Record<LiturgicalColorName, string>> = {
@@ -17,7 +18,16 @@ export function LiturgicalColorMark({ color }: { color: LiturgicalColorName }) {
 }
 
 /** Resumo do dia litúrgico; a cor aparece como marca e como texto. */
-export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
+/**
+ * `sourceNote` desligado onde a página já diz, no topo, que o calendário é calculado (Calendário).
+ */
+export function LiturgicalDaySummary({
+  day,
+  sourceNote = true,
+}: {
+  day: LiturgicalDay | null;
+  sourceNote?: boolean;
+}) {
   const t = useMessages();
   if (!day) {
     return <p className="text-muted-foreground">{t.liturgy.noData}</p>;
@@ -36,9 +46,7 @@ export function LiturgicalDaySummary({ day }: { day: LiturgicalDay | null }) {
         )}
       </p>
       {day.notice && <p className="text-sm">{day.notice}</p>}
-      {!day.source.isMock && !day.source.reviewed && (
-        <p className="text-sm text-muted-foreground">{t.unreviewedCalendarNote}</p>
-      )}
+      {sourceNote && !day.source.isMock && !day.source.reviewed && <UnreviewedCalendarNote />}
     </div>
   );
 }

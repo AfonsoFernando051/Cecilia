@@ -1,7 +1,13 @@
-import type { ArtistSummary, CatalogSong } from '@missa/domain';
+import type { ArtistSummary, CatalogSong, SongVersion } from '@missa/domain';
 import { describe, expect, it } from 'vitest';
 import { FixedClock, RecordingTransactions, SequentialIds } from '../../kernel/application/fakes';
-import type { NewSong, PublishedSearch, ReportRepository, SongRepository } from './ports';
+import type {
+  NewSong,
+  NewVersion,
+  PublishedSearch,
+  ReportRepository,
+  SongRepository,
+} from './ports';
 import { Songs, type SubmissionInput } from './songs';
 
 const viewer = { userId: 'author', isModerator: false };
@@ -68,8 +74,96 @@ describe('submitting a song', () => {
     ).toMatchObject({ moments: [], seasons: [], themes: ['adoration'] });
   });
 
+  it('leaves a fellowship song with only that category, without moments or seasons (BR29)', async () => {
+    expect(
+      await submit({
+        ...submission,
+        seasons: ['advent'],
+        themes: ['mass', 'adoration', 'fellowship'],
+      }),
+    ).toMatchObject({ moments: [], seasons: [], themes: ['fellowship'] });
+  });
+
   it('marks no season when none is sent, which means any of them', async () => {
     expect((await submit(submission))?.seasons).toEqual([]);
+  });
+});
+
+/** Só o que a proposta de nova versão usa. */
+async function propose(sheet: Parameters<Songs['propose']>[2]) {
+  let inserted: NewVersion | undefined;
+  const published: CatalogSong = {
+    id: 'song-1',
+    title: submission.title,
+    artist: 'Autor fictício',
+    artists: [],
+    status: 'published',
+    submittedBy: viewer.userId,
+    links: { youtube: null, spotify: null },
+    tags: { moments: ['entrance'], seasons: [], themes: ['mass'], celebrations: [] },
+  };
+  const songs = {
+    lock: async () => published,
+    versionsOf: async () => [{ revision: 1, status: 'published' } as SongVersion],
+    insertVersion: async (version: NewVersion) => {
+      inserted = version;
+      return { id: 'version-2' } as SongVersion;
+    },
+  } as unknown as SongRepository;
+  await new Songs({
+    songs,
+    reports: {} as ReportRepository,
+    transactions: new RecordingTransactions(),
+    clock: new FixedClock(new Date('2026-12-08T12:00:00Z')),
+    ids: new SequentialIds('report'),
+  }).propose(viewer, 'song-1', sheet);
+  return inserted;
+}
+
+describe('proposing a new version (BR19)', () => {
+  const sheet = { chordPro: '[G]Letra fictícia', originalKey: 'G' };
+  const YOUTUBE = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+
+  it('keeps the links proposed with the version, without touching the song', async () => {
+    const inserted = await propose({ ...sheet, links: { youtube: ` ${YOUTUBE} ` } });
+
+    expect(inserted?.links).toEqual({ youtube: YOUTUBE, spotify: null });
+  });
+
+  it('proposes no link when none is sent', async () => {
+    expect((await propose(sheet))?.links).toEqual({ youtube: null, spotify: null });
+  });
+
+  it('refuses a link that is not of the service', async () => {
+    await expect(propose({ ...sheet, links: { spotify: YOUTUBE } })).rejects.toMatchObject({
+      kind: 'invalid',
+      message: 'invalid-spotify-link',
+    });
+  });
+});
+
+describe('proposing new tags with a version (BR21)', () => {
+  const sheet = { chordPro: '[G]Letra fictícia', originalKey: 'G' };
+
+  it('keeps the proposed tags on the version, in order and under the category rules', async () => {
+    const inserted = await propose({
+      ...sheet,
+      tags: { moments: ['communion', 'entrance'], seasons: ['lent'], themes: ['mass'] },
+    });
+
+    expect(inserted?.tags).toEqual({
+      moments: ['entrance', 'communion'],
+      seasons: ['lent'],
+      themes: ['mass'],
+    });
+  });
+
+  it('proposes no tags when none are sent or they are the ones the song has', async () => {
+    expect((await propose(sheet))?.tags).toBeNull();
+    expect(
+      (await propose({ ...sheet, tags: { moments: ['entrance'], seasons: [], themes: ['mass'] } }))
+        ?.tags,
+    ).toBeNull();
   });
 });
 

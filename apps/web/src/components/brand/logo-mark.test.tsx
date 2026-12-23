@@ -7,6 +7,20 @@ describe('LogoMark', () => {
     const { container } = render(<LogoMark />);
 
     expect(container.querySelector('rect')?.getAttribute('fill')).toBe('var(--mm-logo-background)');
-    expect(container.querySelector('ellipse')?.getAttribute('fill')).toBe('var(--mm-logo-mark)');
+    expect(container.querySelector('circle')?.getAttribute('stroke')).toBe('var(--mm-logo-mark)');
+  });
+
+  it('draws the organ of the app icon: four pipes on a base, inside the halo', () => {
+    const { container } = render(<LogoMark />);
+
+    const pipes = container.querySelectorAll('[data-pipe]');
+    expect(pipes).toHaveLength(4);
+    pipes.forEach((pipe) => expect(pipe.getAttribute('fill')).toBe('var(--mm-logo-mark)'));
+  });
+
+  it('is decorative, because the product name is written beside it', () => {
+    const { container } = render(<LogoMark />);
+
+    expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
   });
 });

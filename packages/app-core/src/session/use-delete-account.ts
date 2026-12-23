@@ -2,15 +2,15 @@
 
 import type { Messages } from '@missa/i18n';
 import { isApiError, type ApiError } from '@missa/api-client';
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useDownloads } from '../downloads/downloads';
 import { useApi, useMessages } from '../platform/services';
-import { switchAccount } from './switch-account';
+import { useSwitchAccount } from './switch-account';
 
 function describeRefusal(error: ApiError, t: Messages): string {
   if (error.message === 'invalid_password') return t.account.wrongPassword;
   if (error.message === 'last_administrator') return t.account.lastAdministrator;
+  if (error.message === 'last_platform_administrator') return t.account.lastPlatformAdministrator;
   if (error.kind === 'rate_limited') return t.account.tooManyAttempts;
   return t.account.deletionFailed;
 }
@@ -30,7 +30,7 @@ interface DeleteAccountOptions {
 export function useDeleteAccount({ leave }: DeleteAccountOptions = {}) {
   const t = useMessages();
   const api = useApi();
-  const queryClient = useQueryClient();
+  const switchAccount = useSwitchAccount();
   const downloads = useDownloads();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export function useDeleteAccount({ leave }: DeleteAccountOptions = {}) {
       // O pedido já foi aceito: uma falha ao apagar não pode prender a pessoa na tela.
       await downloads.clearAll().catch(() => undefined);
       if (leave) await leave();
-      else switchAccount(queryClient, null);
+      else switchAccount(null);
       // Continua pendente: a tela está saindo e o pedido não se repete.
       return purgeAfter;
     } catch (caught) {

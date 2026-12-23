@@ -1,0 +1,67 @@
+import { useFeatures, useIsAdmin, useIsModerator, useMessages } from '@missa/app-core';
+import { useRouter, type Href } from 'expo-router';
+import {
+  AudioLines,
+  CalendarDays,
+  Download,
+  Gem,
+  Metronome,
+  ShieldCheck,
+  Users,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { View } from 'react-native';
+import { Heading } from '../../ui/text';
+import { LinkRow, ProfileList } from './profile-list';
+
+/** O que as abas não trazem, como na web abaixo de 1024 px. */
+export function MoreSections() {
+  const t = useMessages();
+  const router = useRouter();
+  const features = useFeatures();
+  const isModerator = useIsModerator();
+  const isAdmin = useIsAdmin();
+  const sections: ReadonlyArray<{
+    href: Href;
+    label: string;
+    icon: LucideIcon;
+    available: boolean;
+  }> = [
+    {
+      href: '/calendar',
+      label: t.navigation.calendar,
+      icon: CalendarDays,
+      available: features.liturgy,
+    },
+    {
+      href: '/downloads',
+      label: t.navigation.downloads,
+      icon: Download,
+      available: features.downloads,
+    },
+    // O afinador e o metrônomo não dependem do servidor: ficam para todos (BR27, BR55).
+    { href: '/tuner', label: t.navigation.tuner, icon: AudioLines, available: true },
+    { href: '/metronome', label: t.navigation.metronome, icon: Metronome, available: true },
+    { href: '/plans', label: t.navigation.plans, icon: Gem, available: features.plans },
+    {
+      href: '/moderation',
+      label: t.navigation.moderation,
+      icon: ShieldCheck,
+      available: isModerator && features.moderation,
+    },
+    // Fora das abas, que ficam em seis (BR24).
+    { href: '/users', label: t.navigation.users, icon: Users, available: isAdmin },
+  ];
+  return (
+    <View style={{ gap: 12 }}>
+      <Heading>{t.profile.moreSections}</Heading>
+      <ProfileList>
+        {sections
+          .filter(({ available }) => available)
+          .map(({ href, label, icon }) => (
+            <LinkRow key={label} icon={icon} title={label} onPress={() => router.push(href)} />
+          ))}
+      </ProfileList>
+    </View>
+  );
+}

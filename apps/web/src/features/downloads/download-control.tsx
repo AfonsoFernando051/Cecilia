@@ -1,5 +1,6 @@
 'use client';
 
+import { CloudDownload } from 'lucide-react';
 import { useEffect } from 'react';
 import { MockBadge } from '../../components/mock-badge';
 import { Button } from '../../components/ui/button';
@@ -12,17 +13,26 @@ import {
   useDownloads,
   useMessages,
 } from '@missa/app-core';
-import { hasExpired } from '@missa/sync';
+import { hasExpired, type OfflineKind } from '@missa/sync';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 interface DownloadControlProps {
+  /** O ID do repertório do evento (`seriesIdOf`) ou, com `kind` igual a `playlist`, o da playlist. */
   readonly eventId: string;
   readonly publishedRevision: number;
+  readonly kind?: OfflineKind;
+  /** Na tela do evento: uma linha só, abaixo do cabeçalho. */
+  readonly inline?: boolean;
 }
 
-/** Estado e ações do download simulado de um repertório (RF20, RF22). */
-export function DownloadControl({ eventId, publishedRevision }: DownloadControlProps) {
+/** Estado e ações do download simulado de um repertório ou de uma playlist (RF20, RF22, RF36). */
+export function DownloadControl({
+  eventId,
+  publishedRevision,
+  kind = 'event',
+  inline = false,
+}: DownloadControlProps) {
   const t = useMessages();
   const downloads = useDownloads();
   const clock = useClock();
@@ -34,17 +44,41 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
     notifyRemoteRevision(eventId, publishedRevision);
   }, [eventId, publishedRevision, notifyRemoteRevision]);
 
-  const start = () => void downloads.download(eventId);
+  const start = () => void downloads.download(eventId, kind);
+  const playlist = kind === 'playlist';
   const current = state.status === 'not_downloaded' ? null : state.current;
   // Vencida, a cópia não abre até ser renovada com conexão (DEM-006, BR12).
   const expired = hasExpired(state, clock());
   const updateAvailable = state.status === 'ready' && state.latestRevision > state.current.revision;
 
+  const downloadLabel = inline
+    ? demo
+      ? t.downloads.downloadForOfflineSimulated
+      : t.downloads.downloadForOffline
+    : playlist
+      ? demo
+        ? t.playlists.downloadSimulated
+        : t.playlists.download
+      : demo
+        ? t.downloads.downloadSimulated
+        : t.downloads.download;
+
   return (
-    <div className="grid justify-items-start gap-2" aria-live="polite">
+    <div
+      className={
+        inline
+          ? 'flex flex-wrap items-center gap-x-3 gap-y-1 text-sm'
+          : 'grid justify-items-start gap-2'
+      }
+      aria-live="polite"
+    >
       <p className="flex flex-wrap items-center gap-2 text-sm">
+        {inline && (
+          <CloudDownload aria-hidden size={18} strokeWidth={1.75} className="text-primary" />
+        )}
         {demo && <MockBadge label={t.downloads.simulated} />}
-        {state.status === 'not_downloaded' && t.downloads.notYet}
+        {state.status === 'not_downloaded' &&
+          (inline ? t.downloads.notYetHere : t.downloads.notYet)}
         {state.status === 'ready' && !expired && (
           <span className="badge badge-success">
             {t.downloads.downloaded(
@@ -78,7 +112,7 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
         <div
           className="progress w-64 max-w-full"
           role="progressbar"
-          aria-label={t.downloads.progress}
+          aria-label={playlist ? t.playlists.progress : t.downloads.progress}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(state.progress * 100)}
@@ -88,8 +122,13 @@ export function DownloadControl({ eventId, publishedRevision }: DownloadControlP
       )}
       <div className="flex flex-wrap gap-2">
         {state.status === 'not_downloaded' && (
-          <Button variant="outline" size="sm" onClick={start}>
-            {demo ? t.downloads.downloadSimulated : t.downloads.download}
+          <Button
+            variant={inline ? 'link' : 'outline'}
+            size="sm"
+            className={inline ? 'px-1' : undefined}
+            onClick={start}
+          >
+            {downloadLabel}
           </Button>
         )}
         {updateAvailable && (

@@ -7,13 +7,16 @@ export interface HttpOptions {
 }
 
 export interface HttpRequest {
-  readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
+  readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly body?: unknown;
+  /** Tipo de mídia do arquivo esperado: a resposta desse tipo chega em bytes. */
+  readonly fileType?: string;
   readonly headers?: Record<string, string>;
 }
 
 export interface HttpReply {
   readonly status: number;
+  readonly supportId?: string;
   /** `undefined` quando não há corpo JSON. */
   readonly body: unknown;
 }
@@ -35,8 +38,8 @@ const serverCode = (body: unknown): string | undefined =>
     ? body.message
     : undefined;
 
-export const errorFrom = ({ status, body }: HttpReply): ApiError =>
-  new ApiError(KINDS[status] ?? 'server', serverCode(body));
+export const errorFrom = ({ status, body, supportId }: HttpReply): ApiError =>
+  new ApiError(KINDS[status] ?? 'server', serverCode(body), supportId);
 
 /** Falha se a resposta não for a esperada, com o erro correspondente da API. */
 export function expectStatus(reply: HttpReply, status: number): HttpReply {
@@ -67,11 +70,13 @@ export const requester =
   ): Promise<Result> =>
     parse(expectStatus(await send(path, request), status).body);
 
+const SUPPORT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
 export function createSender(
   { baseUrl, fetch }: HttpOptions,
   credentials: 'same-origin' | 'omit',
 ): Send {
-  return async (path, { method = 'GET', body, headers = {} } = {}) => {
+  return async (path, { method = 'GET', body, headers = {}, fileType } = {}) => {
     const hasBody = body !== undefined;
     try {
       const response = await fetch(`${baseUrl}${path}`, {
@@ -80,8 +85,20 @@ export function createSender(
         headers: hasBody ? { 'content-type': 'application/json', ...headers } : headers,
         ...(hasBody ? { body: JSON.stringify(body) } : {}),
       });
+      if (
+        fileType &&
+        response.ok &&
+        response.headers.get('content-type')?.split(';')[0] === fileType
+      ) {
+        return { status: response.status, body: await response.arrayBuffer() };
+      }
       const text = await response.text();
-      return { status: response.status, body: parseJson(text) };
+      const id = response.status >= 500 ? response.headers.get('x-support-id') : null;
+      return {
+        status: response.status,
+        body: parseJson(text),
+        ...(id && SUPPORT_ID.test(id) ? { supportId: id } : {}),
+      };
     } catch {
       throw new ApiError('network');
     }

@@ -16,8 +16,9 @@ export class PostgresEventsOfSpace {
   }
 
   async erase(spaceId: string): Promise<void> {
-    // Os eventos apontam para os locais, então saem primeiro.
+    // Os eventos apontam para as repetições, e as duas para os locais: saem nessa ordem.
     await this.db.query('DELETE FROM events WHERE ministry_id = $1', [spaceId]);
+    await this.db.query('DELETE FROM event_recurrences WHERE ministry_id = $1', [spaceId]);
     await this.db.query('DELETE FROM locations WHERE ministry_id = $1', [spaceId]);
   }
 }

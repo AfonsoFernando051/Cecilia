@@ -13,6 +13,8 @@ vi.mock('@missa/i18n', async (importActual) => {
   };
 });
 
+vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-nonce': 'test' }) }));
+
 const pages = import.meta.glob<{ metadata?: Metadata }>('../app/**/page.tsx', { eager: true });
 
 /** Os textos de `metadata`; `%s` é onde o Next põe o título da página. */
@@ -42,10 +44,11 @@ describe('page metadata in another language', () => {
     expect(Catalog.textsOutsideTheCatalog(textsOf(rootMetadata), [])).toEqual([]);
   });
 
-  it('declares the language and translates the skip link', () => {
-    const markup = renderToStaticMarkup(<RootLayout>{null}</RootLayout>);
+  it('declares the language and translates the skip link', async () => {
+    const markup = renderToStaticMarkup(await RootLayout({ children: null }));
 
     expect(markup).toContain('<html lang="en-US"');
+    expect(markup).toContain('<script nonce="test"');
     expect(markup).toContain('⟦Pular para o conteúdo⟧');
   });
 });

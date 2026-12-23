@@ -1,12 +1,20 @@
 'use client';
 
 import { musicianFontSizes, type ThemeName } from '@missa/design-tokens';
+import type { MelodyRange } from '@missa/domain';
 import { createContext, use, useState, type ReactNode } from 'react';
+import { DEFAULT_AUTO_SCROLL_SPEED, stepAutoScrollSpeed } from '../musician/auto-scroll';
 
 /** Preferências locais de leitura (RF17, RF19). Não alteram dados compartilhados. */
 export interface ReadingPreferences {
   readonly fontSizeIndex: number;
   readonly showChords: boolean;
+  /** Desenhos dos acordes acima da cifra no modo músico. */
+  readonly showChordDiagrams: boolean;
+  /** Riffs, dedilhados e tablaturas da cifra no modo músico (BR37). */
+  readonly showRiffs: boolean;
+  /** Nível de velocidade da rolagem automática do modo músico (BR38). */
+  readonly autoScrollSpeed: number;
   /** Tema próprio do modo músico, escuro por padrão (design). */
   readonly stageTheme: ThemeName;
   /** Tom pessoal por item do repertório (chave estável do item). */
@@ -14,9 +22,17 @@ export interface ReadingPreferences {
 }
 
 interface PreferencesValue extends ReadingPreferences {
+  readonly capos: Readonly<Record<string, number>>;
+  setCapo: (songId: string, fret: number) => void;
+  /** Notas da melodia que a pessoa informou só para si, no tom original de cada versão (BR54). */
+  readonly melodies: Readonly<Record<string, MelodyRange>>;
+  setMelody: (songVersionId: string, melody: MelodyRange) => void;
   readonly fontSize: number;
   changeFontSize(step: -1 | 1): void;
   setShowChords(show: boolean): void;
+  setShowChordDiagrams(show: boolean): void;
+  setShowRiffs(show: boolean): void;
+  changeAutoScrollSpeed(step: -1 | 1): void;
   setStageTheme(theme: ThemeName): void;
   setPersonalKey(itemKey: string, key: string | null): void;
 }
@@ -26,15 +42,24 @@ const DEFAULT_FONT_INDEX = 2;
 const PreferencesContext = createContext<PreferencesValue | null>(null);
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
+  const [capos, setCapos] = useState<Record<string, number>>({});
+  const [melodies, setMelodies] = useState<Record<string, MelodyRange>>({});
   const [state, setState] = useState<ReadingPreferences>({
     fontSizeIndex: DEFAULT_FONT_INDEX,
     showChords: true,
+    showChordDiagrams: true,
+    showRiffs: true,
+    autoScrollSpeed: DEFAULT_AUTO_SCROLL_SPEED,
     stageTheme: 'dark',
     personalKeys: {},
   });
 
   const value: PreferencesValue = {
     ...state,
+    capos,
+    melodies,
+    setMelody: (id, melody) => setMelodies((current) => ({ ...current, [id]: melody })),
+    setCapo: (id, fret) => setCapos((current) => ({ ...current, [id]: fret })),
     fontSize: musicianFontSizes[state.fontSizeIndex] ?? musicianFontSizes[DEFAULT_FONT_INDEX],
     changeFontSize: (step) =>
       setState((s) => ({
@@ -42,6 +67,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         fontSizeIndex: Math.min(musicianFontSizes.length - 1, Math.max(0, s.fontSizeIndex + step)),
       })),
     setShowChords: (showChords) => setState((s) => ({ ...s, showChords })),
+    setShowChordDiagrams: (showChordDiagrams) => setState((s) => ({ ...s, showChordDiagrams })),
+    setShowRiffs: (showRiffs) => setState((s) => ({ ...s, showRiffs })),
+    changeAutoScrollSpeed: (step) =>
+      setState((s) => ({ ...s, autoScrollSpeed: stepAutoScrollSpeed(s.autoScrollSpeed, step) })),
     setStageTheme: (stageTheme) => setState((s) => ({ ...s, stageTheme })),
     setPersonalKey: (itemKey, key) =>
       setState((s) => {
@@ -58,4 +87,17 @@ export function usePreferences(): PreferencesValue {
   const value = use(PreferencesContext);
   if (!value) throw new Error('PreferencesProvider ausente');
   return value;
+}
+
+/** A Biblioteca e seu modo músico compartilham o ajuste de leitura da sessão. */
+export function useSongArrangement(songId: string, originalKey: string) {
+  const preferences = usePreferences();
+  const id = `song:${songId}`;
+  return {
+    readingKey: preferences.personalKeys[id] ?? originalKey,
+    setReadingKey: (key: string) =>
+      preferences.setPersonalKey(id, key === originalKey ? null : key),
+    capo: preferences.capos[id] ?? 0,
+    setCapo: (fret: number) => preferences.setCapo(id, fret),
+  };
 }

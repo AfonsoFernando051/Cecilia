@@ -12,9 +12,6 @@ import type { MinistriesApi, MinistryDetail } from '../../ports';
 import type { MockContext } from '../context';
 import { copy, type StoredMembership } from '../database';
 
-const INVITATION_DAYS = 7;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 export function createMinistriesApi(ctx: MockContext): MinistriesApi {
   const findMinistry = (ministryId: string): Ministry => {
     const ministry = ctx.db().ministries.find((m) => m.id === ministryId);
@@ -27,6 +24,23 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
     if (findMinistry(ministryId).kind === 'personal') {
       throw new ApiError('conflict', 'personal_space');
     }
+  };
+
+  const isActive = ({ members }: StoredMembership, userId: string) =>
+    members.some((member) => member.userId === userId && member.status === 'active');
+
+  /** O convite do código, se ele deixa esta pessoa entrar agora (BR13). */
+  const requireAcceptable = (code: string, userId: string) => {
+    const invitationId = ctx.db().invitationCodes.get(code.trim());
+    for (const [ministryId, membership] of ctx.db().memberships) {
+      const invitation = membership.invitations.find(({ id }) => id === invitationId);
+      if (!invitation) continue;
+      const leftAt = membership.leftAt.get(userId) ?? null;
+      const result = acceptInvitation(invitation, { now: ctx.now(), leftAt });
+      if (!result.ok) throw new ApiError('conflict', result.error);
+      return { ministryId, membership, invitation };
+    }
+    throw new ApiError('not_found');
   };
 
   /** Grava o ministério com quem o cria na coordenação, como o servidor. */
@@ -51,6 +65,7 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
         },
       ],
       invitations: [],
+      leftAt: new Map(),
     });
     return copy(ministry);
   };
@@ -131,6 +146,10 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
         throw new ApiError(result.error === 'last-admin' ? 'conflict' : 'not_found', result.error);
       membership.members = [...result.value.members];
       membership.roles = [...result.value.roles];
+      if (change.kind === 'revoke-member') {
+        const removed = membership.members.find(({ id }) => id === change.memberId);
+        if (removed) membership.leftAt.set(removed.userId, ctx.now().toISOString());
+      }
       return detail(ministryId, membership);
     },
     async createInvitation(ministryId, roleId) {
@@ -144,7 +163,8 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
         ministryId,
         roleId,
         status: 'pending',
-        expiresAt: new Date(ctx.now().getTime() + INVITATION_DAYS * DAY_MS).toISOString(),
+        createdAt: ctx.now().toISOString(),
+        expiresAt: null,
       };
       membership.invitations.push(invitation);
       const code = ctx.createId('convite');
@@ -163,30 +183,31 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
       membership.invitations[index] = result.value;
       return copy(result.value);
     },
+    async previewInvitation(code) {
+      await ctx.simulate();
+      const user = ctx.requireUser();
+      const { ministryId, membership, invitation } = requireAcceptable(code, user.id);
+      return copy({
+        ministry: findMinistry(ministryId),
+        roleName: membership.roles.find(({ id }) => id === invitation.roleId)?.name ?? '',
+        alreadyMember: isActive(membership, user.id),
+      });
+    },
     async acceptInvitation(code) {
       await ctx.simulate();
       const user = ctx.requireUser();
-      const db = ctx.db();
-      const invitationId = db.invitationCodes.get(code.trim());
-      for (const [ministryId, membership] of db.memberships) {
-        const index = membership.invitations.findIndex((i) => i.id === invitationId);
-        const invitation = membership.invitations[index];
-        if (!invitation) continue;
-        const result = acceptInvitation(invitation, ctx.now());
-        if (!result.ok) throw new ApiError('conflict', result.error);
-        membership.invitations[index] = result.value;
-        if (!membership.members.some((m) => m.userId === user.id && m.status === 'active')) {
-          membership.members.push({
-            id: ctx.createId('member'),
-            userId: user.id,
-            displayName: user.displayName,
-            roleId: invitation.roleId,
-            status: 'active',
-          });
-        }
-        return copy(findMinistry(ministryId));
+      const { ministryId, membership, invitation } = requireAcceptable(code, user.id);
+      if (!isActive(membership, user.id)) {
+        membership.members = membership.members.filter(({ userId }) => userId !== user.id);
+        membership.members.push({
+          id: ctx.createId('member'),
+          userId: user.id,
+          displayName: user.displayName,
+          roleId: invitation.roleId,
+          status: 'active',
+        });
       }
-      throw new ApiError('not_found');
+      return copy(findMinistry(ministryId));
     },
   };
 }
