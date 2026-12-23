@@ -82,7 +82,7 @@ A rota de operação só retorna `200 {"status":"ok"}` ou `503 {"status":"unavai
 | Motivo privado | Limite implementado por processo | Primeira ação |
 |---|---|---|
 | `http_5xx` | Pelo menos 5% de 5xx em 100 ou mais respostas concluídas nos últimos cinco grupos de um minuto | Ordenar rotas por falhas e comparar com o último deploy |
-| `slow_reads` | Mais de 5% acima de 500 ms em pelo menos 100 leituras GET 2xx nos últimos dez grupos de um minuto | Conferir p95 e saturação. Entram listas de músicas, artistas, ministérios e playlists |
+| `slow_reads` | Mais de 5% acima de 500 ms em pelo menos 100 leituras GET 2xx nos últimos dez grupos de um minuto | Conferir p95 e saturação. Entram listas de músicas, artistas, ministérios e playlists e o repertório do evento. Manifestos offline e exportações ficam fora |
 | `account_purge` | Duas horas sem sucesso desde a inicialização ou último sucesso | Conferir agendador, banco e próxima rodada. Não executar exclusões manualmente para testar |
 | `metrics_missing` | Cinco minutos sem GET de métricas quando `FLY_APP_NAME` e `METRICS_PORT` estão definidos | Conferir porta, seção de coleta e logs de inicialização. Uma leitura manual também reinicia esse relógio |
 

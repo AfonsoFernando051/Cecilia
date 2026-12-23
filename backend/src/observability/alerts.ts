@@ -8,6 +8,7 @@ const COMMON_READS = new Set([
   '/api/v1/artists',
   '/api/v1/ministries',
   '/api/v1/playlists',
+  '/api/v1/events/:eventId/setlist',
 ]);
 
 /** Janela por processo com no máximo dez grupos de contadores, sem dados de requisições. */

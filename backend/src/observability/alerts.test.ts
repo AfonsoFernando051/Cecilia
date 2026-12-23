@@ -40,3 +40,20 @@ it('detects missing scrapes only when monitoring is expected and clears on recov
   alerts.scraped(11 * minute);
   expect(alerts.active(12 * minute)).toEqual([]);
 });
+
+it('alerts on slow event setlists without counting offline manifests or exports', () => {
+  const alerts = new Alerts(0);
+  const route = '/api/v1/events/:eventId/setlist';
+  for (let i = 0; i < 100; i++) {
+    alerts.record(
+      { ...read, route: '/api/v1/events/:eventId/offline-manifest', durationMs: 900 },
+      0,
+    );
+    alerts.record({ ...read, route: route + '/pdf/:source', durationMs: 900 }, 0);
+    alerts.record({ ...read, route, durationMs: i < 5 ? 501 : 500 }, 0);
+  }
+  expect(alerts.active(0)).toEqual([]);
+  alerts.record({ ...read, route, durationMs: 501 }, 0);
+  expect(alerts.active(0)).toEqual(['slow_reads']);
+  expect(alerts.active(10 * minute)).toEqual([]);
+});

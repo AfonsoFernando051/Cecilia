@@ -1,5 +1,7 @@
 # Cecília · preparação para produção
 
+[Frente 9 · monitoramento, recuperação e carga em 22/12/2026](MONITORING_RECOVERY_2026-12-22.md)
+
 [Frente 8 · infraestrutura e preparação de publicação em 22/12/2026](INFRA_RELEASE_2026-12-22.md)
 
 [Frente 7 · auditoria de catálogo e privacidade em 22/12/2026](CATALOG_PRIVACY_2026-12-22.md)
