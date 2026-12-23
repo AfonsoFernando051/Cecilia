@@ -65,4 +65,3 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RNF10 | Manutenibilidade | Módulos independentes, contratos OpenAPI, CI com lint, tipos e testes |
 | RNF11 | Offline | Persistência após reinício; aviso de cache antigo; sem promessa de armazenamento permanente no navegador |
 | RNF12 | Usabilidade musical | Sem rolagem horizontal obrigatória para leitura normal; acordes associados à letra; controles acessíveis durante execução |
-| RNF13 | Direitos autorais | Registro de escopo territorial, validade e permissão offline; retirada e expiração aplicadas na próxima sincronização e conforme política local |

@@ -4,7 +4,6 @@ import { check } from './accessible';
 for (const [path, title, detail] of [
   ['/privacy', 'Privacidade', 'microfone'],
   ['/terms', 'Termos de uso', 'conta'],
-  ['/copyright', 'Direitos autorais', 'Denunciar música'],
 ] as const) {
   test(`${path} is accessible without a session and distinguishes guidance from approved policies`, async ({
     page,
@@ -24,6 +23,7 @@ for (const [path, title, detail] of [
         /Minha extensão.*Voltar para grave, média ou aguda/,
       );
     }
+    await expect(page.getByRole('link', { name: 'Direitos autorais' })).toHaveCount(0);
     await check(page, path.slice(1), 320);
     await page.getByRole('link', { name: 'Excluir sua conta' }).click();
     await expect(page).toHaveURL(/\/delete-account$/);
@@ -33,3 +33,8 @@ for (const [path, title, detail] of [
     );
   });
 }
+
+test('has no copyright page', async ({ page }) => {
+  const response = await page.goto('/copyright');
+  expect(response?.status()).toBe(404);
+});

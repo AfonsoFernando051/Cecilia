@@ -1120,13 +1120,6 @@ export const ptBR = {
       detail:
         'Ao compartilhar convites e repertórios, confira os destinatários. Arquivos exportados podem continuar com quem os recebeu mesmo depois de você excluir a conta.',
     },
-    copyright: {
-      title: 'Direitos autorais',
-      intro:
-        'Antes de enviar uma música, compartilhar uma cifra ou distribuir arquivos, confira se você tem autorização para esse uso.',
-      detail:
-        'Para sinalizar um problema no catálogo, abra a música, escolha “Denunciar música” e informe o motivo. Evite incluir dados pessoais no relato.',
-    },
   },
   deletionPage: {
     pageTitle: 'Excluir conta',

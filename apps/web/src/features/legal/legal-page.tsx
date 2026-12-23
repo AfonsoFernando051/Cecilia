@@ -5,7 +5,7 @@ import { LogoMark } from '../../components/brand/logo-mark';
 import { PageHeader } from '../../components/page-header';
 import { LegalLinks } from './legal-links';
 
-export function LegalPage({ topic }: { readonly topic: 'privacy' | 'terms' | 'copyright' }) {
+export function LegalPage({ topic }: { readonly topic: 'privacy' | 'terms' }) {
   const text = t.legal[topic];
   return (
     <main

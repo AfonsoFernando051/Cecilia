@@ -392,7 +392,5 @@ it('provides public guidance before registration', async () => {
   await renderApp(<SignUpScreen />, { userId: null });
   expect(screen.getByRole('link', { name: 'Privacidade' }).getAttribute('href')).toBe('/privacy');
   expect(screen.getByRole('link', { name: 'Termos de uso' }).getAttribute('href')).toBe('/terms');
-  expect(screen.getByRole('link', { name: 'Direitos autorais' }).getAttribute('href')).toBe(
-    '/copyright',
-  );
+  expect(screen.queryByRole('link', { name: 'Direitos autorais' })).toBeNull();
 });

@@ -13,7 +13,7 @@ No cadastro e no Perfil, a web oferece três links. No celular, **Privacidade e 
 | `/copyright` | Autorização de uso e caminho para denunciar uma música |
 | `/delete-account` | Pedido, consequências, cancelamento e acesso à conta |
 
-As três novas páginas informam que os documentos estão em revisão. Têm instrução de não indexar e permanecem acessíveis sem sessão. As [minutas de privacidade](PRIVACY_POLICY.md), [termos](TERMS_OF_USE.md) e [direitos autorais](COPYRIGHT_POLICY.md) continuam internas ao processo de revisão. Não há coleta de aceite, licença concedida ou identificação fictícia de responsável. Não usar essas URLs como prova de política aprovada nas lojas. As rotas foram verificadas localmente. A homologação publicada ainda precisa receber as alterações.
+As três novas páginas informam que os documentos estão em revisão. Têm instrução de não indexar e permanecem acessíveis sem sessão. As [minutas de privacidade](PRIVACY_POLICY.md), [termos](TERMS_OF_USE.md) e direitos autorais (esta retirada em 23/12/2026, com a página `/copyright`) continuam internas ao processo de revisão. Não há coleta de aceite, licença concedida ou identificação fictícia de responsável. Não usar essas URLs como prova de política aprovada nas lojas. As rotas foram verificadas localmente. A homologação publicada ainda precisa receber as alterações.
 
 ## Exclusão e retenção
 
