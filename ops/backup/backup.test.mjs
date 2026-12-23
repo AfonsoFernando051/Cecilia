@@ -27,7 +27,8 @@ function backup(t, change = {}) {
     });
   fake(
     'pg_dump',
-    'cat >/dev/null </dev/null; [[ "$FAIL" = pg_dump ]] && exit 1\nfor a; do [[ $a = --file=* ]] && echo dados >"${a#--file=}"; done; exit 0',
+    // Como o de verdade: só aceita o endereço completo como argumento, nunca por PGDATABASE.
+    '[[ "$FAIL" = pg_dump || "$*" != *"--dbname=$DATABASE_URL"* ]] && exit 1\nfor a; do [[ $a = --file=* ]] && echo dados >"${a#--file=}"; done; exit 0',
   );
   fake('pg_restore', '[[ "$FAIL" != pg_restore ]]');
   fake(
@@ -80,7 +81,8 @@ test('leaves no copy behind and writes no secret in the log', (t) => {
     assert.deepEqual(p.left, []);
     assert.doesNotMatch(p.stdout + p.stderr, /segredo/);
   }
-  assert.doesNotMatch(backup(t).calls, /segredo/);
+  const others = backup(t).calls.replace(/^pg_dump .*$/m, '');
+  assert.doesNotMatch(others, /segredo/);
 });
 
 test('refuses to run without the encryption key', (t) => {
