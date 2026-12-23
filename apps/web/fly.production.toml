@@ -1,0 +1,28 @@
+# Web de produção (docs/development/DEPLOY.md). Único ponto público: repassa
+# /api/v1 à API pela rede privada, e o aplicativo usa o mesmo endereço.
+app = "appcecilia"
+primary_region = "gru"
+
+[build.args]
+  API_PROXY_TARGET = "http://appcecilia-api.internal:3001"
+  # Client ID Web do Google: público (ADR-012), o mesmo do segredo GOOGLE_CLIENT_ID da API.
+  NEXT_PUBLIC_TUNER = "on"
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID = "286219584263-dvpd5fufdngl3nhojg6u5slo8l4jsk16.apps.googleusercontent.com"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/delete-account"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "15s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
