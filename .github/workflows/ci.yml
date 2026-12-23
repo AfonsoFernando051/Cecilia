@@ -19,7 +19,7 @@ jobs:
       - run: pnpm audit --audit-level moderate
       - run: pnpm format:check
       - run: pnpm deps:check
-      - run: node --test tooling/release/*.test.mjs docs/production/automation/plan.test.mjs
+      - run: node --test tooling/release/*.test.mjs docs/production/automation/plan.test.mjs ops/backup/*.test.mjs
       # Cada suíte roda uma vez, com cobertura, e depois do build. Rodar `test` e `test:coverage`
       # juntos com o build dobrava a carga nos 4 núcleos, e testes do app estouravam o tempo.
       - run: pnpm turbo run lint typecheck build
@@ -134,6 +134,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: docker build -f backend/Dockerfile .
+      # A cópia diária (ADR-049): a imagem precisa ter cada ferramenta que a rotina chama.
+      - run: |
+          docker build -t copia -f ops/backup/Dockerfile .
+          docker run --rm copia sh -c 'pg_dump --version && age --version && rclone version && bash -n /usr/local/bin/backup.sh'
       - run: >-
           docker build -f apps/web/Dockerfile
           --build-arg API_PROXY_TARGET=http://api.internal:3001 .
