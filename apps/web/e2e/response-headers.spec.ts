@@ -15,6 +15,8 @@ test('every page forbids being framed and guessing its type, and keeps the addre
     expect(headers['permissions-policy']).toBe('microphone=(self)');
     // O navegador só fala HTTPS com a origem, fechando o downgrade na primeira visita.
     expect(headers['strict-transport-security']).toBe('max-age=63072000; includeSubDomains');
+    // Janela isolada de outras origens, mas ainda falando com os popups que abre (Login Google).
+    expect(headers['cross-origin-opener-policy']).toBe('same-origin-allow-popups');
   }
 });
 
