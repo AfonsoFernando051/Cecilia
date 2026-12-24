@@ -28,6 +28,14 @@ describe('SignInScreen', () => {
     expect((await mock.client.session.me())?.id).toBe(MOCK_IDS.users.ana);
   });
 
+  it('leads who does not know the app to its public presentation', async () => {
+    await renderApp(<SignInScreen />, { userId: null });
+
+    expect(screen.getByRole('link', { name: 'Conheça o Cecília' }).getAttribute('href')).toBe(
+      '/about',
+    );
+  });
+
   it('shows and hides the password on request', async () => {
     const user = userEvent.setup();
     await renderApp(<SignInScreen />, { userId: null });

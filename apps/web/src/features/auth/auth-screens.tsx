@@ -157,6 +157,7 @@ export function SignInScreen({ onCreateAccount }: { onCreateAccount?: () => void
           <Link href="/sign-up">{t.auth.createAccount}</Link>
         )}
         {!onCreateAccount && <Link href="/recover">{t.auth.forgotPassword}</Link>}
+        {!onCreateAccount && <Link href="/about">{t.about.link}</Link>}
       </p>
     </AuthFrame>
   );
