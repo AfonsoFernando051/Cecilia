@@ -921,7 +921,9 @@ export const ptBR = {
 
   /** Palavras que se repetem pelas telas. */
   common: {
-    appDescription: 'Preparação musical para celebrações.',
+    /** Aparece na busca e na prévia do link enviado: diz o que o app faz a quem nunca o viu. */
+    appDescription:
+      'Monte o repertório da missa com cifras no tom certo e calendário litúrgico, e compartilhe com o seu ministério de música.',
     incompleteConfiguration: 'Configuração incompleta',
     simulated: 'Simulado',
     cancel: 'Cancelar',
@@ -1735,6 +1737,53 @@ export const ptBR = {
   },
   /** Playlists pessoais (BR33 a BR36, ADR-037). */
   /** Apresentação para quem abre o app pela primeira vez (BR52). */
+  /** Página pública de apresentação. As funcionalidades usam os textos de `onboarding.steps`. */
+  about: {
+    link: 'Conheça o Cecília',
+    searchTitle: 'Cecília: cifras e repertório para a missa',
+    title: 'O repertório da missa, no tom certo',
+    intro:
+      'O Cecília reúne o que o ministério de música precisa: a coordenação monta e publica o repertório, e cada músico abre a cifra no próprio tom.',
+    haveAccount: 'Já tenho conta',
+    free: 'Hoje todos os recursos estão no plano gratuito.',
+    howTitle: 'Como funciona',
+    how: [
+      {
+        title: 'Crie o evento',
+        text: 'Missa, ensaio, retiro ou novena, com data e hora.',
+      },
+      {
+        title: 'Escolha as músicas',
+        text: 'Busque na Biblioteca pelo momento da missa e pelo tempo litúrgico, e defina o tom de cada uma.',
+      },
+      {
+        title: 'Publique para o ministério',
+        text: 'Todos veem o mesmo repertório, na mesma ordem, no celular ou no computador.',
+      },
+    ],
+    questionsTitle: 'Perguntas frequentes',
+    questions: [
+      {
+        question: 'Quanto custa?',
+        answer: 'Hoje todos os recursos estão no plano gratuito e não há cobrança.',
+      },
+      {
+        question: 'Preciso de uma conta?',
+        answer:
+          'Sim. Com ela você abre a Biblioteca, monta repertórios e participa de ministérios.',
+      },
+      {
+        question: 'Preciso coordenar um ministério?',
+        answer:
+          'Não. Toda conta tem um espaço pessoal, só seu. Você cria um ministério ou aceita um convite quando quiser.',
+      },
+      {
+        question: 'Preciso instalar alguma coisa?',
+        answer: 'Não. O Cecília abre no navegador do celular, do tablet e do computador.',
+      },
+    ],
+    startTitle: 'Comece pelo próximo domingo',
+  },
   onboarding: {
     label: 'Conheça o Cecília',
     skip: 'Pular',
