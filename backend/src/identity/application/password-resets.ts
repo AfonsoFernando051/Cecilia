@@ -11,8 +11,6 @@ import type {
 } from './ports';
 import { RESET_VALID_MINUTES } from './session-policy';
 
-const accountNotFound = () => new ApplicationError('not-found', 'account_not_found');
-const deliveryFailed = () => new ApplicationError('unavailable', 'email_delivery_failed');
 const invalidToken = () => new ApplicationError('invalid', 'invalid_reset_token');
 
 export interface PasswordResetsDependencies {
@@ -32,22 +30,24 @@ export class PasswordResets {
   constructor(private readonly deps: PasswordResetsDependencies) {}
 
   /**
-   * Só termina depois de entregar o link ao servidor de e-mail: quem pede fica sabendo se a conta
-   * não existe ou se o envio falhou (decisão do usuário, 22/12/2026). O limite de tentativas vem
-   * antes, para a resposta não servir para testar endereços à vontade.
+   * Responde sempre igual, exista a conta ou não e tenha o envio falhado ou não, para o pedido
+   * não revelar quais endereços têm conta (anti-enumeração; revê a decisão de 22/12/2026). O
+   * limite de tentativas continua antes, barrando o uso em massa.
    */
   async request(email: string, address: string): Promise<void> {
     const { attempts, mailer, errors, resetUrl } = this.deps;
     await attempts.passwordReset(address, email);
     const token = await this.issueToken(email);
+    // Sem conta no endereço: nada a enviar, e a resposta não deixa isso transparecer.
+    if (token === null) return;
     // No fragmento, o token não chega a servidores nem vai no `Referer`.
     const link = `${resetUrl}#token=${token}`;
     try {
       await mailer.sendPasswordReset({ to: email, link, minutes: RESET_VALID_MINUTES });
     } catch (error) {
       // O erro pode conter o endereço ou o link: só o fato e os códigos são registrados.
+      // A falha não volta ao solicitante, para a resposta seguir indistinguível.
       errors.error(describeDeliveryFailure('Password reset delivery failed', error));
-      throw deliveryFailed();
     }
   }
 
@@ -70,12 +70,12 @@ export class PasswordResets {
     });
   }
 
-  /** O token novo da conta, que invalida os anteriores. */
-  private issueToken(email: string): Promise<string> {
+  /** O token novo da conta, que invalida os anteriores, ou `null` se não há conta no endereço. */
+  private issueToken(email: string): Promise<string | null> {
     const { resets, secrets, transactions } = this.deps;
     return transactions.run(async () => {
       const userId = await resets.lockAccountByEmail(email);
-      if (!userId) throw accountNotFound();
+      if (!userId) return null;
       await resets.discardTokens(userId);
       const secret = secrets.create();
       await resets.insertToken(userId, secrets.hash(secret));
