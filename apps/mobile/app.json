@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Cecília",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "slug": "missa-musica",
     "scheme": "missa-musica",
     "platforms": ["ios", "android"],
@@ -30,12 +30,12 @@
     "userInterfaceStyle": "automatic",
     "orientation": "default",
     "ios": {
-      "buildNumber": "2",
+      "buildNumber": "3",
       "supportsTablet": true,
       "bundleIdentifier": "br.com.cecilia"
     },
     "android": {
-      "versionCode": 2,
+      "versionCode": 3,
       "package": "br.com.cecilia",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
