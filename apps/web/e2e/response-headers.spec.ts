@@ -13,6 +13,8 @@ test('every page forbids being framed and guessing its type, and keeps the addre
     expect(headers['x-powered-by']).toBeUndefined();
     // Só a própria origem pede o microfone, para o afinador; nenhum iframe de fora (ADR-033).
     expect(headers['permissions-policy']).toBe('microphone=(self)');
+    // O navegador só fala HTTPS com a origem, fechando o downgrade na primeira visita.
+    expect(headers['strict-transport-security']).toBe('max-age=63072000; includeSubDomains');
   }
 });
 
