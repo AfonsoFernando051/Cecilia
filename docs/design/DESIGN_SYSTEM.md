@@ -158,6 +158,10 @@ A rolagem automática (BR38) fica nos controles de baixo, depois de "Mostrar rif
 
 O repertório compartilhado (BR40) usa as peças que já existem. Na tela do evento, depois do repertório, a seção "Compartilhar o repertório" mostra quantos links estão ativos, "Gerar link" (contorno, com o ícone de corrente) e "Parar de compartilhar", que pede confirmação. O link novo aparece num campo só de leitura, com os destinos do convite e da música (copiar, WhatsApp, Telegram, Instagram) e o aviso de que só aparece agora. A página do link usa o cabeçalho de página: o rótulo "Repertório compartilhado", o nome do evento e "Compartilhado por …". Abaixo vêm o tipo e a data, o botão principal "Tocar no modo músico" e a lista numerada das músicas, com o momento em rubrica e o tom em monoespaçada. Por fim, "Usar este repertório", com "Criar evento com este repertório" e "Salvar como playlist", em contorno. No modo músico, o selo "Compartilhado" fica no lugar do selo da cópia.
 
+### Uso
+
+A área "Uso" (BR57) abre com quantos ministérios publicam com regularidade. Os gráficos vêm em três perguntas: "Os ministérios voltam?", "Chega gente nova?" e "As equipes crescem?". Cada cartão tem um gráfico de barras de uma só contagem, na cor primária da paleta, com eixo próprio em números inteiros, linhas finas e uma data a cada quatro semanas. Sob o título fica a comparação das médias, que dá lugar ao número da semana quando se aponta ou toca uma barra. A semana em andamento tem a mesma cor a 45%. Sem registro, não há barra, e o cartão diz desde quando há. As barras são componentes comuns, sem biblioteca de gráficos. O leitor de tela ouve um resumo, e os números ficam na tabela (web) ou na lista (app) ao fim da tela.
+
 ### Apresentação pública
 
 Página `/about` (BR56), na paleta Cecília e sem a navegação do app. Em cima, o painel da marca com o título, Criar conta e Já tenho conta; o medalhão aparece a partir de 1024 px. Depois, as funcionalidades em lista com ícone, os três passos em cartões e as perguntas. A imagem da prévia dos links, de 1200 × 630, sai de [opengraph-image.svg](assets/opengraph-image.svg), adaptada da arte de destaque da Google Play.

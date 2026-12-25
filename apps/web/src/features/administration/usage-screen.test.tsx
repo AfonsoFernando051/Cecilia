@@ -1,5 +1,7 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
+import { addDays } from '@missa/domain';
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
 import { UsageScreen } from './usage-screen';
@@ -37,6 +39,29 @@ const open = (userId: string) =>
     userId,
     setup: async (mock) => {
       if (userId === MOCK_IDS.users.carla) mock.client.admin.usage = async () => report;
+    },
+  });
+
+/** Doze semanas, com as entradas em ministérios registradas só nas cinco últimas. */
+const twelveWeeks = {
+  ...report,
+  weeks: [9, 4, 3, 2, 1, 2, 0, 0, 0, 1, 1, 1].map((count, index) => ({
+    startsOn: addDays('2026-12-21', -7 * index),
+    signUps: count,
+    firstEvents: count,
+    eventsCreated: count,
+    setlistsPublished: count,
+    activeMinistries: count,
+    invitationsCreated: count,
+    ministryEntries: index < 5 ? count : null,
+  })),
+};
+
+const openTwelveWeeks = () =>
+  renderApp(<UsageScreen />, {
+    userId: MOCK_IDS.users.carla,
+    setup: async (mock) => {
+      mock.client.admin.usage = async () => twelveWeeks;
     },
   });
 
@@ -80,5 +105,40 @@ describe('UsageScreen (BR57)', () => {
 
     expect(await screen.findByText('Área restrita a administradores')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('compares the last whole weeks with the ones before, in each chart', async () => {
+    await openTwelveWeeks();
+
+    expect(
+      await screen.findAllByText('Média de 2,5 por semana nas últimas 4; nas 4 anteriores, 0,5.'),
+    ).toHaveLength(6);
+    expect(screen.getByText('Registrado desde a semana de 23/11.')).toBeTruthy();
+  });
+
+  it('groups the charts by question, each one summed up for who cannot see it', async () => {
+    await openTwelveWeeks();
+
+    const habit = await screen.findByRole('region', { name: 'Os ministérios voltam?' });
+    expect(within(habit).getAllByRole('img')).toHaveLength(3);
+    expect(
+      within(habit).getByRole('img', {
+        name: /^Gráfico de Repertórios publicados\. Média de 2,5 por semana/,
+      }),
+    ).toBeTruthy();
+  });
+
+  it('says the week and its count under the pointer, and goes back to the average', async () => {
+    const user = userEvent.setup();
+    await openTwelveWeeks();
+    const chart = await screen.findByRole('figure', { name: 'Contas novas' });
+    const bar = within(chart).getByTestId('signUps-2026-12-14');
+
+    await user.hover(bar);
+    expect(within(chart).getByText('Semana de 14/12: 4')).toBeTruthy();
+
+    await user.unhover(bar);
+    expect(within(chart).queryByText('Semana de 14/12: 4')).toBeNull();
+    expect(within(chart).getByText(/^Média de 2,5/)).toBeTruthy();
   });
 });

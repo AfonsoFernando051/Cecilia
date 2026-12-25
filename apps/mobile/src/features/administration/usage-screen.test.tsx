@@ -1,5 +1,6 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { screen } from '@testing-library/react-native';
+import { addDays } from '@missa/domain';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { renderApp } from '../../test/render-app';
 import { UsageScreen } from './usage-screen';
 
@@ -39,6 +40,29 @@ const open = (userId: string) =>
     },
   });
 
+/** Doze semanas, com as entradas em ministérios registradas só nas cinco últimas. */
+const twelveWeeks = {
+  ...report,
+  weeks: [9, 4, 3, 2, 1, 2, 0, 0, 0, 1, 1, 1].map((count, index) => ({
+    startsOn: addDays('2026-12-21', -7 * index),
+    signUps: count,
+    firstEvents: count,
+    eventsCreated: count,
+    setlistsPublished: count,
+    activeMinistries: count,
+    invitationsCreated: count,
+    ministryEntries: index < 5 ? count : null,
+  })),
+};
+
+const openTwelveWeeks = () =>
+  renderApp(<UsageScreen />, {
+    userId: MOCK_IDS.users.carla,
+    setup: async (mock) => {
+      mock.client.admin.usage = async () => twelveWeeks;
+    },
+  });
+
 describe('UsageScreen (BR57)', () => {
   it('opens with how many ministries made a habit of it', async () => {
     await open(MOCK_IDS.users.carla);
@@ -62,5 +86,34 @@ describe('UsageScreen (BR57)', () => {
 
     expect(await screen.findByText('Área restrita a administradores')).toBeTruthy();
     expect(screen.queryByText('21/12, em andamento')).toBeNull();
+  });
+
+  it('compares the last whole weeks with the ones before, in each chart', async () => {
+    await openTwelveWeeks();
+
+    expect(
+      await screen.findAllByText('Média de 2,5 por semana nas últimas 4; nas 4 anteriores, 0,5.'),
+    ).toHaveLength(6);
+    expect(screen.getByText('Registrado desde a semana de 23/11.')).toBeTruthy();
+  });
+
+  it('sums up each chart for the screen reader, under the question it answers', async () => {
+    await openTwelveWeeks();
+
+    expect(await screen.findByRole('header', { name: 'Os ministérios voltam?' })).toBeTruthy();
+    expect(
+      screen.getByRole('image', { name: /^Gráfico de Repertórios publicados\. Média de 2,5/ }),
+    ).toBeTruthy();
+  });
+
+  it('says the week and its count when a bar is touched', async () => {
+    await openTwelveWeeks();
+    await screen.findByRole('header', { name: 'Chega gente nova?' });
+
+    await fireEvent.press(
+      screen.getByTestId('signUps-2026-12-14', { includeHiddenElements: true }),
+    );
+
+    expect(screen.getByText('Semana de 14/12: 4')).toBeTruthy();
   });
 });

@@ -1,10 +1,11 @@
 'use client';
 
-import { usageRows, useMessages, useUsage, type UsageRow } from '@missa/app-core';
+import { usageCharts, usageRows, useMessages, useUsage, type UsageRow } from '@missa/app-core';
 import type { UsageReport } from '@missa/api-client';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { AdminOnly } from './admin-only';
+import { UsageChart } from './usage-chart';
 
 /** Quanto o Cecília é usado, em totais, só para quem administra a plataforma (BR57). */
 export function UsageScreen() {
@@ -29,6 +30,7 @@ function Usage() {
   return (
     <div className="grid gap-8">
       <Summary report={usage.data} />
+      <Charts weeks={usage.data.weeks} />
       <Weeks rows={usageRows(usage.data.weeks)} />
     </div>
   );
@@ -44,6 +46,27 @@ function Summary({ report }: { report: UsageReport }) {
       <p className="text-sm text-muted-foreground">{t.usage.regularHint}</p>
       <p>{t.usage.accounts(report.accounts)}</p>
     </div>
+  );
+}
+
+function Charts({ weeks }: { weeks: UsageReport['weeks'] }) {
+  const t = useMessages();
+  return (
+    <>
+      {usageCharts(weeks).map(({ question, charts }) => (
+        <section key={question} aria-labelledby={`usage-${question}`} className="grid gap-4">
+          <h2 id={`usage-${question}`} className="text-xl">
+            {t.usage.questions[question]}
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {charts.map((chart) => (
+              <UsageChart key={chart.metric} chart={chart} />
+            ))}
+          </div>
+        </section>
+      ))}
+      <p className="text-sm text-muted-foreground">{t.usage.unfinishedBar}</p>
+    </>
   );
 }
 

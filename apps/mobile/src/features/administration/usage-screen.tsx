@@ -1,11 +1,13 @@
-import { usageRows, useMessages, useUsage, type UsageRow } from '@missa/app-core';
+import { usageCharts, usageRows, useMessages, useUsage, type UsageRow } from '@missa/app-core';
 import { useRouter } from 'expo-router';
+import { Fragment } from 'react';
 import { View } from 'react-native';
 import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { ErrorState, LoadingState } from '../../ui/states';
-import { Body, Muted, Strong } from '../../ui/text';
+import { Body, Heading, Muted, Strong } from '../../ui/text';
 import { AdminOnly } from './admin-only';
+import { UsageChart } from './usage-chart';
 
 /** Quanto o Cecília é usado, em totais, só para quem administra a plataforma (BR57). */
 export function UsageScreen() {
@@ -37,6 +39,16 @@ function Usage() {
         <Muted>{t.usage.regularHint}</Muted>
         <Body>{t.usage.accounts(accounts)}</Body>
       </Panel>
+      {usageCharts(weeks).map(({ question, charts }) => (
+        <Fragment key={question}>
+          <Heading>{t.usage.questions[question]}</Heading>
+          {charts.map((chart) => (
+            <UsageChart key={chart.metric} chart={chart} />
+          ))}
+        </Fragment>
+      ))}
+      <Muted>{t.usage.unfinishedBar}</Muted>
+      <Heading>{t.usage.byWeek}</Heading>
       {usageRows(weeks).map((row) => (
         <Week key={row.startsOn} row={row} />
       ))}

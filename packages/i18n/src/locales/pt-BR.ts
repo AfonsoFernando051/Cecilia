@@ -907,6 +907,24 @@ export const ptBR = {
     },
     regularHint: 'É o número que mostra se o app entrou na rotina. A semana atual fica fora dele.',
     accounts: (count: number) => (count === 1 ? '1 conta no total.' : `${count} contas no total.`),
+    questions: {
+      habit: 'Os ministérios voltam?',
+      arrival: 'Chega gente nova?',
+      teams: 'As equipes crescem?',
+    },
+    average: (recent: number, previous: number | null) => {
+      const text = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+      const now = `Média de ${text(recent)} por semana nas últimas 4`;
+      return previous === null ? `${now}.` : `${now}; nas 4 anteriores, ${text(previous)}.`;
+    },
+    noAverage: 'Ainda sem 4 semanas para comparar.',
+    weekCount: (monday: string, count: string) => `Semana de ${monday}: ${count}`,
+    /** O que o leitor de tela diz no lugar das barras. */
+    chart: (metric: string, summary: string) =>
+      `Gráfico de ${metric}. ${summary} Os números de cada semana estão mais abaixo.`,
+    unfinishedBar:
+      'A última barra, em cor mais fraca, é a semana em andamento e fica fora da média.',
+    recordedSince: (monday: string) => `Registrado desde a semana de ${monday}.`,
     byWeek: 'Uso por semana',
     week: 'Semana de',
     unfinished: (monday: string) => `${monday}, em andamento`,
