@@ -482,6 +482,32 @@ export interface LinkFillStatus {
   readonly remaining: Readonly<Record<MediaProvider, LinkFillRemaining>>;
 }
 
+/** O uso de uma semana, de segunda a domingo, em São Paulo (BR57). Só contagens. */
+export interface UsageWeek {
+  /** A segunda-feira (AAAA-MM-DD). */
+  readonly startsOn: string;
+  readonly signUps: number;
+  /** Contas que criaram o primeiro evento. */
+  readonly firstEvents: number;
+  readonly eventsCreated: number;
+  readonly setlistsPublished: number;
+  /** Ministérios que publicaram algum repertório. */
+  readonly activeMinistries: number;
+  readonly invitationsCreated: number;
+  /** Entradas em ministérios; `null` nas semanas anteriores ao registro da data. */
+  readonly ministryEntries: number | null;
+}
+
+/** Quanto o Cecília é usado, sem nomes nem conteúdo e sem as contas da equipe (BR57). */
+export interface UsageReport {
+  readonly accounts: number;
+  readonly ministries: number;
+  /** Os que publicaram em pelo menos 3 das últimas 4 semanas inteiras. */
+  readonly regularMinistries: number;
+  /** Da semana atual, ainda em curso, para trás. */
+  readonly weeks: readonly UsageWeek[];
+}
+
 /** Exclusivo de administradores da plataforma (BR24); o servidor recusa os demais. */
 export interface AdminApi {
   /** Quem tem algum papel vem primeiro; dentro de cada grupo, em ordem de nome. */
@@ -495,6 +521,8 @@ export interface AdminApi {
    * Recusa com `conflict` e `link-fill-unavailable` quando o servidor não tem chave de nenhum serviço.
    */
   requestLinkFill(): Promise<LinkFillStatus>;
+  /** Quanto o Cecília é usado, em totais por semana. */
+  usage(): Promise<UsageReport>;
 }
 
 /** Como está o compartilhamento do repertório de um evento por link (BR40, ADR-041). */

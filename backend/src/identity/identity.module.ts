@@ -30,6 +30,7 @@ import { JoseGoogleIdentities } from './infrastructure/jose-google-identities';
 import { NodeSecrets } from './infrastructure/node-secrets';
 import { OutboxMailer } from './infrastructure/outbox-mailer';
 import { AccountPurgeSchedule } from './infrastructure/account-purge-schedule';
+import { PostgresAccountActivity } from './infrastructure/postgres-account-activity';
 import { PostgresAccountDeletions } from './infrastructure/postgres-account-deletions';
 import { PostgresAccountNames } from './infrastructure/postgres-account-names';
 import { PostgresAccounts } from './infrastructure/postgres-accounts';
@@ -126,6 +127,12 @@ const MAILER = Symbol('Mailer');
       inject: [PostgresPlatformRoles, Database],
       useFactory: (roles: PostgresPlatformRoles, transactions: Database) =>
         new PlatformRoles({ roles, transactions }),
+    },
+    {
+      provide: PostgresAccountActivity,
+      inject: [Database, API_CONFIG],
+      useFactory: (db: Database, config: ApplicationConfig) =>
+        new PostgresAccountActivity(db, config.usageExcludedEmails ?? []),
     },
     {
       provide: AccountDirectory,
@@ -260,6 +267,6 @@ const MAILER = Symbol('Mailer');
     },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [AccountDirectory],
+  exports: [AccountDirectory, PostgresAccountActivity],
 })
 export class IdentityModule {}

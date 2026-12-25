@@ -59,6 +59,7 @@ export {
   seriesIdOf,
 } from './events/dates';
 export { isEventEditable } from './events/editing';
+export { addDays, mondayOf } from './events/week';
 export { localDateOf, localTimeOf, toUtcIso } from './events/local-time';
 export {
   checkRecurrenceRule,

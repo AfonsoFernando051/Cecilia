@@ -81,7 +81,7 @@ describe('SignUpScreen password limit', () => {
 it('opens privacy information before registration', async () => {
   await renderApp(<SignUpScreen />, { userId: null });
   await fireEvent.press(await screen.findByRole('button', { name: 'Privacidade e termos' }));
-  expect(screen.getByText(/Em vigor desde 24 de dezembro de 2026/)).toBeTruthy();
+  expect(screen.getByText(/Em vigor desde 25 de dezembro de 2026/)).toBeTruthy();
   expect(screen.getAllByText(/13 anos ou mais/).length).toBeGreaterThan(0);
   expect(screen.getByText(/afonsofernando051@gmail\.com/)).toBeTruthy();
   expect(screen.getByText(/afinador e o Treino vocal usam o microfone/)).toBeTruthy();

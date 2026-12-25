@@ -5,3 +5,5 @@ export { SetlistShares } from './application/setlist-shares';
 // Exposto só para a composição ligar a porta das repetições (ADR-043).
 export { PostgresOccurrenceSetlists as OccurrenceSetlists } from './infrastructure/postgres-occurrence-setlists';
 export { SetlistsModule } from './setlists.module';
+// Exposto só para a composição ligar a porta do relatório de uso (ADR-050).
+export { PostgresSetlistActivity as SetlistActivity } from './infrastructure/postgres-setlist-activity';

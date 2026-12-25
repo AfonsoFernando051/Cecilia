@@ -104,7 +104,7 @@ describe('AppShell', () => {
       'Treino vocal',
     ]);
     expect(group('Conta')).toEqual(['Perfil', 'Planos']);
-    expect(group('Administração')).toEqual(['Moderação', 'Usuários']);
+    expect(group('Administração')).toEqual(['Moderação', 'Usuários', 'Uso']);
   });
 
   it('offers the tuner in the main navigation', async () => {
@@ -262,6 +262,7 @@ describe('AppShell in real mode', () => {
     expect(within(sidebar).getByRole('link', { name: 'Usuários' }).getAttribute('href')).toBe(
       '/admin',
     );
+    expect(within(sidebar).getByRole('link', { name: 'Uso' }).getAttribute('href')).toBe('/usage');
     const bar = screen.getByRole('navigation', { name: 'Seções' });
     expect(within(bar).queryByRole('link', { name: 'Usuários' })).toBeNull();
   });

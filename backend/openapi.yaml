@@ -1741,6 +1741,25 @@ paths:
           description: Quem pede não administra a plataforma
         '409':
           description: '`link-fill-unavailable`: o servidor não tem chave de nenhum dos serviços'
+  /admin/usage:
+    get:
+      operationId: getUsage
+      summary: Quanto o Cecília é usado, em totais por semana.
+      description: >-
+        Só para administradores da plataforma (BR57, ADR-050). Traz só contagens, sem nomes,
+        identificadores nem conteúdo, e não conta o que fazem as contas da equipe e de teste. As
+        semanas começam na segunda-feira, no horário de São Paulo.
+      responses:
+        '200':
+          description: Os totais e as 12 últimas semanas, da atual para trás
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
   /moderation/queue:
     get:
       operationId: getModerationQueue
@@ -3035,6 +3054,57 @@ components:
         isAdmin:
           type: boolean
           description: Administra os papéis globais da plataforma.
+    UsageReport:
+      type: object
+      required: [accounts, ministries, regularMinistries, weeks]
+      properties:
+        accounts:
+          type: integer
+          description: Contas que existem hoje
+        ministries:
+          type: integer
+          description: Ministérios de grupo com alguém de fora da equipe
+        regularMinistries:
+          type: integer
+          description: Os que publicaram repertório em pelo menos 3 das últimas 4 semanas inteiras
+        weeks:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageWeek'
+    UsageWeek:
+      type: object
+      required:
+        - startsOn
+        - signUps
+        - firstEvents
+        - eventsCreated
+        - setlistsPublished
+        - activeMinistries
+        - invitationsCreated
+        - ministryEntries
+      properties:
+        startsOn:
+          type: string
+          format: date
+          description: A segunda-feira
+        signUps:
+          type: integer
+        firstEvents:
+          type: integer
+          description: Contas que criaram o primeiro evento
+        eventsCreated:
+          type: integer
+          description: Uma repetição, ou um evento de várias datas, conta uma vez
+        setlistsPublished:
+          type: integer
+          description: Publicar de novo na mesma semana não conta outra vez
+        activeMinistries:
+          type: integer
+        invitationsCreated:
+          type: integer
+        ministryEntries:
+          type: [integer, 'null']
+          description: Nulo nas semanas anteriores ao registro da data de entrada
     LinkFillStatus:
       type: object
       required: [available, request, remaining]

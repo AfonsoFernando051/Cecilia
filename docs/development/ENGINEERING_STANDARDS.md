@@ -105,7 +105,7 @@ A dependência só aponta para dentro: detalhes dependem de políticas, nunca o 
 - Texto de interface não fica no domínio nem escrito no código dos apps: entra no catálogo de `@missa/i18n` e é lido por `useMessages()` (ADR-027).
 
 ### Backend (monólito modular, ADR-002 e ADR-018)
-- Módulos: identity, ministries, catalog, moderation, events, setlists, liturgy, sync, entitlements. `kernel` guarda o que é comum: `ApplicationError`, as portas `Clock`, `Ids`, `Transactions` e `ErrorLog` e seus adaptadores.
+- Módulos: identity, ministries, catalog, moderation, events, setlists, liturgy, sync, entitlements, usage. `kernel` guarda o que é comum: `ApplicationError`, as portas `Clock`, `Ids`, `Transactions` e `ErrorLog` e seus adaptadores.
 - Estrutura de cada módulo:
 
 ```text

@@ -10,6 +10,7 @@ import { EventRecurrences } from './application/recurrences';
 import { KernelModule } from '../kernel/kernel.module';
 import { SystemClock } from '../kernel/infrastructure/system-clock';
 import { OCCURRENCE_SETLISTS } from './occurrence-setlists.token';
+import { PostgresEventActivity } from './infrastructure/postgres-event-activity';
 import { PostgresEvents } from './infrastructure/postgres-events';
 import { PostgresEventsOfSpace } from './infrastructure/postgres-events-of-space';
 import { PostgresLocations } from './infrastructure/postgres-locations';
@@ -25,6 +26,7 @@ import { RecurrenceSchedule } from './infrastructure/recurrence-schedule';
     PostgresEvents,
     PostgresLocations,
     PostgresEventsOfSpace,
+    PostgresEventActivity,
     PostgresRecurrences,
     PostgresOccurrences,
     {
@@ -76,6 +78,6 @@ import { RecurrenceSchedule } from './infrastructure/recurrence-schedule';
         new RecurrenceSchedule(recurrences, metrics),
     },
   ],
-  exports: [Events, PostgresEventsOfSpace],
+  exports: [Events, PostgresEventsOfSpace, PostgresEventActivity],
 })
 export class EventsModule {}
