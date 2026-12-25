@@ -59,7 +59,7 @@ A tela responde primeiro "qual é o meu evento?" (RF10).
 - Cabeçalho compacto com a saudação e, num ministério, o papel da pessoa. O nome do espaço fica só no seletor do app. "Novo evento" é ação secundária (contorno) e "Contribuir com cifra", terciária.
 - Um evento em destaque, que não se repete nas listas: o que está em andamento (o que começou por último, se houver mais de um) ou o próximo agendado. Folha de calendário com dia e mês em `primary`, título grande, data por extenso, horário, tipo e local. Em andamento, o cartão usa fundo `secondary` e borda `primary`. "Abrir modo músico" só aparece com repertório publicado.
 - Os demais em andamento ficam em "Também em andamento"; depois, "Agenda a seguir" com até quatro eventos em linhas compactas e "Ver todos os eventos".
-- Atalhos em grade abaixo da agenda; a partir de 1280 px, numa coluna lateral.
+- Atalhos em grade abaixo da agenda; a partir de 1280 px, numa coluna lateral. Abaixo de 1280 px, só aparecem quando a agenda termina de carregar ou falha: à vista antes, desceriam sob o dedo e o toque abriria outro atalho (DEM-122).
 - Sem eventos, o estado vazio traz "Criar evento" como ação principal para quem pode criar. Carregamento e erro são distintos do vazio.
 - No Início a barra lateral não repete a lista de eventos.
 
@@ -69,7 +69,7 @@ Como o da web (DEM-075). A folhinha, a fita e a pauta da linguagem visual valem 
 - O evento em destaque, que não se repete nas listas: rubrica "Próximo evento" ou "Em andamento", o título em 26 px usando a largura toda, a folhinha grande com as argolas, a data por extenso e horário, tipo e local com ícones. Em andamento, fundo `secondary`, borda `primary` de 2 px e a fita. "Abrir evento" (o leitor de tela ouve "Abrir evento" e o título) e, com repertório publicado, "Abrir modo músico".
 - Depois, "Também em andamento" e "Agenda a seguir", com até quatro eventos e o link "Ver todos os eventos".
 - Linha de evento, no Início, em Eventos e no calendário: a folhinha pequena, o título, horário · tipo · local e a seta. A faixa segue o momento: `primary` agora, `secondary` no que vem, `muted` no passado e no cancelado, que também tem o título riscado. A linha em andamento tem fundo `secondary`, borda `primary` e fita pequena. O leitor de tela ouve título, data, horário, tipo, local e, se for o caso, "Cancelado" ou "Em andamento"; a folhinha e a fita são desenho e ficam fora dele.
-- Atalhos em grade de dois por linha, abaixo da agenda: Calendário litúrgico, Buscar músicas e Downloads, quando a área existe, e o Afinador, sempre (ADR-033).
+- Atalhos em grade de dois por linha, abaixo da agenda: Calendário litúrgico, Buscar músicas e Downloads, quando a área existe, e o Afinador, sempre (ADR-033). Como na web, aparecem quando a agenda termina de carregar ou falha (DEM-122).
 - Sem eventos, uma folhinha em branco deste mês, "Nenhum evento agendado" e "Criar evento" como ação principal para quem pode; para os outros, "Quando a coordenação criar um evento, ele aparece aqui." Carregamento e erro são distintos do vazio.
 - Pauta: cinco linhas de 1 px em `gold`, com 2 px entre elas e 44 px de largura, sob o título de toda tela, no lugar do traço dourado.
 

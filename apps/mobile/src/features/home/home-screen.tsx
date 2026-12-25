@@ -7,6 +7,7 @@ import {
   useMessages,
   useMinistryEvents,
   useSession,
+  useSetlistPublication,
 } from '@missa/app-core';
 import { homeAgenda, type HomeAgenda, type MinistryEvent } from '@missa/domain';
 import { useRouter } from 'expo-router';
@@ -62,11 +63,15 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
   const events = useMinistryEvents(ministry.ministry.id);
   const phases = useEventsByPhase(events.data);
   const agenda = homeAgenda(phases, MAX_NEXT);
+  const publication = useSetlistPublication(agenda.featured);
   const scroll = useRef<ScrollViewInstance>(null);
   const tour = useHomeTour(scroll, user?.id ?? null);
   useFollowOnboardingChoice();
   const canCreate = can('manage_events');
   const empty = events.isSuccess && agenda.featured === null;
+  // Os atalhos ficam abaixo da agenda. À vista antes dela, desceriam sob o dedo de quem os toca,
+  // que abriria outro atalho (DEM-122). Uma leitura que falha não os prende.
+  const agendaLoading = events.isLoading || publication.loading;
 
   return (
     <Screen
@@ -107,10 +112,19 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       {events.data && <VocalSuggestion events={events.data} />}
       {events.data && (
-        <Agenda agenda={agenda} happeningNow={phases.inProgress.length > 0} canCreate={canCreate} />
+        <Agenda
+          agenda={agenda}
+          happeningNow={phases.inProgress.length > 0}
+          published={publication.published}
+          canCreate={canCreate}
+        />
       )}
-      <HomeShortcuts onSearchLayout={tour.layoutSearch} />
-      <Button label={t.homeTour.replay} variant="ghost" onPress={tour.replay} />
+      {!agendaLoading && (
+        <>
+          <HomeShortcuts onSearchLayout={tour.layoutSearch} />
+          <Button label={t.homeTour.replay} variant="ghost" onPress={tour.replay} />
+        </>
+      )}
     </Screen>
   );
 }
@@ -118,17 +132,23 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
 interface AgendaProps {
   readonly agenda: HomeAgenda<MinistryEvent>;
   readonly happeningNow: boolean;
+  readonly published: boolean;
   readonly canCreate: boolean;
 }
 
-function Agenda({ agenda, happeningNow, canCreate }: AgendaProps) {
+function Agenda({ agenda, happeningNow, published, canCreate }: AgendaProps) {
   const t = useMessages();
   const { spacing } = useTheme();
   const { featured, ongoing, next } = agenda;
   if (!featured) return <NoEvents canCreate={canCreate} />;
   return (
     <>
-      <FeaturedEvent key={featured.id} event={featured} happeningNow={happeningNow} />
+      <FeaturedEvent
+        key={featured.id}
+        event={featured}
+        happeningNow={happeningNow}
+        published={published}
+      />
       {ongoing.length > 0 && (
         <View testID="home-ongoing" style={{ gap: spacing[3] }}>
           <Heading>{t.home.alsoInProgress}</Heading>

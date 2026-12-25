@@ -8,6 +8,7 @@ import {
   useMessages,
   useMinistryEvents,
   useSession,
+  useSetlistPublication,
 } from '@missa/app-core';
 import { homeAgenda, type HomeAgenda, type MinistryEvent } from '@missa/domain';
 import { Plus } from 'lucide-react';
@@ -15,6 +16,7 @@ import Link from 'next/link';
 import { useId } from 'react';
 import { ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
+import { cn } from '../../lib/utils';
 import { CalendarPage } from '../events/calendar-page';
 import { EventList } from '../events/event-row';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
@@ -33,8 +35,12 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
   const events = useMinistryEvents(ministry.ministry.id);
   const phases = useEventsByPhase(events.data);
   const agenda = homeAgenda(phases, MAX_NEXT);
+  const publication = useSetlistPublication(agenda.featured);
   const canCreate = can('manage_events');
   const empty = events.isSuccess && agenda.featured === null;
+  // Em telas estreitas os atalhos ficam abaixo da agenda. À vista antes dela, desceriam sob o dedo
+  // de quem os toca, que abriria outro atalho (DEM-122). Uma leitura que falha não os prende.
+  const agendaLoading = events.isLoading || publication.loading;
 
   return (
     <>
@@ -54,11 +60,12 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
             <Agenda
               agenda={agenda}
               happeningNow={phases.inProgress.length > 0}
+              published={publication.published}
               canCreate={canCreate}
             />
           )}
         </div>
-        <div className="grid content-start gap-3">
+        <div className={cn('grid content-start gap-3', agendaLoading && 'max-xl:invisible')}>
           <HomeShortcuts />
           <HomeTour />
         </div>
@@ -109,16 +116,22 @@ function HomeHeader({ role, canCreate, offersNewEvent }: HomeHeaderProps) {
 interface AgendaProps {
   readonly agenda: HomeAgenda<MinistryEvent>;
   readonly happeningNow: boolean;
+  readonly published: boolean;
   readonly canCreate: boolean;
 }
 
-function Agenda({ agenda, happeningNow, canCreate }: AgendaProps) {
+function Agenda({ agenda, happeningNow, published, canCreate }: AgendaProps) {
   const t = useMessages();
   const { featured, ongoing, next } = agenda;
   if (!featured) return <NoEvents canCreate={canCreate} />;
   return (
     <>
-      <FeaturedEvent key={featured.id} event={featured} happeningNow={happeningNow} />
+      <FeaturedEvent
+        key={featured.id}
+        event={featured}
+        happeningNow={happeningNow}
+        published={published}
+      />
       {ongoing.length > 0 && (
         <section className="grid gap-3">
           <h2>{t.home.alsoInProgress}</h2>
