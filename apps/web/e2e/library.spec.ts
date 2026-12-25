@@ -123,3 +123,26 @@ for (const { width, theme } of [
     await check('empty');
   });
 }
+
+test('opens a song touched before the typing pause ends (DEM-115)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openLibrary(page, 1440);
+  const search = page.getByRole('searchbox', { name: 'Buscar por título ou artista' });
+  await search.fill('vigilia');
+  await expect(page).toHaveURL(/q=vigilia$/);
+  const song = page.getByRole('link', { name: /Caminho de Vigília/ });
+  await expect(song).toBeVisible();
+  // Com a rede lenta, a pausa termina com a ida para a música ainda em curso.
+  await page.route(/\/songs\/[^?]+\?/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    await route.continue();
+  });
+
+  await search.press('End');
+  await search.pressSequentially(' x');
+  // O toque sai na mesma hora, sem as esperas do `click` do Playwright.
+  await song.evaluate((link: HTMLElement) => link.click());
+
+  await expect(page).toHaveURL(/\/songs\/[^?]+\?back=/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Caminho de Vigília' })).toBeVisible();
+});

@@ -37,5 +37,8 @@ export function useSearchDraft(query: string, onSearch: (query: string) => void)
     return () => clearTimeout(timer);
   }, [draft, send]);
 
-  return { draft, change: setDraft, submit: () => send(draft) };
+  /** Desiste do que ainda não virou busca: o campo volta à busca que está na tela. */
+  const discard = useCallback(() => setDraft(sent.current), []);
+
+  return { draft, change: setDraft, submit: () => send(draft), discard };
 }

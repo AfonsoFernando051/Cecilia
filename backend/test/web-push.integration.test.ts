@@ -38,6 +38,10 @@ interface StoredSubscription {
   readonly lastUsedAt: Date | null;
 }
 
+interface Reminder {
+  readonly kind: string;
+}
+
 async function subscriptionsOf(harness: Harness, userId: string) {
   const { rows } = await harness.database.query<StoredSubscription>(
     `SELECT session_id AS "sessionId", platform, token, endpoint, p256dh, auth,
@@ -563,6 +567,23 @@ describe('Web Push with a local push service', () => {
 
       expect(await receivedBy(browser, 1)).toHaveLength(1);
     });
+
+    it('reaches the others at once while the push service does not answer some (DEM-103)', async () => {
+      const silent = [await memberWithBrowser(), await memberWithBrowser()];
+      const answered = await memberWithBrowser();
+      for (const { browser } of silent) browser.hang();
+      for (const { userId, ministry } of [...silent, answered]) {
+        await insertEvent(ministry.id, userId, { startsInMs: 30 * MINUTE_MS });
+      }
+
+      const running = round();
+
+      await vi.waitFor(() => expect(answered.browser.messages()).not.toHaveLength(0), 3_000);
+      // Os presos desistem no prazo de 10 segundos, e a rodada termina, sem repetir aviso.
+      await running;
+      const kinds = answered.browser.messages().map(({ payload }) => (payload as Reminder).kind);
+      expect(kinds).toHaveLength(new Set(kinds).size);
+    }, 30_000);
 
     it('stops sending to the subscriptions the push service says are gone, and keeps one after a failure', async () => {
       const subject = `account-${randomUUID()}`;

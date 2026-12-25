@@ -115,6 +115,6 @@ cd apps/web && npx playwright test -c playwright.real.config.ts web-push.spec.ts
 - **Homologação em 20/12/2026.** VAPID configurado e inscrição real confirmada no Chrome. Falta validar a chegada de um aviso com a aba fechada. Veja o [registro do ensaio](../production/WEB_ACCEPTANCE_2026-12-20.md).
 - Se o navegador trocar ou perder a inscrição com a web fechada (`pushsubscriptionchange`), os avisos param e voltam quando a pessoa abrir a web. Ela não precisa ativar de novo.
 - O service worker novo só assume quando todas as abas antigas fecham. Na primeira publicação, quem ativar com a web já aberta só vê os avisos depois de fechá-la e abri-la.
-- Os avisos saem um por vez, com até 10 segundos de espera por navegador. Com um serviço de push fora do ar e muitas inscrições, os de 15 minutos antes podem atrasar (DEM-103).
+- Saem até 5 avisos ao mesmo tempo, com até 10 segundos de espera por navegador, e os de início saem antes dos de repertório. Com um serviço de push fora do ar, os demais continuam a sair; se forem muitas as inscrições nele, a rodada ainda pode passar de um minuto.
 - Não há silêncio por ministério nem horário de não perturbar.
 - O [rascunho de privacidade](../production/PRIVACY_POLICY.md) inclui os serviços de push dos navegadores. Revisão e publicação pendentes.
