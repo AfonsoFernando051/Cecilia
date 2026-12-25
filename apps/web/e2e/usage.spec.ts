@@ -18,7 +18,10 @@ for (const { width, theme } of [
 
     await expect(page.getByRole('table', { name: 'Uso por semana' })).toBeVisible();
     const chart = page.getByRole('figure', { name: 'Repertórios publicados' });
-    await chart.getByTestId(/^setlistsPublished-/).nth(10).hover();
+    await chart
+      .getByTestId(/^setlistsPublished-/)
+      .nth(10)
+      .hover();
     await expect(chart.getByText(/^Semana de \d\d\/\d\d: \d+$/)).toBeVisible();
     // Quem rola é a tabela, não a página.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
