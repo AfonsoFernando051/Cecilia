@@ -41,6 +41,11 @@ const webOrigins = z
   .transform((list) => list.split(',').map((origin) => origin.trim()))
   .pipe(z.array(safeUrl.refine((value) => new URL(value).origin === value)).min(1));
 
+const emails = z
+  .string()
+  .transform((list) => list.split(',').map((email) => email.trim().toLowerCase()))
+  .pipe(z.array(z.email()).min(1));
+
 const privateKeyShape = z.object({
   kty: z.literal('EC'),
   crv: z.literal('P-256'),
@@ -106,6 +111,8 @@ const environmentSchema = z.object({
   WEB_PUSH_PUBLIC_KEY: z.string().trim().min(1).optional(),
   WEB_PUSH_PRIVATE_KEY: z.string().trim().min(1).optional(),
   WEB_PUSH_SUBJECT: z.string().trim().min(1).optional(),
+  // Contas de teste, que não contam como uso (BR57). Quem administra ou modera já fica fora.
+  USAGE_EXCLUDED_EMAILS: emails.optional(),
   NODE_ENV: z.string().optional(),
   HOST: z.string().trim().min(1).default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
@@ -174,6 +181,8 @@ export interface ApplicationConfig {
   readonly google?: GoogleSignInSettings;
   /** Ausente nos testes que não tratam dos avisos: nenhum canal ligado. */
   readonly push?: PushSettings;
+  /** E-mails, em minúsculas, das contas de teste que não contam como uso (BR57). */
+  readonly usageExcludedEmails?: readonly string[];
   /** Limites das rotas de autenticação. Só os testes sobrescrevem; não há variável de ambiente. */
   readonly attemptLimits?: AttemptLimits | undefined;
 }
@@ -277,6 +286,7 @@ export function readEnvironment(environment: NodeJS.ProcessEnv) {
     mail: mailSettings(env, production),
     linkSearch: linkSearchSettings(env),
     push: pushSettings(env),
+    ...(env.USAGE_EXCLUDED_EMAILS ? { usageExcludedEmails: env.USAGE_EXCLUDED_EMAILS } : {}),
     ...(env.GOOGLE_CLIENT_ID ? { google: { clientId: env.GOOGLE_CLIENT_ID } } : {}),
     ...(env.TRUSTED_PROXIES ? { trustedProxies: env.TRUSTED_PROXIES } : {}),
     ...(env.CLIENT_IP_HEADER ? { clientIpHeader: env.CLIENT_IP_HEADER } : {}),

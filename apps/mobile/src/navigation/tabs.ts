@@ -1,6 +1,7 @@
 import type { Messages } from '@missa/i18n';
 import type { Features } from '@missa/app-core';
 import {
+  ChartNoAxesColumn,
   Church,
   CircleUser,
   House,
@@ -29,12 +30,18 @@ const TABS: readonly Tab[] = [
   { name: 'ministry', title: (t) => t.navigation.ministry, icon: Church },
   { name: 'profile', title: (t) => t.navigation.profile, icon: CircleUser },
   { name: 'users', title: (t) => t.navigation.users, icon: Users, outOfTheBar: true },
+  {
+    name: 'usage',
+    title: (t) => t.navigation.usage,
+    icon: ChartNoAxesColumn,
+    outOfTheBar: true,
+  },
 ];
 
 export const allTabs = TABS;
 
 /**
- * As abas que a fonte de dados atual atende. Usuários (BR24) fica fora da barra: quem administra
+ * As abas que a fonte de dados atual atende. Usuários (BR24) e Uso (BR57) ficam fora da barra: quem administra
  * chega pelo Perfil, e a tela confere o papel.
  */
 export const visibleTabs = (features: Features): readonly Tab[] =>

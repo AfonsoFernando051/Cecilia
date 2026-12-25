@@ -170,6 +170,9 @@ O usuário decidiu:
 
 Proposto por Claude nos textos e ainda sem revisão jurídica: quem tem de 13 a 17 anos usa com autorização do responsável legal. O cadastro não pergunta a idade nem registra essa autorização.
 
+## Uso do app (25/12/2026)
+O usuário não sabia se as pessoas usam o Cecília e pensou num histórico de ações para os administradores. Aprovou a alternativa proposta por Claude: totais por semana, sem nomes nem conteúdo, na área “Uso” (BR57, ADR-050). O registro da abertura de cifras fica para depois, se fizer falta.
+
 ## Marketing (23/12/2026)
 O usuário pediu o estudo de marketing da web e do app e, depois, que ele fosse levado ao app num pull request. O estudo está em [MARKETING.md](MARKETING.md), como proposta. Claude implementou só o que não muda uma regra aprovada: a apresentação pública, a prévia dos links e a orientação aos buscadores (BR56). Ficam para decisão do usuário: abrir parte da Biblioteca a quem não tem conta (muda o RF05, DEM-119), abrir o repertório por link sem conta (muda o BR40, DEM-120) e o nome na Google Play.
 

@@ -1,3 +1,4 @@
+import { mondayOf } from '@missa/domain';
 import { describe, expect, it } from 'vitest';
 import { createMockApiClient } from './create-mock-api-client';
 import { MOCK_IDS } from './fixtures/ids';
@@ -156,5 +157,25 @@ describe('account deletion of platform administrators (BR24)', () => {
       expect(done.remaining).toEqual(withoutLink);
       expect((await client.admin.requestLinkFill()).request?.id).not.toBe(asked.request?.id);
     });
+  });
+});
+
+describe('mock usage', () => {
+  it('shows twelve fictitious weeks to administrators, up to the current one', async () => {
+    const { client } = await signedIn(users.carla);
+
+    const { weeks } = await client.admin.usage();
+
+    expect(weeks).toHaveLength(12);
+    expect(weeks.map((week) => week.startsOn)).toEqual(
+      weeks.map((week) => mondayOf(week.startsOn)),
+    );
+    expect(weeks[0]?.startsOn).toBe(mondayOf(new Date().toISOString().slice(0, 10)));
+  });
+
+  it('is refused to the others', async () => {
+    const { client } = await signedIn(users.ana);
+
+    await expect(client.admin.usage()).rejects.toMatchObject({ kind: 'forbidden' });
   });
 });

@@ -1,4 +1,5 @@
 export { formatPausedUntil } from './administration/format-pause';
+export { usageRows, useUsage, type UsageMetric, type UsageRow } from './administration/usage';
 export { useLinkFill, type LinkFillController } from './administration/link-fill';
 export {
   useIsAdmin,

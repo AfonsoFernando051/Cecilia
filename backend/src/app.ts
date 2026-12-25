@@ -24,6 +24,7 @@ import { Metrics, ObservabilityModule, requestLogging, writeRequestLog } from '.
 import type { RequestLog } from './observability';
 import { SetlistsModule } from './setlists';
 import { SyncModule } from './sync';
+import { UsageModule } from './usage';
 
 export async function createApp(
   config: ApplicationConfig,
@@ -49,6 +50,7 @@ export async function createApp(
       LiturgyModule,
       NotificationsModule,
       EntitlementsModule,
+      UsageModule,
     ],
     controllers: [HealthController],
   })

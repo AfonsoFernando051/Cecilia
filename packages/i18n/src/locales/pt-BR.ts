@@ -891,7 +891,35 @@ export const ptBR = {
     lastAdministrator: 'Torne outra pessoa administradora antes de remover este papel.',
     updated: (name: string) => `Papéis de ${name} atualizados.`,
     restrictedTitle: 'Área restrita a administradores',
-    restrictedMessage: 'Só quem administra a plataforma altera os papéis das contas.',
+    restrictedMessage: 'Só quem administra a plataforma abre esta área.',
+  },
+
+  /** Quanto o Cecília é usado, para quem administra a plataforma (BR57). */
+  usage: {
+    description:
+      'Só totais, sem nomes nem conteúdo. As contas da equipe e de teste não entram na conta.',
+    loading: 'Carregando o uso',
+    regular: (regular: number, ministries: number) => {
+      if (ministries === 0) return 'Nenhum ministério ainda.';
+      const verb = regular === 1 ? 'publicou' : 'publicaram';
+      const noun = ministries === 1 ? 'ministério' : 'ministérios';
+      return `${regular} de ${ministries} ${noun} ${verb} em 3 das últimas 4 semanas.`;
+    },
+    regularHint: 'É o número que mostra se o app entrou na rotina. A semana atual fica fora dele.',
+    accounts: (count: number) => (count === 1 ? '1 conta no total.' : `${count} contas no total.`),
+    byWeek: 'Uso por semana',
+    week: 'Semana de',
+    unfinished: (monday: string) => `${monday}, em andamento`,
+    notRecorded: 'Sem registro',
+    metrics: {
+      activeMinistries: 'Ministérios que publicaram',
+      setlistsPublished: 'Repertórios publicados',
+      eventsCreated: 'Eventos criados',
+      signUps: 'Contas novas',
+      firstEvents: 'Contas com o primeiro evento',
+      invitationsCreated: 'Convites gerados',
+      ministryEntries: 'Entradas em ministérios',
+    },
   },
 
   /** Preenchimento dos links do YouTube e do Spotify pela administração (ADR-032, BR25). */
@@ -971,6 +999,7 @@ export const ptBR = {
     plans: 'Planos',
     moderation: 'Moderação',
     users: 'Usuários',
+    usage: 'Uso',
     ministries: 'Ministérios',
     tuner: 'Afinador',
     metronome: 'Metrônomo',
@@ -1106,7 +1135,7 @@ export const ptBR = {
   /** A página pública sobre a exclusão de conta (ADR-022). */
   legal: {
     title: 'Privacidade e termos',
-    inForce: 'Em vigor desde 24 de dezembro de 2026.',
+    inForce: 'Em vigor desde 25 de dezembro de 2026.',
     contact: 'Contato',
     contactIntro: 'Fernando Afonso de Souza Dias',
     contactEmail: 'afonsofernando051@gmail.com',
@@ -1126,6 +1155,7 @@ export const ptBR = {
             'Ministérios e eventos: participação, funções, títulos, datas, horários, locais e repertórios. Servem para organizar a equipe e mostrar a cada pessoa o que ela pode ver.',
             'Biblioteca: as cifras que você envia, as denúncias e as decisões da moderação. Servem para manter e corrigir as músicas.',
             'Segurança: o endereço de rede e o e-mail contam as tentativas de acesso, para evitar abusos. Registros técnicos, como horário, operação e resultado, ajudam a encontrar falhas.',
+            'Uso do Cecília: contamos por semana contas novas, eventos, repertórios publicados, convites e entradas em ministérios. Quem administra vê só os totais, sem nomes nem conteúdo. Serve para saber se o app ajuda e o que melhorar.',
             'O Cecília não vende seus dados nem mostra anúncios.',
           ],
         },

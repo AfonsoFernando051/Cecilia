@@ -4,7 +4,7 @@ A tabela reúne conceitos de produto e estruturas persistidas. As tabelas de pla
 
 | Entidade | Campos essenciais |
 |---|---|
-| users | id, auth_subject, display_name, status, is_moderator, is_admin |
+| users | id, auth_subject, display_name, status, is_moderator, is_admin, created_at |
 | platform_role_changes | actor_id, target_id, role, granted, changed_at |
 | user_credentials | user_id, email (único), password_hash (Argon2id; nulo até definir) |
 | auth_sessions | id, user_id, csrf_hash (web), expires_at, revoked_at, revoked_reason |

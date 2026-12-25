@@ -20,6 +20,7 @@ import { SetlistShares } from './application/setlist-shares';
 import { Setlists } from './application/setlists';
 import { SetlistsOfSpace } from './application/setlists-of-space';
 import { PostgresOccurrenceSetlists } from './infrastructure/postgres-occurrence-setlists';
+import { PostgresSetlistActivity } from './infrastructure/postgres-setlist-activity';
 import { PostgresSetlistErasure } from './infrastructure/postgres-setlist-erasure';
 import { PostgresSetlistShares } from './infrastructure/postgres-setlist-shares';
 import { PostgresSetlists } from './infrastructure/postgres-setlists';
@@ -31,6 +32,7 @@ import { RandomShareCodes } from './infrastructure/random-share-codes';
   controllers: [SetlistsController, SetlistFilesController, SetlistSharesController],
   providers: [
     PostgresSetlists,
+    PostgresSetlistActivity,
     PostgresSetlistErasure,
     PostgresOccurrenceSetlists,
     PostgresSetlistShares,
@@ -114,6 +116,12 @@ import { RandomShareCodes } from './infrastructure/random-share-codes';
       ) => new Setlists({ setlists, events, access, catalog, transactions, clock, ids }),
     },
   ],
-  exports: [Setlists, SetlistsOfSpace, SetlistShares, PostgresOccurrenceSetlists],
+  exports: [
+    Setlists,
+    SetlistsOfSpace,
+    SetlistShares,
+    PostgresOccurrenceSetlists,
+    PostgresSetlistActivity,
+  ],
 })
 export class SetlistsModule {}

@@ -1480,3 +1480,23 @@ OpenAPI 0.32.0.
 - O bucket não fica preso a São Paulo. Por isso a cópia sai criptografada.
 - Quem pede a exclusão da conta ainda aparece nas cópias por até 30 dias. Depois de restaurar uma cópia, as exclusões feitas desde então precisam ser refeitas.
 - A Fly hospeda também as cópias: perder a conta dela é perder tudo. Baixe uma cópia de tempos em tempos.
+
+## ADR-050 — Relatório de uso em totais, a partir do que já é gravado (BR57)
+**Aceita** em 25/12/2026. O usuário aprovou uma primeira versão só com totais.
+
+**Contexto.** Não se sabia se os ministérios voltam ao app. O administrador da plataforma não tem acesso aos ministérios (BR24), e a ligação de uma pessoa a um evento religioso é dado sensível.
+
+**Decisão.**
+- O módulo `usage` calcula o relatório a cada consulta em `GET /admin/usage`. Não tem tabela própria nem rastreia telas ou cliques.
+- Cada módulo entrega só identificadores e datas do que é seu (`AccountActivity`, `MinistryActivity`, `EventActivity`, `SetlistActivity`), ligados na composição. Nenhum módulo lê a tabela de outro. A resposta traz só contagens.
+- `users.created_at` e `ministry_members.joined_at` são novos. A data das contas antigas vem da primeira sessão. A das entradas antigas não existe, e a semana sem registro aparece como `null`, não como zero.
+- Quem administra ou modera fica fora da contagem. As contas de teste entram em `USAGE_EXCLUDED_EMAILS`, variável do servidor, porque o repositório é público.
+
+**Alternativas.** Histórico de ações por pessoa: exporia quem fez o quê e quebraria a BR24. Serviço externo de analytics: levaria dado sensível a terceiros. Tabela de eventos de uso: só se for preciso medir a leitura de cifras.
+
+**Limites.**
+- Lê todos os eventos, publicações e participações a cada consulta. Serve para milhares; com muito mais, somar no banco.
+- Abrir uma cifra ou tocar no modo músico não fica no servidor: quem só lê parece inativo.
+- O que foi apagado do banco sai também das semanas passadas. Mudar uma repetição em "esta e as seguintes" cria outra regra, que conta como evento novo.
+- Quem ganha um papel da plataforma sai da contagem, inclusive do passado.
+
