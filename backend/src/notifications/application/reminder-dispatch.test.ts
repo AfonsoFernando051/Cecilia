@@ -236,6 +236,107 @@ describe('ReminderDispatch', () => {
     ]);
   });
 
+  describe('with a push service that does not answer (DEM-103)', () => {
+    const person = (name: string, over: Partial<ReminderRecipient> = {}): ReminderRecipient => ({
+      ...ana,
+      userId: name,
+      devices: [{ id: name, platform: 'android', token: name }],
+      ...over,
+    });
+    /** Deixa rodar o que não depende dos envios presos. */
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+    /** Os envios de `stuck` só terminam em `release`. */
+    function setUpStuck(recipients: readonly ReminderRecipient[], stuck: readonly string[]) {
+      const context = setUp(before(2 * DAY), recipients);
+      const releases: (() => void)[] = [];
+      let sending = 0;
+      const most = { atOnce: 0 };
+      const send = context.channels.send.bind(context.channels);
+      context.channels.send = async (device, notice) => {
+        sending += 1;
+        most.atOnce = Math.max(most.atOnce, sending);
+        const result = await send(device, notice);
+        if (stuck.includes(device.id)) await new Promise<void>((done) => releases.push(done));
+        sending -= 1;
+        return result;
+      };
+      const release = () => releases.splice(0).forEach((done) => done());
+      const reached = () => context.channels.sent.map(({ device }) => device.id);
+      return { ...context, most, release, reached };
+    }
+
+    it('reaches the others while one send is stuck', async () => {
+      const { dispatch, reached, release } = setUpStuck(
+        [person('presa'), person('bia'), person('caio')],
+        ['presa'],
+      );
+
+      const round = dispatch.run();
+      await settle();
+
+      expect(reached()).toEqual(['presa', 'bia', 'caio']);
+      release();
+      expect((await round).outcomes).toHaveLength(3);
+    });
+
+    it('sends only a few at a time, each one once', async () => {
+      const names = Array.from({ length: 12 }, (_, index) => `pessoa-${index}`);
+      const { deliveries, dispatch, most, reached, release } = setUpStuck(
+        names.map((name) => person(name)),
+        names,
+      );
+
+      const round = dispatch.run();
+      await settle();
+      expect(reached()).toHaveLength(5);
+      // Quem ainda espera a vez não foi registrado: se o servidor cair, a próxima rodada envia.
+      expect(deliveries.claimed).toHaveLength(5);
+      while (reached().length < names.length) {
+        release();
+        await settle();
+      }
+      release();
+      await round;
+
+      expect(most.atOnce).toBe(5);
+      expect([...reached()].sort()).toEqual([...names].sort());
+    });
+
+    it('sends first the reminders of events about to start', async () => {
+      const soon = new Date(before(2 * DAY).getTime() + 30 * 60 * 1000);
+      const { dispatch, channels } = setUp(before(2 * DAY), [
+        person('repertorio'),
+        person('comeca', { eventId: 'event-2', startsAt: soon, setlistPublished: true }),
+      ]);
+
+      await dispatch.run();
+
+      expect(channels.sent.map(({ notice }) => notice.kind)).toEqual(['start', 'setlist']);
+    });
+
+    it('stops taking reminders when the database fails, after the sends in progress', async () => {
+      const names = ['presa', ...Array.from({ length: 9 }, (_, index) => `pessoa-${index}`)];
+      const { deliveries, dispatch, reached, release } = setUpStuck(
+        names.map((name) => person(name)),
+        ['presa'],
+      );
+      const claim = deliveries.claim.bind(deliveries);
+      deliveries.claim = (delivery) =>
+        delivery.userId === 'pessoa-0' ? Promise.reject(new Error('sem banco')) : claim(delivery);
+      let ended = false;
+
+      const round = dispatch.run().finally(() => (ended = true));
+      const failure = expect(round).rejects.toThrow('sem banco');
+      await settle();
+
+      expect(ended).toBe(false);
+      expect(reached().length).toBeLessThan(names.length - 1);
+      release();
+      await failure;
+    });
+  });
+
   describe('on a browser, under the same rules (BR44)', () => {
     const onBrowser = { ...ana, devices: [browser] };
     const run = async (now: Date, recipient: ReminderRecipient) => {

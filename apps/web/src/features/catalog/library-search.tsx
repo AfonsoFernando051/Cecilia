@@ -2,7 +2,8 @@
 
 import { MAX_QUERY_LENGTH, useMessages, useSearchDraft } from '@missa/app-core';
 import { Search } from 'lucide-react';
-import { useId, type FormEvent } from 'react';
+import { useEffect, useId, type FormEvent } from 'react';
+import { leavesByLink } from './leaves-by-link';
 
 interface LibrarySearchProps {
   /** A busca que está no endereço. */
@@ -13,7 +14,17 @@ interface LibrarySearchProps {
 export function LibrarySearch({ query, onSearch }: LibrarySearchProps) {
   const t = useMessages();
   const id = useId();
-  const { draft, change, submit: send } = useSearchDraft(query, onSearch);
+  const { draft, change, submit: send, discard } = useSearchDraft(query, onSearch);
+
+  // A busca grava o endereço, e gravá-lo com a ida para outra página em curso cancela a ida: a
+  // pessoa tocaria na música e continuaria na Biblioteca (DEM-115).
+  useEffect(() => {
+    const drop = (event: MouseEvent) => {
+      if (leavesByLink(event)) discard();
+    };
+    document.addEventListener('click', drop, true);
+    return () => document.removeEventListener('click', drop, true);
+  }, [discard]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();

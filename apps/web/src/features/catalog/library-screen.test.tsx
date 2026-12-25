@@ -1,6 +1,7 @@
+import { TYPING_PAUSE_MS } from '@missa/app-core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { setLocation } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { LibraryScreen } from './library-screen';
@@ -144,6 +145,50 @@ describe('LibraryScreen: results', () => {
     expect(link?.getAttribute('href')).toMatch(
       new RegExp(`^/songs/[^?]+\\?back=${encodeURIComponent('/songs?q=vigilia')}$`),
     );
+  });
+
+  it('drops a search still being typed when a link is touched, not to cancel its navigation (DEM-115)', async () => {
+    const user = userEvent.setup();
+    await renderAt('q=vigilia');
+    const [song] = within(await list()).getAllByRole('link');
+    song?.addEventListener('click', (event) => event.preventDefault());
+    const written = vi.spyOn(window.history, 'replaceState');
+    const field = screen.getByRole<HTMLInputElement>('searchbox', { name: SEARCH });
+
+    await user.type(field, ' p');
+    await user.click(song as HTMLElement);
+
+    // O campo volta à busca que está na tela, a mesma a que o "Voltar" da música leva.
+    expect(field.value).toBe('vigilia');
+    await new Promise((resolve) => setTimeout(resolve, 2 * TYPING_PAUSE_MS));
+    expect(written).not.toHaveBeenCalled();
+    written.mockRestore();
+  });
+
+  it('keeps the search when the link opens in another tab', async () => {
+    const user = userEvent.setup();
+    await renderAt('q=vigilia');
+    const [song] = within(await list()).getAllByRole('link');
+    song?.addEventListener('click', (event) => event.preventDefault());
+
+    await user.type(screen.getByRole('searchbox', { name: SEARCH }), ' p');
+    await user.keyboard('{Control>}');
+    await user.click(song as HTMLElement);
+    await user.keyboard('{/Control}');
+
+    await waitFor(() => expect(address()).toBe('/songs?q=vigilia+p'));
+  });
+
+  it('keeps waiting for the pause when what was touched is not a link', async () => {
+    const user = userEvent.setup();
+    await renderAt('q=vigilia');
+    await list();
+
+    await user.type(screen.getByRole('searchbox', { name: SEARCH }), ' p');
+    await user.click(screen.getByRole('heading', { level: 1 }));
+
+    expect(address()).toBe('/songs?q=vigilia');
+    await waitFor(() => expect(address()).toBe('/songs?q=vigilia+p'));
   });
 
   it('shows the original key of each result', async () => {

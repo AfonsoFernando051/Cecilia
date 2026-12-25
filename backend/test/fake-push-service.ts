@@ -22,6 +22,8 @@ export interface SubscribedBrowser {
   messages(): { readonly headers: IncomingHttpHeaders; readonly payload: unknown }[];
   /** O status das próximas respostas do serviço para este navegador. */
   answer(status: number): void;
+  /** O serviço recebe os envios deste navegador e nunca responde. */
+  hang(): void;
 }
 
 /**
@@ -32,6 +34,7 @@ export interface SubscribedBrowser {
 export async function startFakePushService() {
   const received = new Map<string, PushedMessage[]>();
   const answers = new Map<string, number>();
+  const hanging = new Set<string>();
   const server = createServer((request, response) => {
     const chunks: Buffer[] = [];
     request.on('data', (chunk: Buffer) => chunks.push(chunk));
@@ -40,6 +43,7 @@ export async function startFakePushService() {
       const messages = received.get(path) ?? [];
       messages.push({ headers: request.headers, body: Buffer.concat(chunks) });
       received.set(path, messages);
+      if (hanging.has(path)) return;
       response.writeHead(answers.get(path) ?? 201).end();
     });
   });
@@ -63,10 +67,12 @@ export async function startFakePushService() {
             payload: JSON.parse(browser.decrypt(body)) as unknown,
           })),
         answer: (status) => answers.set(path, status),
+        hang: () => hanging.add(path),
       };
     },
     async stop() {
       server.close();
+      server.closeAllConnections();
       await once(server, 'close');
     },
   };
