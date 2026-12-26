@@ -1,10 +1,10 @@
 import type { SetlistItem } from '@missa/domain';
 import type { Messages } from '@missa/i18n';
-import { useMessages } from '@missa/app-core';
+import { publishedSheet, useMessages } from '@missa/app-core';
 import type { SongLookup } from '@missa/app-core';
 import { Pressable } from 'react-native';
 import { useTheme } from '../../theme/theme';
-import { Muted, Strong } from '../../ui/text';
+import { Muted, Rubric, Strong } from '../../ui/text';
 import { useSongNavigation } from './song-navigation';
 
 export const titleOf = (lookup: SongLookup, t: Messages) =>
@@ -21,16 +21,20 @@ export function SongTitle({ lookup, item }: { lookup: SongLookup; item: SetlistI
   }
   const { title, artist } = lookup.detail.song;
   const destination = destinationOf(item);
+  const kind = publishedSheet(lookup.detail, item.songVersionId)?.kind ?? 'complete';
+  // A completa é o comum; só a outra precisa de aviso (BR58).
+  const sheet = kind === 'complete' ? null : t.sheets.views[kind];
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={artist ? `${title}, ${artist}` : title}
+      accessibilityLabel={[title, artist, sheet].filter(Boolean).join(', ')}
       accessibilityHint={destination.hint}
       onPress={destination.open}
       style={{ minHeight: touchTarget, justifyContent: 'center' }}
     >
       <Strong testID="setlist-title">{title}</Strong>
       {artist && <Muted numberOfLines={1}>{artist}</Muted>}
+      {sheet && <Rubric>{sheet}</Rubric>}
     </Pressable>
   );
 }

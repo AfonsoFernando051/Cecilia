@@ -7,6 +7,7 @@ import {
   cleanArtistNames,
   type LiturgicalMoment,
   type LiturgicalSeason,
+  type SheetKind,
   type SongTheme,
 } from '@missa/domain';
 import { useQueryClient } from '@tanstack/react-query';
@@ -19,7 +20,13 @@ import {
 import { useApi, useMessages } from '../platform/services';
 
 export type SongTarget =
-  { readonly kind: 'new' } | { readonly kind: 'new-version'; readonly songId: string };
+  | { readonly kind: 'new' }
+  | {
+      readonly kind: 'new-version';
+      readonly songId: string;
+      /** Qual cifra da música a proposta muda ou acrescenta (BR58). */
+      readonly sheet: SheetKind;
+    };
 
 /**
  * O que a pessoa preenche; numa nova versão, só o título fica fixo, e as marcações e os
@@ -94,6 +101,7 @@ export function useSongSubmission(target: SongTarget) {
       if (!links.ok) return null;
       const { moments, seasons, themes } = draft;
       await api.songs.proposeVersion(target.songId, {
+        kind: target.sheet,
         artists: cleanArtistNames(draft.artists),
         chordPro: draft.chordPro,
         originalKey: draft.originalKey,

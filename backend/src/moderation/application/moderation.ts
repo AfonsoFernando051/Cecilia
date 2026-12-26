@@ -91,10 +91,12 @@ export class Moderation {
     const { song, versions } = requireFound(await catalog.entry(songId));
     const reports = await catalog.openReports(songId);
     const viewer = { userId: moderator.id, isModerator: true };
-    const { current, proposed } = splitVersions(song, versions, viewer);
+    const { current, alternatives, proposed } = splitVersions(song, versions, viewer);
     const isNew = song.status === 'pending';
-    const inUse = isNew ? null : (current.at(-1) ?? null);
     const pending = isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed;
+    // Comparada com a do mesmo tipo; a primeira de um tipo, com a completa (BR58).
+    const sameKind = [...current, ...alternatives].filter(({ kind }) => kind === pending?.kind);
+    const inUse = isNew ? null : (sameKind.at(-1) ?? current.at(-1) ?? null);
     // Com uma versão em análise, quem a criou; sem ela, quem enviou a música (BR06, BR22).
     const sender = pending
       ? ((await catalog.creatorsOf([pending.id])).get(pending.id) ?? song.submittedBy)

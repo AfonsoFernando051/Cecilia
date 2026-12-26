@@ -31,7 +31,7 @@ export class PostgresVersionReferences implements VersionReferenceRepository {
               song.title, song.artist, version.original_key AS "originalKey"
        FROM songs song JOIN song_versions version ON version.song_id = song.id
        WHERE song.id = ANY ($1::uuid[]) AND song.status = 'published'
-         AND version.status = 'published'
+         AND version.status = 'published' AND version.kind = 'complete'
        ORDER BY song.id, version.revision DESC`,
       [[...new Set(songIds)]],
     );

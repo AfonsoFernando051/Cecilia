@@ -61,7 +61,7 @@ describe('SongScreen', () => {
     expect(screen.getByText('Entrada')).toBeTruthy();
     expect(screen.getByText('Animação')).toBeTruthy();
     expect(inChordSheet().getByText('D/F#')).toBeTruthy();
-    expect(screen.getByText('2 versões')).toBeTruthy();
+    expect(screen.getByText('2 revisões')).toBeTruthy();
   });
 
   it('draws the chords of the song above the chord sheet, in the reading key', async () => {
@@ -183,7 +183,7 @@ describe('SongScreen', () => {
     });
 
     expect(await screen.findByText('Nova versão em moderação')).toBeTruthy();
-    expect(screen.getByText('2 versões')).toBeTruthy();
+    expect(screen.getByText('2 revisões')).toBeTruthy();
     // A cifra publicada continua na página, abaixo da proposta.
     expect(screen.getByRole('group', { name: /D\/F#/ })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Propor nova versão' })).toBeNull();
@@ -226,5 +226,68 @@ describe('SongScreen', () => {
 
     expect(await screen.findByText('Recusada')).toBeTruthy();
     expect(screen.getByText(/Falta a autorização/)).toBeTruthy();
+  });
+});
+
+describe('SongScreen: the sheets of a song (BR58)', () => {
+  const VIGIL = 'song-vigil-path';
+  const address = () => `${window.location.pathname}${window.location.search}`;
+  const choices = () => within(screen.getByRole('group', { name: 'Versões da cifra' }));
+
+  async function openVigil(query = '') {
+    window.history.replaceState(null, '', `/songs/${VIGIL}${query && `?${query}`}`);
+    setLocation(`/songs/${VIGIL}`, query);
+    const view = await renderApp(<SongScreen songId={VIGIL} />);
+    await screen.findByRole('heading', { level: 1, name: 'Caminho de Vigília' });
+    return { ...view, user: userEvent.setup() };
+  }
+
+  it('offers the complete, the simplified, the riff and the lyrics, opening the complete', async () => {
+    await openVigil();
+
+    expect(
+      choices()
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Completa', 'Simplificada', 'Riff', 'Letra']);
+    expect(choices().getByRole('button', { name: 'Completa', pressed: true })).toBeTruthy();
+    expect(inChordSheet().getByText('A/C#')).toBeTruthy();
+  });
+
+  it('shows the simplified in its own key, and keeps the choice in the address', async () => {
+    const back = encodeURIComponent('/songs?q=vigilia');
+    const { user } = await openVigil(`back=${back}`);
+
+    await user.click(choices().getByRole('button', { name: 'Simplificada' }));
+
+    expect(inChordSheet().queryByText('A/C#')).toBeNull();
+    expect((screen.getByLabelText('Tom para leitura') as HTMLSelectElement).value).toBe('C');
+    expect(address()).toBe(`/songs/${VIGIL}?version=simplified&back=${back}`);
+    expect(screen.getByRole('link', { name: 'Abrir no modo músico' }).getAttribute('href')).toBe(
+      `/play/song/${VIGIL}?version=simplified&back=${back}`,
+    );
+  });
+
+  it('warns that the tablature of the riff does not follow the key', async () => {
+    const { user } = await openVigil();
+    expect(screen.queryByText(/A tablatura não muda com o tom/)).toBeNull();
+
+    await user.click(choices().getByRole('button', { name: 'Riff' }));
+
+    expect(screen.getByText('A tablatura não muda com o tom: está escrita em D.')).toBeTruthy();
+  });
+
+  it('shows only the lyrics, without chords, key or capo', async () => {
+    const { container } = await openVigil('version=lyrics');
+
+    expect(screen.getByRole('group', { name: 'Vela acesa na janela' })).toBeTruthy();
+    expect(container.querySelector('.chord-sheet')?.classList.contains('chords-hidden')).toBe(true);
+    expect(screen.queryByLabelText('Tom para leitura')).toBeNull();
+  });
+
+  it('opens the complete one when the address asks for a sheet the song does not have', async () => {
+    await openVigil('version=bass');
+
+    expect(choices().getByRole('button', { name: 'Completa', pressed: true })).toBeTruthy();
   });
 });

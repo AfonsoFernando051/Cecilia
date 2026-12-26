@@ -179,3 +179,38 @@ for (const width of [320, 1440]) {
     await expect(page).toHaveURL(/\/songs\?q=grupo$/);
   });
 }
+
+for (const width of [320, 1440]) {
+  test(`switches between the sheets of a song, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openLibrary(page, width);
+    await page.getByRole('searchbox', { name: 'Buscar por título ou artista' }).fill('vigilia');
+    await expect(page).toHaveURL(/q=vigilia$/);
+    await page.getByRole('link', { name: /Caminho de Vigília/ }).click();
+    const sheets = page.getByRole('group', { name: 'Versões da cifra' });
+    const check = async (name: string) => {
+      expect(await axeViolations(page), name).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      await page.screenshot({
+        path: test.info().outputPath(`${name}-${width}.png`),
+        fullPage: true,
+      });
+    };
+
+    await sheets.getByRole('button', { name: 'Simplificada' }).click();
+    await expect(page).toHaveURL(/\?version=simplified&back=/);
+    await check('sheet-simplified');
+    await sheets.getByRole('button', { name: 'Riff' }).click();
+    await check('sheet-riff');
+    await sheets.getByRole('button', { name: 'Letra' }).click();
+    await expect(page.getByLabel('Tom para leitura')).toHaveCount(0);
+    await check('sheet-lyrics');
+
+    await page.getByRole('link', { name: 'Abrir no modo músico' }).click();
+    await expect(page).toHaveURL(/\/play\/song\/song-vigil-path\?version=lyrics/);
+    await expect(page.getByRole('group', { name: 'Vela acesa na janela' })).toBeVisible();
+    await check('sheet-stage');
+  });
+}

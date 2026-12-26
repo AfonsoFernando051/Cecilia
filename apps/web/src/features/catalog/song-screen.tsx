@@ -2,11 +2,18 @@
 
 import { shapeKey } from '@missa/chords';
 import { CapoControl } from '../../components/capo-control';
-import { useSongArrangement, useSong, useMessages } from '@missa/app-core';
+import {
+  shownSheet,
+  useMessages,
+  useSong,
+  useSongArrangement,
+  type SheetView,
+} from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 
 import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { KeyStepper } from '../../components/key-stepper';
@@ -14,8 +21,9 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { AddToPlaylist } from './add-to-playlist';
-import { fromLibrary, useLibraryBack } from './library-location';
+import { fromLibrary, SHEET_PARAM, useLibraryBack, withSheet } from './library-location';
 import { ReportSong } from './report-song';
+import { SheetChoice } from './sheet-choice';
 import { SongShare } from './song-share';
 import { ListenLinks } from '../../components/listen-links';
 
@@ -30,11 +38,21 @@ export function SongScreen({ songId }: { songId: string }) {
 function SongDetails({ detail }: { detail: SongDetail }) {
   const t = useMessages();
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
+  const library = useLibraryBack();
+  const { view, version, lyricsOnly } = shownSheet(detail, useSearchParams().get(SHEET_PARAM));
   const { capo, setCapo, readingKey, setReadingKey } = useSongArrangement(
     song.id,
-    latest.originalKey,
+    version.originalKey,
   );
-  const library = useLibraryBack();
+  // A playlist toca sempre a completa (BR58): o tom que ela guarda parte do tom dessa cifra.
+  const complete = useSongArrangement(song.id, latest.originalKey);
+  // O endereço guarda a escolha: recarregar e voltar do modo músico caem na mesma cifra.
+  const choose = (next: SheetView) =>
+    window.history.replaceState(
+      null,
+      '',
+      fromLibrary(withSheet(`/songs/${song.id}`, next), library),
+    );
 
   return (
     <article className="grid gap-6">
@@ -53,15 +71,18 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           (song.status === 'published' || canPropose) && (
             <>
               {song.status === 'published' && (
-                <ButtonLink href={fromLibrary(`/play/song/${song.id}`, library)}>
+                <ButtonLink href={fromLibrary(withSheet(`/play/song/${song.id}`, view), library)}>
                   {t.song.openMusicianMode}
                 </ButtonLink>
               )}
               {song.status === 'published' && (
-                <AddToPlaylist songId={song.id} arrangement={{ key: readingKey, capo }} />
+                <AddToPlaylist songId={song.id} arrangement={{ key: complete.readingKey, capo }} />
               )}
               {canPropose && (
-                <ButtonLink variant="outline" href={`/songs/${song.id}/new-version`}>
+                <ButtonLink
+                  variant="outline"
+                  href={withSheet(`/songs/${song.id}/new-version`, lyricsOnly ? 'complete' : view)}
+                >
                   {t.song.proposeVersion}
                 </ButtonLink>
               )}
@@ -88,7 +109,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
                 {t.themes[theme]}
               </span>
             ))}
-            <span className="text-sm">{t.song.versionCount(versions.length)}</span>
+            <span className="text-sm">{t.song.revisionCount(versions.length)}</span>
           </div>
         }
       />
@@ -104,6 +125,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           <h2 id="proposal-title" className="text-lg">
             {t.song.proposalTitle}
           </h2>
+          <p className="font-semibold">{t.song.proposalOf(t.sheets.views[proposed.kind])}</p>
           <p>{t.song.proposalNotice(proposed.originalKey)}</p>
           <div className="panel p-4">
             <TransposedChordSheet
@@ -115,32 +137,42 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         </section>
       )}
       <ListenLinks links={song.links} />
-      <section
-        aria-label={t.song.readingAdjustments}
-        className="panel grid gap-3 justify-self-stretch p-4 sm:max-w-xl"
-      >
-        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-          <div className="grid justify-items-start gap-1">
-            <span className="text-sm font-semibold" aria-hidden>
-              {t.song.readingKey}
-            </span>
-            <KeyStepper
-              label={t.song.readingKey}
-              value={readingKey}
-              originalKey={latest.originalKey}
-              onChange={setReadingKey}
-            />
+      <SheetChoice detail={detail} selected={view} onSelect={choose} />
+      {!lyricsOnly && (
+        <section
+          aria-label={t.song.readingAdjustments}
+          className="panel grid gap-3 justify-self-stretch p-4 sm:max-w-xl"
+        >
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+            <div className="grid justify-items-start gap-1">
+              <span className="text-sm font-semibold" aria-hidden>
+                {t.song.readingKey}
+              </span>
+              <KeyStepper
+                label={t.song.readingKey}
+                value={readingKey}
+                originalKey={version.originalKey}
+                onChange={setReadingKey}
+              />
+            </div>
+            <CapoControl soundKey={readingKey} value={capo} onChange={setCapo} />
           </div>
-          <CapoControl soundKey={readingKey} value={capo} onChange={setCapo} />
-        </div>
-        <p className="text-sm text-muted-foreground">{t.song.readingKeyHint(latest.originalKey)}</p>
-      </section>
+          <p className="text-sm text-muted-foreground">
+            {t.song.readingKeyHint(version.originalKey)}
+          </p>
+          {view === 'riff' && (
+            <p className="text-sm font-semibold">{t.sheets.tabFixed(version.originalKey)}</p>
+          )}
+        </section>
+      )}
       <div className="panel p-4">
         <TransposedChordSheet
-          source={latest.chordPro}
-          originalKey={latest.originalKey}
+          source={version.chordPro}
+          originalKey={version.originalKey}
           displayKey={shapeKey(readingKey, capo)}
-          showDiagrams
+          showChords={!lyricsOnly}
+          showRiffs={!lyricsOnly}
+          showDiagrams={!lyricsOnly}
         />
       </div>
       {song.status === 'published' && <SongShare songId={song.id} title={song.title} />}

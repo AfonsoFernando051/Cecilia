@@ -102,7 +102,9 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
   return (
     <>
       <Heading>{title}</Heading>
-      <Muted>{t.moderation.versionAndKey(version.revision, version.originalKey)}</Muted>
+      <Muted>
+        {`${t.sheets.views[version.kind]} · ${t.moderation.versionAndKey(version.revision, version.originalKey)}`}
+      </Muted>
       {version.melody && (
         <Muted>
           {t.melody.range(nameOf(version.melody.lowest), nameOf(version.melody.highest))}

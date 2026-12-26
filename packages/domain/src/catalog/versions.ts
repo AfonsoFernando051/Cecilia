@@ -1,4 +1,5 @@
 import { canViewSong } from './visibility';
+import { sheetsInUse } from './sheet-kinds';
 import type { CatalogSong, SongVersion, Viewer } from './types';
 
 /** Quem enviou a música; músicas do acervo inicial não têm autor registrado. */
@@ -12,8 +13,10 @@ export function canViewVersion(song: CatalogSong, version: SongVersion, viewer: 
 }
 
 export interface SplitVersions {
-  /** O que está em uso. */
+  /** A cifra completa em uso, com o histórico dela. */
   readonly current: readonly SongVersion[];
+  /** As publicadas dos outros tipos, como a simplificada (BR58). */
+  readonly alternatives: readonly SongVersion[];
   readonly proposed: SongVersion | null;
   /** Recusa ainda não superada por uma versão publicada. */
   readonly rejected: SongVersion | null;
@@ -29,15 +32,17 @@ export function splitVersions(
   viewer: Viewer,
 ): SplitVersions {
   const visible = versions.filter((version) => canViewVersion(song, version, viewer));
-  if (song.status === 'pending') return { current: visible, proposed: null, rejected: null };
-  if (song.status === 'rejected') {
-    return { current: visible, proposed: null, rejected: visible.at(-1) ?? null };
+  if (song.status === 'pending' || song.status === 'rejected') {
+    const rejected = song.status === 'rejected' ? (visible.at(-1) ?? null) : null;
+    return { current: visible, alternatives: [], proposed: null, rejected };
   }
-  const current = visible.filter((version) => version.status === 'published');
-  const latestPublished = current[current.length - 1]?.revision ?? 0;
-  const newer = visible.filter((version) => version.revision > latestPublished);
+  const published = visible.filter((version) => version.status === 'published');
+  const inUse = new Map(sheetsInUse(published).map(({ kind, revision }) => [kind, revision]));
+  // Cada tipo tem o seu histórico: publicar um não supera a proposta nem a recusa de outro.
+  const newer = visible.filter(({ kind, revision }) => revision > (inUse.get(kind) ?? 0));
   return {
-    current,
+    current: published.filter(({ kind }) => kind === 'complete'),
+    alternatives: published.filter(({ kind }) => kind !== 'complete'),
     proposed: newer.find((version) => version.status === 'pending') ?? null,
     rejected: newer.filter((version) => version.status === 'rejected').at(-1) ?? null,
   };

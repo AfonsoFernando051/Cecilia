@@ -1,12 +1,20 @@
 import type { SongLookup } from '@missa/app-core';
-import { useCreateItemKey, useMessages } from '@missa/app-core';
+import { publishedSheet, songSheets, useCreateItemKey, useMessages } from '@missa/app-core';
 import {
   LITURGICAL_MOMENTS,
   type LiturgicalMoment,
   type SetlistDraftAction,
   type SetlistItem,
 } from '@missa/domain';
-import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, LibraryBig, Trash2 } from 'lucide-react-native';
+import {
+  ArrowDown,
+  ArrowRightLeft,
+  ArrowUp,
+  Copy,
+  FileMusic,
+  LibraryBig,
+  Trash2,
+} from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
@@ -89,12 +97,14 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
   const createItemKey = useCreateItemKey();
   const { openInLibrary } = useSongNavigation();
   const [changingMoment, setChangingMoment] = useState(false);
+  const [changingSheet, setChangingSheet] = useState(false);
+  const sheets = lookup.status === 'ready' ? songSheets(lookup.detail) : [];
   const title = titleOf(lookup, t);
   const { itemKey } = item;
   const move = massMoment ? 'move-in-moment' : 'move';
   const originalKey =
     (lookup.status === 'ready'
-      ? lookup.detail.versions.find((v) => v.id === item.songVersionId)?.originalKey
+      ? publishedSheet(lookup.detail, item.songVersionId)?.originalKey
       : undefined) ?? item.eventKey;
   const momentOptions: ReadonlyArray<{ value: MomentValue; label: string }> = [
     { value: NO_MOMENT, label: t.setlist.noMoment },
@@ -163,6 +173,16 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
                   },
                 ]
               : []),
+            ...(sheets.length > 1
+              ? [
+                  {
+                    label: t.sheets.change,
+                    accessibilityLabel: t.sheets.changeOf(title),
+                    icon: FileMusic,
+                    onSelect: () => setChangingSheet(true),
+                  },
+                ]
+              : []),
             ...(lookup.status === 'ready'
               ? [
                   {
@@ -183,6 +203,20 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
           ]}
         />
       </View>
+      <OptionSheet
+        title={t.sheets.changeOf(title)}
+        visible={changingSheet}
+        value={item.songVersionId}
+        options={sheets.map(({ id, kind, originalKey: key }) => ({
+          value: id,
+          label: `${t.sheets.views[kind]} · ${t.library.originalKey(key)}`,
+        }))}
+        onSelect={(songVersionId) =>
+          songVersionId !== item.songVersionId &&
+          dispatch({ type: 'set-version', itemKey, songVersionId })
+        }
+        onClose={() => setChangingSheet(false)}
+      />
       <OptionSheet
         title={t.setlist.changeMomentOf(title)}
         visible={changingMoment}

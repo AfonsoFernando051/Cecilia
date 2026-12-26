@@ -6,8 +6,17 @@ import {
   type LiturgicalMoment,
   type SetlistDraftAction,
   type SetlistItem,
+  type SongVersion,
 } from '@missa/domain';
-import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, LibraryBig, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowRightLeft,
+  ArrowUp,
+  Copy,
+  FileMusic,
+  LibraryBig,
+  Trash2,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ActionMenu, ActionMenuItem } from '../../components/action-menu';
@@ -17,7 +26,13 @@ import { ListenMenu } from '../../components/listen-menu';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '../../components/ui/dialog';
 import { SelectField } from '../../components/ui/field';
-import { type SongLookup, useCreateItemKey, useMessages } from '@missa/app-core';
+import {
+  publishedSheet,
+  songSheets,
+  useCreateItemKey,
+  useMessages,
+  type SongLookup,
+} from '@missa/app-core';
 import { useSongNavigation } from './song-navigation';
 
 const NO_MOMENT = '';
@@ -41,6 +56,7 @@ export function SongHeading({
     return <Heading className="text-base text-destructive">{t.setlist.withdrawn}</Heading>;
   }
   const destination = destinationOf(item);
+  const kind = publishedSheet(lookup.detail, item.songVersionId)?.kind ?? 'complete';
   return (
     <div className="grid min-w-0">
       <Heading className="text-base leading-snug font-bold">
@@ -56,6 +72,8 @@ export function SongHeading({
       {lookup.detail.song.artist && (
         <p className="truncate text-sm text-muted-foreground">{lookup.detail.song.artist}</p>
       )}
+      {/* A completa é o comum; só a outra precisa de aviso (BR58). */}
+      {kind !== 'complete' && <p className="rubric">{t.sheets.views[kind]}</p>}
     </div>
   );
 }
@@ -66,7 +84,7 @@ export const titleOf = (lookup: SongLookup, t: Messages) =>
 /** Tom original da versão usada no repertório; sem ela, o próprio tom do evento. */
 const originalKeyOf = (lookup: SongLookup, item: SetlistItem) =>
   (lookup.status === 'ready'
-    ? lookup.detail.versions.find((version) => version.id === item.songVersionId)?.originalKey
+    ? publishedSheet(lookup.detail, item.songVersionId)?.originalKey
     : undefined) ?? item.eventKey;
 
 /** O número da música no repertório, em dois dígitos como na folha impressa. */
@@ -75,6 +93,51 @@ export function ItemNumber({ position }: { position: number }) {
     <span aria-hidden className="w-7 shrink-0 font-mono text-sm font-bold text-rubric">
       {String(position).padStart(2, '0')}
     </span>
+  );
+}
+
+function ChangeSheetDialog({
+  sheets,
+  item,
+  title,
+  open,
+  onOpenChange,
+  dispatch,
+}: {
+  sheets: readonly SongVersion[];
+  item: SetlistItem;
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  dispatch: (action: SetlistDraftAction) => void;
+}) {
+  const t = useMessages();
+  const choose = (songVersionId: string) => {
+    onOpenChange(false);
+    if (songVersionId === item.songVersionId) return;
+    dispatch({ type: 'set-version', itemKey: item.itemKey, songVersionId });
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogTitle className="text-xl">{t.sheets.changeOf(title)}</DialogTitle>
+        <div className="grid gap-2">
+          {sheets.map(({ id, kind, originalKey }) => (
+            <Button
+              key={id}
+              variant={id === item.songVersionId ? 'default' : 'outline'}
+              aria-pressed={id === item.songVersionId}
+              onClick={() => choose(id)}
+            >
+              {t.sheets.views[kind]} · {t.library.originalKey(originalKey)}
+            </Button>
+          ))}
+        </div>
+        <DialogClose asChild>
+          <Button variant="ghost">{t.common.cancel}</Button>
+        </DialogClose>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -157,6 +220,8 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
   const createItemKey = useCreateItemKey();
   const { openInLibrary } = useSongNavigation();
   const [changingMoment, setChangingMoment] = useState(false);
+  const [changingSheet, setChangingSheet] = useState(false);
+  const sheets = lookup.status === 'ready' ? songSheets(lookup.detail) : [];
   const move = massMoment ? 'move-in-moment' : 'move';
 
   return (
@@ -216,6 +281,15 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
               {t.setlist.actions.changeMoment}
             </ActionMenuItem>
           )}
+          {sheets.length > 1 && (
+            <ActionMenuItem
+              icon={<FileMusic aria-hidden />}
+              aria-label={t.sheets.changeOf(title)}
+              onSelect={() => setChangingSheet(true)}
+            >
+              {t.sheets.change}
+            </ActionMenuItem>
+          )}
           {lookup.status === 'ready' && (
             <ActionMenuItem
               icon={<LibraryBig aria-hidden />}
@@ -235,6 +309,16 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
           </ActionMenuItem>
         </ActionMenu>
       </div>
+      {sheets.length > 1 && (
+        <ChangeSheetDialog
+          sheets={sheets}
+          item={item}
+          title={title}
+          open={changingSheet}
+          onOpenChange={setChangingSheet}
+          dispatch={dispatch}
+        />
+      )}
       {massMoment && (
         <ChangeMomentDialog
           item={item}

@@ -16,6 +16,7 @@ const song = {
 const pending = {
   id: 'v1',
   songId: 's1',
+  kind: 'complete',
   revision: 1,
   chordPro: '[G]Luz',
   originalKey: 'G',

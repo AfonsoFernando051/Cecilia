@@ -3,6 +3,7 @@ import type {
   LiturgicalMoment,
   LiturgicalSeason,
   MelodyRange,
+  SheetKind,
   SongTheme,
   SongVersion,
 } from '@missa/domain';
@@ -36,6 +37,12 @@ interface SongSpec {
   readonly submittedBy?: string;
   readonly body: readonly string[];
   readonly previousBody?: readonly string[];
+  /** Outras cifras da mesma música, como a simplificada (BR58). */
+  readonly others?: readonly {
+    readonly kind: Exclude<SheetKind, 'complete'>;
+    readonly key: string;
+    readonly body: readonly string[];
+  }[];
 }
 
 const ARTIST = 'Grupo Exemplo (fictício)';
@@ -73,16 +80,29 @@ function toFixture(spec: SongSpec): SongFixture {
         celebrations: spec.celebrations ?? [],
       },
     },
-    versions: bodies.map((body, index) => ({
-      id: `${spec.id}-v${index + 1}`,
-      songId: spec.id,
-      revision: index + 1,
-      chordPro: chordPro(spec, body),
-      originalKey: spec.key,
-      ...(spec.melody ? { melody: spec.melody } : {}),
-      createdAt: CREATED_AT,
-      status: spec.status === 'pending' ? 'pending' : 'published',
-    })),
+    versions: [
+      ...bodies.map((body, index): SongVersion => ({
+        id: `${spec.id}-v${index + 1}`,
+        songId: spec.id,
+        kind: 'complete',
+        revision: index + 1,
+        chordPro: chordPro(spec, body),
+        originalKey: spec.key,
+        ...(spec.melody ? { melody: spec.melody } : {}),
+        createdAt: CREATED_AT,
+        status: spec.status === 'pending' ? 'pending' : 'published',
+      })),
+      ...(spec.others ?? []).map(({ kind, key, body }, index): SongVersion => ({
+        id: `${spec.id}-${kind}`,
+        songId: spec.id,
+        kind,
+        revision: bodies.length + index + 1,
+        chordPro: chordPro({ ...spec, key }, body),
+        originalKey: key,
+        createdAt: CREATED_AT,
+        status: 'published',
+      })),
+    ],
   };
 }
 
@@ -130,6 +150,37 @@ const specs: readonly SongSpec[] = [
       '[G]Vem, ma[A]nhã, [F#m7]vem cla[Bm7]rear',
       '[Em7]o ca[A]minho a pre[D]parar',
       '{end_of_chorus}',
+    ],
+    others: [
+      {
+        kind: 'simplified',
+        key: 'C',
+        body: [
+          '{start_of_verse}',
+          '[C]Vela acesa na ja[G]nela',
+          '[Am]a espera se faz [F]canção',
+          '[Dm]cada passo é sen[G]tinela',
+          '[C]no silêncio do cora[G]ção',
+          '{end_of_verse}',
+          '',
+          '{start_of_chorus: Refrão}',
+          '[F]Vem, ma[G]nhã, vem cla[Am]rear',
+          '[Dm]o ca[G]minho a pre[C]parar',
+          '{end_of_chorus}',
+        ],
+      },
+      {
+        kind: 'riff',
+        key: 'D',
+        body: [
+          '{start_of_tab: Introdução}',
+          'e|-----2-----0-----|',
+          'B|---3---3-----2---|',
+          'G|-2-------2-------|',
+          'D|-0---------------|',
+          '{end_of_tab}',
+        ],
+      },
     ],
   },
   {

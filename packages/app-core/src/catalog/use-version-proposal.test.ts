@@ -40,7 +40,11 @@ describe('useVersionProposal', () => {
   it('closes once a proposal is sent and then waits for moderation', async () => {
     const { result } = await renderCoreHook(() => ({
       access: useVersionProposal(songs.morningLight),
-      form: useSongSubmission({ kind: 'new-version', songId: songs.morningLight }),
+      form: useSongSubmission({
+        kind: 'new-version',
+        songId: songs.morningLight,
+        sheet: 'complete',
+      }),
     }));
     await waitFor(() => expect(result.current.access.state).toBe('ready'));
 
@@ -52,7 +56,11 @@ describe('useVersionProposal', () => {
   it('sends the links typed with the new version, to be approved with it (BR19)', async () => {
     const link = 'https://youtu.be/abcDEF12_-3';
     const { result } = await renderCoreHook(() => ({
-      form: useSongSubmission({ kind: 'new-version', songId: songs.morningLight }),
+      form: useSongSubmission({
+        kind: 'new-version',
+        songId: songs.morningLight,
+        sheet: 'complete',
+      }),
       song: useSong(songs.morningLight, { staleTime: 0 }),
     }));
 
@@ -69,7 +77,11 @@ describe('useVersionProposal', () => {
 
   it('sends no link when the fields stay empty', async () => {
     const { result } = await renderCoreHook(() => ({
-      form: useSongSubmission({ kind: 'new-version', songId: songs.morningLight }),
+      form: useSongSubmission({
+        kind: 'new-version',
+        songId: songs.morningLight,
+        sheet: 'complete',
+      }),
       song: useSong(songs.morningLight, { staleTime: 0 }),
     }));
 
@@ -81,7 +93,7 @@ describe('useVersionProposal', () => {
 
   it('points at the wrong link and sends nothing', async () => {
     const { result } = await renderCoreHook(() =>
-      useSongSubmission({ kind: 'new-version', songId: songs.morningLight }),
+      useSongSubmission({ kind: 'new-version', songId: songs.morningLight, sheet: 'complete' }),
     );
 
     await act(async () => {

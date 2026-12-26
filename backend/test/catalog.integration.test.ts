@@ -544,6 +544,71 @@ describe('proposing a new version', () => {
   });
 });
 
+describe('the kinds of sheet of a song (BR58)', () => {
+  const simplified = { kind: 'simplified', chordPro: '[C]Letra fictícia', originalKey: 'C' };
+  /** Aprova a proposta pendente, como a moderação faz. */
+  const approve = (songId: string) =>
+    api.database.query(
+      "UPDATE song_versions SET status = 'published' WHERE song_id = $1 AND status = 'pending'",
+      [songId],
+    );
+
+  async function songWithSimplified() {
+    const author = await account();
+    const song = await published(author.token);
+    const response = await propose(author.token, song.id, simplified);
+    expect(response.status).toBe(201);
+    return { author, song, proposal: (await response.json()) as SongVersion };
+  }
+
+  it('starts every song with the complete sheet', async () => {
+    const { token } = await account();
+    const song = await published(token);
+
+    const found = await detail(token, song.id);
+
+    expect(found.latest.kind).toBe('complete');
+    expect(found.alternatives).toEqual([]);
+  });
+
+  it('keeps a proposed simplified sheet with the author until the moderation approves it', async () => {
+    const { author, song, proposal } = await songWithSimplified();
+    const reader = await account();
+
+    expect(proposal).toMatchObject({ kind: 'simplified', status: 'pending', revision: 2 });
+    expect((await detail(author.token, song.id)).proposed?.kind).toBe('simplified');
+    const seen = await detail(reader.token, song.id);
+    expect(seen.proposed).toBeNull();
+    expect(seen.alternatives).toEqual([]);
+  });
+
+  it('adds the approved one without taking the place of the complete sheet', async () => {
+    const { song, proposal } = await songWithSimplified();
+    const reader = await account();
+    await approve(song.id);
+
+    const found = await detail(reader.token, song.id);
+
+    expect(found.latest).toMatchObject({ kind: 'complete', chordPro: sheet });
+    expect(found.versions).toHaveLength(1);
+    expect(found.alternatives.map(({ id }) => id)).toEqual([proposal.id]);
+    const listed = await search(reader.token, { query: song.title, pageSize: '100' });
+    expect(listed.items.find(({ id }) => id === song.id)).toMatchObject({
+      current: { originalKey: found.latest.originalKey, revision: 1 },
+    });
+  });
+
+  it('takes a proposal without a kind as the complete sheet, and refuses an unknown kind', async () => {
+    const { token } = await account();
+    const song = await published(token);
+
+    expect((await propose(token, song.id, { kind: 'lyrics' })).status).toBe(400);
+    const response = await propose(token, song.id);
+
+    expect(((await response.json()) as SongVersion).kind).toBe('complete');
+  });
+});
+
 describe('reporting a song', () => {
   const report = (token: string, songId: string, reason = 'Conferir a autorização') =>
     api.request(`/songs/${songId}/reports`, token, { body: { reason } });

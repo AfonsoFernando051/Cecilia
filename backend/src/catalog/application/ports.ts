@@ -6,6 +6,7 @@ import type {
   LiturgicalSeason,
   MediaProvider,
   MelodyRange,
+  SheetKind,
   SongLinks,
   SongReport,
   SongTagging,
@@ -30,6 +31,7 @@ export interface NewSong {
 export interface NewVersion {
   readonly artists?: readonly string[];
   readonly songId: string;
+  readonly kind: SheetKind;
   readonly revision: number;
   readonly chordPro: string;
   readonly originalKey: string;
@@ -116,7 +118,7 @@ export interface StoredContent {
   readonly chordPro: string;
 }
 
-/** A versão publicada mais recente de uma música publicada. */
+/** A cifra completa publicada mais recente de uma música publicada (BR58). */
 export interface StoredCurrentVersion {
   readonly songId: string;
   readonly versionId: string;

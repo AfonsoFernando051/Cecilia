@@ -21,6 +21,7 @@ const song = {
 const version = {
   id: 'v1',
   songId: 's1',
+  kind: 'complete',
   revision: 1,
   chordPro: '{title: Caminho}\n[G]Luz',
   originalKey: 'G',
@@ -30,6 +31,7 @@ const version = {
 const detail = {
   song: { ...song, submittedBy: 'u1' },
   versions: [version],
+  alternatives: [],
   latest: version,
   proposed: null,
   rejected: null,
@@ -155,6 +157,22 @@ describe('songs over HTTP', () => {
 
     await expect(api.get('s1')).resolves.toEqual(detail);
     await expect(api.getVersion('s1', 'v1')).resolves.toEqual(version);
+  });
+
+  it('reads the other kinds of sheet, and a server that does not have them yet (BR58)', async () => {
+    const simplified = { ...version, id: 'v2', kind: 'simplified', revision: 2 };
+    // `undefined` sai do JSON: é a resposta sem o campo.
+    const untyped = { ...version, kind: undefined };
+    const { api } = setup({
+      'GET /songs/s1': { status: 200, body: { ...detail, alternatives: [simplified] } },
+      'GET /songs/s2': {
+        status: 200,
+        body: { ...detail, versions: [untyped], latest: untyped, alternatives: undefined },
+      },
+    });
+
+    expect((await api.get('s1')).alternatives).toEqual([simplified]);
+    await expect(api.get('s2')).resolves.toEqual(detail);
   });
 
   it('keeps the proposal and the refusal that the API shows to the author', async () => {

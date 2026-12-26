@@ -2,6 +2,7 @@ import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
   NO_LINKS,
+  SHEET_KINDS,
   SONG_THEMES,
   type ArtistRef,
   type ArtistSummary,
@@ -66,6 +67,8 @@ export function parseVersion(value: unknown): SongVersion {
   return {
     id: text(version.id),
     songId: text(version.songId),
+    // Só um servidor anterior aos tipos não o diz, e nele toda cifra é a completa.
+    kind: version.kind === undefined ? 'complete' : oneOf(SHEET_KINDS, version.kind),
     revision: integer(version.revision),
     chordPro: text(version.chordPro),
     originalKey: text(version.originalKey),
@@ -92,6 +95,8 @@ function parseDetail(value: unknown): SongDetail {
   return {
     song: parseSong(detail.song),
     versions: listOf(parseVersion)(detail.versions),
+    alternatives:
+      detail.alternatives === undefined ? [] : listOf(parseVersion)(detail.alternatives),
     latest: parseVersion(detail.latest),
     proposed: nullable(parseVersion)(detail.proposed),
     canPropose: flag(detail.canPropose),
@@ -192,13 +197,14 @@ export function createHttpSongsApi(send: Send): SongsApi {
         },
         201,
       ),
-    proposeVersion: (songId, { chordPro, originalKey, melody, links, tags, artists }) =>
+    proposeVersion: (songId, { kind, chordPro, originalKey, melody, links, tags, artists }) =>
       ask(
         `${songPath(songId)}/versions`,
         parseVersion,
         {
           method: 'POST',
           body: {
+            ...(kind ? { kind } : {}),
             chordPro,
             originalKey,
             ...(melody ? { melody } : {}),

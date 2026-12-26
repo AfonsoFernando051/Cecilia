@@ -37,17 +37,18 @@ const PROPOSED_TAGS = `CASE WHEN version.proposed_moments IS NULL THEN NULL
 export const MELODY = `CASE WHEN version.melody_lowest IS NULL THEN NULL
   ELSE json_build_object('lowest', version.melody_lowest,
                          'highest', version.melody_highest) END AS melody`;
-const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.revision,
+const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.kind, version.revision,
   version.chordpro AS "chordPro", version.original_key AS "originalKey", ${MELODY}, version.status,
   version.rejection_reason AS "rejectionReason", version.created_at AS "createdAt",
   version.proposed_artists AS "proposedArtists", version.proposed_youtube_url AS "proposedYoutube",
   version.proposed_spotify_url AS "proposedSpotify", ${PROPOSED_TAGS}`;
 
-/** A maior revisão publicada: a mesma que `splitVersions` entrega como atual. */
+/** A maior revisão publicada da cifra completa: a mesma que `splitVersions` entrega como atual. */
 const CURRENT_VERSION = `(SELECT json_build_object('originalKey', version.original_key,
                                   'revision', version.revision)
    FROM song_versions version
    WHERE version.song_id = songs.id AND version.status = 'published'
+     AND version.kind = 'complete'
    ORDER BY version.revision DESC LIMIT 1) AS current`;
 
 /** Artistas com ao menos uma música publicada e quantas têm (BR04); quem usa filtra e ordena. */
@@ -258,8 +259,8 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
       `INSERT INTO song_versions AS version (song_id, revision, chordpro, original_key,
          created_by, proposed_youtube_url, proposed_spotify_url, proposed_moments,
          proposed_seasons, proposed_themes, proposed_artists, melody_lowest,
-         melody_highest)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         melody_highest, kind)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        RETURNING ${VERSION_COLUMNS}`,
       [
         version.songId,
@@ -275,6 +276,7 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
         version.artists ?? null,
         version.melody?.lowest ?? null,
         version.melody?.highest ?? null,
+        version.kind,
       ],
     );
     if (!rows[0]) throw new Error('Created version could not be loaded');

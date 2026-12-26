@@ -1,5 +1,5 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { SongScreen } from './song-screen';
@@ -22,7 +22,7 @@ describe('SongScreen', () => {
   it('shows the latest sheet and transposes only the reading', async () => {
     const { mock } = await renderApp(<SongScreen songId={songs.morningLight} />);
     expect(await screen.findByText('Luz da Manhã')).toBeTruthy();
-    expect(screen.getByText('2 versões')).toBeTruthy();
+    expect(screen.getByText('2 revisões')).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText('Subir meio tom'));
 
@@ -101,7 +101,7 @@ describe('SongScreen', () => {
     });
 
     expect(await screen.findByText('Nova versão em moderação')).toBeTruthy();
-    expect(screen.getByText('2 versões')).toBeTruthy();
+    expect(screen.getByText('2 revisões')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Propor nova versão' })).toBeNull();
   });
 
@@ -141,5 +141,54 @@ describe('SongScreen', () => {
 
     expect(await screen.findByText('Recusada')).toBeTruthy();
     expect(screen.getByText('Falta a autorização')).toBeTruthy();
+  });
+});
+
+describe('SongScreen: the sheets of a song (BR58)', () => {
+  const VIGIL = 'song-vigil-path';
+  const sheets = () => within(screen.getByTestId('song-sheets'));
+  const choose = (name: string) => fireEvent.press(sheets().getByRole('togglebutton', { name }));
+
+  it('offers the complete, the simplified, the riff and the lyrics', async () => {
+    await renderApp(<SongScreen songId={VIGIL} />);
+    await screen.findByText('Caminho de Vigília');
+
+    expect(
+      sheets()
+        .getAllByRole('togglebutton')
+        .map((button) => button.props.accessibilityLabel),
+    ).toEqual(['Completa', 'Simplificada', 'Riff', 'Letra']);
+    expect(screen.getByText('A/C#')).toBeTruthy();
+  });
+
+  it('shows the simplified one and opens it in the musician mode', async () => {
+    await renderApp(<SongScreen songId={VIGIL} />);
+    await screen.findByText('Caminho de Vigília');
+
+    await choose('Simplificada');
+
+    expect(screen.queryByText('A/C#')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir no modo músico' }));
+    expect(router.push).toHaveBeenCalledWith(`/play/song/${VIGIL}?version=simplified`);
+  });
+
+  it('warns that the tablature of the riff does not follow the key', async () => {
+    await renderApp(<SongScreen songId={VIGIL} />);
+    await screen.findByText('Caminho de Vigília');
+
+    await choose('Riff');
+
+    expect(screen.getByText('A tablatura não muda com o tom: está escrita em D.')).toBeTruthy();
+  });
+
+  it('shows only the lyrics, without chords or key', async () => {
+    await renderApp(<SongScreen songId={VIGIL} />);
+    await screen.findByText('Caminho de Vigília');
+
+    await choose('Letra');
+
+    expect(screen.getByLabelText('Vela acesa na janela')).toBeTruthy();
+    expect(screen.queryByText('A/C#')).toBeNull();
+    expect(screen.queryByLabelText('Subir meio tom')).toBeNull();
   });
 });

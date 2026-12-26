@@ -174,3 +174,28 @@ describe('NewVersionScreen', () => {
     expect(await screen.findByText('Não encontrado')).toBeTruthy();
   });
 });
+
+describe('NewVersionScreen: another sheet of the same song (BR58)', () => {
+  it('sends the simplified sheet as simplified', async () => {
+    const { mock } = await renderApp(
+      <NewVersionScreen songId={songs.morningLight} sheet="simplified" />,
+    );
+    await fireEvent.changeText(await sheet(), '[G]Luz da manhã');
+    await declare();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar para moderação' }));
+
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    const detail = await mock.client.songs.get(songs.morningLight);
+    expect(detail.proposed).toMatchObject({ kind: 'simplified', chordPro: '[G]Luz da manhã' });
+  });
+
+  it('starts the first riff blank', async () => {
+    await renderApp(<NewVersionScreen songId={songs.morningLight} />);
+    await sheet();
+
+    await fireEvent.press(screen.getByRole('togglebutton', { name: 'Riff' }));
+
+    expect((await sheet()).props.value).toBe('');
+  });
+});

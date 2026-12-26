@@ -510,3 +510,41 @@ describe('SetlistSection export (ADR-045)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+describe('SetlistSection: which sheet of the song the event uses (BR58)', () => {
+  const VIGIL = 'Caminho de Vigília';
+
+  it('changes the sheet of an item and keeps the key of the event', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(
+      <SetlistSection eventId={events.nextSundayMass} eventType="mass" date="2026-12-13" />,
+    );
+    await screen.findByLabelText(`Tom de ${VIGIL}`);
+
+    await itemMenu(user, VIGIL);
+    await user.click(screen.getByRole('button', { name: `Trocar a versão da cifra de ${VIGIL}` }));
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByRole('button', { name: 'Completa · Tom D', pressed: true }),
+    ).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Simplificada · Tom C' }));
+
+    expect(await screen.findByText('Simplificada')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    expect(await screen.findByText('Rascunho salvo.')).toBeTruthy();
+    expect((await mock.client.setlists.get(events.nextSundayMass)).draft.items[0]).toMatchObject({
+      songVersionId: 'song-vigil-path-simplified',
+      eventKey: 'D',
+    });
+  });
+
+  it('offers no change for a song with a single sheet', async () => {
+    const user = userEvent.setup();
+    await renderSunday();
+    await screen.findByLabelText('Tom de Luz da Manhã');
+
+    await itemMenu(user, 'Luz da Manhã');
+
+    expect(screen.queryByRole('button', { name: /Trocar a versão da cifra/ })).toBeNull();
+  });
+});

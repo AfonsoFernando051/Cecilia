@@ -24,6 +24,7 @@ import type {
   LiturgicalMoment,
   LiturgicalSeason,
   MelodyRange,
+  SheetKind,
   SongLinks,
   SongTagging,
   SongTheme,
@@ -67,6 +68,8 @@ export interface SheetInput {
  * a moderação aprova.
  */
 export interface ProposalInput extends SheetInput {
+  /** Ausente, é a completa (BR58). */
+  readonly kind?: SheetKind | undefined;
   readonly links?: Partial<SongLinks> | undefined;
   readonly artists?: readonly string[] | undefined;
   readonly tags?: SongTagging | undefined;
@@ -151,13 +154,14 @@ export class Songs {
 
   async detail(viewer: Viewer, songId: string): Promise<SongDetail> {
     const { song, versions } = await this.visibleEntry(viewer, songId);
-    const { current, proposed, rejected } = splitVersions(song, versions, viewer);
+    const { current, alternatives, proposed, rejected } = splitVersions(song, versions, viewer);
     const latest = current.at(-1);
     if (!latest) throw new ApplicationError('not-found');
     const reports = await this.deps.reports.open(songId);
     return {
       song: visibleTo(song, viewer),
       versions: current,
+      alternatives,
       latest,
       proposed,
       rejected,
@@ -210,6 +214,8 @@ export class Songs {
       });
       await songs.insertVersion({
         songId: song.id,
+        // Toda música começa pela completa; as outras entram depois (BR58).
+        kind: 'complete',
         revision: 1,
         chordPro: input.chordPro,
         originalKey: input.originalKey,
@@ -245,6 +251,7 @@ export class Songs {
       return songs.insertVersion({
         ...(artists ? { artists } : {}),
         songId,
+        kind: sheet.kind ?? 'complete',
         revision: (versions.at(-1)?.revision ?? 0) + 1,
         chordPro: sheet.chordPro,
         originalKey: sheet.originalKey,

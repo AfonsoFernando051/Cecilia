@@ -36,7 +36,9 @@ export function createPlaylistsApi(ctx: MockContext): PlaylistsApi {
         .db()
         .songs.filter(({ song }) => songIds.includes(song.id) && song.status === 'published')
         .flatMap(({ song, versions }) => {
-          const current = versions.filter((version) => version.status === 'published').at(-1);
+          const current = versions
+            .filter((version) => version.status === 'published' && version.kind === 'complete')
+            .at(-1);
           if (!current) return [];
           return [
             [

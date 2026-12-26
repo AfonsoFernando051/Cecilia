@@ -3,6 +3,7 @@ import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
   MAX_SONG_ARTISTS,
+  SHEET_KINDS,
   SONG_THEMES,
 } from '@missa/domain';
 import { songLinksSchema } from './song-links.schema';
@@ -48,6 +49,7 @@ const submissionSchema = z.strictObject({
   ...sheetFields,
 });
 const proposalSchema = z.strictObject({
+  kind: z.enum(SHEET_KINDS).optional(),
   links: songLinksSchema.optional(),
   artists: z.array(name).min(1).max(MAX_SONG_ARTISTS).optional(),
   tags: songTagsSchema.optional(),

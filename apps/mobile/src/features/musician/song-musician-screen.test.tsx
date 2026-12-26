@@ -385,3 +385,26 @@ describe('the chord diagram on tap, in the musician mode', () => {
     expect(screen.getAllByRole('image', { name: /^D\/F#:/ }).length).toBeGreaterThan(0);
   });
 });
+
+describe('SongMusicianScreen: the sheet that was open (BR58)', () => {
+  const VIGIL = 'song-vigil-path';
+
+  it('plays the simplified one and says so', async () => {
+    await renderApp(<SongMusicianScreen songId={VIGIL} sheet="simplified" />);
+    await screen.findByText('Caminho de Vigília');
+
+    expect(screen.getByText('Simplificada')).toBeTruthy();
+    expect(screen.getByLabelText('Tom: C. Escolher outro tom')).toBeTruthy();
+    expect(screen.queryByText('A/C#')).toBeNull();
+  });
+
+  it('shows only the lyrics, without the switches of what is not there', async () => {
+    await renderApp(<SongMusicianScreen songId={VIGIL} sheet="lyrics" />);
+    await screen.findByText('Caminho de Vigília');
+
+    expect(screen.getByLabelText('Vela acesa na janela')).toBeTruthy();
+    await press('Ajustes de leitura');
+    expect(screen.queryByLabelText('Mostrar acordes')).toBeNull();
+    expect(screen.getByLabelText('Modo ensaio')).toBeTruthy();
+  });
+});

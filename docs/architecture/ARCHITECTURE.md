@@ -1500,3 +1500,21 @@ OpenAPI 0.32.0.
 - O que foi apagado do banco sai também das semanas passadas. Mudar uma repetição em "esta e as seguintes" cria outra regra, que conta como evento novo.
 - Quem ganha um papel da plataforma sai da contagem, inclusive do passado.
 
+## ADR-051 — Tipos de cifra na mesma música (BR58, DEM-124)
+**Aceita** em 26/12/2026, a pedido do usuário: várias versões da mesma música, como no Cifra Club.
+
+**Contexto.** Uma música tinha uma só linha de versões, em que a mais nova substitui a anterior. O repertório publicado já guarda o identificador exato da versão (BR06).
+
+**Decisão.**
+- `song_versions.kind` diz o tipo: `complete`, `simplified` ou `riff`. O que já existe é `complete`. Cada tipo tem a sua cifra em uso, e publicar um não substitui outro.
+- A completa é a principal. Busca, playlists, sugestões e preenchimento de links leem só ela. `versions` e `latest`, na resposta da música, continuam com só a completa: um app instalado antes desta mudança segue funcionando. As outras vêm em `alternatives`.
+- "Só letra" não é gravada nem enviada: o cliente a mostra a partir da completa, sem acordes nem riffs.
+- O repertório escolhe a cifra trocando o `songVersionId` do item. Não há campo novo nele, no PDF, no PowerPoint nem na cópia sem internet.
+- A revisão segue uma só por música e há uma proposta em moderação por vez, como antes.
+
+**Alternativas.** Uma música por tipo: repetiria a música na busca e perderia links, artistas e marcações comuns. Uma tabela de cifras entre a música e a versão: mais migração e junções, sem ganho enquanto há uma cifra por tipo.
+
+**Limites.**
+- Uma cifra por tipo; não há duas simplificadas nem cifra por instrumento.
+- A tablatura não é transposta. O riff avisa em que tom foi escrito na página da música e no modo músico dela; no modo músico de um evento não há esse aviso.
+- Desfazer a migração tira de uso as simplificadas e os riffs, para nenhum passar por completa.

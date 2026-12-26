@@ -20,6 +20,8 @@ export type SetlistDraftAction =
   /** Na missa agrupada por momento: troca de lugar com a música vizinha do mesmo momento. */
   | { readonly type: 'move-in-moment'; readonly itemKey: string; readonly offset: -1 | 1 }
   | { readonly type: 'set-capo'; readonly itemKey: string; readonly capo: number }
+  /** Outra cifra da mesma música, como a simplificada (BR58); o tom do evento continua. */
+  | { readonly type: 'set-version'; readonly itemKey: string; readonly songVersionId: string }
   | { readonly type: 'set-key'; readonly itemKey: string; readonly key: string }
   | {
       readonly type: 'set-moment';
@@ -151,6 +153,11 @@ export function setlistDraftReducer(draft: SetlistDraft, action: SetlistDraftAct
       return moveInMoment(draft, action.itemKey, action.offset);
     case 'set-capo':
       return updateItem(draft, action.itemKey, (item) => ({ ...item, capo: action.capo }));
+    case 'set-version':
+      return updateItem(draft, action.itemKey, (item) => ({
+        ...item,
+        songVersionId: action.songVersionId,
+      }));
     case 'set-key':
       return updateItem(draft, action.itemKey, (item) => ({ ...item, eventKey: action.key }));
     case 'set-moment':

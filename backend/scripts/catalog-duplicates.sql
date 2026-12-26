@@ -12,7 +12,7 @@ WITH normalized AS (
   JOIN groups_by_song g USING (title_key, artist_key)
   LEFT JOIN LATERAL (
     SELECT chordpro, original_key FROM song_versions
-    WHERE song_id = n.id AND status = 'published'
+    WHERE song_id = n.id AND status = 'published' AND kind = 'complete'
     ORDER BY revision DESC LIMIT 1
   ) v ON true
   WHERE g.copies > 1

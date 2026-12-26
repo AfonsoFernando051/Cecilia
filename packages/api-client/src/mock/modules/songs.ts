@@ -48,7 +48,9 @@ function matches(song: CatalogSong, input: SongSearchInput): boolean {
 }
 
 function listingOf(song: CatalogSong, versions: readonly SongVersion[]): SongListing {
-  const latest = versions.filter((version) => version.status === 'published').at(-1);
+  const latest = versions
+    .filter((version) => version.status === 'published' && version.kind === 'complete')
+    .at(-1);
   if (!latest) return song;
   return { ...song, current: { originalKey: latest.originalKey, revision: latest.revision } };
 }
@@ -125,12 +127,17 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       const entry = findEntry(songId);
       // Conteúdo não visível responde como inexistente, sem revelar que existe.
       if (!entry || !canViewSong(entry.song, viewer)) throw new ApiError('not_found');
-      const { current, proposed, rejected } = splitVersions(entry.song, entry.versions, viewer);
+      const { current, alternatives, proposed, rejected } = splitVersions(
+        entry.song,
+        entry.versions,
+        viewer,
+      );
       const latest = current[current.length - 1];
       if (!latest) throw new ApiError('not_found');
       const detail: SongDetail = {
         song: entry.song,
         versions: current,
+        alternatives,
         latest,
         proposed,
         canPropose: canProposeVersion(entry.song, entry.versions, viewer),
@@ -180,6 +187,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       const version: SongVersion = {
         id: `${songId}-v${revision}`,
         songId,
+        kind: input.kind ?? 'complete',
         revision,
         chordPro: input.chordPro,
         originalKey: input.originalKey,
@@ -250,6 +258,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       const version: SongVersion = {
         id: `${id}-v1`,
         songId: id,
+        kind: 'complete',
         revision: 1,
         chordPro: input.chordPro,
         originalKey: input.originalKey,

@@ -3801,9 +3801,15 @@ components:
           type: integer
           minimum: 36
           maximum: 88
+    SheetKind:
+      type: string
+      description: >-
+        Qual cifra da música (BR58, ADR-051). A completa é a principal: a busca, as playlists e as
+        sugestões usam só ela.
+      enum: [complete, simplified, riff]
     SongVersion:
       type: object
-      required: [id, songId, revision, chordPro, originalKey, createdAt, status]
+      required: [id, songId, kind, revision, chordPro, originalKey, createdAt, status]
       properties:
         id:
           type: string
@@ -3811,8 +3817,11 @@ components:
         songId:
           type: string
           format: uuid
+        kind:
+          $ref: '#/components/schemas/SheetKind'
         revision:
           type: integer
+          description: Numera todas as cifras da música, de qualquer tipo.
           minimum: 1
         chordPro:
           type: string
@@ -3841,12 +3850,19 @@ components:
           $ref: '#/components/schemas/SongTagging'
     SongDetail:
       type: object
-      required: [song, versions, latest, proposed, rejected, canPropose, reportedByMe]
+      required: [song, versions, alternatives, latest, proposed, rejected, canPropose, reportedByMe]
       properties:
         song:
           $ref: '#/components/schemas/Song'
         versions:
           type: array
+          items:
+            $ref: '#/components/schemas/SongVersion'
+        alternatives:
+          type: array
+          description: >-
+            As publicadas dos outros tipos, como a simplificada. `versions` e `latest` trazem só a
+            completa.
           items:
             $ref: '#/components/schemas/SongVersion'
         latest:
@@ -3929,6 +3945,9 @@ components:
       additionalProperties: false
       required: [chordPro, originalKey]
       properties:
+        kind:
+          description: Ausente, é a completa.
+          $ref: '#/components/schemas/SheetKind'
         chordPro:
           type: string
           description: ChordPro sem erros de sintaxe.

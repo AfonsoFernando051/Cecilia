@@ -34,6 +34,7 @@ const song: CatalogSong = {
 const proposed: SongVersion = {
   id: 'version-1',
   songId: song.id,
+  kind: 'complete',
   revision: 1,
   chordPro: '[G]Texto fictício',
   originalKey: 'G',

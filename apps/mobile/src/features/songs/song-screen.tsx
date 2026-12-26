@@ -1,9 +1,17 @@
 import type { SongDetail } from '@missa/api-client';
 import { shapeKey } from '@missa/chords';
 import { CapoControl } from '../../ui/capo-control';
-import { useSongArrangement, useSong, useMessages } from '@missa/app-core';
+import {
+  sheetViews,
+  shownSheet,
+  useMessages,
+  useSong,
+  useSongArrangement,
+  type SheetView,
+} from '@missa/app-core';
 
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
@@ -12,9 +20,11 @@ import { KeyStepper } from '../../ui/key-stepper';
 import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { ErrorState, LoadingState, StatusMessage } from '../../ui/states';
-import { Body, Heading, Muted } from '../../ui/text';
+import { Body, Heading, Muted, Strong } from '../../ui/text';
 import { AddToPlaylist } from './add-to-playlist';
+import { FilterGroup } from './filter-group';
 import { ReportSong } from './report-song';
+import { withSheet } from './sheet-path';
 import { SongShare } from './song-share';
 import { ListenLinks } from '../../ui/listen-links';
 
@@ -37,10 +47,15 @@ function SongDetails({ detail }: { detail: SongDetail }) {
   const t = useMessages();
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
   const router = useRouter();
+  const [asked, setAsked] = useState<SheetView>('complete');
+  const { view, version, lyricsOnly } = shownSheet(detail, asked);
+  const views = sheetViews(detail);
   const { capo, setCapo, readingKey, setReadingKey } = useSongArrangement(
     song.id,
-    latest.originalKey,
+    version.originalKey,
   );
+  // A playlist toca a completa (BR58): o tom que ela guarda parte do tom dessa cifra.
+  const complete = useSongArrangement(song.id, latest.originalKey);
 
   return (
     <Screen title={song.title} eyebrow={song.artist} back>
@@ -50,7 +65,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
       {song.tags.themes.length > 0 && (
         <Muted>{song.tags.themes.map((theme) => t.themes[theme]).join(' · ')}</Muted>
       )}
-      <Muted>{t.song.versionCount(versions.length)}</Muted>
+      <Muted>{t.song.revisionCount(versions.length)}</Muted>
       {song.artists.map((artist) => (
         <Button
           key={artist.id}
@@ -63,7 +78,9 @@ function SongDetails({ detail }: { detail: SongDetail }) {
         <Button
           label={t.song.proposeVersion}
           variant="outline"
-          onPress={() => router.push(`/songs/${song.id}/new-version`)}
+          onPress={() =>
+            router.push(withSheet(`/songs/${song.id}/new-version`, lyricsOnly ? 'complete' : view))
+          }
         />
       )}
       {rejected && (
@@ -75,6 +92,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
       {proposed && (
         <>
           <Heading>{t.song.proposalTitle}</Heading>
+          <Strong>{t.song.proposalOf(t.sheets.views[proposed.kind])}</Strong>
           <Muted>{t.song.proposalNotice(proposed.originalKey)}</Muted>
           <Panel>
             <ChordSheet
@@ -88,27 +106,44 @@ function SongDetails({ detail }: { detail: SongDetail }) {
       {song.status === 'published' && (
         <Button
           label={t.song.openMusicianMode}
-          onPress={() => router.push(`/play/song/${encodeURIComponent(song.id)}`)}
+          onPress={() => router.push(withSheet(`/play/song/${encodeURIComponent(song.id)}`, view))}
         />
       )}
       {song.status === 'published' && (
-        <AddToPlaylist songId={song.id} arrangement={{ key: readingKey, capo }} />
+        <AddToPlaylist songId={song.id} arrangement={{ key: complete.readingKey, capo }} />
       )}
       <ListenLinks links={song.links} />
-      <KeyStepper
-        label={t.song.readingKey}
-        value={readingKey}
-        originalKey={latest.originalKey}
-        onChange={setReadingKey}
-      />
-      <CapoControl soundKey={readingKey} value={capo} onChange={setCapo} />
-      <Muted>{t.song.readingKeyHint(latest.originalKey)}</Muted>
+      {views.length > 1 && (
+        <FilterGroup
+          testID="song-sheets"
+          label={t.sheets.label}
+          options={views.map((value) => ({ value, label: t.sheets.views[value] }))}
+          selected={view}
+          // Tocar na que já está aberta não a desmarca: sempre há uma na tela.
+          onSelect={(next) => next && setAsked(next)}
+        />
+      )}
+      {!lyricsOnly && (
+        <>
+          <KeyStepper
+            label={t.song.readingKey}
+            value={readingKey}
+            originalKey={version.originalKey}
+            onChange={setReadingKey}
+          />
+          <CapoControl soundKey={readingKey} value={capo} onChange={setCapo} />
+          <Muted>{t.song.readingKeyHint(version.originalKey)}</Muted>
+          {view === 'riff' && <Muted>{t.sheets.tabFixed(version.originalKey)}</Muted>}
+        </>
+      )}
       <Panel>
         <ChordSheet
-          source={latest.chordPro}
-          originalKey={latest.originalKey}
+          source={version.chordPro}
+          originalKey={version.originalKey}
           displayKey={shapeKey(readingKey, capo)}
-          showDiagrams
+          showChords={!lyricsOnly}
+          showRiffs={!lyricsOnly}
+          showDiagrams={!lyricsOnly}
         />
       </Panel>
       {song.status === 'published' && <SongShare songId={song.id} title={song.title} />}

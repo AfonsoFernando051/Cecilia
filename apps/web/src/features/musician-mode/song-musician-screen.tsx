@@ -2,15 +2,22 @@
 
 import { shapeKey } from '@missa/chords';
 import { CapoControl } from '../../components/capo-control';
-import { useSongArrangement, useMessages, usePreferences, useSong } from '@missa/app-core';
+import {
+  shownSheet,
+  useSongArrangement,
+  useMessages,
+  usePreferences,
+  useSong,
+} from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 import { resolveDisplayKey } from '@missa/domain';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { ListenLinks } from '../../components/listen-links';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
-import { fromLibrary, useLibraryBack } from '../catalog/library-location';
+import { fromLibrary, SHEET_PARAM, useLibraryBack, withSheet } from '../catalog/library-location';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import {
   FocusControls,
@@ -86,7 +93,8 @@ function BackToSong({ songId }: { songId: string }) {
 function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) {
   const t = useMessages();
   const preferences = usePreferences();
-  const { song, latest } = detail;
+  const { song } = detail;
+  const { view, version, lyricsOnly } = shownSheet(detail, useSearchParams().get(SHEET_PARAM));
   // Pessoal e só desta sessão de leitura, como o Modo ensaio do repertório.
   const [rehearsing, setRehearsing] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -94,20 +102,21 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
   const preferenceKey = `song:${songId}`;
   // A música aberta da Biblioteca volta para ela, mesmo depois do modo músico e do afinador.
   const library = useLibraryBack();
-  const { capo, setCapo } = useSongArrangement(songId, latest.originalKey);
+  const { capo, setCapo } = useSongArrangement(songId, version.originalKey);
   const display = resolveDisplayKey({
-    eventKey: latest.originalKey,
+    eventKey: version.originalKey,
     personalKey: preferences.personalKeys[preferenceKey] ?? null,
   });
 
   return (
     <Stage>
       <StageHeader
-        exit={<StageExit href={fromLibrary(`/songs/${songId}`, library)} />}
-        tunerBackTo={fromLibrary(`/play/song/${songId}`, library)}
+        exit={<StageExit href={fromLibrary(withSheet(`/songs/${songId}`, view), library)} />}
+        tunerBackTo={fromLibrary(withSheet(`/play/song/${songId}`, view), library)}
         focused={focused}
         settings={
           <ReadingSettings
+            lyricsOnly={lyricsOnly}
             rehearsing={rehearsing}
             onRehearsingChange={setRehearsing}
             autoScroll={autoScroll}
@@ -119,30 +128,36 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
         id="content"
         className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-4 px-4 py-5"
       >
-        <h1>{song.title}</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1>{song.title}</h1>
+          {view !== 'complete' && <span className="badge">{t.sheets.views[view]}</span>}
+        </div>
         {!focused && (
           <div className="flex flex-wrap items-end gap-3">
-            <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />
+            {!lyricsOnly && <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />}
             <GiveKey soundKey={display.key} />
             <KeyForMyVoice
-              versionId={latest.id}
-              originalKey={latest.originalKey}
+              versionId={version.id}
+              originalKey={version.originalKey}
               currentKey={display.key}
-              melody={latest.melody}
+              melody={version.melody}
               onUse={(key) =>
-                preferences.setPersonalKey(preferenceKey, key === latest.originalKey ? null : key)
+                preferences.setPersonalKey(preferenceKey, key === version.originalKey ? null : key)
               }
             />
           </div>
         )}
+        {view === 'riff' && !focused && (
+          <p className="text-sm">{t.sheets.tabFixed(version.originalKey)}</p>
+        )}
         {rehearsing && <ListenLinks links={song.links} />}
         <TransposedChordSheet
-          source={latest.chordPro}
-          originalKey={latest.originalKey}
+          source={version.chordPro}
+          originalKey={version.originalKey}
           displayKey={shapeKey(display.key, capo)}
-          showChords={preferences.showChords}
-          showDiagrams={preferences.showChordDiagrams}
-          showRiffs={preferences.showRiffs}
+          showChords={preferences.showChords && !lyricsOnly}
+          showDiagrams={preferences.showChordDiagrams && !lyricsOnly}
+          showRiffs={preferences.showRiffs && !lyricsOnly}
           fontSize={preferences.fontSize}
           chordPreview
         />
@@ -152,9 +167,9 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
       ) : (
         <StageControls
           displayKey={display.key}
-          referenceKey={latest.originalKey}
+          referenceKey={version.originalKey}
           onKeyChange={(key) =>
-            preferences.setPersonalKey(preferenceKey, key === latest.originalKey ? null : key)
+            preferences.setPersonalKey(preferenceKey, key === version.originalKey ? null : key)
           }
           onFocus={() => setFocused(true)}
           autoScroll={autoScroll}
@@ -162,7 +177,7 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
             display.source === 'personal' && (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="badge badge-warning">
-                  {t.musician.songOriginalKey(latest.originalKey)}
+                  {t.musician.songOriginalKey(version.originalKey)}
                 </span>
                 <Button
                   variant="link"

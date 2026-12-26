@@ -117,6 +117,7 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
     <section className="grid content-start gap-2">
       <h2>{title}</h2>
       <p className="text-sm text-muted-foreground">
+        {t.sheets.views[version.kind]} ·{' '}
         {t.moderation.versionAndKey(version.revision, version.originalKey)}
       </p>
       {version.melody && (

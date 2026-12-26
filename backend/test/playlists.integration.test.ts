@@ -163,6 +163,22 @@ describe('playlists (BR33)', () => {
     expect(read.revision).toBe(2);
   });
 
+  it('keeps the complete sheet when a simplified one is published (BR58)', async () => {
+    const { token } = await account();
+    const song = await publishedSong();
+    const playlist = await created(token);
+    await add(token, playlist.id, song.songId);
+    await api.database.query(
+      `INSERT INTO song_versions (song_id, revision, chordpro, original_key, status, kind)
+       VALUES ($1, 99, '[C]Letra fictícia', 'C', 'published', 'simplified')`,
+      [song.songId],
+    );
+
+    const read = (await (await get(token, playlist.id)).json()) as Playlist;
+
+    expect(read.songs[0]?.songVersionId).toBe(song.versionId);
+  });
+
   it('hides a song taken down from the Library (BR12)', async () => {
     const { token } = await account();
     const kept = await publishedSong();

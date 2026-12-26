@@ -396,3 +396,33 @@ describe('the chord diagram on hover, in the musician mode', () => {
     expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
   });
 });
+
+describe('SongMusicianScreen: the sheet that was open (BR58)', () => {
+  const VIGIL = 'song-vigil-path';
+
+  it('plays the simplified one, says so and goes back to it', async () => {
+    setLocation(`/play/song/${VIGIL}`, 'version=simplified');
+    await open(VIGIL);
+    await title('Caminho de Vigília');
+
+    expect(screen.getByText('Simplificada')).toBeTruthy();
+    expect((screen.getByLabelText('Tom') as HTMLSelectElement).value).toBe('C');
+    expect(inChordSheet().queryByText('A/C#')).toBeNull();
+    expect(
+      screen
+        .getAllByRole('link')
+        .some((link) => link.getAttribute('href') === `/songs/${VIGIL}?version=simplified`),
+    ).toBe(true);
+  });
+
+  it('shows only the lyrics, without the switches of what is not there', async () => {
+    setLocation(`/play/song/${VIGIL}`, 'version=lyrics');
+    const { user, container } = await open(VIGIL);
+    await title('Caminho de Vigília');
+
+    expect(container.querySelector('.chords-hidden')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
+    expect(screen.queryByRole('checkbox', { name: 'Mostrar acordes' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Modo ensaio' })).toBeTruthy();
+  });
+});

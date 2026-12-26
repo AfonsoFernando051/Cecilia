@@ -27,6 +27,7 @@ import type {
   Role,
   SetlistDraft,
   SetlistRevision,
+  SheetKind,
   SongLinks,
   SongTagging,
   SongTheme,
@@ -216,8 +217,11 @@ export interface SongListing extends CatalogSong {
 
 export interface SongDetail {
   readonly song: CatalogSong;
+  /** A cifra completa: a em uso e as anteriores. */
   readonly versions: readonly SongVersion[];
-  /** Versão em uso; uma proposta pendente nunca ocupa este lugar. */
+  /** As publicadas dos outros tipos, como a simplificada (BR58); vazio quando não há. */
+  readonly alternatives: readonly SongVersion[];
+  /** Versão completa em uso; uma proposta pendente nunca ocupa este lugar. */
   readonly latest: SongVersion;
   /** Proposta aguardando moderação, visível só ao autor e a moderadores. */
   readonly proposed: SongVersion | null;
@@ -228,6 +232,8 @@ export interface SongDetail {
 }
 
 export interface VersionProposal {
+  /** Ausente, é a completa (BR58). */
+  readonly kind?: SheetKind;
   readonly artists?: readonly string[];
   readonly chordPro: string;
   readonly originalKey: string;

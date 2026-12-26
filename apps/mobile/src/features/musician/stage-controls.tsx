@@ -254,6 +254,8 @@ function StepperRow(props: {
 export function ReadingSettings(props: {
   readonly onClose: () => void;
   readonly autoScroll: AutoScrollController;
+  /** Só a letra na tela: não há acorde nem riff para mostrar ou esconder. */
+  readonly lyricsOnly?: boolean;
   readonly rehearsing: boolean;
   readonly onRehearsingChange: (rehearsing: boolean) => void;
   readonly onFocus: () => void;
@@ -300,21 +302,25 @@ export function ReadingSettings(props: {
           />
         )}
         <Rubric style={{ marginTop: spacing[2] }}>{t.musician.showSection}</Rubric>
-        <SwitchRow
-          label={t.musician.showChords}
-          value={preferences.showChords}
-          onChange={preferences.setShowChords}
-        />
-        <SwitchRow
-          label={t.musician.showChordDiagrams}
-          value={preferences.showChordDiagrams}
-          onChange={preferences.setShowChordDiagrams}
-        />
-        <SwitchRow
-          label={t.musician.showRiffs}
-          value={preferences.showRiffs}
-          onChange={preferences.setShowRiffs}
-        />
+        {!props.lyricsOnly && (
+          <>
+            <SwitchRow
+              label={t.musician.showChords}
+              value={preferences.showChords}
+              onChange={preferences.setShowChords}
+            />
+            <SwitchRow
+              label={t.musician.showChordDiagrams}
+              value={preferences.showChordDiagrams}
+              onChange={preferences.setShowChordDiagrams}
+            />
+            <SwitchRow
+              label={t.musician.showRiffs}
+              value={preferences.showRiffs}
+              onChange={preferences.setShowRiffs}
+            />
+          </>
+        )}
         <SwitchRow
           label={`${t.musician.rehearsalMode}. ${t.musician.rehearsalHint}`}
           accessibilityLabel={t.musician.rehearsalMode}

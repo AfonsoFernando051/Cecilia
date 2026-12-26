@@ -135,6 +135,30 @@ describe('the queue', () => {
     expect(found.reports).toEqual([]);
     expect((await api.request(`/moderation/songs/${randomUUID()}`, judge.token)).status).toBe(404);
   });
+
+  it('compares a sheet with the one in use of its kind, or with the complete one (BR58)', async () => {
+    const { judge, song } = await songBy({ approved: true });
+    const proposeSimplified = async () => {
+      const response = await api.request(`/songs/${song.id}/versions`, judge.token, {
+        body: { kind: 'simplified', chordPro: '[C]Letra fictícia', originalKey: 'C' },
+      });
+      return (await response.json()) as SongVersion;
+    };
+    const caseOf = async () =>
+      (await (
+        await api.request(`/moderation/songs/${song.id}`, judge.token)
+      ).json()) as ModerationCase;
+
+    const first = await proposeSimplified();
+    expect((await caseOf()).published).toMatchObject({ kind: 'complete', revision: 1 });
+    expect((await decide(judge.token, first.id, approval)).status).toBe(204);
+    expect((await caseOf()).published).toMatchObject({ kind: 'complete', revision: 1 });
+
+    const second = await proposeSimplified();
+    const found = await caseOf();
+    expect(found.published?.id).toBe(first.id);
+    expect(found.pending?.id).toBe(second.id);
+  });
 });
 
 describe('a version proposed by the moderation (BR06)', () => {

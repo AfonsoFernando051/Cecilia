@@ -1414,6 +1414,22 @@ export const ptBR = {
     keyLabel: 'Tom',
     revision: (revision: number) => `Versão ${revision}`,
   },
+  /** As cifras de uma mesma música, e só a letra, que sai da completa (BR58). */
+  sheets: {
+    label: 'Versões da cifra',
+    views: { complete: 'Completa', simplified: 'Simplificada', riff: 'Riff', lyrics: 'Letra' },
+    kindLabel: 'Qual cifra você vai enviar',
+    kindHint: {
+      complete: 'A cifra principal da música, com todos os acordes.',
+      simplified: 'A mesma música com acordes mais fáceis.',
+      riff: 'Só o riff ou o solo, em tablatura.',
+    },
+    /** Os números da tablatura são casas do braço, e não acordes que o app saiba transpor. */
+    tabFixed: (key: string) => `A tablatura não muda com o tom: está escrita em ${key}.`,
+    kindRestarts: 'Trocar o tipo recomeça a cifra.',
+    change: 'Trocar a versão da cifra',
+    changeOf: (song: string) => `Trocar a versão da cifra de ${song}`,
+  },
   /** A página de um artista: as músicas publicadas com aquele nome. */
   artist: {
     title: 'Artista',
@@ -1431,9 +1447,10 @@ export const ptBR = {
     title: 'Música',
     loading: 'Carregando a música',
     proposeVersion: 'Propor nova versão',
-    versionCount: (count: number) => (count === 1 ? '1 versão' : `${count} versões`),
+    revisionCount: (count: number) => (count === 1 ? '1 revisão' : `${count} revisões`),
     rejected: 'Envio recusado pela moderação',
     proposalTitle: 'Nova versão em moderação',
+    proposalOf: (sheet: string) => `Cifra proposta: ${sheet}`,
     proposalNotice: (key: string) =>
       `A versão publicada continua valendo até a análise. Sua proposta, no tom ${key}:`,
     readingAdjustments: 'Ajustes de leitura',

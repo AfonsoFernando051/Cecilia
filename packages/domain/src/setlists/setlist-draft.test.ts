@@ -148,6 +148,20 @@ describe('setlistDraftReducer', () => {
   });
 });
 
+describe('changing the sheet of an item (BR58)', () => {
+  it('changes only that occurrence, keeping the key of the event', () => {
+    const draft = { items: [item('a'), item('b')] };
+
+    const next = setlistDraftReducer(draft, {
+      type: 'set-version',
+      itemKey: 'a',
+      songVersionId: 'simplificada',
+    });
+
+    expect(next.items).toEqual([{ ...item('a'), songVersionId: 'simplificada' }, item('b')]);
+  });
+});
+
 describe('publishRevision', () => {
   const publishedAt = '2026-12-01T12:00:00.000Z';
 
