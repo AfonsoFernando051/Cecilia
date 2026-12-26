@@ -256,6 +256,7 @@ export {
 export { useSongDetails, type SongLookup } from './setlists/use-song-details';
 
 export { useSetlistExport } from './setlists/use-setlist-export';
+export { useSetlistPublication } from './setlists/use-setlist-publication';
 
 export {
   invitationCodeFromFragment,

@@ -1,6 +1,6 @@
 import { ApiError } from '@missa/api-client';
 import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../test/render-app';
@@ -182,6 +182,49 @@ describe('DashboardScreen', () => {
       ['Metrônomo', '/metronome'],
       ['Treino vocal', '/vocal'],
     ]);
+  });
+
+  describe('while the agenda, which is above the shortcuts, still loads (DEM-122)', () => {
+    const never = () => new Promise<never>(() => undefined);
+    /** Em telas estreitas a classe os tira da vista e do toque, sem tirar o lugar deles. */
+    const waiting = async () =>
+      (await screen.findByRole('navigation', { name: 'Atalhos' })).closest(
+        '.max-xl\\:invisible',
+      ) !== null;
+
+    it('keeps the shortcuts out of reach until the events arrive', async () => {
+      await renderApp(<DashboardScreen />, {
+        setup: async ({ client }) => void (client.events.list = never),
+      });
+
+      expect(await waiting()).toBe(true);
+    });
+
+    it('waits too for the button of the musician mode', async () => {
+      await renderApp(<DashboardScreen />, {
+        setup: async ({ client }) => void (client.setlists.get = never),
+      });
+      await featured('Próximo evento');
+
+      expect(await waiting()).toBe(true);
+    });
+
+    it('gives the shortcuts back once everything arrived', async () => {
+      await renderApp(<DashboardScreen />);
+      await featured('Próximo evento');
+
+      await waitFor(async () => expect(await waiting()).toBe(false));
+    });
+
+    it('gives the shortcuts back when the events cannot be read', async () => {
+      await renderApp(<DashboardScreen />, {
+        setup: async ({ client }) =>
+          void (client.events.list = () => Promise.reject(new ApiError('server'))),
+      });
+      await screen.findByRole('alert');
+
+      expect(await waiting()).toBe(false);
+    });
   });
 
   it('invites to warm up the voice in the hour before the mass, and not during it', async () => {

@@ -203,6 +203,38 @@ describe('HomeScreen', () => {
     expect(screen.queryByTestId('home-tools')).toBeNull();
   });
 
+  describe('while the agenda, which is above the shortcuts, still loads (DEM-122)', () => {
+    const never = () => new Promise<never>(() => undefined);
+    const shortcuts = () => screen.queryByTestId('home-shortcuts');
+
+    it('shows no shortcut until the events arrive', async () => {
+      await renderApp(<HomeScreen />, {
+        setup: async ({ client }) => void (client.events.list = never),
+      });
+      await screen.findByRole('header', { name: 'Olá, Ana' });
+
+      expect(shortcuts()).toBeNull();
+    });
+
+    it('waits too for the button of the musician mode', async () => {
+      await renderApp(<HomeScreen />, {
+        setup: async ({ client }) => void (client.setlists.get = never),
+      });
+      await featured();
+
+      expect(shortcuts()).toBeNull();
+    });
+
+    it('shows the shortcuts when the events cannot be read', async () => {
+      await renderApp(<HomeScreen />, {
+        setup: async ({ client }) =>
+          void (client.events.list = () => Promise.reject(new ApiError('server'))),
+      });
+
+      expect(await screen.findByTestId('home-shortcuts')).toBeTruthy();
+    });
+  });
+
   it('invites to warm up the voice in the hour before the mass, and not during it', async () => {
     const { unmount } = await renderApp(<HomeScreen />, {
       clock: () => new Date('2026-12-06T12:40:00.000Z'),

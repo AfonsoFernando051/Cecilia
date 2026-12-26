@@ -1,16 +1,12 @@
 'use client';
 
-import { queryKeys } from '@missa/api-client';
 import {
   formatEventHours,
-  useApi,
   useEventDateParts,
-  useFeatures,
   useFormatEventDate,
   useMessages,
 } from '@missa/app-core';
-import { seriesIdOf, type MinistryEvent } from '@missa/domain';
-import { useQuery } from '@tanstack/react-query';
+import type { MinistryEvent } from '@missa/domain';
 import { ArrowRight, Clock, MapPin, Music, Tag } from 'lucide-react';
 import { useId } from 'react';
 import { ButtonLink } from '../../components/ui/button';
@@ -18,33 +14,21 @@ import { cn } from '../../lib/utils';
 import { CalendarPage } from '../events/calendar-page';
 import { playPathOf } from '../musician-mode/play-path';
 
-/** O modo músico só existe para repertório publicado, como na tela do evento. */
-function useHasPublishedSetlist(event: MinistryEvent): boolean {
-  const api = useApi();
-  const features = useFeatures();
-  const setlistId = seriesIdOf(event);
-  const setlist = useQuery({
-    queryKey: queryKeys.setlist(setlistId),
-    queryFn: () => api.setlists.get(setlistId),
-    enabled: features.setlists,
-  });
-  return Boolean(setlist.data?.published);
-}
-
 interface FeaturedEventProps {
   readonly event: MinistryEvent;
   readonly happeningNow: boolean;
+  /** Com o repertório publicado, dá para abrir o modo músico. */
+  readonly published: boolean;
 }
 
 /**
  * O evento em destaque. Em andamento, ganha a fita do marcador e o fundo da paleta; a cor fica na
  * folhinha, no status e no botão, e o título continua na cor do texto.
  */
-export function FeaturedEvent({ event, happeningNow }: FeaturedEventProps) {
+export function FeaturedEvent({ event, happeningNow, published }: FeaturedEventProps) {
   const t = useMessages();
   const formatDate = useFormatEventDate();
   const dateParts = useEventDateParts();
-  const published = useHasPublishedSetlist(event);
   const headingId = useId();
   const details = [
     { icon: Clock, text: formatEventHours(event.startsAt, event.timezone, event.endTime, t) },

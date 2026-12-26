@@ -1,14 +1,10 @@
-import { queryKeys } from '@missa/api-client';
 import {
   formatEventHours,
-  useApi,
   useEventDateParts,
-  useFeatures,
   useFormatEventDate,
   useMessages,
 } from '@missa/app-core';
 import { seriesIdOf, type MinistryEvent } from '@missa/domain';
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { ArrowRight, Clock, MapPin, Music, Tag } from 'lucide-react-native';
 import { Text, View } from 'react-native';
@@ -18,34 +14,22 @@ import { Ribbon } from '../../ui/ribbon';
 import { Body, Rubric } from '../../ui/text';
 import { CalendarPage } from '../events/calendar-page';
 
-/** O modo músico só existe para repertório publicado, como na tela do evento. */
-function usePublishedSetlist(event: MinistryEvent): string | null {
-  const api = useApi();
-  const features = useFeatures();
-  const setlistId = seriesIdOf(event);
-  const setlist = useQuery({
-    queryKey: queryKeys.setlist(setlistId),
-    queryFn: () => api.setlists.get(setlistId),
-    enabled: features.setlists,
-  });
-  return setlist.data?.published ? setlistId : null;
-}
-
 interface FeaturedEventProps {
   readonly event: MinistryEvent;
   readonly happeningNow: boolean;
+  /** Com o repertório publicado, dá para abrir o modo músico. */
+  readonly published: boolean;
 }
 
 /**
  * O evento em destaque. Em andamento, ganha a fita do marcador e o fundo da paleta; a cor fica na
  * folhinha, no status e no botão, e o título continua na cor do texto.
  */
-export function FeaturedEvent({ event, happeningNow }: FeaturedEventProps) {
+export function FeaturedEvent({ event, happeningNow, published }: FeaturedEventProps) {
   const t = useMessages();
   const router = useRouter();
   const formatDate = useFormatEventDate();
   const dateParts = useEventDateParts();
-  const published = usePublishedSetlist(event);
   const { colors, spacing, radius } = useTheme();
   const accent = happeningNow ? colors.secondaryForeground : colors.primary;
   const details = [
@@ -125,7 +109,7 @@ export function FeaturedEvent({ event, happeningNow }: FeaturedEventProps) {
             label={t.events.openMusician}
             variant="outline"
             icon={Music}
-            onPress={() => router.push(`/play/${published}`)}
+            onPress={() => router.push(`/play/${seriesIdOf(event)}`)}
           />
         )}
       </View>
