@@ -8,10 +8,12 @@ import { leavesByLink } from './leaves-by-link';
 interface LibrarySearchProps {
   /** A busca que está no endereço. */
   readonly query: string;
+  /** O que o campo busca; sem ele, a Biblioteca inteira. */
+  readonly label?: string;
   readonly onSearch: (query: string) => void;
 }
 
-export function LibrarySearch({ query, onSearch }: LibrarySearchProps) {
+export function LibrarySearch({ query, label, onSearch }: LibrarySearchProps) {
   const t = useMessages();
   const id = useId();
   const { draft, change, submit: send, discard } = useSearchDraft(query, onSearch);
@@ -34,7 +36,7 @@ export function LibrarySearch({ query, onSearch }: LibrarySearchProps) {
   return (
     <form role="search" onSubmit={submit} className="mb-6 grid max-w-3xl gap-1.5">
       <label htmlFor={id} className="text-base">
-        {t.library.search}
+        {label ?? t.library.search}
       </label>
       <div className="relative grid">
         <Search

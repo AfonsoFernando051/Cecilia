@@ -146,3 +146,36 @@ test('opens a song touched before the typing pause ends (DEM-115)', async ({ pag
   await expect(page).toHaveURL(/\/songs\/[^?]+\?back=/);
   await expect(page.getByRole('heading', { level: 1, name: 'Caminho de Vigília' })).toBeVisible();
 });
+
+for (const width of [320, 1440]) {
+  test(`filters the songs of an artist, and comes back to them, at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openLibrary(page, width);
+    await page.getByRole('searchbox', { name: 'Buscar por título ou artista' }).fill('grupo');
+    await page.getByRole('link', { name: /^Grupo Exemplo/ }).click();
+    const songs = page.getByRole('list', { name: 'Músicas do artista' });
+    await expect(songs.getByRole('listitem')).toHaveCount(10);
+
+    await page.getByRole('button', { name: 'Missa', exact: true }).click();
+    await page.getByRole('button', { name: 'Ofertório' }).click();
+    await expect(songs.getByRole('listitem')).toHaveCount(2);
+    await page.getByRole('searchbox', { name: 'Buscar nas músicas deste artista' }).fill('pao');
+    await expect(songs.getByRole('listitem')).toHaveCount(1);
+    expect(await axeViolations(page)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    await page.screenshot({ path: test.info().outputPath(`artist-${width}.png`), fullPage: true });
+
+    await songs.getByRole('link', { name: /Pão e Vinho/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Pão e Vinho' })).toBeVisible();
+    await page.goBack();
+    await expect(songs.getByRole('listitem')).toHaveCount(1);
+    await expect(page).toHaveURL(/\?q=pao&theme=mass&moment=offertory&back=/);
+
+    await page.getByRole('link', { name: 'Voltar para a biblioteca' }).click();
+    await expect(page).toHaveURL(/\/songs\?q=grupo$/);
+  });
+}

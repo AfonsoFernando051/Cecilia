@@ -10,22 +10,25 @@ const ICON_SIZE = 20;
 interface LibrarySearchProps {
   /** A busca que a tela guarda. */
   readonly query: string;
+  /** O que o campo busca; sem ele, a Biblioteca inteira. */
+  readonly label?: string;
   readonly onSearch: (query: string) => void;
 }
 
 /** O campo de busca da Biblioteca: busca quando a pessoa para de digitar ou toca em "Buscar". */
-export function LibrarySearch({ query, onSearch }: LibrarySearchProps) {
+export function LibrarySearch({ query, label: given, onSearch }: LibrarySearchProps) {
   const t = useMessages();
+  const label = given ?? t.library.search;
   const { colors, spacing, radius, fontSize } = useTheme();
   const { draft, change, submit } = useSearchDraft(query, onSearch);
   return (
     <View style={{ gap: spacing[2] }}>
       <Strong importantForAccessibility="no" style={{ fontSize: fontSize.sm }}>
-        {t.library.search}
+        {label}
       </Strong>
       <View style={{ justifyContent: 'center' }}>
         <TextInput
-          accessibilityLabel={t.library.search}
+          accessibilityLabel={label}
           value={draft}
           onChangeText={change}
           onSubmitEditing={submit}
