@@ -6,19 +6,11 @@ import {
   NO_FILTERS,
   SEARCH_IN,
   useLibraryResults,
-  useMassMoments,
   useMessages,
   type LibraryFilters,
   type SearchIn,
 } from '@missa/app-core';
-import {
-  LITURGICAL_MOMENTS,
-  LITURGICAL_SEASONS,
-  SONG_THEMES,
-  type ArtistSummary,
-  type LiturgicalMoment,
-  type LiturgicalSeason,
-} from '@missa/domain';
+import type { ArtistSummary } from '@missa/domain';
 import { MicVocal, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect } from 'react';
@@ -26,9 +18,8 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { libraryHref } from './library-filters';
 import { fromLibrary } from './library-location';
-import { FilterGroup } from './filter-group';
+import { SongFilters } from './song-filters';
 import { SongListingRow } from './song-listing-row';
-import { THEME_ICONS } from './theme-icons';
 
 export type Navigate = (filters: LibraryFilters, mode: 'push' | 'replace') => void;
 
@@ -60,7 +51,7 @@ export function LibraryResults({ filters, navigate }: ResultsProps) {
   return (
     <div className="grid gap-6">
       {/* A categoria é das músicas: some enquanto só os artistas estão à vista. */}
-      {scope !== 'artists' && <ResultFilters filters={filters} change={change} />}
+      {scope !== 'artists' && <SongFilters filters={filters} change={change} />}
       <section aria-labelledby="results-title" className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="results-title">
@@ -234,69 +225,6 @@ function SearchInChoice({
         </button>
       ))}
     </div>
-  );
-}
-
-interface ResultFiltersProps {
-  readonly filters: LibraryFilters;
-  readonly change: (next: Partial<LibraryFilters>) => void;
-}
-
-/**
- * Os filtros continuam como os botões do início da Biblioteca, e não viram lista de opções: a
- * categoria com os mesmos ícones e, na Missa, o momento e o tempo litúrgico (BR23).
- */
-function ResultFilters({ filters, change }: ResultFiltersProps) {
-  const t = useMessages();
-  const themes = SONG_THEMES.map((value) => ({
-    value,
-    label: t.themes[value],
-    icon: THEME_ICONS[value],
-    neutral: value === 'fellowship',
-  }));
-  return (
-    <div className="grid gap-5">
-      <FilterGroup
-        label={t.library.theme}
-        options={themes}
-        selected={filters.theme}
-        onSelect={(theme) => change({ theme })}
-      />
-      {filters.theme === 'mass' && (
-        <MassFilters moment={filters.moment} season={filters.season} change={change} />
-      )}
-    </div>
-  );
-}
-
-interface MassFiltersProps {
-  readonly moment: LiturgicalMoment | '';
-  readonly season: LiturgicalSeason | '';
-  readonly change: (next: Partial<LibraryFilters>) => void;
-}
-
-function MassFilters({ moment, season, change }: MassFiltersProps) {
-  const t = useMessages();
-  const { moments } = useMassMoments();
-  // Como no início, só os momentos com música; o que o endereço pede aparece, para ser desfeito.
-  const shown = LITURGICAL_MOMENTS.filter((value) => moments.includes(value) || value === moment);
-  return (
-    <>
-      {shown.length > 0 && (
-        <FilterGroup
-          label={t.library.moment}
-          options={shown.map((value) => ({ value, label: t.moments[value] }))}
-          selected={moment}
-          onSelect={(next) => change({ moment: next })}
-        />
-      )}
-      <FilterGroup
-        label={t.library.season}
-        options={LITURGICAL_SEASONS.map((value) => ({ value, label: t.seasons[value] }))}
-        selected={season}
-        onSelect={(next) => change({ season: next })}
-      />
-    </>
   );
 }
 

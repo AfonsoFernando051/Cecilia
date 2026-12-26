@@ -1421,6 +1421,8 @@ export const ptBR = {
     songCount: (count: number) => (count === 1 ? '1 música' : `${count} músicas`),
     backToLibrary: 'Voltar para a biblioteca',
     songs: 'Músicas do artista',
+    search: 'Buscar nas músicas deste artista',
+    noneMessage: 'Nenhuma música deste artista combina com a busca e os filtros.',
     notFoundTitle: 'Artista não encontrado',
     notFoundMessage: 'Não há músicas publicadas com esse nome de artista.',
     open: (name: string) => `Ver músicas de ${name}`,

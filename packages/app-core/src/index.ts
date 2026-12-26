@@ -61,6 +61,7 @@ export {
   LIBRARY_PAGE_SIZE,
   useLibraryResults,
 } from './catalog/use-library-results';
+export { useArtistSongs } from './catalog/use-artist-songs';
 export { TYPING_PAUSE_MS, useSearchDraft } from './catalog/use-search-draft';
 export { useSongSubmission, type SongDraft, type SongTarget } from './catalog/use-song-submission';
 export { useVersionProposal, type VersionProposalAccess } from './catalog/use-version-proposal';
