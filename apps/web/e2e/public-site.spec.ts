@@ -101,5 +101,7 @@ test('plays the demonstration and seeks to musician mode', async ({ page }) => {
   await expect
     .poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime))
     .toBeGreaterThan(20);
-  await expect(video).toHaveJSProperty('videoWidth', 1280);
+  await expect
+    .poll(() => video.evaluate((element: HTMLVideoElement) => element.videoWidth))
+    .toBe(1280);
 });
