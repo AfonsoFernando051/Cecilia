@@ -9,7 +9,7 @@ describe('useLibraryResults', () => {
     const { result } = await renderCoreHook(() => useLibraryResults({ ...NO_FILTERS, all: true }));
 
     await waitFor(() => expect(result.current.results.data?.items).toHaveLength(10));
-    expect(result.current.results.data?.total).toBe(17);
+    expect(result.current.results.data?.total).toBe(20);
     expect(result.current.totalPages).toBe(2);
     expect(result.current.pastTheEnd).toBe(false);
   });
@@ -43,7 +43,7 @@ describe('useLibraryResults', () => {
     );
 
     await waitFor(() => expect(result.current.artistTotal).toBe(2));
-    expect(result.current.results.data?.total).toBe(17);
+    expect(result.current.results.data?.total).toBe(20);
     expect(result.current.artists).toHaveLength(2);
   });
 
@@ -59,7 +59,7 @@ describe('useLibraryResults', () => {
       ]),
     );
     expect(result.current.totalPages).toBe(1);
-    await waitFor(() => expect(result.current.results.data?.total).toBe(17));
+    await waitFor(() => expect(result.current.results.data?.total).toBe(20));
   });
 
   it('finds no artist when nothing is searched', async () => {

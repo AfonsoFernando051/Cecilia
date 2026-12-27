@@ -10,8 +10,16 @@ import {
   type SongLinks,
   type SongTagging,
   type SongVersion,
+  type VersionOf,
 } from '@missa/domain';
-import type { Page, PublishedVersionSummary, SongDetail, SongListing, SongsApi } from '../ports';
+import type {
+  Page,
+  PublishedVersionSummary,
+  SongDetail,
+  SongListing,
+  OtherVersion,
+  SongsApi,
+} from '../ports';
 import { requester, type Send } from './http';
 import {
   flag,
@@ -59,6 +67,30 @@ export function parseSong(value: unknown): CatalogSong {
     ...(song.submittedBy === undefined ? {} : { submittedBy: text(song.submittedBy) }),
     tags: { ...parseTagging(tags), celebrations: listOf(text)(tags.celebrations) },
     links: parseLinks(song.links),
+    ...(song.versionOf === undefined ? {} : { versionOf: parseVersionOf(song.versionOf) }),
+  };
+}
+
+function parseVersionOf(value: unknown): VersionOf {
+  const versionOf = record(value);
+  return {
+    kind: oneOf(SHEET_KINDS, versionOf.kind),
+    main: nullable((item) => {
+      const main = record(item);
+      return { id: text(main.id), title: text(main.title), artist: text(main.artist) };
+    })(versionOf.main),
+  };
+}
+
+function parseOtherVersion(value: unknown): OtherVersion {
+  const version = record(value);
+  return {
+    songId: text(version.songId),
+    title: text(version.title),
+    artist: text(version.artist),
+    principal: flag(version.principal),
+    kind: oneOf(SHEET_KINDS, version.kind),
+    originalKey: text(version.originalKey),
   };
 }
 
@@ -67,8 +99,6 @@ export function parseVersion(value: unknown): SongVersion {
   return {
     id: text(version.id),
     songId: text(version.songId),
-    // Só um servidor anterior aos tipos não o diz, e nele toda cifra é a completa.
-    kind: version.kind === undefined ? 'complete' : oneOf(SHEET_KINDS, version.kind),
     revision: integer(version.revision),
     chordPro: text(version.chordPro),
     originalKey: text(version.originalKey),
@@ -95,13 +125,14 @@ function parseDetail(value: unknown): SongDetail {
   return {
     song: parseSong(detail.song),
     versions: listOf(parseVersion)(detail.versions),
-    alternatives:
-      detail.alternatives === undefined ? [] : listOf(parseVersion)(detail.alternatives),
     latest: parseVersion(detail.latest),
     proposed: nullable(parseVersion)(detail.proposed),
     canPropose: flag(detail.canPropose),
     rejected: nullable(parseVersion)(detail.rejected),
     reportedByMe: flag(detail.reportedByMe),
+    // Só um servidor anterior às versões não as traz.
+    otherVersions:
+      detail.otherVersions === undefined ? [] : listOf(parseOtherVersion)(detail.otherVersions),
   };
 }
 
@@ -177,6 +208,7 @@ export function createHttpSongsApi(send: Send): SongsApi {
       seasons = [],
       themes = [],
       links = NO_LINKS,
+      versionOf,
     }) =>
       ask(
         '/songs/submissions',
@@ -193,18 +225,18 @@ export function createHttpSongsApi(send: Send): SongsApi {
             seasons,
             themes,
             links,
+            ...(versionOf ? { versionOf: { songId: versionOf.songId, kind: versionOf.kind } } : {}),
           },
         },
         201,
       ),
-    proposeVersion: (songId, { kind, chordPro, originalKey, melody, links, tags, artists }) =>
+    proposeVersion: (songId, { chordPro, originalKey, melody, links, tags, artists }) =>
       ask(
         `${songPath(songId)}/versions`,
         parseVersion,
         {
           method: 'POST',
           body: {
-            ...(kind ? { kind } : {}),
             chordPro,
             originalKey,
             ...(melody ? { melody } : {}),

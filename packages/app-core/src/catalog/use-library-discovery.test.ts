@@ -43,9 +43,9 @@ describe('useLibraryDiscovery', () => {
     const { result } = await renderCoreHook(() => useLibraryDiscovery());
 
     await waitFor(() => expect(result.current.isPending).toBe(false));
-    expect(result.current.total).toBe(17);
+    expect(result.current.total).toBe(20);
     expect(result.current.mass?.items.length).toBeGreaterThan(0);
-    expect(result.current.adoration?.items).toHaveLength(2);
+    expect(result.current.adoration?.items).toHaveLength(5);
     expect(result.current.moments).toContain('offertory');
     expect(result.current.error).toBeUndefined();
   });
@@ -63,6 +63,6 @@ describe('useLibraryDiscovery', () => {
     act(() => result.current.retry());
 
     await waitFor(() => expect(result.current.error).toBeUndefined());
-    expect(result.current.total).toBe(17);
+    expect(result.current.total).toBe(20);
   });
 });

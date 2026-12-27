@@ -1,5 +1,5 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { SongScreen } from './song-screen';
@@ -144,51 +144,36 @@ describe('SongScreen', () => {
   });
 });
 
-describe('SongScreen: the sheets of a song (BR58)', () => {
-  const VIGIL = 'song-vigil-path';
-  const sheets = () => within(screen.getByTestId('song-sheets'));
-  const choose = (name: string) => fireEvent.press(sheets().getByRole('togglebutton', { name }));
+describe('the versions of a song (BR58)', () => {
+  const openField = async (songId: string) => {
+    await renderApp(<SongScreen songId={songId} />);
+    await fireEvent.press(await screen.findByRole('button', { name: /^Versões/ }));
+  };
 
-  it('offers the complete, the simplified, the riff and the lyrics', async () => {
-    await renderApp(<SongScreen songId={VIGIL} />);
-    await screen.findByText('Caminho de Vigília');
+  it('lists the other artist, the simplified and the riff, and opens the one chosen', async () => {
+    await openField('song-gratitude');
 
-    expect(
-      sheets()
-        .getAllByRole('togglebutton')
-        .map((button) => button.props.accessibilityLabel),
-    ).toEqual(['Completa', 'Simplificada', 'Riff', 'Letra']);
-    expect(screen.getByText('A/C#')).toBeTruthy();
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
+    expect(screen.getByRole('radio', { name: / · Principal · Tom G$/ })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: / · Simplificada · Tom G$/ }));
+
+    expect(router.replace).toHaveBeenCalledWith('/songs/song-gratitude-simplified');
   });
 
-  it('shows the simplified one and opens it in the musician mode', async () => {
-    await renderApp(<SongScreen songId={VIGIL} />);
-    await screen.findByText('Caminho de Vigília');
+  it('shows only the lyrics, with nothing to transpose, and takes them to the stage', async () => {
+    await openField('song-gratitude');
 
-    await choose('Simplificada');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Só a letra' }));
 
-    expect(screen.queryByText('A/C#')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir no modo músico' }));
-    expect(router.push).toHaveBeenCalledWith(`/play/song/${VIGIL}?version=simplified`);
-  });
-
-  it('warns that the tablature of the riff does not follow the key', async () => {
-    await renderApp(<SongScreen songId={VIGIL} />);
-    await screen.findByText('Caminho de Vigília');
-
-    await choose('Riff');
-
-    expect(screen.getByText('A tablatura não muda com o tom: está escrita em D.')).toBeTruthy();
-  });
-
-  it('shows only the lyrics, without chords or key', async () => {
-    await renderApp(<SongScreen songId={VIGIL} />);
-    await screen.findByText('Caminho de Vigília');
-
-    await choose('Letra');
-
-    expect(screen.getByLabelText('Vela acesa na janela')).toBeTruthy();
-    expect(screen.queryByText('A/C#')).toBeNull();
     expect(screen.queryByLabelText('Subir meio tom')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir no modo músico' }));
+    expect(router.push).toHaveBeenCalledWith('/play/song/song-gratitude?view=lyrics');
+  });
+
+  it('marks a version, and says the tab keeps its key', async () => {
+    await renderApp(<SongScreen songId="song-gratitude-riff" />);
+
+    expect(await screen.findByText('Versão riff')).toBeTruthy();
+    expect(screen.getByText('A tablatura não muda com o tom: está escrita em G.')).toBeTruthy();
   });
 });

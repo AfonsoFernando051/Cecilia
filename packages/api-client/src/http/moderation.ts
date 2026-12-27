@@ -122,5 +122,15 @@ export function createHttpModerationApi(send: Send): ModerationApi {
         { method: 'PUT', body: { moments, seasons, themes } },
         204,
       ),
+    setVersionOf: (songId, choice) =>
+      ask(
+        `${songPath(songId)}/version-of`,
+        done,
+        {
+          method: 'PUT',
+          body: { versionOf: choice && { songId: choice.songId, kind: choice.kind } },
+        },
+        204,
+      ),
   };
 }

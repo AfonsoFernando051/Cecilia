@@ -397,32 +397,26 @@ describe('the chord diagram on hover, in the musician mode', () => {
   });
 });
 
-describe('SongMusicianScreen: the sheet that was open (BR58)', () => {
-  const VIGIL = 'song-vigil-path';
+describe('the versions in the musician mode (BR58)', () => {
+  const play = async (songId: string, query = '') => {
+    setLocation(`/play/song/${songId}`, query);
+    await renderApp(<SongMusicianScreen songId={songId} />);
+    await title('Gratidão');
+  };
 
-  it('plays the simplified one, says so and goes back to it', async () => {
-    setLocation(`/play/song/${VIGIL}`, 'version=simplified');
-    await open(VIGIL);
-    await title('Caminho de Vigília');
+  it('shows only the lyrics, going back to them', async () => {
+    await play('song-gratitude', 'view=lyrics');
 
-    expect(screen.getByText('Simplificada')).toBeTruthy();
-    expect((screen.getByLabelText('Tom') as HTMLSelectElement).value).toBe('C');
-    expect(inChordSheet().queryByText('A/C#')).toBeNull();
-    expect(
-      screen
-        .getAllByRole('link')
-        .some((link) => link.getAttribute('href') === `/songs/${VIGIL}?version=simplified`),
-    ).toBe(true);
+    expect(screen.getByText('Só a letra')).toBeTruthy();
+    expect(inChordSheet().queryByText('C')).toBeNull();
+    expect(screen.queryByLabelText(/[Cc]apotraste/)).toBeNull();
+    expect(document.querySelector('a[href="/songs/song-gratitude?view=lyrics"]')).not.toBeNull();
   });
 
-  it('shows only the lyrics, without the switches of what is not there', async () => {
-    setLocation(`/play/song/${VIGIL}`, 'version=lyrics');
-    const { user, container } = await open(VIGIL);
-    await title('Caminho de Vigília');
+  it('says which version it is, and that the tab keeps its key', async () => {
+    await play('song-gratitude-riff');
 
-    expect(container.querySelector('.chords-hidden')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
-    expect(screen.queryByRole('checkbox', { name: 'Mostrar acordes' })).toBeNull();
-    expect(screen.getByRole('checkbox', { name: 'Modo ensaio' })).toBeTruthy();
+    expect(screen.getByText('Versão riff')).toBeTruthy();
+    expect(screen.getByText(/A tablatura não muda com o tom/)).toBeTruthy();
   });
 });

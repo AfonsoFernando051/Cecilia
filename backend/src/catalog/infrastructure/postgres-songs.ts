@@ -1,8 +1,10 @@
-import type { PublishedVersionSummary, SongListing } from '@missa/api-client';
+import type { OtherVersion, PublishedVersionSummary, SongListing } from '@missa/api-client';
 import { artistCredit, artistKey, escapeRegExp, normalizeSearchText } from '@missa/domain';
 import type {
   ArtistSummary,
   CatalogSong,
+  GroupChange,
+  GroupMember,
   LiturgicalMoment,
   MediaProvider,
   MelodyRange,
@@ -10,6 +12,7 @@ import type {
   SongTagging,
   SongTags,
   SongVersion,
+  VersionOf,
 } from '@missa/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../database/database';
@@ -27,7 +30,12 @@ const SONG_COLUMNS = `id, title, artist, status, submitted_by AS "submittedBy",
   COALESCE((SELECT json_agg(json_build_object('id', artist.id, 'name', artist.name)
                             ORDER BY credit.position)
             FROM song_artists credit JOIN artists artist ON artist.id = credit.artist_id
-            WHERE credit.song_id = songs.id), '[]'::json) AS artists`;
+            WHERE credit.song_id = songs.id), '[]'::json) AS artists,
+  CASE WHEN main_song_id IS NOT NULL THEN json_build_object(
+    'kind', version_kind,
+    'main', (SELECT json_build_object('id', main.id, 'title', main.title, 'artist', main.artist)
+             FROM songs main WHERE main.id = songs.main_song_id AND main.status = 'published')
+  ) END AS "versionOf"`;
 /** As marcações propostas vêm juntas ou nenhuma (ver a migração). */
 const PROPOSED_TAGS = `CASE WHEN version.proposed_moments IS NULL THEN NULL
   ELSE json_build_object('moments', version.proposed_moments,
@@ -37,18 +45,17 @@ const PROPOSED_TAGS = `CASE WHEN version.proposed_moments IS NULL THEN NULL
 export const MELODY = `CASE WHEN version.melody_lowest IS NULL THEN NULL
   ELSE json_build_object('lowest', version.melody_lowest,
                          'highest', version.melody_highest) END AS melody`;
-const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.kind, version.revision,
+const VERSION_COLUMNS = `version.id, version.song_id AS "songId", version.revision,
   version.chordpro AS "chordPro", version.original_key AS "originalKey", ${MELODY}, version.status,
   version.rejection_reason AS "rejectionReason", version.created_at AS "createdAt",
   version.proposed_artists AS "proposedArtists", version.proposed_youtube_url AS "proposedYoutube",
   version.proposed_spotify_url AS "proposedSpotify", ${PROPOSED_TAGS}`;
 
-/** A maior revisão publicada da cifra completa: a mesma que `splitVersions` entrega como atual. */
+/** A maior revisão publicada: a mesma que `splitVersions` entrega como atual. */
 const CURRENT_VERSION = `(SELECT json_build_object('originalKey', version.original_key,
                                   'revision', version.revision)
    FROM song_versions version
    WHERE version.song_id = songs.id AND version.status = 'published'
-     AND version.kind = 'complete'
    ORDER BY version.revision DESC LIMIT 1) AS current`;
 
 /** Artistas com ao menos uma música publicada e quantas têm (BR04); quem usa filtra e ordena. */
@@ -63,9 +70,12 @@ const LINK_COLUMN: Readonly<Record<MediaProvider, string>> = {
   spotify: 'spotify_url',
 };
 
-type SongRow = Omit<CatalogSong, 'submittedBy' | 'tags' | 'links'> &
+type SongRow = Omit<CatalogSong, 'submittedBy' | 'tags' | 'links' | 'versionOf'> &
   CatalogSong['tags'] &
-  CatalogSong['links'] & { readonly submittedBy: string | null };
+  CatalogSong['links'] & {
+    readonly submittedBy: string | null;
+    readonly versionOf: VersionOf | null;
+  };
 
 type ListingRow = SongRow & { readonly current: PublishedVersionSummary | null };
 
@@ -83,12 +93,23 @@ type VersionRow = Omit<
 };
 
 function toSong(row: SongRow): CatalogSong {
-  const { submittedBy, moments, seasons, themes, celebrations, youtube, spotify, ...song } = row;
+  const {
+    submittedBy,
+    moments,
+    seasons,
+    themes,
+    celebrations,
+    youtube,
+    spotify,
+    versionOf,
+    ...song
+  } = row;
   return {
     ...song,
     ...(submittedBy ? { submittedBy } : {}),
     tags: { moments, seasons, themes, celebrations },
     links: { youtube, spotify },
+    ...(versionOf ? { versionOf } : {}),
   };
 }
 
@@ -184,6 +205,53 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
     return rows.map(toVersion);
   }
 
+  async lockGroups(): Promise<void> {
+    await this.db.query("SELECT pg_advisory_xact_lock(hashtext('song-groups'))", []);
+  }
+
+  async groupMembers(songIds: readonly string[]): Promise<GroupMember[]> {
+    const { rows } = await this.db.query<GroupMember>(
+      `WITH mains AS (SELECT COALESCE(main_song_id, id) AS id FROM songs WHERE id = ANY ($1::uuid[]))
+       SELECT id, main_song_id AS "mainId" FROM songs
+       WHERE id IN (SELECT id FROM mains) OR main_song_id IN (SELECT id FROM mains)
+       ORDER BY id`,
+      [songIds],
+    );
+    return rows;
+  }
+
+  async saveGroupChanges(changes: readonly GroupChange[]): Promise<void> {
+    for (const { songId, main } of changes) {
+      await this.db.query(
+        `UPDATE songs SET main_song_id = $2::uuid,
+           version_kind = CASE WHEN $2::uuid IS NULL THEN NULL
+                               ELSE COALESCE($3::text, version_kind) END
+         WHERE id = $1`,
+        [songId, main?.id ?? null, main?.kind ?? null],
+      );
+    }
+  }
+
+  async otherVersions(songId: string): Promise<OtherVersion[]> {
+    const { rows } = await this.db.query<OtherVersion>(
+      `WITH main AS (SELECT COALESCE(main_song_id, id) AS id FROM songs WHERE id = $1)
+       SELECT song.id AS "songId", song.title, song.artist,
+         song.main_song_id IS NULL AS principal,
+         COALESCE(song.version_kind, 'complete') AS kind, sheet.original_key AS "originalKey"
+       FROM main
+       JOIN songs song ON song.id = main.id OR song.main_song_id = main.id
+       JOIN LATERAL (
+         SELECT version.original_key FROM song_versions version
+         WHERE version.song_id = song.id AND version.status = 'published'
+         ORDER BY version.revision DESC LIMIT 1
+       ) sheet ON true
+       WHERE song.id <> $1 AND song.status = 'published'
+       ORDER BY principal DESC, song.artist, song.title, song.id`,
+      [songId],
+    );
+    return rows;
+  }
+
   async insertSong(song: NewSong): Promise<CatalogSong> {
     const created = await this.insertSongRow(song);
     await this.linkArtists(created.id, song.artists);
@@ -259,8 +327,8 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
       `INSERT INTO song_versions AS version (song_id, revision, chordpro, original_key,
          created_by, proposed_youtube_url, proposed_spotify_url, proposed_moments,
          proposed_seasons, proposed_themes, proposed_artists, melody_lowest,
-         melody_highest, kind)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         melody_highest)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
        RETURNING ${VERSION_COLUMNS}`,
       [
         version.songId,
@@ -276,7 +344,6 @@ export class PostgresSongs implements SongRepository, LinkGapRepository {
         version.artists ?? null,
         version.melody?.lowest ?? null,
         version.melody?.highest ?? null,
-        version.kind,
       ],
     );
     if (!rows[0]) throw new Error('Created version could not be loaded');

@@ -16,7 +16,6 @@ const song = {
 const pending = {
   id: 'v1',
   songId: 's1',
-  kind: 'complete',
   revision: 1,
   chordPro: '[G]Luz',
   originalKey: 'G',
@@ -99,6 +98,16 @@ describe('moderation over HTTP', () => {
 
     expect(server.calls[0]?.body).toEqual(tags);
     await expect(api.queue()).resolves.toMatchObject({ history: [{ action: 'tags-changed' }] });
+  });
+
+  it('makes a song a version of another, and principal again (BR58)', async () => {
+    const { api, server } = setup({ 'PUT /moderation/songs/s1/version-of': { status: 204 } });
+    const versionOf = { songId: 's0', kind: 'simplified' } as const;
+
+    await api.setVersionOf('s1', versionOf);
+    await api.setVersionOf('s1', null);
+
+    expect(server.calls.map(({ body }) => body)).toEqual([{ versionOf }, { versionOf: null }]);
   });
 
   it('reads the queue with submissions, reports and the record of decisions', async () => {

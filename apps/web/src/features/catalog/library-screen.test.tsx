@@ -84,7 +84,7 @@ describe('LibraryScreen: discovery', () => {
       },
     });
 
-    expect(await rows('Músicas de Adoração')).toHaveLength(2);
+    expect(await rows('Músicas de Adoração')).toHaveLength(5);
     expect(screen.queryByRole('list', { name: 'Tempos litúrgicos' })).toBeNull();
   });
 
@@ -95,7 +95,7 @@ describe('LibraryScreen: discovery', () => {
     expect(screen.getByRole('link', { name: 'Ver todas de Missa' }).getAttribute('href')).toBe(
       '/songs?theme=mass',
     );
-    expect(await rows('Músicas de Adoração')).toHaveLength(2);
+    expect(await rows('Músicas de Adoração')).toHaveLength(5);
     expect(screen.getByRole('link', { name: 'Ver todas de Adoração' }).getAttribute('href')).toBe(
       '/songs?theme=adoration',
     );
@@ -340,7 +340,7 @@ describe('LibraryScreen: results', () => {
     expect(link.getAttribute('href')).toBe(
       `/artists/artist-choir-example?back=${encodeURIComponent('/songs?q=CORO')}`,
     );
-    expect(within(artists).getByText('3 músicas')).toBeTruthy();
+    expect(within(artists).getByText('4 músicas')).toBeTruthy();
   });
 
   it('separates songs and artists, showing both first under their own titles', async () => {
@@ -348,7 +348,7 @@ describe('LibraryScreen: results', () => {
 
     const choice = await screen.findByRole('group', { name: 'Mostrar na busca' });
     expect(within(choice).getByRole('button', { name: 'Tudo', pressed: true })).toBeTruthy();
-    expect(await within(choice).findByRole('button', { name: 'Músicas 17' })).toBeTruthy();
+    expect(await within(choice).findByRole('button', { name: 'Músicas 20' })).toBeTruthy();
     expect(await within(choice).findByRole('button', { name: 'Artistas 2' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3, name: 'Artistas' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3, name: 'Músicas' })).toBeTruthy();
@@ -375,11 +375,21 @@ describe('LibraryScreen: results', () => {
     await renderAt('q=exemplo');
     const choice = await screen.findByRole('group', { name: 'Mostrar na busca' });
 
-    await user.click(await within(choice).findByRole('button', { name: 'Músicas 17' }));
+    await user.click(await within(choice).findByRole('button', { name: 'Músicas 20' }));
 
     expect(address()).toBe('/songs?q=exemplo&in=songs');
     expect(await rows()).toHaveLength(10);
     expect(screen.queryByRole('list', { name: 'Artistas' })).toBeNull();
+  });
+
+  it('marks which songs are versions of another one (BR58)', async () => {
+    await renderAt('q=gratidao');
+
+    const found = await rows();
+    expect(found).toHaveLength(4);
+    expect(found.filter((row) => within(row).queryByText(/^Versão/))).toHaveLength(3);
+    expect(screen.getByRole('link', { name: /Gratidão.*Versão simplificada/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Gratidão.*Versão riff/ })).toBeTruthy();
   });
 
   it('offers no choice without a search, since there are no artists to show', async () => {

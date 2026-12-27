@@ -12,7 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { songLinksSchema, songTagsSchema } from '../../catalog';
+import { songLinksSchema, songTagsSchema, versionChoiceSchema } from '../../catalog';
 import { CurrentUser, ModeratorsOnly } from '../../identity';
 import { Moderation } from '../application/moderation';
 
@@ -21,6 +21,7 @@ const decisionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('approve') }),
   z.strictObject({ kind: z.literal('reject'), reason: note }),
 ]);
+const versionOfSchema = z.strictObject({ versionOf: versionChoiceSchema.nullable() });
 const reasonSchema = z.strictObject({ reason: note });
 
 @Controller('moderation')
@@ -66,6 +67,16 @@ export class ModerationController {
     @Body({ schema: songTagsSchema }) tags: z.infer<typeof songTagsSchema>,
   ) {
     await this.moderation.setSongTags(user, songId, tags);
+  }
+
+  @Put('songs/:songId/version-of')
+  @HttpCode(204)
+  async setVersionOf(
+    @CurrentUser() user: User,
+    @Param('songId', ParseUUIDPipe) songId: string,
+    @Body({ schema: versionOfSchema }) { versionOf }: z.infer<typeof versionOfSchema>,
+  ) {
+    await this.moderation.setVersionOf(user, songId, versionOf);
   }
 
   @Post('songs/:songId/take-down')

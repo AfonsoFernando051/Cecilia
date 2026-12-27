@@ -21,6 +21,7 @@ import { ModeratorOnly } from './moderator-only';
 import { ListenLinks } from '../../ui/listen-links';
 import { SongLinksEditor } from './song-links-editor';
 import { SongTagsEditor } from './song-tags-editor';
+import { SongVersionOfEditor } from './song-version-of-editor';
 
 export function ModerationCaseScreen({ songId }: { songId: string }) {
   const t = useMessages();
@@ -66,6 +67,9 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       {song.status !== 'removed' && (
         <SongTagsEditor key={`tags-${song.id}`} songId={songId} tags={song.tags} />
       )}
+      {song.status !== 'removed' && (
+        <SongVersionOfEditor key={`version-of-${song.id}`} song={song} />
+      )}
       <ListenLinks links={song.links} />
       {song.status !== 'removed' && (
         <SongLinksEditor key={song.id} songId={songId} links={song.links} />
@@ -102,9 +106,7 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
   return (
     <>
       <Heading>{title}</Heading>
-      <Muted>
-        {`${t.sheets.views[version.kind]} · ${t.moderation.versionAndKey(version.revision, version.originalKey)}`}
-      </Muted>
+      <Muted>{t.moderation.versionAndKey(version.revision, version.originalKey)}</Muted>
       {version.melody && (
         <Muted>
           {t.melody.range(nameOf(version.melody.lowest), nameOf(version.melody.highest))}

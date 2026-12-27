@@ -5,6 +5,7 @@ import type {
   SongReport,
   SongTags,
   SongVersion,
+  VersionOf,
   User,
 } from '@missa/domain';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -34,7 +35,6 @@ const song: CatalogSong = {
 const proposed: SongVersion = {
   id: 'version-1',
   songId: song.id,
-  kind: 'complete',
   revision: 1,
   chordPro: '[G]Texto fictício',
   originalKey: 'G',
@@ -103,6 +103,14 @@ class InMemoryCatalog implements CatalogForReview {
     this.tagged.push(tags);
     return Promise.resolve();
   }
+
+  lockGroups(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  setVersionOf(): Promise<VersionOf | null> {
+    return Promise.resolve(null);
+  }
 }
 
 class RecordingAudit implements AuditLog {
@@ -137,6 +145,7 @@ describe('Moderation review', () => {
       transactions,
       removedAccountName: 'Removed account',
       approvedNote: 'Approved.',
+      describeVersionOf: () => 'version',
       describeTags: () => 'tags',
     });
   });
@@ -183,6 +192,7 @@ describe('Moderation review', () => {
         transactions,
         removedAccountName: 'Removed account',
         approvedNote: 'Approved.',
+        describeVersionOf: () => 'version',
         describeTags: () => 'tags',
       });
     });
@@ -229,6 +239,7 @@ describe('Moderation review', () => {
         transactions,
         removedAccountName: 'Removed account',
         approvedNote: 'Approved.',
+        describeVersionOf: () => 'version',
         describeTags: () => 'tags',
       });
 
@@ -260,6 +271,7 @@ describe('Moderation review', () => {
         transactions,
         removedAccountName: 'Removed account',
         approvedNote: 'Approved.',
+        describeVersionOf: () => 'version',
         describeTags: (tags) => `${tags.moments.join()} ${tags.seasons.join()}`,
       });
     }
@@ -372,6 +384,7 @@ describe('Moderation of song links', () => {
       transactions,
       removedAccountName: 'Removed account',
       approvedNote: 'Approved.',
+      describeVersionOf: () => 'version',
       describeTags: () => 'tags',
     });
     return { catalog, audit, useCase };
@@ -481,6 +494,7 @@ describe('Moderation of moments and seasons', () => {
       transactions: new RecordingTransactions(),
       removedAccountName: 'Removed account',
       approvedNote: 'Approved.',
+      describeVersionOf: () => 'version',
       describeTags: ({ moments, seasons, themes }) =>
         `${moments.join()}|${seasons.join()}|${themes.join()}`,
     });

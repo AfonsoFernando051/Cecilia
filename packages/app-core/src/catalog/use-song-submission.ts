@@ -7,7 +7,6 @@ import {
   cleanArtistNames,
   type LiturgicalMoment,
   type LiturgicalSeason,
-  type SheetKind,
   type SongTheme,
 } from '@missa/domain';
 import { useQueryClient } from '@tanstack/react-query';
@@ -18,15 +17,10 @@ import {
   type SongSubmissionErrors,
 } from '../chords/validate-submission';
 import { useApi, useMessages } from '../platform/services';
+import { versionChoiceOf, type VersionDraft } from './version-draft';
 
 export type SongTarget =
-  | { readonly kind: 'new' }
-  | {
-      readonly kind: 'new-version';
-      readonly songId: string;
-      /** Qual cifra da música a proposta muda ou acrescenta (BR58). */
-      readonly sheet: SheetKind;
-    };
+  { readonly kind: 'new' } | { readonly kind: 'new-version'; readonly songId: string };
 
 /**
  * O que a pessoa preenche; numa nova versão, só o título fica fixo, e as marcações e os
@@ -52,6 +46,8 @@ export interface SongDraft {
   /** As notas extremas da melodia, em MIDI, no tom original; opcionais (BR54). */
   readonly melodyLowest?: number | null;
   readonly melodyHighest?: number | null;
+  /** Só na música nova: de qual ela é versão; ausente quando é a principal (BR58). */
+  readonly versionOf?: VersionDraft | null;
   readonly authorized: boolean;
 }
 
@@ -84,6 +80,7 @@ export function useSongSubmission(target: SongTarget) {
         const links = checkSongLinks({ youtube: draft.youtube, spotify: draft.spotify });
         if (!links.ok) return null;
         const { title, artists, chordPro, originalKey, moments, seasons, themes } = draft;
+        const versionOf = versionChoiceOf(draft.versionOf);
         const song = {
           title,
           artists: cleanArtistNames(artists),
@@ -94,6 +91,7 @@ export function useSongSubmission(target: SongTarget) {
           seasons,
           themes,
           links: links.value,
+          ...(versionOf ? { versionOf } : {}),
         };
         return (await api.songs.submit(song)).id;
       }
@@ -101,7 +99,6 @@ export function useSongSubmission(target: SongTarget) {
       if (!links.ok) return null;
       const { moments, seasons, themes } = draft;
       await api.songs.proposeVersion(target.songId, {
-        kind: target.sheet,
         artists: cleanArtistNames(draft.artists),
         chordPro: draft.chordPro,
         originalKey: draft.originalKey,

@@ -3,7 +3,7 @@
 import { shapeKey } from '@missa/chords';
 import { CapoControl } from '../../components/capo-control';
 import {
-  shownSheet,
+  sheetView,
   useSongArrangement,
   useMessages,
   usePreferences,
@@ -17,7 +17,7 @@ import { TransposedChordSheet } from '../../components/chord-sheet';
 import { ListenLinks } from '../../components/listen-links';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
-import { fromLibrary, SHEET_PARAM, useLibraryBack, withSheet } from '../catalog/library-location';
+import { fromLibrary, useLibraryBack, VIEW_PARAM, withView } from '../catalog/library-location';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import {
   FocusControls,
@@ -93,8 +93,9 @@ function BackToSong({ songId }: { songId: string }) {
 function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) {
   const t = useMessages();
   const preferences = usePreferences();
-  const { song } = detail;
-  const { view, version, lyricsOnly } = shownSheet(detail, useSearchParams().get(SHEET_PARAM));
+  const { song, latest } = detail;
+  const view = sheetView(detail, useSearchParams().get(VIEW_PARAM));
+  const lyricsOnly = view === 'lyrics';
   // Pessoal e só desta sessão de leitura, como o Modo ensaio do repertório.
   const [rehearsing, setRehearsing] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -102,17 +103,17 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
   const preferenceKey = `song:${songId}`;
   // A música aberta da Biblioteca volta para ela, mesmo depois do modo músico e do afinador.
   const library = useLibraryBack();
-  const { capo, setCapo } = useSongArrangement(songId, version.originalKey);
+  const { capo, setCapo } = useSongArrangement(songId, latest.originalKey);
   const display = resolveDisplayKey({
-    eventKey: version.originalKey,
+    eventKey: latest.originalKey,
     personalKey: preferences.personalKeys[preferenceKey] ?? null,
   });
 
   return (
     <Stage>
       <StageHeader
-        exit={<StageExit href={fromLibrary(withSheet(`/songs/${songId}`, view), library)} />}
-        tunerBackTo={fromLibrary(withSheet(`/play/song/${songId}`, view), library)}
+        exit={<StageExit href={fromLibrary(withView(`/songs/${songId}`, view), library)} />}
+        tunerBackTo={fromLibrary(withView(`/play/song/${songId}`, view), library)}
         focused={focused}
         settings={
           <ReadingSettings
@@ -130,30 +131,33 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
       >
         <div className="flex flex-wrap items-center gap-3">
           <h1>{song.title}</h1>
-          {view !== 'complete' && <span className="badge">{t.sheets.views[view]}</span>}
+          {song.versionOf && (
+            <span className="badge">{t.versions.badges[song.versionOf.kind]}</span>
+          )}
+          {lyricsOnly && <span className="badge">{t.versions.lyrics}</span>}
         </div>
         {!focused && (
           <div className="flex flex-wrap items-end gap-3">
             {!lyricsOnly && <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />}
             <GiveKey soundKey={display.key} />
             <KeyForMyVoice
-              versionId={version.id}
-              originalKey={version.originalKey}
+              versionId={latest.id}
+              originalKey={latest.originalKey}
               currentKey={display.key}
-              melody={version.melody}
+              melody={latest.melody}
               onUse={(key) =>
-                preferences.setPersonalKey(preferenceKey, key === version.originalKey ? null : key)
+                preferences.setPersonalKey(preferenceKey, key === latest.originalKey ? null : key)
               }
             />
           </div>
         )}
-        {view === 'riff' && !focused && (
-          <p className="text-sm">{t.sheets.tabFixed(version.originalKey)}</p>
+        {song.versionOf?.kind === 'riff' && !focused && (
+          <p className="text-sm">{t.versions.tabFixed(latest.originalKey)}</p>
         )}
         {rehearsing && <ListenLinks links={song.links} />}
         <TransposedChordSheet
-          source={version.chordPro}
-          originalKey={version.originalKey}
+          source={latest.chordPro}
+          originalKey={latest.originalKey}
           displayKey={shapeKey(display.key, capo)}
           showChords={preferences.showChords && !lyricsOnly}
           showDiagrams={preferences.showChordDiagrams && !lyricsOnly}
@@ -167,9 +171,9 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
       ) : (
         <StageControls
           displayKey={display.key}
-          referenceKey={version.originalKey}
+          referenceKey={latest.originalKey}
           onKeyChange={(key) =>
-            preferences.setPersonalKey(preferenceKey, key === version.originalKey ? null : key)
+            preferences.setPersonalKey(preferenceKey, key === latest.originalKey ? null : key)
           }
           onFocus={() => setFocused(true)}
           autoScroll={autoScroll}
@@ -177,7 +181,7 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
             display.source === 'personal' && (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="badge badge-warning">
-                  {t.musician.songOriginalKey(version.originalKey)}
+                  {t.musician.songOriginalKey(latest.originalKey)}
                 </span>
                 <Button
                   variant="link"

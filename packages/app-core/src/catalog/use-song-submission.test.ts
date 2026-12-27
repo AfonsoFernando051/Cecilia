@@ -138,7 +138,7 @@ describe('useSongSubmission for a new song', () => {
 });
 
 describe('useSongSubmission for a new version', () => {
-  const target = { kind: 'new-version', songId: songs.morningLight, sheet: 'complete' } as const;
+  const target = { kind: 'new-version', songId: songs.morningLight } as const;
 
   it('proposes the version, keeping the title and proposing artists, and refreshes the song', async () => {
     const { result } = await renderCoreHook(() => ({

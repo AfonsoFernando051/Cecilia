@@ -386,25 +386,19 @@ describe('the chord diagram on tap, in the musician mode', () => {
   });
 });
 
-describe('SongMusicianScreen: the sheet that was open (BR58)', () => {
-  const VIGIL = 'song-vigil-path';
+describe('the versions in the musician mode (BR58)', () => {
+  it('shows only the lyrics, without the capo', async () => {
+    await renderApp(<SongMusicianScreen songId="song-gratitude" view="lyrics" />);
 
-  it('plays the simplified one and says so', async () => {
-    await renderApp(<SongMusicianScreen songId={VIGIL} sheet="simplified" />);
-    await screen.findByText('Caminho de Vigília');
-
-    expect(screen.getByText('Simplificada')).toBeTruthy();
-    expect(screen.getByLabelText('Tom: C. Escolher outro tom')).toBeTruthy();
-    expect(screen.queryByText('A/C#')).toBeNull();
+    expect(await screen.findByText('Só a letra')).toBeTruthy();
+    expect(screen.queryByText('C')).toBeNull();
+    expect(screen.queryByLabelText(/[Cc]apotraste/)).toBeNull();
   });
 
-  it('shows only the lyrics, without the switches of what is not there', async () => {
-    await renderApp(<SongMusicianScreen songId={VIGIL} sheet="lyrics" />);
-    await screen.findByText('Caminho de Vigília');
+  it('says which version it is, and that the tab keeps its key', async () => {
+    await renderApp(<SongMusicianScreen songId="song-gratitude-riff" />);
 
-    expect(screen.getByLabelText('Vela acesa na janela')).toBeTruthy();
-    await press('Ajustes de leitura');
-    expect(screen.queryByLabelText('Mostrar acordes')).toBeNull();
-    expect(screen.getByLabelText('Modo ensaio')).toBeTruthy();
+    expect(await screen.findByText('Versão riff')).toBeTruthy();
+    expect(screen.getByText(/A tablatura não muda com o tom/)).toBeTruthy();
   });
 });

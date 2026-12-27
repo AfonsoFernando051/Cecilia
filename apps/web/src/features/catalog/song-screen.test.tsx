@@ -229,65 +229,63 @@ describe('SongScreen', () => {
   });
 });
 
-describe('SongScreen: the sheets of a song (BR58)', () => {
-  const VIGIL = 'song-vigil-path';
-  const address = () => `${window.location.pathname}${window.location.search}`;
-  const choices = () => within(screen.getByRole('group', { name: 'Versões da cifra' }));
+describe('the versions of a song (BR58)', () => {
+  const open = async (songId: string, search = '') => {
+    setLocation(`/songs/${songId}`, search);
+    const user = userEvent.setup();
+    await renderApp(<SongScreen songId={songId} />);
+    const field = await screen.findByRole('button', { name: /^Versões/ });
+    return { user, field };
+  };
+  const options = async (user: ReturnType<typeof userEvent.setup>, field: HTMLElement) => {
+    await user.click(field);
+    const dialog = await screen.findByRole('dialog', { name: 'Versões' });
+    return within(dialog).getAllByRole('link');
+  };
 
-  async function openVigil(query = '') {
-    window.history.replaceState(null, '', `/songs/${VIGIL}${query && `?${query}`}`);
-    setLocation(`/songs/${VIGIL}`, query);
-    const view = await renderApp(<SongScreen songId={VIGIL} />);
-    await screen.findByRole('heading', { level: 1, name: 'Caminho de Vigília' });
-    return { ...view, user: userEvent.setup() };
-  }
+  it('lists the other artist, the simplified, the riff and the lyrics, keeping the way back', async () => {
+    const back = `back=${encodeURIComponent('/songs?q=gratidao')}`;
+    const { user, field } = await open('song-gratitude', back);
+    expect(field.textContent).toMatch(/ · Principal · Tom G$/);
 
-  it('offers the complete, the simplified, the riff and the lyrics, opening the complete', async () => {
-    await openVigil();
+    const links = await options(user, field);
 
-    expect(
-      choices()
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Completa', 'Simplificada', 'Riff', 'Letra']);
-    expect(choices().getByRole('button', { name: 'Completa', pressed: true })).toBeTruthy();
-    expect(inChordSheet().getByText('A/C#')).toBeTruthy();
+    expect(links[0]?.getAttribute('aria-current')).toBe('true');
+    expect(links.map((link) => link.getAttribute('href')).sort()).toEqual([
+      `/songs/song-gratitude-choir?${back}`,
+      `/songs/song-gratitude-riff?${back}`,
+      `/songs/song-gratitude-simplified?${back}`,
+      `/songs/song-gratitude?${back}`,
+      `/songs/song-gratitude?view=lyrics&${back}`,
+    ]);
   });
 
-  it('shows the simplified in its own key, and keeps the choice in the address', async () => {
-    const back = encodeURIComponent('/songs?q=vigilia');
-    const { user } = await openVigil(`back=${back}`);
+  it('shows from a version the principal and the others, and marks it', async () => {
+    const { user, field } = await open('song-gratitude-riff');
 
-    await user.click(choices().getByRole('button', { name: 'Simplificada' }));
+    expect(screen.getByText('Versão riff')).toBeTruthy();
+    expect(screen.getByText('A tablatura não muda com o tom: está escrita em G.')).toBeTruthy();
+    const links = await options(user, field);
+    expect(links[0]?.textContent).toMatch(/Principal/);
+    expect(links).toHaveLength(4);
+  });
 
-    expect(inChordSheet().queryByText('A/C#')).toBeNull();
-    expect((screen.getByLabelText('Tom para leitura') as HTMLSelectElement).value).toBe('C');
-    expect(address()).toBe(`/songs/${VIGIL}?version=simplified&back=${back}`);
+  it('shows only the lyrics, with nothing to transpose, and takes them to the stage', async () => {
+    await open('song-gratitude', 'view=lyrics');
+
+    expect(screen.queryByLabelText('Tom para leitura')).toBeNull();
+    expect(chordDiagramsRegion()).toBeNull();
     expect(screen.getByRole('link', { name: 'Abrir no modo músico' }).getAttribute('href')).toBe(
-      `/play/song/${VIGIL}?version=simplified&back=${back}`,
+      '/play/song/song-gratitude?view=lyrics',
     );
   });
 
-  it('warns that the tablature of the riff does not follow the key', async () => {
-    const { user } = await openVigil();
-    expect(screen.queryByText(/A tablatura não muda com o tom/)).toBeNull();
+  it('offers no other version when there is none, only the lyrics', async () => {
+    const { user, field } = await open(songs.morningLight);
 
-    await user.click(choices().getByRole('button', { name: 'Riff' }));
-
-    expect(screen.getByText('A tablatura não muda com o tom: está escrita em D.')).toBeTruthy();
-  });
-
-  it('shows only the lyrics, without chords, key or capo', async () => {
-    const { container } = await openVigil('version=lyrics');
-
-    expect(screen.getByRole('group', { name: 'Vela acesa na janela' })).toBeTruthy();
-    expect(container.querySelector('.chord-sheet')?.classList.contains('chords-hidden')).toBe(true);
-    expect(screen.queryByLabelText('Tom para leitura')).toBeNull();
-  });
-
-  it('opens the complete one when the address asks for a sheet the song does not have', async () => {
-    await openVigil('version=bass');
-
-    expect(choices().getByRole('button', { name: 'Completa', pressed: true })).toBeTruthy();
+    expect((await options(user, field)).map((link) => link.textContent)).toEqual([
+      expect.stringMatching(/ · Principal · Tom /),
+      'Só a letra',
+    ]);
   });
 });

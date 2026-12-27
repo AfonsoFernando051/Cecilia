@@ -341,3 +341,52 @@ describe('links of a new song', () => {
     expect(screen.queryByText(/Envio registrado/)).toBeNull();
   });
 });
+
+describe('sending a version of another song (BR58)', () => {
+  it('finds the principal by the title and sends the song as its simplified version', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await user.type(screen.getByLabelText('Título'), 'Gratidão');
+    await user.type(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
+    await user.click(screen.getByRole('checkbox', { name: /Declaro que tenho autorização/ }));
+    await write('[G]Letra fictícia');
+
+    await user.selectOptions(screen.getByLabelText('Esta música é'), 'Versão de outra música');
+    await user.click(submit());
+    expect(
+      await screen.findByText('Escolha a música principal ou marque esta como principal.'),
+    ).toBeTruthy();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Escolher Gratidão, de Coro Exemplo (fictício)',
+      }),
+    );
+    expect(screen.getByText('Versão de Gratidão, de Coro Exemplo (fictício)')).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText('O que esta versão traz'), 'Simplificada');
+    await user.click(submit());
+
+    await screen.findByText(/Envio registrado/);
+    const id = screen.getByRole('link', { name: 'Ver envio' }).getAttribute('href') ?? '';
+    const sent = await mock.client.songs.get(id.replace('/songs/', ''));
+    // A escolhida já era versão: a nova fica com a principal dela.
+    expect(sent.song.versionOf).toMatchObject({
+      kind: 'simplified',
+      main: { id: 'song-gratitude' },
+    });
+  });
+
+  it('sends the song as a principal one when nothing is said', async () => {
+    const user = userEvent.setup();
+    await renderApp(<ChordEditorScreen />);
+
+    expect((screen.getByLabelText('Esta música é') as HTMLSelectElement).value).toBe('principal');
+    await user.selectOptions(screen.getByLabelText('Esta música é'), 'Versão de outra música');
+    const search = screen.getByLabelText('Buscar a música principal');
+    await user.type(search, 'xyz{Enter}');
+
+    expect(await screen.findByText('Nenhuma música encontrada com esse nome.')).toBeTruthy();
+    // Enter busca, e não envia o formulário.
+    expect(screen.queryByText('Informe o título.')).toBeNull();
+  });
+});

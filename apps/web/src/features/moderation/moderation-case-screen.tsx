@@ -20,6 +20,7 @@ import { TakeDownDialog } from './take-down-dialog';
 import { ListenLinks } from '../../components/listen-links';
 import { SongLinksEditor } from './song-links-editor';
 import { SongTagsEditor } from './song-tags-editor';
+import { SongVersionOfEditor } from './song-version-of-editor';
 
 export function ModerationCaseScreen({ songId }: { songId: string }) {
   return (
@@ -76,6 +77,9 @@ function CaseDetails({ songId, found }: { songId: string; found: ModerationCase 
       {song.status !== 'removed' && (
         <SongTagsEditor key={`tags-${song.id}`} songId={songId} tags={song.tags} />
       )}
+      {song.status !== 'removed' && (
+        <SongVersionOfEditor key={`version-of-${song.id}`} song={song} />
+      )}
       <ListenLinks links={song.links} />
       {song.status !== 'removed' && (
         <SongLinksEditor key={song.id} songId={songId} links={song.links} />
@@ -117,7 +121,6 @@ function Sheet({ title, version }: { title: string; version: SongVersion }) {
     <section className="grid content-start gap-2">
       <h2>{title}</h2>
       <p className="text-sm text-muted-foreground">
-        {t.sheets.views[version.kind]} ·{' '}
         {t.moderation.versionAndKey(version.revision, version.originalKey)}
       </p>
       {version.melody && (

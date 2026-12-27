@@ -1,7 +1,7 @@
 import { shapeKey } from '@missa/chords';
 import { CapoControl } from '../../ui/capo-control';
 import {
-  shownSheet,
+  sheetView,
   useSongArrangement,
   useMessages,
   usePreferences,
@@ -34,11 +34,11 @@ import { useSheetAutoScroll } from './use-sheet-auto-scroll';
  */
 export function SongMusicianScreen({
   songId,
-  sheet,
+  view,
 }: {
   songId: string;
-  /** Qual cifra abrir (BR58); sem ela, a completa. */
-  sheet?: string | undefined;
+  /** `lyrics` abre só a letra (BR58). */
+  view?: string | undefined;
 }) {
   const t = useMessages();
   const router = useRouter();
@@ -55,7 +55,7 @@ export function SongMusicianScreen({
         <Stage
           songId={songId}
           detail={song.data}
-          sheet={sheet}
+          lyricsOnly={sheetView(song.data, view) === 'lyrics'}
           onExit={leave}
           rehearsing={rehearsing}
           onRehearsingChange={setRehearsing}
@@ -83,14 +83,14 @@ export function SongMusicianScreen({
 function Stage({
   songId,
   detail,
-  sheet,
+  lyricsOnly,
   onExit,
   rehearsing,
   onRehearsingChange,
 }: {
   songId: string;
   detail: SongDetail;
-  sheet: string | undefined;
+  lyricsOnly: boolean;
   onExit: () => void;
   rehearsing: boolean;
   onRehearsingChange: (rehearsing: boolean) => void;
@@ -102,17 +102,16 @@ function Stage({
   const [focused, setFocused] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { autoScroll, sheetProps } = useSheetAutoScroll(songId);
-  const { song } = detail;
-  const { view, version, lyricsOnly } = shownSheet(detail, sheet);
+  const { song, latest } = detail;
   const personalKeyId = `song:${songId}`;
-  const { capo, setCapo } = useSongArrangement(songId, version.originalKey);
+  const { capo, setCapo } = useSongArrangement(songId, latest.originalKey);
   const display = resolveDisplayKey({
-    eventKey: version.originalKey,
+    eventKey: latest.originalKey,
     personalKey: preferences.personalKeys[personalKeyId] ?? null,
   });
   const personal = display.source === 'personal' && (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2] }}>
-      <Badge label={t.musician.songOriginalKey(version.originalKey)} tone="warning" />
+      <Badge label={t.musician.songOriginalKey(latest.originalKey)} tone="warning" />
       <Button
         label={t.musician.backToOriginalKey}
         variant="ghost"
@@ -141,7 +140,8 @@ function Stage({
         }}
       >
         <Title>{song.title}</Title>
-        {view !== 'complete' && <Badge label={t.sheets.views[view]} />}
+        {song.versionOf && <Badge label={t.versions.badges[song.versionOf.kind]} />}
+        {lyricsOnly && <Badge label={t.versions.lyrics} />}
         {!focused && (
           <View
             style={{
@@ -154,21 +154,23 @@ function Stage({
             {!lyricsOnly && <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />}
             <GiveKey soundKey={display.key} />
             <KeyForMyVoice
-              versionId={version.id}
-              originalKey={version.originalKey}
+              versionId={latest.id}
+              originalKey={latest.originalKey}
               currentKey={display.key}
-              melody={version.melody}
+              melody={latest.melody}
               onUse={(key) =>
-                preferences.setPersonalKey(personalKeyId, key === version.originalKey ? null : key)
+                preferences.setPersonalKey(personalKeyId, key === latest.originalKey ? null : key)
               }
             />
           </View>
         )}
-        {view === 'riff' && !focused && <Muted>{t.sheets.tabFixed(version.originalKey)}</Muted>}
+        {song.versionOf?.kind === 'riff' && !focused && (
+          <Muted>{t.versions.tabFixed(latest.originalKey)}</Muted>
+        )}
         {rehearsing && <ListenLinks links={song.links} />}
         <ChordSheet
-          source={version.chordPro}
-          originalKey={version.originalKey}
+          source={latest.chordPro}
+          originalKey={latest.originalKey}
           displayKey={shapeKey(display.key, capo)}
           showChords={preferences.showChords && !lyricsOnly}
           showDiagrams={preferences.showChordDiagrams && !lyricsOnly}
@@ -187,9 +189,9 @@ function Stage({
             <KeyStepper
               label={t.musician.key}
               value={display.key}
-              originalKey={version.originalKey}
+              originalKey={latest.originalKey}
               onChange={(key) =>
-                preferences.setPersonalKey(personalKeyId, key === version.originalKey ? null : key)
+                preferences.setPersonalKey(personalKeyId, key === latest.originalKey ? null : key)
               }
             />
           }

@@ -831,7 +831,7 @@ export const ptBR = {
     proposedArtists: 'Artistas propostos',
     proposedTags: 'Marcações propostas',
     proposedTagsHint: 'Vieram com esta versão e só valem na música se você aprovar.',
-    versionAndKey: (revision: number, key: string) => `Versão ${revision} · tom ${key}`,
+    versionAndKey: (revision: number, key: string) => `Revisão ${revision} · tom ${key}`,
     reports: 'Denúncias',
     by: (name: string) => `Por ${name}`,
     decision: 'Decisão',
@@ -1412,23 +1412,39 @@ export const ptBR = {
     originalKey: (key: string) => `Tom ${key}`,
     /** Rótulo do tom na linha da música, sobre o tom escrito como na cifra. */
     keyLabel: 'Tom',
-    revision: (revision: number) => `Versão ${revision}`,
+    revision: (revision: number) => `Revisão ${revision}`,
   },
-  /** As cifras de uma mesma música, e só a letra, que sai da completa (BR58). */
-  sheets: {
-    label: 'Versões da cifra',
-    views: { complete: 'Completa', simplified: 'Simplificada', riff: 'Riff', lyrics: 'Letra' },
-    kindLabel: 'Qual cifra você vai enviar',
-    kindHint: {
-      complete: 'A cifra principal da música, com todos os acordes.',
-      simplified: 'A mesma música com acordes mais fáceis.',
-      riff: 'Só o riff ou o solo, em tablatura.',
-    },
+  /** A música principal e as versões dela: outro artista, simplificada, riff e só a letra (BR58). */
+  versions: {
+    label: 'Versões',
+    of: (song: string) => `Versões de ${song}`,
+    count: (count: number) => (count === 1 ? '1 versão' : `${count} versões`),
+    principal: 'Principal',
+    kinds: { complete: 'Completa', simplified: 'Simplificada', riff: 'Riff' },
+    lyrics: 'Só a letra',
+    /** O selo na Biblioteca e na página da música, que a principal não tem. */
+    badges: { complete: 'Versão', simplified: 'Versão simplificada', riff: 'Versão riff' },
     /** Os números da tablatura são casas do braço, e não acordes que o app saiba transpor. */
     tabFixed: (key: string) => `A tablatura não muda com o tom: está escrita em ${key}.`,
-    kindRestarts: 'Trocar o tipo recomeça a cifra.',
-    change: 'Trocar a versão da cifra',
-    changeOf: (song: string) => `Trocar a versão da cifra de ${song}`,
+    choice: {
+      label: 'Esta música é',
+      principal: 'Principal',
+      version: 'Versão de outra música',
+      hint: 'Escolha "Versão de outra música" se ela já está na Biblioteca: por outro artista, simplificada ou só o riff.',
+      search: 'Buscar a música principal',
+      results: 'Músicas encontradas',
+      none: 'Nenhuma música encontrada com esse nome.',
+      choose: (title: string, artist: string) => `Escolher ${title}, de ${artist}`,
+      chosen: (title: string, artist: string) => `Versão de ${title}, de ${artist}`,
+      change: 'Escolher outra música',
+      kind: 'O que esta versão traz',
+      missing: 'Escolha a música principal ou marque esta como principal.',
+    },
+    editor: {
+      title: 'Principal ou versão',
+      save: 'Salvar associação',
+      saved: 'Associação salva.',
+    },
   },
   /** A página de um artista: as músicas publicadas com aquele nome. */
   artist: {
@@ -1450,7 +1466,6 @@ export const ptBR = {
     revisionCount: (count: number) => (count === 1 ? '1 revisão' : `${count} revisões`),
     rejected: 'Envio recusado pela moderação',
     proposalTitle: 'Nova versão em moderação',
-    proposalOf: (sheet: string) => `Cifra proposta: ${sheet}`,
     proposalNotice: (key: string) =>
       `A versão publicada continua valendo até a análise. Sua proposta, no tom ${key}:`,
     readingAdjustments: 'Ajustes de leitura',
@@ -1704,10 +1719,12 @@ export const ptBR = {
   /** Cifras de mesmo título numa lista: o que as diferencia. */
   lookalikes: {
     byArtist: (artist: string) => `de ${artist}`,
-    version: (revision: number) => `versão ${revision}`,
+    version: (revision: number) => `revisão ${revision}`,
+    /** Junta-se ao nome, que o leitor de tela diz numa frase só. */
+    kinds: { simplified: 'versão simplificada', riff: 'versão riff' },
     key: (key: string) => `tom ${key}`,
     option: (position: number, count: number) => `opção ${position} de ${count}`,
-    versionAndKey: (revision: number, key: string) => `Versão ${revision} · tom ${key}`,
+    versionAndKey: (revision: number, key: string) => `Revisão ${revision} · tom ${key}`,
     facts: (parts: readonly string[]) => parts.join(' · '),
     showPreview: 'Ver prévia',
     showPreviewOf: (song: string, details: readonly string[]) =>

@@ -1,12 +1,13 @@
-import type { SongListing } from '@missa/api-client';
+import type { OtherVersion, SongListing } from '@missa/api-client';
 import type {
   ArtistSummary,
   CatalogSong,
+  GroupChange,
+  GroupMember,
   LiturgicalMoment,
   LiturgicalSeason,
   MediaProvider,
   MelodyRange,
-  SheetKind,
   SongLinks,
   SongReport,
   SongTagging,
@@ -31,7 +32,6 @@ export interface NewSong {
 export interface NewVersion {
   readonly artists?: readonly string[];
   readonly songId: string;
-  readonly kind: SheetKind;
   readonly revision: number;
   readonly chordPro: string;
   readonly originalKey: string;
@@ -65,6 +65,13 @@ export interface SongRepository {
   pendingVersions(): Promise<SongVersion[]>;
   /** Versão → quem a criou; as do acervo inicial não têm autor e ficam de fora. */
   creatorsOf(versionIds: readonly string[]): Promise<Map<string, string>>;
+  /** Até o fim da transação, uma associação por vez; antes de travar qualquer música. */
+  lockGroups(): Promise<void>;
+  /** Todas as músicas dos grupos a que estas pertencem (BR58). */
+  groupMembers(songIds: readonly string[]): Promise<GroupMember[]>;
+  saveGroupChanges(changes: readonly GroupChange[]): Promise<void>;
+  /** As outras publicadas do grupo da música, a principal primeiro (BR04, BR58). */
+  otherVersions(songId: string): Promise<OtherVersion[]>;
   insertSong(song: NewSong): Promise<CatalogSong>;
   insertVersion(version: NewVersion): Promise<SongVersion>;
   /** Só músicas publicadas (BR04); o texto digitado é literal, sem curingas. */
@@ -118,7 +125,7 @@ export interface StoredContent {
   readonly chordPro: string;
 }
 
-/** A cifra completa publicada mais recente de uma música publicada (BR58). */
+/** A versão publicada mais recente de uma música publicada. */
 export interface StoredCurrentVersion {
   readonly songId: string;
   readonly versionId: string;

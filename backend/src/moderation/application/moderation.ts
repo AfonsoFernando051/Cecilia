@@ -20,6 +20,8 @@ import type {
   SongTagging,
   SongTags,
   User,
+  VersionChoice,
+  VersionOf,
 } from '@missa/domain';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
@@ -36,6 +38,8 @@ export interface ModerationDependencies {
   readonly approvedNote: string;
   /** Como os momentos e tempos aparecem no registro, no idioma do servidor. */
   readonly describeTags: (tags: SongTags) => string;
+  /** De qual música ficou versão, ou que é a principal, no idioma do servidor. */
+  readonly describeVersionOf: (versionOf: VersionOf | null) => string;
 }
 
 export class Moderation {
@@ -91,12 +95,10 @@ export class Moderation {
     const { song, versions } = requireFound(await catalog.entry(songId));
     const reports = await catalog.openReports(songId);
     const viewer = { userId: moderator.id, isModerator: true };
-    const { current, alternatives, proposed } = splitVersions(song, versions, viewer);
+    const { current, proposed } = splitVersions(song, versions, viewer);
     const isNew = song.status === 'pending';
+    const inUse = isNew ? null : (current.at(-1) ?? null);
     const pending = isNew ? (versions.find((v) => v.status === 'pending') ?? null) : proposed;
-    // Comparada com a do mesmo tipo; a primeira de um tipo, com a completa (BR58).
-    const sameKind = [...current, ...alternatives].filter(({ kind }) => kind === pending?.kind);
-    const inUse = isNew ? null : (sameKind.at(-1) ?? current.at(-1) ?? null);
     // Com uma versão em análise, quem a criou; sem ela, quem enviou a música (BR06, BR22).
     const sender = pending
       ? ((await catalog.creatorsOf([pending.id])).get(pending.id) ?? song.submittedBy)
@@ -266,6 +268,24 @@ export class Moderation {
         songId,
         versionId: null,
         note: describeTags(result.value),
+      });
+    });
+  }
+
+  /** Principal ou versão de outra (BR58): vale na hora no campo "Versões" e na busca. */
+  setVersionOf(moderator: User, songId: string, choice: VersionChoice | null): Promise<void> {
+    const { catalog, audit, transactions, describeVersionOf } = this.deps;
+    return transactions.run(async () => {
+      await catalog.lockGroups();
+      const { song } = await this.locked(songId);
+      if (song.status === 'removed') throw new ApplicationError('conflict', 'song-removed');
+      const versionOf = await catalog.setVersionOf(songId, choice);
+      await audit.record({
+        actorId: moderator.id,
+        action: 'tags-changed',
+        songId,
+        versionId: null,
+        note: describeVersionOf(versionOf),
       });
     });
   }

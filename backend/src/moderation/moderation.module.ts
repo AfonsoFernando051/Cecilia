@@ -1,4 +1,4 @@
-import { interfaceMessages, songTagsNote } from '@missa/i18n';
+import { interfaceMessages, songTagsNote, versionOfNote } from '@missa/i18n';
 import { Module } from '@nestjs/common';
 import { CatalogModule, CatalogReview } from '../catalog';
 import { Database, DatabaseModule } from '../database/database';
@@ -31,6 +31,7 @@ import { PostgresAuditLog } from './infrastructure/postgres-audit-log';
           removedAccountName: interfaceMessages.server.removedAccount,
           approvedNote: interfaceMessages.server.versionApproved,
           describeTags: (tags) => songTagsNote(tags, interfaceMessages),
+          describeVersionOf: (versionOf) => versionOfNote(versionOf, interfaceMessages),
         }),
     },
   ],

@@ -48,7 +48,16 @@ export {
   mayProposeVersion,
   splitVersions,
 } from './catalog/versions';
-export { SHEET_KINDS, sheetsInUse, type SheetKind } from './catalog/sheet-kinds';
+export {
+  associate,
+  SHEET_KINDS,
+  type GroupChange,
+  type GroupMember,
+  type MainSong,
+  type SheetKind,
+  type VersionChoice,
+  type VersionOf,
+} from './catalog/song-group';
 export { homeAgenda, type HomeAgenda } from './events/agenda';
 export {
   checkAnotherEventDate,

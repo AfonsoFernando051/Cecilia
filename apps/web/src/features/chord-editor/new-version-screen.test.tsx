@@ -2,7 +2,7 @@ import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { router, setLocation } from '../../test/next-navigation';
+import { router } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { NewVersionScreen } from './new-version-screen';
 
@@ -189,36 +189,5 @@ describe('NewVersionScreen', () => {
     await renderApp(<NewVersionScreen songId={songs.pending} />, { userId: users.bruno });
 
     expect(await screen.findByText('Não encontrado')).toBeTruthy();
-  });
-});
-
-describe('NewVersionScreen: another sheet of the same song (BR58)', () => {
-  const kinds = () => within(screen.getByRole('group', { name: 'Qual cifra você vai enviar' }));
-
-  it('starts the first simplified from the complete one and sends it as simplified', async () => {
-    const user = userEvent.setup();
-    const { mock } = await renderApp(<NewVersionScreen songId={songs.morningLight} />);
-    await sheet();
-
-    await user.click(kinds().getByRole('button', { name: 'Simplificada' }));
-    expect((await sheet()).value).toContain('Luz da ma[D/F#]nhã');
-    fireEvent.change(await sheet(), { target: { value: '[G]Luz da manhã' } });
-    await user.click(screen.getByRole('checkbox', { name: /Declaro que tenho autorização/ }));
-    await user.click(screen.getByRole('button', { name: 'Enviar para moderação' }));
-
-    await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith(`/songs/${songs.morningLight}`),
-    );
-    const detail = await mock.client.songs.get(songs.morningLight);
-    expect(detail.proposed).toMatchObject({ kind: 'simplified', chordPro: '[G]Luz da manhã' });
-    expect(detail.latest.kind).toBe('complete');
-  });
-
-  it('starts the first riff blank, from the sheet that was open', async () => {
-    setLocation(`/songs/${songs.morningLight}/new-version`, 'version=riff');
-    await renderApp(<NewVersionScreen songId={songs.morningLight} />);
-
-    expect((await sheet()).value).toBe('');
-    expect(kinds().getByRole('button', { name: 'Riff', pressed: true })).toBeTruthy();
   });
 });

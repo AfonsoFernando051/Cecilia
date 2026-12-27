@@ -76,7 +76,7 @@ export async function selectBatch(pool: Pool, exclude: string[], limit: number) 
                   WHEN lower(title) ~ 'danç|alegria|animar' THEN 'animacao'
                   WHEN artist LIKE '%/%' THEN 'credito'
                   ELSE 'geral' END AS grupo
-      FROM songs s JOIN LATERAL (SELECT id FROM song_versions WHERE song_id=s.id AND status='published' AND kind='complete' ORDER BY revision DESC LIMIT 1) v ON true
+      FROM songs s JOIN LATERAL (SELECT id FROM song_versions WHERE song_id=s.id AND status='published' ORDER BY revision DESC LIMIT 1) v ON true
       WHERE s.status='published' AND NOT(s.id=ANY($1::uuid[]))
     ) SELECT id,title,artist,themes,moments,youtube,spotify,"versionId" FROM candidates
       ORDER BY row_number() OVER(PARTITION BY grupo ORDER BY md5(id::text)), md5(id::text) LIMIT $2`,

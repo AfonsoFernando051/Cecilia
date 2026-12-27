@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.38.0
+  version: 0.39.0
 servers:
   - url: /api/v1
 security:
@@ -1941,6 +1941,50 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/ModeratorsOnly'
+  /moderation/songs/{songId}/version-of:
+    parameters:
+      - $ref: '#/components/parameters/SongId'
+    put:
+      operationId: setSongVersionOf
+      summary: Associa a música a uma principal, ou a torna principal; fica registrado.
+      description: >-
+        BR58, ADR-051. Associar a uma versão leva à principal dela. A principal que vira versão
+        leva junto as suas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [versionOf]
+              properties:
+                versionOf:
+                  description: Nulo faz da música a principal.
+                  oneOf:
+                    - $ref: '#/components/schemas/VersionChoice'
+                    - type: 'null'
+      responses:
+        '204':
+          description: Associação gravada, ou igual à que já havia
+        '400':
+          description: Principal não publicada (main-not-published) ou a própria música (same-song)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Música retirada (song-removed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ModeratorsOnly'
   /moderation/songs/{songId}/tags:
     parameters:
       - $ref: '#/components/parameters/SongId'
@@ -3724,6 +3768,58 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SongTheme'
+    SheetKind:
+      type: string
+      description: O que uma versão traz da música (BR58).
+      enum: [complete, simplified, riff]
+    VersionChoice:
+      type: object
+      additionalProperties: false
+      required: [songId, kind]
+      properties:
+        songId:
+          type: string
+          format: uuid
+          description: A música publicada de que esta é versão.
+        kind:
+          $ref: '#/components/schemas/SheetKind'
+    VersionOf:
+      type: object
+      required: [kind, main]
+      properties:
+        kind:
+          $ref: '#/components/schemas/SheetKind'
+        main:
+          description: Nulo quando a principal saiu da Biblioteca.
+          oneOf:
+            - type: object
+              required: [id, title, artist]
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                title:
+                  type: string
+                artist:
+                  type: string
+            - type: 'null'
+    OtherVersion:
+      type: object
+      required: [songId, title, artist, principal, kind, originalKey]
+      properties:
+        songId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        artist:
+          type: string
+        principal:
+          type: boolean
+        kind:
+          $ref: '#/components/schemas/SheetKind'
+        originalKey:
+          type: string
     Song:
       type: object
       required: [id, title, artist, artists, status, tags, links]
@@ -3748,6 +3844,9 @@ components:
           type: string
           format: uuid
           description: Presente apenas para quem enviou e para moderadores.
+        versionOf:
+          description: Ausente na música principal (BR58).
+          $ref: '#/components/schemas/VersionOf'
         tags:
           type: object
           required: [moments, seasons, celebrations]
@@ -3801,15 +3900,9 @@ components:
           type: integer
           minimum: 36
           maximum: 88
-    SheetKind:
-      type: string
-      description: >-
-        Qual cifra da música (BR58, ADR-051). A completa é a principal: a busca, as playlists e as
-        sugestões usam só ela.
-      enum: [complete, simplified, riff]
     SongVersion:
       type: object
-      required: [id, songId, kind, revision, chordPro, originalKey, createdAt, status]
+      required: [id, songId, revision, chordPro, originalKey, createdAt, status]
       properties:
         id:
           type: string
@@ -3817,11 +3910,8 @@ components:
         songId:
           type: string
           format: uuid
-        kind:
-          $ref: '#/components/schemas/SheetKind'
         revision:
           type: integer
-          description: Numera todas as cifras da música, de qualquer tipo.
           minimum: 1
         chordPro:
           type: string
@@ -3850,19 +3940,18 @@ components:
           $ref: '#/components/schemas/SongTagging'
     SongDetail:
       type: object
-      required: [song, versions, alternatives, latest, proposed, rejected, canPropose, reportedByMe]
+      required:
+        [song, versions, latest, proposed, rejected, canPropose, reportedByMe, otherVersions]
       properties:
         song:
           $ref: '#/components/schemas/Song'
+        otherVersions:
+          type: array
+          description: As outras publicadas do mesmo grupo, a principal primeiro (BR58).
+          items:
+            $ref: '#/components/schemas/OtherVersion'
         versions:
           type: array
-          items:
-            $ref: '#/components/schemas/SongVersion'
-        alternatives:
-          type: array
-          description: >-
-            As publicadas dos outros tipos, como a simplificada. `versions` e `latest` trazem só a
-            completa.
           items:
             $ref: '#/components/schemas/SongVersion'
         latest:
@@ -3945,9 +4034,6 @@ components:
       additionalProperties: false
       required: [chordPro, originalKey]
       properties:
-        kind:
-          description: Ausente, é a completa.
-          $ref: '#/components/schemas/SheetKind'
         chordPro:
           type: string
           description: ChordPro sem erros de sintaxe.
@@ -3979,6 +4065,9 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        versionOf:
+          description: Ausente, a música é a principal (BR58).
+          $ref: '#/components/schemas/VersionChoice'
         artists:
           type: array
           description: >-

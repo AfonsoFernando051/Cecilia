@@ -6,6 +6,8 @@ import type {
   SongReport,
   SongTags,
   SongVersion,
+  VersionChoice,
+  VersionOf,
 } from '@missa/domain';
 
 /**
@@ -30,6 +32,10 @@ export interface CatalogForReview {
   saveSongStatus(song: CatalogSong): Promise<void>;
   saveSongLinks(songId: string, links: SongLinks): Promise<void>;
   saveSongTags(songId: string, tags: SongTags): Promise<void>;
+  /** Uma associação por vez; antes de travar a música. */
+  lockGroups(): Promise<void>;
+  /** Associa a música a outra, ou a torna principal; devolve de qual ela ficou versão (BR58). */
+  setVersionOf(songId: string, choice: VersionChoice | null): Promise<VersionOf | null>;
 }
 
 /** O que este módulo precisa das contas: os nomes de exibição. */

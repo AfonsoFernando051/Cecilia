@@ -16,7 +16,6 @@ const song: CatalogSong = {
 const version = (revision: number, status: SongVersion['status']): SongVersion => ({
   id: `v${revision}`,
   songId: 'song-1',
-  kind: 'complete',
   revision,
   chordPro: '[G]letra fictícia',
   originalKey: 'G',

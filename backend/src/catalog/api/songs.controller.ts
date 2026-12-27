@@ -3,7 +3,6 @@ import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
   MAX_SONG_ARTISTS,
-  SHEET_KINDS,
   SONG_THEMES,
 } from '@missa/domain';
 import { songLinksSchema } from './song-links.schema';
@@ -23,6 +22,7 @@ import {
 import { z } from 'zod';
 import { CurrentUser } from '../../identity';
 import { Songs } from '../application/songs';
+import { versionChoiceSchema } from './version-choice.schema';
 
 const MAX_SHEET_LENGTH = 20_000;
 
@@ -46,10 +46,10 @@ const submissionSchema = z.strictObject({
   seasons: z.array(z.enum(LITURGICAL_SEASONS)).max(LITURGICAL_SEASONS.length).optional(),
   themes: z.array(z.enum(SONG_THEMES)).max(SONG_THEMES.length).optional(),
   links: songLinksSchema.optional(),
+  versionOf: versionChoiceSchema.optional(),
   ...sheetFields,
 });
 const proposalSchema = z.strictObject({
-  kind: z.enum(SHEET_KINDS).optional(),
   links: songLinksSchema.optional(),
   artists: z.array(name).min(1).max(MAX_SONG_ARTISTS).optional(),
   tags: songTagsSchema.optional(),

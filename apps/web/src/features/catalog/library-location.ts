@@ -31,11 +31,11 @@ export function fromLibrary(path: string, library: string): string {
   return `${path}${path.includes('?') ? '&' : '?'}back=${encodeURIComponent(library)}`;
 }
 
-/** O parâmetro do endereço que diz qual cifra da música abrir (BR58); sem ele, a completa. */
-export const SHEET_PARAM = 'version';
+/** O parâmetro do endereço que pede só a letra (BR58); sem ele, a cifra. */
+export const VIEW_PARAM = 'view';
 
-export const withSheet = (path: string, view: SheetView): string =>
-  view === 'complete' ? path : `${path}?${SHEET_PARAM}=${view}`;
+export const withView = (path: string, view: SheetView): string =>
+  view === 'sheet' ? path : `${path}?${VIEW_PARAM}=${view}`;
 
 /** O ponto da Biblioteca que esta tela recebeu no endereço. */
 export function useLibraryBack(): string {

@@ -37,12 +37,6 @@ interface SongSpec {
   readonly submittedBy?: string;
   readonly body: readonly string[];
   readonly previousBody?: readonly string[];
-  /** Outras cifras da mesma música, como a simplificada (BR58). */
-  readonly others?: readonly {
-    readonly kind: Exclude<SheetKind, 'complete'>;
-    readonly key: string;
-    readonly body: readonly string[];
-  }[];
 }
 
 const ARTIST = 'Grupo Exemplo (fictício)';
@@ -80,29 +74,16 @@ function toFixture(spec: SongSpec): SongFixture {
         celebrations: spec.celebrations ?? [],
       },
     },
-    versions: [
-      ...bodies.map((body, index): SongVersion => ({
-        id: `${spec.id}-v${index + 1}`,
-        songId: spec.id,
-        kind: 'complete',
-        revision: index + 1,
-        chordPro: chordPro(spec, body),
-        originalKey: spec.key,
-        ...(spec.melody ? { melody: spec.melody } : {}),
-        createdAt: CREATED_AT,
-        status: spec.status === 'pending' ? 'pending' : 'published',
-      })),
-      ...(spec.others ?? []).map(({ kind, key, body }, index): SongVersion => ({
-        id: `${spec.id}-${kind}`,
-        songId: spec.id,
-        kind,
-        revision: bodies.length + index + 1,
-        chordPro: chordPro({ ...spec, key }, body),
-        originalKey: key,
-        createdAt: CREATED_AT,
-        status: 'published',
-      })),
-    ],
+    versions: bodies.map((body, index) => ({
+      id: `${spec.id}-v${index + 1}`,
+      songId: spec.id,
+      revision: index + 1,
+      chordPro: chordPro(spec, body),
+      originalKey: spec.key,
+      ...(spec.melody ? { melody: spec.melody } : {}),
+      createdAt: CREATED_AT,
+      status: spec.status === 'pending' ? 'pending' : 'published',
+    })),
   };
 }
 
@@ -150,37 +131,6 @@ const specs: readonly SongSpec[] = [
       '[G]Vem, ma[A]nhã, [F#m7]vem cla[Bm7]rear',
       '[Em7]o ca[A]minho a pre[D]parar',
       '{end_of_chorus}',
-    ],
-    others: [
-      {
-        kind: 'simplified',
-        key: 'C',
-        body: [
-          '{start_of_verse}',
-          '[C]Vela acesa na ja[G]nela',
-          '[Am]a espera se faz [F]canção',
-          '[Dm]cada passo é sen[G]tinela',
-          '[C]no silêncio do cora[G]ção',
-          '{end_of_verse}',
-          '',
-          '{start_of_chorus: Refrão}',
-          '[F]Vem, ma[G]nhã, vem cla[Am]rear',
-          '[Dm]o ca[G]minho a pre[C]parar',
-          '{end_of_chorus}',
-        ],
-      },
-      {
-        kind: 'riff',
-        key: 'D',
-        body: [
-          '{start_of_tab: Introdução}',
-          'e|-----2-----0-----|',
-          'B|---3---3-----2---|',
-          'G|-2-------2-------|',
-          'D|-0---------------|',
-          '{end_of_tab}',
-        ],
-      },
     ],
   },
   {
@@ -324,6 +274,48 @@ const specs: readonly SongSpec[] = [
     ],
   },
   {
+    id: 'song-gratitude-choir',
+    title: 'Gratidão',
+    artist: CHOIR,
+    key: 'E',
+    moments: ['thanksgiving'],
+    themes: ['moments', 'adoration'],
+    body: [
+      '[E]Obrigado pelo [A]dia',
+      '[C#m]pela mesa, [B]pela [E]luz',
+      '[E]pela simples ale[A]gria',
+      '[B]que o caminho nos con[E]duz',
+    ],
+  },
+  {
+    id: 'song-gratitude-simplified',
+    title: 'Gratidão',
+    key: 'G',
+    moments: ['thanksgiving'],
+    themes: ['moments', 'adoration'],
+    body: [
+      '[G]Obrigado pelo [C]dia',
+      '[Am]pela mesa, [D]pela [G]luz',
+      '[Em]pela simples ale[C]gria',
+      '[Am]que o caminho nos con[D]duz',
+    ],
+  },
+  {
+    id: 'song-gratitude-riff',
+    title: 'Gratidão',
+    key: 'G',
+    moments: ['thanksgiving'],
+    themes: ['moments', 'adoration'],
+    body: [
+      '{start_of_tab: Introdução}',
+      'e|-----3-----0-----|',
+      'B|---0---0-----1---|',
+      'G|-0-------0-------|',
+      'D|-----------------|',
+      '{end_of_tab}',
+    ],
+  },
+  {
     id: 'song-sending',
     title: 'Envio',
     key: 'A',
@@ -409,6 +401,17 @@ const specs: readonly SongSpec[] = [
     status: 'removed',
     body: ['[C]Conteúdo retirado após de[G]núncia (exemplo)'],
   },
+];
+
+/** Versões de outra música, por outro artista ou com outra cifra (BR58). */
+export const versionFixtures: readonly {
+  readonly songId: string;
+  readonly mainId: string;
+  readonly kind: SheetKind;
+}[] = [
+  { songId: 'song-gratitude-choir', mainId: 'song-gratitude', kind: 'complete' },
+  { songId: 'song-gratitude-simplified', mainId: 'song-gratitude', kind: 'simplified' },
+  { songId: 'song-gratitude-riff', mainId: 'song-gratitude', kind: 'riff' },
 ];
 
 export const songFixtures: readonly SongFixture[] = specs.map(toFixture);

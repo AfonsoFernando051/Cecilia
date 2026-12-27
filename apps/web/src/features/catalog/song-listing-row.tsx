@@ -22,7 +22,7 @@ interface SongListingRowProps {
 export function SongListingRow({ song, library }: SongListingRowProps) {
   const t = useMessages();
   const moments = song.tags.moments.map((moment) => t.moments[moment]);
-  const tagged = moments.length > 0 || song.tags.themes.length > 0;
+  const tagged = song.versionOf || moments.length > 0 || song.tags.themes.length > 0;
   return (
     <li>
       <Link
@@ -34,6 +34,9 @@ export function SongListingRow({ song, library }: SongListingRowProps) {
           <span className="text-sm break-words text-muted-foreground">{song.artist}</span>
           {tagged && (
             <span className="mt-1 flex flex-wrap items-center gap-1.5">
+              {song.versionOf && (
+                <span className="badge">{t.versions.badges[song.versionOf.kind]}</span>
+              )}
               {moments.length > 0 && <span className="rubric me-0.5">{moments.join(' · ')}</span>}
               {song.tags.themes.map((theme) => (
                 <ThemeSeal key={theme} theme={theme} />

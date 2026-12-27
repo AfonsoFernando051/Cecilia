@@ -236,7 +236,11 @@ describe('SetlistSection for editors', () => {
 
     await fireEvent.press(button('Adicionar música'));
     await fireEvent.changeText(screen.getByLabelText('Buscar no catálogo'), 'gratidao');
-    await fireEvent.press(await screen.findByLabelText('Escolher Gratidão'));
+    await fireEvent.press(
+      await screen.findByLabelText(
+        'Escolher Gratidão, de Grupo Exemplo (fictício), revisão 1, tom G',
+      ),
+    );
 
     await waitFor(() => expect(titles().at(-1)).toBe('Gratidão'));
   });
@@ -408,25 +412,5 @@ describe('SetlistSection export (ADR-045)', () => {
     expect(alert).toHaveBeenLastCalledWith('Conteúdo do PDF', undefined, expect.any(Array));
     expect(buttons().map(({ text }) => text)).toEqual(['Cancelar', 'Somente letra', 'Com cifra']);
     alert.mockRestore();
-  });
-});
-
-describe('SetlistSection: which sheet of the song the event uses (BR58)', () => {
-  it('changes the sheet of an item and keeps the key of the event', async () => {
-    const VIGIL = 'Caminho de Vigília';
-    const { mock } = await nextSunday();
-    await screen.findByText(VIGIL);
-
-    await chooseFor(VIGIL, `Trocar a versão da cifra de ${VIGIL}`);
-    await fireEvent.press(screen.getByRole('radio', { name: 'Simplificada · Tom C' }));
-
-    expect(await screen.findByText('Simplificada')).toBeTruthy();
-    await press('Salvar rascunho');
-    await waitFor(async () =>
-      expect((await mock.client.setlists.get(events.nextSundayMass)).draft.items[0]).toMatchObject({
-        songVersionId: 'song-vigil-path-simplified',
-        eventKey: 'D',
-      }),
-    );
   });
 });

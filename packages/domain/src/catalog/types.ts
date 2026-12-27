@@ -3,7 +3,7 @@ import type { SongLinks } from './media-links';
 import type { SongTheme } from './themes';
 import type { ArtistRef } from './artists';
 import type { MelodyRange } from './melody';
-import type { SheetKind } from './sheet-kinds';
+import type { VersionOf } from './song-group';
 
 export type SongStatus = 'published' | 'pending' | 'rejected' | 'removed';
 
@@ -30,6 +30,8 @@ export interface CatalogSong {
   readonly tags: SongTags;
   /** Onde ouvir a música: vale para todas as versões dela (BR19). */
   readonly links: SongLinks;
+  /** Ausente quando a música é a principal (BR58). */
+  readonly versionOf?: VersionOf;
 }
 
 /** Pendente até a moderação aprovar; só então entra em repertórios e downloads. */
@@ -39,8 +41,6 @@ export type VersionStatus = 'published' | 'pending' | 'rejected';
 export interface SongVersion {
   readonly id: string;
   readonly songId: string;
-  /** Completa, simplificada ou só o riff (BR58). */
-  readonly kind: SheetKind;
   readonly revision: number;
   readonly chordPro: string;
   readonly originalKey: string;

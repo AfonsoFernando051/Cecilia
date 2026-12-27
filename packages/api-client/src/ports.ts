@@ -36,6 +36,7 @@ import type {
   SuggestionReason,
   User,
   MelodyRange,
+  VersionChoice,
 } from '@missa/domain';
 
 /**
@@ -215,13 +216,21 @@ export interface SongListing extends CatalogSong {
   readonly current?: PublishedVersionSummary;
 }
 
+/** Outra música da Biblioteca do mesmo grupo: a principal ou uma versão dela (BR58). */
+export interface OtherVersion {
+  readonly songId: string;
+  readonly title: string;
+  readonly artist: string;
+  readonly principal: boolean;
+  /** `complete` na principal. */
+  readonly kind: SheetKind;
+  readonly originalKey: string;
+}
+
 export interface SongDetail {
   readonly song: CatalogSong;
-  /** A cifra completa: a em uso e as anteriores. */
   readonly versions: readonly SongVersion[];
-  /** As publicadas dos outros tipos, como a simplificada (BR58); vazio quando não há. */
-  readonly alternatives: readonly SongVersion[];
-  /** Versão completa em uso; uma proposta pendente nunca ocupa este lugar. */
+  /** Versão em uso; uma proposta pendente nunca ocupa este lugar. */
   readonly latest: SongVersion;
   /** Proposta aguardando moderação, visível só ao autor e a moderadores. */
   readonly proposed: SongVersion | null;
@@ -229,11 +238,11 @@ export interface SongDetail {
   /** Última recusa ainda não superada, visível ao autor e a moderadores. */
   readonly rejected: SongVersion | null;
   readonly reportedByMe: boolean;
+  /** A principal primeiro, depois por artista; vazio quando a música não tem outras (BR58). */
+  readonly otherVersions: readonly OtherVersion[];
 }
 
 export interface VersionProposal {
-  /** Ausente, é a completa (BR58). */
-  readonly kind?: SheetKind;
   readonly artists?: readonly string[];
   readonly chordPro: string;
   readonly originalKey: string;
@@ -263,6 +272,8 @@ export interface SongSubmission {
   readonly themes?: readonly SongTheme[];
   /** Onde ouvir; conferido pela moderação junto com a cifra (BR19). */
   readonly links?: SongLinks;
+  /** De qual música publicada esta é versão; ausente quando é a principal (BR58). */
+  readonly versionOf?: VersionChoice;
 }
 
 export interface ArtistSearchInput {
@@ -337,6 +348,8 @@ export interface ModerationApi {
   setSongLinks(songId: string, links: SongLinks): Promise<void>;
   /** Troca os momentos, tempos e categorias; também vale na hora e fica registrada. */
   setSongTags(songId: string, tagging: SongTagging): Promise<void>;
+  /** Associa a música a outra, ou a torna principal com `null`; vale na hora (BR58). */
+  setVersionOf(songId: string, choice: VersionChoice | null): Promise<void>;
 }
 
 export interface SongSuggestion {

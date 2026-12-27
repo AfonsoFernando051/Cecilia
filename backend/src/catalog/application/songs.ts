@@ -24,17 +24,18 @@ import type {
   LiturgicalMoment,
   LiturgicalSeason,
   MelodyRange,
-  SheetKind,
   SongLinks,
   SongTagging,
   SongTheme,
   SongVersion,
+  VersionChoice,
   Viewer,
 } from '@missa/domain';
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { Ids, Transactions } from '../../kernel/application/ports';
 import type { ReportRepository, SongRepository } from './ports';
+import { setVersionOf } from './song-groups';
 
 const MAX_PAGE_SIZE = 100;
 /** O que a coluna `songs.artist` comporta. */
@@ -68,8 +69,6 @@ export interface SheetInput {
  * a moderação aprova.
  */
 export interface ProposalInput extends SheetInput {
-  /** Ausente, é a completa (BR58). */
-  readonly kind?: SheetKind | undefined;
   readonly links?: Partial<SongLinks> | undefined;
   readonly artists?: readonly string[] | undefined;
   readonly tags?: SongTagging | undefined;
@@ -83,13 +82,24 @@ export interface SubmissionInput extends SheetInput {
   readonly seasons?: readonly LiturgicalSeason[] | undefined;
   readonly themes?: readonly SongTheme[] | undefined;
   readonly links?: Partial<SongLinks> | undefined;
+  /** De qual música publicada esta é versão; ausente quando é a principal (BR58). */
+  readonly versionOf?: VersionChoice | undefined;
 }
 
 /** Quem enviou aparece só para a própria pessoa e para moderadores. */
 function visibleTo(song: CatalogSong, viewer: Viewer): CatalogSong {
   if (viewer.isModerator || isSongAuthor(song, viewer)) return song;
-  const { id, title, artist, artists, status, tags, links } = song;
-  return { id, title, artist, artists, status, tags, links };
+  const { id, title, artist, artists, status, tags, links, versionOf } = song;
+  return {
+    id,
+    title,
+    artist,
+    artists,
+    status,
+    tags,
+    links,
+    ...(versionOf ? { versionOf } : {}),
+  };
 }
 
 /** Conteúdo invisível responde como inexistente, sem revelar que existe (BR04). */
@@ -154,19 +164,19 @@ export class Songs {
 
   async detail(viewer: Viewer, songId: string): Promise<SongDetail> {
     const { song, versions } = await this.visibleEntry(viewer, songId);
-    const { current, alternatives, proposed, rejected } = splitVersions(song, versions, viewer);
+    const { current, proposed, rejected } = splitVersions(song, versions, viewer);
     const latest = current.at(-1);
     if (!latest) throw new ApplicationError('not-found');
     const reports = await this.deps.reports.open(songId);
     return {
       song: visibleTo(song, viewer),
       versions: current,
-      alternatives,
       latest,
       proposed,
       rejected,
       canPropose: canProposeVersion(song, versions, viewer),
       reportedByMe: reports.some((report) => report.reporterId === viewer.userId),
+      otherVersions: song.status === 'published' ? await this.deps.songs.otherVersions(songId) : [],
     };
   }
 
@@ -214,15 +224,16 @@ export class Songs {
       });
       await songs.insertVersion({
         songId: song.id,
-        // Toda música começa pela completa; as outras entram depois (BR58).
-        kind: 'complete',
         revision: 1,
         chordPro: input.chordPro,
         originalKey: input.originalKey,
         melody: melody.value,
         createdBy: viewer.userId,
       });
-      return song;
+      if (!input.versionOf) return song;
+      await songs.lockGroups();
+      const versionOf = await setVersionOf(songs, song.id, input.versionOf);
+      return { ...song, ...(versionOf ? { versionOf } : {}) };
     });
   }
 
@@ -251,7 +262,6 @@ export class Songs {
       return songs.insertVersion({
         ...(artists ? { artists } : {}),
         songId,
-        kind: sheet.kind ?? 'complete',
         revision: (versions.at(-1)?.revision ?? 0) + 1,
         chordPro: sheet.chordPro,
         originalKey: sheet.originalKey,

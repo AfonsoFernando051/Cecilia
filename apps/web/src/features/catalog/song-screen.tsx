@@ -2,13 +2,7 @@
 
 import { shapeKey } from '@missa/chords';
 import { CapoControl } from '../../components/capo-control';
-import {
-  shownSheet,
-  useMessages,
-  useSong,
-  useSongArrangement,
-  type SheetView,
-} from '@missa/app-core';
+import { sheetView, useSongArrangement, useSong, useMessages } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 
 import { ChevronLeft } from 'lucide-react';
@@ -21,10 +15,10 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { AddToPlaylist } from './add-to-playlist';
-import { fromLibrary, SHEET_PARAM, useLibraryBack, withSheet } from './library-location';
+import { fromLibrary, useLibraryBack, VIEW_PARAM, withView } from './library-location';
 import { ReportSong } from './report-song';
-import { SheetChoice } from './sheet-choice';
 import { SongShare } from './song-share';
+import { SongVersionsField } from './song-versions-field';
 import { ListenLinks } from '../../components/listen-links';
 
 export function SongScreen({ songId }: { songId: string }) {
@@ -38,21 +32,13 @@ export function SongScreen({ songId }: { songId: string }) {
 function SongDetails({ detail }: { detail: SongDetail }) {
   const t = useMessages();
   const { song, latest, versions, proposed, rejected, canPropose, reportedByMe } = detail;
-  const library = useLibraryBack();
-  const { view, version, lyricsOnly } = shownSheet(detail, useSearchParams().get(SHEET_PARAM));
   const { capo, setCapo, readingKey, setReadingKey } = useSongArrangement(
     song.id,
-    version.originalKey,
+    latest.originalKey,
   );
-  // A playlist toca sempre a completa (BR58): o tom que ela guarda parte do tom dessa cifra.
-  const complete = useSongArrangement(song.id, latest.originalKey);
-  // O endereço guarda a escolha: recarregar e voltar do modo músico caem na mesma cifra.
-  const choose = (next: SheetView) =>
-    window.history.replaceState(
-      null,
-      '',
-      fromLibrary(withSheet(`/songs/${song.id}`, next), library),
-    );
+  const library = useLibraryBack();
+  const view = sheetView(detail, useSearchParams().get(VIEW_PARAM));
+  const lyricsOnly = view === 'lyrics';
 
   return (
     <article className="grid gap-6">
@@ -71,18 +57,15 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           (song.status === 'published' || canPropose) && (
             <>
               {song.status === 'published' && (
-                <ButtonLink href={fromLibrary(withSheet(`/play/song/${song.id}`, view), library)}>
+                <ButtonLink href={fromLibrary(withView(`/play/song/${song.id}`, view), library)}>
                   {t.song.openMusicianMode}
                 </ButtonLink>
               )}
               {song.status === 'published' && (
-                <AddToPlaylist songId={song.id} arrangement={{ key: complete.readingKey, capo }} />
+                <AddToPlaylist songId={song.id} arrangement={{ key: readingKey, capo }} />
               )}
               {canPropose && (
-                <ButtonLink
-                  variant="outline"
-                  href={withSheet(`/songs/${song.id}/new-version`, lyricsOnly ? 'complete' : view)}
-                >
+                <ButtonLink variant="outline" href={`/songs/${song.id}/new-version`}>
                   {t.song.proposeVersion}
                 </ButtonLink>
               )}
@@ -93,6 +76,9 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           <div className="flex flex-wrap items-center gap-2">
             {song.status !== 'published' && (
               <span className="badge badge-warning">{t.songStatuses[song.status]}</span>
+            )}
+            {song.versionOf && (
+              <span className="badge">{t.versions.badges[song.versionOf.kind]}</span>
             )}
             {song.tags.moments.map((moment) => (
               <span key={moment} className="badge">
@@ -125,7 +111,6 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           <h2 id="proposal-title" className="text-lg">
             {t.song.proposalTitle}
           </h2>
-          <p className="font-semibold">{t.song.proposalOf(t.sheets.views[proposed.kind])}</p>
           <p>{t.song.proposalNotice(proposed.originalKey)}</p>
           <div className="panel p-4">
             <TransposedChordSheet
@@ -136,8 +121,8 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           </div>
         </section>
       )}
+      <SongVersionsField detail={detail} />
       <ListenLinks links={song.links} />
-      <SheetChoice detail={detail} selected={view} onSelect={choose} />
       {!lyricsOnly && (
         <section
           aria-label={t.song.readingAdjustments}
@@ -151,24 +136,26 @@ function SongDetails({ detail }: { detail: SongDetail }) {
               <KeyStepper
                 label={t.song.readingKey}
                 value={readingKey}
-                originalKey={version.originalKey}
+                originalKey={latest.originalKey}
                 onChange={setReadingKey}
               />
             </div>
             <CapoControl soundKey={readingKey} value={capo} onChange={setCapo} />
           </div>
           <p className="text-sm text-muted-foreground">
-            {t.song.readingKeyHint(version.originalKey)}
+            {t.song.readingKeyHint(latest.originalKey)}
           </p>
-          {view === 'riff' && (
-            <p className="text-sm font-semibold">{t.sheets.tabFixed(version.originalKey)}</p>
+          {song.versionOf?.kind === 'riff' && (
+            <p className="text-sm text-muted-foreground">
+              {t.versions.tabFixed(latest.originalKey)}
+            </p>
           )}
         </section>
       )}
       <div className="panel p-4">
         <TransposedChordSheet
-          source={version.chordPro}
-          originalKey={version.originalKey}
+          source={latest.chordPro}
+          originalKey={latest.originalKey}
           displayKey={shapeKey(readingKey, capo)}
           showChords={!lyricsOnly}
           showRiffs={!lyricsOnly}

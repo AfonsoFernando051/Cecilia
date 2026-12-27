@@ -13,12 +13,7 @@ const song: CatalogSong = {
   tags: { moments: ['entrance'], seasons: [], themes: [], celebrations: [] },
 };
 
-const version = (
-  revision: number,
-  status: SongVersion['status'],
-  kind: SongVersion['kind'] = 'complete',
-): SongVersion => ({
-  kind,
+const version = (revision: number, status: SongVersion['status']): SongVersion => ({
   id: `song-1-v${revision}`,
   songId: 'song-1',
   revision,
@@ -53,48 +48,16 @@ describe('canViewVersion', () => {
 });
 
 describe('splitVersions', () => {
-  describe('with other kinds of the same song (BR58)', () => {
-    const complete = version(1, 'published');
-    const simplified = version(2, 'published', 'simplified');
-
-    it('never puts another kind in the place of the complete sheet', () => {
-      const split = splitVersions(song, [complete, simplified], stranger);
-
-      expect(split.current).toEqual([complete]);
-      expect(split.alternatives).toEqual([simplified]);
-    });
-
-    it('keeps the proposal of one kind when another got a newer version', () => {
-      const pending = version(3, 'pending', 'riff');
-      const split = splitVersions(song, [complete, simplified, pending], author);
-
-      expect(split.proposed).toEqual(pending);
-      expect(split.alternatives).toEqual([simplified]);
-    });
-
-    it('tells a rejection until the same kind is published, whatever the others got', () => {
-      const rejected = version(3, 'rejected', 'riff');
-      const newer = version(4, 'published');
-
-      expect(splitVersions(song, [complete, rejected, newer], author).rejected).toEqual(rejected);
-      expect(
-        splitVersions(song, [complete, rejected, version(5, 'published', 'riff')], author).rejected,
-      ).toBeNull();
-    });
-  });
-
   const history = [version(1, 'published'), version(2, 'published'), version(3, 'pending')];
 
   it('keeps the published history and hands the proposal only to who may see it', () => {
     expect(splitVersions(song, history, author)).toEqual({
       current: [history[0], history[1]],
-      alternatives: [],
       proposed: history[2],
       rejected: null,
     });
     expect(splitVersions(song, history, stranger)).toEqual({
       current: [history[0], history[1]],
-      alternatives: [],
       proposed: null,
       rejected: null,
     });
@@ -106,13 +69,11 @@ describe('splitVersions', () => {
 
     expect(splitVersions(pendingSong, [first], author)).toEqual({
       current: [first],
-      alternatives: [],
       proposed: null,
       rejected: null,
     });
     expect(splitVersions(pendingSong, [first], stranger)).toEqual({
       current: [],
-      alternatives: [],
       proposed: null,
       rejected: null,
     });

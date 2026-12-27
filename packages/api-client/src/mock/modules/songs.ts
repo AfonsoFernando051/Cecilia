@@ -25,6 +25,7 @@ import {
   type Viewer,
 } from '@missa/domain';
 import { resolveArtists } from './artist-credit';
+import { createSongGroups } from './song-groups';
 import { ApiError } from '../../errors';
 import type { Page, SongDetail, SongListing, SongSearchInput, SongsApi } from '../../ports';
 import type { MockContext } from '../context';
@@ -48,9 +49,7 @@ function matches(song: CatalogSong, input: SongSearchInput): boolean {
 }
 
 function listingOf(song: CatalogSong, versions: readonly SongVersion[]): SongListing {
-  const latest = versions
-    .filter((version) => version.status === 'published' && version.kind === 'complete')
-    .at(-1);
+  const latest = versions.filter((version) => version.status === 'published').at(-1);
   if (!latest) return song;
   return { ...song, current: { originalKey: latest.originalKey, revision: latest.revision } };
 }
@@ -63,6 +62,7 @@ function melodyOf({ melody }: { readonly melody?: MelodyRange }): { melody?: Mel
 }
 
 export function createSongsApi(ctx: MockContext): SongsApi {
+  const groups = createSongGroups(ctx);
   const findEntry = (songId: string) => ctx.db().songs.find((entry) => entry.song.id === songId);
   const publishedSongs = () => (ctx.settings().emptyCatalog ? [] : ctx.db().songs);
 
@@ -92,7 +92,7 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         matching,
         (entry) => `${entry.song.title} ${entry.song.artist}`,
         input.query,
-      ).map((entry) => listingOf(entry.song, entry.versions));
+      ).map((entry) => listingOf(groups.describe(entry.song), entry.versions));
       const result: Page<SongListing> = {
         items: found.slice((page - 1) * pageSize, page * pageSize),
         page,
@@ -127,17 +127,13 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       const entry = findEntry(songId);
       // Conteúdo não visível responde como inexistente, sem revelar que existe.
       if (!entry || !canViewSong(entry.song, viewer)) throw new ApiError('not_found');
-      const { current, alternatives, proposed, rejected } = splitVersions(
-        entry.song,
-        entry.versions,
-        viewer,
-      );
+      const { current, proposed, rejected } = splitVersions(entry.song, entry.versions, viewer);
       const latest = current[current.length - 1];
       if (!latest) throw new ApiError('not_found');
       const detail: SongDetail = {
-        song: entry.song,
+        song: groups.describe(entry.song),
+        otherVersions: entry.song.status === 'published' ? groups.otherVersions(songId) : [],
         versions: current,
-        alternatives,
         latest,
         proposed,
         canPropose: canProposeVersion(entry.song, entry.versions, viewer),
@@ -187,7 +183,6 @@ export function createSongsApi(ctx: MockContext): SongsApi {
       const version: SongVersion = {
         id: `${songId}-v${revision}`,
         songId,
-        kind: input.kind ?? 'complete',
         revision,
         chordPro: input.chordPro,
         originalKey: input.originalKey,
@@ -255,10 +250,10 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         tags: { ...tags, celebrations: [] },
         links: links.value,
       };
+      if (input.versionOf) groups.requirePublished(input.versionOf.songId);
       const version: SongVersion = {
         id: `${id}-v1`,
         songId: id,
-        kind: 'complete',
         revision: 1,
         chordPro: input.chordPro,
         originalKey: input.originalKey,
@@ -267,7 +262,8 @@ export function createSongsApi(ctx: MockContext): SongsApi {
         status: 'pending',
       };
       ctx.db().songs.push({ song, versions: [version] });
-      return copy(song);
+      if (input.versionOf) groups.assign(id, input.versionOf);
+      return copy(groups.describe(song));
     },
   };
 }
