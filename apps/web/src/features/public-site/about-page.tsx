@@ -132,6 +132,7 @@ function DemoVideo() {
         height={720}
         className="aspect-video w-full rounded-2xl bg-[#13213e]"
       >
+        <source src="/brand/cecilia-demo.webm" type='video/webm; codecs="vp9"' />
         <source src="/brand/cecilia-demo.mp4" type="video/mp4" />
         <a href="/brand/cecilia-demo.mp4">{demo.label}</a>
       </video>
