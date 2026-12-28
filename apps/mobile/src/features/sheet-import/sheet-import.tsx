@@ -1,5 +1,6 @@
 import {
   PdfReadError,
+  sheetFileKind,
   useChordSheetImport,
   type ImportedChordSheet,
   useMessages,
@@ -29,7 +30,7 @@ interface Reading {
   readonly finish: (result: PdfReadResult) => Promise<void>;
 }
 
-interface PdfImportProps {
+interface SheetImportProps {
   readonly onImport: (sheet: ImportedChordSheet) => void;
   /** Volta ao texto de antes da importação; `null` quando não há o que desfazer. */
   readonly onUndo: (() => void) | null;
@@ -45,12 +46,12 @@ function discard(file: File) {
 }
 
 /**
- * Importa para o editor a cifra de um PDF com texto. O arquivo é lido no aparelho e não é
- * enviado: só a cifra convertida segue, depois de conferida, para moderação.
+ * Importa para o editor a cifra de um PDF, de um ChordPro ou de um texto. O arquivo é lido no
+ * aparelho e não é enviado: só a cifra convertida segue, depois de conferida, para moderação.
  */
-export function PdfImport({ onImport, onUndo }: PdfImportProps) {
+export function SheetImport({ onImport, onUndo }: SheetImportProps) {
   const t = useMessages();
-  const { state, importPdf, dismiss } = useChordSheetImport();
+  const { state, importPdf, importText, refuse, dismiss } = useChordSheetImport();
   const [reading, setReading] = useState<Reading | null>(null);
   const [pickerFailed, setPickerFailed] = useState(false);
 
@@ -74,7 +75,8 @@ export function PdfImport({ onImport, onUndo }: PdfImportProps) {
     setPickerFailed(false);
     try {
       return await DocumentPicker.getDocumentAsync({
-        type: 'application/pdf',
+        // O Android não conhece o tipo de um .cho e o deixaria apagado: a extensão decide depois.
+        type: '*/*',
         copyToCacheDirectory: true,
       });
     } catch {
@@ -89,9 +91,13 @@ export function PdfImport({ onImport, onUndo }: PdfImportProps) {
     if (!asset) return;
     const file = new File(asset.uri);
     try {
-      const sheet = await importPdf({ name: asset.name, size: asset.size ?? file.size }, () =>
-        read(file),
-      );
+      const kind = sheetFileKind(asset.name);
+      if (!kind) return refuse(asset.name);
+      const chosen = { name: asset.name, size: asset.size ?? file.size };
+      const sheet =
+        kind === 'pdf'
+          ? await importPdf(chosen, () => read(file))
+          : await importText(chosen, () => file.bytes());
       if (sheet) onImport(sheet);
     } finally {
       discard(file);

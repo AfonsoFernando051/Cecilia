@@ -86,6 +86,7 @@ export function createCookieSessionApi(
   return {
     ...recoveryRequests(request),
     send: sendForAccount,
+    sendPublic: request,
     onEnded: ending.onEnded,
     onAccountDeleted: deletion.onEnded,
     requestAccountDeletion: (password) => askAccountDeletion(authorized, password),

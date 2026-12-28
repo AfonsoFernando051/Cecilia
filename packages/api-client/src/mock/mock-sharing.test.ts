@@ -110,12 +110,15 @@ describe('sharing a repertoire by link in the demonstration (BR40)', () => {
     });
   });
 
-  it('asks for a session to open a link', async () => {
+  it('opens a link without an account (DEM-120)', async () => {
     await as(users.carla);
     const { code } = await api.sharing.create(events.youthMass);
     await api.session.signOut();
 
-    await expect(api.sharing.open(code)).rejects.toMatchObject({ kind: 'unauthorized' });
+    await expect(api.sharing.open(code)).resolves.toMatchObject({
+      code,
+      event: { title: 'Missa jovem' },
+    });
   });
 });
 

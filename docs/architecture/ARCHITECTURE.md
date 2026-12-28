@@ -1521,6 +1521,28 @@ OpenAPI 0.32.0.
 - A tablatura não é transposta. O riff avisa em que tom foi escrito na página da música e no modo músico dela; no modo músico de um evento não há esse aviso.
 - Desfazer a migração perde as associações; as músicas continuam.
 
+## ADR-052 — Repertório por link sem conta (BR40, DEM-120)
+**Aceita** em 27/12/2026, a pedido do usuário. Muda o [ADR-041](#adr-041--repertório-compartilhado-por-link-dem-067), que pedia uma sessão para abrir o link.
+
+**Contexto.** O link é enviado em grupos de mensagem, e quem o recebia precisava criar uma conta para ver a lista. A sessão não protegia o conteúdo: qualquer pessoa cria uma conta, e o código já era a credencial.
+
+**Decisão.**
+- `GET /shared-setlists/{code}` passa a ser público. O que ele devolve não muda: só a última publicação, sem local, membros, rascunho nem identificador do evento. As outras rotas do evento seguem com 401 sem sessão.
+- O servidor não lê a sessão nessa rota. Uma sessão vencida no aparelho não fecha o link, e a abertura não fica ligada a uma conta.
+- `AuthorizedRequests.sendPublic`, no cliente, pede sem renovar nem encerrar a sessão. Sem isso, o app respondia 401 a si mesmo antes de falar com o servidor.
+- Quem não tem conta vê e toca. "Criar evento com este repertório" e "Salvar como playlist" dão lugar ao convite para entrar ou criar a conta, na mesma página, sem perder o código.
+- No app, o afinador fica fora do modo músico de quem não tem sessão, porque a rota dele pede uma. Na web, ele é público (BR27).
+
+**Alternativas.** Mostrar só os títulos sem conta: não serviria a quem vai tocar. Exigir conta só nos links antigos: pediria uma coluna e duas regras, e o código já vale para quem o tiver.
+
+**Limites.**
+- Os links gerados antes também abrem sem conta. Quem não quiser isso usa "Parar de compartilhar".
+- Quem tem o link pode encaminhá-lo, como antes. Não há prazo nem contagem de aberturas.
+- A rota não tem limite de pedidos por endereço. O código tem 24 bytes aleatórios e não se acha por tentativa, mas um link muito divulgado gera leitura no banco a cada abertura.
+- Um app anterior à v1.2.0 continua pedindo a entrada.
+
+OpenAPI 0.40.0. Sem migração e sem biblioteca nova.
+
 ## ADR-053 — Listas públicas de músicas, montadas no servidor da web (RF50, DEM-119)
 **Aceita** em 28/12/2026. O usuário pediu as páginas públicas; o desenho é de Claude.
 

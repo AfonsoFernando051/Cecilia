@@ -2,9 +2,9 @@ import type { TextRun } from '@missa/chords';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PdfReadError } from './pdf-read-error';
-import { useChordSheetImport, type PdfFile } from './use-chord-sheet-import';
+import { sheetFileKind, useChordSheetImport, type SheetFile } from './use-chord-sheet-import';
 
-const file: PdfFile = { name: 'canto.pdf', size: 20_000 };
+const file: SheetFile = { name: 'canto.pdf', size: 20_000 };
 
 /** Linha de texto em fonte monoespaçada de 10 pt (6 pt por caractere). */
 function line(text: string, index: number): TextRun {
@@ -137,5 +137,75 @@ describe('useChordSheetImport', () => {
     act(() => result.current.dismiss());
 
     expect(result.current.state).toEqual({ status: 'idle' });
+  });
+});
+
+describe('importing a text file (RF49)', () => {
+  const songFile: SheetFile = { name: 'canto.cho', size: 900 };
+  const text = (content: string) => async () => new TextEncoder().encode(content);
+  const importing = async (content: string) => {
+    const hook = renderHook(() => useChordSheetImport());
+    const imported = await act(() => hook.result.current.importText(songFile, text(content)));
+    return { imported, state: hook.result.current.state };
+  };
+
+  it('fills title, artist and key from a ChordPro file', async () => {
+    const { imported, state } = await importing(
+      '{title: Canto}\n{artist: Autor Um}\n{key: A#}\n[A#]Luz',
+    );
+
+    expect(imported).toEqual({
+      chordPro: '[A#]Luz',
+      originalKey: 'Bb',
+      title: 'Canto',
+      artist: 'Autor Um',
+    });
+    expect(state).toMatchObject({ status: 'imported', warning: false });
+  });
+
+  it('says that only the first song entered, and which capo it asks for', async () => {
+    const { state } = await importing('{t: Um}\n{capo: 2}\n[G]Luz\n{ns}\n{t: Dois}\n[A]Paz');
+
+    expect(state).toMatchObject({
+      status: 'imported',
+      warning: true,
+      message: expect.stringMatching(/tem 2 músicas; entrou só a primeira\. .*casa 2/),
+    });
+  });
+
+  it.each([
+    ['PK\u0000\u0003', '"canto.cho" não é um arquivo de texto.'],
+    ['{title: Canto}\n', '"canto.cho" não tem letra nem acordes.'],
+  ])('explains why %j was not imported', async (content, message) => {
+    const { imported, state } = await importing(content);
+
+    expect(imported).toBeNull();
+    expect(state).toEqual({ status: 'failed', message });
+  });
+
+  it('refuses a file over 1 MB without reading it, and a type it does not know', async () => {
+    const read = vi.fn(text('[G]Luz'));
+    const { result } = renderHook(() => useChordSheetImport());
+
+    await act(() => result.current.importText({ name: 'a.txt', size: 1024 * 1024 + 1 }, read));
+    expect(read).not.toHaveBeenCalled();
+    expect(result.current.state).toMatchObject({ message: expect.stringMatching(/1 MB/) });
+
+    act(() => result.current.refuse('foto.png'));
+    expect(result.current.state).toMatchObject({
+      status: 'failed',
+      message: expect.stringMatching(/^"foto\.png" não é de um tipo aceito/),
+    });
+  });
+
+  it.each([
+    ['canto.pdf', 'pdf'],
+    ['Canto.CHO', 'text'],
+    ['canto.v2.chordpro', 'text'],
+    ['canto.txt', 'text'],
+    ['canto.docx', null],
+    ['canto', null],
+  ])('tells the kind of %s by its extension', (name, kind) => {
+    expect(sheetFileKind(name)).toBe(kind);
   });
 });

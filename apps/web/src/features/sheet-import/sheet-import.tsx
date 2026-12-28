@@ -1,25 +1,38 @@
 'use client';
 
-import { useChordSheetImport, type ImportedChordSheet, useMessages } from '@missa/app-core';
+import {
+  sheetFileKind,
+  TEXT_SHEET_EXTENSIONS,
+  useChordSheetImport,
+  type ImportedChordSheet,
+  useMessages,
+} from '@missa/app-core';
 import { FileUp } from 'lucide-react';
 import { useId, type ChangeEvent } from 'react';
 import { Button, buttonVariants } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
 import { readPdfText } from './read-pdf-text';
 
-interface PdfImportProps {
+/** As extensões e os tipos, porque cada sistema filtra por um deles. */
+const ACCEPTED = [
+  'application/pdf',
+  'text/plain',
+  ...['pdf', ...TEXT_SHEET_EXTENSIONS].map((extension) => `.${extension}`),
+].join(',');
+
+interface SheetImportProps {
   readonly onImport: (sheet: ImportedChordSheet) => void;
   /** Volta ao texto de antes da importação; `null` quando não há o que desfazer. */
   readonly onUndo: (() => void) | null;
 }
 
 /**
- * Importa para o editor a cifra de um PDF com texto. O arquivo é lido no navegador e
- * não é enviado: só a cifra convertida segue, depois de conferida, para moderação.
+ * Importa para o editor a cifra de um PDF, de um ChordPro ou de um texto. O arquivo é lido no
+ * navegador e não é enviado: só a cifra convertida segue, depois de conferida, para moderação.
  */
-export function PdfImport({ onImport, onUndo }: PdfImportProps) {
+export function SheetImport({ onImport, onUndo }: SheetImportProps) {
   const t = useMessages();
-  const { state, importPdf, dismiss } = useChordSheetImport();
+  const { state, importPdf, importText, refuse, dismiss } = useChordSheetImport();
   const hintId = useId();
   const reading = state.status === 'reading';
 
@@ -29,7 +42,12 @@ export function PdfImport({ onImport, onUndo }: PdfImportProps) {
     // Limpa a escolha para o mesmo arquivo poder ser importado de novo.
     input.value = '';
     if (!file) return;
-    const sheet = await importPdf(file, () => readPdfText(file));
+    const kind = sheetFileKind(file.name);
+    if (!kind) return refuse(file.name);
+    const sheet =
+      kind === 'pdf'
+        ? await importPdf(file, () => readPdfText(file))
+        : await importText(file, async () => new Uint8Array(await file.arrayBuffer()));
     if (sheet) onImport(sheet);
   };
 
@@ -53,7 +71,7 @@ export function PdfImport({ onImport, onUndo }: PdfImportProps) {
           {t.sheetImport.button}
           <input
             type="file"
-            accept="application/pdf,.pdf"
+            accept={ACCEPTED}
             className="sr-only"
             disabled={reading}
             aria-describedby={hintId}

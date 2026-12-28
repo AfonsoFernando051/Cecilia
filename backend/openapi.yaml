@@ -2368,8 +2368,9 @@ paths:
           type: string
     get:
       operationId: openSharedSetlist
+      security: []
       summary: >-
-        O repertório que um link abre, para qualquer conta com sessão (BR40, ADR-041): a
+        O repertório que um link abre, com ou sem conta (BR40, ADR-041, ADR-052): a
         última revisão publicada, com o nome, o tipo e a data do evento e quem compartilhou,
         sem local nem pessoas. Músicas retiradas ficam de fora.
       description: >-
@@ -2386,8 +2387,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SharedSetlist'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
   /events/{eventId}/offline-manifest:

@@ -119,6 +119,7 @@ export function createTokenSessionApi(
   return {
     ...recoveryRequests(request),
     send: sendForAccount,
+    sendPublic: request,
     onEnded: ending.onEnded,
     onAccountDeleted: deletion.onEnded,
     async requestAccountDeletion(password) {

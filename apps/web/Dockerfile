@@ -10,6 +10,8 @@ ARG API_PROXY_TARGET
 ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
 # `off` tira o afinador da web (rota, entradas e service worker); vazio mantém ligado.
 ARG NEXT_PUBLIC_TUNER
+ARG NEXT_PUBLIC_GOOGLE_PLAY_URL
+ARG NEXT_PUBLIC_APP_STORE_URL
 ENV NEXT_PUBLIC_API_MODE=real NEXT_OUTPUT=standalone
 RUN pnpm --filter @missa/web build
 

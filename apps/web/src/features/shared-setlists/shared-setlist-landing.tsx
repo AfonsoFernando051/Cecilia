@@ -9,10 +9,11 @@ import { useLocationFragment } from '../session/use-location-fragment';
 import { SharedMusicianScreen } from '../musician-mode/musician-screen';
 import { AppShell } from '../shell/app-shell';
 import { SharedSetlistScreen } from './shared-setlist-screen';
+import { VisitorFrame } from './visitor-frame';
 
 /**
- * Onde o link de um repertório chega (BR40). Quem não entrou entra ou cria a conta aqui mesmo,
- * como no convite, e o código continua no fragmento do endereço.
+ * Onde o link de um repertório chega (BR40). Quem não tem conta vê e toca; para usar as músicas,
+ * entra ou cria a conta aqui mesmo, e o código continua no fragmento do endereço.
  */
 export function SharedSetlistLanding() {
   const fragment = useLocationFragment();
@@ -37,15 +38,16 @@ export function SharedSetlistLanding() {
 function SharedSetlistFlow({ code, item }: { code: string | null; item: number | null }) {
   const t = useMessages();
   const session = useSession();
-  const [creating, setCreating] = useState(false);
+  const [access, setAccess] = useState<'sign-in' | 'sign-up' | null>(null);
   // O modo músico abre aqui mesmo; `item` no fragmento é a volta do afinador.
   const [playing, setPlaying] = useState<number | null>(item);
 
-  if (session.status === 'signed-out') {
-    return creating ? (
-      <SignUpScreen onSignIn={() => setCreating(false)} />
+  const visiting = session.status === 'signed-out';
+  if (visiting && access) {
+    return access === 'sign-up' ? (
+      <SignUpScreen onSignIn={() => setAccess('sign-in')} />
     ) : (
-      <SignInScreen onCreateAccount={() => setCreating(true)} />
+      <SignInScreen onCreateAccount={() => setAccess('sign-up')} />
     );
   }
   if (session.status === 'error') {
@@ -67,13 +69,17 @@ function SharedSetlistFlow({ code, item }: { code: string | null; item: number |
       <SharedMusicianScreen code={code} initialItem={playing} onExit={() => setPlaying(null)} />
     );
   }
-  return (
-    <AppShell>
-      {code ? (
-        <SharedSetlistScreen code={code} onPlay={() => setPlaying(1)} />
-      ) : (
-        <EmptyState title={t.sharedSetlist.receivedLink} message={t.sharedSetlist.invalidLink} />
-      )}
-    </AppShell>
+  const visitor = visiting
+    ? { onSignIn: () => setAccess('sign-in'), onCreateAccount: () => setAccess('sign-up') }
+    : null;
+  const content = code ? (
+    <SharedSetlistScreen code={code} onPlay={() => setPlaying(1)} visitor={visitor} />
+  ) : (
+    <EmptyState title={t.sharedSetlist.receivedLink} message={t.sharedSetlist.invalidLink} />
+  );
+  return visitor ? (
+    <VisitorFrame onSignIn={visitor.onSignIn}>{content}</VisitorFrame>
+  ) : (
+    <AppShell>{content}</AppShell>
   );
 }

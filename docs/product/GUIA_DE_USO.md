@@ -43,7 +43,7 @@ Quem gerencia eventos pode finalizar uma atividade de um dia após o início. O 
 ## Compartilhe com a pessoa certa
 
 - **Convite para o ministério** dá acesso conforme o papel escolhido ao gerá-lo. O mesmo link serve para várias pessoas e não vence: mande no grupo da equipe e, quando quiser encerrá-lo, toque em **Revogar**. Quem abre o link vê o ministério e o papel e escolhe **Entrar no ministério** ou **Agora não**. Quem foi removido precisa de um link novo.
-- **Link do repertório** permite a qualquer pessoa com conta e sessão ver e tocar a última publicação com internet. O destinatário vê nome, tipo, data e identificação de quem compartilhou. Local, membros e rascunho ficam privados.
+- **Link do repertório** permite a qualquer pessoa que o tenha, mesmo sem conta, ver e tocar a última publicação com internet. Para criar um evento com ele ou guardá-lo numa playlist, a pessoa entra ou cria uma conta. O destinatário vê nome, tipo, data e identificação de quem compartilhou. Local, membros e rascunho ficam privados.
 - **Cópia independente** permite ao destinatário adaptar a lista. Ele pode copiar para um evento do mesmo tipo com repertório vazio e editável ou guardar em uma playlist pessoal, com cada música uma vez.
 
 Quem pode publicar usa **Gerar link** em um evento publicado e não cancelado. Copie o endereço na hora, pois ele aparece uma única vez. Gerar outro mantém os anteriores ativos. **Parar de compartilhar** desativa todos os links do evento. Cancelamento ou transferência também interrompe o acesso pelo link. Cópias já feitas seguem independentes.
@@ -93,6 +93,8 @@ Use material que você possa compartilhar. No editor, preencha os dados da músi
 {key: G}
 [G]Um, dois, [C/G]três, [D]quatro.
 ~~~
+
+Em **Importar arquivo**, escolha um PDF, um ChordPro (como .cho ou .chordpro) ou um .txt com uma música. O arquivo é lido no aparelho e não é enviado. Se o ChordPro pedir capotraste, um aviso diz a casa: os acordes ficam como estão no arquivo, e cabe a você conferir o tom original. Num arquivo com várias músicas, entra só a primeira.
 
 Ao importar um PDF, use um arquivo com texto selecionável. Confira artistas, título e alinhamento antes de enviar. Uma digitalização só com imagens não fornece o texto necessário ao importador.
 

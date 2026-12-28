@@ -25,7 +25,7 @@ Consulta em 23/12/2026. Os downloads são as faixas públicas da Google Play.
 | [Santacifra](https://play.google.com/store/apps/details?id=com.santacifra.app) | Cifras, Bíblia, liturgia e terço | 5 mil+, nota 4,7 | Planos premium |
 | [Canta Igreja](https://canta.app/) | 2.400 letras sem internet e livreto | Não consultado | Grátis, sem anúncios |
 
-O espaço do Cecília é a combinação de biblioteca litúrgica, repertório do grupo e uso gratuito. O Canta Igreja deixa abrir um repertório compartilhado no navegador, sem conta; o Cecília pede conta (BR40).
+O espaço do Cecília é a combinação de biblioteca litúrgica, repertório do grupo e uso gratuito. O Canta Igreja deixa abrir um repertório compartilhado no navegador, sem conta; o Cecília também, a partir da v1.2.0 (BR40).
 
 ## Canais, em ordem
 

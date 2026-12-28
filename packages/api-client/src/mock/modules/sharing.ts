@@ -65,7 +65,6 @@ export function createSharingApi(ctx: MockContext): SetlistSharingApi {
     },
     async open(code) {
       await ctx.simulate();
-      ctx.requireUser();
       const db = ctx.db();
       const share = db.setlistShares.find((entry) => entry.code === code);
       const event = db.events.find((e) => e.id === share?.eventId);

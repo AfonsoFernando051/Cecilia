@@ -173,3 +173,17 @@ test('plays the demonstration and seeks to musician mode', async ({ page }) => {
     .poll(() => video.evaluate((element: HTMLVideoElement) => element.videoWidth))
     .toBe(1280);
 });
+
+test('mobile visitors can reach web access directly from the presentation', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/about');
+  await page.getByRole('link', { name: 'Ver opções de acesso' }).click();
+  const access = page.getByRole('region', { name: 'Acesse o Cecília' });
+  await expect(access).toBeInViewport();
+  await expect(access.getByRole('link', { name: 'Criar conta' })).toHaveAttribute(
+    'href',
+    '/sign-up',
+  );
+  await access.getByRole('link', { name: 'Entrar pelo navegador' }).click();
+  await expect(page).toHaveURL('/sign-in');
+});

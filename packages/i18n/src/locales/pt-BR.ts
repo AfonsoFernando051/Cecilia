@@ -495,12 +495,21 @@ export const ptBR = {
     missingAuthorization: 'Confirme a autorização para enviar.',
   },
   sheetImport: {
-    button: 'Importar de PDF',
-    hint: 'PDF com texto, com os acordes na linha de cima da letra.',
-    reading: 'Lendo o PDF…',
+    button: 'Importar arquivo',
+    hint: 'PDF com texto, ChordPro (.cho, .chordpro) ou .txt, com os acordes entre colchetes ou na linha de cima da letra.',
+    reading: 'Lendo o arquivo…',
     undo: 'Desfazer importação',
     pickerFailed: 'Não foi possível abrir os arquivos do aparelho.',
     tooLarge: 'O arquivo passa de 5 MB. Escolha um PDF menor.',
+    textTooLarge: 'O arquivo passa de 1 MB. Escolha um arquivo com uma música só.',
+    unsupported: (name: string) =>
+      `"${name}" não é de um tipo aceito. Escolha um PDF, um ChordPro ou um .txt.`,
+    notText: (name: string) => `"${name}" não é um arquivo de texto.`,
+    emptyText: (name: string) => `"${name}" não tem letra nem acordes.`,
+    /** Avisos que acompanham a cifra importada. */
+    firstOfMany: (count: number) => `O arquivo tem ${count} músicas; entrou só a primeira.`,
+    capo: (fret: number) =>
+      `Ela pede capotraste na casa ${fret}: os acordes ficaram como no arquivo. Confira o tom original.`,
     unreadable: (name: string) => `Não foi possível ler "${name}" como PDF.`,
     protected: (name: string) =>
       `"${name}" está protegido por senha. Remova a proteção e tente de novo.`,
@@ -1188,7 +1197,7 @@ export const ptBR = {
           paragraphs: [
             'Os membros de um ministério veem as informações do grupo, conforme a função de cada um. O seu espaço pessoal é só seu.',
             'As músicas aprovadas ficam na Biblioteca, para quem tem conta. A moderação vê os envios e as denúncias.',
-            'Quem tem conta e recebe um link de repertório vê as músicas, o nome, o tipo e a data do evento e o nome do ministério, ou o seu, se ele vier do espaço pessoal. Parar de compartilhar não apaga as cópias já feitas.',
+            'Quem recebe um link de repertório, mesmo sem conta, vê as músicas, o nome, o tipo e a data do evento e o nome do ministério, ou o seu, se ele vier do espaço pessoal. Quem o recebeu pode encaminhá-lo. Parar de compartilhar fecha os links, mas não apaga as cópias já feitas.',
           ],
         },
         {
@@ -1963,7 +1972,12 @@ export const ptBR = {
         answer: 'Não. O Cecília abre no navegador do celular, do tablet e do computador.',
       },
     ],
-    startTitle: 'Comece pelo próximo domingo',
+    startTitle: 'Acesse o Cecília',
+    accessOptions: 'Ver opções de acesso',
+    browserHint: 'Use no celular, tablet ou computador pelo navegador, sem instalar nada.',
+    browserAccess: 'Entrar pelo navegador',
+    googlePlay: 'Google Play',
+    appStore: 'App Store',
   },
   onboarding: {
     label: 'Conheça o Cecília',
@@ -2565,7 +2579,7 @@ export const ptBR = {
   setlistShare: {
     title: 'Compartilhar o repertório',
     intro:
-      'Gere um link para outro ministério ver, tocar ou usar este repertório. Vai só o que foi publicado, sem local nem pessoas.',
+      'Gere um link para qualquer pessoa ver e tocar este repertório, mesmo sem conta. Vai só o que foi publicado, sem local nem pessoas.',
     loading: 'Verificando o compartilhamento',
     create: 'Gerar link',
     createAnother: 'Gerar outro link',
@@ -2575,7 +2589,7 @@ export const ptBR = {
     linkOnce: 'Este link aparece só agora. Copie ou envie; depois, gere outro se precisar.',
     linkLabel: 'Link do repertório',
     message: (title: string) => `Veja o repertório de “${title}” na Cecília.`,
-    note: 'Quem abrir o link precisa entrar com uma conta na Cecília e verá sempre a última publicação.',
+    note: 'Quem tiver o link abre o repertório, mesmo sem conta, e vê sempre a última publicação. Envie só a quem pode vê-lo.',
     copyLink: 'Copiar link do repertório',
     copiedLink: 'Link copiado.',
     copyFailed: 'Selecione o link para copiá-lo.',
@@ -2616,6 +2630,11 @@ export const ptBR = {
     useHeading: 'Usar este repertório',
     useHint:
       'Copie para um evento seu ou guarde as músicas numa playlist. A cópia segue separada: mudanças de quem compartilhou não chegam a ela.',
+    /** No lugar de "Usar este repertório", para quem abriu o link sem conta. */
+    visitor: {
+      heading: 'Quer usar este repertório?',
+      hint: 'Com uma conta, você copia estas músicas para um evento seu ou as guarda numa playlist.',
+    },
     newEvent: 'Criar evento com este repertório',
     saveAsPlaylist: 'Salvar como playlist',
     savingPlaylist: 'Salvando a playlist',

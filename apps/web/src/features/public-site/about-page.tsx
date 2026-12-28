@@ -47,17 +47,46 @@ export function AboutPage() {
         <SongListsInvitation />
         {tunerEnabled() && <TunerInvitation />}
         <Questions />
-        <section aria-labelledby="start-title" className="grid justify-items-start gap-4">
-          <h2 id="start-title" className="text-2xl lg:text-3xl">
-            {t.about.startTitle}
-          </h2>
-          <ButtonLink href="/sign-up" size="lg">
-            {t.auth.createAccount}
-          </ButtonLink>
-        </section>
+        <Access />
         <LegalLinks labels={t.legal} />
       </div>
     </main>
+  );
+}
+
+function Access() {
+  const google = process.env.NEXT_PUBLIC_GOOGLE_PLAY_URL;
+  const apple = process.env.NEXT_PUBLIC_APP_STORE_URL;
+  return (
+    <section
+      id="acesso"
+      aria-labelledby="start-title"
+      className="grid scroll-mt-6 gap-4 rounded-2xl border bg-card p-5 lg:p-8"
+    >
+      <h2 id="start-title" className="text-2xl lg:text-3xl">
+        {t.about.startTitle}
+      </h2>
+      <p className="text-muted-foreground">{t.about.browserHint}</p>
+      <div className="flex flex-wrap gap-3">
+        <ButtonLink href="/sign-in" size="lg">
+          {t.about.browserAccess}
+        </ButtonLink>
+        <ButtonLink href="/sign-up" variant="outline" size="lg">
+          {t.auth.createAccount}
+        </ButtonLink>
+        {google === 'https://play.google.com/store/apps/details?id=br.com.cecilia' && (
+          <ButtonLink href={google} variant="outline" size="lg">
+            {t.about.googlePlay}
+          </ButtonLink>
+        )}
+        {apple &&
+          /^https:\/\/apps\.apple\.com\/br\/app\/(?:[a-z0-9%-]+\/)?id[1-9]\d*$/.test(apple) && (
+            <ButtonLink href={apple} variant="outline" size="lg">
+              {t.about.appStore}
+            </ButtonLink>
+          )}
+      </div>
+    </section>
   );
 }
 
@@ -107,6 +136,13 @@ function Hero() {
             </a>
           </div>
           <p className="text-sm text-[var(--brand-muted)]">{t.about.free}</p>
+          <a
+            href="#acesso"
+            className="inline-flex min-h-11 items-center gap-2 font-semibold text-[var(--brand-gold-soft)] underline underline-offset-4"
+          >
+            {t.about.accessOptions}
+            <ArrowDown aria-hidden="true" size={18} />
+          </a>
         </div>
         <DevicePreview />
       </div>

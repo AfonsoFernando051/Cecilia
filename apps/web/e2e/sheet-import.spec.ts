@@ -39,15 +39,15 @@ for (const { width, theme } of [
     await page.emulateMedia({ colorScheme: theme });
     await openNewChordSheet(page);
     // O campo de arquivo fica oculto no rótulo-botão: o foco do teclado aparece no rótulo.
-    const button = page.locator('label').filter({ hasText: 'Importar de PDF' });
+    const button = page.locator('label').filter({ hasText: 'Importar arquivo' });
     const ring = () => button.evaluate((label) => getComputedStyle(label).boxShadow);
     expect(await ring()).toBe('none');
     await page.getByLabel('Tom original').focus();
     await page.keyboard.press('Tab');
-    await expect(page.getByLabel('Importar de PDF')).toBeFocused();
+    await expect(page.getByLabel('Importar arquivo')).toBeFocused();
     expect(await ring()).not.toBe('none');
 
-    await page.getByLabel('Importar de PDF').setInputFiles({
+    await page.getByLabel('Importar arquivo').setInputFiles({
       name: 'canto-da-luz.pdf',
       mimeType: 'application/pdf',
       buffer: CHORD_SHEET,
@@ -95,7 +95,7 @@ test('explains that a file that is not a PDF cannot be read', async ({ page }) =
   await page.setViewportSize({ width: 1440, height: 900 });
   await openNewChordSheet(page);
 
-  await page.getByLabel('Importar de PDF').setInputFiles({
+  await page.getByLabel('Importar arquivo').setInputFiles({
     name: 'anotacoes.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('Luz do dia'),
@@ -106,4 +106,21 @@ test('explains that a file that is not a PDF cannot be read', async ({ page }) =
     'Não foi possível ler "anotacoes.pdf" como PDF.',
   );
   await expect(page.getByLabel('Cifra em ChordPro')).toHaveValue('');
+});
+
+test('fills a new song from a ChordPro file (RF49)', async ({ page }) => {
+  await openNewChordSheet(page);
+  await page.getByLabel('Importar arquivo').setInputFiles({
+    name: 'canto.cho',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from('{title: Canto da Luz}\n{key: D}\n{capo: 2}\n[D]Luz do [A]dia'),
+  });
+
+  await expect(
+    page.getByText(/Cifra importada de "canto.cho".*capotraste na casa 2/),
+  ).toBeVisible();
+  await expect(page.getByLabel('Título')).toHaveValue('Canto da Luz');
+  await expect(page.getByLabel('Tom original')).toHaveValue('D');
+  await expect(page.getByLabel('Cifra em ChordPro')).toHaveValue('[D]Luz do [A]dia');
+  expect(await axeViolations(page)).toEqual([]);
 });

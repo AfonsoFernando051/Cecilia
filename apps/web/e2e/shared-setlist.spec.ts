@@ -21,8 +21,17 @@ for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await useDemoClock(page);
 
-    // Quem não entrou entra ali mesmo, e o link continua valendo.
+    // Quem não tem conta vê e toca (DEM-120).
     await page.goto(LINK);
+    await expect(page.getByRole('heading', { level: 1, name: 'Missa das 10h' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Salvar como playlist' })).toHaveCount(0);
+    await check(page, width, '00-visitor');
+    await page.getByRole('button', { name: 'Tocar no modo músico' }).click();
+    await expect(page.getByText('Compartilhado', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Sair do modo músico' }).click();
+
+    // Para usar as músicas, entra ali mesmo, e o link continua valendo.
+    await page.getByRole('button', { name: 'Já tenho conta' }).click();
     await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
     await chooseMinistry(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Missa das 10h' })).toBeVisible();

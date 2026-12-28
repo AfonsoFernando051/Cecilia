@@ -249,10 +249,12 @@ export { useSignOut } from './session/use-sign-out';
 export { useDeleteAccount } from './session/use-delete-account';
 export { PdfReadError, type PdfReadFailure } from './sheet-import/pdf-read-error';
 export {
+  sheetFileKind,
+  TEXT_SHEET_EXTENSIONS,
   useChordSheetImport,
   type ChordSheetImportState,
   type ImportedChordSheet,
-  type PdfFile,
+  type SheetFile,
 } from './sheet-import/use-chord-sheet-import';
 export { useImportUndo } from './sheet-import/use-import-undo';
 export { useSession, type Session, type SessionStatus } from './session/session';
