@@ -1,31 +1,31 @@
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="title">
-  <title id="title">Cecília — Cifras e repertórios para seu ministério</title>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="title">
+  <title id="title">Cecília — Cifras para a missa</title>
   <defs>
-    <linearGradient id="sky" x2=".95" y2=".45">
-      <stop stop-color="#0c192f"/><stop offset="1" stop-color="#1f3a68"/>
-    </linearGradient>
+    <radialGradient id="sky" r=".72">
+      <stop stop-color="#203f70"/><stop offset="1" stop-color="#0c192f"/>
+    </radialGradient>
     <linearGradient id="gold" x2=".2" y2="1">
-      <stop stop-color="#ffdc87"/><stop offset="1" stop-color="#e9b748"/>
+      <stop stop-color="#ffe097"/><stop offset="1" stop-color="#e9b748"/>
     </linearGradient>
-    <path id="staff" d="M-30 393 C260 370 362 528 647 337 S868 244 1060 269" fill="none" stroke="#e9b748" stroke-width="2"/>
-    <path id="arch" d="M637 510V220 Q637 121 780 40 Q923 121 923 220V510" fill="none" stroke="#f8c96a" stroke-width="2"/>
+    <g id="wing" stroke="#edbe60" fill="none">
+      <path id="line" d="M-20 200 C115 200 144 497 331 497" stroke-width="3"/>
+      <use xlink:href="#line" y="22"/><use xlink:href="#line" y="44"/>
+      <use xlink:href="#line" y="66"/><use xlink:href="#line" y="88"/>
+      <path d="M332 630V288Q332 95 600 16Q868 95 868 288V630 M298 630V288Q298 80 560 0 M266 630V288Q266 92 474 0" stroke-width="2"/>
+    </g>
   </defs>
   <path fill="url(#sky)" d="M0 0h1200v630H0z"/>
-  <g transform="matrix(1.172 0 0 1.172 0 22)">
-  <g opacity=".26">
-    <use xlink:href="#arch"/><use xlink:href="#arch" transform="translate(-50 -45) scale(1.065 1.12)"/>
-    <use xlink:href="#arch" transform="translate(52 48) scale(.933 .92)"/>
-    <use xlink:href="#staff"/><use xlink:href="#staff" y="17"/><use xlink:href="#staff" y="34"/><use xlink:href="#staff" y="51"/><use xlink:href="#staff" y="68"/>
+  <g opacity=".32">
+    <use xlink:href="#wing"/><use xlink:href="#wing" transform="translate(1200) scale(-1 1)"/>
   </g>
   <g fill="url(#gold)">
-    <path d="M733 202l124-29v136h-9V215l-106 25v96h-9z"/>
-    <ellipse cx="711" cy="340" rx="32" ry="21" transform="rotate(-23 711 340)"/>
-    <ellipse cx="826" cy="313" rx="32" ry="21" transform="rotate(-23 826 313)"/>
-    <path d="M780 91l6 27 21 6-21 6-6 28-6-28-21-6 21-6z"/>
+    <path d="M553 136l138-32v146h-14V155l-110 26v99h-14z"/>
+    <ellipse cx="532" cy="281" rx="37" ry="24" transform="rotate(-23 532 281)"/>
+    <ellipse cx="656" cy="251" rx="37" ry="24" transform="rotate(-23 656 251)"/>
+    <path d="M493 123l7 28 24 7-24 7-7 29-7-29-24-7 24-7z"/>
   </g>
-  <g fill="#fff9ec">
-    <text x="108" y="232" font-family="DejaVu Serif" font-size="102" letter-spacing="-4">Cecília</text>
-    <text x="115" y="297" font-family="DejaVu Sans" font-size="32">Cifras e repertórios<tspan x="115" dy="44">para seu ministério</tspan></text>
-  </g>
+  <g text-anchor="middle" fill="#fff9ec">
+    <text x="600" y="440" font-family="DejaVu Serif" font-size="138" letter-spacing="-5">Cecília</text>
+    <text x="600" y="513" font-family="Fira Sans" font-weight="600" font-size="49" fill="#ffdc87">Cifras para a missa</text>
   </g>
 </svg>
