@@ -1885,6 +1885,15 @@ export const ptBR = {
     failed: 'Tente de novo em alguns minutos.',
     retry: 'Tentar de novo',
   },
+  recommend: {
+    title: 'Indicar o Cecília',
+    note: 'Compartilhe a apresentação pública. O link não dá acesso ao seu ministério nem aos seus repertórios.',
+    share: 'Compartilhar Cecília',
+    copy: 'Copiar link do Cecília',
+    copied: 'Link do Cecília copiado.',
+    copyFailed: 'Não foi possível copiar. Selecione o endereço acima e copie manualmente.',
+    shareFailed: 'Não foi possível compartilhar. Tente copiar o link.',
+  },
   about: {
     link: 'Conheça o Cecília',
     searchTitle: 'Cecília: cifras e repertório para a missa',

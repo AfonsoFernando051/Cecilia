@@ -1,6 +1,6 @@
 # Backlog — Cecília
 
-Atualizado em 27/12/2026. Use este arquivo para acompanhar as demandas. O [roadmap](development/ROADMAP.md) define as etapas e os [requisitos](product/REQUIREMENTS.md) definem o comportamento esperado.
+Atualizado em 28/12/2026. Use este arquivo para acompanhar as demandas. O [roadmap](development/ROADMAP.md) define as etapas e os [requisitos](product/REQUIREMENTS.md) definem o comportamento esperado.
 
 **Revisão da Frente 1 sobre `a22ae46`** — [evidências e comandos](production/RELEASE_READINESS.md). DEM-085 com correção local do gesto no Firefox e cinco repetições aprovadas, aguardando CI integrada. DEM-012 ganhou verificações de publicação para web, mobile e API. DEM-006 continua aberta quanto ao compromisso de prazo.
 
@@ -24,13 +24,13 @@ Atualizado em 27/12/2026. Use este arquivo para acompanhar as demandas. O [roadm
 
 ### Marketing, aquisição e crescimento
 
-Plano de 27/12/2026 para a versão prevista 1.1.0. Próxima ação de marketing após a definição das métricas da DEM-127 — DEM-128. Os IDs MKT remetem à proposta de campanha e os DEM são os itens de acompanhamento. Veja o [estudo de marketing](product/MARKETING.md). Metas e orçamentos são hipóteses. O plano não autoriza gastos nem publicação de campanhas.
+Plano de 27/12/2026. Em validação, acesso e indicação do Cecília (DEM-128 e DEM-131). Próxima ação aberta, tutoriais no celular (DEM-132). Os IDs MKT remetem à proposta de campanha e os DEM são os itens de acompanhamento. Veja o [estudo de marketing](product/MARKETING.md). Metas e orçamentos são hipóteses. O plano não autoriza gastos nem publicação de campanhas.
 
 | ID | Área | Prioridade | Status | Ação e critério de aceite |
 |---|---|---|---|---|
 | DEM-143 | Web | P0 | Em validação | MKT-02 · Domínio verificado por TXT no [Search Console](https://search.google.com/search-console?resource_id=sc-domain%3Aappcecilia.com.br) em 27/12/2026. Manter o TXT. Sitemap processado com uma página, canônica `/about` confirmada e solicitação de indexação aceita na fila prioritária. Falta confirmar a indexação e registrar consultas quando houver dados. Respeitar DEM-119. |
-| DEM-128 | Web | P0 | Em validação | MKT-05 · Acesso web centralizado e lojas condicionadas à ficha oficial. Nenhuma ficha pública confirmada em 28/12/2026. [QR Codes e evidências](marketing/kit/README.md) em Android emulado e perfis móveis WebKit e Chromium. Faltam leitura pelas câmeras físicas e validação da nova interface em produção. |
-| DEM-131 | Transversal | P1 | Aberta | MKT-08 · Oferecer indicação da página pública pelo compartilhamento nativo e cópia do link. Distinguir indicação de convite e de acesso a repertório (DEM-120). |
+| DEM-128 | Web | P0 | Em validação | MKT-05 · [PR #182](https://github.com/AfonsoFernando051/Cecilia/pull/182) integrado à develop em 28/12/2026 com [cinco checks aprovados](https://github.com/AfonsoFernando051/Cecilia/actions/runs/52287358776). Acesso web centralizado e lojas condicionadas à ficha oficial. Nenhuma ficha pública confirmada em 28/12/2026. [QR Codes e evidências](marketing/kit/README.md) em Android emulado e perfis móveis WebKit e Chromium. Faltam leitura pelas câmeras físicas e validação da nova interface em produção. |
+| DEM-131 | Transversal | P1 | Em validação | MKT-08 · “Indicar o Cecília” na apresentação e no Perfil da web e do app. Compartilhar ou copiar apenas [a página pública](https://appcecilia.com.br/about), sem dados de convite ou repertório. Testes com APIs simuladas em web, Android e iOS. Falta conferir a folha de compartilhamento e a cópia em aparelhos físicos. |
 | DEM-132 | Web | P1 | Aberta | MKT-09 · Publicar ajuda com tutoriais de primeiro repertório, transposição, convite e modo músico, acessíveis pelo celular. |
 | DEM-133 | Web | P1 | Aberta | MKT-10 · Validar termos de busca e publicar guias sobre repertório, ensaio e transposição com links para começar. Manter a Biblioteca restrita. |
 | DEM-134 | Web | P1 | Aberta | MKT-11 · Avaliar com músicos o afinador público e priorizar ferramentas adicionais entre transpositor de material próprio, editor ChordPro, modelo de repertório e cálculo de capotraste. Registrar resultado e escopo escolhido. |

@@ -144,3 +144,36 @@ describe('AboutPage (public presentation)', () => {
     expect(screen.getByRole('link', { name: 'Privacidade' })).toBeTruthy();
   });
 });
+
+describe('public recommendation', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const url = 'https://appcecilia.com.br/about';
+  it('copies only the public URL when native sharing is absent', async () => {
+    const writeText = vi.fn();
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    render(<AboutPage />);
+    expect(screen.queryByRole('button', { name: 'Compartilhar Cecília' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar link do Cecília' }));
+    expect(await screen.findByText('Link do Cecília copiado.')).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith(url);
+  });
+  it('shares only the public page and allows cancellation', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('', 'AbortError'));
+    vi.stubGlobal('navigator', { share });
+    render(<AboutPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Compartilhar Cecília' }));
+    expect(share).toHaveBeenCalledWith({ url, title: 'Cecília' });
+    expect(screen.queryByText(/Não foi possível compartilhar/)).toBeNull();
+  });
+  it('offers a manual fallback on failure', async () => {
+    vi.stubGlobal('navigator', { share: vi.fn().mockRejectedValue(new Error()) });
+    render(<AboutPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Compartilhar Cecília' }));
+    expect(await screen.findByText(/Não foi possível compartilhar/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar link do Cecília' }));
+    expect(await screen.findByText(/Não foi possível copiar/)).toBeTruthy();
+    expect(screen.getByText(url)).toBeTruthy();
+  });
+});

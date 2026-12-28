@@ -16,6 +16,7 @@ import { LegalLinks } from '../legal/legal-links';
 import { LISTS_PATH } from '../song-lists/list-address';
 import { tunerEnabled } from '../tuner/tuner-enabled';
 import { DevicePreview } from './device-preview';
+import { RecommendCecilia } from './recommend-cecilia';
 
 const FEATURE_ICONS = {
   setlists: CalendarDays,
@@ -48,6 +49,7 @@ export function AboutPage() {
         {tunerEnabled() && <TunerInvitation />}
         <Questions />
         <Access />
+        <RecommendCecilia />
         <LegalLinks labels={t.legal} />
       </div>
     </main>
