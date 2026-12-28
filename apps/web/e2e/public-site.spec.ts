@@ -244,11 +244,7 @@ test('public guides are readable on mobile without a session or scripts', async 
   baseURL,
   request,
 }) => {
-  const page = await browser.newPage({
-    baseURL,
-    javaScriptEnabled: false,
-    viewport: { width: 360, height: 780 },
-  });
+  const page = await publicPageWithoutScripts(browser, baseURL);
   try {
     const sitemap = await (await request.get('/sitemap.xml')).text();
     const titles = new Set<string>();
