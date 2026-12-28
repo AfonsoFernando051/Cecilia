@@ -130,4 +130,49 @@ describe('the roster of the demonstration', () => {
     expect(releasedCount).toBe(1);
     expect((await rosters.get(firstOccurrence.id)).entries).toHaveLength(1);
   });
+
+  it('starts empty for who left the ministry and came back', async () => {
+    let now = NOW;
+    const { client, controls } = createMockApiClient({ latencyMs: 0, now: () => now });
+    const { rosters } = client;
+    await controls.signInAs(users.ana);
+    expect(entryOf(await rosters.get(events.sundayMass), users.carla)?.reason).toBeTruthy();
+    const { members, roles } = await client.ministries.get(ministries.parish);
+    const carla = members.find(({ userId }) => userId === users.carla);
+    if (!carla) throw new Error('Carla participa do ministério de exemplo.');
+
+    await client.ministries.applyChange(ministries.parish, {
+      kind: 'revoke-member',
+      memberId: carla.id,
+    });
+    // Só um convite gerado depois da saída vale para quem saiu (BR13).
+    now = new Date(NOW.getTime() + 60_000);
+    const roleId = roles.find(({ id }) => id === carla.roleId)?.id ?? '';
+    const { code } = await client.ministries.createInvitation(ministries.parish, roleId);
+    await controls.signInAs(users.carla);
+    await client.ministries.acceptInvitation(code);
+
+    const { entries } = await rosters.get(events.sundayMass);
+    expect(entries.map(({ userId }) => userId).sort()).toEqual([users.ana, users.bruno].sort());
+  });
+
+  it('does not go along when the event moves to another ministry', async () => {
+    const { client, rosters } = await signedIn(users.ana);
+    const event = await client.events.create({
+      ministryId: ministries.parish,
+      type: 'mass',
+      title: 'Missa das 18h',
+      startsAt: '2026-12-20T21:00:00.000Z',
+      endDate: null,
+      endTime: null,
+      timezone: 'America/Sao_Paulo',
+      location: 'Matriz',
+    });
+    await rosters.assign(event.id, users.ana, voice);
+    const destination = await client.ministries.create({ name: 'Coro de destino' });
+
+    await client.events.transfer(event.id, destination.id, event.version);
+
+    expect((await rosters.get(event.id)).entries).toEqual([]);
+  });
 });

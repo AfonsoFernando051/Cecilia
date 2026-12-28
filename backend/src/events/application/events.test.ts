@@ -10,6 +10,7 @@ import type {
   EventFields,
   EventLocation,
   EventRepository,
+  EventRosters,
   Linked,
   LocationRepository,
   MinistryAuthorization,
@@ -190,9 +191,20 @@ const access: MinistryAuthorization = {
     userId === MANAGER ? Promise.resolve() : Promise.reject(new ApplicationError('forbidden')),
 };
 
+/** Anota de quais datas a escala foi apagada. */
+class FakeRosters implements EventRosters {
+  readonly discarded: string[] = [];
+
+  discard(eventIds: readonly string[]) {
+    this.discarded.push(...eventIds);
+    return Promise.resolve();
+  }
+}
+
 describe('Events', () => {
   let events: InMemoryEvents;
   let locations: InMemoryLocations;
+  let rosters: FakeRosters;
   let transactions: RecordingTransactions;
   let useCase: Events;
   /** Meia hora depois do início da missa. */
@@ -202,8 +214,9 @@ describe('Events', () => {
     clock.instant = new Date('2026-12-13T13:30:00.000Z');
     events = new InMemoryEvents(new Map([[scheduled.id, scheduled]]));
     locations = new InMemoryLocations();
+    rosters = new FakeRosters();
     transactions = new RecordingTransactions();
-    useCase = new Events({ events, locations, access, transactions, clock });
+    useCase = new Events({ events, locations, rosters, access, transactions, clock });
   });
 
   it('finds what is still to come, only in the ministries the person is in today', async () => {
@@ -215,6 +228,7 @@ describe('Events', () => {
     useCase = new Events({
       events,
       locations,
+      rosters,
       access: { ...access, requireMember },
       transactions,
       clock,
@@ -294,6 +308,7 @@ describe('Events', () => {
     const outsider = new Events({
       events,
       locations,
+      rosters,
       access: { ...access, requireMember: () => Promise.reject(new ApplicationError('forbidden')) },
       transactions,
       clock,
@@ -443,6 +458,7 @@ describe('the same event on several dates (BR39)', () => {
   const sunday: EventDate = { startsAt: '2026-12-20T13:00:00.000Z', endDate: null, endTime: null };
   let events: InMemoryEvents;
   let locations: InMemoryLocations;
+  let rosters: FakeRosters;
   let transactions: RecordingTransactions;
   let useCase: Events;
 
@@ -450,8 +466,9 @@ describe('the same event on several dates (BR39)', () => {
     clock.instant = new Date('2026-12-13T13:30:00.000Z');
     events = new InMemoryEvents(new Map());
     locations = new InMemoryLocations();
+    rosters = new FakeRosters();
     transactions = new RecordingTransactions();
-    useCase = new Events({ events, locations, access, transactions, clock });
+    useCase = new Events({ events, locations, rosters, access, transactions, clock });
   });
 
   /** Sábado à noite e domingo de manhã. */
@@ -701,6 +718,8 @@ describe('the same event on several dates (BR39)', () => {
     expect(
       events.moves.map(({ locationId }) => places.find((p) => p.id === locationId)?.name),
     ).toEqual(['Matriz', 'Capela']);
+    // A escala é do ministério de origem, e o motivo de quem não vai também (BR59).
+    expect(rosters.discarded).toEqual([saturday.id, other.id]);
   });
 });
 
@@ -708,9 +727,11 @@ describe('event transfer', () => {
   it('requires the creator and permission in both ministries and keeps the event ID', async () => {
     const event = { ...scheduled, createdBy: MANAGER };
     const events = new InMemoryEvents(new Map([[event.id, event]]));
+    const rosters = new FakeRosters();
     const useCase = new Events({
       events,
       locations: new InMemoryLocations(),
+      rosters,
       transactions: new RecordingTransactions(),
       clock: new FixedClock(new Date('2026-12-13T13:30:00.000Z')),
       access: {
@@ -731,6 +752,7 @@ describe('event transfer', () => {
     await expect(useCase.transfer(MANAGER, event.id, '"2"', 'target')).rejects.toMatchObject({
       code: 'stale-event',
     });
+    expect(rosters.discarded).toEqual([]);
     await expect(useCase.transfer(MANAGER, event.id, '"1"', 'target')).resolves.toEqual({
       ...event,
       ministryId: 'target',

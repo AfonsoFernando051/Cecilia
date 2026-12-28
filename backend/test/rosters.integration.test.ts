@@ -9,7 +9,7 @@ import { PostgresPushSubscriptions } from '../src/notifications/infrastructure/p
 import { PostgresRosterNotices } from '../src/notifications/infrastructure/postgres-roster-notices';
 import { Rosters } from '../src/rosters';
 import { startHarness, type Harness } from './harness';
-import { errorMessage, ministryFixtures } from './ministry-fixtures';
+import { errorMessage, ministryFixtures, roleNamed } from './ministry-fixtures';
 import { recurrenceFixtures, recurringMass } from './recurrence-fixtures';
 import { reminderFixtures, sessionOf } from './reminder-fixtures';
 
@@ -176,6 +176,53 @@ describe('the roster of an event', () => {
     expect((await roster(admin.token, eventId)).entries).toEqual([]);
     expect(await invitations(musician.token)).toEqual([]);
     expect(ministry.id).toBeTruthy();
+  });
+
+  it('starts empty for who left the ministry and came back', async () => {
+    const { admin, musician, ministry, musicianMemberId, eventId } = await choir();
+    const elsewhere = await choir();
+    await assign(admin.token, eventId, musician.userId);
+    await assign(admin.token, eventId, admin.userId);
+    await assign(elsewhere.admin.token, elsewhere.eventId, elsewhere.musician.userId);
+    await answer(musician.token, eventId, { answer: 'not_going', reason: 'Viagem' });
+
+    const left = await api.request(
+      `/ministries/${ministry.id}/members/${musicianMemberId}`,
+      admin.token,
+      { method: 'PATCH', body: { status: 'revoked' } },
+    );
+    expect(left.status).toBe(200);
+    const found = await fixtures.detail(admin.token, ministry.id);
+    const { code } = await fixtures.issue(admin.token, ministry.id, roleNamed(found, 'Músicos'));
+    expect((await fixtures.accept(musician.token, code)).status).toBe(200);
+
+    const { entries } = await roster(admin.token, eventId);
+    expect(entries.map(({ userId }) => userId)).toEqual([admin.userId]);
+    // A escala dos outros ministérios não muda.
+    expect((await roster(elsewhere.admin.token, elsewhere.eventId)).entries).toHaveLength(1);
+  });
+
+  it('does not go along when the event moves to another ministry', async () => {
+    const { admin, musician, eventId } = await choir();
+    const target = await fixtures.ministryWith('Músicos');
+    const join = async (token: string, role: string) => {
+      const roleId = roleNamed(target.found, role);
+      const { code } = await fixtures.issue(target.admin.token, target.ministry.id, roleId);
+      expect((await fixtures.accept(token, code)).status).toBe(200);
+    };
+    await join(admin.token, 'Coordenação');
+    await join(musician.token, 'Músicos');
+    await assign(admin.token, eventId, musician.userId);
+    await answer(musician.token, eventId, { answer: 'not_going', reason: 'Só para a origem' });
+
+    const event = await api.request(`/events/${eventId}`, admin.token);
+    const moved = await api.request(`/events/${eventId}/transfer`, admin.token, {
+      body: { ministryId: target.ministry.id },
+      headers: { 'If-Match': event.headers.get('etag') ?? '' },
+    });
+
+    expect(moved.status).toBe(200);
+    expect((await roster(target.admin.token, eventId)).entries).toEqual([]);
   });
 
   it('is of each date', async () => {

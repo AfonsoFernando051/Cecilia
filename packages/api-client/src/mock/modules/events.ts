@@ -198,6 +198,8 @@ export function createEventsApi(ctx: MockContext): EventsApi {
       for (const date of datesOfEvent(ctx.db().events, event)) {
         placeEvent(date.id, ministryId, date.location);
         replace({ ...date, ministryId, version: date.version + 1 });
+        // A escala é do ministério de origem (BR59).
+        ctx.db().rosters.delete(date.id);
       }
       return copy(findEvent(eventId));
     },

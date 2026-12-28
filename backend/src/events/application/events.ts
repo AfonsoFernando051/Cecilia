@@ -18,6 +18,7 @@ import type {
   EventFields,
   EventLocation,
   EventRepository,
+  EventRosters,
   Linked,
   LocationRepository,
   MinistryAuthorization,
@@ -49,6 +50,7 @@ const requirePeriod = (event: Parameters<typeof checkEventPeriod>[0]) =>
 export interface EventsDependencies {
   readonly events: EventRepository;
   readonly locations: LocationRepository;
+  readonly rosters: EventRosters;
   readonly access: MinistryAuthorization;
   readonly transactions: Transactions;
   readonly clock: Clock;
@@ -175,7 +177,10 @@ export class Events {
     });
   }
 
-  /** Leva todas as datas do evento, com o repertório, que é um só (BR03, BR39). */
+  /**
+   * Leva todas as datas do evento, com o repertório, que é um só (BR03, BR39). A escala fica para
+   * trás: é das pessoas da origem, e o motivo de quem não vai é só para quem a gerencia (BR59).
+   */
   transfer(
     userId: string,
     eventId: string,
@@ -200,6 +205,7 @@ export class Events {
         const location = await this.deps.locations.findOrCreate(destinationId, date.location);
         moves.push({ eventId: date.id, locationId: location.id });
       }
+      await this.deps.rosters.discard(moves.map((move) => move.eventId));
       const moved = await this.deps.events.moveDates(destinationId, moves);
       return requireFound(moved.find(({ id }) => id === eventId));
     });
