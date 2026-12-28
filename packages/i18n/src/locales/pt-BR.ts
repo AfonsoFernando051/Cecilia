@@ -1902,7 +1902,7 @@ export const ptBR = {
     privacy: 'A cifra fica nesta aba. O Cecília não envia nem salva o texto.',
     source: 'Cifra original',
     sourceHint:
-      'Use uma linha só de acordes separados por espaços ou marque os acordes entre colchetes na letra, como [D/F#].',
+      'Use linhas só de acordes, como G D, (G D), G - D ou |G|D|, ou marque os acordes entre colchetes na letra, como [D/F#].',
     placeholder: 'Cole ou digite aqui a sua cifra…',
     result: 'Cifra transposta',
     empty: 'O resultado aparece aqui enquanto você digita.',
