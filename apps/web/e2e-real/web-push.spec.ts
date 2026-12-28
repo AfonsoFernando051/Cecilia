@@ -70,8 +70,9 @@ async function fakeBrowserPush(page: Page, answer: NotificationPermission) {
 }
 
 const block = (page: Page) => page.getByRole('region', { name: 'Avisos neste navegador' });
+// Nome exato: sem ele, "Ativar…" também acha "Desativar…", e a espera não espera nada.
 const activate = (page: Page) =>
-  block(page).getByRole('button', { name: 'Ativar neste navegador' });
+  block(page).getByRole('button', { name: 'Ativar neste navegador', exact: true });
 const deactivate = (page: Page) =>
   block(page).getByRole('button', { name: 'Desativar neste navegador' });
 const timesAsked = (page: Page) =>

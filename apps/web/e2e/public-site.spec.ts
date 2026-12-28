@@ -308,10 +308,6 @@ test('visitors transpose locally and leave no sheet after reload', async ({ page
   await page.goto('/about');
   await page.getByRole('link', { name: 'Abrir transpositor' }).click();
   await expect(page).toHaveURL('/transpositor');
-  await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
-    'href',
-    'https://appcecilia.com.br/transpositor',
-  );
   expect(await (await request.get('/sitemap.xml')).text()).toContain(
     '<loc>https://appcecilia.com.br/transpositor</loc>',
   );
@@ -338,6 +334,12 @@ test('visitors transpose locally and leave no sheet after reload', async ({ page
   await page.reload();
   await expect(input).toBeEditable();
   await expect(input).toHaveValue('');
+  // Conferido na página recarregada, como o buscador a lê: quem clica antes de a apresentação
+  // terminar de carregar fica também com o endereço dela, até recarregar.
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+    'href',
+    'https://appcecilia.com.br/transpositor',
+  );
   expect(leaked).toBe(false);
   await page.getByRole('link', { name: 'Como transpor uma cifra' }).click();
   await expect(page.getByRole('link', { name: 'Abrir transpositor' })).toHaveAttribute(
