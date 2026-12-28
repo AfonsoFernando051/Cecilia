@@ -196,3 +196,13 @@ describe('public recommendation', () => {
     expect(screen.getByText(url)).toBeTruthy();
   });
 });
+
+it('links to public guides for planning, rehearsal and transposition', () => {
+  render(<AboutPage />);
+  const guides = within(screen.getByRole('navigation', { name: 'Guias para músicos' }));
+  expect(guides.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+    '/guias/repertorio-para-missa',
+    '/guias/ensaio-ministerio-de-musica',
+    '/guias/transpor-cifra',
+  ]);
+});

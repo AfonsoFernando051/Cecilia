@@ -238,3 +238,52 @@ test('mobile help works without JavaScript or a session', async ({ browser, base
     await page.close();
   }
 });
+
+test('public guides are readable on mobile without a session or scripts', async ({
+  browser,
+  baseURL,
+  request,
+}) => {
+  const page = await browser.newPage({
+    baseURL,
+    javaScriptEnabled: false,
+    viewport: { width: 360, height: 780 },
+  });
+  try {
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    const titles = new Set<string>();
+    const descriptions = new Set<string>();
+    for (const slug of ['repertorio-para-missa', 'ensaio-ministerio-de-musica', 'transpor-cifra']) {
+      const path = '/guias/' + slug;
+      const canonical = 'https://appcecilia.com.br' + path;
+      expect(sitemap).toContain('<loc>' + canonical + '</loc>');
+      const response = await page.goto(path + '?utm_source=teste');
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', canonical);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
+      const heading = await page.getByRole('heading', { level: 1 }).innerText();
+      expect(await page.title()).toContain(heading);
+      titles.add(heading);
+      const description = await page.locator('meta[name=description]').getAttribute('content');
+      expect(description).toBeTruthy();
+      descriptions.add(description ?? '');
+      await expect(page.getByRole('article')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Criar conta' })).toHaveAttribute(
+        'href',
+        '/sign-up',
+      );
+      await expect(page.getByRole('link', { name: 'Já tenho conta' })).toHaveAttribute(
+        'href',
+        '/sign-in',
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        360,
+      );
+    }
+    expect(titles.size).toBe(3);
+    expect(descriptions.size).toBe(3);
+    expect((await request.get('/guias/inexistente')).status()).toBe(404);
+  } finally {
+    await page.close();
+  }
+});

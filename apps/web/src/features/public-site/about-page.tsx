@@ -17,6 +17,7 @@ import { LegalLinks } from '../legal/legal-links';
 import { LISTS_PATH } from '../song-lists/list-address';
 import { tunerEnabled } from '../tuner/tuner-enabled';
 import { DevicePreview } from './device-preview';
+import { GuideLinks } from './guide-links';
 import { RecommendCecilia } from './recommend-cecilia';
 
 const FEATURE_ICONS = {
@@ -45,6 +46,7 @@ export function AboutPage() {
         <Audience />
         <HowItWorks />
         <Tutorials />
+        <GuideLinks />
         <ScreenGallery />
         <Features />
         <SongListsInvitation />

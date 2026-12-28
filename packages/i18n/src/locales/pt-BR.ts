@@ -1894,6 +1894,94 @@ export const ptBR = {
     copyFailed: 'Não foi possível copiar. Selecione o endereço acima e copie manualmente.',
     shareFailed: 'Não foi possível compartilhar. Tente copiar o link.',
   },
+  guides: {
+    title: 'Guias para músicos',
+    back: 'Conheça o Cecília',
+    related: 'Continue lendo',
+    practice: 'Experimente no Cecília',
+    help: 'Ver tutoriais',
+    repertoire: {
+      title: 'Como montar um repertório para a missa',
+      description:
+        'Organize as músicas por momento, combine os tons com a equipe e publique uma versão do repertório que todos possam conferir antes da missa.',
+      intro:
+        'Comece pela celebração, antes de escolher as músicas. Com a data, os momentos e a equipe definidos, fica mais fácil perceber o que falta ensaiar.',
+      sections: [
+        {
+          title: 'Confirme o que a equipe vai preparar',
+          text: 'Converse com a equipe de liturgia da comunidade sobre a celebração e os momentos que terão canto. Anote quem vai cantar e quais instrumentos estarão disponíveis. Se faltar alguém, escolha um arranjo que a formação presente consiga executar.',
+        },
+        {
+          title: 'Monte uma sequência que dê para ensaiar',
+          text: 'Para cada momento, registre o canto escolhido, o tom, quem inicia e como terminar. Se dois cantos estão em dúvida, experimente as entradas com o grupo e deixe só a escolha final na sequência que os músicos vão usar.',
+        },
+        {
+          title: 'Teste o tom com as vozes',
+          text: 'Peça a quem vai conduzir o canto que experimente o trecho mais agudo e o mais grave. Se a equipe mudar o tom, confirme a nova referência com os instrumentos antes de passar ao próximo momento.',
+        },
+        {
+          title: 'Confira o repertório como músico',
+          text: 'Leia a lista na ordem da celebração. Dá para saber quem começa cada canto e em qual tom? Depois da publicação, abra a versão que a equipe vai consultar. Se houver mudanças no ensaio, publique a revisão e avise o grupo.',
+        },
+      ],
+      action:
+        'Em Eventos, crie a missa e adicione as músicas nos momentos combinados. Salve o rascunho enquanto decide os tons. Quem tem permissão para publicar pode liberar a versão final para a equipe.',
+    },
+    rehearsal: {
+      title: 'Como organizar o ensaio do ministério de música',
+      description:
+        'Planeje um ensaio de 45 minutos com tempo para acertar os tons, trabalhar os trechos difíceis e combinar entradas e finais antes da celebração.',
+      intro:
+        'Envie o repertório antes do encontro e peça que cada músico indique uma dúvida. Use essas respostas para escolher o que precisa do grupo inteiro. Este roteiro de 45 minutos pode ser adaptado ao tempo disponível.',
+      sections: [
+        {
+          title: 'Primeiros 5 minutos · Prepare a equipe',
+          text: 'Afine os instrumentos, abra a mesma revisão do repertório em todos os aparelhos e confira quem vai conduzir cada canto. Se alguém trouxe outra versão, resolva a diferença antes de começar.',
+        },
+        {
+          title: '15 minutos · Resolva os trechos difíceis',
+          text: 'Escolha duas passagens que geraram dúvidas. Comece um pouco antes da dificuldade, reduza o andamento e repita até que vozes e instrumentos entrem juntos. Depois volte ao andamento combinado.',
+        },
+        {
+          title: '15 minutos · Ensaie as transições',
+          text: 'Toque o final de um canto e prepare a entrada do seguinte. Combine o sinal de início, a nota de referência e o corte final. Se uma entrada ainda depende de uma explicação, repita sem falar para testar o sinal.',
+        },
+        {
+          title: 'Últimos 10 minutos · Confira os combinados',
+          text: 'Passe pelas entradas e finais na ordem da celebração. Reserve os últimos minutos para registrar alterações de tom e dividir as pendências. Cada pessoa deve sair sabendo o que praticar e qual versão consultar.',
+        },
+      ],
+      action:
+        'Abra o repertório publicado no modo músico. Use “Dar o tom” para ouvir a referência e “Próxima” para treinar as mudanças de canto. Se a equipe alterar o repertório, peça a quem publica que atualize a revisão.',
+    },
+    transpose: {
+      title: 'Como transpor uma cifra para outro tom',
+      description:
+        'Aprenda a mudar o tom de uma cifra no violão, ajustar acordes com baixo invertido e conferir se a nova tonalidade fica confortável para cantar.',
+      intro:
+        'Transpor é deslocar todas as notas pela mesma distância. Se a voz se esforça nas notas altas, teste um tom mais baixo. Se as notas graves perdem força, experimente subir.',
+      sections: [
+        {
+          title: 'Escolha a distância',
+          text: 'Um semitom corresponde à distância entre duas casas vizinhas da mesma corda do violão. Para subir de Sol (G) para Lá (A), avance dois semitons. Para voltar de Lá a Sol, desça os mesmos dois semitons.',
+        },
+        {
+          title: 'Mantenha o tipo de acorde',
+          text: 'Ao subir dois semitons, um acorde de Mi menor (Em) vira Fá sustenido menor (F#m). A nota de base muda e o acorde continua menor. Preserve também as indicações de sétima ou de outras extensões.',
+        },
+        {
+          title: 'Confira a nota depois da barra',
+          text: 'Em um acorde com baixo indicado, desloque as duas notas. Ao subir D/F# dois semitons, o Ré vira Mi e o Fá sustenido vira Sol sustenido. O resultado é E/G#.',
+        },
+        {
+          title: 'Teste com a voz e os instrumentos',
+          text: 'Cante os trechos mais agudo e mais grave no novo tom. Antes de tocar com outras pessoas, confirme a tonalidade que deve soar. Se alguém usa capotraste, os desenhos no violão podem ser diferentes mesmo quando todos soam no mesmo tom.',
+        },
+      ],
+      action:
+        'Abra uma cifra na Biblioteca e escolha “Tom para leitura”. Confira os acordes atualizados. Esse ajuste é pessoal e preserva o tom do repertório da equipe.',
+    },
+  },
   about: {
     link: 'Conheça o Cecília',
     searchTitle: 'Cecília: cifras e repertório para a missa',
