@@ -1,0 +1,109 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AboutPage } from './about-page';
+
+describe('AboutPage (public presentation)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+  it('omits the tuner when the route is disabled', () => {
+    vi.stubEnv('NEXT_PUBLIC_TUNER', 'off');
+    render(<AboutPage />);
+    expect(screen.queryByRole('link', { name: 'Experimentar o afinador' })).toBeNull();
+  });
+  it('says what the app is and leads to a new account or to the sign-in', () => {
+    render(<AboutPage />);
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'O repertório da missa, no tom certo' }),
+    ).toBeTruthy();
+    const [create] = screen.getAllByRole('link', { name: 'Criar conta' });
+    expect(create?.getAttribute('href')).toBe('/sign-up');
+    expect(screen.getByRole('link', { name: 'Já tenho conta' }).getAttribute('href')).toBe(
+      '/sign-in',
+    );
+  });
+
+  it('shows what the app does, each feature under its own heading', () => {
+    render(<AboutPage />);
+
+    const features = screen.getByRole('region', { name: 'O que o Cecília faz' });
+    expect(within(features).getAllByRole('heading', { level: 3 })).toHaveLength(6);
+    expect(
+      within(features).getByRole('heading', { name: 'O repertório de cada celebração' }),
+    ).toBeTruthy();
+  });
+
+  it('answers about the price without promising it for ever, and tells an account is needed (RF05)', () => {
+    render(<AboutPage />);
+
+    const text = screen.getByRole('region', { name: 'Perguntas frequentes' }).textContent ?? '';
+    expect(text).toMatch(/Hoje.*não há cobrança/);
+    expect(text).not.toMatch(/para sempre/);
+    expect(text).toMatch(/Preciso de uma conta\?Sim/);
+  });
+
+  it('lets visitors jump to the walkthrough and try the public tuner without signing up', () => {
+    render(<AboutPage />);
+
+    const jump = screen.getByRole('link', { name: 'Ver como funciona' });
+    expect(document.querySelector(jump.getAttribute('href') ?? '')?.textContent).toContain(
+      'Crie o evento',
+    );
+    expect(screen.getByRole('link', { name: 'Experimentar o afinador' }).getAttribute('href')).toBe(
+      '/tuner',
+    );
+    expect(screen.getByRole('heading', { name: 'Toco sozinho' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Coordeno um ministério' })).toBeTruthy();
+  });
+
+  it('shows the web preview on both devices and identifies demo data', () => {
+    render(<AboutPage />);
+    const preview = screen.getByRole('figure');
+    for (const device of ['computador', 'celular']) {
+      const image = within(preview).getByRole('img', { name: new RegExp(device) });
+      expect(image.getAttribute('src')).toBe(`/brand/cecilia-${device}.png`);
+    }
+    expect(preview.textContent).toContain('dados de demonstração');
+  });
+
+  it('changes both previews independently of the visitor preferences', () => {
+    render(<AboutPage />);
+    const preview = within(screen.getByRole('figure'));
+    fireEvent.change(preview.getByRole('combobox', { name: 'Cores' }), {
+      target: { value: 'green' },
+    });
+    fireEvent.click(preview.getByRole('button', { name: 'Escuro' }));
+    for (const device of ['computador', 'celular']) {
+      expect(preview.getByRole('img', { name: new RegExp(device) }).getAttribute('src')).toBe(
+        `/brand/cecilia-${device}-green-dark.png`,
+      );
+    }
+  });
+
+  it('shows the events, musician mode and metronome screens', () => {
+    render(<AboutPage />);
+    const gallery = within(screen.getByRole('region', { name: 'Do ensaio à celebração' }));
+    for (const name of [/Eventos/, /Modo músico/, /Metrônomo/]) {
+      expect(gallery.getByRole('img', { name })).toBeTruthy();
+    }
+  });
+
+  it('provides an on-demand video with a readable alternative', () => {
+    render(<AboutPage />);
+    const demo = within(screen.getByRole('region', { name: 'Veja o Cecília em ação' }));
+    const player = demo.getByLabelText('Demonstração do Cecília');
+    expect(player).toBeInstanceOf(HTMLVideoElement);
+    expect(player.hasAttribute('controls')).toBe(true);
+    expect(player.hasAttribute('autoplay')).toBe(false);
+    expect(player.getAttribute('preload')).toBe('none');
+    expect(player.getAttribute('poster')).toBe('/brand/cecilia-demo.webp');
+    expect(demo.getByText('Ler a descrição do vídeo')).toBeTruthy();
+  });
+
+  it('offers the legal pages', () => {
+    render(<AboutPage />);
+
+    expect(screen.getByRole('link', { name: 'Privacidade' })).toBeTruthy();
+  });
+});

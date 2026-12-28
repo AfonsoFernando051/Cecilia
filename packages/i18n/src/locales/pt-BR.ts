@@ -921,7 +921,9 @@ export const ptBR = {
 
   /** Palavras que se repetem pelas telas. */
   common: {
-    appDescription: 'Preparação musical para celebrações.',
+    /** Aparece na busca e na prévia do link enviado: diz o que o app faz a quem nunca o viu. */
+    appDescription:
+      'Monte o repertório da missa com cifras no tom certo e calendário litúrgico, e compartilhe com o seu ministério de música.',
     incompleteConfiguration: 'Configuração incompleta',
     simulated: 'Simulado',
     cancel: 'Cancelar',
@@ -1735,6 +1737,95 @@ export const ptBR = {
   },
   /** Playlists pessoais (BR33 a BR36, ADR-037). */
   /** Apresentação para quem abre o app pela primeira vez (BR52). */
+  /** Página pública de apresentação. As funcionalidades usam os textos de `onboarding.steps`. */
+  about: {
+    link: 'Conheça o Cecília',
+    searchTitle: 'Cecília: cifras e repertório para a missa',
+    title: 'O repertório da missa, no tom certo',
+    intro:
+      'Prepare a missa no computador e abra as cifras no celular. Escolha o tom de cada canto e compartilhe a ordem das músicas com todo o ministério.',
+    desktopPreview:
+      'Início do Cecília no computador com agenda do ministério e atalhos para as ferramentas',
+    phonePreview: 'Início do Cecília no celular com o próximo ensaio e o botão para abrir o evento',
+    previewCaption: 'Cecília na web com dados de demonstração.',
+    demo: {
+      title: 'Veja o Cecília em ação',
+      label: 'Demonstração do Cecília',
+      duration: '36 segundos · Sem áudio',
+      read: 'Ler a descrição do vídeo',
+      description:
+        'No computador, o Início mostra o próximo ensaio e os atalhos da equipe. No celular, a tela Eventos reúne as datas das celebrações. No metrônomo, o botão +10 aumenta o andamento de 80 para 90 batidas por minuto. No modo músico, a mudança de Sol para Lá atualiza os diagramas dos acordes. A tela inicial passa do modo claro para o escuro com detalhes verdes. Para preparar a próxima missa, crie sua conta em appcecilia.com.br.',
+    },
+    galleryTitle: 'Do ensaio à celebração',
+    screens: {
+      events: {
+        title: 'Organize a agenda',
+        text: 'Confira os próximos ensaios e celebrações do ministério.',
+        alt: 'Eventos do ministério na web com datas e horários de demonstração',
+      },
+      metronome: {
+        title: 'Acerte o andamento',
+        text: 'Marque o ritmo com toques e ensaie com o metrônomo.',
+        alt: 'Metrônomo com ajuste de andamento e marcação das batidas',
+      },
+      stage: {
+        title: 'Modo músico',
+        text: 'Ajuste o tom e o tamanho da letra para tocar com conforto.',
+        alt: 'Modo músico com controles de leitura e tom, com a música oculta nesta prévia',
+      },
+    },
+    walkthrough: 'Ver como funciona',
+    audience: 'Como você prepara a missa?',
+    solo: 'Toco sozinho',
+    soloText:
+      'No seu espaço pessoal, monte uma playlist para ensaiar e ajuste o tom das cifras à sua voz. Você pode preparar a celebração sem criar um ministério.',
+    team: 'Coordeno um ministério',
+    teamText:
+      'Convide a equipe e publique o repertório com a ordem e os tons combinados. Mudou alguma coisa no ensaio? Publique de novo para todos conferirem.',
+    tune: 'Antes do ensaio, afine seu instrumento',
+    tuneText:
+      'Abra o afinador no navegador, sem criar conta. Para ouvir as notas, ele precisa de acesso ao microfone.',
+    tryTuner: 'Experimentar o afinador',
+    haveAccount: 'Já tenho conta',
+    free: 'Hoje todos os recursos estão no plano gratuito.',
+    howTitle: 'Como funciona',
+    how: [
+      {
+        title: 'Crie o evento',
+        text: 'Missa, ensaio, retiro ou novena, com data e hora.',
+      },
+      {
+        title: 'Escolha as músicas',
+        text: 'Busque na Biblioteca pelo momento da missa e pelo tempo litúrgico, e defina o tom de cada uma.',
+      },
+      {
+        title: 'Publique para o ministério',
+        text: 'Todos veem o mesmo repertório, na mesma ordem, no celular ou no computador.',
+      },
+    ],
+    questionsTitle: 'Perguntas frequentes',
+    questions: [
+      {
+        question: 'Quanto custa?',
+        answer: 'Hoje todos os recursos estão no plano gratuito e não há cobrança.',
+      },
+      {
+        question: 'Preciso de uma conta?',
+        answer:
+          'Sim. Com ela você abre a Biblioteca, monta repertórios e participa de ministérios.',
+      },
+      {
+        question: 'Preciso coordenar um ministério?',
+        answer:
+          'Não. Toda conta tem um espaço pessoal, só seu. Você cria um ministério ou aceita um convite quando quiser.',
+      },
+      {
+        question: 'Preciso instalar alguma coisa?',
+        answer: 'Não. O Cecília abre no navegador do celular, do tablet e do computador.',
+      },
+    ],
+    startTitle: 'Comece pelo próximo domingo',
+  },
   onboarding: {
     label: 'Conheça o Cecília',
     skip: 'Pular',
