@@ -13,6 +13,7 @@ export function linkPreview(
   path:
     | GuidePath
     | '/transpositor'
+    | '/capotraste'
     | '/'
     | '/about'
     | '/invite'

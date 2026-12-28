@@ -370,3 +370,25 @@ test('mobile transposer preserves chord separators, accidentals and the original
   await expect(result).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Copiar resultado' })).toBeDisabled();
 });
+
+test('calculates capo positions without an account on a narrow screen', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/about');
+  await page.getByRole('link', { name: 'Abrir calculadora' }).click();
+  await expect(page).toHaveURL('/capotraste');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    'https://appcecilia.com.br/capotraste',
+  );
+  expect(await (await request.get('/sitemap.xml')).text()).toContain('/capotraste</loc>');
+  await page.getByLabel('Formas que quero tocar').selectOption('G');
+  await expect(page.getByRole('status')).toContainText('7ª casa');
+  await page.getByLabel('Tom que soa').selectOption('Bm');
+  await page.getByRole('button', { name: /2ª casa.*Am/ }).press('Enter');
+  await expect(page.getByRole('status')).toContainText('formas de Am');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await axeViolations(page)).toEqual([]);
+});

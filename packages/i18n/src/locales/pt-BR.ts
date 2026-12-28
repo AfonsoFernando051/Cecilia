@@ -1971,6 +1971,19 @@ export const ptBR = {
     copyFailed: 'Não foi possível copiar. Selecione o endereço acima e copie manualmente.',
     shareFailed: 'Não foi possível compartilhar. Tente copiar o link.',
   },
+  capoCalculator: {
+    title: 'Calculadora de capotraste online',
+    description:
+      'Descubra em qual casa colocar o capotraste para tocar com os acordes que você prefere, sem mudar o tom da música. Grátis e sem cadastro.',
+    intro:
+      'Escolha o tom da música. Depois, ajuste a casa ou escolha as formas que você quer tocar.',
+    shapes: 'Formas que quero tocar',
+    try: 'Abrir calculadora',
+    octave: 'Na 12ª casa, as mesmas formas soam uma oitava acima.',
+    suggestions: 'Experimente formas abertas',
+    hint: 'Estas posições facilitam o acorde principal. Outros acordes da música ainda podem exigir pestana.',
+    js: 'Ative o JavaScript para calcular as posições.',
+  },
   transposer: {
     title: 'Transpositor de cifras online',
     description:

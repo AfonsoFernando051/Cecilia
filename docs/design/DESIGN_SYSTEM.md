@@ -174,6 +174,10 @@ O atalho “Ver tutoriais” no painel da marca leva a `/about#ajuda`. Depois de
 
 Depois dos tutoriais, “Guias para músicos” reúne três links em cartões. Cada guia usa o cabeçalho da marca com volta à apresentação e aos tutoriais, texto em uma coluna, uma ação para praticar e links para os outros dois guias. O conteúdo é editorial e não consulta a Biblioteca.
 
+## Calculadora pública de capotraste
+
+Em `/capotraste`, três seletores nativos controlam o tom que soa, a casa e as formas. A casa e as formas se atualizam mutuamente, mantendo o tom. O painel de resultado anuncia a posição e os dois tons. As sugestões de formas abertas vão até a 7ª casa, como no repertório. A seleção manual chega à 12ª casa com aviso de oitava.
+
 ## Transpositor público
 
 Em `/transpositor`, usar o painel da marca com volta à apresentação e link para o guia. O aviso de processamento local precede a cifra. Original e resultado usam fonte monoespaçada, preservam as quebras de linha e permitem rolagem horizontal dentro do campo. Em telas estreitas, os controles ficam entre os dois campos. Anunciar a variação em semitons e o resultado da cópia. “Voltar ao original” restaura o tom e “Limpar” apaga os dois campos.

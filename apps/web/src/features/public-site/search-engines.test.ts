@@ -20,6 +20,7 @@ describe('what search engines may read', () => {
     expect(sitemapEntries({ moments: ['entrance'], seasons: ['lent'] })).toEqual([
       { url: 'https://appcecilia.com.br/about' },
       { url: 'https://appcecilia.com.br/transpositor' },
+      { url: 'https://appcecilia.com.br/capotraste' },
       { url: 'https://appcecilia.com.br/guias/repertorio-para-missa' },
       { url: 'https://appcecilia.com.br/guias/ensaio-ministerio-de-musica' },
       { url: 'https://appcecilia.com.br/guias/transpor-cifra' },
@@ -33,6 +34,7 @@ describe('what search engines may read', () => {
     expect(sitemapEntries({ moments: [], seasons: [] })).toEqual([
       { url: 'https://appcecilia.com.br/about' },
       { url: 'https://appcecilia.com.br/transpositor' },
+      { url: 'https://appcecilia.com.br/capotraste' },
       { url: 'https://appcecilia.com.br/guias/repertorio-para-missa' },
       { url: 'https://appcecilia.com.br/guias/ensaio-ministerio-de-musica' },
       { url: 'https://appcecilia.com.br/guias/transpor-cifra' },
