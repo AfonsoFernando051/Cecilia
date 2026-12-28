@@ -6,6 +6,7 @@ import {
   useFeatures,
   useMessages,
   useMinistryEvents,
+  useRosterInvitations,
   useSession,
   useSetlistPublication,
 } from '@missa/app-core';
@@ -24,6 +25,7 @@ import { Body, Heading, Muted, Strong } from '../../ui/text';
 import { CalendarPage } from '../events/calendar-page';
 import { EventList } from '../events/event-list';
 import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-scope';
+import { RosterInvitations } from '../rosters/roster-invitations';
 import { FeaturedEvent } from './featured-event';
 import { HomeTourTooltip } from './home-tour-tooltip';
 import { useHomeTour } from './use-home-tour';
@@ -67,11 +69,12 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
   const scroll = useRef<ScrollViewInstance>(null);
   const tour = useHomeTour(scroll, user?.id ?? null);
   useFollowOnboardingChoice();
+  const invitations = useRosterInvitations();
   const canCreate = can('manage_events');
   const empty = events.isSuccess && agenda.featured === null;
   // Os atalhos ficam abaixo da agenda. À vista antes dela, desceriam sob o dedo de quem os toca,
   // que abriria outro atalho (DEM-122). Uma leitura que falha não os prende.
-  const agendaLoading = events.isLoading || publication.loading;
+  const agendaLoading = events.isLoading || publication.loading || invitations.isLoading;
 
   return (
     <Screen
@@ -108,10 +111,12 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
           )}
         </View>
       )}
-      {events.isPending && <LoadingState />}
+      <RosterInvitations waiting={invitations.waiting} />
+      {(events.isPending || invitations.isLoading) && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       {events.data && <VocalSuggestion events={events.data} />}
-      {events.data && (
+      {/* Com as respostas pendentes já no lugar, para a agenda não descer sob o dedo. */}
+      {events.data && !invitations.isLoading && (
         <Agenda
           agenda={agenda}
           happeningNow={phases.inProgress.length > 0}

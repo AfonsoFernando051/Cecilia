@@ -10,6 +10,7 @@ import { createHttpOfflineApi } from './offline';
 import { createHttpPlansApi } from './plans';
 import { createHttpPlaylistsApi } from './playlists';
 import { createHttpRecurrencesApi } from './recurrences';
+import { createHttpRostersApi } from './rosters';
 import { createHttpSharingApi } from './sharing';
 import { createHttpSetlistsApi } from './setlists';
 import { createHttpSongsApi } from './songs';
@@ -31,5 +32,6 @@ export function createRealApiClient(session: SessionApi & AuthorizedRequests): A
     moderation: createHttpModerationApi(session.send),
     admin: createHttpAdminApi(session.send),
     notifications: createHttpNotificationsApi(session.send),
+    rosters: createHttpRostersApi(session.send),
   };
 }

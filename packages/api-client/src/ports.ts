@@ -28,6 +28,8 @@ import type {
   SetlistDraft,
   SetlistRevision,
   SheetKind,
+  RosterEntry,
+  RosterFunctions,
   SongLinks,
   SongTagging,
   SongTheme,
@@ -724,6 +726,36 @@ export interface NotificationsApi {
   deviceStatus(): Promise<DeviceReminderStatus>;
 }
 
+/** A escala de uma data do evento (BR59). */
+export interface Roster {
+  readonly entries: readonly RosterEntry[];
+  /** Funções que quem monta a escala já criou antes, para sugerir; vazio para os demais. */
+  readonly usedFunctions: readonly string[];
+}
+
+/** Um evento por vir em que a pessoa está na escala e ainda não respondeu. */
+export interface RosterInvitation extends RosterFunctions {
+  readonly event: MinistryEvent;
+}
+
+export interface RosterReply {
+  readonly answer: 'going' | 'not_going';
+  /** Só com `not_going`; opcional. */
+  readonly reason?: string;
+}
+
+/** Quem toca e canta em cada evento, e se cada pessoa vai (BR59, ADR-054). */
+export interface RostersApi {
+  get(eventId: string): Promise<Roster>;
+  /** Põe a pessoa na escala ou troca as funções dela, sem mudar a resposta que já deu. */
+  assign(eventId: string, userId: string, functions: RosterFunctions): Promise<Roster>;
+  remove(eventId: string, userId: string): Promise<Roster>;
+  /** A resposta da própria pessoa, que pode mudar até o evento começar. */
+  answer(eventId: string, reply: RosterReply): Promise<Roster>;
+  /** Os eventos por vir, de todos os ministérios, que esperam a resposta da pessoa. */
+  pending(): Promise<RosterInvitation[]>;
+}
+
 export interface ApiClient {
   readonly session: SessionApi;
   readonly ministries: MinistriesApi;
@@ -739,4 +771,5 @@ export interface ApiClient {
   readonly moderation: ModerationApi;
   readonly admin: AdminApi;
   readonly notifications: NotificationsApi;
+  readonly rosters: RostersApi;
 }

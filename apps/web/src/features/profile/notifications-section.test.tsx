@@ -53,6 +53,21 @@ describe('Notificações no Perfil da web (BR44)', () => {
     expect(chosen('Quando avisar')).toBe('1 hora antes');
   });
 
+  it('turns the roster notices off and on, without asking when (BR60)', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(<NotificationsSection />);
+    await ready();
+    const ROSTER = 'Avisar sobre a escala';
+    expect(switchOf(ROSTER).checked).toBe(true);
+
+    await user.click(switchOf(ROSTER));
+
+    await waitFor(async () =>
+      expect((await mock.client.notifications.preferences()).roster).toEqual({ enabled: false }),
+    );
+    expect(switchOf(ROSTER).checked).toBe(false);
+  });
+
   it('offers only the leads and repetitions of the rules', async () => {
     await renderApp(<NotificationsSection />);
     await ready();
@@ -105,6 +120,7 @@ describe('Notificações no Perfil da web (BR44)', () => {
       expect(await mock.client.notifications.preferences()).toEqual({
         setlist: { enabled: true, leadDays: 7, repeatHours: null },
         start: { enabled: true, leadMinutes: 15 },
+        roster: { enabled: true },
       }),
     );
     expect(chosen('Repetir')).toBe('Uma vez');
@@ -247,6 +263,7 @@ describe('Notificações no modo real', () => {
   const stored: NotificationPreferences = {
     setlist: { enabled: false, leadDays: 7, repeatHours: null },
     start: { enabled: true, leadMinutes: 1440 },
+    roster: { enabled: true },
   };
 
   /** A API de mentira devolve o que o pedido gravou, como o servidor. */

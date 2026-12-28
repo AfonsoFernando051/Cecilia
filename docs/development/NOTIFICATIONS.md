@@ -37,6 +37,10 @@ flowchart TD
 - O envio é gravado antes de sair, único por pessoa, evento, tipo e instante. Uma rodada repetida ou uma segunda máquina não o repete. O custo: um aviso que falhou não é tentado de novo, e o próximo instante da frequência é o que vale.
 - O aviso expira no início do evento. Sem rede, o aparelho o recebe ao reconectar, se ainda valer.
 
+## Avisos da escala
+
+`RosterNotices` faz a própria rodada a cada minuto (BR60, ADR-054). Quem recebe e quando sai de `dueRosterNotices`, no domínio; o envio, o registro e os canais são os mesmos dos lembretes (`NoticeDelivery`). Uma chave só no Perfil liga e desliga os três avisos.
+
 ## Estado por plataforma
 
 | Plataforma | Preferências | Ativação | Entrega | Homologação |

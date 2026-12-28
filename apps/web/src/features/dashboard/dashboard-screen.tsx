@@ -7,6 +7,7 @@ import {
   useFeatures,
   useMessages,
   useMinistryEvents,
+  useRosterInvitations,
   useSession,
   useSetlistPublication,
 } from '@missa/app-core';
@@ -20,6 +21,7 @@ import { cn } from '../../lib/utils';
 import { CalendarPage } from '../events/calendar-page';
 import { EventList } from '../events/event-row';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
+import { RosterInvitations } from '../rosters/roster-invitations';
 import { FeaturedEvent } from './featured-event';
 import { HomeTour } from './home-tour';
 import { HomeShortcuts } from './home-shortcuts';
@@ -36,11 +38,12 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
   const phases = useEventsByPhase(events.data);
   const agenda = homeAgenda(phases, MAX_NEXT);
   const publication = useSetlistPublication(agenda.featured);
+  const invitations = useRosterInvitations();
   const canCreate = can('manage_events');
   const empty = events.isSuccess && agenda.featured === null;
   // Em telas estreitas os atalhos ficam abaixo da agenda. À vista antes dela, desceriam sob o dedo
   // de quem os toca, que abriria outro atalho (DEM-122). Uma leitura que falha não os prende.
-  const agendaLoading = events.isLoading || publication.loading;
+  const agendaLoading = events.isLoading || publication.loading || invitations.isLoading;
 
   return (
     <>
@@ -51,12 +54,14 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
       />
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_15rem]">
         <div className="grid min-w-0 content-start gap-8">
-          {events.isPending && <LoadingState />}
+          <RosterInvitations waiting={invitations.waiting} />
+          {(events.isPending || invitations.isLoading) && <LoadingState />}
           {events.isError && (
             <ErrorState error={events.error} onRetry={() => void events.refetch()} />
           )}
           {events.data && <WarmupSuggestion events={events.data} />}
-          {events.data && (
+          {/* Com as respostas pendentes já no lugar, para a agenda não descer sob o dedo. */}
+          {events.data && !invitations.isLoading && (
             <Agenda
               agenda={agenda}
               happeningNow={phases.inProgress.length > 0}

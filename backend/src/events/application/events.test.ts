@@ -74,6 +74,11 @@ class InMemoryEvents implements EventRepository {
     return Promise.resolve(this.stored.get(eventId) ?? null);
   }
 
+  upcoming(eventIds: readonly string[], now: Date) {
+    const upcoming = eventIds.flatMap((id) => this.stored.get(id) ?? []);
+    return Promise.resolve(upcoming.filter(({ startsAt }) => Date.parse(startsAt) > now.getTime()));
+  }
+
   insert(event: Linked<NewEvent>, createdBy: string) {
     const id = `event-${this.stored.size + 1}`;
     const created: MinistryEvent = {
@@ -199,6 +204,25 @@ describe('Events', () => {
     locations = new InMemoryLocations();
     transactions = new RecordingTransactions();
     useCase = new Events({ events, locations, access, transactions, clock });
+  });
+
+  it('finds what is still to come, only in the ministries the person is in today', async () => {
+    const later = { ...scheduled, id: 'later', startsAt: '2026-12-20T13:00:00.000Z' };
+    const elsewhere = { ...later, id: 'elsewhere', ministryId: 'left' };
+    events = new InMemoryEvents(new Map([scheduled, later, elsewhere].map((e) => [e.id, e])));
+    const requireMember = (_userId: string, ministryId: string) =>
+      ministryId === 'left' ? Promise.reject(new ApplicationError('forbidden')) : Promise.resolve();
+    useCase = new Events({
+      events,
+      locations,
+      access: { ...access, requireMember },
+      transactions,
+      clock,
+    });
+
+    const found = await useCase.upcomingOf(MANAGER, [scheduled.id, 'later', 'elsewhere']);
+
+    expect(found.map(({ id }) => id)).toEqual(['later']);
   });
 
   it('requires the version the person opened before changing an event', async () => {

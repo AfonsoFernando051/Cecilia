@@ -34,6 +34,7 @@ describe('notification preferences and devices, without a push service', () => {
     const chosen = {
       setlist: { enabled: true, leadDays: 7, repeatHours: null },
       start: { enabled: false, leadMinutes: 1440 },
+      roster: { enabled: false },
     };
 
     const before = await harness.request('/me/notification-preferences', token);
@@ -49,6 +50,14 @@ describe('notification preferences and devices, without a push service', () => {
     expect(await changed.json()).toEqual(chosen);
     const after = await harness.request('/me/notification-preferences', token);
     expect(await after.json()).toEqual(chosen);
+
+    // Um app anterior à escala não a manda, e a escolha gravada continua (ADR-054).
+    const { setlist, start } = chosen;
+    const older = await harness.request('/me/notification-preferences', token, {
+      method: 'PUT',
+      body: { setlist, start },
+    });
+    expect(await older.json()).toEqual(chosen);
   });
 
   it.each([

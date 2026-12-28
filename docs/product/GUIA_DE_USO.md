@@ -40,6 +40,14 @@ Se a equipe de domingo precisa mudar o tom sem afetar sábado, crie **outro even
 
 Quem gerencia eventos pode finalizar uma atividade de um dia após o início. O retiro segue o término informado. Cancelar uma data é definitivo e preserva as demais. A transferência de um evento agendado leva todas as datas e o repertório juntos. Só o criador com permissão para gerenciar eventos na origem e no destino pode transferir.
 
+## Monte a escala
+
+1. Na página do evento, quem gerencia eventos toca em **Escalar alguém**, escolhe a pessoa e marca o que ela vai fazer. Para uma função fora da lista, escreva em **Outras funções**.
+2. A pessoa recebe um aviso, se os ativou, e vê o convite em **Responda à escala**, no Início. Ela responde **Vou** ou **Não posso** e pode mudar até o evento começar.
+3. Todos do ministério veem quem vai. O motivo de quem não pode aparece só para quem gerencia os eventos e para a própria pessoa.
+
+Cada data tem a própria escala. Se o evento mudar de dia ou horário, as respostas continuam: confirme com a equipe. Para desligar os avisos da escala, vá a **Perfil → Notificações**.
+
 ## Compartilhe com a pessoa certa
 
 - **Convite para o ministério** dá acesso conforme o papel escolhido ao gerá-lo. O mesmo link serve para várias pessoas e não vence: mande no grupo da equipe e, quando quiser encerrá-lo, toque em **Revogar**. Quem abre o link vê o ministério e o papel e escolhe **Entrar no ministério** ou **Agora não**. Quem foi removido precisa de um link novo.

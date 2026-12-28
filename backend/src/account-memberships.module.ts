@@ -11,6 +11,7 @@ import {
 import { AccountMembershipsOfMinistries, MinistriesModule } from './ministries';
 import { PostgresAccountNotifications } from './notifications';
 import { Playlists, PlaylistsModule } from './playlists';
+import { RostersModule, Rosters } from './rosters';
 import { SetlistsModule, SetlistsOfSpace } from './setlists';
 
 /**
@@ -19,17 +20,29 @@ import { SetlistsModule, SetlistsOfSpace } from './setlists';
  */
 @Global()
 @Module({
-  imports: [DatabaseModule, MinistriesModule, EventsModule, SetlistsModule, PlaylistsModule],
+  imports: [
+    DatabaseModule,
+    MinistriesModule,
+    EventsModule,
+    SetlistsModule,
+    PlaylistsModule,
+    RostersModule,
+  ],
   providers: [
     PostgresAccountNotifications,
     { provide: ACCOUNT_MEMBERSHIPS, useExisting: AccountMembershipsOfMinistries },
     {
       provide: ACCOUNT_CONTENTS,
-      inject: [Playlists, PostgresAccountNotifications],
+      inject: [Playlists, Rosters, PostgresAccountNotifications],
       useFactory: (
         playlists: Playlists,
+        rosters: Rosters,
         notifications: PostgresAccountNotifications,
-      ): AccountContent[] => [{ erase: (userId) => playlists.eraseOf(userId) }, notifications],
+      ): AccountContent[] => [
+        { erase: (userId) => playlists.eraseOf(userId) },
+        { erase: (userId) => rosters.eraseOf(userId) },
+        notifications,
+      ],
     },
     {
       provide: SPACE_CONTENTS,

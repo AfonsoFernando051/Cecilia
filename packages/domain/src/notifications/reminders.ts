@@ -20,11 +20,14 @@ export interface NotificationPreferences {
     readonly repeatHours: SetlistRepeatHours;
   };
   readonly start: { readonly enabled: boolean; readonly leadMinutes: StartLeadMinutes };
+  /** Os avisos da escala de músicos (BR60): quando saem é fixo. */
+  readonly roster: { readonly enabled: boolean };
 }
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   setlist: { enabled: true, leadDays: 3, repeatHours: 24 },
   start: { enabled: true, leadMinutes: 60 },
+  roster: { enabled: true },
 };
 
 /** O que a conta do aviso precisa saber do evento. */

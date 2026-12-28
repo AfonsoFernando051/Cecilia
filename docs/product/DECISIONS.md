@@ -186,5 +186,10 @@ Com a v1.1.0 em produção, o usuário pediu para iniciar as funcionalidades sug
 ## Listas públicas de músicas (27/12/2026)
 O usuário pediu, entre as funcionalidades da v1.2.0, páginas públicas por momento da missa e tempo litúrgico (DEM-119). Isso muda o RF05: sem conta, a pessoa vê título, artista e tom original; a cifra continua pedindo conta. Proposto por Claude e ainda sem revisão do usuário: os endereços em português (`/musicas/entrada`), mostrar uma vez o mesmo título do mesmo artista e o aviso de que não é uma lista litúrgica oficial.
 
+## Escala de músicos (28/12/2026)
+O usuário aprovou as cinco regras sugeridas por Claude: monta a escala quem já gerencia eventos; uma ou mais funções por pessoa, da lista ou criadas; “Vou” ou “Não posso”, com motivo opcional, até o evento começar; todos veem quem vai, e só quem monta vê o motivo; avisos ao ser escalado, para quem não respondeu e para quem montou, quando alguém não pode (BR59, BR60, ADR-054).
+
+Escolhas de Claude ao implementar, ainda sem revisão do usuário: a lista de funções; lembrar 3 dias e 1 dia antes; quem escala a si mesmo já entra como “Vai”; a própria pessoa também vê o seu motivo; o aviso de falta não diz o nome; e quem monta pode trocar alguém até o fim do evento.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

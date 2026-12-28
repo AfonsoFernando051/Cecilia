@@ -1,3 +1,4 @@
+import { rosterFixtures, type StoredRosterEntry } from './fixtures/rosters';
 import type {
   Arrangement,
   EventRecurrence,
@@ -96,6 +97,8 @@ export interface MockDatabase {
   liturgy: readonly LiturgicalDay[];
   /** ID da primeira data do evento → repertório, o mesmo para todas (BR39). */
   setlists: Map<string, StoredSetlist>;
+  /** ID da data do evento → quem está na escala dela (BR59). */
+  rosters: Map<string, StoredRosterEntry[]>;
   playlists: StoredPlaylist[];
   /** Links de repertório (BR40); o servidor real guarda só o hash do código (ADR-041). */
   setlistShares: StoredSetlistShare[];
@@ -128,6 +131,9 @@ function placesOfFixtureEvents() {
   );
   return { locations, eventLocations };
 }
+
+const copyOfRosters = () =>
+  new Map(rosterFixtures.map(({ eventId, entries }) => [eventId, copy([...entries])]));
 
 export function createDatabase(now: Date): MockDatabase {
   const shifted = demoShift(now);
@@ -182,6 +188,7 @@ export function createDatabase(now: Date): MockDatabase {
         },
       ]),
     ),
+    rosters: copyOfRosters(),
     playlists: [],
     // A Missa das 10h da paróquia já tem um link, para a demonstração abrir o repertório recebido.
     setlistShares: [

@@ -51,6 +51,8 @@ export interface EventRepository {
    * escreve em datas diferentes do mesmo evento espera a vez, sem impasse.
    */
   find(eventId: string, lock?: 'read' | 'write'): Promise<MinistryEvent | null>;
+  /** Dos eventos, os agendados que ainda não começaram, em ordem de início. */
+  upcoming(eventIds: readonly string[], now: Date): Promise<MinistryEvent[]>;
   insert(event: Linked<NewEvent>, createdBy: string): Promise<MinistryEvent>;
   /** O mesmo evento em outra data: copia tudo que não é dela, inclusive o local e a autoria. */
   insertDate(eventId: string, date: EventDate): Promise<MinistryEvent>;
@@ -159,4 +161,9 @@ export interface OccurrenceSetlists {
   withSetlist(eventIds: readonly string[]): Promise<ReadonlySet<string>>;
   /** Apaga o repertório vazio desses eventos, para eles poderem sair. */
   discardEmpty(eventIds: readonly string[]): Promise<void>;
+}
+
+/** O que este módulo precisa da escala: a ocorrência com alguém escalado não é apagada (BR43). */
+export interface OccurrenceRosters {
+  withRoster(eventIds: readonly string[]): Promise<ReadonlySet<string>>;
 }

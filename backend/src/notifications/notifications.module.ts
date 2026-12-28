@@ -10,12 +10,14 @@ import { NotificationsController } from './api/notifications.controller';
 import { NotificationSettings } from './application/notification-settings';
 import { PushSubscriptions } from './application/push-subscriptions';
 import { ReminderDispatch } from './application/reminder-dispatch';
+import { RosterNotices } from './application/roster-notices';
 import { ConfiguredPushChannels } from './infrastructure/configured-push-channels';
 import { FcmPushSender } from './infrastructure/fcm-push-sender';
 import { PostgresDeliveryLog } from './infrastructure/postgres-delivery-log';
 import { PostgresNotificationPreferences } from './infrastructure/postgres-notification-preferences';
 import { PostgresPushSubscriptions } from './infrastructure/postgres-push-subscriptions';
 import { PostgresReminderCandidates } from './infrastructure/postgres-reminder-candidates';
+import { PostgresRosterNotices } from './infrastructure/postgres-roster-notices';
 import { ReminderSchedule } from './infrastructure/reminder-schedule';
 import { WebPushSender } from './infrastructure/web-push-sender';
 import { knownWebPushServices, webPushServicesAt } from './infrastructure/web-push-services';
@@ -31,6 +33,8 @@ function webPushSenderOf({ serviceOrigins, ...vapid }: WebPushSettings) {
   });
 }
 
+const ROSTER_NOTICE_SCHEDULE = Symbol('RosterNoticeSchedule');
+
 /** Composição dos avisos por push: liga as portas aos adaptadores (ADR-018, ADR-044). */
 @Module({
   imports: [DatabaseModule, KernelModule, ObservabilityModule],
@@ -39,6 +43,7 @@ function webPushSenderOf({ serviceOrigins, ...vapid }: WebPushSettings) {
     PostgresNotificationPreferences,
     PostgresPushSubscriptions,
     PostgresReminderCandidates,
+    PostgresRosterNotices,
     PostgresDeliveryLog,
     {
       provide: ConfiguredPushChannels,
@@ -98,7 +103,29 @@ function webPushSenderOf({ serviceOrigins, ...vapid }: WebPushSettings) {
       useFactory: (dispatch: ReminderDispatch, metrics: Metrics) =>
         new ReminderSchedule(dispatch, metrics),
     },
+    {
+      provide: RosterNotices,
+      inject: [
+        PostgresRosterNotices,
+        PostgresPushSubscriptions,
+        PostgresDeliveryLog,
+        ConfiguredPushChannels,
+      ],
+      useFactory: (
+        source: PostgresRosterNotices,
+        subscriptions: PostgresPushSubscriptions,
+        deliveries: PostgresDeliveryLog,
+        channels: ConfiguredPushChannels,
+      ) => new RosterNotices({ source, subscriptions, deliveries, channels }),
+    },
+    {
+      // Uma rotina à parte: uma falha nos avisos da escala não segura os lembretes.
+      provide: ROSTER_NOTICE_SCHEDULE,
+      inject: [RosterNotices, Metrics],
+      useFactory: (notices: RosterNotices, metrics: Metrics) =>
+        new ReminderSchedule(notices, metrics, 'roster_notices'),
+    },
   ],
-  exports: [ReminderDispatch],
+  exports: [ReminderDispatch, RosterNotices],
 })
 export class NotificationsModule {}

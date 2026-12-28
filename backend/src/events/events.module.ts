@@ -5,11 +5,11 @@ import { Metrics, ObservabilityModule } from '../observability';
 import { EventsController } from './api/events.controller';
 import { RecurrencesController } from './api/recurrences.controller';
 import { Events } from './application/events';
-import type { OccurrenceSetlists } from './application/ports';
+import type { OccurrenceRosters, OccurrenceSetlists } from './application/ports';
 import { EventRecurrences } from './application/recurrences';
 import { KernelModule } from '../kernel/kernel.module';
 import { SystemClock } from '../kernel/infrastructure/system-clock';
-import { OCCURRENCE_SETLISTS } from './occurrence-setlists.token';
+import { OCCURRENCE_ROSTERS, OCCURRENCE_SETLISTS } from './occurrence-setlists.token';
 import { PostgresEventActivity } from './infrastructure/postgres-event-activity';
 import { PostgresEvents } from './infrastructure/postgres-events';
 import { PostgresEventsOfSpace } from './infrastructure/postgres-events-of-space';
@@ -45,8 +45,9 @@ import { RecurrenceSchedule } from './infrastructure/recurrence-schedule';
       inject: [
         PostgresRecurrences,
         PostgresOccurrences,
-        // Fornecido pela composição da API, a partir do módulo de repertórios (ADR-043).
+        // Fornecidos pela composição da API, a partir dos repertórios (ADR-043) e da escala (ADR-054).
         OCCURRENCE_SETLISTS,
+        OCCURRENCE_ROSTERS,
         PostgresLocations,
         MinistryAccess,
         Database,
@@ -56,6 +57,7 @@ import { RecurrenceSchedule } from './infrastructure/recurrence-schedule';
         recurrences: PostgresRecurrences,
         occurrences: PostgresOccurrences,
         setlists: OccurrenceSetlists,
+        rosters: OccurrenceRosters,
         locations: PostgresLocations,
         access: MinistryAccess,
         transactions: Database,
@@ -65,6 +67,7 @@ import { RecurrenceSchedule } from './infrastructure/recurrence-schedule';
           recurrences,
           occurrences,
           setlists,
+          rosters,
           locations,
           access,
           transactions,

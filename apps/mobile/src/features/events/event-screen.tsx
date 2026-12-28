@@ -58,6 +58,7 @@ import { LiturgicalDaySummary } from '../calendar/liturgical-day';
 import { DownloadControl } from '../downloads/download-control';
 import { SetlistSection } from '../setlists/setlist-section';
 import { SetlistShareSection } from '../shared-setlists/setlist-share-section';
+import { RosterSection } from '../rosters/roster-section';
 import { AddEventDate } from './add-event-date';
 import { CalendarPage } from './calendar-page';
 import { EventDates } from './event-dates';
@@ -257,6 +258,8 @@ function EventDetails({
           onClose={() => setDialog(null)}
         />
       )}
+      {/* No espaço pessoal só há uma pessoa. */}
+      {!isPersonalSpace && ministryName && <RosterSection event={event} />}
       {features.setlists && (
         <SetlistSection
           key={event.ministryId}

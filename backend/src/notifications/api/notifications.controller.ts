@@ -24,9 +24,9 @@ export class NotificationsController {
   @Header('Cache-Control', 'no-store')
   changePreferences(
     @CurrentUser() user: User,
-    @Body({ schema: preferencesSchema }) preferences: PreferencesBody,
+    @Body({ schema: preferencesSchema }) { roster, ...others }: PreferencesBody,
   ) {
-    return this.settings.change(user.id, preferences);
+    return this.settings.change(user.id, { ...others, ...(roster ? { roster } : {}) });
   }
 
   /**

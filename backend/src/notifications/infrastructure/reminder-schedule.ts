@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { PeriodicRounds } from '../../kernel/infrastructure/periodic-rounds';
 import type { Metrics } from '../../observability';
-import type { ReminderDispatch } from '../application/reminder-dispatch';
+import type { DispatchReport } from '../application/notice-delivery';
 
 const EVERY_MS = 60 * 1000;
 
@@ -15,8 +15,10 @@ export class ReminderSchedule implements OnApplicationBootstrap, OnModuleDestroy
   private readonly rounds = new PeriodicRounds(EVERY_MS, () => this.run());
 
   constructor(
-    private readonly dispatch: Pick<ReminderDispatch, 'run'>,
+    private readonly dispatch: { run(): Promise<DispatchReport> },
     private readonly metrics?: Pick<Metrics, 'job' | 'pushDelivery' | 'pushSubscriptionExpired'>,
+    /** Cada rotina conta as próprias rodadas: a que falha não se esconde atrás da outra. */
+    private readonly task: 'push_reminders' | 'roster_notices' = 'push_reminders',
   ) {}
 
   onApplicationBootstrap() {
@@ -37,10 +39,10 @@ export class ReminderSchedule implements OnApplicationBootstrap, OnModuleDestroy
           // A rodada apaga a inscrição que o serviço de push diz não valer mais.
           if (result === 'gone') this.metrics?.pushSubscriptionExpired(platform);
         }
-        this.metrics?.job('push_reminders', true);
+        this.metrics?.job(this.task, true);
       })
       .catch((error: unknown) => {
-        this.metrics?.job('push_reminders', false);
+        this.metrics?.job(this.task, false);
         // Só o tipo: a mensagem pode citar um evento ou um token. A próxima rodada tenta de novo.
         const kind = error instanceof Error ? error.name : 'unknown';
         this.logger.error(`Reminder round failed: ${kind}`);

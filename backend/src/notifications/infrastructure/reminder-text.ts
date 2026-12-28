@@ -34,6 +34,10 @@ export function reminderText(notice: ReminderNotice, t: Messages) {
   if (notice.kind === 'setlist') {
     return { title: texts.setlistTitle, body: texts.setlistBody(notice.event.title, when) };
   }
+  if (notice.kind !== 'start') {
+    const { title, body } = texts.roster[notice.kind];
+    return { title, body: body(notice.event.title, when) };
+  }
   return {
     title: texts.startTitle(notice.event.title, notice.leadMinutes),
     body: capitalized(when),

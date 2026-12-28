@@ -25,6 +25,7 @@ import type {
   MinistryAuthorization,
   OccurrenceFields,
   OccurrenceRepository,
+  OccurrenceRosters,
   OccurrenceSetlists,
   RecurrenceRepository,
   StoredOccurrence,
@@ -75,6 +76,7 @@ export interface EventRecurrencesDependencies {
   readonly recurrences: RecurrenceRepository;
   readonly occurrences: OccurrenceRepository;
   readonly setlists: OccurrenceSetlists;
+  readonly rosters: OccurrenceRosters;
   readonly locations: LocationRepository;
   readonly access: MinistryAuthorization;
   readonly transactions: Transactions;
@@ -262,7 +264,8 @@ export class EventRecurrences {
     const followers = leaving.filter((occurrence) => !occurrence.detached).map(idOf);
     await this.deps.setlists.discardEmpty(followers);
     const prepared = await this.deps.setlists.withSetlist(followers);
-    const removed = followers.filter((id) => !prepared.has(id));
+    const scheduled = await this.deps.rosters.withRoster(followers);
+    const removed = followers.filter((id) => !prepared.has(id) && !scheduled.has(id));
     const released = leaving.map(idOf).filter((id) => !removed.includes(id));
     await this.deps.occurrences.remove(removed);
     await this.deps.occurrences.release(released);

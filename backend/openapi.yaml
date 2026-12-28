@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.41.0
+  version: 0.42.0
 servers:
   - url: /api/v1
 security:
@@ -2705,6 +2705,140 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /me/roster-invitations:
+    get:
+      operationId: listRosterInvitations
+      summary: Os eventos por vir, de todos os ministérios, que esperam a resposta da pessoa (BR59).
+      responses:
+        '200':
+          description: Em ordem de início
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/RosterFunctions'
+                    - type: object
+                      required: [event]
+                      properties:
+                        event:
+                          $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /events/{eventId}/roster:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: getRoster
+      summary: A escala desta data do evento, para quem participa do ministério (BR59, ADR-054).
+      responses:
+        '200':
+          description: A escala como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Roster'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events/{eventId}/roster/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: assignToRoster
+      summary: Escala alguém do ministério ou troca as funções dela, sem mudar a resposta. Exige manage_events.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RosterFunctions'
+      responses:
+        '200':
+          description: A escala como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Roster'
+        '400':
+          description: >-
+            Função desconhecida ou nenhuma (roster-function-required), mais de 8
+            (too-many-roster-functions) ou pessoa de fora do ministério (not-a-member).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Evento cancelado (event-cancelled) ou terminado (event-over).
+    delete:
+      operationId: removeFromRoster
+      summary: Tira a pessoa da escala; repetir não muda nada. Exige manage_events.
+      responses:
+        '200':
+          description: A escala como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Roster'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Evento cancelado (event-cancelled) ou terminado (event-over).
+  /events/{eventId}/roster-answer:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    put:
+      operationId: answerRoster
+      summary: A própria pessoa diz se vai; pode mudar até o evento começar (BR59).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [answer]
+              properties:
+                answer:
+                  type: string
+                  enum: [going, not_going]
+                reason:
+                  type: string
+                  maxLength: 200
+                  description: Só com `not_going`; com `going`, é descartado.
+      responses:
+        '200':
+          description: A escala como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Roster'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Evento inexistente ou pessoa fora da escala (not-on-roster).
+        '409':
+          description: Evento cancelado (event-cancelled) ou já começado (event-started).
   /me/notification-preferences:
     get:
       operationId: getNotificationPreferences
@@ -4654,6 +4788,65 @@ components:
             auth:
               type: string
               description: Segredo de autenticação (16 octetos), em base64url.
+    RosterFunctions:
+      type: object
+      required: [functions, customFunctions]
+      description: De 1 a 8 funções, somando as da lista e as criadas.
+      properties:
+        functions:
+          type: array
+          items:
+            type: string
+            enum:
+              - voice
+              - backing-vocals
+              - psalmist
+              - guitar
+              - electric-guitar
+              - bass
+              - keyboard
+              - drums
+              - percussion
+              - violin
+              - flute
+              - sound
+              - projection
+        customFunctions:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+    Roster:
+      type: object
+      required: [entries, usedFunctions]
+      properties:
+        entries:
+          type: array
+          description: Em ordem de nome; só quem participa hoje do ministério.
+          items:
+            allOf:
+              - $ref: '#/components/schemas/RosterFunctions'
+              - type: object
+                required: [userId, displayName, answer, reason]
+                properties:
+                  userId:
+                    type: string
+                    format: uuid
+                  displayName:
+                    type: string
+                  answer:
+                    type: string
+                    enum: [pending, going, not_going]
+                  reason:
+                    type: [string, 'null']
+                    description: Só para quem gerencia eventos e para a própria pessoa; nulo para os demais.
+        usedFunctions:
+          type: array
+          description: Funções que quem pergunta já criou, para sugerir; vazio para quem não monta a escala.
+          items:
+            type: string
     NotificationPreferences:
       type: object
       additionalProperties: false
@@ -4675,6 +4868,16 @@ components:
               type: [integer, 'null']
               enum: [12, 24, 48, null]
               description: De quanto em quanto tempo se repete; `null` é uma vez. Padrão 24.
+        roster:
+          type: object
+          additionalProperties: false
+          required: [enabled]
+          description: >-
+            Avisos da escala (BR60). Sempre presente na resposta; ausente no pedido, a escolha
+            gravada continua.
+          properties:
+            enabled:
+              type: boolean
         start:
           type: object
           additionalProperties: false
