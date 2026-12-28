@@ -1,6 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { DatabaseModule } from './database/database';
-import { EventsModule, EventsOfSpace } from './events';
+import { EventGuests, EventsModule, EventsOfSpace } from './events';
 import {
   ACCOUNT_CONTENTS,
   ACCOUNT_MEMBERSHIPS,
@@ -33,14 +33,16 @@ import { SetlistsModule, SetlistsOfSpace } from './setlists';
     { provide: ACCOUNT_MEMBERSHIPS, useExisting: AccountMembershipsOfMinistries },
     {
       provide: ACCOUNT_CONTENTS,
-      inject: [Playlists, Rosters, PostgresAccountNotifications],
+      inject: [Playlists, Rosters, EventGuests, PostgresAccountNotifications],
       useFactory: (
         playlists: Playlists,
         rosters: Rosters,
+        guests: EventGuests,
         notifications: PostgresAccountNotifications,
       ): AccountContent[] => [
         { erase: (userId) => playlists.eraseOf(userId) },
         { erase: (userId) => rosters.eraseOf(userId) },
+        { erase: (userId) => guests.eraseOf(userId) },
         notifications,
       ],
     },

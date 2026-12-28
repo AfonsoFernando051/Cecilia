@@ -656,6 +656,14 @@ export const ptBR = {
     } as Readonly<Record<string, string>>,
   },
   events: {
+    /** Criar outro evento a partir deste (BR61). */
+    duplicate: {
+      action: 'Duplicar evento',
+      copyOf: (title: string) => `Cópia de: ${title}`,
+      hint: 'Escolha a nova data e ajuste o que precisar. O repertório também será copiado: depois de criar, revise, salve e publique. O evento original não muda.',
+      typeNotice: (type: string) =>
+        `O repertório é de ${type}: se você trocar o tipo, ele não será copiado.`,
+    },
     transfer: 'Transferir evento',
     transferDestination: 'Destino do evento',
     transferDescription:
@@ -2848,6 +2856,56 @@ export const ptBR = {
       copyFailed:
         'O evento foi criado, mas não foi possível copiar a playlist. Use "Usar uma playlist" no repertório.',
     },
+  },
+  /** Convidar alguém a tocar num evento, por link, sem entrar no ministério (BR62). */
+  eventInvite: {
+    share: 'Compartilhar evento',
+    /** Nome do botão no cartão, que mostra só o ícone. */
+    shareNamed: (title: string) => `Compartilhar evento ${title}`,
+    intro:
+      'Convide pessoas para tocar neste evento. Quem aceitar vê o evento e o repertório publicado e abre o modo músico, sem alterar nada nem entrar no ministério.',
+    creating: 'Gerando o convite…',
+    linkLabel: 'Link do convite',
+    copyLink: 'Copiar link do convite',
+    shareLink: 'Enviar convite',
+    message: (title: string) => `Você foi convidado para tocar em “${title}”. Veja na Cecília:`,
+    note: 'Quem tiver o link pode aceitar, até o evento ser finalizado. Envie só a quem você quer convidar.',
+    newLink: 'Gerar novo link',
+    stop: 'Desativar os links',
+    stopNote: 'Os links já enviados deixam de abrir. Quem já aceitou continua no evento.',
+    guests: 'Quem aceitou',
+    noGuests: 'Ninguém aceitou ainda.',
+    remove: 'Tirar',
+    removeNamed: (name: string) => `Tirar ${name} do evento`,
+    /** O convite recebido. */
+    received: 'Convite para tocar',
+    opening: 'Abrindo o convite…',
+    invitedBy: (host: string) => `${host} convidou você para tocar em:`,
+    whatYouGet:
+      'Ao aceitar, você vê as músicas do evento e abre o modo músico, sem alterar nada. Você não entra no ministério.',
+    needsAccount: 'Para aceitar, entre ou crie uma conta. O convite continua aqui.',
+    accept: 'Aceitar convite',
+    accepting: 'Aceitando…',
+    notNow: 'Agora não',
+    signIn: 'Entrar para aceitar',
+    signUp: 'Criar conta',
+    retry: 'Tentar novamente',
+    invalidLink: 'Este link de convite está incompleto. Peça um novo a quem o enviou.',
+    /** Os eventos em que a pessoa é convidada. */
+    asGuest: 'Como convidado',
+    hostedBy: (host: string) => `A convite de ${host}`,
+    guestNotice: 'Você toca neste evento como convidado: vê o repertório publicado, sem alterar.',
+    leave: 'Sair do evento',
+    leaveQuestion:
+      'O evento sai da sua agenda e você deixa de ver o repertório. Para voltar, abra o convite de novo.',
+    confirmLeave: 'Sair',
+    refusals: {
+      'event-invitation-not-found':
+        'Este convite não abre mais. Peça um novo link a quem o enviou.',
+      'event-over': 'Este evento já terminou e não recebe mais convidados.',
+      'event-cancelled': 'Este evento foi cancelado e não recebe mais convidados.',
+      'guest-removed': 'Este convite é de antes da sua saída do evento. Peça um novo link.',
+    } as Readonly<Record<string, string>>,
   },
   /** Compartilhar o repertório publicado de um evento por link (BR40). */
   setlistShare: {

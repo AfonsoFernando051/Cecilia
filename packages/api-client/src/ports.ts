@@ -756,6 +756,56 @@ export interface RostersApi {
   pending(): Promise<RosterInvitation[]>;
 }
 
+/** Quem aceitou tocar num evento sem ser do ministério dele. */
+export interface EventGuest {
+  readonly userId: string;
+  readonly displayName: string;
+}
+
+/** Os convidados do evento e quantos links ainda abrem, para quem gerencia eventos (BR62). */
+export interface EventGuests {
+  readonly activeLinks: number;
+  readonly guests: readonly EventGuest[];
+}
+
+/** Quem convidou: o ministério ou, no espaço pessoal, a pessoa. */
+export interface EventHost {
+  readonly name: string;
+  readonly personal: boolean;
+}
+
+/** O que o convite mostra antes de a pessoa decidir, mesmo sem conta. */
+export interface EventInvitationPreview {
+  readonly host: EventHost;
+  readonly event: Pick<
+    MinistryEvent,
+    'title' | 'type' | 'startsAt' | 'endDate' | 'endTime' | 'timezone' | 'location'
+  >;
+}
+
+/** Um evento de que a pessoa participa como convidada. */
+export interface GuestEvent {
+  readonly event: MinistryEvent;
+  readonly host: EventHost;
+}
+
+/** Convites por link para tocar num evento, sem entrar no ministério (BR62, ADR-055). */
+export interface EventGuestsApi {
+  /** Exige gerenciar eventos. */
+  of(eventId: string): Promise<EventGuests>;
+  /** Mais um link; o código só aparece nesta resposta. */
+  createLink(eventId: string): Promise<{ readonly code: string }>;
+  /** Desativa todos os links; quem já aceitou continua. */
+  stopLinks(eventId: string): Promise<void>;
+  /** Quem gerencia eventos tira qualquer convidado; o convidado, só a si mesmo. */
+  remove(eventId: string, userId: string): Promise<void>;
+  preview(code: string): Promise<EventInvitationPreview>;
+  /** Aceita o convite e devolve o evento; repetir não muda nada. */
+  accept(code: string): Promise<MinistryEvent>;
+  /** Todas as datas dos eventos em que a pessoa é convidada, em ordem de início. */
+  mine(): Promise<GuestEvent[]>;
+}
+
 export interface ApiClient {
   readonly session: SessionApi;
   readonly ministries: MinistriesApi;
@@ -767,6 +817,7 @@ export interface ApiClient {
   readonly offline: OfflineApi;
   readonly playlists: PlaylistsApi;
   readonly sharing: SetlistSharingApi;
+  readonly guests: EventGuestsApi;
   readonly plans: PlansApi;
   readonly moderation: ModerationApi;
   readonly admin: AdminApi;

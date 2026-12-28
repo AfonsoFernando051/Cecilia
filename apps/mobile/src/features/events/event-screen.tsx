@@ -7,15 +7,18 @@ import {
   localDateOf,
   useAddEventDate,
   useApi,
+  useCanInviteTo,
   useClock,
   useEvent,
   useEventDateParts,
   useEventDates,
   useEventPermissions,
+  useEventSharing,
   useEventTransfer,
   useFeatures,
   useFinishEvent,
   useFormatEventDate,
+  useGuestEvents,
   useLiturgicalDay,
   useMessages,
   useRecurrence,
@@ -36,11 +39,13 @@ import {
   CalendarPlus,
   CalendarX,
   Clock,
+  Copy,
   MapPin,
   Music,
   Pencil,
   Repeat,
   Send,
+  Share2,
   Tag,
 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -53,8 +58,10 @@ import { ConfirmButton, ConfirmDialog } from '../../ui/confirm-dialog';
 import { Ribbon } from '../../ui/ribbon';
 import { Screen } from '../../ui/screen';
 import { ErrorState, LoadingState, StatusMessage } from '../../ui/states';
-import { Body } from '../../ui/text';
+import { Body, Muted } from '../../ui/text';
 import { LiturgicalDaySummary } from '../calendar/liturgical-day';
+import { LeaveEvent } from '../event-guests/leave-event';
+import { ShareEventSheet } from '../event-guests/share-event';
 import { DownloadControl } from '../downloads/download-control';
 import { SetlistSection } from '../setlists/setlist-section';
 import { SetlistShareSection } from '../shared-setlists/setlist-share-section';
@@ -69,17 +76,27 @@ export function EventScreen({
   eventId,
   playlistId,
   sharedCode,
+  sourceEventId,
 }: {
   eventId: string;
   /** Playlist com que o evento acabou de ser criado (BR34). */
   playlistId?: string;
   /** Link de repertório com que o evento acabou de ser criado (BR40). */
   sharedCode?: string;
+  /** Evento de que este acabou de ser copiado (BR61). */
+  sourceEventId?: string;
 }) {
   const t = useMessages();
   const event = useEvent(eventId);
   if (event.data) {
-    return <EventDetails event={event.data} playlistId={playlistId} sharedCode={sharedCode} />;
+    return (
+      <EventDetails
+        event={event.data}
+        playlistId={playlistId}
+        sharedCode={sharedCode}
+        sourceEventId={sourceEventId}
+      />
+    );
   }
   return (
     <Screen title={t.events.one} back>
@@ -101,10 +118,12 @@ function EventDetails({
   event,
   playlistId,
   sharedCode,
+  sourceEventId,
 }: {
   event: MinistryEvent;
   playlistId: string | undefined;
   sharedCode: string | undefined;
+  sourceEventId: string | undefined;
 }) {
   const t = useMessages();
   const api = useApi();
@@ -123,6 +142,11 @@ function EventDetails({
   const activeRecurrence = recurrence.data?.endedAt === null ? recurrence.data : null;
   const addition = useAddEventDate(event);
   const transfer = useEventTransfer(event);
+  const sharing = useEventSharing(event);
+  const canInvite = useCanInviteTo(event);
+  const [inviting, setInviting] = useState(false);
+  // O convidado não é do ministério: vê quem o convidou no lugar do nome dele (BR62).
+  const host = useGuestEvents().hostOf(event.id);
   const [panel, setPanel] = useState<EventPanel | null>(null);
   const [dialog, setDialog] = useState<EventDialog | null>(null);
   const [unsaved, setUnsaved] = useState(false);
@@ -147,6 +171,18 @@ function EventDetails({
   const published = setlist.data?.published ?? null;
   const words = t.events.recurrence;
   const actions: SheetAction[] = [
+    ...(manages && canInvite
+      ? [
+          {
+            label: t.eventInvite.share,
+            icon: Share2,
+            onSelect: () => {
+              setInviting(true);
+              sharing.open();
+            },
+          },
+        ]
+      : []),
     ...(manages && activeRecurrence
       ? [
           {
@@ -170,6 +206,15 @@ function EventDetails({
           },
         ]
       : []),
+    ...(manages
+      ? [
+          {
+            label: t.events.duplicate.action,
+            icon: Copy,
+            onSelect: () => router.push(`/events/new?from=${event.id}`),
+          },
+        ]
+      : []),
     ...(transfer.destinations.length > 0
       ? [
           {
@@ -188,7 +233,11 @@ function EventDetails({
   ];
 
   return (
-    <Screen title={event.title} eyebrow={ministryName} back>
+    <Screen
+      title={event.title}
+      eyebrow={host ? t.eventInvite.hostedBy(host.name) : ministryName}
+      back
+    >
       <EventHeader event={event} inProgress={inProgress} recurrence={recurrence.data ?? null} />
       {day.isSuccess && <LiturgicalDaySummary day={day.data} />}
       {(published || manages || actions.length > 0) && (
@@ -212,6 +261,11 @@ function EventDetails({
             <ActionSheetButton label={t.events.moreActions} actions={actions} />
           )}
         </View>
+      )}
+      {host && <Muted>{t.eventInvite.guestNotice}</Muted>}
+      {host && <LeaveEvent eventId={event.id} />}
+      {inviting && (
+        <ShareEventSheet event={event} sharing={sharing} onClose={() => setInviting(false)} />
       )}
       {panel === 'add-date' && (
         <AddEventDate event={event} addition={addition} onClose={() => setPanel(null)} />
@@ -273,9 +327,10 @@ function EventDetails({
           alone={isPersonalSpace}
           {...(playlistId ? { playlistId } : {})}
           {...(sharedCode ? { sharedCode } : {})}
+          {...(sourceEventId ? { sourceEventId } : {})}
         />
       )}
-      {features.setlists && published && !cancelled && (
+      {features.setlists && published && !cancelled && !host && (
         <SetlistShareSection eventId={event.id} title={event.title} />
       )}
     </Screen>

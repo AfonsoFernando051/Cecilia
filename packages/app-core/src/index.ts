@@ -118,6 +118,7 @@ export {
   changeEventDate,
   chosenDays,
   EVENT_TIMEZONES,
+  duplicateEventValues,
   eventFormValuesOf,
   eventTimezoneOptions,
   newEventValues,
@@ -199,6 +200,13 @@ export { useSetlistShare } from './shared-setlists/use-setlist-share';
 export { isNotOpening, useSharedSetlist } from './shared-setlists/use-shared-setlist';
 export { useSharedPlayableSetlist } from './shared-setlists/use-shared-playable-setlist';
 export { useSaveSharedAsPlaylist } from './shared-setlists/use-save-shared-as-playlist';
+export {
+  eventInvitationCodeFromFragment,
+  eventInvitationLink,
+} from './event-guests/event-invitation-link';
+export { useCanInviteTo, useEventSharing } from './event-guests/use-event-sharing';
+export { useGuestEvents, useLeaveEvent } from './event-guests/use-guest-events';
+export { useEventInvitation } from './event-guests/use-event-invitation';
 export { useApplySharedSetlist } from './shared-setlists/use-apply-shared-setlist';
 export { useSongLinksEditor } from './moderation/use-song-links-editor';
 export { useSongTagsEditor } from './moderation/use-song-tags-editor';
@@ -313,6 +321,7 @@ export {
 } from './playlists/use-arrangement';
 export { usePlaylistEditor } from './playlists/use-playlist-editor';
 export { usePlaylist, usePlaylists } from './playlists/use-playlists';
+export { useApplyEventSetlist } from './setlists/use-apply-event-setlist';
 export { useApplyPlaylist } from './setlists/use-apply-playlist';
 export type { VoiceFeedback, VoicePlace } from './vocal/use-voice-feedback';
 export { describeVoiceResult, type VoiceResult, type VoiceTotals } from './vocal/voice-result';

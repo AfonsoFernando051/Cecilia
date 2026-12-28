@@ -40,6 +40,12 @@ export interface SetlistRepository {
 /** O que este módulo precisa dos eventos: o evento, para quem participa do ministério dele. */
 export interface EventLookup {
   get(userId: string, eventId: string, lock?: 'read' | 'write'): Promise<MinistryEvent>;
+  /** Para ler o que foi publicado: também abre para quem foi convidado a tocar (BR62). */
+  open(
+    userId: string,
+    eventId: string,
+    lock?: 'read',
+  ): Promise<{ readonly event: MinistryEvent; readonly guest: boolean }>;
 }
 
 /** O que este módulo precisa dos ministérios (RNF01, BR03). */

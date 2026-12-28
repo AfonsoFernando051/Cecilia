@@ -156,6 +156,16 @@ export function eventFormValuesOf(event: MinistryEvent): EventFormValues {
   };
 }
 
+/**
+ * O formulário da cópia de um evento (BR61): tudo do original, menos os dias, que a pessoa escolhe.
+ * As outras datas e a repetição ficam no original.
+ */
+export const duplicateEventValues = (event: MinistryEvent): EventFormValues => ({
+  ...eventFormValuesOf(event),
+  date: '',
+  endDate: '',
+});
+
 /** Outra data, com os horários de uma que já existe, que costumam se repetir. */
 export const nextDateValues = ({ time, endTime }: EventDateValues): EventDateValues => ({
   date: '',

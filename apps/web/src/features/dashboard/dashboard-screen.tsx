@@ -5,6 +5,7 @@ import {
   useEventDateParts,
   useEventsByPhase,
   useFeatures,
+  useGuestEvents,
   useMessages,
   useMinistryEvents,
   useRosterInvitations,
@@ -19,6 +20,7 @@ import { ErrorState, LoadingState } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
 import { CalendarPage } from '../events/calendar-page';
+import { GuestEvents } from '../event-guests/guest-events';
 import { EventList } from '../events/event-row';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 import { RosterInvitations } from '../rosters/roster-invitations';
@@ -39,11 +41,13 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
   const agenda = homeAgenda(phases, MAX_NEXT);
   const publication = useSetlistPublication(agenda.featured);
   const invitations = useRosterInvitations();
+  const guest = useGuestEvents();
   const canCreate = can('manage_events');
   const empty = events.isSuccess && agenda.featured === null;
   // Em telas estreitas os atalhos ficam abaixo da agenda. À vista antes dela, desceriam sob o dedo
   // de quem os toca, que abriria outro atalho (DEM-122). Uma leitura que falha não os prende.
-  const agendaLoading = events.isLoading || publication.loading || invitations.isLoading;
+  const agendaLoading =
+    events.isLoading || publication.loading || invitations.isLoading || guest.isLoading;
 
   return (
     <>
@@ -69,6 +73,7 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
               canCreate={canCreate}
             />
           )}
+          <GuestEvents guest={guest} shows={(_event, phase) => phase !== 'past'} />
         </div>
         <div className={cn('grid content-start gap-3', agendaLoading && 'max-xl:invisible')}>
           <HomeShortcuts />
@@ -136,11 +141,17 @@ function Agenda({ agenda, happeningNow, published, canCreate }: AgendaProps) {
         event={featured}
         happeningNow={happeningNow}
         published={published}
+        shareable={canCreate}
       />
       {ongoing.length > 0 && (
         <section className="grid gap-3">
           <h2>{t.home.alsoInProgress}</h2>
-          <EventList label={t.home.alsoInProgress} events={ongoing} tone="now" />
+          <EventList
+            label={t.home.alsoInProgress}
+            events={ongoing}
+            tone="now"
+            shareable={canCreate}
+          />
         </section>
       )}
       <section className="grid gap-3">
@@ -149,7 +160,7 @@ function Agenda({ agenda, happeningNow, published, canCreate }: AgendaProps) {
           <AllEventsLink />
         </div>
         {next.length > 0 ? (
-          <EventList label={t.home.agenda} events={next} tone="next" />
+          <EventList label={t.home.agenda} events={next} tone="next" shareable={canCreate} />
         ) : (
           <p className="text-muted-foreground">{t.home.noOtherEvents}</p>
         )}

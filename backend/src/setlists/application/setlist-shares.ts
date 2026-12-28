@@ -16,7 +16,7 @@ import type {
 export interface SetlistSharesDependencies {
   readonly shares: SetlistShareRepository;
   readonly setlists: Pick<SetlistRepository, 'latestRevision'>;
-  readonly events: EventLookup;
+  readonly events: Pick<EventLookup, 'get'>;
   readonly sharedEvents: SharedEvents;
   readonly access: MinistryAuthorization;
   readonly sources: SharingSources;

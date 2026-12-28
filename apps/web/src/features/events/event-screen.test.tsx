@@ -35,6 +35,46 @@ describe('EventScreen with a playlist (BR34)', () => {
   });
 });
 
+describe('EventScreen and duplication (BR61)', () => {
+  it('leads to the form of the copy', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventScreen eventId={events.sundayMass} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Mais ações do evento' }));
+    await user.click(screen.getByRole('button', { name: 'Duplicar evento' }));
+
+    expect(router.push).toHaveBeenLastCalledWith(`/events/new?from=${events.sundayMass}`);
+  });
+
+  it('is offered for an event that is over', async () => {
+    const user = userEvent.setup();
+    await renderApp(<EventScreen eventId={events.sundayMass} />, {
+      clock: () => new Date('2027-03-01T12:00:00.000Z'),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Mais ações do evento' }));
+    expect(screen.getByRole('button', { name: 'Duplicar evento' })).toBeTruthy();
+  });
+
+  it('copies the setlist of the original into the event just created', async () => {
+    const Screen = () => (
+      <EventScreen eventId={events.nextSundayMass} sourceEventId={events.sundayMass} />
+    );
+    await renderApp(<Screen />, {
+      setup: async (mock) => {
+        const target = await mock.client.setlists.get(events.nextSundayMass);
+        await mock.client.setlists.saveDraft(
+          events.nextSundayMass,
+          { items: [] },
+          target.draftVersion,
+        );
+      },
+    });
+
+    expect(await screen.findByLabelText('Tom de Luz da Manhã')).toBeTruthy();
+  });
+});
+
 describe('EventScreen', () => {
   it('shows the event details and its liturgical day', async () => {
     await renderApp(<EventScreen eventId={events.sundayMass} />);

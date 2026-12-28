@@ -32,6 +32,8 @@ A tabela reúne conceitos de produto e estruturas persistidas. As tabelas de pla
 | setlist_draft_items e setlist_revision_items | Cada ocorrência guarda a versão da música, posição, momento, event_key (tom de execução) e capo (smallint obrigatório de 0 a 12, padrão 0) |
 | setlist_shares | id, event_id (apaga em cascata), ministry_id (o do evento ao gerar; apaga em cascata), code_hash (SHA-256 em hexadecimal, único), created_by (fica nulo se a conta for apagada), created_at (ADR-041) |
 | roster_entries | event_id (apaga em cascata) e user_id (chave primária composta), functions (códigos do domínio) e custom_functions (nomes criados), ao menos uma das duas; answer (pending, going ou not_going), reason (1 a 200, só com not_going; apagado 30 dias depois do evento), assigned_by (nulo se a conta for apagada), assigned_at, answered_at (nulo só com pending), rescheduled_at (quando a data mudou e a resposta foi pedida de novo), announces_reschedule (se é desta data que sai o aviso) (BR59, ADR-054) |
+| event_guest_links | id, event_id (a data que o convite mostra) e series_id (a primeira data do evento), ministry_id (o do evento ao gerar), todos apagados em cascata, code_hash (SHA-256 em hexadecimal, único), created_by (fica nulo se a conta for apagada), created_at (BR62, ADR-055) |
+| event_guests | series_id e user_id (chave primária composta), ministry_id (o que convidou), joined_at, removed_at (quando a coordenação tirou a pessoa; só um link posterior a traz de volta) (BR62, ADR-055) |
 | liturgical_days | id, date, region, celebration, season, color, source_version |
 | user_preferences | user_id, theme, font_size, show_chords |
 | personal_item_preferences | user_id, item_id, personal_key |

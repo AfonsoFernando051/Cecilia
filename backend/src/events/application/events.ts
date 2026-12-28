@@ -13,10 +13,12 @@ import type { MinistryEvent } from '@missa/domain';
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
+import { hostedSeriesOf } from './hosted-series';
 import type {
   DateMove,
   EventDate,
   EventFields,
+  EventGuestRepository,
   EventLocation,
   EventRepository,
   EventRosters,
@@ -52,9 +54,16 @@ export interface EventsDependencies {
   readonly events: EventRepository;
   readonly locations: LocationRepository;
   readonly rosters: EventRosters;
+  readonly guests: Pick<EventGuestRepository, 'isGuest'>;
   readonly access: MinistryAuthorization;
   readonly transactions: Transactions;
   readonly clock: Clock;
+}
+
+/** O evento e como a pessoa chegou a ele: pelo ministério ou por um convite (BR62). */
+export interface OpenedEvent {
+  readonly event: MinistryEvent;
+  readonly guest: boolean;
 }
 
 export class Events {
@@ -69,6 +78,19 @@ export class Events {
     const event = requireFound(await this.deps.events.find(eventId, lock));
     await this.deps.access.requireMember(userId, event.ministryId);
     return event;
+  }
+
+  /**
+   * O evento para ler, também para quem foi convidado a tocar nele (BR62). Tudo que escreve, ou
+   * mostra algo do ministério, usa `get`, que recusa o convidado.
+   */
+  async open(userId: string, eventId: string, lock?: 'read'): Promise<OpenedEvent> {
+    const event = requireFound(await this.deps.events.find(eventId, lock));
+    if (await this.isMember(userId, event.ministryId)) return { event, guest: false };
+    if (await this.deps.guests.isGuest(hostedSeriesOf(event), userId)) {
+      return { event, guest: true };
+    }
+    throw new ApplicationError('forbidden');
   }
 
   /** Dos eventos, os que ainda vão acontecer em ministérios de que a pessoa participa hoje. */

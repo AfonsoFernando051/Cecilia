@@ -24,6 +24,8 @@ import { etagOf, Setlists } from './setlists';
 
 const COORDINATOR = 'ana';
 const MUSICIAN = 'bia';
+/** Convidado a tocar, sem ser do ministério (BR62). */
+const GUEST = 'caio';
 const NOW = new Date('2026-12-06T12:00:00.000Z');
 
 const event: MinistryEvent = {
@@ -117,13 +119,20 @@ const events: EventLookup = {
     eventId === event.id
       ? Promise.resolve(lookedUp)
       : Promise.reject(new ApplicationError('not-found')),
+  open: async (userId, eventId) => ({
+    event: await events.get(userId, eventId),
+    guest: userId === GUEST,
+  }),
 };
 
 const capabilitiesOf = (userId: string): Capability[] =>
   userId === COORDINATOR ? ['manage_setlists', 'publish_setlists'] : [];
 
 const access: MinistryAuthorization = {
-  capabilitiesOf: (userId) => Promise.resolve(capabilitiesOf(userId)),
+  capabilitiesOf: (userId) =>
+    userId === GUEST
+      ? Promise.reject(new ApplicationError('forbidden'))
+      : Promise.resolve(capabilitiesOf(userId)),
   requireCapability: (userId, _ministryId, capability) =>
     capabilitiesOf(userId).includes(capability)
       ? Promise.resolve()
@@ -167,6 +176,19 @@ describe('Setlists', () => {
 
   const save = (items: readonly SetlistItem[], ifMatch = etagOf(setlists.draftVersion)) =>
     useCase.saveDraft(COORDINATOR, event.id, ifMatch, items);
+
+  it('shows a guest only what was published, without asking about the ministry (BR62)', async () => {
+    await save([entrance]);
+    await useCase.publish(COORDINATOR, event.id, 'key');
+
+    const state = await useCase.state(GUEST, event.id);
+
+    expect(state).toMatchObject({ canEdit: false, canPublish: false, draft: { items: [] } });
+    expect(state.published?.items).toEqual([entrance]);
+    expect(await refusalOf(useCase.publish(GUEST, event.id, 'other'))).toMatchObject({
+      kind: 'forbidden',
+    });
+  });
 
   describe('draft', () => {
     it('requires the version of the draft the person opened', async () => {

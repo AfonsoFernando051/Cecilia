@@ -6,9 +6,10 @@ import { PageHeader } from '../../components/page-header';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink } from '../../components/ui/button';
 import { SelectField } from '../../components/ui/field';
+import { GuestEvents } from '../event-guests/guest-events';
 import { MinistryScope, type MinistryContextValue } from '../ministries/ministry-scope';
 import { EventList, InProgressEvents } from './event-row';
-import { useEventsByPhase, useMinistryEvents, useMessages } from '@missa/app-core';
+import { useEventsByPhase, useGuestEvents, useMinistryEvents, useMessages } from '@missa/app-core';
 
 type TypeFilter = EventType | 'all';
 
@@ -19,6 +20,7 @@ export function EventsScreen() {
 function EventsContent({ ministry, can }: MinistryContextValue) {
   const t = useMessages();
   const events = useMinistryEvents(ministry.ministry.id);
+  const guest = useGuestEvents();
   const [type, setType] = useState<TypeFilter>('all');
   const { inProgress, upcoming, past } = useEventsByPhase(events.data);
   const matches = (event: { type: EventType }) => type === 'all' || event.type === type;
@@ -60,7 +62,7 @@ function EventsContent({ ministry, can }: MinistryContextValue) {
       )}
       {events.isPending && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
-      <InProgressEvents events={shownNow} />
+      <InProgressEvents events={shownNow} shareable={can('manage_events')} />
       {nothingAhead && type === 'all' && (
         <EmptyState
           title={t.events.noneTitle}
@@ -85,9 +87,17 @@ function EventsContent({ ministry, can }: MinistryContextValue) {
       {shown.length > 0 && (
         <section className="grid gap-3">
           {shownNow.length > 0 && <h2>{t.events.upcoming}</h2>}
-          <EventList label={t.events.upcomingList} events={shown} tone="next" />
+          <EventList
+            label={t.events.upcomingList}
+            events={shown}
+            tone="next"
+            shareable={can('manage_events')}
+          />
         </section>
       )}
+      <div className="mt-10 empty:hidden">
+        <GuestEvents guest={guest} shows={matches} />
+      </div>
       {shownPast.length > 0 && (
         <section className="mt-10 grid gap-3">
           <h2>{t.events.past}</h2>

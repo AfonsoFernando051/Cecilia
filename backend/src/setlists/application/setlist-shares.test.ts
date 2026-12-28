@@ -84,7 +84,7 @@ class InMemoryShares implements SetlistShareRepository {
 let stored: MinistryEvent = mass;
 let published: SetlistRevision | null = revision;
 
-const events: EventLookup = {
+const events: Pick<EventLookup, 'get'> = {
   get: (userId, eventId) =>
     eventId !== stored.id
       ? Promise.reject(new ApplicationError('not-found'))

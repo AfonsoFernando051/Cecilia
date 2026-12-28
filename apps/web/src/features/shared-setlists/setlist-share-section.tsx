@@ -1,16 +1,10 @@
 'use client';
 
-import {
-  formatInstant,
-  messageShareLinks,
-  sharedSetlistLink,
-  useMessages,
-  useSetlistShare,
-} from '@missa/app-core';
+import { formatInstant, sharedSetlistLink, useMessages, useSetlistShare } from '@missa/app-core';
 import { Link2 } from 'lucide-react';
 import { useState } from 'react';
 import { ErrorState } from '../../components/states';
-import { Button, buttonVariants } from '../../components/ui/button';
+import { Button } from '../../components/ui/button';
 import {
   Dialog,
   DialogClose,
@@ -19,6 +13,7 @@ import {
   DialogTitle,
 } from '../../components/ui/dialog';
 import { TextField } from '../../components/ui/field';
+import { ShareDestinations } from './share-destinations';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -101,20 +96,8 @@ export function SetlistShareSection({ eventId, title }: { eventId: string; title
 /** O link recém-gerado, com os mesmos destinos do convite e da música. */
 function NewLink({ code, title }: { code: string; title: string }) {
   const t = useMessages().setlistShare;
-  const [feedback, setFeedback] = useState('');
   const link = sharedSetlistLink(window.location.origin, code);
   if (!link) return null;
-  const destinations = messageShareLinks(link, t.message(title));
-
-  const copy = async (message: string) => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setFeedback(message);
-    } catch {
-      setFeedback(t.copyFailed);
-    }
-  };
-
   return (
     <div className="grid gap-2">
       <TextField
@@ -126,37 +109,7 @@ function NewLink({ code, title }: { code: string; title: string }) {
       <p className="text-sm text-muted-foreground">
         {t.linkOnce} {t.note}
       </p>
-      <div className="flex flex-wrap gap-3">
-        <Button variant="outline" onClick={() => void copy(t.copiedLink)}>
-          {t.copyLink}
-        </Button>
-        <a
-          className={buttonVariants({ variant: 'outline' })}
-          href={destinations.whatsApp}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {t.whatsApp}
-        </a>
-        <a
-          className={buttonVariants({ variant: 'outline' })}
-          href={destinations.telegram}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {t.telegram}
-        </a>
-        <a
-          className={buttonVariants({ variant: 'outline' })}
-          href="https://www.instagram.com/direct/inbox/"
-          target="_blank"
-          rel="noreferrer"
-          onClick={() => void copy(t.instagramPaste)}
-        >
-          {t.instagram}
-        </a>
-      </div>
-      {feedback && <p role="status">{feedback}</p>}
+      <ShareDestinations link={link} message={t.message(title)} copyLabel={t.copyLink} />
     </div>
   );
 }
