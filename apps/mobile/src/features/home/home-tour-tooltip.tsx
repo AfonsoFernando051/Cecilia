@@ -4,7 +4,8 @@ import { useCopilot } from 'react-native-copilot';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
-import { Body, Heading } from '../../ui/text';
+import { Body, Heading, Muted } from '../../ui/text';
+import { isHomeTourStep } from './home-tour-steps';
 
 export function HomeTourTooltip() {
   const t = useMessages().homeTour;
@@ -23,14 +24,17 @@ export function HomeTourTooltip() {
     stop,
   } = useCopilot();
 
+  const name = currentStep?.name;
+  const title = isHomeTourStep(name) ? t.steps[name].title : null;
   const handleStop = () => void stop();
 
   return (
     <View accessibilityViewIsModal>
       <ScrollView style={{ maxHeight }} contentContainerStyle={{ gap: spacing[2] }}>
-        <Heading accessibilityLiveRegion="polite">
+        <Muted accessibilityLiveRegion="polite">
           {t.step(currentStepNumber, totalStepsNumber)}
-        </Heading>
+        </Muted>
+        {title && <Heading accessibilityLiveRegion="polite">{title}</Heading>}
         <Body accessibilityLiveRegion="polite">{currentStep?.text}</Body>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] }}>
           <Button label={t.skip} variant="ghost" onPress={handleStop} />

@@ -72,7 +72,7 @@ function DashboardContent({ ministry, can }: MinistryContextValue) {
         </div>
         <div className={cn('grid content-start gap-3', agendaLoading && 'max-xl:invisible')}>
           <HomeShortcuts />
-          <HomeTour />
+          <HomeTour canCreate={canCreate} />
         </div>
       </div>
     </>
