@@ -1831,6 +1831,15 @@ export const ptBR = {
   /** Playlists pessoais (BR33 a BR36, ADR-037). */
   /** Apresentação para quem abre o app pela primeira vez (BR52). */
   /** Página pública de apresentação. As funcionalidades usam os textos de `onboarding.steps`. */
+  recommend: {
+    title: 'Indicar o Cecília',
+    note: 'Compartilhe a apresentação pública. O link não dá acesso ao seu ministério nem aos seus repertórios.',
+    share: 'Compartilhar Cecília',
+    copy: 'Copiar link do Cecília',
+    copied: 'Link do Cecília copiado.',
+    copyFailed: 'Não foi possível copiar. Selecione o endereço acima e copie manualmente.',
+    shareFailed: 'Não foi possível compartilhar. Tente copiar o link.',
+  },
   about: {
     link: 'Conheça o Cecília',
     searchTitle: 'Cecília: cifras e repertório para a missa',

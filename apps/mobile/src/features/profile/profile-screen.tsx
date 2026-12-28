@@ -12,6 +12,7 @@ import { MoreSections } from './more-sections';
 import { MyMinistries } from './my-ministries';
 import { NotificationsSection } from './notifications-section';
 import { ProfileHeader } from './profile-header';
+import { RecommendCecilia } from './recommend-cecilia';
 import { SignInMethods } from './sign-in-methods';
 
 /**
@@ -43,6 +44,7 @@ export function ProfileScreen() {
             <AppearanceSection />
             {demo && <DemoTools />}
           </Part>
+          <RecommendCecilia />
           <LeaveAccount />
         </View>
       )}
