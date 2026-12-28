@@ -89,6 +89,6 @@ describe('song screens in another language', () => {
       userId,
     });
 
-    await expectEverythingFromTheCatalog(app, () => screen.getByText(/A versão publicada/));
+    await expectEverythingFromTheCatalog(app, () => screen.getByText(/A cifra publicada/));
   });
 });

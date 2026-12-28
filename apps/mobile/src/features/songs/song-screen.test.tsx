@@ -71,7 +71,7 @@ describe('SongScreen', () => {
   it('offers a new version to who submitted the song', async () => {
     await renderApp(<SongScreen songId={songs.morningLight} />);
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Propor nova versão' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Propor correção' }));
 
     expect(router.push).toHaveBeenCalledWith(`/songs/${songs.morningLight}/new-version`);
   });
@@ -79,7 +79,7 @@ describe('SongScreen', () => {
   it('offers the moderation a new version of a song without an author (BR06)', async () => {
     await renderApp(<SongScreen songId={songs.guitarCircle} />, { userId: users.carla });
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Propor nova versão' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Propor correção' }));
 
     expect(router.push).toHaveBeenCalledWith(`/songs/${songs.guitarCircle}/new-version`);
   });
@@ -88,7 +88,7 @@ describe('SongScreen', () => {
     await renderApp(<SongScreen songId={songs.morningLight} />, { userId: users.bruno });
     await screen.findByText('Luz da Manhã');
 
-    expect(screen.queryByRole('button', { name: 'Propor nova versão' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Propor correção' })).toBeNull();
   });
 
   it('shows the author a proposal waiting for moderation', async () => {
@@ -100,9 +100,9 @@ describe('SongScreen', () => {
         }),
     });
 
-    expect(await screen.findByText('Nova versão em moderação')).toBeTruthy();
+    expect(await screen.findByText('Correção em moderação')).toBeTruthy();
     expect(screen.getByText('2 revisões')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Propor nova versão' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Propor correção' })).toBeNull();
   });
 
   it('lets anyone report a published song, asking for a reason', async () => {

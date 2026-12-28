@@ -155,14 +155,14 @@ describe('SongScreen', () => {
   it('offers a new version to who submitted the song', async () => {
     await renderApp(<SongScreen songId={songs.morningLight} />);
 
-    const link = await screen.findByRole('link', { name: 'Propor nova versão' });
+    const link = await screen.findByRole('link', { name: 'Propor correção' });
     expect(link.getAttribute('href')).toBe(`/songs/${songs.morningLight}/new-version`);
   });
 
   it('offers the moderation a new version of a song without an author (BR06)', async () => {
     await renderApp(<SongScreen songId={songs.guitarCircle} />, { userId: users.carla });
 
-    const link = await screen.findByRole('link', { name: 'Propor nova versão' });
+    const link = await screen.findByRole('link', { name: 'Propor correção' });
     expect(link.getAttribute('href')).toBe(`/songs/${songs.guitarCircle}/new-version`);
   });
 
@@ -170,7 +170,7 @@ describe('SongScreen', () => {
     await renderApp(<SongScreen songId={songs.morningLight} />, { userId: users.bruno });
     await screen.findByRole('heading', { level: 1, name: 'Luz da Manhã' });
 
-    expect(screen.queryByRole('link', { name: 'Propor nova versão' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Propor correção' })).toBeNull();
   });
 
   it('shows the author a proposal waiting for moderation, without replacing the published one', async () => {
@@ -182,11 +182,11 @@ describe('SongScreen', () => {
         }),
     });
 
-    expect(await screen.findByText('Nova versão em moderação')).toBeTruthy();
+    expect(await screen.findByText('Correção em moderação')).toBeTruthy();
     expect(screen.getByText('2 revisões')).toBeTruthy();
     // A cifra publicada continua na página, abaixo da proposta.
     expect(screen.getByRole('group', { name: /D\/F#/ })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Propor nova versão' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Propor correção' })).toBeNull();
   });
 
   it('lets anyone report a published song, asking for a reason', async () => {
