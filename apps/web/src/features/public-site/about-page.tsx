@@ -49,7 +49,7 @@ export function AboutPage() {
         {tunerEnabled() && <TunerInvitation />}
         <Questions />
         <Access />
-        <RecommendCecilia />
+        <RecommendCecilia labels={t.recommend} />
         <LegalLinks labels={t.legal} />
       </div>
     </main>
