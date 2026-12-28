@@ -33,6 +33,7 @@ export const queryKeys = {
   setlist: (setlistId: string) => ['setlist', setlistId] as const,
   offlineManifest: (eventId: string) => ['offline-manifest', eventId] as const,
   /** A escala de uma data; o prefixo com o evento não a inclui, porque muda à parte (BR59). */
+  anyRoster: ['roster'] as const,
   roster: (eventId: string) => ['roster', eventId] as const,
   rosterInvitations: ['roster-invitations'] as const,
   /** Convidados e links de um evento, para quem gerencia eventos (BR62). */

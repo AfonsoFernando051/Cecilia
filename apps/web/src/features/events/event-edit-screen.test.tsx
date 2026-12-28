@@ -39,6 +39,28 @@ describe('EventEditScreen', () => {
     });
   });
 
+  it('says that the roster will answer again before the date changes (BR59)', async () => {
+    const notice = /Quem está na escala vai precisar responder de novo/;
+    await renderApp(<EventEditScreen eventId={events.sundayMass} />);
+    const time = await field('Horário');
+    expect(screen.queryByText(notice)).toBeNull();
+
+    fireEvent.change(time, { target: { value: '11:30' } });
+    expect(await screen.findByText(notice)).toBeTruthy();
+
+    fireEvent.change(time, { target: { value: '10:00' } });
+    await waitFor(() => expect(screen.queryByText(notice)).toBeNull());
+  });
+
+  it('does not speak of a roster that nobody is on', async () => {
+    await renderApp(<EventEditScreen eventId={events.nextSundayMass} />);
+
+    fireEvent.change(await field('Horário'), { target: { value: '11:30' } });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.queryByText(/Quem está na escala/)).toBeNull();
+  });
+
   it('shows field errors without saving', async () => {
     const user = userEvent.setup();
     await renderApp(<EventEditScreen eventId={events.sundayMass} />);

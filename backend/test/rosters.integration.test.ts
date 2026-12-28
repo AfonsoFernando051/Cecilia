@@ -42,6 +42,18 @@ const remove = (token: string, eventId: string, userId: string) =>
   api.request(`/events/${eventId}/roster/${userId}`, token, { method: 'DELETE' });
 const answer = (token: string, eventId: string, body: Record<string, unknown>) =>
   api.request(`/events/${eventId}/roster-answer`, token, { method: 'PUT', body });
+/** Muda só os campos dados, na versão atual do evento. */
+async function edit(token: string, eventId: string, changes: Partial<MinistryEvent>) {
+  const current = await api.request(`/events/${eventId}`, token);
+  const event = (await current.json()) as MinistryEvent;
+  const { title, startsAt, endDate, endTime, timezone, location } = { ...event, ...changes };
+  const saved = await api.request(`/events/${eventId}`, token, {
+    method: 'PATCH',
+    body: { title, startsAt, endDate, endTime, timezone, location },
+    headers: { 'If-Match': current.headers.get('etag') ?? '' },
+  });
+  expect(saved.status).toBe(200);
+}
 const invitations = async (token: string) =>
   (await (await api.request('/me/roster-invitations', token)).json()) as RosterInvitation[];
 
@@ -225,6 +237,30 @@ describe('the roster of an event', () => {
     expect((await roster(target.admin.token, eventId)).entries).toEqual([]);
   });
 
+  it('asks everyone again when the date changes, but not who changed it', async () => {
+    const { admin, musician, eventId } = await choir();
+    await assign(admin.token, eventId, musician.userId);
+    await assign(admin.token, eventId, admin.userId);
+    await answer(musician.token, eventId, { answer: 'not_going', reason: 'Viagem' });
+    const answers = async () =>
+      Object.fromEntries(
+        (await roster(admin.token, eventId)).entries.map((entry) => [
+          entry.userId,
+          [entry.answer, entry.reason],
+        ]),
+      );
+
+    await edit(admin.token, eventId, { title: 'Outro título' });
+    expect((await answers())[musician.userId]).toEqual(['not_going', 'Viagem']);
+
+    await edit(admin.token, eventId, { startsAt: new Date(Date.now() + 9 * DAY_MS).toISOString() });
+    expect(await answers()).toEqual({
+      [musician.userId]: ['pending', null],
+      [admin.userId]: ['going', null],
+    });
+    expect((await invitations(musician.token)).map(({ event }) => event.id)).toEqual([eventId]);
+  });
+
   it('is of each date', async () => {
     const { admin, musician, ministry, eventId } = await choir();
     const other = await insertEvent(ministry.id, admin.userId, {
@@ -283,6 +319,32 @@ describe('an occurrence of a repetition with someone on the roster', () => {
     ).json()) as MinistryEvent[];
     expect(events.map(({ id }) => id)).toEqual([firstOccurrence.id]);
     expect((await roster(admin.token, firstOccurrence.id)).entries).toHaveLength(1);
+  });
+});
+
+describe('the reason of who could not go', () => {
+  it('is erased thirty days after the event, and the answer stays', async () => {
+    const { admin, musician, ministry, eventId: old } = await choir();
+    const recent = await insertEvent(ministry.id, admin.userId, { startsInMs: 5 * DAY_MS });
+    for (const eventId of [old, recent]) {
+      await assign(admin.token, eventId, musician.userId);
+      await answer(musician.token, eventId, { answer: 'not_going', reason: 'Viagem' });
+    }
+    const startedAgo = (eventId: string, days: number) =>
+      api.database.query(
+        "UPDATE events SET starts_at = now() - $2 * interval '1 day' WHERE id = $1",
+        [eventId, days],
+      );
+    await startedAgo(old, 31);
+    await startedAgo(recent, 29);
+
+    await api.get(Rosters).forgetOldReasons();
+
+    expect((await roster(admin.token, old)).entries[0]).toMatchObject({
+      answer: 'not_going',
+      reason: null,
+    });
+    expect((await roster(admin.token, recent)).entries[0]?.reason).toBe('Viagem');
   });
 });
 
@@ -368,6 +430,56 @@ describe('the notices of the roster', () => {
     expect((await round())(musician)).toEqual([]);
     await choose(true);
     expect((await round())(musician)).toEqual(['roster-reminder']);
+  });
+
+  it('ask once for a new answer when the date changes', async () => {
+    const { admin, musician, eventId } = await choir();
+    await activate(admin);
+    await activate(musician);
+    await assign(admin.token, eventId, musician.userId);
+    await round();
+    await answer(musician.token, eventId, { answer: 'going' });
+
+    await edit(admin.token, eventId, { startsAt: new Date(Date.now() + 9 * DAY_MS).toISOString() });
+
+    const sent = await round();
+    expect(sent(musician)).toEqual(['roster-rescheduled']);
+    expect(sent(admin)).toEqual([]);
+    expect((await round())(musician)).toEqual([]);
+  });
+
+  it('tell once about a repetition whose time changed, however many dates it has', async () => {
+    const { admin, guest: musician, ministry } = await fixtures.ministryWith('Músicos');
+    await activate(musician);
+    const startsOn = new Date(Date.now() + 5 * DAY_MS).toISOString().slice(0, 10);
+    const input = recurringMass({
+      startsOn,
+      pattern: { frequency: 'daily', interval: 1 },
+      end: { kind: 'count', count: 3 },
+    });
+    const { recurrence } = await recurrences.created(admin.token, ministry.id, input);
+    const listed = async () =>
+      (await (
+        await api.request(`/ministries/${ministry.id}/events`, admin.token)
+      ).json()) as MinistryEvent[];
+    for (const { id } of await listed()) {
+      await assign(admin.token, id, musician.userId);
+      await answer(musician.token, id, { answer: 'going' });
+    }
+    await round();
+
+    const changed = await recurrences.change(admin.token, recurrence, {
+      fromDate: startsOn,
+      startTime: '08:15',
+    });
+
+    expect(changed.status).toBe(200);
+    for (const { id } of await listed())
+      expect((await roster(admin.token, id)).entries[0]?.answer).toBe('pending');
+    expect((await round())(musician)).toEqual(['roster-rescheduled']);
+    const [first] = await listed();
+    await answer(musician.token, first?.id ?? '', { answer: 'going' });
+    expect((await round())(musician)).toEqual([]);
   });
 
   it('do not reach a coordinator who left the ministry', async () => {

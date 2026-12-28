@@ -194,9 +194,15 @@ const access: MinistryAuthorization = {
 /** Anota de quais datas a escala foi apagada. */
 class FakeRosters implements EventRosters {
   readonly discarded: string[] = [];
+  readonly asked: { eventIds: readonly string[]; changedBy: string }[] = [];
 
   discard(eventIds: readonly string[]) {
     this.discarded.push(...eventIds);
+    return Promise.resolve();
+  }
+
+  askAgain(eventIds: readonly string[], changedBy: string) {
+    this.asked.push({ eventIds, changedBy });
     return Promise.resolve();
   }
 }
@@ -303,6 +309,22 @@ describe('Events', () => {
     // Um evento avulso não tem regra a deixar.
     expect(events.updates).toEqual([{ ...changes, locationId: null, detachesFromRule: false }]);
     expect(transactions.opened).toBe(1);
+  });
+
+  it('asks the roster again when the date changes, and only then (BR59)', async () => {
+    const renamed = await useCase.update(MANAGER, scheduled.id, etagOf(scheduled), {
+      ...changes,
+      startsAt: scheduled.startsAt,
+      title: 'Outro título',
+    });
+    expect(rosters.asked).toEqual([]);
+
+    await useCase.update(MANAGER, scheduled.id, etagOf(renamed), {
+      ...changes,
+      startsAt: '2026-12-20T13:00:00.000Z',
+    });
+
+    expect(rosters.asked).toEqual([{ eventIds: [scheduled.id], changedBy: MANAGER }]);
   });
 
   it('links a new event to the ministry location with the name it already has', async () => {

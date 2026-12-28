@@ -8,6 +8,7 @@ import {
   occurrencesDue,
   RECURRENCE_HORIZON_DAYS,
   RECURRENCES_PER_MINISTRY_MAX,
+  rosterAnswersExpire,
   toUtcIso,
 } from '@missa/domain';
 import type {
@@ -165,13 +166,17 @@ export class EventRecurrences {
       for (const occurrence of started.filter(({ date }) => kept.has(date))) {
         await this.deps.occurrences.reattach(occurrence.event.id, next.id);
       }
+      const moved: string[] = [];
       for (const occurrence of following.filter(({ date }) => kept.has(date))) {
-        await this.deps.occurrences.reattach(
-          occurrence.event.id,
-          next.id,
-          followsRule(occurrence) ? fieldsOn(occurrence.date, next, location.id) : undefined,
-        );
+        const { event } = occurrence;
+        const fields = followsRule(occurrence)
+          ? fieldsOn(occurrence.date, next, location.id)
+          : undefined;
+        await this.deps.occurrences.reattach(event.id, next.id, fields);
+        if (fields && rosterAnswersExpire(event, { ...event, ...fields }, this.deps.clock.now()))
+          moved.push(event.id);
       }
+      if (moved.length > 0) await this.deps.rosters.askAgain(moved, userId);
       const released = await this.leave(following.filter(({ date }) => !kept.has(date)));
       await this.generate(next);
       return { recurrence: next, released };

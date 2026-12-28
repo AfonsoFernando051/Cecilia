@@ -6,6 +6,7 @@ import {
   type MinistryEvent,
   type RosterEntry,
   type RosterFunctions,
+  ROSTER_REASON_KEPT_DAYS,
 } from '@missa/domain';
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError } from '../../kernel/application/errors';
@@ -19,6 +20,8 @@ export interface RostersDependencies {
   readonly transactions: Transactions;
   readonly clock: Clock;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const byName = (one: RosterEntry, other: RosterEntry) =>
   one.displayName.localeCompare(other.displayName, 'pt-BR');
@@ -100,6 +103,12 @@ export class Rosters {
 
   eraseOf(userId: string): Promise<void> {
     return this.deps.rosters.eraseOf(userId);
+  }
+
+  /** O motivo só serve para montar a escala: passado o prazo, não há por que guardá-lo. */
+  forgetOldReasons(): Promise<void> {
+    const kept = ROSTER_REASON_KEPT_DAYS * DAY_MS;
+    return this.deps.rosters.forgetReasons(new Date(this.deps.clock.now().getTime() - kept));
   }
 
   /** O evento travado contra mudanças: não é cancelado nem sai da agenda enquanto se escala. */

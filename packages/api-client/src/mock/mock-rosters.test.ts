@@ -156,6 +156,22 @@ describe('the roster of the demonstration', () => {
     expect(entries.map(({ userId }) => userId).sort()).toEqual([users.ana, users.bruno].sort());
   });
 
+  it('asks everyone again when the date changes, but not who changed it', async () => {
+    const { client, rosters } = await signedIn(users.ana);
+    const event = await client.events.get(events.sundayMass);
+
+    await client.events.update(
+      event.id,
+      { ...event, startsAt: '2026-12-05T13:00:00.000Z' },
+      event.version,
+    );
+
+    const changed = await rosters.get(event.id);
+    expect(entryOf(changed, users.ana)?.answer).toBe('going');
+    expect(entryOf(changed, users.bruno)?.answer).toBe('pending');
+    expect(entryOf(changed, users.carla)).toMatchObject({ answer: 'pending', reason: null });
+  });
+
   it('does not go along when the event moves to another ministry', async () => {
     const { client, rosters } = await signedIn(users.ana);
     const event = await client.events.create({

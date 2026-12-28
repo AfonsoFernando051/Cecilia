@@ -380,6 +380,8 @@ export {
   type RosterFunction,
   type RosterFunctions,
   type RosterFunctionsError,
+  ROSTER_REASON_KEPT_DAYS,
+  rosterAnswersExpire,
 } from './rosters/roster';
 export {
   dueRosterNotices,

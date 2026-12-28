@@ -10,10 +10,12 @@ import {
   seriesIdOf,
   type EventType,
   type MinistryEvent,
+  rosterAnswersExpire,
 } from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { EventDateInput, EventsApi, UpdateEventInput } from '../../ports';
 import type { MockContext } from '../context';
+import { askRosterAgain } from './rosters';
 import { copy } from '../database';
 import { findOrCreateLocation, suggestLocations } from '../locations';
 
@@ -184,6 +186,7 @@ export function createEventsApi(ctx: MockContext): EventsApi {
           replace({ ...date, title: fields.title, version: date.version + 1 });
         }
       }
+      if (rosterAnswersExpire(event, fields, ctx.now())) askRosterAgain(ctx, eventId);
       return replace({ ...event, ...fields, location, version: event.version + 1 });
     },
     async transfer(eventId, ministryId, expectedVersion) {

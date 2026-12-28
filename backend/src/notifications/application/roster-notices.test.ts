@@ -22,6 +22,8 @@ const bruno = {
   assignedAt: before(10 * DAY),
   answer: 'pending',
   answeredAt: null,
+  rescheduledAt: null,
+  announcesReschedule: false,
 } as const;
 
 function setUp(

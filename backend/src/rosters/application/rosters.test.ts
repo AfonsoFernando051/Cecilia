@@ -62,6 +62,11 @@ class InMemoryRosters implements RosterRepository {
     this.rows.filter((row) => row.userId === userId && row.answer === 'pending');
 
   eraseOf = async () => undefined;
+
+  readonly forgottenUntil: Date[] = [];
+  async forgetReasons(until: Date) {
+    this.forgottenUntil.push(until);
+  }
 }
 
 class FakeEvents implements RosterEvents {
@@ -108,6 +113,12 @@ describe('Rosters (BR59)', () => {
       transactions: new RecordingTransactions(),
       clock,
     });
+  });
+
+  it('forgets the reasons thirty days after the event', async () => {
+    await rosters.forgetOldReasons();
+
+    expect(repository.forgottenUntil).toEqual([new Date('2026-12-02T12:00:00.000Z')]);
   });
 
   it('is put together by who manages events, and everyone sees who is on it, by name', async () => {

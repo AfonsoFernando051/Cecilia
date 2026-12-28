@@ -770,6 +770,9 @@ export const ptBR = {
       unsavedMessage:
         'O que você mudou no repertório ainda não foi salvo e pode se perder. Salve o rascunho para a mudança valer em todas as datas.',
       leaveUnsaved: 'Trocar sem salvar',
+      /** Na edição, só quando a data preenchida desfaz as respostas de alguém (BR59). */
+      asksRosterAgain:
+        'Quem está na escala vai precisar responder de novo, porque a data ou o horário mudou. O aviso sai quando você salvar.',
       titleForAll:
         'Este evento tem outras datas. O título vale para todas; data, horário, fuso e local, só para esta.',
       /** No lugar de `staysCancelled`, que fala do evento inteiro. */
@@ -851,6 +854,8 @@ export const ptBR = {
         'O que você mudar aqui vale só para esta data, que deixa de seguir as mudanças da repetição.',
       change: 'Mudar a repetição',
       changeTitle: 'Mudar esta e as seguintes',
+      asksRosterAgain:
+        'Com o novo horário, quem está na escala dessas datas vai precisar responder de novo. O aviso sai quando você salvar.',
       changeFrom: (date: string) =>
         `Vale a partir de ${date}. As datas anteriores não mudam, e as que você editou à parte mantêm o título, o horário e o local.`,
       saveChange: 'Salvar a repetição',
@@ -1204,7 +1209,7 @@ export const ptBR = {
     startSummary: (lead: string) => `Você recebe um aviso ${lead} do início.`,
     roster: 'Avisar sobre a escala',
     rosterNote:
-      'Quando escalarem você, 3 dias e 1 dia antes se faltar a sua resposta, e quando alguém que você escalou não puder ir.',
+      'Quando escalarem você ou a data mudar, 3 dias e 1 dia antes se faltar a sua resposta, e quando alguém que você escalou não puder ir.',
     saved: 'Escolha salva na sua conta.',
     saveFailed: 'Não foi possível salvar a escolha. Tente de novo.',
     loadFailed: 'Não foi possível carregar as notificações.',
@@ -1245,10 +1250,10 @@ export const ptBR = {
   /** A página pública sobre a exclusão de conta (ADR-022). */
   legal: {
     title: 'Privacidade e termos',
-    inForce: 'Em vigor desde 25 de dezembro de 2026.',
+    inForce: 'Em vigor desde 1º de janeiro de 2027.',
     contact: 'Contato',
     contactIntro: 'Fernando Afonso de Souza Dias',
-    contactEmail: 'afonsofernando051@gmail.com',
+    contactEmail: 'appcecilia2027@gmail.com',
     privacy: {
       title: 'Privacidade',
       sections: [
@@ -1318,6 +1323,7 @@ export const ptBR = {
           title: 'Por quanto tempo guardamos',
           paragraphs: [
             'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists e espaço pessoal são eliminados.',
+            'O motivo de não ir a um evento é apagado 30 dias depois dele. Some antes se a data mudar, se a pessoa responder que vai ou se ela sair da escala.',
             'Eventos e repertórios do ministério, músicas enviadas e registros da moderação podem continuar, sem o seu nome no cadastro. Cópias de segurança e registros técnicos ainda podem conter dados por algum tempo depois da exclusão.',
           ],
         },
@@ -3320,6 +3326,10 @@ export const ptBR = {
         'roster-assigned': {
           title: 'Você está na escala',
           body: (event: string, when: string) => `${event}, ${when}. Responda se você vai.`,
+        },
+        'roster-rescheduled': {
+          title: 'A data do evento mudou',
+          body: (event: string, when: string) => `${event}, ${when}. Responda de novo se você vai.`,
         },
         'roster-reminder': {
           title: 'Falta responder à escala',

@@ -29,6 +29,8 @@ export interface RosterRepository {
   customFunctionsBy(userId: string): Promise<string[]>;
   /** O que a pessoa ainda não respondeu, também de eventos que já passaram. */
   unansweredOf(userId: string): Promise<(RosterFunctions & { readonly eventId: string })[]>;
+  /** Apaga os motivos dos eventos que terminaram até o instante dado; as respostas ficam. */
+  forgetReasons(until: Date): Promise<void>;
   /** Tira a pessoa das escalas e o nome dela das que montou (ADR-022). */
   eraseOf(userId: string): Promise<void>;
 }

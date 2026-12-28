@@ -11,10 +11,12 @@ import {
   type EventRecurrence,
   type MinistryEvent,
   type RecurrenceRule,
+  rosterAnswersExpire,
 } from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { RecurrencesApi } from '../../ports';
 import type { MockContext } from '../context';
+import { askRosterAgain } from './rosters';
 import { copy, type MockDatabase } from '../database';
 import { findOrCreateLocation } from '../locations';
 
@@ -247,11 +249,14 @@ export function createRecurrencesApi(ctx: MockContext): RecurrencesApi {
         const follows = !occurrence.detached && event.status === 'scheduled';
         if (!follows) return { ...event, recurrenceId: next.id };
         db.eventLocations.set(event.id, location.id);
+        const startsAt = startOf(occurrence.date, next);
+        if (rosterAnswersExpire(event, { ...event, startsAt }, ctx.now()))
+          askRosterAgain(ctx, event.id);
         return {
           ...event,
           recurrenceId: next.id,
           title: next.title,
-          startsAt: startOf(occurrence.date, next),
+          startsAt,
           timezone: next.timezone,
           location: next.location,
           version: event.version + 1,
