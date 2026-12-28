@@ -39,7 +39,7 @@ for (const width of [390, 1440]) {
     // música não edita link, nem para a moderação (ADR-039).
     await openSong();
     await expect(page.getByLabel(/Link do YouTube/)).toHaveCount(0);
-    await page.getByRole('link', { name: 'Propor nova versão' }).click();
+    await page.getByRole('link', { name: 'Propor correção' }).click();
     await page.getByLabel('Link do YouTube (opcional)').fill(VIDEO);
     await page.getByRole('checkbox', { name: /Declaro que tenho autorização/ }).check();
     await page.getByRole('button', { name: 'Enviar para moderação' }).click();

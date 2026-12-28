@@ -137,7 +137,7 @@ describe('ModerationCaseScreen', () => {
       ...asModerator,
       setup: proposeAsAuthor,
     });
-    expect(await screen.findByRole('heading', { name: 'Versão publicada' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Cifra publicada' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Em análise' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Recusar' }));
