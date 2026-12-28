@@ -13,6 +13,6 @@ Conferimos qualitativamente quais resultados aparecem em português para cada te
 ## Verificação após a publicação
 
 1. Conferir as três páginas sem login pelo índice em `/about#guias`. Verificar título, descrição, endereço canônico e prévia social no HTML, com e sem parâmetros de campanha.
-2. Conferir que o [sitemap](https://appcecilia.com.br/sitemap.xml) contém a apresentação e os três guias. A Biblioteca continua restrita. A lista de páginas públicas não depende do catálogo.
+2. Conferir que o [sitemap](https://appcecilia.com.br/sitemap.xml) contém a apresentação e os três guias. Preservar também as listas públicas com músicas da DEM-119. Os guias não consultam o catálogo e a Biblioteca continua restrita.
 3. Na propriedade do domínio no Search Console, inspecionar cada URL e acompanhar a indexação com a DEM-143. Quando houver dados, comparar consultas, impressões, cliques e taxa de cliques por página em períodos completos de mesma duração. Registrar períodos sem dados como “Sem registro”.
 4. Revisar se as consultas correspondem à tarefa do guia. Evitar atribuir cadastros às consultas. Seguir o [plano de métricas](METRICAS.md).
