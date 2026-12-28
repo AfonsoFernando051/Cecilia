@@ -1588,3 +1588,29 @@ OpenAPI 0.40.0. Sem migração e sem biblioteca nova.
 - Um servidor desfeito para antes desta migração perde as escalas.
 
 OpenAPI 0.42.0. Migração `1796601600000_event-rosters`. Sem biblioteca nova.
+
+## ADR-055 — Convidados de um evento, sem entrar no ministério (BR62, DEM-147)
+**Aceita** em 28/12/2026, a pedido do usuário; o desenho é de Claude.
+
+**Contexto.** Até aqui, só quem participa do ministério lia um evento (BR03). O link do repertório (ADR-041) mostra as músicas, mas não põe a pessoa no evento: ela não o encontra na agenda nem o baixa.
+
+**Decisão.**
+- O convidado é um conceito do módulo `events`, em `event_guests` e `event_guest_links`. Não é um membro com papel: assim nenhuma consulta de membros, escala, avisos ou capacidades precisa saber dele.
+- `Events.get` continua exigindo participação no ministério. Só `Events.open` aceita o convidado, e só quatro leituras o usam: o evento, o repertório, a cópia offline e o arquivo do repertório publicado. Uma rota nova fica fechada ao convidado até alguém escolher `open`.
+- No repertório, o convidado não tem capacidade nenhuma: recebe o publicado, nunca o rascunho.
+- O acesso é guardado pela primeira data do evento e pelo ministério que convidou. Vale para todas as datas (BR39) e deixa de valer se o evento mudar de ministério, sem precisar apagar nada na transferência.
+- O link segue os outros: 24 bytes aleatórios, só o hash no banco, código no fragmento do endereço. `GET /event-invitations/{code}` é público, como no ADR-052; aceitar pede sessão.
+- Ao abrir a tela de compartilhar, um link novo é gerado, porque o servidor não sabe mostrar de novo um anterior.
+- A ocorrência de uma repetição com convidado ou link não é apagada quando a regra muda (BR43).
+
+**Alternativas.** Um papel "Convidado" no ministério: abriria os outros eventos e a lista de membros. Pôr o convidado na escala: ela é de quem participa do ministério, e o convite não diz a função. Reaproveitar o link do repertório: ele é aberto a qualquer pessoa e não registra quem aceitou.
+
+**Limites.**
+- Quem tem o link pode encaminhá-lo, e não há limite de quantas pessoas aceitam. A coordenação vê quem entrou e pode tirar.
+- O link mostra o local do evento a quem o tiver, ao contrário do link do repertório.
+- A coordenação não é avisada quando alguém aceita, e o convidado não recebe os lembretes do evento.
+- Tirar alguém não alcança a cópia offline num aparelho sem rede, como no BR12.
+- Os apps instalados antes desta versão abrem o convite no navegador.
+- Um servidor desfeito para antes desta migração perde os convidados e os links.
+
+OpenAPI 0.43.0. Migração `1796605200000_event-guests`. Sem biblioteca nova.

@@ -169,6 +169,61 @@ export interface EventRosters {
   discard(eventIds: readonly string[]): Promise<void>;
 }
 
+/** Um link que convida a tocar no evento (BR62). O código só existe como hash no banco. */
+export interface StoredGuestLink {
+  /** A data que o convite mostra. */
+  readonly eventId: string;
+  /** O ministério que convidou: se o evento muda de ministério, o link para. */
+  readonly ministryId: string;
+  readonly createdAt: Date;
+}
+
+export interface NewGuestLink {
+  readonly eventId: string;
+  readonly seriesId: string;
+  readonly ministryId: string;
+  readonly codeHash: string;
+  readonly createdBy: string;
+}
+
+/** O evento, com todas as datas, no ministério que convidou. */
+export interface HostedSeries {
+  readonly seriesId: string;
+  readonly ministryId: string;
+}
+
+export interface EventGuestRepository {
+  insertLink(link: NewGuestLink): Promise<void>;
+  countLinks(series: HostedSeries): Promise<number>;
+  removeLinks(series: HostedSeries): Promise<void>;
+  linkByCodeHash(codeHash: string): Promise<StoredGuestLink | null>;
+  isGuest(series: HostedSeries, userId: string): Promise<boolean>;
+  /** Quando a coordenação tirou a pessoa; `null` se nunca tirou ou se ela já voltou. */
+  removedAt(series: HostedSeries, userId: string): Promise<Date | null>;
+  admit(series: HostedSeries, userId: string): Promise<void>;
+  /** A pessoa saiu por conta própria: o mesmo link a traz de volta. */
+  leave(series: HostedSeries, userId: string): Promise<void>;
+  /** A coordenação a tirou: só um link criado depois a traz de volta. */
+  markRemoved(series: HostedSeries, userId: string): Promise<void>;
+  guestsOf(series: HostedSeries): Promise<{ userId: string; displayName: string }[]>;
+  /** Todas as datas dos eventos em que a pessoa é convidada, em ordem de início. */
+  eventsOf(userId: string): Promise<MinistryEvent[]>;
+  /** Dos eventos, os que têm convidado ou link: a ocorrência assim não é apagada (BR43). */
+  withGuests(eventIds: readonly string[]): Promise<ReadonlySet<string>>;
+  eraseOf(userId: string): Promise<void>;
+}
+
+/** Códigos aleatórios dos convites e o hash que o banco guarda, como nos outros links. */
+export interface GuestCodes {
+  create(): string;
+  hash(code: string): string;
+}
+
+/** Como o convite diz de onde veio: o ministério ou, no espaço pessoal, a pessoa. */
+export interface EventHosts {
+  sharingName(ministryId: string): Promise<{ readonly name: string; readonly personal: boolean }>;
+}
+
 /** O que este módulo precisa da escala: a ocorrência com alguém escalado não é apagada (BR43). */
 export interface OccurrenceRosters {
   withRoster(eventIds: readonly string[]): Promise<ReadonlySet<string>>;

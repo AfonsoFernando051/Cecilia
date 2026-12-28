@@ -21,6 +21,7 @@ import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
 import type {
+  EventGuestRepository,
   LocationRepository,
   MinistryAuthorization,
   OccurrenceFields,
@@ -77,6 +78,7 @@ export interface EventRecurrencesDependencies {
   readonly occurrences: OccurrenceRepository;
   readonly setlists: OccurrenceSetlists;
   readonly rosters: OccurrenceRosters;
+  readonly guests: Pick<EventGuestRepository, 'withGuests'>;
   readonly locations: LocationRepository;
   readonly access: MinistryAuthorization;
   readonly transactions: Transactions;
@@ -265,7 +267,9 @@ export class EventRecurrences {
     await this.deps.setlists.discardEmpty(followers);
     const prepared = await this.deps.setlists.withSetlist(followers);
     const scheduled = await this.deps.rosters.withRoster(followers);
-    const removed = followers.filter((id) => !prepared.has(id) && !scheduled.has(id));
+    const visited = await this.deps.guests.withGuests(followers);
+    const kept = [prepared, scheduled, visited];
+    const removed = followers.filter((id) => !kept.some((ids) => ids.has(id)));
     const released = leaving.map(idOf).filter((id) => !removed.includes(id));
     await this.deps.occurrences.remove(removed);
     await this.deps.occurrences.release(released);

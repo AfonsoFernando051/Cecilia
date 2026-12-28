@@ -122,7 +122,13 @@ describe('EventScreen', () => {
       within(sheet)
         .getAllByRole('button')
         .map((button) => button.props.accessibilityLabel),
-    ).toEqual(['Adicionar outra data', 'Duplicar evento', 'Cancelar evento', 'Fechar']);
+    ).toEqual([
+      'Compartilhar evento',
+      'Adicionar outra data',
+      'Duplicar evento',
+      'Cancelar evento',
+      'Fechar',
+    ]);
     expect(screen.getByRole('button', { name: MORE })).toHaveProp(
       'accessibilityState',
       expect.objectContaining({ expanded: true }),
@@ -547,6 +553,7 @@ describe('EventScreen of an occurrence of a repetition (BR42, BR43)', () => {
         .getAllByRole('button')
         .map((button) => button.props.accessibilityLabel),
     ).toEqual([
+      'Compartilhar evento',
       'Mudar a repetição',
       'Encerrar a repetição',
       'Duplicar evento',

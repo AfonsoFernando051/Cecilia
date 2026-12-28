@@ -201,6 +201,11 @@ class FakeRosters implements EventRosters {
   }
 }
 
+/** Ninguém é convidado, salvo quem o teste disser. */
+const guests = {
+  isGuest: (_series: unknown, userId: string) => Promise.resolve(userId === 'guest'),
+};
+
 describe('Events', () => {
   let events: InMemoryEvents;
   let locations: InMemoryLocations;
@@ -216,7 +221,7 @@ describe('Events', () => {
     locations = new InMemoryLocations();
     rosters = new FakeRosters();
     transactions = new RecordingTransactions();
-    useCase = new Events({ events, locations, rosters, access, transactions, clock });
+    useCase = new Events({ events, locations, rosters, guests, access, transactions, clock });
   });
 
   it('finds what is still to come, only in the ministries the person is in today', async () => {
@@ -229,6 +234,7 @@ describe('Events', () => {
       events,
       locations,
       rosters,
+      guests,
       access: { ...access, requireMember },
       transactions,
       clock,
@@ -237,6 +243,27 @@ describe('Events', () => {
     const found = await useCase.upcomingOf(MANAGER, [scheduled.id, 'later', 'elsewhere']);
 
     expect(found.map(({ id }) => id)).toEqual(['later']);
+  });
+
+  it('opens for reading to a guest, who can use nothing else of it (BR62)', async () => {
+    const requireMember = (userId: string) =>
+      userId === MANAGER ? Promise.resolve() : Promise.reject(new ApplicationError('forbidden'));
+    useCase = new Events({
+      events,
+      locations,
+      rosters,
+      guests,
+      access: { ...access, requireMember },
+      transactions,
+      clock,
+    });
+    const forbidden = { kind: 'forbidden', code: undefined };
+
+    expect(await useCase.open(MANAGER, scheduled.id)).toEqual({ event: scheduled, guest: false });
+    expect(await useCase.open('guest', scheduled.id)).toEqual({ event: scheduled, guest: true });
+    expect(await refusalOf(useCase.open('stranger', scheduled.id))).toEqual(forbidden);
+    expect(await refusalOf(useCase.get('guest', scheduled.id))).toEqual(forbidden);
+    expect(await refusalOf(useCase.cancel('guest', scheduled.id))).toEqual(forbidden);
   });
 
   it('requires the version the person opened before changing an event', async () => {
@@ -309,6 +336,7 @@ describe('Events', () => {
       events,
       locations,
       rosters,
+      guests,
       access: { ...access, requireMember: () => Promise.reject(new ApplicationError('forbidden')) },
       transactions,
       clock,
@@ -468,7 +496,7 @@ describe('the same event on several dates (BR39)', () => {
     locations = new InMemoryLocations();
     rosters = new FakeRosters();
     transactions = new RecordingTransactions();
-    useCase = new Events({ events, locations, rosters, access, transactions, clock });
+    useCase = new Events({ events, locations, rosters, guests, access, transactions, clock });
   });
 
   /** Sábado à noite e domingo de manhã. */
@@ -732,6 +760,7 @@ describe('event transfer', () => {
       events,
       locations: new InMemoryLocations(),
       rosters,
+      guests,
       transactions: new RecordingTransactions(),
       clock: new FixedClock(new Date('2026-12-13T13:30:00.000Z')),
       access: {

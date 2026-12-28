@@ -97,7 +97,8 @@ export class EventsController {
     @Param('eventId', ParseUUIDPipe) eventId: string,
     @Res({ passthrough: true }) response: ServerResponse,
   ) {
-    return tagged(response, await this.events.get(user.id, eventId));
+    // Também para quem foi convidado a tocar neste evento (BR62).
+    return tagged(response, (await this.events.open(user.id, eventId)).event);
   }
 
   @Patch('events/:eventId')

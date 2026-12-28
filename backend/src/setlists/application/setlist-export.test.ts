@@ -38,7 +38,7 @@ function setup({ chordPro = '[C/G]Trecho fictício' } = {}) {
       publishedBy: 'owner',
     })),
   };
-  const events = { get: vi.fn(async () => event) };
+  const events = { open: vi.fn(async () => ({ event, guest: false })) };
   const access = { requireCapability: vi.fn(async () => {}) };
   const catalog = {
     contents: vi.fn(
@@ -117,7 +117,7 @@ describe('setlist export', () => {
   it('takes the setlist of the first date and shows the date that was asked (BR39)', async () => {
     const { useCase, events, drafts } = setup();
     const sunday = { ...event, id: 'sunday', seriesId: 'saturday' };
-    events.get.mockResolvedValue(sunday);
+    events.open.mockResolvedValue({ event: sunday, guest: false });
 
     const draft = await useCase.prepare('owner', sunday.id, 'draft');
     await useCase.prepare('member', sunday.id, 'published');
@@ -147,7 +147,7 @@ describe('setlist export', () => {
 
   it('checks event membership and draft permissions before reading content', async () => {
     const { useCase, events, access, drafts, catalog } = setup();
-    events.get.mockRejectedValueOnce(new ApplicationError('not-found'));
+    events.open.mockRejectedValueOnce(new ApplicationError('not-found'));
     await expect(useCase.prepare('outsider', event.id, 'published')).rejects.toMatchObject({
       kind: 'not-found',
     });

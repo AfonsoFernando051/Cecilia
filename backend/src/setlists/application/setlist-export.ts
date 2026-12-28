@@ -45,7 +45,7 @@ export interface SetlistExportDocument {
 
 interface SetlistExportDependencies {
   readonly setlists: Pick<SetlistRepository, 'readDraft' | 'latestRevision'>;
-  readonly events: EventLookup;
+  readonly events: Pick<EventLookup, 'open'>;
   readonly access: Pick<MinistryAuthorization, 'requireCapability'>;
   readonly catalog: ExportCatalog;
   readonly transactions: Transactions;
@@ -61,7 +61,7 @@ export class SetlistExport {
     format: SetlistExportContent = 'chords',
   ): Promise<SetlistExportDocument> {
     const { event, snapshot } = await this.deps.transactions.run(async () => {
-      const event = await this.deps.events.get(userId, eventId, 'read');
+      const { event } = await this.deps.events.open(userId, eventId, 'read');
       return { event, snapshot: await this.snapshot(userId, event, source) };
     });
     if (!snapshot) throw new ApplicationError('not-found', 'setlist-export-empty');

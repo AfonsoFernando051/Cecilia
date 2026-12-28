@@ -21,6 +21,7 @@ import {
   Pencil,
   Repeat,
   Send,
+  Share2,
   Tag,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -36,20 +37,25 @@ import {
   useActiveMinistry,
   useAddEventDate,
   useApi,
+  useCanInviteTo,
   useClock,
   useEvent,
   useEventDateParts,
   useEventDates,
   useEventPermissions,
+  useEventSharing,
   useEventTransfer,
   useFeatures,
   useFinishEvent,
   useFormatEventDate,
+  useGuestEvents,
   useLiturgicalDay,
   useMessages,
   useRecurrence,
   useRecurrenceChange,
 } from '@missa/app-core';
+import { LeaveEventButton } from '../event-guests/leave-event-dialog';
+import { ShareEventDialog } from '../event-guests/share-event';
 import { DownloadControl } from '../downloads/download-control';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { playPathOf } from '../musician-mode/play-path';
@@ -98,9 +104,9 @@ export function EventScreen({
 
 type Loaded = NonNullable<ReturnType<typeof useEvent>['data']>;
 
-type EventDialog = 'add-date' | 'transfer' | 'cancel' | 'end-recurrence';
+type EventDialog = 'share' | 'add-date' | 'transfer' | 'cancel' | 'end-recurrence';
 
-/** Repetir, duplicar, transferir e cancelar ficam atrás das reticências: são menos usados que editar. */
+/** Compartilhar, repetir, duplicar, transferir e cancelar ficam atrás das reticências: são menos usados que editar. */
 function MoreEventActions({
   event,
   addition,
@@ -120,6 +126,8 @@ function MoreEventActions({
   const t = useMessages();
   const router = useRouter();
   const transfer = useEventTransfer(event);
+  const sharing = useEventSharing(event);
+  const canInvite = useCanInviteTo(event);
   const [dialog, setDialog] = useState<EventDialog | null>(null);
   const canTransfer = transfer.destinations.length > 0;
   const closeOn = (which: EventDialog) => (open: boolean) => setDialog(open ? which : null);
@@ -128,6 +136,17 @@ function MoreEventActions({
     <>
       {(canTransfer || manages) && (
         <ActionMenu label={t.events.moreActions} variant="outline">
+          {manages && canInvite && (
+            <ActionMenuItem
+              icon={<Share2 aria-hidden />}
+              onSelect={() => {
+                setDialog('share');
+                sharing.open();
+              }}
+            >
+              {t.eventInvite.share}
+            </ActionMenuItem>
+          )}
           {manages && recurrence && (
             <ActionMenuItem
               icon={<Repeat aria-hidden />}
@@ -177,6 +196,12 @@ function MoreEventActions({
           )}
         </ActionMenu>
       )}
+      <ShareEventDialog
+        event={event}
+        sharing={sharing}
+        open={dialog === 'share'}
+        onOpenChange={closeOn('share')}
+      />
       <AddEventDateDialog
         eventType={event.type}
         addition={addition}
@@ -321,7 +346,11 @@ function EventDetails({
   const inProgress = !cancelled && phase === 'in-progress';
   const manages = canManageEvents && isEventEditable(event);
   const published = setlist.data?.published ?? null;
-  const eyebrow = ministryName ?? active?.ministry.name;
+  // O convidado não é do ministério: vê quem o convidou no lugar do nome dele (BR62).
+  const host = useGuestEvents().hostOf(eventId);
+  const eyebrow = host
+    ? t.eventInvite.hostedBy(host.name)
+    : (ministryName ?? active?.ministry.name);
   const details = [
     { icon: Clock, text: formatEventHours(event.startsAt, event.timezone, event.endTime, t) },
     { icon: Tag, text: t.eventTypes[event.type] },
@@ -400,8 +429,10 @@ function EventDetails({
                 recurrence={recurrence.data?.endedAt === null ? recurrence.data : null}
                 onCancel={() => cancel.mutate()}
               />
+              {host && <LeaveEventButton eventId={eventId} />}
             </div>
           </div>
+          {host && <p className="notice">{t.eventInvite.guestNotice}</p>}
           {dates.length > 1 && (
             <EventDates dates={dates} openId={eventId} added={addition.added} unsaved={unsaved} />
           )}
@@ -437,7 +468,7 @@ function EventDetails({
           {...(sourceEventId ? { sourceEventId } : {})}
         />
       )}
-      {features.setlists && published && !cancelled && (
+      {features.setlists && published && !cancelled && !host && (
         <SetlistShareSection eventId={eventId} title={event.title} />
       )}
     </article>

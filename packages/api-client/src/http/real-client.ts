@@ -1,5 +1,6 @@
 import type { ApiClient, SessionApi } from '../ports';
 import { createHttpAdminApi } from './admin';
+import { createHttpEventGuestsApi } from './event-guests';
 import { createHttpEventsApi } from './events';
 import type { AuthorizedRequests } from './http';
 import { createHttpLiturgyApi } from './liturgy';
@@ -28,6 +29,7 @@ export function createRealApiClient(session: SessionApi & AuthorizedRequests): A
     offline: createHttpOfflineApi(session.send),
     playlists: createHttpPlaylistsApi(session.send),
     sharing: createHttpSharingApi(session.send, session.sendPublic),
+    guests: createHttpEventGuestsApi(session.send, session.sendPublic),
     plans: createHttpPlansApi(session.send),
     moderation: createHttpModerationApi(session.send),
     admin: createHttpAdminApi(session.send),

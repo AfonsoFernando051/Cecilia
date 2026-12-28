@@ -112,9 +112,10 @@ describe('app links (BR40)', () => {
     }
   }
 
-  it('opens the invitation and the shared repertoire links in the app', () => {
+  it('opens the invitations and the shared repertoire links in the app', () => {
     expect(linkPaths('https://cecilia.app.br')).toEqual([
       'cecilia.app.br/invite',
+      'cecilia.app.br/event-invite',
       'cecilia.app.br/shared-setlist',
     ]);
   });

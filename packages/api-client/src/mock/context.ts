@@ -1,5 +1,5 @@
-import type { Capability, SongTags, User } from '@missa/domain';
-import { memberCan } from '@missa/domain';
+import type { Capability, MinistryEvent, SongTags, User } from '@missa/domain';
+import { memberCan, seriesIdOf } from '@missa/domain';
 import { ApiError, type ApiErrorKind } from '../errors';
 import type { MockDatabase, StoredMembership } from './database';
 
@@ -24,6 +24,8 @@ export interface MockContext {
   simulate(): Promise<void>;
   requireUser(): User;
   requireMembership(ministryId: string): StoredMembership;
+  /** Para ler o evento: quem é do ministério ou foi convidado a tocar nele (BR62). */
+  requireEventReader(event: MinistryEvent): void;
   can(ministryId: string, capability: Capability): boolean;
   requireCapability(ministryId: string, capability: Capability): void;
 }
@@ -77,6 +79,19 @@ export function createContext(options: ContextOptions): MockContext {
       if (!membership) throw new ApiError('not_found');
       if (!member) throw new ApiError('forbidden');
       return membership;
+    },
+    requireEventReader(event) {
+      const user = requireUser();
+      const invited = options
+        .getDb()
+        .guests.some(
+          (guest) =>
+            guest.userId === user.id &&
+            guest.seriesId === seriesIdOf(event) &&
+            guest.ministryId === event.ministryId &&
+            guest.removedAt === null,
+        );
+      if (!invited) context.requireMembership(event.ministryId);
     },
     can(ministryId, capability) {
       const { membership, member } = activeMember(ministryId);

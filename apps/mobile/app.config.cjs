@@ -41,6 +41,7 @@ module.exports = ({ config }) => {
             autoVerify: true,
             data: [
               { scheme: 'https', host, path: '/invite' },
+              { scheme: 'https', host, path: '/event-invite' },
               { scheme: 'https', host, path: '/shared-setlist' },
             ],
             category: ['BROWSABLE', 'DEFAULT'],

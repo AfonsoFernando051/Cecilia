@@ -284,6 +284,8 @@ describe('EventRecurrences', () => {
   let occurrences: InMemoryOccurrences;
   let setlists: FakeSetlists;
   let rosters: FakeRosters;
+  /** Ocorrências com alguém convidado a tocar (BR62). */
+  let visited: Set<string>;
   let transactions: RecordingTransactions;
   let clock: FixedClock;
   let useCase: EventRecurrences;
@@ -293,6 +295,7 @@ describe('EventRecurrences', () => {
     occurrences = new InMemoryOccurrences(recurrences);
     setlists = new FakeSetlists();
     rosters = new FakeRosters();
+    visited = new Set();
     transactions = new RecordingTransactions();
     clock = new FixedClock(NOW);
     useCase = new EventRecurrences({
@@ -300,6 +303,9 @@ describe('EventRecurrences', () => {
       occurrences,
       setlists,
       rosters,
+      guests: {
+        withGuests: (ids) => Promise.resolve(new Set(ids.filter((id) => visited.has(id)))),
+      },
       locations: new InMemoryLocations(),
       access,
       transactions,
@@ -621,6 +627,16 @@ describe('EventRecurrences', () => {
 
       expect(result.released).toBe(1);
       expect(occurrences.rows.get(scheduled.id)).toMatchObject({ recurrenceId: null });
+    });
+
+    it('keeps an occurrence someone was invited to play in (BR43, BR62)', async () => {
+      const { recurrence } = await useCase.create(MANAGER, input);
+      const invited = occurrenceOn(recurrence.id, '2027-01-29').event;
+      visited.add(invited.id);
+
+      await useCase.end(MANAGER, recurrence.id, recurrenceEtag(recurrence), '2027-01-15');
+
+      expect(occurrences.rows.get(invited.id)).toMatchObject({ recurrenceId: null });
     });
 
     it('removes the empty occurrences, keeps the prepared ones and ends the rule', async () => {

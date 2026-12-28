@@ -111,7 +111,10 @@ export function createEventsApi(ctx: MockContext): EventsApi {
     },
     async get(eventId) {
       await ctx.simulate();
-      return copy(findEvent(eventId));
+      const event = ctx.db().events.find((e) => e.id === eventId);
+      if (!event) throw new ApiError('not_found');
+      ctx.requireEventReader(event);
+      return copy(event);
     },
     async create(input) {
       await ctx.simulate();

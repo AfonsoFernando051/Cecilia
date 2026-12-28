@@ -5,6 +5,7 @@ import { createContext, type MockSettings } from './context';
 import { createDatabase, type MockDatabase } from './database';
 import { createNotificationsApi } from './modules/notifications';
 import { createAdminApi } from './modules/admin';
+import { createEventGuestsApi } from './modules/event-guests';
 import { createEventsApi } from './modules/events';
 import { createLiturgyApi } from './modules/liturgy';
 import { createMinistriesApi } from './modules/ministries';
@@ -85,6 +86,7 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     offline: createOfflineApi(ctx),
     playlists: createPlaylistsApi(ctx),
     sharing: createSharingApi(ctx),
+    guests: createEventGuestsApi(ctx),
     plans: createPlansApi(ctx),
     moderation: createModerationApi(ctx),
     admin: createAdminApi(ctx),

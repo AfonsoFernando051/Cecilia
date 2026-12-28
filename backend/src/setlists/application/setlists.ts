@@ -34,9 +34,10 @@ export class Setlists {
   async state(userId: string, eventId: string): Promise<SetlistState> {
     const { setlists, events, access, transactions } = this.deps;
     return transactions.run(async () => {
-      const event = await events.get(userId, eventId, 'read');
+      const { event, guest } = await events.open(userId, eventId, 'read');
       const setlistId = seriesIdOf(event);
-      const capabilities = await access.capabilitiesOf(userId, event.ministryId);
+      // O convidado só lê o publicado: não tem papel no ministério (BR62).
+      const capabilities = guest ? [] : await access.capabilitiesOf(userId, event.ministryId);
       const canEdit = capabilities.includes('manage_setlists');
       return {
         eventId,
@@ -48,11 +49,11 @@ export class Setlists {
     });
   }
 
-  /** Última revisão publicada, para quem participa do ministério do evento. */
+  /** Última revisão publicada, para quem participa do ministério ou foi convidado a tocar. */
   published(userId: string, eventId: string) {
     const { transactions, events, setlists } = this.deps;
     return transactions.run(async () => {
-      const event = await events.get(userId, eventId, 'read');
+      const { event } = await events.open(userId, eventId, 'read');
       return { event, revision: await setlists.latestRevision(seriesIdOf(event)) };
     });
   }

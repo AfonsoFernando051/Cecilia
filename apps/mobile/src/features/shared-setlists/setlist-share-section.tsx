@@ -1,18 +1,12 @@
-import {
-  formatInstant,
-  messageShareLinks,
-  sharedSetlistLink,
-  useMessages,
-  useSetlistShare,
-} from '@missa/app-core';
+import { formatInstant, sharedSetlistLink, useMessages, useSetlistShare } from '@missa/app-core';
 import { useState } from 'react';
-import { Linking, Platform, Share, View } from 'react-native';
-import { copyText } from '../../providers/copy-text';
+import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { ConfirmButton } from '../../ui/confirm-dialog';
 import { ErrorState, StatusMessage } from '../../ui/states';
 import { Body, Heading, Muted } from '../../ui/text';
+import { ShareDestinations, shareOrigin } from './share-destinations';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -82,22 +76,9 @@ export function SetlistShareSection({ eventId, title }: { eventId: string; title
 /** O link recém-gerado, com os mesmos destinos do convite e da música. */
 function NewLink({ code, title }: { code: string; title: string }) {
   const t = useMessages().setlistShare;
-  const [feedback, setFeedback] = useState('');
-  const origin = process.env.EXPO_PUBLIC_INVITATION_ORIGIN ?? process.env.EXPO_PUBLIC_API_URL;
+  const origin = shareOrigin();
   const link = origin && sharedSetlistLink(origin, code);
   if (!link) return null;
-  const message = t.message(title);
-  const { whatsApp, telegram } = messageShareLinks(link, message);
-
-  const run = async (action: () => Promise<void>) => {
-    setFeedback('');
-    try {
-      await action();
-    } catch {
-      setFeedback(t.shareFailed);
-    }
-  };
-
   return (
     <>
       <Muted selectable accessibilityLabel={t.linkLabel}>
@@ -106,49 +87,12 @@ function NewLink({ code, title }: { code: string; title: string }) {
       <Muted>
         {t.linkOnce} {t.note}
       </Muted>
-      <Button
-        label={t.copyLink}
-        variant="outline"
-        onPress={() =>
-          void run(async () => {
-            await copyText(link);
-            setFeedback(t.copiedLink);
-          })
-        }
+      <ShareDestinations
+        link={link}
+        message={t.message(title)}
+        copyLabel={t.copyLink}
+        shareLabel={t.shareLink}
       />
-      <Button
-        label={t.shareLink}
-        variant="outline"
-        onPress={() =>
-          void run(async () => {
-            await Share.share(
-              Platform.OS === 'ios' ? { message, url: link } : { message: `${message}\n${link}` },
-            );
-          })
-        }
-      />
-      <Button
-        label={t.whatsApp}
-        variant="outline"
-        onPress={() => void run(() => Linking.openURL(whatsApp))}
-      />
-      <Button
-        label={t.telegram}
-        variant="outline"
-        onPress={() => void run(() => Linking.openURL(telegram))}
-      />
-      <Button
-        label={t.instagram}
-        variant="outline"
-        onPress={() =>
-          void run(async () => {
-            await copyText(link);
-            setFeedback(t.instagramPaste);
-            await Linking.openURL('https://www.instagram.com/direct/inbox/');
-          })
-        }
-      />
-      {feedback && <StatusMessage>{feedback}</StatusMessage>}
     </>
   );
 }

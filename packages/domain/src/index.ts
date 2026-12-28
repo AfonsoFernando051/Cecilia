@@ -108,6 +108,7 @@ export {
   isEventFinished,
   type EventPhase,
 } from './events/period';
+export { guestInvitationRefusal, type GuestInvitationRefusal } from './events/guests';
 export { EVENT_TYPES, type EventStatus, type EventType, type MinistryEvent } from './events/types';
 export { ACCOUNT_DELETION_GRACE_DAYS } from './identity/account-deletion';
 export {

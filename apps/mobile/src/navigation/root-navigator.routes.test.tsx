@@ -82,7 +82,14 @@ const urlOf = (name: string) =>
     .replace(/\[\w+\]/g, '1')}`;
 
 /** As únicas telas que quem não tem sessão pode abrir. */
-const ACCESS_SCREENS = ['sign-in', 'sign-up', 'recover', 'invite', 'shared-setlist'];
+const ACCESS_SCREENS = [
+  'sign-in',
+  'sign-up',
+  'recover',
+  'invite',
+  'event-invite',
+  'shared-setlist',
+];
 
 const guardedRoutes = screenNames()
   .filter((name) => !ACCESS_SCREENS.includes(name))

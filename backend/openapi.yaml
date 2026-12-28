@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.42.0
+  version: 0.43.0
 servers:
   - url: /api/v1
 security:
@@ -2705,6 +2705,193 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /me/guest-events:
+    get:
+      operationId: listGuestEvents
+      summary: Todas as datas dos eventos em que a própria pessoa é convidada a tocar (BR62).
+      responses:
+        '200':
+          description: Em ordem de início
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [event, host]
+                  properties:
+                    event:
+                      $ref: '#/components/schemas/Event'
+                    host:
+                      $ref: '#/components/schemas/EventHost'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /events/{eventId}/guests:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: listEventGuests
+      summary: Quem aceitou tocar no evento e quantos links ainda abrem. Exige manage_events (BR62, ADR-055).
+      responses:
+        '200':
+          description: Convidados, por nome
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [activeLinks, guests]
+                properties:
+                  activeLinks:
+                    type: integer
+                  guests:
+                    type: array
+                    items:
+                      type: object
+                      required: [userId, displayName]
+                      properties:
+                        userId:
+                          type: string
+                          format: uuid
+                        displayName:
+                          type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events/{eventId}/guests/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: removeEventGuest
+      summary: >-
+        Tira um convidado, com manage_events, ou a própria pessoa sai do evento. Repetir não muda
+        nada. Quem foi tirado só volta com um link criado depois.
+      responses:
+        '204':
+          description: Fora do evento
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events/{eventId}/guest-links:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: createEventGuestLink
+      summary: Mais um link que convida a tocar no evento. Exige manage_events (BR62).
+      responses:
+        '201':
+          description: O código aparece só nesta resposta
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code]
+                properties:
+                  code:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Evento cancelado (event-cancelled) ou terminado (event-over).
+    delete:
+      operationId: stopEventGuestLinks
+      summary: Desativa os links de todas as datas; quem já aceitou continua. Exige manage_events.
+      responses:
+        '204':
+          description: Nenhum link abre mais
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /event-invitations/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: previewEventInvitation
+      security: []
+      summary: >-
+        Para o que o link convida, com ou sem conta (BR62, ADR-055). Não dá acesso ao evento.
+      responses:
+        '200':
+          description: O evento e quem convidou
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [host, event]
+                properties:
+                  host:
+                    $ref: '#/components/schemas/EventHost'
+                  event:
+                    type: object
+                    required: [title, type, startsAt, endDate, endTime, timezone, location]
+                    properties:
+                      title:
+                        type: string
+                      type:
+                        type: string
+                      startsAt:
+                        type: string
+                        format: date-time
+                      endDate:
+                        type: [string, 'null']
+                        format: date
+                      endTime:
+                        type: [string, 'null']
+                      timezone:
+                        type: string
+                      location:
+                        type: string
+        '404':
+          description: Código desconhecido, desativado ou de evento que mudou de ministério (event-invitation-not-found).
+        '409':
+          description: Evento cancelado (event-cancelled) ou terminado (event-over).
+  /event-invitations/{code}/accept:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: acceptEventInvitation
+      summary: >-
+        Aceita o convite: a conta passa a ler o evento e o repertório publicado, sem entrar no
+        ministério. Repetir não muda nada.
+      responses:
+        '200':
+          description: O evento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Código desconhecido, desativado ou de evento que mudou de ministério (event-invitation-not-found).
+        '409':
+          description: Evento cancelado (event-cancelled), terminado (event-over) ou link anterior à remoção da pessoa (guest-removed).
   /me/roster-invitations:
     get:
       operationId: listRosterInvitations
@@ -3277,6 +3464,15 @@ components:
                   user:
                     $ref: '#/components/schemas/User'
   schemas:
+    EventHost:
+      type: object
+      description: Quem convidou, o ministério ou, no espaço pessoal, a pessoa.
+      required: [name, personal]
+      properties:
+        name:
+          type: string
+        personal:
+          type: boolean
     SessionTokens:
       type: object
       required: [accessToken, refreshToken, expiresIn]

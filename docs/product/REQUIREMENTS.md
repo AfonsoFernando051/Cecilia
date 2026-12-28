@@ -55,6 +55,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF50 | Listas públicas de músicas | Sem conta, qualquer pessoa abre na web `/musicas` e uma lista para cada momento da missa e tempo litúrgico, com título, artista e tom original das músicas publicadas. A cifra, a busca e a Biblioteca continuam pedindo conta (BR56, ADR-053) |
 | RF51 | Escala de músicos | Na página do evento, quem gerencia eventos escala pessoas do ministério com uma ou mais funções, e cada pessoa responde se vai, com motivo opcional. Todos veem quem vai; o motivo, só a coordenação e a própria pessoa. O Início mostra o que falta responder, e os avisos saem por push. Quem não participa do ministério recebe 403, e quem só toca não muda a escala (BR59, BR60, ADR-054) |
 | RF52 | Duplicar evento | Em "Mais ações do evento", quem gerencia eventos cria outro a partir do aberto, mesmo que ele já tenha passado. O formulário vem preenchido, sem a data, e o repertório é copiado para o rascunho do evento novo (BR61) |
+| RF53 | Convidar para tocar num evento | O ícone de compartilhar no cartão do evento, no Início e em Eventos, e "Compartilhar evento" nas ações do evento geram um link de convite. Quem o recebe aceita ou não e, aceitando, vê o evento e o repertório publicado e abre o modo músico, sem alterar nada nem entrar no ministério (BR62) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |

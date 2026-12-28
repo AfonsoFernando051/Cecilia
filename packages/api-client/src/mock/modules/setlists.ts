@@ -12,6 +12,7 @@ import type { MockContext } from '../context';
 import { copy, type StoredSetlist } from '../database';
 
 export function createSetlistsApi(ctx: MockContext): SetlistsApi {
+  /** Só `get` abre para o convidado; o resto também exige a capacidade, que ele não tem (BR62). */
   const load = (
     eventId: string,
   ): { ministryId: string; type: MinistryEvent['type']; setlist: StoredSetlist } => {
@@ -19,7 +20,7 @@ export function createSetlistsApi(ctx: MockContext): SetlistsApi {
     const event = db.events.find((e) => e.id === eventId);
     const setlist = event && db.setlists.get(seriesIdOf(event));
     if (!event || !setlist) throw new ApiError('not_found');
-    ctx.requireMembership(event.ministryId);
+    ctx.requireEventReader(event);
     return { ministryId: event.ministryId, type: event.type, setlist };
   };
 

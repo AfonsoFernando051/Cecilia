@@ -41,6 +41,24 @@ export interface StoredSetlistShare {
   readonly createdAt: string;
 }
 
+/** Um convite para tocar num evento (BR62); o servidor real guarda só o hash do código. */
+export interface StoredGuestLink {
+  readonly code: string;
+  readonly eventId: string;
+  readonly seriesId: string;
+  readonly ministryId: string;
+  /** Ordem de criação: o relógio da demonstração pode estar parado. */
+  readonly order: number;
+}
+
+export interface StoredGuest {
+  readonly seriesId: string;
+  readonly ministryId: string;
+  readonly userId: string;
+  /** Quantos links já existiam quando a coordenação tirou a pessoa: nenhum deles a traz de volta. */
+  readonly removedAt: number | null;
+}
+
 /** Uma playlist como o servidor a guarda: as músicas são só os IDs, na ordem (BR33). */
 export interface StoredPlaylist {
   arrangements?: Record<string, Arrangement>;
@@ -102,6 +120,10 @@ export interface MockDatabase {
   playlists: StoredPlaylist[];
   /** Links de repertório (BR40); o servidor real guarda só o hash do código (ADR-041). */
   setlistShares: StoredSetlistShare[];
+  guestLinks: StoredGuestLink[];
+  /** Quantos convites de evento já foram gerados, mesmo os desativados. */
+  guestLinksCreated: number;
+  guests: StoredGuest[];
   reports: SongReport[];
   audit: AuditEntry[];
   /** Código secreto → ID do convite. O servidor real guarda só o hash (BR13). */
@@ -190,6 +212,9 @@ export function createDatabase(now: Date): MockDatabase {
     ),
     rosters: copyOfRosters(),
     playlists: [],
+    guestLinks: [],
+    guestLinksCreated: 0,
+    guests: [],
     // A Missa das 10h da paróquia já tem um link, para a demonstração abrir o repertório recebido.
     setlistShares: [
       {

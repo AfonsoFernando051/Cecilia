@@ -4,6 +4,7 @@ import {
   useEventDateParts,
   useEventsByPhase,
   useFeatures,
+  useGuestEvents,
   useMessages,
   useMinistryEvents,
   useRosterInvitations,
@@ -23,6 +24,7 @@ import { SelectField } from '../../ui/select-field';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Body, Heading, Muted, Strong } from '../../ui/text';
 import { CalendarPage } from '../events/calendar-page';
+import { GuestEvents } from '../event-guests/guest-events';
 import { EventList } from '../events/event-list';
 import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-scope';
 import { RosterInvitations } from '../rosters/roster-invitations';
@@ -72,11 +74,13 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
   const tour = useHomeTour(scroll, user?.id ?? null);
   useFollowOnboardingChoice();
   const invitations = useRosterInvitations();
+  const guest = useGuestEvents();
   const canCreate = can('manage_events');
   const empty = events.isSuccess && agenda.featured === null;
   // Os atalhos ficam abaixo da agenda. À vista antes dela, desceriam sob o dedo de quem os toca,
   // que abriria outro atalho (DEM-122). Uma leitura que falha não os prende.
-  const agendaLoading = events.isLoading || publication.loading || invitations.isLoading;
+  const agendaLoading =
+    events.isLoading || publication.loading || invitations.isLoading || guest.isLoading;
 
   return (
     <Screen
@@ -126,6 +130,7 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
           canCreate={canCreate}
         />
       )}
+      <GuestEvents guest={guest} shows={(_event, phase) => phase !== 'past'} />
       {!agendaLoading && (
         <>
           <HomeShortcuts onReady={tour.layoutShortcuts} />
@@ -159,11 +164,12 @@ function Agenda({ agenda, happeningNow, published, canCreate }: AgendaProps) {
         event={featured}
         happeningNow={happeningNow}
         published={published}
+        shareable={canCreate}
       />
       {ongoing.length > 0 && (
         <View testID="home-ongoing" style={{ gap: spacing[3] }}>
           <Heading>{t.home.alsoInProgress}</Heading>
-          <EventList events={ongoing} tone="now" />
+          <EventList events={ongoing} tone="now" shareable={canCreate} />
         </View>
       )}
       <View testID="home-agenda" style={{ gap: spacing[3] }}>
@@ -179,7 +185,11 @@ function Agenda({ agenda, happeningNow, published, canCreate }: AgendaProps) {
           <Heading>{t.home.agenda}</Heading>
           <AllEventsLink />
         </View>
-        {next.length > 0 ? <EventList events={next} /> : <Muted>{t.home.noOtherEvents}</Muted>}
+        {next.length > 0 ? (
+          <EventList events={next} shareable={canCreate} />
+        ) : (
+          <Muted>{t.home.noOtherEvents}</Muted>
+        )}
       </View>
     </>
   );

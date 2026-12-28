@@ -35,6 +35,11 @@ export const queryKeys = {
   /** A escala de uma data; o prefixo com o evento não a inclui, porque muda à parte (BR59). */
   roster: (eventId: string) => ['roster', eventId] as const,
   rosterInvitations: ['roster-invitations'] as const,
+  /** Convidados e links de um evento, para quem gerencia eventos (BR62). */
+  eventGuests: (eventId: string) => ['event-guests', eventId] as const,
+  /** Os eventos em que a pessoa é convidada. */
+  guestEvents: ['guest-events'] as const,
+  eventInvitation: (code: string) => ['event-invitation', code] as const,
   setlistShare: (eventId: string) => ['setlist-share', eventId] as const,
   sharedSetlist: (code: string) => ['shared-setlist', code] as const,
   playlists: ['playlists'] as const,

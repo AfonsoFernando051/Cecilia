@@ -11,6 +11,7 @@ import { ArrowRight, Clock, MapPin, Music, Tag } from 'lucide-react';
 import { useId } from 'react';
 import { ButtonLink } from '../../components/ui/button';
 import { cn } from '../../lib/utils';
+import { ShareEventButton } from '../event-guests/share-event';
 import { CalendarPage } from '../events/calendar-page';
 import { playPathOf } from '../musician-mode/play-path';
 
@@ -19,13 +20,20 @@ interface FeaturedEventProps {
   readonly happeningNow: boolean;
   /** Com o repertório publicado, dá para abrir o modo músico. */
   readonly published: boolean;
+  /** A pessoa gerencia eventos: pode convidar quem vai tocar (BR62). */
+  readonly shareable?: boolean;
 }
 
 /**
  * O evento em destaque. Em andamento, ganha a fita do marcador e o fundo da paleta; a cor fica na
  * folhinha, no status e no botão, e o título continua na cor do texto.
  */
-export function FeaturedEvent({ event, happeningNow, published }: FeaturedEventProps) {
+export function FeaturedEvent({
+  event,
+  happeningNow,
+  published,
+  shareable = false,
+}: FeaturedEventProps) {
   const t = useMessages();
   const formatDate = useFormatEventDate();
   const dateParts = useEventDateParts();
@@ -90,11 +98,23 @@ export function FeaturedEvent({ event, happeningNow, published }: FeaturedEventP
           </ul>
         </div>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <ButtonLink href={`/events/${event.id}`} aria-label={t.home.openEventNamed(event.title)}>
-          {t.home.openEvent}
-          <ArrowRight aria-hidden />
-        </ButtonLink>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        {/* No celular o ícone fica ao lado do botão principal; no computador, no fim da linha. */}
+        <div className="flex items-center gap-2 sm:contents">
+          <ButtonLink
+            className="grow sm:grow-0"
+            href={`/events/${event.id}`}
+            aria-label={t.home.openEventNamed(event.title)}
+          >
+            {t.home.openEvent}
+            <ArrowRight aria-hidden />
+          </ButtonLink>
+          {shareable && (
+            <div className="sm:order-last">
+              <ShareEventButton event={event} />
+            </div>
+          )}
+        </div>
         {published && (
           <ButtonLink href={playPathOf(event)} variant="outline">
             <Music aria-hidden />
