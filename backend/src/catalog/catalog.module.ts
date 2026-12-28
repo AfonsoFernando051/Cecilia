@@ -3,12 +3,15 @@ import { Database, DatabaseModule } from '../database/database';
 import { RandomIds } from '../kernel/infrastructure/random-ids';
 import { SystemClock } from '../kernel/infrastructure/system-clock';
 import { KernelModule } from '../kernel/kernel.module';
+import { PublicSongsController } from './api/public-songs.controller';
 import { ArtistsController, SongsController } from './api/songs.controller';
 import { CatalogReferences } from './application/catalog-references';
 import { CatalogReview } from './application/catalog-review';
 import { LinkGaps } from './application/link-gaps';
+import { PublicSongLists } from './application/public-song-lists';
 import { PublishedCatalog } from './application/published-catalog';
 import { Songs } from './application/songs';
+import { PostgresPublicSongs } from './infrastructure/postgres-public-songs';
 import { PostgresReports } from './infrastructure/postgres-reports';
 import { PostgresSongs } from './infrastructure/postgres-songs';
 import { PostgresVersionReferences } from './infrastructure/postgres-version-references';
@@ -16,9 +19,10 @@ import { PostgresVersionReferences } from './infrastructure/postgres-version-ref
 /** Composição do módulo: liga as portas da aplicação aos adaptadores (ADR-018). */
 @Module({
   imports: [DatabaseModule, KernelModule],
-  controllers: [SongsController, ArtistsController],
+  controllers: [SongsController, ArtistsController, PublicSongsController],
   providers: [
     PostgresSongs,
+    PostgresPublicSongs,
     PostgresReports,
     PostgresVersionReferences,
     {
@@ -52,6 +56,11 @@ import { PostgresVersionReferences } from './infrastructure/postgres-version-ref
       provide: PublishedCatalog,
       inject: [PostgresSongs],
       useFactory: (songs: PostgresSongs) => new PublishedCatalog(songs),
+    },
+    {
+      provide: PublicSongLists,
+      inject: [PostgresPublicSongs],
+      useFactory: (songs: PostgresPublicSongs) => new PublicSongLists(songs),
     },
   ],
   exports: [CatalogReview, CatalogReferences, PublishedCatalog, LinkGaps],

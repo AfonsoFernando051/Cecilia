@@ -1,3 +1,4 @@
+import { presentationUrl } from '@missa/app-core';
 import { demoUsers } from '@missa/api-client/mock';
 import { pseudoMessages, ptBR, textsOutsideTheCatalog } from '@missa/i18n';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -17,7 +18,7 @@ const messages = pseudoMessages(ptBR);
  * Perfil, a capitular é a inicial do nome, e a folhinha de cada paleta tem uma data.
  */
 const DATA = [
-  'https://appcecilia.com.br/about',
+  presentationUrl,
   ...demoUsers.flatMap((user) => [user.displayName, user.email, user.displayName.charAt(0)]),
   ...dateWords(),
   'Ministério de Música Exemplo',

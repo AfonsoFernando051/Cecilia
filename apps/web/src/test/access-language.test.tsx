@@ -1,3 +1,4 @@
+import { presentationUrl } from '@missa/app-core';
 import { demoUsers } from '@missa/api-client/mock';
 import { pseudoMessages, ptBR, textsOutsideTheCatalog } from '@missa/i18n';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
@@ -23,7 +24,8 @@ const messages = pseudoMessages(ptBR);
 
 /** O que as telas mostram e não se traduz: nomes, e-mails e o que a coordenação cadastrou. */
 const DATA = [
-  'https://appcecilia.com.br/about',
+  // O endereço da apresentação, igual em qualquer idioma.
+  presentationUrl,
   ...demoUsers.flatMap((user) => [user.displayName, user.email]),
   'Ministério de Música Exemplo',
   'Coral Jovem Exemplo',

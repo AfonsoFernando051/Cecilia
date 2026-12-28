@@ -40,6 +40,68 @@ test('only the production address is open to search engines', async ({ request }
   );
 });
 
+test('the song lists are readable in the HTML, with no account and no chord sheet', async ({
+  request,
+}) => {
+  const html = await (await request.get('/musicas/entrada')).text();
+
+  expect(html).toContain('<title>Cantos de entrada para a missa · Cecília</title>');
+  expect(html).toContain('<link rel="canonical" href="https://appcecilia.com.br/musicas/entrada"');
+  expect(meta(html, 'og:title')).toContain('Cantos de entrada para a missa');
+  expect(meta(html, 'description')).toContain('título, artista e tom original');
+  expect(html).toContain('Caminho de Vigília');
+  expect(html).not.toMatch(/\{title:|chordPro/);
+  expect(await (await request.get('/sitemap.xml')).text()).toContain(
+    '<loc>https://appcecilia.com.br/musicas/entrada</loc>',
+  );
+});
+
+test('an address that is not a list answers as not found, in Portuguese', async ({ request }) => {
+  for (const path of [
+    '/musicas/nao-existe',
+    '/musicas/entrada?pagina=99',
+    '/musicas/entrada?pagina=x',
+  ]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(404);
+    expect(await response.text()).toContain('Lista não encontrada');
+  }
+});
+
+test('from the presentation to a song list, and on to a new account', async ({ page }) => {
+  await page.goto('/about');
+  await page.getByRole('link', { name: 'Ver os cantos' }).click();
+  await expect(page).toHaveURL('/musicas');
+  await page.getByRole('link', { name: 'Entrada', exact: true }).click();
+  await expect(page).toHaveURL('/musicas/entrada');
+  await expect(page.getByText('Caminho de Vigília')).toBeVisible();
+  await page.getByRole('link', { name: 'Criar conta' }).click();
+  await expect(page).toHaveURL('/sign-up');
+});
+
+for (const { width, theme } of [
+  { width: 360, theme: 'light' },
+  { width: 1440, theme: 'dark' },
+] as const) {
+  test(`the song lists at ${width}px in ${theme} mode`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme: theme });
+    for (const path of ['/musicas', '/musicas/entrada']) {
+      await page.goto(path);
+      await expect(page.locator('html')).toHaveClass(new RegExp(theme));
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        path,
+      ).toBeLessThanOrEqual(width);
+      expect(await axeViolations(page), path).toEqual([]);
+      await page.screenshot({
+        path: test.info().outputPath(`${path.split('/').at(-1)}-${theme}-${width}.png`),
+        fullPage: true,
+      });
+    }
+  });
+}
+
 for (const { width, theme } of [
   { width: 360, theme: 'light' },
   { width: 390, theme: 'dark' },

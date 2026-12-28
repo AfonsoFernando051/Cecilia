@@ -183,5 +183,8 @@ Com a v1.1.0 em produção, o usuário pediu para iniciar as funcionalidades sug
 - Escala de músicos, com confirmação de presença.
 - Importar arquivos ChordPro.
 
+## Listas públicas de músicas (27/12/2026)
+O usuário pediu, entre as funcionalidades da v1.2.0, páginas públicas por momento da missa e tempo litúrgico (DEM-119). Isso muda o RF05: sem conta, a pessoa vê título, artista e tom original; a cifra continua pedindo conta. Proposto por Claude e ainda sem revisão do usuário: os endereços em português (`/musicas/entrada`), mostrar uma vez o mesmo título do mesmo artista e o aviso de que não é uma lista litúrgica oficial.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

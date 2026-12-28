@@ -81,6 +81,9 @@ Cada playlist pode ter um ajuste diferente para a mesma música. Use **Tocar a p
 
 Evite sair da conta ou limpar os dados do navegador antes de tocar. A saída remove dados privados locais. O [roteiro de aceite](../development/OFFLINE_ACCEPTANCE.md) registra as verificações técnicas ainda necessárias por plataforma.
 
+## Veja os cantos sem criar conta
+Em [appcecilia.com.br/musicas](https://appcecilia.com.br/musicas), escolha um momento da missa ou um tempo litúrgico. A lista mostra título, artista e tom original. Para abrir a cifra, crie uma conta.
+
 ## Contribua com a Biblioteca
 
 Use material que você possa compartilhar. No editor, preencha os dados da música e confira a prévia. Em ChordPro, o acorde entre colchetes fica antes do trecho em que deve soar. Experimente este exemplo fictício na prévia local.

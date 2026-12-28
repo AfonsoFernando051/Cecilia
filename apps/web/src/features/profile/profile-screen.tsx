@@ -35,7 +35,7 @@ export function ProfileScreen() {
         <Settings />
         <MoreSections />
       </Part>
-      <RecommendCecilia />
+      <RecommendCecilia labels={t.recommend} />
       <LeaveAccount />
     </div>
   );

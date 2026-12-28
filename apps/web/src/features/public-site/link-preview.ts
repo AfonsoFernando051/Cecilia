@@ -8,7 +8,9 @@ export const sitePreview = {
 } as const;
 
 // Só os caminhos públicos entram no cartão, sem códigos de acesso ou parâmetros da visita.
-export function linkPreview(path: '/' | '/about' | '/invite' | '/shared-setlist') {
+export function linkPreview(
+  path: '/' | '/about' | '/invite' | '/shared-setlist' | '/musicas' | `/musicas/${string}`,
+) {
   return {
     ...sitePreview,
     url: new URL(path, siteOrigin),

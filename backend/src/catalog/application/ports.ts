@@ -1,4 +1,4 @@
-import type { OtherVersion, SongListing } from '@missa/api-client';
+import type { OtherVersion, PublicSong, PublicSongFilter, SongListing } from '@missa/api-client';
 import type {
   ArtistSummary,
   CatalogSong,
@@ -89,6 +89,20 @@ export interface SongRepository {
   saveSongLinks(songId: string, links: SongLinks): Promise<void>;
   /** Só a situação muda; o conteúdo de uma versão é imutável (BR06). */
   saveVersionStatus(version: SongVersion): Promise<void>;
+}
+
+export interface PublicListSearch {
+  readonly filter: PublicSongFilter;
+  readonly limit: number;
+  readonly offset: number;
+}
+
+/** O que sai sem conta (RF05): só músicas publicadas, e só título, artista e tom. */
+export interface PublicSongRepository {
+  /** Os momentos e os tempos com música publicada, sem repetição e em qualquer ordem. */
+  publicTags(): Promise<{ moments: readonly string[]; seasons: readonly string[] }>;
+  /** Em ordem de título; mesmo título e artista aparecem uma vez, com o tom da principal. */
+  publicList(search: PublicListSearch): Promise<{ items: PublicSong[]; total: number }>;
 }
 
 /** As músicas publicadas a que falta o link de um serviço (ADR-032). */

@@ -1,20 +1,20 @@
 'use client';
 
-import { presentationUrl, useMessages } from '@missa/app-core';
+import { presentationUrl } from '@missa/app-core';
+import { interfaceMessages, type Messages } from '@missa/i18n';
 import { useState } from 'react';
 import { Button } from '../../components/ui/button';
 import { useHydrated } from '../../components/ui/use-hydrated';
 
-export function RecommendCecilia() {
-  const messages = useMessages();
-  const t = messages.recommend;
+/** Os textos vêm de quem usa: o Perfil segue o idioma do app; a apresentação, o público. */
+export function RecommendCecilia({ labels: t }: { readonly labels: Messages['recommend'] }) {
   const [feedback, setFeedback] = useState('');
   const canShare = useHydrated() && typeof navigator.share === 'function';
 
   async function share() {
     setFeedback('');
     try {
-      await navigator.share({ title: messages.common.appName, url: presentationUrl });
+      await navigator.share({ title: interfaceMessages.common.appName, url: presentationUrl });
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
       setFeedback(t.shareFailed);
