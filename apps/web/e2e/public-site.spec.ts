@@ -287,3 +287,22 @@ test('public guides are readable on mobile without a session or scripts', async 
     await page.close();
   }
 });
+
+test('a reader can follow the guide index and start without seeing the private catalog', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/about#guias');
+  const index = page.getByRole('navigation', { name: 'Guias para músicos' });
+  await expect(index).toBeInViewport();
+  await index.getByRole('link', { name: 'Como montar um repertório para a missa' }).click();
+  await expect(page).toHaveURL('/guias/repertorio-para-missa');
+  const related = page.getByRole('navigation', { name: 'Continue lendo' });
+  await expect(related.getByRole('link')).toHaveCount(2);
+  await expect(page.locator('a[href^="/songs"]')).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+  await related.getByRole('link', { name: 'Como transpor uma cifra para outro tom' }).click();
+  await expect(page).toHaveURL('/guias/transpor-cifra');
+  await page.getByRole('link', { name: 'Criar conta' }).click();
+  await expect(page).toHaveURL('/sign-up');
+});
