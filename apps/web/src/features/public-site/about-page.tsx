@@ -62,6 +62,13 @@ export function AboutPage() {
             {t.transposer.try}
           </ButtonLink>
         </section>
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-6">
+          <div className="grid max-w-xl gap-2">
+            <h2 className="text-2xl">{t.capoCalculator.title}</h2>
+            <p className="text-muted-foreground">{t.capoCalculator.description}</p>
+          </div>
+          <ButtonLink href="/capotraste">{t.capoCalculator.try}</ButtonLink>
+        </section>
         <ScreenGallery />
         <Features />
         <SongListsInvitation />

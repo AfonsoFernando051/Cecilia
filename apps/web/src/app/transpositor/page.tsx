@@ -54,6 +54,9 @@ export default function Page() {
           <ButtonLink href="/about" variant="outline">
             {t.transposer.back}
           </ButtonLink>
+          <ButtonLink href="/capotraste" variant="outline">
+            {t.capoCalculator.title}
+          </ButtonLink>
           <ButtonLink href="/sign-up">{t.auth.createAccount}</ButtonLink>
         </div>
       </div>

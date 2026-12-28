@@ -1,14 +1,14 @@
-# Teste com músicos · Transpositor e afinador do Cecília
+# Teste com músicos · Transpositor, calculadora e afinador do Cecília
 
 **Objetivo** — Descobrir se a pessoa encontra e usa as ferramentas sem ajuda e qual problema do ensaio vale resolver em seguida.
 
-**Antes de convidar** — Use uma versão em que os dois recursos estejam disponíveis. Confira em uma janela privada se a apresentação leva ao transpositor e ao afinador sem pedir cadastro. Se a página de uma ferramenta estiver indisponível, registre a indisponibilidade e adie essa tarefa.
+**Antes de convidar** — Use uma versão em que os três recursos estejam disponíveis. Confira em uma janela privada se a apresentação leva ao transpositor, à calculadora de capotraste e ao afinador sem pedir cadastro. Se a página de uma ferramenta estiver indisponível, registre a indisponibilidade e adie essa tarefa.
 
 ## Convite para WhatsApp
 
-> Oi! Você teria dez minutos para experimentar duas ferramentas do Cecília no celular? Queremos entender o que facilita ou atrapalha na hora de mudar o tom de uma cifra e afinar o instrumento. Você não precisa criar conta nem enviar música. Se topar, combinamos um horário antes ou depois do ensaio.
+> Oi! Você teria doze minutos para experimentar três ferramentas do Cecília no celular? Queremos entender o que facilita ou atrapalha na hora de mudar o tom de uma cifra, usar o capotraste e afinar o instrumento. Você não precisa criar conta nem enviar música. Se topar, combinamos um horário antes ou depois do ensaio.
 
-## Sessão de dez minutos
+## Sessão de doze minutos
 
 Explique que o teste é do aplicativo. A pessoa pode parar quando quiser. Peça que diga o que procura enquanto usa a tela. Registre só os resultados das tarefas, sem nomes, contatos, paróquias, imagens, gravações ou conteúdo musical. Não mande links diretos antes da tarefa de descoberta.
 
@@ -26,9 +26,13 @@ Para quem acompanha, o resultado esperado é `C/E`. Se o navegador bloquear a c�
 
 Volte à apresentação e peça que a pessoa encontre o afinador. Com um instrumento disponível, peça que confira uma corda e explique se precisa subir ou baixar a afinação. Deixe a pessoa decidir se permite o microfone. Se recusar ou estiver sem instrumento, marque a tarefa como não testada. Não grave áudio.
 
-### 4. Escolher o próximo problema · 2 minutos
+### 4. Calcular o capotraste · 2 minutos
 
-Pergunte primeiro “No último ensaio, que tarefa deu mais trabalho e como você resolveu?”. Só depois apresente as opções de calcular o capotraste, editar ChordPro e montar um repertório a partir de um modelo. Pergunte qual teria ajudado naquela situação e aceite “nenhuma”.
+A partir da apresentação, peça que a pessoa descubra onde colocar o capotraste para soar em A tocando formas de G. Confira se encontra a 2ª casa. Depois, mantendo A e mudando para a 5ª casa, peça que identifique as formas de E. Pergunte o que mudou e o que ficou igual.
+
+### 5. Escolher o próximo problema · 2 minutos
+
+Pergunte primeiro “No último ensaio, que tarefa deu mais trabalho e como você resolveu?”. Só depois apresente as opções de editar ChordPro e montar um repertório a partir de um modelo. Pergunte qual teria ajudado naquela situação e aceite “nenhuma”.
 
 ## Registro agregado
 

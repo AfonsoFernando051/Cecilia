@@ -1,6 +1,6 @@
 # Transpositor público · DEM-134
 
-Em 28/12/2026, o usuário escolheu começar pelo transpositor de material próprio. O escopo atual é web, sem conta. A avaliação do afinador e a priorização das demais ferramentas permanecem abertas.
+Em 28/12/2026, o usuário escolheu começar pelo transpositor de material próprio. O escopo atual é web, sem conta. A segunda ferramenta escolhida foi a calculadora de capotraste em `/capotraste`.
 
 ## Como usar
 
@@ -17,7 +17,7 @@ O processamento usa JavaScript no navegador. A ferramenta não importa arquivos,
 - Testar uma cifra própria no celular e no computador. Conferir o baixo de um acorde invertido, um sufixo, um marcador de seção e o retorno ao original.
 - Conferir no navegador que o texto não aparece nas requisições e que recarregar limpa os campos. Não registrar cifras em relatórios ou capturas.
 - Pedir a músicos que encontrem a ferramenta sem orientação, mudem o tom, copiem o resultado e restaurem o original. Registrar dificuldades de leitura, de identificação de acordes e de uso no celular sem coletar o material utilizado.
-- Perguntar como usam o afinador e qual tarefa falta no ensaio. Comparar a demanda por editor ChordPro, modelo de repertório e cálculo de capotraste antes de escolher a próxima ferramenta.
+- Perguntar como usam o afinador e qual tarefa falta no ensaio. Comparar a demanda por editor ChordPro e modelo de repertório antes de escolher a próxima ferramenta.
 
 ## Situação em 28/12/2026
 
