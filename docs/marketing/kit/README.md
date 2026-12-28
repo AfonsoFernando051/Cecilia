@@ -69,3 +69,20 @@ https://appcecilia.com.br/
 Paz e bem! Quem prepara as músicas da missa pode conhecer o Cecília neste vídeo curto. Ele mostra a agenda, o metrônomo e como mudar o tom das cifras. 🎸
 
 https://appcecilia.com.br/about
+
+## Acesso e QR Codes da DEM-128 · 28/12/2026
+
+A página de apresentação mantém o cadastro e a entrada pelo navegador em `/about#acesso`. Os códigos existentes continuam válidos. Para a campanha, usar a pasta `landing`. Os códigos da pasta `inicio` levam diretamente ao produto.
+
+A consulta brasileira de `br.com.cecilia` retornou 404 na Google Play e zero resultados na Apple. Manter as duas opções sem configuração até confirmar cada ficha pública. Para ativar uma loja, conferir nome, desenvolvedor e identificador do Cecília. Passar a URL oficial sem parâmetros de campanha como argumento do build da web e recompilar.
+
+- `NEXT_PUBLIC_GOOGLE_PLAY_URL` aceita o endereço de detalhes da Google Play com o ID `br.com.cecilia`.
+- `NEXT_PUBLIC_APP_STORE_URL` aceita a ficha brasileira em `apps.apple.com/br/app/` com o ID numérico oficial. O formato não comprova a titularidade.
+- Se uma ficha sair do ar, remover o argumento correspondente e recompilar. Os links não são sondados em tempo real.
+
+### Evidências
+
+- Android emulado, Pixel 6, API 36.1. ZXing leu os oito arquivos de divulgação da pasta `landing`, com o SVG rasterizado. Todos apontaram para a apresentação.
+- Playwright com WebKit no perfil iPhone 13 e Chromium no perfil Pixel 5. O jsQR decodificou os 16 arquivos em cada navegador, oito para cada destino. No build local, o atalho levou às opções de acesso sem rolagem horizontal. Entrar e criar conta abriram as rotas esperadas nos dois perfis.
+- Em produção, `/`, `/about`, `/sign-in` e `/sign-up` responderam HTTP 200. Os testes da nova interface usaram o build local.
+- Pendente em aparelhos físicos. Ler o cartão e o QR isolado pela câmera de Android e iPhone, abrir o endereço sugerido e conferir o destino de cada pasta. Na apresentação, testar entrada e cadastro e conferir que nenhuma loja indisponível é oferecida. Repetir ao ativar cada ficha.

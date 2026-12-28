@@ -6,6 +6,35 @@ describe('AboutPage (public presentation)', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
+  const google = 'https://play.google.com/store/apps/details?id=br.com.cecilia';
+  const apple = 'https://apps.apple.com/br/app/cecilia/id123456789';
+  it.each([
+    ['', '', false, false],
+    [google, '', true, false],
+    ['', apple, false, true],
+    [google, apple, true, true],
+    [google + 'fake', 'https://apps.apple.com.invalid/br/app/id123', false, false],
+  ] as const)(
+    'keeps web access and shows only configured stores (%s, %s)',
+    (playUrl, appleUrl, hasPlay, hasApple) => {
+      vi.stubEnv('NEXT_PUBLIC_GOOGLE_PLAY_URL', playUrl);
+      vi.stubEnv('NEXT_PUBLIC_APP_STORE_URL', appleUrl);
+      render(<AboutPage />);
+      const access = within(screen.getByRole('region', { name: 'Acesse o Cecília' }));
+      expect(access.getByRole('link', { name: 'Entrar pelo navegador' }).getAttribute('href')).toBe(
+        '/sign-in',
+      );
+      expect(access.getByRole('link', { name: 'Criar conta' }).getAttribute('href')).toBe(
+        '/sign-up',
+      );
+      expect(access.queryByRole('link', { name: 'Google Play' })?.getAttribute('href')).toBe(
+        hasPlay ? google : undefined,
+      );
+      expect(access.queryByRole('link', { name: 'App Store' })?.getAttribute('href')).toBe(
+        hasApple ? apple : undefined,
+      );
+    },
+  );
   it('omits the tuner when the route is disabled', () => {
     vi.stubEnv('NEXT_PUBLIC_TUNER', 'off');
     render(<AboutPage />);
