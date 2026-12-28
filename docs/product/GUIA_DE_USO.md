@@ -36,7 +36,7 @@ No repertório publicado, toque no título de uma música para abrir o modo mús
 
 Se sábado e domingo devem ter sempre o mesmo repertório, use **um evento com duas datas**. Cada data tem horário, fuso, local e situação próprios. Mudar o título ou republicar o repertório afeta todas as datas, inclusive as passadas. São até 50 datas por evento.
 
-Se a equipe de domingo precisa mudar o tom sem afetar sábado, crie **outro evento**. Comece com o repertório vazio e editável, reaproveite a lista e revise a cópia antes de salvar e publicar. Depois disso as edições seguem separadas.
+Se a equipe de domingo precisa mudar o tom sem afetar sábado, crie **outro evento**. Nas reticências do evento, toque em **Duplicar evento**, escolha a nova data e crie. O repertório vem junto: revise a cópia antes de salvar e publicar. Serve também para reaproveitar um evento que já passou. A escala não é copiada. Depois disso as edições seguem separadas.
 
 Quem gerencia eventos pode finalizar uma atividade de um dia após o início. O retiro segue o término informado. Cancelar uma data é definitivo e preserva as demais. A transferência de um evento agendado leva todas as datas e o repertório juntos. Só o criador com permissão para gerenciar eventos na origem e no destino pode transferir.
 

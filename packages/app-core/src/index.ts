@@ -118,6 +118,7 @@ export {
   changeEventDate,
   chosenDays,
   EVENT_TIMEZONES,
+  duplicateEventValues,
   eventFormValuesOf,
   eventTimezoneOptions,
   newEventValues,
@@ -313,6 +314,7 @@ export {
 } from './playlists/use-arrangement';
 export { usePlaylistEditor } from './playlists/use-playlist-editor';
 export { usePlaylist, usePlaylists } from './playlists/use-playlists';
+export { useApplyEventSetlist } from './setlists/use-apply-event-setlist';
 export { useApplyPlaylist } from './setlists/use-apply-playlist';
 export type { VoiceFeedback, VoicePlace } from './vocal/use-voice-feedback';
 export { describeVoiceResult, type VoiceResult, type VoiceTotals } from './vocal/voice-result';

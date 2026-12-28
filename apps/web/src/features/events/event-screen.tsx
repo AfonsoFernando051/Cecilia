@@ -15,6 +15,7 @@ import {
   CalendarPlus,
   CalendarX,
   Clock,
+  Copy,
   MapPin,
   Music,
   Pencil,
@@ -68,12 +69,15 @@ export function EventScreen({
   eventId,
   playlistId,
   sharedCode,
+  sourceEventId,
 }: {
   eventId: string;
   /** Playlist com que o evento acabou de ser criado (BR34). */
   playlistId?: string;
   /** Link de repertório com que o evento acabou de ser criado (BR40). */
   sharedCode?: string;
+  /** Evento de que este acabou de ser copiado (BR61). */
+  sourceEventId?: string;
 }) {
   const t = useMessages();
   const event = useEvent(eventId);
@@ -87,6 +91,7 @@ export function EventScreen({
       event={event.data}
       playlistId={playlistId}
       sharedCode={sharedCode}
+      sourceEventId={sourceEventId}
     />
   );
 }
@@ -95,7 +100,7 @@ type Loaded = NonNullable<ReturnType<typeof useEvent>['data']>;
 
 type EventDialog = 'add-date' | 'transfer' | 'cancel' | 'end-recurrence';
 
-/** Repetir, transferir e cancelar ficam atrás das reticências: são menos usados que editar. */
+/** Repetir, duplicar, transferir e cancelar ficam atrás das reticências: são menos usados que editar. */
 function MoreEventActions({
   event,
   addition,
@@ -146,6 +151,14 @@ function MoreEventActions({
               onSelect={() => setDialog('add-date')}
             >
               {t.events.dates.add}
+            </ActionMenuItem>
+          )}
+          {manages && (
+            <ActionMenuItem
+              icon={<Copy aria-hidden />}
+              onSelect={() => router.push(`/events/new?from=${event.id}`)}
+            >
+              {t.events.duplicate.action}
             </ActionMenuItem>
           )}
           {canTransfer && (
@@ -264,11 +277,13 @@ function EventDetails({
   event,
   playlistId,
   sharedCode,
+  sourceEventId,
 }: {
   eventId: string;
   event: Loaded;
   playlistId: string | undefined;
   sharedCode: string | undefined;
+  sourceEventId: string | undefined;
 }) {
   const t = useMessages();
   const formatDate = useFormatEventDate();
@@ -419,6 +434,7 @@ function EventDetails({
           alone={isPersonalSpace}
           {...(playlistId ? { playlistId } : {})}
           {...(sharedCode ? { sharedCode } : {})}
+          {...(sourceEventId ? { sourceEventId } : {})}
         />
       )}
       {features.setlists && published && !cancelled && (

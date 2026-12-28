@@ -36,6 +36,7 @@ import {
   CalendarPlus,
   CalendarX,
   Clock,
+  Copy,
   MapPin,
   Music,
   Pencil,
@@ -69,17 +70,27 @@ export function EventScreen({
   eventId,
   playlistId,
   sharedCode,
+  sourceEventId,
 }: {
   eventId: string;
   /** Playlist com que o evento acabou de ser criado (BR34). */
   playlistId?: string;
   /** Link de repertório com que o evento acabou de ser criado (BR40). */
   sharedCode?: string;
+  /** Evento de que este acabou de ser copiado (BR61). */
+  sourceEventId?: string;
 }) {
   const t = useMessages();
   const event = useEvent(eventId);
   if (event.data) {
-    return <EventDetails event={event.data} playlistId={playlistId} sharedCode={sharedCode} />;
+    return (
+      <EventDetails
+        event={event.data}
+        playlistId={playlistId}
+        sharedCode={sharedCode}
+        sourceEventId={sourceEventId}
+      />
+    );
   }
   return (
     <Screen title={t.events.one} back>
@@ -101,10 +112,12 @@ function EventDetails({
   event,
   playlistId,
   sharedCode,
+  sourceEventId,
 }: {
   event: MinistryEvent;
   playlistId: string | undefined;
   sharedCode: string | undefined;
+  sourceEventId: string | undefined;
 }) {
   const t = useMessages();
   const api = useApi();
@@ -167,6 +180,15 @@ function EventDetails({
               addition.reset();
               setPanel('add-date');
             },
+          },
+        ]
+      : []),
+    ...(manages
+      ? [
+          {
+            label: t.events.duplicate.action,
+            icon: Copy,
+            onSelect: () => router.push(`/events/new?from=${event.id}`),
           },
         ]
       : []),
@@ -273,6 +295,7 @@ function EventDetails({
           alone={isPersonalSpace}
           {...(playlistId ? { playlistId } : {})}
           {...(sharedCode ? { sharedCode } : {})}
+          {...(sourceEventId ? { sourceEventId } : {})}
         />
       )}
       {features.setlists && published && !cancelled && (

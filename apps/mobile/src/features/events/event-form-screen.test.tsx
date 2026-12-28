@@ -47,6 +47,41 @@ describe('EventFormScreen with a playlist (BR34)', () => {
   });
 });
 
+describe('EventFormScreen of a duplicate (BR61)', () => {
+  const { events } = MOCK_IDS;
+
+  it('starts with the data of the original and asks only for the date', async () => {
+    const { mock } = await renderApp(<EventFormScreen sourceEventId={events.sundayMass} />);
+
+    expect(await screen.findByText('Cópia de: Missa das 10h')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Duplicar evento' })).toBeTruthy();
+    expect(screen.getByLabelText('Título').props.value).toBe('Missa das 10h');
+    expect(screen.getByLabelText('Local').props.value).toBe('Igreja matriz (fictícia)');
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar evento' }));
+    expect(await screen.findByText('Informe a data.')).toBeTruthy();
+
+    await pickDate('Data', '2026-12-20');
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar evento' }));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    const created = (await mock.client.events.list(MOCK_IDS.ministries.parish)).find(
+      (event) => event.startsAt === '2026-12-20T13:00:00.000Z' && event.title === 'Missa das 10h',
+    );
+    expect(router.replace).toHaveBeenLastCalledWith(
+      `/events/${created?.id}?from=${events.sundayMass}`,
+    );
+  });
+
+  it('explains the lack of permission', async () => {
+    await renderApp(<EventFormScreen sourceEventId={events.sundayMass} />, {
+      userId: MOCK_IDS.users.bruno,
+    });
+
+    expect(await screen.findByText('Sem permissão')).toBeTruthy();
+    expect(screen.queryByLabelText('Título')).toBeNull();
+  });
+});
+
 describe('EventFormScreen', () => {
   it('offers praise and adoration as an event type', async () => {
     await renderApp(<EventFormScreen />);

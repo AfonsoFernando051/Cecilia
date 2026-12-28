@@ -656,6 +656,14 @@ export const ptBR = {
     } as Readonly<Record<string, string>>,
   },
   events: {
+    /** Criar outro evento a partir deste (BR61). */
+    duplicate: {
+      action: 'Duplicar evento',
+      copyOf: (title: string) => `Cópia de: ${title}`,
+      hint: 'Escolha a nova data e ajuste o que precisar. O repertório também será copiado: depois de criar, revise, salve e publique. O evento original não muda.',
+      typeNotice: (type: string) =>
+        `O repertório é de ${type}: se você trocar o tipo, ele não será copiado.`,
+    },
     transfer: 'Transferir evento',
     transferDestination: 'Destino do evento',
     transferDescription:

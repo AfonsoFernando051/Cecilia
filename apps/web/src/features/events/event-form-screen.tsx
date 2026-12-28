@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState } from '../../components/states';
 import { MinistryScope } from '../ministries/ministry-scope';
+import { DuplicateEventScreen } from './duplicate-event-screen';
 import { EventForm } from './event-form';
 
 interface EventFormScreenProps {
@@ -14,9 +15,23 @@ interface EventFormScreenProps {
   readonly playlistId?: string;
   /** Link de repertório que o evento recém-criado copia, do mesmo tipo (BR40). */
   readonly sharedCode?: string;
+  /** Evento a duplicar: preenche o formulário e leva o repertório (BR61). */
+  readonly sourceEventId?: string;
 }
 
-export function EventFormScreen({ initialDate, playlistId, sharedCode }: EventFormScreenProps) {
+export function EventFormScreen({ sourceEventId, ...start }: EventFormScreenProps) {
+  return sourceEventId ? (
+    <DuplicateEventScreen sourceEventId={sourceEventId} />
+  ) : (
+    <NewEventScreen {...start} />
+  );
+}
+
+function NewEventScreen({
+  initialDate,
+  playlistId,
+  sharedCode,
+}: Omit<EventFormScreenProps, 'sourceEventId'>) {
   const t = useMessages();
   const router = useRouter();
   const playlist = usePlaylist(playlistId ?? '');
