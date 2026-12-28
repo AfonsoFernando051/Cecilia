@@ -1,6 +1,6 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, Platform, Share } from 'react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { ProfileScreen } from './profile-screen';
@@ -277,4 +277,32 @@ it('shows privacy and terms guidance without leaving the profile', async () => {
   expect(screen.queryByText('Direitos autorais')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
   expect(screen.queryByText(/Em vigor desde/)).toBeNull();
+});
+
+const mockCopy = jest.fn();
+jest.mock('../../providers/copy-text', () => ({ copyText: (text: string) => mockCopy(text) }));
+
+describe('public recommendation', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const url = 'https://appcecilia.com.br/about';
+  it.each(['ios', 'android'] as const)('shares only the public URL on %s', async (os) => {
+    jest.replaceProperty(Platform, 'OS', os);
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'dismissedAction', activityType: undefined });
+    await renderApp(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Compartilhar Cecília' }));
+    expect(share).toHaveBeenCalledWith(os === 'ios' ? { url } : { message: url });
+  });
+  it('copies the presentation and leaves a selectable URL on failure', async () => {
+    await renderApp(<ProfileScreen />);
+    const copy = await screen.findByRole('button', { name: 'Copiar link do Cecília' });
+    await fireEvent.press(copy);
+    expect(mockCopy).toHaveBeenCalledWith(url);
+    expect(await screen.findByText('Link do Cecília copiado.')).toBeTruthy();
+    mockCopy.mockRejectedValueOnce(new Error());
+    await fireEvent.press(copy);
+    expect(await screen.findByText(/Não foi possível copiar/)).toBeTruthy();
+    expect(screen.getByText(url).props.selectable).toBe(true);
+  });
 });

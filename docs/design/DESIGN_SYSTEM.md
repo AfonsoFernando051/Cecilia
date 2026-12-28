@@ -117,6 +117,10 @@ Como o da web (DEM-076 e DEM-077).
 - Barra de publicação presa ao pé da tela, fora da rolagem: o estado do rascunho e o que os músicos veem ("Os músicos ainda veem a revisão 1."), "Salvar rascunho" e "Publicar repertório". Os avisos de salvar e publicar aparecem logo abaixo dela.
 - Quem só lê vê a revisão publicada no mesmo agrupamento, com o número, "Ouvir" e o tom.
 
+## Indicar o Cecília
+
+No Perfil da web e do app, antes de sair da conta, e na apresentação pública, após as opções de acesso, exibir o endereço selecionável da apresentação e a ação de copiar. Oferecer compartilhamento nativo onde houver suporte. Explicar que a indicação não libera acesso ao ministério nem aos repertórios. Confirmar a cópia e permitir a seleção manual em caso de falha. Cancelar o compartilhamento não deve gerar alerta.
+
 ## Perfil (app)
 Como o da web (DEM-078), na ordem da web abaixo de 1024 px.
 - Cabeçalho: "Perfil" em rubrica, a capitular ao lado do nome, que é o título da tela, e do e-mail; os selos "Moderação" e "Administração" embaixo, lidos juntos como "Papéis na Cecília: …".
