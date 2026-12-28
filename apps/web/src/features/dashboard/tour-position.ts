@@ -20,9 +20,15 @@ function center(ring: HTMLElement, panel: HTMLElement, width: number, height: nu
 
 /**
  * Mantém o anel sobre o controle do passo e o painel perto dele: ao lado, quando cabe, para não
- * cobrir a barra lateral; senão, abaixo ou acima. Devolve como parar de acompanhar.
+ * cobrir a barra lateral; senão, abaixo ou acima. `body` é a parte do painel que rola quando ele
+ * não cabe inteiro. Devolve como parar de acompanhar.
  */
-export function followTarget(selector: string | null, ring: HTMLElement, panel: HTMLElement) {
+export function followTarget(
+  selector: string | null,
+  ring: HTMLElement,
+  panel: HTMLElement,
+  body: HTMLElement,
+) {
   const targets = selector ? Array.from(document.querySelectorAll<HTMLElement>(selector)) : [];
   function position() {
     const height = document.documentElement.clientHeight;
@@ -36,7 +42,8 @@ export function followTarget(selector: string | null, ring: HTMLElement, panel: 
       width - target.getBoundingClientRect().right >= panel.offsetWidth + GAP * 2;
     const bounds = target.getBoundingClientRect();
     const room = Math.max(bounds.top, height - bounds.bottom) - GAP * 2;
-    const cramped = !fitsBeside() && panel.scrollHeight > room;
+    const wholePanel = panel.offsetHeight - body.clientHeight + body.scrollHeight;
+    const cramped = !fitsBeside() && wholePanel > room;
     if (bounds.top < 0 || bounds.bottom > height - BOTTOM_BAR || cramped) {
       target.scrollIntoView({ block: fitsBeside() ? 'nearest' : 'start', behavior: 'instant' });
     }

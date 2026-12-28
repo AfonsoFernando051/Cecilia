@@ -39,7 +39,10 @@ async function expectClearView(page: Page) {
 }
 
 for (const [width, height] of [
+  [320, 568],
   [360, 640],
+  // Celular deitado.
+  [740, 360],
   [390, 844],
   [1024, 768],
   [1440, 860],
