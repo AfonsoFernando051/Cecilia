@@ -1542,3 +1542,22 @@ OpenAPI 0.32.0.
 - Um app anterior à v1.2.0 continua pedindo a entrada.
 
 OpenAPI 0.40.0. Sem migração e sem biblioteca nova.
+
+## ADR-053 — Listas públicas de músicas, montadas no servidor da web (RF50, DEM-119)
+**Aceita** em 28/12/2026. O usuário pediu as páginas públicas; o desenho é de Claude.
+
+**Contexto.** Os buscadores leem o HTML, e a Biblioteca só existe depois de entrar. As telas da web buscam os dados no navegador, com a sessão.
+
+**Decisão.**
+- Duas rotas sem conta no `catalog`: `GET /public-songs/lists` diz quais momentos e tempos têm música, e `GET /public-songs` traz uma lista por vez, em páginas de 100. A resposta tem só título, artista e tom, sem identificador, cifra nem quem enviou. Pedir sem momento nem tempo é recusado: a rota não entrega o acervo de uma vez.
+- `PublicSongsApi` fica fora do `ApiClient`, porque não tem sessão e só a web a usa. `providers/public-songs.ts` escolhe o adaptador: a API ou, na demonstração, as músicas fictícias.
+- As páginas são componentes de servidor. A web fala com a API pela rede interna, no endereço já fixado no build (`API_PROXY_TARGET`), sem cookie, e guarda a resposta por 10 minutos.
+- Os endereços são em português, porque aparecem no resultado da busca. Trocar um deles quebra links já indexados.
+- Se a API falha, a página responde 500 com uma mensagem, e o buscador tenta depois. O endereço que não é de uma lista responde 404.
+
+**Alternativas.** Abrir `GET /songs` sem conta: exporia busca, identificadores, links e marcações. Gerar as páginas no build: a API não está ao alcance do build, e uma música retirada ficaria no ar até a próxima publicação.
+
+**Limites.**
+- Uma música retirada da Biblioteca some das listas em cerca de 10 minutos, e no buscador só quando ele ler a página de novo.
+- Quem quiser copiar os títulos consegue, uma lista por vez.
+- A API precisa ser publicada antes da web, ou as listas e o sitemap respondem erro até ela subir.

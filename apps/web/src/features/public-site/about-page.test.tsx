@@ -53,6 +53,14 @@ describe('AboutPage (public presentation)', () => {
     );
   });
 
+  it('leads to the song lists, which need no account', () => {
+    render(<AboutPage />);
+
+    expect(screen.getByRole('link', { name: 'Ver os cantos' }).getAttribute('href')).toBe(
+      '/musicas',
+    );
+  });
+
   it('shows what the app does, each feature under its own heading', () => {
     render(<AboutPage />);
 
