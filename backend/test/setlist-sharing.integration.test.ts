@@ -199,12 +199,32 @@ describe('sharing a published repertoire by link (BR40, ADR-041)', () => {
     expect(shared.source).toEqual({ name: me.displayName, personal: true });
   });
 
-  it('asks for a session and does not tell a made-up code from a stopped one', async () => {
+  it('opens without an account, showing the same as to one, and only that route (DEM-120)', async () => {
     const { admin, event } = await publishedEvent();
     const code = await codeOf(admin.token, event.id);
 
-    expect((await open(undefined, code)).status).toBe(401);
-    const madeUp = await open(admin.token, 'x'.repeat(32));
+    const response = await open(undefined, code);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    expect(await response.json()).toEqual(await (await open(admin.token, code)).json());
+    // Uma sessão vencida no aparelho não fecha o link.
+    expect((await open('vencida', code)).status).toBe(200);
+    for (const path of [
+      `/events/${event.id}`,
+      `/events/${event.id}/setlist`,
+      sharePath(event.id),
+    ]) {
+      expect((await api.request(path)).status).toBe(401);
+    }
+    expect((await stop(admin.token, event.id)).status).toBe(204);
+    expect((await open(undefined, code)).status).toBe(404);
+  });
+
+  it('does not tell a made-up code from a stopped one', async () => {
+    const { admin } = await publishedEvent();
+
+    const madeUp = await open(undefined, 'x'.repeat(32));
     expect(madeUp.status).toBe(404);
     expect(await madeUp.json()).toMatchObject({ message: 'share-not-found' });
     expect((await open(admin.token, 'not a code')).status).toBe(404);

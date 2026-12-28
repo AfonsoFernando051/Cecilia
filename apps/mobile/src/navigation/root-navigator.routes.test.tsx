@@ -6,7 +6,8 @@ import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 import { MobileProviders } from '../providers/mobile-providers';
 import InvitationRoute from '../app/invite';
-import { fakeApi, realMinistry } from '../test/fake-api';
+import SharedSetlistRoute from '../app/shared-setlist';
+import { fakeApi, realMinistry, realSharedSetlist } from '../test/fake-api';
 import { fakeSession } from '../test/render-real-app';
 import { RootNavigator } from './root-navigator';
 import NotFound from '../app/+not-found';
@@ -38,7 +39,7 @@ async function openApp(
   url: string,
   session: ReturnType<typeof fakeSession>,
   inviteScreen?: typeof InvitationRoute,
-  showSharedFragment = false,
+  sharedScreen?: 'fragment' | typeof SharedSetlistRoute,
 ) {
   function Root() {
     return (
@@ -58,7 +59,9 @@ async function openApp(
     {
       ...routes,
       invite: inviteScreen ?? InvitationParams,
-      ...(showSharedFragment ? { 'shared-setlist': InvitationParams } : {}),
+      ...(sharedScreen && {
+        'shared-setlist': sharedScreen === 'fragment' ? InvitationParams : sharedScreen,
+      }),
       '+not-found': NotFound,
       _layout: Root,
       '(tabs)/_layout': () => <Stack />,
@@ -117,8 +120,26 @@ describe('the real router', () => {
   });
 
   it('keeps the link of a shared repertoire while signed out (BR40)', async () => {
-    await openApp('/shared-setlist#code=test-code', signedOut(), undefined, true);
+    await openApp('/shared-setlist#code=test-code', signedOut(), undefined, 'fragment');
     expect(await screen.findByText('code=test-code')).toBeTruthy();
+  });
+
+  it('opens a shared repertoire without a session, and signs in from there (DEM-120)', async () => {
+    const code = 'Abc123_-Abc123_-Abc123_-Abc123_-';
+    const send = fakeApi();
+    const session = fakeSession({
+      me: async () => null,
+      send,
+      sendPublic: fakeApi({
+        [`GET /shared-setlists/${code}`]: { status: 200, body: realSharedSetlist(code) },
+      }),
+    });
+    await openApp(`/shared-setlist#code=${code}`, session, undefined, SharedSetlistRoute);
+
+    expect(await screen.findByText('Compartilhado por Coro real')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Já tenho conta' }));
+
+    expect(await screen.findByLabelText('E-mail')).toBeTruthy();
   });
 
   it('shows the incoming link after signing in, and joins only when confirmed (BR49)', async () => {

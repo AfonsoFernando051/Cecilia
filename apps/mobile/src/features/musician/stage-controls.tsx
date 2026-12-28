@@ -49,7 +49,8 @@ export function ScrollButton({ autoScroll }: { readonly autoScroll: AutoScrollCo
 /** Sair, a posição no repertório (quando há), o afinador e os ajustes de leitura. */
 export function StageTopBar(props: {
   readonly onExit: () => void;
-  readonly onOpenTuner: () => void;
+  /** Ausente quando o afinador não está ao alcance de quem lê. */
+  readonly onOpenTuner?: (() => void) | undefined;
   readonly onOpenSettings: () => void;
   readonly children?: ReactNode;
 }) {
@@ -69,13 +70,15 @@ export function StageTopBar(props: {
     >
       <Button label={t.musician.exit} variant="ghost" icon={X} iconOnly onPress={props.onExit} />
       <View style={{ flex: 1, alignItems: 'center' }}>{props.children}</View>
-      <Button
-        label={t.tuner.open}
-        variant="ghost"
-        icon={AudioLines}
-        iconOnly
-        onPress={props.onOpenTuner}
-      />
+      {props.onOpenTuner && (
+        <Button
+          label={t.tuner.open}
+          variant="ghost"
+          icon={AudioLines}
+          iconOnly
+          onPress={props.onOpenTuner}
+        />
+      )}
       <Button
         label={t.musician.readingSettings}
         variant="ghost"

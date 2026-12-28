@@ -176,5 +176,12 @@ O usuário não sabia se as pessoas usam o Cecília e pensou num histórico de a
 ## Marketing (23/12/2026)
 O usuário pediu o estudo de marketing da web e do app e, depois, que ele fosse levado ao app num pull request. O estudo está em [MARKETING.md](MARKETING.md), como proposta. Claude implementou só o que não muda uma regra aprovada: a apresentação pública, a prévia dos links e a orientação aos buscadores (BR56). Ficam para decisão do usuário: abrir parte da Biblioteca a quem não tem conta (muda o RF05, DEM-119), abrir o repertório por link sem conta (muda o BR40, DEM-120) e o nome na Google Play.
 
+## Versão 1.2.0 (27/12/2026)
+Com a v1.1.0 em produção, o usuário pediu para iniciar as funcionalidades sugeridas para a v1.2.0:
+- Abrir sem conta o repertório recebido por link (DEM-120, muda o BR40, ADR-052).
+- Páginas públicas por momento da missa e tempo litúrgico (DEM-119, muda o RF05).
+- Escala de músicos, com confirmação de presença.
+- Importar arquivos ChordPro.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

@@ -30,6 +30,7 @@ export function realServices({
   const session = {
     me,
     send: asked,
+    sendPublic: asked,
     onEnded: (listener: () => void) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

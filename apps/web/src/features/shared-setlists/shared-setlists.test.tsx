@@ -209,16 +209,44 @@ describe('playing a shared repertoire (BR40)', () => {
     expect(await screen.findByRole('heading', { name: 'Gratidão', level: 1 })).toBeTruthy();
   });
 
-  it('lets someone without a session sign in without losing the link', async () => {
-    await renderApp(<SharedSetlistLanding />, {
+  /** Abre o link sem ninguém conectado neste navegador. */
+  const visit = (item = '') =>
+    renderApp(<SharedSetlistLanding />, {
       userId: null,
       setup: async (mock) => {
-        window.location.hash = `#code=${await shareYouthMass(mock)}`;
+        window.location.hash = `#code=${await shareYouthMass(mock)}${item}`;
         await mock.client.session.signOut();
       },
     });
 
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeTruthy();
+  it('shows and plays the songs to someone without an account (DEM-120)', async () => {
+    const user = userEvent.setup();
+    await visit();
+
+    expect(await screen.findByRole('heading', { name: 'Missa jovem', level: 1 })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Salvar como playlist' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Criar evento com este repertório' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Principal' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Tocar no modo músico' }));
+
+    expect(await screen.findByRole('heading', { name: 'Reunidos à Mesa', level: 1 })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Sair do modo músico' }));
+    expect(await screen.findByRole('heading', { name: 'Missa jovem', level: 1 })).toBeTruthy();
+  });
+
+  it('offers the account to use the songs, without losing the link', async () => {
+    const user = userEvent.setup();
+    await visit();
+    const invitation = within(
+      await screen.findByRole('region', { name: 'Quer usar este repertório?' }),
+    );
+    expect(invitation.getByRole('button', { name: 'Criar conta' })).toBeTruthy();
+
+    await user.click(invitation.getByRole('button', { name: 'Já tenho conta' }));
+    await user.click(await screen.findByRole('button', { name: /Bruno/ }));
+
+    expect(await screen.findByRole('button', { name: 'Salvar como playlist' })).toBeTruthy();
     expect(window.location.hash).toMatch(/^#code=/);
   });
 });

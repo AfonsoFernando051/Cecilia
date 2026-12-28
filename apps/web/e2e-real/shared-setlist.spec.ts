@@ -31,9 +31,16 @@ test('shares a published repertoire by link with an account outside the ministry
   const link = await share.getByRole('textbox', { name: 'Link do repertório' }).inputValue();
   expect(link).toMatch(/\/shared-setlist#code=[A-Za-z0-9_-]{32}$/);
 
-  // Uma pessoa sem conta abre o link, cria a conta ali mesmo e vê o repertório.
+  // Uma pessoa sem conta abre o link, vê e toca o repertório (DEM-120).
   const guest = await browser.newPage({ baseURL });
   await guest.goto(link);
+  await expect(guest.getByRole('heading', { level: 1, name: eventTitle })).toBeVisible();
+  await expect(guest.getByText(`Compartilhado por ${ministry}`)).toBeVisible();
+  await guest.getByRole('button', { name: 'Tocar no modo músico' }).click();
+  await expect(guest.getByRole('heading', { level: 1, name: SONG })).toBeVisible();
+  await guest.getByRole('button', { name: 'Sair do modo músico' }).click();
+
+  // Para usar as músicas, cria a conta ali mesmo.
   await guest.getByRole('button', { name: 'Criar conta' }).click();
   await guest.getByLabel('Nome').fill('Musicista de outro coro');
   await guest.getByLabel('E-mail').fill(`guest-share-${unique}@example.test`);
@@ -71,5 +78,9 @@ test('shares a published repertoire by link with an account outside the ministry
   await expect(share.getByText('Nenhum link deste repertório abre mais.')).toBeVisible();
   await guest.goto(link);
   await expect(guest.getByText('Este link não abre mais')).toBeVisible();
+  const visitor = await (await browser.newContext({ baseURL })).newPage();
+  await visitor.goto(link);
+  await expect(visitor.getByText('Este link não abre mais')).toBeVisible();
+  await visitor.context().close();
   await guest.close();
 });

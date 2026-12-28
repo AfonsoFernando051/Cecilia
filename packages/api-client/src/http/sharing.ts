@@ -65,8 +65,9 @@ function parseShared(value: unknown): SharedSetlistDto {
 const sharePath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist/share`;
 
 /** Compartilhamento do repertório publicado por link (BR40, ADR-041). */
-export function createHttpSharingApi(send: Send): SetlistSharingApi {
+export function createHttpSharingApi(send: Send, sendPublic: Send): SetlistSharingApi {
   const ask = requester(send);
+  const askPublic = requester(sendPublic);
   return {
     status: (eventId) => ask(sharePath(eventId), parseStatus),
     create: (eventId) =>
@@ -77,6 +78,6 @@ export function createHttpSharingApi(send: Send): SetlistSharingApi {
         201,
       ),
     stop: (eventId) => ask(sharePath(eventId), () => undefined, { method: 'DELETE' }, 204),
-    open: (code) => ask(`/shared-setlists/${encodeURIComponent(code)}`, parseShared),
+    open: (code) => askPublic(`/shared-setlists/${encodeURIComponent(code)}`, parseShared),
   };
 }
