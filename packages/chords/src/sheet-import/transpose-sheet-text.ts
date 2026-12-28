@@ -1,17 +1,19 @@
 import { formatChord, parseChord, transposeChord } from '../chord';
 import type { Spelling } from '../types';
-import { parseChordLine, type Mark } from './chord-line';
+import type { Mark } from './chord-line';
 import { parseSectionLabel } from './section-label';
+import { parseSeparatedChordLine } from './separated-chord-line';
 
-/** Mantém as colunas da cifra sempre que houver espaço entre as marcas. */
+/** Mantém as colunas da cifra sempre que houver espaço entre as marcas; as coladas seguem coladas. */
 function align(line: string, marks: readonly Mark[], shift: (text: string) => string) {
   let result = '';
   let end = 0;
   for (const mark of marks) {
     const gap = line.slice(end, mark.column);
-    result += gap.includes('\t')
-      ? gap
-      : ' '.repeat(Math.max(end === 0 ? 0 : 1, mark.column - result.length));
+    result +=
+      gap === '' || gap.includes('\t')
+        ? gap
+        : ' '.repeat(Math.max(end === 0 ? 0 : 1, mark.column - result.length));
     result += shift(mark.text);
     end = mark.column + mark.text.length;
   }
@@ -39,9 +41,9 @@ export function transposeSheetText(source: string, semitones: number, spelling: 
       )
     )
       return line;
-    const label = parseSectionLabel(line, (text) => parseChordLine(text) !== null);
+    const label = parseSectionLabel(line, (text) => parseSeparatedChordLine(text) !== null);
     const body = label?.rest ?? line;
-    const marks = parseChordLine(body);
+    const marks = parseSeparatedChordLine(body);
     if (marks) return line.slice(0, line.length - body.length) + align(body, marks, shift);
     return line.replace(/\[([^[\]]+)\]/g, (_, symbol: string) => '[' + shift(symbol) + ']');
   }

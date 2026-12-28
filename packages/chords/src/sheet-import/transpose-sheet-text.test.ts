@@ -36,3 +36,43 @@ it('preserves nonbreaking spaces on reset and leaves title lines alone', () => {
   expect(transposeSheetText(source, 0, 'flats').text).toBe(source);
   expect(transposeSheetText(source, 1, 'flats').text).toContain('Título: A');
 });
+
+describe('chord lines with separators', () => {
+  it.each([
+    ['(G D Em C)', '(A E F#m D)', 4],
+    ['(G7(9) D)', '(A7(9) E)', 2],
+    ['(G)', '(A)', 1],
+    ['G - D/F# - Em', 'A - E/G# - F#m', 3],
+    ['G – D — Em', 'A – E — F#m', 3],
+    ['G-D-Em', 'A-E-F#m', 3],
+    ['|G|D|', '|A|E|', 2],
+    ['| G  D | Em |', '| A  E | F#m |', 3],
+    ['||G|D|| (2x)', '||A|E|| (2x)', 2],
+    ['[Intro] (G D)', '[Intro] (A E)', 2],
+    ['Refrão: |G|D|', 'Refrão: |A|E|', 2],
+  ])('transposes %s', (source, text, chordCount) => {
+    expect(transposeSheetText(source, 2, 'sharps')).toEqual({ text, chordCount });
+  });
+
+  it('keeps separators attached to a chord that grows or shrinks', () => {
+    expect(transposeSheetText('|C|D   |E', 1, 'sharps').text).toBe('|C#|D# |F');
+    expect(transposeSheetText('(C# D#) A', 1, 'sharps').text).toBe('(D  E)  A#');
+  });
+
+  it.each([
+    'E|-----|',
+    'E|-|',
+    'B|--0--0--|',
+    'e|-----------------|',
+    'E |-----|',
+    '(A Deus)',
+    'A - Deus - E',
+    '- E a letra',
+    'Dó-Ré',
+    '---',
+    '|',
+    'C7-9-G',
+  ])('leaves %s alone', (source) => {
+    expect(transposeSheetText(source, 2, 'sharps')).toEqual({ text: source, chordCount: 0 });
+  });
+});

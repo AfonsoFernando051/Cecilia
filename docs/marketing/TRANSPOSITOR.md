@@ -4,7 +4,7 @@ Em 28/12/2026, o usuário escolheu começar pelo transpositor de material própr
 
 ## Como usar
 
-1. Abra `/transpositor` pela apresentação ou pelo guia de transposição. Cole ou digite material próprio. Use acordes em linhas separadas por espaços ou símbolos entre colchetes no texto.
+1. Abra `/transpositor` pela apresentação ou pelo guia de transposição. Cole ou digite material próprio. Use linhas só de acordes, separados por espaços, barras ou traços e com ou sem parênteses em volta, como `(G D)`, `G - D` e `|G|D|`, ou símbolos entre colchetes no texto.
 2. Suba ou desça até 11 semitons e escolha a grafia com sustenidos ou bemóis. A ferramenta recalcula a partir do original e mantém os sufixos. Em acordes invertidos, a nota depois da barra também muda.
 3. Confira as colunas. Um símbolo maior pode deslocar o próximo se não houver espaço. Linhas com palavras fora das marcações de seção são tratadas como texto. Para evitar ambiguidades, coloque os acordes em colchetes.
 4. Copie o resultado antes de sair. Se o navegador negar a cópia, selecione o resultado e use a cópia manual. “Voltar ao original” restaura o tom. “Limpar” apaga os campos.
