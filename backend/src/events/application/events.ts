@@ -68,6 +68,17 @@ export class Events {
     return event;
   }
 
+  /** Dos eventos, os que ainda vão acontecer em ministérios de que a pessoa participa hoje. */
+  async upcomingOf(userId: string, eventIds: readonly string[]): Promise<MinistryEvent[]> {
+    const events = await this.deps.events.upcoming(eventIds, this.deps.clock.now());
+    const ministryIds = [...new Set(events.map(({ ministryId }) => ministryId))];
+    const allowed = new Set<string>();
+    for (const ministryId of ministryIds) {
+      if (await this.isMember(userId, ministryId)) allowed.add(ministryId);
+    }
+    return events.filter(({ ministryId }) => allowed.has(ministryId));
+  }
+
   /**
    * O evento sem conferir se a conta participa do ministério. Só para o repertório
    * compartilhado, depois de validar o link, que é a autorização (ADR-041).
@@ -216,6 +227,16 @@ export class Events {
       if (error) throw new ApplicationError('invalid', error);
       return (await this.deps.events.finishScheduled(eventId, now)) ?? event;
     });
+  }
+
+  private async isMember(userId: string, ministryId: string): Promise<boolean> {
+    try {
+      await this.deps.access.requireMember(userId, ministryId);
+      return true;
+    } catch (error) {
+      if (error instanceof ApplicationError) return false;
+      throw error;
+    }
   }
 
   private async manageable(

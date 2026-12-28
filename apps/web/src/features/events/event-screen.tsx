@@ -53,6 +53,7 @@ import { DownloadControl } from '../downloads/download-control';
 import { LiturgicalDaySummary } from '../liturgy/liturgical-day';
 import { playPathOf } from '../musician-mode/play-path';
 import { SetlistSection } from '../setlists/setlist-section';
+import { RosterSection } from '../rosters/roster-section';
 import { AddEventDateDialog } from './add-event-date';
 import { SetlistShareSection } from '../shared-setlists/setlist-share-section';
 import { CalendarPage } from './calendar-page';
@@ -403,6 +404,8 @@ function EventDetails({
         )}
         <WarmupSuggestion events={[event]} />
       </div>
+      {/* No espaço pessoal só há uma pessoa. */}
+      {!isPersonalSpace && ministryName && <RosterSection event={event} />}
       {features.setlists && (
         <SetlistSection
           key={event.ministryId}

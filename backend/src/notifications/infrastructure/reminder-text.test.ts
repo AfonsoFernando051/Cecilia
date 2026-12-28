@@ -56,4 +56,24 @@ describe('reminderText', () => {
       body: 'Sábado, 19 de dezembro, às 17h',
     });
   });
+
+  it('asks who is on the roster for an answer, without the ministry or the names', () => {
+    const body = 'Missa das 17h, sábado, 19 de dezembro, às 17h. Responda se você vai.';
+
+    expect(text({ kind: 'roster-assigned', event })).toEqual({
+      title: 'Você está na escala',
+      body,
+    });
+    expect(text({ kind: 'roster-reminder', event })).toEqual({
+      title: 'Falta responder à escala',
+      body,
+    });
+  });
+
+  it('says that someone cannot go, without saying who or why', () => {
+    expect(text({ kind: 'roster-declined', event })).toEqual({
+      title: 'Alguém da escala não pode ir',
+      body: 'Missa das 17h, sábado, 19 de dezembro, às 17h. Abra o evento para ver quem.',
+    });
+  });
 });

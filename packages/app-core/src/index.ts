@@ -340,3 +340,6 @@ export {
   type MetronomeSound,
 } from './metronome/use-metronome';
 export { presentationUrl } from './presentation-url';
+export { useRoster, type RosterController } from './rosters/use-roster';
+export { useRosterForm } from './rosters/use-roster-form';
+export { useRosterInvitations } from './rosters/use-roster-invitations';

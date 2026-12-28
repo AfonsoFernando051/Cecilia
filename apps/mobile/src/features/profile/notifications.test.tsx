@@ -56,9 +56,24 @@ describe('Notificações no Perfil (BR44)', () => {
       expect(await mock.client.notifications.preferences()).toEqual({
         setlist: { enabled: true, leadDays: 7, repeatHours: null },
         start: { enabled: true, leadMinutes: 15 },
+        roster: { enabled: true },
       }),
     );
     expect(screen.getByLabelText('Repetir: Uma vez')).toBeTruthy();
+  });
+
+  it('turns the roster notices off, without asking when (BR60)', async () => {
+    const { mock } = await renderApp(<ProfileScreen />);
+
+    await fireEvent(
+      await screen.findByRole('switch', { name: 'Avisar sobre a escala' }),
+      'valueChange',
+      false,
+    );
+
+    await waitFor(async () =>
+      expect((await mock.client.notifications.preferences()).roster).toEqual({ enabled: false }),
+    );
   });
 
   it('goes back to what was saved and explains when saving fails', async () => {

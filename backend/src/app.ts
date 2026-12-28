@@ -22,6 +22,7 @@ import { NotificationsModule } from './notifications';
 import { PlaylistsModule } from './playlists';
 import { Metrics, ObservabilityModule, requestLogging, writeRequestLog } from './observability';
 import type { RequestLog } from './observability';
+import { RostersModule } from './rosters';
 import { SetlistsModule } from './setlists';
 import { SyncModule } from './sync';
 import { UsageModule } from './usage';
@@ -44,6 +45,7 @@ export async function createApp(
       ModerationModule,
       CatalogLinksModule,
       SetlistsModule,
+      RostersModule,
       EventOccurrencesModule,
       PlaylistsModule,
       SyncModule,

@@ -379,6 +379,7 @@ describe('ReminderDispatch', () => {
 
     it('sends neither reminder when the person turned both off', async () => {
       const preferences = {
+        ...DEFAULT_NOTIFICATION_PREFERENCES,
         setlist: { ...DEFAULT_NOTIFICATION_PREFERENCES.setlist, enabled: false },
         start: { ...DEFAULT_NOTIFICATION_PREFERENCES.start, enabled: false },
       } as const;

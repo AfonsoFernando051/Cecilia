@@ -12,7 +12,7 @@ interface ReminderProps {
   readonly on: boolean;
   readonly onToggle: (on: boolean) => void;
   /** Quando o aviso sai; só aparece com ele ligado. */
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
 }
 
 /**
@@ -59,7 +59,7 @@ export function Reminder({ icon: Icon, title, note, on, onToggle, children }: Re
           onChange={(event) => onToggle(event.currentTarget.checked)}
         />
       </label>
-      {on && (
+      {on && children && (
         <div
           className="grid gap-3"
           onFocus={() => {

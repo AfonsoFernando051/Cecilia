@@ -238,6 +238,7 @@ const defaults: Record<string, { status: number; body: unknown }> = {
   'GET /events/e1': { status: 200, body: realEvent },
   'POST /events/e1/cancel': { status: 200, body: { ...realEvent, status: 'cancelled' } },
   // Os avisos por push (ADR-044): os padrões da conta, num servidor sem o FCM.
+  'GET /me/roster-invitations': { status: 200, body: [] },
   'GET /me/notification-preferences': {
     status: 200,
     body: {

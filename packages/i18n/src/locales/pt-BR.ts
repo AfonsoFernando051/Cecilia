@@ -4,14 +4,16 @@ import type {
   Entitlement,
   EventStatus,
   EventType,
+  InvitationStatus,
   LiturgicalColorName,
   LiturgicalMoment,
   LiturgicalSeason,
   PlanId,
+  RosterAnswer,
+  RosterFunction,
   SongStatus,
   SongTheme,
   SuggestionReason,
-  InvitationStatus,
 } from '@missa/domain';
 
 /** Nomes das notas lidos pelo leitor de tela, de Dó (0) a Si (11). */
@@ -583,6 +585,76 @@ export const ptBR = {
     playlistDeletedNotice: (name: string) =>
       `A playlist "${name}" foi excluída. A cópia foi apagada deste aparelho.`,
   },
+  /** A escala de músicos de cada data do evento (BR59, BR60). */
+  roster: {
+    title: 'Escala',
+    loading: 'Carregando a escala',
+    empty:
+      'Ninguém na escala ainda. Escale quem vai tocar e cantar, e cada pessoa responde se vai.',
+    functions: {
+      voice: 'Voz',
+      'backing-vocals': 'Vocal de apoio',
+      psalmist: 'Salmista',
+      guitar: 'Violão',
+      'electric-guitar': 'Guitarra',
+      bass: 'Baixo',
+      keyboard: 'Teclado',
+      drums: 'Bateria',
+      percussion: 'Percussão',
+      violin: 'Violino',
+      flute: 'Flauta',
+      sound: 'Som',
+      projection: 'Projeção',
+    } satisfies Record<RosterFunction, string>,
+    answers: {
+      pending: 'Sem resposta',
+      going: 'Vai',
+      not_going: 'Não vai',
+    } satisfies Record<RosterAnswer, string>,
+    /** Quantas pessoas deram cada resposta; as que ninguém deu ficam de fora. */
+    summary: {
+      going: (count: number) => (count === 1 ? '1 vai' : `${count} vão`),
+      not_going: (count: number) => (count === 1 ? '1 não vai' : `${count} não vão`),
+      pending: (count: number) => `${count} sem resposta`,
+    } satisfies Record<RosterAnswer, (count: number) => string>,
+    reasonIs: (reason: string) => `Motivo: ${reason}`,
+    add: 'Escalar alguém',
+    addDescription: 'A pessoa recebe um aviso e responde se vai.',
+    person: 'Pessoa',
+    choosePerson: 'Escolha a pessoa',
+    missingPerson: 'Escolha a pessoa.',
+    everyoneAdded: 'Todos do ministério já estão na escala.',
+    functionsLabel: 'Funções',
+    otherFunctions: 'Outras funções',
+    otherFunctionsHint: 'Separe com vírgula. Ex.: Sanfona, Violoncelo.',
+    save: 'Salvar',
+    change: 'Mudar funções',
+    changeOf: (name: string) => `Funções de ${name}`,
+    remove: 'Tirar da escala',
+    actionsOf: (name: string) => `Ações de ${name} na escala`,
+    you: 'Você está na escala',
+    yourAnswer: 'Você vai?',
+    go: 'Vou',
+    cannotGo: 'Não posso',
+    reason: 'Motivo (opcional)',
+    reasonHint: 'Só quem gerencia os eventos do ministério lê.',
+    confirmCannotGo: 'Avisar que não posso',
+    changeUntilStart: 'Você pode mudar a resposta até o evento começar.',
+    /** No Início: o que espera a resposta da pessoa, em todos os ministérios. */
+    waiting: 'Responda à escala',
+    refusedTitle: 'Confira a escala',
+    /** Recusas do servidor, pelo código da resposta. */
+    refusals: {
+      'roster-function-required': 'Escolha ao menos uma função.',
+      'too-many-roster-functions': 'Uma pessoa tem no máximo 8 funções no mesmo evento.',
+      'roster-function-too-long': 'O nome de uma função tem no máximo 40 letras.',
+      'not-a-member': 'Esta pessoa não participa mais do ministério.',
+      'not-on-roster': 'Você não está mais na escala deste evento.',
+      'event-started': 'O evento já começou, e a resposta não muda mais.',
+      'event-over': 'O evento já terminou, e a escala não muda mais.',
+      'event-cancelled': 'O evento foi cancelado, e a escala não muda mais.',
+    } as Readonly<Record<string, string>>,
+  },
   events: {
     transfer: 'Transferir evento',
     transferDestination: 'Destino do evento',
@@ -1122,6 +1194,9 @@ export const ptBR = {
         ? `Você recebe um aviso ${lead}, uma vez só.`
         : `Você recebe o primeiro aviso ${lead} e depois ${repeat.toLowerCase()}, até publicar.`,
     startSummary: (lead: string) => `Você recebe um aviso ${lead} do início.`,
+    roster: 'Avisar sobre a escala',
+    rosterNote:
+      'Quando escalarem você, 3 dias e 1 dia antes se faltar a sua resposta, e quando alguém que você escalou não puder ir.',
     saved: 'Escolha salva na sua conta.',
     saveFailed: 'Não foi possível salvar a escolha. Tente de novo.',
     loadFailed: 'Não foi possível carregar as notificações.',
@@ -1180,6 +1255,7 @@ export const ptBR = {
           paragraphs: [
             'Conta: nome, e-mail e senha, guardada de forma que ninguém consiga lê-la. Se você entra com o Google, guardamos o identificador da sua conta Google. Servem para entrar, recuperar o acesso e avisar sobre a exclusão da conta.',
             'Ministérios e eventos: participação, funções, títulos, datas, horários, locais e repertórios. Servem para organizar a equipe e mostrar a cada pessoa o que ela pode ver.',
+            'Escala de músicos: as funções de cada pessoa no evento, se ela vai e, se quiser contar, o motivo de não ir. Servem para a equipe saber com quem conta e para enviar os avisos.',
             'Biblioteca: as cifras que você envia, as denúncias e as decisões da moderação. Servem para manter e corrigir as músicas.',
             'Segurança: o endereço de rede e o e-mail contam as tentativas de acesso, para evitar abusos. Registros técnicos, como horário, operação e resultado, ajudam a encontrar falhas.',
             'Uso do Cecília: contamos por semana contas novas, eventos, repertórios publicados, convites e entradas em ministérios. Quem administra vê só os totais, sem nomes nem conteúdo. Serve para saber se o app ajuda e o que melhorar.',
@@ -1196,6 +1272,7 @@ export const ptBR = {
           title: 'Quem pode ver',
           paragraphs: [
             'Os membros de um ministério veem as informações do grupo, conforme a função de cada um. O seu espaço pessoal é só seu.',
+            'Na escala, os membros do ministério veem quem foi escalado e quem vai. O motivo de não ir aparece só para quem gerencia os eventos e para a própria pessoa. É opcional: não escreva ali o que não quiser contar.',
             'As músicas aprovadas ficam na Biblioteca, para quem tem conta. A moderação vê os envios e as denúncias.',
             'Quem recebe um link de repertório, mesmo sem conta, vê as músicas, o nome, o tipo e a data do evento e o nome do ministério, ou o seu, se ele vier do espaço pessoal. Quem o recebeu pode encaminhá-lo. Parar de compartilhar fecha os links, mas não apaga as cópias já feitas.',
           ],
@@ -3090,6 +3167,21 @@ export const ptBR = {
             : `${event} começa em ${leadMinutes} minutos`,
       /** "sexta, 19 de dezembro, às 17h". */
       when: (weekday: string, date: string, time: string) => `${weekday}, ${date}, às ${time}`,
+      /** Sem o nome de quem não vai nem o motivo: a prévia aparece com a tela bloqueada. */
+      roster: {
+        'roster-assigned': {
+          title: 'Você está na escala',
+          body: (event: string, when: string) => `${event}, ${when}. Responda se você vai.`,
+        },
+        'roster-reminder': {
+          title: 'Falta responder à escala',
+          body: (event: string, when: string) => `${event}, ${when}. Responda se você vai.`,
+        },
+        'roster-declined': {
+          title: 'Alguém da escala não pode ir',
+          body: (event: string, when: string) => `${event}, ${when}. Abra o evento para ver quem.`,
+        },
+      },
     },
   },
 };

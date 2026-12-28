@@ -35,6 +35,10 @@ function parsePreferences(value: unknown): NotificationPreferences {
       enabled: flag(start.enabled),
       leadMinutes: optionOf(START_LEAD_MINUTES, start.leadMinutes),
     },
+    // Um servidor anterior à escala não a manda; vale o padrão, ligado.
+    roster: {
+      enabled: preferences.roster === undefined || flag(record(preferences.roster).enabled),
+    },
   };
 }
 

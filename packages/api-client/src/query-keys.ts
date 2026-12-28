@@ -32,6 +32,9 @@ export const queryKeys = {
   /** O repertório é um só para todas as datas do evento: a chave é `seriesIdOf` (BR39). */
   setlist: (setlistId: string) => ['setlist', setlistId] as const,
   offlineManifest: (eventId: string) => ['offline-manifest', eventId] as const,
+  /** A escala de uma data; o prefixo com o evento não a inclui, porque muda à parte (BR59). */
+  roster: (eventId: string) => ['roster', eventId] as const,
+  rosterInvitations: ['roster-invitations'] as const,
   setlistShare: (eventId: string) => ['setlist-share', eventId] as const,
   sharedSetlist: (code: string) => ['shared-setlist', code] as const,
   playlists: ['playlists'] as const,

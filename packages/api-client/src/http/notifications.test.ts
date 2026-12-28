@@ -7,6 +7,7 @@ import { createHttpNotificationsApi } from './notifications';
 const chosen = {
   setlist: { enabled: true, leadDays: 7, repeatHours: null },
   start: { enabled: false, leadMinutes: 1440 },
+  roster: { enabled: false },
 } as const;
 
 function setup(routes: Parameters<typeof fakeServer>[0]) {
@@ -25,6 +26,15 @@ describe('notifications over HTTP (ADR-044)', () => {
     await expect(api.preferences()).resolves.toEqual(DEFAULT_NOTIFICATION_PREFERENCES);
     await expect(api.changePreferences(chosen)).resolves.toEqual(chosen);
     expect(server.calls.at(-1)?.body).toEqual(chosen);
+  });
+
+  it('takes the roster notices as on when the server is from before them', async () => {
+    const { setlist, start } = chosen;
+    const { api } = setup({
+      'GET /me/notification-preferences': { status: 200, body: { setlist, start } },
+    });
+
+    expect((await api.preferences()).roster).toEqual({ enabled: true });
   });
 
   it('refuses preferences outside the options as an unexpected response', async () => {

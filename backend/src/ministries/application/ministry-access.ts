@@ -43,6 +43,14 @@ export class MinistryAccess {
     return { name: owner?.displayName ?? ministry.name, personal: true };
   }
 
+  /** Quem participa hoje do ministério. Quem pergunta já conferiu o acesso. */
+  async activeMembers(ministryId: string): Promise<{ userId: string; displayName: string }[]> {
+    const { members } = await this.memberships.load(ministryId);
+    return members
+      .filter(({ status }) => status === 'active')
+      .map(({ userId, displayName }) => ({ userId, displayName }));
+  }
+
   private async membershipOf(ministryId: string, userId: string): Promise<MembershipState> {
     requireFound(await this.memberships.find(ministryId));
     return this.memberships.load(ministryId, userId);

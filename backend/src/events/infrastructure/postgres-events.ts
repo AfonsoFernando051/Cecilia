@@ -69,6 +69,16 @@ export class PostgresEvents implements EventRepository {
     return event ?? null;
   }
 
+  upcoming(eventIds: readonly string[], now: Date): Promise<MinistryEvent[]> {
+    return select(
+      this.db,
+      `SELECT ${EVENT_COLUMNS} FROM events
+       WHERE id = ANY ($1::uuid[]) AND status = 'scheduled' AND starts_at > $2
+       ORDER BY starts_at, id`,
+      [eventIds, now],
+    );
+  }
+
   async insert(event: Linked<NewEvent>, createdBy: string): Promise<MinistryEvent> {
     const [created] = await select(
       this.db,

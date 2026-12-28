@@ -365,3 +365,25 @@ export {
   MIN_BPM,
   tempoFromTaps,
 } from './metronome/metronome';
+export {
+  checkRosterAnswer,
+  checkRosterChange,
+  cleanRosterFunctions,
+  ROSTER_ANSWERS,
+  ROSTER_FUNCTION_NAME_MAX,
+  ROSTER_FUNCTIONS,
+  ROSTER_FUNCTIONS_MAX,
+  ROSTER_REASON_MAX,
+  type RosterAnswer,
+  type RosterEntry,
+  type RosterFunction,
+  type RosterFunctions,
+  type RosterFunctionsError,
+} from './rosters/roster';
+export {
+  dueRosterNotices,
+  ROSTER_NOTICE_DELAY_MS,
+  type DueRosterNotice,
+  type RosterNoticeKind,
+  type RosterNoticeSubject,
+} from './rosters/notices';

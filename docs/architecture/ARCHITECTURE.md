@@ -1561,3 +1561,29 @@ OpenAPI 0.40.0. Sem migração e sem biblioteca nova.
 - Uma música retirada da Biblioteca some das listas em cerca de 10 minutos, e no buscador só quando ele ler a página de novo.
 - Quem quiser copiar os títulos consegue, uma lista por vez.
 - A API precisa ser publicada antes da web, ou as listas e o sitemap respondem erro até ela subir.
+
+## ADR-054 — Escala de músicos por data, com avisos pela rotina que já existe (BR59, BR60, DEM-145)
+**Aceita** em 28/12/2026. O usuário aprovou as regras; o desenho é de Claude.
+
+**Contexto.** O ministério combinava quem toca fora do app. A escala depende dos eventos, dos membros e dos avisos, que já são módulos separados.
+
+**Decisão.**
+- Módulo novo `rosters`, com a tabela `roster_entries` (evento e pessoa como chave). Ele usa `Events` e `MinistryAccess`, e não lê as tabelas deles. O nome vem de quem participa hoje: quem saiu some da escala.
+- Uma pessoa por pedido (`PUT` e `DELETE /events/{id}/roster/{userId}`), em vez de trocar a escala inteira: duas pessoas da coordenação podem montá-la ao mesmo tempo sem uma apagar o que a outra fez. Toda escrita devolve a escala como ficou.
+- As funções da lista são códigos, traduzidos no app; as criadas são texto e ficam à parte. O app sugere as que a mesma pessoa já criou.
+- O servidor tira o motivo da resposta para quem não pode lê-lo. As respostas saem com `no-store`, e o motivo nunca vai para logs nem avisos.
+- `GET /me/roster-invitations` junta o que falta responder em todos os ministérios. Sem ele, quem não ativou os avisos não saberia, porque a conta abre sempre no espaço pessoal (BR20).
+- Os avisos seguem o ADR-044: uma rodada por minuto decide na hora, e `notification_deliveries` garante um envio só. É uma rotina à parte (`roster_notices`), para uma falha nela não segurar os lembretes. Quem entra e sai da escala no mesmo minuto não recebe nada.
+- `OccurrenceRosters` diz ao módulo de eventos quais ocorrências têm alguém escalado, para a repetição não as apagar (BR43).
+- Um app anterior à escala grava as preferências de avisos sem a escolha dela, e o servidor mantém a que estava.
+
+**Alternativas.** Guardar a escala no evento: mudaria a versão dele e daria conflito com quem o edita. Enviar o aviso no próprio pedido: um serviço de push lento seguraria a tela, e um erro perderia o aviso. Escala copiada para as datas seguintes: não foi pedida.
+
+**Limites.**
+- Se o evento muda de dia ou horário, as respostas ficam como estavam. A coordenação precisa confirmar.
+- Se o evento muda de ministério, só aparece quem também participa do novo.
+- A escala pede conexão: não entra na cópia offline.
+- Dois "Não posso" no mesmo evento substituem um ao outro na bandeja do Android. A tela do evento mostra todos.
+- Um servidor desfeito para antes desta migração perde as escalas.
+
+OpenAPI 0.42.0. Migração `1796601600000_event-rosters`. Sem biblioteca nova.

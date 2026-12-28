@@ -15,6 +15,7 @@ import type {
   NewRecurrence,
   OccurrenceFields,
   OccurrenceRepository,
+  OccurrenceRosters,
   OccurrenceSetlists,
   RecurrenceRepository,
   StoredOccurrence,
@@ -245,6 +246,14 @@ class FakeSetlists implements OccurrenceSetlists {
   }
 }
 
+class FakeRosters implements OccurrenceRosters {
+  readonly withPeople = new Set<string>();
+
+  withRoster(eventIds: readonly string[]) {
+    return Promise.resolve(new Set(eventIds.filter((id) => this.withPeople.has(id))));
+  }
+}
+
 class InMemoryLocations implements LocationRepository {
   private readonly byKey = new Map<string, EventLocation>();
 
@@ -274,6 +283,7 @@ describe('EventRecurrences', () => {
   let recurrences: InMemoryRecurrences;
   let occurrences: InMemoryOccurrences;
   let setlists: FakeSetlists;
+  let rosters: FakeRosters;
   let transactions: RecordingTransactions;
   let clock: FixedClock;
   let useCase: EventRecurrences;
@@ -282,12 +292,14 @@ describe('EventRecurrences', () => {
     recurrences = new InMemoryRecurrences();
     occurrences = new InMemoryOccurrences(recurrences);
     setlists = new FakeSetlists();
+    rosters = new FakeRosters();
     transactions = new RecordingTransactions();
     clock = new FixedClock(NOW);
     useCase = new EventRecurrences({
       recurrences,
       occurrences,
       setlists,
+      rosters,
       locations: new InMemoryLocations(),
       access,
       transactions,
@@ -595,6 +607,22 @@ describe('EventRecurrences', () => {
   });
 
   describe('end from a date on', () => {
+    it('keeps an occurrence with someone on the roster (BR43, BR59)', async () => {
+      const { recurrence } = await useCase.create(MANAGER, input);
+      const scheduled = occurrenceOn(recurrence.id, '2027-01-29').event;
+      rosters.withPeople.add(scheduled.id);
+
+      const result = await useCase.end(
+        MANAGER,
+        recurrence.id,
+        recurrenceEtag(recurrence),
+        '2027-01-15',
+      );
+
+      expect(result.released).toBe(1);
+      expect(occurrences.rows.get(scheduled.id)).toMatchObject({ recurrenceId: null });
+    });
+
     it('removes the empty occurrences, keeps the prepared ones and ends the rule', async () => {
       const { recurrence } = await useCase.create(MANAGER, input);
       const prepared = occurrenceOn(recurrence.id, '2027-01-29').event;

@@ -143,7 +143,10 @@ export function createRecurrencesApi(ctx: MockContext): RecurrencesApi {
     const db = ctx.db();
     const removed = new Set(
       leaving
-        .filter(({ event, detached }) => !detached && !hasSetlist(db, event))
+        .filter(
+          ({ event, detached }) =>
+            !detached && !hasSetlist(db, event) && !db.rosters.get(event.id)?.length,
+        )
         .map(({ event }) => event.id),
     );
     const released = new Set(leaving.map(({ event }) => event.id).filter((id) => !removed.has(id)));
