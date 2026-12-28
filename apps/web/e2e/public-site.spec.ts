@@ -16,6 +16,12 @@ test('a sent link has a title, a description and an image', async ({ request }) 
   for (const path of ['/', '/about', '/invite', '/shared-setlist']) {
     const html = await (await request.get(path)).text();
     expect(meta(html, 'og:title'), path).toBeTruthy();
+    expect(meta(html, 'og:url'), path).toBe(`https://appcecilia.com.br${path}`);
+    expect(meta(html, 'og:image:width')).toBe('1200');
+    expect(meta(html, 'og:image:height')).toBe('630');
+    expect(meta(html, 'twitter:image')).toEqual(meta(html, 'og:image'));
+    const tagged = await (await request.get(`${path}?utm_source=test#private-example`)).text();
+    expect(meta(tagged, 'og:url')).toEqual(meta(html, 'og:url'));
     expect(meta(html, 'og:description'), path).toContain('repertório da missa');
     expect(meta(html, 'og:image'), path).toContain('https://appcecilia.com.br/opengraph-image');
   }
