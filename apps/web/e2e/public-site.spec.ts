@@ -125,3 +125,35 @@ test('mobile visitors can reach web access directly from the presentation', asyn
   await access.getByRole('link', { name: 'Entrar pelo navegador' }).click();
   await expect(page).toHaveURL('/sign-in');
 });
+
+test('mobile help works without JavaScript or a session', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({
+    baseURL,
+    javaScriptEnabled: false,
+    viewport: { width: 360, height: 800 },
+  });
+  try {
+    await page.goto('/about');
+    await page.getByRole('link', { name: 'Ver tutoriais' }).click();
+    await expect(page).toHaveURL(/\/about#ajuda$/);
+    const help = page.getByRole('region', { name: 'Ajuda do Cecília' });
+    await expect(help).toBeInViewport();
+    for (const title of [
+      'Montar o primeiro repertório',
+      'Transpor uma cifra',
+      'Convidar para o ministério',
+      'Usar o modo músico',
+    ]) {
+      const summary = help.locator('summary').filter({ hasText: title });
+      await summary.click();
+      await expect(summary.locator('..').getByRole('list')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        360,
+      );
+      await summary.press('Enter');
+      await expect(summary.locator('..').getByRole('list')).toBeHidden();
+    }
+  } finally {
+    await page.close();
+  }
+});

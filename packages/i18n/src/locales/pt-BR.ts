@@ -1877,6 +1877,51 @@ export const ptBR = {
         alt: 'Modo músico com controles de leitura e tom, com a música oculta nesta prévia',
       },
     },
+    help: {
+      jump: 'Ver tutoriais',
+      title: 'Ajuda do Cecília',
+      intro: 'Escolha uma tarefa para ver o passo a passo. Para praticar, entre na sua conta.',
+      guides: [
+        {
+          title: 'Montar o primeiro repertório',
+          steps: [
+            'Em Eventos, toque em “Novo evento”. Para preparar uma missa, escolha “Missa”, preencha os dados e toque em “Criar evento”.',
+            'No momento desejado, como Entrada, toque em “Adicionar música”. Use “Buscar no catálogo” e escolha a música.',
+            'Repita para os outros momentos, confira a ordem e os tons e toque em “Salvar rascunho”.',
+            'Quando estiver pronto, toque em “Publicar repertório” e confirme. A equipe verá a revisão publicada.',
+          ],
+          tip: 'Se você consegue editar, mas não publicar, peça a quem administra o ministério para conferir sua permissão de publicação.',
+        },
+        {
+          title: 'Transpor uma cifra',
+          steps: [
+            'Na Biblioteca, abra uma música com cifra e confira o tom original.',
+            'Procure “Tom para leitura”. Para subir um tom de Sol (G) para Lá (A), selecione A.',
+            'Confira os acordes na cifra. Para desfazer a mudança, selecione o tom original.',
+          ],
+          tip: 'Esse ajuste muda só a sua leitura. O tom combinado no repertório da equipe continua o mesmo.',
+        },
+        {
+          title: 'Convidar para o ministério',
+          steps: [
+            'Confira se está no ministério certo. Na tela Ministério, vá até “Convites” e escolha o papel que a pessoa terá.',
+            'Toque em “Gerar convite” e depois em “Copiar link do convite”. Envie o link em uma conversa privada.',
+            'Quem receber o link deve entrar na conta, conferir o nome do ministério e o papel e confirmar em “Entrar no ministério”.',
+          ],
+          tip: 'Copie o convite assim que gerar. O código não aparece de novo. Para mostrar só o repertório, use o link do repertório em vez de convidar a pessoa para a equipe.',
+        },
+        {
+          title: 'Usar o modo músico',
+          steps: [
+            'Em Eventos, abra um evento com repertório publicado e toque em “Abrir modo músico”.',
+            'Confira o tom e ajuste o tamanho da letra antes de começar a tocar.',
+            'Para acompanhar a cifra sem usar as mãos, toque em “Rolar automaticamente”. Use “Pausar rolagem” para parar.',
+            'Use “Próxima” para avançar na ordem do repertório e “Anterior” para voltar.',
+          ],
+          tip: 'Para ensaiar uma música avulsa, abra a cifra na Biblioteca e toque em “Abrir no modo músico”.',
+        },
+      ],
+    },
     walkthrough: 'Ver como funciona',
     audience: 'Como você prepara a missa?',
     solo: 'Toco sozinho',
