@@ -1894,6 +1894,42 @@ export const ptBR = {
     copyFailed: 'Não foi possível copiar. Selecione o endereço acima e copie manualmente.',
     shareFailed: 'Não foi possível compartilhar. Tente copiar o link.',
   },
+  transposer: {
+    title: 'Transpositor de cifras online',
+    description:
+      'Mude o tom de uma cifra sem cadastro. Cole seu texto, suba ou desça por semitons e copie o resultado com sustenidos ou bemóis.',
+    intro: 'Cole sua cifra e ajuste o tom para a sua voz. Dois semitons equivalem a um tom.',
+    privacy: 'A cifra fica nesta aba. O Cecília não envia nem salva o texto.',
+    source: 'Cifra original',
+    sourceHint:
+      'Use uma linha só de acordes separados por espaços ou marque os acordes entre colchetes na letra, como [D/F#].',
+    placeholder: 'Cole ou digite aqui a sua cifra…',
+    result: 'Cifra transposta',
+    empty: 'O resultado aparece aqui enquanto você digita.',
+    noChords:
+      'Nenhum acorde reconhecido. Use letras de A a G em maiúsculas, em linhas separadas ou entre colchetes.',
+    note: 'Linhas com palavras ficam intactas, exceto acordes entre colchetes. Confira os espaçamentos e as marcações antes de tocar.',
+    up: 'Subir um semitom',
+    down: 'Descer um semitom',
+    original: 'Tom original',
+    offset: (value: number) =>
+      (value > 0 ? '+' : '') + value + (Math.abs(value) === 1 ? ' semitom' : ' semitons'),
+    reset: 'Voltar ao original',
+    clear: 'Limpar',
+    spelling: 'Acidentes',
+    sharps: 'Sustenidos (♯)',
+    flats: 'Bemóis (♭)',
+    copy: 'Copiar resultado',
+    copied: 'Cifra copiada.',
+    manual: 'Copie manualmente o texto selecionado.',
+    guide: 'Como transpor uma cifra',
+    try: 'Abrir transpositor',
+    back: 'Conheça o Cecília',
+    invitation: 'Experimente outro tom antes do ensaio',
+    invitationText:
+      'Transponha sua cifra no navegador sem criar conta. O original fica ao lado do resultado.',
+    js: 'Ative o JavaScript para transpor sua cifra no navegador.',
+  },
   guides: {
     title: 'Guias para músicos',
     back: 'Conheça o Cecília',

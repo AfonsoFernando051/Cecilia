@@ -302,3 +302,46 @@ test('a reader can follow the guide index and start without seeing the private c
   await page.getByRole('link', { name: 'Criar conta' }).click();
   await expect(page).toHaveURL('/sign-up');
 });
+
+test('visitors transpose locally and leave no sheet after reload', async ({ page, request }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/about');
+  await page.getByRole('link', { name: 'Abrir transpositor' }).click();
+  await expect(page).toHaveURL('/transpositor');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+    'href',
+    'https://appcecilia.com.br/transpositor',
+  );
+  expect(await (await request.get('/sitemap.xml')).text()).toContain(
+    '<loc>https://appcecilia.com.br/transpositor</loc>',
+  );
+  const input = page.getByLabel('Cifra original');
+  await expect(input).toBeEditable();
+  const marker = 'textoLocal134';
+  let leaked = false;
+  page.on('request', (req) => {
+    if (req.url().includes(marker) || req.postData()?.includes(marker)) leaked = true;
+  });
+  await input.fill('[D/F#]' + marker);
+  await page.getByRole('button', { name: 'Subir um semitom' }).click();
+  await page.getByRole('button', { name: 'Subir um semitom' }).click();
+  await expect(page.getByLabel('Cifra transposta')).toHaveValue('[E/G#]' + marker);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(
+    await page.evaluate(
+      (value) =>
+        [localStorage, sessionStorage].some((storage) => JSON.stringify(storage).includes(value)),
+      marker,
+    ),
+  ).toBe(false);
+  expect(await axeViolations(page)).toEqual([]);
+  await page.reload();
+  await expect(input).toBeEditable();
+  await expect(input).toHaveValue('');
+  expect(leaked).toBe(false);
+  await page.getByRole('link', { name: 'Como transpor uma cifra' }).click();
+  await expect(page.getByRole('link', { name: 'Abrir transpositor' })).toHaveAttribute(
+    'href',
+    '/transpositor',
+  );
+});

@@ -11,7 +11,14 @@ export const sitePreview = {
 // Só os caminhos públicos entram no cartão, sem códigos de acesso ou parâmetros da visita.
 export function linkPreview(
   path:
-    GuidePath | '/' | '/about' | '/invite' | '/shared-setlist' | '/musicas' | `/musicas/${string}`,
+    | GuidePath
+    | '/transpositor'
+    | '/'
+    | '/about'
+    | '/invite'
+    | '/shared-setlist'
+    | '/musicas'
+    | `/musicas/${string}`,
 ) {
   return {
     ...sitePreview,
