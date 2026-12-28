@@ -1822,6 +1822,60 @@ export const ptBR = {
   /** Playlists pessoais (BR33 a BR36, ADR-037). */
   /** Apresentação para quem abre o app pela primeira vez (BR52). */
   /** Página pública de apresentação. As funcionalidades usam os textos de `onboarding.steps`. */
+  /** Páginas abertas por momento e tempo (RF50): só título, artista e tom, para quem busca. */
+  songLists: {
+    title: 'Cantos para a missa',
+    searchTitle: 'Cantos para a missa, por momento e tempo litúrgico',
+    intro:
+      'Veja os cantos da Biblioteca do Cecília para cada momento da missa e tempo litúrgico, com o tom original. Para abrir as cifras, crie uma conta.',
+    byMoment: 'Por momento da missa',
+    bySeason: 'Por tempo litúrgico',
+    moments: {
+      entrance: 'Cantos de entrada para a missa',
+      penitential: 'Cantos para o ato penitencial',
+      gloria: 'Cantos do Glória para a missa',
+      psalm: 'Salmos para a missa',
+      gospel_acclamation: 'Cantos de aclamação ao Evangelho',
+      offertory: 'Cantos de ofertório para a missa',
+      holy: 'Cantos do Santo para a missa',
+      amen: 'Cantos do Amém para a missa',
+      lamb_of_god: 'Cantos do Cordeiro de Deus para a missa',
+      communion: 'Cantos de comunhão para a missa',
+      thanksgiving: 'Cantos de ação de graças para a missa',
+      final: 'Cantos finais para a missa',
+    } satisfies Record<LiturgicalMoment, string>,
+    seasons: {
+      advent: 'Cantos para o Advento',
+      christmas: 'Cantos para o Natal',
+      ordinary: 'Cantos para o Tempo Comum',
+      lent: 'Cantos para a Quaresma',
+      triduum: 'Cantos para o Tríduo Pascal',
+      easter: 'Cantos para o Tempo Pascal',
+    } satisfies Record<LiturgicalSeason, string>,
+    description: (list: string) =>
+      `${list}: veja título, artista e tom original. Com uma conta no Cecília você abre as cifras, muda o tom e monta o repertório.`,
+    count: (total: number) => (total === 1 ? '1 música' : `${total} músicas`),
+    key: (key: string) => `Tom ${key}`,
+    tagging:
+      'Quem envia a cifra marca o momento e o tempo litúrgico, e a moderação do Cecília confere. Não é uma lista litúrgica oficial.',
+    openSheets: 'Quer tocar uma destas?',
+    openSheetsText:
+      'Com uma conta, você abre a cifra, muda o tom e monta o repertório do próximo domingo. Hoje todos os recursos estão no plano gratuito.',
+    empty: 'Ainda não há músicas publicadas nesta lista.',
+    allLists: 'Todas as listas',
+    pages: 'Páginas da lista',
+    page: (page: number, last: number) => `Página ${page} de ${last}`,
+    previous: 'Página anterior',
+    next: 'Próxima página',
+    aboutText:
+      'Veja, sem criar conta, quais cantos a Biblioteca tem para cada momento da missa e tempo litúrgico.',
+    aboutLink: 'Ver os cantos',
+    missingTitle: 'Lista não encontrada',
+    missing: 'Confira o endereço ou volte para todas as listas.',
+    failedTitle: 'Não foi possível abrir a lista',
+    failed: 'Tente de novo em alguns minutos.',
+    retry: 'Tentar de novo',
+  },
   about: {
     link: 'Conheça o Cecília',
     searchTitle: 'Cecília: cifras e repertório para a missa',

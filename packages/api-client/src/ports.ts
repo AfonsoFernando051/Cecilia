@@ -282,6 +282,29 @@ export interface ArtistSearchInput {
   readonly pageSize: number;
 }
 
+/** O que qualquer pessoa vê de uma música, sem conta (RF05): nunca a cifra nem quem a enviou. */
+export interface PublicSong {
+  readonly title: string;
+  readonly artist: string;
+  readonly originalKey: string;
+}
+
+/** Uma lista pública é de um momento da missa ou de um tempo litúrgico. */
+export type PublicSongFilter =
+  { readonly moment: LiturgicalMoment } | { readonly season: LiturgicalSeason };
+
+/** Os momentos e os tempos que têm música publicada, na ordem do domínio. */
+export interface PublicSongLists {
+  readonly moments: readonly LiturgicalMoment[];
+  readonly seasons: readonly LiturgicalSeason[];
+}
+
+/** À parte do `ApiClient`: não tem sessão, e só as páginas abertas da web a usam (ADR-053). */
+export interface PublicSongsApi {
+  lists(): Promise<PublicSongLists>;
+  songs(filter: PublicSongFilter, page: number): Promise<Page<PublicSong>>;
+}
+
 export interface SongsApi {
   search(input: SongSearchInput): Promise<Page<SongListing>>;
   /** Artistas com música publicada, achados pelo nome e em ordem de nome (RF06). */

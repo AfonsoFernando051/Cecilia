@@ -176,5 +176,8 @@ O usuário não sabia se as pessoas usam o Cecília e pensou num histórico de a
 ## Marketing (23/12/2026)
 O usuário pediu o estudo de marketing da web e do app e, depois, que ele fosse levado ao app num pull request. O estudo está em [MARKETING.md](MARKETING.md), como proposta. Claude implementou só o que não muda uma regra aprovada: a apresentação pública, a prévia dos links e a orientação aos buscadores (BR56). Ficam para decisão do usuário: abrir parte da Biblioteca a quem não tem conta (muda o RF05, DEM-119), abrir o repertório por link sem conta (muda o BR40, DEM-120) e o nome na Google Play.
 
+## Listas públicas de músicas (27/12/2026)
+O usuário pediu, entre as funcionalidades da v1.2.0, páginas públicas por momento da missa e tempo litúrgico (DEM-119). Isso muda o RF05: sem conta, a pessoa vê título, artista e tom original; a cifra continua pedindo conta. Proposto por Claude e ainda sem revisão do usuário: os endereços em português (`/musicas/entrada`), mostrar uma vez o mesmo título do mesmo artista e o aviso de que não é uma lista litúrgica oficial.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

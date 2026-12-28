@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ButtonLink } from '../../components/ui/button';
 import { LegalLinks } from '../legal/legal-links';
+import { LISTS_PATH } from '../song-lists/list-address';
 import { tunerEnabled } from '../tuner/tuner-enabled';
 import { DevicePreview } from './device-preview';
 
@@ -43,6 +44,7 @@ export function AboutPage() {
         <HowItWorks />
         <ScreenGallery />
         <Features />
+        <SongListsInvitation />
         {tunerEnabled() && <TunerInvitation />}
         <Questions />
         <section aria-labelledby="start-title" className="grid justify-items-start gap-4">
@@ -166,6 +168,20 @@ function Audience() {
           </div>
         ))}
       </div>
+    </section>
+  );
+}
+
+function SongListsInvitation() {
+  return (
+    <section aria-labelledby="songs-title" className="grid justify-items-start gap-4">
+      <h2 id="songs-title" className="text-2xl lg:text-3xl">
+        {t.songLists.title}
+      </h2>
+      <p className="max-w-xl text-muted-foreground">{t.songLists.aboutText}</p>
+      <ButtonLink href={LISTS_PATH} variant="outline">
+        {t.songLists.aboutLink}
+      </ButtonLink>
     </section>
   );
 }

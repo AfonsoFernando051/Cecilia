@@ -31,7 +31,7 @@ O espaço do Cecília é a combinação de biblioteca litúrgica, repertório do
 
 1. **Ministérios conhecidos.** Montar com cada coordenador o repertório do próximo domingo.
 2. **Convite e repertório por link.** O link enviado no WhatsApp tem prévia com título, descrição e imagem (BR56).
-3. **Busca no Google.** A apresentação em `/about` é a primeira página aberta. Páginas por momento e tempo litúrgico dependem da DEM-119.
+3. **Busca no Google.** Abrem sem conta a apresentação em `/about` e as listas de músicas por momento da missa e tempo litúrgico em `/musicas` (RF50), todas no sitemap.
 4. **Vídeos curtos.** Repertório montado com o cronômetro na tela, troca de tom na hora, celular em modo avião, "o que cantar neste domingo".
 5. **Dioceses.** Oficina de 30 minutos em formações de música litúrgica, como a de [Votorantim, em 24 e 25/04/2027](https://arquidiocesesorocaba.org.br/formacao-arquidiocesana-de-musica-liturgica/).
 6. **Anúncio de busca.** Só depois que o piloto mostrar que as pessoas voltam. O Google trata religião como [categoria sensível](https://support.google.com/adspolicy/answer/16701958?hl=en): sem listas próprias nem remarketing; usar palavras-chave.
