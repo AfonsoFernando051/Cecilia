@@ -65,3 +65,43 @@ test('from the sign-in to the presentation, and on to a new account', async ({ p
   await page.getByRole('link', { name: 'Criar conta' }).first().click();
   await expect(page).toHaveURL('/sign-up');
 });
+
+test('loads both screenshots for every preview palette and mode', async ({ page }) => {
+  await page.goto('/about');
+  const preview = page.getByRole('figure');
+  const colors = preview.getByRole('combobox', { name: 'Cores' });
+  await expect(colors.getByRole('option')).toHaveCount(5);
+  for (const palette of ['cecilia', 'orange', 'green', 'teal', 'classic']) {
+    await colors.selectOption(palette);
+    for (const mode of ['Claro', 'Escuro']) {
+      await preview.getByRole('button', { name: mode }).click();
+      const images = preview.getByRole('img');
+      await expect
+        .poll(() =>
+          images.evaluateAll((nodes) =>
+            nodes.map(
+              (node) => node instanceof HTMLImageElement && node.complete && node.naturalWidth,
+            ),
+          ),
+        )
+        .toEqual([1280, 390]);
+    }
+  }
+  await preview.screenshot({ path: test.info().outputPath('classic-dark.png') });
+});
+
+test('plays the demonstration and seeks to musician mode', async ({ page }) => {
+  await page.goto('/about');
+  const video = page.getByLabel('Demonstração do Cecília');
+  await video.scrollIntoViewIfNeeded();
+  await video.evaluate(async (element: HTMLVideoElement) => {
+    await element.play();
+    element.currentTime = 20;
+  });
+  await expect
+    .poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime))
+    .toBeGreaterThan(20);
+  await expect
+    .poll(() => video.evaluate((element: HTMLVideoElement) => element.videoWidth))
+    .toBe(1280);
+});
