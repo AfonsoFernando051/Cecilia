@@ -20,6 +20,8 @@ import type {
   SongTagging,
   SongTags,
   User,
+  VersionChoice,
+  VersionOf,
 } from '@missa/domain';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
@@ -36,6 +38,8 @@ export interface ModerationDependencies {
   readonly approvedNote: string;
   /** Como os momentos e tempos aparecem no registro, no idioma do servidor. */
   readonly describeTags: (tags: SongTags) => string;
+  /** De qual música ficou versão, ou que é a principal, no idioma do servidor. */
+  readonly describeVersionOf: (versionOf: VersionOf | null) => string;
 }
 
 export class Moderation {
@@ -264,6 +268,24 @@ export class Moderation {
         songId,
         versionId: null,
         note: describeTags(result.value),
+      });
+    });
+  }
+
+  /** Principal ou versão de outra (BR58): vale na hora no campo "Versões" e na busca. */
+  setVersionOf(moderator: User, songId: string, choice: VersionChoice | null): Promise<void> {
+    const { catalog, audit, transactions, describeVersionOf } = this.deps;
+    return transactions.run(async () => {
+      await catalog.lockGroups();
+      const { song } = await this.locked(songId);
+      if (song.status === 'removed') throw new ApplicationError('conflict', 'song-removed');
+      const versionOf = await catalog.setVersionOf(songId, choice);
+      await audit.record({
+        actorId: moderator.id,
+        action: 'tags-changed',
+        songId,
+        versionId: null,
+        note: describeVersionOf(versionOf),
       });
     });
   }

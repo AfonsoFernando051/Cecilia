@@ -8,6 +8,7 @@ import {
   MAX_ARTIST_CREDIT_LENGTH,
   type MediaProvider,
 } from '@missa/domain';
+import { lacksMainSong, type VersionDraft } from '../catalog/version-draft';
 
 export interface SongSubmissionFields {
   readonly title: string;
@@ -20,6 +21,8 @@ export interface SongSubmissionFields {
   /** As notas extremas da melodia, em MIDI; as duas ou nenhuma (BR54). */
   readonly melodyLowest?: number | null;
   readonly melodyHighest?: number | null;
+  /** Ausente quando a música é a principal (BR58). */
+  readonly versionOf?: VersionDraft | null;
   /** Declaração de autorização para compartilhar (RF08). */
   readonly authorized: boolean;
 }
@@ -79,5 +82,6 @@ export function validateSongSubmission(
 ): SongSubmissionErrors {
   const errors: SongSubmissionErrors = {};
   if (!draft.title.trim()) errors.title = t.submission.missingTitle;
+  if (lacksMainSong(draft.versionOf)) errors.versionOf = t.versions.choice.missing;
   return { ...errors, ...validateVersionProposal(draft, t) };
 }

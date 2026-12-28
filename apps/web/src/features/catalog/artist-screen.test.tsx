@@ -14,9 +14,9 @@ describe('ArtistScreen', () => {
     await renderApp(<ArtistScreen artistId={artists.choir} />);
 
     expect(await screen.findByRole('heading', { level: 1, name: CHOIR })).toBeTruthy();
-    expect(screen.getByText('3 músicas')).toBeTruthy();
+    expect(screen.getByText('4 músicas')).toBeTruthy();
     const songs = await screen.findByRole('list', { name: 'Músicas do artista' });
-    expect(within(songs).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(songs).getAllByRole('listitem')).toHaveLength(4);
     expect(
       within(songs)
         .getByRole('link', { name: /Glória de Exemplo/ })

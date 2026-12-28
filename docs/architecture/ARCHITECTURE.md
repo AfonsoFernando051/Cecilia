@@ -1500,3 +1500,23 @@ OpenAPI 0.32.0.
 - O que foi apagado do banco sai também das semanas passadas. Mudar uma repetição em "esta e as seguintes" cria outra regra, que conta como evento novo.
 - Quem ganha um papel da plataforma sai da contagem, inclusive do passado.
 
+## ADR-051 — Música principal e versões dela (BR58, DEM-124)
+**Aceita** em 27/12/2026, a pedido do usuário: toda música da Biblioteca é principal ou versão de outra. A versão pode ser de outro artista, simplificada ou só o riff.
+
+**Contexto.** A mesma música aparece mais de uma vez na Biblioteca, por artistas diferentes ou com cifras diferentes, sem nada que as ligue (DEM-057).
+
+**Decisão.**
+- `songs.main_song_id` aponta para a principal, e `songs.version_kind` diz o que a versão traz: `complete`, `simplified` ou `riff`. Sem os dois, a música é a principal, e assim fica tudo o que já existe.
+- Cada versão é uma música inteira, com artista, tom, links, marcações, revisões e denúncias próprios. O repertório, a playlist, o PDF e a cópia sem internet não mudam: a pessoa escolhe a música que quer.
+- O grupo tem um nível só. Associar a uma versão leva à principal dela; a principal que vira versão leva junto as suas; escolher uma versão própria como principal troca as duas de lugar. A regra é `associate`, no domínio. O servidor faz uma associação por vez, com uma trava no banco, para duas simultâneas não formarem versão de versão.
+- `Song.versionOf` diz de qual música ela é versão, na busca e na página. `SongDetail.otherVersions` traz as outras do grupo, só as publicadas. Se a principal sai da Biblioteca, `main` vem nulo e as versões continuam juntas.
+- Quem envia escolhe no formulário; a moderação corrige em `PUT /moderation/songs/{id}/version-of`. A mudança entra no registro como `tags-changed`, com a associação na nota, porque um app instalado antes desta mudança recusa uma ação que não conhece.
+- "Só a letra" não é gravada: o cliente a tira da cifra.
+- O texto "versão N", que contava as correções de uma cifra, passa a "revisão N".
+
+**Alternativas.** Vários tipos de cifra dentro da mesma música: não atende artistas diferentes, e uma busca não acharia a versão pelo intérprete. Associar sozinho pelo título e pela letra: há muitas músicas diferentes com o mesmo nome, e o erro apareceria para todos.
+
+**Limites.**
+- As músicas repetidas que já existem continuam sem associação até a moderação associá-las.
+- A tablatura não é transposta. O riff avisa em que tom foi escrito na página da música e no modo músico dela; no modo músico de um evento não há esse aviso.
+- Desfazer a migração perde as associações; as músicas continuam.

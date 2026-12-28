@@ -313,11 +313,14 @@ function ScrollSpeed() {
 
 /** O que a cifra mostra e o Modo ensaio, num painel que abre abaixo do botão. */
 export function ReadingSettings({
+  lyricsOnly = false,
   rehearsing,
   onRehearsingChange,
   autoScroll,
   onFocus,
 }: {
+  /** Só a letra na tela: não há acorde nem riff para mostrar ou esconder. */
+  readonly lyricsOnly?: boolean;
   readonly rehearsing: boolean;
   readonly onRehearsingChange: (rehearsing: boolean) => void;
   readonly autoScroll: AutoScrollController;
@@ -430,13 +433,17 @@ export function ReadingSettings({
             )}
           </div>
           <p className="rubric mt-1">{t.musician.showSection}</p>
-          {option(t.musician.showChords, preferences.showChords, preferences.setShowChords)}
-          {option(
-            t.musician.showChordDiagrams,
-            preferences.showChordDiagrams,
-            preferences.setShowChordDiagrams,
+          {!lyricsOnly && (
+            <>
+              {option(t.musician.showChords, preferences.showChords, preferences.setShowChords)}
+              {option(
+                t.musician.showChordDiagrams,
+                preferences.showChordDiagrams,
+                preferences.setShowChordDiagrams,
+              )}
+              {option(t.musician.showRiffs, preferences.showRiffs, preferences.setShowRiffs)}
+            </>
           )}
-          {option(t.musician.showRiffs, preferences.showRiffs, preferences.setShowRiffs)}
           {option(
             t.musician.rehearsalMode,
             rehearsing,

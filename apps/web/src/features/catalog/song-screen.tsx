@@ -2,11 +2,12 @@
 
 import { shapeKey } from '@missa/chords';
 import { CapoControl } from '../../components/capo-control';
-import { useSongArrangement, useSong, useMessages } from '@missa/app-core';
+import { sheetView, useSongArrangement, useSong, useMessages } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 
 import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { KeyStepper } from '../../components/key-stepper';
@@ -14,9 +15,10 @@ import { PageHeader } from '../../components/page-header';
 import { ErrorState, LoadingState, StatusMessage } from '../../components/states';
 import { ButtonLink } from '../../components/ui/button';
 import { AddToPlaylist } from './add-to-playlist';
-import { fromLibrary, useLibraryBack } from './library-location';
+import { fromLibrary, useLibraryBack, VIEW_PARAM, withView } from './library-location';
 import { ReportSong } from './report-song';
 import { SongShare } from './song-share';
+import { SongVersionsField } from './song-versions-field';
 import { ListenLinks } from '../../components/listen-links';
 
 export function SongScreen({ songId }: { songId: string }) {
@@ -35,6 +37,8 @@ function SongDetails({ detail }: { detail: SongDetail }) {
     latest.originalKey,
   );
   const library = useLibraryBack();
+  const view = sheetView(detail, useSearchParams().get(VIEW_PARAM));
+  const lyricsOnly = view === 'lyrics';
 
   return (
     <article className="grid gap-6">
@@ -53,7 +57,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           (song.status === 'published' || canPropose) && (
             <>
               {song.status === 'published' && (
-                <ButtonLink href={fromLibrary(`/play/song/${song.id}`, library)}>
+                <ButtonLink href={fromLibrary(withView(`/play/song/${song.id}`, view), library)}>
                   {t.song.openMusicianMode}
                 </ButtonLink>
               )}
@@ -73,6 +77,9 @@ function SongDetails({ detail }: { detail: SongDetail }) {
             {song.status !== 'published' && (
               <span className="badge badge-warning">{t.songStatuses[song.status]}</span>
             )}
+            {song.versionOf && (
+              <span className="badge">{t.versions.badges[song.versionOf.kind]}</span>
+            )}
             {song.tags.moments.map((moment) => (
               <span key={moment} className="badge">
                 {t.moments[moment]}
@@ -88,7 +95,7 @@ function SongDetails({ detail }: { detail: SongDetail }) {
                 {t.themes[theme]}
               </span>
             ))}
-            <span className="text-sm">{t.song.versionCount(versions.length)}</span>
+            <span className="text-sm">{t.song.revisionCount(versions.length)}</span>
           </div>
         }
       />
@@ -114,33 +121,45 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           </div>
         </section>
       )}
+      <SongVersionsField detail={detail} />
       <ListenLinks links={song.links} />
-      <section
-        aria-label={t.song.readingAdjustments}
-        className="panel grid gap-3 justify-self-stretch p-4 sm:max-w-xl"
-      >
-        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-          <div className="grid justify-items-start gap-1">
-            <span className="text-sm font-semibold" aria-hidden>
-              {t.song.readingKey}
-            </span>
-            <KeyStepper
-              label={t.song.readingKey}
-              value={readingKey}
-              originalKey={latest.originalKey}
-              onChange={setReadingKey}
-            />
+      {!lyricsOnly && (
+        <section
+          aria-label={t.song.readingAdjustments}
+          className="panel grid gap-3 justify-self-stretch p-4 sm:max-w-xl"
+        >
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+            <div className="grid justify-items-start gap-1">
+              <span className="text-sm font-semibold" aria-hidden>
+                {t.song.readingKey}
+              </span>
+              <KeyStepper
+                label={t.song.readingKey}
+                value={readingKey}
+                originalKey={latest.originalKey}
+                onChange={setReadingKey}
+              />
+            </div>
+            <CapoControl soundKey={readingKey} value={capo} onChange={setCapo} />
           </div>
-          <CapoControl soundKey={readingKey} value={capo} onChange={setCapo} />
-        </div>
-        <p className="text-sm text-muted-foreground">{t.song.readingKeyHint(latest.originalKey)}</p>
-      </section>
+          <p className="text-sm text-muted-foreground">
+            {t.song.readingKeyHint(latest.originalKey)}
+          </p>
+          {song.versionOf?.kind === 'riff' && (
+            <p className="text-sm text-muted-foreground">
+              {t.versions.tabFixed(latest.originalKey)}
+            </p>
+          )}
+        </section>
+      )}
       <div className="panel p-4">
         <TransposedChordSheet
           source={latest.chordPro}
           originalKey={latest.originalKey}
           displayKey={shapeKey(readingKey, capo)}
-          showDiagrams
+          showChords={!lyricsOnly}
+          showRiffs={!lyricsOnly}
+          showDiagrams={!lyricsOnly}
         />
       </div>
       {song.status === 'published' && <SongShare songId={song.id} title={song.title} />}

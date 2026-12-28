@@ -12,6 +12,7 @@ import {
   type User,
 } from '@missa/domain';
 import { resolveArtists } from './artist-credit';
+import { createSongGroups } from './song-groups';
 import { ApiError } from '../../errors';
 import type { ModerationApi, ModerationReport, ModerationSubmission } from '../../ports';
 import type { MockContext } from '../context';
@@ -26,6 +27,7 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
     return user;
   };
 
+  const groups = createSongGroups(ctx);
   const findEntry = (songId: string): CatalogEntry => {
     const entry = ctx.db().songs.find((candidate) => candidate.song.id === songId);
     if (!entry) throw new ApiError('not_found');
@@ -124,7 +126,7 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
       // Com uma versão em análise, quem a criou; sem ela, quem enviou a música (BR06, BR22).
       const sender = pending ? senderOf(pending.id, song) : song.submittedBy;
       return copy({
-        song,
+        song: groups.describe(song),
         authorName: nameOf(sender),
         ownSubmission: sender === user.id,
         published: inUse,
@@ -216,6 +218,14 @@ export function createModerationApi(ctx: MockContext): ModerationApi {
       const changed = { ...entry, song: { ...entry.song, tags: result.value } };
       save(changed);
       record(user, 'tags-changed', changed, ctx.describeTags(result.value));
+    },
+    async setVersionOf(songId, choice) {
+      const user = await requireModerator();
+      const entry = findEntry(songId);
+      if (entry.song.status === 'removed') throw new ApiError('conflict', 'song-removed');
+      groups.assign(songId, choice);
+      const main = groups.versionOf(songId)?.main;
+      record(user, 'tags-changed', entry, main ? `Versão de: ${main.title}` : 'Principal');
     },
   };
 }

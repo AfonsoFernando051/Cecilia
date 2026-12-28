@@ -179,3 +179,43 @@ for (const width of [320, 1440]) {
     await expect(page).toHaveURL(/\/songs\?q=grupo$/);
   });
 }
+
+for (const width of [320, 1440]) {
+  test(`goes from a song to its versions and lyrics, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openLibrary(page, width);
+    const check = async (name: string) => {
+      expect(await axeViolations(page), name).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      await page.screenshot({
+        path: test.info().outputPath(`${name}-${width}.png`),
+        fullPage: name !== 'versions-open',
+      });
+    };
+    await page.getByRole('searchbox', { name: 'Buscar por título ou artista' }).fill('gratidao');
+    await expect(page).toHaveURL(/q=gratidao$/);
+    await expect(page.getByText('Versão simplificada')).toBeVisible();
+    await check('versions-library');
+
+    await page.getByRole('link', { name: /Gratidão.*Coro Exemplo/ }).click();
+    const field = page.getByRole('button', { name: /^Versões/ });
+    await field.click();
+    await check('versions-open');
+    await page.getByRole('link', { name: /Simplificada/ }).click();
+    await expect(page).toHaveURL(/\/songs\/song-gratitude-simplified\?back=/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await check('versions-simplified');
+
+    await field.click();
+    await page.getByRole('link', { name: 'Só a letra' }).click();
+    await expect(page).toHaveURL(/\?view=lyrics&back=/);
+    await expect(page.getByLabel('Tom para leitura')).toHaveCount(0);
+    await check('versions-lyrics');
+    await page.getByRole('link', { name: 'Abrir no modo músico' }).click();
+    await expect(page).toHaveURL(/\/play\/song\/song-gratitude-simplified\?view=lyrics/);
+    await expect(page.getByText('Só a letra')).toBeVisible();
+    await check('versions-stage');
+  });
+}

@@ -43,11 +43,11 @@ describe('SongPicker with songs of the same title and artist', () => {
     });
 
     const inC = await within(dialog).findByRole('button', {
-      name: `Escolher ${SONG}, versão 1, tom C`,
+      name: `Escolher ${SONG}, revisão 1, tom C`,
     });
-    expect(within(dialog).getByRole('button', { name: `Escolher ${SONG}, versão 1, tom G` }));
-    expect(within(dialog).getByText('Versão 1 · tom G')).toBeTruthy();
-    expect(within(dialog).getByText('Versão 1 · tom C')).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: `Escolher ${SONG}, revisão 1, tom G` }));
+    expect(within(dialog).getByText('Revisão 1 · tom G')).toBeTruthy();
+    expect(within(dialog).getByText('Revisão 1 · tom C')).toBeTruthy();
     expect(within(dialog).queryByRole('button', { name: /Ver prévia/ })).toBeNull();
 
     await user.click(inC);
@@ -66,16 +66,16 @@ describe('SongPicker with songs of the same title and artist', () => {
 
     expect(
       await within(dialog).findByRole('button', {
-        name: `Escolher ${SONG}, versão 1, tom D, opção 1 de 2`,
+        name: `Escolher ${SONG}, revisão 1, tom D, opção 1 de 2`,
       }),
     ).toBeTruthy();
     expect(
       within(dialog).getByRole('button', {
-        name: `Escolher ${SONG}, versão 1, tom D, opção 2 de 2`,
+        name: `Escolher ${SONG}, revisão 1, tom D, opção 2 de 2`,
       }),
     ).toBeTruthy();
     const second = within(dialog).getByRole('button', {
-      name: `Ver prévia de ${SONG}, versão 1, tom D, opção 2 de 2`,
+      name: `Ver prévia de ${SONG}, revisão 1, tom D, opção 2 de 2`,
     });
     expect(second.getAttribute('aria-expanded')).toBe('false');
 
@@ -83,7 +83,7 @@ describe('SongPicker with songs of the same title and artist', () => {
 
     expect(second.getAttribute('aria-expanded')).toBe('true');
     const preview = within(dialog).getByRole('region', {
-      name: `Prévia da cifra de ${SONG}, versão 1, tom D, opção 2 de 2`,
+      name: `Prévia da cifra de ${SONG}, revisão 1, tom D, opção 2 de 2`,
     });
     // A cifra é buscada ao abrir; ela divide a letra entre acordes, e o texto da região mostra qual é.
     await waitFor(() => expect(preview.textContent).toMatch(/Segunda letra fictícia/));

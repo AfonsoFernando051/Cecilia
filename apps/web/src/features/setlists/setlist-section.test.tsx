@@ -266,7 +266,11 @@ describe('SetlistSection for editors', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Adicionar música' });
     await user.type(within(dialog).getByLabelText('Buscar no catálogo'), 'gratidao');
 
-    await user.click(await within(dialog).findByRole('button', { name: 'Escolher Gratidão' }));
+    await user.click(
+      await within(dialog).findByRole('button', {
+        name: 'Escolher Gratidão, de Grupo Exemplo (fictício), revisão 1, tom G',
+      }),
+    );
 
     await waitFor(async () => expect(titles(await list()).at(-1)).toBe('Gratidão'));
   });
@@ -418,7 +422,11 @@ describe('SetlistSection of a fellowship event (BR30)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Adicionar música' });
     await user.type(within(dialog).getByLabelText('Buscar no catálogo'), 'gratidao');
 
-    expect(await within(dialog).findByRole('button', { name: 'Escolher Gratidão' })).toBeTruthy();
+    expect(
+      await within(dialog).findByRole('button', {
+        name: 'Escolher Gratidão, de Grupo Exemplo (fictício), revisão 1, tom G',
+      }),
+    ).toBeTruthy();
   });
 });
 

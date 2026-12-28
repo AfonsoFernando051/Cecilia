@@ -100,6 +100,16 @@ describe('moderation over HTTP', () => {
     await expect(api.queue()).resolves.toMatchObject({ history: [{ action: 'tags-changed' }] });
   });
 
+  it('makes a song a version of another, and principal again (BR58)', async () => {
+    const { api, server } = setup({ 'PUT /moderation/songs/s1/version-of': { status: 204 } });
+    const versionOf = { songId: 's0', kind: 'simplified' } as const;
+
+    await api.setVersionOf('s1', versionOf);
+    await api.setVersionOf('s1', null);
+
+    expect(server.calls.map(({ body }) => body)).toEqual([{ versionOf }, { versionOf: null }]);
+  });
+
   it('reads the queue with submissions, reports and the record of decisions', async () => {
     const { api } = setup({ 'GET /moderation/queue': { status: 200, body: queue } });
 

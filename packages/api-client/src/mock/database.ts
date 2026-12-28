@@ -10,6 +10,7 @@ import type {
   Role,
   SetlistItem,
   SetlistRevision,
+  SheetKind,
   SongReport,
   User,
 } from '@missa/domain';
@@ -20,7 +21,7 @@ import { eventFixtures, setlistFixtures } from './fixtures/events';
 import { reportFixtures } from './fixtures/reports';
 import { liturgyFixtures } from './fixtures/liturgy';
 import { membershipFixtures, ministryFixtures, userFixtures } from './fixtures/people';
-import { songFixtures, type SongFixture } from './fixtures/songs';
+import { songFixtures, type SongFixture, versionFixtures } from './fixtures/songs';
 import { findOrCreateLocation, type StoredLocation } from './locations';
 
 export interface StoredMembership {
@@ -89,6 +90,9 @@ export interface MockDatabase {
    * versões (BR06). Sem registro aqui, vale quem enviou a música.
    */
   versionCreators: Map<string, string>;
+  /** Versão → a principal dela, e o que a versão traz (BR58). */
+  mainSongIds: Map<string, string>;
+  versionKinds: Map<string, SheetKind>;
   liturgy: readonly LiturgicalDay[];
   /** ID da primeira data do evento → repertório, o mesmo para todas (BR39). */
   setlists: Map<string, StoredSetlist>;
@@ -154,6 +158,8 @@ export function createDatabase(now: Date): MockDatabase {
     ...placesOfFixtureEvents(),
     songs: copy([...songFixtures]),
     versionCreators: new Map(),
+    mainSongIds: new Map(versionFixtures.map(({ songId, mainId }) => [songId, mainId])),
+    versionKinds: new Map(versionFixtures.map(({ songId, kind }) => [songId, kind])),
     liturgy: liturgyFixtures,
     setlists: new Map(
       setlistFixtures.map((s) => [

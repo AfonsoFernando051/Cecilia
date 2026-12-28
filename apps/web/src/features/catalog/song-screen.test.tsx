@@ -61,7 +61,7 @@ describe('SongScreen', () => {
     expect(screen.getByText('Entrada')).toBeTruthy();
     expect(screen.getByText('Animação')).toBeTruthy();
     expect(inChordSheet().getByText('D/F#')).toBeTruthy();
-    expect(screen.getByText('2 versões')).toBeTruthy();
+    expect(screen.getByText('2 revisões')).toBeTruthy();
   });
 
   it('draws the chords of the song above the chord sheet, in the reading key', async () => {
@@ -183,7 +183,7 @@ describe('SongScreen', () => {
     });
 
     expect(await screen.findByText('Nova versão em moderação')).toBeTruthy();
-    expect(screen.getByText('2 versões')).toBeTruthy();
+    expect(screen.getByText('2 revisões')).toBeTruthy();
     // A cifra publicada continua na página, abaixo da proposta.
     expect(screen.getByRole('group', { name: /D\/F#/ })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Propor nova versão' })).toBeNull();
@@ -226,5 +226,66 @@ describe('SongScreen', () => {
 
     expect(await screen.findByText('Recusada')).toBeTruthy();
     expect(screen.getByText(/Falta a autorização/)).toBeTruthy();
+  });
+});
+
+describe('the versions of a song (BR58)', () => {
+  const open = async (songId: string, search = '') => {
+    setLocation(`/songs/${songId}`, search);
+    const user = userEvent.setup();
+    await renderApp(<SongScreen songId={songId} />);
+    const field = await screen.findByRole('button', { name: /^Versões/ });
+    return { user, field };
+  };
+  const options = async (user: ReturnType<typeof userEvent.setup>, field: HTMLElement) => {
+    await user.click(field);
+    const dialog = await screen.findByRole('dialog', { name: 'Versões' });
+    return within(dialog).getAllByRole('link');
+  };
+
+  it('lists the other artist, the simplified, the riff and the lyrics, keeping the way back', async () => {
+    const back = `back=${encodeURIComponent('/songs?q=gratidao')}`;
+    const { user, field } = await open('song-gratitude', back);
+    expect(field.textContent).toMatch(/ · Principal · Tom G$/);
+
+    const links = await options(user, field);
+
+    expect(links[0]?.getAttribute('aria-current')).toBe('true');
+    expect(links.map((link) => link.getAttribute('href')).sort()).toEqual([
+      `/songs/song-gratitude-choir?${back}`,
+      `/songs/song-gratitude-riff?${back}`,
+      `/songs/song-gratitude-simplified?${back}`,
+      `/songs/song-gratitude?${back}`,
+      `/songs/song-gratitude?view=lyrics&${back}`,
+    ]);
+  });
+
+  it('shows from a version the principal and the others, and marks it', async () => {
+    const { user, field } = await open('song-gratitude-riff');
+
+    expect(screen.getByText('Versão riff')).toBeTruthy();
+    expect(screen.getByText('A tablatura não muda com o tom: está escrita em G.')).toBeTruthy();
+    const links = await options(user, field);
+    expect(links[0]?.textContent).toMatch(/Principal/);
+    expect(links).toHaveLength(4);
+  });
+
+  it('shows only the lyrics, with nothing to transpose, and takes them to the stage', async () => {
+    await open('song-gratitude', 'view=lyrics');
+
+    expect(screen.queryByLabelText('Tom para leitura')).toBeNull();
+    expect(chordDiagramsRegion()).toBeNull();
+    expect(screen.getByRole('link', { name: 'Abrir no modo músico' }).getAttribute('href')).toBe(
+      '/play/song/song-gratitude?view=lyrics',
+    );
+  });
+
+  it('offers no other version when there is none, only the lyrics', async () => {
+    const { user, field } = await open(songs.morningLight);
+
+    expect((await options(user, field)).map((link) => link.textContent)).toEqual([
+      expect.stringMatching(/ · Principal · Tom /),
+      'Só a letra',
+    ]);
   });
 });

@@ -32,7 +32,7 @@ describe('song screens in another language', () => {
 
   it('library results, with the search, the filters and the pages', async () => {
     const app = await renderApp(<LibraryScreen />, { messages });
-    await press(/Ver todas as 17 músicas/);
+    await press(/Ver todas as 20 músicas/);
     await fireEvent.press(await screen.findByRole('togglebutton', { name: /^⟦Missa⟧$/ }));
     await fireEvent.changeText(screen.getByLabelText(/Buscar por título ou artista/), 'exemplo');
 

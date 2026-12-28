@@ -544,6 +544,61 @@ describe('proposing a new version', () => {
   });
 });
 
+describe('submitting a version of another song (BR58)', () => {
+  it('waits for the moderation and then shows up in the search as a version', async () => {
+    const { token } = await account();
+    const reader = await account();
+    const main = await published(token);
+    const input = submission(main.title);
+
+    const response = await submit(token, {
+      ...input,
+      artists: ['Outra banda fictícia'],
+      versionOf: { songId: main.id, kind: 'complete' },
+    });
+
+    expect(response.status).toBe(201);
+    const version = (await response.json()) as CatalogSong;
+    const versionOf = {
+      kind: 'complete',
+      main: { id: main.id, title: main.title, artist: main.artist },
+    };
+    expect(version.versionOf).toEqual(versionOf);
+    expect((await detail(reader.token, main.id)).otherVersions).toEqual([]);
+
+    await publish(version.id);
+
+    expect((await detail(reader.token, main.id)).otherVersions).toEqual([
+      {
+        songId: version.id,
+        title: main.title,
+        artist: 'Outra banda fictícia',
+        principal: false,
+        kind: 'complete',
+        originalKey: input.originalKey,
+      },
+    ]);
+    const { items } = await search(reader.token, { query: main.title });
+    expect(items.find(({ id }) => id === version.id)?.versionOf).toEqual(versionOf);
+    expect(items.find(({ id }) => id === main.id)).not.toHaveProperty('versionOf');
+  });
+
+  it('refuses a principal song that is not published, storing nothing', async () => {
+    const { token } = await account();
+    const pending = (await (await submit(token, submission())).json()) as CatalogSong;
+    const title = `Canção ${randomUUID()}`;
+
+    const response = await submit(token, {
+      ...submission(title),
+      versionOf: { songId: pending.id, kind: 'riff' },
+    });
+
+    expect(response.status).toBe(400);
+    const { rows } = await api.database.query('SELECT 1 FROM songs WHERE title = $1', [title]);
+    expect(rows).toEqual([]);
+  });
+});
+
 describe('reporting a song', () => {
   const report = (token: string, songId: string, reason = 'Conferir a autorização') =>
     api.request(`/songs/${songId}/reports`, token, { body: { reason } });

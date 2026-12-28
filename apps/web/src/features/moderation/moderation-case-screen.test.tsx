@@ -253,3 +253,27 @@ describe('artists and tags proposed with a version', () => {
     expect(screen.getByText('Dupla Nova / Outra voz')).toBeTruthy();
   });
 });
+
+describe('principal or version, corrected by the moderation (BR58)', () => {
+  it('associates a published song to its principal', async () => {
+    const user = userEvent.setup();
+    const { mock } = await renderApp(
+      <ModerationCaseScreen songId={songs.morningLight} />,
+      asModerator,
+    );
+
+    await user.selectOptions(
+      await screen.findByLabelText('Esta música é'),
+      'Versão de outra música',
+    );
+    const search = screen.getByLabelText('Buscar a música principal');
+    await user.clear(search);
+    await user.type(search, 'pao e vinho{Enter}');
+    await user.click(await screen.findByRole('button', { name: /^Escolher Pão e Vinho/ }));
+    await user.click(screen.getByRole('button', { name: 'Salvar associação' }));
+
+    expect(await screen.findByText('Associação salva.')).toBeTruthy();
+    const { versionOf } = (await mock.client.songs.get(songs.morningLight)).song;
+    expect(versionOf).toMatchObject({ kind: 'complete', main: { title: 'Pão e Vinho' } });
+  });
+});

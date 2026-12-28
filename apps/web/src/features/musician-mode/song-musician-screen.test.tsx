@@ -396,3 +396,27 @@ describe('the chord diagram on hover, in the musician mode', () => {
     expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
   });
 });
+
+describe('the versions in the musician mode (BR58)', () => {
+  const play = async (songId: string, query = '') => {
+    setLocation(`/play/song/${songId}`, query);
+    await renderApp(<SongMusicianScreen songId={songId} />);
+    await title('Gratidão');
+  };
+
+  it('shows only the lyrics, going back to them', async () => {
+    await play('song-gratitude', 'view=lyrics');
+
+    expect(screen.getByText('Só a letra')).toBeTruthy();
+    expect(inChordSheet().queryByText('C')).toBeNull();
+    expect(screen.queryByLabelText(/[Cc]apotraste/)).toBeNull();
+    expect(document.querySelector('a[href="/songs/song-gratitude?view=lyrics"]')).not.toBeNull();
+  });
+
+  it('says which version it is, and that the tab keeps its key', async () => {
+    await play('song-gratitude-riff');
+
+    expect(screen.getByText('Versão riff')).toBeTruthy();
+    expect(screen.getByText(/A tablatura não muda com o tom/)).toBeTruthy();
+  });
+});

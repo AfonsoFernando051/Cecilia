@@ -93,6 +93,8 @@ Use material que você possa compartilhar. No editor, preencha os dados da músi
 
 Ao importar um PDF, use um arquivo com texto selecionável. Confira artistas, título e alinhamento antes de enviar. Uma digitalização só com imagens não fornece o texto necessário ao importador.
 
+Em **Esta música é**, deixe **Principal** ou escolha **Versão de outra música** se ela já está na Biblioteca por outro artista, ou se a sua cifra é simplificada ou só o riff. Busque a música principal, escolha-a e diga o que a versão traz. Depois de aprovada, ela aparece na busca com um selo e no campo **Versões** da página de cada uma, onde também há **Só a letra**.
+
 A submissão aguarda moderação. Quem enviou ou quem modera pode abrir a música e escolher **Propor nova versão**. O título fica fixo. Em **Artista ou autor**, corrija o nome ou escolha uma sugestão. Use **Adicionar artista** ou remova campos extras para ajustar os créditos. Deixe de um a cinco nomes na ordem desejada, com até 200 caracteres no crédito completo. Confira a cifra, os links e as marcações e envie para moderação.
 
 A moderação vê **Artistas propostos** quando há mudança. Até a aprovação, a Biblioteca mantém o crédito antigo. Uma recusa também o preserva. A aprovação atualiza a busca e os vínculos dessa música com os artistas, sem renomeá-los nas outras músicas. Para corrigir links ou marcações diretamente, a moderação usa a análise do caso. Se encontrar conteúdo problemático, use a denúncia da música para encaminhá-lo à revisão.

@@ -14,7 +14,7 @@ describe('ArtistScreen', () => {
     expect(await screen.findByText(CHOIR)).toBeTruthy();
     // A lista chega depois do cabeçalho: só com ela na tela a ausência abaixo prova algo.
     const gloria = await screen.findByLabelText(/^Glória de Exemplo/);
-    expect(screen.getByText('3 músicas')).toBeTruthy();
+    expect(screen.getByText('4 músicas')).toBeTruthy();
     expect(screen.queryByLabelText(/^Luz da Manhã,/)).toBeNull();
 
     await fireEvent.press(gloria);
@@ -85,7 +85,7 @@ describe('ArtistScreen: filters', () => {
     await renderApp(<ArtistScreen artistId={artists.choir} />);
     await screen.findByLabelText(SEARCH);
 
-    await fireEvent.press(toggle('library-filter-theme', 'Adoração'));
+    await fireEvent.press(toggle('library-filter-theme', 'Espírito Santo'));
 
     expect(await screen.findByText('Nenhuma música encontrada')).toBeTruthy();
   });
