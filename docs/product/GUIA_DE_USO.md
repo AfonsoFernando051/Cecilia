@@ -36,14 +36,23 @@ No repertório publicado, toque no título de uma música para abrir o modo mús
 
 Se sábado e domingo devem ter sempre o mesmo repertório, use **um evento com duas datas**. Cada data tem horário, fuso, local e situação próprios. Mudar o título ou republicar o repertório afeta todas as datas, inclusive as passadas. São até 50 datas por evento.
 
-Se a equipe de domingo precisa mudar o tom sem afetar sábado, crie **outro evento**. Comece com o repertório vazio e editável, reaproveite a lista e revise a cópia antes de salvar e publicar. Depois disso as edições seguem separadas.
+Se a equipe de domingo precisa mudar o tom sem afetar sábado, crie **outro evento**. Nas reticências do evento, toque em **Duplicar evento**, escolha a nova data e crie. O repertório vem junto: revise a cópia antes de salvar e publicar. Serve também para reaproveitar um evento que já passou. A escala não é copiada. Depois disso as edições seguem separadas.
 
 Quem gerencia eventos pode finalizar uma atividade de um dia após o início. O retiro segue o término informado. Cancelar uma data é definitivo e preserva as demais. A transferência de um evento agendado leva todas as datas e o repertório juntos. Só o criador com permissão para gerenciar eventos na origem e no destino pode transferir.
 
+## Monte a escala
+
+1. Na página do evento, quem gerencia eventos toca em **Escalar alguém**, escolhe a pessoa e marca o que ela vai fazer. Para uma função fora da lista, escreva em **Outras funções**.
+2. A pessoa recebe um aviso, se os ativou, e vê o convite em **Responda à escala**, no Início. Ela responde **Vou** ou **Não posso** e pode mudar até o evento começar.
+3. Todos do ministério veem quem vai. O motivo de quem não pode aparece só para quem gerencia os eventos e para a própria pessoa.
+
+Cada data tem a própria escala. Se o evento mudar de dia ou horário, as respostas continuam: confirme com a equipe. Para desligar os avisos da escala, vá a **Perfil → Notificações**.
+
 ## Compartilhe com a pessoa certa
 
+- **Convite para um evento** chama alguém de fora do ministério para tocar numa data. Toque no ícone de compartilhar no cartão do evento, no Início ou em Eventos, ou em **Compartilhar evento** nas reticências dele. Quem aceitar vê o evento e o repertório publicado e abre o modo músico, sem alterar nada. Na mesma janela você vê quem aceitou, tira alguém ou desativa os links. O convite vale até o evento ser finalizado.
 - **Convite para o ministério** dá acesso conforme o papel escolhido ao gerá-lo. O mesmo link serve para várias pessoas e não vence: mande no grupo da equipe e, quando quiser encerrá-lo, toque em **Revogar**. Quem abre o link vê o ministério e o papel e escolhe **Entrar no ministério** ou **Agora não**. Quem foi removido precisa de um link novo.
-- **Link do repertório** permite a qualquer pessoa com conta e sessão ver e tocar a última publicação com internet. O destinatário vê nome, tipo, data e identificação de quem compartilhou. Local, membros e rascunho ficam privados.
+- **Link do repertório** permite a qualquer pessoa que o tenha, mesmo sem conta, ver e tocar a última publicação com internet. Para criar um evento com ele ou guardá-lo numa playlist, a pessoa entra ou cria uma conta. O destinatário vê nome, tipo, data e identificação de quem compartilhou. Local, membros e rascunho ficam privados.
 - **Cópia independente** permite ao destinatário adaptar a lista. Ele pode copiar para um evento do mesmo tipo com repertório vazio e editável ou guardar em uma playlist pessoal, com cada música uma vez.
 
 Quem pode publicar usa **Gerar link** em um evento publicado e não cancelado. Copie o endereço na hora, pois ele aparece uma única vez. Gerar outro mantém os anteriores ativos. **Parar de compartilhar** desativa todos os links do evento. Cancelamento ou transferência também interrompe o acesso pelo link. Cópias já feitas seguem independentes.
@@ -81,6 +90,9 @@ Cada playlist pode ter um ajuste diferente para a mesma música. Use **Tocar a p
 
 Evite sair da conta ou limpar os dados do navegador antes de tocar. A saída remove dados privados locais. O [roteiro de aceite](../development/OFFLINE_ACCEPTANCE.md) registra as verificações técnicas ainda necessárias por plataforma.
 
+## Veja os cantos sem criar conta
+Em [appcecilia.com.br/musicas](https://appcecilia.com.br/musicas), escolha um momento da missa ou um tempo litúrgico. A lista mostra título, artista e tom original. Para abrir a cifra, crie uma conta.
+
 ## Contribua com a Biblioteca
 
 Use material que você possa compartilhar. No editor, preencha os dados da música e confira a prévia. Em ChordPro, o acorde entre colchetes fica antes do trecho em que deve soar. Experimente este exemplo fictício na prévia local.
@@ -90,6 +102,8 @@ Use material que você possa compartilhar. No editor, preencha os dados da músi
 {key: G}
 [G]Um, dois, [C/G]três, [D]quatro.
 ~~~
+
+Em **Importar arquivo**, escolha um PDF, um ChordPro (como .cho ou .chordpro) ou um .txt com uma música. O arquivo é lido no aparelho e não é enviado. Se o ChordPro pedir capotraste, um aviso diz a casa: os acordes ficam como estão no arquivo, e cabe a você conferir o tom original. Num arquivo com várias músicas, entra só a primeira.
 
 Ao importar um PDF, use um arquivo com texto selecionável. Confira artistas, título e alinhamento antes de enviar. Uma digitalização só com imagens não fornece o texto necessário ao importador.
 

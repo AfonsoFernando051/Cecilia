@@ -16,7 +16,28 @@ describe('what search engines may read', () => {
     },
   );
 
-  it('lists only the page that says something without an account', () => {
-    expect(sitemapEntries()).toEqual([{ url: 'https://appcecilia.com.br/about' }]);
+  it('lists what opens without an account: the presentation and the song lists with songs', () => {
+    expect(sitemapEntries({ moments: ['entrance'], seasons: ['lent'] })).toEqual([
+      { url: 'https://appcecilia.com.br/about' },
+      { url: 'https://appcecilia.com.br/transpositor' },
+      { url: 'https://appcecilia.com.br/capotraste' },
+      { url: 'https://appcecilia.com.br/guias/repertorio-para-missa' },
+      { url: 'https://appcecilia.com.br/guias/ensaio-ministerio-de-musica' },
+      { url: 'https://appcecilia.com.br/guias/transpor-cifra' },
+      { url: 'https://appcecilia.com.br/musicas' },
+      { url: 'https://appcecilia.com.br/musicas/entrada' },
+      { url: 'https://appcecilia.com.br/musicas/quaresma' },
+    ]);
+  });
+
+  it('leaves out the index of the lists while there is no list', () => {
+    expect(sitemapEntries({ moments: [], seasons: [] })).toEqual([
+      { url: 'https://appcecilia.com.br/about' },
+      { url: 'https://appcecilia.com.br/transpositor' },
+      { url: 'https://appcecilia.com.br/capotraste' },
+      { url: 'https://appcecilia.com.br/guias/repertorio-para-missa' },
+      { url: 'https://appcecilia.com.br/guias/ensaio-ministerio-de-musica' },
+      { url: 'https://appcecilia.com.br/guias/transpor-cifra' },
+    ]);
   });
 });

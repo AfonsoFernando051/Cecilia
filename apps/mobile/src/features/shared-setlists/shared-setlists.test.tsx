@@ -1,5 +1,6 @@
 import { MOCK_IDS, type MockApiClient } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import type { ComponentProps } from 'react';
 import { renderApp } from '../../test/render-app';
 import { router } from '../../test/router-mock';
 import { Screen } from '../../ui/screen';
@@ -102,6 +103,31 @@ describe('SharedSetlistScreen (BR40)', () => {
     expect(await screen.findByText('Compartilhado por Coral Jovem Exemplo')).toBeTruthy();
   });
 
+  it('shows and plays it without an account, offering one to use the songs (DEM-120)', async () => {
+    const visitor = { onSignIn: jest.fn(), onCreateAccount: jest.fn() };
+    let code = '';
+    await renderApp(<Lazy code={() => code} visitor={visitor} />, {
+      userId: null,
+      setup: async (mock) => {
+        code = await shareYouthMass(mock);
+        await mock.client.session.signOut();
+      },
+    });
+    await screen.findByText('Missa jovem');
+
+    expect(screen.queryByRole('button', { name: 'Salvar como playlist' })).toBeNull();
+    await press('Tocar no modo músico');
+    expect(await screen.findByText('Compartilhado')).toBeTruthy();
+    // A rota do afinador pede sessão no app.
+    expect(screen.queryByRole('button', { name: 'Abrir o afinador' })).toBeNull();
+    await press('Sair do modo músico');
+
+    await press('Criar conta');
+    await press('Já tenho conta');
+    expect(visitor.onCreateAccount).toHaveBeenCalledTimes(1);
+    expect(visitor.onSignIn).toHaveBeenCalledTimes(1);
+  });
+
   it('saves the songs as a playlist and starts an event with them', async () => {
     const code = await openShared();
 
@@ -191,8 +217,14 @@ describe('copying a shared repertoire into an event (BR40)', () => {
 });
 
 /** O código só existe depois da preparação, que roda antes da renderização. */
-function Lazy({ code }: { code: () => string }) {
-  return <SharedSetlistScreen code={code()} />;
+function Lazy({
+  code,
+  visitor = null,
+}: {
+  code: () => string;
+  visitor?: ComponentProps<typeof SharedSetlistScreen>['visitor'];
+}) {
+  return <SharedSetlistScreen code={code()} visitor={visitor ?? null} />;
 }
 function LazyForm({ code }: { code: () => string }) {
   return <EventFormScreen sharedCode={code()} />;

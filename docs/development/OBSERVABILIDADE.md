@@ -61,7 +61,7 @@ A [Fly.io](https://docs.fly.io/monitoring/metrics) fornece Prometheus e Grafana 
 | `cecilia_job_runs_total` | Execuções por tarefa e resultado. `link_fill` com sucesso indica que a rodada terminou, inclusive quando não havia trabalho. |
 | `cecilia_push_subscriptions_total` | Pedidos de inscrição para receber avisos, por canal e resultado (`active`, `refused`, `unavailable`). |
 | `cecilia_push_subscriptions_expired_total` | Inscrições que o serviço de push disse que não valem mais, por canal; esperam a renovação do aparelho. |
-| `cecilia_push_deliveries_total` | Avisos entregues ao serviço de push, por canal (`android`, `ios`, `web`), tipo (`setlist`, `start`) e resultado (`sent`, `gone`, `failed`). `gone` é token ou endereço que não vale mais, e a inscrição é apagada. A rodada (`push_reminders` em `cecilia_job_runs_total`) roda a cada minuto. |
+| `cecilia_push_deliveries_total` | Avisos entregues ao serviço de push, por canal (`android`, `ios`, `web`), tipo (`setlist`, `start`, `roster-assigned`, `roster-rescheduled`, `roster-reminder`, `roster-declined`) e resultado (`sent`, `gone`, `failed`). `gone` é token ou endereço que não vale mais, e a inscrição é apagada. As rodadas (`push_reminders` e, para a escala, `roster_notices` em `cecilia_job_runs_total`) rodam a cada minuto. |
 | `cecilia_job_last_success_timestamp_seconds` | Instante Unix da última conclusão com sucesso. A série aparece após o primeiro sucesso. |
 | `cecilia_log_dropped_total` | Linhas perdidas pelo exportador opcional em fila cheia ou lote rejeitado. Não contabiliza perdas no encerramento do processo. |
 | `cecilia_alert_active` | 1 ou 0 por motivo e máquina. Os motivos ficam na rede privada. |

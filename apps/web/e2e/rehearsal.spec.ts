@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
 import { chooseMinistry } from './choose-ministry';
+import { openSong } from './open-song';
 const VIDEO = 'https://youtu.be/abcDEF12_-3';
 
 for (const width of [390, 1440]) {
@@ -22,10 +23,9 @@ for (const width of [390, 1440]) {
     };
     const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
 
-    const openSong = async () => {
+    const openSongFromLibrary = async () => {
       await section.getByRole('link', { name: 'Biblioteca' }).click();
-      await page.getByLabel('Buscar por título ou artista').fill('Luz da Manhã');
-      await page.getByRole('link', { name: /Luz da Manhã/ }).click();
+      await openSong(page, 'Luz da Manhã');
       await expect(page.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
     };
 
@@ -37,7 +37,7 @@ for (const width of [390, 1440]) {
 
     // Quem enviou a música propõe o link com uma nova versão (BR19, ADR-034); a página da
     // música não edita link, nem para a moderação (ADR-039).
-    await openSong();
+    await openSongFromLibrary();
     await expect(page.getByLabel(/Link do YouTube/)).toHaveCount(0);
     await page.getByRole('link', { name: 'Propor correção' }).click();
     await page.getByLabel('Link do YouTube (opcional)').fill(VIDEO);
@@ -61,7 +61,7 @@ for (const width of [390, 1440]) {
     // A análise é tela de detalhe: em tela estreita não tem a barra de seções.
     await page.getByRole('link', { name: 'Voltar à fila' }).click();
 
-    await openSong();
+    await openSongFromLibrary();
     const open = page.getByRole('button', { name: 'Abrir no YouTube' });
     await expect(open).toBeVisible();
     await check('song');

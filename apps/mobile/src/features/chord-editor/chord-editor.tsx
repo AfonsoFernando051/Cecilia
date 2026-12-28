@@ -27,7 +27,7 @@ import { TagSwitches } from '../../ui/tag-switches';
 import { Heading, Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { VersionOfField } from '../../ui/version-of-field';
-import { PdfImport } from '../pdf-import/pdf-import';
+import { SheetImport } from '../sheet-import/sheet-import';
 import { ArtistFields } from './artist-fields';
 import { MelodyFields } from './melody-fields';
 
@@ -126,7 +126,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         options={KEYS}
         onChange={(originalKey) => update({ originalKey })}
       />
-      <PdfImport onImport={applyImport} onUndo={undoImport} />
+      <SheetImport onImport={applyImport} onUndo={undoImport} />
       <TextField
         label={t.editor.chordPro}
         value={draft.chordPro}

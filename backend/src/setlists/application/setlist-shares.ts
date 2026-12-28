@@ -16,7 +16,7 @@ import type {
 export interface SetlistSharesDependencies {
   readonly shares: SetlistShareRepository;
   readonly setlists: Pick<SetlistRepository, 'latestRevision'>;
-  readonly events: EventLookup;
+  readonly events: Pick<EventLookup, 'get'>;
   readonly sharedEvents: SharedEvents;
   readonly access: MinistryAuthorization;
   readonly sources: SharingSources;
@@ -38,7 +38,8 @@ const shareNotFound = () => new ApplicationError('not-found', 'share-not-found')
 
 /**
  * Repertório publicado compartilhado por link com outros ministérios e pessoas (BR40,
- * ADR-041). Quem pode publicar gera e desativa os links; qualquer conta abre um link ativo.
+ * ADR-041). Quem pode publicar gera e desativa os links; quem tem um link ativo o abre, mesmo
+ * sem conta (ADR-052).
  */
 export class SetlistShares {
   constructor(private readonly deps: SetlistSharesDependencies) {}

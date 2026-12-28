@@ -28,6 +28,8 @@ import type {
   SetlistDraft,
   SetlistRevision,
   SheetKind,
+  RosterEntry,
+  RosterFunctions,
   SongLinks,
   SongTagging,
   SongTheme,
@@ -280,6 +282,29 @@ export interface ArtistSearchInput {
   readonly query: string;
   readonly page: number;
   readonly pageSize: number;
+}
+
+/** O que qualquer pessoa vê de uma música, sem conta (RF05): nunca a cifra nem quem a enviou. */
+export interface PublicSong {
+  readonly title: string;
+  readonly artist: string;
+  readonly originalKey: string;
+}
+
+/** Uma lista pública é de um momento da missa ou de um tempo litúrgico. */
+export type PublicSongFilter =
+  { readonly moment: LiturgicalMoment } | { readonly season: LiturgicalSeason };
+
+/** Os momentos e os tempos que têm música publicada, na ordem do domínio. */
+export interface PublicSongLists {
+  readonly moments: readonly LiturgicalMoment[];
+  readonly seasons: readonly LiturgicalSeason[];
+}
+
+/** À parte do `ApiClient`: não tem sessão, e só as páginas abertas da web a usam (ADR-053). */
+export interface PublicSongsApi {
+  lists(): Promise<PublicSongLists>;
+  songs(filter: PublicSongFilter, page: number): Promise<Page<PublicSong>>;
 }
 
 export interface SongsApi {
@@ -701,6 +726,86 @@ export interface NotificationsApi {
   deviceStatus(): Promise<DeviceReminderStatus>;
 }
 
+/** A escala de uma data do evento (BR59). */
+export interface Roster {
+  readonly entries: readonly RosterEntry[];
+  /** Funções que quem monta a escala já criou antes, para sugerir; vazio para os demais. */
+  readonly usedFunctions: readonly string[];
+}
+
+/** Um evento por vir em que a pessoa está na escala e ainda não respondeu. */
+export interface RosterInvitation extends RosterFunctions {
+  readonly event: MinistryEvent;
+}
+
+export interface RosterReply {
+  readonly answer: 'going' | 'not_going';
+  /** Só com `not_going`; opcional. */
+  readonly reason?: string;
+}
+
+/** Quem toca e canta em cada evento, e se cada pessoa vai (BR59, ADR-054). */
+export interface RostersApi {
+  get(eventId: string): Promise<Roster>;
+  /** Põe a pessoa na escala ou troca as funções dela, sem mudar a resposta que já deu. */
+  assign(eventId: string, userId: string, functions: RosterFunctions): Promise<Roster>;
+  remove(eventId: string, userId: string): Promise<Roster>;
+  /** A resposta da própria pessoa, que pode mudar até o evento começar. */
+  answer(eventId: string, reply: RosterReply): Promise<Roster>;
+  /** Os eventos por vir, de todos os ministérios, que esperam a resposta da pessoa. */
+  pending(): Promise<RosterInvitation[]>;
+}
+
+/** Quem aceitou tocar num evento sem ser do ministério dele. */
+export interface EventGuest {
+  readonly userId: string;
+  readonly displayName: string;
+}
+
+/** Os convidados do evento e quantos links ainda abrem, para quem gerencia eventos (BR62). */
+export interface EventGuests {
+  readonly activeLinks: number;
+  readonly guests: readonly EventGuest[];
+}
+
+/** Quem convidou: o ministério ou, no espaço pessoal, a pessoa. */
+export interface EventHost {
+  readonly name: string;
+  readonly personal: boolean;
+}
+
+/** O que o convite mostra antes de a pessoa decidir, mesmo sem conta. */
+export interface EventInvitationPreview {
+  readonly host: EventHost;
+  readonly event: Pick<
+    MinistryEvent,
+    'title' | 'type' | 'startsAt' | 'endDate' | 'endTime' | 'timezone' | 'location'
+  >;
+}
+
+/** Um evento de que a pessoa participa como convidada. */
+export interface GuestEvent {
+  readonly event: MinistryEvent;
+  readonly host: EventHost;
+}
+
+/** Convites por link para tocar num evento, sem entrar no ministério (BR62, ADR-055). */
+export interface EventGuestsApi {
+  /** Exige gerenciar eventos. */
+  of(eventId: string): Promise<EventGuests>;
+  /** Mais um link; o código só aparece nesta resposta. */
+  createLink(eventId: string): Promise<{ readonly code: string }>;
+  /** Desativa todos os links; quem já aceitou continua. */
+  stopLinks(eventId: string): Promise<void>;
+  /** Quem gerencia eventos tira qualquer convidado; o convidado, só a si mesmo. */
+  remove(eventId: string, userId: string): Promise<void>;
+  preview(code: string): Promise<EventInvitationPreview>;
+  /** Aceita o convite e devolve o evento; repetir não muda nada. */
+  accept(code: string): Promise<MinistryEvent>;
+  /** Todas as datas dos eventos em que a pessoa é convidada, em ordem de início. */
+  mine(): Promise<GuestEvent[]>;
+}
+
 export interface ApiClient {
   readonly session: SessionApi;
   readonly ministries: MinistriesApi;
@@ -712,8 +817,10 @@ export interface ApiClient {
   readonly offline: OfflineApi;
   readonly playlists: PlaylistsApi;
   readonly sharing: SetlistSharingApi;
+  readonly guests: EventGuestsApi;
   readonly plans: PlansApi;
   readonly moderation: ModerationApi;
   readonly admin: AdminApi;
   readonly notifications: NotificationsApi;
+  readonly rosters: RostersApi;
 }

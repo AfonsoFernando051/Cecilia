@@ -77,6 +77,11 @@ export function useEventSubmission(target: EventTarget) {
       queryClient.setQueryData(queryKeys.event(saved.id), saved);
       await refreshOtherDates(queryClient, saved);
       await queryClient.invalidateQueries({ queryKey: queryKeys.events(saved.ministryId) });
+      // A data nova pode ter desfeito as respostas da escala (BR59).
+      if (target.kind === 'existing') {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.roster(saved.id) });
+        await queryClient.invalidateQueries({ queryKey: queryKeys.rosterInvitations });
+      }
       await queryClient.invalidateQueries({ queryKey: queryKeys.locationsOf(saved.ministryId) });
       if (rule) {
         await queryClient.invalidateQueries({ queryKey: queryKeys.recurrences(saved.ministryId) });

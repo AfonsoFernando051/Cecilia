@@ -39,6 +39,8 @@ export {
 export { parseChordPro } from './parser';
 export { withoutRiffs } from './riffs/without-riffs';
 export { convertChordSheet, type ChordSheetConversion } from './sheet-import/convert-chord-sheet';
+export { decodeText } from './sheet-import/decode-text';
+export { readChordProFile, type ChordProFile } from './sheet-import/read-chord-pro-file';
 export { layoutTextRuns, type TextRun } from './sheet-import/layout-text-runs';
 export {
   readPdfRuns,
@@ -84,3 +86,4 @@ export {
 } from './voice/extreme-finder';
 export { measureHeldNote, type HeldNote, type Vibrato } from './voice/held-note';
 export { keyChord } from './key-chord';
+export { transposeSheetText } from './sheet-import/transpose-sheet-text';

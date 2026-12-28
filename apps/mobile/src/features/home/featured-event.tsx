@@ -12,6 +12,7 @@ import { fonts, useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { Ribbon } from '../../ui/ribbon';
 import { Body, Rubric } from '../../ui/text';
+import { ShareEventButton } from '../event-guests/share-event';
 import { CalendarPage } from '../events/calendar-page';
 
 interface FeaturedEventProps {
@@ -19,13 +20,20 @@ interface FeaturedEventProps {
   readonly happeningNow: boolean;
   /** Com o repertório publicado, dá para abrir o modo músico. */
   readonly published: boolean;
+  /** A pessoa gerencia eventos: pode convidar quem vai tocar (BR62). */
+  readonly shareable?: boolean;
 }
 
 /**
  * O evento em destaque. Em andamento, ganha a fita do marcador e o fundo da paleta; a cor fica na
  * folhinha, no status e no botão, e o título continua na cor do texto.
  */
-export function FeaturedEvent({ event, happeningNow, published }: FeaturedEventProps) {
+export function FeaturedEvent({
+  event,
+  happeningNow,
+  published,
+  shareable = false,
+}: FeaturedEventProps) {
   const t = useMessages();
   const router = useRouter();
   const formatDate = useFormatEventDate();
@@ -98,12 +106,16 @@ export function FeaturedEvent({ event, happeningNow, published }: FeaturedEventP
         </View>
       </View>
       <View style={{ gap: spacing[2] }}>
-        <Button
-          label={t.home.openEvent}
-          accessibilityLabel={t.home.openEventNamed(event.title)}
-          icon={ArrowRight}
-          onPress={() => router.push(`/events/${event.id}`)}
-        />
+        <View style={{ flexDirection: 'row', gap: spacing[2] }}>
+          <Button
+            grow
+            label={t.home.openEvent}
+            accessibilityLabel={t.home.openEventNamed(event.title)}
+            icon={ArrowRight}
+            onPress={() => router.push(`/events/${event.id}`)}
+          />
+          {shareable && <ShareEventButton event={event} />}
+        </View>
         {published && (
           <Button
             label={t.events.openMusician}

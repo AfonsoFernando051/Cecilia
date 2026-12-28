@@ -1,6 +1,5 @@
-import { parseChord } from '../chord';
 import { parseKey } from '../key';
-import { NO_CHORD_ANNOTATIONS } from '../no-chord';
+import { markKind, parseChordLine, type Mark } from './chord-line';
 import { isNamedTabStaff } from '../riffs/tab-staff';
 import type { MusicalKey } from '../types';
 import { parseSectionLabel, type SectionLabel } from './section-label';
@@ -17,21 +16,6 @@ export interface ChordSheetConversion {
   readonly chordCount: number;
 }
 
-/** Palavra de uma linha com a coluna em que começa. */
-interface Token {
-  readonly text: string;
-  readonly column: number;
-}
-
-/** Marca de uma linha de acordes: o acorde, a repetição `(2x)` ou a barra `|`. */
-interface Mark extends Token {
-  readonly kind: 'chord' | 'repeat' | 'bar';
-}
-
-const TOKEN_PATTERN = /\S+/g;
-const REPEAT_MARK = /^\(?(?:\d+x|x\d+)\)?$/i;
-/** Barras e parênteses soltos: separam os acordes e não entram na letra. */
-const BAR_MARK = /^(?:\|+|[()])$/;
 const KEY_LINE = /^\s*tom\s*:\s*(\S+)/i;
 const TUNING_LINE = /^\s*(?:afina[cç][aã]o|capotraste|capo)\s*:/i;
 const CREDIT_LINE =
@@ -42,31 +26,6 @@ const NUMBERS_LINE = /^\s*\d+(?:\s+\d+)*\s*$/;
 const STRETCH_RUN = /_{2,}/g;
 /** Marca os sublinhados esticados sem mudar as colunas dos acordes. */
 const STRETCH = '\u0001';
-
-function tokenize(line: string): Token[] {
-  return [...line.matchAll(TOKEN_PATTERN)].map((match) => ({
-    text: match[0],
-    column: match.index,
-  }));
-}
-
-function markKind(text: string): Mark['kind'] | null {
-  if (parseChord(text) !== null || NO_CHORD_ANNOTATIONS.has(text)) return 'chord';
-  if (REPEAT_MARK.test(text)) return 'repeat';
-  if (BAR_MARK.test(text)) return 'bar';
-  return null;
-}
-
-/** Linha só de marcas, com ao menos um acorde; qualquer outra palavra a torna letra. */
-function parseChordLine(line: string): readonly Mark[] | null {
-  const marks: Mark[] = [];
-  for (const token of tokenize(line)) {
-    const kind = markKind(token.text);
-    if (kind === null) return null;
-    marks.push({ ...token, kind });
-  }
-  return marks.some((mark) => mark.kind === 'chord') ? marks : null;
-}
 
 const isChordText = (text: string) => parseChordLine(text) !== null;
 const chordsOf = (marks: readonly Mark[]) => marks.filter((mark) => mark.kind === 'chord');

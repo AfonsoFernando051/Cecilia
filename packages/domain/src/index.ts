@@ -108,6 +108,7 @@ export {
   isEventFinished,
   type EventPhase,
 } from './events/period';
+export { guestInvitationRefusal, type GuestInvitationRefusal } from './events/guests';
 export { EVENT_TYPES, type EventStatus, type EventType, type MinistryEvent } from './events/types';
 export { ACCOUNT_DELETION_GRACE_DAYS } from './identity/account-deletion';
 export {
@@ -365,3 +366,27 @@ export {
   MIN_BPM,
   tempoFromTaps,
 } from './metronome/metronome';
+export {
+  checkRosterAnswer,
+  checkRosterChange,
+  cleanRosterFunctions,
+  ROSTER_ANSWERS,
+  ROSTER_FUNCTION_NAME_MAX,
+  ROSTER_FUNCTIONS,
+  ROSTER_FUNCTIONS_MAX,
+  ROSTER_REASON_MAX,
+  type RosterAnswer,
+  type RosterEntry,
+  type RosterFunction,
+  type RosterFunctions,
+  type RosterFunctionsError,
+  ROSTER_REASON_KEPT_DAYS,
+  rosterAnswersExpire,
+} from './rosters/roster';
+export {
+  dueRosterNotices,
+  ROSTER_NOTICE_DELAY_MS,
+  type DueRosterNotice,
+  type RosterNoticeKind,
+  type RosterNoticeSubject,
+} from './rosters/notices';

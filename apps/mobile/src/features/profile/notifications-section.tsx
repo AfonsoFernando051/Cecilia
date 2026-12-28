@@ -42,7 +42,7 @@ interface ChoicesProps {
   readonly onChange: (next: NotificationPreferences) => void;
 }
 
-/** Os dois avisos: o interruptor e, ligado, quando ele sai. */
+/** Os avisos: o interruptor e, ligado, quando ele sai. */
 function Choices({ preferences, onChange }: ChoicesProps) {
   const text = useMessages().notifications;
   const { setlist, start } = preferences;
@@ -90,6 +90,12 @@ function Choices({ preferences, onChange }: ChoicesProps) {
           onChange={(leadMinutes) => changeStart({ leadMinutes })}
         />
       )}
+      <SwitchRow
+        label={text.roster}
+        value={preferences.roster.enabled}
+        onChange={(enabled) => onChange({ ...preferences, roster: { enabled } })}
+      />
+      {preferences.roster.enabled && <Muted>{text.rosterNote}</Muted>}
     </Panel>
   );
 }

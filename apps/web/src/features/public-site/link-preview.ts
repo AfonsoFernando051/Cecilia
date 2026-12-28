@@ -1,4 +1,5 @@
 import { interfaceMessages as t } from '@missa/i18n';
+import type { GuidePath } from './guides';
 import { siteOrigin } from './site-origin';
 
 export const sitePreview = {
@@ -8,7 +9,19 @@ export const sitePreview = {
 } as const;
 
 // Só os caminhos públicos entram no cartão, sem códigos de acesso ou parâmetros da visita.
-export function linkPreview(path: '/' | '/about' | '/invite' | '/shared-setlist') {
+export function linkPreview(
+  path:
+    | GuidePath
+    | '/transpositor'
+    | '/capotraste'
+    | '/'
+    | '/about'
+    | '/invite'
+    | '/event-invite'
+    | '/shared-setlist'
+    | '/musicas'
+    | `/musicas/${string}`,
+) {
   return {
     ...sitePreview,
     url: new URL(path, siteOrigin),

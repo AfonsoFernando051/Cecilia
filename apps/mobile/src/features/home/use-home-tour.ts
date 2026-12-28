@@ -11,8 +11,8 @@ export function useHomeTour(
 ) {
   const { start, stop, visible, copilotEvents } = useCopilot();
   const [focused, setFocused] = useState(false);
-  const [ministryReady, setMinistryReady] = useState(false);
-  const [searchReady, setSearchReady] = useState(false);
+  const [spaceReady, setSpaceReady] = useState(false);
+  const [shortcutsReady, setShortcutsReady] = useState(false);
   const [autoStart, setAutoStart] = useState<boolean | null>(null);
   const [requested, setRequested] = useState(false);
   const running = useRef(false);
@@ -65,7 +65,7 @@ export function useHomeTour(
   }, [focused, stop, visible]);
 
   useEffect(() => {
-    if (!focused || !ministryReady || !searchReady || autoStart === null || running.current) return;
+    if (!focused || !spaceReady || !shortcutsReady || autoStart === null || running.current) return;
     if (!requested && (!autoStart || attempted.current)) return;
 
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -73,16 +73,16 @@ export function useHomeTour(
       running.current = true;
       attempted.current = true;
       setRequested(false);
-      void start('ministry', scroll.current).catch(() => {
+      void start('space', scroll.current).catch(() => {
         running.current = false;
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [autoStart, focused, ministryReady, requested, scroll, searchReady, start]);
+  }, [autoStart, focused, spaceReady, requested, scroll, shortcutsReady, start]);
 
   return {
-    layoutMinistry: () => setMinistryReady(true),
-    layoutSearch: () => setSearchReady(true),
+    layoutSpace: () => setSpaceReady(true),
+    layoutShortcuts: () => setShortcutsReady(true),
     replay: () => setRequested(true),
   };
 }

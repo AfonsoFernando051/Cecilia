@@ -6,6 +6,7 @@ import { NotificationSettings } from './notification-settings';
 const chosen = {
   setlist: { enabled: false, leadDays: 7, repeatHours: null },
   start: { enabled: true, leadMinutes: 15 },
+  roster: { enabled: false },
 } as const;
 
 describe('NotificationSettings', () => {
@@ -23,5 +24,14 @@ describe('NotificationSettings', () => {
 
     expect(await settings.of('ana')).toEqual(chosen);
     expect(await settings.of('bruno')).toEqual(DEFAULT_NOTIFICATION_PREFERENCES);
+  });
+
+  it('keeps the roster choice when an app from before the roster changes the others', async () => {
+    const settings = new NotificationSettings(new InMemoryPreferences());
+    const { setlist, start } = chosen;
+
+    expect((await settings.change('bruno', { setlist, start })).roster).toEqual({ enabled: true });
+    await settings.change('ana', chosen);
+    expect((await settings.change('ana', { setlist, start })).roster).toEqual({ enabled: false });
   });
 });

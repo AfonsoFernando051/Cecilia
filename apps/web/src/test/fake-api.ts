@@ -220,6 +220,7 @@ const defaults: Record<string, { status: number; body: unknown }> = {
     body: { planId: 'free', entitlements: [...ENTITLEMENTS] },
   },
   // Conta que nunca escolheu: o servidor responde os padrões (BR44).
+  'GET /me/roster-invitations': { status: 200, body: [] },
   'GET /me/notification-preferences': {
     status: 200,
     body: {

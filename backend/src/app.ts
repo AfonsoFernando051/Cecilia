@@ -10,6 +10,7 @@ import type { ApplicationConfig } from './config';
 import { DatabaseModule } from './database/database';
 import { EntitlementsModule } from './entitlements';
 import { EventOccurrencesModule } from './event-occurrences.module';
+import { MemberRostersModule } from './member-rosters.module';
 import { EventsModule } from './events';
 import { HealthController } from './health';
 import { clientAddressFrom, IdentityModule } from './identity';
@@ -22,6 +23,7 @@ import { NotificationsModule } from './notifications';
 import { PlaylistsModule } from './playlists';
 import { Metrics, ObservabilityModule, requestLogging, writeRequestLog } from './observability';
 import type { RequestLog } from './observability';
+import { RostersModule } from './rosters';
 import { SetlistsModule } from './setlists';
 import { SyncModule } from './sync';
 import { UsageModule } from './usage';
@@ -44,7 +46,9 @@ export async function createApp(
       ModerationModule,
       CatalogLinksModule,
       SetlistsModule,
+      RostersModule,
       EventOccurrencesModule,
+      MemberRostersModule,
       PlaylistsModule,
       SyncModule,
       LiturgyModule,

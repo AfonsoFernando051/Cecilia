@@ -1520,3 +1520,98 @@ OpenAPI 0.32.0.
 - As músicas repetidas que já existem continuam sem associação até a moderação associá-las.
 - A tablatura não é transposta. O riff avisa em que tom foi escrito na página da música e no modo músico dela; no modo músico de um evento não há esse aviso.
 - Desfazer a migração perde as associações; as músicas continuam.
+
+## ADR-052 — Repertório por link sem conta (BR40, DEM-120)
+**Aceita** em 27/12/2026, a pedido do usuário. Muda o [ADR-041](#adr-041--repertório-compartilhado-por-link-dem-067), que pedia uma sessão para abrir o link.
+
+**Contexto.** O link é enviado em grupos de mensagem, e quem o recebia precisava criar uma conta para ver a lista. A sessão não protegia o conteúdo: qualquer pessoa cria uma conta, e o código já era a credencial.
+
+**Decisão.**
+- `GET /shared-setlists/{code}` passa a ser público. O que ele devolve não muda: só a última publicação, sem local, membros, rascunho nem identificador do evento. As outras rotas do evento seguem com 401 sem sessão.
+- O servidor não lê a sessão nessa rota. Uma sessão vencida no aparelho não fecha o link, e a abertura não fica ligada a uma conta.
+- `AuthorizedRequests.sendPublic`, no cliente, pede sem renovar nem encerrar a sessão. Sem isso, o app respondia 401 a si mesmo antes de falar com o servidor.
+- Quem não tem conta vê e toca. "Criar evento com este repertório" e "Salvar como playlist" dão lugar ao convite para entrar ou criar a conta, na mesma página, sem perder o código.
+- No app, o afinador fica fora do modo músico de quem não tem sessão, porque a rota dele pede uma. Na web, ele é público (BR27).
+
+**Alternativas.** Mostrar só os títulos sem conta: não serviria a quem vai tocar. Exigir conta só nos links antigos: pediria uma coluna e duas regras, e o código já vale para quem o tiver.
+
+**Limites.**
+- Os links gerados antes também abrem sem conta. Quem não quiser isso usa "Parar de compartilhar".
+- Quem tem o link pode encaminhá-lo, como antes. Não há prazo nem contagem de aberturas.
+- A rota não tem limite de pedidos por endereço. O código tem 24 bytes aleatórios e não se acha por tentativa, mas um link muito divulgado gera leitura no banco a cada abertura.
+- Um app anterior à v1.2.0 continua pedindo a entrada.
+
+OpenAPI 0.40.0. Sem migração e sem biblioteca nova.
+
+## ADR-053 — Listas públicas de músicas, montadas no servidor da web (RF50, DEM-119)
+**Aceita** em 28/12/2026. O usuário pediu as páginas públicas; o desenho é de Claude.
+
+**Contexto.** Os buscadores leem o HTML, e a Biblioteca só existe depois de entrar. As telas da web buscam os dados no navegador, com a sessão.
+
+**Decisão.**
+- Duas rotas sem conta no `catalog`: `GET /public-songs/lists` diz quais momentos e tempos têm música, e `GET /public-songs` traz uma lista por vez, em páginas de 100. A resposta tem só título, artista e tom, sem identificador, cifra nem quem enviou. Pedir sem momento nem tempo é recusado: a rota não entrega o acervo de uma vez.
+- `PublicSongsApi` fica fora do `ApiClient`, porque não tem sessão e só a web a usa. `providers/public-songs.ts` escolhe o adaptador: a API ou, na demonstração, as músicas fictícias.
+- As páginas são componentes de servidor. A web fala com a API pela rede interna, no endereço já fixado no build (`API_PROXY_TARGET`), sem cookie, e guarda a resposta por 10 minutos.
+- Os endereços são em português, porque aparecem no resultado da busca. Trocar um deles quebra links já indexados.
+- Se a API falha, a página responde 500 com uma mensagem, e o buscador tenta depois. O endereço que não é de uma lista responde 404.
+
+**Alternativas.** Abrir `GET /songs` sem conta: exporia busca, identificadores, links e marcações. Gerar as páginas no build: a API não está ao alcance do build, e uma música retirada ficaria no ar até a próxima publicação.
+
+**Limites.**
+- Uma música retirada da Biblioteca some das listas em cerca de 10 minutos, e no buscador só quando ele ler a página de novo.
+- Quem quiser copiar os títulos consegue, uma lista por vez.
+- A API precisa ser publicada antes da web, ou as listas e o sitemap respondem erro até ela subir.
+
+## ADR-054 — Escala de músicos por data, com avisos pela rotina que já existe (BR59, BR60, DEM-145)
+**Aceita** em 28/12/2026. O usuário aprovou as regras; o desenho é de Claude.
+
+**Contexto.** O ministério combinava quem toca fora do app. A escala depende dos eventos, dos membros e dos avisos, que já são módulos separados.
+
+**Decisão.**
+- Módulo novo `rosters`, com a tabela `roster_entries` (evento e pessoa como chave). Ele usa `Events` e `MinistryAccess`, e não lê as tabelas deles. O nome vem de quem participa hoje: quem saiu some da escala.
+- Uma pessoa por pedido (`PUT` e `DELETE /events/{id}/roster/{userId}`), em vez de trocar a escala inteira: duas pessoas da coordenação podem montá-la ao mesmo tempo sem uma apagar o que a outra fez. Toda escrita devolve a escala como ficou.
+- As funções da lista são códigos, traduzidos no app; as criadas são texto e ficam à parte. O app sugere as que a mesma pessoa já criou.
+- O servidor tira o motivo da resposta para quem não pode lê-lo. As respostas saem com `no-store`, e o motivo nunca vai para logs nem avisos.
+- `GET /me/roster-invitations` junta o que falta responder em todos os ministérios. Sem ele, quem não ativou os avisos não saberia, porque a conta abre sempre no espaço pessoal (BR20).
+- Os avisos seguem o ADR-044: uma rodada por minuto decide na hora, e `notification_deliveries` garante um envio só. É uma rotina à parte (`roster_notices`), para uma falha nela não segurar os lembretes. Quem entra e sai da escala no mesmo minuto não recebe nada.
+- `OccurrenceRosters` diz ao módulo de eventos quais ocorrências têm alguém escalado, para a repetição não as apagar (BR43).
+- Sair do ministério apaga a pessoa das escalas dele, e transferir o evento apaga a escala (ajuste de 28/12/2026). Antes, as linhas só ficavam escondidas: a coordenação do destino lia o motivo dado à da origem, e quem voltava reaparecia com a resposta antiga. As portas são `EventRosters`, no módulo de eventos, e `MemberRosters`, no de ministérios, ligadas na composição para não haver ciclo. A saída temporária por exclusão de conta (ADR-022) não apaga nada até a exclusão valer.
+- Um nome escrito à mão igual ao de uma função da lista vira a função da lista. O formulário faz isso, porque os nomes são da tradução.
+- Mudar a data, o horário ou o término de um evento por vir pede as respostas de novo (ajuste de 28/12/2026). A regra é `rosterAnswersExpire`, no domínio, usada pelo servidor, pela simulação e pelas telas, que avisam antes de salvar. Quem fez a mudança mantém a própria resposta. `rescheduled_at` guarda o instante, e `announces_reschedule` marca de onde sai o aviso `roster-rescheduled`: numa mudança de várias datas, só da primeira de cada pessoa, para ela não receber um aviso por data.
+- O motivo é apagado 30 dias depois do evento, por uma rotina de hora em hora (`roster_reason_purge`). As funções e as respostas ficam, como histórico do ministério.
+- Um app anterior à escala grava as preferências de avisos sem a escolha dela, e o servidor mantém a que estava.
+
+**Alternativas.** Guardar a escala no evento: mudaria a versão dele e daria conflito com quem o edita. Enviar o aviso no próprio pedido: um serviço de push lento seguraria a tela, e um erro perderia o aviso. Escala copiada para as datas seguintes: não foi pedida.
+
+**Limites.**
+- A escala pede conexão: não entra na cópia offline.
+- Dois "Não posso" no mesmo evento substituem um ao outro na bandeja do Android. A tela do evento mostra todos.
+- Um servidor desfeito para antes desta migração perde as escalas.
+
+OpenAPI 0.42.0. Migrações `1796601600000_event-rosters` e `1796688000000_roster-rescheduled`. Sem biblioteca nova.
+
+## ADR-055 — Convidados de um evento, sem entrar no ministério (BR62, DEM-147)
+**Aceita** em 28/12/2026, a pedido do usuário; o desenho é de Claude.
+
+**Contexto.** Até aqui, só quem participa do ministério lia um evento (BR03). O link do repertório (ADR-041) mostra as músicas, mas não põe a pessoa no evento: ela não o encontra na agenda nem o baixa.
+
+**Decisão.**
+- O convidado é um conceito do módulo `events`, em `event_guests` e `event_guest_links`. Não é um membro com papel: assim nenhuma consulta de membros, escala, avisos ou capacidades precisa saber dele.
+- `Events.get` continua exigindo participação no ministério. Só `Events.open` aceita o convidado, e só quatro leituras o usam: o evento, o repertório, a cópia offline e o arquivo do repertório publicado. Uma rota nova fica fechada ao convidado até alguém escolher `open`.
+- No repertório, o convidado não tem capacidade nenhuma: recebe o publicado, nunca o rascunho.
+- O acesso é guardado pela primeira data do evento e pelo ministério que convidou. Vale para todas as datas (BR39) e deixa de valer se o evento mudar de ministério, sem precisar apagar nada na transferência.
+- O link segue os outros: 24 bytes aleatórios, só o hash no banco, código no fragmento do endereço. `GET /event-invitations/{code}` é público, como no ADR-052; aceitar pede sessão.
+- Ao abrir a tela de compartilhar, um link novo é gerado, porque o servidor não sabe mostrar de novo um anterior.
+- A ocorrência de uma repetição com convidado ou link não é apagada quando a regra muda (BR43).
+
+**Alternativas.** Um papel "Convidado" no ministério: abriria os outros eventos e a lista de membros. Pôr o convidado na escala: ela é de quem participa do ministério, e o convite não diz a função. Reaproveitar o link do repertório: ele é aberto a qualquer pessoa e não registra quem aceitou.
+
+**Limites.**
+- Quem tem o link pode encaminhá-lo, e não há limite de quantas pessoas aceitam. A coordenação vê quem entrou e pode tirar.
+- O link mostra o local do evento a quem o tiver, ao contrário do link do repertório.
+- A coordenação não é avisada quando alguém aceita, e o convidado não recebe os lembretes do evento.
+- Tirar alguém não alcança a cópia offline num aparelho sem rede, como no BR12.
+- Os apps instalados antes desta versão abrem o convite no navegador.
+- Um servidor desfeito para antes desta migração perde os convidados e os links.
+
+OpenAPI 0.43.0. Migração `1796691600000_event-guests`. Sem biblioteca nova.

@@ -5,6 +5,7 @@ import { createContext, type MockSettings } from './context';
 import { createDatabase, type MockDatabase } from './database';
 import { createNotificationsApi } from './modules/notifications';
 import { createAdminApi } from './modules/admin';
+import { createEventGuestsApi } from './modules/event-guests';
 import { createEventsApi } from './modules/events';
 import { createLiturgyApi } from './modules/liturgy';
 import { createMinistriesApi } from './modules/ministries';
@@ -13,6 +14,7 @@ import { createOfflineApi } from './modules/offline';
 import { createPlansApi } from './modules/plans';
 import { createPlaylistsApi } from './modules/playlists';
 import { createRecurrencesApi } from './modules/recurrences';
+import { createRostersApi } from './modules/rosters';
 import { createSessionApi } from './modules/session';
 import { createSetlistsApi } from './modules/setlists';
 import { createSharingApi } from './modules/sharing';
@@ -84,10 +86,12 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     offline: createOfflineApi(ctx),
     playlists: createPlaylistsApi(ctx),
     sharing: createSharingApi(ctx),
+    guests: createEventGuestsApi(ctx),
     plans: createPlansApi(ctx),
     moderation: createModerationApi(ctx),
     admin: createAdminApi(ctx),
     notifications: createNotificationsApi(ctx),
+    rosters: createRostersApi(ctx),
   };
 
   const controls: MockControls = {

@@ -13,6 +13,7 @@ import {
   type RepeatErrors,
   type RepeatValues,
 } from './repeat-choice';
+import { useEventPermissions } from './use-event-permissions';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -69,6 +70,7 @@ export function useRecurrenceChange(event: MinistryEvent, recurrence: EventRecur
   const t = useMessages();
   const api = useApi();
   const queryClient = useQueryClient();
+  const { isPersonalSpace } = useEventPermissions(event.ministryId);
   const [errors, setErrors] = useState<RecurrenceChangeErrors>({});
   const [failure, setFailure] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
@@ -100,6 +102,8 @@ export function useRecurrenceChange(event: MinistryEvent, recurrence: EventRecur
         queryClient.invalidateQueries({ queryKey: queryKeys.recurrences(event.ministryId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.recurrence(recurrence.id) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.anyEvent }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.anyRoster }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.rosterInvitations }),
       ]);
       return { kept, releasedCount };
     } catch (caught) {
@@ -133,7 +137,11 @@ export function useRecurrenceChange(event: MinistryEvent, recurrence: EventRecur
     );
   };
 
+  /** O horário novo desfaz as respostas de quem está na escala (BR59); no espaço pessoal não há. */
+  const asksRosterAgain = ({ time, timezone }: RecurrenceChangeValues) =>
+    !isPersonalSpace && (time !== recurrence.startTime || timezone !== recurrence.timezone);
+
   const end = () => run(() => api.recurrences.end(recurrence.id, fromDate, recurrence.version));
 
-  return { fromDate, errors, failure, pending, change, end };
+  return { asksRosterAgain, fromDate, errors, failure, pending, change, end };
 }

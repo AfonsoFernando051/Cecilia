@@ -26,7 +26,7 @@ import {
   type SongTarget,
   useMessages,
 } from '@missa/app-core';
-import { PdfImport } from '../pdf-import/pdf-import';
+import { SheetImport } from '../sheet-import/sheet-import';
 import { ArtistFields } from './artist-fields';
 import { MelodyFields } from './melody-fields';
 
@@ -133,7 +133,7 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
             </option>
           ))}
         </SelectField>
-        <PdfImport onImport={applyImport} onUndo={undoImport} />
+        <SheetImport onImport={applyImport} onUndo={undoImport} />
         <TextAreaField
           label={t.editor.chordPro}
           rows={12}

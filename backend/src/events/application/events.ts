@@ -7,17 +7,21 @@ import {
   isEventFinished,
   detachesFromRule,
   seriesIdOf,
+  rosterAnswersExpire,
 } from '@missa/domain';
 import type { MinistryEvent } from '@missa/domain';
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError, requireFound } from '../../kernel/application/errors';
 import type { Transactions } from '../../kernel/application/ports';
+import { hostedSeriesOf } from './hosted-series';
 import type {
   DateMove,
   EventDate,
   EventFields,
+  EventGuestRepository,
   EventLocation,
   EventRepository,
+  EventRosters,
   Linked,
   LocationRepository,
   MinistryAuthorization,
@@ -49,9 +53,17 @@ const requirePeriod = (event: Parameters<typeof checkEventPeriod>[0]) =>
 export interface EventsDependencies {
   readonly events: EventRepository;
   readonly locations: LocationRepository;
+  readonly rosters: EventRosters;
+  readonly guests: Pick<EventGuestRepository, 'isGuest'>;
   readonly access: MinistryAuthorization;
   readonly transactions: Transactions;
   readonly clock: Clock;
+}
+
+/** O evento e como a pessoa chegou a ele: pelo ministério ou por um convite (BR62). */
+export interface OpenedEvent {
+  readonly event: MinistryEvent;
+  readonly guest: boolean;
 }
 
 export class Events {
@@ -66,6 +78,30 @@ export class Events {
     const event = requireFound(await this.deps.events.find(eventId, lock));
     await this.deps.access.requireMember(userId, event.ministryId);
     return event;
+  }
+
+  /**
+   * O evento para ler, também para quem foi convidado a tocar nele (BR62). Tudo que escreve, ou
+   * mostra algo do ministério, usa `get`, que recusa o convidado.
+   */
+  async open(userId: string, eventId: string, lock?: 'read'): Promise<OpenedEvent> {
+    const event = requireFound(await this.deps.events.find(eventId, lock));
+    if (await this.isMember(userId, event.ministryId)) return { event, guest: false };
+    if (await this.deps.guests.isGuest(hostedSeriesOf(event), userId)) {
+      return { event, guest: true };
+    }
+    throw new ApplicationError('forbidden');
+  }
+
+  /** Dos eventos, os que ainda vão acontecer em ministérios de que a pessoa participa hoje. */
+  async upcomingOf(userId: string, eventIds: readonly string[]): Promise<MinistryEvent[]> {
+    const events = await this.deps.events.upcoming(eventIds, this.deps.clock.now());
+    const ministryIds = [...new Set(events.map(({ ministryId }) => ministryId))];
+    const allowed = new Set<string>();
+    for (const ministryId of ministryIds) {
+      if (await this.isMember(userId, ministryId)) allowed.add(ministryId);
+    }
+    return events.filter(({ ministryId }) => allowed.has(ministryId));
   }
 
   /**
@@ -155,6 +191,8 @@ export class Events {
       });
       if (updated) {
         if (renamed) await this.deps.events.renameOtherDates(updated);
+        if (rosterAnswersExpire(event, updated, this.deps.clock.now()))
+          await this.deps.rosters.askAgain([eventId], userId);
         return updated;
       }
       // Sem linha: alguém mudou o evento entre a leitura e a gravação. A releitura acontece
@@ -164,7 +202,10 @@ export class Events {
     });
   }
 
-  /** Leva todas as datas do evento, com o repertório, que é um só (BR03, BR39). */
+  /**
+   * Leva todas as datas do evento, com o repertório, que é um só (BR03, BR39). A escala fica para
+   * trás: é das pessoas da origem, e o motivo de quem não vai é só para quem a gerencia (BR59).
+   */
   transfer(
     userId: string,
     eventId: string,
@@ -189,6 +230,7 @@ export class Events {
         const location = await this.deps.locations.findOrCreate(destinationId, date.location);
         moves.push({ eventId: date.id, locationId: location.id });
       }
+      await this.deps.rosters.discard(moves.map((move) => move.eventId));
       const moved = await this.deps.events.moveDates(destinationId, moves);
       return requireFound(moved.find(({ id }) => id === eventId));
     });
@@ -216,6 +258,16 @@ export class Events {
       if (error) throw new ApplicationError('invalid', error);
       return (await this.deps.events.finishScheduled(eventId, now)) ?? event;
     });
+  }
+
+  private async isMember(userId: string, ministryId: string): Promise<boolean> {
+    try {
+      await this.deps.access.requireMember(userId, ministryId);
+      return true;
+    } catch (error) {
+      if (error instanceof ApplicationError) return false;
+      throw error;
+    }
   }
 
   private async manageable(

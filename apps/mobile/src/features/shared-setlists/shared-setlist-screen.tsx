@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
+import { Panel } from '../../ui/panel';
 import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState, StatusMessage } from '../../ui/states';
 import { Body, Heading, Muted, Rubric, Strong } from '../../ui/text';
@@ -21,20 +22,41 @@ import { SharedMusicianScreen } from '../musician/musician-screen';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+/** Quem abriu o link sem conta: vê e toca, e entra para usar as músicas. */
+interface Visitor {
+  readonly onSignIn: () => void;
+  readonly onCreateAccount: () => void;
+}
+
 /**
- * O repertório que um link abre, para ver, tocar e usar (BR40). O modo músico abre sobre esta
- * tela e volta a ela.
+ * O repertório que um link abre, para ver, tocar e, com uma conta, usar (BR40). O modo músico
+ * abre sobre esta tela e volta a ela.
  */
-export function SharedSetlistScreen({ code }: { code: string }) {
+export function SharedSetlistScreen({
+  code,
+  visitor = null,
+}: {
+  code: string;
+  visitor?: Visitor | null;
+}) {
   const t = useMessages();
   const shared = useSharedSetlist(code);
   const [playing, setPlaying] = useState(false);
-  if (playing) return <SharedMusicianScreen code={code} onExit={() => setPlaying(false)} />;
+  if (playing) {
+    return (
+      <SharedMusicianScreen
+        code={code}
+        signedIn={visitor === null}
+        onExit={() => setPlaying(false)}
+      />
+    );
+  }
   return (
     <Screen
       title={shared.data?.event.title ?? t.sharedSetlist.title}
       eyebrow={t.sharedSetlist.title}
-      back
+      // Quem chegou pelo link sem conta não tem tela anterior no app.
+      back={visitor === null}
     >
       {shared.isPending && <LoadingState label={t.sharedSetlist.opening} />}
       {isNotOpening(shared.error) ? (
@@ -45,7 +67,13 @@ export function SharedSetlistScreen({ code }: { code: string }) {
       ) : (
         shared.isError && <ErrorState error={shared.error} onRetry={() => void shared.refetch()} />
       )}
-      {shared.data && <SharedSetlistDetails shared={shared.data} onPlay={() => setPlaying(true)} />}
+      {shared.data && (
+        <SharedSetlistDetails
+          shared={shared.data}
+          onPlay={() => setPlaying(true)}
+          visitor={visitor}
+        />
+      )}
     </Screen>
   );
 }
@@ -53,9 +81,11 @@ export function SharedSetlistScreen({ code }: { code: string }) {
 function SharedSetlistDetails({
   shared,
   onPlay,
+  visitor,
 }: {
   shared: SharedSetlistDto;
   onPlay: () => void;
+  visitor: Visitor | null;
 }) {
   const t = useMessages();
   const { spacing, colors } = useTheme();
@@ -108,8 +138,21 @@ function SharedSetlistDetails({
           ))}
         </View>
       )}
-      {items.length > 0 && <UseShared shared={shared} />}
+      {items.length > 0 &&
+        (visitor ? <InviteVisitor visitor={visitor} /> : <UseShared shared={shared} />)}
     </>
+  );
+}
+
+function InviteVisitor({ visitor }: { visitor: Visitor }) {
+  const t = useMessages();
+  return (
+    <Panel>
+      <Heading>{t.sharedSetlist.visitor.heading}</Heading>
+      <Muted>{t.sharedSetlist.visitor.hint}</Muted>
+      <Button label={t.auth.createAccount} onPress={visitor.onCreateAccount} />
+      <Button label={t.about.haveAccount} variant="outline" onPress={visitor.onSignIn} />
+    </Panel>
   );
 }
 

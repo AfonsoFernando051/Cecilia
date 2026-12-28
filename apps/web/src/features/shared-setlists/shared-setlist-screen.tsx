@@ -19,8 +19,22 @@ import { Button, ButtonLink } from '../../components/ui/button';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** O repertório que um link abre, para ver, tocar e usar (BR40). */
-export function SharedSetlistScreen({ code, onPlay }: { code: string; onPlay: () => void }) {
+/** Quem abriu o link sem conta: vê e toca, e entra para usar as músicas. */
+interface Visitor {
+  readonly onSignIn: () => void;
+  readonly onCreateAccount: () => void;
+}
+
+/** O repertório que um link abre, para ver, tocar e, com uma conta, usar (BR40). */
+export function SharedSetlistScreen({
+  code,
+  onPlay,
+  visitor = null,
+}: {
+  code: string;
+  onPlay: () => void;
+  visitor?: Visitor | null;
+}) {
   const t = useMessages();
   const shared = useSharedSetlist(code);
   if (shared.isPending) return <LoadingState label={t.sharedSetlist.opening} />;
@@ -32,15 +46,17 @@ export function SharedSetlistScreen({ code, onPlay }: { code: string; onPlay: ()
   if (shared.isError) {
     return <ErrorState error={shared.error} onRetry={() => void shared.refetch()} />;
   }
-  return <SharedSetlistDetails shared={shared.data} onPlay={onPlay} />;
+  return <SharedSetlistDetails shared={shared.data} onPlay={onPlay} visitor={visitor} />;
 }
 
 function SharedSetlistDetails({
   shared,
   onPlay,
+  visitor,
 }: {
   shared: SharedSetlistDto;
   onPlay: () => void;
+  visitor: Visitor | null;
 }) {
   const t = useMessages();
   const formatDate = useFormatEventDate();
@@ -102,8 +118,25 @@ function SharedSetlistDetails({
           </ol>
         )}
       </section>
-      {items.length > 0 && <UseShared shared={shared} />}
+      {items.length > 0 &&
+        (visitor ? <InviteVisitor visitor={visitor} /> : <UseShared shared={shared} />)}
     </article>
+  );
+}
+
+function InviteVisitor({ visitor }: { visitor: Visitor }) {
+  const t = useMessages();
+  return (
+    <section className="panel grid gap-3 p-5" aria-labelledby="visitor-title">
+      <h2 id="visitor-title">{t.sharedSetlist.visitor.heading}</h2>
+      <p className="text-muted-foreground">{t.sharedSetlist.visitor.hint}</p>
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={visitor.onCreateAccount}>{t.auth.createAccount}</Button>
+        <Button variant="outline" onClick={visitor.onSignIn}>
+          {t.about.haveAccount}
+        </Button>
+      </div>
+    </section>
   );
 }
 

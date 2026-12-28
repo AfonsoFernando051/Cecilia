@@ -5,6 +5,7 @@ import {
   COORDINATOR,
   InMemoryInvitations,
   InMemoryMemberships,
+  RecordingMemberRosters,
   MINISTRY,
   MUSICIAN,
   twoMembers,
@@ -15,6 +16,7 @@ describe('Memberships', () => {
   let memberships: InMemoryMemberships;
   let invitations: InMemoryInvitations;
   let transactions: RecordingTransactions;
+  let rosters: RecordingMemberRosters;
   let useCase: Memberships;
 
   beforeEach(async () => {
@@ -27,12 +29,18 @@ describe('Memberships', () => {
       createdBy: COORDINATOR,
     });
     transactions = new RecordingTransactions();
-    useCase = new Memberships(memberships, invitations, transactions);
+    rosters = new RecordingMemberRosters();
+    useCase = new Memberships({ memberships, invitations, rosters, transactions });
   });
 
   it('changes nobody and no permission in a personal space', async () => {
     const space = new InMemoryMemberships(twoMembers(), { ...MINISTRY, kind: 'personal' });
-    const personal = new Memberships(space, invitations, transactions);
+    const personal = new Memberships({
+      memberships: space,
+      invitations,
+      rosters,
+      transactions,
+    });
 
     for (const change of [
       { kind: 'revoke-member', memberId: 'member-2' },
@@ -54,6 +62,16 @@ describe('Memberships', () => {
       code: 'last-admin',
     });
     expect(memberships.saved).toEqual([]);
+  });
+
+  it('takes who leaves off the rosters of the ministry, and nobody else (BR59)', async () => {
+    const promote = { kind: 'assign-role', memberId: 'member-2', roleId: 'role-coord' } as const;
+    await useCase.change(COORDINATOR, MINISTRY.id, promote);
+    expect(rosters.discarded).toEqual([]);
+
+    await useCase.change(COORDINATOR, MINISTRY.id, { kind: 'revoke-member', memberId: 'member-2' });
+
+    expect(rosters.discarded).toEqual([{ userId: MUSICIAN, ministryId: MINISTRY.id }]);
   });
 
   it('answers not found for a member who is not in the ministry', async () => {

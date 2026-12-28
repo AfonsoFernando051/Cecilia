@@ -25,13 +25,13 @@ Consulta em 23/12/2026. Os downloads são as faixas públicas da Google Play.
 | [Santacifra](https://play.google.com/store/apps/details?id=com.santacifra.app) | Cifras, Bíblia, liturgia e terço | 5 mil+, nota 4,7 | Planos premium |
 | [Canta Igreja](https://canta.app/) | 2.400 letras sem internet e livreto | Não consultado | Grátis, sem anúncios |
 
-O espaço do Cecília é a combinação de biblioteca litúrgica, repertório do grupo e uso gratuito. O Canta Igreja deixa abrir um repertório compartilhado no navegador, sem conta; o Cecília pede conta (BR40).
+O espaço do Cecília é a combinação de biblioteca litúrgica, repertório do grupo e uso gratuito. O Canta Igreja deixa abrir um repertório compartilhado no navegador, sem conta; o Cecília também, a partir da v1.2.0 (BR40).
 
 ## Canais, em ordem
 
 1. **Ministérios conhecidos.** Montar com cada coordenador o repertório do próximo domingo.
 2. **Convite e repertório por link.** O link enviado no WhatsApp tem prévia com título, descrição e imagem (BR56).
-3. **Busca no Google.** A apresentação em `/about` é a primeira página aberta. Páginas por momento e tempo litúrgico dependem da DEM-119.
+3. **Busca no Google.** Abrem sem conta a apresentação em `/about` e as listas de músicas por momento da missa e tempo litúrgico em `/musicas` (RF50), todas no sitemap.
 4. **Vídeos curtos.** Repertório montado com o cronômetro na tela, troca de tom na hora, celular em modo avião, "o que cantar neste domingo".
 5. **Dioceses.** Oficina de 30 minutos em formações de música litúrgica, como a de [Votorantim, em 24 e 25/04/2027](https://arquidiocesesorocaba.org.br/formacao-arquidiocesana-de-musica-liturgica/).
 6. **Anúncio de busca.** Só depois que o piloto mostrar que as pessoas voltam. O Google trata religião como [categoria sensível](https://support.google.com/adspolicy/answer/16701958?hl=en): sem listas próprias nem remarketing; usar palavras-chave.

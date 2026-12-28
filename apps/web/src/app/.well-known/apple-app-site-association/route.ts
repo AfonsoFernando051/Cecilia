@@ -6,8 +6,8 @@ export function GET() {
       details: [
         {
           appIDs: [`${team}.br.com.cecilia`],
-          // Convite e repertório compartilhado (BR40) abrem no app; o resto fica na web.
-          components: [{ '/': '/invite' }, { '/': '/shared-setlist' }],
+          // Os convites e o repertório compartilhado (BR40, BR62) abrem no app; o resto, na web.
+          components: [{ '/': '/invite' }, { '/': '/event-invite' }, { '/': '/shared-setlist' }],
         },
       ],
     },

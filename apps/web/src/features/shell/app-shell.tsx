@@ -69,11 +69,11 @@ function MinistrySwitcher() {
         {t.navigation.currentMinistry}
       </label>
       <select
-        data-home-tour="ministry"
+        data-home-tour="space"
         id={id}
         value={active?.ministry.id ?? ''}
         onChange={(e) => select(e.currentTarget.value)}
-        className="text-sm font-semibold"
+        className="scroll-mt-5 text-sm font-semibold"
       >
         {ministries.map((m) => (
           <option key={m.ministry.id} value={m.ministry.id}>
@@ -201,6 +201,7 @@ function Sidebar() {
                 <li key={href}>
                   <Link
                     href={href}
+                    data-home-tour={href}
                     className="nav-link"
                     aria-current={isCurrent(pathname, href) ? 'page' : undefined}
                   >
@@ -304,6 +305,7 @@ function BottomBar() {
           <li key={href}>
             <Link
               href={href}
+              data-home-tour={href}
               className="bottom-link"
               aria-current={isCurrent(pathname, href) ? 'page' : undefined}
             >

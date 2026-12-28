@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.39.0
+  version: 0.43.0
 servers:
   - url: /api/v1
 security:
@@ -1367,6 +1367,81 @@ paths:
           description: Versão da repetição desatualizada (stale-recurrence).
         '428':
           description: Cabeçalho If-Match ausente.
+  /public-songs/lists:
+    get:
+      operationId: getPublicSongLists
+      summary: Momentos da missa e tempos litúrgicos que têm música publicada, sem conta.
+      security: []
+      responses:
+        '200':
+          description: As listas que têm música, na ordem da missa e do ano litúrgico
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [moments, seasons]
+                properties:
+                  moments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LiturgicalMoment'
+                  seasons:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LiturgicalSeason'
+  /public-songs:
+    get:
+      operationId: listPublicSongs
+      summary: Uma lista pública, por momento da missa ou por tempo litúrgico, sem conta.
+      description: >-
+        Exige exatamente um entre `moment` e `season`. Traz 100 músicas por página, em ordem de
+        título; o mesmo título do mesmo artista aparece uma vez. Nunca traz a cifra.
+      security: []
+      parameters:
+        - name: moment
+          in: query
+          schema:
+            $ref: '#/components/schemas/LiturgicalMoment'
+        - name: season
+          in: query
+          schema:
+            $ref: '#/components/schemas/LiturgicalSeason'
+        - name: page
+          in: query
+          description: Valores menores que 1 viram 1.
+          schema:
+            type: integer
+            maximum: 10000
+            default: 1
+      responses:
+        '200':
+          description: Página da lista
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, pageSize, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [title, artist, originalKey]
+                      properties:
+                        title:
+                          type: string
+                        artist:
+                          type: string
+                        originalKey:
+                          type: string
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /artists:
     get:
       operationId: searchArtists
@@ -2293,8 +2368,9 @@ paths:
           type: string
     get:
       operationId: openSharedSetlist
+      security: []
       summary: >-
-        O repertório que um link abre, para qualquer conta com sessão (BR40, ADR-041): a
+        O repertório que um link abre, com ou sem conta (BR40, ADR-041, ADR-052): a
         última revisão publicada, com o nome, o tipo e a data do evento e quem compartilhou,
         sem local nem pessoas. Músicas retiradas ficam de fora.
       description: >-
@@ -2311,8 +2387,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SharedSetlist'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
   /events/{eventId}/offline-manifest:
@@ -2631,6 +2705,327 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /me/guest-events:
+    get:
+      operationId: listGuestEvents
+      summary: Todas as datas dos eventos em que a própria pessoa é convidada a tocar (BR62).
+      responses:
+        '200':
+          description: Em ordem de início
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [event, host]
+                  properties:
+                    event:
+                      $ref: '#/components/schemas/Event'
+                    host:
+                      $ref: '#/components/schemas/EventHost'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /events/{eventId}/guests:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: listEventGuests
+      summary: Quem aceitou tocar no evento e quantos links ainda abrem. Exige manage_events (BR62, ADR-055).
+      responses:
+        '200':
+          description: Convidados, por nome
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [activeLinks, guests]
+                properties:
+                  activeLinks:
+                    type: integer
+                  guests:
+                    type: array
+                    items:
+                      type: object
+                      required: [userId, displayName]
+                      properties:
+                        userId:
+                          type: string
+                          format: uuid
+                        displayName:
+                          type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events/{eventId}/guests/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: removeEventGuest
+      summary: >-
+        Tira um convidado, com manage_events, ou a própria pessoa sai do evento. Repetir não muda
+        nada. Quem foi tirado só volta com um link criado depois.
+      responses:
+        '204':
+          description: Fora do evento
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events/{eventId}/guest-links:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: createEventGuestLink
+      summary: Mais um link que convida a tocar no evento. Exige manage_events (BR62).
+      responses:
+        '201':
+          description: O código aparece só nesta resposta
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code]
+                properties:
+                  code:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Evento cancelado (event-cancelled) ou terminado (event-over).
+    delete:
+      operationId: stopEventGuestLinks
+      summary: Desativa os links de todas as datas; quem já aceitou continua. Exige manage_events.
+      responses:
+        '204':
+          description: Nenhum link abre mais
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /event-invitations/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: previewEventInvitation
+      security: []
+      summary: >-
+        Para o que o link convida, com ou sem conta (BR62, ADR-055). Não dá acesso ao evento.
+      responses:
+        '200':
+          description: O evento e quem convidou
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [host, event]
+                properties:
+                  host:
+                    $ref: '#/components/schemas/EventHost'
+                  event:
+                    type: object
+                    required: [title, type, startsAt, endDate, endTime, timezone, location]
+                    properties:
+                      title:
+                        type: string
+                      type:
+                        type: string
+                      startsAt:
+                        type: string
+                        format: date-time
+                      endDate:
+                        type: [string, 'null']
+                        format: date
+                      endTime:
+                        type: [string, 'null']
+                      timezone:
+                        type: string
+                      location:
+                        type: string
+        '404':
+          description: Código desconhecido, desativado ou de evento que mudou de ministério (event-invitation-not-found).
+        '409':
+          description: Evento cancelado (event-cancelled) ou terminado (event-over).
+  /event-invitations/{code}/accept:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: acceptEventInvitation
+      summary: >-
+        Aceita o convite: a conta passa a ler o evento e o repertório publicado, sem entrar no
+        ministério. Repetir não muda nada.
+      responses:
+        '200':
+          description: O evento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Código desconhecido, desativado ou de evento que mudou de ministério (event-invitation-not-found).
+        '409':
+          description: Evento cancelado (event-cancelled), terminado (event-over) ou link anterior à remoção da pessoa (guest-removed).
+  /me/roster-invitations:
+    get:
+      operationId: listRosterInvitations
+      summary: Os eventos por vir, de todos os ministérios, que esperam a resposta da pessoa (BR59).
+      responses:
+        '200':
+          description: Em ordem de início
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/RosterFunctions'
+                    - type: object
+                      required: [event]
+                      properties:
+                        event:
+                          $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /events/{eventId}/roster:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: getRoster
+      summary: A escala desta data do evento, para quem participa do ministério (BR59, ADR-054).
+      responses:
+        '200':
+          description: A escala como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Roster'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events/{eventId}/roster/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: assignToRoster
+      summary: Escala alguém do ministério ou troca as funções dela, sem mudar a resposta. Exige manage_events.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RosterFunctions'
+      responses:
+        '200':
+          description: A escala como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Roster'
+        '400':
+          description: >-
+            Função desconhecida ou nenhuma (roster-function-required), mais de 8
+            (too-many-roster-functions) ou pessoa de fora do ministério (not-a-member).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Evento cancelado (event-cancelled) ou terminado (event-over).
+    delete:
+      operationId: removeFromRoster
+      summary: Tira a pessoa da escala; repetir não muda nada. Exige manage_events.
+      responses:
+        '200':
+          description: A escala como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Roster'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Evento cancelado (event-cancelled) ou terminado (event-over).
+  /events/{eventId}/roster-answer:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    put:
+      operationId: answerRoster
+      summary: A própria pessoa diz se vai; pode mudar até o evento começar (BR59).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [answer]
+              properties:
+                answer:
+                  type: string
+                  enum: [going, not_going]
+                reason:
+                  type: string
+                  maxLength: 200
+                  description: Só com `not_going`; com `going`, é descartado.
+      responses:
+        '200':
+          description: A escala como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Roster'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Evento inexistente ou pessoa fora da escala (not-on-roster).
+        '409':
+          description: Evento cancelado (event-cancelled) ou já começado (event-started).
   /me/notification-preferences:
     get:
       operationId: getNotificationPreferences
@@ -3069,6 +3464,15 @@ components:
                   user:
                     $ref: '#/components/schemas/User'
   schemas:
+    EventHost:
+      type: object
+      description: Quem convidou, o ministério ou, no espaço pessoal, a pessoa.
+      required: [name, personal]
+      properties:
+        name:
+          type: string
+        personal:
+          type: boolean
     SessionTokens:
       type: object
       required: [accessToken, refreshToken, expiresIn]
@@ -4580,6 +4984,65 @@ components:
             auth:
               type: string
               description: Segredo de autenticação (16 octetos), em base64url.
+    RosterFunctions:
+      type: object
+      required: [functions, customFunctions]
+      description: De 1 a 8 funções, somando as da lista e as criadas.
+      properties:
+        functions:
+          type: array
+          items:
+            type: string
+            enum:
+              - voice
+              - backing-vocals
+              - psalmist
+              - guitar
+              - electric-guitar
+              - bass
+              - keyboard
+              - drums
+              - percussion
+              - violin
+              - flute
+              - sound
+              - projection
+        customFunctions:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+    Roster:
+      type: object
+      required: [entries, usedFunctions]
+      properties:
+        entries:
+          type: array
+          description: Em ordem de nome; só quem participa hoje do ministério.
+          items:
+            allOf:
+              - $ref: '#/components/schemas/RosterFunctions'
+              - type: object
+                required: [userId, displayName, answer, reason]
+                properties:
+                  userId:
+                    type: string
+                    format: uuid
+                  displayName:
+                    type: string
+                  answer:
+                    type: string
+                    enum: [pending, going, not_going]
+                  reason:
+                    type: [string, 'null']
+                    description: Só para quem gerencia eventos e para a própria pessoa; nulo para os demais.
+        usedFunctions:
+          type: array
+          description: Funções que quem pergunta já criou, para sugerir; vazio para quem não monta a escala.
+          items:
+            type: string
     NotificationPreferences:
       type: object
       additionalProperties: false
@@ -4601,6 +5064,16 @@ components:
               type: [integer, 'null']
               enum: [12, 24, 48, null]
               description: De quanto em quanto tempo se repete; `null` é uma vez. Padrão 24.
+        roster:
+          type: object
+          additionalProperties: false
+          required: [enabled]
+          description: >-
+            Avisos da escala (BR60). Sempre presente na resposta; ausente no pedido, a escolha
+            gravada continua.
+          properties:
+            enabled:
+              type: boolean
         start:
           type: object
           additionalProperties: false

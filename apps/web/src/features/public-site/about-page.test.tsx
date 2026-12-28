@@ -6,6 +6,54 @@ describe('AboutPage (public presentation)', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
+  const google = 'https://play.google.com/store/apps/details?id=br.com.cecilia';
+  const apple = 'https://apps.apple.com/br/app/cecilia/id123456789';
+  it.each([
+    ['', '', false, false],
+    [google, '', true, false],
+    ['', apple, false, true],
+    [google, apple, true, true],
+    [google + 'fake', 'https://apps.apple.com.invalid/br/app/id123', false, false],
+  ] as const)(
+    'keeps web access and shows only configured stores (%s, %s)',
+    (playUrl, appleUrl, hasPlay, hasApple) => {
+      vi.stubEnv('NEXT_PUBLIC_GOOGLE_PLAY_URL', playUrl);
+      vi.stubEnv('NEXT_PUBLIC_APP_STORE_URL', appleUrl);
+      render(<AboutPage />);
+      const access = within(screen.getByRole('region', { name: 'Acesse o Cecília' }));
+      expect(access.getByRole('link', { name: 'Entrar pelo navegador' }).getAttribute('href')).toBe(
+        '/sign-in',
+      );
+      expect(access.getByRole('link', { name: 'Criar conta' }).getAttribute('href')).toBe(
+        '/sign-up',
+      );
+      expect(access.queryByRole('link', { name: 'Google Play' })?.getAttribute('href')).toBe(
+        hasPlay ? google : undefined,
+      );
+      expect(access.queryByRole('link', { name: 'App Store' })?.getAttribute('href')).toBe(
+        hasApple ? apple : undefined,
+      );
+    },
+  );
+  it('links to four public tutorials with ordered steps and the actual controls', () => {
+    render(<AboutPage />);
+    const help = screen.getByRole('region', { name: 'Ajuda do Cecília' });
+    expect(screen.getByRole('link', { name: 'Ver tutoriais' }).getAttribute('href')).toBe('#ajuda');
+    expect(help.id).toBe('ajuda');
+    const guides = Array.from(help.querySelectorAll('details'));
+    expect(guides).toHaveLength(4);
+    const controls = [
+      'Publicar repertório',
+      'Tom para leitura',
+      'Gerar convite',
+      'Rolar automaticamente',
+    ];
+    guides.forEach((guide, index) => {
+      expect(guide.querySelector('ol')?.children.length).toBeGreaterThanOrEqual(3);
+      expect(guide.textContent).toContain(controls[index]);
+    });
+  });
+
   it('omits the tuner when the route is disabled', () => {
     vi.stubEnv('NEXT_PUBLIC_TUNER', 'off');
     render(<AboutPage />);
@@ -21,6 +69,14 @@ describe('AboutPage (public presentation)', () => {
     expect(create?.getAttribute('href')).toBe('/sign-up');
     expect(screen.getByRole('link', { name: 'Já tenho conta' }).getAttribute('href')).toBe(
       '/sign-in',
+    );
+  });
+
+  it('leads to the song lists, which need no account', () => {
+    render(<AboutPage />);
+
+    expect(screen.getByRole('link', { name: 'Ver os cantos' }).getAttribute('href')).toBe(
+      '/musicas',
     );
   });
 
@@ -106,4 +162,47 @@ describe('AboutPage (public presentation)', () => {
 
     expect(screen.getByRole('link', { name: 'Privacidade' })).toBeTruthy();
   });
+});
+
+describe('public recommendation', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const url = 'https://appcecilia.com.br/about';
+  it('copies only the public URL when native sharing is absent', async () => {
+    const writeText = vi.fn();
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    render(<AboutPage />);
+    expect(screen.queryByRole('button', { name: 'Compartilhar Cecília' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar link do Cecília' }));
+    expect(await screen.findByText('Link do Cecília copiado.')).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith(url);
+  });
+  it('shares only the public page and allows cancellation', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('', 'AbortError'));
+    vi.stubGlobal('navigator', { share });
+    render(<AboutPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Compartilhar Cecília' }));
+    expect(share).toHaveBeenCalledWith({ url, title: 'Cecília' });
+    expect(screen.queryByText(/Não foi possível compartilhar/)).toBeNull();
+  });
+  it('offers a manual fallback on failure', async () => {
+    vi.stubGlobal('navigator', { share: vi.fn().mockRejectedValue(new Error()) });
+    render(<AboutPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Compartilhar Cecília' }));
+    expect(await screen.findByText(/Não foi possível compartilhar/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar link do Cecília' }));
+    expect(await screen.findByText(/Não foi possível copiar/)).toBeTruthy();
+    expect(screen.getByText(url)).toBeTruthy();
+  });
+});
+
+it('links to public guides for planning, rehearsal and transposition', () => {
+  render(<AboutPage />);
+  const guides = within(screen.getByRole('navigation', { name: 'Guias para músicos' }));
+  expect(guides.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+    '/guias/repertorio-para-missa',
+    '/guias/ensaio-ministerio-de-musica',
+    '/guias/transpor-cifra',
+  ]);
 });

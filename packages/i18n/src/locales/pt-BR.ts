@@ -4,14 +4,16 @@ import type {
   Entitlement,
   EventStatus,
   EventType,
+  InvitationStatus,
   LiturgicalColorName,
   LiturgicalMoment,
   LiturgicalSeason,
   PlanId,
+  RosterAnswer,
+  RosterFunction,
   SongStatus,
   SongTheme,
   SuggestionReason,
-  InvitationStatus,
 } from '@missa/domain';
 
 /** Nomes das notas lidos pelo leitor de tela, de Dó (0) a Si (11). */
@@ -495,12 +497,21 @@ export const ptBR = {
     missingAuthorization: 'Confirme a autorização para enviar.',
   },
   sheetImport: {
-    button: 'Importar de PDF',
-    hint: 'PDF com texto, com os acordes na linha de cima da letra.',
-    reading: 'Lendo o PDF…',
+    button: 'Importar arquivo',
+    hint: 'PDF com texto, ChordPro (.cho, .chordpro) ou .txt, com os acordes entre colchetes ou na linha de cima da letra.',
+    reading: 'Lendo o arquivo…',
     undo: 'Desfazer importação',
     pickerFailed: 'Não foi possível abrir os arquivos do aparelho.',
     tooLarge: 'O arquivo passa de 5 MB. Escolha um PDF menor.',
+    textTooLarge: 'O arquivo passa de 1 MB. Escolha um arquivo com uma música só.',
+    unsupported: (name: string) =>
+      `"${name}" não é de um tipo aceito. Escolha um PDF, um ChordPro ou um .txt.`,
+    notText: (name: string) => `"${name}" não é um arquivo de texto.`,
+    emptyText: (name: string) => `"${name}" não tem letra nem acordes.`,
+    /** Avisos que acompanham a cifra importada. */
+    firstOfMany: (count: number) => `O arquivo tem ${count} músicas; entrou só a primeira.`,
+    capo: (fret: number) =>
+      `Ela pede capotraste na casa ${fret}: os acordes ficaram como no arquivo. Confira o tom original.`,
     unreadable: (name: string) => `Não foi possível ler "${name}" como PDF.`,
     protected: (name: string) =>
       `"${name}" está protegido por senha. Remova a proteção e tente de novo.`,
@@ -574,11 +585,89 @@ export const ptBR = {
     playlistDeletedNotice: (name: string) =>
       `A playlist "${name}" foi excluída. A cópia foi apagada deste aparelho.`,
   },
+  /** A escala de músicos de cada data do evento (BR59, BR60). */
+  roster: {
+    title: 'Escala',
+    loading: 'Carregando a escala',
+    empty:
+      'Ninguém na escala ainda. Escale quem vai tocar e cantar, e cada pessoa responde se vai.',
+    functions: {
+      voice: 'Voz',
+      'backing-vocals': 'Vocal de apoio',
+      psalmist: 'Salmista',
+      guitar: 'Violão',
+      'electric-guitar': 'Guitarra',
+      bass: 'Baixo',
+      keyboard: 'Teclado',
+      drums: 'Bateria',
+      percussion: 'Percussão',
+      violin: 'Violino',
+      flute: 'Flauta',
+      sound: 'Som',
+      projection: 'Projeção',
+    } satisfies Record<RosterFunction, string>,
+    answers: {
+      pending: 'Sem resposta',
+      going: 'Vai',
+      not_going: 'Não vai',
+    } satisfies Record<RosterAnswer, string>,
+    /** Quantas pessoas deram cada resposta; as que ninguém deu ficam de fora. */
+    summary: {
+      going: (count: number) => (count === 1 ? '1 vai' : `${count} vão`),
+      not_going: (count: number) => (count === 1 ? '1 não vai' : `${count} não vão`),
+      pending: (count: number) => `${count} sem resposta`,
+    } satisfies Record<RosterAnswer, (count: number) => string>,
+    reasonIs: (reason: string) => `Motivo: ${reason}`,
+    add: 'Escalar alguém',
+    addDescription: 'A pessoa recebe um aviso e responde se vai.',
+    person: 'Pessoa',
+    choosePerson: 'Escolha a pessoa',
+    missingPerson: 'Escolha a pessoa.',
+    everyoneAdded: 'Todos do ministério já estão na escala.',
+    functionsLabel: 'Funções',
+    otherFunctions: 'Outras funções',
+    otherFunctionsHint: 'Separe com vírgula. Ex.: Sanfona, Violoncelo.',
+    save: 'Salvar',
+    change: 'Mudar funções',
+    changeOf: (name: string) => `Funções de ${name}`,
+    remove: 'Tirar da escala',
+    actionsOf: (name: string) => `Ações de ${name} na escala`,
+    you: 'Você está na escala',
+    yourAnswer: 'Você vai?',
+    go: 'Vou',
+    cannotGo: 'Não posso',
+    reason: 'Motivo (opcional)',
+    reasonHint: 'Só quem gerencia os eventos do ministério lê.',
+    confirmCannotGo: 'Avisar que não posso',
+    changeUntilStart: 'Você pode mudar a resposta até o evento começar.',
+    /** No Início: o que espera a resposta da pessoa, em todos os ministérios. */
+    waiting: 'Responda à escala',
+    refusedTitle: 'Confira a escala',
+    /** Recusas do servidor, pelo código da resposta. */
+    refusals: {
+      'roster-function-required': 'Escolha ao menos uma função.',
+      'too-many-roster-functions': 'Uma pessoa tem no máximo 8 funções no mesmo evento.',
+      'roster-function-too-long': 'O nome de uma função tem no máximo 40 letras.',
+      'not-a-member': 'Esta pessoa não participa mais do ministério.',
+      'not-on-roster': 'Você não está mais na escala deste evento.',
+      'event-started': 'O evento já começou, e a resposta não muda mais.',
+      'event-over': 'O evento já terminou, e a escala não muda mais.',
+      'event-cancelled': 'O evento foi cancelado, e a escala não muda mais.',
+    } as Readonly<Record<string, string>>,
+  },
   events: {
+    /** Criar outro evento a partir deste (BR61). */
+    duplicate: {
+      action: 'Duplicar evento',
+      copyOf: (title: string) => `Cópia de: ${title}`,
+      hint: 'Escolha a nova data e ajuste o que precisar. O repertório também será copiado: depois de criar, revise, salve e publique. O evento original não muda.',
+      typeNotice: (type: string) =>
+        `O repertório é de ${type}: se você trocar o tipo, ele não será copiado.`,
+    },
     transfer: 'Transferir evento',
     transferDestination: 'Destino do evento',
     transferDescription:
-      'O evento e o repertório serão movidos. O evento sairá do espaço atual e ficará disponível no destino.',
+      'O evento e o repertório serão movidos. O evento sairá do espaço atual e ficará disponível no destino. A escala de músicos não vai junto: será apagada.',
     transferring: 'Transferindo…',
     transferred: 'Evento transferido.',
 
@@ -681,6 +770,9 @@ export const ptBR = {
       unsavedMessage:
         'O que você mudou no repertório ainda não foi salvo e pode se perder. Salve o rascunho para a mudança valer em todas as datas.',
       leaveUnsaved: 'Trocar sem salvar',
+      /** Na edição, só quando a data preenchida desfaz as respostas de alguém (BR59). */
+      asksRosterAgain:
+        'Quem está na escala vai precisar responder de novo, porque a data ou o horário mudou. O aviso sai quando você salvar.',
       titleForAll:
         'Este evento tem outras datas. O título vale para todas; data, horário, fuso e local, só para esta.',
       /** No lugar de `staysCancelled`, que fala do evento inteiro. */
@@ -762,6 +854,8 @@ export const ptBR = {
         'O que você mudar aqui vale só para esta data, que deixa de seguir as mudanças da repetição.',
       change: 'Mudar a repetição',
       changeTitle: 'Mudar esta e as seguintes',
+      asksRosterAgain:
+        'Com o novo horário, quem está na escala dessas datas vai precisar responder de novo. O aviso sai quando você salvar.',
       changeFrom: (date: string) =>
         `Vale a partir de ${date}. As datas anteriores não mudam, e as que você editou à parte mantêm o título, o horário e o local.`,
       saveChange: 'Salvar a repetição',
@@ -1113,6 +1207,9 @@ export const ptBR = {
         ? `Você recebe um aviso ${lead}, uma vez só.`
         : `Você recebe o primeiro aviso ${lead} e depois ${repeat.toLowerCase()}, até publicar.`,
     startSummary: (lead: string) => `Você recebe um aviso ${lead} do início.`,
+    roster: 'Avisar sobre a escala',
+    rosterNote:
+      'Quando escalarem você ou a data mudar, 3 dias e 1 dia antes se faltar a sua resposta, e quando alguém que você escalou não puder ir.',
     saved: 'Escolha salva na sua conta.',
     saveFailed: 'Não foi possível salvar a escolha. Tente de novo.',
     loadFailed: 'Não foi possível carregar as notificações.',
@@ -1153,10 +1250,10 @@ export const ptBR = {
   /** A página pública sobre a exclusão de conta (ADR-022). */
   legal: {
     title: 'Privacidade e termos',
-    inForce: 'Em vigor desde 25 de dezembro de 2026.',
+    inForce: 'Em vigor desde 28 de dezembro de 2026.',
     contact: 'Contato',
     contactIntro: 'Fernando Afonso de Souza Dias',
-    contactEmail: 'afonsofernando051@gmail.com',
+    contactEmail: 'appcecilia2027@gmail.com',
     privacy: {
       title: 'Privacidade',
       sections: [
@@ -1171,6 +1268,8 @@ export const ptBR = {
           paragraphs: [
             'Conta: nome, e-mail e senha, guardada de forma que ninguém consiga lê-la. Se você entra com o Google, guardamos o identificador da sua conta Google. Servem para entrar, recuperar o acesso e avisar sobre a exclusão da conta.',
             'Ministérios e eventos: participação, funções, títulos, datas, horários, locais e repertórios. Servem para organizar a equipe e mostrar a cada pessoa o que ela pode ver.',
+            'Escala de músicos: as funções de cada pessoa no evento, se ela vai e, se quiser contar, o motivo de não ir. Servem para a equipe saber com quem conta e para enviar os avisos.',
+            'Convidados de um evento: quem aceitou tocar sem entrar no ministério, e quando. Serve para dar acesso ao evento e para a coordenação saber quem entrou.',
             'Biblioteca: as cifras que você envia, as denúncias e as decisões da moderação. Servem para manter e corrigir as músicas.',
             'Segurança: o endereço de rede e o e-mail contam as tentativas de acesso, para evitar abusos. Registros técnicos, como horário, operação e resultado, ajudam a encontrar falhas.',
             'Uso do Cecília: contamos por semana contas novas, eventos, repertórios publicados, convites e entradas em ministérios. Quem administra vê só os totais, sem nomes nem conteúdo. Serve para saber se o app ajuda e o que melhorar.',
@@ -1187,8 +1286,10 @@ export const ptBR = {
           title: 'Quem pode ver',
           paragraphs: [
             'Os membros de um ministério veem as informações do grupo, conforme a função de cada um. O seu espaço pessoal é só seu.',
+            'Na escala, os membros do ministério veem quem foi escalado e quem vai. O motivo de não ir aparece só para quem gerencia os eventos e para a própria pessoa. É opcional: não escreva ali o que não quiser contar.',
             'As músicas aprovadas ficam na Biblioteca, para quem tem conta. A moderação vê os envios e as denúncias.',
-            'Quem tem conta e recebe um link de repertório vê as músicas, o nome, o tipo e a data do evento e o nome do ministério, ou o seu, se ele vier do espaço pessoal. Parar de compartilhar não apaga as cópias já feitas.',
+            'Quem recebe um link de repertório, mesmo sem conta, vê as músicas, o nome, o tipo e a data do evento e o nome do ministério, ou o seu, se ele vier do espaço pessoal. Quem o recebeu pode encaminhá-lo. Parar de compartilhar fecha os links, mas não apaga as cópias já feitas.',
+            'Quem recebe um link de convite para tocar num evento, mesmo sem conta, vê o nome do ministério, ou o seu, se o evento for do espaço pessoal, e o nome, o tipo, a data, o horário e o local do evento. Quem o recebeu pode encaminhá-lo. Se você aceitar um convite, seu nome aparece para quem gerencia os eventos do ministério.',
           ],
         },
         {
@@ -1224,6 +1325,8 @@ export const ptBR = {
           title: 'Por quanto tempo guardamos',
           paragraphs: [
             'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists e espaço pessoal são eliminados.',
+            'O motivo de não ir a um evento é apagado 30 dias depois dele. Some antes se a data mudar, se a pessoa responder que vai ou se ela sair da escala.',
+            'Se você é convidado de um evento, esse registro é apagado quando você sai do evento ou quando a conta é eliminada. Se a coordenação tirar você, guardamos a data da retirada, para que os links antigos não deem acesso de novo.',
             'Eventos e repertórios do ministério, músicas enviadas e registros da moderação podem continuar, sem o seu nome no cadastro. Cópias de segurança e registros técnicos ainda podem conter dados por algum tempo depois da exclusão.',
           ],
         },
@@ -1822,6 +1925,206 @@ export const ptBR = {
   /** Playlists pessoais (BR33 a BR36, ADR-037). */
   /** Apresentação para quem abre o app pela primeira vez (BR52). */
   /** Página pública de apresentação. As funcionalidades usam os textos de `onboarding.steps`. */
+  /** Páginas abertas por momento e tempo (RF50): só título, artista e tom, para quem busca. */
+  songLists: {
+    title: 'Cantos para a missa',
+    searchTitle: 'Cantos para a missa, por momento e tempo litúrgico',
+    intro:
+      'Veja os cantos da Biblioteca do Cecília para cada momento da missa e tempo litúrgico, com o tom original. Para abrir as cifras, crie uma conta.',
+    byMoment: 'Por momento da missa',
+    bySeason: 'Por tempo litúrgico',
+    moments: {
+      entrance: 'Cantos de entrada para a missa',
+      penitential: 'Cantos para o ato penitencial',
+      gloria: 'Cantos do Glória para a missa',
+      psalm: 'Salmos para a missa',
+      gospel_acclamation: 'Cantos de aclamação ao Evangelho',
+      offertory: 'Cantos de ofertório para a missa',
+      holy: 'Cantos do Santo para a missa',
+      amen: 'Cantos do Amém para a missa',
+      lamb_of_god: 'Cantos do Cordeiro de Deus para a missa',
+      communion: 'Cantos de comunhão para a missa',
+      thanksgiving: 'Cantos de ação de graças para a missa',
+      final: 'Cantos finais para a missa',
+    } satisfies Record<LiturgicalMoment, string>,
+    seasons: {
+      advent: 'Cantos para o Advento',
+      christmas: 'Cantos para o Natal',
+      ordinary: 'Cantos para o Tempo Comum',
+      lent: 'Cantos para a Quaresma',
+      triduum: 'Cantos para o Tríduo Pascal',
+      easter: 'Cantos para o Tempo Pascal',
+    } satisfies Record<LiturgicalSeason, string>,
+    description: (list: string) =>
+      `${list}: veja título, artista e tom original. Com uma conta no Cecília você abre as cifras, muda o tom e monta o repertório.`,
+    count: (total: number) => (total === 1 ? '1 música' : `${total} músicas`),
+    key: (key: string) => `Tom ${key}`,
+    tagging:
+      'Quem envia a cifra marca o momento e o tempo litúrgico, e a moderação do Cecília confere. Não é uma lista litúrgica oficial.',
+    openSheets: 'Quer tocar uma destas?',
+    openSheetsText:
+      'Com uma conta, você abre a cifra, muda o tom e monta o repertório do próximo domingo. Hoje todos os recursos estão no plano gratuito.',
+    empty: 'Ainda não há músicas publicadas nesta lista.',
+    allLists: 'Todas as listas',
+    pages: 'Páginas da lista',
+    page: (page: number, last: number) => `Página ${page} de ${last}`,
+    previous: 'Página anterior',
+    next: 'Próxima página',
+    aboutText:
+      'Veja, sem criar conta, quais cantos a Biblioteca tem para cada momento da missa e tempo litúrgico.',
+    aboutLink: 'Ver os cantos',
+    missingTitle: 'Lista não encontrada',
+    missing: 'Confira o endereço ou volte para todas as listas.',
+    failedTitle: 'Não foi possível abrir a lista',
+    failed: 'Tente de novo em alguns minutos.',
+    retry: 'Tentar de novo',
+  },
+  recommend: {
+    title: 'Indicar o Cecília',
+    note: 'Compartilhe a apresentação pública. O link não dá acesso ao seu ministério nem aos seus repertórios.',
+    share: 'Compartilhar Cecília',
+    copy: 'Copiar link do Cecília',
+    copied: 'Link do Cecília copiado.',
+    copyFailed: 'Não foi possível copiar. Selecione o endereço acima e copie manualmente.',
+    shareFailed: 'Não foi possível compartilhar. Tente copiar o link.',
+  },
+  capoCalculator: {
+    title: 'Calculadora de capotraste online',
+    description:
+      'Descubra em qual casa colocar o capotraste para tocar com os acordes que você prefere, sem mudar o tom da música. Grátis e sem cadastro.',
+    intro:
+      'Escolha o tom da música. Depois, ajuste a casa ou escolha as formas que você quer tocar.',
+    shapes: 'Formas que quero tocar',
+    try: 'Abrir calculadora',
+    octave: 'Na 12ª casa, as mesmas formas soam uma oitava acima.',
+    suggestions: 'Experimente formas abertas',
+    hint: 'Estas posições facilitam o acorde principal. Outros acordes da música ainda podem exigir pestana.',
+    js: 'Ative o JavaScript para calcular as posições.',
+  },
+  transposer: {
+    title: 'Transpositor de cifras online',
+    description:
+      'Mude o tom de uma cifra sem cadastro. Cole seu texto, suba ou desça por semitons e copie o resultado com sustenidos ou bemóis.',
+    intro: 'Cole sua cifra e ajuste o tom para a sua voz. Dois semitons equivalem a um tom.',
+    privacy: 'A cifra fica nesta aba. O Cecília não envia nem salva o texto.',
+    source: 'Cifra original',
+    sourceHint:
+      'Use linhas só de acordes, como G D, (G D), G - D ou |G|D|, ou marque os acordes entre colchetes na letra, como [D/F#].',
+    placeholder: 'Cole ou digite aqui a sua cifra…',
+    result: 'Cifra transposta',
+    empty: 'O resultado aparece aqui enquanto você digita.',
+    noChords:
+      'Nenhum acorde reconhecido. Use letras de A a G em maiúsculas, em linhas separadas ou entre colchetes.',
+    note: 'Linhas com palavras ficam intactas, exceto acordes entre colchetes. Confira os espaçamentos e as marcações antes de tocar.',
+    up: 'Subir um semitom',
+    down: 'Descer um semitom',
+    original: 'Tom original',
+    offset: (value: number) =>
+      (value > 0 ? '+' : '') + value + (Math.abs(value) === 1 ? ' semitom' : ' semitons'),
+    reset: 'Voltar ao original',
+    clear: 'Limpar',
+    spelling: 'Acidentes',
+    sharps: 'Sustenidos (♯)',
+    flats: 'Bemóis (♭)',
+    copy: 'Copiar resultado',
+    copied: 'Cifra copiada.',
+    manual: 'Copie manualmente o texto selecionado.',
+    guide: 'Como transpor uma cifra',
+    try: 'Abrir transpositor',
+    back: 'Conheça o Cecília',
+    invitation: 'Experimente outro tom antes do ensaio',
+    invitationText:
+      'Transponha sua cifra no navegador sem criar conta. O original fica ao lado do resultado.',
+    js: 'Ative o JavaScript para transpor sua cifra no navegador.',
+  },
+  guides: {
+    title: 'Guias para músicos',
+    back: 'Conheça o Cecília',
+    related: 'Continue lendo',
+    practice: 'Experimente no Cecília',
+    help: 'Ver tutoriais',
+    repertoire: {
+      title: 'Como montar um repertório para a missa',
+      description:
+        'Organize as músicas por momento, combine os tons com a equipe e publique uma versão do repertório que todos possam conferir antes da missa.',
+      intro:
+        'Comece pela celebração, antes de escolher as músicas. Com a data, os momentos e a equipe definidos, fica mais fácil perceber o que falta ensaiar.',
+      sections: [
+        {
+          title: 'Confirme o que a equipe vai preparar',
+          text: 'Converse com a equipe de liturgia da comunidade sobre a celebração e os momentos que terão canto. Anote quem vai cantar e quais instrumentos estarão disponíveis. Se faltar alguém, escolha um arranjo que a formação presente consiga executar.',
+        },
+        {
+          title: 'Monte uma sequência que dê para ensaiar',
+          text: 'Para cada momento, registre o canto escolhido, o tom, quem inicia e como terminar. Se dois cantos estão em dúvida, experimente as entradas com o grupo e deixe só a escolha final na sequência que os músicos vão usar.',
+        },
+        {
+          title: 'Teste o tom com as vozes',
+          text: 'Peça a quem vai conduzir o canto que experimente o trecho mais agudo e o mais grave. Se a equipe mudar o tom, confirme a nova referência com os instrumentos antes de passar ao próximo momento.',
+        },
+        {
+          title: 'Confira o repertório como músico',
+          text: 'Leia a lista na ordem da celebração. Dá para saber quem começa cada canto e em qual tom? Depois da publicação, abra a versão que a equipe vai consultar. Se houver mudanças no ensaio, publique a revisão e avise o grupo.',
+        },
+      ],
+      action:
+        'Em Eventos, crie a missa e adicione as músicas nos momentos combinados. Salve o rascunho enquanto decide os tons. Quem tem permissão para publicar pode liberar a versão final para a equipe.',
+    },
+    rehearsal: {
+      title: 'Como organizar o ensaio do ministério de música',
+      description:
+        'Planeje um ensaio de 45 minutos com tempo para acertar os tons, trabalhar os trechos difíceis e combinar entradas e finais antes da celebração.',
+      intro:
+        'Envie o repertório antes do encontro e peça que cada músico indique uma dúvida. Use essas respostas para escolher o que precisa do grupo inteiro. Este roteiro de 45 minutos pode ser adaptado ao tempo disponível.',
+      sections: [
+        {
+          title: 'Primeiros 5 minutos · Prepare a equipe',
+          text: 'Afine os instrumentos, abra a mesma revisão do repertório em todos os aparelhos e confira quem vai conduzir cada canto. Se alguém trouxe outra versão, resolva a diferença antes de começar.',
+        },
+        {
+          title: '15 minutos · Resolva os trechos difíceis',
+          text: 'Escolha duas passagens que geraram dúvidas. Comece um pouco antes da dificuldade, reduza o andamento e repita até que vozes e instrumentos entrem juntos. Depois volte ao andamento combinado.',
+        },
+        {
+          title: '15 minutos · Ensaie as transições',
+          text: 'Toque o final de um canto e prepare a entrada do seguinte. Combine o sinal de início, a nota de referência e o corte final. Se uma entrada ainda depende de uma explicação, repita sem falar para testar o sinal.',
+        },
+        {
+          title: 'Últimos 10 minutos · Confira os combinados',
+          text: 'Passe pelas entradas e finais na ordem da celebração. Reserve os últimos minutos para registrar alterações de tom e dividir as pendências. Cada pessoa deve sair sabendo o que praticar e qual versão consultar.',
+        },
+      ],
+      action:
+        'Abra o repertório publicado no modo músico. Use “Dar o tom” para ouvir a referência e “Próxima” para treinar as mudanças de canto. Se a equipe alterar o repertório, peça a quem publica que atualize a revisão.',
+    },
+    transpose: {
+      title: 'Como transpor uma cifra para outro tom',
+      description:
+        'Aprenda a mudar o tom de uma cifra no violão, ajustar acordes com baixo invertido e conferir se a nova tonalidade fica confortável para cantar.',
+      intro:
+        'Transpor é deslocar todas as notas pela mesma distância. Se a voz se esforça nas notas altas, teste um tom mais baixo. Se as notas graves perdem força, experimente subir.',
+      sections: [
+        {
+          title: 'Escolha a distância',
+          text: 'Um semitom corresponde à distância entre duas casas vizinhas da mesma corda do violão. Para subir de Sol (G) para Lá (A), avance dois semitons. Para voltar de Lá a Sol, desça os mesmos dois semitons.',
+        },
+        {
+          title: 'Mantenha o tipo de acorde',
+          text: 'Ao subir dois semitons, um acorde de Mi menor (Em) vira Fá sustenido menor (F#m). A nota de base muda e o acorde continua menor. Preserve também as indicações de sétima ou de outras extensões.',
+        },
+        {
+          title: 'Confira a nota depois da barra',
+          text: 'Em um acorde com baixo indicado, desloque as duas notas. Ao subir D/F# dois semitons, o Ré vira Mi e o Fá sustenido vira Sol sustenido. O resultado é E/G#.',
+        },
+        {
+          title: 'Teste com a voz e os instrumentos',
+          text: 'Cante os trechos mais agudo e mais grave no novo tom. Antes de tocar com outras pessoas, confirme a tonalidade que deve soar. Se alguém usa capotraste, os desenhos no violão podem ser diferentes mesmo quando todos soam no mesmo tom.',
+        },
+      ],
+      action:
+        'Abra uma cifra na Biblioteca e escolha “Tom para leitura”. Confira os acordes atualizados. Esse ajuste é pessoal e preserva o tom do repertório da equipe.',
+    },
+  },
   about: {
     link: 'Conheça o Cecília',
     searchTitle: 'Cecília: cifras e repertório para a missa',
@@ -1858,6 +2161,51 @@ export const ptBR = {
         text: 'Ajuste o tom e o tamanho da letra para tocar com conforto.',
         alt: 'Modo músico com controles de leitura e tom, com a música oculta nesta prévia',
       },
+    },
+    help: {
+      jump: 'Ver tutoriais',
+      title: 'Ajuda do Cecília',
+      intro: 'Escolha uma tarefa para ver o passo a passo. Para praticar, entre na sua conta.',
+      guides: [
+        {
+          title: 'Montar o primeiro repertório',
+          steps: [
+            'Em Eventos, toque em “Novo evento”. Para preparar uma missa, escolha “Missa”, preencha os dados e toque em “Criar evento”.',
+            'No momento desejado, como Entrada, toque em “Adicionar música”. Use “Buscar no catálogo” e escolha a música.',
+            'Repita para os outros momentos, confira a ordem e os tons e toque em “Salvar rascunho”.',
+            'Quando estiver pronto, toque em “Publicar repertório” e confirme. A equipe verá a revisão publicada.',
+          ],
+          tip: 'Se você consegue editar, mas não publicar, peça a quem administra o ministério para conferir sua permissão de publicação.',
+        },
+        {
+          title: 'Transpor uma cifra',
+          steps: [
+            'Na Biblioteca, abra uma música com cifra e confira o tom original.',
+            'Procure “Tom para leitura”. Para subir um tom de Sol (G) para Lá (A), selecione A.',
+            'Confira os acordes na cifra. Para desfazer a mudança, selecione o tom original.',
+          ],
+          tip: 'Esse ajuste muda só a sua leitura. O tom combinado no repertório da equipe continua o mesmo.',
+        },
+        {
+          title: 'Convidar para o ministério',
+          steps: [
+            'Confira se está no ministério certo. Na tela Ministério, vá até “Convites” e escolha o papel que a pessoa terá.',
+            'Toque em “Gerar convite” e depois em “Copiar link do convite”. Envie o link em uma conversa privada.',
+            'Quem receber o link deve entrar na conta, conferir o nome do ministério e o papel e confirmar em “Entrar no ministério”.',
+          ],
+          tip: 'Copie o convite assim que gerar. O código não aparece de novo. Para mostrar só o repertório, use o link do repertório em vez de convidar a pessoa para a equipe.',
+        },
+        {
+          title: 'Usar o modo músico',
+          steps: [
+            'Em Eventos, abra um evento com repertório publicado e toque em “Abrir modo músico”.',
+            'Confira o tom e ajuste o tamanho da letra antes de começar a tocar.',
+            'Para acompanhar a cifra sem usar as mãos, toque em “Rolar automaticamente”. Use “Pausar rolagem” para parar.',
+            'Use “Próxima” para avançar na ordem do repertório e “Anterior” para voltar.',
+          ],
+          tip: 'Para ensaiar uma música avulsa, abra a cifra na Biblioteca e toque em “Abrir no modo músico”.',
+        },
+      ],
     },
     walkthrough: 'Ver como funciona',
     audience: 'Como você prepara a missa?',
@@ -1909,7 +2257,12 @@ export const ptBR = {
         answer: 'Não. O Cecília abre no navegador do celular, do tablet e do computador.',
       },
     ],
-    startTitle: 'Comece pelo próximo domingo',
+    startTitle: 'Acesse o Cecília',
+    accessOptions: 'Ver opções de acesso',
+    browserHint: 'Use no celular, tablet ou computador pelo navegador, sem instalar nada.',
+    browserAccess: 'Entrar pelo navegador',
+    googlePlay: 'Google Play',
+    appStore: 'App Store',
   },
   onboarding: {
     label: 'Conheça o Cecília',
@@ -2507,11 +2860,61 @@ export const ptBR = {
         'O evento foi criado, mas não foi possível copiar a playlist. Use "Usar uma playlist" no repertório.',
     },
   },
+  /** Convidar alguém a tocar num evento, por link, sem entrar no ministério (BR62). */
+  eventInvite: {
+    share: 'Compartilhar evento',
+    /** Nome do botão no cartão, que mostra só o ícone. */
+    shareNamed: (title: string) => `Compartilhar evento ${title}`,
+    intro:
+      'Convide pessoas para tocar neste evento. Quem aceitar vê o evento e o repertório publicado e abre o modo músico, sem alterar nada nem entrar no ministério.',
+    creating: 'Gerando o convite…',
+    linkLabel: 'Link do convite',
+    copyLink: 'Copiar link do convite',
+    shareLink: 'Enviar convite',
+    message: (title: string) => `Você foi convidado para tocar em “${title}”. Veja na Cecília:`,
+    note: 'Quem tiver o link pode aceitar, até o evento ser finalizado. Envie só a quem você quer convidar.',
+    newLink: 'Gerar novo link',
+    stop: 'Desativar os links',
+    stopNote: 'Os links já enviados deixam de abrir. Quem já aceitou continua no evento.',
+    guests: 'Quem aceitou',
+    noGuests: 'Ninguém aceitou ainda.',
+    remove: 'Tirar',
+    removeNamed: (name: string) => `Tirar ${name} do evento`,
+    /** O convite recebido. */
+    received: 'Convite para tocar',
+    opening: 'Abrindo o convite…',
+    invitedBy: (host: string) => `${host} convidou você para tocar em:`,
+    whatYouGet:
+      'Ao aceitar, você vê as músicas do evento e abre o modo músico, sem alterar nada. Você não entra no ministério.',
+    needsAccount: 'Para aceitar, entre ou crie uma conta. O convite continua aqui.',
+    accept: 'Aceitar convite',
+    accepting: 'Aceitando…',
+    notNow: 'Agora não',
+    signIn: 'Entrar para aceitar',
+    signUp: 'Criar conta',
+    retry: 'Tentar novamente',
+    invalidLink: 'Este link de convite está incompleto. Peça um novo a quem o enviou.',
+    /** Os eventos em que a pessoa é convidada. */
+    asGuest: 'Como convidado',
+    hostedBy: (host: string) => `A convite de ${host}`,
+    guestNotice: 'Você toca neste evento como convidado: vê o repertório publicado, sem alterar.',
+    leave: 'Sair do evento',
+    leaveQuestion:
+      'O evento sai da sua agenda e você deixa de ver o repertório. Para voltar, abra o convite de novo.',
+    confirmLeave: 'Sair',
+    refusals: {
+      'event-invitation-not-found':
+        'Este convite não abre mais. Peça um novo link a quem o enviou.',
+      'event-over': 'Este evento já terminou e não recebe mais convidados.',
+      'event-cancelled': 'Este evento foi cancelado e não recebe mais convidados.',
+      'guest-removed': 'Este convite é de antes da sua saída do evento. Peça um novo link.',
+    } as Readonly<Record<string, string>>,
+  },
   /** Compartilhar o repertório publicado de um evento por link (BR40). */
   setlistShare: {
     title: 'Compartilhar o repertório',
     intro:
-      'Gere um link para outro ministério ver, tocar ou usar este repertório. Vai só o que foi publicado, sem local nem pessoas.',
+      'Gere um link para qualquer pessoa ver e tocar este repertório, mesmo sem conta. Vai só o que foi publicado, sem local nem pessoas.',
     loading: 'Verificando o compartilhamento',
     create: 'Gerar link',
     createAnother: 'Gerar outro link',
@@ -2521,7 +2924,7 @@ export const ptBR = {
     linkOnce: 'Este link aparece só agora. Copie ou envie; depois, gere outro se precisar.',
     linkLabel: 'Link do repertório',
     message: (title: string) => `Veja o repertório de “${title}” na Cecília.`,
-    note: 'Quem abrir o link precisa entrar com uma conta na Cecília e verá sempre a última publicação.',
+    note: 'Quem tiver o link abre o repertório, mesmo sem conta, e vê sempre a última publicação. Envie só a quem pode vê-lo.',
     copyLink: 'Copiar link do repertório',
     copiedLink: 'Link copiado.',
     copyFailed: 'Selecione o link para copiá-lo.',
@@ -2562,6 +2965,11 @@ export const ptBR = {
     useHeading: 'Usar este repertório',
     useHint:
       'Copie para um evento seu ou guarde as músicas numa playlist. A cópia segue separada: mudanças de quem compartilhou não chegam a ela.',
+    /** No lugar de "Usar este repertório", para quem abriu o link sem conta. */
+    visitor: {
+      heading: 'Quer usar este repertório?',
+      hint: 'Com uma conta, você copia estas músicas para um evento seu ou as guarda numa playlist.',
+    },
     newEvent: 'Criar evento com este repertório',
     saveAsPlaylist: 'Salvar como playlist',
     savingPlaylist: 'Salvando a playlist',
@@ -2735,10 +3143,87 @@ export const ptBR = {
     next: 'Próximo',
     finish: 'Concluir',
     replay: 'Rever tour',
-    ministry:
-      'Escolha seu ministério ou espaço pessoal. Em Eventos, abra uma celebração ou ensaio para ver o repertório. Se puder editar, monte a lista de músicas ali.',
-    search:
-      'Abra a biblioteca para buscar cifras pelo título. Você pode usar as músicas da biblioteca no repertório da celebração.',
+    begin: 'Começar',
+    /** Só na web: sem um controle para destacar no Início, o app não tem as boas-vindas nem o fim. */
+    steps: {
+      welcome: {
+        title: 'Conheça o seu Cecília',
+        text: 'Um passeio rápido por tudo o que ajuda você a preparar, ensaiar e tocar. Você pode pular quando quiser.',
+        features: ['Preparar', 'Ensaiar', 'Tocar'],
+      },
+      space: {
+        title: 'Escolha onde você está',
+        text: 'Alterne entre o seu espaço pessoal, que só você vê, e os ministérios de que participa. Os eventos mudam junto.',
+        features: ['Meu espaço', 'Seus ministérios'],
+      },
+      events: {
+        title: 'Eventos e repertório',
+        text: 'Missas, ensaios e retiros ficam aqui. Abra um evento para ver as músicas e quem está na escala. Com permissão, você monta o repertório, define os tons e publica para todos.',
+        features: ['Momentos da missa', 'Escala de músicos', 'PDF e PowerPoint'],
+      },
+      calendar: {
+        title: 'Calendário litúrgico',
+        text: 'Veja o dia e a cor litúrgica ao lado dos eventos, para escolher as músicas de cada celebração.',
+        features: ['Dia litúrgico', 'Eventos do dia'],
+      },
+      library: {
+        title: 'Biblioteca de cifras',
+        text: 'Busque pelo título ou pelo artista e filtre pelo momento da missa. Na cifra, mude o tom, use o capotraste e abra o modo músico, com letra grande e rolagem automática.',
+        features: ['Tom e capotraste', 'Desenho dos acordes', 'Modo músico'],
+      },
+      playlists: {
+        title: 'As suas playlists',
+        text: 'Junte músicas para estudar, cada uma com o seu tom e o seu capotraste. Quem coordena pode transformar a lista em evento.',
+        features: ['Listas pessoais', 'Vira evento'],
+      },
+      downloads: {
+        title: 'Toque sem internet',
+        text: 'Baixe o repertório antes de sair de casa. A cópia fica neste aparelho por alguns dias: confira se ela ainda abre antes da celebração.',
+        features: ['Repertórios', 'Cópia no aparelho'],
+      },
+      instrument: {
+        title: 'Afinador e metrônomo',
+        text: 'Afine o instrumento pelo microfone, sem gravar nada, e treine no andamento certo com o metrônomo, que vem logo em seguida.',
+        features: ['Afinador', 'Metrônomo'],
+      },
+      vocal: {
+        title: 'Treino vocal',
+        text: 'Aqueça a voz antes de cantar e evolua por trilhas. O app ouve você, sem gravar, e diz se a nota está no lugar.',
+        features: ['Aquecimento', 'Trilhas', 'Retorno pela voz'],
+      },
+      team: {
+        title: 'O seu ministério',
+        text: 'Veja quem participa e o papel de cada pessoa. Quem coordena convida por link e define as permissões. No espaço pessoal, é aqui que você cria um ministério ou entra em um.',
+        features: ['Membros', 'Convites', 'Permissões'],
+      },
+      profile: {
+        title: 'Do seu jeito',
+        text: 'No Perfil, escolha o tema e as cores, decida quais avisos quer receber e cuide da sua conta.',
+        features: ['Tema e cores', 'Avisos', 'Conta'],
+      },
+      start: {
+        title: 'Tudo pronto. Por onde começar?',
+        text: 'Escolha um caminho ou conclua para ficar no Início. Para refazer este passeio, use Rever tour, abaixo dos atalhos.',
+        features: [],
+      },
+      /** Só no app: as abas ficam fora do Início, que é o que o destaque alcança. */
+      sections: {
+        title: 'E tem mais nas abas',
+        text: 'Em Playlists, monte listas com o seu tom. Em Ministério, veja a equipe e os convites. Em Perfil, ajuste o tema e os avisos. Para rever este tour, toque aqui.',
+        features: [],
+      },
+    },
+    /** O passo do instrumento onde o afinador está desligado (na web, por configuração). */
+    metronomeOnly: {
+      title: 'Metrônomo',
+      text: 'Treine no andamento certo, com o acento do compasso. Você também pode achar o andamento tocando no ritmo.',
+      features: ['Andamento', 'Marcar com toques'],
+    },
+    actions: {
+      createEvent: 'Criar evento',
+      searchSongs: 'Buscar músicas',
+      joinMinistry: 'Criar ou entrar em um ministério',
+    },
   },
   home: {
     greeting: (name: string) => `Olá, ${name}`,
@@ -2839,6 +3324,25 @@ export const ptBR = {
             : `${event} começa em ${leadMinutes} minutos`,
       /** "sexta, 19 de dezembro, às 17h". */
       when: (weekday: string, date: string, time: string) => `${weekday}, ${date}, às ${time}`,
+      /** Sem o nome de quem não vai nem o motivo: a prévia aparece com a tela bloqueada. */
+      roster: {
+        'roster-assigned': {
+          title: 'Você está na escala',
+          body: (event: string, when: string) => `${event}, ${when}. Responda se você vai.`,
+        },
+        'roster-rescheduled': {
+          title: 'A data do evento mudou',
+          body: (event: string, when: string) => `${event}, ${when}. Responda de novo se você vai.`,
+        },
+        'roster-reminder': {
+          title: 'Falta responder à escala',
+          body: (event: string, when: string) => `${event}, ${when}. Responda se você vai.`,
+        },
+        'roster-declined': {
+          title: 'Alguém da escala não pode ir',
+          body: (event: string, when: string) => `${event}, ${when}. Abra o evento para ver quem.`,
+        },
+      },
     },
   },
 };

@@ -1,54 +1,74 @@
 'use client';
 
-import { useMessages, useSession } from '@missa/app-core';
+import { useFeatures, useMessages, useSession } from '@missa/app-core';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { Button } from '../../components/ui/button';
+import { Button, ButtonLink } from '../../components/ui/button';
 import { markHomeTourSeen, shouldShowHomeTour } from '../../providers/home-tour-storage';
+import { tunerEnabled } from '../tuner/tuner-enabled';
+import { homeTourSteps } from './home-tour-steps';
 import { followTarget } from './tour-position';
 
-const steps = ['ministry', 'search'] as const;
-
-export function HomeTour() {
+export function HomeTour({ canCreate }: { readonly canCreate: boolean }) {
   const t = useMessages().homeTour;
+  const features = useFeatures();
   const accountId = useSession().user?.id ?? null;
-  const [step, setStep] = useState<0 | 1 | null>(null);
-  const forward = useRef<HTMLButtonElement>(null);
+  const tuner = tunerEnabled();
+  const steps = homeTourSteps({ features, tuner });
+  const [index, setIndex] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const forward = useRef<HTMLButtonElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const progress = useId();
   const title = useId();
   const description = useId();
-  const open = step !== null;
+  const open = index !== null;
+  const step = index === null ? null : (steps[index] ?? null);
+  const last = index === steps.length - 1;
+  const target = step?.target ?? null;
 
   useLayoutEffect(() => {
-    if (accountId && shouldShowHomeTour(accountId)) setStep(0);
+    if (accountId && shouldShowHomeTour(accountId)) setIndex(0);
   }, [accountId]);
 
   useLayoutEffect(() => {
     const element = dialog.current;
     if (!element || !open) return;
     element.showModal();
+    forward.current?.focus();
     return () => element.close();
   }, [open]);
 
   useLayoutEffect(() => {
-    if (step === null || !panel.current || !ring.current) return;
-    return followTarget(steps[step], ring.current, panel.current);
-  }, [step]);
+    if (index === null || !panel.current || !body.current || !ring.current) return;
+    body.current.scrollTop = 0;
+    return followTarget(target, ring.current, panel.current, body.current);
+  }, [index, target]);
 
   function finish() {
     if (accountId) markHomeTourSeen(accountId);
-    setStep(null);
+    setIndex(null);
   }
+
+  function goTo(next: number) {
+    // O botão Voltar some no primeiro passo; o foco não pode sumir com ele.
+    forward.current?.focus();
+    setIndex(next);
+  }
+
+  const content =
+    step && (step.name === 'instrument' && !tuner ? t.metronomeOnly : t.steps[step.name]);
+  const Icon = step?.icon;
 
   return (
     <>
-      <Button className="justify-self-start" size="sm" variant="ghost" onClick={() => setStep(0)}>
+      <Button className="justify-self-start" size="sm" variant="ghost" onClick={() => setIndex(0)}>
         {t.replay}
       </Button>
       <dialog
         ref={dialog}
-        aria-labelledby={title}
+        aria-labelledby={`${progress} ${title}`}
         aria-describedby={description}
         className="visible fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent text-foreground backdrop:bg-transparent"
         onCancel={(event) => {
@@ -56,41 +76,104 @@ export function HomeTour() {
           finish();
         }}
       >
-        {step !== null && (
+        {index !== null && step && content && Icon && (
           <>
             <div
               ref={ring}
               aria-hidden
+              data-testid="home-tour-ring"
               className="absolute rounded-xl border-2 border-primary shadow-[0_0_0_200vmax_rgb(0_0_0/0.62)]"
             />
             <div
               ref={panel}
-              className="absolute grid w-[min(23rem,100%_-_2rem)] gap-3 overflow-y-auto rounded-2xl border bg-card p-4 shadow-xl"
+              data-testid="home-tour-panel"
+              className="absolute flex w-[min(25rem,100%_-_2rem)] flex-col gap-4 overflow-hidden rounded-2xl border bg-card p-5 shadow-xl"
             >
-              <div aria-live="polite" aria-atomic="true" className="grid gap-2">
-                <h2 id={title} className="text-sm font-semibold text-primary">
-                  {t.step(step + 1, steps.length)}
-                </h2>
-                <p id={description}>{t[steps[step]]}</p>
+              <div aria-hidden className="flex shrink-0 gap-1">
+                {steps.map(({ name }, position) => (
+                  <span
+                    key={name}
+                    className={`h-1 flex-1 rounded-full ${position <= index ? 'bg-primary' : 'bg-muted'}`}
+                  />
+                ))}
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-1">
-                <Button variant="ghost" size="sm" className="me-auto" onClick={finish}>
-                  {t.skip}
-                </Button>
-                {step === 1 && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      forward.current?.focus();
-                      setStep(0);
-                    }}
-                  >
+              {/* Em tela baixa só o conteúdo rola, também pelo teclado: os botões ficam à vista. */}
+              <div
+                ref={body}
+                role="group"
+                aria-labelledby={title}
+                tabIndex={0}
+                className="grid min-h-0 gap-4 overflow-y-auto"
+              >
+                <div aria-live="polite" aria-atomic="true" className="grid gap-3">
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden
+                      className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary"
+                    >
+                      <Icon size={22} strokeWidth={1.75} />
+                    </span>
+                    <div className="grid min-w-0 gap-0.5">
+                      <p id={progress} className="text-xs font-semibold text-muted-foreground">
+                        {t.step(index + 1, steps.length)}
+                      </p>
+                      <h2 id={title} className="text-lg leading-tight font-bold">
+                        {content.title}
+                      </h2>
+                    </div>
+                  </div>
+                  <p id={description} className="text-[15px] leading-relaxed">
+                    {content.text}
+                  </p>
+                  {content.features.length > 0 && (
+                    <ul className="flex flex-wrap gap-1.5 [@media(max-height:42rem)]:hidden">
+                      {content.features.map((feature) => (
+                        <li
+                          key={feature}
+                          className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground"
+                        >
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {last && (
+                  <div className="grid gap-2">
+                    {canCreate && (
+                      <ButtonLink href="/events/new" variant="outline" size="sm" onClick={finish}>
+                        {t.actions.createEvent}
+                      </ButtonLink>
+                    )}
+                    {features.catalog && (
+                      <ButtonLink href="/songs" variant="outline" size="sm" onClick={finish}>
+                        {t.actions.searchSongs}
+                      </ButtonLink>
+                    )}
+                    <ButtonLink
+                      href="/ministries/join"
+                      variant="outline"
+                      size="sm"
+                      onClick={finish}
+                    >
+                      {t.actions.joinMinistry}
+                    </ButtonLink>
+                  </div>
+                )}
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                {!last && (
+                  <Button variant="ghost" size="sm" className="me-auto" onClick={finish}>
+                    {t.skip}
+                  </Button>
+                )}
+                {index > 0 && (
+                  <Button variant="outline" size="sm" onClick={() => goTo(index - 1)}>
                     {t.back}
                   </Button>
                 )}
-                <Button ref={forward} size="sm" onClick={step === 0 ? () => setStep(1) : finish}>
-                  {step === 0 ? t.next : t.finish}
+                <Button ref={forward} size="sm" onClick={last ? finish : () => goTo(index + 1)}>
+                  {last ? t.finish : index === 0 ? t.begin : t.next}
                 </Button>
               </div>
             </div>

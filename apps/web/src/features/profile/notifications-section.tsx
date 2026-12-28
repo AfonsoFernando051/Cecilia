@@ -7,7 +7,7 @@ import {
   START_LEAD_MINUTES,
   type NotificationPreferences,
 } from '@missa/domain';
-import { AlarmClock, ListMusic } from 'lucide-react';
+import { AlarmClock, ListMusic, UserCheck } from 'lucide-react';
 import { useId } from 'react';
 import { LoadingState } from '../../components/states';
 import { Button } from '../../components/ui/button';
@@ -71,7 +71,7 @@ interface ChoicesProps {
   readonly onChange: (next: NotificationPreferences) => void;
 }
 
-/** Os dois avisos, cada um com o interruptor e, ligado, quando ele sai. */
+/** Os avisos, cada um com o interruptor e, ligado, quando ele sai. */
 function Choices({ preferences, onChange }: ChoicesProps) {
   const text = useMessages().notifications;
   const { setlist, start } = preferences;
@@ -126,6 +126,13 @@ function Choices({ preferences, onChange }: ChoicesProps) {
           {text.startSummary(text.minutesBefore(start.leadMinutes))}
         </p>
       </Reminder>
+      <Reminder
+        icon={UserCheck}
+        title={text.roster}
+        note={text.rosterNote}
+        on={preferences.roster.enabled}
+        onToggle={(enabled) => onChange({ ...preferences, roster: { enabled } })}
+      />
     </div>
   );
 }

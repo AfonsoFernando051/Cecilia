@@ -1,4 +1,12 @@
-import type { NotificationPreferences, ReminderKind } from '@missa/domain';
+import type {
+  NotificationPreferences,
+  ReminderKind,
+  RosterNoticeKind,
+  RosterNoticeSubject,
+} from '@missa/domain';
+
+/** Todos os motivos de um aviso. */
+export type NoticeKind = ReminderKind | RosterNoticeKind;
 
 /** Onde o aviso chega: o FCM no Android, o APNs no iOS e o Web Push no navegador (ADR-044). */
 export type PushPlatform = 'android' | 'ios' | 'web';
@@ -64,7 +72,7 @@ export type DeviceOfRecipient = { readonly id: string } & PushAddress;
 export interface Delivery {
   readonly userId: string;
   readonly eventId: string;
-  readonly kind: ReminderKind;
+  readonly kind: NoticeKind;
   readonly dueAt: Date;
 }
 
@@ -98,6 +106,32 @@ export interface ReminderCandidates {
   due(horizonMs: number): Promise<ReminderRound>;
 }
 
+/** Uma pessoa da escala de um evento por vir, com o que decide os avisos dela (BR60). */
+export type RosterNoticeEntry = Omit<RosterNoticeSubject, 'startsAt'> & {
+  readonly event: NoticeEvent;
+};
+
+export interface RosterNoticeRound {
+  /** Relógio do banco, o mesmo que gravou quando a pessoa entrou e quando respondeu. */
+  readonly now: Date;
+  readonly subjects: readonly RosterNoticeEntry[];
+}
+
+export interface NoticeRecipient {
+  readonly userId: string;
+  readonly preferences: NotificationPreferences | null;
+  readonly devices: readonly DeviceOfRecipient[];
+}
+
+export interface RosterNoticeSource {
+  /**
+   * Quem está na escala de um evento agendado que ainda não começou, participa do ministério e
+   * pode ter o que avisar. `assignedBy` vem nulo se quem montou já não participa dele.
+   */
+  subjects(): Promise<RosterNoticeRound>;
+  recipients(userIds: readonly string[]): Promise<readonly NoticeRecipient[]>;
+}
+
 export interface DeliveryLog {
   /** Grava o envio antes de fazê-lo; `false` se outra rodada ou máquina já o gravou. */
   claim(delivery: Delivery): Promise<boolean>;
@@ -106,7 +140,8 @@ export interface DeliveryLog {
 /** O que a notificação diz: só o título, o dia e a hora do evento e o motivo (BR45). */
 export type ReminderNotice =
   | { readonly kind: 'setlist'; readonly event: NoticeEvent }
-  | { readonly kind: 'start'; readonly event: NoticeEvent; readonly leadMinutes: number };
+  | { readonly kind: 'start'; readonly event: NoticeEvent; readonly leadMinutes: number }
+  | { readonly kind: RosterNoticeKind; readonly event: NoticeEvent };
 
 export interface NoticeEvent {
   readonly id: string;

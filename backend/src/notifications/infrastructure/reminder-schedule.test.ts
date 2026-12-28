@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DispatchReport } from '../application/reminder-dispatch';
+import type { DispatchReport } from '../application/notice-delivery';
 import { ReminderSchedule } from './reminder-schedule';
 
 const MINUTE_MS = 60 * 1000;

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   changeEventDate,
   chosenDays,
+  duplicateEventValues,
   EVENT_TIMEZONES,
   eventFormValuesOf,
   eventTimezoneOptions,
@@ -232,6 +233,31 @@ describe('eventFormValuesOf', () => {
       otherDates: [],
       repeat: NO_REPEAT,
     });
+  });
+});
+
+describe('duplicateEventValues (BR61)', () => {
+  const retreat = {
+    id: 'event-1',
+    ministryId: 'ministry-1',
+    type: 'retreat',
+    title: 'Retiro',
+    startsAt: '2026-12-11T22:00:00.000Z',
+    endDate: '2026-12-13',
+    endTime: '16:00',
+    timezone: 'America/Manaus',
+    location: 'Casa de retiros',
+    status: 'scheduled',
+    version: 3,
+  } as const;
+
+  it('keeps everything but the days, which the person chooses', () => {
+    expect(duplicateEventValues(retreat)).toEqual({
+      ...eventFormValuesOf(retreat),
+      date: '',
+      endDate: '',
+    });
+    expect(duplicateEventValues(retreat)).toMatchObject({ time: '18:00', endTime: '16:00' });
   });
 });
 

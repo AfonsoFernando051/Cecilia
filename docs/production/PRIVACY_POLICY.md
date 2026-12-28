@@ -24,7 +24,8 @@ O Cecília ajuda você a preparar e tocar músicas, sozinho ou em equipe. O nome
 
 - O espaço pessoal é individual. No ministério, membros acessam informações do grupo conforme suas permissões. Permissões de administração da plataforma e de moderação são distintas do acesso aos ministérios.
 - Uma música aprovada entra na Biblioteca consultável por pessoas com conta. A moderação pode examinar propostas e denúncias. Evite incluir informações privadas em títulos, letras, comentários e justificativas.
-- Quem tem uma conta e recebe um link de repertório pode consultar a última publicação, o nome do evento, a data, o tipo e o nome do ministério ou, quando você compartilha do espaço pessoal, o seu nome. O link não inclui o local nem a lista de participantes. O destinatário pode encaminhá-lo. Desativar o link não apaga cópias já feitas.
+- Quem recebe um link de repertório, mesmo sem conta, pode consultar a última publicação, o nome do evento, a data, o tipo e o nome do ministério ou, quando você compartilha do espaço pessoal, o seu nome. O link não inclui o local nem a lista de participantes. O destinatário pode encaminhá-lo. Desativar o link não apaga cópias já feitas.
+- Quem recebe um link de convite para tocar num evento, mesmo sem conta, vê o nome do ministério ou, no espaço pessoal, o seu nome, e o nome, o tipo, a data, o horário e o local do evento. O nome de quem aceita aparece para quem gerencia os eventos do ministério.
 - Arquivos exportados podem incluir dados do evento, como o local na capa dos slides. Confira o arquivo antes de projetar, guardar em uma pasta pública ou enviar a outras pessoas.
 
 ## Dados no seu aparelho

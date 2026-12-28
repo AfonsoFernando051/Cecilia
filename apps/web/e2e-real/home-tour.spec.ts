@@ -5,9 +5,9 @@ import { expectActiveSpace, signUp, SONG } from './journeys';
 test.use({ storageState: { cookies: [], origins: [] } });
 
 async function expectHighlight(page: Page, name: string) {
-  const target = page.locator('[data-home-tour="' + name + '"]:visible');
+  const target = page.locator(`[data-home-tour="${name}"]:visible`).first();
   await expect(target).toBeInViewport({ ratio: 1 });
-  const ring = page.getByRole('dialog').locator('[aria-hidden="true"]');
+  const ring = page.getByTestId('home-tour-ring');
   await expect
     .poll(async () => {
       const rect = await target.boundingBox();
@@ -31,26 +31,28 @@ for (const path of ['group', 'personal'] as const) {
     const dialog = page.getByRole('dialog');
     const click = (name: string) => dialog.getByRole('button', { name, exact: true }).click();
     const replay = page.getByRole('button', { name: 'Rever tour' });
-    await expect(dialog).toHaveAccessibleName('Passo 1 de 2');
-    await expectHighlight(page, 'ministry');
-    await check(page, 'tour-ministry', width);
+    await expect(dialog).toHaveAccessibleName('Passo 1 de 12 Conheça o seu Cecília');
+    await check(page, 'tour-welcome', width);
     if (path === 'group') await click('Pular');
     else {
-      await click('Próximo');
+      await click('Começar');
+      for (let step = 2; step < 12; step += 1) await click('Próximo');
       await click('Concluir');
     }
     await page.reload();
     await expect(replay).toBeVisible();
     await expect(dialog).toHaveCount(0);
     await replay.click();
+    await click('Começar');
+    await expectHighlight(page, 'space');
     await click('Próximo');
-    await expect(dialog).toHaveAccessibleName('Passo 2 de 2');
-    await expectHighlight(page, 'search');
-    await check(page, 'tour-search', width);
+    await expect(dialog).toHaveAccessibleName('Passo 3 de 12 Eventos e repertório');
+    await expectHighlight(page, '/events');
+    await check(page, 'tour-events', width);
     await click('Voltar');
     await page.setViewportSize({ width: width === 390 ? 1440 : 390, height: 640 });
     await expect(dialog.getByRole('button', { name: 'Próximo' })).toBeFocused();
-    await expectHighlight(page, 'ministry');
+    await expectHighlight(page, 'space');
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width, height: 844 });
     await expect(replay).toBeFocused();

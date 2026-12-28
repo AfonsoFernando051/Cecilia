@@ -4,8 +4,10 @@ import {
   useEventDateParts,
   useEventsByPhase,
   useFeatures,
+  useGuestEvents,
   useMessages,
   useMinistryEvents,
+  useRosterInvitations,
   useSession,
   useSetlistPublication,
 } from '@missa/app-core';
@@ -22,9 +24,12 @@ import { SelectField } from '../../ui/select-field';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Body, Heading, Muted, Strong } from '../../ui/text';
 import { CalendarPage } from '../events/calendar-page';
+import { GuestEvents } from '../event-guests/guest-events';
 import { EventList } from '../events/event-list';
 import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-scope';
+import { RosterInvitations } from '../rosters/roster-invitations';
 import { FeaturedEvent } from './featured-event';
+import { homeTourStep } from './home-tour-steps';
 import { HomeTourTooltip } from './home-tour-tooltip';
 import { useHomeTour } from './use-home-tour';
 import { useFollowOnboardingChoice } from '../onboarding/use-follow-onboarding-choice';
@@ -33,6 +38,7 @@ import { VocalSuggestion } from '../vocal/vocal-suggestion';
 
 const MAX_NEXT = 4;
 const TourView = walkthroughable(View);
+const TourPressable = walkthroughable(Pressable);
 const HiddenStepNumber = () => null;
 
 export function HomeScreen() {
@@ -67,11 +73,14 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
   const scroll = useRef<ScrollViewInstance>(null);
   const tour = useHomeTour(scroll, user?.id ?? null);
   useFollowOnboardingChoice();
+  const invitations = useRosterInvitations();
+  const guest = useGuestEvents();
   const canCreate = can('manage_events');
   const empty = events.isSuccess && agenda.featured === null;
   // Os atalhos ficam abaixo da agenda. À vista antes dela, desceriam sob o dedo de quem os toca,
   // que abriria outro atalho (DEM-122). Uma leitura que falha não os prende.
-  const agendaLoading = events.isLoading || publication.loading;
+  const agendaLoading =
+    events.isLoading || publication.loading || invitations.isLoading || guest.isLoading;
 
   return (
     <Screen
@@ -79,8 +88,8 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
       title={user ? t.home.greeting(user.displayName.split(' ')[0] ?? '') : t.home.hello}
     >
       {ministry.ministry.kind === 'group' && <Muted>{t.home.yourRole(ministry.roleName)}</Muted>}
-      <CopilotStep name="ministry" order={1} text={t.homeTour.ministry}>
-        <TourView collapsable={false} onLayout={tour.layoutMinistry}>
+      <CopilotStep {...homeTourStep('space', t)}>
+        <TourView collapsable={false} onLayout={tour.layoutSpace}>
           <SelectField
             label={t.navigation.currentMinistry}
             value={ministry.ministry.id}
@@ -108,10 +117,12 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
           )}
         </View>
       )}
-      {events.isPending && <LoadingState />}
+      <RosterInvitations waiting={invitations.waiting} />
+      {(events.isPending || invitations.isLoading) && <LoadingState />}
       {events.isError && <ErrorState error={events.error} onRetry={() => void events.refetch()} />}
       {events.data && <VocalSuggestion events={events.data} />}
-      {events.data && (
+      {/* Com as respostas pendentes já no lugar, para a agenda não descer sob o dedo. */}
+      {events.data && !invitations.isLoading && (
         <Agenda
           agenda={agenda}
           happeningNow={phases.inProgress.length > 0}
@@ -119,10 +130,15 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
           canCreate={canCreate}
         />
       )}
+      <GuestEvents guest={guest} shows={(_event, phase) => phase !== 'past'} />
       {!agendaLoading && (
         <>
-          <HomeShortcuts onSearchLayout={tour.layoutSearch} />
-          <Button label={t.homeTour.replay} variant="ghost" onPress={tour.replay} />
+          <HomeShortcuts onReady={tour.layoutShortcuts} />
+          <CopilotStep {...homeTourStep('sections', t)}>
+            <TourView collapsable={false}>
+              <Button label={t.homeTour.replay} variant="ghost" onPress={tour.replay} />
+            </TourView>
+          </CopilotStep>
         </>
       )}
     </Screen>
@@ -148,11 +164,12 @@ function Agenda({ agenda, happeningNow, published, canCreate }: AgendaProps) {
         event={featured}
         happeningNow={happeningNow}
         published={published}
+        shareable={canCreate}
       />
       {ongoing.length > 0 && (
         <View testID="home-ongoing" style={{ gap: spacing[3] }}>
           <Heading>{t.home.alsoInProgress}</Heading>
-          <EventList events={ongoing} tone="now" />
+          <EventList events={ongoing} tone="now" shareable={canCreate} />
         </View>
       )}
       <View testID="home-agenda" style={{ gap: spacing[3] }}>
@@ -168,7 +185,11 @@ function Agenda({ agenda, happeningNow, published, canCreate }: AgendaProps) {
           <Heading>{t.home.agenda}</Heading>
           <AllEventsLink />
         </View>
-        {next.length > 0 ? <EventList events={next} /> : <Muted>{t.home.noOtherEvents}</Muted>}
+        {next.length > 0 ? (
+          <EventList events={next} shareable={canCreate} />
+        ) : (
+          <Muted>{t.home.noOtherEvents}</Muted>
+        )}
       </View>
     </>
   );
@@ -216,12 +237,15 @@ function AllEventsLink() {
   const router = useRouter();
   const { colors, touchTarget } = useTheme();
   return (
-    <Pressable
-      accessibilityRole="link"
-      onPress={() => router.push('/events')}
-      style={{ minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' }}
-    >
-      <Strong style={{ color: colors.primary, fontSize: 14 }}>{t.home.allEvents}</Strong>
-    </Pressable>
+    <CopilotStep {...homeTourStep('events', t)}>
+      <TourPressable
+        collapsable={false}
+        accessibilityRole="link"
+        onPress={() => router.push('/events')}
+        style={{ minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' }}
+      >
+        <Strong style={{ color: colors.primary, fontSize: 14 }}>{t.home.allEvents}</Strong>
+      </TourPressable>
+    </CopilotStep>
   );
 }

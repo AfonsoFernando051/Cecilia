@@ -9,6 +9,7 @@ import { eventAcceptsPlaylist, followsLiturgicalCalendar, type EventType } from 
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import {
   type SetlistEditorController,
+  useApplyEventSetlist,
   useApplyPlaylist,
   useApplySharedSetlist,
   useFeatures,
@@ -47,6 +48,8 @@ interface SetlistSectionProps {
   readonly playlistId?: string;
   /** Link de repertório com que o evento foi criado; entra no rascunho uma vez (BR40). */
   readonly sharedCode?: string;
+  /** Evento de que este é a cópia; o repertório dele entra no rascunho uma vez (BR61). */
+  readonly sourceEventId?: string;
 }
 
 /** Publicado ou não, e se o rascunho já mudou depois da publicação. */
@@ -167,6 +170,7 @@ export function SetlistSection({
   alone = false,
   playlistId,
   sharedCode,
+  sourceEventId,
 }: SetlistSectionProps) {
   const t = useMessages();
   const editor = useSetlistEditor(setlistId);
@@ -180,6 +184,7 @@ export function SetlistSection({
   const exporter = useSetlistExport(eventId, server);
   const applied = useApplyPlaylist(editor, eventType, playlistId);
   useApplySharedSetlist(editor, eventType, sharedCode);
+  useApplyEventSetlist(editor, sourceEventId);
 
   return (
     <SongNavigationProvider

@@ -14,6 +14,8 @@ export const preferencesSchema = z.strictObject({
     enabled: z.boolean(),
     leadMinutes: literalOf(START_LEAD_MINUTES),
   }),
+  // Ausente nos apps anteriores à escala.
+  roster: z.strictObject({ enabled: z.boolean() }).optional(),
 });
 export type PreferencesBody = z.infer<typeof preferencesSchema>;
 

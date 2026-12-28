@@ -117,6 +117,10 @@ Como o da web (DEM-076 e DEM-077).
 - Barra de publicação presa ao pé da tela, fora da rolagem: o estado do rascunho e o que os músicos veem ("Os músicos ainda veem a revisão 1."), "Salvar rascunho" e "Publicar repertório". Os avisos de salvar e publicar aparecem logo abaixo dela.
 - Quem só lê vê a revisão publicada no mesmo agrupamento, com o número, "Ouvir" e o tom.
 
+## Indicar o Cecília
+
+No Perfil da web e do app, antes de sair da conta, e na apresentação pública, após as opções de acesso, exibir o endereço selecionável da apresentação e a ação de copiar. Oferecer compartilhamento nativo onde houver suporte. Explicar que a indicação não libera acesso ao ministério nem aos repertórios. Confirmar a cópia e permitir a seleção manual em caso de falha. Cancelar o compartilhamento não deve gerar alerta.
+
 ## Perfil (app)
 Como o da web (DEM-078), na ordem da web abaixo de 1024 px.
 - Cabeçalho: "Perfil" em rubrica, a capitular ao lado do nome, que é o título da tela, e do e-mail; os selos "Moderação" e "Administração" embaixo, lidos juntos como "Papéis na Cecília: …".
@@ -165,6 +169,18 @@ A área "Uso" (BR57) abre com quantos ministérios publicam com regularidade. Os
 ### Apresentação pública
 
 Página `/about` (BR56), na paleta Cecília e sem a navegação do app. Em cima, o painel da marca com o título, Criar conta e Já tenho conta; o medalhão aparece a partir de 1024 px. Depois, as funcionalidades em lista com ícone, os três passos em cartões e as perguntas. A imagem da prévia dos links, de 1200 × 630, sai de [opengraph-image.svg](assets/opengraph-image.svg), adaptada da arte de destaque da Google Play.
+
+O atalho “Ver tutoriais” no painel da marca leva a `/about#ajuda`. Depois de “Como funciona”, cada tutorial abre com toque ou teclado em um controle nativo de expansão. Os passos numerados e a dica ficam em uma coluna, sem exigir sessão ou JavaScript.
+
+Depois dos tutoriais, “Guias para músicos” reúne três links em cartões. Cada guia usa o cabeçalho da marca com volta à apresentação e aos tutoriais, texto em uma coluna, uma ação para praticar e links para os outros dois guias. O conteúdo é editorial e não consulta a Biblioteca.
+
+## Calculadora pública de capotraste
+
+Em `/capotraste`, três seletores nativos controlam o tom que soa, a casa e as formas. A casa e as formas se atualizam mutuamente, mantendo o tom. O painel de resultado anuncia a posição e os dois tons. As sugestões de formas abertas vão até a 7ª casa, como no repertório. A seleção manual chega à 12ª casa com aviso de oitava.
+
+## Transpositor público
+
+Em `/transpositor`, usar o painel da marca com volta à apresentação e link para o guia. O aviso de processamento local precede a cifra. Original e resultado usam fonte monoespaçada, preservam as quebras de linha e permitem rolagem horizontal dentro do campo. Em telas estreitas, os controles ficam entre os dois campos. Anunciar a variação em semitons e o resultado da cópia. “Voltar ao original” restaura o tom e “Limpar” apaga os dois campos.
 
 ## Afinador
 Página pública `/tuner` (ADR-033), sem a navegação do app e com "Voltar" para onde foi aberta: o modo músico volta à mesma música, online ou pelas cópias do aparelho, e a tela das cópias volta a ela. Em cima, o título e o aviso de privacidade. Depois, Instrumento (violão e guitarra, baixo de 4 e de 5 cordas, cavaquinho, ukulele, violino e cromático) e Lá de referência (430 a 450 Hz, 440 Hz de início, lembrado no aparelho), lado a lado a partir de 640 px.

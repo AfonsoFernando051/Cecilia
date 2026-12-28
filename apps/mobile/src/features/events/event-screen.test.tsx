@@ -48,6 +48,37 @@ describe('EventScreen with a playlist (BR34)', () => {
   });
 });
 
+describe('EventScreen and duplication (BR61)', () => {
+  it('leads to the form of the copy', async () => {
+    await sunday();
+    await chooseAction('Duplicar evento');
+
+    expect(router.push).toHaveBeenLastCalledWith(`/events/new?from=${events.sundayMass}`);
+  });
+
+  it('copies the setlist of the original into the event just created', async () => {
+    const Screen = () => (
+      <EventScreen eventId={events.nextSundayMass} sourceEventId={events.sundayMass} />
+    );
+    await renderApp(<Screen />, {
+      setup: async (mock) => {
+        const target = await mock.client.setlists.get(events.nextSundayMass);
+        await mock.client.setlists.saveDraft(
+          events.nextSundayMass,
+          { items: [] },
+          target.draftVersion,
+        );
+      },
+    });
+
+    await waitFor(() =>
+      expect(screen.getAllByTestId('setlist-title').map((n) => n.props.children)).toContain(
+        'Luz da Manhã',
+      ),
+    );
+  });
+});
+
 describe('EventScreen', () => {
   it('shows the details and the liturgical day', async () => {
     await sunday();
@@ -91,7 +122,13 @@ describe('EventScreen', () => {
       within(sheet)
         .getAllByRole('button')
         .map((button) => button.props.accessibilityLabel),
-    ).toEqual(['Adicionar outra data', 'Cancelar evento', 'Fechar']);
+    ).toEqual([
+      'Compartilhar evento',
+      'Adicionar outra data',
+      'Duplicar evento',
+      'Cancelar evento',
+      'Fechar',
+    ]);
     expect(screen.getByRole('button', { name: MORE })).toHaveProp(
       'accessibilityState',
       expect.objectContaining({ expanded: true }),
@@ -515,7 +552,14 @@ describe('EventScreen of an occurrence of a repetition (BR42, BR43)', () => {
       within(screen.getByTestId('action-sheet'))
         .getAllByRole('button')
         .map((button) => button.props.accessibilityLabel),
-    ).toEqual(['Mudar a repetição', 'Encerrar a repetição', 'Cancelar evento', 'Fechar']);
+    ).toEqual([
+      'Compartilhar evento',
+      'Mudar a repetição',
+      'Encerrar a repetição',
+      'Duplicar evento',
+      'Cancelar evento',
+      'Fechar',
+    ]);
     await fireEvent.press(screen.getByRole('button', { name: 'Mudar a repetição' }));
     expect(router.push).toHaveBeenCalledWith(`/events/${occurrences[2]?.id}/recurrence`);
   });

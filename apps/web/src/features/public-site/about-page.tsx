@@ -7,14 +7,18 @@ import {
   Guitar,
   Users,
   CalendarDays,
+  ChevronDown,
   ListMusic,
   Mic,
   Music,
 } from 'lucide-react';
 import { ButtonLink } from '../../components/ui/button';
 import { LegalLinks } from '../legal/legal-links';
+import { LISTS_PATH } from '../song-lists/list-address';
 import { tunerEnabled } from '../tuner/tuner-enabled';
 import { DevicePreview } from './device-preview';
+import { GuideLinks } from './guide-links';
+import { RecommendCecilia } from './recommend-cecilia';
 
 const FEATURE_ICONS = {
   setlists: CalendarDays,
@@ -41,21 +45,76 @@ export function AboutPage() {
         <DemoVideo />
         <Audience />
         <HowItWorks />
-        <ScreenGallery />
-        <Features />
-        {tunerEnabled() && <TunerInvitation />}
-        <Questions />
-        <section aria-labelledby="start-title" className="grid justify-items-start gap-4">
-          <h2 id="start-title" className="text-2xl lg:text-3xl">
-            {t.about.startTitle}
-          </h2>
-          <ButtonLink href="/sign-up" size="lg">
-            {t.auth.createAccount}
+        <Tutorials />
+        <GuideLinks />
+        <section
+          aria-labelledby="transpose-title"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-6"
+        >
+          <div className="grid max-w-xl gap-2">
+            <h2 id="transpose-title" className="text-2xl">
+              {t.transposer.invitation}
+            </h2>
+            <p className="text-muted-foreground">{t.transposer.invitationText}</p>
+          </div>
+          <ButtonLink href="/transpositor">
+            <Music aria-hidden="true" />
+            {t.transposer.try}
           </ButtonLink>
         </section>
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-6">
+          <div className="grid max-w-xl gap-2">
+            <h2 className="text-2xl">{t.capoCalculator.title}</h2>
+            <p className="text-muted-foreground">{t.capoCalculator.description}</p>
+          </div>
+          <ButtonLink href="/capotraste">{t.capoCalculator.try}</ButtonLink>
+        </section>
+        <ScreenGallery />
+        <Features />
+        <SongListsInvitation />
+        {tunerEnabled() && <TunerInvitation />}
+        <Questions />
+        <Access />
+        <RecommendCecilia labels={t.recommend} />
         <LegalLinks labels={t.legal} />
       </div>
     </main>
+  );
+}
+
+function Access() {
+  const google = process.env.NEXT_PUBLIC_GOOGLE_PLAY_URL;
+  const apple = process.env.NEXT_PUBLIC_APP_STORE_URL;
+  return (
+    <section
+      id="acesso"
+      aria-labelledby="start-title"
+      className="grid scroll-mt-6 gap-4 rounded-2xl border bg-card p-5 lg:p-8"
+    >
+      <h2 id="start-title" className="text-2xl lg:text-3xl">
+        {t.about.startTitle}
+      </h2>
+      <p className="text-muted-foreground">{t.about.browserHint}</p>
+      <div className="flex flex-wrap gap-3">
+        <ButtonLink href="/sign-in" size="lg">
+          {t.about.browserAccess}
+        </ButtonLink>
+        <ButtonLink href="/sign-up" variant="outline" size="lg">
+          {t.auth.createAccount}
+        </ButtonLink>
+        {google === 'https://play.google.com/store/apps/details?id=br.com.cecilia' && (
+          <ButtonLink href={google} variant="outline" size="lg">
+            {t.about.googlePlay}
+          </ButtonLink>
+        )}
+        {apple &&
+          /^https:\/\/apps\.apple\.com\/br\/app\/(?:[a-z0-9%-]+\/)?id[1-9]\d*$/.test(apple) && (
+            <ButtonLink href={apple} variant="outline" size="lg">
+              {t.about.appStore}
+            </ButtonLink>
+          )}
+      </div>
+    </section>
   );
 }
 
@@ -105,6 +164,22 @@ function Hero() {
             </a>
           </div>
           <p className="text-sm text-[var(--brand-muted)]">{t.about.free}</p>
+          <div className="flex flex-wrap gap-x-5">
+            <a
+              href="#acesso"
+              className="inline-flex min-h-11 items-center gap-2 font-semibold text-[var(--brand-gold-soft)] underline underline-offset-4"
+            >
+              {t.about.accessOptions}
+              <ArrowDown aria-hidden="true" size={18} />
+            </a>
+            <a
+              href="#ajuda"
+              className="inline-flex min-h-11 items-center gap-2 font-semibold text-[var(--brand-gold-soft)] underline underline-offset-4"
+            >
+              <BookOpen aria-hidden="true" size={18} />
+              {t.about.help.jump}
+            </a>
+          </div>
         </div>
         <DevicePreview />
       </div>
@@ -166,6 +241,20 @@ function Audience() {
           </div>
         ))}
       </div>
+    </section>
+  );
+}
+
+function SongListsInvitation() {
+  return (
+    <section aria-labelledby="songs-title" className="grid justify-items-start gap-4">
+      <h2 id="songs-title" className="text-2xl lg:text-3xl">
+        {t.songLists.title}
+      </h2>
+      <p className="max-w-xl text-muted-foreground">{t.songLists.aboutText}</p>
+      <ButtonLink href={LISTS_PATH} variant="outline">
+        {t.songLists.aboutLink}
+      </ButtonLink>
     </section>
   );
 }
@@ -272,6 +361,45 @@ function HowItWorks() {
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+function Tutorials() {
+  const help = t.about.help;
+  return (
+    <section
+      id="ajuda"
+      tabIndex={-1}
+      aria-labelledby="help-title"
+      className="grid scroll-mt-6 gap-5"
+    >
+      <div className="grid gap-2">
+        <h2 id="help-title" className="text-2xl lg:text-3xl">
+          {help.title}
+        </h2>
+        <p className="text-muted-foreground">{help.intro}</p>
+      </div>
+      <div className="grid gap-3">
+        {help.guides.map(({ title, steps, tip }) => (
+          <details key={title} className="group rounded-2xl border bg-card">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 py-4 font-semibold focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              {title}
+              <ChevronDown aria-hidden="true" className="size-5 shrink-0 group-open:rotate-180" />
+            </summary>
+            <div className="grid max-w-3xl gap-4 px-5 pb-5">
+              <ol className="grid list-decimal gap-3 pl-5 leading-relaxed marker:font-semibold">
+                {steps.map((step) => (
+                  <li key={step} className="pl-1">
+                    {step}
+                  </li>
+                ))}
+              </ol>
+              <p className="rounded-xl bg-muted p-4 text-sm leading-relaxed">{tip}</p>
+            </div>
+          </details>
+        ))}
+      </div>
     </section>
   );
 }

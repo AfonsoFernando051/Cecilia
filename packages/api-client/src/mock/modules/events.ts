@@ -10,10 +10,12 @@ import {
   seriesIdOf,
   type EventType,
   type MinistryEvent,
+  rosterAnswersExpire,
 } from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { EventDateInput, EventsApi, UpdateEventInput } from '../../ports';
 import type { MockContext } from '../context';
+import { askRosterAgain } from './rosters';
 import { copy } from '../database';
 import { findOrCreateLocation, suggestLocations } from '../locations';
 
@@ -111,7 +113,10 @@ export function createEventsApi(ctx: MockContext): EventsApi {
     },
     async get(eventId) {
       await ctx.simulate();
-      return copy(findEvent(eventId));
+      const event = ctx.db().events.find((e) => e.id === eventId);
+      if (!event) throw new ApiError('not_found');
+      ctx.requireEventReader(event);
+      return copy(event);
     },
     async create(input) {
       await ctx.simulate();
@@ -181,6 +186,7 @@ export function createEventsApi(ctx: MockContext): EventsApi {
           replace({ ...date, title: fields.title, version: date.version + 1 });
         }
       }
+      if (rosterAnswersExpire(event, fields, ctx.now())) askRosterAgain(ctx, eventId);
       return replace({ ...event, ...fields, location, version: event.version + 1 });
     },
     async transfer(eventId, ministryId, expectedVersion) {
@@ -198,6 +204,8 @@ export function createEventsApi(ctx: MockContext): EventsApi {
       for (const date of datesOfEvent(ctx.db().events, event)) {
         placeEvent(date.id, ministryId, date.location);
         replace({ ...date, ministryId, version: date.version + 1 });
+        // A escala é do ministério de origem (BR59).
+        ctx.db().rosters.delete(date.id);
       }
       return copy(findEvent(eventId));
     },

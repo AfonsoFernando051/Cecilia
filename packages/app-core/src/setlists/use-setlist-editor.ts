@@ -76,12 +76,16 @@ export function useSetlistEditor(eventId: string) {
     isDirty: local !== null,
     publicationOutdated,
     canReuse,
-    reuseFrom: (sourceId: string) =>
+    /** `allowEmpty`: um original sem músicas não é erro, só não há o que copiar. */
+    reuseFrom: (sourceId: string, { allowEmpty = false }: { allowEmpty?: boolean } = {}) =>
       run(async () => {
         if (!server || !canReuse || pending || sourceId === eventId) return null;
         const source = await api.setlists.get(sourceId);
         const items = source.published?.items ?? source.draft.items;
-        if (items.length === 0) throw new ApiError('validation', 'empty-source-setlist');
+        if (items.length === 0) {
+          if (allowEmpty) return null;
+          throw new ApiError('validation', 'empty-source-setlist');
+        }
 
         const copy = items.map((item) => ({ ...item, itemKey: createItemKey() }));
         setLocal(

@@ -51,6 +51,8 @@ export interface EventRepository {
    * escreve em datas diferentes do mesmo evento espera a vez, sem impasse.
    */
   find(eventId: string, lock?: 'read' | 'write'): Promise<MinistryEvent | null>;
+  /** Dos eventos, os agendados que ainda não começaram, em ordem de início. */
+  upcoming(eventIds: readonly string[], now: Date): Promise<MinistryEvent[]>;
   insert(event: Linked<NewEvent>, createdBy: string): Promise<MinistryEvent>;
   /** O mesmo evento em outra data: copia tudo que não é dela, inclusive o local e a autoria. */
   insertDate(eventId: string, date: EventDate): Promise<MinistryEvent>;
@@ -159,4 +161,78 @@ export interface OccurrenceSetlists {
   withSetlist(eventIds: readonly string[]): Promise<ReadonlySet<string>>;
   /** Apaga o repertório vazio desses eventos, para eles poderem sair. */
   discardEmpty(eventIds: readonly string[]): Promise<void>;
+}
+
+/**
+ * A data mudou: as respostas voltam a "sem resposta", com os motivos apagados, menos a de quem a
+ * mudou. Os eventos vêm em ordem de início: cada pessoa é avisada só do primeiro em que está (BR60).
+ */
+export type AskRosterAgain = (eventIds: readonly string[], changedBy: string) => Promise<void>;
+
+/** O que este módulo precisa da escala ao mudar a data de um evento ou levá-lo para outro ministério (BR03, BR59). */
+export interface EventRosters {
+  /** Apaga a escala desses eventos, com as respostas e os motivos. */
+  discard(eventIds: readonly string[]): Promise<void>;
+  askAgain: AskRosterAgain;
+}
+
+/** Um link que convida a tocar no evento (BR62). O código só existe como hash no banco. */
+export interface StoredGuestLink {
+  /** A data que o convite mostra. */
+  readonly eventId: string;
+  /** O ministério que convidou: se o evento muda de ministério, o link para. */
+  readonly ministryId: string;
+  readonly createdAt: Date;
+}
+
+export interface NewGuestLink {
+  readonly eventId: string;
+  readonly seriesId: string;
+  readonly ministryId: string;
+  readonly codeHash: string;
+  readonly createdBy: string;
+}
+
+/** O evento, com todas as datas, no ministério que convidou. */
+export interface HostedSeries {
+  readonly seriesId: string;
+  readonly ministryId: string;
+}
+
+export interface EventGuestRepository {
+  insertLink(link: NewGuestLink): Promise<void>;
+  countLinks(series: HostedSeries): Promise<number>;
+  removeLinks(series: HostedSeries): Promise<void>;
+  linkByCodeHash(codeHash: string): Promise<StoredGuestLink | null>;
+  isGuest(series: HostedSeries, userId: string): Promise<boolean>;
+  /** Quando a coordenação tirou a pessoa; `null` se nunca tirou ou se ela já voltou. */
+  removedAt(series: HostedSeries, userId: string): Promise<Date | null>;
+  admit(series: HostedSeries, userId: string): Promise<void>;
+  /** A pessoa saiu por conta própria: o mesmo link a traz de volta. */
+  leave(series: HostedSeries, userId: string): Promise<void>;
+  /** A coordenação a tirou: só um link criado depois a traz de volta. */
+  markRemoved(series: HostedSeries, userId: string): Promise<void>;
+  guestsOf(series: HostedSeries): Promise<{ userId: string; displayName: string }[]>;
+  /** Todas as datas dos eventos em que a pessoa é convidada, em ordem de início. */
+  eventsOf(userId: string): Promise<MinistryEvent[]>;
+  /** Dos eventos, os que têm convidado ou link: a ocorrência assim não é apagada (BR43). */
+  withGuests(eventIds: readonly string[]): Promise<ReadonlySet<string>>;
+  eraseOf(userId: string): Promise<void>;
+}
+
+/** Códigos aleatórios dos convites e o hash que o banco guarda, como nos outros links. */
+export interface GuestCodes {
+  create(): string;
+  hash(code: string): string;
+}
+
+/** Como o convite diz de onde veio: o ministério ou, no espaço pessoal, a pessoa. */
+export interface EventHosts {
+  sharingName(ministryId: string): Promise<{ readonly name: string; readonly personal: boolean }>;
+}
+
+/** O que este módulo precisa da escala: a ocorrência com alguém escalado não é apagada (BR43). */
+export interface OccurrenceRosters {
+  withRoster(eventIds: readonly string[]): Promise<ReadonlySet<string>>;
+  askAgain: AskRosterAgain;
 }

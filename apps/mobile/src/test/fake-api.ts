@@ -106,6 +106,31 @@ export const publishedSetlist = {
   published: revision,
 };
 
+/** O que um link de repertório abre (BR40). */
+export const realSharedSetlist = (code: string) => ({
+  code,
+  source: { name: 'Coro real', personal: false },
+  event: {
+    title: 'Missa da API',
+    type: 'mass',
+    startsAt: realEvent.startsAt,
+    endDate: null,
+    timezone: realEvent.timezone,
+  },
+  revision: 1,
+  publishedAt: '2026-12-01T12:00:00.000Z',
+  items: [
+    {
+      ...entry,
+      hash: 'a'.repeat(64),
+      songTitle: realSong.title,
+      originalKey: 'G',
+      links: { youtube: null, spotify: null },
+    },
+  ],
+  payloads: { v1: realVersion.chordPro },
+});
+
 const capabilities = ['manage_members', 'manage_events', 'manage_setlists', 'publish_setlists'];
 
 /** A conta dos testes de modo real, como membro da coordenação. */
@@ -213,6 +238,7 @@ const defaults: Record<string, { status: number; body: unknown }> = {
   'GET /events/e1': { status: 200, body: realEvent },
   'POST /events/e1/cancel': { status: 200, body: { ...realEvent, status: 'cancelled' } },
   // Os avisos por push (ADR-044): os padrões da conta, num servidor sem o FCM.
+  'GET /me/roster-invitations': { status: 200, body: [] },
   'GET /me/notification-preferences': {
     status: 200,
     body: {

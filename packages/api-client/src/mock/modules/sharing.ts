@@ -5,7 +5,8 @@ import type { MockContext } from '../context';
 import { copy, type MockDatabase } from '../database';
 import { deliverable } from './offline';
 
-function sourceOf(db: MockDatabase, ministryId: string) {
+/** Quem compartilhou: o ministério ou, no espaço pessoal, a pessoa. */
+export function sourceOf(db: MockDatabase, ministryId: string) {
   const ministry = db.ministries.find((m) => m.id === ministryId);
   if (!ministry) throw new ApiError('not_found', 'share-not-found');
   if (ministry.kind === 'group') return { name: ministry.name, personal: false };
@@ -65,7 +66,6 @@ export function createSharingApi(ctx: MockContext): SetlistSharingApi {
     },
     async open(code) {
       await ctx.simulate();
-      ctx.requireUser();
       const db = ctx.db();
       const share = db.setlistShares.find((entry) => entry.code === code);
       const event = db.events.find((e) => e.id === share?.eventId);

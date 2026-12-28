@@ -65,7 +65,7 @@ function AccessNavigator() {
   const features = useFeatures();
   const { status } = useSession();
   const real = useApiMode() === 'real';
-  const onInvitation = usePathname() === '/invite';
+  const onInvitation = ['/invite', '/event-invite'].includes(usePathname());
 
   if (
     !onInvitation &&
@@ -123,6 +123,7 @@ function AccessStack({ access, features }: { access: Access; features: Features 
       </Stack.Protected>
       {/* Links que chegam de fora: a própria tela pede a entrada sem perder o código. */}
       <Stack.Screen name="invite" />
+      <Stack.Screen name="event-invite" />
       <Stack.Screen name="shared-setlist" />
     </Stack>
   );

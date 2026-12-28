@@ -29,6 +29,18 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
   const isActive = ({ members }: StoredMembership, userId: string) =>
     members.some((member) => member.userId === userId && member.status === 'active');
 
+  /** Quem volta depois começa sem a escala antiga, e sem o motivo que deu (BR59). */
+  const leaveRosters = (ministryId: string, userId: string) => {
+    const { events, rosters } = ctx.db();
+    for (const event of events.filter((other) => other.ministryId === ministryId)) {
+      const entries = rosters.get(event.id) ?? [];
+      rosters.set(
+        event.id,
+        entries.filter((entry) => entry.userId !== userId),
+      );
+    }
+  };
+
   /** O convite do código, se ele deixa esta pessoa entrar agora (BR13). */
   const requireAcceptable = (code: string, userId: string) => {
     const invitationId = ctx.db().invitationCodes.get(code.trim());
@@ -148,7 +160,10 @@ export function createMinistriesApi(ctx: MockContext): MinistriesApi {
       membership.roles = [...result.value.roles];
       if (change.kind === 'revoke-member') {
         const removed = membership.members.find(({ id }) => id === change.memberId);
-        if (removed) membership.leftAt.set(removed.userId, ctx.now().toISOString());
+        if (removed) {
+          membership.leftAt.set(removed.userId, ctx.now().toISOString());
+          leaveRosters(ministryId, removed.userId);
+        }
       }
       return detail(ministryId, membership);
     },

@@ -166,7 +166,7 @@ O usuário decidiu:
 - Domínio `appcecilia.com.br`, com o plano de banco mais barato da Fly.
 - Os dados da homologação vão para a produção.
 - Aberto a quem tem 13 anos ou mais. No mesmo dia, ao declarar o público-alvo no Google Play, trocou a decisão anterior, que incluía crianças.
-- Fernando Afonso de Souza Dias responde pelo serviço e pelos dados, com contato em afonsofernando051@gmail.com. Os dois dados são públicos.
+- Fernando Afonso de Souza Dias responde pelo serviço e pelos dados, com contato em appcecilia2027@gmail.com (o e-mail do app, no lugar do pessoal, desde 28/12/2026). Os dois dados são públicos.
 
 Proposto por Claude nos textos e ainda sem revisão jurídica: quem tem de 13 a 17 anos usa com autorização do responsável legal. O cadastro não pergunta a idade nem registra essa autorização.
 
@@ -175,6 +175,21 @@ O usuário não sabia se as pessoas usam o Cecília e pensou num histórico de a
 
 ## Marketing (23/12/2026)
 O usuário pediu o estudo de marketing da web e do app e, depois, que ele fosse levado ao app num pull request. O estudo está em [MARKETING.md](MARKETING.md), como proposta. Claude implementou só o que não muda uma regra aprovada: a apresentação pública, a prévia dos links e a orientação aos buscadores (BR56). Ficam para decisão do usuário: abrir parte da Biblioteca a quem não tem conta (muda o RF05, DEM-119), abrir o repertório por link sem conta (muda o BR40, DEM-120) e o nome na Google Play.
+
+## Versão 1.2.0 (27/12/2026)
+Com a v1.1.0 em produção, o usuário pediu para iniciar as funcionalidades sugeridas para a v1.2.0:
+- Abrir sem conta o repertório recebido por link (DEM-120, muda o BR40, ADR-052).
+- Páginas públicas por momento da missa e tempo litúrgico (DEM-119, muda o RF05).
+- Escala de músicos, com confirmação de presença.
+- Importar arquivos ChordPro.
+
+## Listas públicas de músicas (27/12/2026)
+O usuário pediu, entre as funcionalidades da v1.2.0, páginas públicas por momento da missa e tempo litúrgico (DEM-119). Isso muda o RF05: sem conta, a pessoa vê título, artista e tom original; a cifra continua pedindo conta. Proposto por Claude e ainda sem revisão do usuário: os endereços em português (`/musicas/entrada`), mostrar uma vez o mesmo título do mesmo artista e o aviso de que não é uma lista litúrgica oficial.
+
+## Escala de músicos (28/12/2026)
+O usuário aprovou as cinco regras sugeridas por Claude: monta a escala quem já gerencia eventos; uma ou mais funções por pessoa, da lista ou criadas; “Vou” ou “Não posso”, com motivo opcional, até o evento começar; todos veem quem vai, e só quem monta vê o motivo; avisos ao ser escalado, para quem não respondeu e para quem montou, quando alguém não pode (BR59, BR60, ADR-054).
+
+Escolhas de Claude ao implementar, ainda sem revisão do usuário: a lista de funções; lembrar 3 dias e 1 dia antes; quem escala a si mesmo já entra como “Vai”; a própria pessoa também vê o seu motivo; o aviso de falta não diz o nome; e quem monta pode trocar alguém até o fim do evento.
 
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.
