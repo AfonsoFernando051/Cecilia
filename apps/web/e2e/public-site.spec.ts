@@ -379,6 +379,8 @@ test('calculates capo positions without an account on a narrow screen', async ({
   await page.goto('/about');
   await page.getByRole('link', { name: 'Abrir calculadora' }).click();
   await expect(page).toHaveURL('/capotraste');
+  // Na página recarregada, como o buscador a lê (o mesmo caso do transpositor, acima).
+  await page.reload();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
     'https://appcecilia.com.br/capotraste',
