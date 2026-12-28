@@ -28,9 +28,9 @@ beforeEach(async () => {
 
 it('waits for both layouts and records stop only once', async () => {
   const tour = await renderTour();
-  await act(() => tour.result.current.layoutMinistry());
+  await act(() => tour.result.current.layoutSpace());
   expect(mockStart).not.toHaveBeenCalled();
-  await act(() => tour.result.current.layoutSearch());
+  await act(() => tour.result.current.layoutShortcuts());
   await waitFor(() => expect(mockStart).toHaveBeenCalledTimes(1));
 
   const stop = mockEvents.on.mock.calls.find(([name]) => name === 'stop')?.[1];
@@ -47,8 +47,8 @@ it('only starts on explicit replay after the version has been seen', async () =>
   await AsyncStorage.setItem(key('ana'), 'seen');
   const tour = await renderTour();
   await act(() => {
-    tour.result.current.layoutMinistry();
-    tour.result.current.layoutSearch();
+    tour.result.current.layoutSpace();
+    tour.result.current.layoutShortcuts();
   });
   expect(mockStart).not.toHaveBeenCalled();
   await act(() => tour.result.current.replay());
@@ -59,8 +59,8 @@ it('starts for another account on the same device', async () => {
   await AsyncStorage.setItem(key('ana'), 'seen');
   const tour = await renderTour('bruno');
   await act(() => {
-    tour.result.current.layoutMinistry();
-    tour.result.current.layoutSearch();
+    tour.result.current.layoutSpace();
+    tour.result.current.layoutShortcuts();
   });
 
   await waitFor(() => expect(mockStart).toHaveBeenCalledTimes(1));
@@ -70,8 +70,8 @@ it('gives the mark of the device, from before tours were per account, to the fir
   await AsyncStorage.setItem(LEGACY, 'seen');
   const tour = await renderTour();
   await act(() => {
-    tour.result.current.layoutMinistry();
-    tour.result.current.layoutSearch();
+    tour.result.current.layoutSpace();
+    tour.result.current.layoutShortcuts();
   });
 
   await waitFor(async () => expect(await AsyncStorage.getItem(key('ana'))).toBe('seen'));

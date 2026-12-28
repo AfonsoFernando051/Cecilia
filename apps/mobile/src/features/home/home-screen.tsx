@@ -27,6 +27,7 @@ import { EventList } from '../events/event-list';
 import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-scope';
 import { RosterInvitations } from '../rosters/roster-invitations';
 import { FeaturedEvent } from './featured-event';
+import { homeTourStep } from './home-tour-steps';
 import { HomeTourTooltip } from './home-tour-tooltip';
 import { useHomeTour } from './use-home-tour';
 import { useFollowOnboardingChoice } from '../onboarding/use-follow-onboarding-choice';
@@ -35,6 +36,7 @@ import { VocalSuggestion } from '../vocal/vocal-suggestion';
 
 const MAX_NEXT = 4;
 const TourView = walkthroughable(View);
+const TourPressable = walkthroughable(Pressable);
 const HiddenStepNumber = () => null;
 
 export function HomeScreen() {
@@ -82,8 +84,8 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
       title={user ? t.home.greeting(user.displayName.split(' ')[0] ?? '') : t.home.hello}
     >
       {ministry.ministry.kind === 'group' && <Muted>{t.home.yourRole(ministry.roleName)}</Muted>}
-      <CopilotStep name="ministry" order={1} text={t.homeTour.ministry}>
-        <TourView collapsable={false} onLayout={tour.layoutMinistry}>
+      <CopilotStep {...homeTourStep('space', t)}>
+        <TourView collapsable={false} onLayout={tour.layoutSpace}>
           <SelectField
             label={t.navigation.currentMinistry}
             value={ministry.ministry.id}
@@ -126,8 +128,12 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
       )}
       {!agendaLoading && (
         <>
-          <HomeShortcuts onSearchLayout={tour.layoutSearch} />
-          <Button label={t.homeTour.replay} variant="ghost" onPress={tour.replay} />
+          <HomeShortcuts onReady={tour.layoutShortcuts} />
+          <CopilotStep {...homeTourStep('sections', t)}>
+            <TourView collapsable={false}>
+              <Button label={t.homeTour.replay} variant="ghost" onPress={tour.replay} />
+            </TourView>
+          </CopilotStep>
         </>
       )}
     </Screen>
@@ -221,12 +227,15 @@ function AllEventsLink() {
   const router = useRouter();
   const { colors, touchTarget } = useTheme();
   return (
-    <Pressable
-      accessibilityRole="link"
-      onPress={() => router.push('/events')}
-      style={{ minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' }}
-    >
-      <Strong style={{ color: colors.primary, fontSize: 14 }}>{t.home.allEvents}</Strong>
-    </Pressable>
+    <CopilotStep {...homeTourStep('events', t)}>
+      <TourPressable
+        collapsable={false}
+        accessibilityRole="link"
+        onPress={() => router.push('/events')}
+        style={{ minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' }}
+      >
+        <Strong style={{ color: colors.primary, fontSize: 14 }}>{t.home.allEvents}</Strong>
+      </TourPressable>
+    </CopilotStep>
   );
 }

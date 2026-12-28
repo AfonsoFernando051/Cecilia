@@ -3063,10 +3063,87 @@ export const ptBR = {
     next: 'Próximo',
     finish: 'Concluir',
     replay: 'Rever tour',
-    ministry:
-      'Escolha seu ministério ou espaço pessoal. Em Eventos, abra uma celebração ou ensaio para ver o repertório. Se puder editar, monte a lista de músicas ali.',
-    search:
-      'Abra a biblioteca para buscar cifras pelo título. Você pode usar as músicas da biblioteca no repertório da celebração.',
+    begin: 'Começar',
+    /** Só na web: sem um controle para destacar no Início, o app não tem as boas-vindas nem o fim. */
+    steps: {
+      welcome: {
+        title: 'Conheça o seu Cecília',
+        text: 'Um passeio rápido por tudo o que ajuda você a preparar, ensaiar e tocar. Você pode pular quando quiser.',
+        features: ['Preparar', 'Ensaiar', 'Tocar'],
+      },
+      space: {
+        title: 'Escolha onde você está',
+        text: 'Alterne entre o seu espaço pessoal, que só você vê, e os ministérios de que participa. Os eventos mudam junto.',
+        features: ['Meu espaço', 'Seus ministérios'],
+      },
+      events: {
+        title: 'Eventos e repertório',
+        text: 'Missas, ensaios e retiros ficam aqui. Abra um evento para ver as músicas e quem está na escala. Com permissão, você monta o repertório, define os tons e publica para todos.',
+        features: ['Momentos da missa', 'Escala de músicos', 'PDF e PowerPoint'],
+      },
+      calendar: {
+        title: 'Calendário litúrgico',
+        text: 'Veja o dia e a cor litúrgica ao lado dos eventos, para escolher as músicas de cada celebração.',
+        features: ['Dia litúrgico', 'Eventos do dia'],
+      },
+      library: {
+        title: 'Biblioteca de cifras',
+        text: 'Busque pelo título ou pelo artista e filtre pelo momento da missa. Na cifra, mude o tom, use o capotraste e abra o modo músico, com letra grande e rolagem automática.',
+        features: ['Tom e capotraste', 'Desenho dos acordes', 'Modo músico'],
+      },
+      playlists: {
+        title: 'As suas playlists',
+        text: 'Junte músicas para estudar, cada uma com o seu tom e o seu capotraste. Quem coordena pode transformar a lista em evento.',
+        features: ['Listas pessoais', 'Vira evento'],
+      },
+      downloads: {
+        title: 'Toque sem internet',
+        text: 'Baixe o repertório antes de sair de casa. A cópia fica neste aparelho por alguns dias: confira se ela ainda abre antes da celebração.',
+        features: ['Repertórios', 'Cópia no aparelho'],
+      },
+      instrument: {
+        title: 'Afinador e metrônomo',
+        text: 'Afine o instrumento pelo microfone, sem gravar nada, e treine no andamento certo com o metrônomo, que vem logo em seguida.',
+        features: ['Afinador', 'Metrônomo'],
+      },
+      vocal: {
+        title: 'Treino vocal',
+        text: 'Aqueça a voz antes de cantar e evolua por trilhas. O app ouve você, sem gravar, e diz se a nota está no lugar.',
+        features: ['Aquecimento', 'Trilhas', 'Retorno pela voz'],
+      },
+      team: {
+        title: 'O seu ministério',
+        text: 'Veja quem participa e o papel de cada pessoa. Quem coordena convida por link e define as permissões. No espaço pessoal, é aqui que você cria um ministério ou entra em um.',
+        features: ['Membros', 'Convites', 'Permissões'],
+      },
+      profile: {
+        title: 'Do seu jeito',
+        text: 'No Perfil, escolha o tema e as cores, decida quais avisos quer receber e cuide da sua conta.',
+        features: ['Tema e cores', 'Avisos', 'Conta'],
+      },
+      start: {
+        title: 'Tudo pronto. Por onde começar?',
+        text: 'Escolha um caminho ou conclua para ficar no Início. Para refazer este passeio, use Rever tour, abaixo dos atalhos.',
+        features: [],
+      },
+      /** Só no app: as abas ficam fora do Início, que é o que o destaque alcança. */
+      sections: {
+        title: 'E tem mais nas abas',
+        text: 'Em Playlists, monte listas com o seu tom. Em Ministério, veja a equipe e os convites. Em Perfil, ajuste o tema e os avisos. Para rever este tour, toque aqui.',
+        features: [],
+      },
+    },
+    /** O passo do instrumento onde o afinador está desligado (na web, por configuração). */
+    metronomeOnly: {
+      title: 'Metrônomo',
+      text: 'Treine no andamento certo, com o acento do compasso. Você também pode achar o andamento tocando no ritmo.',
+      features: ['Andamento', 'Marcar com toques'],
+    },
+    actions: {
+      createEvent: 'Criar evento',
+      searchSongs: 'Buscar músicas',
+      joinMinistry: 'Criar ou entrar em um ministério',
+    },
   },
   home: {
     greeting: (name: string) => `Olá, ${name}`,
