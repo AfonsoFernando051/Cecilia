@@ -130,6 +130,8 @@ describe('access and account screens in another language', () => {
   it('profile, with the account deletion open', async () => {
     const user = userEvent.setup();
     await shown(<ProfileScreen />, signedIn);
+    expect(await screen.findByText(messages.recommend.title)).toBeTruthy();
+    expect(screen.getByText('https://appcecilia.com.br/about')).toBeTruthy();
     await user.click(await screen.findByRole('button', { name: /Excluir minha conta/ }));
 
     await expectEverythingFromTheCatalog(() => screen.getByRole('dialog'));

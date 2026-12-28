@@ -7,6 +7,7 @@ import {
   Guitar,
   Users,
   CalendarDays,
+  ChevronDown,
   ListMusic,
   Mic,
   Music,
@@ -43,6 +44,7 @@ export function AboutPage() {
         <DemoVideo />
         <Audience />
         <HowItWorks />
+        <Tutorials />
         <ScreenGallery />
         <Features />
         <SongListsInvitation />
@@ -138,13 +140,22 @@ function Hero() {
             </a>
           </div>
           <p className="text-sm text-[var(--brand-muted)]">{t.about.free}</p>
-          <a
-            href="#acesso"
-            className="inline-flex min-h-11 items-center gap-2 font-semibold text-[var(--brand-gold-soft)] underline underline-offset-4"
-          >
-            {t.about.accessOptions}
-            <ArrowDown aria-hidden="true" size={18} />
-          </a>
+          <div className="flex flex-wrap gap-x-5">
+            <a
+              href="#acesso"
+              className="inline-flex min-h-11 items-center gap-2 font-semibold text-[var(--brand-gold-soft)] underline underline-offset-4"
+            >
+              {t.about.accessOptions}
+              <ArrowDown aria-hidden="true" size={18} />
+            </a>
+            <a
+              href="#ajuda"
+              className="inline-flex min-h-11 items-center gap-2 font-semibold text-[var(--brand-gold-soft)] underline underline-offset-4"
+            >
+              <BookOpen aria-hidden="true" size={18} />
+              {t.about.help.jump}
+            </a>
+          </div>
         </div>
         <DevicePreview />
       </div>
@@ -326,6 +337,45 @@ function HowItWorks() {
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+function Tutorials() {
+  const help = t.about.help;
+  return (
+    <section
+      id="ajuda"
+      tabIndex={-1}
+      aria-labelledby="help-title"
+      className="grid scroll-mt-6 gap-5"
+    >
+      <div className="grid gap-2">
+        <h2 id="help-title" className="text-2xl lg:text-3xl">
+          {help.title}
+        </h2>
+        <p className="text-muted-foreground">{help.intro}</p>
+      </div>
+      <div className="grid gap-3">
+        {help.guides.map(({ title, steps, tip }) => (
+          <details key={title} className="group rounded-2xl border bg-card">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 py-4 font-semibold focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              {title}
+              <ChevronDown aria-hidden="true" className="size-5 shrink-0 group-open:rotate-180" />
+            </summary>
+            <div className="grid max-w-3xl gap-4 px-5 pb-5">
+              <ol className="grid list-decimal gap-3 pl-5 leading-relaxed marker:font-semibold">
+                {steps.map((step) => (
+                  <li key={step} className="pl-1">
+                    {step}
+                  </li>
+                ))}
+              </ol>
+              <p className="rounded-xl bg-muted p-4 text-sm leading-relaxed">{tip}</p>
+            </div>
+          </details>
+        ))}
+      </div>
     </section>
   );
 }

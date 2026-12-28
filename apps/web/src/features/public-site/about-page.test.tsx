@@ -35,6 +35,25 @@ describe('AboutPage (public presentation)', () => {
       );
     },
   );
+  it('links to four public tutorials with ordered steps and the actual controls', () => {
+    render(<AboutPage />);
+    const help = screen.getByRole('region', { name: 'Ajuda do Cecília' });
+    expect(screen.getByRole('link', { name: 'Ver tutoriais' }).getAttribute('href')).toBe('#ajuda');
+    expect(help.id).toBe('ajuda');
+    const guides = Array.from(help.querySelectorAll('details'));
+    expect(guides).toHaveLength(4);
+    const controls = [
+      'Publicar repertório',
+      'Tom para leitura',
+      'Gerar convite',
+      'Rolar automaticamente',
+    ];
+    guides.forEach((guide, index) => {
+      expect(guide.querySelector('ol')?.children.length).toBeGreaterThanOrEqual(3);
+      expect(guide.textContent).toContain(controls[index]);
+    });
+  });
+
   it('omits the tuner when the route is disabled', () => {
     vi.stubEnv('NEXT_PUBLIC_TUNER', 'off');
     render(<AboutPage />);
