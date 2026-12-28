@@ -495,12 +495,21 @@ export const ptBR = {
     missingAuthorization: 'Confirme a autorização para enviar.',
   },
   sheetImport: {
-    button: 'Importar de PDF',
-    hint: 'PDF com texto, com os acordes na linha de cima da letra.',
-    reading: 'Lendo o PDF…',
+    button: 'Importar arquivo',
+    hint: 'PDF com texto, ChordPro (.cho, .chordpro) ou .txt, com os acordes entre colchetes ou na linha de cima da letra.',
+    reading: 'Lendo o arquivo…',
     undo: 'Desfazer importação',
     pickerFailed: 'Não foi possível abrir os arquivos do aparelho.',
     tooLarge: 'O arquivo passa de 5 MB. Escolha um PDF menor.',
+    textTooLarge: 'O arquivo passa de 1 MB. Escolha um arquivo com uma música só.',
+    unsupported: (name: string) =>
+      `"${name}" não é de um tipo aceito. Escolha um PDF, um ChordPro ou um .txt.`,
+    notText: (name: string) => `"${name}" não é um arquivo de texto.`,
+    emptyText: (name: string) => `"${name}" não tem letra nem acordes.`,
+    /** Avisos que acompanham a cifra importada. */
+    firstOfMany: (count: number) => `O arquivo tem ${count} músicas; entrou só a primeira.`,
+    capo: (fret: number) =>
+      `Ela pede capotraste na casa ${fret}: os acordes ficaram como no arquivo. Confira o tom original.`,
     unreadable: (name: string) => `Não foi possível ler "${name}" como PDF.`,
     protected: (name: string) =>
       `"${name}" está protegido por senha. Remova a proteção e tente de novo.`,

@@ -91,6 +91,8 @@ Use material que você possa compartilhar. No editor, preencha os dados da músi
 [G]Um, dois, [C/G]três, [D]quatro.
 ~~~
 
+Em **Importar arquivo**, escolha um PDF, um ChordPro (como .cho ou .chordpro) ou um .txt com uma música. O arquivo é lido no aparelho e não é enviado. Se o ChordPro pedir capotraste, um aviso diz a casa: os acordes ficam como estão no arquivo, e cabe a você conferir o tom original. Num arquivo com várias músicas, entra só a primeira.
+
 Ao importar um PDF, use um arquivo com texto selecionável. Confira artistas, título e alinhamento antes de enviar. Uma digitalização só com imagens não fornece o texto necessário ao importador.
 
 Em **Esta música é**, deixe **Principal** ou escolha **Versão de outra música** se ela já está na Biblioteca por outro artista, ou se a sua cifra é simplificada ou só o riff. Busque a música principal, escolha-a e diga o que a versão traz. Depois de aprovada, ela aparece na busca com um selo e no campo **Versões** da página de cada uma, onde também há **Só a letra**.
