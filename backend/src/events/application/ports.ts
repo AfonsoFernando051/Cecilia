@@ -163,13 +163,21 @@ export interface OccurrenceSetlists {
   discardEmpty(eventIds: readonly string[]): Promise<void>;
 }
 
-/** O que este módulo precisa da escala ao levar um evento para outro ministério (BR03, BR59). */
+/**
+ * A data mudou: as respostas voltam a "sem resposta", com os motivos apagados, menos a de quem a
+ * mudou. Os eventos vêm em ordem de início: cada pessoa é avisada só do primeiro em que está (BR60).
+ */
+export type AskRosterAgain = (eventIds: readonly string[], changedBy: string) => Promise<void>;
+
+/** O que este módulo precisa da escala ao mudar a data de um evento ou levá-lo para outro ministério (BR03, BR59). */
 export interface EventRosters {
   /** Apaga a escala desses eventos, com as respostas e os motivos. */
   discard(eventIds: readonly string[]): Promise<void>;
+  askAgain: AskRosterAgain;
 }
 
 /** O que este módulo precisa da escala: a ocorrência com alguém escalado não é apagada (BR43). */
 export interface OccurrenceRosters {
   withRoster(eventIds: readonly string[]): Promise<ReadonlySet<string>>;
+  askAgain: AskRosterAgain;
 }

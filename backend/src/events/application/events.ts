@@ -7,6 +7,7 @@ import {
   isEventFinished,
   detachesFromRule,
   seriesIdOf,
+  rosterAnswersExpire,
 } from '@missa/domain';
 import type { MinistryEvent } from '@missa/domain';
 import type { Clock } from '../../kernel/application/clock';
@@ -168,6 +169,8 @@ export class Events {
       });
       if (updated) {
         if (renamed) await this.deps.events.renameOtherDates(updated);
+        if (rosterAnswersExpire(event, updated, this.deps.clock.now()))
+          await this.deps.rosters.askAgain([eventId], userId);
         return updated;
       }
       // Sem linha: alguém mudou o evento entre a leitura e a gravação. A releitura acontece

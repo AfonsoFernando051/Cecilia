@@ -6,6 +6,7 @@ import {
   repeats,
   useEventDates,
   useEventSubmission,
+  useExpiringAnswers,
   useFeatures,
   useLiturgicalDay,
   type EventFormValues,
@@ -47,6 +48,10 @@ export function EventForm(props: EventFormProps) {
   const { target, initial, onSaved, onReload } = props;
   const [values, setValues] = useState(initial);
   const { errors, failure, pending, submit } = useEventSubmission(target);
+  const asksRosterAgain = useExpiringAnswers(
+    target.kind === 'existing' ? target.event : null,
+    values,
+  );
   const features = useFeatures();
   // Só a missa segue o dia litúrgico (BR32).
   const liturgical = features.liturgy && followsLiturgicalCalendar(values.type);
@@ -148,6 +153,9 @@ export function EventForm(props: EventFormProps) {
           <Heading>{t.liturgy.day}</Heading>
           <LiturgicalDays days={chosenDays(values)} />
         </>
+      )}
+      {asksRosterAgain && (
+        <Muted accessibilityLiveRegion="polite">{t.events.dates.asksRosterAgain}</Muted>
       )}
       {failure !== null && <ErrorState error={failure} />}
       {conflict && onReload && (

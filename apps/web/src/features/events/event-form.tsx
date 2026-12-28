@@ -7,6 +7,7 @@ import {
   repeats,
   useEventDates,
   useEventSubmission,
+  useExpiringAnswers,
   useFeatures,
   useLiturgicalDay,
   type EventFormValues,
@@ -55,6 +56,10 @@ export function EventForm({
   const t = useMessages();
   const [values, setValues] = useState(initial);
   const { errors, failure, pending, submit } = useEventSubmission(target);
+  const asksRosterAgain = useExpiringAnswers(
+    target.kind === 'existing' ? target.event : null,
+    values,
+  );
   const { formRef, focusFirstInvalid } = useFocusFirstInvalid();
   const features = useFeatures();
   const liturgical = features.liturgy && followsLiturgicalCalendar(values.type);
@@ -132,6 +137,11 @@ export function EventForm({
           onChange={(location) => change('location', location)}
           error={errors.location}
         />
+        {asksRosterAgain && (
+          <p role="status" className="notice">
+            {t.events.dates.asksRosterAgain}
+          </p>
+        )}
         {failure !== null && <ErrorState error={failure} />}
         {conflict && onReload && (
           <div className="grid justify-items-start gap-1">

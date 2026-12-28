@@ -1577,14 +1577,15 @@ OpenAPI 0.40.0. Sem migração e sem biblioteca nova.
 - `OccurrenceRosters` diz ao módulo de eventos quais ocorrências têm alguém escalado, para a repetição não as apagar (BR43).
 - Sair do ministério apaga a pessoa das escalas dele, e transferir o evento apaga a escala (ajuste de 28/12/2026). Antes, as linhas só ficavam escondidas: a coordenação do destino lia o motivo dado à da origem, e quem voltava reaparecia com a resposta antiga. As portas são `EventRosters`, no módulo de eventos, e `MemberRosters`, no de ministérios, ligadas na composição para não haver ciclo. A saída temporária por exclusão de conta (ADR-022) não apaga nada até a exclusão valer.
 - Um nome escrito à mão igual ao de uma função da lista vira a função da lista. O formulário faz isso, porque os nomes são da tradução.
+- Mudar a data, o horário ou o término de um evento por vir pede as respostas de novo (ajuste de 28/12/2026). A regra é `rosterAnswersExpire`, no domínio, usada pelo servidor, pela simulação e pelas telas, que avisam antes de salvar. Quem fez a mudança mantém a própria resposta. `rescheduled_at` guarda o instante, e `announces_reschedule` marca de onde sai o aviso `roster-rescheduled`: numa mudança de várias datas, só da primeira de cada pessoa, para ela não receber um aviso por data.
+- O motivo é apagado 30 dias depois do evento, por uma rotina de hora em hora (`roster_reason_purge`). As funções e as respostas ficam, como histórico do ministério.
 - Um app anterior à escala grava as preferências de avisos sem a escolha dela, e o servidor mantém a que estava.
 
 **Alternativas.** Guardar a escala no evento: mudaria a versão dele e daria conflito com quem o edita. Enviar o aviso no próprio pedido: um serviço de push lento seguraria a tela, e um erro perderia o aviso. Escala copiada para as datas seguintes: não foi pedida.
 
 **Limites.**
-- Se o evento muda de dia ou horário, as respostas ficam como estavam. A coordenação precisa confirmar.
 - A escala pede conexão: não entra na cópia offline.
 - Dois "Não posso" no mesmo evento substituem um ao outro na bandeja do Android. A tela do evento mostra todos.
 - Um servidor desfeito para antes desta migração perde as escalas.
 
-OpenAPI 0.42.0. Migração `1796601600000_event-rosters`. Sem biblioteca nova.
+OpenAPI 0.42.0. Migrações `1796601600000_event-rosters` e `1796688000000_roster-rescheduled`. Sem biblioteca nova.

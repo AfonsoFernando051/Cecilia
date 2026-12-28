@@ -26,6 +26,8 @@ export type RosterFunction = (typeof ROSTER_FUNCTIONS)[number];
 export const ROSTER_FUNCTIONS_MAX = 8;
 export const ROSTER_FUNCTION_NAME_MAX = 40;
 export const ROSTER_REASON_MAX = 200;
+/** O motivo pode falar da vida da pessoa: some este tempo depois do evento (BR59). */
+export const ROSTER_REASON_KEPT_DAYS = 30;
 
 export const ROSTER_ANSWERS = ['pending', 'going', 'not_going'] as const;
 export type RosterAnswer = (typeof ROSTER_ANSWERS)[number];
@@ -74,6 +76,21 @@ export function checkRosterAnswer(
 ): 'event-cancelled' | 'event-started' | null {
   if (event.status === 'cancelled') return 'event-cancelled';
   return now.getTime() < Date.parse(event.startsAt) ? null : 'event-started';
+}
+
+type EventPeriod = Pick<MinistryEvent, 'startsAt' | 'endDate' | 'endTime'>;
+
+/**
+ * Quem respondeu falava de outro dia ou horário: a resposta deixa de valer (BR59). Corrigir a data
+ * de um evento que já começou não pergunta nada a ninguém.
+ */
+export function rosterAnswersExpire(before: EventPeriod, after: EventPeriod, now: Date): boolean {
+  const start = Date.parse(after.startsAt);
+  const moved =
+    start !== Date.parse(before.startsAt) ||
+    after.endDate !== before.endDate ||
+    after.endTime !== before.endTime;
+  return moved && start > now.getTime();
 }
 
 /** Quem monta a escala pode trocar alguém até o fim do evento, para uma falta de última hora. */

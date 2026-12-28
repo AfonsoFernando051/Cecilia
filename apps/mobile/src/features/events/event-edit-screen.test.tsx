@@ -39,6 +39,18 @@ describe('EventEditScreen', () => {
     });
   });
 
+  it('says that the roster will answer again before the date changes (BR59)', async () => {
+    await edit();
+    await screen.findByLabelText('Título');
+    expect(screen.queryByText(/Quem está na escala/)).toBeNull();
+
+    await pickTime('Horário', '11:30');
+
+    expect(
+      await screen.findByText(/Quem está na escala vai precisar responder de novo/),
+    ).toBeTruthy();
+  });
+
   it('opens the event page when there is nowhere to go back to', async () => {
     router.canGoBack.mockReturnValueOnce(false);
     await edit();

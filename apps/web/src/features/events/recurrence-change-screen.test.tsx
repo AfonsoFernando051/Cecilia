@@ -43,6 +43,18 @@ describe('RecurrenceChangeScreen (BR43)', () => {
     );
   });
 
+  it('says that the roster of the dates will answer again when the time changes (BR59)', async () => {
+    const notice = /quem está na escala dessas datas vai precisar responder de novo/i;
+    const { mock, occurrences } = await fridayMasses();
+    await renderApp(<RecurrenceChangeScreen eventId={occurrences[2]?.id ?? ''} />, { mock });
+    const time = await field('Horário');
+    expect(screen.queryByText(notice)).toBeNull();
+
+    fireEvent.change(time, { target: { value: '19:00' } });
+
+    expect(screen.getByText(notice)).toBeTruthy();
+  });
+
   it('goes to the agenda when the open date leaves the repetition', async () => {
     const user = userEvent.setup();
     const { mock, occurrences } = await fridayMasses();

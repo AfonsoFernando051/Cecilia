@@ -159,6 +159,11 @@ function RecurrenceChangeForm({
         onChange={(location) => setValues((current) => ({ ...current, location }))}
         error={errors.location}
       />
+      {changing.asksRosterAgain(values) && (
+        <p role="status" className="notice">
+          {words.asksRosterAgain}
+        </p>
+      )}
       {failure !== null && <ErrorState error={failure} />}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={pending}>
