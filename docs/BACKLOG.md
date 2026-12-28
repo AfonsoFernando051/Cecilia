@@ -1,6 +1,6 @@
 # Backlog — Cecília
 
-Atualizado em 20/12/2026. Use este arquivo para acompanhar as demandas. O [roadmap](development/ROADMAP.md) define as etapas e os [requisitos](product/REQUIREMENTS.md) definem o comportamento esperado.
+Atualizado em 27/12/2026. Use este arquivo para acompanhar as demandas. O [roadmap](development/ROADMAP.md) define as etapas e os [requisitos](product/REQUIREMENTS.md) definem o comportamento esperado.
 
 **Revisão da Frente 1 sobre `a22ae46`** — [evidências e comandos](production/RELEASE_READINESS.md). DEM-085 com correção local do gesto no Firefox e cinco repetições aprovadas, aguardando CI integrada. DEM-012 ganhou verificações de publicação para web, mobile e API. DEM-006 continua aberta quanto ao compromisso de prazo.
 
@@ -21,6 +21,25 @@ Atualizado em 20/12/2026. Use este arquivo para acompanhar as demandas. O [roadm
 | API e banco | Liveness, contas e sessões próprias, ministérios, membros, papéis, convites, eventos, catálogo, moderação, repertórios e pacote offline | [Backend](../backend/README.md) com PostgreSQL e teste HTTP. No modo real a web liga também os downloads (DEM-021); o resto que ainda não tem tela real usa o mock só na demonstração. |
 
 ## Demandas em aberto
+
+### Marketing, aquisição e crescimento
+
+Plano de 27/12/2026 para a versão prevista 1.1.0. Próxima ação de marketing após a definição das métricas da DEM-127 — DEM-128. Os IDs MKT remetem à proposta de campanha e os DEM são os itens de acompanhamento. Veja o [estudo de marketing](product/MARKETING.md). Metas e orçamentos são hipóteses. O plano não autoriza gastos nem publicação de campanhas.
+
+| ID | Área | Prioridade | Status | Ação e critério de aceite |
+|---|---|---|---|---|
+| DEM-143 | Web | P0 | Em validação | MKT-02 · Domínio verificado por TXT no [Search Console](https://search.google.com/search-console?resource_id=sc-domain%3Aappcecilia.com.br) em 27/12/2026. Manter o TXT. Sitemap processado com uma página, canônica `/about` confirmada e solicitação de indexação aceita na fila prioritária. Falta confirmar a indexação e registrar consultas quando houver dados. Respeitar DEM-119. |
+| DEM-128 | Web | P0 | Aberta | MKT-05 · Centralizar acesso à web e links oficiais das lojas disponíveis. Testar QR Code em Android e iOS, inclusive quando uma loja estiver indisponível. |
+| DEM-131 | Transversal | P1 | Aberta | MKT-08 · Oferecer indicação da página pública pelo compartilhamento nativo e cópia do link. Distinguir indicação de convite e de acesso a repertório (DEM-120). |
+| DEM-132 | Web | P1 | Aberta | MKT-09 · Publicar ajuda com tutoriais de primeiro repertório, transposição, convite e modo músico, acessíveis pelo celular. |
+| DEM-133 | Web | P1 | Aberta | MKT-10 · Validar termos de busca e publicar guias sobre repertório, ensaio e transposição com links para começar. Manter a Biblioteca restrita. |
+| DEM-134 | Web | P1 | Aberta | MKT-11 · Avaliar com músicos o afinador público e priorizar ferramentas adicionais entre transpositor de material próprio, editor ChordPro, modelo de repertório e cálculo de capotraste. Registrar resultado e escopo escolhido. |
+| DEM-135 | Produto | P2 | Aberta | MKT-12 · Coletar depoimentos reais, documentar autorização e retirada e publicar somente relatos aprovados pelos participantes. |
+| DEM-136 | Produto | P2 | Aberta | MKT-13 · Começar com dez ministérios locais, acompanhar quatro domingos, registrar dificuldades e retorno e avaliar expansão para 20 a 50 equipes. Preparar oficina para paróquias, PASCOM e dioceses. |
+| DEM-137 | Transversal | P2 | Aberta | MKT-14 · Reaproveitar a área Uso da DEM-121. Após DEM-127, validar totais agregados de celebrações com repertório publicado por semana, ativação e retenção sem identificar participantes. |
+| DEM-138 | Produto | P1 | Aberta | Distribuição orgânica · Planejar quatro semanas de Reels, tutoriais e enquetes no Instagram, com adaptações para YouTube, TikTok, Facebook e WhatsApp. Medir cadastros e ativações por canal. |
+| DEM-139 | Mobile | P1 | Aberta | Lojas · Revisar nome, descrição e sequência de capturas reais para Google Play e App Store. Conferir recursos disponíveis em cada plataforma antes da submissão. |
+| DEM-140 | Produto | P2 | Aberta | Mídia paga · Após o piloto, comparar peças orgânicas e propor teste em Meta Ads e Google Ads com limite de gasto, custo por ativação e critério de pausa. Submeter orçamento à aprovação. |
 
 ### Produto e lançamento
 
@@ -79,7 +98,6 @@ Atualizado em 20/12/2026. Use este arquivo para acompanhar as demandas. O [roadm
 | DEM-113 | Transversal | P1 | Em andamento | Tom para a minha voz, na web, no app e na API: notas extremas da melodia na versão da música (opcionais, com moderação e no pacote offline) e sugestão de tom com capotraste no modo músico. Conta em `domain/warmup/suggest-key.ts`; migração `1796590800000_version-melody.sql`; OpenAPI 0.37.0. Aceite: publicar o servidor antes dos clientes; preencher as notas das músicas mais usadas; conferir a sugestão com ao menos cinco cantores. | BR54 · [Estúdio Vocal](vocal-studio/09-arquitetura.md) |
 | DEM-114 | Transversal | P2 | Aberta | Notas da melodia nas músicas que já estão na Biblioteca. Hoje só uma nova versão as traz, uma por vez e por quem enviou ou pela moderação. Avaliar uma correção direta pela moderação, como a das marcações (BR21), sem criar versão. | BR54 |
 | DEM-116 | Transversal | P2 | Em validação | Metrônomo na web e no app: 40 a 208 bpm, acento, toques para achar o andamento e batida na tela. O compasso se repete no próprio som, sem temporizador do JavaScript. Abre sem rede. Falta conferir em aparelho, sobretudo a virada do arquivo a cada minuto e o atraso da tela no app e com fone sem fio. | BR55 |
-| DEM-118 | Web | P1 | Em validação | Apresentação pública em `/about`, prévia dos links e orientação aos buscadores. Aceite: a página vem pronta no HTML, sem conta; todo link tem título, descrição e imagem; só a produção se abre aos buscadores. Falta, depois do deploy, enviar um link no WhatsApp e cadastrar o site e o sitemap no Google Search Console. | BR56 |
 | DEM-119 | Transversal | P2 | Bloqueada | Páginas abertas por momento da missa e tempo litúrgico, só com título, artista e tom, para a busca do Google. Depende de decisão do usuário: muda o RF05, que pede conta para ver a Biblioteca. | [Marketing](product/MARKETING.md) |
 | DEM-120 | Transversal | P2 | Bloqueada | Abrir o repertório recebido por link sem conta. Depende de decisão do usuário: muda o BR40, em que toda leitura exige sessão. | BR40 |
 | DEM-121 | Transversal | P1 | Em validação | Área “Uso” para administradores, na web e no app: totais das últimas 12 semanas, sem nomes nem conteúdo. Falta, no servidor de produção, definir `USAGE_EXCLUDED_EMAILS` com as contas de teste e conferir os números. | BR57, ADR-050 |
@@ -108,6 +126,13 @@ Atualizado em 20/12/2026. Use este arquivo para acompanhar as demandas. O [roadm
 
 | ID | Área | Prioridade | Status | Entrega e evidência |
 |---|---|---|---|---|
+| DEM-118 | Web | P1 | Feita | Apresentação pública publicada na v1.0.2. Domínio verificado e sitemap processado (DEM-143). [Prévias reais](marketing/PREVIAS.md) verificadas nas DEM-126 e DEM-141. |
+| DEM-141 | Web | P1 | Feita | v1.0.3 · Marca centralizada e `og:url` por rota. [12 cartões revalidados](marketing/PREVIAS.md). Persistem a miniatura reduzida do convite no LinkedIn e o aviso de `fb:app_id` na Meta. [Produção](https://github.com/AfonsoFernando051/Cecilia/pull/172) e [develop](https://github.com/AfonsoFernando051/Cecilia/pull/173). [CI aprovada](https://github.com/AfonsoFernando051/Cecilia/actions/runs/52201765388). |
+| DEM-126 | Web | P0 | Feita | MKT-03 · [Validação das prévias](marketing/PREVIAS.md) em 27/12/2026. Quatro rotas no WhatsApp Web, no Depurador da Meta e no Post Inspector do LinkedIn. 12 cartões gerados sem envio, sem códigos nem conteúdo privado. Ajustes na DEM-141. |
+| DEM-142 | Web | P0 | Feita | MKT-01 · [Apresentação pública](https://appcecilia.com.br/about) publicada em 27/12/2026 na [v1.0.2](https://github.com/AfonsoFernando051/Cecilia/tree/v1.0.2), Fly web v4. [CI da main](https://github.com/AfonsoFernando051/Cecilia/actions/runs/52193938037) aprovada. Acesso sem conta pelo QR da DEM-129, capturas, vídeo e navegação verificados em 390 e 1366 px. Cadastro, entrada, prévia e sitemap responderam 200. API e banco não foram alterados. |
+| DEM-129 | Produto | P0 | Feita | MKT-06 · [Kit para Instagram e WhatsApp](marketing/kit/README.md) com seis artes por destino, perfil, destaques e textos. QR Codes lidos via ZXing nos PNGs e nas cópias JPEG reduzidas. Em 27/12, após a publicação v1.0.2, os oito códigos da pasta `landing` apontaram para `/about` com HTTP 200. Testes em aparelhos permanecem na DEM-128. |
+| DEM-130 | Produto | P1 | Feita | MKT-07 · Demonstração de 36 s em `/about` com reprodução validada no Playwright. [Cortes e legendas](marketing/README.md) para Reels (20 s), Shorts (24 s) e WhatsApp (15 s). MP4 H.264, 1080 × 1920, 30 fps, sem áudio. Quadros revisados e decodificação local conferida com FFmpeg. Publicação fora do escopo. |
+| DEM-127 | Transversal | P0 | Feita | MKT-04 · [Plano de medição](marketing/METRICAS.md) para a 1.1.0. Origem, cadastro, publicação em sete dias, aceite e retorno definidos com limites de privacidade e disponibilidade. Sem nova coleta. Conferência de produção na DEM-121 e implementação de métricas adicionais na DEM-137. |
 | DEM-004 | Produto | P0 | Feita | Licenças do catálogo retiradas do projeto em 23/12/2026, a pedido do usuário: os direitos autorais serão tratados de outra maneira ([decisões](product/DECISIONS.md)). Saíram o RNF13, a página "Direitos autorais" da web e do app, a minuta da política e as pendências de licenciamento. Ficam a moderação e a denúncia de músicas. |
 | DEM-117 | Transversal | P3 | Feita | Tom com bemol lido como sustenido em "Dar o tom" (severidade S3), achado em 22/12/2026 no [aceite da frente 6](production/WEB_ANDROID_ACCEPTANCE_2026-12-22.md). Ambiente: modo músico, na web e no app. Passos: pôr o tom em Ab e ouvir o botão no leitor de tela. Observado: "Sol sustenido maior". Esperado: "Lá bemol maior", como na tela. Correção: o nome falado sai do tom mostrado. Evidência: testes do catálogo de textos e das duas telas, vistos falhar antes. Falta ouvir com o TalkBack em aparelho. |
 | DEM-096 | Transversal | P1 | Feita | Preferências dos avisos no Perfil da web (BR44, DEM-072), em 20/12/2026: "Notificações" em "Sua conta", com os dois avisos, a antecedência e a frequência da regra, salvos na hora pela API. Na mesma entrega, falhas corrigidas no `app-core`, que valiam também para o app (severidade S2): duas escolhas seguidas saíam ao mesmo tempo, e uma resposta atrasada podia repor na tela a escolha antiga ou chegar à próxima conta do aparelho. Agora um salvamento espera o outro, mesmo ao sair do Perfil e voltar; a escolha só vale para a conta que a fez; e, depois de uma falha, a tela lê de novo o que o servidor tem. Testes do hook, da tela e das jornadas de demonstração e real, com falha de rede e outra sessão. |
