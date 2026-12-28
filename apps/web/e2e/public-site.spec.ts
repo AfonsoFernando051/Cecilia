@@ -347,3 +347,26 @@ test('visitors transpose locally and leave no sheet after reload', async ({ page
     '/transpositor',
   );
 });
+
+test('mobile transposer preserves chord separators, accidentals and the original sheet', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/transpositor');
+  const source = page.getByLabel('Cifra original');
+  const result = page.getByLabel('Cifra transposta');
+  await expect(source).toBeEditable();
+  const original = 'Tom: C\n[Intro] (C)\n|C/E|\nC - C\n[C]texto de teste';
+  await source.fill(original);
+  await page.getByRole('button', { name: 'Subir um semitom' }).click();
+  await expect(result).toHaveValue('Tom: C#\n[Intro] (C#)\n|C#/F|\nC# - C#\n[C#]texto de teste');
+  await page.getByLabel('Acidentes').selectOption('flats');
+  await expect(result).toHaveValue('Tom: Db\n[Intro] (Db)\n|Db/F|\nDb - Db\n[Db]texto de teste');
+  await expect(source).toHaveValue(original);
+  await page.getByRole('button', { name: 'Voltar ao original' }).click();
+  await expect(result).toHaveValue(original);
+  await page.getByRole('button', { name: 'Limpar' }).click();
+  await expect(source).toHaveValue('');
+  await expect(result).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Copiar resultado' })).toBeDisabled();
+});

@@ -18,3 +18,10 @@ O processamento usa JavaScript no navegador. A ferramenta não importa arquivos,
 - Conferir no navegador que o texto não aparece nas requisições e que recarregar limpa os campos. Não registrar cifras em relatórios ou capturas.
 - Pedir a músicos que encontrem a ferramenta sem orientação, mudem o tom, copiem o resultado e restaurem o original. Registrar dificuldades de leitura, de identificação de acordes e de uso no celular sem coletar o material utilizado.
 - Perguntar como usam o afinador e qual tarefa falta no ensaio. Comparar a demanda por editor ChordPro, modelo de repertório e cálculo de capotraste antes de escolher a próxima ferramenta.
+
+## Situação em 28/12/2026
+
+- O [PR #186](https://github.com/AfonsoFernando051/Cecilia/pull/186) entrou na develop em `a3257679`. Os cinco checks e a execução pós-merge passaram. Os PRs [#187](https://github.com/AfonsoFernando051/Cecilia/pull/187) e [#188](https://github.com/AfonsoFernando051/Cecilia/pull/188) ampliaram os separadores aceitos e atualizaram a dica.
+- No build local da develop em `cf2e29ae`, passaram os 30 testes de transposição de texto e as duas jornadas em Chromium, Firefox e WebKit. A nova jornada a 360 px cobre parênteses, barras, traços, baixo invertido, colchetes, sustenidos, bemóis, restauração e limpeza. São testes automatizados.
+- Em produção, `/about`, `/tuner` e `/sitemap.xml` responderam HTTP 200. O sitemap continha só a apresentação. Tanto `/transpositor` quanto `/guias/transpor-cifra` responderam HTTP 404. Repetir a conferência após a release antes de divulgar os links.
+- [Sessão com músicos e modelo de registro](PILOTO_FERRAMENTAS.md). Ainda não há resultados de entrevistas.
