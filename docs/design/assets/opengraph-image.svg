@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="title">
+  <title id="title">Cecília — Cifras para a missa</title>
+  <defs>
+    <radialGradient id="sky" r=".72">
+      <stop stop-color="#203f70"/><stop offset="1" stop-color="#0c192f"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".2" y2="1">
+      <stop stop-color="#ffe097"/><stop offset="1" stop-color="#e9b748"/>
+    </linearGradient>
+    <g id="wing" stroke="#edbe60" fill="none">
+      <path id="line" d="M-20 200 C115 200 144 497 331 497" stroke-width="3"/>
+      <use xlink:href="#line" y="22"/><use xlink:href="#line" y="44"/>
+      <use xlink:href="#line" y="66"/><use xlink:href="#line" y="88"/>
+      <path d="M332 630V288Q332 95 600 16Q868 95 868 288V630 M298 630V288Q298 80 560 0 M266 630V288Q266 92 474 0" stroke-width="2"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1200v630H0z"/>
+  <g opacity=".32">
+    <use xlink:href="#wing"/><use xlink:href="#wing" transform="translate(1200) scale(-1 1)"/>
+  </g>
+  <g fill="url(#gold)">
+    <path d="M553 136l138-32v146h-14V155l-110 26v99h-14z"/>
+    <ellipse cx="532" cy="281" rx="37" ry="24" transform="rotate(-23 532 281)"/>
+    <ellipse cx="656" cy="251" rx="37" ry="24" transform="rotate(-23 656 251)"/>
+    <path d="M493 123l7 28 24 7-24 7-7 29-7-29-24-7 24-7z"/>
+  </g>
+  <g text-anchor="middle" fill="#fff9ec">
+    <text x="600" y="440" font-family="DejaVu Serif" font-size="138" letter-spacing="-5">Cecília</text>
+    <text x="600" y="513" font-family="Fira Sans" font-weight="600" font-size="49" fill="#ffdc87">Cifras para a missa</text>
+  </g>
+</svg>

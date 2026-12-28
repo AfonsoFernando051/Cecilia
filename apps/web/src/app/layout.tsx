@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { paletteScript } from '../features/appearance/palette-script';
 import { CopyNotices } from '../features/downloads/copy-notices';
 import { ReminderClicks } from '../features/notifications/reminder-clicks';
+import { sitePreview } from '../features/public-site/link-preview';
 import { siteOrigin } from '../features/public-site/site-origin';
 import { AppProviders } from '../providers/app-providers';
 import './styles.css';
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
   description: t.common.appDescription,
   // A prévia do link no WhatsApp e nas redes; título e descrição são os de cada página, e a
   // imagem é a `opengraph-image.png` ao lado.
-  openGraph: { type: 'website', siteName: t.common.appName, locale: 'pt_BR' },
+  openGraph: sitePreview,
   twitter: { card: 'summary_large_image' },
 };
 

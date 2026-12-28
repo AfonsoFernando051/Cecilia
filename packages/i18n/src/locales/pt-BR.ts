@@ -1741,6 +1741,7 @@ export const ptBR = {
   about: {
     link: 'Conheça o Cecília',
     searchTitle: 'Cecília: cifras e repertório para a missa',
+    previewAlt: 'Cecília — Cifras para a missa',
     title: 'O repertório da missa, no tom certo',
     intro:
       'Prepare a missa no computador e abra as cifras no celular. Escolha o tom de cada canto e compartilhe a ordem das músicas com todo o ministério.',
