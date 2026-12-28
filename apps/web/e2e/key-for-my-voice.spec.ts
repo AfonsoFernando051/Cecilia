@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { axeViolations } from './axe';
 import { useDemoClock } from './demo-clock';
+import { openSong } from './open-song';
 
 for (const width of [320, 1440]) {
   test(`suggests the key that fits the voice, at ${width}px`, async ({ page }) => {
@@ -19,8 +20,7 @@ for (const width of [320, 1440]) {
     if (width < 1024) await page.getByRole('link', { name: 'Treino vocal' }).first().click();
     const section = page.getByRole('navigation', { name: width >= 1024 ? 'Principal' : 'Seções' });
     await section.getByRole('link', { name: 'Biblioteca' }).click();
-    await page.getByLabel('Buscar por título ou artista').fill('Caminho de Vigília');
-    await page.getByRole('link', { name: /Caminho de Vigília/ }).click();
+    await openSong(page, 'Caminho de Vigília');
     await page.getByRole('link', { name: 'Abrir no modo músico' }).click();
     await page.getByRole('button', { name: 'Tom para a minha voz' }).click();
 

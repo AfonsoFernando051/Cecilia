@@ -2,8 +2,46 @@ import { expect, test, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
 import { chooseMinistry } from './choose-ministry';
+import { openSong } from './open-song';
 const SIDEBAR_WIDTH = 1024;
 
+/** Entra na demonstração e devolve o que as jornadas usam para navegar e conferir cada tela. */
+async function openApp(page: Page, width: number, theme: 'light' | 'dark') {
+  await page.setViewportSize({ width, height: 900 });
+  await page.emulateMedia({ colorScheme: theme });
+  const wide = width >= SIDEBAR_WIDTH;
+  const nav = () => page.getByRole('navigation', { name: wide ? 'Principal' : 'Seções' });
+
+  const check = async (name: string, heading: string | RegExp) => {
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    const violations = await axeViolations(page);
+    expect(violations, name).toEqual([]);
+    await page.screenshot({
+      path: test.info().outputPath(`${name}-${theme}-${width}.png`),
+      fullPage: true,
+    });
+  };
+  const section = async (label: string) => nav().getByRole('link', { name: label }).click();
+  // Abaixo de 1024 px, Calendário, Downloads e Planos ficam no Perfil.
+  const secondary = async (label: string) => {
+    if (!wide) await section('Perfil');
+    const area = wide ? nav() : page.getByRole('navigation', { name: 'Mais seções' });
+    await area.getByRole('link', { name: label }).click();
+  };
+
+  await useDemoClock(page);
+  await page.goto('/sign-in');
+  await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+  await chooseMinistry(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana' })).toBeVisible();
+  return { wide, check, section, secondary };
+}
+
+// Três jornadas por largura: numa só, as varreduras de acessibilidade encostam no limite de 30 s.
 for (const { width, theme } of [
   { width: 360, theme: 'light' },
   { width: 390, theme: 'dark' },
@@ -11,38 +49,8 @@ for (const { width, theme } of [
   { width: 1024, theme: 'dark' },
   { width: 1440, theme: 'light' },
 ] as const) {
-  test(`main screens at ${width}px in ${theme} mode`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.emulateMedia({ colorScheme: theme });
-    const wide = width >= SIDEBAR_WIDTH;
-    const nav = (target: Page = page) =>
-      target.getByRole('navigation', { name: wide ? 'Principal' : 'Seções' });
-
-    const check = async (name: string, heading: string | RegExp) => {
-      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
-      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        width,
-      );
-      const violations = await axeViolations(page);
-      expect(violations, name).toEqual([]);
-      await page.screenshot({
-        path: test.info().outputPath(`${name}-${theme}-${width}.png`),
-        fullPage: true,
-      });
-    };
-    const section = async (label: string) => nav().getByRole('link', { name: label }).click();
-    // Abaixo de 1024 px, Calendário, Downloads e Planos ficam no Perfil.
-    const secondary = async (label: string) => {
-      if (!wide) await section('Perfil');
-      const area = wide ? nav() : page.getByRole('navigation', { name: 'Mais seções' });
-      await area.getByRole('link', { name: label }).click();
-    };
-
-    await useDemoClock(page);
-    await page.goto('/sign-in');
-    await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
-    await chooseMinistry(page);
+  test(`home and event screens at ${width}px in ${theme} mode`, async ({ page }) => {
+    const { wide, check, section } = await openApp(page, width, theme);
     await check('dashboard', 'Olá, Ana');
 
     await section('Eventos');
@@ -58,7 +66,10 @@ for (const { width, theme } of [
     await page.getByRole('button', { name: 'Salvar alterações' }).click();
     await expect(page.getByText('Capela do ensaio (fictícia)')).toBeVisible();
     if (!wide) await page.getByRole('link', { name: 'Voltar para Eventos' }).click();
+  });
 
+  test(`library screens at ${width}px in ${theme} mode`, async ({ page }) => {
+    const { wide, check, section } = await openApp(page, width, theme);
     await section('Biblioteca');
     await check('library', 'Biblioteca');
     await page.getByRole('link', { name: /Caminho de Vigília/ }).click();
@@ -66,8 +77,7 @@ for (const { width, theme } of [
     // Quem enviou a música propõe uma correção; ela fica em moderação.
     if (wide) await section('Biblioteca');
     else await page.getByRole('link', { name: 'Voltar para Biblioteca' }).click();
-    await page.getByLabel('Buscar por título ou artista').fill('Luz da Manhã');
-    await page.getByRole('link', { name: /Luz da Manhã/ }).click();
+    await openSong(page, 'Luz da Manhã');
     await page.getByRole('link', { name: 'Propor correção' }).click();
     await check('new-version', 'Correção');
     await page.getByRole('checkbox', { name: /Declaro que tenho autorização/ }).check();
@@ -81,9 +91,17 @@ for (const { width, theme } of [
       .getByLabel('Cifra em ChordPro')
       .fill('{soc: Refrão}\n[G]Letra fictícia de [D]teste\n[x');
     await check('editor', 'Nova cifra');
+    // Sair com a cifra pela metade não prende a pessoa no editor.
     if (wide) await section('Início');
     else await page.getByRole('link', { name: 'Voltar para Biblioteca' }).click();
+    await section('Ministério');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Ministério de Música Exemplo' }),
+    ).toBeVisible();
+  });
 
+  test(`ministry and account screens at ${width}px in ${theme} mode`, async ({ page }) => {
+    const { check, section, secondary } = await openApp(page, width, theme);
     await section('Ministério');
     await check('ministry', 'Ministério de Música Exemplo');
 
