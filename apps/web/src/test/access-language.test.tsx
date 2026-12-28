@@ -23,6 +23,7 @@ const messages = pseudoMessages(ptBR);
 
 /** O que as telas mostram e não se traduz: nomes, e-mails e o que a coordenação cadastrou. */
 const DATA = [
+  'https://appcecilia.com.br/about',
   ...demoUsers.flatMap((user) => [user.displayName, user.email]),
   'Ministério de Música Exemplo',
   'Coral Jovem Exemplo',
@@ -127,6 +128,8 @@ describe('access and account screens in another language', () => {
   it('profile, with the account deletion open', async () => {
     const user = userEvent.setup();
     await shown(<ProfileScreen />, signedIn);
+    expect(await screen.findByText(messages.recommend.title)).toBeTruthy();
+    expect(screen.getByText('https://appcecilia.com.br/about')).toBeTruthy();
     await user.click(await screen.findByRole('button', { name: /Excluir minha conta/ }));
 
     await expectEverythingFromTheCatalog(() => screen.getByRole('dialog'));

@@ -17,6 +17,7 @@ const messages = pseudoMessages(ptBR);
  * Perfil, a capitular é a inicial do nome, e a folhinha de cada paleta tem uma data.
  */
 const DATA = [
+  'https://appcecilia.com.br/about',
   ...demoUsers.flatMap((user) => [user.displayName, user.email, user.displayName.charAt(0)]),
   ...dateWords(),
   'Ministério de Música Exemplo',
@@ -78,6 +79,8 @@ describe('access and account screens in another language', () => {
 
   it('profile, with the account deletion open', async () => {
     await renderApp(<ProfileScreen />, { messages, userId: signedIn });
+    expect(await screen.findByText(messages.recommend.title)).toBeTruthy();
+    expect(screen.getByText('https://appcecilia.com.br/about')).toBeTruthy();
     await fireEvent.press(await screen.findByRole('button', { name: /Excluir minha conta/ }));
 
     await expectEverythingFromTheCatalog(() => screen.getByText(/Confirmar exclusão/));
