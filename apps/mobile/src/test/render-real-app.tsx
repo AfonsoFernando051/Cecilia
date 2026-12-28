@@ -30,6 +30,7 @@ export function fakeSession(overrides: Partial<SessionApi & AuthorizedRequests> 
     linkGoogle: jest.fn(async () => undefined),
     createPassword: jest.fn(async () => undefined),
     send: fakeApi(),
+    sendPublic: fakeApi(),
     onEnded: () => () => undefined,
     ...overrides,
   } satisfies SessionApi & AuthorizedRequests;

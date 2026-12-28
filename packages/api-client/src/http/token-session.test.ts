@@ -29,6 +29,20 @@ const me = { status: 200, body: user };
 const refused = { status: 401, body: { message: 'Unauthorized' } };
 
 describe('token session', () => {
+  it('sends a public request without a session, and never ends one because of it', async () => {
+    const { api, server } = setup({ 'GET /shared-setlists/c0de': refused });
+    let ended = false;
+    api.onEnded(() => {
+      ended = true;
+    });
+
+    await expect(api.sendPublic('/shared-setlists/c0de')).resolves.toMatchObject({ status: 401 });
+
+    expect(server.calls).toHaveLength(1);
+    expect(server.calls[0]?.headers).not.toHaveProperty('authorization');
+    expect(ended).toBe(false);
+  });
+
   it('signs in, keeps only the refresh secret in the store and uses the access token', async () => {
     const { api, server, secrets } = setup({
       'POST /auth/token/login': { status: 200, body: { user, ...tokens('1') } },

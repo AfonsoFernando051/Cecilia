@@ -36,7 +36,7 @@ const shared = {
 function setup(routes: Parameters<typeof fakeServer>[0]) {
   const server = fakeServer(routes);
   const send = createSender({ baseUrl: BASE_URL, fetch: server.fetch }, 'omit');
-  return { server, api: createHttpSharingApi(send) };
+  return { server, api: createHttpSharingApi(send, send) };
 }
 
 describe('setlist sharing over HTTP (BR40)', () => {
@@ -82,5 +82,13 @@ describe('setlist sharing over HTTP (BR40)', () => {
     });
 
     await expect(api.open('gone')).rejects.toMatchObject({ kind: 'not_found' });
+  });
+
+  it('opens a link without asking the session, which a visitor does not have (DEM-120)', async () => {
+    const { server } = setup({ 'GET /shared-setlists/c0de': { status: 200, body: shared } });
+    const sendPublic = createSender({ baseUrl: BASE_URL, fetch: server.fetch }, 'omit');
+    const api = createHttpSharingApi(() => Promise.reject(new Error('sem sessão')), sendPublic);
+
+    await expect(api.open('c0de')).resolves.toMatchObject({ code: 'c0de' });
   });
 });

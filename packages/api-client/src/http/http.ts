@@ -55,6 +55,8 @@ export type Send = (path: string, request?: HttpRequest) => Promise<HttpReply>;
  */
 export interface AuthorizedRequests {
   readonly send: Send;
+  /** Requisições que qualquer pessoa pode fazer, com ou sem sessão: não a renovam nem a encerram. */
+  readonly sendPublic: Send;
   /** Avisa quando um pedido descobre que a sessão acabou. Devolve o cancelamento do aviso. */
   readonly onEnded: (listener: () => void) => () => void;
 }

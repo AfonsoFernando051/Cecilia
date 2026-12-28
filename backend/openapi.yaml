@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.39.0
+  version: 0.40.0
 servers:
   - url: /api/v1
 security:
@@ -2293,8 +2293,9 @@ paths:
           type: string
     get:
       operationId: openSharedSetlist
+      security: []
       summary: >-
-        O repertório que um link abre, para qualquer conta com sessão (BR40, ADR-041): a
+        O repertório que um link abre, com ou sem conta (BR40, ADR-041, ADR-052): a
         última revisão publicada, com o nome, o tipo e a data do evento e quem compartilhou,
         sem local nem pessoas. Músicas retiradas ficam de fora.
       description: >-
@@ -2311,8 +2312,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SharedSetlist'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
   /events/{eventId}/offline-manifest:

@@ -64,7 +64,9 @@ type ReadySetlist = Extract<PlayableSetlist, { status: 'ready' }>;
  * De onde vem o que se toca: um evento ou uma playlist da conta, que podem ter cópia no
  * aparelho, ou um repertório compartilhado por link (BR40), sempre lido do servidor.
  */
-type Place = { readonly kind: OfflineKind; readonly id: string } | { readonly kind: 'shared' };
+type Place =
+  | { readonly kind: OfflineKind; readonly id: string }
+  | { readonly kind: 'shared'; readonly signedIn: boolean };
 
 /** Execução sem navegação global, com tela acesa e controles grandes (design). */
 export function MusicianScreen({
@@ -89,10 +91,23 @@ export function MusicianScreen({
 }
 
 /** O repertório que um link abre, no modo músico, sobre a tela do link (BR40). */
-export function SharedMusicianScreen({ code, onExit }: { code: string; onExit: () => void }) {
+export function SharedMusicianScreen({
+  code,
+  signedIn = true,
+  onExit,
+}: {
+  code: string;
+  signedIn?: boolean;
+  onExit: () => void;
+}) {
   const setlist = useSharedPlayableSetlist(code);
   return (
-    <MusicianStage setlist={setlist} place={{ kind: 'shared' }} initialItem={1} onExit={onExit} />
+    <MusicianStage
+      setlist={setlist}
+      place={{ kind: 'shared', signedIn }}
+      initialItem={1}
+      onExit={onExit}
+    />
   );
 }
 
@@ -294,6 +309,8 @@ function Stage({
   const home =
     place.kind === 'shared' ? '/' : playlist ? `/playlists/${place.id}` : `/events/${place.id}`;
   const leave = onExit ?? (() => (router.canGoBack() ? router.back() : router.replace(home)));
+  // No app, a rota do afinador pede sessão: sem conta, o botão levaria à entrada.
+  const visiting = place.kind === 'shared' && !place.signedIn;
   const openTuner = onOpenTuner ?? (() => router.push('/tuner'));
 
   const position = (
@@ -336,7 +353,7 @@ function Stage({
       ) : (
         <StageTopBar
           onExit={leave}
-          onOpenTuner={() => openTuner(navigation.index + 1)}
+          onOpenTuner={visiting ? undefined : () => openTuner(navigation.index + 1)}
           onOpenSettings={() => setSettingsOpen(true)}
         >
           {position}

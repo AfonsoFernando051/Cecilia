@@ -26,7 +26,7 @@ export function createRealApiClient(session: SessionApi & AuthorizedRequests): A
     setlists: createHttpSetlistsApi(session.send),
     offline: createHttpOfflineApi(session.send),
     playlists: createHttpPlaylistsApi(session.send),
-    sharing: createHttpSharingApi(session.send),
+    sharing: createHttpSharingApi(session.send, session.sendPublic),
     plans: createHttpPlansApi(session.send),
     moderation: createHttpModerationApi(session.send),
     admin: createHttpAdminApi(session.send),
