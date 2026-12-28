@@ -238,3 +238,67 @@ test('mobile help works without JavaScript or a session', async ({ browser, base
     await page.close();
   }
 });
+
+test('public guides are readable on mobile without a session or scripts', async ({
+  browser,
+  baseURL,
+  request,
+}) => {
+  const page = await publicPageWithoutScripts(browser, baseURL);
+  try {
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    const titles = new Set<string>();
+    const descriptions = new Set<string>();
+    for (const slug of ['repertorio-para-missa', 'ensaio-ministerio-de-musica', 'transpor-cifra']) {
+      const path = '/guias/' + slug;
+      const canonical = 'https://appcecilia.com.br' + path;
+      expect(sitemap).toContain('<loc>' + canonical + '</loc>');
+      const response = await page.goto(path + '?utm_source=teste');
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', canonical);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
+      const heading = await page.getByRole('heading', { level: 1 }).innerText();
+      expect(await page.title()).toContain(heading);
+      titles.add(heading);
+      const description = await page.locator('meta[name=description]').getAttribute('content');
+      expect(description).toBeTruthy();
+      descriptions.add(description ?? '');
+      await expect(page.getByRole('article')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Criar conta' })).toHaveAttribute(
+        'href',
+        '/sign-up',
+      );
+      await expect(page.getByRole('link', { name: 'Já tenho conta' })).toHaveAttribute(
+        'href',
+        '/sign-in',
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        360,
+      );
+    }
+    expect(titles.size).toBe(3);
+    expect(descriptions.size).toBe(3);
+    expect((await request.get('/guias/inexistente')).status()).toBe(404);
+  } finally {
+    await page.close();
+  }
+});
+
+test('a reader can follow the guide index and start without seeing the private catalog', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/about#guias');
+  const index = page.getByRole('navigation', { name: 'Guias para músicos' });
+  await expect(index).toBeInViewport();
+  await index.getByRole('link', { name: 'Como montar um repertório para a missa' }).click();
+  await expect(page).toHaveURL('/guias/repertorio-para-missa');
+  const related = page.getByRole('navigation', { name: 'Continue lendo' });
+  await expect(related.getByRole('link')).toHaveCount(2);
+  await expect(page.locator('a[href^="/songs"]')).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+  await related.getByRole('link', { name: 'Como transpor uma cifra para outro tom' }).click();
+  await expect(page).toHaveURL('/guias/transpor-cifra');
+  await page.getByRole('link', { name: 'Criar conta' }).click();
+  await expect(page).toHaveURL('/sign-up');
+});

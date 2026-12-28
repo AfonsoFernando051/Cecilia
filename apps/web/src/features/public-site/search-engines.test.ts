@@ -19,6 +19,9 @@ describe('what search engines may read', () => {
   it('lists what opens without an account: the presentation and the song lists with songs', () => {
     expect(sitemapEntries({ moments: ['entrance'], seasons: ['lent'] })).toEqual([
       { url: 'https://appcecilia.com.br/about' },
+      { url: 'https://appcecilia.com.br/guias/repertorio-para-missa' },
+      { url: 'https://appcecilia.com.br/guias/ensaio-ministerio-de-musica' },
+      { url: 'https://appcecilia.com.br/guias/transpor-cifra' },
       { url: 'https://appcecilia.com.br/musicas' },
       { url: 'https://appcecilia.com.br/musicas/entrada' },
       { url: 'https://appcecilia.com.br/musicas/quaresma' },
@@ -28,6 +31,9 @@ describe('what search engines may read', () => {
   it('leaves out the index of the lists while there is no list', () => {
     expect(sitemapEntries({ moments: [], seasons: [] })).toEqual([
       { url: 'https://appcecilia.com.br/about' },
+      { url: 'https://appcecilia.com.br/guias/repertorio-para-missa' },
+      { url: 'https://appcecilia.com.br/guias/ensaio-ministerio-de-musica' },
+      { url: 'https://appcecilia.com.br/guias/transpor-cifra' },
     ]);
   });
 });
