@@ -1250,7 +1250,7 @@ export const ptBR = {
   /** A página pública sobre a exclusão de conta (ADR-022). */
   legal: {
     title: 'Privacidade e termos',
-    inForce: 'Em vigor desde 1º de janeiro de 2027.',
+    inForce: 'Em vigor desde 28 de dezembro de 2026.',
     contact: 'Contato',
     contactIntro: 'Fernando Afonso de Souza Dias',
     contactEmail: 'appcecilia2027@gmail.com',
@@ -1269,6 +1269,7 @@ export const ptBR = {
             'Conta: nome, e-mail e senha, guardada de forma que ninguém consiga lê-la. Se você entra com o Google, guardamos o identificador da sua conta Google. Servem para entrar, recuperar o acesso e avisar sobre a exclusão da conta.',
             'Ministérios e eventos: participação, funções, títulos, datas, horários, locais e repertórios. Servem para organizar a equipe e mostrar a cada pessoa o que ela pode ver.',
             'Escala de músicos: as funções de cada pessoa no evento, se ela vai e, se quiser contar, o motivo de não ir. Servem para a equipe saber com quem conta e para enviar os avisos.',
+            'Convidados de um evento: quem aceitou tocar sem entrar no ministério, e quando. Serve para dar acesso ao evento e para a coordenação saber quem entrou.',
             'Biblioteca: as cifras que você envia, as denúncias e as decisões da moderação. Servem para manter e corrigir as músicas.',
             'Segurança: o endereço de rede e o e-mail contam as tentativas de acesso, para evitar abusos. Registros técnicos, como horário, operação e resultado, ajudam a encontrar falhas.',
             'Uso do Cecília: contamos por semana contas novas, eventos, repertórios publicados, convites e entradas em ministérios. Quem administra vê só os totais, sem nomes nem conteúdo. Serve para saber se o app ajuda e o que melhorar.',
@@ -1288,6 +1289,7 @@ export const ptBR = {
             'Na escala, os membros do ministério veem quem foi escalado e quem vai. O motivo de não ir aparece só para quem gerencia os eventos e para a própria pessoa. É opcional: não escreva ali o que não quiser contar.',
             'As músicas aprovadas ficam na Biblioteca, para quem tem conta. A moderação vê os envios e as denúncias.',
             'Quem recebe um link de repertório, mesmo sem conta, vê as músicas, o nome, o tipo e a data do evento e o nome do ministério, ou o seu, se ele vier do espaço pessoal. Quem o recebeu pode encaminhá-lo. Parar de compartilhar fecha os links, mas não apaga as cópias já feitas.',
+            'Quem recebe um link de convite para tocar num evento, mesmo sem conta, vê o nome do ministério, ou o seu, se o evento for do espaço pessoal, e o nome, o tipo, a data, o horário e o local do evento. Quem o recebeu pode encaminhá-lo. Se você aceitar um convite, seu nome aparece para quem gerencia os eventos do ministério.',
           ],
         },
         {
@@ -1324,6 +1326,7 @@ export const ptBR = {
           paragraphs: [
             'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists e espaço pessoal são eliminados.',
             'O motivo de não ir a um evento é apagado 30 dias depois dele. Some antes se a data mudar, se a pessoa responder que vai ou se ela sair da escala.',
+            'Se você é convidado de um evento, esse registro é apagado quando você sai do evento ou quando a conta é eliminada. Se a coordenação tirar você, guardamos a data da retirada, para que os links antigos não deem acesso de novo.',
             'Eventos e repertórios do ministério, músicas enviadas e registros da moderação podem continuar, sem o seu nome no cadastro. Cópias de segurança e registros técnicos ainda podem conter dados por algum tempo depois da exclusão.',
           ],
         },
