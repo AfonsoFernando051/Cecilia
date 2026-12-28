@@ -14,6 +14,7 @@ import { useState, type FormEvent } from 'react';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { KeyStepper } from '../../components/key-stepper';
 import { TagCheckboxes } from '../../components/tag-checkboxes';
+import { VersionOfField } from '../../components/version-of-field';
 import { ErrorState } from '../../components/states';
 import { Button } from '../../components/ui/button';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/field';
@@ -110,6 +111,14 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
           onChange={(artists) => update({ artists })}
           error={errors.artists}
         />
+        {target.kind === 'new' && (
+          <VersionOfField
+            value={draft.versionOf ?? null}
+            onChange={(versionOf) => update({ versionOf })}
+            title={draft.title}
+            error={errors.versionOf}
+          />
+        )}
         <SelectField
           label={t.editor.originalKey}
           value={draft.originalKey}

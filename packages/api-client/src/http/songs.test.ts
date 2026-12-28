@@ -35,6 +35,7 @@ const detail = {
   rejected: null,
   canPropose: true,
   reportedByMe: false,
+  otherVersions: [],
 };
 
 function setup(routes: Parameters<typeof fakeServer>[0]) {
@@ -155,6 +156,59 @@ describe('songs over HTTP', () => {
 
     await expect(api.get('s1')).resolves.toEqual(detail);
     await expect(api.getVersion('s1', 'v1')).resolves.toEqual(version);
+  });
+
+  it('reads of which song it is a version, and the other versions (BR58)', async () => {
+    const versionOf = { kind: 'simplified', main: { id: 's0', title: 'Luz', artist: 'Autor' } };
+    const otherVersions = [
+      {
+        songId: 's0',
+        title: 'Luz',
+        artist: 'Autor',
+        principal: true,
+        kind: 'complete',
+        originalKey: 'G',
+      },
+    ];
+    const { api } = setup({
+      'GET /songs/s1': {
+        status: 200,
+        body: { ...detail, song: { ...detail.song, versionOf }, otherVersions },
+      },
+      'GET /songs/s2': {
+        status: 200,
+        body: {
+          ...detail,
+          song: { ...detail.song, versionOf: { kind: 'riff', main: null } },
+          otherVersions: undefined,
+        },
+      },
+    });
+
+    const found = await api.get('s1');
+    expect(found.song.versionOf).toEqual(versionOf);
+    expect(found.otherVersions).toEqual(otherVersions);
+    // Um servidor anterior às versões não manda a lista.
+    const older = await api.get('s2');
+    expect(older.song.versionOf).toEqual({ kind: 'riff', main: null });
+    expect(older.otherVersions).toEqual([]);
+  });
+
+  it('sends of which song the new one is a version', async () => {
+    const { api, server } = setup({
+      'POST /songs/submissions': { status: 201, body: { ...song, status: 'pending' } },
+    });
+
+    await api.submit({
+      title: 'Nova',
+      artists: ['Autor'],
+      chordPro: '[G]Luz',
+      originalKey: 'G',
+      moments: [],
+      versionOf: { songId: 's0', kind: 'riff' },
+    });
+
+    expect(server.calls[0]?.body).toMatchObject({ versionOf: { songId: 's0', kind: 'riff' } });
   });
 
   it('keeps the proposal and the refusal that the API shows to the author', async () => {

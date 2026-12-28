@@ -303,3 +303,39 @@ describe('links of a new song', () => {
     expect(screen.queryByText(/aguarda moderação/)).toBeNull();
   });
 });
+
+describe('sending a version of another song (BR58)', () => {
+  it('finds the principal by the title and sends the song as its version', async () => {
+    const { mock } = await renderApp(<ChordEditorScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Gratidão');
+    await fireEvent.changeText(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
+    await write('[G]Letra fictícia');
+    await fireEvent(
+      screen.getByLabelText('Declaro que tenho autorização para compartilhar'),
+      'valueChange',
+      true,
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: /^Esta música é/ }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Versão de outra música' }));
+    await submit();
+    expect(
+      await screen.findByText('Escolha a música principal ou marque esta como principal.'),
+    ).toBeTruthy();
+
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Gratidão, Coro Exemplo (fictício)' }),
+    );
+    expect(screen.getByText('Versão de Gratidão, de Coro Exemplo (fictício)')).toBeTruthy();
+    await submit();
+
+    expect(await screen.findByText(/Envio registrado/)).toBeTruthy();
+    const path = String(jest.mocked(router.replace).mock.calls.at(-1)?.[0]);
+    const sent = await mock.client.songs.get(path.replace('/songs/', ''));
+    // A escolhida já era versão: a nova fica com a principal dela.
+    expect(sent.song.versionOf).toMatchObject({
+      kind: 'complete',
+      main: { id: 'song-gratitude' },
+    });
+  });
+});

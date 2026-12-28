@@ -28,12 +28,14 @@ import type {
   SongTagging,
   SongTheme,
   SongVersion,
+  VersionChoice,
   Viewer,
 } from '@missa/domain';
 import type { Clock } from '../../kernel/application/clock';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { Ids, Transactions } from '../../kernel/application/ports';
 import type { ReportRepository, SongRepository } from './ports';
+import { setVersionOf } from './song-groups';
 
 const MAX_PAGE_SIZE = 100;
 /** O que a coluna `songs.artist` comporta. */
@@ -80,13 +82,24 @@ export interface SubmissionInput extends SheetInput {
   readonly seasons?: readonly LiturgicalSeason[] | undefined;
   readonly themes?: readonly SongTheme[] | undefined;
   readonly links?: Partial<SongLinks> | undefined;
+  /** De qual música publicada esta é versão; ausente quando é a principal (BR58). */
+  readonly versionOf?: VersionChoice | undefined;
 }
 
 /** Quem enviou aparece só para a própria pessoa e para moderadores. */
 function visibleTo(song: CatalogSong, viewer: Viewer): CatalogSong {
   if (viewer.isModerator || isSongAuthor(song, viewer)) return song;
-  const { id, title, artist, artists, status, tags, links } = song;
-  return { id, title, artist, artists, status, tags, links };
+  const { id, title, artist, artists, status, tags, links, versionOf } = song;
+  return {
+    id,
+    title,
+    artist,
+    artists,
+    status,
+    tags,
+    links,
+    ...(versionOf ? { versionOf } : {}),
+  };
 }
 
 /** Conteúdo invisível responde como inexistente, sem revelar que existe (BR04). */
@@ -163,6 +176,7 @@ export class Songs {
       rejected,
       canPropose: canProposeVersion(song, versions, viewer),
       reportedByMe: reports.some((report) => report.reporterId === viewer.userId),
+      otherVersions: song.status === 'published' ? await this.deps.songs.otherVersions(songId) : [],
     };
   }
 
@@ -216,7 +230,10 @@ export class Songs {
         melody: melody.value,
         createdBy: viewer.userId,
       });
-      return song;
+      if (!input.versionOf) return song;
+      await songs.lockGroups();
+      const versionOf = await setVersionOf(songs, song.id, input.versionOf);
+      return { ...song, ...(versionOf ? { versionOf } : {}) };
     });
   }
 

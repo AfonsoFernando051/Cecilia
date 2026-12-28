@@ -47,6 +47,37 @@ describe('http admin api', () => {
     });
   });
 
+  describe('usage (BR57)', () => {
+    const week = {
+      startsOn: '2026-12-21',
+      signUps: 2,
+      firstEvents: 1,
+      eventsCreated: 3,
+      setlistsPublished: 2,
+      activeMinistries: 1,
+      invitationsCreated: 1,
+      ministryEntries: null,
+    };
+    const report = { accounts: 9, ministries: 2, regularMinistries: 1, weeks: [week] };
+
+    it('reads the counts, and the entries that were not recorded yet', async () => {
+      const server = fakeServer({ 'GET /admin/usage': { status: 200, body: report } });
+
+      expect(await adminOf(server).usage()).toEqual(report);
+    });
+
+    it('refuses a week without one of its counts', async () => {
+      const incomplete = { ...week, eventsCreated: undefined };
+      const server = fakeServer({
+        'GET /admin/usage': { status: 200, body: { ...report, weeks: [incomplete] } },
+      });
+
+      await expect(adminOf(server).usage()).rejects.toMatchObject({
+        message: 'unexpected_response',
+      });
+    });
+  });
+
   describe('link fill (ADR-032)', () => {
     const status = {
       available: { youtube: true, spotify: false },

@@ -2,6 +2,7 @@ import {
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
   NO_LINKS,
+  SHEET_KINDS,
   SONG_THEMES,
   type ArtistRef,
   type ArtistSummary,
@@ -9,8 +10,16 @@ import {
   type SongLinks,
   type SongTagging,
   type SongVersion,
+  type VersionOf,
 } from '@missa/domain';
-import type { Page, PublishedVersionSummary, SongDetail, SongListing, SongsApi } from '../ports';
+import type {
+  Page,
+  PublishedVersionSummary,
+  SongDetail,
+  SongListing,
+  OtherVersion,
+  SongsApi,
+} from '../ports';
 import { requester, type Send } from './http';
 import {
   flag,
@@ -58,6 +67,30 @@ export function parseSong(value: unknown): CatalogSong {
     ...(song.submittedBy === undefined ? {} : { submittedBy: text(song.submittedBy) }),
     tags: { ...parseTagging(tags), celebrations: listOf(text)(tags.celebrations) },
     links: parseLinks(song.links),
+    ...(song.versionOf === undefined ? {} : { versionOf: parseVersionOf(song.versionOf) }),
+  };
+}
+
+function parseVersionOf(value: unknown): VersionOf {
+  const versionOf = record(value);
+  return {
+    kind: oneOf(SHEET_KINDS, versionOf.kind),
+    main: nullable((item) => {
+      const main = record(item);
+      return { id: text(main.id), title: text(main.title), artist: text(main.artist) };
+    })(versionOf.main),
+  };
+}
+
+function parseOtherVersion(value: unknown): OtherVersion {
+  const version = record(value);
+  return {
+    songId: text(version.songId),
+    title: text(version.title),
+    artist: text(version.artist),
+    principal: flag(version.principal),
+    kind: oneOf(SHEET_KINDS, version.kind),
+    originalKey: text(version.originalKey),
   };
 }
 
@@ -97,6 +130,9 @@ function parseDetail(value: unknown): SongDetail {
     canPropose: flag(detail.canPropose),
     rejected: nullable(parseVersion)(detail.rejected),
     reportedByMe: flag(detail.reportedByMe),
+    // Só um servidor anterior às versões não as traz.
+    otherVersions:
+      detail.otherVersions === undefined ? [] : listOf(parseOtherVersion)(detail.otherVersions),
   };
 }
 
@@ -172,6 +208,7 @@ export function createHttpSongsApi(send: Send): SongsApi {
       seasons = [],
       themes = [],
       links = NO_LINKS,
+      versionOf,
     }) =>
       ask(
         '/songs/submissions',
@@ -188,6 +225,7 @@ export function createHttpSongsApi(send: Send): SongsApi {
             seasons,
             themes,
             links,
+            ...(versionOf ? { versionOf: { songId: versionOf.songId, kind: versionOf.kind } } : {}),
           },
         },
         201,

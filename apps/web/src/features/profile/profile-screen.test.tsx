@@ -98,6 +98,7 @@ describe('ProfileScreen', () => {
     expect(within(sections).getByRole('link', { name: 'Usuários' }).getAttribute('href')).toBe(
       '/admin',
     );
+    expect(within(sections).getByRole('link', { name: 'Uso' }).getAttribute('href')).toBe('/usage');
   });
 
   it('leads to the notifications and to the appearance, each on a screen of its own', async () => {

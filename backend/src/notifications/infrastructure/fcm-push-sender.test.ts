@@ -65,7 +65,7 @@ const fcmError = (status: number, code: string, errorCode?: string) =>
     { status },
   );
 
-function sender(google: ReturnType<typeof fakeGoogle>, clock = { now }) {
+function sender(google: ReturnType<typeof fakeGoogle>, clock = { now }, timeoutMs?: number) {
   return new FcmPushSender({
     account: {
       projectId: 'cecilia-teste',
@@ -75,6 +75,7 @@ function sender(google: ReturnType<typeof fakeGoogle>, clock = { now }) {
     texts: interfaceMessages,
     http: google.http,
     now: () => clock.now,
+    ...(timeoutMs !== undefined && { timeoutMs }),
   });
 }
 
@@ -172,5 +173,42 @@ describe('FcmPushSender', () => {
     });
 
     expect(await push.send('device-token', notice)).toBe('failed');
+  });
+
+  it('asks for one access token when several reminders go out together', async () => {
+    const google = fakeGoogle();
+    const push = sender(google);
+
+    const results = await Promise.all([push.send('a', notice), push.send('b', notice)]);
+
+    expect(results).toEqual(['sent', 'sent']);
+    expect(tokenRequests(google.exchanges)).toHaveLength(1);
+  });
+
+  it('asks again for the access token after a failed request', async () => {
+    const google = fakeGoogle();
+    let online = false;
+    const http: typeof google.http = (url, init) =>
+      online ? google.http(url, init) : Promise.reject(new Error('sem rede'));
+    const push = sender({ ...google, http });
+
+    expect(await push.send('a', notice)).toBe('failed');
+    online = true;
+    expect(await push.send('a', notice)).toBe('sent');
+  });
+
+  it.each([
+    ['the access token', TOKEN_URL],
+    ['the send', SEND_URL],
+  ])('gives up when Google does not answer %s (DEM-103)', async (_, silent) => {
+    const google = fakeGoogle();
+    const http: typeof google.http = (url, init) =>
+      String(url) === silent
+        ? new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new Error('prazo')));
+          })
+        : google.http(url, init);
+
+    expect(await sender({ ...google, http }, { now }, 20).send('a', notice)).toBe('failed');
   });
 });

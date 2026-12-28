@@ -22,6 +22,7 @@ import {
 import { z } from 'zod';
 import { CurrentUser } from '../../identity';
 import { Songs } from '../application/songs';
+import { versionChoiceSchema } from './version-choice.schema';
 
 const MAX_SHEET_LENGTH = 20_000;
 
@@ -45,6 +46,7 @@ const submissionSchema = z.strictObject({
   seasons: z.array(z.enum(LITURGICAL_SEASONS)).max(LITURGICAL_SEASONS.length).optional(),
   themes: z.array(z.enum(SONG_THEMES)).max(SONG_THEMES.length).optional(),
   links: songLinksSchema.optional(),
+  versionOf: versionChoiceSchema.optional(),
   ...sheetFields,
 });
 const proposalSchema = z.strictObject({

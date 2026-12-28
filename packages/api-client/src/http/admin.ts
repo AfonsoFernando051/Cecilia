@@ -1,5 +1,12 @@
 import type { User } from '@missa/domain';
-import type { AdminApi, LinkFillRequest, LinkFillStatus, Page } from '../ports';
+import type {
+  AdminApi,
+  LinkFillRequest,
+  LinkFillStatus,
+  Page,
+  UsageReport,
+  UsageWeek,
+} from '../ports';
 import { requester, type Send } from './http';
 import { flag, integer, listOf, nullable, oneOf, parseUser, record, text } from './responses';
 
@@ -48,6 +55,30 @@ function parseLinkFillStatus(value: unknown): LinkFillStatus {
   };
 }
 
+function parseUsageWeek(value: unknown): UsageWeek {
+  const found = record(value);
+  return {
+    startsOn: text(found.startsOn),
+    signUps: integer(found.signUps),
+    firstEvents: integer(found.firstEvents),
+    eventsCreated: integer(found.eventsCreated),
+    setlistsPublished: integer(found.setlistsPublished),
+    activeMinistries: integer(found.activeMinistries),
+    invitationsCreated: integer(found.invitationsCreated),
+    ministryEntries: nullable(integer)(found.ministryEntries),
+  };
+}
+
+function parseUsage(value: unknown): UsageReport {
+  const found = record(value);
+  return {
+    accounts: integer(found.accounts),
+    ministries: integer(found.ministries),
+    regularMinistries: integer(found.regularMinistries),
+    weeks: listOf(parseUsageWeek)(found.weeks),
+  };
+}
+
 /** Exclusivo de administradores da plataforma: o servidor recusa os demais. */
 export function createHttpAdminApi(send: Send): AdminApi {
   const ask = requester(send);
@@ -66,5 +97,6 @@ export function createHttpAdminApi(send: Send): AdminApi {
     linkFillStatus: () => ask('/admin/catalog/link-fill', parseLinkFillStatus),
     requestLinkFill: () =>
       ask('/admin/catalog/link-fill', parseLinkFillStatus, { method: 'POST' }, 202),
+    usage: () => ask('/admin/usage', parseUsage),
   };
 }

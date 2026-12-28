@@ -4,7 +4,7 @@ A tabela reúne conceitos de produto e estruturas persistidas. As tabelas de pla
 
 | Entidade | Campos essenciais |
 |---|---|
-| users | id, auth_subject, display_name, status, is_moderator, is_admin |
+| users | id, auth_subject, display_name, status, is_moderator, is_admin, created_at |
 | platform_role_changes | actor_id, target_id, role, granted, changed_at |
 | user_credentials | user_id, email (único), password_hash (Argon2id; nulo até definir) |
 | auth_sessions | id, user_id, csrf_hash (web), expires_at, revoked_at, revoked_reason |
@@ -16,7 +16,7 @@ A tabela reúne conceitos de produto e estruturas persistidas. As tabelas de pla
 | ministry_roles | id, ministry_id, name |
 | role_permissions | role_id, capability |
 | invitations | id, ministry_id, role_id, token_hash, created_at, status, expires_at (nulo no link de grupo; só os convites antigos têm prazo) |
-| songs | id, title, authors, artist, status, youtube_url, spotify_url (ADR-026) |
+| songs | id, title, authors, artist, status, youtube_url, spotify_url (ADR-026), main_song_id (a principal; nulo na própria principal) e version_kind (complete, simplified ou riff) (ADR-051) |
 | artists | id, name, search_key (único) (ADR-030) |
 | song_artists | song_id e artist_id (chave primária composta), position (0 a 4, única por música) (ADR-030) |
 | song_versions | id, song_id, chordpro, original_key, revision, status, proposed_youtube_url, proposed_spotify_url (ADR-034), proposed_moments, proposed_seasons, proposed_themes (ADR-039), proposed_artists (text[] opcional com os nomes na ordem proposta) |

@@ -34,15 +34,15 @@ async function accountWithLink() {
 }
 
 describe('password reset request', () => {
-  it('says when no account has the address, and mails the ones that exist before answering', async () => {
+  it('answers the same whether or not the address has an account, mailing only the ones that exist', async () => {
     const { email } = await signUp(api);
     const unknown = `ninguem-${randomUUID()}@example.test`;
 
     const absent = await ask(unknown);
     const present = await ask(` ${email.toUpperCase()} `);
 
-    expect(absent.status).toBe(404);
-    expect(await absent.json()).toMatchObject({ message: 'account_not_found' });
+    // Resposta indistinguível: o pedido não revela quais endereços têm conta.
+    expect(absent.status).toBe(202);
     expect(present.status).toBe(202);
     expect(await mailTo(api, email)).toHaveLength(1);
     expect(await mailTo(api, unknown)).toEqual([]);
@@ -160,7 +160,7 @@ describe('password reset confirmation', () => {
 });
 
 describe('failed delivery', () => {
-  it('tells the person, and logs the failure without the address or the link', async () => {
+  it('answers as usual and logs the failure without the address or the link', async () => {
     // Um arquivo no lugar do diretório faz toda entrega falhar.
     const broken = await startHarness({
       mail: { kind: 'outbox', directory: `${process.cwd()}/package.json` },
@@ -171,8 +171,8 @@ describe('failed delivery', () => {
 
       const response = await postJson(broken, '/auth/password-reset', { email });
 
-      expect(response.status).toBe(503);
-      expect(await response.json()).toMatchObject({ message: 'email_delivery_failed' });
+      // A falha de envio não volta ao solicitante: a resposta segue indistinguível.
+      expect(response.status).toBe(202);
       // O código do erro diz o porquê (aqui, um arquivo no lugar do diretório), sem dados.
       expect(errors).toHaveBeenCalledWith(
         expect.stringMatching(/^Password reset delivery failed \(E[A-Z]+\)$/),

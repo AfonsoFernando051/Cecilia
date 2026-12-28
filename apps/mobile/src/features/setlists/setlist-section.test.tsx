@@ -236,7 +236,11 @@ describe('SetlistSection for editors', () => {
 
     await fireEvent.press(button('Adicionar música'));
     await fireEvent.changeText(screen.getByLabelText('Buscar no catálogo'), 'gratidao');
-    await fireEvent.press(await screen.findByLabelText('Escolher Gratidão'));
+    await fireEvent.press(
+      await screen.findByLabelText(
+        'Escolher Gratidão, de Grupo Exemplo (fictício), revisão 1, tom G',
+      ),
+    );
 
     await waitFor(() => expect(titles().at(-1)).toBe('Gratidão'));
   });

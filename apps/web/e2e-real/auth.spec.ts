@@ -87,9 +87,10 @@ for (const { width, theme } of [
     const other = await browser.newContext({ viewport: { width, height: 900 } });
     const recovery = await other.newPage();
     await recovery.goto('/recover');
+    // Resposta genérica: um e-mail sem conta recebe a mesma confirmação, sem revelar a ausência.
     await recovery.getByLabel('E-mail').fill(`ninguem-${email}`);
     await recovery.getByRole('button', { name: 'Enviar instruções' }).click();
-    await expect(recovery.getByText('Não encontramos uma conta com este e-mail.')).toBeVisible();
+    await expect(recovery.getByText(/Confira sua caixa de entrada/)).toBeVisible();
     await recovery.getByLabel('E-mail').fill(email);
     await recovery.getByRole('button', { name: 'Enviar instruções' }).click();
     await expect(recovery.getByText(/Confira sua caixa de entrada/)).toBeVisible();

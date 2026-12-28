@@ -3,6 +3,7 @@ import { useMessages } from '@missa/app-core';
 import type { SongTheme } from '@missa/domain';
 import { Pressable, Text, View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
+import { Badge } from '../../ui/badge';
 import { Muted, Rubric, Strong } from '../../ui/text';
 import { THEME_ICONS } from './theme-icons';
 
@@ -60,6 +61,7 @@ export function SongListingRow({ song, divided, onPress }: SongListingRowProps) 
   const label = [
     song.title,
     song.artist,
+    song.versionOf && t.versions.badges[song.versionOf.kind],
     ...moments,
     ...song.tags.themes.map((theme) => t.themes[theme]),
     current && t.library.originalKey(current.originalKey),
@@ -86,7 +88,7 @@ export function SongListingRow({ song, divided, onPress }: SongListingRowProps) 
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Strong>{song.title}</Strong>
         <Muted>{song.artist}</Muted>
-        {(moments.length > 0 || song.tags.themes.length > 0) && (
+        {(song.versionOf || moments.length > 0 || song.tags.themes.length > 0) && (
           <View
             style={{
               flexDirection: 'row',
@@ -96,6 +98,7 @@ export function SongListingRow({ song, divided, onPress }: SongListingRowProps) 
               marginTop: spacing[1],
             }}
           >
+            {song.versionOf && <Badge label={t.versions.badges[song.versionOf.kind]} />}
             {moments.length > 0 && <Rubric>{moments.join(' · ')}</Rubric>}
             {song.tags.themes.map((theme) => (
               <ThemeSeal key={theme} theme={theme} />

@@ -5,6 +5,7 @@ import {
   type NotificationPreferences,
   type ReminderKind,
 } from '@missa/domain';
+import { mapWithLimit } from './map-with-limit';
 import type {
   DeliveryLog,
   DeliveryResult,
@@ -20,7 +21,13 @@ import type {
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A maior antecedência e mais um dia de folga. */
 const HORIZON_MS = (Math.max(...SETLIST_LEAD_DAYS) + 1) * DAY_MS;
-const KINDS: readonly ReminderKind[] = ['setlist', 'start'];
+/** O aviso de início vem antes: é o que perde o sentido se atrasar. */
+const KINDS: readonly ReminderKind[] = ['start', 'setlist'];
+/**
+ * Avisos enviados ao mesmo tempo. Um serviço de push que não responde prende só alguns, e a
+ * rodada continua a usar poucas conexões do banco (o pool tem 10).
+ */
+const REMINDERS_AT_ONCE = 5;
 
 export interface ReminderDispatchDependencies {
   readonly candidates: ReminderCandidates;
@@ -64,11 +71,11 @@ export class ReminderDispatch {
   async run(): Promise<DispatchReport> {
     await this.deps.subscriptions.removeOfEndedSessions();
     const { now, recipients } = await this.deps.candidates.due(HORIZON_MS);
-    const outcomes: DeliveryOutcome[] = [];
-    for (const recipient of recipients) {
-      for (const kind of KINDS) outcomes.push(...(await this.remind(recipient, kind, now)));
-    }
-    return { outcomes };
+    const reminders = KINDS.flatMap((kind) => recipients.map((recipient) => ({ kind, recipient })));
+    const outcomes = await mapWithLimit(reminders, REMINDERS_AT_ONCE, ({ kind, recipient }) =>
+      this.remind(recipient, kind, now),
+    );
+    return { outcomes: outcomes.flat() };
   }
 
   private async remind(

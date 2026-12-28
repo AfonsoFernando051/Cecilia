@@ -810,7 +810,7 @@ export const ptBR = {
     loadingQueue: 'Carregando a fila',
     waiting: 'Aguardando análise',
     nothingWaiting: 'Nada aguardando análise.',
-    submissionKinds: { 'new-song': 'Cifra nova', 'new-version': 'Nova versão' },
+    submissionKinds: { 'new-song': 'Cifra nova', 'new-version': 'Correção' },
     submittedBy: (kind: string, author: string) => `${kind} · enviada por ${author}`,
     openReports: 'Denúncias abertas',
     noReports: 'Nenhuma denúncia aberta.',
@@ -824,14 +824,14 @@ export const ptBR = {
     loadingCase: 'Carregando o caso',
     sentBy: (author: string) => `Enviada por ${author}`,
     backToQueue: 'Voltar à fila',
-    publishedVersion: 'Versão publicada',
+    publishedVersion: 'Cifra publicada',
     underReview: 'Em análise',
     proposedLinks: 'Links propostos',
-    proposedLinksHint: 'Vieram com esta versão e só valem na música se você aprovar.',
+    proposedLinksHint: 'Vieram com esta correção e só valem na música se você aprovar.',
     proposedArtists: 'Artistas propostos',
     proposedTags: 'Marcações propostas',
-    proposedTagsHint: 'Vieram com esta versão e só valem na música se você aprovar.',
-    versionAndKey: (revision: number, key: string) => `Versão ${revision} · tom ${key}`,
+    proposedTagsHint: 'Vieram com esta correção e só valem na música se você aprovar.',
+    versionAndKey: (revision: number, key: string) => `Revisão ${revision} · tom ${key}`,
     reports: 'Denúncias',
     by: (name: string) => `Por ${name}`,
     decision: 'Decisão',
@@ -891,7 +891,53 @@ export const ptBR = {
     lastAdministrator: 'Torne outra pessoa administradora antes de remover este papel.',
     updated: (name: string) => `Papéis de ${name} atualizados.`,
     restrictedTitle: 'Área restrita a administradores',
-    restrictedMessage: 'Só quem administra a plataforma altera os papéis das contas.',
+    restrictedMessage: 'Só quem administra a plataforma abre esta área.',
+  },
+
+  /** Quanto o Cecília é usado, para quem administra a plataforma (BR57). */
+  usage: {
+    description:
+      'Só totais, sem nomes nem conteúdo. As contas da equipe e de teste não entram na conta.',
+    loading: 'Carregando o uso',
+    regular: (regular: number, ministries: number) => {
+      if (ministries === 0) return 'Nenhum ministério ainda.';
+      const verb = regular === 1 ? 'publicou' : 'publicaram';
+      const noun = ministries === 1 ? 'ministério' : 'ministérios';
+      return `${regular} de ${ministries} ${noun} ${verb} em 3 das últimas 4 semanas.`;
+    },
+    regularHint: 'É o número que mostra se o app entrou na rotina. A semana atual fica fora dele.',
+    accounts: (count: number) => (count === 1 ? '1 conta no total.' : `${count} contas no total.`),
+    questions: {
+      habit: 'Os ministérios voltam?',
+      arrival: 'Chega gente nova?',
+      teams: 'As equipes crescem?',
+    },
+    average: (recent: number, previous: number | null) => {
+      const text = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+      const now = `Média de ${text(recent)} por semana nas últimas 4`;
+      return previous === null ? `${now}.` : `${now}; nas 4 anteriores, ${text(previous)}.`;
+    },
+    noAverage: 'Ainda sem 4 semanas para comparar.',
+    weekCount: (monday: string, count: string) => `Semana de ${monday}: ${count}`,
+    /** O que o leitor de tela diz no lugar das barras. */
+    chart: (metric: string, summary: string) =>
+      `Gráfico de ${metric}. ${summary} Os números de cada semana estão mais abaixo.`,
+    unfinishedBar:
+      'A última barra, em cor mais fraca, é a semana em andamento e fica fora da média.',
+    recordedSince: (monday: string) => `Registrado desde a semana de ${monday}.`,
+    byWeek: 'Uso por semana',
+    week: 'Semana de',
+    unfinished: (monday: string) => `${monday}, em andamento`,
+    notRecorded: 'Sem registro',
+    metrics: {
+      activeMinistries: 'Ministérios que publicaram',
+      setlistsPublished: 'Repertórios publicados',
+      eventsCreated: 'Eventos criados',
+      signUps: 'Contas novas',
+      firstEvents: 'Contas com o primeiro evento',
+      invitationsCreated: 'Convites gerados',
+      ministryEntries: 'Entradas em ministérios',
+    },
   },
 
   /** Preenchimento dos links do YouTube e do Spotify pela administração (ADR-032, BR25). */
@@ -971,6 +1017,7 @@ export const ptBR = {
     plans: 'Planos',
     moderation: 'Moderação',
     users: 'Usuários',
+    usage: 'Uso',
     ministries: 'Ministérios',
     tuner: 'Afinador',
     metronome: 'Metrônomo',
@@ -1106,7 +1153,7 @@ export const ptBR = {
   /** A página pública sobre a exclusão de conta (ADR-022). */
   legal: {
     title: 'Privacidade e termos',
-    inForce: 'Em vigor desde 24 de dezembro de 2026.',
+    inForce: 'Em vigor desde 25 de dezembro de 2026.',
     contact: 'Contato',
     contactIntro: 'Fernando Afonso de Souza Dias',
     contactEmail: 'afonsofernando051@gmail.com',
@@ -1126,6 +1173,7 @@ export const ptBR = {
             'Ministérios e eventos: participação, funções, títulos, datas, horários, locais e repertórios. Servem para organizar a equipe e mostrar a cada pessoa o que ela pode ver.',
             'Biblioteca: as cifras que você envia, as denúncias e as decisões da moderação. Servem para manter e corrigir as músicas.',
             'Segurança: o endereço de rede e o e-mail contam as tentativas de acesso, para evitar abusos. Registros técnicos, como horário, operação e resultado, ajudam a encontrar falhas.',
+            'Uso do Cecília: contamos por semana contas novas, eventos, repertórios publicados, convites e entradas em ministérios. Quem administra vê só os totais, sem nomes nem conteúdo. Serve para saber se o app ajuda e o que melhorar.',
             'O Cecília não vende seus dados nem mostra anúncios.',
           ],
         },
@@ -1364,7 +1412,39 @@ export const ptBR = {
     originalKey: (key: string) => `Tom ${key}`,
     /** Rótulo do tom na linha da música, sobre o tom escrito como na cifra. */
     keyLabel: 'Tom',
-    revision: (revision: number) => `Versão ${revision}`,
+    revision: (revision: number) => `Revisão ${revision}`,
+  },
+  /** A música principal e as versões dela: outro artista, simplificada, riff e só a letra (BR58). */
+  versions: {
+    label: 'Versões',
+    of: (song: string) => `Versões de ${song}`,
+    count: (count: number) => (count === 1 ? '1 versão' : `${count} versões`),
+    principal: 'Principal',
+    kinds: { complete: 'Completa', simplified: 'Simplificada', riff: 'Riff' },
+    lyrics: 'Só a letra',
+    /** O selo na Biblioteca e na página da música, que a principal não tem. */
+    badges: { complete: 'Versão', simplified: 'Versão simplificada', riff: 'Versão riff' },
+    /** Os números da tablatura são casas do braço, e não acordes que o app saiba transpor. */
+    tabFixed: (key: string) => `A tablatura não muda com o tom: está escrita em ${key}.`,
+    choice: {
+      label: 'Esta música é',
+      principal: 'Principal',
+      version: 'Versão de outra música',
+      hint: 'Escolha "Versão de outra música" se ela já está na Biblioteca: por outro artista, simplificada ou só o riff.',
+      search: 'Buscar a música principal',
+      results: 'Músicas encontradas',
+      none: 'Nenhuma música encontrada com esse nome.',
+      choose: (title: string, artist: string) => `Escolher ${title}, de ${artist}`,
+      chosen: (title: string, artist: string) => `Versão de ${title}, de ${artist}`,
+      change: 'Escolher outra música',
+      kind: 'O que esta versão traz',
+      missing: 'Escolha a música principal ou marque esta como principal.',
+    },
+    editor: {
+      title: 'Principal ou versão',
+      save: 'Salvar associação',
+      saved: 'Associação salva.',
+    },
   },
   /** A página de um artista: as músicas publicadas com aquele nome. */
   artist: {
@@ -1373,6 +1453,8 @@ export const ptBR = {
     songCount: (count: number) => (count === 1 ? '1 música' : `${count} músicas`),
     backToLibrary: 'Voltar para a biblioteca',
     songs: 'Músicas do artista',
+    search: 'Buscar nas músicas deste artista',
+    noneMessage: 'Nenhuma música deste artista combina com a busca e os filtros.',
     notFoundTitle: 'Artista não encontrado',
     notFoundMessage: 'Não há músicas publicadas com esse nome de artista.',
     open: (name: string) => `Ver músicas de ${name}`,
@@ -1380,12 +1462,12 @@ export const ptBR = {
   song: {
     title: 'Música',
     loading: 'Carregando a música',
-    proposeVersion: 'Propor nova versão',
-    versionCount: (count: number) => (count === 1 ? '1 versão' : `${count} versões`),
+    proposeVersion: 'Propor correção',
+    revisionCount: (count: number) => (count === 1 ? '1 revisão' : `${count} revisões`),
     rejected: 'Envio recusado pela moderação',
-    proposalTitle: 'Nova versão em moderação',
+    proposalTitle: 'Correção em moderação',
     proposalNotice: (key: string) =>
-      `A versão publicada continua valendo até a análise. Sua proposta, no tom ${key}:`,
+      `A cifra publicada continua valendo até a análise. Sua proposta, no tom ${key}:`,
     readingAdjustments: 'Ajustes de leitura',
     readingKey: 'Tom para leitura',
     readingKeyHint: (original: string) => `Muda apenas a sua leitura. Tom original: ${original}.`,
@@ -1431,7 +1513,7 @@ export const ptBR = {
   },
   editor: {
     newTitle: 'Nova cifra',
-    newVersionTitle: 'Nova versão',
+    newVersionTitle: 'Correção',
     simulatedSubmission: 'Envio simulado',
     onlyAuthorized: 'Envie somente conteúdo que você tem autorização para compartilhar.',
     title: 'Título',
@@ -1461,20 +1543,20 @@ export const ptBR = {
     spotify: 'Link do Spotify (opcional)',
     linksHint: 'Onde ouvir a música. A moderação confere junto com a cifra.',
     versionLinksHint:
-      'Em branco, o link atual não muda. O novo link só vale na música quando a moderação aprovar esta versão.',
+      'Em branco, o link atual não muda. O novo link só vale na música quando a moderação aprovar esta correção.',
     versionTagsHint:
-      'Os artistas e as marcações vêm como estão hoje e só mudam na música quando a moderação aprovar esta versão.',
+      'Os artistas e as marcações vêm como estão hoje e só mudam na música quando a moderação aprovar esta correção.',
     declaration: 'Declaro que tenho autorização para compartilhar esta letra e cifra.',
     shortDeclaration: 'Declaro que tenho autorização para compartilhar',
     submit: 'Enviar para moderação',
     submitted: 'Envio registrado: aguarda moderação.',
     viewSubmission: 'Ver envio',
-    currentStays: 'A versão publicada continua valendo até a nova ser aprovada.',
+    currentStays: 'A cifra publicada continua valendo até a correção ser aprovada.',
     backToSong: 'Voltar à música',
-    pendingTitle: 'Há uma versão aguardando moderação',
+    pendingTitle: 'Há uma correção aguardando moderação',
     pendingMessage: 'Aguarde a análise antes de propor outra.',
-    notAllowedTitle: 'Você não pode propor uma nova versão',
-    notAllowedMessage: 'Só quem enviou a música ou a moderação propõe novas versões.',
+    notAllowedTitle: 'Você não pode propor uma correção',
+    notAllowedMessage: 'Só quem enviou a música ou a moderação propõe correções.',
   },
 
   /** O dia litúrgico nas telas de evento. Os nomes das celebrações vêm do calendário. */
@@ -1637,10 +1719,12 @@ export const ptBR = {
   /** Cifras de mesmo título numa lista: o que as diferencia. */
   lookalikes: {
     byArtist: (artist: string) => `de ${artist}`,
-    version: (revision: number) => `versão ${revision}`,
+    version: (revision: number) => `revisão ${revision}`,
+    /** Junta-se ao nome, que o leitor de tela diz numa frase só. */
+    kinds: { simplified: 'versão simplificada', riff: 'versão riff' },
     key: (key: string) => `tom ${key}`,
     option: (position: number, count: number) => `opção ${position} de ${count}`,
-    versionAndKey: (revision: number, key: string) => `Versão ${revision} · tom ${key}`,
+    versionAndKey: (revision: number, key: string) => `Revisão ${revision} · tom ${key}`,
     facts: (parts: readonly string[]) => parts.join(' · '),
     showPreview: 'Ver prévia',
     showPreviewOf: (song: string, details: readonly string[]) =>

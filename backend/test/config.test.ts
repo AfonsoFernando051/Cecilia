@@ -242,3 +242,19 @@ describe('readEnvironment', () => {
     });
   });
 });
+
+describe('accounts left out of the usage report', () => {
+  it('reads the e-mails, in lower case', () => {
+    const config = readEnvironment({
+      ...complete,
+      USAGE_EXCLUDED_EMAILS: 'Teste@Exemplo.test, outra@exemplo.test',
+    });
+
+    expect(config.usageExcludedEmails).toEqual(['teste@exemplo.test', 'outra@exemplo.test']);
+  });
+
+  it('refuses what is not an e-mail, without echoing it', () => {
+    expect(problemWith({ USAGE_EXCLUDED_EMAILS: 'fulano' })).toThrow('USAGE_EXCLUDED_EMAILS');
+    expect(problemWith({ USAGE_EXCLUDED_EMAILS: 'fulano' })).not.toThrow(/fulano/);
+  });
+});

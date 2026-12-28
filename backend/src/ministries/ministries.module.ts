@@ -13,6 +13,7 @@ import { MinistryAccess } from './application/ministry-access';
 import { PostgresAccountMemberships } from './infrastructure/postgres-account-memberships';
 import { PostgresInvitations } from './infrastructure/postgres-invitations';
 import { PostgresMemberships } from './infrastructure/postgres-memberships';
+import { PostgresMinistryActivity } from './infrastructure/postgres-ministry-activity';
 import { PostgresMinistries } from './infrastructure/postgres-ministries';
 import { RandomInvitationCodes } from './infrastructure/random-invitation-codes';
 
@@ -25,6 +26,7 @@ import { RandomInvitationCodes } from './infrastructure/random-invitation-codes'
     PostgresMemberships,
     PostgresInvitations,
     PostgresAccountMemberships,
+    PostgresMinistryActivity,
     RandomInvitationCodes,
     {
       provide: Ministries,
@@ -63,6 +65,6 @@ import { RandomInvitationCodes } from './infrastructure/random-invitation-codes'
       useFactory: (memberships: PostgresMemberships) => new MinistryAccess(memberships),
     },
   ],
-  exports: [MinistryAccess, PostgresAccountMemberships],
+  exports: [MinistryAccess, PostgresAccountMemberships, PostgresMinistryActivity],
 })
 export class MinistriesModule {}

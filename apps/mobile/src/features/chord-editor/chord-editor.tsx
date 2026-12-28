@@ -26,6 +26,7 @@ import { SwitchRow } from '../../ui/switch-row';
 import { TagSwitches } from '../../ui/tag-switches';
 import { Heading, Muted } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
+import { VersionOfField } from '../../ui/version-of-field';
 import { PdfImport } from '../pdf-import/pdf-import';
 import { ArtistFields } from './artist-fields';
 import { MelodyFields } from './melody-fields';
@@ -111,6 +112,14 @@ export function ChordEditor({ target, initial }: ChordEditorProps) {
         onChange={(artists) => update({ artists })}
         error={errors.artists}
       />
+      {target.kind === 'new' && (
+        <VersionOfField
+          value={draft.versionOf ?? null}
+          onChange={(versionOf) => update({ versionOf })}
+          title={draft.title}
+          error={errors.versionOf}
+        />
+      )}
       <SelectField
         label={t.editor.originalKey}
         value={draft.originalKey}

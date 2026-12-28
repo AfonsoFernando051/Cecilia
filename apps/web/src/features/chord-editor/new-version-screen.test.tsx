@@ -20,7 +20,7 @@ describe('NewVersionScreen', () => {
     await renderApp(<NewVersionScreen songId={songs.morningLight} />);
 
     expect((await sheet()).value).toContain('Luz da ma[D/F#]nhã');
-    expect(screen.getByRole('heading', { level: 1, name: 'Nova versão' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Correção' })).toBeTruthy();
     expect(screen.getByText('Luz da Manhã')).toBeTruthy();
     expect(screen.queryByLabelText('Título')).toBeNull();
   });
@@ -157,9 +157,9 @@ describe('NewVersionScreen', () => {
   it('explains that only who submitted the song or the moderation can propose', async () => {
     await renderApp(<NewVersionScreen songId={songs.morningLight} />, { userId: users.bruno });
 
-    expect(await screen.findByText('Você não pode propor uma nova versão')).toBeTruthy();
+    expect(await screen.findByText('Você não pode propor uma correção')).toBeTruthy();
     expect(
-      screen.getByText('Só quem enviou a música ou a moderação propõe novas versões.'),
+      screen.getByText('Só quem enviou a música ou a moderação propõe correções.'),
     ).toBeTruthy();
     expect(screen.queryByLabelText('Cifra em ChordPro')).toBeNull();
   });
@@ -179,7 +179,7 @@ describe('NewVersionScreen', () => {
         }),
     });
 
-    expect(await screen.findByText('Há uma versão aguardando moderação')).toBeTruthy();
+    expect(await screen.findByText('Há uma correção aguardando moderação')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Voltar à música' }).getAttribute('href')).toBe(
       `/songs/${songs.morningLight}`,
     );

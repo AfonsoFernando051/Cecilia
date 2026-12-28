@@ -13,6 +13,7 @@
 | Entender planos e direitos de acesso | [Planos e direitos](development/ENTITLEMENTS.md) | [RF24](product/REQUIREMENTS.md) e [PRD](product/PRD.md) |
 | Entender ou operar os avisos por notificação | [Notificações](development/NOTIFICATIONS.md) e [Web Push](development/WEB_PUSH.md) | [BR44 e BR45](product/BUSINESS_RULES.md) e [ADR-044](architecture/ARCHITECTURE.md) |
 | Homologar uma versão | [Deploy](development/DEPLOY.md), [aceite offline](development/OFFLINE_ACCEPTANCE.md) e [aceite dos eventos recorrentes](development/RECURRING_EVENTS_ACCEPTANCE.md) | [Branches e releases](development/GIT_FLOW.md) |
+| Divulgar o Cecília | [Marketing](product/MARKETING.md) | [BR56](product/BUSINESS_RULES.md) e [guia da Google Play](production/GOOGLE_PLAY.md) |
 | Ver o que falta para o lançamento | [Roadmap](development/ROADMAP.md) e [backlog](BACKLOG.md) | [Critérios do PRD](product/PRD.md#critério-de-lançamento) |
 
 ## Como interpretar as referências

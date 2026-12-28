@@ -1,6 +1,7 @@
+import { TYPING_PAUSE_MS } from '@missa/app-core';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { setLocation } from '../../test/next-navigation';
 import { renderApp } from '../../test/render-app';
 import { LibraryScreen } from './library-screen';
@@ -83,7 +84,7 @@ describe('LibraryScreen: discovery', () => {
       },
     });
 
-    expect(await rows('Músicas de Adoração')).toHaveLength(2);
+    expect(await rows('Músicas de Adoração')).toHaveLength(5);
     expect(screen.queryByRole('list', { name: 'Tempos litúrgicos' })).toBeNull();
   });
 
@@ -94,7 +95,7 @@ describe('LibraryScreen: discovery', () => {
     expect(screen.getByRole('link', { name: 'Ver todas de Missa' }).getAttribute('href')).toBe(
       '/songs?theme=mass',
     );
-    expect(await rows('Músicas de Adoração')).toHaveLength(2);
+    expect(await rows('Músicas de Adoração')).toHaveLength(5);
     expect(screen.getByRole('link', { name: 'Ver todas de Adoração' }).getAttribute('href')).toBe(
       '/songs?theme=adoration',
     );
@@ -144,6 +145,50 @@ describe('LibraryScreen: results', () => {
     expect(link?.getAttribute('href')).toMatch(
       new RegExp(`^/songs/[^?]+\\?back=${encodeURIComponent('/songs?q=vigilia')}$`),
     );
+  });
+
+  it('drops a search still being typed when a link is touched, not to cancel its navigation (DEM-115)', async () => {
+    const user = userEvent.setup();
+    await renderAt('q=vigilia');
+    const [song] = within(await list()).getAllByRole('link');
+    song?.addEventListener('click', (event) => event.preventDefault());
+    const written = vi.spyOn(window.history, 'replaceState');
+    const field = screen.getByRole<HTMLInputElement>('searchbox', { name: SEARCH });
+
+    await user.type(field, ' p');
+    await user.click(song as HTMLElement);
+
+    // O campo volta à busca que está na tela, a mesma a que o "Voltar" da música leva.
+    expect(field.value).toBe('vigilia');
+    await new Promise((resolve) => setTimeout(resolve, 2 * TYPING_PAUSE_MS));
+    expect(written).not.toHaveBeenCalled();
+    written.mockRestore();
+  });
+
+  it('keeps the search when the link opens in another tab', async () => {
+    const user = userEvent.setup();
+    await renderAt('q=vigilia');
+    const [song] = within(await list()).getAllByRole('link');
+    song?.addEventListener('click', (event) => event.preventDefault());
+
+    await user.type(screen.getByRole('searchbox', { name: SEARCH }), ' p');
+    await user.keyboard('{Control>}');
+    await user.click(song as HTMLElement);
+    await user.keyboard('{/Control}');
+
+    await waitFor(() => expect(address()).toBe('/songs?q=vigilia+p'));
+  });
+
+  it('keeps waiting for the pause when what was touched is not a link', async () => {
+    const user = userEvent.setup();
+    await renderAt('q=vigilia');
+    await list();
+
+    await user.type(screen.getByRole('searchbox', { name: SEARCH }), ' p');
+    await user.click(screen.getByRole('heading', { level: 1 }));
+
+    expect(address()).toBe('/songs?q=vigilia');
+    await waitFor(() => expect(address()).toBe('/songs?q=vigilia+p'));
   });
 
   it('shows the original key of each result', async () => {
@@ -295,7 +340,7 @@ describe('LibraryScreen: results', () => {
     expect(link.getAttribute('href')).toBe(
       `/artists/artist-choir-example?back=${encodeURIComponent('/songs?q=CORO')}`,
     );
-    expect(within(artists).getByText('3 músicas')).toBeTruthy();
+    expect(within(artists).getByText('4 músicas')).toBeTruthy();
   });
 
   it('separates songs and artists, showing both first under their own titles', async () => {
@@ -303,7 +348,7 @@ describe('LibraryScreen: results', () => {
 
     const choice = await screen.findByRole('group', { name: 'Mostrar na busca' });
     expect(within(choice).getByRole('button', { name: 'Tudo', pressed: true })).toBeTruthy();
-    expect(await within(choice).findByRole('button', { name: 'Músicas 17' })).toBeTruthy();
+    expect(await within(choice).findByRole('button', { name: 'Músicas 20' })).toBeTruthy();
     expect(await within(choice).findByRole('button', { name: 'Artistas 2' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3, name: 'Artistas' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3, name: 'Músicas' })).toBeTruthy();
@@ -330,11 +375,21 @@ describe('LibraryScreen: results', () => {
     await renderAt('q=exemplo');
     const choice = await screen.findByRole('group', { name: 'Mostrar na busca' });
 
-    await user.click(await within(choice).findByRole('button', { name: 'Músicas 17' }));
+    await user.click(await within(choice).findByRole('button', { name: 'Músicas 20' }));
 
     expect(address()).toBe('/songs?q=exemplo&in=songs');
     expect(await rows()).toHaveLength(10);
     expect(screen.queryByRole('list', { name: 'Artistas' })).toBeNull();
+  });
+
+  it('marks which songs are versions of another one (BR58)', async () => {
+    await renderAt('q=gratidao');
+
+    const found = await rows();
+    expect(found).toHaveLength(4);
+    expect(found.filter((row) => within(row).queryByText(/^Versão/))).toHaveLength(3);
+    expect(screen.getByRole('link', { name: /Gratidão.*Versão simplificada/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Gratidão.*Versão riff/ })).toBeTruthy();
   });
 
   it('offers no choice without a search, since there are no artists to show', async () => {

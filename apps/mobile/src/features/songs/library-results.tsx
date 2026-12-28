@@ -5,18 +5,10 @@ import {
   NO_FILTERS,
   SEARCH_IN,
   useLibraryResults,
-  useMassMoments,
   useMessages,
   type LibraryFilters,
   type SearchIn,
 } from '@missa/app-core';
-import {
-  LITURGICAL_MOMENTS,
-  LITURGICAL_SEASONS,
-  SONG_THEMES,
-  type LiturgicalMoment,
-  type LiturgicalSeason,
-} from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { MicVocal, X } from 'lucide-react-native';
 import { useEffect } from 'react';
@@ -25,9 +17,8 @@ import { fonts, useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Heading, Muted, Strong } from '../../ui/text';
-import { FilterGroup } from './filter-group';
+import { SongFilters } from './song-filters';
 import { SongList } from './song-listing-row';
-import { THEME_ICONS } from './theme-icons';
 
 interface LibraryResultsProps {
   readonly filters: LibraryFilters;
@@ -64,7 +55,7 @@ export function LibraryResults({ filters, onChange }: LibraryResultsProps) {
   return (
     <>
       {/* A categoria é das músicas: some enquanto só os artistas estão à vista. */}
-      {scope !== 'artists' && <ResultFilters filters={filters} change={change} />}
+      {scope !== 'artists' && <SongFilters filters={filters} change={change} />}
       <View
         style={{
           flexDirection: 'row',
@@ -246,72 +237,6 @@ function SearchInChoice({
         );
       })}
     </View>
-  );
-}
-
-interface ResultFiltersProps {
-  readonly filters: LibraryFilters;
-  readonly change: (next: Partial<LibraryFilters>) => void;
-}
-
-/**
- * A categoria com os mesmos ícones da descoberta e, na Missa, o momento e o tempo litúrgico
- * (BR23).
- */
-function ResultFilters({ filters, change }: ResultFiltersProps) {
-  const t = useMessages();
-  const themes = SONG_THEMES.map((value) => ({
-    value,
-    label: t.themes[value],
-    icon: THEME_ICONS[value],
-    neutral: value === 'fellowship',
-  }));
-  return (
-    <>
-      <FilterGroup
-        testID="library-filter-theme"
-        label={t.library.theme}
-        options={themes}
-        selected={filters.theme}
-        onSelect={(theme) => change({ theme })}
-      />
-      {filters.theme === 'mass' && (
-        <MassFilters moment={filters.moment} season={filters.season} change={change} />
-      )}
-    </>
-  );
-}
-
-interface MassFiltersProps {
-  readonly moment: LiturgicalMoment | '';
-  readonly season: LiturgicalSeason | '';
-  readonly change: (next: Partial<LibraryFilters>) => void;
-}
-
-function MassFilters({ moment, season, change }: MassFiltersProps) {
-  const t = useMessages();
-  const { moments } = useMassMoments();
-  // Como na descoberta, só os momentos com música; o escolhido aparece, para ser desfeito.
-  const shown = LITURGICAL_MOMENTS.filter((value) => moments.includes(value) || value === moment);
-  return (
-    <>
-      {shown.length > 0 && (
-        <FilterGroup
-          testID="library-filter-moment"
-          label={t.library.moment}
-          options={shown.map((value) => ({ value, label: t.moments[value] }))}
-          selected={moment}
-          onSelect={(next) => change({ moment: next })}
-        />
-      )}
-      <FilterGroup
-        testID="library-filter-season"
-        label={t.library.season}
-        options={LITURGICAL_SEASONS.map((value) => ({ value, label: t.seasons[value] }))}
-        selected={season}
-        onSelect={(next) => change({ season: next })}
-      />
-    </>
   );
 }
 

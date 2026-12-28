@@ -5,8 +5,11 @@ import type {
   SongReport,
   SongTags,
   SongVersion,
+  VersionChoice,
+  VersionOf,
 } from '@missa/domain';
 import type { ReportRepository, SongRepository } from './ports';
+import { setVersionOf } from './song-groups';
 
 /**
  * O que a moderação precisa do catálogo, sem acessar as tabelas dele. Chamado dentro da
@@ -65,6 +68,15 @@ export class CatalogReview {
 
   saveSongStatus(song: CatalogSong): Promise<void> {
     return this.songRepository.saveSongStatus(song);
+  }
+
+  /** Uma associação por vez; antes de travar a música. */
+  lockGroups(): Promise<void> {
+    return this.songRepository.lockGroups();
+  }
+
+  setVersionOf(songId: string, choice: VersionChoice | null): Promise<VersionOf | null> {
+    return setVersionOf(this.songRepository, songId, choice);
   }
 
   saveSongTags(songId: string, tags: SongTags): Promise<void> {

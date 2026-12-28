@@ -22,7 +22,7 @@ describe('SongScreen', () => {
   it('shows the latest sheet and transposes only the reading', async () => {
     const { mock } = await renderApp(<SongScreen songId={songs.morningLight} />);
     expect(await screen.findByText('Luz da Manhã')).toBeTruthy();
-    expect(screen.getByText('2 versões')).toBeTruthy();
+    expect(screen.getByText('2 revisões')).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText('Subir meio tom'));
 
@@ -71,7 +71,7 @@ describe('SongScreen', () => {
   it('offers a new version to who submitted the song', async () => {
     await renderApp(<SongScreen songId={songs.morningLight} />);
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Propor nova versão' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Propor correção' }));
 
     expect(router.push).toHaveBeenCalledWith(`/songs/${songs.morningLight}/new-version`);
   });
@@ -79,7 +79,7 @@ describe('SongScreen', () => {
   it('offers the moderation a new version of a song without an author (BR06)', async () => {
     await renderApp(<SongScreen songId={songs.guitarCircle} />, { userId: users.carla });
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Propor nova versão' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Propor correção' }));
 
     expect(router.push).toHaveBeenCalledWith(`/songs/${songs.guitarCircle}/new-version`);
   });
@@ -88,7 +88,7 @@ describe('SongScreen', () => {
     await renderApp(<SongScreen songId={songs.morningLight} />, { userId: users.bruno });
     await screen.findByText('Luz da Manhã');
 
-    expect(screen.queryByRole('button', { name: 'Propor nova versão' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Propor correção' })).toBeNull();
   });
 
   it('shows the author a proposal waiting for moderation', async () => {
@@ -100,9 +100,9 @@ describe('SongScreen', () => {
         }),
     });
 
-    expect(await screen.findByText('Nova versão em moderação')).toBeTruthy();
-    expect(screen.getByText('2 versões')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Propor nova versão' })).toBeNull();
+    expect(await screen.findByText('Correção em moderação')).toBeTruthy();
+    expect(screen.getByText('2 revisões')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Propor correção' })).toBeNull();
   });
 
   it('lets anyone report a published song, asking for a reason', async () => {
@@ -141,5 +141,39 @@ describe('SongScreen', () => {
 
     expect(await screen.findByText('Recusada')).toBeTruthy();
     expect(screen.getByText('Falta a autorização')).toBeTruthy();
+  });
+});
+
+describe('the versions of a song (BR58)', () => {
+  const openField = async (songId: string) => {
+    await renderApp(<SongScreen songId={songId} />);
+    await fireEvent.press(await screen.findByRole('button', { name: /^Versões/ }));
+  };
+
+  it('lists the other artist, the simplified and the riff, and opens the one chosen', async () => {
+    await openField('song-gratitude');
+
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
+    expect(screen.getByRole('radio', { name: / · Principal · Tom G$/ })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: / · Simplificada · Tom G$/ }));
+
+    expect(router.replace).toHaveBeenCalledWith('/songs/song-gratitude-simplified');
+  });
+
+  it('shows only the lyrics, with nothing to transpose, and takes them to the stage', async () => {
+    await openField('song-gratitude');
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Só a letra' }));
+
+    expect(screen.queryByLabelText('Subir meio tom')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir no modo músico' }));
+    expect(router.push).toHaveBeenCalledWith('/play/song/song-gratitude?view=lyrics');
+  });
+
+  it('marks a version, and says the tab keeps its key', async () => {
+    await renderApp(<SongScreen songId="song-gratitude-riff" />);
+
+    expect(await screen.findByText('Versão riff')).toBeTruthy();
+    expect(screen.getByText('A tablatura não muda com o tom: está escrita em G.')).toBeTruthy();
   });
 });

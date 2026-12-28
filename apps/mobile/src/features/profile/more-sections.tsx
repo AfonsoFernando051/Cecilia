@@ -2,6 +2,7 @@ import { useFeatures, useIsAdmin, useIsModerator, useMessages } from '@missa/app
 import { useRouter, type Href } from 'expo-router';
 import {
   AudioLines,
+  ChartNoAxesColumn,
   CalendarDays,
   Download,
   Gem,
@@ -51,6 +52,7 @@ export function MoreSections() {
     },
     // Fora das abas, que ficam em seis (BR24).
     { href: '/users', label: t.navigation.users, icon: Users, available: isAdmin },
+    { href: '/usage', label: t.navigation.usage, icon: ChartNoAxesColumn, available: isAdmin },
   ];
   return (
     <View style={{ gap: 12 }}>

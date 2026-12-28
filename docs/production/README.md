@@ -1,5 +1,7 @@
 # Cecília · preparação para produção
 
+[Frente 11 · avaliação de segurança (teste e auditoria) em 23/12/2026](SECURITY_ASSESSMENT_2026-12-23.md)
+
 [Frente 10 · reavaliação do piloto web e Android em 23/12/2026](PILOT_2026-12-23.md)
 
 [Frente 9 · monitoramento, recuperação e carga em 22/12/2026](MONITORING_RECOVERY_2026-12-22.md)

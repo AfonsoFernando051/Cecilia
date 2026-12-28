@@ -34,10 +34,10 @@ describe('SongPicker with songs of the same title and artist', () => {
       ids.push(await publishLookalike(mock, { key: 'C' }));
     });
 
-    const inC = await screen.findByRole('button', { name: `Escolher ${SONG}, versão 1, tom C` });
-    expect(screen.getByRole('button', { name: `Escolher ${SONG}, versão 1, tom G` })).toBeTruthy();
-    expect(screen.getByText('Versão 1 · tom G')).toBeTruthy();
-    expect(screen.getByText('Versão 1 · tom C')).toBeTruthy();
+    const inC = await screen.findByRole('button', { name: `Escolher ${SONG}, revisão 1, tom C` });
+    expect(screen.getByRole('button', { name: `Escolher ${SONG}, revisão 1, tom G` })).toBeTruthy();
+    expect(screen.getByText('Revisão 1 · tom G')).toBeTruthy();
+    expect(screen.getByText('Revisão 1 · tom C')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Ver prévia/ })).toBeNull();
 
     await fireEvent.press(inC);
@@ -54,13 +54,13 @@ describe('SongPicker with songs of the same title and artist', () => {
 
     expect(
       await screen.findByRole('button', {
-        name: `Escolher ${SONG}, versão 1, tom D, opção 1 de 2`,
+        name: `Escolher ${SONG}, revisão 1, tom D, opção 1 de 2`,
       }),
     ).toBeTruthy();
     expect(
-      screen.getByRole('button', { name: `Escolher ${SONG}, versão 1, tom D, opção 2 de 2` }),
+      screen.getByRole('button', { name: `Escolher ${SONG}, revisão 1, tom D, opção 2 de 2` }),
     ).toBeTruthy();
-    const toggle = `Ver prévia de ${SONG}, versão 1, tom D, opção 2 de 2`;
+    const toggle = `Ver prévia de ${SONG}, revisão 1, tom D, opção 2 de 2`;
     expect(expanded(toggle)).toBe(false);
     expect(screen.queryByLabelText(/^Prévia da cifra de/)).toBeNull();
 
@@ -69,7 +69,7 @@ describe('SongPicker with songs of the same title and artist', () => {
     expect(expanded(toggle)).toBe(true);
     // A cifra é buscada ao abrir, e só a escolhida aparece.
     const preview = within(
-      screen.getByLabelText(`Prévia da cifra de ${SONG}, versão 1, tom D, opção 2 de 2`),
+      screen.getByLabelText(`Prévia da cifra de ${SONG}, revisão 1, tom D, opção 2 de 2`),
     );
     // A cifra divide a letra entre palavras; o leitor de tela ouve a linha inteira.
     expect(await preview.findByLabelText(/Segunda letra fictícia/)).toBeTruthy();

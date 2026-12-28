@@ -20,7 +20,8 @@ export function parseLibraryFilters(params: Pick<URLSearchParams, 'get'>): Libra
   });
 }
 
-export function libraryHref({
+/** A busca, os filtros e a página, como parâmetros do endereço. */
+function filterParams({
   query,
   theme,
   moment,
@@ -28,7 +29,7 @@ export function libraryHref({
   page,
   all,
   searchIn,
-}: LibraryFilters): string {
+}: LibraryFilters): URLSearchParams {
   const params = new URLSearchParams();
   if (query) params.set('q', query);
   if (query && searchIn !== 'all') params.set('in', searchIn);
@@ -37,6 +38,19 @@ export function libraryHref({
   if (season) params.set('season', season);
   if (page > 1) params.set('page', String(page));
   if (all) params.set('view', 'all');
-  const search = params.toString();
-  return search ? `/songs?${search}` : '/songs';
+  return params;
+}
+
+const hrefOf = (path: string, params: URLSearchParams) =>
+  params.size > 0 ? `${path}?${params.toString()}` : path;
+
+export function libraryHref(filters: LibraryFilters): string {
+  return hrefOf('/songs', filterParams(filters));
+}
+
+/** A página do artista com os seus filtros, sem perder o ponto da Biblioteca de onde se abriu. */
+export function artistHref(artistId: string, filters: LibraryFilters, back: string | null): string {
+  const params = filterParams(filters);
+  if (back) params.set('back', back);
+  return hrefOf(`/artists/${encodeURIComponent(artistId)}`, params);
 }

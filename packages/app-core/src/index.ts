@@ -1,4 +1,13 @@
 export { formatPausedUntil } from './administration/format-pause';
+export {
+  usageCharts,
+  usageRows,
+  useUsage,
+  type UsageBar,
+  type UsageChart,
+  type UsageMetric,
+  type UsageRow,
+} from './administration/usage';
 export { useLinkFill, type LinkFillController } from './administration/link-fill';
 export {
   useIsAdmin,
@@ -52,7 +61,18 @@ export {
   LIBRARY_PAGE_SIZE,
   useLibraryResults,
 } from './catalog/use-library-results';
+export { useArtistSongs } from './catalog/use-artist-songs';
 export { TYPING_PAUSE_MS, useSearchDraft } from './catalog/use-search-draft';
+export {
+  hasLyrics,
+  ownVersion,
+  sheetView,
+  songVersions,
+  versionOptions,
+  type SheetView,
+} from './catalog/song-versions';
+export { useMainSongSearch } from './catalog/use-main-song-search';
+export type { VersionDraft } from './catalog/version-draft';
 export { useSongSubmission, type SongDraft, type SongTarget } from './catalog/use-song-submission';
 export { useVersionProposal, type VersionProposalAccess } from './catalog/use-version-proposal';
 export { describeCopyNotice, type CopyNotice } from './downloads/copy-notice';
@@ -182,6 +202,7 @@ export { useSaveSharedAsPlaylist } from './shared-setlists/use-save-shared-as-pl
 export { useApplySharedSetlist } from './shared-setlists/use-apply-shared-setlist';
 export { useSongLinksEditor } from './moderation/use-song-links-editor';
 export { useSongTagsEditor } from './moderation/use-song-tags-editor';
+export { useVersionOfEditor } from './moderation/use-version-of-editor';
 export {
   usePlayableSetlist,
   type PlayableRevision,
@@ -247,6 +268,7 @@ export {
 export { useSongDetails, type SongLookup } from './setlists/use-song-details';
 
 export { useSetlistExport } from './setlists/use-setlist-export';
+export { useSetlistPublication } from './setlists/use-setlist-publication';
 
 export {
   invitationCodeFromFragment,

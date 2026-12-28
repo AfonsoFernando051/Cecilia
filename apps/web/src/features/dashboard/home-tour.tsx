@@ -50,7 +50,7 @@ export function HomeTour() {
         ref={dialog}
         aria-labelledby={title}
         aria-describedby={description}
-        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent text-foreground backdrop:bg-transparent"
+        className="visible fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent text-foreground backdrop:bg-transparent"
         onCancel={(event) => {
           event.preventDefault();
           finish();

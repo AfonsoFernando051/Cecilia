@@ -38,6 +38,7 @@ import {
   detailParent,
   isCurrent,
   moderationItem,
+  usageItem,
   usersItem,
   sidebarGroups,
   sidebarItems,
@@ -166,7 +167,11 @@ function Sidebar() {
   const sections = sidebarItems(active?.ministry.id, t);
   const isAdmin = useIsAdmin();
   const items = availableItems(
-    [...sections, ...(isModerator ? [moderationItem(t)] : []), ...(isAdmin ? [usersItem(t)] : [])],
+    [
+      ...sections,
+      ...(isModerator ? [moderationItem(t)] : []),
+      ...(isAdmin ? [usersItem(t), usageItem(t)] : []),
+    ],
     features,
   );
 

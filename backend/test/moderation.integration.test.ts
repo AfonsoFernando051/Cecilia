@@ -72,6 +72,110 @@ async function songBy({ approved }: { approved: boolean }) {
   return { author, judge, song, first };
 }
 
+describe('principal songs and their versions (BR58)', () => {
+  const setVersionOf = (token: string, songId: string, versionOf: Record<string, unknown> | null) =>
+    api.request(`/moderation/songs/${songId}/version-of`, token, {
+      method: 'PUT',
+      body: { versionOf },
+    });
+  const others = async (token: string, songId: string) =>
+    (await detail(token, songId)).otherVersions.map(({ songId: id, kind, principal }) => ({
+      id,
+      kind,
+      principal,
+    }));
+  const publishedSong = async () => (await songBy({ approved: true })).song;
+
+  it('associates a published song to another, audited, and both list each other', async () => {
+    const judge = await moderator();
+    const [main, version] = [await publishedSong(), await publishedSong()];
+
+    const response = await setVersionOf(judge.token, version.id, {
+      songId: main.id,
+      kind: 'simplified',
+    });
+
+    expect(response.status).toBe(204);
+    expect((await detail(judge.token, version.id)).song.versionOf).toEqual({
+      kind: 'simplified',
+      main: { id: main.id, title: main.title, artist: main.artist },
+    });
+    expect(await others(judge.token, main.id)).toEqual([
+      { id: version.id, kind: 'simplified', principal: false },
+    ]);
+    expect(await others(judge.token, version.id)).toEqual([
+      { id: main.id, kind: 'complete', principal: true },
+    ]);
+    const [record] = (await queue(judge.token)).history;
+    expect(record).toMatchObject({ action: 'tags-changed', songId: version.id });
+    expect(record?.note).toContain(main.title);
+  });
+
+  it('swaps the principal with a version, and makes a version principal again', async () => {
+    const judge = await moderator();
+    const [a, b, c] = [await publishedSong(), await publishedSong(), await publishedSong()];
+    await setVersionOf(judge.token, b.id, { songId: a.id, kind: 'complete' });
+    await setVersionOf(judge.token, c.id, { songId: b.id, kind: 'riff' });
+    expect((await detail(judge.token, c.id)).song.versionOf?.main?.id).toBe(a.id);
+
+    await setVersionOf(judge.token, a.id, { songId: b.id, kind: 'complete' });
+
+    expect((await detail(judge.token, b.id)).song.versionOf).toBeUndefined();
+    expect((await detail(judge.token, c.id)).song.versionOf).toMatchObject({
+      kind: 'riff',
+      main: { id: b.id },
+    });
+    expect((await setVersionOf(judge.token, c.id, null)).status).toBe(204);
+    expect(await others(judge.token, c.id)).toEqual([]);
+  });
+
+  it('hides the principal taken down, and keeps its versions together', async () => {
+    const judge = await moderator();
+    const [main, b, c] = [await publishedSong(), await publishedSong(), await publishedSong()];
+    for (const { id } of [b, c]) {
+      await setVersionOf(judge.token, id, { songId: main.id, kind: 'complete' });
+    }
+
+    expect((await takeDown(judge.token, main.id)).status).toBe(204);
+
+    expect((await detail(judge.token, b.id)).song.versionOf).toEqual({
+      kind: 'complete',
+      main: null,
+    });
+    expect((await others(judge.token, b.id)).map(({ id }) => id)).toEqual([c.id]);
+  });
+
+  it('refuses the song itself, one that is not published, and who does not moderate', async () => {
+    const { author, judge, song } = await songBy({ approved: true });
+    const { song: pending } = await songBy({ approved: false });
+
+    for (const songId of [song.id, pending.id, randomUUID()]) {
+      const response = await setVersionOf(judge.token, song.id, { songId, kind: 'complete' });
+      expect(response.status).toBe(400);
+    }
+    expect((await setVersionOf(author.token, song.id, null)).status).toBe(403);
+  });
+
+  it('never makes a version of a version, even with decisions at the same time', async () => {
+    const judge = await moderator();
+    const [a, b, c] = [await publishedSong(), await publishedSong(), await publishedSong()];
+
+    const responses = await Promise.all([
+      setVersionOf(judge.token, a.id, { songId: b.id, kind: 'complete' }),
+      setVersionOf(judge.token, b.id, { songId: c.id, kind: 'complete' }),
+      setVersionOf(judge.token, c.id, { songId: a.id, kind: 'complete' }),
+    ]);
+
+    expect(responses.map(({ status }) => status)).toEqual([204, 204, 204]);
+    const { rows } = await api.database.query<{ nested: number }>(
+      `SELECT count(*)::int AS nested FROM songs version JOIN songs main
+         ON main.id = version.main_song_id WHERE main.main_song_id IS NOT NULL`,
+      [],
+    );
+    expect(rows[0]?.nested).toBe(0);
+  });
+});
+
 async function proposal(token: string, songId: string) {
   const response = await api.request(`/songs/${songId}/versions`, token, {
     body: { chordPro: '[A]Proposta fictícia', originalKey: 'A' },

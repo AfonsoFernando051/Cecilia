@@ -58,14 +58,19 @@ const rewrites = apiRewrites();
  * Para toda página: sem moldura de outro site (cliques disfarçados), sem adivinhar o tipo
  * do arquivo, sem mandar a rota completa a outros sites e com o microfone só para a própria
  * origem, que o usa no afinador: nenhum iframe de fora, como o do Google, pode pedi-lo
- * (ADR-033). A política de conteúdo (CSP) fica à parte: depende do script inline da paleta,
- * do worker offline e do worklet do afinador.
+ * (ADR-033). O navegador também passa a só falar HTTPS com a origem, por dois anos e em
+ * todos os subdomínios, fechando a janela de downgrade na primeira visita. A janela fica
+ * isolada de outras origens (vazamentos entre contextos), mas ainda conversa com os popups
+ * que ela abre, como o do Login com Google. A política de conteúdo (CSP) fica à parte:
+ * depende do script inline da paleta, do worker offline e do worklet do afinador.
  */
 const protectiveHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'microphone=(self)' },
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
 ];
 
 /** @type {import('next').NextConfig} */

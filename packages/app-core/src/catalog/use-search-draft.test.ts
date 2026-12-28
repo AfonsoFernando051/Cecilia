@@ -65,4 +65,15 @@ describe('useSearchDraft', () => {
     act(() => vi.advanceTimersByTime(TYPING_PAUSE_MS));
     expect(onSearch).toHaveBeenLastCalledWith('luz');
   });
+
+  it('goes back to the search on screen when what is being typed is dropped', () => {
+    const { result, onSearch } = renderDraft('pao');
+    act(() => result.current.change('luz'));
+
+    act(() => result.current.discard());
+    act(() => vi.advanceTimersByTime(TYPING_PAUSE_MS));
+
+    expect(result.current.draft).toBe('pao');
+    expect(onSearch).not.toHaveBeenCalled();
+  });
 });

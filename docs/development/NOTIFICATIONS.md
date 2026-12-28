@@ -33,6 +33,7 @@ flowchart TD
 ```
 
 - A decisão é tomada na hora do envio. Por isso, evento cancelado, finalizado, iniciado ou remarcado, repertório publicado, membro removido e preferência mudada já contam.
+- Saem até 5 avisos ao mesmo tempo, os de início antes dos de repertório, e cada envio desiste após 10 segundos sem resposta.
 - O envio é gravado antes de sair, único por pessoa, evento, tipo e instante. Uma rodada repetida ou uma segunda máquina não o repete. O custo: um aviso que falhou não é tentado de novo, e o próximo instante da frequência é o que vale.
 - O aviso expira no início do evento. Sem rede, o aparelho o recebe ao reconectar, se ainda valer.
 

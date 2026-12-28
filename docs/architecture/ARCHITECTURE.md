@@ -1480,3 +1480,43 @@ OpenAPI 0.32.0.
 - O bucket não fica preso a São Paulo. Por isso a cópia sai criptografada.
 - Quem pede a exclusão da conta ainda aparece nas cópias por até 30 dias. Depois de restaurar uma cópia, as exclusões feitas desde então precisam ser refeitas.
 - A Fly hospeda também as cópias: perder a conta dela é perder tudo. Baixe uma cópia de tempos em tempos.
+
+## ADR-050 — Relatório de uso em totais, a partir do que já é gravado (BR57)
+**Aceita** em 25/12/2026. O usuário aprovou uma primeira versão só com totais.
+
+**Contexto.** Não se sabia se os ministérios voltam ao app. O administrador da plataforma não tem acesso aos ministérios (BR24), e a ligação de uma pessoa a um evento religioso é dado sensível.
+
+**Decisão.**
+- O módulo `usage` calcula o relatório a cada consulta em `GET /admin/usage`. Não tem tabela própria nem rastreia telas ou cliques.
+- Cada módulo entrega só identificadores e datas do que é seu (`AccountActivity`, `MinistryActivity`, `EventActivity`, `SetlistActivity`), ligados na composição. Nenhum módulo lê a tabela de outro. A resposta traz só contagens.
+- `users.created_at` e `ministry_members.joined_at` são novos. A data das contas antigas vem da primeira sessão. A das entradas antigas não existe, e a semana sem registro aparece como `null`, não como zero.
+- Quem administra ou modera fica fora da contagem. As contas de teste entram em `USAGE_EXCLUDED_EMAILS`, variável do servidor, porque o repositório é público.
+
+**Alternativas.** Histórico de ações por pessoa: exporia quem fez o quê e quebraria a BR24. Serviço externo de analytics: levaria dado sensível a terceiros. Tabela de eventos de uso: só se for preciso medir a leitura de cifras.
+
+**Limites.**
+- Lê todos os eventos, publicações e participações a cada consulta. Serve para milhares; com muito mais, somar no banco.
+- Abrir uma cifra ou tocar no modo músico não fica no servidor: quem só lê parece inativo.
+- O que foi apagado do banco sai também das semanas passadas. Mudar uma repetição em "esta e as seguintes" cria outra regra, que conta como evento novo.
+- Quem ganha um papel da plataforma sai da contagem, inclusive do passado.
+
+## ADR-051 — Música principal e versões dela (BR58, DEM-124)
+**Aceita** em 27/12/2026, a pedido do usuário: toda música da Biblioteca é principal ou versão de outra. A versão pode ser de outro artista, simplificada ou só o riff.
+
+**Contexto.** A mesma música aparece mais de uma vez na Biblioteca, por artistas diferentes ou com cifras diferentes, sem nada que as ligue (DEM-057).
+
+**Decisão.**
+- `songs.main_song_id` aponta para a principal, e `songs.version_kind` diz o que a versão traz: `complete`, `simplified` ou `riff`. Sem os dois, a música é a principal, e assim fica tudo o que já existe.
+- Cada versão é uma música inteira, com artista, tom, links, marcações, revisões e denúncias próprios. O repertório, a playlist, o PDF e a cópia sem internet não mudam: a pessoa escolhe a música que quer.
+- O grupo tem um nível só. Associar a uma versão leva à principal dela; a principal que vira versão leva junto as suas; escolher uma versão própria como principal troca as duas de lugar. A regra é `associate`, no domínio. O servidor faz uma associação por vez, com uma trava no banco, para duas simultâneas não formarem versão de versão.
+- `Song.versionOf` diz de qual música ela é versão, na busca e na página. `SongDetail.otherVersions` traz as outras do grupo, só as publicadas. Se a principal sai da Biblioteca, `main` vem nulo e as versões continuam juntas.
+- Quem envia escolhe no formulário; a moderação corrige em `PUT /moderation/songs/{id}/version-of`. A mudança entra no registro como `tags-changed`, com a associação na nota, porque um app instalado antes desta mudança recusa uma ação que não conhece.
+- "Só a letra" não é gravada: o cliente a tira da cifra.
+- O texto "versão N", que contava as correções de uma cifra, passa a "revisão N".
+
+**Alternativas.** Vários tipos de cifra dentro da mesma música: não atende artistas diferentes, e uma busca não acharia a versão pelo intérprete. Associar sozinho pelo título e pela letra: há muitas músicas diferentes com o mesmo nome, e o erro apareceria para todos.
+
+**Limites.**
+- As músicas repetidas que já existem continuam sem associação até a moderação associá-las.
+- A tablatura não é transposta. O riff avisa em que tom foi escrito na página da música e no modo músico dela; no modo músico de um evento não há esse aviso.
+- Desfazer a migração perde as associações; as músicas continuam.

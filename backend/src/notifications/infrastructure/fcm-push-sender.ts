@@ -8,6 +8,8 @@ const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 /** O token de acesso vale 1 hora; um novo é pedido 5 minutos antes. */
 const RENEW_BEFORE_MS = 5 * 60 * 1000;
+/** Sem prazo, um Google que não responde prenderia a rodada dos avisos (DEM-103). */
+const DEFAULT_TIMEOUT_MS = 10_000;
 /** O canal que o app cria no Android para os avisos. */
 export const REMINDER_CHANNEL = 'reminders';
 
@@ -24,9 +26,10 @@ type Http = (url: string, init: RequestInit) => Promise<Response>;
 export interface FcmPushSenderOptions {
   readonly account: FcmServiceAccount;
   readonly texts: Messages;
-  /** Só os testes trocam a rede e o relógio. */
+  /** Só os testes trocam a rede, o relógio e o prazo. */
   readonly http?: Http;
   readonly now?: () => number;
+  readonly timeoutMs?: number;
 }
 
 interface AccessToken {
@@ -53,20 +56,25 @@ function isGone(response: Response, body: unknown): boolean {
 export class FcmPushSender {
   private readonly http: Http;
   private readonly now: () => number;
+  private readonly timeoutMs: number;
   private accessToken: AccessToken | null = null;
+  /** Os envios ao mesmo tempo esperam o mesmo pedido, em vez de cada um fazer o seu. */
+  private pendingAccessToken: Promise<AccessToken> | null = null;
 
   constructor(private readonly options: FcmPushSenderOptions) {
     this.http = options.http ?? ((url, init) => fetch(url, init));
     this.now = options.now ?? Date.now;
+    this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   }
 
   async send(token: string, notice: ReminderNotice): Promise<DeliveryResult> {
     try {
-      let response = await this.post(token, notice);
+      const access = await this.currentAccessToken();
+      let response = await this.post(token, notice, access.value);
       if (response.status === 401) {
         // O Google pode revogar um token antes da hora: um novo, uma vez.
-        this.accessToken = null;
-        response = await this.post(token, notice);
+        if (this.accessToken === access) this.accessToken = null;
+        response = await this.post(token, notice, (await this.currentAccessToken()).value);
       }
       if (response.ok) return 'sent';
       const body: unknown = await response.json().catch(() => null);
@@ -77,15 +85,16 @@ export class FcmPushSender {
     }
   }
 
-  private async post(token: string, notice: ReminderNotice) {
+  private post(token: string, notice: ReminderNotice, accessToken: string) {
     const { projectId } = this.options.account;
     return this.http(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${await this.currentAccessToken()}`,
+        authorization: `Bearer ${accessToken}`,
         'content-type': 'application/json',
       },
       body: JSON.stringify({ message: this.messageOf(token, notice) }),
+      signal: AbortSignal.timeout(this.timeoutMs),
     });
   }
 
@@ -106,8 +115,17 @@ export class FcmPushSender {
     };
   }
 
-  private async currentAccessToken(): Promise<string> {
-    if (this.accessToken && this.now() < this.accessToken.renewAt) return this.accessToken.value;
+  private currentAccessToken(): Promise<AccessToken> {
+    if (this.accessToken && this.now() < this.accessToken.renewAt) {
+      return Promise.resolve(this.accessToken);
+    }
+    this.pendingAccessToken ??= this.requestAccessToken().finally(() => {
+      this.pendingAccessToken = null;
+    });
+    return this.pendingAccessToken;
+  }
+
+  private async requestAccessToken(): Promise<AccessToken> {
     const { clientEmail, privateKey } = this.options.account;
     const issuedAt = Math.floor(this.now() / 1000);
     const assertion = await new SignJWT({ scope: SCOPE })
@@ -124,12 +142,13 @@ export class FcmPushSender {
         grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
         assertion,
       }).toString(),
+      signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (!response.ok) throw new Error('Google access token refused');
     const reply = accessTokenReply.safeParse(await response.json());
     if (!reply.success) throw new Error('Unexpected Google access token');
     const { access_token: value, expires_in: expiresIn } = reply.data;
     this.accessToken = { value, renewAt: this.now() + expiresIn * 1000 - RENEW_BEFORE_MS };
-    return value;
+    return this.accessToken;
   }
 }

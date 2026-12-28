@@ -30,7 +30,7 @@ describe('home in real mode', () => {
     const featured = await screen.findByTestId('home-featured');
     expect(within(featured).getByRole('header', { name: 'Missa da API' })).toBeTruthy();
     expect(button('Novo evento')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Calendário litúrgico' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Calendário litúrgico' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Downloads' })).toBeNull();
   });
 });

@@ -202,7 +202,7 @@ describe('password reset attempts', () => {
 
     for (const [target, answer] of [
       [email, 202],
-      [unknownAddress(), 404],
+      [unknownAddress(), 202],
     ] as const) {
       const statuses: number[] = [];
       for (let attempt = 0; attempt < 4; attempt += 1) statuses.push((await ask(target)).status);

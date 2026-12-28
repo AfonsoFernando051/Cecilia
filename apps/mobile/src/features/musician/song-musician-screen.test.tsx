@@ -385,3 +385,20 @@ describe('the chord diagram on tap, in the musician mode', () => {
     expect(screen.getAllByRole('image', { name: /^D\/F#:/ }).length).toBeGreaterThan(0);
   });
 });
+
+describe('the versions in the musician mode (BR58)', () => {
+  it('shows only the lyrics, without the capo', async () => {
+    await renderApp(<SongMusicianScreen songId="song-gratitude" view="lyrics" />);
+
+    expect(await screen.findByText('Só a letra')).toBeTruthy();
+    expect(screen.queryByText('C')).toBeNull();
+    expect(screen.queryByLabelText(/[Cc]apotraste/)).toBeNull();
+  });
+
+  it('says which version it is, and that the tab keeps its key', async () => {
+    await renderApp(<SongMusicianScreen songId="song-gratitude-riff" />);
+
+    expect(await screen.findByText('Versão riff')).toBeTruthy();
+    expect(screen.getByText(/A tablatura não muda com o tom/)).toBeTruthy();
+  });
+});

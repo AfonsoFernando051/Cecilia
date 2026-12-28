@@ -3,6 +3,7 @@ import { tunerEnabled } from '../tuner/tuner-enabled';
 import type { Features } from '@missa/app-core';
 import {
   AudioLines,
+  ChartNoAxesColumn,
   CalendarDays,
   Church,
   CircleUser,
@@ -74,7 +75,7 @@ function groupOf(href: string): SidebarGroupName {
   if (['/songs', '/playlists', '/downloads', '/tuner', '/metronome', '/vocal'].includes(href))
     return 'songs';
   if (['/profile', '/plans'].includes(href)) return 'account';
-  if (['/moderation', '/admin'].includes(href)) return 'admin';
+  if (['/moderation', '/admin', '/usage'].includes(href)) return 'admin';
   return 'ministry';
 }
 
@@ -123,6 +124,13 @@ export const usersItem = (t: Messages): NavItem => ({
   icon: Users,
 });
 
+/** Quanto o Cecília é usado, também só para administradores (BR57). */
+export const usageItem = (t: Messages): NavItem => ({
+  href: '/usage',
+  label: t.navigation.usage,
+  icon: ChartNoAxesColumn,
+});
+
 /**
  * O que só a barra lateral traz: abaixo de 1024 px, chega-se a estas seções pelo Perfil. A
  * administração fica aqui também: na barra inferior, uma sétima aba apertava as outras.
@@ -136,7 +144,7 @@ export function itemsBeyondTheBar(
   return [
     ...sidebarItems(undefined, t),
     ...(isModerator ? [moderationItem(t)] : []),
-    ...(isAdmin ? [usersItem(t)] : []),
+    ...(isAdmin ? [usersItem(t), usageItem(t)] : []),
   ].filter(({ href }) => !inTheBar.has(href));
 }
 

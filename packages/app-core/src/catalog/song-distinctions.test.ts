@@ -22,7 +22,13 @@ describe('distinguishSongs', () => {
   it('adds nothing to a song whose title is unique in the list', () => {
     const shown = distinguishSongs([unique]);
 
-    expect(shown.get('u')).toEqual({ artist: null, version: null, option: null, preview: false });
+    expect(shown.get('u')).toEqual({
+      artist: null,
+      kind: null,
+      version: null,
+      option: null,
+      preview: false,
+    });
     expect(chooseSongLabel(unique, shown.get('u'), t)).toBe('Escolher Canção Única');
     expect(songFactsLine(shown.get('u'), t)).toBeNull();
   });
@@ -43,12 +49,12 @@ describe('distinguishSongs', () => {
     const shown = distinguishSongs([inG, inC]);
 
     expect(chooseSongLabel(inG, shown.get('t1'), t)).toBe(
-      'Escolher Barco Fictício, de Autor Um, versão 1, tom G',
+      'Escolher Barco Fictício, de Autor Um, revisão 1, tom G',
     );
     expect(chooseSongLabel(inC, shown.get('t2'), t)).toBe(
-      'Escolher Barco Fictício, de Autor Um, versão 1, tom C',
+      'Escolher Barco Fictício, de Autor Um, revisão 1, tom C',
     );
-    expect(songFactsLine(shown.get('t1'), t)).toBe('Versão 1 · tom G');
+    expect(songFactsLine(shown.get('t1'), t)).toBe('Revisão 1 · tom G');
     expect(shown.get('t1')?.preview).toBe(false);
   });
 
@@ -58,16 +64,16 @@ describe('distinguishSongs', () => {
     const shown = distinguishSongs([first, second]);
 
     expect(chooseSongLabel(first, shown.get('t1'), t)).toBe(
-      'Escolher Barco Fictício, de Autor Um, versão 2, tom D, opção 1 de 2',
+      'Escolher Barco Fictício, de Autor Um, revisão 2, tom D, opção 1 de 2',
     );
     expect(chooseSongLabel(second, shown.get('t2'), t)).toBe(
-      'Escolher Barco Fictício, de Autor Um, versão 2, tom D, opção 2 de 2',
+      'Escolher Barco Fictício, de Autor Um, revisão 2, tom D, opção 2 de 2',
     );
-    expect(songFactsLine(shown.get('t2'), t)).toBe('Versão 2 · tom D · opção 2 de 2');
+    expect(songFactsLine(shown.get('t2'), t)).toBe('Revisão 2 · tom D · opção 2 de 2');
     expect(shown.get('t1')?.preview).toBe(true);
     expect(previewLabels(first, shown.get('t1'), t)).toEqual({
-      toggle: 'Ver prévia de Barco Fictício, de Autor Um, versão 2, tom D, opção 1 de 2',
-      region: 'Prévia da cifra de Barco Fictício, de Autor Um, versão 2, tom D, opção 1 de 2',
+      toggle: 'Ver prévia de Barco Fictício, de Autor Um, revisão 2, tom D, opção 1 de 2',
+      region: 'Prévia da cifra de Barco Fictício, de Autor Um, revisão 2, tom D, opção 1 de 2',
     });
   });
 
@@ -80,10 +86,28 @@ describe('distinguishSongs', () => {
       'Escolher Barco Fictício, de Autor Um, opção 1 de 2',
     );
     expect(chooseSongLabel(second, shown.get('t2'), t)).toBe(
-      'Escolher Barco Fictício, de Autor Um, versão 1, tom G, opção 2 de 2',
+      'Escolher Barco Fictício, de Autor Um, revisão 1, tom G, opção 2 de 2',
     );
     expect(shown.get('t1')?.preview).toBe(true);
     expect(shown.get('t2')?.preview).toBe(true);
+  });
+
+  it('says which one is the simplified, with no preview needed (BR58)', () => {
+    const main = song('m', 'Barco Fictício', 'Autor Um', 'G');
+    const simplified = {
+      ...song('s', 'Barco Fictício', 'Autor Um', 'G'),
+      versionOf: { kind: 'simplified' as const, main },
+    };
+    const shown = distinguishSongs([main, simplified]);
+
+    expect(chooseSongLabel(main, shown.get('m'), t)).toBe(
+      'Escolher Barco Fictício, de Autor Um, revisão 1, tom G',
+    );
+    expect(chooseSongLabel(simplified, shown.get('s'), t)).toBe(
+      'Escolher Barco Fictício, de Autor Um, versão simplificada, revisão 1, tom G',
+    );
+    expect(songFactsLine(shown.get('s'), t)).toBe('Versão simplificada · Revisão 1 · tom G');
+    expect(shown.get('s')?.preview).toBe(false);
   });
 
   it('works without a distinction, as for a song outside the list', () => {

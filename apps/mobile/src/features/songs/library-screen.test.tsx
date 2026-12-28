@@ -112,7 +112,7 @@ describe('LibraryScreen: discovery', () => {
     await screen.findByTestId('library-selection-mass');
 
     expect(section('library-selection-mass').getAllByRole('button').length).toBeLessThanOrEqual(5);
-    expect(section('library-selection-adoration').getAllByRole('button')).toHaveLength(2);
+    expect(section('library-selection-adoration').getAllByRole('button')).toHaveLength(5);
     await fireEvent.press(screen.getByRole('button', { name: 'Ver todas de Adoração' }));
 
     expect(await screen.findByLabelText(/^Presença,/)).toBeTruthy();
@@ -133,7 +133,7 @@ describe('LibraryScreen: discovery', () => {
   it('leads to the paginated list of the whole catalog', async () => {
     await renderApp(<LibraryScreen />);
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Ver todas as 17 músicas' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ver todas as 20 músicas' }));
 
     expect(await screen.findByText('Todas as músicas')).toBeTruthy();
     await waitFor(() => expect(songs()).toHaveLength(10));
@@ -196,8 +196,8 @@ describe('LibraryScreen: results', () => {
 
     const row = await screen.findByLabelText(/^Luz da Manhã,/);
 
-    expect(row.props.accessibilityLabel).toMatch(/, Tom [A-G][#b]?m?, Versão 2$/);
-    expect(within(row).getByText('Versão 2')).toBeTruthy();
+    expect(row.props.accessibilityLabel).toMatch(/, Tom [A-G][#b]?m?, Revisão 2$/);
+    expect(within(row).getByText('Revisão 2')).toBeTruthy();
   });
 
   it('names the categories of each song in its line', async () => {
@@ -211,7 +211,7 @@ describe('LibraryScreen: results', () => {
 
   it('moves between pages', async () => {
     await renderApp(<LibraryScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Ver todas as 17 músicas' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ver todas as 20 músicas' }));
     await screen.findByText('Página 1 de 2');
     expect(
       screen.getByRole('button', { name: 'Página anterior' }).props.accessibilityState,
@@ -220,7 +220,7 @@ describe('LibraryScreen: results', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Próxima página' }));
 
     expect(await screen.findByText('Página 2 de 2')).toBeTruthy();
-    await waitFor(() => expect(songs()).toHaveLength(7));
+    await waitFor(() => expect(songs()).toHaveLength(10));
   });
 
   it('shows no pagination when the results fit on one page', async () => {
@@ -327,7 +327,7 @@ describe('LibraryScreen: results', () => {
     expect(screen.queryByText('Artistas')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText(SEARCH), 'CORO');
 
-    await fireEvent.press(await screen.findByLabelText(/^Coro Exemplo \(fictício\), 3 músicas/));
+    await fireEvent.press(await screen.findByLabelText(/^Coro Exemplo \(fictício\), 4 músicas/));
     expect(router.push).toHaveBeenCalledWith('/artists/artist-choir-example');
   });
 
@@ -336,7 +336,7 @@ describe('LibraryScreen: results', () => {
     await fireEvent.changeText(screen.getByLabelText(SEARCH), 'exemplo');
 
     expect(await screen.findByRole('button', { name: 'Tudo', selected: true })).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Músicas, 17' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Músicas, 20' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Artistas, 2' })).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Artistas' })).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Músicas' })).toBeTruthy();
@@ -358,7 +358,7 @@ describe('LibraryScreen: results', () => {
     await renderApp(<LibraryScreen />);
     await fireEvent.changeText(screen.getByLabelText(SEARCH), 'exemplo');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Músicas, 17' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Músicas, 20' }));
 
     expect(await screen.findByTestId('library-songs')).toBeTruthy();
     expect(screen.queryByLabelText(/^Coro Exemplo \(fictício\),/)).toBeNull();
@@ -402,7 +402,7 @@ describe('LibraryScreen: Android back button', () => {
 
   it('goes from the results back to the discovery', async () => {
     await renderApp(<LibraryScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Ver todas as 17 músicas' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ver todas as 20 músicas' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Próxima página' }));
     await screen.findByText('Página 2 de 2');
 

@@ -128,6 +128,7 @@ Para o processo compilado, use `pnpm --filter @missa/backend build` e `pnpm --fi
 | `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` | não | Avisos por push no navegador (ADR-044): o par VAPID (`push:keygen`) e o contato do servidor, `mailto:` ou `https:`. A chave privada é segredo. Os três juntos e com um par coerente, ou o servidor não sobe; sem nenhum, `GET /push/config` responde `webPushPublicKey: null` e a inscrição de navegador responde 503 |
 | `YOUTUBE_API_KEY` | não | Chave da API do YouTube Data, para o preenchimento de links pedido pela administração (ADR-032). Sem ela, o YouTube fica indisponível |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | não | Credenciais do app no Spotify (fluxo client credentials). Só valem as duas juntas; com uma só o servidor não sobe. Sem elas, o Spotify fica indisponível |
+| `USAGE_EXCLUDED_EMAILS` | não | E-mails das contas de teste, separados por vírgula, que não contam no relatório de uso (BR57). Quem administra ou modera já fica fora |
 | `TRUSTED_PROXIES` | não | Proxies cujo `X-Forwarded-For` é aceito (formato `trust proxy` do Express) |
 | `CLIENT_IP_HEADER` | não | Cabeçalho da plataforma com o IP de quem chamou, como `fly-client-ip` (ver abaixo) |
 | `HOST`, `PORT` | não | Padrão `127.0.0.1:3001` |

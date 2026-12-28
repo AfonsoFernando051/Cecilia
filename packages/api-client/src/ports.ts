@@ -27,6 +27,7 @@ import type {
   Role,
   SetlistDraft,
   SetlistRevision,
+  SheetKind,
   SongLinks,
   SongTagging,
   SongTheme,
@@ -35,6 +36,7 @@ import type {
   SuggestionReason,
   User,
   MelodyRange,
+  VersionChoice,
 } from '@missa/domain';
 
 /**
@@ -214,6 +216,17 @@ export interface SongListing extends CatalogSong {
   readonly current?: PublishedVersionSummary;
 }
 
+/** Outra música da Biblioteca do mesmo grupo: a principal ou uma versão dela (BR58). */
+export interface OtherVersion {
+  readonly songId: string;
+  readonly title: string;
+  readonly artist: string;
+  readonly principal: boolean;
+  /** `complete` na principal. */
+  readonly kind: SheetKind;
+  readonly originalKey: string;
+}
+
 export interface SongDetail {
   readonly song: CatalogSong;
   readonly versions: readonly SongVersion[];
@@ -225,6 +238,8 @@ export interface SongDetail {
   /** Última recusa ainda não superada, visível ao autor e a moderadores. */
   readonly rejected: SongVersion | null;
   readonly reportedByMe: boolean;
+  /** A principal primeiro, depois por artista; vazio quando a música não tem outras (BR58). */
+  readonly otherVersions: readonly OtherVersion[];
 }
 
 export interface VersionProposal {
@@ -257,6 +272,8 @@ export interface SongSubmission {
   readonly themes?: readonly SongTheme[];
   /** Onde ouvir; conferido pela moderação junto com a cifra (BR19). */
   readonly links?: SongLinks;
+  /** De qual música publicada esta é versão; ausente quando é a principal (BR58). */
+  readonly versionOf?: VersionChoice;
 }
 
 export interface ArtistSearchInput {
@@ -331,6 +348,8 @@ export interface ModerationApi {
   setSongLinks(songId: string, links: SongLinks): Promise<void>;
   /** Troca os momentos, tempos e categorias; também vale na hora e fica registrada. */
   setSongTags(songId: string, tagging: SongTagging): Promise<void>;
+  /** Associa a música a outra, ou a torna principal com `null`; vale na hora (BR58). */
+  setVersionOf(songId: string, choice: VersionChoice | null): Promise<void>;
 }
 
 export interface SongSuggestion {
@@ -482,6 +501,32 @@ export interface LinkFillStatus {
   readonly remaining: Readonly<Record<MediaProvider, LinkFillRemaining>>;
 }
 
+/** O uso de uma semana, de segunda a domingo, em São Paulo (BR57). Só contagens. */
+export interface UsageWeek {
+  /** A segunda-feira (AAAA-MM-DD). */
+  readonly startsOn: string;
+  readonly signUps: number;
+  /** Contas que criaram o primeiro evento. */
+  readonly firstEvents: number;
+  readonly eventsCreated: number;
+  readonly setlistsPublished: number;
+  /** Ministérios que publicaram algum repertório. */
+  readonly activeMinistries: number;
+  readonly invitationsCreated: number;
+  /** Entradas em ministérios; `null` nas semanas anteriores ao registro da data. */
+  readonly ministryEntries: number | null;
+}
+
+/** Quanto o Cecília é usado, sem nomes nem conteúdo e sem as contas da equipe (BR57). */
+export interface UsageReport {
+  readonly accounts: number;
+  readonly ministries: number;
+  /** Os que publicaram em pelo menos 3 das últimas 4 semanas inteiras. */
+  readonly regularMinistries: number;
+  /** Da semana atual, ainda em curso, para trás. */
+  readonly weeks: readonly UsageWeek[];
+}
+
 /** Exclusivo de administradores da plataforma (BR24); o servidor recusa os demais. */
 export interface AdminApi {
   /** Quem tem algum papel vem primeiro; dentro de cada grupo, em ordem de nome. */
@@ -495,6 +540,8 @@ export interface AdminApi {
    * Recusa com `conflict` e `link-fill-unavailable` quando o servidor não tem chave de nenhum serviço.
    */
   requestLinkFill(): Promise<LinkFillStatus>;
+  /** Quanto o Cecília é usado, em totais por semana. */
+  usage(): Promise<UsageReport>;
 }
 
 /** Como está o compartilhamento do repertório de um evento por link (BR40, ADR-041). */

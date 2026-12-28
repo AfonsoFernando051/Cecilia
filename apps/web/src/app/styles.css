@@ -1394,6 +1394,8 @@
    opção. O marcado fica no fundo da paleta; os outros, no cartão. */
 .segmented {
   display: inline-flex;
+  /* Com totais grandes, num celular estreito, a última opção desce em vez de alargar a página. */
+  flex-wrap: wrap;
   justify-self: start;
   gap: 0.25rem;
   padding: 0.25rem;
@@ -1412,6 +1414,12 @@
   font-weight: 600;
   color: var(--mm-muted-foreground);
   cursor: pointer;
+}
+@media (width < 25rem) {
+  .segmented > button {
+    gap: 0.25rem;
+    padding: 0 0.5rem;
+  }
 }
 .segmented > button:hover {
   color: var(--mm-foreground);

@@ -95,6 +95,10 @@ describe('ProfileScreen', () => {
     await fireEvent.press(await screen.findByRole('link', { name: 'Usuários' }));
 
     expect(router.push).toHaveBeenCalledWith('/users');
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Uso' }));
+
+    expect(router.push).toHaveBeenCalledWith('/usage');
   });
 
   it('chooses the theme and the colors of this device, and remembers both', async () => {
