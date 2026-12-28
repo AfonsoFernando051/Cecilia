@@ -55,6 +55,11 @@ export default async function GuidePage(props: Props) {
         <article className="grid gap-8">
           <h1 className="text-3xl font-extrabold text-balance lg:text-5xl">{content.title}</h1>
           <p className="text-lg leading-relaxed">{content.intro}</p>
+          {path === '/guias/transpor-cifra' && (
+            <ButtonLink className="justify-self-start" href="/transpositor">
+              {t.transposer.try}
+            </ButtonLink>
+          )}
           {content.sections.map(({ title, text }) => (
             <section key={title} className="grid gap-2">
               <h2 className="text-xl lg:text-2xl">{title}</h2>

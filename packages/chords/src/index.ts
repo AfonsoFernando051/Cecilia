@@ -86,3 +86,4 @@ export {
 } from './voice/extreme-finder';
 export { measureHeldNote, type HeldNote, type Vibrato } from './voice/held-note';
 export { keyChord } from './key-chord';
+export { transposeSheetText } from './sheet-import/transpose-sheet-text';

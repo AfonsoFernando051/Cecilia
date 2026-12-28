@@ -47,6 +47,21 @@ export function AboutPage() {
         <HowItWorks />
         <Tutorials />
         <GuideLinks />
+        <section
+          aria-labelledby="transpose-title"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-6"
+        >
+          <div className="grid max-w-xl gap-2">
+            <h2 id="transpose-title" className="text-2xl">
+              {t.transposer.invitation}
+            </h2>
+            <p className="text-muted-foreground">{t.transposer.invitationText}</p>
+          </div>
+          <ButtonLink href="/transpositor">
+            <Music aria-hidden="true" />
+            {t.transposer.try}
+          </ButtonLink>
+        </section>
         <ScreenGallery />
         <Features />
         <SongListsInvitation />
