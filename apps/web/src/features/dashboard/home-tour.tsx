@@ -19,6 +19,7 @@ export function HomeTour({ canCreate }: { readonly canCreate: boolean }) {
   const forward = useRef<HTMLButtonElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const progress = useId();
   const title = useId();
   const description = useId();
@@ -40,8 +41,9 @@ export function HomeTour({ canCreate }: { readonly canCreate: boolean }) {
   }, [open]);
 
   useLayoutEffect(() => {
-    if (index === null || !panel.current || !ring.current) return;
-    return followTarget(target, ring.current, panel.current);
+    if (index === null || !panel.current || !body.current || !ring.current) return;
+    body.current.scrollTop = 0;
+    return followTarget(target, ring.current, panel.current, body.current);
   }, [index, target]);
 
   function finish() {
@@ -85,9 +87,9 @@ export function HomeTour({ canCreate }: { readonly canCreate: boolean }) {
             <div
               ref={panel}
               data-testid="home-tour-panel"
-              className="absolute grid w-[min(25rem,100%_-_2rem)] gap-4 overflow-y-auto rounded-2xl border bg-card p-5 shadow-xl"
+              className="absolute flex w-[min(25rem,100%_-_2rem)] flex-col gap-4 overflow-hidden rounded-2xl border bg-card p-5 shadow-xl"
             >
-              <div aria-hidden className="flex gap-1">
+              <div aria-hidden className="flex shrink-0 gap-1">
                 {steps.map(({ name }, position) => (
                   <span
                     key={name}
@@ -95,57 +97,71 @@ export function HomeTour({ canCreate }: { readonly canCreate: boolean }) {
                   />
                 ))}
               </div>
-              <div aria-live="polite" aria-atomic="true" className="grid gap-3">
-                <div className="flex items-center gap-3">
-                  <span
-                    aria-hidden
-                    className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary"
-                  >
-                    <Icon size={22} strokeWidth={1.75} />
-                  </span>
-                  <div className="grid min-w-0 gap-0.5">
-                    <p id={progress} className="text-xs font-semibold text-muted-foreground">
-                      {t.step(index + 1, steps.length)}
-                    </p>
-                    <h2 id={title} className="text-lg leading-tight font-bold">
-                      {content.title}
-                    </h2>
+              {/* Em tela baixa só o conteúdo rola, também pelo teclado: os botões ficam à vista. */}
+              <div
+                ref={body}
+                role="group"
+                aria-labelledby={title}
+                tabIndex={0}
+                className="grid min-h-0 gap-4 overflow-y-auto"
+              >
+                <div aria-live="polite" aria-atomic="true" className="grid gap-3">
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden
+                      className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary"
+                    >
+                      <Icon size={22} strokeWidth={1.75} />
+                    </span>
+                    <div className="grid min-w-0 gap-0.5">
+                      <p id={progress} className="text-xs font-semibold text-muted-foreground">
+                        {t.step(index + 1, steps.length)}
+                      </p>
+                      <h2 id={title} className="text-lg leading-tight font-bold">
+                        {content.title}
+                      </h2>
+                    </div>
                   </div>
+                  <p id={description} className="text-[15px] leading-relaxed">
+                    {content.text}
+                  </p>
+                  {content.features.length > 0 && (
+                    <ul className="flex flex-wrap gap-1.5 [@media(max-height:42rem)]:hidden">
+                      {content.features.map((feature) => (
+                        <li
+                          key={feature}
+                          className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground"
+                        >
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-                <p id={description} className="text-[15px] leading-relaxed">
-                  {content.text}
-                </p>
-                {content.features.length > 0 && (
-                  <ul className="flex flex-wrap gap-1.5 [@media(max-height:42rem)]:hidden">
-                    {content.features.map((feature) => (
-                      <li
-                        key={feature}
-                        className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground"
-                      >
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
+                {last && (
+                  <div className="grid gap-2">
+                    {canCreate && (
+                      <ButtonLink href="/events/new" variant="outline" size="sm" onClick={finish}>
+                        {t.actions.createEvent}
+                      </ButtonLink>
+                    )}
+                    {features.catalog && (
+                      <ButtonLink href="/songs" variant="outline" size="sm" onClick={finish}>
+                        {t.actions.searchSongs}
+                      </ButtonLink>
+                    )}
+                    <ButtonLink
+                      href="/ministries/join"
+                      variant="outline"
+                      size="sm"
+                      onClick={finish}
+                    >
+                      {t.actions.joinMinistry}
+                    </ButtonLink>
+                  </div>
                 )}
               </div>
-              {last && (
-                <div className="grid gap-2">
-                  {canCreate && (
-                    <ButtonLink href="/events/new" variant="outline" size="sm" onClick={finish}>
-                      {t.actions.createEvent}
-                    </ButtonLink>
-                  )}
-                  {features.catalog && (
-                    <ButtonLink href="/songs" variant="outline" size="sm" onClick={finish}>
-                      {t.actions.searchSongs}
-                    </ButtonLink>
-                  )}
-                  <ButtonLink href="/ministries/join" variant="outline" size="sm" onClick={finish}>
-                    {t.actions.joinMinistry}
-                  </ButtonLink>
-                </div>
-              )}
-              <div className="flex flex-wrap items-center justify-end gap-1">
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
                 {!last && (
                   <Button variant="ghost" size="sm" className="me-auto" onClick={finish}>
                     {t.skip}

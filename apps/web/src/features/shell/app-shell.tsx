@@ -73,7 +73,7 @@ function MinistrySwitcher() {
         id={id}
         value={active?.ministry.id ?? ''}
         onChange={(e) => select(e.currentTarget.value)}
-        className="text-sm font-semibold"
+        className="scroll-mt-5 text-sm font-semibold"
       >
         {ministries.map((m) => (
           <option key={m.ministry.id} value={m.ministry.id}>
