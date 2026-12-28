@@ -46,6 +46,12 @@ export interface MembershipRepository {
   admit(ministryId: string, userId: string, roleId: string): Promise<void>;
 }
 
+/** O que este módulo precisa da escala quando alguém sai do ministério (BR59). */
+export interface MemberRosters {
+  /** Tira a pessoa da escala de todos os eventos do ministério, com a resposta e o motivo. */
+  discardOf(userId: string, ministryId: string): Promise<void>;
+}
+
 export type InvitationFilter =
   | { readonly ministryId: string }
   | { readonly ministryId: string; readonly invitationId: string }

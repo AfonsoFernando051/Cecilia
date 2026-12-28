@@ -10,6 +10,7 @@ import type { ApplicationConfig } from './config';
 import { DatabaseModule } from './database/database';
 import { EntitlementsModule } from './entitlements';
 import { EventOccurrencesModule } from './event-occurrences.module';
+import { MemberRostersModule } from './member-rosters.module';
 import { EventsModule } from './events';
 import { HealthController } from './health';
 import { clientAddressFrom, IdentityModule } from './identity';
@@ -47,6 +48,7 @@ export async function createApp(
       SetlistsModule,
       RostersModule,
       EventOccurrencesModule,
+      MemberRostersModule,
       PlaylistsModule,
       SyncModule,
       LiturgyModule,

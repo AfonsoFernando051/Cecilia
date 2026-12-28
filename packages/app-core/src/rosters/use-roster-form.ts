@@ -31,24 +31,34 @@ function withoutRepetition(names: readonly string[]): string[] {
 /** O formulário de uma pessoa na escala: quem é e o que vai fazer (BR59). */
 export function useRosterForm({ entry, usedFunctions, onSave }: RosterFormOptions) {
   const t = useMessages();
+  /** O nome de uma função da lista vira o código dela; os outros ficam como foram escritos. */
+  const keyOf = (name: string): string => {
+    const written = normalizeSearchText(name.trim().replace(/\s+/g, ' '));
+    const isNamed = (key: RosterFunction) =>
+      normalizeSearchText(t.roster.functions[key]) === written;
+    return ROSTER_FUNCTIONS.find(isNamed) ?? name;
+  };
   const [person, setPerson] = useState(entry?.userId ?? '');
   const [chosen, setChosen] = useState<readonly string[]>([
     ...(entry?.functions ?? []),
-    ...(entry?.customFunctions ?? []),
+    ...(entry?.customFunctions ?? []).map(keyOf),
   ]);
   const [others, setOthers] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const created = withoutRepetition([...usedFunctions, ...(entry?.customFunctions ?? [])]);
+  const created = withoutRepetition([...usedFunctions, ...(entry?.customFunctions ?? [])]).filter(
+    (name) => !isListed(keyOf(name)),
+  );
   const options = [
     ...ROSTER_FUNCTIONS.map((key) => ({ key: key as string, name: t.roster.functions[key] })),
     ...created.map((name) => ({ key: name, name })),
   ].map((option) => ({ ...option, checked: chosen.includes(option.key) }));
 
   const written = others.split(',').map((name) => name.trim());
+  const keys = [...chosen, ...written.map(keyOf)];
   const cleaned = cleanRosterFunctions({
-    functions: chosen.filter(isListed),
-    customFunctions: [...chosen.filter((key) => !isListed(key)), ...written],
+    functions: keys.filter(isListed),
+    customFunctions: keys.filter((key) => !isListed(key)),
   });
   const error = written.some((name) => name.length > ROSTER_FUNCTION_NAME_MAX)
     ? 'roster-function-too-long'

@@ -5,7 +5,7 @@ import { Metrics, ObservabilityModule } from '../observability';
 import { EventsController } from './api/events.controller';
 import { RecurrencesController } from './api/recurrences.controller';
 import { Events } from './application/events';
-import type { OccurrenceRosters, OccurrenceSetlists } from './application/ports';
+import type { EventRosters, OccurrenceRosters, OccurrenceSetlists } from './application/ports';
 import { EventRecurrences } from './application/recurrences';
 import { KernelModule } from '../kernel/kernel.module';
 import { SystemClock } from '../kernel/infrastructure/system-clock';
@@ -31,14 +31,23 @@ import { RecurrenceSchedule } from './infrastructure/recurrence-schedule';
     PostgresOccurrences,
     {
       provide: Events,
-      inject: [PostgresEvents, PostgresLocations, MinistryAccess, Database, SystemClock],
+      inject: [
+        PostgresEvents,
+        PostgresLocations,
+        // Fornecido pela composição da API, a partir da escala (ADR-054).
+        OCCURRENCE_ROSTERS,
+        MinistryAccess,
+        Database,
+        SystemClock,
+      ],
       useFactory: (
         events: PostgresEvents,
         locations: PostgresLocations,
+        rosters: EventRosters,
         access: MinistryAccess,
         transactions: Database,
         clock: SystemClock,
-      ) => new Events({ events, locations, access, transactions, clock }),
+      ) => new Events({ events, locations, rosters, access, transactions, clock }),
     },
     {
       provide: EventRecurrences,

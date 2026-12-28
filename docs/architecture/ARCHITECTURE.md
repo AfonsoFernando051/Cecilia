@@ -1575,13 +1575,14 @@ OpenAPI 0.40.0. Sem migração e sem biblioteca nova.
 - `GET /me/roster-invitations` junta o que falta responder em todos os ministérios. Sem ele, quem não ativou os avisos não saberia, porque a conta abre sempre no espaço pessoal (BR20).
 - Os avisos seguem o ADR-044: uma rodada por minuto decide na hora, e `notification_deliveries` garante um envio só. É uma rotina à parte (`roster_notices`), para uma falha nela não segurar os lembretes. Quem entra e sai da escala no mesmo minuto não recebe nada.
 - `OccurrenceRosters` diz ao módulo de eventos quais ocorrências têm alguém escalado, para a repetição não as apagar (BR43).
+- Sair do ministério apaga a pessoa das escalas dele, e transferir o evento apaga a escala (ajuste de 28/12/2026). Antes, as linhas só ficavam escondidas: a coordenação do destino lia o motivo dado à da origem, e quem voltava reaparecia com a resposta antiga. As portas são `EventRosters`, no módulo de eventos, e `MemberRosters`, no de ministérios, ligadas na composição para não haver ciclo. A saída temporária por exclusão de conta (ADR-022) não apaga nada até a exclusão valer.
+- Um nome escrito à mão igual ao de uma função da lista vira a função da lista. O formulário faz isso, porque os nomes são da tradução.
 - Um app anterior à escala grava as preferências de avisos sem a escolha dela, e o servidor mantém a que estava.
 
 **Alternativas.** Guardar a escala no evento: mudaria a versão dele e daria conflito com quem o edita. Enviar o aviso no próprio pedido: um serviço de push lento seguraria a tela, e um erro perderia o aviso. Escala copiada para as datas seguintes: não foi pedida.
 
 **Limites.**
 - Se o evento muda de dia ou horário, as respostas ficam como estavam. A coordenação precisa confirmar.
-- Se o evento muda de ministério, só aparece quem também participa do novo.
 - A escala pede conexão: não entra na cópia offline.
 - Dois "Não posso" no mesmo evento substituem um ao outro na bandeja do Android. A tela do evento mostra todos.
 - Um servidor desfeito para antes desta migração perde as escalas.

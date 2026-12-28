@@ -4,5 +4,5 @@
  */
 export const OCCURRENCE_SETLISTS = Symbol('OccurrenceSetlists');
 
-/** Liga a porta `OccurrenceRosters` ao módulo da escala, que também importa este (ADR-054). */
+/** Liga as portas `OccurrenceRosters` e `EventRosters` ao módulo da escala, que também importa este (ADR-054). */
 export const OCCURRENCE_ROSTERS = Symbol('OccurrenceRosters');

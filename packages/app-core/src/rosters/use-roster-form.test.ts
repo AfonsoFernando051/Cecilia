@@ -45,6 +45,41 @@ describe('useRosterForm', () => {
     });
   });
 
+  it('takes a written name that is on the list as the function of the list', async () => {
+    const { result, onSave } = form();
+    act(() => {
+      result.current.choosePerson('bruno');
+      result.current.toggle('guitar');
+      result.current.writeOthers('violão, VOCAL  de apoio, Violoncelo');
+    });
+
+    await act(() => result.current.save());
+
+    expect(onSave).toHaveBeenCalledExactlyOnceWith('bruno', {
+      functions: ['backing-vocals', 'guitar'],
+      customFunctions: ['Violoncelo'],
+    });
+  });
+
+  it('shows once a function of the list that was saved as a written name', () => {
+    const entry = {
+      userId: 'bruno',
+      displayName: 'Bruno',
+      functions: ['bass'],
+      customFunctions: ['violao'],
+      answer: 'going',
+      reason: null,
+    } as const;
+    const { result } = form({ entry, usedFunctions: ['violao', 'Sanfona'] });
+
+    const { options } = result.current;
+    expect(options.filter(({ checked }) => checked).map(({ name }) => name)).toEqual([
+      'Violão',
+      'Baixo',
+    ]);
+    expect(options.some(({ name }) => name === 'violao')).toBe(false);
+  });
+
   it('starts from what the person already does', async () => {
     const entry = {
       userId: 'bruno',

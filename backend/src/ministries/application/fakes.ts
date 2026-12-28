@@ -4,6 +4,7 @@ import type {
   InvitationCodes,
   InvitationFilter,
   InvitationRepository,
+  MemberRosters,
   MembershipRepository,
   NewInvitation,
 } from './ports';
@@ -192,5 +193,15 @@ export class CountingCodes implements InvitationCodes {
 
   hash(code: string): string {
     return `hash(${code})`;
+  }
+}
+
+/** Anota de quem a escala foi apagada, e em que ministério. */
+export class RecordingMemberRosters implements MemberRosters {
+  readonly discarded: { userId: string; ministryId: string }[] = [];
+
+  discardOf(userId: string, ministryId: string): Promise<void> {
+    this.discarded.push({ userId, ministryId });
+    return Promise.resolve();
   }
 }

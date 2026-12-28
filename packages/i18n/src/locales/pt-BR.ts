@@ -659,7 +659,7 @@ export const ptBR = {
     transfer: 'Transferir evento',
     transferDestination: 'Destino do evento',
     transferDescription:
-      'O evento e o repertório serão movidos. O evento sairá do espaço atual e ficará disponível no destino.',
+      'O evento e o repertório serão movidos. O evento sairá do espaço atual e ficará disponível no destino. A escala de músicos não vai junto: será apagada.',
     transferring: 'Transferindo…',
     transferred: 'Evento transferido.',
 
