@@ -248,6 +248,12 @@ class FakeSetlists implements OccurrenceSetlists {
 
 class FakeRosters implements OccurrenceRosters {
   readonly withPeople = new Set<string>();
+  readonly asked: { eventIds: readonly string[]; changedBy: string }[] = [];
+
+  askAgain(eventIds: readonly string[], changedBy: string) {
+    this.asked.push({ eventIds, changedBy });
+    return Promise.resolve();
+  }
 
   withRoster(eventIds: readonly string[]) {
     return Promise.resolve(new Set(eventIds.filter((id) => this.withPeople.has(id))));
@@ -464,6 +470,29 @@ describe('EventRecurrences', () => {
         startsAt: '2027-01-15T22:00:00.000Z',
       });
       expect(occurrences.dates(recurrence.id).at(-1)).toBe('2027-01-08');
+    });
+
+    it('asks the roster again on the dates whose time changed, in order (BR59)', async () => {
+      const { recurrence } = await useCase.create(MANAGER, input);
+      const moved = occurrences
+        .of(recurrence.id)
+        .filter(({ date }) => date !== null && date >= later.fromDate)
+        .map(({ event }) => event.id);
+
+      const { recurrence: evening } = await useCase.change(
+        MANAGER,
+        recurrence.id,
+        recurrenceEtag(recurrence),
+        later,
+      );
+      expect(rosters.asked).toEqual([{ eventIds: moved, changedBy: MANAGER }]);
+
+      // Só o título muda: ninguém precisa responder de novo.
+      await useCase.change(MANAGER, evening.id, recurrenceEtag(evening), {
+        ...later,
+        title: 'Outro título',
+      });
+      expect(rosters.asked).toHaveLength(1);
     });
 
     it('ends the old rule on the day before', async () => {

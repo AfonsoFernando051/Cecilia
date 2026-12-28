@@ -21,6 +21,8 @@ interface SubjectRow {
   assignedAt: Date;
   answer: RosterAnswer;
   answeredAt: Date | null;
+  rescheduledAt: Date | null;
+  announcesReschedule: boolean;
 }
 
 interface RecipientRow extends PreferencesRow {
@@ -41,7 +43,9 @@ export class PostgresRosterNotices implements RosterNoticeSource {
     const { rows } = await this.db.query<SubjectRow>(
       `SELECT event.id AS "eventId", event.title, event.starts_at AS "startsAt", event.timezone,
               entry.user_id AS "userId", assigner.user_id AS "assignedBy",
-              entry.assigned_at AS "assignedAt", entry.answer, entry.answered_at AS "answeredAt"
+              entry.assigned_at AS "assignedAt", entry.answer, entry.answered_at AS "answeredAt",
+              entry.rescheduled_at AS "rescheduledAt",
+              entry.announces_reschedule AS "announcesReschedule"
        FROM roster_entries entry
        JOIN events event ON event.id = entry.event_id
        JOIN ministry_members member
@@ -53,6 +57,7 @@ export class PostgresRosterNotices implements RosterNoticeSource {
        WHERE event.status = 'scheduled' AND event.finished_at IS NULL AND event.starts_at > $1
          AND ((entry.answer = 'pending'
                AND (entry.assigned_at >= $1 - $2 * interval '1 millisecond'
+                    OR entry.rescheduled_at >= $1 - $2 * interval '1 millisecond'
                     OR event.starts_at <= $1 + interval '3 days'))
               OR (entry.answer = 'not_going'
                   AND entry.answered_at >= $1 - $2 * interval '1 millisecond'))

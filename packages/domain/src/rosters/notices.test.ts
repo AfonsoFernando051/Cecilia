@@ -11,6 +11,8 @@ const pending: RosterNoticeSubject = {
   assignedAt: before(20 * DAY),
   answer: 'pending',
   answeredAt: null,
+  rescheduledAt: null,
+  announcesReschedule: false,
   startsAt,
 };
 const declined: RosterNoticeSubject = {
@@ -68,6 +70,55 @@ describe('the notices of the roster', () => {
 
     expect(dueRosterNotices({ ...declined, assignedBy: 'bruno' }, now)).toEqual([]);
     expect(dueRosterNotices({ ...declined, assignedBy: null }, now)).toEqual([]);
+  });
+
+  describe('after the date changed', () => {
+    const moved = { ...pending, rescheduledAt: before(10 * DAY), announcesReschedule: true };
+
+    it('ask for the answer again, also to who put themselves on it', () => {
+      const asked = [{ kind: 'roster-rescheduled', userId: 'bruno', dueAt: before(10 * DAY) }];
+
+      expect(dueRosterNotices(moved, before(10 * DAY - HOUR))).toEqual(asked);
+      expect(dueRosterNotices({ ...moved, assignedBy: 'bruno' }, before(10 * DAY - HOUR))).toEqual(
+        asked,
+      );
+    });
+
+    it('take the place of the assignment that was not announced yet', () => {
+      const justAssigned = { ...moved, assignedAt: before(10 * DAY + HOUR) };
+
+      expect(
+        dueRosterNotices(justAssigned, before(10 * DAY - HOUR)).map(({ kind }) => kind),
+      ).toEqual(['roster-rescheduled']);
+    });
+
+    it('say nothing about the other dates of the same change', () => {
+      const other = {
+        ...moved,
+        assignedAt: before(10 * DAY + HOUR),
+        announcesReschedule: false,
+      };
+
+      expect(dueRosterNotices(other, before(10 * DAY - HOUR))).toEqual([]);
+    });
+
+    it('give up after a day and stop once the person answers', () => {
+      expect(dueRosterNotices(moved, before(8 * DAY))).toEqual([]);
+      expect(
+        dueRosterNotices(
+          { ...moved, answer: 'going', answeredAt: before(10 * DAY - 1) },
+          before(10 * DAY - HOUR),
+        ),
+      ).toEqual([]);
+    });
+
+    it('do not remind right after it', () => {
+      const late = { ...pending, rescheduledAt: before(DAY + HOUR), announcesReschedule: true };
+
+      expect(dueRosterNotices(late, before(DAY)).map(({ kind }) => kind)).toEqual([
+        'roster-rescheduled',
+      ]);
+    });
   });
 
   it('stop when the event starts', () => {

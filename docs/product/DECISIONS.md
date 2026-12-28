@@ -166,7 +166,7 @@ O usuário decidiu:
 - Domínio `appcecilia.com.br`, com o plano de banco mais barato da Fly.
 - Os dados da homologação vão para a produção.
 - Aberto a quem tem 13 anos ou mais. No mesmo dia, ao declarar o público-alvo no Google Play, trocou a decisão anterior, que incluía crianças.
-- Fernando Afonso de Souza Dias responde pelo serviço e pelos dados, com contato em afonsofernando051@gmail.com. Os dois dados são públicos.
+- Fernando Afonso de Souza Dias responde pelo serviço e pelos dados, com contato em appcecilia2027@gmail.com (o e-mail do app, no lugar do pessoal, desde 28/12/2026). Os dois dados são públicos.
 
 Proposto por Claude nos textos e ainda sem revisão jurídica: quem tem de 13 a 17 anos usa com autorização do responsável legal. O cadastro não pergunta a idade nem registra essa autorização.
 

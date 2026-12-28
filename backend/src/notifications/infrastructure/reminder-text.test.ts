@@ -70,6 +70,13 @@ describe('reminderText', () => {
     });
   });
 
+  it('says that the date changed and asks for a new answer', () => {
+    expect(text({ kind: 'roster-rescheduled', event })).toEqual({
+      title: 'A data do evento mudou',
+      body: 'Missa das 17h, sábado, 19 de dezembro, às 17h. Responda de novo se você vai.',
+    });
+  });
+
   it('says that someone cannot go, without saying who or why', () => {
     expect(text({ kind: 'roster-declined', event })).toEqual({
       title: 'Alguém da escala não pode ir',

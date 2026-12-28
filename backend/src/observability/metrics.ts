@@ -5,9 +5,20 @@ import type { RequestLogEntry } from './request-log';
 
 const bounds = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, Infinity];
 type Task =
-  'account_purge' | 'event_recurrences' | 'link_fill' | 'push_reminders' | 'roster_notices';
+  | 'account_purge'
+  | 'event_recurrences'
+  | 'link_fill'
+  | 'push_reminders'
+  | 'roster_notices'
+  | 'roster_reason_purge';
 type PushChannel = 'android' | 'ios' | 'web';
-type ReminderKind = 'setlist' | 'start' | 'roster-assigned' | 'roster-reminder' | 'roster-declined';
+type ReminderKind =
+  | 'setlist'
+  | 'start'
+  | 'roster-assigned'
+  | 'roster-rescheduled'
+  | 'roster-reminder'
+  | 'roster-declined';
 type DeliveryResult = 'sent' | 'gone' | 'failed';
 type SubscriptionResult = 'active' | 'refused' | 'unavailable';
 type Histogram = { sum: number; count: number; buckets: number[] };

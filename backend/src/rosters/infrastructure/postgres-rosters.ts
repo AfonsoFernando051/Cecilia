@@ -68,6 +68,18 @@ export class PostgresRosters implements RosterRepository {
     return rows;
   }
 
+  /** O retiro termina no último dia dele, contado inteiro; os outros eventos, quando começam. */
+  async forgetReasons(until: Date): Promise<void> {
+    await this.db.query(
+      `UPDATE roster_entries entry SET reason = NULL
+       FROM events event
+       WHERE event.id = entry.event_id AND entry.reason IS NOT NULL
+         AND coalesce((event.end_date + 1)::timestamp AT TIME ZONE event.timezone, event.starts_at)
+           <= $1`,
+      [until],
+    );
+  }
+
   async eraseOf(userId: string): Promise<void> {
     await this.db.query('DELETE FROM roster_entries WHERE user_id = $1', [userId]);
     await this.db.query('UPDATE roster_entries SET assigned_by = NULL WHERE assigned_by = $1', [

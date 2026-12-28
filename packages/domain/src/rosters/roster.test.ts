@@ -5,6 +5,7 @@ import {
   checkRosterChange,
   cleanRosterFunctions,
   ROSTER_FUNCTIONS_MAX,
+  rosterAnswersExpire,
 } from './roster';
 
 const event: MinistryEvent = {
@@ -85,5 +86,31 @@ describe('changing the roster', () => {
 
     expect(checkRosterChange(finished, new Date('2027-01-10T22:00:00.000Z'))).toBe('event-over');
     expect(checkRosterChange({ ...event, status: 'cancelled' }, before)).toBe('event-cancelled');
+  });
+});
+
+describe('the answers when the event changes', () => {
+  const mass = { startsAt: '2027-01-10T20:00:00.000Z', endDate: null, endTime: null };
+  const retreat = { ...mass, endDate: '2027-01-12', endTime: '12:00' };
+  const now = new Date('2027-01-01T12:00:00.000Z');
+
+  it('stop being valid when the day, the time or the end changes', () => {
+    expect(rosterAnswersExpire(mass, { ...mass, startsAt: '2027-01-09T20:00:00.000Z' }, now)).toBe(
+      true,
+    );
+    expect(rosterAnswersExpire(retreat, { ...retreat, endDate: '2027-01-13' }, now)).toBe(true);
+    expect(rosterAnswersExpire(retreat, { ...retreat, endTime: '18:00' }, now)).toBe(true);
+  });
+
+  it('stay when the event is at the same time, however it is written', () => {
+    expect(rosterAnswersExpire(mass, { ...mass, startsAt: '2027-01-10T17:00:00-03:00' }, now)).toBe(
+      false,
+    );
+  });
+
+  it('stay as history when the new time has already passed', () => {
+    const corrected = { ...mass, startsAt: '2027-01-10T19:00:00.000Z' };
+
+    expect(rosterAnswersExpire(mass, corrected, new Date('2027-01-11T12:00:00.000Z'))).toBe(false);
   });
 });

@@ -157,6 +157,9 @@ function ChangeForm({ event, recurrence }: { event: MinistryEvent; recurrence: E
         onChange={set('location')}
         error={errors.location}
       />
+      {changing.asksRosterAgain(values) && (
+        <Muted accessibilityLiveRegion="polite">{words.asksRosterAgain}</Muted>
+      )}
       {failure !== null && <ErrorState error={failure} />}
       <Button
         label={pending ? words.savingChange : words.saveChange}

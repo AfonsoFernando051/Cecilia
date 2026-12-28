@@ -10,6 +10,20 @@ import type { MockContext } from '../context';
 import { copy } from '../database';
 import type { StoredRosterEntry } from '../fixtures/rosters';
 
+/** A data mudou: todos respondem de novo, menos quem a mudou (BR59). */
+export function askRosterAgain(ctx: MockContext, eventId: string): void {
+  const { rosters } = ctx.db();
+  const changedBy = ctx.requireUser().id;
+  const entries = rosters.get(eventId);
+  if (!entries) return;
+  rosters.set(
+    eventId,
+    entries.map((entry) =>
+      entry.userId === changedBy ? entry : { ...entry, answer: 'pending', reason: null },
+    ),
+  );
+}
+
 /** A escala no servidor simulado, com as mesmas recusas do real (BR59). */
 export function createRostersApi(ctx: MockContext): RostersApi {
   const entriesOf = (eventId: string) => ctx.db().rosters.get(eventId) ?? [];
