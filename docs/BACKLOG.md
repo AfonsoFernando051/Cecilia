@@ -29,7 +29,7 @@ Plano de 27/12/2026 para a versão prevista 1.1.0. Próxima ação de marketing 
 | ID | Área | Prioridade | Status | Ação e critério de aceite |
 |---|---|---|---|---|
 | DEM-143 | Web | P0 | Em validação | MKT-02 · Domínio verificado por TXT no [Search Console](https://search.google.com/search-console?resource_id=sc-domain%3Aappcecilia.com.br) em 27/12/2026. Manter o TXT. Sitemap processado com uma página, canônica `/about` confirmada e solicitação de indexação aceita na fila prioritária. Falta confirmar a indexação e registrar consultas quando houver dados. Respeitar DEM-119. |
-| DEM-128 | Web | P0 | Aberta | MKT-05 · Centralizar acesso à web e links oficiais das lojas disponíveis. Testar QR Code em Android e iOS, inclusive quando uma loja estiver indisponível. |
+| DEM-128 | Web | P0 | Em validação | MKT-05 · Acesso web centralizado e lojas condicionadas à ficha oficial. Nenhuma ficha pública confirmada em 28/12/2026. [QR Codes e evidências](marketing/kit/README.md) em Android emulado e perfis móveis WebKit e Chromium. Faltam leitura pelas câmeras físicas e validação da nova interface em produção. |
 | DEM-131 | Transversal | P1 | Aberta | MKT-08 · Oferecer indicação da página pública pelo compartilhamento nativo e cópia do link. Distinguir indicação de convite e de acesso a repertório (DEM-120). |
 | DEM-132 | Web | P1 | Aberta | MKT-09 · Publicar ajuda com tutoriais de primeiro repertório, transposição, convite e modo músico, acessíveis pelo celular. |
 | DEM-133 | Web | P1 | Aberta | MKT-10 · Validar termos de busca e publicar guias sobre repertório, ensaio e transposição com links para começar. Manter a Biblioteca restrita. |

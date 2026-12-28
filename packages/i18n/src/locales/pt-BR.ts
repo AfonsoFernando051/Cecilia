@@ -1909,7 +1909,12 @@ export const ptBR = {
         answer: 'Não. O Cecília abre no navegador do celular, do tablet e do computador.',
       },
     ],
-    startTitle: 'Comece pelo próximo domingo',
+    startTitle: 'Acesse o Cecília',
+    accessOptions: 'Ver opções de acesso',
+    browserHint: 'Use no celular, tablet ou computador pelo navegador, sem instalar nada.',
+    browserAccess: 'Entrar pelo navegador',
+    googlePlay: 'Google Play',
+    appStore: 'App Store',
   },
   onboarding: {
     label: 'Conheça o Cecília',
