@@ -25,15 +25,15 @@ const CHORD_SHEET = buildTextPdf([
 ]);
 
 const editor = () => screen.findByLabelText('Cifra em ChordPro') as Promise<HTMLTextAreaElement>;
-const pdfInput = () => screen.getByLabelText('Importar de PDF');
+const fileInput = () => screen.getByLabelText('Importar arquivo');
 
-describe('PDF import in the chord editor', () => {
+describe('sheet import in the chord editor', () => {
   it('fills the editor with the converted chord sheet and its key', async () => {
     const user = userEvent.setup();
     await renderApp(<ChordEditorScreen />);
     await editor();
 
-    await user.upload(pdfInput(), pdfFile(CHORD_SHEET));
+    await user.upload(fileInput(), pdfFile(CHORD_SHEET));
 
     expect(
       await screen.findByText(/Cifra importada de "canto.pdf". Confira acordes e letra/),
@@ -50,7 +50,7 @@ describe('PDF import in the chord editor', () => {
     await renderApp(<ChordEditorScreen />);
     await editor();
 
-    await user.upload(pdfInput(), pdfFile(buildTextPdf(['Luz do dia', 'Paz na terra'])));
+    await user.upload(fileInput(), pdfFile(buildTextPdf(['Luz do dia', 'Paz na terra'])));
 
     expect(await screen.findByText(/Nenhum acorde reconhecido em "canto.pdf"/)).toBeTruthy();
     expect((await editor()).value).toBe('Luz do dia\nPaz na terra');
@@ -61,7 +61,7 @@ describe('PDF import in the chord editor', () => {
     await renderApp(<ChordEditorScreen />);
     fireEvent.change(await editor(), { target: { value: '[G]Rascunho' } });
 
-    await user.upload(pdfInput(), pdfFile(buildPasswordProtectedPdf(), 'senha.pdf'));
+    await user.upload(fileInput(), pdfFile(buildPasswordProtectedPdf(), 'senha.pdf'));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
       '"senha.pdf" está protegido por senha. Remova a proteção e tente de novo.',
@@ -74,7 +74,7 @@ describe('PDF import in the chord editor', () => {
     await renderApp(<NewVersionScreen songId={MOCK_IDS.songs.morningLight} />);
     const before = (await editor()).value;
     const keyBefore = (screen.getByLabelText('Tom original') as HTMLSelectElement).value;
-    await user.upload(pdfInput(), pdfFile(CHORD_SHEET));
+    await user.upload(fileInput(), pdfFile(CHORD_SHEET));
     await screen.findByText(/Cifra importada/);
 
     await user.click(screen.getByRole('button', { name: 'Desfazer importação' }));
@@ -90,7 +90,7 @@ describe('PDF import in the chord editor', () => {
     await user.type(screen.getByLabelText('Título'), 'Canção Nova');
     await user.type(screen.getByLabelText('Artista ou autor'), 'Autor fictício');
     await user.click(screen.getByRole('checkbox', { name: /Declaro que tenho autorização/ }));
-    await user.upload(pdfInput(), pdfFile(CHORD_SHEET));
+    await user.upload(fileInput(), pdfFile(CHORD_SHEET));
     await screen.findByText(/Cifra importada/);
     await user.click(screen.getByRole('button', { name: 'Enviar para moderação' }));
     await screen.findByText(/Envio registrado/);
@@ -107,11 +107,36 @@ describe('PDF import in the chord editor', () => {
   it('stops offering the undo once the imported text is edited', async () => {
     const user = userEvent.setup();
     await renderApp(<ChordEditorScreen />);
-    await user.upload(pdfInput(), pdfFile(CHORD_SHEET));
+    await user.upload(fileInput(), pdfFile(CHORD_SHEET));
     await screen.findByText(/Cifra importada/);
 
     fireEvent.change(await editor(), { target: { value: '[A]Texto revisado' } });
 
     expect(screen.queryByRole('button', { name: 'Desfazer importação' })).toBeNull();
+  });
+
+  it('fills a new song from a ChordPro file, with title, artist and key (RF49)', async () => {
+    const user = userEvent.setup();
+    await renderApp(<ChordEditorScreen />);
+    await editor();
+    const source = '{title: Canto Fictício}\n{artist: Autor Um}\n{key: D}\n[D]Luz do [A]dia';
+
+    await user.upload(fileInput(), new File([source], 'canto.cho'));
+
+    expect(await screen.findByText(/Cifra importada de "canto.cho"/)).toBeTruthy();
+    expect((await editor()).value).toBe('[D]Luz do [A]dia');
+    expect((screen.getByLabelText('Título') as HTMLInputElement).value).toBe('Canto Fictício');
+    expect((screen.getByLabelText('Artista ou autor') as HTMLInputElement).value).toBe('Autor Um');
+    expect((screen.getByLabelText('Tom original') as HTMLSelectElement).value).toBe('D');
+  });
+
+  it('refuses a file of another type, even when the browser lets it through', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    await renderApp(<ChordEditorScreen />);
+    await editor();
+
+    await user.upload(fileInput(), new File(['x'], 'foto.png', { type: 'image/png' }));
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/não é de um tipo aceito/);
   });
 });

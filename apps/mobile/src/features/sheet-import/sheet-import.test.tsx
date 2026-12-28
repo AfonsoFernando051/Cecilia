@@ -8,6 +8,7 @@ jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 
 const mockFile = {
   base64: jest.fn(async () => 'JVBERg=='),
+  bytes: jest.fn(async () => new TextEncoder().encode('{title: Canto}\n{key: D}\n[D]Luz')),
   delete: jest.fn(),
   size: 1_000,
 };
@@ -15,6 +16,7 @@ jest.mock('expo-file-system', () => ({
   File: class {
     size = mockFile.size;
     base64 = () => mockFile.base64();
+    bytes = () => mockFile.bytes();
     delete = () => mockFile.delete();
   },
 }));
@@ -42,14 +44,14 @@ const run = (text: string, y: number) => ({ text, page: 1, x: 72, y, width: 80, 
 const SHEET: PdfReadResult = { runs: [run('G', 72), run('Luz que brilha', 84)] };
 
 const pick = jest.mocked(DocumentPicker.getDocumentAsync);
-const chosen = (size = 1_000) =>
+const chosen = (size = 1_000, name = 'hino.pdf') =>
   pick.mockResolvedValue({
     canceled: false,
-    assets: [{ uri: 'file:///cache/hino.pdf', name: 'hino.pdf', size, lastModified: 0 }],
+    assets: [{ uri: `file:///cache/${name}`, name, size, lastModified: 0 }],
   });
 
 const editorText = () => screen.getByLabelText('Cifra em ChordPro').props.value as string;
-const importPdf = () => fireEvent.press(screen.getByRole('button', { name: 'Importar de PDF' }));
+const importSheet = () => fireEvent.press(screen.getByRole('button', { name: 'Importar arquivo' }));
 
 beforeEach(async () => {
   jest.clearAllMocks();
@@ -61,17 +63,38 @@ beforeEach(async () => {
 
 afterEach(() => jest.useRealTimers());
 
-describe('PDF import in the app', () => {
+describe('sheet import in the app', () => {
   it('fills the editor with the sheet read on the device', async () => {
-    await importPdf();
+    await importSheet();
 
     expect(await screen.findByText(/Cifra importada de "hino.pdf"/)).toBeTruthy();
     expect(editorText()).toBe('[G]Luz que brilha');
-    expect(pick).toHaveBeenCalledWith({ type: 'application/pdf', copyToCacheDirectory: true });
+    expect(pick).toHaveBeenCalledWith({ type: '*/*', copyToCacheDirectory: true });
+  });
+
+  it('reads a ChordPro file, without the PDF reader (RF49)', async () => {
+    chosen(1_000, 'canto.cho');
+
+    await importSheet();
+
+    expect(await screen.findByText(/Cifra importada de "canto.cho"/)).toBeTruthy();
+    expect(editorText()).toBe('[D]Luz');
+    expect(screen.getByLabelText('Título').props.value).toBe('Canto');
+    expect(mockReaderRenders).toBe(0);
+    expect(mockFile.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a file of another type, and removes its copy', async () => {
+    chosen(1_000, 'foto.png');
+
+    await importSheet();
+
+    expect(await screen.findByText(/"foto.png" não é de um tipo aceito/)).toBeTruthy();
+    expect(mockFile.delete).toHaveBeenCalledTimes(1);
   });
 
   it('removes the copy of the file kept in the cache', async () => {
-    await importPdf();
+    await importSheet();
 
     await screen.findByText(/Cifra importada/);
     expect(mockFile.delete).toHaveBeenCalledTimes(1);
@@ -79,7 +102,7 @@ describe('PDF import in the app', () => {
 
   it('can be undone while nothing was edited', async () => {
     await fireEvent.changeText(screen.getByLabelText('Cifra em ChordPro'), '[D]Antes');
-    await importPdf();
+    await importSheet();
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Desfazer importação' }));
 
@@ -88,7 +111,7 @@ describe('PDF import in the app', () => {
   });
 
   it('is no longer offered to be undone after an edit', async () => {
-    await importPdf();
+    await importSheet();
     await screen.findByRole('button', { name: 'Desfazer importação' });
 
     await fireEvent.changeText(screen.getByLabelText('Cifra em ChordPro'), '[D]Depois');
@@ -98,7 +121,7 @@ describe('PDF import in the app', () => {
 
   it('brings back what was typed while the file was being read', async () => {
     mockResult = null;
-    await importPdf();
+    await importSheet();
     await fireEvent.changeText(screen.getByLabelText('Cifra em ChordPro'), '[C]Digitada');
 
     await act(async () => mockAnswer(SHEET));
@@ -109,7 +132,7 @@ describe('PDF import in the app', () => {
 
   it('does not send the file to the reader again while the person types', async () => {
     mockResult = null;
-    await importPdf();
+    await importSheet();
 
     await fireEvent.changeText(screen.getByLabelText('Cifra em ChordPro'), '[C]Digitada');
 
@@ -120,7 +143,7 @@ describe('PDF import in the app', () => {
   it('warns, as an alert, when no chord was recognised', async () => {
     mockResult = { runs: [run('Só letra', 72)] };
 
-    await importPdf();
+    await importSheet();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/Nenhum acorde reconhecido/);
   });
@@ -128,7 +151,7 @@ describe('PDF import in the app', () => {
   it('does nothing when the choice is cancelled', async () => {
     pick.mockResolvedValue({ canceled: true, assets: null });
 
-    await importPdf();
+    await importSheet();
 
     expect(editorText()).toBe('');
     expect(mockFile.base64).not.toHaveBeenCalled();
@@ -138,7 +161,7 @@ describe('PDF import in the app', () => {
   it('explains a protected file and still removes the copy', async () => {
     mockResult = { failure: 'protected' };
 
-    await importPdf();
+    await importSheet();
 
     expect(await screen.findByText(/protegido por senha/)).toBeTruthy();
     expect(mockFile.delete).toHaveBeenCalled();
@@ -147,7 +170,7 @@ describe('PDF import in the app', () => {
   it('refuses a file over 5 MB without reading it', async () => {
     chosen(6 * 1024 * 1024);
 
-    await importPdf();
+    await importSheet();
 
     expect(await screen.findByText(/passa de 5 MB/)).toBeTruthy();
     expect(mockFile.base64).not.toHaveBeenCalled();
@@ -159,7 +182,7 @@ describe('PDF import in the app', () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate'] });
     mockResult = null;
 
-    await importPdf();
+    await importSheet();
     await act(async () => {
       await jest.advanceTimersByTimeAsync(30_000);
     });
@@ -170,7 +193,7 @@ describe('PDF import in the app', () => {
   it('says when the device files cannot be opened', async () => {
     pick.mockRejectedValue(new Error('sem seletor'));
 
-    await importPdf();
+    await importSheet();
 
     expect(await screen.findByText(/Não foi possível abrir os arquivos/)).toBeTruthy();
   });
