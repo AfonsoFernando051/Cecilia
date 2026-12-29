@@ -930,6 +930,18 @@
     width: auto;
     padding-inline-end: 0.5ch;
   }
+  /* Modo Baixo: a nota do baixo se destaca por peso, cor e sublinhado (BR68). */
+  .bass-chord {
+    color: var(--mm-muted-foreground);
+    font-weight: 400;
+  }
+  .bass-note {
+    color: var(--mm-chord);
+    font-weight: 800;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 2px;
+  }
   .chord-lyric {
     display: block;
     min-height: 1.5em;

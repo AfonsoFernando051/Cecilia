@@ -1,30 +1,18 @@
-import { DIAGRAM_FRETS, type ChordDiagram } from '@missa/chords';
+import type { ChordDiagram } from '@missa/chords';
+import { fretboardGrid, type FretboardGrid } from './fretboard-grid';
 
 /** Medidas em unidades do SVG; cada app escolhe o tamanho na tela. */
-const STRING_GAP = 12;
-const FRET_GAP = 15;
-/** Espaço à esquerda para o número da casa inicial. */
-const LEFT = 14;
 const TOP = 4;
-const RIGHT = 6;
 const MARKER_GAP = 10;
 const BOTTOM = 6;
 const DOT_RADIUS = 5;
 const BARRE_HEIGHT = 7;
 
-export interface ChordDiagramLayout {
-  readonly width: number;
+export interface ChordDiagramLayout extends Pick<
+  FretboardGrid,
+  'width' | 'strings' | 'frets' | 'baseFretLabel'
+> {
   readonly height: number;
-  /** Cordas verticais, da mais grave à mais aguda. */
-  readonly strings: readonly { readonly x: number; readonly y1: number; readonly y2: number }[];
-  /** Linhas das casas; a primeira é o nut quando o desenho começa na primeira casa. */
-  readonly frets: readonly {
-    readonly y: number;
-    readonly x1: number;
-    readonly x2: number;
-    readonly nut: boolean;
-  }[];
-  readonly baseFretLabel: { readonly x: number; readonly y: number; readonly text: string } | null;
   readonly barre: {
     readonly x1: number;
     readonly x2: number;
@@ -47,29 +35,18 @@ export interface ChordDiagramLayout {
 
 /** Posição de cada elemento do desenho, igual na web e no app. */
 export function chordDiagramLayout(diagram: ChordDiagram): ChordDiagramLayout {
-  const count = diagram.strings.length;
-  const gridWidth = (count - 1) * STRING_GAP;
-  const gridBottom = TOP + DIAGRAM_FRETS * FRET_GAP;
-  const stringX = (index: number) => LEFT + index * STRING_GAP;
-  const fretCenter = (fret: number) => TOP + (fret - diagram.baseFret + 0.5) * FRET_GAP;
-  const markerY = gridBottom + MARKER_GAP;
+  const { bottom, stringX, fretCenter, ...grid } = fretboardGrid({
+    stringCount: diagram.strings.length,
+    baseFret: diagram.baseFret,
+    top: TOP,
+  });
+  const markerY = bottom + MARKER_GAP;
   const bassIndex = diagram.strings.findIndex((string) => string.kind !== 'muted');
   const { barre } = diagram;
 
   return {
-    width: LEFT + gridWidth + RIGHT,
+    ...grid,
     height: markerY + BOTTOM,
-    strings: diagram.strings.map((_, index) => ({ x: stringX(index), y1: TOP, y2: gridBottom })),
-    frets: Array.from({ length: DIAGRAM_FRETS + 1 }, (_, line) => ({
-      y: TOP + line * FRET_GAP,
-      x1: LEFT,
-      x2: LEFT + gridWidth,
-      nut: line === 0 && diagram.baseFret === 1,
-    })),
-    baseFretLabel:
-      diagram.baseFret === 1
-        ? null
-        : { x: LEFT / 2, y: fretCenter(diagram.baseFret), text: String(diagram.baseFret) },
     barre: barre && {
       x1: stringX(barre.fromString),
       x2: stringX(barre.toString),

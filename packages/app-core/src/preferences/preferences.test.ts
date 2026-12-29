@@ -1,9 +1,68 @@
 import { musicianFontSizes } from '@missa/design-tokens';
-import { act } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { AUTO_SCROLL_SPEEDS, DEFAULT_AUTO_SCROLL_SPEED } from '../musician/auto-scroll';
 import { renderCoreHook } from '../test/render-core-hook';
+import type { ReadingInstrument, ReadingInstrumentStore } from './reading-instrument';
 import { useSongArrangement, usePreferences } from './preferences';
+
+function fakeStore(saved: Promise<ReadingInstrument | null>) {
+  return {
+    read: () => saved,
+    write: vi.fn(async () => undefined),
+  } satisfies ReadingInstrumentStore;
+}
+
+describe('the instrument of the musician mode (BR68)', () => {
+  const open = (readingInstrument?: ReadingInstrumentStore) =>
+    renderCoreHook(usePreferences, { services: { readingInstrument } });
+
+  it('is the guitar until the person chooses, and works without a device store', async () => {
+    const { result } = await open();
+    expect(result.current.instrument).toBe('guitar');
+
+    act(() => result.current.setInstrument('bass-5'));
+
+    expect(result.current.instrument).toBe('bass-5');
+  });
+
+  it('opens with the instrument this device remembers', async () => {
+    const { result } = await open(fakeStore(Promise.resolve('bass-4')));
+
+    await waitFor(() => expect(result.current.instrument).toBe('bass-4'));
+  });
+
+  it('remembers the choice on this device', async () => {
+    const store = fakeStore(Promise.resolve(null));
+    const { result } = await open(store);
+
+    act(() => result.current.setInstrument('bass-4'));
+
+    expect(store.write).toHaveBeenCalledWith('bass-4');
+  });
+
+  it('keeps the choice made before the device answered', async () => {
+    let answer: (value: ReadingInstrument) => void = () => undefined;
+    const { result } = await open(fakeStore(new Promise((resolve) => (answer = resolve))));
+
+    act(() => result.current.setInstrument('bass-5'));
+    await act(async () => answer('bass-4'));
+
+    expect(result.current.instrument).toBe('bass-5');
+  });
+
+  it('keeps reading when the device neither reads nor writes', async () => {
+    const store: ReadingInstrumentStore = {
+      read: () => Promise.reject(new Error('bloqueado')),
+      write: () => Promise.reject(new Error('bloqueado')),
+    };
+    const { result } = await open(store);
+
+    await act(async () => result.current.setInstrument('bass-4'));
+
+    expect(result.current.instrument).toBe('bass-4');
+  });
+});
 
 describe('usePreferences', () => {
   it('starts at 18 px with chords and a dark musician theme', async () => {

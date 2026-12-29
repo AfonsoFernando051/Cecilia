@@ -24,6 +24,15 @@ export {
   type Finger,
 } from './diagram/chord-diagram';
 export { songChordDiagrams, type SongChordDiagram } from './diagram/song-chord-diagrams';
+export {
+  bassDiagram,
+  type BassDegree,
+  type BassDiagram,
+  type BassInstrument,
+  type BassNote,
+} from './bass/bass-diagram';
+export { bassNoteParts, type BassNoteParts } from './bass/bass-note';
+export { songBassDiagrams, type SongBassDiagram } from './bass/song-bass-diagrams';
 export { openShapeCapos } from './capo';
 export { clickBar, clicksWav, type Pulse } from './tone/clicks';
 export { synthesizeTones, tonesFrom, tonesWav, type Tone } from './tone/tones';
