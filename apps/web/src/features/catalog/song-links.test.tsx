@@ -1,4 +1,5 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
+import { shareBrands } from '@missa/app-core';
 import type { SongLinks } from '@missa/domain';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -38,6 +39,19 @@ describe('listening to a song from the library', () => {
     expect(screen.getByRole('button', { name: 'Abrir no YouTube' })).toBeTruthy();
     expect(tab.location.replace).toHaveBeenCalledWith(SPOTIFY);
     expect(screen.queryByRole('checkbox', { name: 'Modo ensaio' })).toBeNull();
+  });
+
+  it('shows the icon of each service beside its name', async () => {
+    await library(users.bruno);
+
+    for (const [name, brand] of [
+      ['Abrir no YouTube', shareBrands.youtube],
+      ['Abrir no Spotify', shareBrands.spotify],
+    ] as const) {
+      const icon = screen.getByRole('button', { name }).querySelector('svg');
+      expect(icon?.getAttribute('aria-hidden')).toBe('true');
+      expect(icon?.querySelector('path')?.getAttribute('d')).toBe(brand.path);
+    }
   });
 
   it('shows nothing about listening when the song has no link', async () => {

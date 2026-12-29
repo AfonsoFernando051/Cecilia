@@ -1,9 +1,10 @@
 import { useListenLinks, useMessages } from '@missa/app-core';
 import type { SongLinks } from '@missa/domain';
-import { ExternalLink, Play } from 'lucide-react-native';
+import { Play } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useTheme } from '../theme/theme';
 import { ActionSheetButton } from './action-sheet';
+import { brandIcons } from './brand-icons';
 import { Muted } from './text';
 
 interface ListenSheetProps {
@@ -30,7 +31,7 @@ export function ListenSheet({ links, songTitle }: ListenSheetProps) {
         actions={listen.actions.map((action) => ({
           label: action.label,
           accessibilityLabel: action.nameFor(songTitle),
-          icon: ExternalLink,
+          icon: brandIcons[action.provider],
           onSelect: () => void action.open(),
         }))}
       />

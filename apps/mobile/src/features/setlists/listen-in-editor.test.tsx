@@ -24,6 +24,7 @@ describe('listening while preparing a setlist', () => {
     expect(
       screen.getByRole('button', { name: 'Abrir Aclamação de Exemplo no Spotify' }),
     ).toBeTruthy();
+    expect(screen.getByTestId('brand-spotify')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Ouvir Perdão/ })).toBeNull();
   });
 });

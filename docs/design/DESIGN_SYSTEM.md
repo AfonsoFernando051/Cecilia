@@ -19,7 +19,7 @@ A Cecília tem neutros próprios: marfim e marinho no claro (dourado só como de
 - A marca usa `logoBackground` e `logoMark`: seguem a paleta e não mudam entre claro e escuro.
 - Interface em Inter; letra e acordes da cifra em JetBrains Mono. As fontes são empacotadas com os apps.
 - Botões e campos com raio de 10 px; cartões e painéis com 16 px, borda e sem sombra. Sombra só em sobreposições.
-- Alvos de toque de 44 px ou mais; ícones Lucide com traço 1,75. Nos botões de compartilhar, WhatsApp, Telegram e Instagram usam o ícone da marca, na cor dela, ao lado do nome.
+- Alvos de toque de 44 px ou mais; ícones Lucide com traço 1,75. Nos botões de compartilhar, WhatsApp, Telegram e Instagram usam o ícone da marca, na cor dela, ao lado do nome; o mesmo vale para YouTube e Spotify em "Abrir no YouTube" e "Abrir no Spotify".
 - Listas de opções (`select`) usam a seta do app, o chevron do Lucide de 20 px na cor do texto secundário, a 12 px da borda direita: a mesma distância do texto à esquerda. A seta do navegador ficava colada à borda. O controle de tom (`key-value`) continua sem seta.
 - Momento litúrgico em estilo de rubrica (`rubric`). Tom alterado no evento destacado com `keyChanged`.
 

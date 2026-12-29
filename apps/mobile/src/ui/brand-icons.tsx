@@ -19,6 +19,8 @@ export const brandIcons: Readonly<Record<ShareBrand, ButtonIcon>> = {
   telegram: brandIcon('telegram'),
   instagram: brandIcon('instagram'),
   facebook: brandIcon('facebook'),
+  youtube: brandIcon('youtube'),
+  spotify: brandIcon('spotify'),
 };
 
 export const WhatsAppIcon = brandIcons.whatsApp;
