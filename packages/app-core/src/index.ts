@@ -349,6 +349,7 @@ export {
   type MetronomePlayer,
   type MetronomeSound,
 } from './metronome/use-metronome';
+export { officialProfiles } from './official-profiles';
 export { presentationUrl } from './presentation-url';
 export { useRoster, type RosterController } from './rosters/use-roster';
 export { useExpiringAnswers } from './rosters/use-expiring-answers';

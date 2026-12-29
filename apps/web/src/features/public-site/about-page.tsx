@@ -8,6 +8,7 @@ import {
   Users,
   CalendarDays,
   ChevronDown,
+  Download,
   ListMusic,
   Mic,
   Music,
@@ -16,7 +17,9 @@ import { ButtonLink } from '../../components/ui/button';
 import { LegalLinks } from '../legal/legal-links';
 import { LISTS_PATH } from '../song-lists/list-address';
 import { tunerEnabled } from '../tuner/tuner-enabled';
+import { androidApp } from './android-app';
 import { DevicePreview } from './device-preview';
+import { FollowCecilia } from './follow-cecilia';
 import { GuideLinks } from './guide-links';
 import { RecommendCecilia } from './recommend-cecilia';
 
@@ -76,6 +79,7 @@ export function AboutPage() {
         <Questions />
         <Access />
         <RecommendCecilia labels={t.recommend} />
+        <FollowCecilia labels={t.follow} />
         <LegalLinks labels={t.legal} />
       </div>
     </main>
@@ -83,7 +87,10 @@ export function AboutPage() {
 }
 
 function Access() {
-  const google = process.env.NEXT_PUBLIC_GOOGLE_PLAY_URL;
+  const android = androidApp(
+    process.env.NEXT_PUBLIC_GOOGLE_PLAY_URL,
+    process.env.NEXT_PUBLIC_ANDROID_APK_URL,
+  );
   const apple = process.env.NEXT_PUBLIC_APP_STORE_URL;
   return (
     <section
@@ -102,9 +109,15 @@ function Access() {
         <ButtonLink href="/sign-up" variant="outline" size="lg">
           {t.auth.createAccount}
         </ButtonLink>
-        {google === 'https://play.google.com/store/apps/details?id=br.com.cecilia' && (
-          <ButtonLink href={google} variant="outline" size="lg">
+        {android.from === 'store' && (
+          <ButtonLink href={android.url} variant="outline" size="lg">
             {t.about.googlePlay}
+          </ButtonLink>
+        )}
+        {android.from === 'apk' && (
+          <ButtonLink href={android.url} variant="outline" size="lg">
+            <Download aria-hidden="true" />
+            {t.about.androidApk}
           </ButtonLink>
         )}
         {apple &&
@@ -114,6 +127,12 @@ function Access() {
             </ButtonLink>
           )}
       </div>
+      {android.from === 'apk' && (
+        <p className="max-w-prose text-sm text-muted-foreground">{t.about.androidApkHint}</p>
+      )}
+      {android.from !== 'store' && (
+        <p className="text-sm text-muted-foreground">{t.about.googlePlaySoon}</p>
+      )}
     </section>
   );
 }

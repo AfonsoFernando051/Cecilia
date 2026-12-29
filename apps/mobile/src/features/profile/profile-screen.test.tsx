@@ -1,6 +1,6 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert, Platform, Share } from 'react-native';
+import { Alert, Linking, Platform, Share } from 'react-native';
 import { router } from '../../test/router-mock';
 import { renderApp } from '../../test/render-app';
 import { ProfileScreen } from './profile-screen';
@@ -304,5 +304,24 @@ describe('public recommendation', () => {
     await fireEvent.press(copy);
     expect(await screen.findByText(/Não foi possível copiar/)).toBeTruthy();
     expect(screen.getByText(url).props.selectable).toBe(true);
+  });
+});
+
+describe('official profiles', () => {
+  afterEach(() => jest.restoreAllMocks());
+  it.each([
+    ['Instagram', 'https://www.instagram.com/appcecilia2027/'],
+    ['Facebook', 'https://www.facebook.com/profile.php?id=61598331233967'],
+  ])('opens the official %s', async (name, url) => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderApp(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name }));
+    expect(open).toHaveBeenCalledWith(url);
+  });
+  it('shows the address when it cannot be opened', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no app'));
+    await renderApp(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Instagram' }));
+    expect(await screen.findByText(/https:\/\/www\.instagram\.com\/appcecilia2027/)).toBeTruthy();
   });
 });

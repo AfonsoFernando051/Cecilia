@@ -1998,6 +1998,11 @@ export const ptBR = {
     copyFailed: 'Não foi possível copiar. Selecione o endereço acima e copie manualmente.',
     shareFailed: 'Não foi possível compartilhar. Tente copiar o link.',
   },
+  follow: {
+    title: 'Acompanhe o Cecília',
+    note: 'Novidades do app e dicas para o ensaio e a missa.',
+    openFailed: (url: string) => `Não foi possível abrir. O endereço é ${url}`,
+  },
   capoCalculator: {
     title: 'Calculadora de capotraste online',
     description:
@@ -2272,6 +2277,10 @@ export const ptBR = {
     browserHint: 'Use no celular, tablet ou computador pelo navegador, sem instalar nada.',
     browserAccess: 'Entrar pelo navegador',
     googlePlay: 'Google Play',
+    googlePlaySoon: 'Em breve na Google Play.',
+    androidApk: 'Baixar para Android (APK)',
+    androidApkHint:
+      'Ao abrir o arquivo, o Android pede para permitir a instalação por esta fonte. O app instalado assim não se atualiza sozinho: volte aqui para baixar a versão nova.',
     appStore: 'App Store',
   },
   onboarding: {

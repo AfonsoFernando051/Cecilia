@@ -14,7 +14,7 @@ describe('message share links', () => {
 });
 
 describe('share brands', () => {
-  it.each(['whatsApp', 'telegram', 'instagram'] as const)(
+  it.each(['whatsApp', 'telegram', 'instagram', 'facebook'] as const)(
     'has the icon and the color of %s',
     (brand) => {
       expect(shareBrands[brand].path).toMatch(/^M[\d.]/);
