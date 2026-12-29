@@ -139,5 +139,7 @@ jobs:
           docker build -t copia -f ops/backup/Dockerfile .
           docker run --rm copia sh -c 'pg_dump --version && age --version && rclone version && bash -n /usr/local/bin/backup.sh'
       - run: >-
-          docker build -f apps/web/Dockerfile
+          docker build -t web -f apps/web/Dockerfile
           --build-arg API_PROXY_TARGET=http://api.internal:3001 .
+      # O Next guarda em disco as consultas públicas; o usuário do servidor precisa poder gravar.
+      - run: docker run --rm web sh -c 'mkdir -p apps/web/.next/cache/fetch-cache && touch apps/web/.next/cache/fetch-cache/teste'

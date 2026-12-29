@@ -21,5 +21,7 @@ WORKDIR /app
 COPY --from=build /repo/apps/web/.next/standalone ./
 COPY --from=build /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build /repo/apps/web/public ./apps/web/public
+# Só o cache das consultas públicas é gravável; o resto do app fica com o root.
+RUN install -d -o node -g node apps/web/.next/cache
 USER node
 CMD ["node", "apps/web/server.js"]
