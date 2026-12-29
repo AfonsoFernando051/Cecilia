@@ -4,7 +4,7 @@
 
 Escrita em 28/12/2026, a partir do pedido do usuário. Código conferido em `4b1601a`.
 
-Os identificadores abaixo (BR63 a BR66, RF54 a RF56, ADR-056, DEM-148 a DEM-153) eram os próximos livres nesse commit e não estão reservados. Confira antes de usar.
+Os identificadores abaixo (BR64 a BR67, RF54 a RF56, ADR-056, DEM-150 a DEM-155) eram os próximos livres em 28/12/2026, depois do tipo de evento Casamento, e não estão reservados. Confira antes de usar.
 
 ## 1. Objetivo
 
@@ -58,7 +58,7 @@ A coordenação toca em "Montar repertório" num evento de missa e recebe um ras
 
 ## 4. Regras de negócio
 
-### BR63 — Montagem
+### BR64 — Montagem
 
 1. Vale só para evento do tipo missa, agendado, no espaço de um ministério ou no espaço pessoal. Pede a mesma capacidade de editar o repertório (BR02), conferida no servidor. Convidado (BR62) não monta.
 2. A proposta entra como edição local do rascunho. Só vai ao servidor quando a pessoa salva.
@@ -70,7 +70,7 @@ A coordenação toca em "Montar repertório" num evento de missa e recebe um ras
 8. As mesmas entradas geram sempre a mesma proposta. Cada música traz os motivos da escolha.
 9. Esta regra amplia a BR09 e mantém a escolha determinística, sem IA.
 
-### BR64 — Critério de cada momento
+### BR65 — Critério de cada momento
 
 Primeiro ficam só as conhecidas. Depois, cada critério desempata o anterior.
 
@@ -89,7 +89,7 @@ Primeiro ficam só as conhecidas. Depois, cada critério desempata o anterior.
 - **Tom e capotraste:** os da última publicação do ministério. Sem ela, o tom original e nenhum capotraste.
 - **Versão:** a última que o ministério publicou, se continuar publicada e servir ao momento e ao tempo. Senão, a principal; se ela também não servir, a primeira por título e id.
 
-### BR65 — Evangelho e temas
+### BR66 — Evangelho e temas
 
 1. Cada data litúrgica com Evangelho cadastrado tem uma citação e de 1 a 4 temas da lista.
 2. Uma pessoa da moderação propõe e outra confere. Quem propôs ou editou por último não pode conferir.
@@ -100,7 +100,7 @@ Primeiro ficam só as conhecidas. Depois, cada critério desempata o anterior.
 7. Marcar ou mudar temas de música ou data gera registro de auditoria.
 8. Temas propostos por IA ficam à parte, identificados, e não valem até um moderador aprovar.
 
-### BR66 — Data usada
+### BR67 — Data usada
 
 1. A data é a local do evento, no fuso dele.
 2. Se o dia tem `evening` e a missa começa a partir do horário de D1, vale a celebração da noite: Evangelho e tempo do dia seguinte. O Glória segue `evening.gloria`.
@@ -161,7 +161,7 @@ A chave é a data, e não o ciclo A, B ou C, porque o calendário do app ainda n
 
 ## 7. API
 
-Atualizar `backend/openapi.yaml`, hoje em 0.43.0.
+Atualizar `backend/openapi.yaml`, hoje em 0.44.0.
 
 | Rota | Uso |
 |---|---|
@@ -186,7 +186,7 @@ Os temas têm rota própria. Assim, um app antigo que grava momentos e tempos em
 }
 ```
 
-- `date` é uma das datas do evento. `mass` é `day`, `evening` ou ausente; ausente, o servidor aplica a BR66.
+- `date` é uma das datas do evento. `mass` é `day`, `evening` ou ausente; ausente, o servidor aplica a BR67.
 - `kept` traz as músicas que já estão no rascunho local, com o momento de cada uma, ou `null`. Os momentos presentes não são preenchidos.
 - `rejected` traz as músicas trocadas nesta sessão da tela, que não voltam.
 
@@ -220,7 +220,7 @@ Os temas têm rota própria. Assim, um app antigo que grava momentos e tempos em
 ```
 
 - `gospel` é nulo sem data conferida.
-- `others` traz até 4 conhecidas, na ordem da BR64. `newForMinistry` traz até 3.
+- `others` traz até 4 conhecidas, na ordem da BR65. `newForMinistry` traz até 3.
 - Motivos e avisos são códigos. O texto fica em `packages/i18n`.
 - Outros avisos: `gospel-not-reviewed`, `calendar-not-reviewed`, `dates-differ`, `no-known-songs`.
 
@@ -311,7 +311,7 @@ Botões, alvos de toque, contraste e leitor de tela seguem o design system. O mo
 1. Escolher 4 domingos e 30 músicas que o usuário conhece.
 2. Cada moderador marca os temas sozinho, sem ver os dos outros.
 3. Comparar. Se menos de 70% das músicas tiverem ao menos um tema igual entre todos, rever a lista. O número é um ponto de partida.
-4. Montar os 4 repertórios à mão, pela BR64.
+4. Montar os 4 repertórios à mão, pela BR65.
 5. Perguntar a quem coordena quantas músicas manteria.
 
 Também contar, em produção, as músicas publicadas por momento e tempo. Momento com poucas opções vira prioridade de cadastro.
@@ -320,14 +320,14 @@ Também contar, em produção, as músicas publicadas por momento e tempo. Momen
 
 | Demanda | Entrega | Depende de |
 |---|---|---|
-| DEM-148 | Teste da seção 11 e decisões D1 a D5 | — |
-| DEM-149 | Temas no domínio, no banco, na API e na moderação | DEM-148 |
-| DEM-150 | Evangelhos: cadastro e conferência | DEM-148 |
-| DEM-151 | `proposeMassSetlist`, histórico, músicas conhecidas e API | DEM-149, DEM-150 |
-| DEM-152 | Telas na web e no app | DEM-151 |
-| DEM-153 | Medição | DEM-152 |
+| DEM-150 | Teste da seção 11 e decisões D1 a D5 | — |
+| DEM-151 | Temas no domínio, no banco, na API e na moderação | DEM-150 |
+| DEM-152 | Evangelhos: cadastro e conferência | DEM-150 |
+| DEM-153 | `proposeMassSetlist`, histórico, músicas conhecidas e API | DEM-151, DEM-152 |
+| DEM-154 | Telas na web e no app | DEM-153 |
+| DEM-155 | Medição | DEM-154 |
 
-A marcação começa assim que DEM-149 e DEM-150 estiverem em produção, enquanto o resto é feito.
+A marcação começa assim que DEM-151 e DEM-152 estiverem em produção, enquanto o resto é feito.
 
 **Condições para lançar**
 
@@ -359,6 +359,6 @@ Leia docs/product/MONTAR_REPERTORIO.md e o AGENTS.md. Não implemente ainda.
 1. Confira se os identificadores BR, RF, ADR e DEM citados continuam livres.
 2. Aponte o que na especificação conflita com o código atual da develop.
 3. Pergunte o que falta decidir em D1 a D5.
-4. Depois das respostas, escreva o ADR-056 e um plano da DEM-149, em etapas pequenas e com TDD.
+4. Depois das respostas, escreva o ADR-056 e um plano da DEM-151, em etapas pequenas e com TDD.
 Não invente citações nem dados litúrgicos: use dados fictícios identificados nos testes.
 ```
