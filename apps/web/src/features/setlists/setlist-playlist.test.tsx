@@ -118,7 +118,9 @@ describe('SetlistSection with a playlist (BR34)', () => {
     });
 
     expect(
-      await screen.findByText(/Missa e retiro pedem momentos: use ensaio, louvor e adoração/),
+      await screen.findByText(
+        /Missa, retiro e casamento pedem momentos: use ensaio, louvor e adoração/,
+      ),
     ).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Repertório' })).toBeNull();
   });

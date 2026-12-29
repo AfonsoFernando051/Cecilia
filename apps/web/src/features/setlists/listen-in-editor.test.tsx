@@ -1,4 +1,5 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
+import { shareBrands } from '@missa/app-core';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -28,6 +29,15 @@ describe('listening while preparing a setlist', () => {
     await user.click(screen.getByRole('button', { name: 'Ouvir Aclamação de Exemplo' }));
     expect(screen.getByRole('button', { name: 'Abrir no Spotify' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Ouvir Perdão/ })).toBeNull();
+  });
+
+  it('shows the icon of the service in the menu', async () => {
+    const user = await editor();
+
+    await user.click(screen.getByRole('button', { name: 'Ouvir Luz da Manhã' }));
+
+    const icon = screen.getByRole('button', { name: 'Abrir no YouTube' }).querySelector('svg');
+    expect(icon?.querySelector('path')?.getAttribute('d')).toBe(shareBrands.youtube.path);
   });
 
   it('offers it as soon as the song is added', async () => {

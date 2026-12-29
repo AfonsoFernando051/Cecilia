@@ -6,6 +6,7 @@ import { useTheme } from 'next-themes';
 import { useId, type ReactNode } from 'react';
 import { LoadingState } from '../../components/states';
 import { usePalette } from '../appearance/use-palette';
+import { FollowCecilia } from '../public-site/follow-cecilia';
 import { RecommendCecilia } from '../public-site/recommend-cecilia';
 import { LeaveAccount } from './leave-account';
 import { LinkRow } from './link-row';
@@ -36,6 +37,7 @@ export function ProfileScreen() {
         <MoreSections />
       </Part>
       <RecommendCecilia labels={t.recommend} />
+      <FollowCecilia labels={t.follow} />
       <LeaveAccount />
     </div>
   );

@@ -1,8 +1,16 @@
-import type { LucideIcon } from 'lucide-react-native';
+import type { ComponentType } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { fonts, useTheme } from '../theme/theme';
 
 export type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'destructive';
+
+/** Um ícone Lucide ou o de uma marca, que tem cor própria. */
+export type ButtonIcon = ComponentType<{
+  readonly testID?: string;
+  readonly size?: number;
+  readonly strokeWidth?: number;
+  readonly color?: string;
+}>;
 
 interface ButtonProps {
   readonly label: string;
@@ -14,7 +22,7 @@ interface ButtonProps {
   readonly expanded?: boolean;
   /** Substitui o rótulo lido pelo leitor de tela. */
   readonly accessibilityLabel?: string;
-  readonly icon?: LucideIcon;
+  readonly icon?: ButtonIcon;
   /** Mostra só o ícone; o rótulo continua acessível. */
   readonly iconOnly?: boolean;
   readonly grow?: boolean;

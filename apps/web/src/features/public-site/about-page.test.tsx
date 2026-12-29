@@ -35,6 +35,54 @@ describe('AboutPage (public presentation)', () => {
       );
     },
   );
+  const apk =
+    'https://github.com/AfonsoFernando051/Cecilia/releases/download/v1.3.0/cecilia-1.3.0.apk';
+  const showAccess = (playUrl: string, apkUrl: string) => {
+    vi.stubEnv('NEXT_PUBLIC_GOOGLE_PLAY_URL', playUrl);
+    vi.stubEnv('NEXT_PUBLIC_ANDROID_APK_URL', apkUrl);
+    render(<AboutPage />);
+    return within(screen.getByRole('region', { name: 'Acesse o Cecília' }));
+  };
+  it('says the Android app is coming to Google Play while there is no store page', () => {
+    const access = showAccess('', '');
+    expect(access.getByText('Em breve na Google Play.')).toBeTruthy();
+    expect(access.queryByRole('link', { name: /APK/ })).toBeNull();
+  });
+  it('offers the APK, with how to install it, until the app is on Google Play', () => {
+    const access = showAccess('', apk);
+    expect(
+      access.getByRole('link', { name: 'Baixar para Android (APK)' }).getAttribute('href'),
+    ).toBe(apk);
+    expect(access.getByText(/não se atualiza sozinho/)).toBeTruthy();
+    expect(access.getByText('Em breve na Google Play.')).toBeTruthy();
+  });
+  it('leaves only Google Play once the store page is configured', () => {
+    const access = showAccess(google, apk);
+    expect(access.getByRole('link', { name: 'Google Play' })).toBeTruthy();
+    expect(access.queryByRole('link', { name: /APK/ })).toBeNull();
+    expect(access.queryByText('Em breve na Google Play.')).toBeNull();
+  });
+  it.each([
+    'http://github.com/AfonsoFernando051/Cecilia/releases/download/v1.3.0/cecilia.apk',
+    'https://github.com/someone/Cecilia/releases/download/v1.3.0/cecilia.apk',
+    'https://github.com/AfonsoFernando051/Cecilia/releases/download/v1.3.0/cecilia.exe',
+    'https://github.com/AfonsoFernando051/Cecilia/releases/download/../x/cecilia.apk',
+  ])('ignores an APK outside the releases of the project (%s)', (url) => {
+    expect(showAccess('', url).queryByRole('link', { name: /APK/ })).toBeNull();
+  });
+  it('links to the official Instagram and Facebook', () => {
+    render(<AboutPage />);
+    const follow = within(screen.getByRole('region', { name: 'Acompanhe o Cecília' }));
+    for (const [name, url] of [
+      ['Instagram', 'https://www.instagram.com/appcecilia2027/'],
+      ['Facebook', 'https://www.facebook.com/profile.php?id=61598331233967'],
+    ] as const) {
+      const link = follow.getByRole('link', { name });
+      expect(link.getAttribute('href')).toBe(url);
+      expect(link.getAttribute('rel')).toContain('noopener');
+      expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    }
+  });
   it('links to four public tutorials with ordered steps and the actual controls', () => {
     render(<AboutPage />);
     const help = screen.getByRole('region', { name: 'Ajuda do Cecília' });

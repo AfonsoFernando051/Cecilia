@@ -1,5 +1,6 @@
 import { LITURGICAL_MOMENTS, type LiturgicalMoment } from '../liturgy/types';
 import { normalizeSearchText } from '../catalog/search';
+import { hasNamedMoments } from '../events/song-scope';
 import type { EventType } from '../events/types';
 import type { SetlistItem } from './types';
 
@@ -64,12 +65,12 @@ export function momentTitle(
 
 type MomentNameError = 'moment-name-not-allowed' | 'liturgical-moment-not-allowed' | 'split-moment';
 
-/** Nomes livres são do retiro, que não usa os momentos da missa (ADR-025). */
+/** Nomes livres são do retiro e do casamento, que não usam os momentos da missa (ADR-025, BR63). */
 export function checkMomentNames(
   type: EventType,
   items: readonly SetlistItem[],
 ): MomentNameError | null {
-  if (type !== 'retreat') {
+  if (!hasNamedMoments(type)) {
     return items.some((item) => item.momentName !== null) ? 'moment-name-not-allowed' : null;
   }
   if (items.some((item) => item.moment !== null)) return 'liturgical-moment-not-allowed';

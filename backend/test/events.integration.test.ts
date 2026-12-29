@@ -150,6 +150,24 @@ describe('creating and reading events', () => {
     });
   });
 
+  it('persists a wedding event without an end date or time (BR63)', async () => {
+    const { admin, ministry } = await ministryWith('Músicos');
+    const response = await create(admin.token, ministry.id, {
+      ...mass,
+      type: 'wedding',
+      title: 'Casamento de teste',
+    });
+
+    expect(response.status).toBe(201);
+    const created = (await response.json()) as MinistryEvent;
+    expect(await read(admin.token, created.id)).toMatchObject({
+      type: 'wedding',
+      title: 'Casamento de teste',
+      endDate: null,
+      endTime: null,
+    });
+  });
+
   it('refuses a type of event that does not exist', async () => {
     const { admin, ministry } = await ministryWith('Músicos');
 

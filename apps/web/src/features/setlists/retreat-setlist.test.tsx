@@ -161,3 +161,32 @@ describe('SetlistSection of a retreat', () => {
     expect(await screen.findAllByText('Adoração')).toHaveLength(2);
   });
 });
+
+describe('SetlistSection of a wedding (BR63)', () => {
+  it('names the moments, with an example of the ceremony, and publishes them', async () => {
+    const user = userEvent.setup();
+    let eventId = '';
+    function Wedding() {
+      return <SetlistSection eventId={eventId} eventType="wedding" date="2027-01-09" />;
+    }
+    const { mock } = await renderApp(<Wedding />, {
+      setup: async (api) => {
+        ({ id: eventId } = await api.client.events.create({
+          ...retreat,
+          type: 'wedding',
+          title: 'Casamento de exemplo',
+          endDate: null,
+        }));
+      },
+    });
+    const name = await screen.findByLabelText('Nome do novo momento');
+    expect(name.getAttribute('placeholder')).toBe('Ex.: Entrada da noiva');
+
+    await addMoment(user, 'Entrada da noiva', 'Luz da Manhã');
+    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+
+    expect(await screen.findByText('Rascunho salvo.')).toBeTruthy();
+    const { draft } = await mock.client.setlists.get(eventId);
+    expect(draft.items.map((item) => item.momentName)).toEqual(['Entrada da noiva']);
+  });
+});

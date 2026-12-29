@@ -8,6 +8,8 @@ primary_region = "gru"
   # Client ID Web do Google: público (ADR-012), o mesmo do segredo GOOGLE_CLIENT_ID da API.
   NEXT_PUBLIC_TUNER = "on"
   NEXT_PUBLIC_GOOGLE_CLIENT_ID = "286219584263-dvpd5fufdngl3nhojg6u5slo8l4jsk16.apps.googleusercontent.com"
+  # O arquivo precisa estar na release antes de publicar (docs/production/GOOGLE_PLAY.md, "APK no site").
+  NEXT_PUBLIC_ANDROID_APK_URL = "https://github.com/AfonsoFernando051/Cecilia/releases/download/v1.3.0/cecilia-1.3.0.apk"
 
 [http_service]
   internal_port = 3000

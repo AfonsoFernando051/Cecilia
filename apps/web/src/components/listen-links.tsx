@@ -2,7 +2,7 @@
 
 import { useListenLinks, useMessages } from '@missa/app-core';
 import type { SongLinks } from '@missa/domain';
-import { ExternalLink } from 'lucide-react';
+import { BrandIcon } from './brand/brand-icon';
 import { Button } from './ui/button';
 
 interface ListenLinksProps {
@@ -27,7 +27,7 @@ export function ListenLinks({ links, songTitle }: ListenLinksProps) {
             aria-label={songTitle && action.nameFor(songTitle)}
             onClick={() => void action.open()}
           >
-            <ExternalLink aria-hidden strokeWidth={1.75} />
+            <BrandIcon brand={action.provider} />
             {action.label}
           </Button>
         ))}

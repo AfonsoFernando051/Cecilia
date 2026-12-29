@@ -1,7 +1,9 @@
 'use client';
 
 import { invitationLink, invitationShareLinks, useMessages } from '@missa/app-core';
+import { Copy } from 'lucide-react';
 import { useState } from 'react';
+import { BrandIcon } from '../../components/brand/brand-icon';
 import { Button, buttonVariants } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
 
@@ -31,6 +33,7 @@ export function InvitationShare({ code }: { code: string }) {
       />
       <div className="flex flex-wrap gap-3">
         <Button variant="outline" onClick={() => void copy(t.copiedLink)}>
+          <Copy aria-hidden size={18} />
           {t.copyLink}
         </Button>
         <a
@@ -39,6 +42,7 @@ export function InvitationShare({ code }: { code: string }) {
           target="_blank"
           rel="noreferrer"
         >
+          <BrandIcon brand="whatsApp" />
           {t.whatsApp}
         </a>
         <a
@@ -47,6 +51,7 @@ export function InvitationShare({ code }: { code: string }) {
           target="_blank"
           rel="noreferrer"
         >
+          <BrandIcon brand="telegram" />
           {t.telegram}
         </a>
         <a
@@ -56,6 +61,7 @@ export function InvitationShare({ code }: { code: string }) {
           rel="noreferrer"
           onClick={() => void copy(t.instagramPaste)}
         >
+          <BrandIcon brand="instagram" />
           {t.instagram}
         </a>
       </div>

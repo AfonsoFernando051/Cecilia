@@ -190,6 +190,7 @@ export {
 export { TOUCH_SLOP_PX } from './musician/use-auto-scroll';
 export { useListenLinks } from './catalog/use-listen-links';
 export { songLink } from './catalog/song-link';
+export { shareBrands, type ShareBrand } from './sharing/share-brands';
 export { messageShareLinks } from './sharing/share-links';
 export {
   sharedSetlistCodeFromFragment,
@@ -348,6 +349,7 @@ export {
   type MetronomePlayer,
   type MetronomeSound,
 } from './metronome/use-metronome';
+export { officialProfiles } from './official-profiles';
 export { presentationUrl } from './presentation-url';
 export { useRoster, type RosterController } from './rosters/use-roster';
 export { useExpiringAnswers } from './rosters/use-expiring-answers';

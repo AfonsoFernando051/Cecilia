@@ -30,6 +30,7 @@ No repertório publicado, toque no título de uma música para abrir o modo mús
 |---|---|
 | Missa | Distribua as músicas pelos momentos. Confira as sugestões com a coordenação. O calendário calculado ainda aguarda revisão litúrgica. |
 | Retiro | Informe o término e dê nomes aos momentos conforme a programação. |
+| Casamento | Dê nomes aos momentos da cerimônia, como a entrada da noiva e as alianças, e escolha as músicas de cada um. |
 | Ensaio, louvor e adoração, resenha/fraternidade ou novena | Organize uma lista livre. Também é possível começar com uma playlist pessoal. Na novena, acrescente as datas dos nove dias ao mesmo evento. |
 
 ### Repetir datas ou copiar a lista?

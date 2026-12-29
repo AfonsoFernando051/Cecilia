@@ -1,4 +1,4 @@
-import { presentationUrl } from '@missa/app-core';
+import { officialProfiles, presentationUrl } from '@missa/app-core';
 import { demoUsers } from '@missa/api-client/mock';
 import { pseudoMessages, ptBR, textsOutsideTheCatalog } from '@missa/i18n';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
@@ -26,6 +26,8 @@ const messages = pseudoMessages(ptBR);
 const DATA = [
   // O endereço da apresentação, igual em qualquer idioma.
   presentationUrl,
+  // Os nomes das redes, iguais em qualquer idioma.
+  ...officialProfiles.map(({ name }) => name),
   ...demoUsers.flatMap((user) => [user.displayName, user.email]),
   'Ministério de Música Exemplo',
   'Coral Jovem Exemplo',
