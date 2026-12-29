@@ -43,9 +43,7 @@ describe('sharing an event (BR62)', () => {
     const sent = new URL(whatsApp.getAttribute('href') ?? '').searchParams.get('text');
     expect(sent).toContain('Convido você para tocar em “Missa das 10h”.\nMissa · ');
     expect(sent).toContain(link);
-    expect(
-      within(dialog).getByRole('link', { name: 'Copiar e abrir Instagram' }),
-    ).toBeTruthy();
+    expect(within(dialog).getByRole('link', { name: 'Copiar e abrir Instagram' })).toBeTruthy();
     expect((await mock.client.guests.of(events.sundayMass)).activeLinks).toBe(1);
   });
 
