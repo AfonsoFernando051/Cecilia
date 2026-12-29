@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { shareBrands } from './share-brands';
 import { messageShareLinks } from './share-links';
 
 describe('message share links', () => {
@@ -10,4 +11,14 @@ describe('message share links', () => {
     expect(new URL(share.telegram).searchParams.get('url')).toBe(link);
     expect(new URL(share.telegram).searchParams.get('text')).toBe('Veja esta música');
   });
+});
+
+describe('share brands', () => {
+  it.each(['whatsApp', 'telegram', 'instagram'] as const)(
+    'has the icon and the color of %s',
+    (brand) => {
+      expect(shareBrands[brand].path).toMatch(/^M[\d.]/);
+      expect(shareBrands[brand].color).toMatch(/^#[0-9A-F]{6}$/);
+    },
+  );
 });
