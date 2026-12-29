@@ -77,6 +77,7 @@ A página de apresentação mantém o cadastro e a entrada pelo navegador em `/a
 A consulta brasileira de `br.com.cecilia` retornou 404 na Google Play e zero resultados na Apple. Manter as duas opções sem configuração até confirmar cada ficha pública. Para ativar uma loja, conferir nome, desenvolvedor e identificador do Cecília. Passar a URL oficial sem parâmetros de campanha como argumento do build da web e recompilar.
 
 - `NEXT_PUBLIC_GOOGLE_PLAY_URL` aceita o endereço de detalhes da Google Play com o ID `br.com.cecilia`.
+- `NEXT_PUBLIC_ANDROID_APK_URL` aceita um APK das releases do projeto no GitHub, enquanto não há ficha na Google Play. Ver [APK no site](../../production/GOOGLE_PLAY.md#apk-no-site).
 - `NEXT_PUBLIC_APP_STORE_URL` aceita a ficha brasileira em `apps.apple.com/br/app/` com o ID numérico oficial. O formato não comprova a titularidade.
 - Se uma ficha sair do ar, remover o argumento correspondente e recompilar. Os links não são sondados em tempo real.
 

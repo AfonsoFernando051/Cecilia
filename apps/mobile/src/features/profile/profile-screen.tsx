@@ -7,6 +7,7 @@ import { Rubric } from '../../ui/text';
 import { AppearanceSection } from './appearance-section';
 import { DemoTools } from './demo-tools';
 import { DeviceReminders } from './device-reminders';
+import { FollowCecilia } from './follow-cecilia';
 import { LeaveAccount } from './leave-account';
 import { MoreSections } from './more-sections';
 import { MyMinistries } from './my-ministries';
@@ -45,6 +46,7 @@ export function ProfileScreen() {
             {demo && <DemoTools />}
           </Part>
           <RecommendCecilia />
+          <FollowCecilia />
           <LeaveAccount />
         </View>
       )}

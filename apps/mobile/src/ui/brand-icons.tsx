@@ -14,6 +14,13 @@ function brandIcon(brand: ShareBrand): ButtonIcon {
   };
 }
 
-export const WhatsAppIcon = brandIcon('whatsApp');
-export const TelegramIcon = brandIcon('telegram');
-export const InstagramIcon = brandIcon('instagram');
+export const brandIcons: Readonly<Record<ShareBrand, ButtonIcon>> = {
+  whatsApp: brandIcon('whatsApp'),
+  telegram: brandIcon('telegram'),
+  instagram: brandIcon('instagram'),
+  facebook: brandIcon('facebook'),
+};
+
+export const WhatsAppIcon = brandIcons.whatsApp;
+export const TelegramIcon = brandIcons.telegram;
+export const InstagramIcon = brandIcons.instagram;
