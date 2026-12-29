@@ -560,9 +560,10 @@ describe('isRecurringEventType', () => {
     expect(isRecurringEventType('fellowship')).toBe(true);
   });
 
-  it('does not repeat the retreat nor the novena', () => {
+  it('does not repeat the retreat, the novena nor the wedding', () => {
     expect(isRecurringEventType('retreat')).toBe(false);
     expect(isRecurringEventType('novena')).toBe(false);
+    expect(isRecurringEventType('wedding')).toBe(false);
   });
 });
 

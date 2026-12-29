@@ -7,6 +7,7 @@ import {
   useMessages,
 } from '@missa/app-core';
 import {
+  hasNamedMoments,
   songThemeOfEvent,
   type EventType,
   type LiturgicalDay,
@@ -21,7 +22,7 @@ import { ConfirmButton } from '../../ui/confirm-dialog';
 import { useScreenFooter, useScreenNotice } from '../../ui/screen';
 import { EmptyState, ErrorState } from '../../ui/states';
 import { Muted } from '../../ui/text';
-import { RetreatMoments } from './retreat-moments';
+import { NamedMoments } from './named-moments';
 import { MassMoments, MomentsPanel } from './mass-moments';
 import { SetlistItemRow } from './setlist-item';
 import { SongPicker } from './song-picker';
@@ -157,7 +158,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
           onAddSong={(moment) => setTarget({ moment, momentName: null })}
         />
       )}
-      {eventType !== 'mass' && eventType !== 'retreat' && draft.items.length > 0 && (
+      {eventType !== 'mass' && !hasNamedMoments(eventType) && draft.items.length > 0 && (
         <MomentsPanel>
           {draft.items.map((item, index) => (
             <SetlistItemRow
@@ -172,8 +173,9 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
           ))}
         </MomentsPanel>
       )}
-      {eventType === 'retreat' ? (
-        <RetreatMoments
+      {hasNamedMoments(eventType) ? (
+        <NamedMoments
+          eventType={eventType}
           editor={editor}
           lookup={lookup}
           onAddSong={(momentName) => setTarget({ moment: null, momentName })}

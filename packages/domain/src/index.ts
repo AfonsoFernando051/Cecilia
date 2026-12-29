@@ -99,7 +99,12 @@ export {
 } from './events/recurrence';
 export { locationKey } from './events/location-key';
 export { followsLiturgicalCalendar } from './events/liturgical-scope';
-export { eventAcceptsPlaylist, songThemeOfEvent } from './events/song-scope';
+export {
+  eventAcceptsPlaylist,
+  hasNamedMoments,
+  songThemeOfEvent,
+  type NamedMomentsEvent,
+} from './events/song-scope';
 export {
   checkEventFinish,
   checkEventPeriod,

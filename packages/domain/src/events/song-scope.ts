@@ -10,8 +10,8 @@ export function songThemeOfEvent(type: EventType): SongTheme | undefined {
 }
 
 /**
- * Só o evento de lista livre aceita uma playlist (BR34): a missa pede momentos e o retiro, nomes
- * de momento, e a playlist não os tem.
+ * Só o evento de lista livre aceita uma playlist (BR34): a missa pede momentos, o retiro e o
+ * casamento, nomes de momento, e a playlist não os tem.
  */
 export function eventAcceptsPlaylist(type: EventType): boolean {
   return (
@@ -20,4 +20,11 @@ export function eventAcceptsPlaylist(type: EventType): boolean {
     type === 'fellowship' ||
     type === 'novena'
   );
+}
+
+/** Os tipos em que a equipe dá nome aos momentos (BR17, BR63), no lugar dos da missa. */
+export type NamedMomentsEvent = Extract<EventType, 'retreat' | 'wedding'>;
+
+export function hasNamedMoments(type: EventType): type is NamedMomentsEvent {
+  return type === 'retreat' || type === 'wedding';
 }

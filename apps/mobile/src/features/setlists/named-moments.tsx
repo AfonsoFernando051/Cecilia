@@ -6,6 +6,7 @@ import {
   momentKey,
   normalizeMomentName,
   type MomentGroup,
+  type NamedMomentsEvent,
   type SetlistItem,
 } from '@missa/domain';
 import { ArrowDown, ArrowUp, Pencil } from 'lucide-react-native';
@@ -17,7 +18,8 @@ import { Rubric } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 import { SetlistItemRow } from './setlist-item';
 
-interface RetreatMomentsProps {
+interface NamedMomentsProps {
+  readonly eventType: NamedMomentsEvent;
   readonly editor: SetlistEditorController;
   readonly lookup: (songId: string) => SongLookup;
   /** Abre o catálogo para colocar uma música no momento. */
@@ -25,9 +27,9 @@ interface RetreatMomentsProps {
 }
 
 /** Momentos com nome livre, cada um com quantas músicas precisar (ADR-025). */
-export function RetreatMoments(props: RetreatMomentsProps) {
+export function NamedMoments(props: NamedMomentsProps) {
   const t = useMessages();
-  const { editor, onAddSong } = props;
+  const { eventType, editor, onAddSong } = props;
   const { spacing } = useTheme();
   const groups = groupByMoment(editor.draft.items);
   const [name, setName] = useState('');
@@ -46,7 +48,7 @@ export function RetreatMoments(props: RetreatMomentsProps) {
       ))}
       <TextField
         label={t.setlist.newMomentName}
-        placeholder={t.setlist.newMomentExample}
+        placeholder={t.setlist.newMomentExample[eventType]}
         maxLength={MOMENT_NAME_MAX_LENGTH}
         value={name}
         onChangeText={setName}
@@ -64,7 +66,7 @@ export function RetreatMoments(props: RetreatMomentsProps) {
   );
 }
 
-interface MomentProps extends RetreatMomentsProps {
+interface MomentProps extends NamedMomentsProps {
   readonly group: MomentGroup;
   readonly isFirst: boolean;
   readonly isLast: boolean;
