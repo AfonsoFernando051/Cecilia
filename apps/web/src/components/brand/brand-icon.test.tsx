@@ -19,7 +19,7 @@ describe('icons of the share destinations', () => {
   it.each(screens)('shows the icon beside the name when sharing: %s', async (_, element) => {
     await renderApp(element);
 
-    for (const name of ['WhatsApp', 'Telegram', 'Copiar mensagem e abrir Instagram']) {
+    for (const name of ['WhatsApp', 'Telegram', 'Copiar e abrir Instagram']) {
       const icon = (await screen.findByRole('link', { name })).querySelector('svg');
       expect(icon?.getAttribute('aria-hidden')).toBe('true');
     }

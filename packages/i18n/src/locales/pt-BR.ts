@@ -2933,7 +2933,7 @@ export const ptBR = {
     copyFailed: 'Selecione o link para copiá-lo.',
     whatsApp: 'WhatsApp',
     telegram: 'Telegram',
-    instagram: 'Copiar mensagem e abrir Instagram',
+    instagram: 'Copiar e abrir Instagram',
     instagramPaste: 'Cole a mensagem na conversa do Instagram.',
     shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
   },

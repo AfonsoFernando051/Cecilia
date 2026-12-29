@@ -44,7 +44,7 @@ describe('sharing an event (BR62)', () => {
     expect(sent).toContain('Convido você para tocar em “Missa das 10h”.\nMissa · ');
     expect(sent).toContain(link);
     expect(
-      within(dialog).getByRole('link', { name: 'Copiar mensagem e abrir Instagram' }),
+      within(dialog).getByRole('link', { name: 'Copiar e abrir Instagram' }),
     ).toBeTruthy();
     expect((await mock.client.guests.of(events.sundayMass)).activeLinks).toBe(1);
   });
