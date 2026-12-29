@@ -62,12 +62,13 @@ Seguir as [especificações do Play Console](https://support.google.com/googlepl
 
 Pedido do usuário em 29/12/2026 (DEM-156): oferecer o APK na apresentação enquanto o app está em teste fechado.
 
-1. Usar o APK **assinado pela Google Play**, e não o compilado localmente. No Play Console, abrir o Explorador de pacotes de apps, escolher a versão e, em Downloads, baixar o APK universal assinado. Com outra assinatura, a pessoa teria de desinstalar o app, e perder as cópias offline, para passar à Google Play. O login com Google e a abertura dos links também dependem desse certificado.
-2. Conferir com `apksigner verify --print-certs` que o certificado é o da assinatura do app no console e está em `/.well-known/assetlinks.json`.
-3. Anexar o arquivo à release `vX.Y.Z` no GitHub, com nome como `cecilia-X.Y.Z.apk`, e anotar o SHA-256 na descrição.
-4. Instalar num aparelho limpo a partir do endereço da release. Conferir login, links, afinador e lembretes.
-5. Em `apps/web/fly.production.toml`, em `[build.args]`, definir `NEXT_PUBLIC_ANDROID_APK_URL` com `https://github.com/AfonsoFernando051/Cecilia/releases/download/vX.Y.Z/cecilia-X.Y.Z.apk` e publicar a web. Um endereço fora desse formato é ignorado.
-6. Trocar o arquivo e o endereço a cada versão do app: quem instalou pelo APK não recebe atualização automática.
+1. Ao enviar o AAB para um canal de teste, **desligar a proteção automática nesta versão**: nas melhorias do app bundle, abrir as informações de “Proteção automática” e escolher desativá-la para o lançamento. Com a [verificação do instalador](https://support.google.com/googleplay/android-developer/answer/10183279) ligada, o app instalado pelo site só pede para obtê-lo na Google Play. A versão seguinte volta a ter a proteção: repetir a cada envio enquanto houver APK no site. A 1.2.0 (5), enviada em 28/12/2026, tem a verificação ligada e não serve para o site.
+2. Usar o APK **assinado pela Google Play**, e não o compilado localmente. No Play Console, abrir o Explorador de pacotes de apps, escolher a versão e conferir, em Detalhes, que não há verificação do instalador. Em Downloads, baixar o “APK universal e assinado”. Com outra assinatura, a pessoa teria de desinstalar o app, e perder as cópias offline, para passar à Google Play. O login com Google e a abertura dos links também dependem desse certificado.
+3. Conferir com `apksigner verify --print-certs` que o certificado é o da assinatura do app no console e está em `/.well-known/assetlinks.json`.
+4. Instalar esse arquivo num aparelho sem o Cecília, fora da Google Play. Conferir a abertura, o login, os links, o afinador e os lembretes.
+5. Na release `vX.Y.Z` do GitHub, criada depois da tag, anexar o arquivo com o nome `cecilia-X.Y.Z.apk` e anotar o SHA-256 na descrição.
+6. `NEXT_PUBLIC_ANDROID_APK_URL`, em `[build.args]` de `apps/web/fly.production.toml`, aponta para esse arquivo. Mudar o endereço no mesmo pull request que muda a versão do app. Um endereço fora do formato `https://github.com/AfonsoFernando051/Cecilia/releases/download/vX.Y.Z/ARQUIVO.apk` é ignorado.
+7. **Publicar a web só depois de o endereço abrir.** Quem instalou pelo APK não recebe atualização automática.
 
 Quando a ficha for pública, definir `NEXT_PUBLIC_GOOGLE_PLAY_URL`. O botão da loja substitui o do APK.
 
