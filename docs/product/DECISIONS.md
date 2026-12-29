@@ -191,5 +191,8 @@ O usuário aprovou as cinco regras sugeridas por Claude: monta a escala quem já
 
 Escolhas de Claude ao implementar, ainda sem revisão do usuário: a lista de funções; lembrar 3 dias e 1 dia antes; quem escala a si mesmo já entra como “Vai”; a própria pessoa também vê o seu motivo; o aviso de falta não diz o nome; e quem monta pode trocar alguém até o fim do evento.
 
+## Casamento (28/12/2026)
+O usuário pediu o tipo de evento Casamento (BR63). Escolhas de Claude ao implementar, ainda sem revisão do usuário: momentos com nome dado pela equipe, como no retiro, no lugar da lista livre; sem repetição, sem dia litúrgico e sem começar por uma playlist.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

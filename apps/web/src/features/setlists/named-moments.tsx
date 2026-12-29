@@ -8,6 +8,7 @@ import {
   momentKey,
   normalizeMomentName,
   type MomentGroup,
+  type NamedMomentsEvent,
   type SetlistItem,
 } from '@missa/domain';
 import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react';
@@ -18,7 +19,8 @@ import type { SetlistEditorController, SongLookup } from '@missa/app-core';
 import { SetlistItemRow } from './setlist-item-row';
 import { SongPicker } from './song-picker';
 
-interface RetreatMomentsProps {
+interface NamedMomentsProps {
+  readonly eventType: NamedMomentsEvent;
   readonly editor: SetlistEditorController;
   readonly date: string;
   readonly lookup: (songId: string) => SongLookup;
@@ -26,9 +28,9 @@ interface RetreatMomentsProps {
 }
 
 /** Momentos com nome livre, cada um com quantas músicas precisar (ADR-025). */
-export function RetreatMoments(props: RetreatMomentsProps) {
+export function NamedMoments(props: NamedMomentsProps) {
   const t = useMessages();
-  const { editor, date, newItem } = props;
+  const { eventType, editor, date, newItem } = props;
   const groups = groupByMoment(editor.draft.items);
   const [name, setName] = useState('');
   const typed = normalizeMomentName(name);
@@ -54,7 +56,7 @@ export function RetreatMoments(props: RetreatMomentsProps) {
       <section className="grid justify-items-start gap-2" aria-label={t.setlist.newMoment}>
         <TextField
           label={t.setlist.newMomentName}
-          placeholder={t.setlist.newMomentExample}
+          placeholder={t.setlist.newMomentExample[eventType]}
           maxLength={MOMENT_NAME_MAX_LENGTH}
           value={name}
           onChange={(e) => setName(e.currentTarget.value)}
@@ -79,7 +81,7 @@ export function RetreatMoments(props: RetreatMomentsProps) {
   );
 }
 
-interface MomentProps extends RetreatMomentsProps {
+interface MomentProps extends NamedMomentsProps {
   readonly group: MomentGroup;
   readonly isFirst: boolean;
   readonly isLast: boolean;

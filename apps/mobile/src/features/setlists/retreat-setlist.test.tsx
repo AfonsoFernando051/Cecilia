@@ -6,13 +6,13 @@ import { SetlistSection } from './setlist-section';
 
 const { ministries } = MOCK_IDS;
 
-async function openRetreat() {
+async function openRetreat(type: 'retreat' | 'wedding' = 'retreat') {
   let eventId = '';
   // O ID do evento só existe depois do `setup`; a tela o recebe por uma função.
   function Retreat() {
     return (
       <Screen title="Evento">
-        <SetlistSection eventId={eventId} eventType="retreat" date="2027-01-08" />
+        <SetlistSection eventId={eventId} eventType={type} date="2027-01-08" />
       </Screen>
     );
   }
@@ -20,10 +20,10 @@ async function openRetreat() {
     setup: async (mock) => {
       ({ id: eventId } = await mock.client.events.create({
         ministryId: ministries.parish,
-        type: 'retreat',
+        type,
         title: 'Retiro de exemplo',
         startsAt: '2027-01-08T22:00:00.000Z',
-        endDate: '2027-01-10',
+        endDate: type === 'retreat' ? '2027-01-10' : null,
         endTime: null,
         timezone: 'America/Sao_Paulo',
         location: 'Casa de retiros (fictícia)',
@@ -103,5 +103,18 @@ describe('SetlistSection of a retreat', () => {
     await fireEvent.changeText(screen.getByLabelText('Novo nome de Acolhida'), 'Chegada');
     await press('Salvar nome');
     expect(moments()).toEqual(['Envio', 'Chegada']);
+  });
+});
+
+describe('SetlistSection of a wedding (BR63)', () => {
+  it('names the moments, with an example of the ceremony', async () => {
+    await openRetreat('wedding');
+    expect(screen.getByLabelText('Nome do novo momento').props.placeholder).toBe(
+      'Ex.: Entrada da noiva',
+    );
+
+    await addMoment('Entrada da noiva', 'Luz da Manhã');
+
+    expect(screen.getByTestId('moment-Entrada da noiva')).toBeTruthy();
   });
 });

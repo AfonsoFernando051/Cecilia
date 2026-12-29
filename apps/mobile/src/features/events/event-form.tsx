@@ -121,7 +121,7 @@ export function EventForm(props: EventFormProps) {
         onChange={(field, value) => set(field)(value)}
         fieldRefs={dateFields}
       />
-      {/* O retiro e a novena não se repetem (BR42). */}
+      {/* O retiro, a novena e o casamento não se repetem (BR42). */}
       {isNew && isRecurringEventType(values.type) && (
         <RepeatFields
           date={values.date}

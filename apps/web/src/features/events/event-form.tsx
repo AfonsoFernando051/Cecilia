@@ -18,6 +18,7 @@ import { isApiError } from '@missa/api-client';
 import {
   EVENT_TYPES,
   followsLiturgicalCalendar,
+  hasNamedMoments,
   isRecurringEventType,
   type MinistryEvent,
 } from '@missa/domain';
@@ -111,7 +112,7 @@ export function EventForm({
           placeholder={t.events.titleExample}
         />
         <EventDateFields type={values.type} values={values} errors={errors} onChange={change} />
-        {/* O retiro e a novena não se repetem (BR42). */}
+        {/* O retiro, a novena e o casamento não se repetem (BR42). */}
         {isNew && isRecurringEventType(values.type) && (
           <RepeatFields
             date={values.date}
@@ -211,6 +212,6 @@ function DayPreview({ date, named }: { date: string; named: boolean }) {
 /** O que o evento novo ganha no passo seguinte, quando não começa com a lista livre. */
 function nextStepOf(type: EventFormValues['type'], t: Messages): string | null {
   if (type === 'mass') return t.liturgy.massTemplate;
-  if (type === 'retreat') return t.liturgy.retreatNextStep;
+  if (hasNamedMoments(type)) return t.liturgy.namedMomentsNextStep[type];
   return null;
 }

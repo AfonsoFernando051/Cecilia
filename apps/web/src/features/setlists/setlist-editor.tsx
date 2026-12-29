@@ -2,6 +2,7 @@
 
 import type { SongDetail } from '@missa/api-client';
 import {
+  hasNamedMoments,
   songThemeOfEvent,
   type EventType,
   type LiturgicalDay,
@@ -20,7 +21,7 @@ import {
 } from '@missa/app-core';
 import { PublishDialog } from './publish-dialog';
 import { MassMoments } from './mass-moments';
-import { RetreatMoments } from './retreat-moments';
+import { NamedMoments } from './named-moments';
 import { SetlistItemRow } from './setlist-item-row';
 import { SongPicker } from './song-picker';
 
@@ -93,7 +94,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
       {eventType === 'mass' && (
         <MassMoments editor={editor} date={date} day={day} lookup={lookup} newItem={newItem} />
       )}
-      {eventType !== 'mass' && eventType !== 'retreat' && draft.items.length > 0 && (
+      {eventType !== 'mass' && !hasNamedMoments(eventType) && draft.items.length > 0 && (
         <ol aria-label={t.setlist.title} className="panel divided px-4">
           {draft.items.map((item, index) => (
             <SetlistItemRow
@@ -109,8 +110,9 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
           ))}
         </ol>
       )}
-      {eventType === 'retreat' ? (
-        <RetreatMoments
+      {hasNamedMoments(eventType) ? (
+        <NamedMoments
+          eventType={eventType}
           editor={editor}
           date={date}
           lookup={lookup}

@@ -8,6 +8,7 @@ import type {
   LiturgicalColorName,
   LiturgicalMoment,
   LiturgicalSeason,
+  NamedMomentsEvent,
   PlanId,
   RosterAnswer,
   RosterFunction,
@@ -119,6 +120,7 @@ export const ptBR = {
     'praise-adoration': 'Louvor/adoração',
     fellowship: 'Resenha/Fraternidade',
     novena: 'Novena',
+    wedding: 'Casamento',
   } satisfies Record<EventType, string>,
   eventStatuses: {
     scheduled: 'Agendado',
@@ -882,7 +884,7 @@ export const ptBR = {
       refusals: {
         'invalid-recurrence': 'A repetição tem um valor inválido.',
         'recurrence-without-occurrences': 'Esta repetição não tem nenhuma data por vir.',
-        'event-type-not-recurring': 'O retiro e a novena não se repetem.',
+        'event-type-not-recurring': 'O retiro, a novena e o casamento não se repetem.',
         'too-many-recurrences':
           'O ministério já tem 30 repetições ativas. Encerre uma para criar outra.',
         'recurring-event':
@@ -1669,8 +1671,12 @@ export const ptBR = {
     enterDate: 'Informe a data para ver o dia no calendário.',
     consulting: 'Consultando o calendário',
     massTemplate: 'A missa começa com o modelo de momentos editável no próximo passo.',
-    retreatNextStep:
-      'No próximo passo você cria os momentos do retiro, cada um com quantas músicas quiser.',
+    namedMomentsNextStep: {
+      retreat:
+        'No próximo passo você cria os momentos do retiro, cada um com quantas músicas quiser.',
+      wedding:
+        'No próximo passo você cria os momentos do casamento, como a entrada da noiva e as alianças, cada um com quantas músicas quiser.',
+    } satisfies Record<NamedMomentsEvent, string>,
     noData: 'Sem dados litúrgicos para esta data.',
     mockCalendar: 'Calendário fictício',
     seasonAndColor: (season: string, color: string) => `${season} · Cor litúrgica: ${color}`,
@@ -1718,6 +1724,7 @@ export const ptBR = {
       'praise-adoration': 'Monte a lista livre de louvor e adoração.',
       fellowship: 'Monte a lista da resenha com músicas de fora da liturgia.',
       novena: 'Monte a lista livre da novena.',
+      wedding: 'Crie o primeiro momento do casamento e escolha as músicas.',
     } satisfies Record<EventType, string>,
     momentsWithoutSong: 'Momentos sem música',
     addIn: (moment: string) => `Adicionar em ${moment}`,
@@ -1808,7 +1815,10 @@ export const ptBR = {
     alonePublished: (revision: number) => `Revisão ${revision} publicada.`,
     newMoment: 'Novo momento',
     newMomentName: 'Nome do novo momento',
-    newMomentExample: 'Ex.: Adoração',
+    newMomentExample: {
+      retreat: 'Ex.: Adoração',
+      wedding: 'Ex.: Entrada da noiva',
+    } satisfies Record<NamedMomentsEvent, string>,
     chooseFirstSong: 'Escolher a primeira música',
     renameMoment: (moment: string) => `Renomear o momento ${moment}`,
     moveMomentUp: (moment: string) => `Subir o momento ${moment}`,
@@ -2225,7 +2235,7 @@ export const ptBR = {
     how: [
       {
         title: 'Crie o evento',
-        text: 'Missa, ensaio, retiro ou novena, com data e hora.',
+        text: 'Missa, ensaio, retiro, novena ou casamento, com data e hora.',
       },
       {
         title: 'Escolha as músicas',
@@ -2855,7 +2865,7 @@ export const ptBR = {
       fromPlaylist: (name: string) => `Playlist: ${name}`,
       hint: 'As músicas da playlist serão copiadas para o repertório, na ordem e no tom original.',
       typeNotice:
-        'Missa e retiro pedem momentos: use ensaio, louvor e adoração ou resenha/fraternidade.',
+        'Missa, retiro e casamento pedem momentos: use ensaio, louvor e adoração ou resenha/fraternidade.',
       copyFailed:
         'O evento foi criado, mas não foi possível copiar a playlist. Use "Usar uma playlist" no repertório.',
     },
