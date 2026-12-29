@@ -1,5 +1,5 @@
-import { messageShareLinks, useMessages } from '@missa/app-core';
-import { Copy, Share2 } from 'lucide-react-native';
+import { messageShareLinks, messageWithLink, useMessages } from '@missa/app-core';
+import { Copy, MessageSquareText, Share2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Platform, Share } from 'react-native';
 import { copyText } from '../../providers/copy-text';
@@ -11,7 +11,7 @@ import { StatusMessage } from '../../ui/states';
 export const shareOrigin = () =>
   process.env.EXPO_PUBLIC_INVITATION_ORIGIN ?? process.env.EXPO_PUBLIC_API_URL ?? null;
 
-/** Copiar o link, abrir a folha do sistema ou levá-lo a uma conversa. */
+/** Levar o link, com o texto que o explica, à folha do sistema ou a uma conversa, ou copiá-los. */
 export function ShareDestinations({
   link,
   message,
@@ -23,9 +23,11 @@ export function ShareDestinations({
   readonly copyLabel: string;
   readonly shareLabel: string;
 }) {
-  const t = useMessages().setlistShare;
+  const t = useMessages().shareDestinations;
   const [feedback, setFeedback] = useState('');
   const { whatsApp, telegram } = messageShareLinks(link, message);
+
+  const text = messageWithLink(link, message);
 
   const run = async (action: () => Promise<void>) => {
     setFeedback('');
@@ -38,6 +40,17 @@ export function ShareDestinations({
 
   return (
     <>
+      <Button
+        label={t.copyMessage}
+        icon={MessageSquareText}
+        variant="outline"
+        onPress={() =>
+          void run(async () => {
+            await copyText(text);
+            setFeedback(t.copiedMessage);
+          })
+        }
+      />
       <Button
         label={copyLabel}
         icon={Copy}
@@ -55,9 +68,7 @@ export function ShareDestinations({
         variant="outline"
         onPress={() =>
           void run(async () => {
-            await Share.share(
-              Platform.OS === 'ios' ? { message, url: link } : { message: `${message}\n${link}` },
-            );
+            await Share.share(Platform.OS === 'ios' ? { message, url: link } : { message: text });
           })
         }
       />
@@ -79,7 +90,7 @@ export function ShareDestinations({
         variant="outline"
         onPress={() =>
           void run(async () => {
-            await copyText(link);
+            await copyText(text);
             setFeedback(t.instagramPaste);
             await Linking.openURL('https://www.instagram.com/direct/inbox/');
           })

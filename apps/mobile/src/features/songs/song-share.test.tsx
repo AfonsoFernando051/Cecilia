@@ -58,7 +58,9 @@ describe('sharing a library song', () => {
     press('Compartilhar link da música');
 
     await screen.findByLabelText('Link da música');
-    expect(share).toHaveBeenCalledWith({ message: `Veja “Luz da Manhã” na Cecília.\n${LINK}` });
+    const sent = share.mock.calls[0]?.[0] as { message: string };
+    expect(sent.message).toContain('Veja a música “Luz da Manhã”, de ');
+    expect(sent.message.endsWith(`\n${LINK}`)).toBe(true);
   });
 
   it('sends the link to WhatsApp', async () => {

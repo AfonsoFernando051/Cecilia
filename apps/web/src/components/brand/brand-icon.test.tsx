@@ -11,15 +11,15 @@ const screens = [
     'event and setlist',
     <ShareDestinations key="s" link={LINK} message="Venha" copyLabel="Copiar" />,
   ],
-  ['song', <SongShare key="m" songId="song-1" title="Luz" />],
-  ['ministry invitation', <InvitationShare key="i" code={'A'.repeat(32)} />],
+  ['song', <SongShare key="m" songId="song-1" title="Luz" artist="Coro" />],
+  ['ministry invitation', <InvitationShare key="i" code={'A'.repeat(32)} ministryName="Coro" />],
 ] as const;
 
 describe('icons of the share destinations', () => {
   it.each(screens)('shows the icon beside the name when sharing: %s', async (_, element) => {
     await renderApp(element);
 
-    for (const name of ['WhatsApp', 'Telegram', 'Copiar link e abrir Instagram']) {
+    for (const name of ['WhatsApp', 'Telegram', 'Copiar e abrir Instagram']) {
       const icon = (await screen.findByRole('link', { name })).querySelector('svg');
       expect(icon?.getAttribute('aria-hidden')).toBe('true');
     }

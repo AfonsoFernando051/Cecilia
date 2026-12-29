@@ -67,7 +67,7 @@ export function InvitationsSection({
           <Strong selectable testID="invitation-code">
             {code}
           </Strong>
-          <InvitationShare key={code} code={code} />
+          <InvitationShare key={code} code={code} ministryName={detail.ministry.name} />
         </>
       )}
       {detail.invitations.map((invitation) => {

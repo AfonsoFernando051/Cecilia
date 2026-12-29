@@ -202,7 +202,8 @@ export { TOUCH_SLOP_PX } from './musician/use-auto-scroll';
 export { useListenLinks } from './catalog/use-listen-links';
 export { songLink } from './catalog/song-link';
 export { shareBrands, type ShareBrand } from './sharing/share-brands';
-export { messageShareLinks } from './sharing/share-links';
+export { messageShareLinks, messageWithLink } from './sharing/share-links';
+export { useEventShareMessages } from './sharing/use-event-share-messages';
 export {
   sharedSetlistCodeFromFragment,
   sharedSetlistCodeFromText,
@@ -292,11 +293,7 @@ export { useSongDetails, type SongLookup } from './setlists/use-song-details';
 export { useSetlistExport } from './setlists/use-setlist-export';
 export { useSetlistPublication } from './setlists/use-setlist-publication';
 
-export {
-  invitationCodeFromFragment,
-  invitationLink,
-  invitationShareLinks,
-} from './ministries/invitation-link';
+export { invitationCodeFromFragment, invitationLink } from './ministries/invitation-link';
 export { useInvitation, useInvitationLink } from './ministries/use-invitation';
 
 export { useIssueMinistryInvitation } from './ministries/use-issue-ministry-invitation';

@@ -27,7 +27,9 @@ async function shareYouthMass(mock: MockApiClient, recipient: string = users.bru
 describe('SetlistShareSection (BR40)', () => {
   it('shows a new link once, counts the links and stops all of them', async () => {
     const user = userEvent.setup();
-    await renderApp(<SetlistShareSection eventId={events.youthMass} />, { userId: users.carla });
+    await renderApp(<SetlistShareSection eventId={events.youthMass} message="Veja" />, {
+      userId: users.carla,
+    });
 
     await user.click(await screen.findByRole('button', { name: 'Gerar link' }));
 
@@ -48,7 +50,9 @@ describe('SetlistShareSection (BR40)', () => {
   });
 
   it('stays out of sight for whoever cannot publish', async () => {
-    await renderApp(<SetlistShareSection eventId={events.youthMass} />, { userId: users.ana });
+    await renderApp(<SetlistShareSection eventId={events.youthMass} message="Veja" />, {
+      userId: users.ana,
+    });
 
     await waitFor(() => expect(screen.queryByText('Verificando o compartilhamento')).toBeNull());
     expect(screen.queryByRole('button', { name: 'Gerar link' })).toBeNull();

@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  invitationCodeFromFragment,
-  invitationLink,
-  invitationShareLinks,
-} from './invitation-link';
+import { messageShareLinks } from '../sharing/share-links';
+import { invitationCodeFromFragment, invitationLink } from './invitation-link';
 
 describe('invitation links', () => {
   it('keeps the invitation code in the fragment and uses only the configured origin', () => {
@@ -21,7 +18,7 @@ describe('invitation links', () => {
 
   it('encodes the full link for WhatsApp and Telegram, including the fragment', () => {
     const link = 'https://cecilia.example/invite#code=abc';
-    const share = invitationShareLinks(link, 'Convite de teste');
+    const share = messageShareLinks(link, 'Convite de teste');
     expect(new URL(share.whatsApp).searchParams.get('text')).toContain(link);
     expect(new URL(share.telegram).searchParams.get('url')).toBe(link);
   });

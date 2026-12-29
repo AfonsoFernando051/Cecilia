@@ -162,7 +162,9 @@ function SongDetails({ detail }: { detail: SongDetail }) {
           showDiagrams={!lyricsOnly}
         />
       </div>
-      {song.status === 'published' && <SongShare songId={song.id} title={song.title} />}
+      {song.status === 'published' && (
+        <SongShare songId={song.id} title={song.title} artist={song.artist} />
+      )}
       {song.status === 'published' && <ReportSong songId={song.id} reported={reportedByMe} />}
     </article>
   );

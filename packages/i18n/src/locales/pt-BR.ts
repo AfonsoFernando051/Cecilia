@@ -401,16 +401,11 @@ export const ptBR = {
     invitations: {
       title: 'Convites',
       copyLink: 'Copiar link do convite',
-      copiedLink: 'Link copiado.',
-      copyFailed: 'Selecione o link para copiá-lo.',
       shareLink: 'Compartilhar link do convite',
-      whatsApp: 'WhatsApp',
-      telegram: 'Telegram',
-      instagram: 'Copiar link e abrir Instagram',
-      instagramPaste: 'Cole o link na conversa do Instagram.',
-      linkMessage: 'Você recebeu um convite para entrar em um ministério na Cecília.',
+      /** Vai junto do link, para quem o recebe entender o convite sem conhecer o app. */
+      linkMessage: (ministry: string) =>
+        `Convido você para entrar no ministério “${ministry}”.\n\nNossos eventos e repertórios ficam no Cecília, app de repertórios e cifras. Abra o link, entre ou crie uma conta e confirme.`,
       linkLabel: 'Link do convite',
-      shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
       role: 'Papel do convite',
       create: 'Gerar convite',
       creating: 'Gerando convite…',
@@ -1593,16 +1588,11 @@ export const ptBR = {
       title: 'Compartilhar a música',
       linkLabel: 'Link da música',
       note: 'Quem abrir o link precisa entrar com uma conta na Cecília.',
-      message: (title: string) => `Veja “${title}” na Cecília.`,
+      /** `artist` vem vazio quando a música não tem o crédito. */
+      message: (title: string, artist: string) =>
+        `Veja a música “${title}”${artist && `, de ${artist}`}.\n\nEla está no Cecília, app de repertórios e cifras. Para abrir o link, entre ou crie uma conta.`,
       copyLink: 'Copiar link da música',
-      copiedLink: 'Link copiado.',
-      copyFailed: 'Selecione o link para copiá-lo.',
       shareLink: 'Compartilhar link da música',
-      whatsApp: 'WhatsApp',
-      telegram: 'Telegram',
-      instagram: 'Copiar link e abrir Instagram',
-      instagramPaste: 'Cole o link na conversa do Instagram.',
-      shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
     },
   },
   /** Desenhos dos acordes no violão, acima da cifra. Cordas numeradas da mais aguda (1) à mais grave (6). */
@@ -2027,7 +2017,11 @@ export const ptBR = {
   recommend: {
     title: 'Indicar o Cecília',
     note: 'Compartilhe a apresentação pública. O link não dá acesso ao seu ministério nem aos seus repertórios.',
+    message:
+      'Conheça o Cecília, app para montar o repertório da missa, com cifras no tom certo e calendário litúrgico, e compartilhar com o ministério de música.',
     share: 'Compartilhar Cecília',
+    copyMessage: 'Copiar mensagem',
+    copiedMessage: 'Mensagem copiada.',
     copy: 'Copiar link do Cecília',
     copied: 'Link do Cecília copiado.',
     copyFailed: 'Não foi possível copiar. Selecione o endereço acima e copie manualmente.',
@@ -2240,7 +2234,7 @@ export const ptBR = {
           title: 'Convidar para o ministério',
           steps: [
             'Confira se está no ministério certo. Na tela Ministério, vá até “Convites” e escolha o papel que a pessoa terá.',
-            'Toque em “Gerar convite” e depois em “Copiar link do convite”. Envie o link em uma conversa privada.',
+            'Toque em “Gerar convite” e depois em “Copiar mensagem”. Cole em uma conversa privada: o texto explica o convite e leva o link.',
             'Quem receber o link deve entrar na conta, conferir o nome do ministério e o papel e confirmar em “Entrar no ministério”.',
           ],
           tip: 'Copie o convite assim que gerar. O código não aparece de novo. Para mostrar só o repertório, use o link do repertório em vez de convidar a pessoa para a equipe.',
@@ -2925,7 +2919,9 @@ export const ptBR = {
     linkLabel: 'Link do convite',
     copyLink: 'Copiar link do convite',
     shareLink: 'Enviar convite',
-    message: (title: string) => `Você foi convidado para tocar em “${title}”. Veja na Cecília:`,
+    /** Vai junto do link. `location` vem vazio quando o evento não tem local. */
+    message: ({ title, when, location }: { title: string; when: string; location: string }) =>
+      `Convido você para tocar em “${title}”.\n${when}${location && `\nLocal: ${location}`}\n\nAbra o link para ver o convite e aceitar. Depois, as músicas do evento ficam no Cecília, app de repertórios e cifras.`,
     note: 'Quem tiver o link pode aceitar, até o evento ser finalizado. Envie só a quem você quer convidar.',
     newLink: 'Gerar novo link',
     stop: 'Desativar os links',
@@ -2964,6 +2960,18 @@ export const ptBR = {
       'guest-removed': 'Este convite é de antes da sua saída do evento. Peça um novo link.',
     } as Readonly<Record<string, string>>,
   },
+  /** Os destinos de todo link: evento, repertório, música e convite do ministério. */
+  shareDestinations: {
+    copyMessage: 'Copiar mensagem',
+    copiedMessage: 'Mensagem copiada.',
+    copiedLink: 'Link copiado.',
+    copyFailed: 'Selecione o link para copiá-lo.',
+    whatsApp: 'WhatsApp',
+    telegram: 'Telegram',
+    instagram: 'Copiar e abrir Instagram',
+    instagramPaste: 'Cole a mensagem na conversa do Instagram.',
+    shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
+  },
   /** Compartilhar o repertório publicado de um evento por link (BR40). */
   setlistShare: {
     title: 'Compartilhar o repertório',
@@ -2977,17 +2985,11 @@ export const ptBR = {
     sharedSince: (date: string) => `Compartilhado desde ${date}.`,
     linkOnce: 'Este link aparece só agora. Copie ou envie; depois, gere outro se precisar.',
     linkLabel: 'Link do repertório',
-    message: (title: string) => `Veja o repertório de “${title}” na Cecília.`,
+    message: (title: string, when: string) =>
+      `Este é o repertório de “${title}”.\n${when}\n\nAbra o link para ver as músicas e tocar, mesmo sem conta, no Cecília, app de repertórios e cifras.`,
     note: 'Quem tiver o link abre o repertório, mesmo sem conta, e vê sempre a última publicação. Envie só a quem pode vê-lo.',
     copyLink: 'Copiar link do repertório',
-    copiedLink: 'Link copiado.',
-    copyFailed: 'Selecione o link para copiá-lo.',
     shareLink: 'Compartilhar link do repertório',
-    whatsApp: 'WhatsApp',
-    telegram: 'Telegram',
-    instagram: 'Copiar link e abrir Instagram',
-    instagramPaste: 'Cole o link na conversa do Instagram.',
-    shareFailed: 'Não foi possível compartilhar. Você pode copiar o link.',
     stop: 'Parar de compartilhar',
     stopQuestion: 'Os links já enviados deixam de abrir. Parar de compartilhar?',
     confirmStop: 'Parar',

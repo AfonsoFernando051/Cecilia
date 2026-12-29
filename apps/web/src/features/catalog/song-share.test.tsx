@@ -36,12 +36,25 @@ describe('sharing a library song', () => {
 
     const whatsApp = (await screen.findByRole('link', { name: 'WhatsApp' })) as HTMLAnchorElement;
     const text = new URL(whatsApp.href).searchParams.get('text');
-    expect(text).toContain('Veja “Luz da Manhã” na Cecília.');
+    expect(text).toContain('Veja a música “Luz da Manhã”, de ');
     expect(text).toContain(`/songs/${songs.morningLight}`);
     const telegram = screen.getByRole('link', { name: 'Telegram' }) as HTMLAnchorElement;
     expect(new URL(telegram.href).searchParams.get('url')).toContain(
       `/songs/${songs.morningLight}`,
     );
+  });
+
+  it('copies the message with the link to paste on Instagram', async () => {
+    const user = userEvent.setup();
+    const write = vi.spyOn(navigator.clipboard, 'writeText');
+    await renderApp(<SongScreen songId={songs.morningLight} />);
+
+    await user.click(await screen.findByRole('link', { name: /abrir Instagram/ }));
+
+    const copied = write.mock.calls.at(-1)?.[0];
+    expect(copied).toContain('Veja a música “Luz da Manhã”');
+    expect(copied).toContain(`/songs/${songs.morningLight}`);
+    expect(await screen.findByText('Cole a mensagem na conversa do Instagram.')).toBeTruthy();
   });
 
   it('says so when the clipboard refuses', async () => {
