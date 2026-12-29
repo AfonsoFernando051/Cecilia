@@ -1,8 +1,8 @@
 import { useListenLinks, useMessages } from '@missa/app-core';
 import type { SongLinks } from '@missa/domain';
-import { ExternalLink } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useTheme } from '../theme/theme';
+import { brandIcons } from './brand-icons';
 import { Button } from './button';
 import { Muted } from './text';
 
@@ -29,7 +29,7 @@ export function ListenLinks({ links, songTitle }: ListenLinksProps) {
               accessibilityLabel: action.nameFor(songTitle),
             })}
             variant="outline"
-            icon={ExternalLink}
+            icon={brandIcons[action.provider]}
             disabled={listen.offline}
             grow
             onPress={() => void action.open()}

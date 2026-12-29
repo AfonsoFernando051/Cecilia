@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { useTheme } from '../theme/theme';
 import { BottomSheet } from './bottom-sheet';
-import { Button, type ButtonVariant } from './button';
+import { Button, type ButtonIcon, type ButtonVariant } from './button';
 import { Body } from './text';
 
 export interface SheetAction {
@@ -11,7 +11,7 @@ export interface SheetAction {
   readonly label: string;
   /** O nome para o leitor de tela, quando precisa dizer de quê ("Remover Envio"). */
   readonly accessibilityLabel?: string;
-  readonly icon: LucideIcon;
+  readonly icon: ButtonIcon;
   /** Ações que não se desfazem, como cancelar. */
   readonly danger?: boolean;
   readonly disabled?: boolean;

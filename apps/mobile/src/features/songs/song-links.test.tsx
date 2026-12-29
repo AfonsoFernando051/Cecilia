@@ -1,5 +1,5 @@
 import { MOCK_IDS } from '@missa/api-client/mock';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { linkSong, SPOTIFY, YOUTUBE } from '../../test/linked-songs';
 import { renderApp } from '../../test/render-app';
@@ -34,6 +34,18 @@ describe('listening to a song from the library', () => {
     expect(screen.getByRole('button', { name: 'Abrir no YouTube' })).toBeTruthy();
     expect(opened).toHaveBeenCalledWith(SPOTIFY);
     expect(screen.queryByRole('switch', { name: 'Modo ensaio' })).toBeNull();
+  });
+
+  it('shows the icon of each service beside its name', async () => {
+    await library(users.bruno);
+
+    for (const [name, brand] of [
+      ['Abrir no YouTube', 'youtube'],
+      ['Abrir no Spotify', 'spotify'],
+    ] as const) {
+      const button = screen.getByRole('button', { name });
+      expect(within(button).getByTestId(`brand-${brand}`)).toBeTruthy();
+    }
   });
 
   it('shows nothing about listening when the song has no link', async () => {

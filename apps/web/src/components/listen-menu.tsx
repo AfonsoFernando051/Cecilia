@@ -2,8 +2,9 @@
 
 import { useListenLinks, useMessages } from '@missa/app-core';
 import type { SongLinks } from '@missa/domain';
-import { ExternalLink, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { ActionMenu, ActionMenuItem } from './action-menu';
+import { BrandIcon } from './brand/brand-icon';
 
 interface ListenMenuProps {
   readonly links: SongLinks | undefined;
@@ -35,7 +36,7 @@ export function ListenMenu({ links, songTitle }: ListenMenuProps) {
         {listen.actions.map((action) => (
           <ActionMenuItem
             key={action.provider}
-            icon={<ExternalLink aria-hidden />}
+            icon={<BrandIcon brand={action.provider} />}
             onSelect={() => void action.open()}
           >
             {action.label}
