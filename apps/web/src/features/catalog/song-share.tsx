@@ -1,7 +1,9 @@
 'use client';
 
 import { messageShareLinks, songLink, useMessages } from '@missa/app-core';
+import { Copy } from 'lucide-react';
 import { useState } from 'react';
+import { BrandIcon } from '../../components/brand/brand-icon';
 import { Button, buttonVariants } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
 
@@ -35,6 +37,7 @@ export function SongShare({ songId, title }: { songId: string; title: string }) 
       <p className="text-sm text-muted-foreground">{t.note}</p>
       <div className="flex flex-wrap gap-3">
         <Button variant="outline" onClick={() => void copy(t.copiedLink)}>
+          <Copy aria-hidden size={18} />
           {t.copyLink}
         </Button>
         <a
@@ -43,6 +46,7 @@ export function SongShare({ songId, title }: { songId: string; title: string }) 
           target="_blank"
           rel="noreferrer"
         >
+          <BrandIcon brand="whatsApp" />
           {t.whatsApp}
         </a>
         <a
@@ -51,6 +55,7 @@ export function SongShare({ songId, title }: { songId: string; title: string }) 
           target="_blank"
           rel="noreferrer"
         >
+          <BrandIcon brand="telegram" />
           {t.telegram}
         </a>
         <a
@@ -60,6 +65,7 @@ export function SongShare({ songId, title }: { songId: string; title: string }) 
           rel="noreferrer"
           onClick={() => void copy(t.instagramPaste)}
         >
+          <BrandIcon brand="instagram" />
           {t.instagram}
         </a>
       </div>

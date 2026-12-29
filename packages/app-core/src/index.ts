@@ -190,6 +190,7 @@ export {
 export { TOUCH_SLOP_PX } from './musician/use-auto-scroll';
 export { useListenLinks } from './catalog/use-listen-links';
 export { songLink } from './catalog/song-link';
+export { shareBrands, type ShareBrand } from './sharing/share-brands';
 export { messageShareLinks } from './sharing/share-links';
 export {
   sharedSetlistCodeFromFragment,

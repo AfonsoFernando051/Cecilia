@@ -1,7 +1,9 @@
 import { messageShareLinks, useMessages } from '@missa/app-core';
+import { Copy, Share2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Platform, Share } from 'react-native';
 import { copyText } from '../../providers/copy-text';
+import { InstagramIcon, TelegramIcon, WhatsAppIcon } from '../../ui/brand-icons';
 import { Button } from '../../ui/button';
 import { StatusMessage } from '../../ui/states';
 
@@ -38,6 +40,7 @@ export function ShareDestinations({
     <>
       <Button
         label={copyLabel}
+        icon={Copy}
         variant="outline"
         onPress={() =>
           void run(async () => {
@@ -48,6 +51,7 @@ export function ShareDestinations({
       />
       <Button
         label={shareLabel}
+        icon={Share2}
         variant="outline"
         onPress={() =>
           void run(async () => {
@@ -59,16 +63,19 @@ export function ShareDestinations({
       />
       <Button
         label={t.whatsApp}
+        icon={WhatsAppIcon}
         variant="outline"
         onPress={() => void run(() => Linking.openURL(whatsApp))}
       />
       <Button
         label={t.telegram}
+        icon={TelegramIcon}
         variant="outline"
         onPress={() => void run(() => Linking.openURL(telegram))}
       />
       <Button
         label={t.instagram}
+        icon={InstagramIcon}
         variant="outline"
         onPress={() =>
           void run(async () => {
