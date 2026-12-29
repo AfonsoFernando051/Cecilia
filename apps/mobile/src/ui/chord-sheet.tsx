@@ -1,17 +1,21 @@
-import { describeChordDiagram, useMessages } from '@missa/app-core';
+import { describeChordDiagram, isBass, useMessages, type ReadingInstrument } from '@missa/app-core';
+import type { Messages } from '@missa/i18n';
 import {
+  bassDiagram,
+  bassNoteParts,
   chordDiagram,
   parseChordPro,
   parseKey,
   toWords,
   transposeSong,
   withoutRiffs,
-  type ChordDiagram,
+  type ChordSymbol,
   type Line,
 } from '@missa/chords';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { fonts, useTheme } from '../theme/theme';
+import { BassDiagramFigure, BassDiagrams } from './bass-diagrams';
 import { BottomSheet } from './bottom-sheet';
 import { ChordDiagrams, DiagramFigure } from './chord-diagrams';
 import { Muted, Rubric } from './text';
@@ -21,18 +25,23 @@ interface ChordSheetProps {
   readonly originalKey: string;
   readonly displayKey: string;
   readonly showChords?: boolean;
-  /** Desenhos dos acordes no violão acima da cifra. */
+  /** Desenhos dos acordes acima da cifra, no instrumento de quem lê. */
   readonly showDiagrams?: boolean;
   /** Riffs, dedilhados e tablaturas; escondidos, saem também dos desenhos (BR37). */
   readonly showRiffs?: boolean;
   readonly fontSize?: number;
   /** Modo músico: tocar no acorde abre o desenho dele. */
   readonly chordPreview?: boolean;
+  /** Para quem a cifra é lida: no baixo, a nota dele fica em destaque em cada acorde (BR68). */
+  readonly instrument?: ReadingInstrument;
 }
 
 interface Preview {
   readonly name: string;
-  readonly diagram: ChordDiagram;
+  /** Título da folha e da ação do leitor de tela, conforme o instrumento. */
+  readonly title: string;
+  readonly action: string;
+  readonly figure: ReactNode;
 }
 
 type LyricsLine = Extract<Line, { kind: 'lyrics' }>;
@@ -59,13 +68,40 @@ function lineLabel(line: LyricsLine, showChords: boolean): string {
     .join(', ');
 }
 
+/** O desenho do acorde no instrumento de quem lê; `null` quando não há desenho conhecido. */
+function previewOf(
+  { text: name, chord }: Extract<ChordSymbol, { kind: 'chord' }>,
+  instrument: ReadingInstrument,
+  t: Messages,
+): Preview | null {
+  if (isBass(instrument)) {
+    return {
+      name,
+      title: t.bassDiagrams.sheetTitle(name),
+      action: t.bassDiagrams.show(name),
+      figure: <BassDiagramFigure entry={{ name, diagram: bassDiagram(chord, instrument) }} />,
+    };
+  }
+  const diagram = chordDiagram(chord);
+  return (
+    diagram && {
+      name,
+      title: t.chordDiagrams.sheetTitle(name),
+      action: t.chordDiagrams.show(name),
+      figure: (
+        <DiagramFigure diagram={diagram} label={describeChordDiagram({ name, diagram }, t)} />
+      ),
+    }
+  );
+}
+
 /** Os acordes da linha que têm desenho, cada um uma vez, na ordem em que aparecem. */
-function previewsOf(line: LyricsLine): Preview[] {
+function previewsOf(line: LyricsLine, instrument: ReadingInstrument, t: Messages): Preview[] {
   const previews = new Map<string, Preview>();
   for (const { chord } of line.segments) {
     if (chord?.kind !== 'chord' || previews.has(chord.text)) continue;
-    const diagram = chordDiagram(chord.chord);
-    if (diagram) previews.set(chord.text, { name: chord.text, diagram });
+    const preview = previewOf(chord, instrument, t);
+    if (preview) previews.set(chord.text, preview);
   }
   return [...previews.values()];
 }
@@ -74,18 +110,20 @@ function LyricsRow({
   line,
   showChords,
   size,
+  instrument,
   onPreview,
 }: {
   line: LyricsLine;
   showChords: boolean;
   size: number;
+  instrument: ReadingInstrument;
   /** Sem ela, os acordes são só texto. */
   onPreview?: ((preview: Preview) => void) | undefined;
 }) {
   const t = useMessages();
   const { colors } = useTheme();
   const hasChords = showChords && line.segments.some((segment) => segment.chord !== null);
-  const previews = onPreview && hasChords ? previewsOf(line) : [];
+  const previews = onPreview && hasChords ? previewsOf(line, instrument, t) : [];
   const chordStyle = { color: colors.chord, fontFamily: fonts.monoBold, fontSize: size };
   return (
     <View
@@ -94,7 +132,7 @@ function LyricsRow({
       // O leitor de tela ouve a linha inteira; o desenho de cada acorde vem pelas ações dela.
       accessibilityActions={previews.map((preview, index) => ({
         name: `chord-${index}`,
-        label: t.chordDiagrams.show(preview.name),
+        label: preview.action,
       }))}
       onAccessibilityAction={(event) => {
         const index = Number(event.nativeEvent.actionName.replace('chord-', ''));
@@ -110,7 +148,8 @@ function LyricsRow({
             <View key={segmentIndex} style={{ flexShrink: 1 }}>
               {hasChords && (
                 <ChordText
-                  text={segment.chord ? segment.chord.text : ' '}
+                  symbol={segment.chord}
+                  instrument={instrument}
                   preview={previews.find((preview) => preview.name === segment.chord?.text)}
                   onPreview={onPreview}
                   style={chordStyle}
@@ -127,42 +166,67 @@ function LyricsRow({
   );
 }
 
+/** O nome do acorde; no Modo Baixo, com a nota que o baixo toca em destaque. */
+function ChordName({
+  symbol,
+  instrument,
+}: {
+  symbol: ChordSymbol | null;
+  instrument: ReadingInstrument;
+}) {
+  const { colors } = useTheme();
+  // Sem acorde, um espaço guarda a altura da linha dos acordes.
+  if (!symbol) return ' ';
+  const parts = isBass(instrument) ? bassNoteParts(symbol) : null;
+  if (!parts) return symbol.text;
+  const rest = { color: colors.mutedForeground, fontFamily: fonts.mono };
+  return (
+    <>
+      {parts.before !== '' && <Text style={rest}>{parts.before}</Text>}
+      <Text testID="bass-note" style={{ textDecorationLine: 'underline' }}>
+        {parts.note}
+      </Text>
+      {parts.after !== '' && <Text style={rest}>{parts.after}</Text>}
+    </>
+  );
+}
+
 /** O acorde: com desenho, no modo músico, abre a folha ao ser tocado. */
 function ChordText({
-  text,
+  symbol,
+  instrument,
   preview,
   onPreview,
   style,
 }: {
-  text: string;
+  symbol: ChordSymbol | null;
+  instrument: ReadingInstrument;
   preview: Preview | undefined;
   onPreview: ((preview: Preview) => void) | undefined;
   style: { color: string; fontFamily: string; fontSize: number };
 }) {
-  if (!preview || !onPreview) return <Text style={style}>{text}</Text>;
+  const name = <ChordName symbol={symbol} instrument={instrument} />;
+  if (!preview || !onPreview) return <Text style={style}>{name}</Text>;
+  // No Modo Baixo o sublinhado é da nota do baixo; o resto do acorde fica sem ele.
+  const touchable = isBass(instrument)
+    ? undefined
+    : ({ textDecorationLine: 'underline', textDecorationStyle: 'dotted' } as const);
   return (
     <Pressable
       hitSlop={8}
       onPress={() => onPreview(preview)}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
-      <Text style={[style, { textDecorationLine: 'underline', textDecorationStyle: 'dotted' }]}>
-        {text}
-      </Text>
+      <Text style={[style, touchable]}>{name}</Text>
     </Pressable>
   );
 }
 
 /** O desenho de um acorde tocado na cifra, numa folha por cima do modo músico. */
 function ChordPreviewSheet({ preview, onClose }: { preview: Preview; onClose: () => void }) {
-  const t = useMessages();
   const { colors, spacing } = useTheme();
   return (
-    <BottomSheet
-      testID="chord-preview"
-      title={t.chordDiagrams.sheetTitle(preview.name)}
-      onClose={onClose}
-    >
+    <BottomSheet testID="chord-preview" title={preview.title} onClose={onClose}>
       <View style={{ alignItems: 'center', gap: spacing[2], paddingVertical: spacing[3] }}>
         <Text
           accessibilityElementsHidden
@@ -171,9 +235,7 @@ function ChordPreviewSheet({ preview, onClose }: { preview: Preview; onClose: ()
         >
           {preview.name}
         </Text>
-        <View style={{ transform: [{ scale: 1.6 }], margin: spacing[8] }}>
-          <DiagramFigure diagram={preview.diagram} label={describeChordDiagram(preview, t)} />
-        </View>
+        <View style={{ transform: [{ scale: 1.6 }], margin: spacing[8] }}>{preview.figure}</View>
       </View>
     </BottomSheet>
   );
@@ -183,6 +245,7 @@ function ChordPreviewSheet({ preview, onClose }: { preview: Preview; onClose: ()
 export function ChordSheet(props: ChordSheetProps) {
   const { spacing, fontSize } = useTheme();
   const { source, originalKey, displayKey, showChords = true, showDiagrams = false } = props;
+  const { instrument = 'guitar' } = props;
   const size = props.fontSize ?? fontSize.md;
   const song = transposed(source, originalKey, displayKey, props.showRiffs ?? true);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -190,7 +253,12 @@ export function ChordSheet(props: ChordSheetProps) {
 
   return (
     <View testID="chord-sheet" style={{ gap: spacing[4] }}>
-      {showDiagrams && <ChordDiagrams song={song} />}
+      {showDiagrams &&
+        (isBass(instrument) ? (
+          <BassDiagrams song={song} instrument={instrument} />
+        ) : (
+          <ChordDiagrams song={song} />
+        ))}
       {song.sections.map((section, sectionIndex) => (
         <View
           key={sectionIndex}
@@ -208,6 +276,7 @@ export function ChordSheet(props: ChordSheetProps) {
                 line={line}
                 showChords={showChords}
                 size={size}
+                instrument={instrument}
                 onPreview={onPreview}
               />
             );

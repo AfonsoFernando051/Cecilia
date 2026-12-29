@@ -65,6 +65,18 @@ const ptBRWeekdays = [
   'sábado',
 ] as const;
 
+/** Nome do grau da nota no acorde; a oitava é a tônica uma oitava acima. */
+const BASS_DEGREES: Readonly<Record<number, string>> = {
+  1: 'tônica',
+  2: 'segunda',
+  3: 'terça',
+  4: 'quarta',
+  5: 'quinta',
+  6: 'sexta',
+  7: 'sétima',
+  8: 'oitava',
+};
+
 export const ptBR = {
   /** Idioma de datas, horas e ordenação; não é texto de tela. */
   locale: 'pt-BR',
@@ -1608,6 +1620,20 @@ export const ptBR = {
     fretted: (string: number, fret: number, finger: number) =>
       `corda ${string} na casa ${fret} com o dedo ${finger}`,
   },
+  /** Desenhos do acorde no baixo, no modo músico (BR68). */
+  bassDiagrams: {
+    title: 'Notas do baixo',
+    sheetTitle: (name: string) => `${name} no baixo`,
+    show: (name: string) => `Ver ${name} no baixo`,
+    legend: 'T: tônica. 3, 5 e 8: terça, quinta e oitava. A nota cheia é a do baixo.',
+    diagram: (name: string, played: string, others: readonly string[]) =>
+      `${name} no baixo: toque a ${[played, ...others].join('; ')}`,
+    note: (degree: number, place: string) => `${BASS_DEGREES[degree] ?? 'nota'}, ${place}`,
+    open: (string: number) => `corda ${string} solta`,
+    fretted: (string: number, fret: number) => `corda ${string} na casa ${fret}`,
+    /** Dentro da bolinha: cabe um caractere. */
+    degreeShort: (degree: number) => (degree === 1 ? 'T' : String(degree)),
+  },
   report: {
     open: 'Denunciar música',
     sent: 'Denúncia enviada. A moderação vai analisar.',
@@ -1892,6 +1918,15 @@ export const ptBR = {
     exitFullScreen: 'Sair da tela cheia',
     smallerFont: 'Diminuir fonte',
     largerFont: 'Aumentar fonte',
+    instrument: 'Instrumento',
+    instruments: {
+      guitar: 'Violão',
+      'bass-4': 'Baixo 4 cordas',
+      'bass-5': 'Baixo 5 cordas',
+    },
+    bassKey: (key: string) => `Modo Baixo: a cifra está no tom que soa, ${key}.`,
+    bassKeyWithCapo: (key: string, capo: number) =>
+      `Modo Baixo: a cifra está no tom que soa, ${key}. O capotraste na ${capo}ª casa é só do violão.`,
     showChords: 'Mostrar acordes',
     showChordDiagrams: 'Mostrar desenhos dos acordes',
     showRiffs: 'Mostrar riffs e dedilhados',
