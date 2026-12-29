@@ -73,6 +73,14 @@ Ao usar uma playlist em evento de lista livre, as músicas entram na ordem escol
 
 Cada playlist pode ter um ajuste diferente para a mesma música. Use **Tocar a partir de** para ler com o ajuste salvo. No modo músico da playlist, a mudança de tom durante a execução é pessoal e temporária. Se já tinha uma cópia baixada, atualize-a antes de tocar sem rede. A transposição afeta acordes e diagramas. Números de casas escritos em tablaturas, riffs e texto livre permanecem como foram cadastrados.
 
+### Leia a cifra para o baixo
+
+1. No modo músico, toque em **Ajustes de leitura** e, em **Instrumento**, escolha **Baixo 4 cordas** ou **Baixo 5 cordas**.
+2. Toque a nota sublinhada de cada acorde. Em C/E, ela é o E.
+3. Veja nos desenhos onde ficam a tônica (T), a terça, a quinta e a oitava. A nota cheia é a do baixo. No app, toque num acorde para ampliar o desenho dele; no computador, passe o mouse.
+
+A cifra aparece no tom que soa, mesmo que o violão use capotraste. O aparelho lembra o instrumento; para voltar, escolha **Violão**.
+
 ## Leia e ensaie
 
 - Ajuste fonte, tema e visibilidade dos acordes. O tom pessoal muda sua leitura. Restaure o tom do evento para voltar ao combinado com a equipe.

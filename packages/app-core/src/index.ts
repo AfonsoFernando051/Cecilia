@@ -24,6 +24,17 @@ export {
 export { describeDiagnostic } from './chords/describe-diagnostic';
 export { describeChordDiagram } from './chords/describe-chord-diagram';
 export { chordDiagramLayout, type ChordDiagramLayout } from './chords/chord-diagram-layout';
+export { bassDiagramLayout, type BassDiagramLayout } from './chords/bass-diagram-layout';
+export { describeBassDiagram } from './chords/describe-bass-diagram';
+export type { FretboardGrid } from './chords/fretboard-grid';
+export { sheetKey } from './musician/sheet-key';
+export {
+  isBass,
+  isReadingInstrument,
+  READING_INSTRUMENTS,
+  type ReadingInstrument,
+  type ReadingInstrumentStore,
+} from './preferences/reading-instrument';
 export {
   validateSongSubmission,
   validateVersionProposal,

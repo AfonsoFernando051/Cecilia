@@ -2,6 +2,7 @@
 
 import {
   AUTO_SCROLL_SPEEDS,
+  READING_INSTRUMENTS,
   useMessages,
   usePreferences,
   type AutoScrollController,
@@ -29,6 +30,7 @@ import { KeyStepper } from '../../components/key-stepper';
 import { Button, ButtonLink, buttonVariants } from '../../components/ui/button';
 import { tunerPath } from '../tuner/back-path';
 import { tunerEnabled } from '../tuner/tuner-enabled';
+import { Choices } from '../warmup/choices';
 import { useFullscreen } from './use-fullscreen';
 
 /** Palco do modo músico: tema próprio, sem mudar o tema do app. */
@@ -432,6 +434,15 @@ export function ReadingSettings({
               </div>
             )}
           </div>
+          {!lyricsOnly && (
+            <Choices
+              label={t.musician.instrument}
+              options={READING_INSTRUMENTS}
+              nameOf={(instrument) => t.musician.instruments[instrument]}
+              chosen={preferences.instrument}
+              onChoose={preferences.setInstrument}
+            />
+          )}
           <p className="rubric mt-1">{t.musician.showSection}</p>
           {!lyricsOnly && (
             <>

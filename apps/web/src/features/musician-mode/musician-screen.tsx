@@ -1,10 +1,8 @@
 'use client';
 
-import { shapeKey } from '@missa/chords';
 import { CloudOff } from 'lucide-react';
 import { momentTitle, resolveDisplayKey } from '@missa/domain';
 import type { OfflineKind } from '@missa/sync';
-import { CapoControl } from '../../components/capo-control';
 import { TransposedChordSheet } from '../../components/chord-sheet';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states';
 import { Button, ButtonLink, buttonVariants } from '../../components/ui/button';
@@ -21,6 +19,7 @@ import {
   useFeatures,
   formatInstant,
   useMessages,
+  sheetKey,
 } from '@missa/app-core';
 import { useState } from 'react';
 import {
@@ -37,6 +36,7 @@ import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
 import { GiveKey } from './give-key';
 import { KeyForMyVoice } from './key-for-my-voice';
+import { ReadingCapo } from './reading-capo';
 import { playPath } from './play-path';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -386,7 +386,7 @@ function Player({
         )}
         {!focused && (
           <div className="flex flex-wrap items-end gap-3">
-            <CapoControl soundKey={display.key} value={capo} onChange={setReadingCapo} />
+            <ReadingCapo soundKey={display.key} value={capo} onChange={setReadingCapo} />
             <GiveKey soundKey={display.key} />
             <KeyForMyVoice
               versionId={item.songVersionId}
@@ -403,7 +403,8 @@ function Player({
         <TransposedChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}
-          displayKey={shapeKey(display.key, capo)}
+          displayKey={sheetKey({ soundKey: display.key, capo, instrument: preferences.instrument })}
+          instrument={preferences.instrument}
           showChords={preferences.showChords}
           showDiagrams={preferences.showChordDiagrams}
           showRiffs={preferences.showRiffs}

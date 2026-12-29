@@ -1,13 +1,12 @@
 'use client';
 
-import { shapeKey } from '@missa/chords';
-import { CapoControl } from '../../components/capo-control';
 import {
   sheetView,
   useSongArrangement,
   useMessages,
   usePreferences,
   useSong,
+  sheetKey,
 } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 import { resolveDisplayKey } from '@missa/domain';
@@ -29,6 +28,7 @@ import {
 } from './stage';
 import { GiveKey } from './give-key';
 import { KeyForMyVoice } from './key-for-my-voice';
+import { ReadingCapo } from './reading-capo';
 import { usePageAutoScroll } from './use-page-auto-scroll';
 
 /**
@@ -138,7 +138,7 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
         </div>
         {!focused && (
           <div className="flex flex-wrap items-end gap-3">
-            {!lyricsOnly && <CapoControl soundKey={display.key} value={capo} onChange={setCapo} />}
+            {!lyricsOnly && <ReadingCapo soundKey={display.key} value={capo} onChange={setCapo} />}
             <GiveKey soundKey={display.key} />
             <KeyForMyVoice
               versionId={latest.id}
@@ -158,7 +158,8 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
         <TransposedChordSheet
           source={latest.chordPro}
           originalKey={latest.originalKey}
-          displayKey={shapeKey(display.key, capo)}
+          displayKey={sheetKey({ soundKey: display.key, capo, instrument: preferences.instrument })}
+          instrument={preferences.instrument}
           showChords={preferences.showChords && !lyricsOnly}
           showDiagrams={preferences.showChordDiagrams && !lyricsOnly}
           showRiffs={preferences.showRiffs && !lyricsOnly}
