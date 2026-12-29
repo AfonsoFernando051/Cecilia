@@ -1,6 +1,12 @@
 'use client';
 
-import { eventInvitationLink, useCanInviteTo, useEventSharing, useMessages } from '@missa/app-core';
+import {
+  eventInvitationLink,
+  useCanInviteTo,
+  useEventShareMessages,
+  useEventSharing,
+  useMessages,
+} from '@missa/app-core';
 import type { MinistryEvent } from '@missa/domain';
 import { Share2 } from 'lucide-react';
 import { useState } from 'react';
@@ -58,6 +64,7 @@ export function ShareEventDialog({
 }) {
   const t = useMessages();
   const words = t.eventInvite;
+  const shareMessages = useEventShareMessages();
   const link = sharing.code && eventInvitationLink(window.location.origin, sharing.code);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -75,7 +82,7 @@ export function ShareEventDialog({
             <p className="text-sm text-muted-foreground">{words.note}</p>
             <ShareDestinations
               link={link}
-              message={words.message(event.title)}
+              message={shareMessages.invitation(event)}
               copyLabel={words.copyLink}
             />
           </div>

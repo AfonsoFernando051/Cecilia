@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { shareBrands } from './share-brands';
-import { messageShareLinks } from './share-links';
+import { messageShareLinks, messageWithLink } from './share-links';
 
 describe('message share links', () => {
+  it('puts the link on its own line after the message, to be pasted anywhere', () => {
+    expect(messageWithLink('https://cecilia.example/x', 'Veja')).toBe(
+      'Veja\nhttps://cecilia.example/x',
+    );
+  });
+
   it('puts the message and the full link in WhatsApp and Telegram', () => {
     const link = 'https://cecilia.example/songs/song-1';
     const share = messageShareLinks(link, 'Veja esta música');

@@ -119,7 +119,7 @@ Como o da web (DEM-076 e DEM-077).
 
 ## Indicar o Cecília
 
-No Perfil da web e do app, antes de sair da conta, e na apresentação pública, após as opções de acesso, exibir o endereço selecionável da apresentação e a ação de copiar. Oferecer compartilhamento nativo onde houver suporte. Explicar que a indicação não libera acesso ao ministério nem aos repertórios. Confirmar a cópia e permitir a seleção manual em caso de falha. Cancelar o compartilhamento não deve gerar alerta.
+No Perfil da web e do app, antes de sair da conta, e na apresentação pública, após as opções de acesso, exibir o endereço selecionável da apresentação e as ações de copiar a mensagem e de copiar só o link. Oferecer compartilhamento nativo onde houver suporte. Explicar que a indicação não libera acesso ao ministério nem aos repertórios. Confirmar a cópia e permitir a seleção manual em caso de falha. Cancelar o compartilhamento não deve gerar alerta.
 
 ## Perfil (app)
 Como o da web (DEM-078), na ordem da web abaixo de 1024 px.
@@ -160,7 +160,7 @@ No modo músico, "Mostrar riffs e dedilhados" fica depois de "Mostrar desenhos d
 
 A rolagem automática (BR38) fica nos controles de baixo, depois de "Mostrar riffs e dedilhados". Na web é o botão "Rolagem automática" com o ícone de tocar, de contorno; ligado, passa a preenchido com o ícone de pausa e `aria-pressed`. No app é um interruptor como os demais. Ao lado ficam − e + ("Rolagem mais lenta", "Rolagem mais rápida"), que se desativam no limite, e "Velocidade 3 de 5", anunciado ao mudar. A cifra anda sem saltos, um pixel inteiro por vez, e a rolagem não anima a entrada nem a parada.
 
-O repertório compartilhado (BR40) usa as peças que já existem. Na tela do evento, depois do repertório, a seção "Compartilhar o repertório" mostra quantos links estão ativos, "Gerar link" (contorno, com o ícone de corrente) e "Parar de compartilhar", que pede confirmação. O link novo aparece num campo só de leitura, com os destinos do convite e da música (copiar, WhatsApp, Telegram, Instagram) e o aviso de que só aparece agora. A página do link usa o cabeçalho de página: o rótulo "Repertório compartilhado", o nome do evento e "Compartilhado por …". Abaixo vêm o tipo e a data, o botão principal "Tocar no modo músico" e a lista numerada das músicas, com o momento em rubrica e o tom em monoespaçada. Por fim, "Usar este repertório", com "Criar evento com este repertório" e "Salvar como playlist", em contorno. No modo músico, o selo "Compartilhado" fica no lugar do selo da cópia.
+O repertório compartilhado (BR40) usa as peças que já existem. Na tela do evento, depois do repertório, a seção "Compartilhar o repertório" mostra quantos links estão ativos, "Gerar link" (contorno, com o ícone de corrente) e "Parar de compartilhar", que pede confirmação. O link novo aparece num campo só de leitura, com os destinos do convite e da música (copiar a mensagem, copiar o link, WhatsApp, Telegram, Instagram) e o aviso de que só aparece agora. A página do link usa o cabeçalho de página: o rótulo "Repertório compartilhado", o nome do evento e "Compartilhado por …". Abaixo vêm o tipo e a data, o botão principal "Tocar no modo músico" e a lista numerada das músicas, com o momento em rubrica e o tom em monoespaçada. Por fim, "Usar este repertório", com "Criar evento com este repertório" e "Salvar como playlist", em contorno. No modo músico, o selo "Compartilhado" fica no lugar do selo da cópia.
 
 ### Uso
 

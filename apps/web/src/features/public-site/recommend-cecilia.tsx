@@ -1,6 +1,6 @@
 'use client';
 
-import { presentationUrl } from '@missa/app-core';
+import { messageWithLink, presentationUrl } from '@missa/app-core';
 import { interfaceMessages, type Messages } from '@missa/i18n';
 import { useState } from 'react';
 import { Button } from '../../components/ui/button';
@@ -14,17 +14,21 @@ export function RecommendCecilia({ labels: t }: { readonly labels: Messages['rec
   async function share() {
     setFeedback('');
     try {
-      await navigator.share({ title: interfaceMessages.common.appName, url: presentationUrl });
+      await navigator.share({
+        title: interfaceMessages.common.appName,
+        text: t.message,
+        url: presentationUrl,
+      });
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
       setFeedback(t.shareFailed);
     }
   }
 
-  async function copy() {
+  async function copy(content: string, done: string) {
     try {
-      await navigator.clipboard.writeText(presentationUrl);
-      setFeedback(t.copied);
+      await navigator.clipboard.writeText(content);
+      setFeedback(done);
     } catch {
       setFeedback(t.copyFailed);
     }
@@ -37,7 +41,13 @@ export function RecommendCecilia({ labels: t }: { readonly labels: Messages['rec
       <p className="select-all break-all">{presentationUrl}</p>
       <div className="flex flex-wrap gap-3">
         {canShare && <Button onClick={() => void share()}>{t.share}</Button>}
-        <Button variant="outline" onClick={() => void copy()}>
+        <Button
+          variant="outline"
+          onClick={() => void copy(messageWithLink(presentationUrl, t.message), t.copiedMessage)}
+        >
+          {t.copyMessage}
+        </Button>
+        <Button variant="outline" onClick={() => void copy(presentationUrl, t.copied)}>
           {t.copy}
         </Button>
       </div>

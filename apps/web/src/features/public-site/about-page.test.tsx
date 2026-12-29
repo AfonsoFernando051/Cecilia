@@ -225,13 +225,21 @@ describe('public recommendation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copiar link do Cecília' }));
     expect(await screen.findByText('Link do Cecília copiado.')).toBeTruthy();
     expect(writeText).toHaveBeenCalledWith(url);
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar mensagem' }));
+    expect(await screen.findByText('Mensagem copiada.')).toBeTruthy();
+    expect(writeText).toHaveBeenLastCalledWith(expect.stringMatching(/^Conheça o Cecília/));
+    expect(writeText).toHaveBeenLastCalledWith(expect.stringContaining(url));
   });
   it('shares only the public page and allows cancellation', async () => {
     const share = vi.fn().mockRejectedValue(new DOMException('', 'AbortError'));
     vi.stubGlobal('navigator', { share });
     render(<AboutPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Compartilhar Cecília' }));
-    expect(share).toHaveBeenCalledWith({ url, title: 'Cecília' });
+    expect(share).toHaveBeenCalledWith({
+      url,
+      title: 'Cecília',
+      text: expect.stringContaining('Conheça o Cecília'),
+    });
     expect(screen.queryByText(/Não foi possível compartilhar/)).toBeNull();
   });
   it('offers a manual fallback on failure', async () => {

@@ -13,6 +13,7 @@ import {
   useEventDateParts,
   useEventDates,
   useEventPermissions,
+  useEventShareMessages,
   useEventSharing,
   useEventTransfer,
   useFeatures,
@@ -138,6 +139,7 @@ function EventDetails({
   );
   const { ministryName, canManageEvents, isPersonalSpace } = useEventPermissions(event.ministryId);
   const { dates, repeats } = useEventDates(event);
+  const shareMessages = useEventShareMessages();
   const recurrence = useRecurrence(event.recurrenceId);
   const activeRecurrence = recurrence.data?.endedAt === null ? recurrence.data : null;
   const addition = useAddEventDate(event);
@@ -331,7 +333,7 @@ function EventDetails({
         />
       )}
       {features.setlists && published && !cancelled && !host && (
-        <SetlistShareSection eventId={event.id} title={event.title} />
+        <SetlistShareSection eventId={event.id} message={shareMessages.setlist(event)} />
       )}
     </Screen>
   );

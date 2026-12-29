@@ -40,9 +40,11 @@ describe('sharing an event (BR62)', () => {
     const link = (await within(dialog).findByLabelText<HTMLInputElement>('Link do convite')).value;
     expect(link).toMatch(/\/event-invite#code=[\w-]{32}$/);
     const whatsApp = within(dialog).getByRole('link', { name: 'WhatsApp' });
-    expect(decodeURIComponent(whatsApp.getAttribute('href') ?? '')).toContain(link);
+    const sent = new URL(whatsApp.getAttribute('href') ?? '').searchParams.get('text');
+    expect(sent).toContain('Convido você para tocar em “Missa das 10h”.\nMissa · ');
+    expect(sent).toContain(link);
     expect(
-      within(dialog).getByRole('link', { name: 'Copiar link e abrir Instagram' }),
+      within(dialog).getByRole('link', { name: 'Copiar mensagem e abrir Instagram' }),
     ).toBeTruthy();
     expect((await mock.client.guests.of(events.sundayMass)).activeLinks).toBe(1);
   });

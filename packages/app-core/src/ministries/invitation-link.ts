@@ -1,5 +1,3 @@
-import { messageShareLinks } from '../sharing/share-links';
-
 const CODE = /^[A-Za-z0-9_-]{1,200}$/;
 
 export function invitationCodeFromFragment(fragment: string): string | null {
@@ -18,5 +16,3 @@ export function invitationLink(origin: string, code: string): string | null {
     return null;
   }
 }
-
-export const invitationShareLinks = messageShareLinks;

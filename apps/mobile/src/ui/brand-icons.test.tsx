@@ -16,8 +16,8 @@ const screens = [
       shareLabel="Enviar"
     />,
   ],
-  ['song', <SongShare key="m" songId="song-1" title="Luz" />],
-  ['ministry invitation', <InvitationShare key="i" code={'A'.repeat(32)} />],
+  ['song', <SongShare key="m" songId="song-1" title="Luz" artist="Coro" />],
+  ['ministry invitation', <InvitationShare key="i" code={'A'.repeat(32)} ministryName="Coro" />],
 ] as const;
 
 describe('icons of the share destinations', () => {
