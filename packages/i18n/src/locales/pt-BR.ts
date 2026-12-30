@@ -3293,7 +3293,7 @@ export const ptBR = {
       /** Só no app: as abas ficam fora do Início, que é o que o destaque alcança. */
       sections: {
         title: 'E tem mais nas abas',
-        text: 'Em Playlists, monte listas com o seu tom. Em Ministério, veja a equipe e os convites. Em Perfil, ajuste o tema e os avisos. Para rever este tour, toque aqui.',
+        text: 'Em Playlists, monte listas com o seu tom. Em Ministério, veja a equipe e os convites. Em Perfil, ajuste o tema e os avisos. Para rever este tour, use o botão Rever tour.',
         features: [],
       },
     },

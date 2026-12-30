@@ -81,6 +81,7 @@ export function useHomeTour(
   }, [autoStart, focused, spaceReady, requested, scroll, shortcutsReady, start]);
 
   return {
+    running: Boolean(visible),
     layoutSpace: () => setSpaceReady(true),
     layoutShortcuts: () => setShortcutsReady(true),
     replay: () => setRequested(true),

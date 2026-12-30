@@ -43,7 +43,7 @@ export function HomeTour({ canCreate }: { readonly canCreate: boolean }) {
   useLayoutEffect(() => {
     if (index === null || !panel.current || !body.current || !ring.current) return;
     body.current.scrollTop = 0;
-    return followTarget(target, ring.current, panel.current, body.current);
+    return followTarget(target, ring.current, panel.current);
   }, [index, target]);
 
   function finish() {
@@ -87,7 +87,7 @@ export function HomeTour({ canCreate }: { readonly canCreate: boolean }) {
             <div
               ref={panel}
               data-testid="home-tour-panel"
-              className="absolute flex w-[min(25rem,100%_-_2rem)] flex-col gap-4 overflow-hidden rounded-2xl border bg-card p-5 shadow-xl"
+              className="absolute flex flex-col gap-4 overflow-hidden rounded-2xl border bg-card p-5 shadow-xl [@media(max-height:30rem)]:gap-3 [@media(max-height:30rem)]:p-4"
             >
               <div aria-hidden className="flex shrink-0 gap-1">
                 {steps.map(({ name }, position) => (
@@ -97,15 +97,27 @@ export function HomeTour({ canCreate }: { readonly canCreate: boolean }) {
                   />
                 ))}
               </div>
+              <div className="-my-2 flex shrink-0 items-center justify-between gap-2">
+                <p id={progress} className="text-xs font-semibold text-muted-foreground">
+                  {t.step(index + 1, steps.length)}
+                </p>
+                {last ? (
+                  <span className="min-h-9" />
+                ) : (
+                  <Button variant="ghost" size="sm" className="-me-3" onClick={finish}>
+                    {t.skip}
+                  </Button>
+                )}
+              </div>
               {/* Em tela baixa só o conteúdo rola, também pelo teclado: os botões ficam à vista. */}
               <div
                 ref={body}
                 role="group"
                 aria-labelledby={title}
                 tabIndex={0}
-                className="grid min-h-0 gap-4 overflow-y-auto"
+                className="grid min-h-0 grid-cols-1 gap-4 overflow-y-auto"
               >
-                <div aria-live="polite" aria-atomic="true" className="grid gap-3">
+                <div aria-live="polite" aria-atomic="true" className="grid grid-cols-1 gap-3">
                   <div className="flex items-center gap-3">
                     <span
                       aria-hidden
@@ -113,20 +125,15 @@ export function HomeTour({ canCreate }: { readonly canCreate: boolean }) {
                     >
                       <Icon size={22} strokeWidth={1.75} />
                     </span>
-                    <div className="grid min-w-0 gap-0.5">
-                      <p id={progress} className="text-xs font-semibold text-muted-foreground">
-                        {t.step(index + 1, steps.length)}
-                      </p>
-                      <h2 id={title} className="text-lg leading-tight font-bold">
-                        {content.title}
-                      </h2>
-                    </div>
+                    <h2 id={title} className="min-w-0 text-lg leading-tight font-bold">
+                      {content.title}
+                    </h2>
                   </div>
-                  <p id={description} className="text-[15px] leading-relaxed">
+                  <p id={description} className="text-[0.9375rem] leading-relaxed">
                     {content.text}
                   </p>
                   {content.features.length > 0 && (
-                    <ul className="flex flex-wrap gap-1.5 [@media(max-height:42rem)]:hidden">
+                    <ul className="flex flex-wrap gap-1.5 [@media(max-height:37.5rem)]:hidden">
                       {content.features.map((feature) => (
                         <li
                           key={feature}
@@ -139,7 +146,7 @@ export function HomeTour({ canCreate }: { readonly canCreate: boolean }) {
                   )}
                 </div>
                 {last && (
-                  <div className="grid gap-2">
+                  <div className="grid grid-cols-1 gap-2 *:h-auto *:min-h-11 *:py-1.5 *:text-center *:whitespace-normal">
                     {canCreate && (
                       <ButtonLink href="/events/new" variant="outline" size="sm" onClick={finish}>
                         {t.actions.createEvent}
@@ -161,12 +168,7 @@ export function HomeTour({ canCreate }: { readonly canCreate: boolean }) {
                   </div>
                 )}
               </div>
-              <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-                {!last && (
-                  <Button variant="ghost" size="sm" className="me-auto" onClick={finish}>
-                    {t.skip}
-                  </Button>
-                )}
+              <div className="flex shrink-0 justify-end gap-2 *:max-lg:flex-1">
                 {index > 0 && (
                   <Button variant="outline" size="sm" onClick={() => goTo(index - 1)}>
                     {t.back}
