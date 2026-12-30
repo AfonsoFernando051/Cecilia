@@ -23,7 +23,7 @@ const song: CatalogSong = {
   artists: [],
   status: 'published',
   links: { youtube: null, spotify: null },
-  tags: { moments: [], themes: [], seasons: [], celebrations: [] },
+  tags: { moments: [], themes: [], seasons: [], genres: [], celebrations: [] },
 };
 it('reads YouTube titles and channel names written with HTML entities', () => {
   const escaped = {

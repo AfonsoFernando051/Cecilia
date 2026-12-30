@@ -16,6 +16,7 @@ const proposal = {
   moments: [],
   seasons: [],
   themes: [],
+  genres: [],
   youtube: '',
   spotify: '',
   authorized: true,

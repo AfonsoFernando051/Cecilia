@@ -102,6 +102,20 @@ describe('moments, seasons and categories of a song', () => {
     });
   });
 
+  it('changes the genres, and keeps them when an older app does not send them (BR83)', async () => {
+    const song = await publishedSong();
+    const fellowship = { moments: [], seasons: [], themes: ['fellowship'] };
+
+    await setTags(song.judge.token, song.songId, { ...fellowship, genres: ['sertanejo', 'rock'] });
+    expect((await tagsOf(song.judge.token, song.songId)).genres).toEqual(['rock', 'sertanejo']);
+
+    expect((await setTags(song.judge.token, song.songId, fellowship)).status).toBe(204);
+    expect((await tagsOf(song.judge.token, song.songId)).genres).toEqual(['rock', 'sertanejo']);
+
+    await setTags(song.judge.token, song.songId, { ...fellowship, themes: ['adoration'] });
+    expect((await tagsOf(song.judge.token, song.songId)).genres).toEqual([]);
+  });
+
   it('lets only moderators change them', async () => {
     const song = await publishedSong();
     const reader = await account();
@@ -114,6 +128,7 @@ describe('moments, seasons and categories of a song', () => {
     { moments: ['intervalo'], seasons: [], themes: [] },
     { moments: [], seasons: ['summer'], themes: [] },
     { moments: [], seasons: [], themes: ['sertanejo'] },
+    { moments: [], seasons: [], themes: ['fellowship'], genres: ['polca'] },
     { moments: [], seasons: [] },
     { moments: [] },
     { ...tags, celebrations: ['Inventada'] },

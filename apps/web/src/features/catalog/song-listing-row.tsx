@@ -41,6 +41,11 @@ export function SongListingRow({ song, library }: SongListingRowProps) {
               {song.tags.themes.map((theme) => (
                 <ThemeSeal key={theme} theme={theme} />
               ))}
+              {song.tags.genres.length > 0 && (
+                <span className="text-xs font-semibold text-muted-foreground">
+                  {song.tags.genres.map((genre) => t.genres[genre]).join(' · ')}
+                </span>
+              )}
             </span>
           )}
         </span>

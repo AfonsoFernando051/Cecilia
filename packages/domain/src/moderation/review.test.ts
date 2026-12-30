@@ -10,7 +10,7 @@ const song: CatalogSong = {
   status: 'published',
   submittedBy: 'author',
   links: { youtube: null, spotify: null },
-  tags: { moments: [], seasons: [], themes: [], celebrations: [] },
+  tags: { moments: [], seasons: [], themes: [], genres: [], celebrations: [] },
 };
 
 const version = (revision: number, status: SongVersion['status']): SongVersion => ({
@@ -99,7 +99,13 @@ describe('reviewVersion', () => {
     const withTags = (tags: SongVersion['proposedTags']): CatalogEntry => ({
       song: {
         ...song,
-        tags: { moments: ['entrance'], seasons: [], themes: ['mass'], celebrations: ['Festa'] },
+        tags: {
+          moments: ['entrance'],
+          seasons: [],
+          themes: ['mass'],
+          genres: [],
+          celebrations: ['Festa'],
+        },
       },
       versions: [version(1, 'published'), { ...version(2, 'pending'), proposedTags: tags }],
     });
@@ -108,7 +114,29 @@ describe('reviewVersion', () => {
     it('replaces the moments, seasons and categories of the song when approved', () => {
       const result = reviewVersion(withTags(proposed), 'v2', approve);
 
-      expect(result.ok && result.value.song.tags).toEqual({ ...proposed, celebrations: ['Festa'] });
+      expect(result.ok && result.value.song.tags).toEqual({
+        ...proposed,
+        genres: [],
+        celebrations: ['Festa'],
+      });
+    });
+
+    it('changes the genres it proposes, and keeps them when it is from before the genres (BR83)', () => {
+      const { song: tagged, versions } = withTags({
+        moments: [],
+        seasons: [],
+        themes: ['fellowship'],
+      });
+      const rock = { ...tagged, tags: { ...tagged.tags, genres: ['rock'] as const } };
+      const kept = reviewVersion({ song: rock, versions }, 'v2', approve);
+      expect(kept.ok && kept.value.song.tags.genres).toEqual(['rock']);
+
+      const changed = reviewVersion(
+        withTags({ moments: [], seasons: [], themes: ['fellowship'], genres: ['reggae'] }),
+        'v2',
+        approve,
+      );
+      expect(changed.ok && changed.value.song.tags.genres).toEqual(['reggae']);
     });
 
     it('leaves the song tags alone when the proposal is rejected', () => {

@@ -7,6 +7,7 @@ const tags = {
   moments: ['entrance'],
   seasons: ['advent'],
   themes: ['adoration'],
+  genres: [],
   celebrations: [],
 };
 const song = {
@@ -252,6 +253,7 @@ describe('songs over HTTP', () => {
       moments: ['entrance'],
       seasons: ['advent'],
       themes: ['animation'],
+      genres: [],
       links: { youtube: null, spotify: null },
     });
   });
@@ -286,6 +288,26 @@ describe('songs over HTTP', () => {
 
     expect((await api.get('s1')).song.tags.themes).toEqual(['adoration']);
     expect((await api.get('s2')).song.tags.themes).toEqual([]);
+  });
+
+  it('searches and reads the genres, and none in answers and copies from before (BR83)', async () => {
+    const page = { page: 1, pageSize: 5, total: 2 };
+    const rock = { ...song, tags: { ...tags, themes: ['fellowship'], genres: ['rock'] } };
+    const { api } = setup({
+      'GET /songs?query=&theme=fellowship&genre=rock&page=1&pageSize=5': {
+        status: 200,
+        body: { ...page, items: [rock, { ...song, tags: { ...tags, genres: undefined } }] },
+      },
+    });
+
+    const found = await api.search({
+      query: '',
+      theme: 'fellowship',
+      genre: 'rock',
+      page: 1,
+      pageSize: 5,
+    });
+    expect(found.items.map((item) => item.tags.genres)).toEqual([['rock'], []]);
   });
 
   it('reads where the song can be heard, and nothing in answers from before', async () => {

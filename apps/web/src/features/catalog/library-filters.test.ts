@@ -11,6 +11,7 @@ describe('parseLibraryFilters', () => {
       theme: 'mass',
       moment: 'communion',
       season: 'lent',
+      genre: '',
       page: 3,
       all: false,
       searchIn: 'all',
@@ -42,6 +43,20 @@ describe('parseLibraryFilters', () => {
       ...NO_FILTERS,
       theme: 'adoration',
     });
+  });
+});
+
+describe('genre in the address (BR83)', () => {
+  it('is read and written with Resenha/Fraternidade', () => {
+    const rock = { ...NO_FILTERS, theme: 'fellowship', genre: 'rock' } as const;
+
+    expect(libraryHref(rock)).toBe('/songs?theme=fellowship&genre=rock');
+    expect(parse('theme=fellowship&genre=rock')).toEqual(rock);
+  });
+
+  it('is ignored when unknown or outside that category', () => {
+    expect(parse('theme=fellowship&genre=polca').genre).toBe('');
+    expect(parse('theme=mass&genre=rock').genre).toBe('');
   });
 });
 

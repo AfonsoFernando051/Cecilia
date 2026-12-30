@@ -6,7 +6,14 @@ export type {
   VersionStatus,
   Viewer,
 } from './catalog/types';
-export { editSongTags, normalizeSongTags, SONG_THEMES, type SongTheme } from './catalog/themes';
+export {
+  editSongTags,
+  normalizeSongTags,
+  SONG_GENRES,
+  SONG_THEMES,
+  type SongGenre,
+  type SongTheme,
+} from './catalog/themes';
 export { canViewSong } from './catalog/visibility';
 export {
   availableLinks,

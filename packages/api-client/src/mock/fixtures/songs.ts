@@ -4,6 +4,7 @@ import type {
   LiturgicalSeason,
   MelodyRange,
   SheetKind,
+  SongGenre,
   SongTheme,
   SongVersion,
 } from '@missa/domain';
@@ -32,6 +33,7 @@ interface SongSpec {
   readonly moments: readonly LiturgicalMoment[];
   readonly seasons?: readonly LiturgicalSeason[];
   readonly themes?: readonly SongTheme[];
+  readonly genres?: readonly SongGenre[];
   readonly celebrations?: readonly string[];
   readonly status?: CatalogSong['status'];
   readonly submittedBy?: string;
@@ -71,6 +73,7 @@ function toFixture(spec: SongSpec): SongFixture {
         seasons: spec.seasons ?? [],
         // A música com momento da liturgia é da missa.
         themes: [...(spec.moments.length > 0 ? ['mass' as const] : []), ...(spec.themes ?? [])],
+        genres: spec.genres ?? [],
         celebrations: spec.celebrations ?? [],
       },
     },
@@ -359,6 +362,7 @@ const specs: readonly SongSpec[] = [
     key: 'G',
     moments: [],
     themes: ['fellowship'],
+    genres: ['mpb'],
     // Riff e dedilhado fictícios, para o interruptor "Mostrar riffs e dedilhados" (BR37).
     body: [
       '{c: Intro}',

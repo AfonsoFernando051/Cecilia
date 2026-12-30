@@ -72,6 +72,7 @@ describe('proposeVersion', () => {
       moments: ['entrance', 'communion'],
       seasons: [],
       themes: ['mass'],
+      genres: [],
     });
     expect((await api.songs.get(songs.morningLight)).song.tags).toEqual(before);
   });

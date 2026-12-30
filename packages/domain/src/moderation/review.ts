@@ -28,7 +28,9 @@ function approvedLinks(current: SongLinks, proposed: SongLinks | undefined): Son
 
 /** Aprovada a versão, as marcas que ela propôs substituem as da música (BR21). */
 function approvedTags(current: SongTags, proposed: SongTagging | undefined): SongTags {
-  return proposed ? { ...proposed, celebrations: current.celebrations } : current;
+  if (!proposed) return current;
+  const { genres = current.genres, ...marks } = proposed;
+  return { ...marks, genres, celebrations: current.celebrations };
 }
 
 function songAfterReview(

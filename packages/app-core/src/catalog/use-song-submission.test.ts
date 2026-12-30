@@ -14,6 +14,7 @@ const draft: SongDraft = {
   moments: ['final'],
   seasons: [],
   themes: [],
+  genres: [],
   youtube: '',
   spotify: '',
   authorized: true,
@@ -183,6 +184,7 @@ describe('useSongSubmission for a new version', () => {
         moments: [],
         seasons: [],
         themes: ['adoration'],
+        genres: [],
       }),
     );
   });

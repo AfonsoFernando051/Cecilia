@@ -74,7 +74,8 @@ export function createMockApiClient(options: MockOptions = {}): MockApiClient {
     now,
     describeTags:
       options.describeTags ??
-      (({ moments, seasons, themes }) => [...moments, ...seasons, ...themes].join(', ')),
+      (({ moments, seasons, themes, genres }) =>
+        [...moments, ...seasons, ...themes, ...genres].join(', ')),
   });
 
   const client: ApiClient = {
