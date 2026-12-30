@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from '../../components/ui/dialog';
 import { cn } from '../../lib/utils';
+import { ASKS_ON_ITS_OWN } from '../setlists/leave-guard';
 import { CalendarPage, type CalendarTone } from './calendar-page';
 
 const TONES: Readonly<Record<EventPhase, CalendarTone>> = {
@@ -101,7 +102,7 @@ function LeaveUnsavedDialog({ eventId, onClose }: LeaveUnsavedDialogProps) {
           <DialogClose asChild>
             <Button>{t.common.back}</Button>
           </DialogClose>
-          <ButtonLink variant="outline" href={`/events/${eventId}`}>
+          <ButtonLink {...ASKS_ON_ITS_OWN} variant="outline" href={`/events/${eventId}`}>
             {t.events.dates.leaveUnsaved}
           </ButtonLink>
         </div>
@@ -126,6 +127,7 @@ function EventDateLink({ date, open, onClick }: EventDateLinkProps) {
     <Link
       href={`/events/${date.id}`}
       aria-current={open ? 'page' : undefined}
+      {...ASKS_ON_ITS_OWN}
       onClick={onClick}
       className={cn(
         'flex h-full items-center gap-2.5 rounded-xl border p-2 pe-3.5 text-sm no-underline',

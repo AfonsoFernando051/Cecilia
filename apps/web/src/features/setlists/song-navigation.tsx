@@ -12,6 +12,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '../../components/ui/dialog';
+import { ASKS_ON_ITS_OWN } from './leave-guard';
 import { playPath } from '../musician-mode/play-path';
 
 interface SongNavigation {
@@ -85,7 +86,7 @@ export function SongNavigationProvider({
             <DialogClose asChild>
               <Button>{t.common.back}</Button>
             </DialogClose>
-            <ButtonLink variant="outline" href={leavingTo ?? ''}>
+            <ButtonLink {...ASKS_ON_ITS_OWN} variant="outline" href={leavingTo ?? ''}>
               {t.setlist.leaveUnsaved}
             </ButtonLink>
           </div>
