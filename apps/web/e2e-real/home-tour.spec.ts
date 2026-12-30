@@ -60,6 +60,8 @@ for (const path of ['group', 'personal'] as const) {
       await page.goto('/ministries/join');
       await page.getByLabel('Nome do ministério').fill('Ministério do Guia');
       await page.getByRole('button', { name: 'Criar ministério', exact: true }).click();
+      // O seletor troca antes de o Início abrir; sair nesse intervalo aborta o `goto` no Firefox.
+      await expect(page.getByRole('heading', { level: 1, name: /^Olá/ })).toBeVisible();
       await expectActiveSpace(page, 'Ministério do Guia');
     }
     await page.goto('/events/new');
