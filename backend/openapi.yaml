@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.51.0
+  version: 0.52.0
 servers:
   - url: /api/v1
 security:
@@ -1860,6 +1860,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UsageReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
+  /admin/signup-notices:
+    get:
+      operationId: getSignupNoticePreferences
+      summary: Por onde quem pede sabe das contas novas (BR85, ADR-060).
+      description: >-
+        Só para administradores da plataforma, cada um com a própria escolha. Sem escolha gravada,
+        os dois avisos ficam ligados.
+      responses:
+        '200':
+          description: A escolha da conta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignupNoticePreferences'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Quem pede não administra a plataforma
+    put:
+      operationId: changeSignupNoticePreferences
+      summary: Troca por onde quem pede sabe das contas novas (BR85).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupNoticePreferences'
+      responses:
+        '200':
+          description: A escolha gravada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignupNoticePreferences'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -5458,6 +5498,17 @@ components:
               type: integer
               enum: [15, 30, 60, 120, 180, 1440]
               description: Quantos minutos antes do início. Padrão 60.
+    SignupNoticePreferences:
+      type: object
+      additionalProperties: false
+      required: [push, email]
+      properties:
+        push:
+          type: boolean
+          description: Uma notificação logo depois do cadastro. Padrão ligado.
+        email:
+          type: boolean
+          description: Um resumo diário por e-mail, só se alguém entrou. Padrão ligado.
     PlanId:
       type: string
       enum: [free, premium]

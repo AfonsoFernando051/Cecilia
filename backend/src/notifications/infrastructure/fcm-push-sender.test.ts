@@ -80,6 +80,35 @@ function sender(google: ReturnType<typeof fakeGoogle>, clock = { now }, timeoutM
 }
 
 describe('FcmPushSender', () => {
+  it('sends a sign-up notice for a day, without an event and without replacing another', async () => {
+    const google = fakeGoogle();
+    const sender = new FcmPushSender({
+      account: {
+        projectId: 'cecilia-teste',
+        clientEmail: 'push@x.test',
+        privateKey: keys.privateKey,
+      },
+      texts: interfaceMessages,
+      http: google.http,
+      now: () => now,
+    });
+
+    expect(await sender.send('token', { kind: 'signup', names: ['Maria S.'] })).toBe('sent');
+
+    expect(JSON.parse(String(sends(google.exchanges)[0]?.init.body))).toEqual({
+      message: {
+        token: 'token',
+        notification: { title: 'Conta nova no Cecília', body: 'Maria S. acabou de entrar.' },
+        data: { kind: 'signup' },
+        android: {
+          priority: 'HIGH',
+          ttl: '86400s',
+          notification: { channel_id: 'reminders' },
+        },
+      },
+    });
+  });
+
   it('signs an assertion of the service account to get the access token', async () => {
     const google = fakeGoogle();
 

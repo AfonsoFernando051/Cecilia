@@ -10,7 +10,9 @@ type Task =
   | 'link_fill'
   | 'push_reminders'
   | 'roster_notices'
-  | 'roster_reason_purge';
+  | 'roster_reason_purge'
+  | 'signup_digest'
+  | 'signup_notices';
 type PushChannel = 'android' | 'ios' | 'web';
 type ReminderKind =
   | 'setlist'
@@ -18,7 +20,8 @@ type ReminderKind =
   | 'roster-assigned'
   | 'roster-rescheduled'
   | 'roster-reminder'
-  | 'roster-declined';
+  | 'roster-declined'
+  | 'signup';
 type DeliveryResult = 'sent' | 'gone' | 'failed';
 type SubscriptionResult = 'active' | 'refused' | 'unavailable';
 type Histogram = { sum: number; count: number; buckets: number[] };

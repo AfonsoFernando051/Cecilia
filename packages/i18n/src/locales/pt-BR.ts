@@ -1003,6 +1003,17 @@ export const ptBR = {
     restrictedMessage: 'Só quem administra a plataforma abre esta área.',
   },
 
+  /** Os avisos de contas novas, só para quem administra a plataforma (BR85). */
+  signupNotices: {
+    title: 'Contas novas',
+    description: 'Como você fica sabendo de quem cria conta. A escolha vale só para você.',
+    push: 'Notificação a cada conta nova',
+    pushNote: 'Chega aos aparelhos em que você ativou os avisos, no Perfil.',
+    email: 'Resumo diário por e-mail',
+    emailNote: 'De manhã, com as contas do dia anterior. Sem contas novas, não há e-mail.',
+    loading: 'Carregando os avisos',
+  },
+
   /** Quanto o Cecília é usado, para quem administra a plataforma (BR57). */
   usage: {
     description:
@@ -1268,7 +1279,7 @@ export const ptBR = {
   /** A página pública sobre a exclusão de conta (ADR-022). */
   legal: {
     title: 'Privacidade e termos',
-    inForce: 'Em vigor desde 29 de dezembro de 2026.',
+    inForce: 'Em vigor desde 30 de dezembro de 2026.',
     contact: 'Contato',
     contactIntro: 'Fernando Afonso de Souza Dias',
     contactEmail: 'appcecilia2027@gmail.com',
@@ -1292,6 +1303,7 @@ export const ptBR = {
             'Biblioteca: as cifras que você envia, as denúncias e as decisões da moderação. Servem para manter e corrigir as músicas.',
             'Segurança: o endereço de rede e o e-mail contam as tentativas de acesso, para evitar abusos. Registros técnicos, como horário, operação e resultado, ajudam a encontrar falhas.',
             'Uso do Cecília: contamos por semana contas novas, eventos, repertórios publicados, convites e entradas em ministérios. Quem administra vê só os totais, sem nomes nem conteúdo. Serve para saber se o app ajuda e o que melhorar.',
+            'Contas novas: quem administra o Cecília recebe um aviso com o primeiro nome e a inicial do sobrenome de quem criou a conta, por notificação e por e-mail. Serve para acompanhar a chegada das pessoas e perceber contas falsas.',
             'O Cecília não vende seus dados nem mostra anúncios.',
           ],
         },
@@ -1315,7 +1327,7 @@ export const ptBR = {
         {
           title: 'Serviços que usamos',
           paragraphs: [
-            'A Fly.io hospeda o Cecília e o banco de dados, em São Paulo. O e-mail de recuperação de senha e o de exclusão da conta são enviados pelo Gmail, do Google.',
+            'A Fly.io hospeda o Cecília e o banco de dados, em São Paulo. Os e-mails de recuperação de senha e de exclusão da conta, e o resumo de contas novas para quem administra, são enviados pelo Gmail, do Google.',
             'A entrada com o Google e os avisos no Android usam serviços do Google. Os avisos no navegador passam pelo serviço de notificações dele. O título e o horário do evento podem aparecer na tela bloqueada.',
             'Essas empresas podem tratar dados fora do Brasil. Links para outros sites, como YouTube e Spotify, seguem as regras deles.',
           ],
@@ -3558,6 +3570,26 @@ export const ptBR = {
           body: (event: string, when: string) => `${event}, ${when}. Abra o evento para ver quem.`,
         },
       },
+    },
+    /** Contas novas, para quem administra a plataforma: só os nomes abreviados (BR85). */
+    signups: {
+      title: (count: number) =>
+        count === 1 ? 'Conta nova no Cecília' : `${count} contas novas no Cecília`,
+      body: (name: string, others: number) =>
+        others === 0
+          ? `${name} acabou de entrar.`
+          : `${name} e mais ${others} ${others === 1 ? 'pessoa' : 'pessoas'} acabaram de entrar.`,
+      /** No lugar de um nome sem nenhuma letra. */
+      unnamed: 'Alguém',
+      digestSubject: (count: number) =>
+        count === 1 ? '1 conta nova no Cecília' : `${count} contas novas no Cecília`,
+      digestIntro: (count: number, date: string) =>
+        count === 1
+          ? `Em ${date}, 1 pessoa criou conta no Cecília:`
+          : `Em ${date}, ${count} pessoas criaram conta no Cecília:`,
+      digestOthers: (count: number) => `e mais ${count}`,
+      digestOpen: 'Veja as contas na área de administração:',
+      digestTurnOff: 'Para não receber este resumo, desligue-o na mesma área, em “Contas novas”.',
     },
   },
 };

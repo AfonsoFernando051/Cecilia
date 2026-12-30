@@ -1685,3 +1685,26 @@ Migração `1796702400000_draft-moments`. Sem biblioteca nova.
 - `HAS_CONTENT`, que decide se uma ocorrência que sai da repetição é apagada (BR43), passa a contar os momentos sem música.
 
 OpenAPI 0.50.0. Sem biblioteca nova.
+
+## ADR-060 — Avisos de contas novas a quem administra a plataforma (BR85, DEM-178)
+**Aceita** em 30/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-044](#adr-044--lembretes-por-notificação-push-dem-072).
+
+**Contexto.** Quem administra só sabia das contas novas pelos totais do relatório de uso (BR57). O cadastro não pode ficar mais lento nem falhar por causa do aviso.
+
+**Decisão.**
+- O cadastro não muda. Duas rotinas do módulo `notifications` leem `users.created_at`: `signup_notices`, a cada minuto, e `signup_digest`, a cada hora.
+- Os canais, os aparelhos e o registro de falhas são os dos lembretes. `DeviceDelivery` separa o envio aos aparelhos do registro por evento, que aqui não existe.
+- `signup_notices` guarda de quem cada administrador já foi avisado, gravado antes do envio: duas máquinas não repetem um aviso. As contas da mesma rodada saem juntas. Só valem as da última hora, e as linhas são apagadas depois de um dia.
+- `signup_digests` guarda um resumo por pessoa e dia. Se o servidor de e-mail recusar, o registro é desfeito, e a rodada seguinte tenta de novo.
+- A escolha fica em `signup_notice_preferences`, com rota própria em `/admin/signup-notices`, e não nas preferências de avisos: só interessa a administradores, e os apps instalados mandam aquelas inteiras.
+- O nome é livre e aparece na tela bloqueada e no e-mail. Saem só letras, com o primeiro nome cortado em 20, para ele não virar um link.
+- O módulo `identity` exporta o adaptador de e-mail, `MAILER`, atrás da porta `SignupDigestMailer`.
+
+**Alternativas.** Avisar dentro do cadastro: um serviço lento seguraria a tela, e uma falha perderia o aviso. Um e-mail por conta: gastaria o limite diário do Gmail, que também envia a recuperação de senha.
+
+**Limites.**
+- Não há confirmação de e-mail no cadastro: contas falsas também geram aviso.
+- Se o servidor ficar parado por mais de uma hora, as contas desse período aparecem só no resumo. Se ficar parado das 8h à meia-noite, o resumo daquele dia não sai.
+- Num app Android anterior, o toque só abre o app.
+
+OpenAPI 0.52.0. Migração `1796799600000_signup-notices`. Sem biblioteca nova. **Publicar o servidor antes dos clientes.**

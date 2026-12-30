@@ -1,4 +1,4 @@
-import type { User } from '@missa/domain';
+import type { SignupNoticePreferences, User } from '@missa/domain';
 import type {
   AdminApi,
   LinkFillRequest,
@@ -79,6 +79,11 @@ function parseUsage(value: unknown): UsageReport {
   };
 }
 
+function parseSignupNotices(value: unknown): SignupNoticePreferences {
+  const { push, email } = record(value);
+  return { push: flag(push), email: flag(email) };
+}
+
 /** Exclusivo de administradores da plataforma: o servidor recusa os demais. */
 export function createHttpAdminApi(send: Send): AdminApi {
   const ask = requester(send);
@@ -98,5 +103,8 @@ export function createHttpAdminApi(send: Send): AdminApi {
     requestLinkFill: () =>
       ask('/admin/catalog/link-fill', parseLinkFillStatus, { method: 'POST' }, 202),
     usage: () => ask('/admin/usage', parseUsage),
+    signupNotices: () => ask('/admin/signup-notices', parseSignupNotices),
+    changeSignupNotices: ({ push, email }) =>
+      ask('/admin/signup-notices', parseSignupNotices, { method: 'PUT', body: { push, email } }),
   };
 }

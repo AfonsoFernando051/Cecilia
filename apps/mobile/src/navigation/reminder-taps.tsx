@@ -15,5 +15,7 @@ export function ReminderTaps() {
     () => device?.onOpenEvent((eventId) => router.push(`/events/${eventId}`)),
     [device, router],
   );
+  // A tela confere o papel: quem deixou de administrar vê que a área é restrita (BR85).
+  useEffect(() => device?.onOpenAccounts?.(() => router.push('/users')), [device, router]);
   return null;
 }
