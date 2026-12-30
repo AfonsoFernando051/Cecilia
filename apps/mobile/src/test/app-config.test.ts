@@ -34,6 +34,23 @@ describe('app.config', () => {
   });
 });
 
+describe('app.config of the store build (BR83)', () => {
+  const VARIABLE_OF_STORE = 'CECILIA_STORE_BUILD';
+  const original = process.env[VARIABLE_OF_STORE];
+  afterEach(() => {
+    if (original === undefined) Reflect.deleteProperty(process.env, VARIABLE_OF_STORE);
+    else process.env[VARIABLE_OF_STORE] = original;
+  });
+
+  it.each([
+    ['1', true],
+    ['', false],
+  ])('records in the app whether it goes to the store: "%s"', (value, storeBuild) => {
+    process.env[VARIABLE_OF_STORE] = value;
+    expect(appConfig({ config: { extra: { kept: 1 } } }).extra).toEqual({ kept: 1, storeBuild });
+  });
+});
+
 describe('app.json identifiers', () => {
   const { expo } = require('../../app.json') as {
     expo: {

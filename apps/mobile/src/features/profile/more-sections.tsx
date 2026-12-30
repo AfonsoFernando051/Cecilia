@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { View } from 'react-native';
+import { isStoreBuild } from '../../providers/store-build';
 import { Heading } from '../../ui/text';
 import { LinkRow, ProfileList } from './profile-list';
 
@@ -53,8 +54,13 @@ export function MoreSections() {
     { href: '/metronome', label: t.navigation.metronome, icon: Metronome, available: true },
     // O texto vem com o app: abre sem servidor (BR70).
     { href: '/manual', label: t.manual.open, icon: BookOpen, available: true },
-    // O Pix também vem com o app (BR79).
-    { href: '/support', label: t.navigation.support, icon: HeartHandshake, available: true },
+    // O Pix também vem com o app (BR79), menos no da loja (BR83).
+    {
+      href: '/support',
+      label: t.navigation.support,
+      icon: HeartHandshake,
+      available: !isStoreBuild(),
+    },
     {
       href: '/moderation',
       label: t.navigation.moderation,

@@ -4,6 +4,8 @@ export interface ManualTopic {
   readonly text?: string;
   readonly steps?: readonly string[];
   readonly tip?: string;
+  /** Trata do apoio por Pix, que o app da loja não tem (BR83). */
+  readonly aboutSupport?: true;
 }
 
 export interface ManualChapter {
@@ -485,6 +487,7 @@ export const ptBRManual: {
         },
         {
           title: 'Ajudar a manter o app',
+          aboutSupport: true,
           steps: [
             'Abra “Apoiar o Cecília”, no menu lateral ou em Perfil.',
             'No aplicativo do seu banco, leia o QR Code. Se o banco estiver no mesmo aparelho, toque em “Copiar Pix do Cecília” e cole em Pix Copia e Cola.',

@@ -12,6 +12,7 @@ import { Stack, usePathname } from 'expo-router';
 import { View } from 'react-native';
 import { CopyNotices } from '../features/downloads/copy-notices';
 import { OfflineLibrary } from '../features/downloads/offline-library';
+import { isStoreBuild } from '../providers/store-build';
 import { ReminderTaps } from './reminder-taps';
 import { Screen } from '../ui/screen';
 import { ErrorState, LoadingState } from '../ui/states';
@@ -51,8 +52,6 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'vocal/[id]' },
   // O manual vem com o app (BR70); só o PDF pede o servidor.
   { name: 'manual' },
-  // O Pix também vem com o app (BR79).
-  { name: 'support' },
 ];
 
 /** Guarda de rotas pela sessão (UX; o servidor decide o acesso). */
@@ -126,6 +125,10 @@ function AccessStack({ access, features }: { access: Access; features: Features 
             <Stack.Screen name={name} />
           </Stack.Protected>
         ))}
+        {/* O Pix também vem com o app (BR79), menos no da loja (BR83). */}
+        <Stack.Protected guard={!isStoreBuild()}>
+          <Stack.Screen name="support" />
+        </Stack.Protected>
       </Stack.Protected>
       {/* Links que chegam de fora: a própria tela pede a entrada sem perder o código. */}
       <Stack.Screen name="invite" />
