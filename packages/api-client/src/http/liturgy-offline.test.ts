@@ -69,7 +69,9 @@ describe('suggestions over HTTP', () => {
       ...advent,
       date: '2027-01-06',
       notice: 'Passa para domingo.',
+      liturgy: { celebration: 'epiphany', cycle: null },
       evening: {
+        liturgy: { celebration: 'ordinary-3', cycle: 'B' },
         celebration: 'Solenidade fictícia',
         season: 'christmas',
         color: 'white',
@@ -89,6 +91,8 @@ describe('suggestions over HTTP', () => {
     { color: 'blue' },
     { season: 'summer' },
     { gloria: 'yes' },
+    { liturgy: { celebration: 'advent-3', cycle: 'D' } },
+    { liturgy: { cycle: 'B' } },
     { source: { name: 'x', version: '1', isMock: false } },
   ])('refuses a day with %o', async (broken) => {
     const { liturgy } = setup({
