@@ -1,4 +1,5 @@
-import type { SetlistItem, SetlistRevision } from '@missa/domain';
+import type { SetlistDraft, SetlistItem, SetlistRevision } from '@missa/domain';
+import { tidyMoments } from '@missa/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../database/database';
 import type { Queryable } from '../../database/database';
@@ -9,6 +10,7 @@ const ITEM_COLUMNS = `item_key AS "itemKey", song_id AS "songId",
   event_key AS "eventKey", capo`;
 
 const DRAFT_QUERY = `SELECT draft_version AS "draftVersion",
+  CASE WHEN $2::boolean THEN draft_moments ELSE '{}' END AS moments,
   ARRAY(SELECT row_to_json(item) FROM (
     SELECT ${ITEM_COLUMNS} FROM setlist_draft_items
     WHERE event_id = $1 AND $2::boolean ORDER BY position
@@ -22,7 +24,7 @@ const LATEST_QUERY = `SELECT id, number, published_at AS "publishedAt", publishe
   ) item) AS items
   FROM setlist_revisions r WHERE event_id = $1 ORDER BY number DESC LIMIT 1`;
 
-type DraftRow = { draftVersion: number; items: SetlistItem[] };
+type DraftRow = { draftVersion: number; items: SetlistItem[]; moments: string[] };
 type RevisionRow = Omit<SetlistRevision, 'items' | 'publishedAt'> & {
   publishedAt: Date | string;
   items: SetlistItem[] | null;
@@ -34,7 +36,9 @@ function readItems(rows: SetlistItem[] | null | undefined): SetlistItem[] {
 }
 
 function toDraft(row?: DraftRow): StoredDraft {
-  return { draftVersion: row?.draftVersion ?? 1, draft: { items: readItems(row?.items) } };
+  // O momento com música é lido dos itens, também nos rascunhos anteriores à coluna.
+  const draft = tidyMoments({ items: readItems(row?.items), moments: row?.moments ?? [] });
+  return { draftVersion: row?.draftVersion ?? 1, draft };
 }
 
 function toRevision(row?: RevisionRow | null): SetlistRevision | null {
@@ -106,20 +110,17 @@ export class PostgresSetlists implements SetlistRepository {
     return { ...toDraft(rows[0]), published: toRevision(rows[0]?.published) };
   }
 
-  async draftItems(setlistId: string): Promise<SetlistItem[]> {
-    const { rows } = await this.db.query<SetlistItem>(
-      `SELECT ${ITEM_COLUMNS} FROM setlist_draft_items WHERE event_id = $1 ORDER BY position`,
-      [setlistId],
-    );
-    return rows;
+  async draft(setlistId: string): Promise<SetlistDraft> {
+    return (await this.readDraft(setlistId, true)).draft;
   }
 
-  async replaceDraft(setlistId: string, items: readonly SetlistItem[]): Promise<void> {
+  async replaceDraft(setlistId: string, draft: SetlistDraft): Promise<void> {
     await this.db.query('DELETE FROM setlist_draft_items WHERE event_id = $1', [setlistId]);
-    await insertItems(this.db, 'setlist_draft_items', 'event_id', setlistId, items);
+    await insertItems(this.db, 'setlist_draft_items', 'event_id', setlistId, draft.items);
     await this.db.query(
-      'UPDATE setlists SET draft_version = draft_version + 1 WHERE event_id = $1',
-      [setlistId],
+      `UPDATE setlists SET draft_version = draft_version + 1, draft_moments = $2
+       WHERE event_id = $1`,
+      [setlistId, draft.moments ?? []],
     );
   }
 

@@ -17,11 +17,19 @@ interface PublishDialogProps {
   readonly nextRevision: number;
   /** Repertório de um espaço pessoal: ninguém mais vai vê-lo. */
   readonly alone: boolean;
+  /** Momentos sem música, que ficam só no rascunho (BR73). */
+  readonly leftOut: readonly string[];
   readonly disabled: boolean;
   readonly onConfirm: (idempotencyKey: string) => void;
 }
 
-export function PublishDialog({ nextRevision, alone, disabled, onConfirm }: PublishDialogProps) {
+export function PublishDialog({
+  nextRevision,
+  alone,
+  leftOut,
+  disabled,
+  onConfirm,
+}: PublishDialogProps) {
   const t = useMessages();
   const createItemKey = useCreateItemKey();
   const demo = useApiMode() === 'demo';
@@ -47,6 +55,7 @@ export function PublishDialog({ nextRevision, alone, disabled, onConfirm }: Publ
           {t.setlist.revisionExplanation(nextRevision, alone)}{' '}
           {demo ? ` ${t.setlist.nothingSent}` : ''}
         </DialogDescription>
+        {leftOut.length > 0 && <p>{t.setlist.momentsLeftOut(leftOut)}</p>}
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={() => {

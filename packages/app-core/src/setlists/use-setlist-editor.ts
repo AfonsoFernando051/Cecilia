@@ -3,6 +3,7 @@
 import { ApiError, queryKeys, type SetlistState } from '@missa/api-client';
 import {
   canCopySharedSetlist,
+  draftMoments,
   hasUnpublishedChanges,
   playlistToSetlistItems,
   setlistDraftReducer,
@@ -41,7 +42,9 @@ export function useSetlistEditor(eventId: string) {
 
   const server = query.data;
   const draft = local?.draft ?? server?.draft ?? { items: [] };
-  const canReuse = !!server?.canEdit && !server.published && !local && draft.items.length === 0;
+  // Um rascunho só com momentos já é uma estrutura montada: a cópia a apagaria (BR73).
+  const canReuse =
+    !!server?.canEdit && !server.published && !local && draftMoments(draft).length === 0;
   const publicationOutdated = server ? hasUnpublishedChanges(draft, server.published) : false;
 
   const store = (state: SetlistState) =>
@@ -81,8 +84,11 @@ export function useSetlistEditor(eventId: string) {
       run(async () => {
         if (!server || !canReuse || pending || sourceId === eventId) return null;
         const source = await api.setlists.get(sourceId);
-        const items = source.published?.items ?? source.draft.items;
-        if (items.length === 0) {
+        // A publicação não tem momentos vazios; o rascunho leva os dele.
+        const { items, moments }: SetlistDraft = source.published
+          ? { items: source.published.items }
+          : source.draft;
+        if (items.length === 0 && !moments?.length) {
           if (allowEmpty) return null;
           throw new ApiError('validation', 'empty-source-setlist');
         }
@@ -91,7 +97,7 @@ export function useSetlistEditor(eventId: string) {
         setLocal(
           (current) =>
             current ?? {
-              draft: { items: copy },
+              draft: { items: copy, moments },
               baseVersion: server.draftVersion,
             },
         );

@@ -58,7 +58,7 @@ describe('setlists over HTTP', () => {
     await expect(api.saveDraft('e1', draft, 3)).resolves.toEqual(state);
 
     expect(server.calls[0]?.headers['if-match']).toBe('"3"');
-    expect(server.calls[0]?.body).toEqual({ items: [item] });
+    expect(server.calls[0]?.body).toEqual({ items: [item], moments: [] });
   });
 
   it('round trips capo independently of the event key', async () => {
@@ -66,8 +66,9 @@ describe('setlists over HTTP', () => {
     const body = { ...state, draft };
     const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });
     expect(await api.saveDraft('e1', draft, 3)).toEqual(body);
-    expect(server.calls[0]?.body).toEqual(draft);
+    expect(server.calls[0]?.body).toEqual({ ...draft, moments: [] });
   });
+
   it('sends and reads the free moment of a retreat song', async () => {
     const named = { ...item, moment: null, momentName: 'Adoração' };
     const body = { ...state, draft: { items: [named] }, published: null };
@@ -75,7 +76,17 @@ describe('setlists over HTTP', () => {
 
     await expect(api.saveDraft('e1', { items: [named] }, 3)).resolves.toEqual(body);
 
-    expect(server.calls[0]?.body).toEqual({ items: [named] });
+    expect(server.calls[0]?.body).toEqual({ items: [named], moments: [] });
+  });
+
+  it('sends and reads the moments still without a song (BR73)', async () => {
+    const draft = { items: [], moments: ['Acolhida', 'Envio'] };
+    const body = { ...state, draft, published: null };
+    const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });
+
+    await expect(api.saveDraft('e1', draft, 3)).resolves.toEqual(body);
+
+    expect(server.calls[0]?.body).toEqual(draft);
   });
 
   it('reports a draft that changed as a conflict', async () => {
@@ -103,6 +114,7 @@ describe('setlists over HTTP', () => {
     ['a draft version that is not a number', { ...state, draftVersion: '3' }],
     ['an item without a key', { ...state, draft: { items: [{ ...item, itemKey: undefined }] } }],
     ['an unknown moment', { ...state, draft: { items: [{ ...item, moment: 'dance' }] } }],
+    ['a moment that is not text', { ...state, draft: { items: [], moments: [1] } }],
     ['permissions that are not booleans', { ...state, canEdit: 'yes' }],
   ])('refuses a setlist with %s', async (_, body) => {
     const { api } = setup({ 'GET /events/e1/setlist': { status: 200, body } });

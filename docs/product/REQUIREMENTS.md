@@ -57,6 +57,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF52 | Duplicar evento | Em "Mais ações do evento", quem gerencia eventos cria outro a partir do aberto, mesmo que ele já tenha passado. O formulário vem preenchido, sem a data, e o repertório é copiado para o rascunho do evento novo (BR61) |
 | RF53 | Convidar para tocar num evento | O ícone de compartilhar no cartão do evento, no Início e em Eventos, e "Compartilhar evento" nas ações do evento geram um link de convite. Quem o recebe aceita ou não e, aceitando, vê o evento e o repertório publicado e abre o modo músico, sem alterar nada nem entrar no ministério (BR62) |
 | RF57 | Modo Baixo | Em "Ajustes de leitura" do modo músico, web e app oferecem violão, baixo de 4 e baixo de 5 cordas. No baixo, a cifra destaca a nota do baixo de cada acorde, fica no tom que soa mesmo com capotraste e desenha tônica, terça, quinta e oitava no braço; o leitor de tela lê cada desenho por extenso. Ao reabrir o app, a escolha continua (BR68) |
+| RF59 | Momentos vazios no rascunho | No retiro e no casamento, "Adicionar momento" abre um momento sem música. O rascunho salvo reabre com os mesmos momentos, na mesma ordem. Eles não aparecem em nada que é publicado, e gravar por um app anterior não os apaga (BR73, ADR-058) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |

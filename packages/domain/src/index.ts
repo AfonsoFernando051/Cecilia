@@ -198,6 +198,12 @@ export { checkDraftItems, type SetlistVersionReference } from './setlists/check-
 export { isItemPublished } from './setlists/is-item-published';
 export {
   checkMomentNames,
+  draftMoments,
+  emptyMoments,
+  hasMoment,
+  keepEmptyMoments,
+  MAX_DRAFT_MOMENTS,
+  tidyMoments,
   groupByMassMoment,
   groupByMoment,
   MOMENT_NAME_MAX_LENGTH,

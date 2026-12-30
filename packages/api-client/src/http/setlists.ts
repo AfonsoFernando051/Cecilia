@@ -1,4 +1,4 @@
-import type { SetlistItem, SetlistRevision } from '@missa/domain';
+import type { SetlistDraft, SetlistItem, SetlistRevision } from '@missa/domain';
 import type {
   SetlistExportContent,
   SetlistExportFile,
@@ -36,11 +36,18 @@ function parseRevision(value: unknown): SetlistRevision {
   };
 }
 
+/** `moments` falta quando não há nenhum e em servidores anteriores aos momentos vazios. */
+function parseDraft(value: unknown): SetlistDraft {
+  const draft = record(value);
+  const items = listOf(parseItem)(draft.items);
+  return draft.moments === undefined ? { items } : { items, moments: listOf(text)(draft.moments) };
+}
+
 function parseState(value: unknown): SetlistState {
   const state = record(value);
   return {
     eventId: text(state.eventId),
-    draft: { items: listOf(parseItem)(record(state.draft).items) },
+    draft: parseDraft(state.draft),
     draftVersion: integer(state.draftVersion),
     published: nullable(parseRevision)(state.published),
     canEdit: flag(state.canEdit),
@@ -85,7 +92,8 @@ export function createHttpSetlistsApi(send: Send) {
     saveDraft: (eventId, draft, expectedVersion) =>
       ask(`${setlistPath(eventId)}/draft`, parseState, {
         method: 'PUT',
-        body: { items: draft.items.map(itemBody) },
+        // Sempre com a lista: sem ela, o servidor entende um cliente antigo e mantém os vazios.
+        body: { items: draft.items.map(itemBody), moments: draft.moments ?? [] },
         headers: { 'if-match': `"${expectedVersion}"` },
       }),
     publish: (eventId, idempotencyKey) =>

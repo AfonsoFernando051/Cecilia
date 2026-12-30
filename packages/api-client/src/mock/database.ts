@@ -9,7 +9,7 @@ import type {
   MinistryEvent,
   NotificationPreferences,
   Role,
-  SetlistItem,
+  SetlistDraft,
   SetlistRevision,
   SheetKind,
   SongReport,
@@ -79,7 +79,7 @@ export interface StoredOccurrence {
 }
 
 export interface StoredSetlist {
-  draft: SetlistItem[];
+  draft: SetlistDraft;
   draftVersion: number;
   revisions: SetlistRevision[];
   /** Chave de idempotência → número da revisão publicada. */
@@ -193,7 +193,7 @@ export function createDatabase(now: Date): MockDatabase {
       setlistFixtures.map((s) => [
         s.eventId,
         {
-          draft: copy([...s.draft]),
+          draft: { items: copy([...s.draft]) },
           draftVersion: 1,
           revisions: s.published
             ? [

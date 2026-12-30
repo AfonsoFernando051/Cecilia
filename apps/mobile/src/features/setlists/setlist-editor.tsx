@@ -7,6 +7,8 @@ import {
   useMessages,
 } from '@missa/app-core';
 import {
+  draftMoments,
+  emptyMoments,
   hasNamedMoments,
   songThemeOfEvent,
   type EventType,
@@ -79,13 +81,16 @@ function PublishAction({ editor, alone }: { editor: SetlistEditorController; alo
     return <Muted>{t.setlist.cannotPublish}</Muted>;
   }
   const next = (server.published?.number ?? 0) + 1;
+  const leftOut = emptyMoments(draft);
   return (
     <ConfirmButton
       label={t.setlist.publish}
       title={t.setlist.publish}
-      message={`${t.setlist.revisionConfirmation(next, alone)}${
-        demo ? ` ${t.setlist.simulatedPublication}` : ''
-      }`}
+      message={[
+        t.setlist.revisionConfirmation(next, alone),
+        ...(leftOut.length > 0 ? [t.setlist.momentsLeftOut(leftOut)] : []),
+        ...(demo ? [t.setlist.simulatedPublication] : []),
+      ].join(' ')}
       confirmLabel={demo ? t.setlist.publishSimulatedConfirm : t.setlist.publishConfirm}
       disabled={pending || draft.items.length === 0 || !publicationOutdated}
       // Uma chave por confirmação: reenviar não cria outra revisão.
@@ -147,7 +152,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
 
   return (
     <View style={{ gap: spacing[3] }}>
-      {draft.items.length === 0 && (
+      {draftMoments(draft).length === 0 && (
         <EmptyState title={t.setlist.emptyTitle} message={t.setlist.empty[eventType]} />
       )}
       {eventType === 'mass' && (

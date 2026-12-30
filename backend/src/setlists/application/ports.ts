@@ -2,7 +2,6 @@ import type {
   Capability,
   MinistryEvent,
   SetlistDraft,
-  SetlistItem,
   SetlistRevision,
   SetlistVersionReference,
 } from '@missa/domain';
@@ -25,9 +24,9 @@ export interface SetlistRepository {
     setlistId: string,
     canEdit: boolean,
   ): Promise<StoredDraft & { readonly published: SetlistRevision | null }>;
-  draftItems(setlistId: string): Promise<SetlistItem[]>;
-  /** Troca os itens do rascunho e avança a versão dele. */
-  replaceDraft(setlistId: string, items: readonly SetlistItem[]): Promise<void>;
+  draft(setlistId: string): Promise<SetlistDraft>;
+  /** Troca o rascunho e avança a versão dele. */
+  replaceDraft(setlistId: string, draft: SetlistDraft): Promise<void>;
   latestRevision(setlistId: string): Promise<SetlistRevision | null>;
   wasPublished(setlistId: string, idempotencyKey: string): Promise<boolean>;
   insertRevision(

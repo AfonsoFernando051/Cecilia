@@ -1835,10 +1835,20 @@ export const ptBR = {
       retreat: 'Ex.: Adoração',
       wedding: 'Ex.: Entrada da noiva',
     } satisfies Record<NamedMomentsEvent, string>,
+    /** Abre o momento vazio, para montar a estrutura antes de escolher as músicas (BR73). */
+    addMoment: 'Adicionar momento',
+    emptyMoment: 'Ainda sem música.',
     chooseFirstSong: 'Escolher a primeira música',
     renameMoment: (moment: string) => `Renomear o momento ${moment}`,
     moveMomentUp: (moment: string) => `Subir o momento ${moment}`,
     moveMomentDown: (moment: string) => `Descer o momento ${moment}`,
+    removeMoment: (moment: string) => `Remover o momento ${moment}`,
+    removeMomentSongs: (count: number) =>
+      count === 1
+        ? 'A música dele também sai do repertório.'
+        : `As ${count} músicas dele também saem do repertório.`,
+    momentsLeftOut: (moments: readonly string[]) =>
+      `Sem música, ${moments.length === 1 ? 'não será publicado' : 'não serão publicados'}: ${moments.join(', ')}.`,
     songsOf: (moment: string) => `Músicas de ${moment}`,
     newNameOf: (moment: string) => `Novo nome de ${moment}`,
     saveName: 'Salvar nome',

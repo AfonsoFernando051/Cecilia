@@ -73,4 +73,19 @@ describe('retreats in the mock', () => {
       mock.client.setlists.saveDraft(events.sundayMass, { items }, draftVersion),
     ).rejects.toMatchObject({ kind: 'validation', message: 'moment-name-not-allowed' });
   });
+
+  it('keeps the moments without songs in the draft, and out of the publication (BR73)', async () => {
+    const event = await mock.client.events.create(retreat);
+    const moments = ['Acolhida', 'Envio'];
+
+    const saved = await mock.client.setlists.saveDraft(event.id, { items: [], moments }, 1);
+
+    expect(saved.draft).toEqual({ items: [], moments });
+    await expect(mock.client.setlists.publish(event.id, 'key')).rejects.toMatchObject({
+      message: 'empty-setlist',
+    });
+    await expect(
+      mock.client.setlists.saveDraft(events.sundayMass, { items: [], moments }, 1),
+    ).rejects.toMatchObject({ kind: 'validation', message: 'moment-name-not-allowed' });
+  });
 });

@@ -153,10 +153,14 @@ describe('event screens in another language', () => {
       location: 'Capela (fictícia)',
     });
     const app = await renderApp(<EventScreen eventId={id} />, { messages, mock });
-    await fireEvent.changeText(await screen.findByLabelText(/momento/), 'Adoração');
+    const name = await screen.findByLabelText(/Nome do novo momento/);
+    await fireEvent.changeText(name, 'Envio');
+    await press(/Adicionar momento/);
+    await expectEverythingFromTheCatalog(app, text(/Ainda sem música/));
+    await fireEvent.changeText(name, 'Adoração');
     await press(/Escolher a primeira música/);
     await press(/Escolher (?!a primeira)/);
-    await press(/Renomear o momento/);
+    await press(/Renomear o momento Adoração/);
     await fireEvent.changeText(screen.getByLabelText(/Novo nome/), '');
     await press(/Salvar nome/);
     await expectEverythingFromTheCatalog(app, text(/Informe o nome do momento/));

@@ -1628,3 +1628,24 @@ Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à l
 **Fora.** Calendários de diocese, padroeiros, memórias e festas próprias de santos no Brasil.
 
 **Compatibilidade.** Campo novo e opcional na OpenAPI 0.45.0. App antigo o ignora; app novo aceita resposta sem ele e códigos que ainda não conhece.
+
+## ADR-058 — Momentos sem música e templates de momentos (BR73, DEM-161)
+**Aceita** em 29/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-025](#adr-025--retiro-vários-dias-e-momentos-com-nome-livre-dem-036). A [especificação](../product/TEMPLATES_DE_MOMENTOS.md) traz as etapas; esta decisão cobre a base delas, a única implementada.
+
+**Contexto.** O momento de nome livre só existia como campo da música. Uma lista de momentos aplicada de um template sumiria ao salvar.
+
+**Decisão.**
+- `SetlistDraft` ganha `moments`, a lista ordenada dos nomes, com e sem música. O item continua com `momentName`, e a ordem das músicas é a dos itens; se as duas listas discordarem, valem os itens.
+- O banco guarda a lista em `setlists.draft_moments` (`text[]`), na mesma linha e na mesma versão do rascunho. A leitura completa a lista com os momentos dos itens, e por isso os rascunhos anteriores não são migrados.
+- A revisão publicada não muda. Modo músico, cópia offline, PDF, PowerPoint e link leem só os itens, e nenhum deles mostra um momento vazio.
+- As regras ficam em `packages/domain` e valem igual no servidor, no mock e no editor.
+- O template será uma cópia: aplicado, vira edição local do rascunho, sem vínculo com o original.
+
+**Alternativas.** Uma tabela de momentos com chave para os itens: mudaria o item, a revisão imutável e a cópia offline, sem ganho para quem usa. Um item sem música: obrigaria cada leitor do repertório a ignorá-lo.
+
+**Compatibilidade.** `moments` é opcional na OpenAPI 0.46.0.
+- App antigo ignora o campo na leitura e grava sem ele. O servidor entende e mantém os momentos vazios. O momento que perdeu as músicas nesse app não volta.
+- App novo manda sempre a lista, mesmo vazia, para o servidor distinguir os dois casos. O servidor anterior recusa o campo: **publicar o servidor antes dos clientes**.
+- Um servidor desfeito para antes da migração perde os momentos sem música.
+
+Migração `1796698800000_draft-moments`. Sem biblioteca nova.

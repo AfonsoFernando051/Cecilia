@@ -3,6 +3,7 @@ import {
   checkMomentNames,
   publishRevision,
   seriesIdOf,
+  tidyMoments,
   type MinistryEvent,
   type SetlistVersionReference,
 } from '@missa/domain';
@@ -29,7 +30,7 @@ export function createSetlistsApi(ctx: MockContext): SetlistsApi {
     return copy({
       eventId,
       // Rascunho é invisível para quem não edita (US03).
-      draft: { items: canEdit ? setlist.draft : [] },
+      draft: canEdit ? setlist.draft : { items: [] },
       draftVersion: setlist.draftVersion,
       published: setlist.revisions[setlist.revisions.length - 1] ?? null,
       canEdit,
@@ -59,10 +60,10 @@ export function createSetlistsApi(ctx: MockContext): SetlistsApi {
         }
       }
       const error =
-        checkMomentNames(type, draft.items) ??
-        checkDraftItems(draft.items, setlist.draft, references);
+        checkMomentNames(type, draft) ??
+        checkDraftItems(draft.items, setlist.draft.items, references);
       if (error) throw new ApiError('validation', error);
-      setlist.draft = copy([...draft.items]);
+      setlist.draft = copy(tidyMoments(draft));
       setlist.draftVersion += 1;
       return toState(eventId, ministryId, setlist);
     },
@@ -72,7 +73,7 @@ export function createSetlistsApi(ctx: MockContext): SetlistsApi {
       ctx.requireCapability(ministryId, 'publish_setlists');
       if (!setlist.publications.has(idempotencyKey)) {
         const result = publishRevision({
-          draft: { items: setlist.draft },
+          draft: setlist.draft,
           previous: setlist.revisions[setlist.revisions.length - 1] ?? null,
           id: ctx.createId('revision'),
           publishedAt: ctx.now().toISOString(),

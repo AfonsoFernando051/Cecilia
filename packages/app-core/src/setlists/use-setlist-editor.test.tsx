@@ -121,4 +121,48 @@ describe('useSetlistEditor', () => {
     const keys = result.current.draft.items.slice(0, 2).map((item) => item.eventKey);
     expect(keys).toEqual(['A', 'Cm']);
   });
+
+  describe('moments without songs (BR73)', () => {
+    const wedding = {
+      ministryId: MOCK_IDS.ministries.parish,
+      type: 'wedding',
+      title: 'Casamento de exemplo',
+      startsAt: '2027-01-09T22:00:00.000Z',
+      endDate: null,
+      endTime: null,
+      timezone: 'America/Sao_Paulo',
+      location: 'Igreja (fictícia)',
+    } as const;
+
+    async function openWedding(moments: readonly string[]) {
+      const mock = createMockApiClient({ latencyMs: 0 });
+      await mock.controls.signInAs(MOCK_IDS.users.ana);
+      const source = await mock.client.events.create(wedding);
+      await mock.client.setlists.saveDraft(source.id, { items: [], moments }, 1);
+      const target = await mock.client.events.create(wedding);
+      const open = (eventId: string) =>
+        renderHook(() => useSetlistEditor(eventId), { wrapper: renderWrapper(mock) });
+      return { source, target, open };
+    }
+
+    it('does not offer to copy another setlist over them', async () => {
+      const { source, open } = await openWedding(['Momento um']);
+      const { result } = open(source.id);
+      await waitFor(() => expect(result.current.server?.canEdit).toBe(true));
+
+      expect(result.current.canReuse).toBe(false);
+    });
+
+    it('copies the moments of a draft that has no songs yet', async () => {
+      const { source, target, open } = await openWedding(['Momento um', 'Momento dois']);
+      const { result } = open(target.id);
+      await waitFor(() => expect(result.current.canReuse).toBe(true));
+
+      await act(() => result.current.reuseFrom(source.id));
+
+      expect(result.current.failure).toBeNull();
+      expect(result.current.draft.moments).toEqual(['Momento um', 'Momento dois']);
+      expect(result.current.isDirty).toBe(true);
+    });
+  });
 });

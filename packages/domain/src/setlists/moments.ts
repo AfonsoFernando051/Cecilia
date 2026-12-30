@@ -2,9 +2,11 @@ import { LITURGICAL_MOMENTS, type LiturgicalMoment } from '../liturgy/types';
 import { normalizeSearchText } from '../catalog/search';
 import { hasNamedMoments } from '../events/song-scope';
 import type { EventType } from '../events/types';
-import type { SetlistItem } from './types';
+import type { SetlistDraft, SetlistItem } from './types';
 
 export const MOMENT_NAME_MAX_LENGTH = 60;
+/** Momentos de um rascunho, com e sem música. */
+export const MAX_DRAFT_MOMENTS = 100;
 
 export const normalizeMomentName = (name: string) => name.trim().replace(/\s+/g, ' ');
 
@@ -26,6 +28,57 @@ export function groupByMoment(items: readonly SetlistItem[]): MomentGroup[] {
     else groups.push({ momentName: item.momentName, items: [item] });
   }
   return groups;
+}
+
+const indexOfMoment = (groups: readonly MomentGroup[], name: string) =>
+  groups.findIndex((group) => momentKey(group.momentName) === momentKey(name));
+
+/**
+ * Os momentos do rascunho, com os vazios (BR73). Cada vazio vem logo depois do momento que o
+ * antecede em `moments`. A ordem das músicas é a dos itens, mesmo que as duas listas discordem.
+ */
+export function draftMoments(draft: SetlistDraft): MomentGroup[] {
+  const groups = groupByMoment(draft.items);
+  let previous: string | null = null;
+  for (const name of draft.moments ?? []) {
+    if (indexOfMoment(groups, name) === -1) {
+      const position = previous === null ? 0 : indexOfMoment(groups, previous) + 1;
+      groups.splice(position, 0, { momentName: name, items: [] });
+    }
+    previous = name;
+  }
+  return groups;
+}
+
+/** O rascunho que mostra os momentos dados, na ordem deles. */
+export function draftOfMoments(groups: readonly MomentGroup[]): SetlistDraft {
+  const items = groups.flatMap((group) => group.items);
+  const moments = groups.flatMap((group) => group.momentName ?? []);
+  return moments.length > 0 ? { items, moments } : { items };
+}
+
+/** Lista todos os momentos, também os que só aparecem nas músicas. */
+export const tidyMoments = (draft: SetlistDraft) => draftOfMoments(draftMoments(draft));
+
+/** Os momentos ainda sem música: ficam no rascunho e não são publicados (BR73). */
+export const emptyMoments = (draft: SetlistDraft): string[] =>
+  draftMoments(draft).flatMap(({ momentName, items }) =>
+    momentName !== null && items.length === 0 ? [momentName] : [],
+  );
+
+export const hasMoment = (draft: SetlistDraft, name: string) =>
+  indexOfMoment(draftMoments(draft), name) !== -1;
+
+/**
+ * As músicas gravadas por um cliente que não conhece os momentos vazios, com os que o rascunho já
+ * tinha. O momento que perdeu as músicas nesse cliente não volta: nele, a pessoa o viu sumir.
+ */
+export function keepEmptyMoments(saved: SetlistDraft, items: readonly SetlistItem[]): SetlistDraft {
+  const empty = emptyMoments(saved);
+  const moments = (saved.moments ?? []).filter(
+    (name) => empty.includes(name) || hasMoment({ items }, name),
+  );
+  return tidyMoments({ items, moments });
 }
 
 export interface MassMomentGroup {
@@ -65,15 +118,20 @@ export function momentTitle(
 
 type MomentNameError = 'moment-name-not-allowed' | 'liturgical-moment-not-allowed' | 'split-moment';
 
+const isUnique = (names: readonly string[]) => new Set(names).size === names.length;
+
 /** Nomes livres são do retiro e do casamento, que não usam os momentos da missa (ADR-025, BR63). */
 export function checkMomentNames(
   type: EventType,
-  items: readonly SetlistItem[],
+  { items, moments = [] }: SetlistDraft,
 ): MomentNameError | null {
   if (!hasNamedMoments(type)) {
-    return items.some((item) => item.momentName !== null) ? 'moment-name-not-allowed' : null;
+    return moments.length > 0 || items.some((item) => item.momentName !== null)
+      ? 'moment-name-not-allowed'
+      : null;
   }
   if (items.some((item) => item.moment !== null)) return 'liturgical-moment-not-allowed';
-  const names = groupByMoment(items).flatMap((group) => momentKey(group.momentName) ?? []);
-  return new Set(names).size === names.length ? null : 'split-moment';
+  const ofSongs = groupByMoment(items).flatMap((group) => momentKey(group.momentName) ?? []);
+  const listed = moments.flatMap((name) => momentKey(name) ?? []);
+  return isUnique(ofSongs) && isUnique(listed) ? null : 'split-moment';
 }
