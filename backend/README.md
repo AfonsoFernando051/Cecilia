@@ -50,7 +50,7 @@ API REST em NestJS, TypeScript, Node.js 22 e PostgreSQL. Cobre contas e sessões
 | GET, PUT, DELETE | `/api/v1/playlists/{playlistId}` | Consulta, atualiza ou exclui a lista da conta |
 | POST | `/api/v1/playlists/{playlistId}/songs` | Adiciona música à playlist |
 | GET | `/api/v1/playlists/{playlistId}/offline-manifest` | Obtém a cópia da playlist com as versões publicadas atuais |
-| GET | `/api/v1/liturgy/days/{date}` e `/api/v1/liturgy/months/{month}` | Calendário Romano Geral calculado, não revisado |
+| GET | `/api/v1/liturgy/days/{date}` e `/api/v1/liturgy/months/{month}` | Calendário do Brasil calculado, não revisado |
 | GET | `/api/v1/liturgy/suggestions` | Parâmetros `date` e `moment`. Sugestões por momento e tempo litúrgico da data |
 | GET | `/api/v1/songs` | Busca no catálogo publicado por trecho, artista (`artistId`), momento, tempo litúrgico e categoria |
 | GET | `/api/v1/artists`, `/api/v1/artists/{artistId}` | Artistas com música publicada, achados pelo nome, com a contagem de músicas; um artista |

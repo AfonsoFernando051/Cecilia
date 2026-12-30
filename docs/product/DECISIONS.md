@@ -197,5 +197,8 @@ O usuário pediu o tipo de evento Casamento (BR63). Escolhas de Claude ao implem
 ## Redes sociais e APK no site (29/12/2026)
 O usuário pediu os links do Instagram e do Facebook e, enquanto o app está em teste fechado na Google Play, avisar que ele virá e oferecer o APK no site (DEM-156). Escolhas de Claude ao implementar, ainda sem revisão do usuário: os links também no Perfil da web e do app; o APK hospedado nas releases do GitHub, e não no servidor da web; e o APK sair da página quando a ficha pública for configurada.
 
+## Calendário do Brasil (29/12/2026)
+O usuário decidiu ligar o calendário do Brasil sem esperar a conferência no Diretório impresso de 2027, que não está aberto na internet. Substitui, para estas regras, a exigência da DEM-005 aprovada em 07/12/2026: Epifania, Ascensão, São Pedro e São Paulo, Assunção e Todos os Santos no domingo, e Nossa Senhora Aparecida em 12 de outubro. As nove datas de 2027 que mudam foram comparadas com fontes secundárias. O calendário continua identificado como calculado e não revisado. Datas de diocese e padroeiros seguem fora. Ver [ADR-057](../architecture/ARCHITECTURE.md).
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

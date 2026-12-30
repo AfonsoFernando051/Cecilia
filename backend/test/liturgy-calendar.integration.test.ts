@@ -25,15 +25,15 @@ describe('the liturgical day', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       date: '2026-12-13',
-      region: 'geral',
+      region: 'BR',
       celebration: '3º Domingo do Advento',
       season: 'advent',
       color: 'rose',
       gloria: false,
       liturgy: { celebration: 'advent-3', cycle: 'B' },
       source: {
-        name: 'Calendário Romano Geral, calculado',
-        version: 'calculo-1',
+        name: 'Calendário do Brasil, calculado',
+        version: 'calculo-br-1',
         isMock: false,
         reviewed: false,
       },
@@ -52,6 +52,17 @@ describe('the liturgical day', () => {
         liturgy: { celebration: 'christmas', cycle: null },
       },
     });
+  });
+
+  it('follows the transfers of Brazil, on the day and in the month', async () => {
+    const epiphany = {
+      celebration: 'Epifania do Senhor',
+      liturgy: { celebration: 'epiphany', cycle: null },
+    };
+
+    expect(await (await get('days/2027-01-03')).json()).toMatchObject(epiphany);
+    const january = (await (await get('months/2027-01')).json()) as LiturgicalDay[];
+    expect(january[2]).toMatchObject(epiphany);
   });
 
   it('comes for every day of a month', async () => {
