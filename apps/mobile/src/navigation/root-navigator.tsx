@@ -34,6 +34,9 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   // Playlists da conta (BR33, BR35): a partir da Biblioteca, sem evento.
   { name: 'playlists/[id]', area: 'catalog' },
   { name: 'play/playlist/[playlistId]', area: 'catalog' },
+  // Templates de momentos da conta (BR73), a partir do Perfil ou do repertório.
+  { name: 'moment-templates/index', area: 'setlists' },
+  { name: 'moment-templates/[id]', area: 'setlists' },
   { name: 'downloads', area: 'downloads' },
   { name: 'calendar', area: 'liturgy' },
   { name: 'plans', area: 'plans' },

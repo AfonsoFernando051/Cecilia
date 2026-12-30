@@ -10,6 +10,7 @@ import { createHttpModerationApi } from './moderation';
 import { createHttpNotificationsApi } from './notifications';
 import { createHttpOfflineApi } from './offline';
 import { createHttpPlansApi } from './plans';
+import { createHttpMomentTemplatesApi } from './moment-templates';
 import { createHttpPlaylistsApi } from './playlists';
 import { createHttpRecurrencesApi } from './recurrences';
 import { createHttpRostersApi } from './rosters';
@@ -29,6 +30,7 @@ export function createRealApiClient(session: SessionApi & AuthorizedRequests): A
     liturgy: createHttpLiturgyApi(session.send),
     setlists: createHttpSetlistsApi(session.send),
     offline: createHttpOfflineApi(session.send),
+    momentTemplates: createHttpMomentTemplatesApi(session.send),
     playlists: createHttpPlaylistsApi(session.send),
     sharing: createHttpSharingApi(session.send, session.sendPublic),
     guests: createHttpEventGuestsApi(session.send, session.sendPublic),

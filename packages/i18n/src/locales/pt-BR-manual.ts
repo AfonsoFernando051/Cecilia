@@ -123,6 +123,10 @@ export const ptBRManual: {
           ],
         },
         {
+          title: 'Começar com um template',
+          text: 'Para não digitar os mesmos momentos a cada retiro ou casamento, guarde-os em “Templates de momentos”, no Perfil, ou toque em “Salvar momentos como template” no repertório de um evento. No próximo, toque em “Começar com um template” e ajuste o que quiser. Só você vê os seus.',
+        },
+        {
           title: 'Finalizar ou cancelar',
           text: 'Um evento de um dia fica em andamento até alguém tocar em “Finalizar evento”. O retiro termina sozinho, no horário informado. “Cancelar evento” não pode ser desfeito.',
         },

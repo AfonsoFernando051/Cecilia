@@ -71,6 +71,7 @@ describe('ProfileScreen', () => {
     for (const [name, href] of [
       ['Calendário', '/calendar'],
       ['Downloads', '/downloads'],
+      ['Templates de momentos', '/moment-templates'],
       ['Afinador', '/tuner'],
       ['Metrônomo', '/metronome'],
       ['Manual', '/manual'],

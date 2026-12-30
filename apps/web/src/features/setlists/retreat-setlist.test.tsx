@@ -17,11 +17,12 @@ const retreat = {
   location: 'Casa de retiros (fictícia)',
 } as const;
 
-async function openRetreat() {
+async function openRetreat(prepare?: (mock: MockApiClient) => Promise<void>) {
   const user = userEvent.setup();
   let eventId = '';
   const createRetreat = async (mock: MockApiClient) => {
     ({ id: eventId } = await mock.client.events.create(retreat));
+    await prepare?.(mock);
   };
   // O ID do evento só existe depois do `setup`; a tela o recebe por uma função.
   function Retreat() {
@@ -221,6 +222,58 @@ describe('SetlistSection with moments still without songs (BR75)', () => {
     await user.click(screen.getByRole('button', { name: 'Publicar repertório' }));
 
     expect(await screen.findByText('Sem música, não será publicado: Envio.')).toBeTruthy();
+  });
+});
+
+describe('SetlistSection with moment templates (BR74)', () => {
+  const template = {
+    type: 'retreat',
+    name: 'Retiro curto',
+    description: '',
+    moments: ['Acolhida', 'Envio'],
+  } as const;
+
+  it('starts from a template of the type of the event, still to be saved', async () => {
+    const { user, mock, eventId } = await openRetreat(async ({ client }) => {
+      await client.momentTemplates.create(template);
+      await client.momentTemplates.create({ ...template, type: 'wedding', name: 'De casamento' });
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Começar com um template' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Começar com um template' });
+    const use = await within(dialog).findByRole('button', { name: 'Usar template Retiro curto' });
+    expect(within(dialog).getByText('Acolhida · Envio')).toBeTruthy();
+    expect(within(dialog).queryByText('De casamento')).toBeNull();
+    await user.click(use);
+
+    expect(moments()).toEqual(['Acolhida', 'Envio']);
+    expect(screen.getByText(/Momentos do template no rascunho/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Começar com um template' })).toBeNull();
+    expect((await mock.client.setlists.get(eventId)).draft).toEqual({ items: [] });
+  });
+
+  it('says there is none of this type and leads to a new one', async () => {
+    const { user } = await openRetreat();
+
+    await user.click(screen.getByRole('button', { name: 'Começar com um template' }));
+
+    expect(await screen.findByText('Você ainda não tem template de retiro.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Novo template' })).toBeTruthy();
+  });
+
+  it('keeps the moments as a template, without the songs', async () => {
+    const { user, mock } = await openRetreat();
+    expect(screen.queryByRole('button', { name: 'Salvar momentos como template' })).toBeNull();
+    await addMoment(user, 'Acolhida', 'Presença');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar momentos como template' }));
+    await user.type(await screen.findByLabelText('Nome do template'), 'Do retiro');
+    await user.click(screen.getByRole('button', { name: 'Criar template' }));
+
+    expect(await screen.findByText(/^Template salvo\./)).toBeTruthy();
+    const [saved] = await mock.client.momentTemplates.list();
+    expect(saved).toMatchObject({ type: 'retreat', name: 'Do retiro', moments: ['Acolhida'] });
+    expect(JSON.stringify(saved)).not.toContain('Presença');
   });
 });
 

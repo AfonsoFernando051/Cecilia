@@ -1,0 +1,167 @@
+'use client';
+
+import { useMessages, type MomentsEditor } from '@missa/app-core';
+import { hasMoment, MOMENT_NAME_MAX_LENGTH, momentKey, normalizeMomentName } from '@missa/domain';
+import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { Button } from '../../components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '../../components/ui/dialog';
+import { TextField } from '../../components/ui/field';
+
+interface MomentHeadingProps {
+  /** `null` para as músicas sem momento, que não se renomeiam nem mudam de lugar juntas. */
+  readonly momentName: string | null;
+  readonly titleId: string;
+  readonly songs: number;
+  readonly isFirst: boolean;
+  readonly isLast: boolean;
+  readonly editor: MomentsEditor;
+}
+
+/** O nome do momento e o que se faz com ele, no repertório e no template. */
+export function MomentHeading(props: MomentHeadingProps) {
+  const { momentName, titleId, songs, isFirst, isLast, editor } = props;
+  const t = useMessages();
+  const [renaming, setRenaming] = useState(false);
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id={titleId} className="rubric">
+          {momentName ?? t.setlist.noMoment}
+        </h3>
+        {momentName !== null && (
+          <div className="flex gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t.setlist.renameMoment(momentName)}
+              onClick={() => setRenaming(true)}
+            >
+              <Pencil aria-hidden size={18} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t.setlist.moveMomentUp(momentName)}
+              disabled={isFirst}
+              onClick={() => editor.dispatch({ type: 'move-moment', momentName, offset: -1 })}
+            >
+              <ArrowUp aria-hidden size={18} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t.setlist.moveMomentDown(momentName)}
+              disabled={isLast}
+              onClick={() => editor.dispatch({ type: 'move-moment', momentName, offset: 1 })}
+            >
+              <ArrowDown aria-hidden size={18} />
+            </Button>
+            <RemoveMoment
+              momentName={momentName}
+              songs={songs}
+              onRemove={() => editor.dispatch({ type: 'remove-moment', momentName })}
+            />
+          </div>
+        )}
+      </div>
+      {renaming && momentName !== null && (
+        <RenameMoment momentName={momentName} editor={editor} onClose={() => setRenaming(false)} />
+      )}
+    </>
+  );
+}
+
+/** Com músicas, pergunta antes: elas saem junto com o momento. */
+function RemoveMoment({
+  momentName,
+  songs,
+  onRemove,
+}: {
+  momentName: string;
+  songs: number;
+  onRemove: () => void;
+}) {
+  const t = useMessages();
+  const label = t.setlist.removeMoment(momentName);
+  const icon = <Trash2 aria-hidden size={18} />;
+  if (songs === 0) {
+    return (
+      <Button variant="ghost" size="icon" aria-label={label} onClick={onRemove}>
+        {icon}
+      </Button>
+    );
+  }
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={label}>
+          {icon}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogTitle className="text-xl">{label}</DialogTitle>
+        <DialogDescription>{t.setlist.removeMomentSongs(songs)}</DialogDescription>
+        <div className="flex flex-wrap gap-2">
+          <DialogClose asChild>
+            <Button variant="destructive" onClick={onRemove}>
+              {t.setlist.actions.remove}
+            </Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button variant="outline">{t.common.cancel}</Button>
+          </DialogClose>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RenameMoment({
+  momentName,
+  editor,
+  onClose,
+}: {
+  momentName: string;
+  editor: MomentsEditor;
+  onClose: () => void;
+}) {
+  const t = useMessages();
+  const [name, setName] = useState(momentName);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const key = momentKey(normalizeMomentName(name));
+    if (!key) return setError(t.setlist.missingMomentName);
+    const taken = key !== momentKey(momentName) && hasMoment(editor.draft, name);
+    if (taken) return setError(t.setlist.momentNameTaken);
+    editor.dispatch({ type: 'rename-moment', from: momentName, to: name });
+    onClose();
+  };
+
+  return (
+    <form className="flex flex-wrap items-end gap-2" onSubmit={submit} noValidate>
+      <TextField
+        label={t.setlist.newNameOf(momentName)}
+        maxLength={MOMENT_NAME_MAX_LENGTH}
+        value={name}
+        error={error}
+        onChange={(e) => setName(e.currentTarget.value)}
+      />
+      <Button type="submit" size="sm">
+        {t.setlist.saveName}
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+        {t.common.cancel}
+      </Button>
+    </form>
+  );
+}

@@ -20,6 +20,8 @@ export type SetlistDraftAction =
   | { readonly type: 'add'; readonly item: SetlistItem }
   | { readonly type: 'insert-by-moment'; readonly item: SetlistItem }
   | { readonly type: 'add-to-named-moment'; readonly item: SetlistItem }
+  /** Os momentos de um template, num repertório que ainda não tem nenhum (BR74). */
+  | { readonly type: 'apply-moments'; readonly moments: readonly string[] }
   | { readonly type: 'add-moment'; readonly momentName: string }
   /** Leva junto as músicas do momento. */
   | { readonly type: 'remove-moment'; readonly momentName: string }
@@ -126,6 +128,12 @@ function addMoment(draft: SetlistDraft, momentName: string): SetlistDraft {
   return draftOfMoments([...draftMoments(draft), { momentName: name, items: [] }]);
 }
 
+/** As músicas que já existiam ficam depois dos momentos, em "Sem momento". */
+function applyMoments(draft: SetlistDraft, moments: readonly string[]): SetlistDraft {
+  if (draftMoments(draft).some((group) => group.momentName !== null)) return draft;
+  return { items: draft.items, moments };
+}
+
 function removeMoment(draft: SetlistDraft, momentName: string): SetlistDraft {
   if (!hasMoment(draft, momentName)) return draft;
   const isTarget = isNamed(momentName);
@@ -189,6 +197,8 @@ export function setlistDraftReducer(draft: SetlistDraft, action: SetlistDraftAct
       return insertByMoment(draft, action.item);
     case 'add-to-named-moment':
       return addToNamedMoment(draft, action.item);
+    case 'apply-moments':
+      return applyMoments(draft, action.moments);
     case 'add-moment':
       return addMoment(draft, action.momentName);
     case 'remove-moment':

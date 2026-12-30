@@ -162,6 +162,12 @@ const DETAIL_ROUTES: ReadonlyArray<{
   { pattern: /^\/events\/.+/, href: '/events', label: (t) => t.navigation.events },
   { pattern: /^\/songs\/.+/, href: '/songs', label: (t) => t.navigation.library },
   { pattern: /^\/playlists\/.+/, href: '/playlists', label: (t) => t.navigation.playlists },
+  {
+    pattern: /^\/moment-templates\/.+/,
+    href: '/moment-templates',
+    label: (t) => t.momentTemplates.title,
+  },
+  { pattern: /^\/moment-templates$/, href: '/profile', label: (t) => t.navigation.profile },
   { pattern: /^\/vocal\/.+/, href: '/vocal', label: (t) => t.navigation.warmup },
   { pattern: /^\/profile\/.+/, href: '/profile', label: (t) => t.navigation.profile },
   { pattern: /^\/moderation\/.+/, href: '/moderation', label: (t) => t.navigation.moderation },

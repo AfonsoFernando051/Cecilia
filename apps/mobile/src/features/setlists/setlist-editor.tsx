@@ -27,6 +27,7 @@ import { Muted } from '../../ui/text';
 import { NamedMoments } from './named-moments';
 import { MassMoments, MomentsPanel } from './mass-moments';
 import { SetlistItemRow } from './setlist-item';
+import { SetlistTemplates } from './setlist-templates';
 import { SongPicker } from './song-picker';
 
 interface SetlistEditorProps {
@@ -130,6 +131,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
   const notices = {
     saved: t.setlist.saved,
     reused: t.setlist.reused,
+    'template-applied': t.setlist.templateApplied,
     published: demo ? t.setlist.publishedSimulated : t.setlist.published,
   };
   // Salvar e publicar ficam presos ao pé da tela, à mão no fim de uma lista longa.
@@ -155,6 +157,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
       {draftMoments(draft).length === 0 && (
         <EmptyState title={t.setlist.emptyTitle} message={t.setlist.empty[eventType]} />
       )}
+      {hasNamedMoments(eventType) && <SetlistTemplates editor={editor} type={eventType} />}
       {eventType === 'mass' && (
         <MassMoments
           editor={editor}

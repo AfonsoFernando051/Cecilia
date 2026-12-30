@@ -42,6 +42,9 @@ import type {
   User,
   MelodyRange,
   VersionChoice,
+  MomentTemplate,
+  MomentTemplateContent,
+  MomentTemplateType,
 } from '@missa/domain';
 
 /**
@@ -473,6 +476,26 @@ export interface SavePlaylistInput {
 }
 
 /** Playlists pessoais (BR33, ADR-037): só a dona as lê ou muda; as demais contas recebem `not_found`. */
+export interface CreateMomentTemplateInput extends MomentTemplateContent {
+  readonly type: MomentTemplateType;
+}
+
+export interface SaveMomentTemplateInput extends MomentTemplateContent {
+  /** A revisão que a tela mostra. */
+  readonly revision: number;
+}
+
+/** Templates de momentos da conta (BR73, ADR-059). */
+export interface MomentTemplatesApi {
+  /** Os da conta, do mais recente para o mais antigo. */
+  list(): Promise<MomentTemplate[]>;
+  /** Recusa com `validation` acima de 50 templates. */
+  create(input: CreateMomentTemplateInput): Promise<MomentTemplate>;
+  /** `conflict` se a revisão não é a atual. */
+  save(templateId: string, input: SaveMomentTemplateInput): Promise<MomentTemplate>;
+  remove(templateId: string): Promise<void>;
+}
+
 export interface PlaylistsApi {
   /** As da conta, da mais recente para a mais antiga. */
   list(): Promise<PlaylistSummary[]>;
@@ -848,6 +871,7 @@ export interface ApiClient {
   readonly notifications: NotificationsApi;
   readonly rosters: RostersApi;
   readonly songNotes: SongNotesApi;
+  readonly momentTemplates: MomentTemplatesApi;
   /** Só o servidor faz o arquivo: a demonstração não o tem. */
   readonly manual?: ManualApi;
 }

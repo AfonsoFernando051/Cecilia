@@ -60,6 +60,15 @@ Cada data tem a própria escala. Se o evento mudar de dia ou horário, as respos
 
 Quem pode publicar usa **Gerar link** em um evento publicado e não cancelado. Copie o endereço na hora, pois ele aparece uma única vez. Gerar outro mantém os anteriores ativos. **Parar de compartilhar** desativa todos os links do evento. Cancelamento ou transferência também interrompe o acesso pelo link. Cópias já feitas seguem independentes.
 
+## Use templates de momentos
+
+Um template é uma lista de momentos para começar o repertório de um retiro ou de um casamento. Crie os seus em **Templates de momentos**, no Perfil, com nome, tipo e os momentos em ordem. Cada conta pode ter até 50, e só ela os vê.
+
+- **No evento sem momentos,** toque em **Começar com um template** e escolha um. Ajuste o que quiser e salve o rascunho.
+- **No evento já montado,** toque em **Salvar momentos como template**. Só os nomes dos momentos são guardados, sem as músicas.
+
+Mudar ou excluir o template depois não altera os eventos que já o usaram.
+
 ## Monte uma playlist
 
 Crie uma lista com nome de 1 a 80 caracteres, adicione músicas publicadas e organize a ordem. Cada conta pode ter até 50 listas de até 200 músicas distintas. Só a própria conta vê e edita suas playlists.

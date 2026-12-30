@@ -21,7 +21,7 @@ interface LocalEdit {
   readonly baseVersion: number;
 }
 
-export type EditorNotice = 'saved' | 'published' | 'reused' | null;
+export type EditorNotice = 'saved' | 'published' | 'reused' | 'template-applied' | null;
 
 /**
  * Rascunho local sobre o estado do servidor. O reducer do domínio aplica as edições;
@@ -49,6 +49,16 @@ export function useSetlistEditor(eventId: string) {
 
   const store = (state: SetlistState) =>
     queryClient.setQueryData(queryKeys.setlist(eventId), state);
+
+  const edit = (action: SetlistDraftAction) => {
+    if (!server) return;
+    // Atualização funcional: callbacks assíncronos (escolha de música) não podem
+    // sobrescrever edições feitas depois que foram criados.
+    setLocal((current) => ({
+      draft: setlistDraftReducer(current?.draft ?? server.draft, action),
+      baseVersion: current?.baseVersion ?? server.draftVersion,
+    }));
+  };
 
   const run = async (action: () => Promise<EditorNotice>) => {
     setPending(true);
@@ -142,13 +152,12 @@ export function useSetlistEditor(eventId: string) {
     pending,
     dispatch(action: SetlistDraftAction) {
       setNotice(null);
-      // Atualização funcional: callbacks assíncronos (escolha de música) não podem
-      // sobrescrever edições feitas depois que foram criados.
-      if (!server) return;
-      setLocal((current) => ({
-        draft: setlistDraftReducer(current?.draft ?? server.draft, action),
-        baseVersion: current?.baseVersion ?? server.draftVersion,
-      }));
+      edit(action);
+    },
+    /** Copia os momentos de um template para um repertório que ainda não tem nenhum (BR74). */
+    applyTemplate(moments: readonly string[]) {
+      edit({ type: 'apply-moments', moments });
+      setNotice('template-applied');
     },
     save: () =>
       run(async () => {
@@ -168,6 +177,12 @@ export function useSetlistEditor(eventId: string) {
         return null;
       }),
   };
+}
+
+/** O que basta para mexer nos momentos: o editor do repertório ou o de um template. */
+export interface MomentsEditor {
+  readonly draft: SetlistDraft;
+  dispatch(action: SetlistDraftAction): void;
 }
 
 export type SetlistEditorController = ReturnType<typeof useSetlistEditor>;
