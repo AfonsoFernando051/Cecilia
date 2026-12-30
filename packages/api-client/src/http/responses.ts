@@ -101,3 +101,9 @@ export function parseSignInMethods(value: unknown): SignInMethods {
   const { password, google } = record(value);
   return { password: flag(password), google: flag(google) };
 }
+
+/** Um corpo que não veio em bytes não é o arquivo pedido. */
+export function file(value: unknown): ArrayBuffer {
+  if (!(value instanceof ArrayBuffer)) throw new ApiError('server');
+  return value;
+}

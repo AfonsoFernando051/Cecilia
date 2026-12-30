@@ -1643,7 +1643,7 @@ Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à l
 
 **Alternativas.** Uma tabela de momentos com chave para os itens: mudaria o item, a revisão imutável e a cópia offline, sem ganho para quem usa. Um item sem música: obrigaria cada leitor do repertório a ignorá-lo.
 
-**Compatibilidade.** `moments` é opcional na OpenAPI 0.46.0.
+**Compatibilidade.** `moments` é opcional na OpenAPI 0.47.0.
 - App antigo ignora o campo na leitura e grava sem ele. O servidor entende e mantém os momentos vazios. O momento que perdeu as músicas nesse app não volta.
 - App novo manda sempre a lista, mesmo vazia, para o servidor distinguir os dois casos. O servidor anterior recusa o campo: **publicar o servidor antes dos clientes**.
 - Um servidor desfeito para antes da migração perde os momentos sem música.
