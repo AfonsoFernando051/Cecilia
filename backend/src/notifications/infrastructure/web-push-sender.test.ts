@@ -109,6 +109,21 @@ describe('WebPushSender', () => {
     expect(headersOf(exchange).get('content-type')).toBe('application/octet-stream');
   });
 
+  it('sends a sign-up notice for a day, without an event and without replacing another', async () => {
+    const service = fakePushService();
+
+    await sender(service).send(subscription, { kind: 'signup', names: ['Maria S.', 'Ana'] });
+
+    const [exchange] = service.exchanges;
+    expect(JSON.parse(browser.decrypt(bodyOf(exchange)))).toEqual({
+      title: '2 contas novas no Cecília',
+      body: 'Maria S. e mais 1 pessoa acabaram de entrar.',
+      kind: 'signup',
+    });
+    expect(headersOf(exchange).get('ttl')).toBe(String(24 * HOUR_S));
+    expect(headersOf(exchange).has('topic')).toBe(false);
+  });
+
   it('identifies the server with a VAPID token for the origin of the push service', async () => {
     const service = fakePushService();
 

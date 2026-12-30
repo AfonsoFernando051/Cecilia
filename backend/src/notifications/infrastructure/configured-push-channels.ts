@@ -5,7 +5,7 @@ import type {
   PushAddress,
   PushChannels,
   PushPlatform,
-  ReminderNotice,
+  PushNotice,
   WebPushAddress,
 } from '../application/ports';
 
@@ -13,7 +13,7 @@ const PLATFORMS: readonly PushPlatform[] = ['android', 'ios', 'web'];
 
 /** O serviço de push de uma plataforma do app: o FCM no Android; o APNs, quando houver a chave. */
 export interface PlatformSender {
-  send(token: string, notice: ReminderNotice): Promise<DeliveryResult>;
+  send(token: string, notice: PushNotice): Promise<DeliveryResult>;
 }
 
 /** O Web Push: entrega no endereço da inscrição do navegador, cifrado com as chaves dela. */
@@ -21,7 +21,7 @@ export interface BrowserSender {
   /** A chave pública VAPID, que o navegador usa para se inscrever. */
   readonly publicKey: string;
   accepts(subscription: WebPushAddress): boolean;
-  send(subscription: WebPushAddress, notice: ReminderNotice): Promise<DeliveryResult>;
+  send(subscription: WebPushAddress, notice: PushNotice): Promise<DeliveryResult>;
 }
 
 export type PushSenders = Partial<Record<NativePushPlatform, PlatformSender>> & {
@@ -46,7 +46,7 @@ export class ConfiguredPushChannels implements PushChannels {
     return this.senders.web?.accepts(address) ?? false;
   }
 
-  send(device: DeviceOfRecipient, notice: ReminderNotice): Promise<DeliveryResult> {
+  send(device: DeviceOfRecipient, notice: PushNotice): Promise<DeliveryResult> {
     if (device.platform === 'web') {
       const sender = this.senders.web;
       return sender ? sender.send(device, notice) : Promise.resolve('failed');

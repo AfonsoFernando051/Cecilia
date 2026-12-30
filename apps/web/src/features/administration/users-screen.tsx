@@ -10,6 +10,7 @@ import { Button } from '../../components/ui/button';
 import { TextField } from '../../components/ui/field';
 import { AdminOnly } from './admin-only';
 import { LinkFillPanel } from './link-fill-panel';
+import { SignupNoticesPanel } from './signup-notices-panel';
 import { RoleButton } from './role-button';
 
 /** Busca de contas e papéis globais, só para quem administra a plataforma (BR24). */
@@ -20,6 +21,7 @@ export function UsersScreen() {
       <PageHeader title={t.navigation.users} description={t.administration.description} />
       <AdminOnly>
         <div className="grid max-w-3xl gap-8">
+          <SignupNoticesPanel />
           <LinkFillPanel />
           <Accounts />
         </div>

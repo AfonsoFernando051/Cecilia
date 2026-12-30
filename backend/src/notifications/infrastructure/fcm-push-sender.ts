@@ -1,8 +1,8 @@
 import type { Messages } from '@missa/i18n';
 import { importPKCS8, SignJWT } from 'jose';
 import { z } from 'zod';
-import type { DeliveryResult, ReminderNotice } from '../application/ports';
-import { reminderText } from './reminder-text';
+import type { DeliveryResult, PushNotice } from '../application/ports';
+import { pushText } from './push-text';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
@@ -10,6 +10,8 @@ const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 const RENEW_BEFORE_MS = 5 * 60 * 1000;
 /** Sem prazo, um Google que não responde prenderia a rodada dos avisos (DEM-103). */
 const DEFAULT_TIMEOUT_MS = 10_000;
+/** Sem evento, o aviso de contas novas vale por um dia; depois, o resumo já chegou. */
+const SIGNUP_TTL_SECONDS = 24 * 60 * 60;
 /** O canal que o app cria no Android para os avisos. */
 export const REMINDER_CHANNEL = 'reminders';
 
@@ -67,7 +69,7 @@ export class FcmPushSender {
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   }
 
-  async send(token: string, notice: ReminderNotice): Promise<DeliveryResult> {
+  async send(token: string, notice: PushNotice): Promise<DeliveryResult> {
     try {
       const access = await this.currentAccessToken();
       let response = await this.post(token, notice, access.value);
@@ -85,7 +87,7 @@ export class FcmPushSender {
     }
   }
 
-  private post(token: string, notice: ReminderNotice, accessToken: string) {
+  private post(token: string, notice: PushNotice, accessToken: string) {
     const { projectId } = this.options.account;
     return this.http(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
       method: 'POST',
@@ -98,20 +100,32 @@ export class FcmPushSender {
     });
   }
 
-  private messageOf(token: string, notice: ReminderNotice) {
-    const { id: eventId, startsAt } = notice.event;
-    const secondsToStart = Math.max(0, Math.floor((startsAt.getTime() - this.now()) / 1000));
+  private messageOf(token: string, notice: PushNotice) {
+    const { data, ttlSeconds, tag } = this.targetOf(notice);
     return {
       token,
-      notification: reminderText(notice, this.options.texts),
-      data: { eventId, kind: notice.kind },
+      notification: pushText(notice, this.options.texts),
+      data: { ...data, kind: notice.kind },
       android: {
         priority: 'HIGH',
-        // Sem rede, o aviso espera até o início do evento e então deixa de valer.
-        ttl: `${secondsToStart}s`,
-        // Um aviso novo do mesmo evento e tipo substitui o anterior na bandeja.
-        notification: { channel_id: REMINDER_CHANNEL, tag: `${notice.kind}:${eventId}` },
+        ttl: `${ttlSeconds}s`,
+        notification: { channel_id: REMINDER_CHANNEL, ...(tag && { tag }) },
       },
+    };
+  }
+
+  /** O que o toque abre, até quando o aviso vale sem rede e qual ele substitui na bandeja. */
+  private targetOf(notice: PushNotice) {
+    // Cada aviso de contas novas traz outras contas: nenhum substitui o anterior.
+    if (notice.kind === 'signup') return { data: {}, ttlSeconds: SIGNUP_TTL_SECONDS };
+    const { id: eventId, startsAt } = notice.event;
+    const secondsToStart = Math.floor((startsAt.getTime() - this.now()) / 1000);
+    return {
+      data: { eventId },
+      // Sem rede, o aviso espera até o início do evento e então deixa de valer.
+      ttlSeconds: Math.max(0, secondsToStart),
+      // Um aviso novo do mesmo evento e tipo substitui o anterior na bandeja.
+      tag: `${notice.kind}:${eventId}`,
     };
   }
 

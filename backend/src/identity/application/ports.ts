@@ -237,9 +237,19 @@ export interface AccountDeletionNotice {
   readonly graceDays: number;
 }
 
+/** As contas criadas num dia, para quem administra a plataforma (BR85). */
+export interface SignupDigestEmail {
+  readonly to: string;
+  /** AAAA-MM-DD. */
+  readonly day: string;
+  /** Já abreviados; vazio quando o nome não tem letras. */
+  readonly names: readonly string[];
+}
+
 export interface Mailer {
   sendPasswordReset(message: PasswordResetMessage): Promise<void>;
   sendAccountDeletionNotice(notice: AccountDeletionNotice): Promise<void>;
+  sendSignupDigest(digest: SignupDigestEmail): Promise<void>;
 }
 
 export interface PlatformRoleRecord {

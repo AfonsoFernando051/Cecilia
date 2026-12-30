@@ -3,10 +3,13 @@ import type {
   ReminderKind,
   RosterNoticeKind,
   RosterNoticeSubject,
+  SignupNoticePreferences,
 } from '@missa/domain';
 
+/** Os motivos de um aviso sobre um evento. */
+export type EventNoticeKind = ReminderKind | RosterNoticeKind;
 /** Todos os motivos de um aviso. */
-export type NoticeKind = ReminderKind | RosterNoticeKind;
+export type NoticeKind = EventNoticeKind | 'signup';
 
 /** Onde o aviso chega: o FCM no Android, o APNs no iOS e o Web Push no navegador (ADR-044). */
 export type PushPlatform = 'android' | 'ios' | 'web';
@@ -72,7 +75,7 @@ export type DeviceOfRecipient = { readonly id: string } & PushAddress;
 export interface Delivery {
   readonly userId: string;
   readonly eventId: string;
-  readonly kind: NoticeKind;
+  readonly kind: EventNoticeKind;
   readonly dueAt: Date;
 }
 
@@ -143,6 +146,14 @@ export type ReminderNotice =
   | { readonly kind: 'start'; readonly event: NoticeEvent; readonly leadMinutes: number }
   | { readonly kind: RosterNoticeKind; readonly event: NoticeEvent };
 
+/** Contas novas, para quem administra a plataforma: só os nomes abreviados (BR85). */
+export interface SignupNotice {
+  readonly kind: 'signup';
+  readonly names: readonly string[];
+}
+
+export type PushNotice = ReminderNotice | SignupNotice;
+
 export interface NoticeEvent {
   readonly id: string;
   readonly title: string;
@@ -166,7 +177,7 @@ export interface PushChannels {
    * conhecidos e chaves válidas: o servidor faz POST no endereço que a pessoa mandou.
    */
   accepts(address: PushAddress): boolean;
-  send(device: DeviceOfRecipient, notice: ReminderNotice): Promise<DeliveryResult>;
+  send(device: DeviceOfRecipient, notice: PushNotice): Promise<DeliveryResult>;
 }
 
 /** O que aconteceu com um pedido de inscrição. */
@@ -175,4 +186,46 @@ export type SubscriptionResult = 'active' | 'refused' | 'unavailable';
 /** Contagens para a operação: só a plataforma e o resultado, nada da pessoa ou do aparelho (BR45). */
 export interface PushSubscriptionMetrics {
   subscription(platform: PushPlatform, result: SubscriptionResult): void;
+}
+
+export interface SignupNoticeSettingsRepository {
+  /** `null` quando a pessoa nunca mudou nada: valem os padrões. */
+  find(userId: string): Promise<SignupNoticePreferences | null>;
+  save(userId: string, preferences: SignupNoticePreferences): Promise<void>;
+}
+
+/** Quem administra a plataforma e quer o aviso. A própria conta e as excluídas nunca contam. */
+export interface SignupPushSource {
+  /** Quem quer a notificação, com os aparelhos inscritos em sessões ativas. */
+  pushRecipients(): Promise<
+    readonly { readonly userId: string; readonly devices: readonly DeviceOfRecipient[] }[]
+  >;
+  /**
+   * Os nomes das contas criadas há no máximo `withinMs` de que a pessoa ainda não foi avisada, da
+   * mais antiga à mais nova. Grava o aviso ao dá-los: outra rodada ou máquina não os recebe.
+   */
+  claimNewcomers(recipientId: string, withinMs: number): Promise<readonly string[]>;
+  /** Apaga os registros que já não evitam repetição nenhuma. */
+  forgetNoticesOlderThan(ageMs: number): Promise<void>;
+}
+
+export interface SignupDigestSource {
+  emailRecipients(): Promise<readonly { readonly userId: string; readonly email: string }[]>;
+  /** Os nomes das contas criadas no dia, no horário de São Paulo. */
+  newcomersOn(day: string, exceptUserId: string): Promise<readonly string[]>;
+  /** Grava o resumo antes de enviá-lo; `false` se outra rodada ou máquina já o gravou. */
+  claimDigest(recipientId: string, day: string): Promise<boolean>;
+  /** O envio falhou: a próxima rodada tenta de novo. */
+  releaseDigest(recipientId: string, day: string): Promise<void>;
+}
+
+export interface SignupDigestMessage {
+  readonly to: string;
+  /** AAAA-MM-DD. */
+  readonly day: string;
+  readonly names: readonly string[];
+}
+
+export interface SignupDigestMailer {
+  sendSignupDigest(message: SignupDigestMessage): Promise<void>;
 }

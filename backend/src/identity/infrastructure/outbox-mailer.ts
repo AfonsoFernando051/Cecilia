@@ -2,9 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Messages } from '@missa/i18n';
-import type { AccountDeletionNotice, Mailer, PasswordResetMessage } from '../application/ports';
+import type {
+  AccountDeletionNotice,
+  Mailer,
+  PasswordResetMessage,
+  SignupDigestEmail,
+} from '../application/ports';
 import { accountDeletionEmail } from './account-deletion-email';
 import { passwordResetEmail } from './password-reset-email';
+import { signupDigestEmail } from './signup-digest-email';
 
 /**
  * Adaptador de desenvolvimento e teste: cada mensagem vira um arquivo JSON numa pasta, que
@@ -14,6 +20,8 @@ export class OutboxMailer implements Mailer {
   constructor(
     private readonly directory: string,
     private readonly messages: Messages,
+    /** O link do resumo de contas novas. */
+    private readonly adminUrl: string,
   ) {}
 
   async sendPasswordReset(message: PasswordResetMessage): Promise<void> {
@@ -22,6 +30,10 @@ export class OutboxMailer implements Mailer {
 
   async sendAccountDeletionNotice(notice: AccountDeletionNotice): Promise<void> {
     await this.write(notice.to, accountDeletionEmail(notice, this.messages));
+  }
+
+  async sendSignupDigest(digest: SignupDigestEmail): Promise<void> {
+    await this.write(digest.to, signupDigestEmail(digest, this.adminUrl, this.messages));
   }
 
   private async write(to: string, email: { subject: string; text: string }): Promise<void> {

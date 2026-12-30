@@ -9,6 +9,7 @@ export type {
   SpaceContent,
 } from './application/ports';
 export { AccountDirectory } from './application/account-directory';
+export { MAILER } from './mailer.token';
 export { IdentityModule } from './identity.module';
 // Exposto só para a composição ligar a porta do relatório de uso (ADR-050).
 export { PostgresAccountActivity as AccountActivity } from './infrastructure/postgres-account-activity';

@@ -20,6 +20,7 @@ import type {
   Playlist,
   PlaylistSummary,
   PlatformRole,
+  SignupNoticePreferences,
   RecurrenceEnd,
   RecurrencePattern,
   RecurrenceRule,
@@ -607,6 +608,9 @@ export interface AdminApi {
   requestLinkFill(): Promise<LinkFillStatus>;
   /** Quanto o Cecília é usado, em totais por semana. */
   usage(): Promise<UsageReport>;
+  /** Por onde esta pessoa sabe das contas novas (BR85); sem escolha, pelos dois meios. */
+  signupNotices(): Promise<SignupNoticePreferences>;
+  changeSignupNotices(preferences: SignupNoticePreferences): Promise<SignupNoticePreferences>;
 }
 
 /** Como está o compartilhamento do repertório de um evento por link (BR40, ADR-041). */

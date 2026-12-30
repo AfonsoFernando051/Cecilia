@@ -8,6 +8,7 @@ export {
   type UsageMetric,
   type UsageRow,
 } from './administration/usage';
+export { useSignupNotices } from './administration/signup-notices';
 export { useLinkFill, type LinkFillController } from './administration/link-fill';
 export {
   useIsAdmin,

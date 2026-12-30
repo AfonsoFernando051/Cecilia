@@ -26,7 +26,7 @@ export default function TabsLayout() {
           name={name}
           options={{
             title: title(t),
-            // `href: null` tira a aba da barra sem remover a rota.
+            // `href: null` tira a aba da barra, e o roteador leva ao Início quem pedir a rota.
             ...(shown.has(name) ? {} : { href: null }),
             tabBarIcon: ({ color }) => <Icon size={20} strokeWidth={1.75} color={String(color)} />,
           }}

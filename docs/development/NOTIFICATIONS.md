@@ -41,6 +41,10 @@ flowchart TD
 
 `RosterNotices` faz a própria rodada a cada minuto (BR60, ADR-054). Quem recebe e quando sai de `dueRosterNotices`, no domínio; o envio, o registro e os canais são os mesmos dos lembretes (`NoticeDelivery`). Uma chave só no Perfil liga e desliga os três avisos.
 
+## Avisos de contas novas
+
+Para quem administra a plataforma (BR85, ADR-060). `SignupNotices` roda a cada minuto e manda uma notificação com as contas da rodada; `SignupDigest` roda a cada hora e, a partir das 8h de São Paulo, manda por e-mail as contas do dia anterior. A escolha fica em Usuários → Contas novas. O toque abre essa área.
+
 ## Estado por plataforma
 
 | Plataforma | Preferências | Ativação | Entrega | Homologação |

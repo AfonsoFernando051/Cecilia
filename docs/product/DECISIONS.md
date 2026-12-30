@@ -214,5 +214,8 @@ A [política de pagamentos da Google Play](https://support.google.com/googleplay
 ## Gêneros em Resenha/Fraternidade (30/12/2026)
 O usuário pediu gêneros como rock, sertanejo e reggae na categoria Resenha/Fraternidade, mostrados como os momentos na Missa e com o nome "Gênero" (BR83). Escolhas de Claude ao implementar, ainda sem revisão do usuário: completar a lista com MPB, pop, samba/pagode, forró, axé e rap; permitir mais de um gênero por música; e deixar o gênero opcional.
 
+## Avisos de contas novas (30/12/2026)
+O usuário pediu que os administradores saibam, por e-mail e por notificação, quando alguém cria conta. Aprovou a proposta de Claude: notificação na hora, resumo diário por e-mail, só para administradores e com cada aviso podendo ser desligado (BR85, ADR-060). Escolhas de Claude ao implementar, ainda sem revisão do usuário: o resumo às 8h; o primeiro nome com a inicial do último; os dois avisos ligados desde o início; e o texto incluído no aviso de privacidade.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.
