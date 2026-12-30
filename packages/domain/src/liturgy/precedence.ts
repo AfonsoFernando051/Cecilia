@@ -1,10 +1,14 @@
 import type { LiturgicalColorName } from './types';
 
 /** Posição na Tabela dos Dias Litúrgicos (Normas Universais, n. 59): menor passa à frente. */
-export type Precedence = 1 | 2 | 3 | 5 | 6 | 7 | 9 | 13;
+export type Precedence = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 13;
 
 export interface Celebration {
   readonly name: string;
+  /** Código fixo da celebração. Não muda depois de publicado: as músicas se ligam a ele. */
+  readonly id?: string;
+  /** Se as leituras mudam com o ano A, B ou C. */
+  readonly byCycle?: boolean;
   readonly precedence: Precedence;
   readonly color: LiturgicalColorName;
   /** Se o Glória é cantado ou rezado (IGMR 53). */

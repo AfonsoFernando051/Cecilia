@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.44.0
+  version: 0.45.0
 servers:
   - url: /api/v1
 security:
@@ -4095,6 +4095,8 @@ components:
           enum: [green, purple, white, red, rose]
         gloria:
           type: boolean
+        liturgy:
+          $ref: '#/components/schemas/LiturgyRef'
         notice:
           type: string
           description: Aviso sobre o dia, como uma possível transferência para domingo.
@@ -4115,6 +4117,8 @@ components:
               enum: [green, purple, white, red, rose]
             gloria:
               type: boolean
+            liturgy:
+              $ref: '#/components/schemas/LiturgyRef'
         source:
           type: object
           required: [name, version, isMock, reviewed]
@@ -4127,6 +4131,22 @@ components:
               type: boolean
             reviewed:
               type: boolean
+    LiturgyRef:
+      type: object
+      description: >-
+        A liturgia pelo código, que se repete de um ano para outro. Ausente no dia de semana sem
+        celebração própria.
+      required: [celebration, cycle]
+      properties:
+        celebration:
+          type: string
+          description: Código fixo, como `ordinary-17` ou `pentecost`.
+        cycle:
+          description: Ano das leituras; nulo quando são as mesmas todos os anos.
+          oneOf:
+            - type: string
+              enum: [A, B, C]
+            - type: 'null'
     LiturgicalMoment:
       type: string
       enum:

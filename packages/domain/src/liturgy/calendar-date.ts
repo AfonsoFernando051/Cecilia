@@ -16,4 +16,7 @@ export const daysBetween = (from: string, to: string): number =>
 /** 0 é domingo. */
 export const weekday = (date: string): number => new Date(toTime(date)).getUTCDay();
 
+/** O domingo da data ou o primeiro depois dela. */
+export const sundayFrom = (date: string): string => addDays(date, (7 - weekday(date)) % 7);
+
 export const yearOf = (date: string): number => Number(date.slice(0, 4));

@@ -30,6 +30,7 @@ describe('the liturgical day', () => {
       season: 'advent',
       color: 'rose',
       gloria: false,
+      liturgy: { celebration: 'advent-3', cycle: 'B' },
       source: {
         name: 'Calendário Romano Geral, calculado',
         version: 'calculo-1',
@@ -44,7 +45,12 @@ describe('the liturgical day', () => {
 
     expect(await response.json()).toMatchObject({
       gloria: false,
-      evening: { celebration: 'Natal do Senhor', season: 'christmas', gloria: true },
+      evening: {
+        celebration: 'Natal do Senhor',
+        season: 'christmas',
+        gloria: true,
+        liturgy: { celebration: 'christmas', cycle: null },
+      },
     });
   });
 

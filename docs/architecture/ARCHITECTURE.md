@@ -1615,3 +1615,16 @@ OpenAPI 0.42.0. Migrações `1796601600000_event-rosters` e `1796688000000_roste
 - Um servidor desfeito para antes desta migração perde os convidados e os links.
 
 OpenAPI 0.43.0. Migração `1796691600000_event-guests`. Sem biblioteca nova.
+
+## ADR-057 — Código da liturgia e calendário do Brasil (DEM-017)
+Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à liturgia. Amplia o [ADR-023](#adr-023--calendário-litúrgico-calculado-dem-005-dem-017). O ADR-056 está reservado na proposta de montar o repertório.
+
+**Código da liturgia.** Domingos, solenidades, festas e os dias próprios da Semana Santa trazem `liturgy: { celebration, cycle }`, no dia e na Missa da noite. `celebration` é um código fixo (`ordinary-17`, `pentecost`), porque o nome muda com a tradução e a data muda de ano para ano. `cycle` é A, B ou C, e nulo quando as leituras são as mesmas todos os anos. Dia de semana sem celebração própria não traz o campo. Código publicado não muda: as músicas vão se ligar a ele.
+
+**Brasil.** `computeLiturgicalDay` e `computeLiturgicalMonth` aceitam a região `BR`. Epifania, Ascensão, São Pedro e São Paulo, Assunção e Todos os Santos passam para o domingo, e entra Nossa Senhora Aparecida. Quando a Epifania cai em 7 ou 8 de janeiro, o Batismo do Senhor vai para a segunda-feira. Quando 2 de novembro é domingo, Todos os Santos fica no dia 1º.
+
+**Desligado.** A API continua servindo `geral`. As regras foram comparadas com o [GCatholic](https://gcatholic.org/calendar/2027/BR-pt) em datas de 2025 e de 2027 a 2029, fonte secundária. Pela decisão da DEM-005, só valem nas telas depois de conferidas contra o Diretório da CNBB. Para ligar: passar `BR` no controller e em `Suggestions`, e trocar o texto `unreviewedCalendar`, que hoje diz não incluir as transferências do Brasil.
+
+**Fora.** Calendários de diocese, padroeiros, memórias e festas próprias de santos no Brasil.
+
+**Compatibilidade.** Campo novo e opcional na OpenAPI 0.45.0. App antigo o ignora; app novo aceita resposta sem ele e códigos que ainda não conhece.

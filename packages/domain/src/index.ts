@@ -140,6 +140,7 @@ export {
   type RefreshState,
 } from './identity/session-rotation';
 export {
+  BRAZILIAN_CALENDAR_SOURCE,
   COMPUTED_CALENDAR_SOURCE,
   computeLiturgicalDay,
   computeLiturgicalMonth,
@@ -148,6 +149,7 @@ export {
 export { massMoments } from './liturgy/mass-structure';
 export { OFFLINE_VALIDITY_DAYS, offlineValidUntil } from './offline/validity';
 export {
+  type CalendarRegion,
   type EveningMass,
   LITURGICAL_MOMENTS,
   LITURGICAL_SEASONS,
@@ -156,6 +158,8 @@ export {
   type LiturgicalMoment,
   type LiturgicalSeason,
   type LiturgicalSource,
+  type LiturgyRef,
+  type SundayCycle,
 } from './liturgy/types';
 export {
   acceptInvitation,
