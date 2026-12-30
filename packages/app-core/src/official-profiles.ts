@@ -11,7 +11,7 @@ export const officialProfiles: readonly OfficialProfile[] = [
   {
     brand: 'instagram',
     name: 'Instagram',
-    url: 'https://www.instagram.com/app__cecilia/',
+    url: 'https://www.instagram.com/appceciliaofc/',
   },
   {
     brand: 'facebook',
