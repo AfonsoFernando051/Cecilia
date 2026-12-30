@@ -9,7 +9,8 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { BackHandler, View } from 'react-native';
+import { View } from 'react-native';
+import { onAndroidBack } from '../../navigation/android-back';
 import { Button } from '../../ui/button';
 import { Screen } from '../../ui/screen';
 import { Muted } from '../../ui/text';
@@ -33,11 +34,7 @@ export function LibraryScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!results) return undefined;
-      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        setFilters(NO_FILTERS);
-        return true;
-      });
-      return () => subscription.remove();
+      return onAndroidBack(() => setFilters(NO_FILTERS));
     }, [results]),
   );
 

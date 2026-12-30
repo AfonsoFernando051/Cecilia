@@ -9,9 +9,10 @@ import {
   useSharedSetlist,
 } from '@missa/app-core';
 import { momentTitle } from '@missa/domain';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
+import { onAndroidBack } from '../../navigation/android-back';
 import { fonts, useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { Panel } from '../../ui/panel';
@@ -42,6 +43,10 @@ export function SharedSetlistScreen({
   const t = useMessages();
   const shared = useSharedSetlist(code);
   const [playing, setPlaying] = useState(false);
+  // O modo músico não está na pilha: sem isto, o voltar do Android pularia esta tela.
+  useFocusEffect(
+    useCallback(() => (playing ? onAndroidBack(() => setPlaying(false)) : undefined), [playing]),
+  );
   if (playing) {
     return (
       <SharedMusicianScreen
