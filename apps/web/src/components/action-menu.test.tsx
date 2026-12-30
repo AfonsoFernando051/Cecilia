@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ActionMenu, ActionMenuItem } from './action-menu';
+import { ActionMenu, ActionMenuItem, shiftIntoView } from './action-menu';
 
 const renderMenu = (onRemove = vi.fn()) => {
   render(
@@ -54,5 +54,16 @@ describe('ActionMenu', () => {
     fireEvent.click(trigger());
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Fora' }));
     expect(screen.queryByRole('button', { name: 'Subir' })).toBeNull();
+  });
+});
+
+describe('shiftIntoView', () => {
+  it.each([
+    ['fits', 100, 200, 390, 0],
+    ['passes the left edge', -75, 260, 390, 83],
+    ['passes the right edge', 200, 260, 390, -78],
+    ['is wider than the screen', -20, 400, 390, 28],
+  ])('keeps the panel on the screen when it %s', (_case, left, width, screenWidth, shift) => {
+    expect(shiftIntoView(left, width, screenWidth)).toBe(shift);
   });
 });

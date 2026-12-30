@@ -1801,12 +1801,12 @@ export const ptBR = {
     publish: 'Publicar repertório',
     publishConfirm: 'Publicar',
     publishSimulatedConfirm: 'Publicar (simulado)',
-    /** `alone`: no espaço pessoal não há membros para ver a revisão. */
+    /** `alone`: no espaço pessoal não há membros para ver a revisão. A primeira não tem anterior. */
     revisionExplanation: (revision: number, alone: boolean) =>
-      `Cria a revisão ${revision}${alone ? '' : ', visível aos membros'}. A revisão anterior não muda.`,
+      `Cria a revisão ${revision}${alone ? '' : ', visível aos membros'}.${revision > 1 ? ' A revisão anterior não muda.' : ''}`,
     nothingSent: 'Nada é enviado a um servidor real.',
     revisionConfirmation: (revision: number, alone: boolean) =>
-      `Cria a revisão ${revision}${alone ? '' : ', visível aos membros'}. A anterior não muda.`,
+      `Cria a revisão ${revision}${alone ? '' : ', visível aos membros'}.${revision > 1 ? ' A anterior não muda.' : ''}`,
     simulatedPublication: 'Publicação simulada.',
     awaitingTitle: 'Repertório ainda não publicado',
     awaitingMessage: 'Quando a coordenação publicar, ele aparece aqui.',
@@ -3025,7 +3025,7 @@ export const ptBR = {
     shareLink: 'Enviar convite',
     /** Vai junto do link. `location` vem vazio quando o evento não tem local. */
     message: ({ title, when, location }: { title: string; when: string; location: string }) =>
-      `Convido você para tocar em “${title}”.\n${when}${location && `\nLocal: ${location}`}\n\nAbra o link para ver o convite e aceitar. Depois, as músicas do evento ficam no Cecília, app de repertórios e cifras.`,
+      `Convido você para tocar em “${title}”.\n${when}${location && `\nLocal: ${location}`}\n\nAbra o link para ver o convite. Para aceitar, entre ou crie uma conta. Depois, as músicas do evento ficam no Cecília, app de repertórios e cifras.`,
     note: 'Quem tiver o link pode aceitar, até o evento ser finalizado. Envie só a quem você quer convidar.',
     newLink: 'Gerar novo link',
     stop: 'Desativar os links',

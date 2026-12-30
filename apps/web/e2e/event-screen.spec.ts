@@ -40,6 +40,17 @@ async function expectSound(page: Page, width: number, menuOpen = false) {
   );
 }
 
+/** O menu aberto cabe na largura da tela, esteja o botão onde estiver. */
+async function expectMenuOnScreen(page: Page, width: number) {
+  const edges = () =>
+    page
+      .locator('[data-menu-item]')
+      .first()
+      .evaluate((item) => item.getBoundingClientRect())
+      .then(({ left, right }) => left >= 0 && right <= width);
+  await expect.poll(edges).toBe(true);
+}
+
 /** O título não divide a linha com os botões quando ela é estreita: um cobriria o outro. */
 async function expectTitleClearOf(page: Page, action: Locator) {
   const title = await page.getByRole('main').getByRole('heading', { level: 1 }).boundingBox();
@@ -86,6 +97,7 @@ for (const { width, scheme } of [
     await expect(actions).toBeFocused();
 
     await main.getByRole('button', { name: 'Mais ações de Luz da Manhã' }).click();
+    await expectMenuOnScreen(page, width);
     await expect(main.getByRole('button', { name: 'Remover Luz da Manhã' })).toBeVisible();
     await expectSound(page, width, true);
     await page.screenshot({ path: test.info().outputPath(`event-menu-${width}-${scheme}.png`) });

@@ -3,7 +3,7 @@
 import { useMessages, type MomentsEditor } from '@missa/app-core';
 import { hasMoment, MOMENT_NAME_MAX_LENGTH, momentKey, normalizeMomentName } from '@missa/domain';
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { Button } from '../../components/ui/button';
 import {
   Dialog,
@@ -143,8 +143,7 @@ function RenameMoment({
   const [name, setName] = useState(momentName);
   const [error, setError] = useState<string | null>(null);
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  const save = () => {
     const key = momentKey(normalizeMomentName(name));
     if (!key) return setError(t.setlist.missingMomentName);
     const taken = key !== momentKey(momentName) && hasMoment(editor.draft, name);
@@ -152,22 +151,29 @@ function RenameMoment({
     editor.dispatch({ type: 'rename-moment', from: momentName, to: name });
     onClose();
   };
+  const saveOnEnter = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    save();
+  };
 
+  // Sem <form>: no template, este trecho já fica dentro do formulário da tela.
   return (
-    <form className="flex flex-wrap items-end gap-2" onSubmit={submit} noValidate>
+    <div className="flex flex-wrap items-end gap-2">
       <TextField
         label={t.setlist.newNameOf(momentName)}
         maxLength={MOMENT_NAME_MAX_LENGTH}
         value={name}
         error={error}
         onChange={(e) => setName(e.currentTarget.value)}
+        onKeyDown={saveOnEnter}
       />
-      <Button type="submit" size="sm">
+      <Button size="sm" onClick={save}>
         {t.setlist.saveName}
       </Button>
       <Button type="button" variant="ghost" size="sm" onClick={onClose}>
         {t.common.cancel}
       </Button>
-    </form>
+    </div>
   );
 }

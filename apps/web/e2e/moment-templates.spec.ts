@@ -73,3 +73,31 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('Rascunho salvo.')).toBeVisible();
   });
 }
+
+test('renaming a moment keeps what was typed in a new template', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await useDemoClock(page);
+  await page.goto('/sign-in');
+  await page.getByRole('button', { name: /Ana Ribeiro/ }).click();
+  await chooseMinistry(page);
+  await goHome(page);
+  await page.getByRole('link', { name: 'Perfil' }).first().click();
+  await page.getByRole('link', { name: /^Templates de momentos/ }).click();
+  await page.getByRole('link', { name: 'Novo template' }).click();
+  await page.getByLabel('Tipo de evento').selectOption('wedding');
+  await page.getByLabel('Nome do template').fill('Casamento renomeado');
+  for (const moment of ['Um', 'Dois']) {
+    await page.getByLabel('Nome do novo momento').fill(moment);
+    await page.getByRole('button', { name: 'Adicionar momento' }).click();
+  }
+
+  await page.getByRole('button', { name: 'Renomear o momento Um' }).click();
+  await page.getByLabel('Novo nome de Um').fill('Primeiro');
+  await page.getByRole('button', { name: 'Salvar nome' }).click();
+  await page.getByRole('button', { name: 'Renomear o momento Dois' }).click();
+  await page.getByLabel('Novo nome de Dois').fill('Segundo');
+  await page.getByLabel('Novo nome de Dois').press('Enter');
+  await page.getByRole('button', { name: 'Criar template' }).click();
+
+  await expect(page.getByText('Primeiro · Segundo')).toBeVisible();
+});
