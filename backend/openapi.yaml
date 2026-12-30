@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.45.1
+  version: 0.46.0
 servers:
   - url: /api/v1
 security:
@@ -2892,6 +2892,66 @@ paths:
           description: Código desconhecido, desativado ou de evento que mudou de ministério (event-invitation-not-found).
         '409':
           description: Evento cancelado (event-cancelled), terminado (event-over) ou link anterior à remoção da pessoa (guest-removed).
+  /me/song-notes:
+    get:
+      operationId: listSongNotes
+      summary: Os lembretes particulares da conta (BR71, ADR-058). Nunca ficam em cache.
+      responses:
+        '200':
+          description: Um por música
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SongNote'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/song-notes/{songId}:
+    parameters:
+      - name: songId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: saveSongNote
+      summary: Grava ou troca o lembrete da pessoa nesta música.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        '200':
+          description: O lembrete como ficou
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SongNote'
+        '400':
+          description: Texto vazio ou longo demais.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Música fora da Biblioteca.
+    delete:
+      operationId: removeSongNote
+      summary: Apaga o lembrete; sem lembrete, não muda nada.
+      responses:
+        '204':
+          description: Apagado
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /me/roster-invitations:
     get:
       operationId: listRosterInvitations
@@ -4654,6 +4714,28 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ModerationReport'
+    SongNote:
+      type: object
+      required: [songId, text]
+      properties:
+        songId:
+          type: string
+          format: uuid
+        text:
+          type: string
+          maxLength: 500
+    TeamNote:
+      type: object
+      additionalProperties: false
+      required: [audience, text]
+      properties:
+        audience:
+          type: string
+          description: '`everyone` ou um código de `functions` em RosterFunctions.'
+        text:
+          type: string
+          minLength: 1
+          maxLength: 200
     SetlistItem:
       type: object
       additionalProperties: false
@@ -4684,6 +4766,14 @@ components:
         eventKey:
           type: string
           description: Tom deste item no evento; não muda a música (RF15).
+        notes:
+          type: array
+          maxItems: 14
+          description: >-
+            Orientações da equipe, uma por público (BR70). Ausente quando não há. Na gravação,
+            ausente mantém as que o item já tem e a lista vazia as apaga.
+          items:
+            $ref: '#/components/schemas/TeamNote'
     SetlistRevision:
       type: object
       required: [id, number, items, publishedAt, publishedBy]
@@ -4813,6 +4903,11 @@ components:
               description: >-
                 Até quando a cópia no aparelho pode ser aberta (DEM-006): 7 dias depois do
                 pedido. Depois disso o app bloqueia a abertura até revalidar.
+            ownFunctions:
+              type: array
+              description: O que quem pede faz na escala deste evento (BR70).
+              items:
+                type: string
             items:
               type: array
               items:
@@ -4851,6 +4946,17 @@ components:
                     description: Nome livre do momento do retiro ou do casamento.
                   links:
                     $ref: '#/components/schemas/SongLinks'
+                  songId:
+                    type: string
+                    format: uuid
+                  notes:
+                    type: array
+                    description: Orientações da equipe; ausente na playlist e quando não há (BR70).
+                    items:
+                      $ref: '#/components/schemas/TeamNote'
+                  personalNote:
+                    type: string
+                    description: O lembrete particular de quem pede (BR71).
                   moment:
                     oneOf:
                       - $ref: '#/components/schemas/LiturgicalMoment'

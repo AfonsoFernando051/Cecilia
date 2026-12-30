@@ -7,18 +7,28 @@ import {
   type SetlistDraftAction,
   type SetlistItem,
 } from '@missa/domain';
-import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, LibraryBig, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowRightLeft,
+  ArrowUp,
+  Copy,
+  LibraryBig,
+  NotebookPen,
+  Trash2,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ActionMenu, ActionMenuItem } from '../../components/action-menu';
 import { CapoControl } from '../../components/capo-control';
 import { KeyStepper } from '../../components/key-stepper';
 import { ListenMenu } from '../../components/listen-menu';
+import { TeamNoteList } from '../../components/team-note-list';
 import { Button } from '../../components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '../../components/ui/dialog';
 import { SelectField } from '../../components/ui/field';
 import { type SongLookup, useCreateItemKey, useMessages } from '@missa/app-core';
 import { useSongNavigation } from './song-navigation';
+import { TeamNotesDialog } from './team-notes-dialog';
 
 const NO_MOMENT = '';
 
@@ -157,6 +167,8 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
   const createItemKey = useCreateItemKey();
   const { openInLibrary } = useSongNavigation();
   const [changingMoment, setChangingMoment] = useState(false);
+  const [writingNotes, setWritingNotes] = useState(false);
+  const notes = item.notes ?? [];
   const move = massMoment ? 'move-in-moment' : 'move';
 
   return (
@@ -184,6 +196,13 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
           onChange={(capo) => dispatch({ type: 'set-capo', itemKey, capo })}
         />
         <ActionMenu label={t.setlist.itemActions(title)}>
+          <ActionMenuItem
+            icon={<NotebookPen aria-hidden />}
+            aria-label={t.notes.teamOf(title)}
+            onSelect={() => setWritingNotes(true)}
+          >
+            {t.notes.action}
+          </ActionMenuItem>
           <ActionMenuItem
             icon={<ArrowUp aria-hidden />}
             aria-label={t.setlist.moveUp(title)}
@@ -235,6 +254,15 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
           </ActionMenuItem>
         </ActionMenu>
       </div>
+      <TeamNoteList notes={notes} className="ms-10 basis-full" />
+      {writingNotes && (
+        <TeamNotesDialog
+          title={title}
+          notes={notes}
+          onChange={(audience, text) => dispatch({ type: 'set-note', itemKey, audience, text })}
+          onClose={() => setWritingNotes(false)}
+        />
+      )}
       {massMoment && (
         <ChangeMomentDialog
           item={item}

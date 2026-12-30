@@ -1,8 +1,17 @@
-import type { LiturgicalMoment, MelodyRange, Result, SongLinks } from '@missa/domain';
+import type {
+  LiturgicalMoment,
+  MelodyRange,
+  Result,
+  RosterFunction,
+  SongLinks,
+  TeamNote,
+} from '@missa/domain';
 
 /** Item do repertório com o necessário para tocar sem rede (ADR-004). */
 export interface ManifestItem {
   readonly itemKey: string;
+  /** Ausente nas cópias gravadas antes das anotações (BR71). */
+  readonly songId?: string;
   readonly songVersionId: string;
   readonly hash: string;
   readonly songTitle: string;
@@ -16,6 +25,10 @@ export interface ManifestItem {
   readonly momentName?: string | null;
   /** Onde ouvir a música; ausente nas cópias gravadas antes dos links (BR19). */
   readonly links?: SongLinks;
+  /** Orientações da equipe; ausentes quando não há (BR70). */
+  readonly notes?: readonly TeamNote[];
+  /** O lembrete particular da pessoa, como estava ao baixar (BR71). */
+  readonly personalNote?: string;
 }
 
 /** O que a cópia guarda: o repertório publicado de um evento ou uma playlist (ADR-037). */
@@ -34,6 +47,8 @@ export interface OfflineManifest {
   readonly revision: number;
   /** Até quando a cópia pode ser aberta (ISO 8601, UTC); o servidor a define (DEM-006). */
   readonly validUntil: string;
+  /** O que a pessoa faz na escala deste evento, para destacar as anotações dela (BR70). */
+  readonly ownFunctions?: readonly RosterFunction[];
   readonly items: readonly ManifestItem[];
 }
 

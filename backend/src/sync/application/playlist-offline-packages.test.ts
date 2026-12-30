@@ -65,6 +65,7 @@ describe('PlaylistOfflinePackages (BR36)', () => {
     useCase = new PlaylistOfflinePackages({
       playlists,
       catalog,
+      songNotes: { listOf: async () => [{ songId: 'song-2', text: 'nota longa' }] },
       digest,
       clock: new FixedClock(NOW),
     });
@@ -88,6 +89,7 @@ describe('PlaylistOfflinePackages (BR36)', () => {
     expect(manifest.items).toEqual([
       {
         itemKey: 'playlist-1:song-1',
+        songId: 'song-1',
         songVersionId: 'version-1',
         hash: 'sha256([G]Texto fictício 1)',
         songTitle: 'Canto 1 (fictício)',
@@ -97,7 +99,12 @@ describe('PlaylistOfflinePackages (BR36)', () => {
         momentName: null,
         links: { youtube: 'https://youtu.be/1', spotify: null },
       },
-      expect.objectContaining({ itemKey: 'playlist-1:song-2', originalKey: 'Dm', eventKey: 'Dm' }),
+      expect.objectContaining({
+        itemKey: 'playlist-1:song-2',
+        originalKey: 'Dm',
+        eventKey: 'Dm',
+        personalNote: 'nota longa',
+      }),
     ]);
   });
 

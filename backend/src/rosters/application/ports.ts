@@ -1,4 +1,10 @@
-import type { Capability, MinistryEvent, RosterAnswer, RosterFunctions } from '@missa/domain';
+import type {
+  Capability,
+  MinistryEvent,
+  RosterAnswer,
+  RosterFunction,
+  RosterFunctions,
+} from '@missa/domain';
 
 /** Uma linha da escala, sem o nome: ele vem de quem participa do ministério hoje. */
 export interface StoredRosterEntry extends RosterFunctions {
@@ -29,6 +35,8 @@ export interface RosterRepository {
   customFunctionsBy(userId: string): Promise<string[]>;
   /** O que a pessoa ainda não respondeu, também de eventos que já passaram. */
   unansweredOf(userId: string): Promise<(RosterFunctions & { readonly eventId: string })[]>;
+  /** As funções da pessoa em qualquer data do evento, menos nas que ela disse que não vai. */
+  functionsInSeries(userId: string, seriesId: string): Promise<RosterFunction[]>;
   /** Apaga os motivos dos eventos que terminaram até o instante dado; as respostas ficam. */
   forgetReasons(until: Date): Promise<void>;
   /** Tira a pessoa das escalas e o nome dela das que montou (ADR-022). */

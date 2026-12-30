@@ -9,7 +9,16 @@ import type {
 import { setlistFileTypes } from '../setlist-files';
 import { ApiError } from '../errors';
 import { requester, type Send } from './http';
-import { optionalCapo, flag, integer, listOf, nullable, record, text } from './responses';
+import {
+  optionalCapo,
+  optionalNotes,
+  flag,
+  integer,
+  listOf,
+  nullable,
+  record,
+  text,
+} from './responses';
 import { parseMoment } from './songs';
 
 function parseItem(value: unknown): SetlistItem {
@@ -22,6 +31,7 @@ function parseItem(value: unknown): SetlistItem {
     momentName: nullable(text)(item.momentName),
     eventKey: text(item.eventKey),
     ...optionalCapo(item),
+    ...optionalNotes(item),
   };
 }
 
@@ -57,6 +67,8 @@ const itemBody = (item: SetlistItem) => ({
   momentName: item.momentName,
   eventKey: item.eventKey,
   ...(item.capo ? { capo: item.capo } : {}),
+  // Sem o campo, o servidor mantém as que tem; a lista vazia as apaga (BR70).
+  ...(item.notes ? { notes: item.notes } : {}),
 });
 
 const setlistPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist`;

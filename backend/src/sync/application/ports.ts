@@ -1,7 +1,9 @@
 import type {
   MinistryEvent,
   Playlist,
+  RosterFunction,
   SetlistRevision,
+  SongNote,
   SongLinks,
   MelodyRange,
 } from '@missa/domain';
@@ -12,6 +14,16 @@ export interface PublishedSetlists {
     userId: string,
     eventId: string,
   ): Promise<{ readonly event: MinistryEvent; readonly revision: SetlistRevision | null }>;
+}
+
+/** O que este módulo precisa da escala: o que a própria pessoa faz neste evento (BR70). */
+export interface OwnFunctions {
+  functionsInSeries(userId: string, seriesId: string): Promise<readonly RosterFunction[]>;
+}
+
+/** O que este módulo precisa das anotações: as particulares da própria pessoa (BR71). */
+export interface OwnSongNotes {
+  listOf(userId: string): Promise<readonly SongNote[]>;
 }
 
 /** O que este módulo precisa das playlists: a da conta, que não é a de outra (BR33). */

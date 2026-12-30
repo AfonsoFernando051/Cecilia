@@ -1,7 +1,8 @@
 import { LITURGICAL_MOMENTS, type LiturgicalMoment } from '../liturgy/types';
 import { fail, ok, type Result } from '../shared/result';
 import { groupByMoment, momentKey, normalizeMomentName } from './moments';
-import type { SetlistDraft, SetlistItem, SetlistRevision } from './types';
+import { setTeamNote } from './team-notes';
+import type { NoteAudience, SetlistDraft, SetlistItem, SetlistRevision, TeamNote } from './types';
 
 /** A versão inicial é sintética até a primeira gravação, salvo se já houver itens. */
 export function hasSavedSetlistDraft(draft: SetlistDraft, version: number): boolean {
@@ -20,6 +21,13 @@ export type SetlistDraftAction =
   /** Na missa agrupada por momento: troca de lugar com a música vizinha do mesmo momento. */
   | { readonly type: 'move-in-moment'; readonly itemKey: string; readonly offset: -1 | 1 }
   | { readonly type: 'set-capo'; readonly itemKey: string; readonly capo: number }
+  /** O texto vazio tira a anotação daquele público (BR70). */
+  | {
+      readonly type: 'set-note';
+      readonly itemKey: string;
+      readonly audience: NoteAudience;
+      readonly text: string;
+    }
   | { readonly type: 'set-key'; readonly itemKey: string; readonly key: string }
   | {
       readonly type: 'set-moment';
@@ -151,6 +159,11 @@ export function setlistDraftReducer(draft: SetlistDraft, action: SetlistDraftAct
       return moveInMoment(draft, action.itemKey, action.offset);
     case 'set-capo':
       return updateItem(draft, action.itemKey, (item) => ({ ...item, capo: action.capo }));
+    case 'set-note':
+      return updateItem(draft, action.itemKey, (item) => ({
+        ...item,
+        notes: setTeamNote(item.notes ?? [], action.audience, action.text),
+      }));
     case 'set-key':
       return updateItem(draft, action.itemKey, (item) => ({ ...item, eventKey: action.key }));
     case 'set-moment':
@@ -183,6 +196,13 @@ export function publishRevision(input: PublishInput): Result<SetlistRevision, 'e
   );
 }
 
+const sameNotes = (a: readonly TeamNote[] = [], b: readonly TeamNote[] = []) =>
+  a.length === b.length &&
+  a.every(({ audience, text }, index) => {
+    const other = b[index];
+    return audience === other?.audience && text === other.text;
+  });
+
 const sameItem = (a: SetlistItem, b: SetlistItem | undefined) =>
   b !== undefined &&
   a.itemKey === b.itemKey &&
@@ -190,7 +210,8 @@ const sameItem = (a: SetlistItem, b: SetlistItem | undefined) =>
   a.moment === b.moment &&
   a.momentName === b.momentName &&
   a.eventKey === b.eventKey &&
-  (a.capo ?? 0) === (b.capo ?? 0);
+  (a.capo ?? 0) === (b.capo ?? 0) &&
+  sameNotes(a.notes, b.notes);
 
 export function hasUnpublishedChanges(
   draft: SetlistDraft,

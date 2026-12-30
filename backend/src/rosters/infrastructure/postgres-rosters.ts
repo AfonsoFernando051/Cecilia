@@ -68,6 +68,18 @@ export class PostgresRosters implements RosterRepository {
     return rows;
   }
 
+  async functionsInSeries(userId: string, seriesId: string): Promise<RosterFunction[]> {
+    const { rows } = await this.db.query<{ name: RosterFunction }>(
+      `SELECT DISTINCT unnest(entry.functions) AS name
+       FROM roster_entries entry JOIN events event ON event.id = entry.event_id
+       WHERE entry.user_id = $1 AND entry.answer <> 'not_going'
+         AND (event.id = $2 OR event.series_id = $2)
+       ORDER BY name`,
+      [userId, seriesId],
+    );
+    return rows.map(({ name }) => name);
+  }
+
   /** O retiro termina no último dia dele, contado inteiro; os outros eventos, quando começam. */
   async forgetReasons(until: Date): Promise<void> {
     await this.db.query(

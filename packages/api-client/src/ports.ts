@@ -29,13 +29,16 @@ import type {
   SetlistRevision,
   SheetKind,
   RosterEntry,
+  RosterFunction,
   RosterFunctions,
   SongLinks,
+  SongNote,
   SongTagging,
   SongTheme,
   SongReport,
   SongVersion,
   SuggestionReason,
+  TeamNote,
   User,
   MelodyRange,
   VersionChoice,
@@ -426,8 +429,12 @@ export interface OfflineManifestDto {
   readonly revision: number;
   /** Até quando a cópia no aparelho pode ser aberta (ISO 8601, UTC); depois, só revalidando. */
   readonly validUntil: string;
+  /** O que a pessoa faz na escala deste evento (BR70); ausente quando nada. */
+  readonly ownFunctions?: readonly RosterFunction[];
   readonly items: readonly {
     readonly itemKey: string;
+    /** Ausente nas respostas de servidores anteriores às anotações. */
+    readonly songId?: string;
     readonly songVersionId: string;
     readonly hash: string;
     readonly songTitle: string;
@@ -441,6 +448,10 @@ export interface OfflineManifestDto {
     readonly momentName: string | null;
     /** Onde ouvir a música, como estava quando o pacote foi montado (BR19). */
     readonly links: SongLinks;
+    /** Orientações da equipe (BR70). */
+    readonly notes?: readonly TeamNote[];
+    /** O lembrete particular da pessoa (BR71). */
+    readonly personalNote?: string;
   }[];
 }
 
@@ -806,6 +817,14 @@ export interface EventGuestsApi {
   mine(): Promise<GuestEvent[]>;
 }
 
+/** Lembretes particulares por música (BR71, ADR-058): só a própria conta os lê ou muda. */
+export interface SongNotesApi {
+  list(): Promise<SongNote[]>;
+  /** Grava ou troca; recusa com `validation` o texto vazio. */
+  save(songId: string, text: string): Promise<SongNote>;
+  remove(songId: string): Promise<void>;
+}
+
 export interface ApiClient {
   readonly session: SessionApi;
   readonly ministries: MinistriesApi;
@@ -823,4 +842,5 @@ export interface ApiClient {
   readonly admin: AdminApi;
   readonly notifications: NotificationsApi;
   readonly rosters: RostersApi;
+  readonly songNotes: SongNotesApi;
 }

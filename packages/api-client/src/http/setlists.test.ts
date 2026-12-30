@@ -68,6 +68,24 @@ describe('setlists over HTTP', () => {
     expect(await api.saveDraft('e1', draft, 3)).toEqual(body);
     expect(server.calls[0]?.body).toEqual(draft);
   });
+  it('round trips the team notes, and says when all were removed (BR70)', async () => {
+    const notes = [{ audience: 'bass' as const, text: 'entra só no refrão' }];
+    const draft = { items: [{ ...item, notes }] };
+    const body = {
+      ...state,
+      draft: { items: [{ ...item, notes: [...notes, { audience: 'theremin', text: 'x' }] }] },
+    };
+    const { server, api } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });
+
+    expect((await api.saveDraft('e1', draft, 3)).draft).toEqual(draft);
+    await api.saveDraft('e1', { items: [{ ...item, notes: [] }] }, 3);
+
+    expect(server.calls.map((call) => call.body)).toEqual([
+      { items: [{ ...item, notes }] },
+      { items: [{ ...item, notes: [] }] },
+    ]);
+  });
+
   it('sends and reads the free moment of a retreat song', async () => {
     const named = { ...item, moment: null, momentName: 'Adoração' };
     const body = { ...state, draft: { items: [named] }, published: null };

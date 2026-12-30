@@ -15,6 +15,7 @@ import type { PlaylistsApi } from '../../ports';
 import type { MockContext } from '../context';
 import { copy, type StoredPlaylist } from '../database';
 import { mockHash } from '../hash';
+import { personalNote } from './offline';
 
 const refuse = (code: string) => new ApiError('validation', code);
 
@@ -178,6 +179,7 @@ export function createPlaylistsApi(ctx: MockContext): PlaylistsApi {
       await ctx.simulate();
       const stored = own(playlistId);
       const current = published(stored.songIds);
+      const db = ctx.db();
       const payloads: Record<string, string> = {};
       const items = stored.songIds.flatMap((songId) => {
         const found = current.get(songId);
@@ -186,6 +188,7 @@ export function createPlaylistsApi(ctx: MockContext): PlaylistsApi {
         return [
           {
             itemKey: playlistItemKey(stored.id, songId),
+            songId,
             songVersionId: found.songVersionId,
             hash: mockHash(found.chordPro),
             songTitle: found.title,
@@ -199,6 +202,7 @@ export function createPlaylistsApi(ctx: MockContext): PlaylistsApi {
               youtube: null,
               spotify: null,
             },
+            ...personalNote(db, ctx.requireUser().id, songId),
           },
         ];
       });

@@ -8,7 +8,10 @@ import { invalidatesCopy, isValidAt, type OfflineKind, type StoredRevision } fro
  * repertório compartilhado (BR40), que não tem cópia nem prazo.
  */
 export interface PlayableRevision {
-  readonly manifest: Pick<StoredRevision['manifest'], 'eventTitle' | 'revision' | 'items'>;
+  readonly manifest: Pick<
+    StoredRevision['manifest'],
+    'eventTitle' | 'revision' | 'items' | 'ownFunctions'
+  >;
   readonly payloads: Readonly<Record<string, string>>;
 }
 import { useQuery } from '@tanstack/react-query';

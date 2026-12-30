@@ -674,6 +674,17 @@
     border-color: var(--mm-destructive);
     color: var(--mm-destructive);
   }
+  /* Orientações da equipe (BR70): a da função da pessoa tem rótulo, filete mais largo e fundo. */
+  .team-note {
+    padding-inline-start: 0.75rem;
+    border-inline-start: 2px solid var(--mm-border);
+    overflow-wrap: anywhere;
+  }
+  .team-note-own {
+    padding-block: 0.5rem;
+    border-inline-start: 4px solid var(--mm-primary);
+    background: var(--mm-card);
+  }
   .notice {
     border: 1px solid var(--mm-border);
     border-inline-start: 3px solid var(--mm-gold);
