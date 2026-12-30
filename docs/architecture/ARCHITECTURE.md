@@ -1623,7 +1623,7 @@ Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à l
 
 **Brasil.** `computeLiturgicalDay` e `computeLiturgicalMonth` aceitam a região `BR`. Epifania, Ascensão, São Pedro e São Paulo, Assunção e Todos os Santos passam para o domingo, e entra Nossa Senhora Aparecida. Quando a Epifania cai em 7 ou 8 de janeiro, o Batismo do Senhor vai para a segunda-feira. Quando 2 de novembro é domingo, Todos os Santos fica no dia 1º.
 
-**Ligado na API.** `CALENDAR_REGION`, no módulo de liturgia, passa a `BR`. A lista das cinco transferências é a do Diretório da CNBB, lida em documentos que o reproduzem, e não na edição de 2027. As datas foram comparadas com o [GCatholic](https://gcatholic.org/calendar/2027/BR-pt) em datas de 2025 e de 2027 a 2029, fonte secundária. Pela decisão da DEM-005, esta mudança só entra na `develop` depois da conferência das nove datas de 2027 no Diretório impresso. O dia continua com `reviewed: false`, porque falta a revisão do resto do ano e da diocese.
+**Ligado na API.** `CALENDAR_REGION`, no módulo de liturgia, passa a `BR`. A lista das cinco transferências é a do Diretório da CNBB, lida em documentos que o reproduzem, e não na edição de 2027. As datas foram comparadas com o [GCatholic](https://gcatholic.org/calendar/2027/BR-pt) em datas de 2025 e de 2027 a 2029, fonte secundária. Em 29/12/2026 o usuário decidiu ligar com essas fontes, sem esperar a conferência no Diretório impresso ([decisões](../product/DECISIONS.md)); ela continua recomendada. O dia continua com `reviewed: false`, porque falta a revisão do resto do ano e da diocese.
 
 **Fora.** Calendários de diocese, padroeiros, memórias e festas próprias de santos no Brasil.
 
