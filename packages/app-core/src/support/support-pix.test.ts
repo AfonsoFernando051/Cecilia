@@ -51,3 +51,9 @@ describe.each([
     expect(fields.get('63')).toBe(checksumOf(pix.code.slice(0, -4)));
   });
 });
+
+it('names who receives the donation to the partner as the bank shows it (BR81)', () => {
+  expect(partnerPix.receiver).toBe('Fraternidade de Belo Horizonte');
+  // O campo 59 do BR Code aceita até 25 caracteres.
+  expect(fieldsOf(partnerPix.code).get('59')).toBe('FRATERNIDADE DE BELO HORI');
+});
