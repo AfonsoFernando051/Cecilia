@@ -46,7 +46,7 @@ for (const { width, theme } of [
       'Playlists',
       ...(wide ? ['Downloads', 'Afinador', 'Metrônomo', 'Treino vocal'] : ['Ministério']),
       'Perfil',
-      ...(wide ? ['Manual', 'Planos'] : []),
+      ...(wide ? ['Manual', 'Baixar o app', 'Apoiar o Cecília'] : []),
     ]);
     await expect(page.getByText(/Protótipo/)).toHaveCount(0);
     await check(page, 'home', width);

@@ -26,7 +26,7 @@ async function openApp(page: Page, width: number, theme: 'light' | 'dark') {
     });
   };
   const section = async (label: string) => nav().getByRole('link', { name: label }).click();
-  // Abaixo de 1024 px, Calendário, Downloads e Planos ficam no Perfil.
+  // Abaixo de 1024 px, Calendário, Downloads e Apoiar ficam no Perfil.
   const secondary = async (label: string) => {
     if (!wide) await section('Perfil');
     const area = wide ? nav() : page.getByRole('navigation', { name: 'Mais seções' });
@@ -113,7 +113,9 @@ for (const { width, theme } of [
     await check('calendar', 'Calendário litúrgico');
     await secondary('Downloads');
     await check('downloads', 'Downloads');
-    await secondary('Planos');
-    await check('plans', 'Planos');
+    await secondary('Baixar o app');
+    await check('android', 'Baixar o app');
+    await secondary('Apoiar o Cecília');
+    await check('support', 'Apoiar o Cecília');
   });
 }

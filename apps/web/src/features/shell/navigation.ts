@@ -9,7 +9,7 @@ import {
   Church,
   CircleUser,
   Download,
-  Gem,
+  HeartHandshake,
   House,
   ListMusic,
   ListPlus,
@@ -17,6 +17,7 @@ import {
   Mic,
   Music,
   ShieldCheck,
+  Smartphone,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -66,7 +67,10 @@ export function sidebarItems(ministryId: string | undefined, t: Messages): reado
     profile,
     // Público e sem servidor: aparece em qualquer modo (BR70).
     { href: '/manual', label: t.manual.open, icon: BookOpen },
-    { href: '/plans', label: t.navigation.plans, icon: Gem },
+    // Só na web: quem está no app já o tem (BR80).
+    { href: '/android', label: t.navigation.androidApp, icon: Smartphone },
+    // O Pix vem com o app: aparece em qualquer modo (BR79).
+    { href: '/support', label: t.navigation.support, icon: HeartHandshake },
   ];
 }
 
@@ -77,7 +81,7 @@ const GROUP_ORDER: readonly SidebarGroupName[] = ['ministry', 'songs', 'account'
 function groupOf(href: string): SidebarGroupName {
   if (['/songs', '/playlists', '/downloads', '/tuner', '/metronome', '/vocal'].includes(href))
     return 'songs';
-  if (['/profile', '/manual', '/plans'].includes(href)) return 'account';
+  if (['/profile', '/manual', '/android', '/support'].includes(href)) return 'account';
   if (['/moderation', '/admin', '/usage'].includes(href)) return 'admin';
   return 'ministry';
 }
@@ -101,7 +105,6 @@ const AREA_OF: Readonly<Record<string, keyof Features>> = {
   '/playlists': 'catalog',
   '/calendar': 'liturgy',
   '/downloads': 'downloads',
-  '/plans': 'plans',
   '/moderation': 'moderation',
 };
 

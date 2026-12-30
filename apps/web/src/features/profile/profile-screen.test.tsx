@@ -80,7 +80,8 @@ describe('ProfileScreen', () => {
       'Metrônomo',
       'Treino vocal',
       'Manual',
-      'Planos',
+      'Baixar o app',
+      'Apoiar o Cecília',
     ]);
     expect(within(sections).getByRole('link', { name: 'Afinador' }).getAttribute('href')).toBe(
       '/tuner',

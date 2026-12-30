@@ -40,8 +40,8 @@ describe('RootNavigator in real mode', () => {
       'moderation/[id]',
       'join',
       'calendar',
-      // O plano da conta vem do servidor (ADR-046).
-      'plans',
+      // O Pix vem com o app (BR79).
+      'support',
       // O afinador não depende de área do servidor (BR27).
       'tuner',
       // O metrônomo também não (BR55).

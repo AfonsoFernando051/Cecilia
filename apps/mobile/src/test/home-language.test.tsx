@@ -9,7 +9,7 @@ import { CalendarScreen } from '../features/calendar/calendar-screen';
 import { DownloadsScreen } from '../features/downloads/downloads-screen';
 import { OfflineLibrary } from '../features/downloads/offline-library';
 import { HomeScreen } from '../features/home/home-screen';
-import { PlansScreen } from '../features/plans/plans-screen';
+import { SupportScreen } from '../features/support/support-screen';
 import { homeData } from './home-data';
 import { renderApp } from './render-app';
 import { screenTexts } from './screen-texts';
@@ -47,7 +47,7 @@ const press = async (name: RegExp) =>
     (await screen.findAllByRole('button', { name }))[0] as Parameters<typeof fireEvent.press>[0],
   );
 
-describe('home, calendar, downloads and plans in another language', () => {
+describe('home, calendar, downloads and support in another language', () => {
   it.each([users.ana, users.bruno])('the home of %s during a mass', async (userId) => {
     const app = await renderApp(<HomeScreen />, { messages, userId, clock: DURING_THE_MASS });
 
@@ -73,10 +73,10 @@ describe('home, calendar, downloads and plans in another language', () => {
     );
   });
 
-  it('the plans', async () => {
-    const app = await renderApp(<PlansScreen />, { messages });
+  it('the support', async () => {
+    const app = await renderApp(<SupportScreen />, { messages });
 
-    await expectEverythingFromTheCatalog(app, text(/Seu plano/));
+    await expectEverythingFromTheCatalog(app, text(/Chave Pix/));
   });
 
   it('the copies kept on the device, with one that expired', async () => {
