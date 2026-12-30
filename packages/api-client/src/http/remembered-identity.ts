@@ -31,51 +31,88 @@ export interface RememberIdentityOptions {
  * Faz o aparelho lembrar quem é a conta (ADR-017). O servidor continua mandando: só quando ele
  * não responde, `me` devolve a conta lembrada. Se ele diz que ninguém entrou, ou encerra a
  * sessão, ou a pessoa sai, o que foi lembrado é apagado. Não guarda segredo algum: só o que a
- * tela mostra e a base de cópias que se abre.
+ * tela mostra e a base de cópias que se abre. Se o aparelho falha ao apagar ou ao trocar a conta,
+ * a anterior não volta enquanto o app estiver aberto.
  */
 export function rememberIdentity<Session extends SessionApi>(
   session: Session,
   store: IdentityStore,
   { eraseCopies }: RememberIdentityOptions = {},
 ): Session {
-  const remember = async (user: User) => {
-    await tolerating(() => store.write(user), undefined);
+  /** O aparelho guarda alguém que não pode voltar: não o apagou nem gravou outra conta por cima. */
+  let distrusted = false;
+  /** Última entrada ou saída: uma consulta feita antes dela não decide mais quem é a conta. */
+  let lastChange: { readonly user: User | null } | null = null;
+  let queue: Promise<unknown> = Promise.resolve();
+
+  /** Uma operação do aparelho por vez: uma gravação lenta não termina depois de a pessoa sair. */
+  const inOrder = <Result>(work: () => Promise<Result>): Promise<Result> => {
+    const done = queue.then(work);
+    queue = done.catch(() => undefined);
+    return done;
+  };
+
+  const recall = () => (distrusted ? Promise.resolve(null) : tolerating(() => store.read(), null));
+  const erase = async () => {
+    distrusted = await tolerating(async () => {
+      await store.clear();
+      return false;
+    }, true);
+  };
+  const save = async (user: User) => {
+    try {
+      await store.write(user);
+      distrusted = false;
+    } catch {
+      // O registro antigo da mesma conta ainda serve; o de outra pessoa, não.
+      if ((await recall())?.id !== user.id) await erase();
+    }
+  };
+
+  const enter = async (user: User) => {
+    lastChange = { user };
+    await inOrder(() => save(user));
     return user;
   };
-  const forget = () => tolerating(() => store.clear(), undefined);
+  const leave = () => {
+    lastChange = { user: null };
+    return inOrder(erase);
+  };
 
-  let erasing: Promise<void> = Promise.resolve();
   session.onAccountDeleted?.(() => {
-    erasing = tolerating(async () => {
-      const remembered = await store.read();
-      if (remembered) await eraseCopies?.(remembered.id);
-      await store.clear();
-    }, undefined);
+    lastChange = { user: null };
+    void inOrder(async () => {
+      const remembered = await recall();
+      await erase();
+      if (remembered) await tolerating(async () => eraseCopies?.(remembered.id), undefined);
+    });
   });
 
   return {
     ...session,
-    signIn: async (input) => remember(await session.signIn(input)),
-    signUp: async (input) => remember(await session.signUp(input)),
-    signInWithGoogle: async (idToken) => remember(await session.signInWithGoogle(idToken)),
+    signIn: async (input) => enter(await session.signIn(input)),
+    signUp: async (input) => enter(await session.signUp(input)),
+    signInWithGoogle: async (idToken) => enter(await session.signInWithGoogle(idToken)),
     async signOut() {
       await session.signOut();
-      await forget();
+      await leave();
     },
     async requestAccountDeletion(password) {
       const scheduled = await session.requestAccountDeletion(password);
-      await forget();
+      await leave();
       return scheduled;
     },
     async me() {
+      const asked = lastChange;
       try {
         const user = await session.me();
         // A exclusão avisada durante a consulta termina de limpar antes da resposta.
-        await erasing;
-        await (user ? remember(user) : forget());
-        return user;
+        await inOrder(async () => {
+          if (lastChange === asked) await (user ? save(user) : erase());
+        });
+        return lastChange === asked || !lastChange ? user : lastChange.user;
       } catch (error) {
-        const remembered = isUnreachable(error) ? await tolerating(() => store.read(), null) : null;
+        const remembered = isUnreachable(error) ? await inOrder(recall) : null;
         if (remembered) return remembered;
         throw error;
       }
@@ -83,7 +120,7 @@ export function rememberIdentity<Session extends SessionApi>(
     onEnded: session.onEnded
       ? (listener) =>
           session.onEnded?.(() => {
-            void erasing.then(forget).then(listener);
+            void leave().then(listener);
           }) ?? (() => undefined)
       : undefined,
   };

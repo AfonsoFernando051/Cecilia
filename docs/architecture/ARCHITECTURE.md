@@ -223,6 +223,8 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015 e a ADR-016. Vale para a web;
 
 **Quando vale a identidade lembrada.** Só quando `GET /me` não alcança o servidor (rede ou erro do servidor). Se o servidor responde que ninguém entrou, a identidade é apagada. Entrar, criar conta e entrar com Google gravam. Sair apaga, depois de o servidor confirmar. Uma sessão que termina (`onEnded`) apaga antes de avisar o app. Uma falha do próprio armazenamento é tolerada: o app volta a depender da rede, sem quebrar.
 
+**Falha ao apagar e resposta atrasada (30/12/2026).** Se o aparelho não apaga a conta, o adaptador grava um valor vazio por cima. Se nem isso funciona, ou se a conta nova não pode ser gravada, a anterior não volta enquanto o app estiver aberto. A resposta de um `GET /me` feito antes de entrar ou sair é descartada. Na conta excluída, a identidade é apagada antes das cópias, e a falha de uma não impede a outra.
+
 **Só no modo real.** A composição lembra a identidade no modo real, onde há cópias (ADR-016). Na demonstração, nada é lembrado.
 
 **Entrada sem rede.** Quando o shell não abre por falta de conexão, a mensagem de erro oferece "Abrir as cópias deste aparelho", que leva a `/offline`. Essa tela fica fora do shell e lê só o aparelho: lista os repertórios baixados (título, revisão, validade), abre o modo músico dos que valem e, nos vencidos, pede conexão para renovar (ADR-015). O título do evento passou a ser guardado com a cópia (`eventTitle`) para essa lista não consultar o servidor.
@@ -232,6 +234,7 @@ Decisão de 2026-12-06, sobre a ADR-004, a ADR-015 e a ADR-016. Vale para a web;
 - O `localStorage` guarda nome e e-mail em claro, como o restante do navegador; quem controla o aparelho os lê.
 - Sem rede o modo músico só lê; as escritas seguem exigindo conexão.
 - Sair sem rede não é possível: a saída depende do servidor, e a identidade fica até ela se confirmar.
+- Se o aparelho recusa apagar e também gravar, a identidade antiga continua nele e pode reaparecer sem rede depois de reiniciar o app. As cópias offline são apagadas à parte, ao sair.
 
 **Entrada sem rede no navegador.** A ADR-020 acrescenta o service worker para carregar o aplicativo sem rede. O aceite em modo avião em aparelho continua pendente.
 

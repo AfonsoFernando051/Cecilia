@@ -1,5 +1,5 @@
 import type { User } from '@missa/domain';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLocalIdentityStore } from './local-identity-store';
 
 const ana: User = {
@@ -62,5 +62,18 @@ describe('createLocalIdentityStore', () => {
     localStorage.setItem('missa-identity', JSON.stringify({ ...ana, token: 'segredo' }));
 
     expect(await createLocalIdentityStore().read()).toEqual(ana);
+  });
+
+  it('overwrites the account when the browser refuses to remove it', async () => {
+    const store = createLocalIdentityStore();
+    await store.write(ana);
+    const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementationOnce(() => {
+      throw new Error('blocked');
+    });
+
+    await store.clear();
+
+    remove.mockRestore();
+    expect(await createLocalIdentityStore().read()).toBeNull();
   });
 });

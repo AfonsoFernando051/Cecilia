@@ -36,6 +36,13 @@ export function createLocalIdentityStore(): IdentityStore {
       return stored === null ? null : accountFrom(stored);
     },
     write: async (user) => localStorage.setItem(KEY, JSON.stringify(user)),
-    clear: async () => localStorage.removeItem(KEY),
+    clear: async () => {
+      try {
+        localStorage.removeItem(KEY);
+      } catch {
+        // Quem recusa remover ainda pode aceitar gravar por cima.
+        localStorage.setItem(KEY, 'null');
+      }
+    },
   };
 }
