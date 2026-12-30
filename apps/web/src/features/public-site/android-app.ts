@@ -1,7 +1,7 @@
 const STORE_PAGE = 'https://play.google.com/store/apps/details?id=br.com.cecilia';
-/** Só arquivos das releases do projeto: um endereço errado no build não vira download. */
+/** Só releases do repositório público de APKs (o do código é privado): endereço errado no build não vira download. */
 const RELEASE_APK =
-  /^https:\/\/github\.com\/AfonsoFernando051\/Cecilia\/releases\/download\/v\d+\.\d+\.\d+\/[\w.-]+\.apk$/;
+  /^https:\/\/github\.com\/AfonsoFernando051\/Cecilia-APKS\/releases\/download\/v\d+\.\d+\.\d+\/[\w.-]+\.apk$/;
 
 export type AndroidApp =
   | { readonly from: 'store'; readonly url: string }

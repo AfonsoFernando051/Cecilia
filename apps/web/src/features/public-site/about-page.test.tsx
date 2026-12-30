@@ -36,7 +36,7 @@ describe('AboutPage (public presentation)', () => {
     },
   );
   const apk =
-    'https://github.com/AfonsoFernando051/Cecilia/releases/download/v1.3.0/cecilia-1.3.0.apk';
+    'https://github.com/AfonsoFernando051/Cecilia-APKS/releases/download/v1.3.0/cecilia-1.3.0.apk';
   const showAccess = (playUrl: string, apkUrl: string) => {
     vi.stubEnv('NEXT_PUBLIC_GOOGLE_PLAY_URL', playUrl);
     vi.stubEnv('NEXT_PUBLIC_ANDROID_APK_URL', apkUrl);
@@ -63,10 +63,11 @@ describe('AboutPage (public presentation)', () => {
     expect(access.queryByText('Em breve na Google Play.')).toBeNull();
   });
   it.each([
-    'http://github.com/AfonsoFernando051/Cecilia/releases/download/v1.3.0/cecilia.apk',
-    'https://github.com/someone/Cecilia/releases/download/v1.3.0/cecilia.apk',
-    'https://github.com/AfonsoFernando051/Cecilia/releases/download/v1.3.0/cecilia.exe',
-    'https://github.com/AfonsoFernando051/Cecilia/releases/download/../x/cecilia.apk',
+    'http://github.com/AfonsoFernando051/Cecilia-APKS/releases/download/v1.3.0/cecilia.apk',
+    'https://github.com/AfonsoFernando051/Cecilia/releases/download/v1.3.0/cecilia.apk',
+    'https://github.com/someone/Cecilia-APKS/releases/download/v1.3.0/cecilia.apk',
+    'https://github.com/AfonsoFernando051/Cecilia-APKS/releases/download/v1.3.0/cecilia.exe',
+    'https://github.com/AfonsoFernando051/Cecilia-APKS/releases/download/../x/cecilia.apk',
   ])('ignores an APK outside the releases of the project (%s)', (url) => {
     expect(showAccess('', url).queryByRole('link', { name: /APK/ })).toBeNull();
   });

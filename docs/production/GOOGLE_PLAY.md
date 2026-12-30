@@ -66,9 +66,9 @@ Pedido do usuário em 29/12/2026 (DEM-156): oferecer o APK na apresentação enq
 2. Usar o APK **assinado pela Google Play**, e não o compilado localmente. No Play Console, abrir o Explorador de pacotes de apps, escolher a versão e conferir, em Detalhes, que não há verificação do instalador. Em Downloads, baixar o “APK universal e assinado”. Com outra assinatura, a pessoa teria de desinstalar o app, e perder as cópias offline, para passar à Google Play. O login com Google e a abertura dos links também dependem desse certificado.
 3. Conferir com `apksigner verify --print-certs` que o certificado é o da assinatura do app no console e está em `/.well-known/assetlinks.json`.
 4. Instalar esse arquivo num aparelho sem o Cecília, fora da Google Play. Conferir a abertura, o login, os links, o afinador e os lembretes.
-5. Na release `vX.Y.Z` do GitHub, criada depois da tag, anexar o arquivo com o nome `cecilia-X.Y.Z.apk` e anotar o SHA-256 na descrição.
-6. `NEXT_PUBLIC_ANDROID_APK_URL`, em `[build.args]` de `apps/web/fly.production.toml`, aponta para esse arquivo. Mudar o endereço no mesmo pull request que muda a versão do app. Um endereço fora do formato `https://github.com/AfonsoFernando051/Cecilia/releases/download/vX.Y.Z/ARQUIVO.apk` é ignorado.
-7. **Publicar a web só depois de o endereço abrir.** Quem instalou pelo APK não recebe atualização automática.
+5. No repositório público [Cecilia-APKS](https://github.com/AfonsoFernando051/Cecilia-APKS), que guarda só os APKs porque o do código é privado desde 30/12/2026, criar a release `vX.Y.Z` depois da tag do código. Anexar o arquivo com o nome `cecilia-X.Y.Z.apk` e anotar o SHA-256 na descrição.
+6. `NEXT_PUBLIC_ANDROID_APK_URL`, em `[build.args]` de `apps/web/fly.production.toml`, aponta para esse arquivo. Mudar o endereço no mesmo pull request que muda a versão do app. Um endereço fora do formato `https://github.com/AfonsoFernando051/Cecilia-APKS/releases/download/vX.Y.Z/ARQUIVO.apk` é ignorado.
+7. **Publicar a web só depois de o endereço abrir sem login no GitHub.** Quem instalou pelo APK não recebe atualização automática.
 
 Quando a ficha for pública, definir `NEXT_PUBLIC_GOOGLE_PLAY_URL`. O botão da loja substitui o do APK.
 
