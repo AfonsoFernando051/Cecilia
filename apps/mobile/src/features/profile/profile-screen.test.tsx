@@ -326,7 +326,7 @@ describe('public recommendation', () => {
 describe('official profiles', () => {
   afterEach(() => jest.restoreAllMocks());
   it.each([
-    ['Instagram', 'https://www.instagram.com/app__cecilia/'],
+    ['Instagram', 'https://www.instagram.com/appceciliaofc/'],
     ['Facebook', 'https://www.facebook.com/profile.php?id=61598331233967'],
   ])('opens the official %s', async (name, url) => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
@@ -338,6 +338,6 @@ describe('official profiles', () => {
     jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no app'));
     await renderApp(<ProfileScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Instagram' }));
-    expect(await screen.findByText(/https:\/\/www\.instagram\.com\/app__cecilia/)).toBeTruthy();
+    expect(await screen.findByText(/https:\/\/www\.instagram\.com\/appceciliaofc/)).toBeTruthy();
   });
 });
