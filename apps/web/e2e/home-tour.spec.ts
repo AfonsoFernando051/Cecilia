@@ -38,21 +38,33 @@ async function expectClearView(page: Page) {
   expect(apart).toBe(true);
 }
 
-for (const [width, height] of [
+const LETTERS = 24;
+
+for (const [width, height, letters] of [
   [320, 568],
   [360, 640],
+  [360, 800],
+  [390, 844],
+  [412, 915],
+  // Letra grande, nas configurações do aparelho.
+  [412, 860, LETTERS],
   // Celular deitado.
   [740, 360],
-  [390, 844],
+  [844, 390],
+  [768, 1024],
   [1024, 768],
   [1440, 860],
 ] as const) {
-  test(`the home tour shows each section at ${width}×${height}`, async ({ page }) => {
+  test(`the home tour shows each section at ${width}×${height}${letters ? ', large letters' : ''}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height });
     await useDemoClock(page);
     await page.goto('/sign-in');
+    if (letters) await page.addStyleTag({ content: `html { font-size: ${letters}px !important }` });
     await page.getByRole('button', { name: /Carla Souza/ }).click();
     const dialog = page.getByRole('dialog');
+    const feet = new Set<number>();
 
     for (let step = 1; step <= STEPS; step += 1) {
       await expect(dialog).toHaveAccessibleName(new RegExp(`^Passo ${step} de ${STEPS} `));
@@ -60,10 +72,18 @@ for (const [width, height] of [
       await expect(async () => expectClearView(page)).toPass({ timeout: 5_000 });
       const forward = step === 1 ? 'Começar' : step === STEPS ? 'Concluir' : 'Próximo';
       await expect(dialog.getByRole('button', { name: forward })).toBeInViewport({ ratio: 1 });
+      const panel = await page.getByTestId('home-tour-panel').boundingBox();
+      feet.add(Math.round((panel?.y ?? 0) + (panel?.height ?? 0)));
+      const sideways = await dialog
+        .getByRole('group')
+        .evaluate((element) => element.scrollWidth - element.clientWidth);
+      expect(sideways).toBe(0);
       expect(await axeViolations(page)).toEqual([]);
       await page.screenshot({ path: test.info().outputPath(`step-${step}.png`) });
       if (step < STEPS) await dialog.getByRole('button', { name: forward }).click();
     }
+    // Com a tela em pé, os botões ficam no mesmo lugar do primeiro ao último passo.
+    if (width < 1024 && height > width) expect(feet.size).toBe(1);
     await dialog.getByRole('link', { name: 'Buscar músicas' }).click();
     await expect(page).toHaveURL(/\/songs$/);
     // A sessão da demonstração não resiste a recarregar.

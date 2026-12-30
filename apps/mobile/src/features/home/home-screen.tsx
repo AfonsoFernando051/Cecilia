@@ -15,8 +15,8 @@ import { homeAgenda, type HomeAgenda, type MinistryEvent } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useRef } from 'react';
-import { Pressable, View, type ScrollViewInstance } from 'react-native';
-import { CopilotProvider, CopilotStep, walkthroughable } from 'react-native-copilot';
+import { Pressable, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { CopilotStep, walkthroughable } from 'react-native-copilot';
 import { useTheme } from '../../theme/theme';
 import { Button } from '../../ui/button';
 import { Screen } from '../../ui/screen';
@@ -30,7 +30,7 @@ import { MinistryScope, type MinistryScopeValue } from '../ministry/ministry-sco
 import { RosterInvitations } from '../rosters/roster-invitations';
 import { FeaturedEvent } from './featured-event';
 import { homeTourStep } from './home-tour-steps';
-import { HomeTourTooltip } from './home-tour-tooltip';
+import { HomeTourProvider } from './home-tour-provider';
 import { useHomeTour } from './use-home-tour';
 import { useFollowOnboardingChoice } from '../onboarding/use-follow-onboarding-choice';
 import { HomeShortcuts } from './home-shortcuts';
@@ -39,23 +39,14 @@ import { VocalSuggestion } from '../vocal/vocal-suggestion';
 const MAX_NEXT = 4;
 const TourView = walkthroughable(View);
 const TourPressable = walkthroughable(Pressable);
-const HiddenStepNumber = () => null;
-
 export function HomeScreen() {
   const t = useMessages();
-  const { colors } = useTheme();
   return (
-    <CopilotProvider
-      overlay="svg"
-      tooltipComponent={HomeTourTooltip}
-      stepNumberComponent={HiddenStepNumber}
-      tooltipStyle={{ backgroundColor: colors.card }}
-      arrowColor={colors.card}
-    >
+    <HomeTourProvider>
       <MinistryScope title={t.navigation.home}>
         {(scope) => <HomeContent {...scope} />}
       </MinistryScope>
-    </CopilotProvider>
+    </HomeTourProvider>
   );
 }
 
@@ -71,6 +62,8 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
   const agenda = homeAgenda(phases, MAX_NEXT);
   const publication = useSetlistPublication(agenda.featured);
   const scroll = useRef<ScrollViewInstance>(null);
+  // Durante o tour, a página rola até o último atalho ficar no alto, acima do cartão.
+  const { height } = useWindowDimensions();
   const tour = useHomeTour(scroll, user?.id ?? null);
   useFollowOnboardingChoice();
   const invitations = useRosterInvitations();
@@ -139,6 +132,7 @@ function HomeContent({ ministry, can }: MinistryScopeValue) {
               <Button label={t.homeTour.replay} variant="ghost" onPress={tour.replay} />
             </TourView>
           </CopilotStep>
+          {tour.running && <View testID="home-tour-room" style={{ height }} />}
         </>
       )}
     </Screen>

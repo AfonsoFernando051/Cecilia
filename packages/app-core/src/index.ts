@@ -363,3 +363,4 @@ export { useRoster, type RosterController } from './rosters/use-roster';
 export { useExpiringAnswers } from './rosters/use-expiring-answers';
 export { useRosterForm } from './rosters/use-roster-form';
 export { useRosterInvitations } from './rosters/use-roster-invitations';
+export { placeTourPanel, TOUR_PANEL_GAP, type TourPanelPlace } from './home-tour/place-tour-panel';
