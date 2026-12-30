@@ -145,6 +145,18 @@ describe('useSetlistEditor', () => {
       return { source, target, open };
     }
 
+    it('starts from the moments of a template, still to be saved (BR74)', async () => {
+      const { target, open } = await openWedding([]);
+      const { result } = open(target.id);
+      await waitFor(() => expect(result.current.server?.canEdit).toBe(true));
+
+      act(() => result.current.applyTemplate(['Momento um', 'Momento dois']));
+
+      expect(result.current.draft.moments).toEqual(['Momento um', 'Momento dois']);
+      expect(result.current.isDirty).toBe(true);
+      expect(result.current.notice).toBe('template-applied');
+    });
+
     it('does not offer to copy another setlist over them', async () => {
       const { source, open } = await openWedding(['Momento um']);
       const { result } = open(source.id);

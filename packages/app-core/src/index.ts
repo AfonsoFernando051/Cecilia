@@ -287,6 +287,7 @@ export { useCreateItemKey } from './setlists/use-create-item-key';
 export {
   useSetlistEditor,
   type EditorNotice,
+  type MomentsEditor,
   type SetlistEditorController,
 } from './setlists/use-setlist-editor';
 export { useSongDetails, type SongLookup } from './setlists/use-song-details';
@@ -323,6 +324,10 @@ export {
   type DialTick,
 } from './tuner/tuner-dial';
 export { useAddToPlaylist } from './playlists/use-add-to-playlist';
+export { useMomentTemplateActions } from './moment-templates/use-moment-template-actions';
+export { useMomentTemplateForm } from './moment-templates/use-moment-template-form';
+export { useMomentTemplates } from './moment-templates/use-moment-templates';
+export { useNewMoment } from './setlists/use-new-moment';
 export { useCreatePlaylist } from './playlists/use-create-playlist';
 export {
   capoFrets,

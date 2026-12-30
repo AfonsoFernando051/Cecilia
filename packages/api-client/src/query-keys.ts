@@ -45,6 +45,7 @@ export const queryKeys = {
   sharedSetlist: (code: string) => ['shared-setlist', code] as const,
   /** Os lembretes particulares da conta (BR72). */
   songNotes: ['song-notes'] as const,
+  momentTemplates: ['moment-templates'] as const,
   playlists: ['playlists'] as const,
   playlist: (playlistId: string) => ['playlists', playlistId] as const,
   offlinePlaylist: (playlistId: string) => ['offline-playlist', playlistId] as const,

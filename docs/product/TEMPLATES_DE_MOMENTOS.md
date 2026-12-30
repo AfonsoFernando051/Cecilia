@@ -1,6 +1,6 @@
 # Templates de momentos — especificação
 
-**Situação: regras aprovadas pelo usuário em 29/12/2026 (D1 a D5, seção 3).** Decisões técnicas no [ADR-059](../architecture/ARCHITECTURE.md). Só a DEM-162, dos momentos vazios no retiro e no casamento, está implementada; o resto ainda não existe no app.
+**Situação: regras aprovadas pelo usuário em 29/12/2026 (D1 a D5, seção 3).** Decisões técnicas no [ADR-059](../architecture/ARCHITECTURE.md). Estão implementadas a DEM-162, dos momentos vazios, e a DEM-163, dos templates privados no retiro e no casamento; o resto ainda não existe no app.
 
 Escrita em 29/12/2026, a partir do pedido do usuário. Código conferido na `develop`, em `a9c1fc3`.
 
@@ -153,13 +153,13 @@ Migrações novas, com os nomes finais a cargo da implementação.
 
 ## 6. API
 
-Atualizar `backend/openapi.yaml`. A DEM-162 o levou à 0.48.0.
+Atualizar `backend/openapi.yaml`. A DEM-162 o levou à 0.48.0, e a DEM-163, à 0.49.0.
 
 | Rota | Uso |
 |---|---|
-| `GET /moment-templates?type&scope` | Lista os meus (`mine`) ou os de todos (`public`) |
-| `POST /moment-templates` | Cria |
-| `GET`, `PUT` e `DELETE /moment-templates/{id}` | Lê, edita e exclui |
+| `GET /moment-templates` | Lista os meus (feito na DEM-163). `scope=public`, para os de todos, entra na DEM-166 |
+| `POST /moment-templates` | Cria (feito na DEM-163) |
+| `PUT` e `DELETE /moment-templates/{id}` | Edita e exclui (feito na DEM-163) |
 | `POST /moment-templates/{id}/submission` | Envia à moderação |
 | `DELETE /moment-templates/{id}/submission` | Cancela o envio em análise |
 | `DELETE /moment-templates/{id}/publication` | Deixa de compartilhar |
@@ -269,7 +269,7 @@ Estados em todas: carregando, vazio, sem rede e erro com nova tentativa. Criar e
 | Demanda | Entrega | Depende de |
 |---|---|---|
 | DEM-162 (implementada) | Momentos vazios no retiro e no casamento | ADR-059 |
-| DEM-163 | Templates privados no retiro e no casamento | DEM-162 |
+| DEM-163 (implementada) | Templates privados no retiro e no casamento | DEM-162 |
 | DEM-164 | Ensaio com momentos e template de missa | DEM-163 |
 | DEM-165 | Transformar o ensaio e criar evento a partir dele | DEM-164 |
 | DEM-166 | Compartilhamento, moderação e lista de todos | DEM-163 |

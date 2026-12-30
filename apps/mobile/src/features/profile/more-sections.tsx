@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Download,
   Gem,
+  ListChecks,
   Metronome,
   ShieldCheck,
   Users,
@@ -40,6 +41,12 @@ export function MoreSections() {
       label: t.navigation.downloads,
       icon: Download,
       available: features.downloads,
+    },
+    {
+      href: '/moment-templates',
+      label: t.momentTemplates.title,
+      icon: ListChecks,
+      available: features.setlists,
     },
     // O afinador e o metrônomo não dependem do servidor: ficam para todos (BR27, BR55).
     { href: '/tuner', label: t.navigation.tuner, icon: AudioLines, available: true },

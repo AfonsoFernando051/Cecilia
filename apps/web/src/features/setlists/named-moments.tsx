@@ -1,30 +1,20 @@
 'use client';
 
-import { useMessages } from '@missa/app-core';
+import { useMessages, useNewMoment } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 import {
   draftMoments,
-  hasMoment,
   MOMENT_NAME_MAX_LENGTH,
-  momentKey,
-  normalizeMomentName,
   type MomentGroup,
   type NamedMomentsEvent,
   type SetlistItem,
 } from '@missa/domain';
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
+import { useId } from 'react';
 import { Button } from '../../components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from '../../components/ui/dialog';
 import { TextField } from '../../components/ui/field';
 import type { SetlistEditorController, SongLookup } from '@missa/app-core';
+import { MomentHeading } from './moment-heading';
 import { SetlistItemRow } from './setlist-item-row';
 import { SongPicker } from './song-picker';
 
@@ -41,18 +31,8 @@ export function NamedMoments(props: NamedMomentsProps) {
   const t = useMessages();
   const { eventType, editor, date, newItem } = props;
   const groups = draftMoments(editor.draft);
-  const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const typed = normalizeMomentName(name);
-  const changeName = (next: string) => {
-    setName(next);
-    setError(null);
-  };
-  const addEmpty = () => {
-    if (hasMoment(editor.draft, typed)) return setError(t.setlist.momentNameTaken);
-    editor.dispatch({ type: 'add-moment', momentName: typed });
-    changeName('');
-  };
+  const newMoment = useNewMoment(editor);
+  const { typed } = newMoment;
 
   const add = (momentName: string) => (detail: SongDetail) =>
     editor.dispatch({
@@ -77,12 +57,12 @@ export function NamedMoments(props: NamedMomentsProps) {
           label={t.setlist.newMomentName}
           placeholder={t.setlist.newMomentExample[eventType]}
           maxLength={MOMENT_NAME_MAX_LENGTH}
-          value={name}
-          error={error}
-          onChange={(e) => changeName(e.currentTarget.value)}
+          value={newMoment.name}
+          error={newMoment.error}
+          onChange={(e) => newMoment.change(e.currentTarget.value)}
         />
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={!typed} onClick={addEmpty}>
+          <Button variant="outline" disabled={!typed} onClick={newMoment.add}>
             <Plus aria-hidden size={18} />
             {t.setlist.addMoment}
           </Button>
@@ -92,7 +72,7 @@ export function NamedMoments(props: NamedMomentsProps) {
             momentName={typed}
             onPick={(detail) => {
               add(typed)(detail);
-              changeName('');
+              newMoment.clear();
             }}
             trigger={
               <Button variant="outline" disabled={!typed}>
@@ -117,56 +97,20 @@ interface MomentProps extends NamedMomentsProps {
 function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: MomentProps) {
   const t = useMessages();
   const { momentName } = group;
-  const [renaming, setRenaming] = useState(false);
   const titleId = useId();
   const title = momentName ?? t.setlist.noMoment;
   const position = (item: SetlistItem) => editor.draft.items.indexOf(item) + 1;
 
   return (
     <section className="panel grid gap-2 p-4" aria-labelledby={titleId}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={titleId} className="rubric">
-          {title}
-        </h3>
-        {momentName !== null && (
-          <div className="flex gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t.setlist.renameMoment(momentName)}
-              onClick={() => setRenaming(true)}
-            >
-              <Pencil aria-hidden size={18} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t.setlist.moveMomentUp(momentName)}
-              disabled={isFirst}
-              onClick={() => editor.dispatch({ type: 'move-moment', momentName, offset: -1 })}
-            >
-              <ArrowUp aria-hidden size={18} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t.setlist.moveMomentDown(momentName)}
-              disabled={isLast}
-              onClick={() => editor.dispatch({ type: 'move-moment', momentName, offset: 1 })}
-            >
-              <ArrowDown aria-hidden size={18} />
-            </Button>
-            <RemoveMoment
-              momentName={momentName}
-              songs={group.items.length}
-              onRemove={() => editor.dispatch({ type: 'remove-moment', momentName })}
-            />
-          </div>
-        )}
-      </div>
-      {renaming && momentName !== null && (
-        <RenameMoment momentName={momentName} editor={editor} onClose={() => setRenaming(false)} />
-      )}
+      <MomentHeading
+        momentName={momentName}
+        titleId={titleId}
+        songs={group.items.length}
+        isFirst={isFirst}
+        isLast={isLast}
+        editor={editor}
+      />
       {group.items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t.setlist.emptyMoment}</p>
       ) : (
@@ -205,92 +149,5 @@ function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: Moment
         />
       )}
     </section>
-  );
-}
-
-/** Com músicas, pergunta antes: elas saem junto com o momento. */
-function RemoveMoment({
-  momentName,
-  songs,
-  onRemove,
-}: {
-  momentName: string;
-  songs: number;
-  onRemove: () => void;
-}) {
-  const t = useMessages();
-  const label = t.setlist.removeMoment(momentName);
-  const icon = <Trash2 aria-hidden size={18} />;
-  if (songs === 0) {
-    return (
-      <Button variant="ghost" size="icon" aria-label={label} onClick={onRemove}>
-        {icon}
-      </Button>
-    );
-  }
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={label}>
-          {icon}
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogTitle className="text-xl">{label}</DialogTitle>
-        <DialogDescription>{t.setlist.removeMomentSongs(songs)}</DialogDescription>
-        <div className="flex flex-wrap gap-2">
-          <DialogClose asChild>
-            <Button variant="destructive" onClick={onRemove}>
-              {t.setlist.actions.remove}
-            </Button>
-          </DialogClose>
-          <DialogClose asChild>
-            <Button variant="outline">{t.common.cancel}</Button>
-          </DialogClose>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function RenameMoment({
-  momentName,
-  editor,
-  onClose,
-}: {
-  momentName: string;
-  editor: SetlistEditorController;
-  onClose: () => void;
-}) {
-  const t = useMessages();
-  const [name, setName] = useState(momentName);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const key = momentKey(normalizeMomentName(name));
-    if (!key) return setError(t.setlist.missingMomentName);
-    const taken = key !== momentKey(momentName) && hasMoment(editor.draft, name);
-    if (taken) return setError(t.setlist.momentNameTaken);
-    editor.dispatch({ type: 'rename-moment', from: momentName, to: name });
-    onClose();
-  };
-
-  return (
-    <form className="flex flex-wrap items-end gap-2" onSubmit={submit} noValidate>
-      <TextField
-        label={t.setlist.newNameOf(momentName)}
-        maxLength={MOMENT_NAME_MAX_LENGTH}
-        value={name}
-        error={error}
-        onChange={(e) => setName(e.currentTarget.value)}
-      />
-      <Button type="submit" size="sm">
-        {t.setlist.saveName}
-      </Button>
-      <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-        {t.common.cancel}
-      </Button>
-    </form>
   );
 }

@@ -1652,8 +1652,8 @@ Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à l
 
 OpenAPI 0.47.0. Migração `1796698800000_song-notes`. Sem biblioteca nova.
 
-## ADR-059 — Momentos sem música e templates de momentos (BR75, DEM-162)
-**Aceita** em 29/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-025](#adr-025--retiro-vários-dias-e-momentos-com-nome-livre-dem-036). A [especificação](../product/TEMPLATES_DE_MOMENTOS.md) traz as etapas; esta decisão cobre a base delas, a única implementada.
+## ADR-059 — Momentos sem música e templates de momentos (BR73 a BR75, DEM-162, DEM-163)
+**Aceita** em 29/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-025](#adr-025--retiro-vários-dias-e-momentos-com-nome-livre-dem-036). A [especificação](../product/TEMPLATES_DE_MOMENTOS.md) traz as etapas; esta decisão cobre as duas primeiras, as únicas implementadas.
 
 **Contexto.** O momento de nome livre só existia como campo da música. Uma lista de momentos aplicada de um template sumiria ao salvar.
 
@@ -1662,7 +1662,7 @@ OpenAPI 0.47.0. Migração `1796698800000_song-notes`. Sem biblioteca nova.
 - O banco guarda a lista em `setlists.draft_moments` (`text[]`), na mesma linha e na mesma versão do rascunho. A leitura completa a lista com os momentos dos itens, e por isso os rascunhos anteriores não são migrados.
 - A revisão publicada não muda. Modo músico, cópia offline, PDF, PowerPoint e link leem só os itens, e nenhum deles mostra um momento vazio.
 - As regras ficam em `packages/domain` e valem igual no servidor, no mock e no editor.
-- O template será uma cópia: aplicado, vira edição local do rascunho, sem vínculo com o original.
+- O template é uma cópia: aplicado, vira edição local do rascunho, sem vínculo com o original.
 
 **Alternativas.** Uma tabela de momentos com chave para os itens: mudaria o item, a revisão imutável e a cópia offline, sem ganho para quem usa. Um item sem música: obrigaria cada leitor do repertório a ignorá-lo.
 
@@ -1672,3 +1672,5 @@ OpenAPI 0.47.0. Migração `1796698800000_song-notes`. Sem biblioteca nova.
 - Um servidor desfeito para antes da migração perde os momentos sem música.
 
 Migração `1796702400000_draft-moments`. Sem biblioteca nova.
+
+**Templates privados (DEM-163, 30/12/2026).** Módulo novo `moment-templates`, no molde de `playlists` (ADR-037): dono único, limite conferido sob trava por conta e `revision` contra gravação sobre mudança alheia. Os momentos ficam em `text[]`, porque são só nomes. Aplicar não tem rota: o cliente copia os nomes para o rascunho (`apply-moments`) e o salvamento comum os valida. O formulário do template usa o mesmo reducer do repertório, com a lista de músicas vazia. Um cliente ignora, na lista, templates de tipos que não conhece, para a missa poder entrar depois. A exclusão da conta os apaga (`ACCOUNT_CONTENTS`). OpenAPI 0.49.0. Migração `1796788800000_moment-templates`. Um servidor desfeito para antes dela perde os templates; os eventos não mudam. Sem biblioteca nova.

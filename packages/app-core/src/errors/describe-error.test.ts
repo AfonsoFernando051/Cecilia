@@ -79,6 +79,24 @@ describe('describeError', () => {
     });
   });
 
+  it.each([
+    [
+      'validation',
+      'template-limit',
+      'Você chegou ao limite de 50 templates. Exclua um para criar outro.',
+    ],
+    [
+      'conflict',
+      'stale-template',
+      'O template mudou em outro aparelho. Volte à lista e abra-o de novo.',
+    ],
+  ] as const)('tells why a template was refused (%s, %s)', (kind, code, message) => {
+    expect(describeError(new ApiError(kind, code), ptBR)).toMatchObject({
+      title: 'Templates de momentos',
+      message,
+    });
+  });
+
   it('asks to wait when there were too many attempts', () => {
     expect(describeError(new ApiError('rate_limited'), ptBR)).toMatchObject({
       title: 'Muitas tentativas',

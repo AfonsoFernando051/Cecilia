@@ -281,6 +281,20 @@ export {
   playlistName,
   removePlaylistSong,
 } from './playlists/playlist-rules';
+export {
+  checkMomentTemplate,
+  MOMENT_TEMPLATE_TYPES,
+  TEMPLATE_DESCRIPTION_MAX,
+  TEMPLATE_MOMENTS_MAX,
+  TEMPLATE_NAME_MAX,
+  TEMPLATES_PER_ACCOUNT_MAX,
+} from './moment-templates/moment-template';
+export type {
+  MomentTemplate,
+  MomentTemplateContent,
+  MomentTemplateError,
+  MomentTemplateType,
+} from './moment-templates/moment-template';
 export { playlistToSetlistItems } from './playlists/to-setlist-items';
 export { MAX_CAPO, isArrangement } from './playlists/types';
 export type { Arrangement, Playlist, PlaylistSong, PlaylistSummary } from './playlists/types';

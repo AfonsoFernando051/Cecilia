@@ -1,7 +1,7 @@
 'use client';
 
 import { useMessages, useSession } from '@missa/app-core';
-import { Bell, Palette } from 'lucide-react';
+import { Bell, ListChecks, Palette } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useId, type ReactNode } from 'react';
 import { LoadingState } from '../../components/states';
@@ -31,6 +31,14 @@ export function ProfileScreen() {
           <MyMinistries />
           <SignInMethods email={user.email} />
         </div>
+        <ul aria-label={t.profile.yourLists} className="panel divided overflow-hidden">
+          <LinkRow
+            href="/moment-templates"
+            icon={ListChecks}
+            title={t.momentTemplates.title}
+            detail={t.profile.momentTemplatesDetail}
+          />
+        </ul>
       </Part>
       <Part title={t.profile.thisDevice}>
         <Settings />

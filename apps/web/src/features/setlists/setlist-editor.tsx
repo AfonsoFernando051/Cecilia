@@ -25,6 +25,7 @@ import { PublishDialog } from './publish-dialog';
 import { MassMoments } from './mass-moments';
 import { NamedMoments } from './named-moments';
 import { SetlistItemRow } from './setlist-item-row';
+import { SetlistTemplates } from './setlist-templates';
 import { SongPicker } from './song-picker';
 
 interface SetlistEditorProps {
@@ -83,6 +84,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
   const notices = {
     saved: t.setlist.saved,
     reused: t.setlist.reused,
+    'template-applied': t.setlist.templateApplied,
     published: demo ? t.setlist.publishedSimulated : t.setlist.published,
   };
   const lookup = useSongDetails(draft.items.map((item) => item.songId));
@@ -93,6 +95,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
       {draftMoments(draft).length === 0 && (
         <EmptyState title={t.setlist.emptyTitle} message={t.setlist.empty[eventType]} />
       )}
+      {hasNamedMoments(eventType) && <SetlistTemplates editor={editor} type={eventType} />}
       {eventType === 'mass' && (
         <MassMoments editor={editor} date={date} day={day} lookup={lookup} newItem={newItem} />
       )}

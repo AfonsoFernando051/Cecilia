@@ -164,6 +164,50 @@ describe('SetlistSection with moments still without songs (BR75)', () => {
   });
 });
 
+describe('SetlistSection with moment templates (BR74)', () => {
+  const template = {
+    type: 'retreat',
+    name: 'Retiro curto',
+    description: '',
+    moments: ['Acolhida', 'Envio'],
+  } as const;
+
+  it('starts from a template of the type of the event, still to be saved', async () => {
+    const { mock, eventId } = await openRetreat();
+    await mock.client.momentTemplates.create(template);
+    await mock.client.momentTemplates.create({
+      ...template,
+      type: 'wedding',
+      name: 'De casamento',
+    });
+
+    await press('Começar com um template');
+    expect(await screen.findByText('Acolhida · Envio')).toBeTruthy();
+    expect(screen.queryByText('De casamento')).toBeNull();
+    await press('Usar template Retiro curto');
+
+    expect(moments()).toEqual(['Acolhida', 'Envio']);
+    expect(screen.getByText(/Momentos do template no rascunho/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Começar com um template' })).toBeNull();
+    expect((await mock.client.setlists.get(eventId)).draft).toEqual({ items: [] });
+  });
+
+  it('keeps the moments as a template, without the songs', async () => {
+    const { mock } = await openRetreat();
+    expect(screen.queryByRole('button', { name: 'Salvar momentos como template' })).toBeNull();
+    await addMoment('Acolhida', 'Presença');
+
+    await press('Salvar momentos como template');
+    await fireEvent.changeText(screen.getByLabelText('Nome do template'), 'Do retiro');
+    await press('Criar template');
+
+    expect(await screen.findByText(/^Template salvo\./)).toBeTruthy();
+    expect(await mock.client.momentTemplates.list()).toMatchObject([
+      { type: 'retreat', name: 'Do retiro', moments: ['Acolhida'] },
+    ]);
+  });
+});
+
 describe('SetlistSection of a wedding (BR63)', () => {
   it('names the moments, with an example of the ceremony', async () => {
     await openRetreat('wedding');
