@@ -37,7 +37,7 @@ describe('the moment templates over HTTP (BR73)', () => {
 
   it('leaves out a template of a type this version does not know', async () => {
     const { api } = setup({
-      'GET /moment-templates': { status: 200, body: [{ ...template, type: 'mass' }, template] },
+      'GET /moment-templates': { status: 200, body: [{ ...template, type: 'vigil' }, template] },
     });
 
     expect(await api.list()).toEqual([template]);

@@ -2,7 +2,7 @@ import type { SongLookup } from '@missa/app-core';
 import { useCreateItemKey, useMessages } from '@missa/app-core';
 import {
   LITURGICAL_MOMENTS,
-  type LiturgicalMoment,
+  liturgicalMomentsOf,
   type SetlistDraftAction,
   type SetlistItem,
 } from '@missa/domain';
@@ -28,8 +28,8 @@ import { useSongNavigation } from './song-navigation';
 import { SongTitle, titleOf } from './song-title';
 import { TeamNotesForm } from './team-notes-form';
 
-const NO_MOMENT = 'none';
-type MomentValue = LiturgicalMoment | typeof NO_MOMENT;
+/** Nenhum momento tem nome vazio. */
+const NO_MOMENT = '';
 
 /** O número da música no repertório, em dois dígitos como na folha impressa. É desenho. */
 export function ItemNumber({ position }: { position: number }) {
@@ -89,12 +89,15 @@ interface SetlistItemRowProps {
   readonly dispatch: (action: SetlistDraftAction) => void;
   /** Na missa: subir e descer ficam dentro do momento, que pode ser trocado. */
   readonly massMoment?: boolean;
+  /** Os momentos de nome livre para onde a música pode ir. */
+  readonly namedMoments?: readonly string[];
 }
 
 /** Uma música do rascunho: ouvir e tom à vista; o resto atrás das reticências. */
 export function SetlistItemRow(props: SetlistItemRowProps) {
   const t = useMessages();
   const { item, position, isFirst, isLast, lookup, dispatch, massMoment = false } = props;
+  const { namedMoments = [] } = props;
   const { spacing } = useTheme();
   const createItemKey = useCreateItemKey();
   const { openInLibrary } = useSongNavigation();
@@ -108,13 +111,20 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
     (lookup.status === 'ready'
       ? lookup.detail.versions.find((v) => v.id === item.songVersionId)?.originalKey
       : undefined) ?? item.eventKey;
-  const momentOptions: ReadonlyArray<{ value: MomentValue; label: string }> = [
+  const hasMoments = massMoment || namedMoments.length > 0;
+  const currentMoment: string = (massMoment ? item.moment : item.momentName) ?? NO_MOMENT;
+  const momentOptions: ReadonlyArray<{ value: string; label: string }> = [
     { value: NO_MOMENT, label: t.setlist.noMoment },
-    ...LITURGICAL_MOMENTS.map((moment) => ({ value: moment, label: t.moments[moment] })),
+    ...(massMoment
+      ? LITURGICAL_MOMENTS.map((moment) => ({ value: moment, label: t.moments[moment] }))
+      : namedMoments.map((name) => ({ value: name, label: name }))),
   ];
-  const changeMoment = (value: MomentValue) => {
-    const next = value === NO_MOMENT ? null : value;
-    if (next === item.moment) return;
+  const changeMoment = (value: string) => {
+    if (value === currentMoment) return;
+    if (!massMoment) {
+      return dispatch({ type: 'move-to-moment', itemKey, momentName: value || null });
+    }
+    const [next = null] = liturgicalMomentsOf([value]);
     // Vai para o fim do novo momento, na ordem da missa.
     dispatch({ type: 'remove', itemKey });
     dispatch({ type: 'insert-by-moment', item: { ...item, moment: next } });
@@ -171,7 +181,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
               icon: Copy,
               onSelect: () => dispatch({ type: 'repeat', itemKey, newItemKey: createItemKey() }),
             },
-            ...(massMoment
+            ...(hasMoments
               ? [
                   {
                     label: t.setlist.actions.changeMoment,
@@ -214,7 +224,7 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
       <OptionSheet
         title={t.setlist.changeMomentOf(title)}
         visible={changingMoment}
-        value={item.moment ?? NO_MOMENT}
+        value={currentMoment}
         options={momentOptions}
         onSelect={changeMoment}
         onClose={() => setChangingMoment(false)}

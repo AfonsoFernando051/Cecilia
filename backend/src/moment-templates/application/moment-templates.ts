@@ -28,8 +28,11 @@ export interface SaveMomentTemplate extends MomentTemplateContent {
 
 const invalid = (code: string) => new ApplicationError('invalid', code);
 
-function validContent({ name, description, moments }: MomentTemplateContent) {
-  const checked = checkMomentTemplate({ name, description, moments });
+function validContent(
+  type: MomentTemplateType,
+  { name, description, moments }: MomentTemplateContent,
+) {
+  const checked = checkMomentTemplate(type, { name, description, moments });
   if (!checked.ok) throw invalid(checked.error);
   return checked.value;
 }
@@ -45,7 +48,7 @@ export class MomentTemplates {
   create(userId: string, input: CreateMomentTemplate): Promise<MomentTemplate> {
     const { templates, ids, transactions } = this.deps;
     return transactions.run(async () => {
-      const content = validContent(input);
+      const content = validContent(input.type, input);
       await templates.lockOwner(userId);
       if ((await templates.count(userId)) >= TEMPLATES_PER_ACCOUNT_MAX) {
         throw invalid('template-limit');
@@ -68,7 +71,7 @@ export class MomentTemplates {
       const { id, type, revision } = requireFound(
         await templates.find(templateId, userId, 'write'),
       );
-      const content = validContent(input);
+      const content = validContent(type, input);
       if (revision !== input.revision) throw new ApplicationError('conflict', 'stale-template');
       const template = { id, type, ...content, revision: revision + 1, updatedAt: this.now() };
       await templates.replace(template);

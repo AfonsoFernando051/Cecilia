@@ -100,13 +100,31 @@ describe('SetlistSection of a retreat', () => {
       'disabled',
       true,
     );
-    // No retiro a música já está sob o nome do momento: não há momento litúrgico a mudar.
-    expect(screen.queryByRole('button', { name: /Mudar momento/ })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Subir Pão e Vinho' }));
     expect(songsOf('Acolhida')).toEqual(['Pão e Vinho', 'Presença']);
 
     await user.click(screen.getByRole('button', { name: 'Subir o momento Envio' }));
     expect(moments()).toEqual(['Envio', 'Acolhida']);
+  });
+
+  it('moves a song to another moment or to none (BR74)', async () => {
+    const { user } = await openRetreat();
+    await addMoment(user, 'Acolhida', 'Presença');
+    await addMoment(user, 'Envio', 'Envio');
+    const change = async (to: string) => {
+      await user.click(await screen.findByRole('button', { name: 'Mais ações de Presença' }));
+      await user.click(screen.getByRole('button', { name: 'Mudar momento de Presença' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Mudar momento de Presença' });
+      await user.selectOptions(within(dialog).getByLabelText('Momento'), to);
+      await user.click(within(dialog).getByRole('button', { name: 'Mudar momento' }));
+    };
+
+    await change('Envio');
+    expect(songsOf('Envio')).toEqual(['Envio', 'Presença']);
+
+    await change('Sem momento');
+    expect(songsOf('Sem momento')).toEqual(['Presença']);
+    expect(moments()).toEqual(['Acolhida', 'Envio', 'Sem momento']);
   });
 
   it('renames a moment, refusing the name of another one', async () => {
@@ -209,9 +227,21 @@ describe('SetlistSection with moments still without songs (BR75)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remover o momento Acolhida' }));
     const dialog = await screen.findByRole('dialog', { name: 'Remover o momento Acolhida' });
-    expect(within(dialog).getByText('A música dele também sai do repertório.')).toBeTruthy();
-    await user.click(within(dialog).getByRole('button', { name: 'Remover' }));
+    expect(within(dialog).getByText(/tem 1 música\. O que fazer com ela/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Remover também a música' }));
     expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
+  });
+
+  it('can keep the songs of a removed moment', async () => {
+    const { user } = await openRetreat();
+    await addMoment(user, 'Acolhida', 'Presença');
+    await addEmpty(user, 'Envio');
+
+    await user.click(screen.getByRole('button', { name: 'Remover o momento Acolhida' }));
+    await user.click(await screen.findByRole('button', { name: 'Manter em "Sem momento"' }));
+
+    expect(moments()).toEqual(['Envio', 'Sem momento']);
+    expect(songsOf('Sem momento')).toEqual(['Presença']);
   });
 
   it('says which moments stay out when publishing', async () => {

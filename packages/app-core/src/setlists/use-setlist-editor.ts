@@ -7,6 +7,8 @@ import {
   hasUnpublishedChanges,
   playlistToSetlistItems,
   setlistDraftReducer,
+  tidyMoments,
+  type MomentTemplate,
   type SetlistDraft,
   type SetlistDraftAction,
   type EventType,
@@ -95,8 +97,8 @@ export function useSetlistEditor(eventId: string) {
         if (!server || !canReuse || pending || sourceId === eventId) return null;
         const source = await api.setlists.get(sourceId);
         // A publicação não tem momentos vazios; o rascunho leva os dele.
-        const { items, moments }: SetlistDraft = source.published
-          ? { items: source.published.items }
+        const { items, moments, momentsType }: SetlistDraft = source.published
+          ? { items: source.published.items, momentsType: source.published.momentsType }
           : source.draft;
         if (items.length === 0 && !moments?.length) {
           if (allowEmpty) return null;
@@ -107,7 +109,7 @@ export function useSetlistEditor(eventId: string) {
         setLocal(
           (current) =>
             current ?? {
-              draft: { items: copy, moments },
+              draft: tidyMoments({ items: copy, moments, momentsType }),
               baseVersion: server.draftVersion,
             },
         );
@@ -144,7 +146,8 @@ export function useSetlistEditor(eventId: string) {
           eventKey: item.eventKey,
           ...(item.capo ? { capo: item.capo } : {}),
         }));
-        setLocal((current) => current ?? { draft: { items }, baseVersion: server.draftVersion });
+        const draft = tidyMoments({ items, momentsType: shared.momentsType });
+        setLocal((current) => current ?? { draft, baseVersion: server.draftVersion });
         return 'reused';
       }),
     failure,
@@ -155,8 +158,13 @@ export function useSetlistEditor(eventId: string) {
       edit(action);
     },
     /** Copia os momentos de um template para um repertório que ainda não tem nenhum (BR74). */
-    applyTemplate(moments: readonly string[]) {
-      edit({ type: 'apply-moments', moments });
+    applyTemplate(
+      { type, moments }: Pick<MomentTemplate, 'type' | 'moments'>,
+      eventType: EventType,
+    ) {
+      // Só o ensaio guarda o tipo dos momentos: nos outros, é o do evento (BR76).
+      const momentsType = eventType === 'rehearsal' ? type : null;
+      edit({ type: 'apply-moments', momentsType, moments });
       setNotice('template-applied');
     },
     save: () =>

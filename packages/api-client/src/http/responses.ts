@@ -1,4 +1,5 @@
 import {
+  MOMENT_TEMPLATE_TYPES,
   checkMelody,
   isArrangement,
   NOTE_AUDIENCES,
@@ -79,6 +80,10 @@ export function flag(value: unknown): boolean {
   if (typeof value !== 'boolean') throw unexpected();
   return value;
 }
+
+/** Num ensaio com momentos (BR76); ausente nos outros e em servidores anteriores. */
+export const optionalMomentsType = ({ momentsType }: Record<string, unknown>) =>
+  momentsType === undefined ? {} : { momentsType: oneOf(MOMENT_TEMPLATE_TYPES, momentsType) };
 
 export const nullable =
   <Item>(parse: (item: unknown) => Item) =>

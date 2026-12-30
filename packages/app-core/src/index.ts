@@ -324,6 +324,7 @@ export {
   type DialTick,
 } from './tuner/tuner-dial';
 export { useAddToPlaylist } from './playlists/use-add-to-playlist';
+export { momentLabel } from './moment-templates/moment-label';
 export { useMomentTemplateActions } from './moment-templates/use-moment-template-actions';
 export { useMomentTemplateForm } from './moment-templates/use-moment-template-form';
 export { useMomentTemplates } from './moment-templates/use-moment-templates';

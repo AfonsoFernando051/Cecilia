@@ -31,6 +31,7 @@ export function NamedMoments(props: NamedMomentsProps) {
   const t = useMessages();
   const { eventType, editor, date, newItem } = props;
   const groups = draftMoments(editor.draft);
+  const names = groups.flatMap(({ momentName }) => momentName ?? []);
   const newMoment = useNewMoment(editor);
   const { typed } = newMoment;
 
@@ -47,6 +48,7 @@ export function NamedMoments(props: NamedMomentsProps) {
           key={group.momentName ?? group.items[0]?.itemKey}
           {...props}
           group={group}
+          names={names}
           isFirst={index === 0}
           isLast={index === groups.length - 1}
           onPick={add}
@@ -89,12 +91,14 @@ export function NamedMoments(props: NamedMomentsProps) {
 
 interface MomentProps extends NamedMomentsProps {
   readonly group: MomentGroup;
+  /** Todos os momentos, para mover uma música entre eles. */
+  readonly names: readonly string[];
   readonly isFirst: boolean;
   readonly isLast: boolean;
   readonly onPick: (momentName: string) => (detail: SongDetail) => void;
 }
 
-function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: MomentProps) {
+function Moment({ group, names, isFirst, isLast, onPick, editor, date, lookup }: MomentProps) {
   const t = useMessages();
   const { momentName } = group;
   const titleId = useId();
@@ -125,6 +129,7 @@ function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: Moment
               lookup={lookup(item.songId)}
               dispatch={editor.dispatch}
               headingLevel="h4"
+              namedMoments={names}
             />
           ))}
         </ol>

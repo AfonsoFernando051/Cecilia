@@ -1,5 +1,6 @@
 import type { SongDetail } from '@missa/api-client';
 import {
+  momentLabel,
   type SetlistEditorController,
   useApiMode,
   useCreateItemKey,
@@ -10,6 +11,7 @@ import {
   draftMoments,
   emptyMoments,
   hasNamedMoments,
+  momentsTypeOf,
   songThemeOfEvent,
   type EventType,
   type LiturgicalDay,
@@ -82,7 +84,7 @@ function PublishAction({ editor, alone }: { editor: SetlistEditorController; alo
     return <Muted>{t.setlist.cannotPublish}</Muted>;
   }
   const next = (server.published?.number ?? 0) + 1;
-  const leftOut = emptyMoments(draft);
+  const leftOut = emptyMoments(draft).map((name) => momentLabel(t, draft.momentsType, name));
   return (
     <ConfirmButton
       label={t.setlist.publish}
@@ -127,6 +129,8 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
   const createItemKey = useCreateItemKey();
   const [target, setTarget] = useState<PickerTarget>(null);
   const { draft, failure, notice } = editor;
+  const moments = momentsTypeOf(eventType, draft);
+  const named = moments === 'mass' ? null : moments;
   const demo = useApiMode() === 'demo';
   const notices = {
     saved: t.setlist.saved,
@@ -157,16 +161,17 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
       {draftMoments(draft).length === 0 && (
         <EmptyState title={t.setlist.emptyTitle} message={t.setlist.empty[eventType]} />
       )}
-      {hasNamedMoments(eventType) && <SetlistTemplates editor={editor} type={eventType} />}
-      {eventType === 'mass' && (
+      <SetlistTemplates editor={editor} eventType={eventType} />
+      {moments === 'mass' && (
         <MassMoments
           editor={editor}
           day={day}
           lookup={lookup}
           onAddSong={(moment) => setTarget({ moment, momentName: null })}
+          chosen={eventType !== 'mass'}
         />
       )}
-      {eventType !== 'mass' && !hasNamedMoments(eventType) && draft.items.length > 0 && (
+      {moments === null && draft.items.length > 0 && (
         <MomentsPanel>
           {draft.items.map((item, index) => (
             <SetlistItemRow
@@ -181,14 +186,16 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
           ))}
         </MomentsPanel>
       )}
-      {hasNamedMoments(eventType) ? (
+      {named && (
         <NamedMoments
-          eventType={eventType}
+          eventType={named}
           editor={editor}
           lookup={lookup}
           onAddSong={(momentName) => setTarget({ moment: null, momentName })}
         />
-      ) : (
+      )}
+      {/* No ensaio, uma música pode ficar sem momento, como a do aquecimento. */}
+      {!hasNamedMoments(eventType) && (
         <View style={{ alignSelf: 'flex-start' }}>
           <Button
             label={t.setlist.addSong}

@@ -2,6 +2,7 @@ import {
   checkMomentTemplate,
   TEMPLATES_PER_ACCOUNT_MAX,
   type MomentTemplateContent,
+  type MomentTemplateType,
 } from '@missa/domain';
 import { ApiError } from '../../errors';
 import type { MomentTemplatesApi } from '../../ports';
@@ -10,8 +11,11 @@ import { copy } from '../database';
 
 const refuse = (code: string) => new ApiError('validation', code);
 
-function validContent({ name, description, moments }: MomentTemplateContent) {
-  const checked = checkMomentTemplate({ name, description, moments });
+function validContent(
+  type: MomentTemplateType,
+  { name, description, moments }: MomentTemplateContent,
+) {
+  const checked = checkMomentTemplate(type, { name, description, moments });
   if (!checked.ok) throw refuse(checked.error);
   return checked.value;
 }
@@ -34,7 +38,7 @@ export function createMomentTemplatesApi(ctx: MockContext): MomentTemplatesApi {
     async create({ type, ...input }) {
       await ctx.simulate();
       const templates = own();
-      const content = validContent(input);
+      const content = validContent(type, input);
       if (templates.size >= TEMPLATES_PER_ACCOUNT_MAX) throw refuse('template-limit');
       const id = ctx.createId('moment-template');
       const template = {
@@ -52,7 +56,7 @@ export function createMomentTemplatesApi(ctx: MockContext): MomentTemplatesApi {
       const templates = own();
       const stored = templates.get(templateId);
       if (!stored) throw new ApiError('not_found');
-      const content = validContent(input);
+      const content = validContent(stored.type, input);
       if (stored.revision !== revision) throw new ApiError('conflict', 'stale-template');
       const template = {
         ...stored,

@@ -25,6 +25,9 @@ export function eventAcceptsPlaylist(type: EventType): boolean {
 /** Os tipos em que a equipe dá nome aos momentos (BR17, BR63), no lugar dos da missa. */
 export type NamedMomentsEvent = Extract<EventType, 'retreat' | 'wedding'>;
 
+/** Como o repertório se divide: nos momentos do rito ou em nomes dados pela equipe (BR76). */
+export type MomentsType = 'mass' | NamedMomentsEvent;
+
 export function hasNamedMoments(type: EventType): type is NamedMomentsEvent {
   return type === 'retreat' || type === 'wedding';
 }

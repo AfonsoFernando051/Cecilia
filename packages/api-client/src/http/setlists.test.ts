@@ -58,7 +58,7 @@ describe('setlists over HTTP', () => {
     await expect(api.saveDraft('e1', draft, 3)).resolves.toEqual(state);
 
     expect(server.calls[0]?.headers['if-match']).toBe('"3"');
-    expect(server.calls[0]?.body).toEqual({ items: [item], moments: [] });
+    expect(server.calls[0]?.body).toEqual({ items: [item], moments: [], momentsType: null });
   });
 
   it('round trips capo independently of the event key', async () => {
@@ -66,7 +66,7 @@ describe('setlists over HTTP', () => {
     const body = { ...state, draft };
     const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });
     expect(await api.saveDraft('e1', draft, 3)).toEqual(body);
-    expect(server.calls[0]?.body).toEqual({ ...draft, moments: [] });
+    expect(server.calls[0]?.body).toEqual({ ...draft, moments: [], momentsType: null });
   });
 
   it('round trips the team notes, and says when all were removed (BR71)', async () => {
@@ -82,8 +82,8 @@ describe('setlists over HTTP', () => {
     await api.saveDraft('e1', { items: [{ ...item, notes: [] }] }, 3);
 
     expect(server.calls.map((call) => call.body)).toEqual([
-      { items: [{ ...item, notes }], moments: [] },
-      { items: [{ ...item, notes: [] }], moments: [] },
+      { items: [{ ...item, notes }], moments: [], momentsType: null },
+      { items: [{ ...item, notes: [] }], moments: [], momentsType: null },
     ]);
   });
 
@@ -94,12 +94,23 @@ describe('setlists over HTTP', () => {
 
     await expect(api.saveDraft('e1', { items: [named] }, 3)).resolves.toEqual(body);
 
-    expect(server.calls[0]?.body).toEqual({ items: [named], moments: [] });
+    expect(server.calls[0]?.body).toEqual({ items: [named], moments: [], momentsType: null });
   });
 
   it('sends and reads the moments still without a song (BR75)', async () => {
     const draft = { items: [], moments: ['Acolhida', 'Envio'] };
     const body = { ...state, draft, published: null };
+    const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });
+
+    await expect(api.saveDraft('e1', draft, 3)).resolves.toEqual(body);
+
+    expect(server.calls[0]?.body).toEqual({ ...draft, momentsType: null });
+  });
+
+  it('sends and reads the moments of a rehearsal (BR76)', async () => {
+    const draft = { items: [], moments: ['entrance'], momentsType: 'mass' as const };
+    const published = state.published && { ...state.published, momentsType: 'mass' as const };
+    const body = { ...state, draft, published };
     const { api, server } = setup({ 'PUT /events/e1/setlist/draft': { status: 200, body } });
 
     await expect(api.saveDraft('e1', draft, 3)).resolves.toEqual(body);

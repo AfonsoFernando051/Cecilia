@@ -62,6 +62,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF60 | Lembrete particular por música | No modo músico, a pessoa com conta escreve, muda e apaga um texto que só ela lê e que acompanha a música em qualquer lista; sem rede, lê o da cópia (BR72, ADR-058) |
 | RF61 | Momentos vazios no rascunho | No retiro e no casamento, "Adicionar momento" abre um momento sem música. O rascunho salvo reabre com os mesmos momentos, na mesma ordem. Eles não aparecem em nada que é publicado, e gravar por um app anterior não os apaga (BR75, ADR-059) |
 | RF62 | Templates privados de momentos | Em "Templates de momentos", no Perfil, a pessoa cria, edita, copia e exclui os seus. No retiro e no casamento sem momentos, "Começar com um template" copia os do tipo do evento para o rascunho; com momentos, "Salvar momentos como template" guarda só os nomes. Mudar ou excluir o template não altera evento nenhum, e outra conta não o alcança (BR73, BR74, ADR-059) |
+| RF65 | Ensaio com momentos | No ensaio, "Começar com um template" oferece os de missa, retiro e casamento, e as músicas que já existiam ficam em "Sem momento". A equipe acrescenta, remove e publica com os momentos; "Tirar a divisão em momentos" mantém as músicas. Copiar para outro ensaio leva a divisão, e gravar por um app anterior não a desfaz (BR73, BR74, BR76, ADR-059) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |

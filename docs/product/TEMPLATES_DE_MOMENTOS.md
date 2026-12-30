@@ -1,6 +1,6 @@
 # Templates de momentos — especificação
 
-**Situação: regras aprovadas pelo usuário em 29/12/2026 (D1 a D5, seção 3).** Decisões técnicas no [ADR-059](../architecture/ARCHITECTURE.md). Estão implementadas a DEM-162, dos momentos vazios, e a DEM-163, dos templates privados no retiro e no casamento; o resto ainda não existe no app.
+**Situação: regras aprovadas pelo usuário em 29/12/2026 (D1 a D5, seção 3).** Decisões técnicas no [ADR-059](../architecture/ARCHITECTURE.md). Estão implementadas a DEM-162, dos momentos vazios, a DEM-163, dos templates privados no retiro e no casamento, e a DEM-164, do ensaio com momentos; o resto ainda não existe no app.
 
 Escrita em 29/12/2026, a partir do pedido do usuário. Código conferido na `develop`, em `a9c1fc3`.
 
@@ -77,7 +77,7 @@ A primeira substitui, em parte, a decisão de 07/12/2026 de que o retiro não te
 3. A ação aparece enquanto o repertório não tem momentos. Se já houver músicas, elas ficam em "Sem momento", e nenhuma é removida.
 4. Os momentos são **copiados** e entram como edição local do rascunho. Mudar, retirar ou excluir o template depois não altera evento nenhum.
 5. A pessoa adiciona, remove, renomeia e reordena momentos. No ensaio com momentos da missa, só acrescenta momentos do rito, e a ordem é a do rito.
-6. Remover um momento com músicas pergunta antes. Na DEM-162, elas saem junto. Deixá-las em "Sem momento" entra na DEM-164, quando a música puder mudar de momento.
+6. Remover um momento com músicas pergunta antes. A pessoa escolhe se elas saem junto ou ficam em "Sem momento" (DEM-164).
 
 ### BR75 — Momento vazio (altera a BR17)
 
@@ -136,7 +136,7 @@ Migrações novas, com os nomes finais a cargo da implementação.
 
 **`setlists`**
 
-- `moments_type`, nulo por padrão: `mass`, `retreat` ou `wedding`. Preenchido só no ensaio.
+- `moments_type`, nulo por padrão: `mass`, `retreat` ou `wedding`. Preenchido só no ensaio (feito na DEM-164). A revisão publicada guarda o mesmo campo, em `setlist_revisions`.
 
 - `draft_moments text[]`, vazio por padrão (feito na DEM-162). Guarda, em ordem, todos os momentos do rascunho, com e sem música. As revisões publicadas não mudam, e os rascunhos existentes não precisam de preenchimento: o momento com música é lido dos itens.
 
@@ -153,7 +153,7 @@ Migrações novas, com os nomes finais a cargo da implementação.
 
 ## 6. API
 
-Atualizar `backend/openapi.yaml`. A DEM-162 o levou à 0.48.0, e a DEM-163, à 0.49.0.
+Atualizar `backend/openapi.yaml`. A DEM-162 o levou à 0.48.0, a DEM-163, à 0.49.0, e a DEM-164, à 0.50.0.
 
 | Rota | Uso |
 |---|---|
@@ -166,7 +166,7 @@ Atualizar `backend/openapi.yaml`. A DEM-162 o levou à 0.48.0, e a DEM-163, à 0
 | `GET /moderation/moment-templates` | Fila |
 | `POST /moderation/moment-templates/submissions/{id}/review` | Aprova ou recusa |
 | `POST /moderation/moment-templates/{id}/take-down` | Tira do ar |
-| `PUT /events/{eventId}/setlist/draft` | Ganha `moments` (feito na DEM-162) e `momentsType`, opcionais |
+| `PUT /events/{eventId}/setlist/draft` | Ganha `moments` (DEM-162) e `momentsType` (DEM-164), opcionais |
 | `POST /events/{eventId}/conversion` | Transforma o ensaio, com `If-Match` |
 
 - Template privado de outra conta responde 404, para não revelar que existe.
@@ -196,7 +196,7 @@ Sem dependência nova.
 ### No repertório
 
 1. Sem momentos, o botão "Começar com um template".
-2. A escolha mostra "Meus" e "De todos", com nome, descrição, número de momentos e prévia da lista. No ensaio, há um filtro por missa, retiro e casamento.
+2. A escolha mostra "Meus" e "De todos", com nome, descrição, número de momentos e prévia da lista. No ensaio, cada um mostra o tipo; o filtro por missa, retiro e casamento entra com a lista de todos (DEM-166).
 3. "Usar template" leva ao editor, com o aviso de que ainda falta salvar.
 4. O momento vazio mostra o nome e "Adicionar música".
 5. No menu do repertório: "Salvar momentos como template" e, no ensaio, "Tirar a divisão em momentos".
@@ -270,7 +270,7 @@ Estados em todas: carregando, vazio, sem rede e erro com nova tentativa. Criar e
 |---|---|---|
 | DEM-162 (implementada) | Momentos vazios no retiro e no casamento | ADR-059 |
 | DEM-163 (implementada) | Templates privados no retiro e no casamento | DEM-162 |
-| DEM-164 | Ensaio com momentos e template de missa | DEM-163 |
+| DEM-164 (implementada) | Ensaio com momentos e template de missa | DEM-163 |
 | DEM-165 | Transformar o ensaio e criar evento a partir dele | DEM-164 |
 | DEM-166 | Compartilhamento, moderação e lista de todos | DEM-163 |
 

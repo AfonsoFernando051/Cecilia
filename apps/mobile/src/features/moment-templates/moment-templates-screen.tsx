@@ -1,4 +1,9 @@
-import { useMessages, useMomentTemplateActions, useMomentTemplates } from '@missa/app-core';
+import {
+  momentLabel,
+  useMessages,
+  useMomentTemplateActions,
+  useMomentTemplates,
+} from '@missa/app-core';
 import type { MomentTemplate } from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { Copy, Pencil, Trash2 } from 'lucide-react-native';
@@ -77,7 +82,7 @@ function TemplateCard({ template, pending, onEdit, onCopy, onRemove }: TemplateC
         <Strong>{name}</Strong>
         <Muted>{`${t.eventTypes[type]} · ${t.momentTemplates.momentCount(moments.length)}`}</Muted>
         {description !== '' && <Body>{description}</Body>}
-        <Muted>{moments.join(' · ')}</Muted>
+        <Muted>{moments.map((moment) => momentLabel(t, type, moment)).join(' · ')}</Muted>
       </View>
       <View style={{ flexDirection: 'row', gap: spacing[2] }}>
         <Button

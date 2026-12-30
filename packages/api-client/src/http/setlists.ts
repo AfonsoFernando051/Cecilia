@@ -17,6 +17,7 @@ import {
   listOf,
   nullable,
   record,
+  optionalMomentsType,
   text,
 } from './responses';
 import { parseMoment } from './songs';
@@ -41,6 +42,7 @@ function parseRevision(value: unknown): SetlistRevision {
     id: text(revision.id),
     number: integer(revision.number),
     items: listOf(parseItem)(revision.items),
+    ...optionalMomentsType(revision),
     publishedAt: text(revision.publishedAt),
     publishedBy: text(revision.publishedBy),
   };
@@ -50,7 +52,11 @@ function parseRevision(value: unknown): SetlistRevision {
 function parseDraft(value: unknown): SetlistDraft {
   const draft = record(value);
   const items = listOf(parseItem)(draft.items);
-  return draft.moments === undefined ? { items } : { items, moments: listOf(text)(draft.moments) };
+  return {
+    items,
+    ...(draft.moments === undefined ? {} : { moments: listOf(text)(draft.moments) }),
+    ...optionalMomentsType(draft),
+  };
 }
 
 function parseState(value: unknown): SetlistState {
@@ -98,8 +104,12 @@ export function createHttpSetlistsApi(send: Send) {
     saveDraft: (eventId, draft, expectedVersion) =>
       ask(`${setlistPath(eventId)}/draft`, parseState, {
         method: 'PUT',
-        // Sempre com a lista: sem ela, o servidor entende um cliente antigo e mantém os vazios.
-        body: { items: draft.items.map(itemBody), moments: draft.moments ?? [] },
+        // Sempre com os dois: sem eles, o servidor entende um cliente antigo e mantém o que tem.
+        body: {
+          items: draft.items.map(itemBody),
+          moments: draft.moments ?? [],
+          momentsType: draft.momentsType ?? null,
+        },
         headers: { 'if-match': `"${expectedVersion}"` },
       }),
     publish: (eventId, idempotencyKey) =>

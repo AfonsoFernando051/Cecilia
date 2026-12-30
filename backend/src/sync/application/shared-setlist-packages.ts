@@ -53,6 +53,7 @@ export class SharedSetlistPackages {
       },
       revision: revision.number,
       publishedAt: revision.publishedAt,
+      ...(revision.momentsType ? { momentsType: revision.momentsType } : {}),
       items,
       payloads,
     };

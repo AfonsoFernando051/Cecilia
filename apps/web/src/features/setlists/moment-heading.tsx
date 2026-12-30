@@ -65,9 +65,11 @@ export function MomentHeading(props: MomentHeadingProps) {
               <ArrowDown aria-hidden size={18} />
             </Button>
             <RemoveMoment
-              momentName={momentName}
+              name={momentName}
               songs={songs}
-              onRemove={() => editor.dispatch({ type: 'remove-moment', momentName })}
+              onRemove={(keepSongs) =>
+                editor.dispatch({ type: 'remove-moment', momentName, keepSongs })
+              }
             />
           </div>
         )}
@@ -79,22 +81,23 @@ export function MomentHeading(props: MomentHeadingProps) {
   );
 }
 
-/** Com músicas, pergunta antes: elas saem junto com o momento. */
-function RemoveMoment({
-  momentName,
+/** Com músicas, pergunta antes se elas ficam sem momento ou saem junto (BR74). */
+export function RemoveMoment({
+  name,
   songs,
   onRemove,
 }: {
-  momentName: string;
+  /** Como aparece na tela. */
+  name: string;
   songs: number;
-  onRemove: () => void;
+  onRemove: (keepSongs: boolean) => void;
 }) {
   const t = useMessages();
-  const label = t.setlist.removeMoment(momentName);
+  const label = t.setlist.removeMoment(name);
   const icon = <Trash2 aria-hidden size={18} />;
   if (songs === 0) {
     return (
-      <Button variant="ghost" size="icon" aria-label={label} onClick={onRemove}>
+      <Button variant="ghost" size="icon" aria-label={label} onClick={() => onRemove(false)}>
         {icon}
       </Button>
     );
@@ -111,8 +114,11 @@ function RemoveMoment({
         <DialogDescription>{t.setlist.removeMomentSongs(songs)}</DialogDescription>
         <div className="flex flex-wrap gap-2">
           <DialogClose asChild>
-            <Button variant="destructive" onClick={onRemove}>
-              {t.setlist.actions.remove}
+            <Button onClick={() => onRemove(true)}>{t.setlist.keepSongs}</Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button variant="destructive" onClick={() => onRemove(false)}>
+              {t.setlist.removeSongsToo(songs)}
             </Button>
           </DialogClose>
           <DialogClose asChild>

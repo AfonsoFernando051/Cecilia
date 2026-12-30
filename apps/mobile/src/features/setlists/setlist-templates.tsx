@@ -1,33 +1,44 @@
 import {
+  momentLabel,
   useMessages,
   useMomentTemplateActions,
   useMomentTemplates,
   type SetlistEditorController,
 } from '@missa/app-core';
-import { draftMoments, TEMPLATE_NAME_MAX, type MomentTemplateType } from '@missa/domain';
+import {
+  draftMoments,
+  momentsTypeOf,
+  TEMPLATE_NAME_MAX,
+  templateTypesOf,
+  type EventType,
+  type MomentTemplateType,
+} from '@missa/domain';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useTheme } from '../../theme/theme';
 import { BottomSheet } from '../../ui/bottom-sheet';
 import { Button } from '../../ui/button';
+import { ConfirmButton } from '../../ui/confirm-dialog';
 import { ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted, Strong } from '../../ui/text';
 import { TextField } from '../../ui/text-field';
 
 interface SetlistTemplatesProps {
   readonly editor: SetlistEditorController;
-  readonly type: MomentTemplateType;
+  readonly eventType: EventType;
 }
 
 /** Sem momentos, começa de um template; com eles, guarda-os como um (BR73, BR74). */
-export function SetlistTemplates({ editor, type }: SetlistTemplatesProps) {
+export function SetlistTemplates({ editor, eventType }: SetlistTemplatesProps) {
   const t = useMessages();
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const moments = draftMoments(editor.draft).flatMap(({ momentName }) => momentName ?? []);
+  const type = momentsTypeOf(eventType, editor.draft);
   const close = () => setOpen(false);
-  if (moments.length === 0) {
+  if (templateTypesOf(eventType).length === 0) return null;
+  if (moments.length === 0 || !type) {
     return (
       <>
         <Button
@@ -36,7 +47,7 @@ export function SetlistTemplates({ editor, type }: SetlistTemplatesProps) {
           disabled={editor.pending}
           onPress={() => setOpen(true)}
         />
-        {open && <StartSheet editor={editor} type={type} onClose={close} />}
+        {open && <StartSheet editor={editor} eventType={eventType} onClose={close} />}
       </>
     );
   }
@@ -50,6 +61,16 @@ export function SetlistTemplates({ editor, type }: SetlistTemplatesProps) {
           setOpen(true);
         }}
       />
+      {eventType === 'rehearsal' && (
+        <ConfirmButton
+          label={t.setlist.clearMoments}
+          variant="ghost"
+          title={t.setlist.clearMoments}
+          message={t.setlist.clearMomentsQuestion}
+          confirmLabel={t.setlist.clearMoments}
+          onConfirm={() => editor.dispatch({ type: 'clear-moments' })}
+        />
+      )}
       {saved && (
         <Muted accessibilityLiveRegion="polite">{t.momentTemplates.savedFromSetlist}</Muted>
       )}
@@ -68,12 +89,17 @@ export function SetlistTemplates({ editor, type }: SetlistTemplatesProps) {
   );
 }
 
-function StartSheet({ editor, type, onClose }: SetlistTemplatesProps & { onClose: () => void }) {
+function StartSheet({
+  editor,
+  eventType,
+  onClose,
+}: SetlistTemplatesProps & { onClose: () => void }) {
   const t = useMessages();
   const router = useRouter();
   const { spacing } = useTheme();
   const templates = useMomentTemplates();
-  const options = templates.data?.filter((template) => template.type === type) ?? [];
+  const types = templateTypesOf(eventType);
+  const options = templates.data?.filter(({ type }) => types.includes(type)) ?? [];
   return (
     <BottomSheet title={t.momentTemplates.start} onClose={onClose}>
       <View style={{ gap: spacing[3] }}>
@@ -84,7 +110,11 @@ function StartSheet({ editor, type, onClose }: SetlistTemplatesProps & { onClose
         )}
         {templates.isSuccess && options.length === 0 && (
           <>
-            <Body>{t.momentTemplates.noneForType(t.eventTypes[type].toLowerCase())}</Body>
+            <Body>
+              {eventType === 'rehearsal'
+                ? t.momentTemplates.none
+                : t.momentTemplates.noneForType(t.eventTypes[eventType].toLowerCase())}
+            </Body>
             <Button
               label={t.momentTemplates.newTemplate}
               variant="outline"
@@ -95,17 +125,18 @@ function StartSheet({ editor, type, onClose }: SetlistTemplatesProps & { onClose
             />
           </>
         )}
-        {options.map(({ id, name, description, moments }) => (
+        {options.map(({ id, type, name, description, moments }) => (
           <View key={id} style={{ gap: spacing[1] }}>
             <Strong>{name}</Strong>
+            {eventType === 'rehearsal' && <Muted>{t.eventTypes[type]}</Muted>}
             {description !== '' && <Body>{description}</Body>}
-            <Muted>{moments.join(' · ')}</Muted>
+            <Muted>{moments.map((moment) => momentLabel(t, type, moment)).join(' · ')}</Muted>
             <Button
               label={t.momentTemplates.use}
               accessibilityLabel={t.momentTemplates.useNamed(name)}
               variant="outline"
               onPress={() => {
-                editor.applyTemplate(moments);
+                editor.applyTemplate({ type, moments }, eventType);
                 onClose();
               }}
             />

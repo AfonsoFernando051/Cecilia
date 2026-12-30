@@ -13,7 +13,7 @@ info:
     segredos no corpo e o token de acesso no cabeçalho `Authorization`. Os dois também
     entram com Google, em `/auth/token/google` e `/auth/cookie/google` (ADR-012, ADR-029),
     e uma conta existente vincula o Google em `/me/google`.
-  version: 0.49.0
+  version: 0.50.0
 servers:
   - url: /api/v1
 security:
@@ -2265,14 +2265,23 @@ paths:
                   type: array
                   maxItems: 100
                   description: >-
-                    Os momentos de nome livre do retiro ou do casamento, na ordem, com os que ainda não
-                    têm música (BR75). Sem repetir nome. O momento de uma música que faltar aqui é
-                    acrescentado. Ausente, os momentos vazios já gravados continuam; vazio, eles saem.
-                    Nos outros tipos de evento, só vazio ou ausente.
+                    Os momentos do retiro, do casamento ou do ensaio com momentos, na ordem, com os que
+                    ainda não têm música (BR75, BR76). São nomes livres, sem repetir; com
+                    `momentsType: mass`, são os códigos dos momentos do rito, e outro valor dá 400
+                    (`unknown-moment`). O momento de uma música que faltar aqui é acrescentado.
+                    Ausente, os momentos vazios já gravados continuam; vazio, eles saem. Nos outros
+                    eventos, só vazio ou ausente.
                   items:
                     type: string
                     minLength: 1
                     maxLength: 60
+                momentsType:
+                  type: [string, 'null']
+                  enum: [mass, retreat, wedding, null]
+                  description: >-
+                    Como o ensaio se divide (BR76); nos outros eventos, só `null` ou ausente
+                    (`moments-type-not-allowed`). Ausente, vale o que já estava gravado; `null` volta à
+                    lista livre.
       responses:
         '200':
           $ref: '#/components/responses/TaggedSetlist'
@@ -2496,7 +2505,7 @@ paths:
               properties:
                 type:
                   type: string
-                  enum: [retreat, wedding]
+                  enum: [mass, retreat, wedding]
                 name:
                   type: string
                 description:
@@ -4927,6 +4936,10 @@ components:
             ausente mantém as que o item já tem e a lista vazia as apaga.
           items:
             $ref: '#/components/schemas/TeamNote'
+    MomentsType:
+      type: string
+      enum: [mass, retreat, wedding]
+      description: Só num ensaio com momentos (BR76). Ausente nos outros.
     SetlistRevision:
       type: object
       required: [id, number, items, publishedAt, publishedBy]
@@ -4941,6 +4954,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SetlistItem'
+        momentsType:
+          $ref: '#/components/schemas/MomentsType'
         publishedAt:
           type: string
           format: date-time
@@ -4965,10 +4980,12 @@ components:
             moments:
               type: array
               description: >-
-                Todos os momentos de nome livre, na ordem, com os que ainda não têm música, que não são
-                publicados (BR75). Ausente quando não há nenhum.
+                Todos os momentos, na ordem, com os que ainda não têm música, que não são publicados
+                (BR75). Ausente quando não há nenhum.
               items:
                 type: string
+            momentsType:
+              $ref: '#/components/schemas/MomentsType'
         draftVersion:
           type: integer
           minimum: 1
@@ -5026,7 +5043,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [retreat, wedding]
+          enum: [mass, retreat, wedding]
         name:
           type: string
           minLength: 1
@@ -5207,6 +5224,8 @@ components:
         revision:
           type: integer
           minimum: 1
+        momentsType:
+          $ref: '#/components/schemas/MomentsType'
         publishedAt:
           type: string
           format: date-time

@@ -45,6 +45,7 @@ import type {
   MomentTemplate,
   MomentTemplateContent,
   MomentTemplateType,
+  MomentsType,
 } from '@missa/domain';
 
 /**
@@ -646,6 +647,8 @@ export interface SharedSetlistDto {
   };
   readonly revision: number;
   readonly publishedAt: string;
+  /** De um ensaio com momentos, como ele se divide (BR76). */
+  readonly momentsType?: MomentsType;
   readonly items: readonly SharedSetlistItem[];
   /** ChordPro por `songVersionId`. */
   readonly payloads: Readonly<Record<string, string>>;

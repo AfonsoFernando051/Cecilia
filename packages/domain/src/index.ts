@@ -102,6 +102,7 @@ export { followsLiturgicalCalendar } from './events/liturgical-scope';
 export {
   eventAcceptsPlaylist,
   hasNamedMoments,
+  type MomentsType,
   songThemeOfEvent,
   type NamedMomentsEvent,
 } from './events/song-scope';
@@ -202,6 +203,8 @@ export {
   emptyMoments,
   hasMoment,
   keepEmptyMoments,
+  liturgicalMomentsOf,
+  momentsTypeOf,
   MAX_DRAFT_MOMENTS,
   tidyMoments,
   groupByMassMoment,
@@ -283,6 +286,7 @@ export {
 } from './playlists/playlist-rules';
 export {
   checkMomentTemplate,
+  templateTypesOf,
   MOMENT_TEMPLATE_TYPES,
   TEMPLATE_DESCRIPTION_MAX,
   TEMPLATE_MOMENTS_MAX,
