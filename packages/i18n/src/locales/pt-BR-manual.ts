@@ -104,7 +104,7 @@ export const ptBRManual: {
         },
         {
           title: 'Escolher o tipo certo',
-          text: 'Na missa, o repertório já vem com os momentos, da entrada ao canto final. No retiro e no casamento, você dá nome aos momentos. Nos outros tipos, a lista é livre.',
+          text: 'Na missa, o repertório já vem com os momentos, da entrada ao canto final. No retiro e no casamento, você dá nome aos momentos: toque em “Adicionar momento” para montar a ordem antes de escolher as músicas. O momento sem música fica só no rascunho. Nos outros tipos, a lista é livre.',
         },
         {
           title: 'Mesmo repertório em mais de uma data',

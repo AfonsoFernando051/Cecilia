@@ -106,6 +106,64 @@ describe('SetlistSection of a retreat', () => {
   });
 });
 
+describe('SetlistSection with moments still without songs (BR75)', () => {
+  async function addEmpty(name: string) {
+    await fireEvent.changeText(screen.getByLabelText('Nome do novo momento'), name);
+    await press('Adicionar momento');
+  }
+
+  it('saves the structure before any song is chosen, but does not publish it', async () => {
+    const { mock, eventId } = await openRetreat();
+
+    await addEmpty('Acolhida');
+    await addEmpty('Envio');
+
+    expect(moments()).toEqual(['Acolhida', 'Envio']);
+    expect(screen.getAllByText('Ainda sem música.')).toHaveLength(2);
+    expect(screen.queryByText(/Crie o primeiro momento/)).toBeNull();
+    expect(button('Publicar repertório')).toBeDisabled();
+    await press('Salvar rascunho');
+    await screen.findByText('Rascunho salvo.');
+    expect((await mock.client.setlists.get(eventId)).draft).toEqual({
+      items: [],
+      moments: ['Acolhida', 'Envio'],
+    });
+  });
+
+  it('refuses the name of a moment that already exists, even without songs', async () => {
+    await openRetreat();
+    await addEmpty('Envio');
+    await addEmpty('envio');
+
+    expect(screen.getByText('Já existe um momento com esse nome.')).toBeTruthy();
+    expect(moments()).toEqual(['Envio']);
+  });
+
+  it('removes an empty moment at once and asks before removing one with songs', async () => {
+    await openRetreat();
+    await addMoment('Acolhida', 'Presença');
+    await addEmpty('Envio');
+
+    await press('Remover o momento Envio');
+    expect(moments()).toEqual(['Acolhida']);
+
+    await press('Remover o momento Acolhida');
+    expect(screen.getByText('A música dele também sai do repertório.')).toBeTruthy();
+    await press('Remover');
+    expect(screen.queryByTestId('moment-title')).toBeNull();
+  });
+
+  it('says which moments stay out when publishing', async () => {
+    await openRetreat();
+    await addMoment('Acolhida', 'Presença');
+    await addEmpty('Envio');
+
+    await press('Publicar repertório');
+
+    expect(screen.getByText(/Sem música, não será publicado: Envio\./)).toBeTruthy();
+  });
+});
+
 describe('SetlistSection of a wedding (BR63)', () => {
   it('names the moments, with an example of the ceremony', async () => {
     await openRetreat('wedding');

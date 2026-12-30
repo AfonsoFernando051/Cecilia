@@ -48,6 +48,10 @@ for (const width of [390, 1440]) {
     await choose(page, 'Adoração', 'Presença');
     await page.getByRole('button', { name: 'Adicionar música em Adoração' }).click();
     await choose(page, 'Adoração', 'Pão e Vinho');
+    // Um momento ainda sem música fica no rascunho e fora da publicação (BR75).
+    await page.getByLabel('Nome do novo momento').fill('Partilha');
+    await page.getByRole('button', { name: 'Adicionar momento' }).click();
+    await expect(page.getByText('Ainda sem música.')).toBeVisible();
     await page.getByLabel('Nome do novo momento').fill('Envio');
     await page.getByRole('button', { name: 'Escolher a primeira música' }).click();
     await choose(page, 'Envio', 'Envio');
@@ -59,6 +63,8 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await expect(page.getByText('Rascunho salvo.')).toBeVisible();
     await page.getByRole('button', { name: 'Publicar repertório' }).click();
+    await expect(page.getByText('Sem música, não será publicado: Partilha.')).toBeVisible();
+    await check('publish');
     await page.getByRole('button', { name: 'Publicar (simulado)' }).click();
     await page.getByRole('link', { name: 'Abrir modo músico' }).click();
 

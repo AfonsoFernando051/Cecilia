@@ -143,7 +143,7 @@ export function createEventsApi(ctx: MockContext): EventsApi {
       db.events.push(event);
       // Um repertório para todas as datas, sob o id da primeira.
       db.setlists.set(event.id, {
-        draft: [],
+        draft: { items: [] },
         draftVersion: 1,
         revisions: [],
         publications: new Map(),

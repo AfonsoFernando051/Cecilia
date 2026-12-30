@@ -1,6 +1,13 @@
 import { LITURGICAL_MOMENTS, type LiturgicalMoment } from '../liturgy/types';
 import { fail, ok, type Result } from '../shared/result';
-import { groupByMoment, momentKey, normalizeMomentName } from './moments';
+import {
+  draftMoments,
+  draftOfMoments,
+  hasMoment,
+  momentKey,
+  normalizeMomentName,
+  type MomentGroup,
+} from './moments';
 import { setTeamNote } from './team-notes';
 import type { NoteAudience, SetlistDraft, SetlistItem, SetlistRevision, TeamNote } from './types';
 
@@ -13,6 +20,9 @@ export type SetlistDraftAction =
   | { readonly type: 'add'; readonly item: SetlistItem }
   | { readonly type: 'insert-by-moment'; readonly item: SetlistItem }
   | { readonly type: 'add-to-named-moment'; readonly item: SetlistItem }
+  | { readonly type: 'add-moment'; readonly momentName: string }
+  /** Leva junto as músicas do momento. */
+  | { readonly type: 'remove-moment'; readonly momentName: string }
   | { readonly type: 'move-moment'; readonly momentName: string; readonly offset: -1 | 1 }
   | { readonly type: 'rename-moment'; readonly from: string; readonly to: string }
   | { readonly type: 'remove'; readonly itemKey: string }
@@ -42,7 +52,10 @@ function updateItem(
   update: (item: SetlistItem) => SetlistItem,
 ): SetlistDraft {
   if (!draft.items.some((item) => item.itemKey === itemKey)) return draft;
-  return { items: draft.items.map((item) => (item.itemKey === itemKey ? update(item) : item)) };
+  return {
+    ...draft,
+    items: draft.items.map((item) => (item.itemKey === itemKey ? update(item) : item)),
+  };
 }
 
 const momentOrder = (moment: LiturgicalMoment) => LITURGICAL_MOMENTS.indexOf(moment);
@@ -58,7 +71,7 @@ function insertByMoment(draft: SetlistDraft, item: SetlistItem): SetlistDraft {
         );
   const items = [...draft.items];
   items.splice(position === -1 ? items.length : position, 0, item);
-  return { items };
+  return { ...draft, items };
 }
 
 function moveItem(draft: SetlistDraft, itemKey: string, offset: -1 | 1): SetlistDraft {
@@ -72,7 +85,7 @@ function moveItem(draft: SetlistDraft, itemKey: string, offset: -1 | 1): Setlist
   }
   const items = draft.items.filter((_, index) => index !== from);
   items.splice(to, 0, moving);
-  return { items };
+  return { ...draft, items };
 }
 
 function moveInMoment(draft: SetlistDraft, itemKey: string, offset: -1 | 1): SetlistDraft {
@@ -86,43 +99,76 @@ function moveInMoment(draft: SetlistDraft, itemKey: string, offset: -1 | 1): Set
   if (to === undefined) return draft;
   const items = draft.items.filter((_, index) => index !== from);
   items.splice(to, 0, moving);
-  return { items };
+  return { ...draft, items };
 }
 
-const isIn = (item: SetlistItem, momentName: string) =>
-  momentKey(item.momentName) === momentKey(momentName);
+const isNamed = (momentName: string) => (group: MomentGroup) =>
+  momentKey(group.momentName) === momentKey(momentName);
 
 /** Depois da última música do momento; um nome novo abre um momento no fim. */
 function addToNamedMoment(draft: SetlistDraft, item: SetlistItem): SetlistDraft {
   const typed = normalizeMomentName(item.momentName ?? '');
   if (!typed) return draft;
-  // `findLastIndex` fica fora da `lib` do backend.
-  const last = draft.items.map((other) => isIn(other, typed)).lastIndexOf(true);
-  const items = [...draft.items];
-  const momentName = draft.items[last]?.momentName ?? typed;
-  items.splice(last === -1 ? items.length : last + 1, 0, { ...item, momentName });
-  return { items };
+  const isTarget = isNamed(typed);
+  return draftOfMoments(
+    draftMoments(addMoment(draft, typed)).map((group) =>
+      isTarget(group)
+        ? { ...group, items: [...group.items, { ...item, momentName: group.momentName }] }
+        : group,
+    ),
+  );
+}
+
+/** Abre um momento vazio no fim. Recusa nome vazio ou já usado. */
+function addMoment(draft: SetlistDraft, momentName: string): SetlistDraft {
+  const name = normalizeMomentName(momentName);
+  if (!name || hasMoment(draft, name)) return draft;
+  return draftOfMoments([...draftMoments(draft), { momentName: name, items: [] }]);
+}
+
+function removeMoment(draft: SetlistDraft, momentName: string): SetlistDraft {
+  if (!hasMoment(draft, momentName)) return draft;
+  const isTarget = isNamed(momentName);
+  return draftOfMoments(draftMoments(draft).filter((group) => !isTarget(group)));
 }
 
 function moveMoment(draft: SetlistDraft, momentName: string, offset: -1 | 1): SetlistDraft {
-  const groups = groupByMoment(draft.items);
-  const from = groups.findIndex((group) => momentKey(group.momentName) === momentKey(momentName));
+  const groups = draftMoments(draft);
+  const from = groups.findIndex(isNamed(momentName));
   const moving = groups[from];
   const to = from + offset;
   if (!moving || to < 0 || to >= groups.length) return draft;
   groups.splice(from, 1);
   groups.splice(to, 0, moving);
-  return { items: groups.flatMap((group) => group.items) };
+  return draftOfMoments(groups);
 }
 
 /** Recusa nome vazio ou de outro momento, que juntaria os dois. */
 function renameMoment(draft: SetlistDraft, from: string, to: string): SetlistDraft {
   const name = normalizeMomentName(to);
-  const taken = momentKey(name) !== momentKey(from) && draft.items.some((i) => isIn(i, name));
+  const taken = momentKey(name) !== momentKey(from) && hasMoment(draft, name);
   if (!name || taken) return draft;
-  return {
-    items: draft.items.map((item) => (isIn(item, from) ? { ...item, momentName: name } : item)),
-  };
+  const isTarget = isNamed(from);
+  return draftOfMoments(
+    draftMoments(draft).map((group) =>
+      isTarget(group)
+        ? { momentName: name, items: group.items.map((item) => ({ ...item, momentName: name })) }
+        : group,
+    ),
+  );
+}
+
+/** O momento continua no rascunho sem a última música (BR75). */
+function removeItem(draft: SetlistDraft, itemKey: string): SetlistDraft {
+  if (!draft.items.some((item) => item.itemKey === itemKey)) return draft;
+  return draftOfMoments(
+    draftMoments(draft)
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => item.itemKey !== itemKey),
+      }))
+      .filter((group) => group.momentName !== null || group.items.length > 0),
+  );
 }
 
 function repeatItem(draft: SetlistDraft, itemKey: string, newItemKey: string): SetlistDraft {
@@ -131,26 +177,28 @@ function repeatItem(draft: SetlistDraft, itemKey: string, newItemKey: string): S
   if (!original) return draft;
   const items = [...draft.items];
   items.splice(index + 1, 0, { ...original, itemKey: newItemKey });
-  return { items };
+  return { ...draft, items };
 }
 
 /** Edição do rascunho do repertório (RF14, RF15). Nunca altera o rascunho recebido. */
 export function setlistDraftReducer(draft: SetlistDraft, action: SetlistDraftAction): SetlistDraft {
   switch (action.type) {
     case 'add':
-      return { items: [...draft.items, action.item] };
+      return { ...draft, items: [...draft.items, action.item] };
     case 'insert-by-moment':
       return insertByMoment(draft, action.item);
     case 'add-to-named-moment':
       return addToNamedMoment(draft, action.item);
+    case 'add-moment':
+      return addMoment(draft, action.momentName);
+    case 'remove-moment':
+      return removeMoment(draft, action.momentName);
     case 'move-moment':
       return moveMoment(draft, action.momentName, action.offset);
     case 'rename-moment':
       return renameMoment(draft, action.from, action.to);
     case 'remove':
-      return draft.items.some((item) => item.itemKey === action.itemKey)
-        ? { items: draft.items.filter((item) => item.itemKey !== action.itemKey) }
-        : draft;
+      return removeItem(draft, action.itemKey);
     case 'repeat':
       return repeatItem(draft, action.itemKey, action.newItemKey);
     case 'move':

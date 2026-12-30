@@ -3,7 +3,8 @@
 import { useMessages } from '@missa/app-core';
 import type { SongDetail } from '@missa/api-client';
 import {
-  groupByMoment,
+  draftMoments,
+  hasMoment,
   MOMENT_NAME_MAX_LENGTH,
   momentKey,
   normalizeMomentName,
@@ -11,9 +12,17 @@ import {
   type NamedMomentsEvent,
   type SetlistItem,
 } from '@missa/domain';
-import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '../../components/ui/dialog';
 import { TextField } from '../../components/ui/field';
 import type { SetlistEditorController, SongLookup } from '@missa/app-core';
 import { SetlistItemRow } from './setlist-item-row';
@@ -31,9 +40,19 @@ interface NamedMomentsProps {
 export function NamedMoments(props: NamedMomentsProps) {
   const t = useMessages();
   const { eventType, editor, date, newItem } = props;
-  const groups = groupByMoment(editor.draft.items);
+  const groups = draftMoments(editor.draft);
   const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const typed = normalizeMomentName(name);
+  const changeName = (next: string) => {
+    setName(next);
+    setError(null);
+  };
+  const addEmpty = () => {
+    if (hasMoment(editor.draft, typed)) return setError(t.setlist.momentNameTaken);
+    editor.dispatch({ type: 'add-moment', momentName: typed });
+    changeName('');
+  };
 
   const add = (momentName: string) => (detail: SongDetail) =>
     editor.dispatch({
@@ -59,23 +78,30 @@ export function NamedMoments(props: NamedMomentsProps) {
           placeholder={t.setlist.newMomentExample[eventType]}
           maxLength={MOMENT_NAME_MAX_LENGTH}
           value={name}
-          onChange={(e) => setName(e.currentTarget.value)}
+          error={error}
+          onChange={(e) => changeName(e.currentTarget.value)}
         />
-        <SongPicker
-          date={date}
-          moment={null}
-          momentName={typed}
-          onPick={(detail) => {
-            add(typed)(detail);
-            setName('');
-          }}
-          trigger={
-            <Button variant="outline" disabled={!typed}>
-              <Plus aria-hidden size={18} />
-              {t.setlist.chooseFirstSong}
-            </Button>
-          }
-        />
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={!typed} onClick={addEmpty}>
+            <Plus aria-hidden size={18} />
+            {t.setlist.addMoment}
+          </Button>
+          <SongPicker
+            date={date}
+            moment={null}
+            momentName={typed}
+            onPick={(detail) => {
+              add(typed)(detail);
+              changeName('');
+            }}
+            trigger={
+              <Button variant="outline" disabled={!typed}>
+                <Plus aria-hidden size={18} />
+                {t.setlist.chooseFirstSong}
+              </Button>
+            }
+          />
+        </div>
       </section>
     </div>
   );
@@ -130,26 +156,35 @@ function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: Moment
             >
               <ArrowDown aria-hidden size={18} />
             </Button>
+            <RemoveMoment
+              momentName={momentName}
+              songs={group.items.length}
+              onRemove={() => editor.dispatch({ type: 'remove-moment', momentName })}
+            />
           </div>
         )}
       </div>
       {renaming && momentName !== null && (
         <RenameMoment momentName={momentName} editor={editor} onClose={() => setRenaming(false)} />
       )}
-      <ol aria-label={t.setlist.songsOf(title)} className="divided">
-        {group.items.map((item, index) => (
-          <SetlistItemRow
-            key={item.itemKey}
-            item={item}
-            position={position(item)}
-            isFirst={index === 0}
-            isLast={index === group.items.length - 1}
-            lookup={lookup(item.songId)}
-            dispatch={editor.dispatch}
-            headingLevel="h4"
-          />
-        ))}
-      </ol>
+      {group.items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t.setlist.emptyMoment}</p>
+      ) : (
+        <ol aria-label={t.setlist.songsOf(title)} className="divided">
+          {group.items.map((item, index) => (
+            <SetlistItemRow
+              key={item.itemKey}
+              item={item}
+              position={position(item)}
+              isFirst={index === 0}
+              isLast={index === group.items.length - 1}
+              lookup={lookup(item.songId)}
+              dispatch={editor.dispatch}
+              headingLevel="h4"
+            />
+          ))}
+        </ol>
+      )}
       {momentName !== null && (
         <SongPicker
           date={date}
@@ -173,6 +208,51 @@ function Moment({ group, isFirst, isLast, onPick, editor, date, lookup }: Moment
   );
 }
 
+/** Com músicas, pergunta antes: elas saem junto com o momento. */
+function RemoveMoment({
+  momentName,
+  songs,
+  onRemove,
+}: {
+  momentName: string;
+  songs: number;
+  onRemove: () => void;
+}) {
+  const t = useMessages();
+  const label = t.setlist.removeMoment(momentName);
+  const icon = <Trash2 aria-hidden size={18} />;
+  if (songs === 0) {
+    return (
+      <Button variant="ghost" size="icon" aria-label={label} onClick={onRemove}>
+        {icon}
+      </Button>
+    );
+  }
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={label}>
+          {icon}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogTitle className="text-xl">{label}</DialogTitle>
+        <DialogDescription>{t.setlist.removeMomentSongs(songs)}</DialogDescription>
+        <div className="flex flex-wrap gap-2">
+          <DialogClose asChild>
+            <Button variant="destructive" onClick={onRemove}>
+              {t.setlist.actions.remove}
+            </Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button variant="outline">{t.common.cancel}</Button>
+          </DialogClose>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function RenameMoment({
   momentName,
   editor,
@@ -190,9 +270,7 @@ function RenameMoment({
     event.preventDefault();
     const key = momentKey(normalizeMomentName(name));
     if (!key) return setError(t.setlist.missingMomentName);
-    const taken =
-      key !== momentKey(momentName) &&
-      editor.draft.items.some((item) => momentKey(item.momentName) === key);
+    const taken = key !== momentKey(momentName) && hasMoment(editor.draft, name);
     if (taken) return setError(t.setlist.momentNameTaken);
     editor.dispatch({ type: 'rename-moment', from: momentName, to: name });
     onClose();

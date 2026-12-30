@@ -28,6 +28,11 @@ export interface SetlistItem {
 
 export interface SetlistDraft {
   readonly items: readonly SetlistItem[];
+  /**
+   * Os momentos de nome livre, na ordem, com os que ainda não têm música (BR75). Ausente quando não
+   * há nenhum e em respostas de servidores anteriores; lê-se com `draftMoments`.
+   */
+  readonly moments?: readonly string[] | undefined;
 }
 
 /** Revisão publicada e imutável (BR10). */

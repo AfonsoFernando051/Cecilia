@@ -60,6 +60,7 @@ Todos os RF abaixo são do lançamento, exceto onde indicado. Critérios são ve
 | RF58 | Manual do usuário | Na web (`/manual`, sem conta) e no app, a pessoa lê o manual por capítulos e baixa o PDF. Chega-se a ele pelo Início, pelo menu lateral, pelo Perfil e pela ajuda da apresentação (BR70) |
 | RF59 | Anotações da equipe por música | Na web e no app, quem edita o repertório anota para todos ou para uma função, muda e tira; salvar e publicar as levam aos músicos e à cópia offline. Quem está na escala naquela função vê a sua primeiro, em destaque. O link sem conta não as mostra (BR71, ADR-058) |
 | RF60 | Lembrete particular por música | No modo músico, a pessoa com conta escreve, muda e apaga um texto que só ela lê e que acompanha a música em qualquer lista; sem rede, lê o da cópia (BR72, ADR-058) |
+| RF61 | Momentos vazios no rascunho | No retiro e no casamento, "Adicionar momento" abre um momento sem música. O rascunho salvo reabre com os mesmos momentos, na mesma ordem. Eles não aparecem em nada que é publicado, e gravar por um app anterior não os apaga (BR75, ADR-059) |
 
 ## Requisitos não funcionais
 | ID | Requisito | Verificação proposta |

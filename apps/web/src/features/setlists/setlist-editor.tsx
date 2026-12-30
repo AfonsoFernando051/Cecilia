@@ -2,6 +2,8 @@
 
 import type { SongDetail } from '@missa/api-client';
 import {
+  draftMoments,
+  emptyMoments,
   hasNamedMoments,
   songThemeOfEvent,
   type EventType,
@@ -88,7 +90,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
 
   return (
     <div className="grid gap-5">
-      {draft.items.length === 0 && (
+      {draftMoments(draft).length === 0 && (
         <EmptyState title={t.setlist.emptyTitle} message={t.setlist.empty[eventType]} />
       )}
       {eventType === 'mass' && (
@@ -151,6 +153,7 @@ export function SetlistEditor({ editor, eventType, date, day, alone }: SetlistEd
         {server?.canPublish ? (
           <PublishDialog
             alone={alone}
+            leftOut={emptyMoments(draft)}
             nextRevision={(server.published?.number ?? 0) + 1}
             disabled={pending || draft.items.length === 0 || !editor.publicationOutdated}
             onConfirm={(key) => void editor.publish(key)}

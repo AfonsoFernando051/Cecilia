@@ -203,5 +203,8 @@ O usuário decidiu ligar o calendário do Brasil sem esperar a conferência no D
 ## Anotações por música (29/12/2026)
 O usuário pediu anotações como “entra só no refrão” e “nota longa no ofertório”, ligadas à escala. Escolheu ter as da equipe, dirigidas a uma função, e um lembrete particular (BR71, BR72, ADR-058). Escolhas de Claude ao implementar, ainda sem revisão do usuário: 200 e 500 letras; uma anotação por função; o lembrete ser da música, e não do evento; e as da equipe ficarem fora do link, do PDF e do PowerPoint.
 
+## Templates de momentos (29/12/2026)
+O usuário pediu templates de momentos para eventos como retiro e casamento, criados por qualquer pessoa e disponíveis a todos com aprovação de um moderador; templates também nos ensaios, inclusive de missa; e que o ensaio com template possa virar um evento do tipo usado. Substitui, em parte, a decisão de 07/12/2026 de que o retiro não tem lista pronta: os nomes continuam livres. Ele confirmou as cinco propostas da [especificação](TEMPLATES_DE_MOMENTOS.md): transformar o ensaio e criar um evento a partir dele; só criar quando o ensaio se repete, tem várias datas, já começou ou passou; autor visível só para a moderação; e o autor pode tirar do ar o próprio template. Escolha de Claude ao implementar a primeira etapa, ainda sem revisão do usuário: remover um momento leva junto as músicas dele, depois de perguntar.
+
 ## Ordem combinada
 Login próprio primeiro. Depois, aprovar a política offline e validar a mecânica com conteúdo fictício. Em paralelo, escolher a diocese piloto e obter a autorização da fonte litúrgica, antes de publicar conteúdo real.

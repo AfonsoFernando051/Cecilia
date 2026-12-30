@@ -1,6 +1,7 @@
 import type {
   Capability,
   MinistryEvent,
+  SetlistDraft,
   SetlistItem,
   SetlistRevision,
   SetlistVersionReference,
@@ -55,7 +56,7 @@ const published = (): SetlistVersionReference => ({ songId: 'song-1', publishabl
 
 class InMemorySetlists implements SetlistRepository {
   draftVersion = 1;
-  items: SetlistItem[] = [];
+  saved: SetlistDraft = { items: [] };
   readonly revisions: SetlistRevision[] = [];
   /** Os repertórios que o caso de uso pediu. */
   readonly asked = new Set<string>();
@@ -77,18 +78,18 @@ class InMemorySetlists implements SetlistRepository {
     this.asked.add(setlistId);
     return Promise.resolve({
       draftVersion: this.draftVersion,
-      draft: { items: canEdit ? this.items : [] },
+      draft: canEdit ? this.saved : { items: [] },
     });
   }
 
-  draftItems(setlistId: string): Promise<SetlistItem[]> {
+  draft(setlistId: string): Promise<SetlistDraft> {
     this.asked.add(setlistId);
-    return Promise.resolve(this.items);
+    return Promise.resolve(this.saved);
   }
 
-  replaceDraft(setlistId: string, items: readonly SetlistItem[]): Promise<void> {
+  replaceDraft(setlistId: string, draft: SetlistDraft): Promise<void> {
     this.asked.add(setlistId);
-    this.items = [...items];
+    this.saved = draft;
     this.draftVersion += 1;
     return Promise.resolve();
   }
@@ -175,7 +176,7 @@ describe('Setlists', () => {
   });
 
   const save = (items: readonly SetlistItem[], ifMatch = etagOf(setlists.draftVersion)) =>
-    useCase.saveDraft(COORDINATOR, event.id, ifMatch, items);
+    useCase.saveDraft(COORDINATOR, event.id, ifMatch, { items });
 
   it('shows a guest only what was published, without asking about the ministry (BR62)', async () => {
     await save([entrance]);
@@ -193,7 +194,7 @@ describe('Setlists', () => {
   describe('draft', () => {
     it('requires the version of the draft the person opened', async () => {
       expect(
-        await refusalOf(useCase.saveDraft(COORDINATOR, event.id, undefined, [entrance])),
+        await refusalOf(useCase.saveDraft(COORDINATOR, event.id, undefined, { items: [entrance] })),
       ).toEqual({
         kind: 'precondition-required',
         code: 'precondition-required',
@@ -207,7 +208,7 @@ describe('Setlists', () => {
         kind: 'precondition-failed',
         code: 'stale-draft',
       });
-      expect(setlists.items).toEqual([entrance]);
+      expect(setlists.saved.items).toEqual([entrance]);
     });
 
     it('saves the items and answers with the new version', async () => {
@@ -244,9 +245,9 @@ describe('Setlists', () => {
     });
 
     it('lets only people who manage setlists change the draft', async () => {
-      expect(await refusalOf(useCase.saveDraft(MUSICIAN, event.id, etagOf(1), [entrance]))).toEqual(
-        { kind: 'forbidden', code: undefined },
-      );
+      expect(
+        await refusalOf(useCase.saveDraft(MUSICIAN, event.id, etagOf(1), { items: [entrance] })),
+      ).toEqual({ kind: 'forbidden', code: undefined });
     });
 
     it('hides the draft from people who cannot edit it', async () => {
@@ -323,7 +324,69 @@ describe('Setlists', () => {
         kind: 'invalid',
         code: 'moment-name-not-allowed',
       });
-      expect(setlists.items).toEqual([]);
+      expect(setlists.saved.items).toEqual([]);
+    });
+  });
+
+  describe('moments without songs (BR75)', () => {
+    const adoration: SetlistItem = { ...entrance, moment: null, momentName: 'Adoração' };
+    const saveDraft = (draft: SetlistDraft) =>
+      useCase.saveDraft(COORDINATOR, event.id, etagOf(setlists.draftVersion), draft);
+
+    beforeEach(() => {
+      lookedUp = { ...event, type: 'wedding' };
+    });
+
+    it('keeps a draft that only has moments, but does not publish it', async () => {
+      const state = await saveDraft({ items: [], moments: ['Entrada', 'Alianças'] });
+
+      expect(state.draft).toEqual({ items: [], moments: ['Entrada', 'Alianças'] });
+      expect(await refusalOf(useCase.publish(COORDINATOR, event.id, 'key'))).toMatchObject({
+        code: 'empty-setlist',
+      });
+    });
+
+    it('publishes only the songs', async () => {
+      await saveDraft({ items: [adoration], moments: ['Entrada', 'Adoração'] });
+
+      const { published: revision } = await useCase.publish(COORDINATOR, event.id, 'key');
+
+      expect(revision?.items).toEqual([adoration]);
+      expect(revision).not.toHaveProperty('moments');
+    });
+
+    it('keeps the empty moments when an older client saves only the songs', async () => {
+      await saveDraft({ items: [], moments: ['Entrada', 'Alianças'] });
+
+      const state = await saveDraft({ items: [adoration] });
+
+      expect(state.draft.moments).toEqual(['Entrada', 'Alianças', 'Adoração']);
+    });
+
+    it('drops the moments the person removed', async () => {
+      await saveDraft({ items: [], moments: ['Entrada', 'Alianças'] });
+
+      const state = await saveDraft({ items: [], moments: [] });
+
+      expect(state.draft).toEqual({ items: [] });
+    });
+
+    it('refuses them in a mass and refuses a repeated name', async () => {
+      expect(await refusalOf(saveDraft({ items: [], moments: ['Envio', 'envio'] }))).toEqual({
+        kind: 'invalid',
+        code: 'split-moment',
+      });
+      lookedUp = event;
+      expect(await refusalOf(saveDraft({ items: [], moments: ['Envio'] }))).toEqual({
+        kind: 'invalid',
+        code: 'moment-name-not-allowed',
+      });
+    });
+
+    it('hides them from people who cannot edit the draft', async () => {
+      await saveDraft({ items: [], moments: ['Entrada'] });
+
+      expect((await useCase.state(MUSICIAN, event.id)).draft).toEqual({ items: [] });
     });
   });
 });

@@ -163,24 +163,24 @@ describe('checkMomentNames', () => {
   it.each(['retreat', 'wedding'] as const)(
     'accepts a %s with several songs in each moment',
     (type) => {
-      expect(checkMomentNames(type, draft.items)).toBeNull();
+      expect(checkMomentNames(type, draft)).toBeNull();
     },
   );
 
   it.each(['mass', 'rehearsal'] as const)('refuses free moment names in a %s', (type) => {
-    expect(checkMomentNames(type, draft.items)).toBe('moment-name-not-allowed');
+    expect(checkMomentNames(type, draft)).toBe('moment-name-not-allowed');
   });
 
   it.each(['retreat', 'wedding'] as const)('refuses liturgical moments in a %s', (type) => {
     const items = [{ ...item('a', null), moment: 'entrance' as const }];
 
-    expect(checkMomentNames(type, items)).toBe('liturgical-moment-not-allowed');
+    expect(checkMomentNames(type, { items })).toBe('liturgical-moment-not-allowed');
   });
 
   it('refuses a moment split in two places', () => {
     const items = [item('a', 'Louvor'), item('b', 'Envio'), item('c', 'louvor')];
 
-    expect(checkMomentNames('retreat', items)).toBe('split-moment');
+    expect(checkMomentNames('retreat', { items })).toBe('split-moment');
   });
 });
 

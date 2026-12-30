@@ -162,6 +162,68 @@ describe('SetlistSection of a retreat', () => {
   });
 });
 
+describe('SetlistSection with moments still without songs (BR75)', () => {
+  async function addEmpty(user: UserEvent, name: string) {
+    await user.type(screen.getByLabelText('Nome do novo momento'), name);
+    await user.click(screen.getByRole('button', { name: 'Adicionar momento' }));
+  }
+
+  it('saves the structure before any song is chosen, but does not publish it', async () => {
+    const { user, mock, eventId } = await openRetreat();
+
+    await addEmpty(user, 'Acolhida');
+    await addEmpty(user, 'Envio');
+
+    expect(moments()).toEqual(['Acolhida', 'Envio']);
+    expect(screen.getAllByText('Ainda sem música.')).toHaveLength(2);
+    expect(screen.queryByText(/Crie o primeiro momento/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Publicar repertório' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await screen.findByText('Rascunho salvo.');
+    expect((await mock.client.setlists.get(eventId)).draft).toEqual({
+      items: [],
+      moments: ['Acolhida', 'Envio'],
+    });
+  });
+
+  it('refuses the name of a moment that already exists, even without songs', async () => {
+    const { user } = await openRetreat();
+    await addEmpty(user, 'Envio');
+    await addEmpty(user, 'envio');
+
+    expect(screen.getByText('Já existe um momento com esse nome.')).toBeTruthy();
+    expect(moments()).toEqual(['Envio']);
+  });
+
+  it('removes an empty moment at once and asks before removing one with songs', async () => {
+    const { user } = await openRetreat();
+    await addMoment(user, 'Acolhida', 'Presença');
+    await addEmpty(user, 'Envio');
+
+    await user.click(screen.getByRole('button', { name: 'Remover o momento Envio' }));
+    expect(moments()).toEqual(['Acolhida']);
+
+    await user.click(screen.getByRole('button', { name: 'Remover o momento Acolhida' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Remover o momento Acolhida' });
+    expect(within(dialog).getByText('A música dele também sai do repertório.')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Remover' }));
+    expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
+  });
+
+  it('says which moments stay out when publishing', async () => {
+    const { user } = await openRetreat();
+    await addMoment(user, 'Acolhida', 'Presença');
+    await addEmpty(user, 'Envio');
+
+    await user.click(screen.getByRole('button', { name: 'Publicar repertório' }));
+
+    expect(await screen.findByText('Sem música, não será publicado: Envio.')).toBeTruthy();
+  });
+});
+
 describe('SetlistSection of a wedding (BR63)', () => {
   it('names the moments, with an example of the ceremony, and publishes them', async () => {
     const user = userEvent.setup();
