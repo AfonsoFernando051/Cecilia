@@ -13,7 +13,7 @@ import {
   type Segment,
   type Song,
 } from '@missa/chords';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { BassDiagramFigure, BassDiagrams } from './bass-diagrams';
 import { ChordDiagrams, DiagramFigure } from './chord-diagrams';
 
@@ -26,6 +26,8 @@ interface ChordSheetProps {
   readonly chordPreview?: boolean;
   /** Para quem a cifra é lida: no baixo, a nota dele fica em destaque em cada acorde (BR68). */
   readonly instrument?: ReadingInstrument;
+  /** Onde a cifra começa, para a rolagem automática do modo músico. */
+  readonly sheetRef?: Ref<HTMLDivElement>;
 }
 
 type LyricsLine = Extract<Line, { kind: 'lyrics' }>;
@@ -173,10 +175,15 @@ export function ChordSheet({
   fontSize,
   chordPreview = false,
   instrument = 'guitar',
+  sheetRef,
 }: ChordSheetProps) {
   const style = fontSize ? ({ '--sheet-font-size': `${fontSize}px` } as CSSProperties) : undefined;
   return (
-    <div className={showChords ? 'chord-sheet' : 'chord-sheet chords-hidden'} style={style}>
+    <div
+      ref={sheetRef}
+      className={showChords ? 'chord-sheet' : 'chord-sheet chords-hidden'}
+      style={style}
+    >
       {song.sections.map((section, sectionIndex) => (
         <div
           key={sectionIndex}

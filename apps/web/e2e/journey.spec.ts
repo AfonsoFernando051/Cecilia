@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
 import { chooseMinistry } from './choose-ministry';
+import { openKeyPanel } from './open-key-panel';
 
 async function expectAccessible(page: Page) {
   const violations = await axeViolations(page);
@@ -100,6 +101,7 @@ for (const { width, theme } of [
     await page.getByRole('link', { name: 'Abrir modo músico' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Caminho de Vigília' })).toBeVisible();
     await expect(page.getByText('Cópia baixada')).toBeVisible();
+    await openKeyPanel(page);
     await expect(page.getByLabel('Tom', { exact: true })).toHaveValue('E');
     // O nome do acorde também aparece nos desenhos acima da cifra.
     await expect(page.locator('.chord-sheet').getByText('B/D#', { exact: true })).toBeVisible();

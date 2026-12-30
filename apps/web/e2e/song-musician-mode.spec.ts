@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { useDemoClock } from './demo-clock';
 import { axeViolations } from './axe';
 import { openSong } from './open-song';
+import { openKeyPanel } from './open-key-panel';
 
 for (const width of [360, 390, 768, 1024, 1440]) {
   test(`plays a library song in musician mode at ${width}px`, async ({ page }) => {
@@ -30,6 +31,7 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     await expect(diagrams.getByRole('img', { name: /^D\/F#: / })).toBeVisible();
 
     // BR53: o acorde do tom soa por dois segundos e o botão volta sozinho.
+    await openKeyPanel(page);
     await stage.getByRole('button', { name: 'Dar o tom de Sol maior' }).click();
     await expect(stage.getByRole('button', { name: 'Parar o som' })).toBeVisible();
     await expect(stage.getByRole('button', { name: 'Dar o tom de Sol maior' })).toBeVisible();

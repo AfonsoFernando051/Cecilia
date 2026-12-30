@@ -41,6 +41,20 @@ export function notesForReader(
 }
 
 /**
+ * O que fica à vista antes da cifra e o que se abre a pedido: as da função da pessoa ou, sem
+ * nenhuma, a primeira da lista.
+ */
+export function foldNotes(
+  notes: readonly TeamNote[],
+  functions: readonly RosterFunction[],
+): { readonly shown: readonly ReaderNote[]; readonly folded: readonly ReaderNote[] } {
+  const ordered = notesForReader(notes, functions);
+  const own = ordered.filter(({ highlighted }) => highlighted).length;
+  const inSight = Math.max(own, 1);
+  return { shown: ordered.slice(0, inSight), folded: ordered.slice(inSight) };
+}
+
+/**
  * Um app anterior às anotações grava o item sem elas. Isso não é um pedido para apagar: ficam as
  * que estavam no mesmo item, se a música é a mesma. Para apagar, o app manda a lista vazia.
  */

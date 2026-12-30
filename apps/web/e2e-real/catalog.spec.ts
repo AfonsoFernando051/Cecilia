@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { changeCapo } from './capo';
 import { check } from './accessible';
+import { openKeyPanel } from '../e2e/open-key-panel';
 
 const PASSWORD = 'senha-do-teste-e2e';
 const SONG = 'Caminho de Teste';
@@ -89,7 +90,10 @@ for (const { width, theme } of [
     await expect(page.getByRole('heading', { level: 1, name: SONG })).toBeVisible();
     await expect(page.getByText(/Lendo do servidor/)).toHaveCount(0);
     await expect(page.getByText(/simulado/i)).toHaveCount(0);
+    await expect(page.getByText('Capo 2', { exact: true })).toBeVisible();
+    await openKeyPanel(page);
     await expect(page.getByText(adjustment)).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.locator('.chord-sheet').getByText('C', { exact: true })).toBeVisible();
     await check(page, 'musician', width);
 

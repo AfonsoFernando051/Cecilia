@@ -6,7 +6,7 @@ import {
   type AutoScrollController,
   type AutoScrollTarget,
 } from '@missa/app-core';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 
 /** No modo músico da web a página inteira rola; os controles ficam presos embaixo. */
 const page: AutoScrollTarget = {
@@ -14,18 +14,43 @@ const page: AutoScrollTarget = {
   atEnd: () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1,
 };
 
+/** Altura do cabeçalho preso no alto e um respiro: onde a primeira linha da cifra fica. */
+const SHEET_TOP = 72;
+
+/** Leva o começo da cifra ao alto da tela, sem voltar quem já está no meio dela. */
+function skipToSheet(sheet: Element | null) {
+  const above = sheet ? sheet.getBoundingClientRect().top - SHEET_TOP : 0;
+  if (above > 0) window.scrollBy(0, above);
+}
+
 /** Teclas com que a pessoa rola a página por conta própria. */
 const SCROLL_KEYS = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
 
 /**
  * Rolagem automática da página (BR38). A pessoa que rola com a roda, o dedo ou o teclado
  * retoma a leitura: a rolagem para. Com o dedo na tela a rolagem espera, e um toque (no modo
- * foco, por exemplo) a deixa seguir. Teclas sobre um controle acionam o controle.
+ * foco, por exemplo) a deixa seguir. Teclas sobre um controle acionam o controle. Ligada antes
+ * da cifra, começa nela; outra música abre no topo.
  */
-export function usePageAutoScroll(resetKey: string): AutoScrollController {
+export function usePageAutoScroll(
+  resetKey: string,
+  sheet: RefObject<Element | null>,
+): AutoScrollController {
   const { autoScrollSpeed, fontSize } = usePreferences();
   const scroll = useAutoScroll({ target: page, level: autoScrollSpeed, fontSize, resetKey });
-  const { active, stop, hold, release } = scroll;
+  const { active, stop, hold, release, toggle: toggleScroll } = scroll;
+
+  const song = useRef(resetKey);
+  useEffect(() => {
+    if (song.current === resetKey) return;
+    song.current = resetKey;
+    if (window.scrollY > 0) window.scrollBy(0, -window.scrollY);
+  }, [resetKey]);
+
+  const toggle = useCallback(() => {
+    if (!active) skipToSheet(sheet.current);
+    toggleScroll();
+  }, [active, sheet, toggleScroll]);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -68,5 +93,5 @@ export function usePageAutoScroll(resetKey: string): AutoScrollController {
     };
   }, [active, stop, hold, release]);
 
-  return scroll;
+  return { ...scroll, toggle };
 }

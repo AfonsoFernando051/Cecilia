@@ -35,6 +35,7 @@ export {
   type ReadingInstrument,
   type ReadingInstrumentStore,
 } from './preferences/reading-instrument';
+export type { ChoiceStore } from './preferences/choice-store';
 export {
   validateSongSubmission,
   validateVersionProposal,

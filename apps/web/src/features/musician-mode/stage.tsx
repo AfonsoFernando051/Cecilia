@@ -2,6 +2,7 @@
 
 import {
   AUTO_SCROLL_SPEEDS,
+  isBass,
   READING_INSTRUMENTS,
   useMessages,
   usePreferences,
@@ -25,13 +26,14 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { KeyStepper } from '../../components/key-stepper';
+import { useId, useState, type ReactNode } from 'react';
 import { Button, ButtonLink, buttonVariants } from '../../components/ui/button';
+import { cn } from '../../lib/utils';
 import { tunerPath } from '../tuner/back-path';
 import { tunerEnabled } from '../tuner/tuner-enabled';
 import { Choices } from '../warmup/choices';
 import { useFullscreen } from './use-fullscreen';
+import { useStagePanel } from './use-stage-panel';
 
 /** Palco do modo músico: tema próprio, sem mudar o tema do app. */
 export function Stage({ children }: { children: ReactNode }) {
@@ -40,7 +42,7 @@ export function Stage({ children }: { children: ReactNode }) {
     <div
       data-testid="stage"
       data-canvas={stageTheme}
-      className={`${stageTheme} flex min-h-dvh flex-col bg-background text-foreground`}
+      className={`${stageTheme} stage flex min-h-dvh flex-col bg-background text-foreground`}
     >
       {children}
     </div>
@@ -94,27 +96,30 @@ interface StageHeaderProps {
   /** Para onde o "Voltar" do afinador leva. */
   readonly tunerBackTo: string;
   readonly focused: boolean;
-  /** Ajustes de leitura, ao lado do afinador. */
+  /** Escrever o lembrete particular desta música (BR72). */
+  readonly note: ReactNode;
+  /** Ajustes de leitura, na ponta. */
   readonly settings: ReactNode;
 }
 
-export function StageHeader({ exit, summary, tunerBackTo, focused, settings }: StageHeaderProps) {
+export function StageHeader({
+  exit,
+  summary,
+  tunerBackTo,
+  focused,
+  note,
+  settings,
+}: StageHeaderProps) {
   const t = useMessages();
-  const preferences = usePreferences();
-  const fullscreen = useFullscreen();
-  const otherTheme = preferences.stageTheme === 'dark' ? 'light' : 'dark';
-  const ThemeIcon = otherTheme === 'light' ? Sun : Moon;
-
   return (
-    <header className="sticky top-0 z-10 border-b bg-background px-4 py-2">
-      <div className="mx-auto flex max-w-4xl items-center justify-between gap-2">
+    <header className="sticky top-0 z-20 border-b bg-background px-2 py-1.5 md:px-4">
+      <div className="mx-auto flex max-w-4xl items-center gap-1">
         {exit}
-        {summary ?? <div />}
-        {focused ? (
-          <div />
-        ) : (
+        <div className="min-w-0 flex-1">{summary}</div>
+        {!focused && (
           <div className="flex items-center">
-            {settings}
+            {/* Primeiro: aparece quando os lembretes chegam, sem empurrar os outros. */}
+            {note}
             {/* Documento inteiro: sem rede, o service worker entrega o afinador guardado. */}
             {tunerEnabled() && (
               <a
@@ -125,28 +130,7 @@ export function StageHeader({ exit, summary, tunerBackTo, focused, settings }: S
                 <AudioLines aria-hidden strokeWidth={1.75} />
               </a>
             )}
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={otherTheme === 'light' ? t.musician.lightTheme : t.musician.darkTheme}
-              onClick={() => preferences.setStageTheme(otherTheme)}
-            >
-              <ThemeIcon aria-hidden strokeWidth={1.75} />
-            </Button>
-            {fullscreen.supported && (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={fullscreen.active ? t.musician.exitFullScreen : t.musician.fullScreen}
-                onClick={fullscreen.toggle}
-              >
-                {fullscreen.active ? (
-                  <Minimize aria-hidden strokeWidth={1.75} />
-                ) : (
-                  <Maximize aria-hidden strokeWidth={1.75} />
-                )}
-              </Button>
-            )}
+            {settings}
           </div>
         )}
       </div>
@@ -154,11 +138,41 @@ export function StageHeader({ exit, summary, tunerBackTo, focused, settings }: S
   );
 }
 
+/** O título da música e, no Modo Baixo, para que baixo a cifra está escrita. */
+export function StageTitle({
+  title,
+  capo,
+  lyricsOnly = false,
+  children,
+}: {
+  readonly title: string;
+  /** O capotraste da leitura: com o controle no painel do tom, quem toca precisa vê-lo aqui. */
+  readonly capo: number;
+  readonly lyricsOnly?: boolean;
+  /** Selos da música. */
+  readonly children?: ReactNode;
+}) {
+  const t = useMessages();
+  const { instrument } = usePreferences();
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h1 className="stage-title">{title}</h1>
+      {children}
+      {!lyricsOnly && isBass(instrument) && (
+        <span className="ms-auto text-sm text-muted-foreground">
+          {t.musician.instruments[instrument]}
+        </span>
+      )}
+      {!lyricsOnly && !isBass(instrument) && capo > 0 && (
+        <span className="badge ms-auto">{t.capo.short(capo)}</span>
+      )}
+    </div>
+  );
+}
+
 interface StageControlsProps {
-  readonly displayKey: string;
-  /** Tom de referência do seletor: o do evento no repertório, o original na música avulsa. */
-  readonly referenceKey: string;
-  readonly onKeyChange: (key: string) => void;
+  /** O botão "Tom", com o painel dele. */
+  readonly keyPanel: ReactNode;
   readonly onFocus: () => void;
   /** Rolagem automática da página, ligada só pela pessoa (BR38). */
   readonly autoScroll: AutoScrollController;
@@ -170,35 +184,20 @@ interface StageControlsProps {
     readonly previous: () => void;
     readonly next: () => void;
   };
-  /** Aviso do tom pessoal, acima da barra. */
-  readonly notice?: ReactNode;
 }
 
 /**
- * Barra de controles da leitura numa linha (design de 16/12/2026): anterior, tom, fonte,
- * rolagem, foco e próxima. Os interruptores ficam em "Ajustes de leitura", no alto; em telas
- * estreitas, também a fonte, a velocidade e o modo foco, e a barra fica como a do app.
+ * Barra de controles da leitura numa linha: anterior, tom, rolagem e próxima; na tela larga,
+ * também fonte, velocidade e foco, que nas outras ficam em "Ajustes de leitura". Com o celular
+ * deitado ela vira uma coluna à direita, e a cifra fica com a altura da tela.
  */
-export function StageControls({
-  displayKey,
-  referenceKey,
-  onKeyChange,
-  onFocus,
-  autoScroll,
-  navigation,
-  notice,
-}: StageControlsProps) {
+export function StageControls({ keyPanel, onFocus, autoScroll, navigation }: StageControlsProps) {
   const t = useMessages();
   const preferences = usePreferences();
   const controls = (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-2 gap-y-2 md:gap-x-3">
-      <KeyStepper
-        label={t.musician.key}
-        value={displayKey}
-        originalKey={referenceKey}
-        onChange={onKeyChange}
-      />
-      <div className="flex items-center gap-1 max-md:hidden">
+    <div className="flex min-w-0 flex-1 items-center justify-center gap-2 md:gap-3 short:w-full short:flex-none short:flex-col">
+      {keyPanel}
+      <div className="flex items-center gap-1 max-md:hidden short:hidden">
         <Button
           variant="outline"
           size="icon"
@@ -217,41 +216,44 @@ export function StageControls({
         </Button>
       </div>
       {autoScroll.available && (
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <ScrollToggle autoScroll={autoScroll} />
-          <div className="max-md:hidden">
+        <div className="stage-scroll">
+          <ScrollToggle
+            autoScroll={autoScroll}
+            className="max-md:w-full short:h-14 short:w-full short:flex-col short:gap-0.5 short:px-0 short:text-sm"
+          />
+          <div className="max-md:hidden short:hidden">
             <ScrollSpeed />
           </div>
         </div>
       )}
-      <Button variant="ghost" className="max-md:hidden" onClick={onFocus}>
+      <Button variant="ghost" className="max-md:hidden short:hidden" onClick={onFocus}>
         <Scan aria-hidden strokeWidth={1.75} />
         {t.musician.focusMode}
       </Button>
     </div>
   );
+  const step = 'max-sm:w-11 max-sm:px-0 short:h-14 short:w-full short:px-0';
+  const stepLabel = 'max-sm:sr-only short:sr-only';
   return (
-    <footer className="sticky bottom-0 border-t bg-background px-4 py-3">
-      <div className="mx-auto grid max-w-6xl gap-2">
-        {notice}
+    <footer className="stage-controls">
+      <div className="mx-auto w-full max-w-6xl short:h-full">
         {navigation ? (
-          <nav aria-label={navigation.label} className="flex items-center gap-2 md:gap-3">
+          <nav
+            aria-label={navigation.label}
+            className="flex items-center gap-2 md:gap-3 short:h-full short:flex-col short:justify-between"
+          >
             <Button
               variant="outline"
               disabled={navigation.isFirst}
-              className="max-sm:w-11 max-sm:px-0"
+              className={step}
               onClick={navigation.previous}
             >
               <ChevronLeft aria-hidden strokeWidth={1.75} />
-              <span className="max-sm:sr-only">{t.musician.previous}</span>
+              <span className={stepLabel}>{t.musician.previous}</span>
             </Button>
             {controls}
-            <Button
-              className="max-sm:w-11 max-sm:px-0"
-              disabled={navigation.isLast}
-              onClick={navigation.next}
-            >
-              <span className="max-sm:sr-only">{t.musician.next}</span>
+            <Button className={step} disabled={navigation.isLast} onClick={navigation.next}>
+              <span className={stepLabel}>{t.musician.next}</span>
               <ChevronRight aria-hidden strokeWidth={1.75} />
             </Button>
           </nav>
@@ -264,13 +266,19 @@ export function StageControls({
 }
 
 /** Liga e pausa a rolagem automática (BR38). */
-function ScrollToggle({ autoScroll }: { readonly autoScroll: AutoScrollController }) {
+function ScrollToggle({
+  autoScroll,
+  className,
+}: {
+  readonly autoScroll: AutoScrollController;
+  readonly className?: string;
+}) {
   const t = useMessages();
   const Icon = autoScroll.active ? Pause : Play;
   return (
     <Button
       variant={autoScroll.active ? 'default' : 'outline'}
-      className="max-md:px-3"
+      className={cn('max-md:px-3', className)}
       aria-label={autoScroll.active ? t.musician.pauseAutoScroll : t.musician.startAutoScroll}
       onClick={autoScroll.toggle}
     >
@@ -331,19 +339,7 @@ export function ReadingSettings({
   const t = useMessages();
   const preferences = usePreferences();
   const [open, setOpen] = useState(false);
-  const panelId = useId();
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    root.current?.querySelector<HTMLInputElement>('input')?.focus();
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, [open]);
+  const panel = useStagePanel({ open, onOpenChange: setOpen });
 
   const hintId = useId();
   const option = (
@@ -372,37 +368,24 @@ export function ReadingSettings({
   );
 
   return (
-    <div
-      ref={root}
-      className="relative"
-      onKeyDown={(event) => {
-        if (open && event.key === 'Escape') {
-          event.stopPropagation();
-          setOpen(false);
-          button.current?.focus();
-        }
-      }}
-    >
+    <div ref={panel.root} className="relative" onKeyDown={panel.onKeyDown}>
       <Button
-        ref={button}
+        {...panel.trigger}
         variant="ghost"
         size="icon"
         aria-label={t.musician.readingSettings}
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={() => setOpen((current) => !current)}
       >
         <Settings aria-hidden strokeWidth={1.75} />
       </Button>
       {open && (
         <div
-          id={panelId}
+          id={panel.panelId}
           role="group"
           aria-label={t.musician.readingSettings}
-          className="absolute top-full right-0 z-30 mt-2 grid max-h-[calc(100dvh-5rem)] w-80 max-md:fixed max-md:inset-x-4 max-md:top-16 max-md:mt-0 max-md:w-auto gap-1 overflow-y-auto rounded-2xl border border-border bg-card p-4 text-foreground shadow-lg"
+          className="stage-drop grid gap-1"
         >
           {/* Em telas estreitas a barra de baixo fica só com o essencial; o resto vem para cá. */}
-          <div className="grid gap-2 border-b border-border pb-3 md:hidden">
+          <div className="grid gap-2 border-b border-border pb-3 md:hidden short:grid">
             <div className="flex min-h-11 items-center justify-between gap-3">
               <span>{t.musician.fontSize}</span>
               <div className="flex items-center gap-1">
@@ -461,9 +444,10 @@ export function ReadingSettings({
             onRehearsingChange,
             t.musician.rehearsalHint,
           )}
+          <StageLook />
           <Button
             variant="secondary"
-            className="mt-2 md:hidden"
+            className="mt-1 md:hidden short:inline-flex"
             onClick={() => {
               setOpen(false);
               onFocus();
@@ -473,6 +457,30 @@ export function ReadingSettings({
             {t.musician.enterFocus}
           </Button>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Claro ou escuro e a tela cheia: mudam pouco, e no cabeçalho tomavam o lugar da música. */
+function StageLook() {
+  const t = useMessages().musician;
+  const { stageTheme, setStageTheme } = usePreferences();
+  const fullscreen = useFullscreen();
+  const otherTheme = stageTheme === 'dark' ? 'light' : 'dark';
+  const ThemeIcon = otherTheme === 'light' ? Sun : Moon;
+  const ScreenIcon = fullscreen.active ? Minimize : Maximize;
+  return (
+    <div className="mt-2 grid gap-2">
+      <Button variant="outline" onClick={() => setStageTheme(otherTheme)}>
+        <ThemeIcon aria-hidden strokeWidth={1.75} />
+        {otherTheme === 'light' ? t.lightTheme : t.darkTheme}
+      </Button>
+      {fullscreen.supported && (
+        <Button variant="outline" onClick={fullscreen.toggle}>
+          <ScreenIcon aria-hidden strokeWidth={1.75} />
+          {fullscreen.active ? t.exitFullScreen : t.fullScreen}
+        </Button>
       )}
     </div>
   );

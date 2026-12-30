@@ -4,6 +4,7 @@ import type { ApiClient, DeviceSubscription, PushConfig, PushPlatform } from '@m
 import type { PcmBlock } from '@missa/chords';
 import type { OfflineStore } from '@missa/sync';
 import { createContext, use, type ReactNode } from 'react';
+import type { ChoiceStore } from '../preferences/choice-store';
 import type { ReadingInstrumentStore } from '../preferences/reading-instrument';
 import type { ApiMode } from './api-mode';
 import { type Messages, interfaceMessages } from '@missa/i18n';
@@ -174,6 +175,8 @@ export interface PlatformServices {
   readonly pushDevice?: PushDevice | undefined;
   /** Instrumento de quem lê, neste aparelho. Sem ela, a escolha vale enquanto o app estiver aberto. */
   readonly readingInstrument?: ReadingInstrumentStore | undefined;
+  /** Se os desenhos dos acordes aparecem, neste aparelho. Sem ela, vale enquanto o app estiver aberto. */
+  readonly chordDiagrams?: ChoiceStore<boolean> | undefined;
 }
 
 const ServicesContext = createContext<PlatformServices | null>(null);
@@ -211,6 +214,7 @@ export const useFrames = () => useServices().frames;
 export const useAppVisibility = () => useServices().appVisibility;
 export const usePushDevice = () => useServices().pushDevice;
 export const useReadingInstrumentStore = () => useServices().readingInstrument;
+export const useChordDiagramsStore = () => useServices().chordDiagrams;
 
 export function useMessages(): Messages {
   // Sem provedor, como num componente de apresentação mostrado sozinho, vale o português.

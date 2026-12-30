@@ -25,6 +25,7 @@ import {
   tamperDownloads,
   tamperedDownloads,
 } from './network';
+import { openKeyPanel } from '../e2e/open-key-panel';
 
 const EVENT = 'Missa do aceite';
 const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000;
@@ -77,6 +78,7 @@ test('a downloaded setlist opens after restarting the browser with no network (D
     await expect(offline.getByRole('heading', { level: 1, name: SONG })).toBeVisible();
     await expect(offline.getByText('Cópia baixada')).toBeVisible();
     const openedAt = offline.url();
+    await openKeyPanel(offline);
     await offline.getByRole('button', { name: 'Subir meio tom' }).click();
     await expect(offline.getByText(/Tom pessoal/)).toBeVisible();
     await offline.getByRole('link', { name: 'Sair do modo músico' }).click();

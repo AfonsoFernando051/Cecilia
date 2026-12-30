@@ -254,11 +254,11 @@ export const ptBRManual: {
         },
         {
           title: 'Cantar no tom certo',
-          text: '“Dar o tom” toca o acorde do tom, para entrar à capela. “Tom para a minha voz” sugere os tons em que a melodia cabe na sua voz.',
+          text: '“Dar o tom” toca o acorde do tom, para entrar à capela. “Tom para a minha voz” sugere os tons em que a melodia cabe na sua voz. No navegador, os dois e o capotraste ficam no botão “Tom”.',
         },
         {
           title: 'Ler e fazer anotações',
-          text: 'As anotações da equipe aparecem acima da cifra. A da sua função na escala vem primeiro, em “Para você”. Para um lembrete que só você lê, toque em “Anotar para mim”: ele acompanha a música em qualquer repertório ou playlist. Escrever e mudar pedem internet.',
+          text: 'As anotações da equipe aparecem acima da cifra. A da sua função na escala vem primeiro, em “Para você”; no navegador, as outras abrem num toque. Para um lembrete que só você lê, toque em “Anotar para mim”, que no navegador é o lápis do alto: ele acompanha a música em qualquer repertório ou playlist. Escrever e mudar pedem internet.',
         },
         {
           title: 'Tocar baixo',

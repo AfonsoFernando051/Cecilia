@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLocation } from '../../test/next-navigation';
 import { fakeFrames, fakePage } from '../../test/fake-page-scroll';
+import { keyButton, openKeyPanel } from '../../test/open-key-panel';
 import { renderApp } from '../../test/render-app';
 import { chordDiagramsRegion, inChordSheet } from '../../test/chord-sheet-queries';
 import { linkSong, YOUTUBE } from '../../test/linked-songs';
@@ -31,7 +32,7 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
     await open();
 
     expect(await title('Luz da Manhã')).toBeTruthy();
-    expect((screen.getByLabelText('Tom') as HTMLSelectElement).value).toBe('G');
+    expect((await keyButton()).textContent).toBe('Tom G');
     expect(inChordSheet().getByText('D/F#')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Anterior' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Próxima' })).toBeNull();
@@ -52,6 +53,7 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
     const { user, mock } = await open();
     await title('Luz da Manhã');
 
+    await openKeyPanel(user);
     await user.selectOptions(screen.getByLabelText('Tom'), 'A');
 
     expect(inChordSheet().getByText('E/G#')).toBeTruthy();
@@ -72,6 +74,7 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
       </NotePlayerProvider>,
     );
     await title('Luz da Manhã');
+    await openKeyPanel(user);
     await user.selectOptions(screen.getByLabelText('Tom'), 'A');
 
     await user.click(screen.getByRole('button', { name: 'Dar o tom de Lá maior' }));
@@ -83,6 +86,7 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
   it('names the key that sounds with the accidental on the screen', async () => {
     const { user } = await open();
     await title('Luz da Manhã');
+    await openKeyPanel(user);
     await user.selectOptions(screen.getByLabelText('Tom'), 'Ab');
 
     expect(screen.getByRole('button', { name: 'Dar o tom de Lá bemol maior' })).toBeTruthy();
@@ -145,6 +149,7 @@ describe('SongMusicianScreen (BR28, RF32)', () => {
 
     expect(stage()?.className).toContain('dark');
     const appTheme = document.documentElement.className;
+    await user.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     await user.click(screen.getByRole('button', { name: 'Usar tema claro' }));
 
     expect(stage()?.className).toContain('light');

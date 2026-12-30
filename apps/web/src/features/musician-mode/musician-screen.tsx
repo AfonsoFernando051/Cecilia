@@ -21,7 +21,7 @@ import {
   useMessages,
   sheetKey,
 } from '@missa/app-core';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   FocusControls,
   ReadingSettings,
@@ -29,16 +29,19 @@ import {
   StageControls,
   StageExit,
   StageHeader,
+  StageTitle,
 } from './stage';
 import { useItemNavigation } from './use-item-navigation';
 import { usePageAutoScroll } from './use-page-auto-scroll';
 import { useWakeLock } from '../wake-lock/use-wake-lock';
 import { ListenLinks } from '../../components/listen-links';
-import { TeamNoteList } from '../../components/team-note-list';
+import { ChordDiagramsRow } from './chord-diagrams-row';
 import { GiveKey } from './give-key';
 import { KeyForMyVoice } from './key-for-my-voice';
-import { PersonalNote } from './personal-note';
+import { KeyPanel } from './key-panel';
+import { PersonalNoteEditor } from './personal-note';
 import { ReadingCapo } from './reading-capo';
+import { SongNotes } from './song-notes';
 import { playPath } from './play-path';
 
 const LOCAL_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -258,29 +261,19 @@ function SimulatedOffline() {
   );
 }
 
-function StatusBar({ place, setlist }: { place: Place; setlist: ReadySetlist }) {
+/** O que pede atenção na cópia deste aparelho; sem nada a dizer, não toma espaço. */
+function CopyStatus({ place, setlist }: { place: Place; setlist: ReadySetlist }) {
   const t = useMessages();
   const demo = useApiMode() === 'demo';
   const downloads = useDownloads();
-  const { manifest }: PlayableRevision = setlist.revision;
   // Só o que pode ter cópia no aparelho a renova; o compartilhado é lido a cada abertura.
   const download =
     place.kind === 'shared' ? null : () => void downloads.download(place.id, place.kind);
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-      {place.kind === 'playlist' && (
-        <span className="badge">{t.playlists.musician.playlistTag}</span>
-      )}
-      {place.kind === 'shared' && <span className="badge">{t.sharedSetlist.musicianTag}</span>}
-      {/* Numa linha só: com o espaço da grade entre os dois, sobrava um vão antes do ponto. */}
-      <span>
-        <span>{manifest.eventTitle}</span> · <span>{t.musician.revision(manifest.revision)}</span>
-      </span>
+    <div className="flex flex-wrap items-center gap-2 text-sm empty:hidden">
       {/* Ler do servidor é o normal e não tem selo; a cópia baixada, sim. */}
-      {setlist.source === 'local' ? (
+      {setlist.source === 'local' && (
         <span className="badge badge-success">{t.musician.localCopy}</span>
-      ) : (
-        demo && <span className="badge">{t.musician.readingSimulated}</span>
       )}
       {demo && <SimulatedOffline />}
       {setlist.copyExpired && download && (
@@ -295,6 +288,28 @@ function StatusBar({ place, setlist }: { place: Place; setlist: ReadySetlist }) 
         <Button variant="outline" size="sm" onClick={download}>
           {t.musician.updateRevision}
         </Button>
+      )}
+    </div>
+  );
+}
+
+/** De onde vem a cifra, depois dela: quem toca já sabe onde está. */
+function SheetOrigin({ place, setlist }: { place: Place; setlist: ReadySetlist }) {
+  const t = useMessages();
+  const demo = useApiMode() === 'demo';
+  const { manifest }: PlayableRevision = setlist.revision;
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3 text-sm text-muted-foreground">
+      {place.kind === 'playlist' && (
+        <span className="badge">{t.playlists.musician.playlistTag}</span>
+      )}
+      {place.kind === 'shared' && <span className="badge">{t.sharedSetlist.musicianTag}</span>}
+      {/* Numa linha só: com o espaço da grade entre os dois, sobrava um vão antes do ponto. */}
+      <span>
+        <span>{manifest.eventTitle}</span> · <span>{t.musician.revision(manifest.revision)}</span>
+      </span>
+      {demo && setlist.source !== 'local' && (
+        <span className="badge">{t.musician.readingSimulated}</span>
       )}
     </div>
   );
@@ -322,7 +337,8 @@ function Player({
   const preferences = usePreferences();
   const [focused, setFocused] = useState(false);
   // Outra música começa parada, no topo da leitura (BR38).
-  const autoScroll = usePageAutoScroll(String(navigation.index));
+  const sheet = useRef<HTMLDivElement>(null);
+  const autoScroll = usePageAutoScroll(String(navigation.index), sheet);
   const item = manifest.items[navigation.index];
   if (!item) return null;
 
@@ -355,17 +371,21 @@ function Player({
         }
         // Posição e momento litúrgico ficam sempre visíveis (design).
         summary={
-          <div className="min-w-0 text-center" aria-live="polite">
-            <p className="font-mono text-base font-bold">
+          <p className="truncate text-sm text-muted-foreground" aria-live="polite">
+            <strong className="text-foreground">
               {t.musician.position(position, manifest.items.length)}
-            </p>
+            </strong>
             {momentTitle(item, t.moments) && (
-              <p className="rubric">{momentTitle(item, t.moments)}</p>
+              <>
+                {' · '}
+                <span>{momentTitle(item, t.moments)}</span>
+              </>
             )}
-          </div>
+          </p>
         }
         tunerBackTo={hereHref(place, position)}
         focused={focused}
+        note={<PersonalNoteEditor key={`note:${item.itemKey}`} songId={item.songId} />}
         settings={
           <ReadingSettings
             rehearsing={rehearsing}
@@ -377,38 +397,24 @@ function Player({
       />
       <main
         id="content"
-        className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-4 px-4 py-5"
+        className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-2 px-4 py-3"
       >
-        <h1>{item.songTitle}</h1>
-        {!focused && <StatusBar place={place} setlist={setlist} />}
+        <StageTitle title={item.songTitle} capo={capo} />
+        {!focused && <CopyStatus place={place} setlist={setlist} />}
         {chosenMissing && navigation.isFirst && (
           <p role="status" className="notice notice-warning">
             {setlist.source === 'local' ? t.musician.songNotInCopy : t.musician.songNotInSetlist}
           </p>
         )}
-        {!focused && (
-          <div className="flex flex-wrap items-end gap-3">
-            <ReadingCapo soundKey={display.key} value={capo} onChange={setReadingCapo} />
-            <GiveKey soundKey={display.key} />
-            <KeyForMyVoice
-              versionId={item.songVersionId}
-              originalKey={item.originalKey}
-              currentKey={display.key}
-              melody={item.melody}
-              onUse={(key) =>
-                preferences.setPersonalKey(preferenceKey, key === item.eventKey ? null : key)
-              }
-            />
-          </div>
-        )}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
-        <TeamNoteList notes={item.notes ?? []} ownFunctions={manifest.ownFunctions} />
-        <PersonalNote
-          key={`note:${item.itemKey}`}
+        <SongNotes
+          key={`notes:${item.itemKey}`}
+          notes={item.notes}
+          ownFunctions={manifest.ownFunctions}
           songId={item.songId}
           kept={item.personalNote}
-          readOnly={focused}
         />
+        {!focused && <ChordDiagramsRow />}
         <TransposedChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}
@@ -419,16 +425,59 @@ function Player({
           showRiffs={preferences.showRiffs}
           fontSize={preferences.fontSize}
           chordPreview
+          sheetRef={sheet}
         />
+        {!focused && <SheetOrigin place={place} setlist={setlist} />}
       </main>
       {focused ? (
         <FocusControls autoScroll={autoScroll} onShowControls={() => setFocused(false)} />
       ) : (
         <StageControls
-          displayKey={display.key}
-          referenceKey={item.eventKey}
-          onKeyChange={(key) =>
-            preferences.setPersonalKey(preferenceKey, key === item.eventKey ? null : key)
+          keyPanel={
+            <KeyPanel
+              key={`key:${item.itemKey}`}
+              displayKey={display.key}
+              referenceKey={item.eventKey}
+              onKeyChange={(key) =>
+                preferences.setPersonalKey(preferenceKey, key === item.eventKey ? null : key)
+              }
+              notice={
+                display.source === 'personal' && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="badge badge-warning">
+                      {playlist
+                        ? item.capo === undefined
+                          ? t.musician.songOriginalKey(item.eventKey)
+                          : t.capo.savedKey(item.eventKey)
+                        : t.musician.personalKey(item.eventKey)}
+                    </span>
+                    <Button
+                      variant="link"
+                      size="sm"
+                      onClick={() => preferences.setPersonalKey(preferenceKey, null)}
+                    >
+                      {playlist
+                        ? item.capo === undefined
+                          ? t.musician.backToOriginalKey
+                          : t.capo.reset
+                        : t.musician.backToEventKey}
+                    </Button>
+                  </div>
+                )
+              }
+            >
+              <ReadingCapo soundKey={display.key} value={capo} onChange={setReadingCapo} />
+              <GiveKey soundKey={display.key} />
+              <KeyForMyVoice
+                versionId={item.songVersionId}
+                originalKey={item.originalKey}
+                currentKey={display.key}
+                melody={item.melody}
+                onUse={(key) =>
+                  preferences.setPersonalKey(preferenceKey, key === item.eventKey ? null : key)
+                }
+              />
+            </KeyPanel>
           }
           onFocus={() => setFocused(true)}
           autoScroll={autoScroll}
@@ -439,30 +488,6 @@ function Player({
             previous: navigation.previous,
             next: navigation.next,
           }}
-          notice={
-            display.source === 'personal' && (
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <span className="badge badge-warning">
-                  {playlist
-                    ? item.capo === undefined
-                      ? t.musician.songOriginalKey(item.eventKey)
-                      : t.capo.savedKey(item.eventKey)
-                    : t.musician.personalKey(item.eventKey)}
-                </span>
-                <Button
-                  variant="link"
-                  size="sm"
-                  onClick={() => preferences.setPersonalKey(preferenceKey, null)}
-                >
-                  {playlist
-                    ? item.capo === undefined
-                      ? t.musician.backToOriginalKey
-                      : t.capo.reset
-                    : t.musician.backToEventKey}
-                </Button>
-              </div>
-            )
-          }
         />
       )}
     </Stage>

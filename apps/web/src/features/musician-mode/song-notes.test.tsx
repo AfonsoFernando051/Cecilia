@@ -12,17 +12,19 @@ const title = () => screen.findByRole('heading', { level: 1, name: 'Luz da Manh�
 
 describe('notes in the musician mode (BR71, BR72)', () => {
   it('shows every team note, with the one for what the person does first', async () => {
+    const user = userEvent.setup();
     await renderApp(<MusicianScreen eventId={events.sundayMass} />, {
       userId: users.bruno,
       setup: publishTeamNotes,
     });
     await title();
+    await user.click(screen.getByRole('button', { name: 'Mais 1 anotação' }));
 
     const notes = within(screen.getByRole('list', { name: 'Anotações da equipe' }))
       .getAllByRole('listitem')
       .map((note) => note.textContent);
 
-    expect(notes).toEqual(['Para vocêViolão: entra só no refrão', 'Todos: começa à capela']);
+    expect(notes).toEqual(['Para você · Violão: entra só no refrão', 'Todos: começa à capela']);
   });
 
   it('writes a personal note that follows the song to another place', async () => {

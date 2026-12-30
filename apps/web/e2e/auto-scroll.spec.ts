@@ -7,12 +7,15 @@ import { chooseMinistry } from './choose-ministry';
 
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 
-for (const width of [360, 1440]) {
+for (const { width, height } of [
+  { width: 360, height: 420 },
+  { width: 1440, height: 560 },
+]) {
   test(`scrolls the chord sheet on its own after the person turns it on at ${width}px`, async ({
     page,
   }) => {
     // Tela baixa: a cifra precisa passar da altura da janela para haver o que rolar.
-    await page.setViewportSize({ width, height: 560 });
+    await page.setViewportSize({ width, height });
     await useDemoClock(page);
     await page.goto('/sign-in');
     await page.getByRole('button', { name: /Bruno/ }).click();
@@ -66,6 +69,8 @@ for (const width of [360, 1440]) {
     }).toPass({ timeout: 5_000 });
 
     // Outra música começa parada.
+    // De volta ao alto, para ainda haver o que rolar.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await start.click();
     await expect(pause).toBeVisible();
     await stage.getByRole('button', { name: 'Próxima' }).click();
@@ -80,7 +85,7 @@ for (const width of [360, 1440]) {
 }
 
 test.describe('on a touch screen', () => {
-  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 640 } });
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 480 } });
 
   test('a tap on the sheet in focus mode keeps the scroll going', async ({ page }) => {
     await useDemoClock(page);
@@ -99,6 +104,11 @@ test.describe('on a touch screen', () => {
     await expect(stage.getByRole('heading', { level: 1, name: 'Luz da Manhã' })).toBeVisible();
 
     await stage.getByRole('button', { name: 'Ajustes de leitura' }).click();
+    // Tela baixa e letra maior: sem elas a música cabe na tela, e não há o que rolar.
+    const larger = stage.getByRole('button', { name: 'Aumentar fonte' }).filter({ visible: true });
+    await larger.click();
+    await larger.click();
+    await larger.click();
     await stage.getByRole('button', { name: 'Entrar no modo foco' }).click();
     await stage.getByRole('button', { name: 'Rolar automaticamente' }).click();
     await expect.poll(() => scrollY(page)).toBeGreaterThan(10);
