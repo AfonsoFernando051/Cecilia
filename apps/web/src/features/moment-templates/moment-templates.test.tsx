@@ -116,6 +116,29 @@ describe('MomentTemplateScreen (BR73)', () => {
     );
   });
 
+  it.each(['Salvar nome', '{Enter}'])(
+    'renames a moment without sending the form (%s)',
+    async (how) => {
+      const user = userEvent.setup();
+      const { container } = await renderApp(<MomentTemplateScreen templateId={null} />);
+      await user.selectOptions(await screen.findByLabelText('Tipo de evento'), 'Casamento');
+      await user.type(screen.getByLabelText('Nome do novo momento'), 'Um');
+      await user.click(screen.getByRole('button', { name: 'Adicionar momento' }));
+      await user.click(screen.getByRole('button', { name: 'Renomear o momento Um' }));
+
+      // Um formulário dentro do outro recarrega a página no navegador e perde o que não foi salvo.
+      expect(container.querySelector('form form')).toBeNull();
+      const name = screen.getByLabelText('Novo nome de Um');
+      await user.clear(name);
+      await user.type(name, 'Entrada dos noivos');
+      if (how === '{Enter}') await user.keyboard(how);
+      else await user.click(screen.getByRole('button', { name: how }));
+
+      expect(screen.getByRole('heading', { name: 'Entrada dos noivos' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Criar template' })).toBeTruthy();
+    },
+  );
+
   it('says when the template is gone', async () => {
     await renderApp(<MomentTemplateScreen templateId="gone" />);
 
