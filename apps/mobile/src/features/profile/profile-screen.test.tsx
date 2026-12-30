@@ -75,7 +75,7 @@ describe('ProfileScreen', () => {
       ['Afinador', '/tuner'],
       ['Metrônomo', '/metronome'],
       ['Manual', '/manual'],
-      ['Planos', '/plans'],
+      ['Apoiar o Cecília', '/support'],
     ] as const) {
       await fireEvent.press(link(name));
       expect(router.push).toHaveBeenLastCalledWith(href);

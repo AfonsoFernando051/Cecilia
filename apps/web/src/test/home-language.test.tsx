@@ -12,7 +12,7 @@ import { CopyNotices } from '../features/downloads/copy-notices';
 import { DownloadsScreen } from '../features/downloads/downloads-screen';
 import { createIndexedDbOfflineStore } from '../features/downloads/indexeddb-offline-store';
 import { OfflineCopiesScreen } from '../features/downloads/offline-copies-screen';
-import { PlansScreen } from '../features/plans/plans-screen';
+import { SupportScreen } from '../features/support/support-screen';
 import { AppShell } from '../features/shell/app-shell';
 import { fakeApi, offlinePackage } from './fake-api';
 import { homeData } from './home-data';
@@ -60,7 +60,7 @@ const unreachable = async () => {
   throw new ApiError('network');
 };
 
-describe('home, calendar, downloads and plans in another language', () => {
+describe('home, calendar, downloads and support in another language', () => {
   it.each([users.ana, users.bruno])('the home of %s during a mass', async (userId) => {
     const app = await renderApp(<DashboardScreen />, {
       messages,
@@ -92,10 +92,10 @@ describe('home, calendar, downloads and plans in another language', () => {
     await expectEverythingFromTheCatalog(app, text(/Remover todos/));
   });
 
-  it('the plans', async () => {
-    const app = await renderApp(<PlansScreen />, { messages });
+  it('the support', async () => {
+    const app = await renderApp(<SupportScreen />, { messages });
 
-    await expectEverythingFromTheCatalog(app, text(/Seu plano/));
+    await expectEverythingFromTheCatalog(app, text(/Chave Pix/));
   });
 
   it('the copies kept on the device, without a server', async () => {

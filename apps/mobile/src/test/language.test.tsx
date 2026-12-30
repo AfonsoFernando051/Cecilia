@@ -8,7 +8,7 @@ import { EventScreen } from '../features/events/event-screen';
 import { EventsScreen } from '../features/events/events-screen';
 import { MinistryScreen } from '../features/ministry/ministry-screen';
 import { ModerationCaseScreen } from '../features/moderation/moderation-case-screen';
-import { PlansScreen } from '../features/plans/plans-screen';
+import { SupportScreen } from '../features/support/support-screen';
 import { LibraryScreen } from '../features/songs/library-screen';
 import { SongScreen } from '../features/songs/song-screen';
 import { SignInScreen } from '../features/auth/sign-in-screen';
@@ -31,7 +31,7 @@ const SCREENS: ReadonlyArray<[string, ReactElement, string, string?]> = [
     messages.songStatuses.pending,
     users.carla,
   ],
-  ['plans', <PlansScreen key="plans" />, messages.entitlements.offline],
+  ['support', <SupportScreen key="support" />, messages.support.partner.copy],
   ['calendar', <CalendarScreen key="calendar" />, messages.liturgicalColors.purple],
   ['sign in', <SignInScreen key="sign-in" />, messages.auth.demoRoles['user-ana']],
   ['new event', <EventFormScreen key="new-event" />, messages.events.locationHint],

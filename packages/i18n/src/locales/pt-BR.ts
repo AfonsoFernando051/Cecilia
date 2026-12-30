@@ -2,7 +2,6 @@ import { ptBRManual } from './pt-BR-manual';
 import type {
   AuditAction,
   Capability,
-  Entitlement,
   EventStatus,
   EventType,
   InvitationStatus,
@@ -10,7 +9,6 @@ import type {
   LiturgicalMoment,
   LiturgicalSeason,
   NamedMomentsEvent,
-  PlanId,
   RosterAnswer,
   RosterFunction,
   SongStatus,
@@ -158,14 +156,6 @@ export const ptBR = {
     season: 'Adequada ao tempo litúrgico',
     celebration: 'Marcada para esta celebração',
   } satisfies Record<SuggestionReason, string>,
-  entitlements: {
-    core_journey: 'Preparar e publicar repertórios',
-    public_catalog: 'Biblioteca pública de cifras',
-    liturgy: 'Calendário litúrgico e sugestões',
-    offline: 'Acesso offline ao repertório baixado',
-    export: 'Exportação do repertório em PDF e PowerPoint',
-    auto_scroll: 'Rolagem automática no modo músico',
-  } satisfies Record<Entitlement, string>,
   /** O que as telas dizem de um calendário que ninguém conferiu ainda (ADR-023). */
   /** O aviso do calendário calculado: a linha curta, sempre à vista, e o porquê, ao abrir. */
   unreviewedCalendar: {
@@ -1118,7 +1108,8 @@ export const ptBR = {
     library: 'Biblioteca',
     calendar: 'Calendário',
     downloads: 'Downloads',
-    plans: 'Planos',
+    androidApp: 'Baixar o app',
+    support: 'Apoiar o Cecília',
     moderation: 'Moderação',
     users: 'Usuários',
     usage: 'Uso',
@@ -2044,7 +2035,7 @@ export const ptBR = {
       'Quem envia a cifra marca o momento e o tempo litúrgico, e a moderação do Cecília confere. Não é uma lista litúrgica oficial.',
     openSheets: 'Quer tocar uma destas?',
     openSheetsText:
-      'Com uma conta, você abre a cifra, muda o tom e monta o repertório do próximo domingo. Hoje todos os recursos estão no plano gratuito.',
+      'Com uma conta, você abre a cifra, muda o tom e monta o repertório do próximo domingo. Hoje todos os recursos são gratuitos.',
     empty: 'Ainda não há músicas publicadas nesta lista.',
     allLists: 'Todas as listas',
     pages: 'Páginas da lista',
@@ -2312,7 +2303,7 @@ export const ptBR = {
       'Abra o afinador no navegador, sem criar conta. Para ouvir as notas, ele precisa de acesso ao microfone.',
     tryTuner: 'Experimentar o afinador',
     haveAccount: 'Já tenho conta',
-    free: 'Hoje todos os recursos estão no plano gratuito.',
+    free: 'Hoje todos os recursos são gratuitos.',
     howTitle: 'Como funciona',
     how: [
       {
@@ -2332,7 +2323,8 @@ export const ptBR = {
     questions: [
       {
         question: 'Quanto custa?',
-        answer: 'Hoje todos os recursos estão no plano gratuito e não há cobrança.',
+        answer:
+          'Hoje todos os recursos são gratuitos e não há cobrança. Quem quiser pode ajudar com os custos por Pix, dentro do app.',
       },
       {
         question: 'Preciso de uma conta?',
@@ -3431,12 +3423,38 @@ export const ptBR = {
     noEvents: 'Nenhum evento nesta data.',
     createHere: 'Criar evento nesta data',
   },
-  /** A tela de Planos mostra o que o servidor diz da conta, sem preço nem compra (BR48). */
-  plans: {
-    intro: 'O plano da sua conta e o que ele libera. Não há cobrança.',
-    yours: 'Seu plano',
-    names: { free: 'Gratuito', premium: 'Premium' } satisfies Record<PlanId, string>,
-    unknown: 'Enquanto o plano não aparece, tudo continua liberado.',
+  /** A página da web que oferece o app Android a quem já usa o Cecília (BR80). */
+  androidApp: {
+    intro: 'O Cecília também é um aplicativo para Android. A conta é a mesma da web.',
+    title: 'App para Android',
+    soon: 'Em breve o Cecília estará na Google Play.',
+    soonWithApk: 'Em breve o Cecília estará na Google Play. Até lá, baixe o aplicativo por aqui.',
+    otherDevices: 'No iPhone, no iPad e no computador, use o Cecília pelo navegador.',
+  },
+  /** O pedido de ajuda: voluntário, sem prometer nem tirar nada de quem não contribui (BR79). */
+  support: {
+    intro:
+      'O Cecília é gratuito. Se ele ajuda você, contribua com os custos de mantê-lo no ar: o valor que quiser, quando quiser.',
+    voluntary: 'A contribuição é voluntária: nada muda na sua conta, com ou sem ela.',
+    scan: 'No aplicativo do seu banco, escolha pagar com Pix e leia o QR Code. Se o banco estiver neste mesmo aparelho, copie o código e cole em “Pix Copia e Cola”.',
+    copied: 'Código Pix copiado. Cole no aplicativo do seu banco e escolha o valor.',
+    copyFailed: 'Não foi possível copiar. No aplicativo do seu banco, use a chave Pix desta tela.',
+    key: 'Chave Pix (e-mail)',
+    receiver: 'Quem recebe',
+    app: {
+      title: 'Ajudar o Cecília',
+      text: 'Sua contribuição ajuda a pagar os custos do app.',
+      qrCode: 'QR Code do Pix do Cecília',
+      copy: 'Copiar Pix do Cecília',
+      check: 'Antes de confirmar, confira no banco se o nome é este.',
+    },
+    partner: {
+      title: 'Doar à Aliança de Misericórdia',
+      text: 'A Aliança de Misericórdia, em Belo Horizonte, é parceira do Cecília. O que você doar aqui vai direto para ela, não para o Cecília.',
+      qrCode: 'QR Code do Pix da Aliança de Misericórdia',
+      copy: 'Copiar Pix da Aliança',
+      check: 'Antes de confirmar, confira no banco se quem recebe é a Aliança de Misericórdia.',
+    },
   },
   /** O que o backend escreve: o e-mail e os nomes que ele grava ou devolve. */
   server: {

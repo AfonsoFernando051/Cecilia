@@ -39,7 +39,6 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'moment-templates/[id]', area: 'setlists' },
   { name: 'downloads', area: 'downloads' },
   { name: 'calendar', area: 'liturgy' },
-  { name: 'plans', area: 'plans' },
   { name: 'moderation', area: 'moderation' },
   { name: 'moderation/[id]', area: 'moderation' },
   { name: 'join' },
@@ -52,6 +51,8 @@ const MEMBER_ROUTES: ReadonlyArray<{ name: string; area?: keyof Features }> = [
   { name: 'vocal/[id]' },
   // O manual vem com o app (BR70); só o PDF pede o servidor.
   { name: 'manual' },
+  // O Pix também vem com o app (BR79).
+  { name: 'support' },
 ];
 
 /** Guarda de rotas pela sessão (UX; o servidor decide o acesso). */

@@ -36,6 +36,7 @@ describe('the user manual', () => {
       n.tuner,
       n.metronome,
       n.warmup,
+      n.support,
     ];
 
     expect(sections.filter((section) => !everything.includes(section))).toEqual([]);

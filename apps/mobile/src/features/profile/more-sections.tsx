@@ -6,7 +6,7 @@ import {
   ChartNoAxesColumn,
   CalendarDays,
   Download,
-  Gem,
+  HeartHandshake,
   ListChecks,
   Metronome,
   ShieldCheck,
@@ -53,7 +53,8 @@ export function MoreSections() {
     { href: '/metronome', label: t.navigation.metronome, icon: Metronome, available: true },
     // O texto vem com o app: abre sem servidor (BR70).
     { href: '/manual', label: t.manual.open, icon: BookOpen, available: true },
-    { href: '/plans', label: t.navigation.plans, icon: Gem, available: features.plans },
+    // O Pix também vem com o app (BR79).
+    { href: '/support', label: t.navigation.support, icon: HeartHandshake, available: true },
     {
       href: '/moderation',
       label: t.navigation.moderation,

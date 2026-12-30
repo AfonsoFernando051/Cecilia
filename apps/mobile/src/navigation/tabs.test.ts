@@ -5,7 +5,6 @@ const features = {
   setlists: true,
   liturgy: true,
   downloads: true,
-  plans: true,
   moderation: true,
 };
 
