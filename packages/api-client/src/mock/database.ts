@@ -9,6 +9,7 @@ import type {
   MinistryEvent,
   NotificationPreferences,
   Role,
+  SignupNoticePreferences,
   MomentTemplate,
   SetlistDraft,
   SetlistRevision,
@@ -94,6 +95,8 @@ export interface MockDatabase {
   googleLinked: Set<string>;
   /** ID da conta → as escolhas dos avisos (BR44); sem entrada, os padrões. */
   notificationPreferences: Map<string, NotificationPreferences>;
+  /** ID da conta → por onde ela sabe das contas novas (BR85); sem entrada, os padrões. */
+  signupNotices: Map<string, SignupNoticePreferences>;
   users: User[];
   ministries: Ministry[];
   memberships: Map<string, StoredMembership>;
@@ -168,6 +171,7 @@ export function createDatabase(now: Date): MockDatabase {
     currentUserId: null,
     googleLinked: new Set(),
     notificationPreferences: new Map(),
+    signupNotices: new Map(),
     users: copy([...userFixtures]),
     ministries: copy([...ministryFixtures]),
     memberships: new Map(

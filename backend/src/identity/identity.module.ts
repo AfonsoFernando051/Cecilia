@@ -3,6 +3,7 @@ import { interfaceMessages } from '@missa/i18n';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ACCOUNT_CONTENTS, ACCOUNT_MEMBERSHIPS, SPACE_CONTENTS } from './account-memberships.token';
+import { MAILER } from './mailer.token';
 import { API_CONFIG } from '../config';
 import type { ApplicationConfig } from '../config';
 import { Database, DatabaseModule } from '../database/database';
@@ -40,8 +41,8 @@ import { PostgresPlatformRoles } from './infrastructure/postgres-platform-roles'
 import { PostgresSessions } from './infrastructure/postgres-sessions';
 import { SmtpMailer } from './infrastructure/smtp-mailer';
 
-/** Token do adaptador de e-mail escolhido pela configuração. */
-const MAILER = Symbol('Mailer');
+/** A área de administração fica no mesmo site da redefinição de senha. */
+const adminUrlOf = (passwordResetUrl: string) => new URL('/admin', passwordResetUrl).toString();
 
 /** Composição do módulo: liga as portas da aplicação aos adaptadores (ADR-018). */
 @Module({
@@ -68,10 +69,10 @@ const MAILER = Symbol('Mailer');
     {
       provide: MAILER,
       inject: [API_CONFIG],
-      useFactory: ({ mail }: ApplicationConfig): Mailer =>
+      useFactory: ({ mail, passwordResetUrl }: ApplicationConfig): Mailer =>
         mail.kind === 'smtp'
-          ? new SmtpMailer(mail.url, mail.from, interfaceMessages)
-          : new OutboxMailer(mail.directory, interfaceMessages),
+          ? new SmtpMailer(mail.url, mail.from, interfaceMessages, adminUrlOf(passwordResetUrl))
+          : new OutboxMailer(mail.directory, interfaceMessages, adminUrlOf(passwordResetUrl)),
     },
     {
       provide: AccountDeletions,
@@ -267,6 +268,6 @@ const MAILER = Symbol('Mailer');
     },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [AccountDirectory, PostgresAccountActivity],
+  exports: [AccountDirectory, MAILER, PostgresAccountActivity],
 })
 export class IdentityModule {}

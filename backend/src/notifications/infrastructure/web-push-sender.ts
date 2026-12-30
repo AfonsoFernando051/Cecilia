@@ -1,8 +1,13 @@
 import { createHash } from 'node:crypto';
 import type { Messages } from '@missa/i18n';
 import { importJWK, SignJWT, type CryptoKey } from 'jose';
-import type { DeliveryResult, ReminderNotice, WebPushAddress } from '../application/ports';
-import { reminderText } from './reminder-text';
+import type {
+  DeliveryResult,
+  PushNotice,
+  ReminderNotice,
+  WebPushAddress,
+} from '../application/ports';
+import { pushText } from './push-text';
 import { base64urlBytes } from './vapid-keys';
 import { encryptPushMessage, isReceiverKey } from './web-push-encryption';
 import type { WebPushServices } from './web-push-services';
@@ -13,6 +18,8 @@ const HOUR_MS = 60 * 60 * 1000;
 /** O JWT do VAPID vale 12 horas, abaixo do limite de 24 (RFC 8292), e é trocado 1 hora antes. */
 const TOKEN_LIFETIME_MS = 12 * HOUR_MS;
 const RENEW_BEFORE_MS = HOUR_MS;
+/** Sem evento, o aviso de contas novas vale por um dia; depois, o resumo já chegou. */
+const SIGNUP_TTL_SECONDS = 24 * 60 * 60;
 const DEFAULT_TIMEOUT_MS = 10_000;
 /** O `Topic` tem até 32 caracteres do alfabeto base64url (RFC 8030). */
 const TOPIC_LENGTH = 32;
@@ -46,12 +53,13 @@ interface VapidToken {
   readonly renewAt: number;
 }
 
-/** O que o service worker recebe: mostra o título e o corpo e, no toque, abre o evento. */
+/** O que o service worker recebe: mostra o título e o corpo e, no toque, abre o evento ou as contas. */
 interface PushPayload {
   readonly title: string;
   readonly body: string;
-  readonly eventId: string;
-  readonly kind: ReminderNotice['kind'];
+  /** Ausente no aviso de contas novas. */
+  readonly eventId?: string;
+  readonly kind: PushNotice['kind'];
 }
 
 /** Um aviso novo do mesmo evento e tipo substitui o pendente; o serviço não vê qual é o evento. */
@@ -89,7 +97,7 @@ export class WebPushSender {
     );
   }
 
-  async send(subscription: WebPushAddress, notice: ReminderNotice): Promise<DeliveryResult> {
+  async send(subscription: WebPushAddress, notice: PushNotice): Promise<DeliveryResult> {
     // Uma inscrição que a lista não aceita mais nunca será entregue: é apagada.
     if (!this.options.services.allows(subscription.endpoint)) return 'gone';
     try {
@@ -106,23 +114,22 @@ export class WebPushSender {
     }
   }
 
-  private async post({ endpoint, keys }: WebPushAddress, notice: ReminderNotice) {
+  private async post({ endpoint, keys }: WebPushAddress, notice: PushNotice) {
     const receiver = {
       p256dh: Buffer.from(keys.p256dh, 'base64url'),
       auth: Buffer.from(keys.auth, 'base64url'),
     };
     const body = encryptPushMessage(Buffer.from(JSON.stringify(this.payloadOf(notice))), receiver);
-    const secondsToStart = Math.floor((notice.event.startsAt.getTime() - this.now()) / 1000);
     return this.http(endpoint, {
       method: 'POST',
       headers: {
         authorization: await this.authorization(new URL(endpoint).origin),
         'content-type': 'application/octet-stream',
         'content-encoding': 'aes128gcm',
-        // Sem rede, o aviso espera até o início do evento e então deixa de valer.
-        ttl: String(Math.max(0, secondsToStart)),
+        ttl: String(this.ttlSecondsOf(notice)),
         urgency: notice.kind === 'start' ? 'high' : 'normal',
-        topic: topicOf(notice),
+        // Cada aviso de contas novas traz outras contas: nenhum substitui o pendente.
+        ...(notice.kind !== 'signup' && { topic: topicOf(notice) }),
       },
       body: new Uint8Array(body),
       // Um redirecionamento levaria o POST para fora da lista de serviços conhecidos.
@@ -131,10 +138,16 @@ export class WebPushSender {
     });
   }
 
-  private payloadOf(notice: ReminderNotice): PushPayload {
-    const { id: eventId } = notice.event;
-    const { title, body } = reminderText(notice, this.options.texts);
-    return { title, body, eventId, kind: notice.kind };
+  private ttlSecondsOf(notice: PushNotice): number {
+    if (notice.kind === 'signup') return SIGNUP_TTL_SECONDS;
+    // Sem rede, o aviso espera até o início do evento e então deixa de valer.
+    return Math.max(0, Math.floor((notice.event.startsAt.getTime() - this.now()) / 1000));
+  }
+
+  private payloadOf(notice: PushNotice): PushPayload {
+    const { title, body } = pushText(notice, this.options.texts);
+    if (notice.kind === 'signup') return { title, body, kind: notice.kind };
+    return { title, body, eventId: notice.event.id, kind: notice.kind };
   }
 
   /** `vapid t=<JWT>, k=<chave pública>`, um JWT por serviço de push, reaproveitado. */

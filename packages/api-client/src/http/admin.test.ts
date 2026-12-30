@@ -78,6 +78,33 @@ describe('http admin api', () => {
     });
   });
 
+  describe('sign-up notices (BR85)', () => {
+    it('reads and changes the choice of the administrator', async () => {
+      const server = fakeServer({
+        'GET /admin/signup-notices': { status: 200, body: { push: true, email: true } },
+        'PUT /admin/signup-notices': { status: 200, body: { push: false, email: true } },
+      });
+      const api = adminOf(server);
+
+      expect(await api.signupNotices()).toEqual({ push: true, email: true });
+      expect(await api.changeSignupNotices({ push: false, email: true })).toEqual({
+        push: false,
+        email: true,
+      });
+      expect(server.calls[1]?.body).toEqual({ push: false, email: true });
+    });
+
+    it('refuses an answer without one of the choices', async () => {
+      const server = fakeServer({
+        'GET /admin/signup-notices': { status: 200, body: { push: true } },
+      });
+
+      await expect(adminOf(server).signupNotices()).rejects.toMatchObject({
+        message: 'unexpected_response',
+      });
+    });
+  });
+
   describe('link fill (ADR-032)', () => {
     const status = {
       available: { youtube: true, spotify: false },

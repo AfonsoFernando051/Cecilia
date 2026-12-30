@@ -24,12 +24,21 @@ interface ExpoPushDeviceDependencies {
   readonly messages: Messages;
 }
 
+/** O que o servidor mandou no aviso tocado; `null` para outra ação. */
+const dataOf = (response: NotificationResponse | null) =>
+  response?.actionIdentifier === DEFAULT_ACTION_IDENTIFIER
+    ? response.notification.request.content.data
+    : null;
+
 /** O evento de um toque no aviso; `null` para outra ação ou outra notificação. */
 function eventOf(response: NotificationResponse | null): string | null {
-  if (!response || response.actionIdentifier !== DEFAULT_ACTION_IDENTIFIER) return null;
-  const eventId: unknown = response.notification.request.content.data?.eventId;
+  const eventId: unknown = dataOf(response)?.eventId;
   return typeof eventId === 'string' && eventId !== '' ? eventId : null;
 }
+
+/** O toque num aviso de contas novas, que não tem evento (BR85). */
+const accountsOf = (response: NotificationResponse | null) =>
+  dataOf(response)?.kind === 'signup' ? true : null;
 
 /**
  * As notificações do aparelho pelo `expo-notifications`, com o token nativo do FCM ou do APNs
@@ -72,8 +81,32 @@ export function createExpoPushDevice({ os, messages }: ExpoPushDeviceDependencie
 
   // O toque que abriu o app vale uma vez, para o primeiro ouvinte ainda ativo: a próxima abertura
   // não volta ao evento, e o React em desenvolvimento, que monta o efeito duas vezes, não o perde.
-  let coldStart: Promise<string | null> | null = null;
+  let coldStart: Promise<NotificationResponse | null> | null = null;
   let coldStartClaimed = false;
+
+  /** Avisa dos toques em que `targetOf` acha para onde ir; devolve o cancelamento. */
+  const onTap = <Target>(
+    targetOf: (response: NotificationResponse | null) => Target | null,
+    listener: (target: Target) => void,
+  ) => {
+    let active = true;
+    const subscription = addNotificationResponseReceivedListener((response) => {
+      const target = targetOf(response);
+      if (target !== null) listener(target);
+    });
+    coldStart ??= getLastNotificationResponseAsync();
+    void coldStart.then(async (response) => {
+      const target = targetOf(response);
+      if (target === null || !active || coldStartClaimed) return;
+      coldStartClaimed = true;
+      await clearLastNotificationResponseAsync();
+      listener(target);
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  };
 
   return {
     platform: os,
@@ -93,24 +126,8 @@ export function createExpoPushDevice({ os, messages }: ExpoPushDeviceDependencie
       if (!(await getPermissionsAsync()).granted) return null;
       return { platform: os, token: await token() };
     },
-    onOpenEvent(listener) {
-      let active = true;
-      const subscription = addNotificationResponseReceivedListener((response) => {
-        const eventId = eventOf(response);
-        if (eventId) listener(eventId);
-      });
-      coldStart ??= getLastNotificationResponseAsync().then(eventOf);
-      void coldStart.then(async (eventId) => {
-        if (!eventId || !active || coldStartClaimed) return;
-        coldStartClaimed = true;
-        await clearLastNotificationResponseAsync();
-        listener(eventId);
-      });
-      return () => {
-        active = false;
-        subscription.remove();
-      };
-    },
+    onOpenEvent: (listener) => onTap(eventOf, listener),
+    onOpenAccounts: (listener) => onTap(accountsOf, () => listener()),
     openSettings: () => Linking.openSettings(),
   };
 }

@@ -121,7 +121,8 @@ const idlePaths = ['/', '/events', '/calendar', '/songs', '/downloads'];
 function reminderOf(data) {
   try {
     const { title, body, eventId, kind } = data.json();
-    const texts = [title, body, eventId, kind];
+    // O aviso de contas novas, para quem administra (BR85), não é sobre um evento.
+    const texts = kind === 'signup' ? [title, body] : [title, body, eventId, kind];
     return texts.every((text) => typeof text === 'string' && text !== '')
       ? { title, body, eventId, kind }
       : null;
@@ -139,8 +140,9 @@ self.addEventListener('push', (event) => {
     lang: 'pt-BR',
     icon: '/icon.png',
     // Um aviso novo do mesmo evento e tipo substitui o que ainda está na tela, e avisa de novo.
-    ...(reminder && { tag: `${reminder.kind}:${reminder.eventId}`, renotify: true }),
-    data: { eventId: reminder?.eventId ?? null },
+    // O de contas novas não substitui o anterior: cada um traz outras contas.
+    ...(reminder?.eventId && { tag: `${reminder.kind}:${reminder.eventId}`, renotify: true }),
+    data: reminder?.kind === 'signup' ? { kind: 'signup' } : { eventId: reminder?.eventId ?? null },
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
@@ -167,7 +169,21 @@ async function openEvent(eventId) {
   await self.clients.openWindow(path);
 }
 
+/** A área de administração, numa aba que já a mostra ou em outra: nenhuma tela em uso se perde. */
+async function openAccounts() {
+  const path = '/admin';
+  const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const there = tabs.find((tab) => new URL(tab.url).pathname === path);
+  try {
+    if (there) return await there.focus();
+  } catch {
+    // O navegador pode não deixar focar a aba: abre outra.
+  }
+  return self.clients.openWindow(path);
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  event.waitUntil(openEvent(event.notification.data?.eventId ?? null));
+  const { eventId = null, kind = null } = event.notification.data ?? {};
+  event.waitUntil(kind === 'signup' ? openAccounts() : openEvent(eventId));
 });

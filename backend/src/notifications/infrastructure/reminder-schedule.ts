@@ -18,7 +18,8 @@ export class ReminderSchedule implements OnApplicationBootstrap, OnModuleDestroy
     private readonly dispatch: { run(): Promise<DispatchReport> },
     private readonly metrics?: Pick<Metrics, 'job' | 'pushDelivery' | 'pushSubscriptionExpired'>,
     /** Cada rotina conta as próprias rodadas: a que falha não se esconde atrás da outra. */
-    private readonly task: 'push_reminders' | 'roster_notices' = 'push_reminders',
+    private readonly task:
+      'push_reminders' | 'roster_notices' | 'signup_notices' = 'push_reminders',
   ) {}
 
   onApplicationBootstrap() {

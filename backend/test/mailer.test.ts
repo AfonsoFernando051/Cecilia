@@ -65,6 +65,7 @@ describe('SmtpMailer', () => {
       `smtp://127.0.0.1:${server.port}`,
       'nao-responda@example.test',
       ptBR,
+      'https://app.example.test/admin',
     );
 
     await mailer.sendPasswordReset(message);
@@ -81,6 +82,7 @@ describe('SmtpMailer', () => {
       `smtp://127.0.0.1:${server.port}`,
       'nao-responda@example.test',
       ptBR,
+      'https://app.example.test/admin',
     );
 
     await mailer.sendAccountDeletionNotice({ to: 'ana@example.test', graceDays: 15 });
@@ -97,6 +99,7 @@ describe('SmtpMailer', () => {
       `smtp://127.0.0.2:${server.port}`,
       'nao-responda@example.test',
       ptBR,
+      'https://app.example.test/admin',
     );
 
     await expect(mailer.sendPasswordReset(message)).rejects.toThrow(/TLS/i);
