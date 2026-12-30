@@ -1260,7 +1260,7 @@ export const ptBR = {
   /** A página pública sobre a exclusão de conta (ADR-022). */
   legal: {
     title: 'Privacidade e termos',
-    inForce: 'Em vigor desde 28 de dezembro de 2026.',
+    inForce: 'Em vigor desde 29 de dezembro de 2026.',
     contact: 'Contato',
     contactIntro: 'Fernando Afonso de Souza Dias',
     contactEmail: 'appcecilia2027@gmail.com',
@@ -1279,6 +1279,7 @@ export const ptBR = {
             'Conta: nome, e-mail e senha, guardada de forma que ninguém consiga lê-la. Se você entra com o Google, guardamos o identificador da sua conta Google. Servem para entrar, recuperar o acesso e avisar sobre a exclusão da conta.',
             'Ministérios e eventos: participação, funções, títulos, datas, horários, locais e repertórios. Servem para organizar a equipe e mostrar a cada pessoa o que ela pode ver.',
             'Escala de músicos: as funções de cada pessoa no evento, se ela vai e, se quiser contar, o motivo de não ir. Servem para a equipe saber com quem conta e para enviar os avisos.',
+            'Anotações nas músicas: as orientações que a equipe escreve no repertório e os lembretes que você escreve para si. Servem para cada pessoa saber o que fazer em cada música.',
             'Convidados de um evento: quem aceitou tocar sem entrar no ministério, e quando. Serve para dar acesso ao evento e para a coordenação saber quem entrou.',
             'Biblioteca: as cifras que você envia, as denúncias e as decisões da moderação. Servem para manter e corrigir as músicas.',
             'Segurança: o endereço de rede e o e-mail contam as tentativas de acesso, para evitar abusos. Registros técnicos, como horário, operação e resultado, ajudam a encontrar falhas.',
@@ -1297,6 +1298,7 @@ export const ptBR = {
           paragraphs: [
             'Os membros de um ministério veem as informações do grupo, conforme a função de cada um. O seu espaço pessoal é só seu.',
             'Na escala, os membros do ministério veem quem foi escalado e quem vai. O motivo de não ir aparece só para quem gerencia os eventos e para a própria pessoa. É opcional: não escreva ali o que não quiser contar.',
+            'As anotações da equipe aparecem para os membros do ministério e para os convidados do evento. Os seus lembretes nas músicas, só para você. O link de repertório não mostra nenhum dos dois.',
             'As músicas aprovadas ficam na Biblioteca, para quem tem conta. A moderação vê os envios e as denúncias.',
             'Quem recebe um link de repertório, mesmo sem conta, vê as músicas, o nome, o tipo e a data do evento e o nome do ministério, ou o seu, se ele vier do espaço pessoal. Quem o recebeu pode encaminhá-lo. Parar de compartilhar fecha os links, mas não apaga as cópias já feitas.',
             'Quem recebe um link de convite para tocar num evento, mesmo sem conta, vê o nome do ministério, ou o seu, se o evento for do espaço pessoal, e o nome, o tipo, a data, o horário e o local do evento. Quem o recebeu pode encaminhá-lo. Se você aceitar um convite, seu nome aparece para quem gerencia os eventos do ministério.',
@@ -1321,7 +1323,7 @@ export const ptBR = {
         {
           title: 'No seu aparelho',
           paragraphs: [
-            'O navegador usa cookies só para manter e proteger sua sessão. Seu nome, seu e-mail e os repertórios baixados ficam no aparelho para funcionar sem internet. Saia da conta em aparelhos compartilhados.',
+            'O navegador usa cookies só para manter e proteger sua sessão. Seu nome, seu e-mail e os repertórios baixados, com as anotações, ficam no aparelho para funcionar sem internet. Saia da conta em aparelhos compartilhados.',
           ],
         },
         {
@@ -1334,7 +1336,7 @@ export const ptBR = {
         {
           title: 'Por quanto tempo guardamos',
           paragraphs: [
-            'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists e espaço pessoal são eliminados.',
+            'Guardamos os dados enquanto a conta existir. Ao pedir a exclusão, você tem 15 dias para desistir. Depois, nome, e-mail, senha, vínculo com o Google, playlists, lembretes nas músicas e espaço pessoal são eliminados.',
             'O motivo de não ir a um evento é apagado 30 dias depois dele. Some antes se a data mudar, se a pessoa responder que vai ou se ela sair da escala.',
             'Se você é convidado de um evento, esse registro é apagado quando você sai do evento ou quando a conta é eliminada. Se a coordenação tirar você, guardamos a data da retirada, para que os links antigos não deem acesso de novo.',
             'Eventos e repertórios do ministério, músicas enviadas e registros da moderação podem continuar, sem o seu nome no cadastro. Cópias de segurança e registros técnicos ainda podem conter dados por algum tempo depois da exclusão.',
@@ -1722,6 +1724,29 @@ export const ptBR = {
       sheet: 'Cifra',
       part: 'Parte',
     },
+  },
+  /** Anotações por música: as da equipe (BR71) e o lembrete particular (BR72). */
+  notes: {
+    team: 'Anotações da equipe',
+    /** No menu da música; está contido em `teamOf`, que o leitor de tela lê. */
+    action: 'Anotações',
+    teamOf: (title: string) => `Anotações de ${title}`,
+    teamHint: 'A equipe lê depois que você publicar o repertório.',
+    audience: 'Para quem',
+    everyone: 'Todos',
+    text: 'Anotação',
+    textHint: (max: number) => `Até ${max} letras. Ex.: entra só no refrão.`,
+    save: 'Guardar no rascunho',
+    change: 'Mudar',
+    take: 'Tirar',
+    edit: (audience: string) => `Mudar a anotação: ${audience}`,
+    remove: (audience: string) => `Tirar a anotação: ${audience}`,
+    yours: 'Para você',
+    personal: 'Minha anotação',
+    personalHint: 'Só você lê. Vale para esta música em qualquer repertório.',
+    writePersonal: 'Anotar para mim',
+    editPersonal: 'Mudar minha anotação',
+    savePersonal: 'Salvar anotação',
   },
   setlist: {
     title: 'Repertório',

@@ -146,6 +146,15 @@ export const ptBRManual: {
           tip: 'Mudou algo depois? Salve e publique de novo. Até lá, a equipe continua vendo a publicação anterior.',
         },
         {
+          title: 'Anotar o que cada um faz',
+          steps: [
+            'Na música do repertório, abra as reticências e toque em “Anotações”.',
+            'Em “Para quem”, escolha “Todos” ou uma função, como “Baixo”.',
+            'Escreva, por exemplo, que o baixo entra só no refrão, e toque em “Guardar no rascunho”.',
+            'Salve e publique o repertório. Só então a equipe lê.',
+          ],
+        },
+        {
           title: 'Começar de uma lista pronta',
           text: '“Reaproveitar repertório” copia as músicas de outro evento do mesmo tipo. “Usar uma playlist” traz uma lista sua, nos eventos de lista livre. “Usar um repertório compartilhado” copia o de um link que você recebeu.',
         },
@@ -242,6 +251,10 @@ export const ptBRManual: {
         {
           title: 'Cantar no tom certo',
           text: '“Dar o tom” toca o acorde do tom, para entrar à capela. “Tom para a minha voz” sugere os tons em que a melodia cabe na sua voz.',
+        },
+        {
+          title: 'Ler e fazer anotações',
+          text: 'As anotações da equipe aparecem acima da cifra. A da sua função na escala vem primeiro, em “Para você”. Para um lembrete que só você lê, toque em “Anotar para mim”: ele acompanha a música em qualquer repertório ou playlist. Escrever e mudar pedem internet.',
         },
         {
           title: 'Tocar baixo',

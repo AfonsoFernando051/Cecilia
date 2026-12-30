@@ -1,14 +1,12 @@
-import { ROSTER_ANSWERS, ROSTER_FUNCTIONS, type RosterEntry } from '@missa/domain';
+import { ROSTER_ANSWERS, type RosterEntry } from '@missa/domain';
 import type { Roster, RosterInvitation, RostersApi } from '../ports';
 import { parseEvent } from './events';
 import { requester, type Send } from './http';
-import { listOf, nullable, oneOf, record, text } from './responses';
+import { listOf, nullable, oneOf, parseRosterFunctions, record, text } from './responses';
 
-/** Uma função que este app ainda não conhece fica de fora, em vez de esconder a escala inteira. */
 function parseFunctions({ functions, customFunctions }: Record<string, unknown>) {
-  const names = listOf(text)(functions);
   return {
-    functions: ROSTER_FUNCTIONS.filter((name) => names.includes(name)),
+    functions: parseRosterFunctions(functions),
     customFunctions: listOf(text)(customFunctions),
   };
 }

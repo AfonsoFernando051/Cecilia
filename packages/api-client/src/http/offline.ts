@@ -4,6 +4,8 @@ import { ApiError } from '../errors';
 import {
   optionalCapo,
   optionalMelody,
+  optionalNotes,
+  parseRosterFunctions,
   dictionaryOf,
   integer,
   listOf,
@@ -40,10 +42,14 @@ function parseManifest(value: unknown): OfflineManifestDto {
     eventTitle: text(manifest.eventTitle),
     revision: integer(manifest.revision),
     validUntil: instant(manifest.validUntil),
+    ...(manifest.ownFunctions === undefined
+      ? {}
+      : { ownFunctions: parseRosterFunctions(manifest.ownFunctions) }),
     items: listOf((entry) => {
       const item = record(entry);
       return {
         itemKey: text(item.itemKey),
+        ...(item.songId === undefined ? {} : { songId: text(item.songId) }),
         songVersionId: text(item.songVersionId),
         hash: sha256(item.hash),
         songTitle: text(item.songTitle),
@@ -54,6 +60,8 @@ function parseManifest(value: unknown): OfflineManifestDto {
         moment: nullable(parseMoment)(item.moment),
         momentName: nullable(text)(item.momentName),
         links: parseLinks(item.links),
+        ...optionalNotes(item),
+        ...(item.personalNote === undefined ? {} : { personalNote: text(item.personalNote) }),
       };
     })(manifest.items),
   };

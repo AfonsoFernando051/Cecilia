@@ -3,6 +3,7 @@ import {
   checkDraftItems,
   checkMomentNames,
   keepEmptyMoments,
+  keepUnsentNotes,
   publishRevision,
   seriesIdOf,
   tidyMoments,
@@ -87,9 +88,10 @@ export class Setlists {
       }
       const saved = await setlists.draft(setlistId);
       await this.requireUsable(draft.items, saved.items);
+      const items = keepUnsentNotes(draft.items, saved.items);
       await setlists.replaceDraft(
         setlistId,
-        draft.moments ? tidyMoments(draft) : keepEmptyMoments(saved, draft.items),
+        draft.moments ? tidyMoments({ ...draft, items }) : keepEmptyMoments(saved, items),
       );
     });
     return this.state(userId, eventId);

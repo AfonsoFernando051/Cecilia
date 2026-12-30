@@ -222,7 +222,23 @@ export {
   type PublishInput,
   type SetlistDraftAction,
 } from './setlists/setlist-draft';
-export type { SetlistDraft, SetlistItem, SetlistRevision } from './setlists/types';
+export type {
+  NoteAudience,
+  SetlistDraft,
+  SetlistItem,
+  SetlistRevision,
+  TeamNote,
+} from './setlists/types';
+export {
+  cleanNoteText,
+  keepUnsentNotes,
+  NOTE_AUDIENCES,
+  notesForReader,
+  setTeamNote,
+  TEAM_NOTE_MAX,
+  type ReaderNote,
+} from './setlists/team-notes';
+export { cleanSongNote, SONG_NOTE_MAX, type SongNote } from './song-notes/song-note';
 export {
   canCopySharedSetlist,
   shareRefusal,

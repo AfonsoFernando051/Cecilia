@@ -24,6 +24,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Muted, Title } from '../../ui/text';
 import { GiveKey } from './give-key';
 import { KeyForMyVoice } from './key-for-my-voice';
+import { PersonalNote } from './personal-note';
 import { ReadingCapo } from './reading-capo';
 import { FocusControls, ReadingSettings, StageBottomBar, StageTopBar } from './stage-controls';
 import { useSheetAutoScroll } from './use-sheet-auto-scroll';
@@ -168,6 +169,7 @@ function Stage({
           <Muted>{t.versions.tabFixed(latest.originalKey)}</Muted>
         )}
         {rehearsing && <ListenLinks links={song.links} />}
+        <PersonalNote songId={songId} readOnly={focused} />
         <ChordSheet
           source={latest.chordPro}
           originalKey={latest.originalKey}

@@ -5,6 +5,7 @@ import {
   cleanRosterFunctions,
   type MinistryEvent,
   type RosterEntry,
+  type RosterFunction,
   type RosterFunctions,
   ROSTER_REASON_KEPT_DAYS,
 } from '@missa/domain';
@@ -99,6 +100,11 @@ export class Rosters {
       const { functions, customFunctions } = entry;
       return [{ event, functions, customFunctions }];
     });
+  }
+
+  /** O que a própria pessoa faz neste evento, para as anotações dela virem em destaque (BR71). */
+  functionsInSeries(userId: string, seriesId: string): Promise<RosterFunction[]> {
+    return this.deps.rosters.functionsInSeries(userId, seriesId);
   }
 
   eraseOf(userId: string): Promise<void> {

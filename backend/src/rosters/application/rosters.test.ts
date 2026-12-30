@@ -61,6 +61,7 @@ class InMemoryRosters implements RosterRepository {
   unansweredOf = async (userId: string) =>
     this.rows.filter((row) => row.userId === userId && row.answer === 'pending');
 
+  functionsInSeries = async () => [];
   eraseOf = async () => undefined;
 
   readonly forgottenUntil: Date[] = [];

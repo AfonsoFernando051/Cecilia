@@ -11,6 +11,7 @@ import {
 import { Text, View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
 import { ListenSheet } from '../../ui/listen-sheet';
+import { TeamNoteList } from '../../ui/team-note-list';
 import { Rubric } from '../../ui/text';
 import { firstPositions, MomentGroup, MomentsPanel } from './mass-moments';
 import { ItemLine } from './setlist-item';
@@ -53,6 +54,7 @@ function PublishedItem({
           {capoSummary ?? item.eventKey}
         </Text>
       </View>
+      <TeamNoteList notes={item.notes ?? []} />
     </ItemLine>
   );
 }

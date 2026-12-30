@@ -26,6 +26,7 @@ import { Metrics, ObservabilityModule, requestLogging, writeRequestLog } from '.
 import type { RequestLog } from './observability';
 import { RostersModule } from './rosters';
 import { SetlistsModule } from './setlists';
+import { SongNotesModule } from './song-notes';
 import { SyncModule } from './sync';
 import { UsageModule } from './usage';
 
@@ -51,6 +52,7 @@ export async function createApp(
       EventOccurrencesModule,
       MemberRostersModule,
       PlaylistsModule,
+      SongNotesModule,
       SyncModule,
       LiturgyModule,
       ManualModule,

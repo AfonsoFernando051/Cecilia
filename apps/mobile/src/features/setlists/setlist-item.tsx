@@ -6,7 +6,15 @@ import {
   type SetlistDraftAction,
   type SetlistItem,
 } from '@missa/domain';
-import { ArrowDown, ArrowRightLeft, ArrowUp, Copy, LibraryBig, Trash2 } from 'lucide-react-native';
+import {
+  ArrowDown,
+  ArrowRightLeft,
+  ArrowUp,
+  Copy,
+  LibraryBig,
+  NotebookPen,
+  Trash2,
+} from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { fonts, useTheme } from '../../theme/theme';
@@ -15,8 +23,10 @@ import { CapoControl } from '../../ui/capo-control';
 import { KeyStepper } from '../../ui/key-stepper';
 import { ListenSheet } from '../../ui/listen-sheet';
 import { OptionSheet } from '../../ui/option-sheet';
+import { TeamNoteList } from '../../ui/team-note-list';
 import { useSongNavigation } from './song-navigation';
 import { SongTitle, titleOf } from './song-title';
+import { TeamNotesForm } from './team-notes-form';
 
 const NO_MOMENT = 'none';
 type MomentValue = LiturgicalMoment | typeof NO_MOMENT;
@@ -89,6 +99,8 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
   const createItemKey = useCreateItemKey();
   const { openInLibrary } = useSongNavigation();
   const [changingMoment, setChangingMoment] = useState(false);
+  const [writingNotes, setWritingNotes] = useState(false);
+  const notes = item.notes ?? [];
   const title = titleOf(lookup, t);
   const { itemKey } = item;
   const move = massMoment ? 'move-in-moment' : 'move';
@@ -133,6 +145,12 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
           label={t.setlist.itemActions(title)}
           variant="ghost"
           actions={[
+            {
+              label: t.notes.action,
+              accessibilityLabel: t.notes.teamOf(title),
+              icon: NotebookPen,
+              onSelect: () => setWritingNotes(true),
+            },
             {
               label: t.setlist.actions.moveUp,
               accessibilityLabel: t.setlist.moveUp(title),
@@ -183,6 +201,16 @@ export function SetlistItemRow(props: SetlistItemRowProps) {
           ]}
         />
       </View>
+      {writingNotes ? (
+        <TeamNotesForm
+          title={title}
+          notes={notes}
+          onChange={(audience, text) => dispatch({ type: 'set-note', itemKey, audience, text })}
+          onClose={() => setWritingNotes(false)}
+        />
+      ) : (
+        <TeamNoteList notes={notes} />
+      )}
       <OptionSheet
         title={t.setlist.changeMomentOf(title)}
         visible={changingMoment}

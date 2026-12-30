@@ -28,6 +28,7 @@ import {
 } from './stage';
 import { GiveKey } from './give-key';
 import { KeyForMyVoice } from './key-for-my-voice';
+import { PersonalNote } from './personal-note';
 import { ReadingCapo } from './reading-capo';
 import { usePageAutoScroll } from './use-page-auto-scroll';
 
@@ -155,6 +156,7 @@ function SongPlayer({ songId, detail }: { songId: string; detail: SongDetail }) 
           <p className="text-sm">{t.versions.tabFixed(latest.originalKey)}</p>
         )}
         {rehearsing && <ListenLinks links={song.links} />}
+        <PersonalNote songId={songId} readOnly={focused} />
         <TransposedChordSheet
           source={latest.chordPro}
           originalKey={latest.originalKey}

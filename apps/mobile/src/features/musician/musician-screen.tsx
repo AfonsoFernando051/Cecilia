@@ -29,8 +29,10 @@ import { Screen } from '../../ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/states';
 import { Body, Muted, Title } from '../../ui/text';
 import { ListenLinks } from '../../ui/listen-links';
+import { TeamNoteList } from '../../ui/team-note-list';
 import { GiveKey } from './give-key';
 import { KeyForMyVoice } from './key-for-my-voice';
+import { PersonalNote } from './personal-note';
 import { ReadingCapo } from './reading-capo';
 import {
   FocusControls,
@@ -399,6 +401,13 @@ function Stage({
           </View>
         )}
         {rehearsing && <ListenLinks key={item.itemKey} links={item.links} />}
+        <TeamNoteList notes={item.notes ?? []} ownFunctions={manifest.ownFunctions} />
+        <PersonalNote
+          key={`note:${item.itemKey}`}
+          songId={item.songId}
+          kept={item.personalNote}
+          readOnly={focused}
+        />
         <ChordSheet
           source={payloads[item.songVersionId] ?? ''}
           originalKey={item.originalKey}
