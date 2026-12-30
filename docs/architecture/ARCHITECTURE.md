@@ -1686,7 +1686,7 @@ Migração `1796702400000_draft-moments`. Sem biblioteca nova.
 
 OpenAPI 0.50.0. Sem biblioteca nova.
 
-## ADR-060 — Avisos de contas novas a quem administra a plataforma (BR85, DEM-178)
+## ADR-060 — Avisos de contas novas a quem administra a plataforma (BR85, DEM-179)
 **Aceita** em 30/12/2026, a pedido do usuário; o desenho é de Claude. Amplia o [ADR-044](#adr-044--lembretes-por-notificação-push-dem-072).
 
 **Contexto.** Quem administra só sabia das contas novas pelos totais do relatório de uso (BR57). O cadastro não pode ficar mais lento nem falhar por causa do aviso.
