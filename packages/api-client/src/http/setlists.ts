@@ -7,9 +7,9 @@ import type {
   SetlistsApi,
 } from '../ports';
 import { setlistFileTypes } from '../setlist-files';
-import { ApiError } from '../errors';
 import { requester, type Send } from './http';
 import {
+  file as parseFile,
   optionalCapo,
   optionalNotes,
   flag,
@@ -67,17 +67,11 @@ const itemBody = (item: SetlistItem) => ({
   momentName: item.momentName,
   eventKey: item.eventKey,
   ...(item.capo ? { capo: item.capo } : {}),
-  // Sem o campo, o servidor mantém as que tem; a lista vazia as apaga (BR70).
+  // Sem o campo, o servidor mantém as que tem; a lista vazia as apaga (BR71).
   ...(item.notes ? { notes: item.notes } : {}),
 });
 
 const setlistPath = (eventId: string) => `/events/${encodeURIComponent(eventId)}/setlist`;
-
-/** Um corpo que não veio em bytes não é o arquivo pedido. */
-function parseFile(body: unknown): ArrayBuffer {
-  if (!(body instanceof ArrayBuffer)) throw new ApiError('server');
-  return body;
-}
 
 export function createHttpSetlistsApi(send: Send) {
   const ask = requester(send);

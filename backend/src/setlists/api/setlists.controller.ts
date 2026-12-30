@@ -48,7 +48,7 @@ const itemSchema = z.strictObject({
     .nullable()
     .default(null),
   capo: z.int().min(0).max(MAX_CAPO).optional(),
-  // Ausente em clientes anteriores às anotações: as gravadas ficam (BR70).
+  // Ausente em clientes anteriores às anotações: as gravadas ficam (BR71).
   notes: z
     .array(noteSchema)
     .max(NOTE_AUDIENCES.length)

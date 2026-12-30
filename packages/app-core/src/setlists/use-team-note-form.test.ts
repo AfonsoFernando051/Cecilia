@@ -10,7 +10,7 @@ function open(notes: readonly TeamNote[]) {
   return { onChange, ...renderHook(() => useTeamNoteForm({ notes, onChange })) };
 }
 
-describe('useTeamNoteForm (BR70)', () => {
+describe('useTeamNoteForm (BR71)', () => {
   it('starts with everyone and has nothing to save until there is a text', () => {
     const { result, onChange } = open([]);
     expect([result.current.audience, result.current.canSave]).toEqual(['everyone', false]);

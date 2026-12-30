@@ -1629,7 +1629,7 @@ Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à l
 
 **Compatibilidade.** Campo novo e opcional na OpenAPI 0.45.0. App antigo o ignora; app novo aceita resposta sem ele e códigos que ainda não conhece.
 
-## ADR-058 — Anotações por música: da equipe no repertório, particulares na conta (BR70, BR71, DEM-160)
+## ADR-058 — Anotações por música: da equipe no repertório, particulares na conta (BR71, BR72, DEM-161)
 **Aceita** em 29/12/2026: o usuário escolheu ter as duas e dirigir as da equipe às funções da escala; o desenho é de Claude.
 
 **Contexto.** O músico precisava anotar no papel ou no WhatsApp o que faz em cada música. O repertório já leva tom e capotraste por item até a revisão publicada e a cópia offline.
@@ -1650,4 +1650,4 @@ Proposta de 2026-12-29, a partir do pedido do usuário de ligar as músicas à l
 - Duas telas mudando o mesmo lembrete: vale a última gravação.
 - Um servidor desfeito para antes desta migração perde as anotações.
 
-OpenAPI 0.46.0. Migração `1796698800000_song-notes`. Sem biblioteca nova.
+OpenAPI 0.47.0. Migração `1796698800000_song-notes`. Sem biblioteca nova.

@@ -9,7 +9,7 @@ import { useApi } from '../platform/services';
 import { useSession } from '../session/session';
 
 /**
- * O lembrete particular da pessoa nesta música (BR71). Sem rede, vale o que veio na cópia
+ * O lembrete particular da pessoa nesta música (BR72). Sem rede, vale o que veio na cópia
  * (`kept`), só para ler. Quem não entrou não tem lembretes.
  */
 export function usePersonalNote(songId: string | undefined, kept = '') {

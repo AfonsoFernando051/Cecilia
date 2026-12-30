@@ -68,7 +68,7 @@ describe('setlists over HTTP', () => {
     expect(await api.saveDraft('e1', draft, 3)).toEqual(body);
     expect(server.calls[0]?.body).toEqual(draft);
   });
-  it('round trips the team notes, and says when all were removed (BR70)', async () => {
+  it('round trips the team notes, and says when all were removed (BR71)', async () => {
     const notes = [{ audience: 'bass' as const, text: 'entra só no refrão' }];
     const draft = { items: [{ ...item, notes }] };
     const body = {

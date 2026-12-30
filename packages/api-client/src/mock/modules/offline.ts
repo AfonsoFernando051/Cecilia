@@ -49,7 +49,7 @@ export function deliverable(db: MockDatabase, setlistItems: readonly SetlistItem
   return { items, payloads };
 }
 
-/** O lembrete particular da conta nesta música; ausente quando não há (BR71). */
+/** O lembrete particular da conta nesta música; ausente quando não há (BR72). */
 export function personalNote(db: MockDatabase, userId: string, songId: string) {
   const text = db.songNotes.get(userId)?.get(songId);
   return text === undefined ? {} : { personalNote: text };
@@ -87,7 +87,7 @@ export function createOfflineApi(ctx: MockContext): OfflineApi {
           revision: revision.number,
           validUntil: offlineValidUntil(ctx.now()).toISOString(),
           ...(ownFunctions.length > 0 ? { ownFunctions } : {}),
-          // As da equipe não saem por link: só o pacote do evento as leva (BR70).
+          // As da equipe não saem por link: só o pacote do evento as leva (BR71).
           items: items.map((item) => {
             const team = notes.get(item.itemKey) ?? [];
             return {

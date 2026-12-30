@@ -419,6 +419,10 @@ function Tutorials() {
           </details>
         ))}
       </div>
+      <ButtonLink href="/manual" variant="outline" className="justify-self-start">
+        <BookOpen aria-hidden="true" />
+        {t.manual.seeAll}
+      </ButtonLink>
     </section>
   );
 }

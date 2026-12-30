@@ -19,6 +19,7 @@ export function linkPreview(
     | '/invite'
     | '/event-invite'
     | '/shared-setlist'
+    | '/manual'
     | '/musicas'
     | `/musicas/${string}`,
 ) {

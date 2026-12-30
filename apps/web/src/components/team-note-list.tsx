@@ -11,7 +11,7 @@ interface TeamNoteListProps {
   readonly className?: string;
 }
 
-/** As orientações da equipe para uma música (BR70). */
+/** As orientações da equipe para uma música (BR71). */
 export function TeamNoteList({ notes, ownFunctions = [], className }: TeamNoteListProps) {
   const t = useMessages();
   if (notes.length === 0) return null;

@@ -17,7 +17,7 @@ import { SongNotes } from '../application/song-notes';
 
 const noteSchema = z.strictObject({ text: z.string().trim().min(1).max(SONG_NOTE_MAX) });
 
-/** Anotações particulares por música (BR71, ADR-058): toda rota é da conta autenticada. */
+/** Anotações particulares por música (BR72, ADR-058): toda rota é da conta autenticada. */
 @Controller('me/song-notes')
 export class SongNotesController {
   constructor(@Inject(SongNotes) private readonly notes: SongNotes) {}

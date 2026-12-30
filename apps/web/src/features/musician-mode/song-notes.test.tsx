@@ -10,7 +10,7 @@ import { SongMusicianScreen } from './song-musician-screen';
 const { events, songs, users } = MOCK_IDS;
 const title = () => screen.findByRole('heading', { level: 1, name: 'Luz da Manhã' });
 
-describe('notes in the musician mode (BR70, BR71)', () => {
+describe('notes in the musician mode (BR71, BR72)', () => {
   it('shows every team note, with the one for what the person does first', async () => {
     await renderApp(<MusicianScreen eventId={events.sundayMass} />, {
       userId: users.bruno,

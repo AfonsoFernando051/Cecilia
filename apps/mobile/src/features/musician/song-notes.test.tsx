@@ -7,7 +7,7 @@ import { SongMusicianScreen } from './song-musician-screen';
 
 const { events, songs, users } = MOCK_IDS;
 
-describe('notes in the musician mode (BR70, BR71)', () => {
+describe('notes in the musician mode (BR71, BR72)', () => {
   it('shows the team notes, with the one for what the person does highlighted', async () => {
     await renderApp(<MusicianScreen eventId={events.sundayMass} />, {
       userId: users.bruno,

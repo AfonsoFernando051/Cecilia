@@ -10,7 +10,7 @@ function parseNote(value: unknown): SongNote {
 
 const notePath = (songId: string) => `/me/song-notes/${encodeURIComponent(songId)}`;
 
-/** Os lembretes particulares no modo real (BR71, ADR-058). */
+/** Os lembretes particulares no modo real (BR72, ADR-058). */
 export function createHttpSongNotesApi(send: Send): SongNotesApi {
   const ask = requester(send);
   return {

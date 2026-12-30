@@ -13,7 +13,7 @@ const section = (
 );
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
-describe('team notes in the setlist of the event (BR70)', () => {
+describe('team notes in the setlist of the event (BR71)', () => {
   it('writes a note for one function and saves it with the draft', async () => {
     const { mock } = await renderApp(section);
     await screen.findByText('Luz da Manhã');

@@ -23,7 +23,7 @@ class InMemoryNotes implements SongNoteRepository {
 const notesOf = () =>
   new SongNotes(new InMemoryNotes(), { has: async (songId) => songId !== 'gone' });
 
-describe('SongNotes (BR71)', () => {
+describe('SongNotes (BR72)', () => {
   it('keeps one note per song, only for who wrote it', async () => {
     const notes = notesOf();
     await notes.save('ana', 'song-1', 'capo na 2');

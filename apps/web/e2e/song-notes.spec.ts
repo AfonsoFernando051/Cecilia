@@ -1,4 +1,4 @@
-/** BR70, BR71: a coordenação anota e publica; o músico lê a sua em destaque e guarda um lembrete. */
+/** BR71, BR72: a coordenação anota e publica; o músico lê a sua em destaque e guarda um lembrete. */
 import { MOCK_IDS } from '@missa/api-client/mock';
 import { expect, test } from '@playwright/test';
 import { axeViolations } from './axe';

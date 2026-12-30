@@ -21,7 +21,7 @@ async function publishNote() {
   await setlists.publish(events.sundayMass, 'com-anotacao');
 }
 
-describe('team and personal notes in the simulated server (BR70, BR71)', () => {
+describe('team and personal notes in the simulated server (BR71, BR72)', () => {
   it('takes the team notes to the published copy, with what the person does', async () => {
     await publishNote();
     await mock.controls.signInAs(users.bruno);

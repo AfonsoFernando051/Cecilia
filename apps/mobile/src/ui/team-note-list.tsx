@@ -10,7 +10,7 @@ interface TeamNoteListProps {
   readonly ownFunctions?: readonly RosterFunction[] | undefined;
 }
 
-/** As orientações da equipe para uma música (BR70). */
+/** As orientações da equipe para uma música (BR71). */
 export function TeamNoteList({ notes, ownFunctions = [] }: TeamNoteListProps) {
   const t = useMessages();
   const { colors, spacing } = useTheme();

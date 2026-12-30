@@ -184,6 +184,13 @@ describe('DashboardScreen', () => {
     ]);
   });
 
+  it('opens the manual from the start screen', async () => {
+    await renderApp(<DashboardScreen />);
+
+    const manual = await screen.findByRole('link', { name: 'Abrir o manual' });
+    expect(manual.getAttribute('href')).toBe('/manual');
+  });
+
   describe('while the agenda, which is above the shortcuts, still loads (DEM-122)', () => {
     const never = () => new Promise<never>(() => undefined);
     /** Em telas estreitas a classe os tira da vista e do toque, sem tirar o lugar deles. */

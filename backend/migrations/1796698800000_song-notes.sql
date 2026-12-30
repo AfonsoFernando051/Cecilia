@@ -1,12 +1,12 @@
 -- Up Migration
 
--- Orientações da equipe por música (BR70, ADR-058): no item, para saírem com a revisão publicada.
+-- Orientações da equipe por música (BR71, ADR-058): no item, para saírem com a revisão publicada.
 ALTER TABLE setlist_draft_items
   ADD COLUMN notes jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(notes) = 'array');
 ALTER TABLE setlist_revision_items
   ADD COLUMN notes jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(notes) = 'array');
 
--- Lembrete particular de cada pessoa numa música (BR71). Só ela lê: nunca vai para logs.
+-- Lembrete particular de cada pessoa numa música (BR72). Só ela lê: nunca vai para logs.
 CREATE TABLE song_notes (
   user_id uuid NOT NULL REFERENCES users (id),
   song_id uuid NOT NULL REFERENCES songs (id),

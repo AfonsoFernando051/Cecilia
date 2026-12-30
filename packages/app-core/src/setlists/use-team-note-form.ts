@@ -9,7 +9,7 @@ interface TeamNoteFormOptions {
   readonly onChange: (audience: NoteAudience, text: string) => void;
 }
 
-/** O formulário das anotações da equipe numa música: para quem e o quê (BR70). */
+/** O formulário das anotações da equipe numa música: para quem e o quê (BR71). */
 export function useTeamNoteForm({ notes, onChange }: TeamNoteFormOptions) {
   const textFor = (audience: NoteAudience) =>
     notes.find((note) => note.audience === audience)?.text ?? '';

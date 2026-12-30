@@ -1,10 +1,10 @@
 import type { LiturgicalMoment } from '../liturgy/types';
 import type { RosterFunction } from '../rosters/roster';
 
-/** Toda a equipe ou uma função da escala (BR70). */
+/** Toda a equipe ou uma função da escala (BR71). */
 export type NoteAudience = 'everyone' | RosterFunction;
 
-/** Orientação de quem monta o repertório, como "Baixo: entra só no refrão" (BR70). */
+/** Orientação de quem monta o repertório, como "Baixo: entra só no refrão" (BR71). */
 export interface TeamNote {
   readonly audience: NoteAudience;
   readonly text: string;

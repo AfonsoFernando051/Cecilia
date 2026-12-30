@@ -2,6 +2,8 @@
 
 [Tour do Início na web e no app](../development/FIRST_STEPS.md).
 
+O manual que o usuário lê no app e baixa em PDF fica em [`pt-BR-manual.ts`](../../packages/i18n/src/locales/pt-BR-manual.ts) (BR70). Este guia traz mais detalhes para quem mantém o produto. Ao mudar um fluxo, atualize os dois.
+
 Este guia acompanha o modo real na web e no app. Na [demonstração](../../README.md#executar-os-apps), os dados são fictícios e podem desaparecer ao recarregar.
 
 ## Onde guardar as músicas

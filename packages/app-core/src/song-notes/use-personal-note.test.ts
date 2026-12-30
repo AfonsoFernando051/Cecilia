@@ -6,7 +6,7 @@ import { usePersonalNote } from './use-personal-note';
 
 const { morningLight } = MOCK_IDS.songs;
 
-describe('usePersonalNote (BR71)', () => {
+describe('usePersonalNote (BR72)', () => {
   it('writes, changes and removes the reminder of the person', async () => {
     const { result, mock } = await renderCoreHook(() => usePersonalNote(morningLight));
     await waitFor(() => expect(result.current.canWrite).toBe(true));

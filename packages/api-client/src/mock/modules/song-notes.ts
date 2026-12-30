@@ -3,7 +3,7 @@ import { ApiError } from '../../errors';
 import type { SongNotesApi } from '../../ports';
 import type { MockContext } from '../context';
 
-/** As anotações particulares no servidor simulado: cada conta só alcança as suas (BR71). */
+/** As anotações particulares no servidor simulado: cada conta só alcança as suas (BR72). */
 export function createSongNotesApi(ctx: MockContext): SongNotesApi {
   const own = () => {
     const { songNotes } = ctx.db();

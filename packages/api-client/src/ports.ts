@@ -429,7 +429,7 @@ export interface OfflineManifestDto {
   readonly revision: number;
   /** Até quando a cópia no aparelho pode ser aberta (ISO 8601, UTC); depois, só revalidando. */
   readonly validUntil: string;
-  /** O que a pessoa faz na escala deste evento (BR70); ausente quando nada. */
+  /** O que a pessoa faz na escala deste evento (BR71); ausente quando nada. */
   readonly ownFunctions?: readonly RosterFunction[];
   readonly items: readonly {
     readonly itemKey: string;
@@ -448,9 +448,9 @@ export interface OfflineManifestDto {
     readonly momentName: string | null;
     /** Onde ouvir a música, como estava quando o pacote foi montado (BR19). */
     readonly links: SongLinks;
-    /** Orientações da equipe (BR70). */
+    /** Orientações da equipe (BR71). */
     readonly notes?: readonly TeamNote[];
-    /** O lembrete particular da pessoa (BR71). */
+    /** O lembrete particular da pessoa (BR72). */
     readonly personalNote?: string;
   }[];
 }
@@ -817,12 +817,17 @@ export interface EventGuestsApi {
   mine(): Promise<GuestEvent[]>;
 }
 
-/** Lembretes particulares por música (BR71, ADR-058): só a própria conta os lê ou muda. */
+/** Lembretes particulares por música (BR72, ADR-058): só a própria conta os lê ou muda. */
 export interface SongNotesApi {
   list(): Promise<SongNote[]>;
   /** Grava ou troca; recusa com `validation` o texto vazio. */
   save(songId: string, text: string): Promise<SongNote>;
   remove(songId: string): Promise<void>;
+}
+
+/** O manual do usuário em arquivo (BR70), igual para todos, com ou sem conta. */
+export interface ManualApi {
+  pdf(): Promise<ArrayBuffer>;
 }
 
 export interface ApiClient {
@@ -843,4 +848,6 @@ export interface ApiClient {
   readonly notifications: NotificationsApi;
   readonly rosters: RostersApi;
   readonly songNotes: SongNotesApi;
+  /** Só o servidor faz o arquivo: a demonstração não o tem. */
+  readonly manual?: ManualApi;
 }

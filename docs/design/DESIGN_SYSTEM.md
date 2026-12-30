@@ -160,7 +160,7 @@ No modo músico, "Mostrar riffs e dedilhados" fica depois de "Mostrar desenhos d
 
 No Modo Baixo (BR68), a nota do baixo fica na cor de acorde, em negrito e sublinhada, e o resto do acorde em peso normal na cor secundária do texto: a diferença não depende só da cor. Os desenhos usam o mesmo braço dos do violão, com 4 ou 5 cordas nomeadas embaixo. Cada nota é um círculo com o grau ("T", 3, 5, 8), cheio na nota que o baixo toca e vazado nas outras; a corda solta fica acima do nut. Uma legenda curta vem abaixo da faixa. "Instrumento" fica nos ajustes de leitura, antes de "Mostrar".
 
-As anotações da equipe (BR70) ficam entre os controles e a cifra, com filete à esquerda. A da função da pessoa vem primeiro, com o rótulo "Para você" e filete mais largo: o destaque não depende só da cor. O lembrete particular (BR71) vem logo abaixo. No modo foco, os textos continuam e os botões somem.
+As anotações da equipe (BR71) ficam entre os controles e a cifra, com filete à esquerda. A da função da pessoa vem primeiro, com o rótulo "Para você" e filete mais largo: o destaque não depende só da cor. O lembrete particular (BR72) vem logo abaixo. No modo foco, os textos continuam e os botões somem.
 
 A rolagem automática (BR38) fica nos controles de baixo, depois de "Mostrar riffs e dedilhados". Na web é o botão "Rolagem automática" com o ícone de tocar, de contorno; ligado, passa a preenchido com o ícone de pausa e `aria-pressed`. No app é um interruptor como os demais. Ao lado ficam − e + ("Rolagem mais lenta", "Rolagem mais rápida"), que se desativam no limite, e "Velocidade 3 de 5", anunciado ao mudar. A cifra anda sem saltos, um pixel inteiro por vez, e a rolagem não anima a entrada nem a parada.
 

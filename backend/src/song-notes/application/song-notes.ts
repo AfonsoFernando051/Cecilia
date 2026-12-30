@@ -2,7 +2,7 @@ import { cleanSongNote, type SongNote } from '@missa/domain';
 import { ApplicationError } from '../../kernel/application/errors';
 import type { AvailableSongs, SongNoteRepository } from './ports';
 
-/** O lembrete particular de cada pessoa numa música (BR71, ADR-058): só ela o lê ou muda. */
+/** O lembrete particular de cada pessoa numa música (BR72, ADR-058): só ela o lê ou muda. */
 export class SongNotes {
   constructor(
     private readonly notes: SongNoteRepository,

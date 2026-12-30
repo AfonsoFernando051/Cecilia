@@ -102,7 +102,7 @@ export class Rosters {
     });
   }
 
-  /** O que a própria pessoa faz neste evento, para as anotações dela virem em destaque (BR70). */
+  /** O que a própria pessoa faz neste evento, para as anotações dela virem em destaque (BR71). */
   functionsInSeries(userId: string, seriesId: string): Promise<RosterFunction[]> {
     return this.deps.rosters.functionsInSeries(userId, seriesId);
   }

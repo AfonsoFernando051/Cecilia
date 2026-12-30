@@ -14,7 +14,7 @@ interface PersonalNoteProps {
   readonly readOnly: boolean;
 }
 
-/** O lembrete que só a própria pessoa lê nesta música (BR71). */
+/** O lembrete que só a própria pessoa lê nesta música (BR72). */
 export function PersonalNote({ songId, kept, readOnly }: PersonalNoteProps) {
   const t = useMessages();
   const { spacing } = useTheme();

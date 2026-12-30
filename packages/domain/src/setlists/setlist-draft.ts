@@ -21,7 +21,7 @@ export type SetlistDraftAction =
   /** Na missa agrupada por momento: troca de lugar com a música vizinha do mesmo momento. */
   | { readonly type: 'move-in-moment'; readonly itemKey: string; readonly offset: -1 | 1 }
   | { readonly type: 'set-capo'; readonly itemKey: string; readonly capo: number }
-  /** O texto vazio tira a anotação daquele público (BR70). */
+  /** O texto vazio tira a anotação daquele público (BR71). */
   | {
       readonly type: 'set-note';
       readonly itemKey: string;

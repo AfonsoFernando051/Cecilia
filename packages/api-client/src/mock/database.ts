@@ -118,7 +118,7 @@ export interface MockDatabase {
   /** ID da data do evento → quem está na escala dela (BR59). */
   rosters: Map<string, StoredRosterEntry[]>;
   playlists: StoredPlaylist[];
-  /** ID da conta → ID da música → o lembrete particular (BR71). */
+  /** ID da conta → ID da música → o lembrete particular (BR72). */
   songNotes: Map<string, Map<string, string>>;
   /** Links de repertório (BR40); o servidor real guarda só o hash do código (ADR-041). */
   setlistShares: StoredSetlistShare[];

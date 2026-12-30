@@ -14,7 +14,7 @@ interface TeamNotesDialogProps {
   readonly onClose: () => void;
 }
 
-/** As anotações da equipe numa música do rascunho (BR70). */
+/** As anotações da equipe numa música do rascunho (BR71). */
 export function TeamNotesDialog({ title, notes, onChange, onClose }: TeamNotesDialogProps) {
   const t = useMessages();
   const form = useTeamNoteForm({ notes, onChange });

@@ -1,4 +1,4 @@
-/** Anotações por música: as da equipe (BR70) e as particulares (BR71), da rota ao banco. */
+/** Anotações por música: as da equipe (BR71) e as particulares (BR72), da rota ao banco. */
 import type { OfflineManifestDto, SetlistState } from '@missa/api-client';
 import type { SongNote } from '@missa/domain';
 import { randomUUID } from 'node:crypto';
@@ -39,7 +39,7 @@ async function draftedEvent() {
   return { ...context, event, song };
 }
 
-describe('team notes (BR70)', () => {
+describe('team notes (BR71)', () => {
   it('reach the team only with the publication, and stay out of the share link', async () => {
     const { admin, guest, event, song } = await draftedEvent();
     const noted = { ...item(song, 'a'), notes: [bass] };
@@ -113,7 +113,7 @@ describe('team notes (BR70)', () => {
   });
 });
 
-describe('personal notes (BR71)', () => {
+describe('personal notes (BR72)', () => {
   const list = async (token: string) => {
     const response = await api.request('/me/song-notes', token);
     expect(response.headers.get('cache-control')).toBe('no-store');

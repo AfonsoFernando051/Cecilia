@@ -128,7 +128,7 @@ describe('OfflinePackages', () => {
     expect(manifest.items[0]).toMatchObject({ hash: 'sha256([G]Texto fictício 1)' });
   });
 
-  it('takes the team notes, and only to each person what is theirs (BR70, BR71)', async () => {
+  it('takes the team notes, and only to each person what is theirs (BR71, BR72)', async () => {
     const notes = [{ audience: 'bass' as const, text: 'entra só no refrão' }];
     setlists.current = { ...revision, items: [{ ...itemOf(1), notes }, itemOf(2)] };
 

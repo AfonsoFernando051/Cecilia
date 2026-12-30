@@ -16,12 +16,12 @@ export interface PublishedSetlists {
   ): Promise<{ readonly event: MinistryEvent; readonly revision: SetlistRevision | null }>;
 }
 
-/** O que este módulo precisa da escala: o que a própria pessoa faz neste evento (BR70). */
+/** O que este módulo precisa da escala: o que a própria pessoa faz neste evento (BR71). */
 export interface OwnFunctions {
   functionsInSeries(userId: string, seriesId: string): Promise<readonly RosterFunction[]>;
 }
 
-/** O que este módulo precisa das anotações: as particulares da própria pessoa (BR71). */
+/** O que este módulo precisa das anotações: as particulares da própria pessoa (BR72). */
 export interface OwnSongNotes {
   listOf(userId: string): Promise<readonly SongNote[]>;
 }

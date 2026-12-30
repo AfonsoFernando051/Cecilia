@@ -262,3 +262,12 @@ it('links to public guides for planning, rehearsal and transposition', () => {
     '/guias/transpor-cifra',
   ]);
 });
+
+it('leads to the whole manual from the help', () => {
+  render(<AboutPage />);
+
+  const help = within(screen.getByRole('region', { name: 'Ajuda do Cecília' }));
+  expect(help.getByRole('link', { name: 'Ver o manual completo' }).getAttribute('href')).toBe(
+    '/manual',
+  );
+});

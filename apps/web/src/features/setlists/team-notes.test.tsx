@@ -8,7 +8,7 @@ import { SetlistSection } from './setlist-section';
 
 const { events, users } = MOCK_IDS;
 
-describe('team notes in the setlist of the event (BR70)', () => {
+describe('team notes in the setlist of the event (BR71)', () => {
   it('writes a note for one function, changes it and removes it', async () => {
     const user = userEvent.setup();
     const { mock } = await renderApp(

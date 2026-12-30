@@ -21,7 +21,7 @@ const item = (itemKey: string, notes?: readonly TeamNote[]): SetlistItem => ({
 const bass: TeamNote = { audience: 'bass', text: 'entra só no refrão' };
 const everyone: TeamNote = { audience: 'everyone', text: 'começa à capela' };
 
-describe('team notes of a setlist song (BR70)', () => {
+describe('team notes of a setlist song (BR71)', () => {
   it('can be for everyone or for one function of the roster', () => {
     expect(NOTE_AUDIENCES[0]).toBe('everyone');
     expect(NOTE_AUDIENCES).toContain('bass');

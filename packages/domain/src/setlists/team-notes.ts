@@ -1,7 +1,7 @@
 import { ROSTER_FUNCTIONS, type RosterFunction } from '../rosters/roster';
 import type { NoteAudience, SetlistItem, TeamNote } from './types';
 
-/** A quem uma anotação da equipe pode se dirigir, na ordem em que aparecem (BR70). */
+/** A quem uma anotação da equipe pode se dirigir, na ordem em que aparecem (BR71). */
 export const NOTE_AUDIENCES: readonly [NoteAudience, ...NoteAudience[]] = [
   'everyone',
   ...ROSTER_FUNCTIONS,

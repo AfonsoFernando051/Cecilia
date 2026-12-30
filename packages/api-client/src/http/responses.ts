@@ -28,7 +28,7 @@ export function optionalMelody(item: Record<string, unknown>): { melody?: Melody
   return { melody: checked.value };
 }
 
-/** Anotações da equipe (BR70); a dirigida a uma função que este app não conhece fica de fora. */
+/** Anotações da equipe (BR71); a dirigida a uma função que este app não conhece fica de fora. */
 export function optionalNotes(item: Record<string, unknown>): { notes?: TeamNote[] } {
   if (item.notes === undefined) return {};
   const notes = listOf((value) => {
@@ -128,4 +128,10 @@ export const parseAccountDeletion = (value: unknown): AccountDeletion => ({
 export function parseSignInMethods(value: unknown): SignInMethods {
   const { password, google } = record(value);
   return { password: flag(password), google: flag(google) };
+}
+
+/** Um corpo que não veio em bytes não é o arquivo pedido. */
+export function file(value: unknown): ArrayBuffer {
+  if (!(value instanceof ArrayBuffer)) throw new ApiError('server');
+  return value;
 }

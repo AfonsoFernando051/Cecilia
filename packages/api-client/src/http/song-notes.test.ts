@@ -3,7 +3,7 @@ import { BASE_URL, fakeServer } from './fake-server';
 import { createSender } from './http';
 import { createHttpSongNotesApi } from './song-notes';
 
-describe('the personal song notes over HTTP (BR71)', () => {
+describe('the personal song notes over HTTP (BR72)', () => {
   it('lists, writes and removes them', async () => {
     const note = { songId: 's1', text: 'nota longa' };
     const server = fakeServer({
